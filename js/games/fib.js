@@ -84,7 +84,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Fact or Fib', sub: 'True or false?' } : s.n === s.max ? { sound: 'sting-show', wait: 1200, title: 'Last One', sub: 'Streaks still count' } : { sound: 'vote', wait: 300 };
+  if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Fact or Fib', sub: 'True or false?' } : s.twist === 'double' && s.n !== s.max ? { sound: 'twist', wait: 700 } : s.n === s.max ? { sound: 'sting-show', wait: 1200, title: 'Last One', sub: 'Streaks still count' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };   // the host gives the verdict as the answer lights up
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
   return null;

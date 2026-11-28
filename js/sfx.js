@@ -136,6 +136,9 @@ export function play(name) {
     // the same pop. Longer, musical pieces (fanfares, stings, crowd sounds) are left as recorded.
     try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
   }
+  // New sounds fall back to a close relative until their own recording exists.
+  const kin = { twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh' }[name];
+  if (kin) return play(kin);
   if (!SOUNDS[name]) return;
   try { SOUNDS[name](); } catch {}
 }

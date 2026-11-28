@@ -255,7 +255,7 @@ export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'buzz') return { id: s.eventId, sound: 'join', say: nameOf(s, s.buzzer) };
   if (s.lastEvent === 'right') return { id: s.eventId, sound: 'safe', say: s.phase === 'finalReveal' ? '' : 'Correct!' };
-  if (s.lastEvent === 'bonusTile') return { id: s.eventId, sound: 'win', say: 'Double value!' };
+  if (s.lastEvent === 'bonusTile') return { id: s.eventId, sound: 'twist', say: 'Double value!' };
   if (s.lastEvent === 'wrong') return { id: s.eventId, sound: 'death', say: '' };
   return null;
 }

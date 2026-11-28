@@ -327,3 +327,9 @@ The bar for "launch worthy" and the batch order are in the road-to-launch doc. B
 - **Content** (28 Nov): Show of Hands 45/49/38 (was 26/30/18, with repeats), Secret Missions 60 (30), Hot Potato 56 (28), Doodle Bluff 100 titles (70), Sketch Telephone 90 prompts (60), Crowd Says/Top Spot 77 surveys (57 distinct), Room Meter 90 (60). Repeats removed from Show of Hands, Crowd Says and Who Said That.
 - Walkthroughs added for Inside Job, Secret Agents, Mystery Manor, Imposter, Bomb Squad and Hearts (28 Nov). Tall Tales 82 facts, Silly Story 30 stories. Per-game scorecard is in the road-to-launch doc ("Scorecard before people play"). Still owed: small print in Mind Meld, Spot the Shade, Estimate & Bet; more Caption This pictures (12) and Color Hunt hunts (36).
 - Small print fixed (28 Nov): Mind Meld's name pins, Spot the Shade's markers (now names, not two letters) and result row, Estimate & Bet's bet chips (names) and guesser names. Color Hunt 60 hunts (36). Fact or Fib's double-down box sits above the buttons. Still owed: more Caption This pictures (12); they need Tom's eye on style.
+
+## More music and sounds (28 Nov)
+- New effects are made with ElevenLabs' newest sound-effects model (`eleven_text_to_sound_v3`, falls back to v2 if refused; `ELEVEN_SFX_MODEL` overrides). Existing effects are untouched. Music stays on `music_v2_5`.
+- New effects: twist (double rounds and bonus tiles), applause (podium), stampede (GOAT Toss group landing), page (walkthrough steps), rise (standings). Each falls back to an older sound until its file exists.
+- New music: a second track for each of the nine thinking-music families, bed-intro (under the how-to card and walkthrough), music-standings (under the standings).
+- Name That Sound: 56 sounds (44).

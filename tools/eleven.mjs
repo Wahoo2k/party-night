@@ -41,7 +41,7 @@ function sounds() {
     if (cells.length < 3 || /^-+$/.test(cells[0]) || /^(Name|File name)$/.test(cells[0])) continue;
     const prompt = cells[cells.length - 1], name = cells[0].replace(/`/g, '');
     const sec = /under (half a|1) second/.test(prompt) ? (RegExp.$1 === '1' ? 0.8 : 0.5) : +(prompt.match(/([\d.]+) seconds?/)?.[1] || 0) || (/very short|single/.test(prompt) ? 0.5 : 1.5);
-    out.push({ name, prompt, sec, loop: /seamless loop/.test(prompt), long: music && sec > 30 || name === 'music-win' });
+    out.push({ name, prompt, sec, loop: /seamless loop/.test(prompt), long: music && (sec > 30 || /^music-/.test(name)) });
   }
   return out;
 }
@@ -175,7 +175,12 @@ if (cmd === 'estimate') {
   const r = await pool(jobs, 2, async s => {
     const buf = s.long
       ? await api('/v1/music?output_format=mp3_44100_128', { model_id: process.env.ELEVEN_MUSIC_MODEL || 'music_v2_5', prompt: s.prompt + ' Instrumental only, no vocals.', music_length_ms: Math.round(Math.max(10, s.sec) * 1000) })
-      : await api('/v1/sound-generation?output_format=mp3_44100_128', { text: s.prompt, duration_seconds: Math.min(30, Math.max(0.5, s.sec)), prompt_influence: 0.5, ...(s.loop ? { loop: true } : {}) });
+      : await (async () => {
+          // Newest sound-effects model first (ELEVEN_SFX_MODEL overrides); the previous one if it refuses the request.
+          const body = { text: s.prompt, duration_seconds: Math.min(30, Math.max(0.5, s.sec)), prompt_influence: 0.5, ...(s.loop ? { loop: true } : {}) }, model = process.env.ELEVEN_SFX_MODEL || 'eleven_text_to_sound_v3';
+          try { return await api('/v1/sound-generation?output_format=mp3_44100_128', { ...body, model_id: model }); }
+          catch (e) { if (/credit|quota/i.test(String(e.message))) throw e; console.log(`${s.name}: ${model} failed (${String(e.message).slice(0, 120)}), using eleven_text_to_sound_v2`); return api('/v1/sound-generation?output_format=mp3_44100_128', { ...body, model_id: 'eleven_text_to_sound_v2' }); }
+        })();
     fs.writeFileSync(`audio/sfx/${s.name}.mp3`, buf);
   });
   const m = manifest();

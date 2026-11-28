@@ -44,6 +44,11 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 ## Crowd, leaders and characters
 | Name | Uses | What it is for | Prompt to generate |
 |---|---|---|---|
+| twist | 3 | A twist is announced: double points, double or nothing, a bonus tile | A magical sparkling upward chime sweep ending in a bright ding, like a game-show bonus being revealed, 1.5 seconds |
+| applause | 1 | The winner steps onto the podium | A small studio audience clapping and cheering warmly, 4 seconds |
+| stampede | 1 | GOAT Toss: everyone's goats land at once | Many small wooden game pieces tumbling and clattering onto a wooden table one after another, 1.5 seconds |
+| page | 1 | Each step of a how-to-play walkthrough | A single crisp page turn of a large book, under 1 second |
+| rise | 1 | The standings slide in between rounds | A short rising whoosh with a soft cymbal swell, like a scoreboard sliding into view, 1.5 seconds |
 | lead | 1 | First place changes hands | A quick rising brass and timpani sting that says a new leader has taken over, bright and short, 1.5 seconds |
 | crowd-aww | 1 | Points were only lost | A small studio audience saying a sympathetic aww, 2 seconds |
 | crowd-ooh | 1 | One player alone scored | A small studio audience going ooh, impressed, 2 seconds |
@@ -109,6 +114,18 @@ Everyday sounds the players have to recognize. Plain, dry recordings with no mus
 | guess-whistle | 1 | Name That Sound: a referee's whistle | A sports referee blowing a sharp whistle once, 1.5 seconds |
 | guess-bubbles | 1 | Name That Sound: blowing bubbles through a straw | Someone blowing bubbles into a drink through a straw, 2 seconds |
 | guess-coins | 1 | Name That Sound: coins dropped into a jar | A handful of coins dropped one by one into a glass jar, 2 seconds |
+| guess-vacuum | 1 | Name That Sound: a vacuum cleaner | A vacuum cleaner switched on and pushed across a carpet, 3 seconds |
+| guess-knock | 1 | Name That Sound: knocking on a door | Knuckles knocking four times on a wooden front door, 2 seconds |
+| guess-clock | 1 | Name That Sound: a ticking clock | A wall clock ticking steadily in a quiet room, 3 seconds |
+| guess-thunder | 1 | Name That Sound: thunder | A loud clap of thunder rolling away, 3 seconds |
+| guess-seagull | 1 | Name That Sound: a seagull | Seagulls calling at the seaside, 3 seconds |
+| guess-carstart | 1 | Name That Sound: a car starting | A car engine being started with a key and settling to idle, 3 seconds |
+| guess-phonebuzz | 1 | Name That Sound: a phone vibrating on a table | A mobile phone vibrating three times on a wooden table, 2 seconds |
+| guess-apple | 1 | Name That Sound: biting into an apple | Someone taking a big crunchy bite of a crisp apple and chewing, 2 seconds |
+| guess-sharpener | 1 | Name That Sound: a pencil sharpener | A pencil being turned in a hand-held pencil sharpener, 2 seconds |
+| guess-pour | 1 | Name That Sound: pouring a drink | Water being poured from a jug into a tall glass, 3 seconds |
+| guess-stapler | 1 | Name That Sound: a stapler | An office stapler pressed three times, 2 seconds |
+| guess-dice | 1 | Name That Sound: dice rolling | Two dice shaken in a hand and rolled across a wooden table, 2 seconds |
 
 ## Music and stings
 Nothing here is synthesized except the two thinking beds and the night ambience; the others are silent until a file exists. Loops must be seamless. The game already plays each one at the right moment and lowers music under the narrator.
@@ -126,6 +143,17 @@ Nothing here is synthesized except the two thinking beds and the night ambience;
 | bed-think-teams | While a timer runs in team games, looping | Sporty upbeat funk, drumline snare, hand claps, slap bass and short brass riffs, energetic but not loud, 112 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
 | bed-think-felt | While a timer runs in card games, looping | Smooth casino lounge music, piano trio with soft saxophone and brushed drums, easy and classy, 85 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
 | bed-think-night | While a timer runs in night games, during the day scenes, looping | Mysterious storybook village music, music box, harp, low strings and a soft clarinet, uneasy but calm, 80 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-comic-2 | A second track for comic-style games, so a long game is not one loop | Goofy circus-lounge music, clarinet, muted trombone, woodblock and plucked bass, silly and light, 100 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-paper-2 | A second track for writing and guessing games, so a long game is not one loop | Cozy coffee-shop music, soft electric piano, nylon guitar, light shaker and a mellow double bass, easygoing, 92 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-sketch-2 | A second track for drawing games, so a long game is not one loop | Whimsical craft-room music, pizzicato strings, glockenspiel, soft accordion and brushes, curious and airy, 96 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-kids-2 | A second track for kids' games, so a long game is not one loop | Sunny playground music, ukulele, recorder, hand drums and a skipping bass line, cheerful and simple, 108 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-show-2 | A second track for game-show games, so a long game is not one loop | Vintage quiz-show countdown music, electric piano, bongos, flute riffs and a pulsing bass, bright and expectant, 108 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-noir-2 | A second track for spy and mystery games, so a long game is not one loop | Cool detective lounge music, baritone guitar twang, soft bongos, flute and brushed snare, sly and hushed, 88 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-teams-2 | A second track for team games, so a long game is not one loop | Bouncy marching-band funk, sousaphone bass, snare rolls, cowbell and short trumpet riffs, peppy but not loud, 110 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-felt-2 | A second track for card games, so a long game is not one loop | Late-night card-room jazz, guitar and vibraphone duo with walking bass and soft ride cymbal, relaxed and smooth, 84 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-think-night-2 | A second track for night games, so a long game is not one loop | Uneasy fairy-tale village music, celesta, bowed bass, pizzicato cello and a distant flute, quiet and watchful, 78 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |
+| bed-intro | Under the how-to-play card and the walkthrough, looping | Light expectant getting-ready music, soft marimba, plucked bass, finger snaps and gentle shaker, friendly and unhurried, 96 bpm. Background music for a host explaining the rules over it: steady, quiet, no big build, no intro or outro, 60 seconds, seamless loop |
+| music-standings | Under the standings between rounds, once | A confident mid-tempo scoreboard groove with drums, bass, clavinet and a short brass hook, 12 seconds |
 | bed-hurry | Last ten seconds of a timer, looping | Urgent ticking quiz music, faster, rising tension, 15 seconds, seamless loop |
 | bed-night | Night phases in the night games, looping | Quiet eerie storybook night ambience, crickets, soft music box, distant wind, 60 seconds, seamless loop |
 | music-win | Under the winners' podium, once | Triumphant celebratory fanfare with drums and brass that settles into a happy groove, 10 seconds |

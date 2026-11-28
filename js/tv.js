@@ -161,9 +161,9 @@ function standings(list, then) {
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
   document.body.append(el);
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
-  if (sfx.on) play('drumroll');
+  if (sfx.on) { play('rise'); play('drumroll'); if (host.settings.music) startLoop('music-standings'); }
   setTimeout(() => { now.forEach((p, i) => el.querySelector(`[data-n="${CSS.escape(p.name)}"]`)?.style.setProperty('--i', i)); if (sfx.on && el.isConnected) { play(before[0].name !== now[0].name ? 'lead' : 'pop'); charSound(now[0].name, 600); } }, 1300);
-  const done = () => { if (stand.el !== el) return; clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 450); then(); };
+  const done = () => { if (stand.el !== el) return; stopLoop('music-standings'); clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 450); then(); };
   stand.el = el; stand.timer = setTimeout(done, STAND_MS); stand.skip = done;
   el.onclick = done;
   stand.at = Date.now(); stand.order = now.map(p => p.name); stand.scores = Object.fromEntries(list.map(p => [p.name, p.score]));
@@ -427,7 +427,7 @@ function walkNext() {
   const b = W[walk.i];
   if (b.phase && !walkTo(b.phase)) return walkNext();   // that step did not come up in this sample game: move on
   render();
-  if (sfx.on) play(walk.i ? 'whoosh' : 'join');
+  if (sfx.on) play(walk.i ? 'page' : 'join');
   say(b.text);
   walk.timer = setTimeout(walkNext, b.ms || Math.max(5000, 2200 + b.text.length * 62));
 }
@@ -836,6 +836,7 @@ function ceremony() {
   document.body.append(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, 11000]);
   if (sfx.on && host.settings.music) setTimeout(() => play('music-win'), 3600);
+  if (sfx.on) setTimeout(() => { if (el.isConnected) play('applause'); }, 4300);
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
@@ -1347,6 +1348,7 @@ function render() {
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
   if (!onStage && host.settings.music && sfx.on) startLoop('music-lobby'); else stopLoop('music-lobby');
+  if (host.intro && !host.state && host.settings.music && sfx.on) startLoop('bed-intro'); else stopLoop('bed-intro');   // quiet music under the rules and the walkthrough
   document.body.classList.toggle('streamer', !!host.settings.streamer);
   document.body.classList.toggle('nodraw', !!host.blurDraw);
   document.body.classList.toggle('nohow', !host.settings.howto || (host.played?.[host.gameId] || 0) > 1);

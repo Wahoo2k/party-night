@@ -141,7 +141,7 @@ function tgAct(s, pid, a, now, rnd) {
 }
 function tgCue(s) {
   const g = s.tg, k = +s.eventId || 0, pick = (...a) => a[k % a.length];
-  if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'sting-show', say: 'Double or nothing!', delay: 300 };
+  if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
   if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'whoosh', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
   if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Who is brave enough to toss again?', 'Bank it, or risk it?'), delay: 0 };
   if (s.lastEvent === 'tgRoundEnd') return { id: s.eventId, sound: 'points', say: pick('Round over. Check the scores!', 'Everybody is done. Look at that board.', 'That is the round!'), delay: 0 };
@@ -263,7 +263,7 @@ export function cueEvent(s) {
   if (s.mode === 'together') return s.phase === 'turn' ? tgCue(s) : null;
   const pickOf = (...a) => a[(+s.eventId || 0) % a.length];   // the same moment does not sound the same twice running
   if (s.lastEvent === 'bank') return { id: s.eventId, sound: pickOf('points', 'safe', 'lockin'), react: s.banked >= 20 ? 'cheer' : null, say: `Banked! ${nameOf(s, current(s))} banks ${s.banked}.`, delay: 0 };
-  if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'sting-show', say: 'Double or nothing!', delay: 300 };
+  if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
   if (s.lastEvent === 'dare') return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: 'One more toss! No banking yet.', delay: 0 };
   const r = s.last;
   if (!r) return null;
@@ -500,7 +500,7 @@ export function renderTV(v, el) {
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}${over ? `<div class="gover">${over}</div>` : ''}</div>${board}</div>`;
   const scene = el.querySelector('.g3d'); if (scene && v.last) tossRun(scene, v);
-  if (v.mode === 'together' && v.step === 'land' && v.animating && tgSeen !== v.eventId) { tgSeen = v.eventId; import('../sfx.js').then(m => { m.play('whoosh'); setTimeout(() => m.play('stamp'), TG.anim - 500); }).catch(() => {}); }
+  if (v.mode === 'together' && v.step === 'land' && v.animating && tgSeen !== v.eventId) { tgSeen = v.eventId; import('../sfx.js').then(m => { m.play('whoosh'); setTimeout(() => m.play('stampede'), TG.anim - 700); }).catch(() => {}); }
 }
 
 export function renderPhone(v, el, send) {
