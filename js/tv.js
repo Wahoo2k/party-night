@@ -931,7 +931,7 @@ function startGame(again) {
   // The audience gets promoted into open seats for the next game.
   while (host.audience.length && host.players.length < game().meta.max) host.players.push(host.audience.shift());
   const prev = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
-  host.state = game().setup(host.players, Math.random, prev, { short: !!host.settings.short, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
+  host.state = game().setup(host.players, Math.random, prev, { short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
   if (host.gameId === 'funny') host.custom = [];
   introArt = true;
   lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; finalRound = false; finalSaid = false;
@@ -962,6 +962,8 @@ function hostAction(a) {
   if (a === 'voice') { voice.on = !voice.on; return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
+  if (a === 'twists') { host.settings.twists = host.settings.twists === false; save(); return render(); }
+  if (a === 'sharp') { host.settings.sharp = host.settings.sharp === false; save(); return render(); }
   if (a === 'howto') { host.settings.howto = !host.settings.howto; save(); return render(); }
   if (a === 'pause' && host.state) {
     if (!host.paused) { host.paused = Date.now(); stopAmbient(); say(hostLine('pause')); }
@@ -1220,6 +1222,8 @@ function renderLobby() {
         <div class="setgroup"><h3>Pace</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
           <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow" data-host="short"><span><b>Game length</b><small>Short games for a quick night</small></span><em>${host.settings.short ? 'Short' : 'Full'}</em></button>
           <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>How-to screens</b><small>Explain each game the first time</small></span><em>${host.settings.howto ? 'First time' : 'Off'}</em></button>
         </div>
