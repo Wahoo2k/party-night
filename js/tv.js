@@ -116,7 +116,7 @@ function moments(v) {
 // than once in 40 seconds each), and for the leader on the standings screen.
 const charSaid = {};
 function charSound(name, delay = 0, force = false) {
-  const f = [...host.players, ...host.audience].find(p => p.name === name)?.face, n = avNum(f), kind = n === null ? '' : nameOf(n);
+  const f = [...host.players, ...host.audience].find(p => p.name === name)?.face, n = avNum(f), kind = n === null ? '' : nameOf(n) || 'p' + (((n % 20) + 20) % 20);   // the twelve odd ones have a name; the twenty plain ones go by number
   if (!kind || !sfx.on || (!force && Date.now() - (charSaid[name] || 0) < 40000)) return;
   charSaid[name] = Date.now(); setTimeout(() => play('char-' + kind), delay);
 }

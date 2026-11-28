@@ -52,6 +52,26 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 | lead | 1 | First place changes hands | A quick rising brass and timpani sting that says a new leader has taken over, bright and short, 1.5 seconds |
 | crowd-aww | 1 | Points were only lost | A small studio audience saying a sympathetic aww, 2 seconds |
 | crowd-ooh | 1 | One player alone scored | A small studio audience going ooh, impressed, 2 seconds |
+| char-p0 | 1 | The block clay character is picked or has a big moment | A short gruff cartoon voice going hup, sturdy and cheerful, 1.5 seconds |
+| char-p1 | 1 | The star clay character is picked or has a big moment | A sparkly twinkle with a tiny high giggle, 1.5 seconds |
+| char-p2 | 1 | The drop clay character is picked or has a big moment | A watery bloop followed by a small cartoon hi, 1.5 seconds |
+| char-p3 | 1 | The gem clay character is picked or has a big moment | A bright crystal ting with a short proud hum, 1.5 seconds |
+| char-p4 | 1 | The eared clay character is picked or has a big moment | A short cartoon cat-like mrrp, curious and friendly, 1.5 seconds |
+| char-p5 | 1 | The moon clay character is picked or has a big moment | A sleepy cartoon yawn that ends in a happy hmm, 1.5 seconds |
+| char-p6 | 1 | The mitten clay character is picked or has a big moment | A soft muffled clap and a small cartoon yay, 1.5 seconds |
+| char-p7 | 1 | The hexagon clay character is picked or has a big moment | A quick cartoon bee buzz, bzz-bzz, cheeky, 1.5 seconds |
+| char-p8 | 1 | The potato clay character is picked or has a big moment | A dopey cartoon voice going duh with a soft plop, 1.5 seconds |
+| char-p9 | 1 | The hill clay character is picked or has a big moment | A low friendly cartoon ho-ho, warm and round, 1.5 seconds |
+| char-p10 | 1 | The block clay character (second color) is picked or has a big moment | A short gruff cartoon voice going hup, sturdy and cheerful, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p11 | 1 | The star clay character (second color) is picked or has a big moment | A sparkly twinkle with a tiny high giggle, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p12 | 1 | The drop clay character (second color) is picked or has a big moment | A watery bloop followed by a small cartoon hi, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p13 | 1 | The gem clay character (second color) is picked or has a big moment | A bright crystal ting with a short proud hum, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p14 | 1 | The eared clay character (second color) is picked or has a big moment | A short cartoon cat-like mrrp, curious and friendly, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p15 | 1 | The moon clay character (second color) is picked or has a big moment | A sleepy cartoon yawn that ends in a happy hmm, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p16 | 1 | The mitten clay character (second color) is picked or has a big moment | A soft muffled clap and a small cartoon yay, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p17 | 1 | The hexagon clay character (second color) is picked or has a big moment | A quick cartoon bee buzz, bzz-bzz, cheeky, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p18 | 1 | The potato clay character (second color) is picked or has a big moment | A dopey cartoon voice going duh with a soft plop, in a noticeably lower, slower voice, 1.5 seconds |
+| char-p19 | 1 | The hill clay character (second color) is picked or has a big moment | A low friendly cartoon ho-ho, warm and round, in a noticeably lower, slower voice, 1.5 seconds |
 | char-devil | 1 | The devil character is picked or has a big moment | A cartoon devil's short mischievous chuckle, playful not scary, 2 seconds |
 | char-werewolf | 1 | The werewolf character | A short cartoon wolf howl, comic, 2 seconds |
 | char-alien | 1 | The alien character | A friendly cartoon alien warble with a theremin wobble, 2 seconds |

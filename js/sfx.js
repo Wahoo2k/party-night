@@ -136,6 +136,15 @@ export function play(name) {
     // the same pop. Longer, musical pieces (fanfares, stings, crowd sounds) are left as recorded.
     try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
   }
+  // A plain clay character with no recording yet gets a little voice of its own, made here: three quick notes whose
+  // pitch, shape and rhythm come from its number, so all twenty are different.
+  const pc = /^char-p(\d+)$/.exec(name);
+  if (pc) {
+    const n = +pc[1], base = [262, 294, 330, 392, 440, 494, 523, 587, 659, 784][n % 10] * (n >= 10 ? 0.75 : 1), type = ['triangle', 'square', 'sine', 'sawtooth'][n % 4];
+    const steps = [[1, 1.26, 1.5], [1.5, 1.26, 1], [1, 1.5, 1.26], [1, 1, 1.5], [1.26, 1, 1.68]][n % 5], gap = n % 3 === 0 ? 0.09 : n % 3 === 1 ? 0.13 : 0.07;
+    try { steps.forEach((k, i) => tone({ type, f0: base * k, f1: base * k * (i === 2 ? (n % 2 ? 1.25 : 0.8) : 1.04), t: i * gap, dur: i === 2 ? 0.22 : 0.1, vol: type === 'square' || type === 'sawtooth' ? 0.16 : 0.3 })); } catch {}
+    return;
+  }
   // New sounds fall back to a close relative until their own recording exists.
   const kin = { twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh' }[name];
   if (kin) return play(kin);
