@@ -36,7 +36,7 @@ export const HOW = {
   potato: ['A category goes up on the TV, like "Name a fruit!"', 'If you are holding the potato, say an answer out loud, then tap a player on your phone to toss it to them.', 'A hidden timer is ticking. If the potato blows while you hold it, that is a burn.', 'Fewest burns at the end wins.'],
   quick: ['Every round is a quick question for the whole room.', 'Hot Take and Would You Rather: pick your answer, then guess what most of the room picked.', 'Most Likely To: vote for the player who fits best, like "most likely to sleep through an alarm".', 'You score for reading the room, not for being right.'],
   rebus: ['Every round is a different puzzle: a word picture, emoji, scrambled letters, or a picture that slowly clears.', 'Type what it says on your phone. Guess as often as you like.', 'Faster answers score more.', 'A hint appears halfway through.'],
-  shade: ['The clue-giver secretly picks one color from the grid on the TV.', 'They give a clue of one or two words, with no plain color names. Try "swimming pool" or "ketchup".', 'Everyone taps the shade they think it is.', 'An exact match scores most, and close ones still score. The clue-giver scores for every close guess.'],
+  shade: ['A drawing appears on the TV and one part of it is named.', 'Mix that exact color on your phone with the three sliders, then lock it in.', 'Some rounds you match it by eye. In memory rounds the part disappears first.', 'The closer your color, the more you score. The closest match gets a bonus.'],
   sketch: ['Everyone picks something to draw, like "a cat driving a bus", and draws it.', 'The next person only sees the drawing and guesses what it is.', 'Then that guess gets drawn, and so on down the line.', 'At the end the TV replays how each one fell apart. Tap the heart for your favorites.'],
   spin: ['A hidden phrase is on the TV. On your turn, swipe to spin the wheel on your phone.', 'Call a consonant. You earn the amount you spun for each time it appears, and you go again.', 'You can spend 250 to buy a vowel, or solve the puzzle if you know it.', 'Land on Skip and you lose your turn. Land on Wipe and you lose this round\'s points too.'],
   split: ['Your phone gives you a what-if with a blank, like "You can fly, but ____. Do you take the power?"', 'Fill in the blank so that half the room would say yes and half would say no.', 'Everyone votes yes or no on each one.', 'The closer the room is to an even split, the more you score.'],
@@ -75,5 +75,5 @@ export const FACTS = {
   dares: ['5 to 12', 30, 'Sneaky'], estimate: ['4 to 8', 15, 'Brainy'], freeze: ['3 to 10', 5, 'On your feet'], gofish: ['3 to 5', 15, 'Calm'],
   haunted: ['4 to 8', 15, 'Spooky'], hearts: ['4', 30, 'Brainy'], hunt: ['3 to 8', 5, 'On your feet'], ladder: ['3 to 6', 25, 'Game show'],
   letters: ['3 to 8', 15, 'Brainy'], midnight: ['5 to 8', 10, 'Sneaky'], missions: ['6 to 9', 30, 'Sneaky'], mystery: ['5 to 8', 30, 'Sneaky'],
-  shade: ['4 to 8', 15, 'Chatty'], split: ['5 to 10', 15, 'Silly'], wordhunt: ['5 to 8', 10, 'Sneaky'],
+  shade: ['2 to 10', 10, 'Quick'], split: ['5 to 10', 15, 'Silly'], wordhunt: ['5 to 8', 10, 'Sneaky'],
 };

@@ -163,7 +163,10 @@ function standings(list, then) {
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
   if (sfx.on) { play('rise'); play('drumroll'); if (host.settings.music) startLoop('music-standings'); }
   setTimeout(() => { now.forEach((p, i) => el.querySelector(`[data-n="${CSS.escape(p.name)}"]`)?.style.setProperty('--i', i)); if (sfx.on && el.isConnected) { play(before[0].name !== now[0].name ? 'lead' : 'pop'); charSound(now[0].name, 600); } }, 1300);
-  const done = () => { if (stand.el !== el) return; stopLoop('music-standings'); clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 450); then(); };
+  // The game stands still while the standings are up: its clocks are pushed back by however long they showed, so
+  // nothing runs out (or moves on) behind them and the 'next' that follows lands on the same moment it was pressed for.
+  const shownAt = Date.now(), key = host.state ? host.state.phase + '|' + host.state.round : '';
+  const done = () => { if (stand.el !== el) return; stopLoop('music-standings'); clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 450); if (host.state) { shiftTimes(host.state, Date.now() - shownAt); save(); } if (!host.state || host.state.phase + '|' + host.state.round === key) then(); else changed(); };
   stand.el = el; stand.timer = setTimeout(done, STAND_MS); stand.skip = done;
   el.onclick = done;
   stand.at = Date.now(); stand.order = now.map(p => p.name); stand.scores = Object.fromEntries(list.map(p => [p.name, p.score]));
@@ -1441,7 +1444,7 @@ function timerBar() {
 setInterval(timerBar, 1000);
 
 setInterval(() => {
-  if (!host.state || host.paused) return;
+  if (!host.state || host.paused || stand.el) return;   // paused, or the standings are up
   runBots();
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
   game().tick(host.state, Date.now());

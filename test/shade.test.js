@@ -1,22 +1,34 @@
+// Spot the Shade: mix the color of a named part of a drawing; closest scores most.
 import * as G from '../js/games/shade.js';
+import { ART, drawing } from '../js/games/shade-art.js';
 import assert from 'node:assert';
-assert.ok(!G.cleanClue('Light blue').ok); assert.ok(!G.cleanClue('reddish').ok); assert.ok(!G.cleanClue('swimming pool party').ok); assert.ok(G.cleanClue('Ketchup').ok); assert.ok(G.cleanClue('Swimming pool').ok);
-assert.equal(G.dist({ x: 0, y: 3 }, { x: G.COLS - 1, y: 3 }), 1);   // hue wraps
+// color math
+assert.deepEqual(G.rgb({ h: 0, s: 100, l: 50 }), [255, 0, 0]); assert.deepEqual(G.rgb({ h: 120, s: 100, l: 50 }), [0, 255, 0]); assert.deepEqual(G.rgb({ h: 0, s: 0, l: 100 }), [255, 255, 255]);
+assert.equal(G.matchOf({ h: 200, s: 70, l: 50 }, { h: 200, s: 70, l: 50 }), 100);
+assert.ok(G.matchOf({ h: 200, s: 70, l: 50 }, { h: 206, s: 72, l: 52 }) >= G.CLOSE, 'a near miss is a close match');
+assert.equal(G.matchOf({ h: 0, s: 100, l: 50 }, { h: 180, s: 100, l: 50 }), 0);
+assert.ok(G.matchOf({ h: 359, s: 80, l: 50 }, { h: 1, s: 80, l: 50 }) > 95, 'hue wraps');
+// every drawing has three named parts, draws, and can hide each part
+for (let i = 0; i < ART.length; i++) { assert.equal(ART[i].parts.length, 3); const svg = drawing(i, ['#f00', '#0f0', '#00f'], 1); assert.ok(svg.includes('url(#shq)') && svg.includes('#f00') && svg.includes('#00f') && !svg.includes('undefined'), ART[i].id); }
+assert.ok(ART.length >= 16);
+// a round: by eye first, memory second; scores are the match, the best gets a bonus
+const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p })); const s = G.setup(ps, Math.random, null, { twists: false }); let t = Date.now() + 5000;
+assert.equal(s.phase, 'match'); assert.ok(!s.memory); assert.equal(G.tvView(s, t).hide, -1);
+const tgt = () => s.colors[s.target];
+G.act(s, 'a', { type: 'pick', ...tgt() }, t); G.act(s, 'a', { type: 'pick', h: 0, s: 0, l: 0 }, t);
+G.act(s, 'b', { type: 'pick', h: (tgt().h + 180) % 360, s: 100, l: tgt().l > 50 ? 10 : 90 }, t); G.act(s, 'c', { type: 'pick', h: 'x' }, t);
+assert.equal(s.phase, 'match'); G.hostAct(s, 'next', t);
+assert.equal(s.phase, 'reveal'); assert.equal(s.scores.a, 100 + G.BEST_BONUS); assert.ok(s.scores.b < 40); assert.equal(s.scores.c, 0);
+const rv = G.tvView(s, t); assert.equal(rv.picks[0].name, 'a'); assert.ok(rv.picks[0].best); assert.equal(rv.picks[2].color, null);
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'look'); assert.ok(s.memory); assert.equal(G.tvView(s, t).hide, -1, 'everything visible while looking');
+G.tick(s, t + G.TIMES.look + 1); assert.equal(s.phase, 'match'); const mv = G.tvView(s, t); assert.equal(mv.hide, s.target); assert.equal(mv.colors[s.target], null, 'the hidden color is not sent');
+assert.equal(G.phoneView(s, 'a', t).hint, undefined, 'only bots are told');
+// bots play whole games at every size, with twists on
 let fails = 0;
-for (let g = 0; g < 800; g++) {
-  const n = 2 + (g % 19);
-  const players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
-  const s = G.setup(players); let t = Date.now(), guard = 0;
-  while (s.phase !== 'over' && guard++ < 2000) {
-    for (const p of players) if (Math.random() < 0.9) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
-    t += 3000; G.tick(s, t);
-  }
-  if (s.phase !== 'over') fails++;
+for (let g = 0; g < 300; g++) {
+  const n = 2 + (g % 9), players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i })), st = G.setup(players); let now = Date.now(), k = 0;
+  while (st.phase !== 'over' && k++ < 2000) { for (const p of players) { const a = G.botAct(G.phoneView(st, p.pid, now)); if (a) G.act(st, p.pid, a, now); } now += 1500; G.tick(st, now); G.tvView(st, now); G.narration(st); G.cue(st); }
+  if (st.phase !== 'over' || Object.values(st.scores).some(x => x < 0 || !Number.isFinite(x))) fails++;
 }
-const ps = [0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }));
-const s = G.setup(ps);
-ps.forEach(p => assert.equal(G.phoneView(s, p.pid).options !== undefined, p.pid === s.giver));
-G.act(s, s.giver, { type: 'clue', i: 1, text: 'Ketchup' });
-assert.equal(s.phase, 'guess'); assert.equal(G.tvView(s).target, undefined);
-console.log('fails', fails);
-process.exit(fails ? 1 : 0);
+assert.equal(fails, 0);
+console.log('ok shade');

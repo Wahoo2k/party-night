@@ -333,3 +333,9 @@ The bar for "launch worthy" and the batch order are in the road-to-launch doc. B
 - New effects: twist (double rounds and bonus tiles), applause (podium), stampede (GOAT Toss group landing), page (walkthrough steps), rise (standings). Each falls back to an older sound until its file exists.
 - New music: a second track for each of the nine thinking-music families, bed-intro (under the how-to card and walkthrough), music-standings (under the standings).
 - Name That Sound: 56 sounds (44).
+
+## 28 Nov evening
+- **Spot the Shade rebuilt** (Tom: "more like the Roblox game where you match the color of a drawing"). A drawing of ours on the TV (18 in js/games/shade-art.js, three named parts each, colors random every round); one part is named and everyone mixes that color on the phone with three sliders. Odd rounds are matched by eye, even rounds from memory (look for 7 s, then the part goes grey). Score = % match, +25 for the closest; 85% counts as "right" for twists. The old clue-giver version is in git history (before this commit). No known characters: we cannot use them.
+- **Twist kit** (js/twists.js): double round, double down, steal, freeze, shared by Fact or Fib, Name That Sound and Spot the Shade. Settings: "Twists" and "Steal and Freeze" switches. Not yet in Brain Teasers, Line Up, Pin Drop, Top Spot, Crowd Says. New host lines ("A steal!", "The steal comes up empty!", "Somebody starts this one frozen!") are unrecorded: ElevenLabs credits ran out.
+- **Standings bug fixed** (Tom saw it in Trivia Board): the game kept running behind the standings, so the "next" that followed skipped a step. The game now stands still while they show and its clocks are pushed back.
+- Asked about "Krillion" (rarest-answer game): a fit as a new game; not built.

@@ -1,185 +1,195 @@
-// Spot the Shade: a wall of colors on the TV. The clue-giver sees a secret shade and gives a one- or two-word
-// clue (no basic color names!). Everyone taps the shade they think it is. (Hues and Cues-style.)
+// Spot the Shade: a drawing on the TV, one part named, and everybody mixes that exact color on their phone.
+// Some rounds you match it by eye while the drawing stays up; in memory rounds you get a few seconds to look,
+// then the part goes grey and you mix it from memory. The closer your color, the more you score.
+// The drawings are ours (shade-art.js) and their colors are picked fresh every round.
 import { esc } from '../ui.js';
-import { isRude } from '../names.js';
+import { ART, drawing } from './shade-art.js';
+import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
   id: 'shade',
   name: 'Spot the Shade',
   min: 2,
   max: 20,
-  blurb: 'One-word clues, a wall of colors. Tap the exact shade.',
+  blurb: 'A drawing on the TV. Mix the exact color on your phone. Closest wins.',
 };
 
-export const COLS = 24, ROWS = 10;
-export const TIMES = { pick: 60000, guess: 40000, reveal: 9000 };
-export const BANNED = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'black', 'white', 'gray', 'grey', 'violet', 'indigo', 'cyan', 'magenta', 'teal', 'turquoise', 'maroon', 'navy', 'beige', 'tan', 'gold', 'silver', 'lime', 'aqua'];
-const ROWNAMES = 'ABCDEFGHIJ';
+export const TIMES = { look: 7000, match: 30000, reveal: 11000 };
+export const CLOSE = 85, BEST_BONUS = 25;   // a match of 85% or better counts as "right" for the twists
 
-export const colorAt = (x, y) => `hsl(${Math.round((x / COLS) * 360)} ${y < 2 ? 55 : 80}% ${Math.round(88 - y * 7)}%)`;
-export const cellName = (x, y) => `${ROWNAMES[y]}${x + 1}`;
-export const dist = (a, b) => Math.max(Math.min(Math.abs(a.x - b.x), COLS - Math.abs(a.x - b.x)), Math.abs(a.y - b.y));   // hues wrap around
-export const pointsFor = d => (d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0);
-
-export function cleanClue(t) {
-  const x = String(t || '').replace(/\s+/g, ' ').trim();
-  if (!x) return { ok: false, why: 'Give a clue.' };
-  if (x.split(' ').length > 2) return { ok: false, why: 'One or two words only.' };
-  if (!/^[A-Za-z' -]{2,30}$/.test(x)) return { ok: false, why: 'Letters only.' };
-  if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' };
-  const bad = x.toLowerCase().split(/[\s-]+/).find(w => BANNED.includes(w.replace(/(dish|ish|y|s)$/, '')) || w === 'bluish' || BANNED.includes(w));
-  if (bad) return { ok: false, why: `No color names like "${bad}"! Name a thing instead.` };
-  return { ok: true, text: x };
+// ---------- color ----------
+export const css = c => `hsl(${Math.round(c.h)} ${Math.round(c.s)}% ${Math.round(c.l)}%)`;
+export function rgb({ h, s, l }) {
+  s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [f(0), f(8), f(4)].map(x => Math.round(x * 255));
 }
+// How far apart two colors look ("redmean" distance, 0 to about 765), and that as a 0-100 match.
+export function distance(a, b) {
+  const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), rm = (r1 + r2) / 2, dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+  return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
+}
+export const matchOf = (a, b) => Math.max(0, Math.round(100 * (1 - distance(a, b) / 260)));
+const cleanPick = a => { const h = Number(a.h), s = Number(a.s), l = Number(a.l); return [h, s, l].every(Number.isFinite) ? { h: ((Math.round(h) % 360) + 360) % 360, s: Math.max(0, Math.min(100, Math.round(s))), l: Math.max(0, Math.min(100, Math.round(l))) } : null; };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const randCell = rnd => ({ x: Math.floor(rnd() * COLS), y: 1 + Math.floor(rnd() * (ROWS - 2)) });
+// Three colors that are easy to tell apart.
+function palette(rnd) {
+  for (let tries = 0; tries < 40; tries++) {
+    const cs = [0, 1, 2].map(() => ({ h: Math.floor(rnd() * 360), s: 45 + Math.floor(rnd() * 50), l: 30 + Math.floor(rnd() * 48) }));
+    if (distance(cs[0], cs[1]) > 150 && distance(cs[0], cs[2]) > 150 && distance(cs[1], cs[2]) > 150) return cs;
+  }
+  return [{ h: 8, s: 80, l: 55 }, { h: 205, s: 75, l: 50 }, { h: 48, s: 90, l: 58 }];
+}
 
-export function setup(players, rnd = Math.random) {
-  const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
-  const s = { game: 'shade', players: order, turns: Math.min(order.length <= 3 ? order.length * 2 : order.length, 8), turn: 0, round: 0, scores: Object.fromEntries(order.map(p => [p.pid, 0])) };
-  start(s, Date.now(), rnd);
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
+  const rounds = opts.short ? 4 : 6;
+  let deck = (prev?.deck || []).filter(i => i < ART.length); if (deck.length < rounds) deck = shuffle(ART.map((_, i) => i), rnd);
+  const s = {
+    game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck,
+    scores: Object.fromEntries(players.map(p => [p.pid, 0])), picks: {}, result: null, phase: 'match', deadline: 0,
+  };
+  twInit(s, opts, rnd, rounds, 50);
+  ask(s, Date.now() + 2500, rnd);
   return s;
 }
-
-function start(s, now, rnd) {
-  s.giver = s.players[s.turn % s.players.length].pid;
-  s.options = [randCell(rnd), randCell(rnd), randCell(rnd)];
-  s.target = null; s.clue = null; s.guesses = {}; s.result = null;
-  s.phase = 'pick'; s.round++;
-  s.deadline = now + TIMES.pick;
+// Rounds 1, 3, 5 are matched by eye; 2, 4, 6 from memory.
+function ask(s, now, rnd) {
+  s.r++; s.art = s.deck.shift(); s.colors = palette(rnd); s.target = Math.floor(rnd() * 3); s.memory = s.r % 2 === 0;
+  s.picks = {}; s.result = null; s.round++;
+  if (s.memory) { s.phase = 'look'; s.deadline = now + TIMES.look; } else open(s, now);
 }
-
-const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
-const guessers = s => s.players.filter(p => p.pid !== s.giver).map(p => p.pid);
-
+function open(s, now) { s.phase = 'match'; s.round++; s.deadline = now + TIMES.match; twRound(s, s.r, now); }
 function reveal(s, now) {
-  const list = guessers(s).filter(pid => s.guesses[pid]).map(pid => { const d = dist(s.guesses[pid], s.target); return { pid, name: nameOf(s, pid), ...s.guesses[pid], pts: pointsFor(d) }; });
-  list.forEach(x => (s.scores[x.pid] += x.pts));
-  const giverPts = list.filter(x => x.pts >= 2).length;
-  s.scores[s.giver] += giverPts;
-  s.result = { list, giverPts };
-  s.phase = 'reveal'; s.round++;
-  s.deadline = now + TIMES.reveal;
-}
-
-function next(s, now, rnd) {
-  s.turn++;
-  if (s.turn >= s.turns) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
-  start(s, now, rnd);
+  const before = { ...s.scores }, t = s.colors[s.target], match = {}, got = {};
+  s.players.forEach(({ pid }) => { match[pid] = s.picks[pid] ? matchOf(s.picks[pid], t) : 0; got[pid] = match[pid]; });
+  const top = Math.max(0, ...Object.values(match)), best = top >= 50 ? s.players.filter(p => match[p.pid] === top).map(p => p.pid) : [];
+  best.forEach(pid => (got[pid] += BEST_BONUS));
+  s.players.forEach(({ pid }) => (s.scores[pid] += got[pid]));
+  const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: match[pid] >= CLOSE, pts: got[pid] }])));
+  s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
+  s.result = { before, match, got, best, top };
+  s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (!a || !s.scores.hasOwnProperty(pid)) return s;
-  if (s.phase === 'pick' && pid === s.giver && a.type === 'clue') {
-    const opt = s.options[a.i];
-    const r = cleanClue(a.text);
-    if (!opt || !r.ok) return s;
-    s.target = opt; s.clue = r.text;
-    s.phase = 'guess'; s.round++; s.deadline = now + TIMES.guess;
-  } else if (s.phase === 'guess' && pid !== s.giver && a.type === 'guess' && !s.guesses[pid]) {
-    const x = Math.round(Number(a.x)), y = Math.round(Number(a.y));
-    if (!(x >= 0 && x < COLS && y >= 0 && y < ROWS)) return s;
-    s.guesses[pid] = { x, y };
-    if (guessers(s).every(g => s.guesses[g])) reveal(s, now);
-  }
+  if (s.phase === 'match' && twAct(s, pid, a, !!s.picks[pid])) return s;
+  if (!a || s.phase !== 'match' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] || twFrozen(s, pid, now)) return s;
+  const c = cleanPick(a); if (!c) return s;
+  s.picks[pid] = c;
+  if (s.players.every(p => s.picks[p.pid])) reveal(s, now);
   return s;
 }
-
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'pick') next(s, now, rnd);
-  else if (s.phase === 'guess') reveal(s, now);
-  else if (s.phase === 'reveal') next(s, now, rnd);
+  if (s.phase === 'look') open(s, now);
+  else if (s.phase === 'match') reveal(s, now);
+  else if (s.phase === 'reveal') { if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else ask(s, now, rnd); }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
-const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
+const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
+const part = s => ART[s.art].parts[s.target];
+const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
+
 export function narration(s) {
-  if (s.phase === 'pick') return s.turn === 0 ? `Welcome to Spot the Shade! One of you sees a secret color and gives a clue. No color names allowed! ${nameOf(s, s.giver)} is up first.` : `${['A new secret shade.', 'Next color.', 'Someone new picks a color.'][s.turn % 3]} ${nameOf(s, s.giver)} is picking.`;
-  if (s.phase === 'guess') return `The clue is in. Find that shade! The clue is: ${s.clue}.`;
-  if (s.phase === 'reveal') { const best = s.result.list.filter(x => x.pts === 3); return best.length ? `Bullseye! Well spotted, ${best.map(x => x.name).join(' and ')}.` : ['So close!', 'Nobody hit it exactly.', 'Near enough to argue about.'][s.turn % 3]; }
-  if (s.phase === 'over') return `${ranking(s)[0].name} has the best eye for color!`;
+  if (s.phase === 'look') return `${rot(['Memory round! Take a good look.', 'This one is from memory. Remember these colors.', 'Memory round. Study the colors while you can.'], s.r)}`;
+  if (s.phase === 'match') {
+    const lead = s.r === 1 ? 'Welcome to Spot the Shade! Mix the color on your phone. The closer you get, the more you score.' : twSayAsk(s);
+    return `${lead} ${s.memory ? `What color was the ${part(s)}?` : `Match the color of the ${part(s)}.`}`.trim();
+  }
+  if (s.phase === 'reveal') {
+    const top = s.result.top;
+    const line = top >= 97 ? rot(['Wow. That is almost perfect!', 'A near-perfect match!'], s.r) : top >= CLOSE ? rot(['Very close!', 'Good eye!', 'That is a close one.'], s.r) : top >= 60 ? rot(['Not bad. Not great.', 'Close enough to count. Barely.', 'Somebody was in the right neighborhood.'], s.r) : rot(['Oh dear. Nobody was close.', 'Were we looking at the same picture?', 'That was not anybody\'s color.'], s.r);
+    return `${line} ${twSayReveal(s)}`.trim();
+  }
+  if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'pick') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Spot the Shade' : nameOf(s, s.giver), sub: s.turn === 0 ? 'No color names!' : 'is giving the clue' };
-  if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
-  if (s.phase === 'reveal') return { sound: s.result.list.some(x => x.pts === 3) ? 'win' : 'drumroll', wait: 900, fx: s.result.list.some(x => x.pts === 3) ? 'confetti' : null };
+  if (s.phase === 'look') return { sound: 'sting-show', wait: 900, title: 'Memory Round', sub: 'Remember the colors' };
+  if (s.phase === 'match') return s.r === 1 ? { sound: 'fanfare', wait: 1500, title: 'Spot the Shade', sub: 'Mix the exact color' } : s.tw?.double ? { sound: 'twist', wait: 700 } : { sound: 'whoosh', wait: 300 };
+  if (s.phase === 'reveal') return { sound: 'drumroll', after: s.result.top >= CLOSE ? 'win' : s.result.top >= 60 ? 'points' : 'lose', wait: 1500, react: s.result.top >= CLOSE ? 'cheer' : s.result.top < 60 ? 'laugh' : null, fx: s.result.top >= 97 ? 'gold' : null };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
-
-const BOT_CLUES = ['Cherry', 'Ketchup', 'Pumpkin', 'Tangerine', 'Banana', 'Lemon', 'Pickle', 'Grass', 'Forest', 'Mint', 'Pool', 'Sky', 'Ocean', 'Denim', 'Grape', 'Plum', 'Lilac', 'Bubblegum', 'Rose', 'Raspberry'];
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'pick' && v.isGiver) { const i = Math.floor(rnd() * 3); return { type: 'clue', i, text: BOT_CLUES[Math.floor((v.options[i].x / COLS) * BOT_CLUES.length)] }; }
-  if (v.phase === 'guess' && !v.isGiver && !v.guessed && v._t) { const j = () => Math.round((rnd() - 0.5) * 4); return { type: 'guess', x: (v._t.x + j() + COLS) % COLS, y: Math.max(0, Math.min(ROWS - 1, v._t.y + j())) }; }
-  return null;
+  if (v.phase !== 'match' || v.pick) return null;
+  const t = twBot(v.tw, rnd); if (t) return t;
+  if (v.tw?.frozenMs > 0 || rnd() > 0.5 || !v.hint) return null;
+  const wob = n => (rnd() - 0.5) * 2 * n * (v.memory ? 1.6 : 1);
+  return { type: 'pick', h: v.hint.h + wob(22), s: v.hint.s + wob(18), l: v.hint.l + wob(12) };
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, turn: s.turn + 1, turns: s.turns, giver: nameOf(s, s.giver), clue: s.clue, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
-  if (s.phase === 'guess') { v.n = Object.keys(s.guesses).length; v.total = guessers(s).length; }
-  if (s.phase === 'reveal') { v.target = s.target; v.result = s.result; }
+  const v = { phase: s.phase, r: s.r, of: s.rounds, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, s.phase === 'reveal' ? s.scores : s.scores) };
+  if (s.phase === 'over') return v;
+  const hidden = s.phase === 'match' && s.memory;
+  v.art = s.art; v.what = ART[s.art].name; v.part = part(s); v.memory = s.memory; v.hide = hidden ? s.target : -1;
+  v.colors = s.colors.map((c, i) => (hidden && i === s.target ? null : css(c)));
+  if (s.phase === 'match') { v.players = s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })); v.tw = twTv(s, now); }
+  if (s.phase === 'reveal') {
+    v.tw = twTv(s, now); v.target = css(s.colors[s.target]);
+    v.picks = s.players.map(p => ({ name: p.name, color: s.picks[p.pid] ? css(s.picks[p.pid]) : null, match: s.result.match[p.pid], got: s.result.got[p.pid], best: s.result.best.includes(p.pid) })).sort((a, b) => b.match - a.match);
+  }
   return v;
 }
-export function phoneView(s, pid) {
-  if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, round: s.round, isGiver: pid === s.giver, giver: nameOf(s, s.giver), clue: s.clue, score: s.scores[pid] };
-  if (s.phase === 'pick' && v.isGiver) v.options = s.options;
-  if (s.phase === 'guess') { v.guessed = !!s.guesses[pid]; if (String(pid).startsWith('bot-')) v._t = s.target; }
-  if (s.phase === 'reveal') { v.target = s.target; v.mine = s.result.list.find(x => x.pid === pid) || null; v.giverPts = s.result.giverPts; }
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+export function phoneView(s, pid, now = Date.now()) {
+  if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
+  const v = { phase: s.phase, r: s.r, of: s.rounds, score: s.scores[pid] };
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
+  v.part = part(s); v.what = ART[s.art].name; v.memory = s.memory;
+  if (s.phase === 'match') { v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
+  if (s.phase === 'reveal') { v.tw = twPhone(s, pid, now, true); v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.target = css(s.colors[s.target]); v.match = s.result.match[pid]; v.got = s.result.got[pid]; v.best = s.result.best.includes(pid); }
   return v;
 }
 
-function grid({ target, marks = [], pickable = false, zoom = null } = {}) {
-  const xs = zoom ? Array.from({ length: 7 }, (_, i) => (zoom.x - 3 + i + COLS) % COLS) : Array.from({ length: COLS }, (_, i) => i);
-  const ys = zoom ? Array.from({ length: 5 }, (_, i) => zoom.y - 2 + i).filter(y => y >= 0 && y < ROWS) : Array.from({ length: ROWS }, (_, i) => i);
-  const cells = ys.map(y => xs.map(x => {
-    const here = marks.filter(m => m.x === x && m.y === y);
-    const isT = target && target.x === x && target.y === y;
-    const near = target && dist({ x, y }, target) === 1;
-    return `<div class="shc ${isT ? 'target' : ''} ${near ? 'near' : ''}" style="background:${colorAt(x, y)}" ${pickable ? `data-x="${x}" data-y="${y}"` : ''}>${zoom ? `<small>${cellName(x, y)}</small>` : ''}${here.map(m => `<b class="shm" title="${esc(m.label)}">${esc(m.label.length <= 8 ? m.label : m.label.slice(0, 7) + '…')}</b>`).join('')}</div>`;
-  }).join('')).join('');
-  return `<div class="shgrid ${zoom ? 'zoom' : ''}" style="--cols:${xs.length}">${cells}</div>`;
-}
-
+// ---------- drawing the screens ----------
 export function renderTV(v, el) {
-  document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
-  const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
-  let h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p>`;
-  if (v.phase === 'pick') h += `<h2>${esc(v.giver)} is choosing a secret shade…</h2>${grid()}<button class="btn ghost" data-host="next">Skip turn</button><div class="how"><h3>How to play</h3><ol><li>The clue-giver secretly picks one of these colors.</li><li>They give a clue of one or two words. No basic color names like "blue" or "green". Try "swimming pool" or "ketchup".</li><li>Everyone taps the shade they think it is.</li><li>Exact = 3 points, one away = 2, two away = 1. The clue-giver scores for every close guess.</li></ol></div>`;
-  if (v.phase === 'guess') h += `<div class="cq">“${esc(v.clue)}”</div>${grid()}<p class="muted center">${v.n} of ${v.total} guessed <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Reveal now</button>`;
-  if (v.phase === 'reveal') h += `<div class="cq">“${esc(v.clue)}”</div>${grid({ target: v.target, marks: v.result.list.map(x => ({ x: x.x, y: x.y, label: x.name })) })}<p class="say center">The shade was <b>${cellName(v.target.x, v.target.y)}</b>. ${esc(v.giver)} gets ${v.result.giverPts}.</p><div class="shres">${v.result.list.map(x => `<span class="${x.pts ? 'win' : 'muted'}">${esc(x.name)} +${x.pts}</span>`).join('')}</div><button class="btn" data-host="next">Next</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} has the best eye!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  document.body.classList.toggle('day', true);
+  const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
+  let h = '';
+  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  else {
+    const pic = `<div class="shpic">${drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide)}</div>`;
+    const head = `<p class="cat">Round ${v.r} of ${v.of} · ${v.memory ? 'from memory' : 'match it by eye'} ${v.phase !== 'reveal' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
+    if (v.phase === 'look') h = `${head}<div class="shrow">${pic}<div class="shside"><h2 class="shq">Memory round</h2><p class="say">Remember the colors of this ${esc(v.what)}. One of them is about to disappear.</p></div></div><button class="btn ghost" data-host="next">Ready</button>`;
+    else if (v.phase === 'match') h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shq">${esc(v.part)}</h2>${twTvHtml(v.tw, false)}<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the color</button>`;
+    else h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">The ${esc(v.part)} was</p><div class="shreal" style="background:${v.target}"></div>
+        <div class="shpicks">${v.picks.map((p, i) => `<div class="shpk ${p.best ? 'best' : ''}" style="animation-delay:${0.5 + i * 0.3}s"><i style="background:${p.color || 'repeating-linear-gradient(45deg,#c3c6d8 0 8px,#d9dbe8 8px 16px)'}"></i><span>${esc(p.name)}</span><b>${p.color ? p.match + '%' : '–'}</b><em>${p.got > 0 ? '+' + p.got : p.got < 0 ? p.got : ''}</em></div>`).join('')}</div>${twTvHtml(v.tw, true)}</div></div><button class="btn ghost" data-host="next">${v.r >= v.of ? 'Finish' : 'Next drawing'}</button>`;
+  }
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sh">${h}</div>${scores}</div>`;
 }
 
-let ui = { round: -1, opt: 0, zoom: null };
+// The phone's mixer keeps its sliders between redraws; a new round starts it fresh.
+let mix = { key: '', h: 0, s: 80, l: 55 };
 export function renderPhone(v, el, send) {
-  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  if (ui.round !== v.round) ui = { round: v.round, opt: 0, zoom: null };
-  let h = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
-  if (v.phase === 'pick' && v.isGiver) {
-    const o = v.options[ui.opt];
-    h += `<h2>Pick a secret shade</h2><div class="shopts">${v.options.map((c, i) => `<button class="shopt ${ui.opt === i ? 'on' : ''}" data-o="${i}" style="background:${colorAt(c.x, c.y)}"></button>`).join('')}</div><p class="muted">Your shade: <b>${cellName(o.x, o.y)}</b></p><form id="shf"><input id="shc" maxlength="30" autocomplete="off" placeholder="A thing that's this color"><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form><p class="muted small">One or two words. No color names!</p>`;
-  } else if (v.phase === 'pick') h += `<h2>${esc(v.giver)} is choosing…</h2>`;
-  else if (v.phase === 'guess' && v.isGiver) h += `<h2>Your clue: “${esc(v.clue)}”</h2><p class="say">No hints now!</p>`;
-  else if (v.phase === 'guess' && v.guessed) h += '<h2>Locked in!</h2><p class="say">Watch the TV.</p>';
-  else if (v.phase === 'guess') h += `<div class="cq small">“${esc(v.clue)}”</div>${ui.zoom ? `<p class="muted">Tap the exact shade</p>${grid({ pickable: true, zoom: ui.zoom })}<button class="btn ghost" id="back">← Whole wall</button>` : `<p class="muted">Tap near the color, then pick the exact shade</p>${grid({ pickable: true })}`}`;
-  else if (v.phase === 'reveal') h += `<h2 class="${v.mine?.pts ? 'win' : ''}">${v.isGiver ? `+${v.giverPts}` : v.mine ? `+${v.mine.pts}` : 'No guess'}</h2><div class="shswatch" style="background:${colorAt(v.target.x, v.target.y)}"></div><p class="muted">It was ${cellName(v.target.x, v.target.y)}.</p>`;
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'Best eye in the room!' : `You came #${v.place}`}</h2>`;
-  el.innerHTML = h;
-  el.querySelectorAll('[data-o]').forEach(b => (b.onclick = () => { ui.opt = Number(b.dataset.o); const t = el.querySelector('#shc')?.value || ''; renderPhone(v, el, send); el.querySelector('#shc').value = t; }));
-  const f = el.querySelector('#shf');
-  if (f) f.onsubmit = e => { e.preventDefault(); const r = cleanClue(f.querySelector('#shc').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'clue', i: ui.opt, text: r.text }); };
-  el.querySelectorAll('[data-x]').forEach(b => (b.onclick = () => {
-    const x = Number(b.dataset.x), y = Number(b.dataset.y);
-    if (!ui.zoom) { ui.zoom = { x, y: Math.max(2, Math.min(ROWS - 3, y)) }; renderPhone(v, el, send); return; }
-    el.querySelectorAll('[data-x]').forEach(c => c.removeAttribute('data-x'));
-    send({ type: 'guess', x, y });
-  }));
-  el.querySelector('#back')?.addEventListener('click', () => { ui.zoom = null; renderPhone(v, el, send); });
+  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'look') { el.innerHTML = `<h2>👀 Memory round</h2><p class="say">Look at the TV and remember the colors of the ${esc(v.what)}.</p>`; return; }
+  if (v.phase === 'reveal') {
+    el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>The ${esc(v.part)}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
+    return;
+  }
+  if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; return; }
+  const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55 };
+  const iced = twFrozenLeft(v.tw) > 0;
+  el.innerHTML = `<p class="muted">${v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}</h2>${twPhoneHtml(v.tw)}
+    <div class="shmix"><div class="shswatch" id="shsw"></div>
+      <label>Color<input type="range" id="shh" min="0" max="359" value="${mix.h}"></label>
+      <label>Strength<input type="range" id="shs" min="0" max="100" value="${mix.s}"></label>
+      <label>Light<input type="range" id="shl" min="5" max="95" value="${mix.l}"></label>
+    </div>
+    <button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small">${v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
+  const sw = el.querySelector('#shsw'), H = el.querySelector('#shh'), S = el.querySelector('#shs'), L = el.querySelector('#shl');
+  const paint = () => {
+    mix.h = +H.value; mix.s = +S.value; mix.l = +L.value;
+    sw.style.background = css(mix);
+    H.style.background = `linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map(x => `hsl(${x} ${mix.s}% ${mix.l}%)`).join(',')})`;
+    S.style.background = `linear-gradient(90deg,hsl(${mix.h} 0% ${mix.l}%),hsl(${mix.h} 100% ${mix.l}%))`;
+    L.style.background = `linear-gradient(90deg,hsl(${mix.h} ${mix.s}% 5%),hsl(${mix.h} ${mix.s}% 50%),hsl(${mix.h} ${mix.s}% 95%))`;
+  };
+  [H, S, L].forEach(x => (x.oninput = paint)); paint();
+  el.querySelector('#shgo').onclick = () => send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l });
+  twBind(el, send, () => renderPhone(v, el, send));
 }
