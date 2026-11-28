@@ -124,3 +124,81 @@ export function drawing(i, colors, hide = -1) {
   const f = k => (k === hide ? 'url(#shq)' : colors[k]);
   return `<svg class="shart" viewBox="0 0 400 400" role="img" aria-label="${a.name}"><defs><pattern id="shq" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="26" height="26" fill="#d9dbe8"/><rect width="13" height="26" fill="#c3c6d8"/></pattern></defs>${a.draw(f)}</svg>`;
 }
+
+// "You know this one" rounds: things whose color everybody knows, with that part left blank. The color is the
+// usual one for the thing; f is the paint for the blank part (the grey hatch, or the real color at the reveal).
+export const KNOWN = [
+  { id: 'bus', q: 'a school bus', color: { h: 45, s: 100, l: 50 }, draw: f => `
+    <rect x="40" y="110" width="320" height="170" rx="26" fill="${f}" ${o}/><rect x="40" y="225" width="320" height="16" fill="${INK}"/>
+    <rect x="70" y="135" width="60" height="60" rx="8" fill="#bfe6ff" ${o} stroke-width="5"/><rect x="145" y="135" width="60" height="60" rx="8" fill="#bfe6ff" ${o} stroke-width="5"/><rect x="220" y="135" width="60" height="60" rx="8" fill="#bfe6ff" ${o} stroke-width="5"/><rect x="295" y="135" width="45" height="110" rx="8" fill="#bfe6ff" ${o} stroke-width="5"/>
+    <circle cx="115" cy="285" r="34" fill="${INK}"/><circle cx="115" cy="285" r="14" fill="#c9cde0"/><circle cx="290" cy="285" r="34" fill="${INK}"/><circle cx="290" cy="285" r="14" fill="#c9cde0"/>` },
+  { id: 'stop', q: 'a stop sign', color: { h: 0, s: 85, l: 45 }, draw: f => `
+    <rect x="188" y="250" width="24" height="130" fill="#8a8fb8" ${o}/>
+    <path d="M145 40 H255 L335 120 V230 L255 310 H145 L65 230 V120 Z" fill="${f}" ${o}/>
+    <path d="M152 58 H248 L318 128 V222 L248 292 H152 L82 222 V128 Z" fill="none" stroke="#fff" stroke-width="7"/>
+    <rect x="120" y="150" width="160" height="50" rx="8" fill="#fff" opacity=".9"/>` },
+  { id: 'tennis', q: 'a tennis ball', color: { h: 68, s: 85, l: 55 }, draw: f => `
+    <circle cx="200" cy="200" r="150" fill="${f}" ${o}/>
+    <path d="M95 95 Q190 200 95 305 M305 95 Q210 200 305 305" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'carrot', q: 'a carrot', color: { h: 28, s: 92, l: 52 }, draw: f => `
+    <path d="M250 110 Q230 40 265 30 Q262 75 275 100 Q300 45 335 55 Q305 85 300 120 Q345 100 365 130 Q320 135 290 150 Z" fill="#4caf50" ${o}/>
+    <path d="M225 115 Q300 110 300 165 Q250 290 60 370 Q120 190 225 115 Z" fill="${f}" ${o}/>
+    <path d="M205 170 l30 18 M165 230 l28 16 M125 290 l24 12" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'berry', q: 'a strawberry', color: { h: 354, s: 80, l: 48 }, draw: f => `
+    <path d="M200 380 Q40 270 80 150 Q130 90 200 110 Q270 90 320 150 Q360 270 200 380 Z" fill="${f}" ${o}/>
+    <path d="M200 115 Q150 60 95 95 Q150 110 165 140 Q200 120 235 140 Q250 110 305 95 Q250 60 200 115 Z" fill="#4caf50" ${o}/><path d="M200 110 V60" ${o}/>
+    <path d="M150 190 v12 M200 180 v12 M250 190 v12 M170 250 v12 M230 250 v12 M200 310 v12" stroke="#ffe38a" stroke-width="8" stroke-linecap="round"/>` },
+  { id: 'bball', q: 'a basketball', color: { h: 22, s: 82, l: 48 }, draw: f => `
+    <circle cx="200" cy="200" r="150" fill="${f}" ${o}/>
+    <path d="M50 200 H350 M200 50 V350 M95 95 Q170 200 95 305 M305 95 Q230 200 305 305" fill="none" ${o}/>` },
+  { id: 'duck', q: 'a rubber duck', color: { h: 50, s: 100, l: 55 }, draw: f => `
+    <path d="M60 250 Q50 180 120 200 Q170 215 190 190 Q150 150 175 100 Q200 55 255 65 Q310 80 305 140 Q300 175 275 195 Q350 215 340 280 Q325 350 200 350 Q75 350 60 250 Z" fill="${f}" ${o}/>
+    <path d="M300 120 Q360 115 365 140 Q340 160 300 152 Z" fill="#f28a1d" ${o}/>${eye(255, 115, 13)}
+    <path d="M150 265 Q200 300 250 265" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'frog', q: 'a frog', color: { h: 110, s: 55, l: 42 }, draw: f => `
+    <ellipse cx="200" cy="250" rx="150" ry="105" fill="${f}" ${o}/>
+    <circle cx="130" cy="140" r="48" fill="${f}" ${o}/><circle cx="270" cy="140" r="48" fill="${f}" ${o}/>
+    ${eye(130, 135, 24)}${eye(270, 135, 24)}
+    <path d="M110 255 Q200 330 290 255" ${o} fill="none"/><ellipse cx="200" cy="300" rx="55" ry="30" fill="#fff8" />
+    <path d="M60 330 q-25 25 5 40 M340 330 q25 25 -5 40" ${o} fill="none"/>` },
+  { id: 'flamingo', q: 'a flamingo', color: { h: 340, s: 90, l: 72 }, draw: f => `
+    <path d="M205 270 V375 M175 375 H235" ${o} fill="none"/>
+    <path d="M150 80 Q150 30 195 35 Q235 40 235 80 Q235 130 190 160 Q150 190 200 200 Q300 190 320 240 Q310 300 200 290 Q110 285 110 220 Q112 170 160 140 Q190 120 190 85 Q185 70 170 75 L150 80 Z" fill="${f}" ${o}/>
+    <path d="M150 80 L105 95 L150 105 Z" fill="${INK}" ${o}/>${eye(190, 65, 8)}` },
+  { id: 'eggplant', q: 'an eggplant', color: { h: 285, s: 42, l: 28 }, draw: f => `
+    <path d="M250 110 Q330 150 310 250 Q285 370 180 370 Q80 365 90 270 Q100 190 190 150 Q220 135 250 110 Z" fill="${f}" ${o}/>
+    <path d="M225 95 Q250 60 285 55 L300 80 Q275 90 268 120 Q300 120 315 150 Q275 150 255 135 Q235 160 200 160 Q215 130 225 95 Z" fill="#4caf50" ${o}/>
+    <path d="M130 250 Q135 300 175 325" fill="none" stroke="#fff6" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'blueberry', q: 'a blueberry', color: { h: 225, s: 48, l: 38 }, draw: f => `
+    <circle cx="200" cy="215" r="150" fill="${f}" ${o}/>
+    <path d="M200 100 l22 30 l36 -8 l-14 34 l26 26 l-36 6 l-12 34 l-22 -30 l-36 8 l14 -34 l-26 -26 l36 -6 Z" fill="${INK}" opacity=".55"/>
+    <path d="M95 190 Q105 130 150 105" fill="none" stroke="#fff6" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'choc', q: 'a chocolate bar', color: { h: 22, s: 55, l: 25 }, draw: f => `
+    <g transform="rotate(-12 200 200)"><rect x="90" y="60" width="220" height="290" rx="14" fill="${f}" ${o}/>
+    <path d="M90 130 H310 M90 200 H310 M90 270 H310 M163 60 V350 M237 60 V350" ${o} fill="none" stroke-width="5"/>
+    <rect x="80" y="230" width="240" height="130" rx="10" fill="#c9cde0" ${o}/><path d="M80 262 l30 -22 l30 22 l30 -22 l30 22 l30 -22 l30 22 l30 -22 l30 22" ${o} fill="none" stroke-width="5"/></g>` },
+  { id: 'snowman', q: 'a snowman', color: { h: 0, s: 0, l: 97 }, draw: f => `
+    <rect x="0" y="0" width="400" height="400" fill="#9ccff0"/>
+    <circle cx="200" cy="290" r="95" fill="${f}" ${o}/><circle cx="200" cy="165" r="68" fill="${f}" ${o}/>
+    <rect x="150" y="45" width="100" height="65" fill="${INK}"/><rect x="125" y="100" width="150" height="16" rx="6" fill="${INK}"/>
+    <circle cx="178" cy="150" r="8" fill="${INK}"/><circle cx="222" cy="150" r="8" fill="${INK}"/><path d="M200 165 L250 178 L200 185 Z" fill="#f28a1d" ${o} stroke-width="5"/>
+    <circle cx="200" cy="250" r="8" fill="${INK}"/><circle cx="200" cy="290" r="8" fill="${INK}"/><circle cx="200" cy="330" r="8" fill="${INK}"/>
+    <path d="M135 215 Q200 245 265 215 L262 235 Q200 265 138 235 Z" fill="#e2473b" ${o} stroke-width="5"/>` },
+  { id: 'eight', q: 'an eight ball', color: { h: 0, s: 0, l: 8 }, draw: f => `
+    <rect x="0" y="0" width="400" height="400" fill="#3fa36b"/>
+    <circle cx="200" cy="200" r="150" fill="${f}" stroke="#fff" stroke-width="7"/>
+    <circle cx="200" cy="165" r="62" fill="#fff"/><text x="200" y="198" font-size="92" font-weight="800" text-anchor="middle" font-family="Outfit,Arial,sans-serif" fill="${INK}">8</text>` },
+  { id: 'pig', q: 'a pig', color: { h: 350, s: 78, l: 80 }, draw: f => `
+    <path d="M95 110 L70 45 L140 80 Z" fill="${f}" ${o}/><path d="M305 110 L330 45 L260 80 Z" fill="${f}" ${o}/>
+    <circle cx="200" cy="210" r="145" fill="${f}" ${o}/>
+    <ellipse cx="200" cy="250" rx="62" ry="45" fill="#fff5" ${o}/><ellipse cx="180" cy="250" rx="9" ry="15" fill="${INK}"/><ellipse cx="220" cy="250" rx="9" ry="15" fill="${INK}"/>
+    ${eye(145, 170, 15)}${eye(255, 170, 15)}` },
+  { id: 'orange', q: 'an orange', color: { h: 30, s: 100, l: 50 }, draw: f => `
+    <circle cx="200" cy="225" r="145" fill="${f}" ${o}/>
+    <path d="M200 85 Q230 30 290 45 Q265 95 205 90 Z" fill="#4caf50" ${o}/><path d="M200 88 V62" ${o}/>
+    <path d="M100 200 Q110 140 155 115" fill="none" stroke="#fff6" stroke-width="12" stroke-linecap="round"/>` },
+];
+export function knownDrawing(i, color) {
+  const a = KNOWN[i]; if (!a) return '';
+  return `<svg class="shart" viewBox="0 0 400 400" role="img" aria-label="${a.q}"><defs><pattern id="shq" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="26" height="26" fill="#d9dbe8"/><rect width="13" height="26" fill="#c3c6d8"/></pattern></defs>${a.draw(color || 'url(#shq)')}</svg>`;
+}

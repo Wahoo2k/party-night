@@ -1,9 +1,9 @@
 // Spot the Shade: a drawing on the TV, one part named, and everybody mixes that exact color on their phone.
-// Some rounds you match it by eye while the drawing stays up; in memory rounds you get a few seconds to look,
-// then the part goes grey and you mix it from memory. The closer your color, the more you score.
+// Three kinds of round. By eye: the drawing stays up and you match a part. You know this one: a thing whose color
+// everybody knows (a school bus, a flamingo) is shown blank. Memory: a few seconds to look, then a part goes grey. The closer your color, the more you score.
 // The drawings are ours (shade-art.js) and their colors are picked fresh every round.
 import { esc } from '../ui.js';
-import { ART, drawing } from './shade-art.js';
+import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
@@ -44,24 +44,28 @@ function palette(rnd) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const rounds = opts.short ? 4 : 6;
   let deck = (prev?.deck || []).filter(i => i < ART.length); if (deck.length < rounds) deck = shuffle(ART.map((_, i) => i), rnd);
+  let kdeck = (prev?.kdeck || []).filter(i => i < KNOWN.length); if (kdeck.length < 3) kdeck = shuffle(KNOWN.map((_, i) => i), rnd);
   const s = {
-    game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck,
+    game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck, kdeck,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), picks: {}, result: null, phase: 'match', deadline: 0,
   };
   twInit(s, opts, rnd, rounds, 50);
   ask(s, Date.now() + 2500, rnd);
   return s;
 }
-// Rounds 1, 3, 5 are matched by eye; 2, 4, 6 from memory.
+export const KINDS = ['eye', 'known', 'memory', 'known', 'eye', 'memory'];
 function ask(s, now, rnd) {
-  s.r++; s.art = s.deck.shift(); s.colors = palette(rnd); s.target = Math.floor(rnd() * 3); s.memory = s.r % 2 === 0;
+  s.r++; s.kind = KINDS[(s.r - 1) % KINDS.length]; s.memory = s.kind === 'memory';
+  if (s.kind === 'known') { s.known = s.kdeck.shift(); s.colors = [KNOWN[s.known].color]; s.target = 0; }
+  else { s.art = s.deck.shift(); s.colors = palette(rnd); s.target = Math.floor(rnd() * 3); }
   s.picks = {}; s.result = null; s.round++;
   if (s.memory) { s.phase = 'look'; s.deadline = now + TIMES.look; } else open(s, now);
 }
 function open(s, now) { s.phase = 'match'; s.round++; s.deadline = now + TIMES.match; twRound(s, s.r, now); }
 function reveal(s, now) {
   const before = { ...s.scores }, t = s.colors[s.target], match = {}, got = {};
-  s.players.forEach(({ pid }) => { match[pid] = s.picks[pid] ? matchOf(s.picks[pid], t) : 0; got[pid] = match[pid]; });
+  const m = c => (s.kind === 'known' ? Math.max(0, Math.round(100 * (1 - distance(c, t) / 340))) : matchOf(c, t));   // which red is a stop sign? Be kinder there
+  s.players.forEach(({ pid }) => { match[pid] = s.picks[pid] ? m(s.picks[pid]) : 0; got[pid] = match[pid]; });
   const top = Math.max(0, ...Object.values(match)), best = top >= 50 ? s.players.filter(p => match[p.pid] === top).map(p => p.pid) : [];
   best.forEach(pid => (got[pid] += BEST_BONUS));
   s.players.forEach(({ pid }) => (s.scores[pid] += got[pid]));
@@ -89,14 +93,15 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
 const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
-const part = s => ART[s.art].parts[s.target];
+const part = s => (s.kind === 'known' ? KNOWN[s.known].q : ART[s.art].parts[s.target]);
+const what = s => (s.kind === 'known' ? KNOWN[s.known].q : ART[s.art].name);
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 
 export function narration(s) {
   if (s.phase === 'look') return `${rot(['Memory round! Take a good look.', 'This one is from memory. Remember these colors.', 'Memory round. Study the colors while you can.'], s.r)}`;
   if (s.phase === 'match') {
     const lead = s.r === 1 ? 'Welcome to Spot the Shade! Mix the color on your phone. The closer you get, the more you score.' : twSayAsk(s);
-    return `${lead} ${s.memory ? `What color was the ${part(s)}?` : `Match the color of the ${part(s)}.`}`.trim();
+    return `${lead} ${s.kind === 'known' ? `${rot(['You know this one.', 'No picture to copy this time.', 'From what you know.'], s.r)} What color is ${part(s)}?` : s.memory ? `What color was the ${part(s)}?` : `Match the color of the ${part(s)}.`}`.trim();
   }
   if (s.phase === 'reveal') {
     const top = s.result.top;
@@ -125,8 +130,9 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r, of: s.rounds, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, s.phase === 'reveal' ? s.scores : s.scores) };
   if (s.phase === 'over') return v;
   const hidden = s.phase === 'match' && s.memory;
-  v.art = s.art; v.what = ART[s.art].name; v.part = part(s); v.memory = s.memory; v.hide = hidden ? s.target : -1;
-  v.colors = s.colors.map((c, i) => (hidden && i === s.target ? null : css(c)));
+  v.kind = s.kind; v.what = what(s); v.part = part(s); v.memory = s.memory;
+  if (s.kind === 'known') { v.known = s.known; v.colors = [s.phase === 'reveal' ? css(s.colors[0]) : null]; v.hide = 0; }
+  else { v.art = s.art; v.hide = hidden ? s.target : -1; v.colors = s.colors.map((c, i) => (hidden && i === s.target ? null : css(c))); }
   if (s.phase === 'match') { v.players = s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })); v.tw = twTv(s, now); }
   if (s.phase === 'reveal') {
     v.tw = twTv(s, now); v.target = css(s.colors[s.target]);
@@ -138,7 +144,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, r: s.r, of: s.rounds, score: s.scores[pid] };
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
-  v.part = part(s); v.what = ART[s.art].name; v.memory = s.memory;
+  v.part = part(s); v.what = what(s); v.memory = s.memory; v.kind = s.kind;
   if (s.phase === 'match') { v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
   if (s.phase === 'reveal') { v.tw = twPhone(s, pid, now, true); v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.target = css(s.colors[s.target]); v.match = s.result.match[pid]; v.got = s.result.got[pid]; v.best = s.result.best.includes(pid); }
   return v;
@@ -151,11 +157,12 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
-    const pic = `<div class="shpic">${drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide)}</div>`;
-    const head = `<p class="cat">Round ${v.r} of ${v.of} · ${v.memory ? 'from memory' : 'match it by eye'} ${v.phase !== 'reveal' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
+    const pic = `<div class="shpic">${v.kind === 'known' ? knownDrawing(v.known, v.colors[0]) : drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide)}</div>`;
+    const lead = v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the';
+    const head = `<p class="cat">Round ${v.r} of ${v.of} · ${v.kind === 'known' ? 'you know this one' : v.memory ? 'from memory' : 'match it by eye'} ${v.phase !== 'reveal' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
     if (v.phase === 'look') h = `${head}<div class="shrow">${pic}<div class="shside"><h2 class="shq">Memory round</h2><p class="say">Remember the colors of this ${esc(v.what)}. One of them is about to disappear.</p></div></div><button class="btn ghost" data-host="next">Ready</button>`;
-    else if (v.phase === 'match') h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shq">${esc(v.part)}</h2>${twTvHtml(v.tw, false)}<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the color</button>`;
-    else h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">The ${esc(v.part)} was</p><div class="shreal" style="background:${v.target}"></div>
+    else if (v.phase === 'match') h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${lead}</p><h2 class="shq">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twTvHtml(v.tw, false)}<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the color</button>`;
+    else h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${v.kind === 'known' ? `${esc(v.part[0].toUpperCase() + v.part.slice(1))} is` : `The ${esc(v.part)} was`}</p><div class="shreal" style="background:${v.target}"></div>
         <div class="shpicks">${v.picks.map((p, i) => `<div class="shpk ${p.best ? 'best' : ''}" style="animation-delay:${0.5 + i * 0.3}s"><i style="background:${p.color || 'repeating-linear-gradient(45deg,#c3c6d8 0 8px,#d9dbe8 8px 16px)'}"></i><span>${esc(p.name)}</span><b>${p.color ? p.match + '%' : '–'}</b><em>${p.got > 0 ? '+' + p.got : p.got < 0 ? p.got : ''}</em></div>`).join('')}</div>${twTvHtml(v.tw, true)}</div></div><button class="btn ghost" data-host="next">${v.r >= v.of ? 'Finish' : 'Next drawing'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sh">${h}</div>${scores}</div>`;
@@ -168,19 +175,19 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'look') { el.innerHTML = `<h2>👀 Memory round</h2><p class="say">Look at the TV and remember the colors of the ${esc(v.what)}.</p>`; return; }
   if (v.phase === 'reveal') {
-    el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>The ${esc(v.part)}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
+    el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>${v.kind === 'known' ? esc(v.part) : `The ${esc(v.part)}`}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
     return;
   }
   if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; return; }
   const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55 };
   const iced = twFrozenLeft(v.tw) > 0;
-  el.innerHTML = `<p class="muted">${v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}</h2>${twPhoneHtml(v.tw)}
+  el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
     <div class="shmix"><div class="shswatch" id="shsw"></div>
       <label>Color<input type="range" id="shh" min="0" max="359" value="${mix.h}"></label>
       <label>Strength<input type="range" id="shs" min="0" max="100" value="${mix.s}"></label>
       <label>Light<input type="range" id="shl" min="5" max="95" value="${mix.l}"></label>
     </div>
-    <button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small">${v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
+    <button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
   const sw = el.querySelector('#shsw'), H = el.querySelector('#shh'), S = el.querySelector('#shs'), L = el.querySelector('#shl');
   const paint = () => {
     mix.h = +H.value; mix.s = +S.value; mix.l = +L.value;
