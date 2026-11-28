@@ -294,6 +294,98 @@ export const PLACES = [
   ['McMurdo Station', 'Antarctica', -77.846, 166.668, '🐧'],
 ];
 
+// Places asked only in a region game: [what, where, latitude, longitude, picture, bullseye radius in km, region].
+// The spot is the middle of the state or country; a pin within the radius is a bullseye.
+export const REGION_PLACES = [
+  ['the state of Alabama', 'the United States', 32.8, -86.8, '🇺🇸', 150, 'usa'],
+  ['the state of Arizona', 'the United States', 34.3, -111.7, '🇺🇸', 150, 'usa'],
+  ['the state of Arkansas', 'the United States', 34.9, -92.4, '🇺🇸', 150, 'usa'],
+  ['the state of California', 'the United States', 37.2, -119.4, '🇺🇸', 350, 'usa'],
+  ['the state of Colorado', 'the United States', 39.0, -105.5, '🇺🇸', 150, 'usa'],
+  ['the state of Connecticut', 'the United States', 41.6, -72.7, '🇺🇸', 60, 'usa'],
+  ['the state of Delaware', 'the United States', 39.0, -75.5, '🇺🇸', 50, 'usa'],
+  ['the state of Florida', 'the United States', 28.6, -82.4, '🇺🇸', 250, 'usa'],
+  ['the state of Georgia', 'the United States', 32.7, -83.4, '🇺🇸', 150, 'usa'],
+  ['the state of Idaho', 'the United States', 44.4, -114.6, '🇺🇸', 250, 'usa'],
+  ['the state of Illinois', 'the United States', 40.0, -89.2, '🇺🇸', 150, 'usa'],
+  ['the state of Indiana', 'the United States', 39.9, -86.3, '🇺🇸', 150, 'usa'],
+  ['the state of Iowa', 'the United States', 42.1, -93.5, '🇺🇸', 150, 'usa'],
+  ['the state of Kansas', 'the United States', 38.5, -98.4, '🇺🇸', 150, 'usa'],
+  ['the state of Kentucky', 'the United States', 37.5, -85.3, '🇺🇸', 150, 'usa'],
+  ['the state of Louisiana', 'the United States', 31.1, -92.0, '🇺🇸', 150, 'usa'],
+  ['the state of Maine', 'the United States', 45.4, -69.2, '🇺🇸', 150, 'usa'],
+  ['the state of Maryland', 'the United States', 39.0, -76.8, '🇺🇸', 80, 'usa'],
+  ['the state of Massachusetts', 'the United States', 42.3, -71.8, '🇺🇸', 80, 'usa'],
+  ['the state of Michigan', 'the United States', 44.3, -85.4, '🇺🇸', 250, 'usa'],
+  ['the state of Minnesota', 'the United States', 46.3, -94.3, '🇺🇸', 150, 'usa'],
+  ['the state of Mississippi', 'the United States', 32.7, -89.7, '🇺🇸', 150, 'usa'],
+  ['the state of Missouri', 'the United States', 38.4, -92.5, '🇺🇸', 150, 'usa'],
+  ['the state of Montana', 'the United States', 47.0, -109.6, '🇺🇸', 300, 'usa'],
+  ['the state of Nebraska', 'the United States', 41.5, -99.8, '🇺🇸', 150, 'usa'],
+  ['the state of Nevada', 'the United States', 39.3, -116.6, '🇺🇸', 250, 'usa'],
+  ['the state of New Hampshire', 'the United States', 43.7, -71.6, '🇺🇸', 80, 'usa'],
+  ['the state of New Jersey', 'the United States', 40.2, -74.7, '🇺🇸', 70, 'usa'],
+  ['the state of New Mexico', 'the United States', 34.4, -106.1, '🇺🇸', 150, 'usa'],
+  ['New York State', 'the United States', 42.9, -75.5, '🇺🇸', 150, 'usa'],
+  ['the state of North Carolina', 'the United States', 35.6, -79.4, '🇺🇸', 150, 'usa'],
+  ['the state of North Dakota', 'the United States', 47.5, -100.5, '🇺🇸', 150, 'usa'],
+  ['the state of Ohio', 'the United States', 40.3, -82.8, '🇺🇸', 150, 'usa'],
+  ['the state of Oklahoma', 'the United States', 35.6, -97.5, '🇺🇸', 150, 'usa'],
+  ['the state of Oregon', 'the United States', 43.9, -120.6, '🇺🇸', 150, 'usa'],
+  ['the state of Pennsylvania', 'the United States', 40.9, -77.8, '🇺🇸', 150, 'usa'],
+  ['the state of Rhode Island', 'the United States', 41.7, -71.5, '🇺🇸', 40, 'usa'],
+  ['the state of South Carolina', 'the United States', 33.9, -80.9, '🇺🇸', 150, 'usa'],
+  ['the state of South Dakota', 'the United States', 44.4, -100.2, '🇺🇸', 150, 'usa'],
+  ['the state of Tennessee', 'the United States', 35.9, -86.4, '🇺🇸', 150, 'usa'],
+  ['the state of Texas', 'the United States', 31.5, -99.3, '🇺🇸', 400, 'usa'],
+  ['the state of Utah', 'the United States', 39.3, -111.7, '🇺🇸', 150, 'usa'],
+  ['the state of Vermont', 'the United States', 44.0, -72.7, '🇺🇸', 70, 'usa'],
+  ['the state of Virginia', 'the United States', 37.5, -78.8, '🇺🇸', 150, 'usa'],
+  ['Washington State', 'the United States', 47.4, -120.5, '🇺🇸', 150, 'usa'],
+  ['the state of West Virginia', 'the United States', 38.6, -80.6, '🇺🇸', 150, 'usa'],
+  ['the state of Wisconsin', 'the United States', 44.6, -89.9, '🇺🇸', 150, 'usa'],
+  ['the state of Wyoming', 'the United States', 43.0, -107.5, '🇺🇸', 150, 'usa'],
+  ['the country of Portugal', 'Europe', 39.6, -8.0, '🇪🇺', 120, 'europe'],
+  ['the country of Spain', 'Europe', 40.2, -3.6, '🇪🇺', 300, 'europe'],
+  ['the country of France', 'Europe', 46.6, 2.5, '🇪🇺', 300, 'europe'],
+  ['the country of Ireland', 'Europe', 53.2, -8.1, '🇪🇺', 120, 'europe'],
+  ['the country of Iceland', 'Europe', 64.9, -18.6, '🇪🇺', 150, 'europe'],
+  ['the country of Norway', 'Europe', 61.4, 8.8, '🇪🇺', 300, 'europe'],
+  ['the country of Sweden', 'Europe', 62.0, 15.5, '🇪🇺', 300, 'europe'],
+  ['the country of Finland', 'Europe', 64.5, 26.0, '🇪🇺', 300, 'europe'],
+  ['the country of Denmark', 'Europe', 56.0, 9.6, '🇪🇺', 100, 'europe'],
+  ['the country of the Netherlands', 'Europe', 52.2, 5.5, '🇪🇺', 80, 'europe'],
+  ['the country of Belgium', 'Europe', 50.6, 4.6, '🇪🇺', 80, 'europe'],
+  ['the country of Germany', 'Europe', 51.1, 10.4, '🇪🇺', 250, 'europe'],
+  ['the country of Switzerland', 'Europe', 46.8, 8.2, '🇪🇺', 100, 'europe'],
+  ['the country of Austria', 'Europe', 47.6, 14.1, '🇪🇺', 150, 'europe'],
+  ['the country of Italy', 'Europe', 42.8, 12.5, '🇪🇺', 300, 'europe'],
+  ['the country of Poland', 'Europe', 52.1, 19.4, '🇪🇺', 250, 'europe'],
+  ['the country of Czechia', 'Europe', 49.8, 15.5, '🇪🇺', 120, 'europe'],
+  ['the country of Hungary', 'Europe', 47.2, 19.4, '🇪🇺', 120, 'europe'],
+  ['the country of Romania', 'Europe', 45.9, 25.0, '🇪🇺', 200, 'europe'],
+  ['the country of Bulgaria', 'Europe', 42.7, 25.5, '🇪🇺', 150, 'europe'],
+  ['the country of Greece', 'Europe', 39.1, 22.9, '🇪🇺', 200, 'europe'],
+  ['the country of Croatia', 'Europe', 45.1, 15.2, '🇪🇺', 120, 'europe'],
+  ['the country of Serbia', 'Europe', 44.0, 20.9, '🇪🇺', 120, 'europe'],
+  ['the country of Ukraine', 'Europe', 49.0, 31.4, '🇪🇺', 350, 'europe'],
+  ['the country of Estonia', 'Europe', 58.7, 25.5, '🇪🇺', 100, 'europe'],
+  ['the country of Latvia', 'Europe', 56.9, 24.9, '🇪🇺', 100, 'europe'],
+  ['the country of Lithuania', 'Europe', 55.3, 23.9, '🇪🇺', 100, 'europe'],
+  ['the country of Slovakia', 'Europe', 48.7, 19.5, '🇪🇺', 100, 'europe'],
+  ['the country of Albania', 'Europe', 41.1, 20.1, '🇪🇺', 80, 'europe'],
+  ['the country of Türkiye', 'Europe', 39.0, 35.2, '🇪🇺', 400, 'europe'],
+];
+const ALL = [...PLACES, ...REGION_PLACES];
+// Where a game is played. box: longitudes and latitudes of the map shown; k: how much to narrow the map so shapes look
+// right at that latitude; far: the distance (km) at which a pin scores nothing; bull: the bullseye distance (km).
+export const REGIONS = {
+  world: { name: 'the world', lon: [-180, 180], lat: [-90, 90], k: 1, far: 5000, bull: 100 },
+  usa: { name: 'the United States', lon: [-127, -65], lat: [23, 51], k: 0.79, far: 1600, bull: 60 },
+  europe: { name: 'Europe', lon: [-26, 46], lat: [33, 72], k: 0.62, far: 1300, bull: 50 },
+};
+const inRegion = (p, r) => p[3] >= r.lon[0] && p[3] <= r.lon[1] && p[2] >= r.lat[0] && p[2] <= r.lat[1];
+
 export const TIMES = { place: 35000, after: 7000 };
 const ROUNDS = 8, MILES = 0.621371;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -304,30 +396,35 @@ export function km(lat1, lon1, lat2, lon2) {
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 // 1,000 for a bullseye (within about 60 miles), falling to nothing at 5,000 km (about 3,100 miles) away.
-export const pointsFor = d => (d <= 100 ? 1000 : Math.round((1000 * Math.max(0, 1 - d / 5000) ** 1.6) / 10) * 10);
+export const pointsFor = (d, far = 5000, bull = 100) => (d <= bull ? 1000 : Math.round((1000 * Math.max(0, 1 - (d - bull) / (far - bull)) ** 1.6) / 10) * 10);
 const miles = d => Math.round((d * MILES) / (d * MILES >= 100 ? 10 : 1)) * (d * MILES >= 100 ? 10 : 1);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const used = new Set(prev?.usedPlaces || []);
-  let pool = PLACES.map((_, i) => i).filter(i => !used.has(i));
+  const where = REGIONS[opts.where] ? opts.where : 'world', R = REGIONS[where];
+  const fits = i => (ALL[i][6] ? ALL[i][6] === where : where === 'world' || inRegion(ALL[i], R));
+  const used = new Set((prev?.where === where && prev?.usedPlaces) || []);
+  let pool = ALL.map((_, i) => i).filter(i => fits(i) && !used.has(i));
   const n = opts.short ? 5 : ROUNDS;
-  if (pool.length < n) { used.clear(); pool = PLACES.map((_, i) => i); }
-  const order = shuffle(pool, rnd).slice(0, n);
+  if (pool.length < n) { used.clear(); pool = ALL.map((_, i) => i).filter(fits); }
+  // In a region game about half the stops are landmarks and half are states or countries.
+  const marks = shuffle(pool.filter(i => !ALL[i][6]), rnd), areas = shuffle(pool.filter(i => ALL[i][6]), rnd);
+  const order = shuffle([...marks.slice(0, Math.max(n - areas.length, Math.ceil(n / 2))), ...areas.slice(0, Math.floor(n / 2))], rnd).slice(0, n);
   return {
     game: 'pindrop', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    order, i: 0, pins: {}, result: null, settled: false, settleAt: 0,
+    where, order, i: 0, pins: {}, result: null, settled: false, settleAt: 0,
     usedPlaces: [...used, ...order],
     phase: 'place', deadline: Date.now() + TIMES.place,
   };
 }
-const place = s => PLACES[s.order[s.i]];
+const place = s => ALL[s.order[s.i]];
+const region = s => REGIONS[s.where] || REGIONS.world;
 
 // The reveal on the TV: pins land one at a time, farthest first; then the real spot; then the distances.
 export const revealMs = n => 1200 + n * 420 + 1800;
 function reveal(s, now) {
-  const [, , lat, lon] = place(s), before = { ...s.scores };
-  const rows = s.players.map(p => { const pin = s.pins[p.pid]; const d = pin ? km(lat, lon, pin[1], pin[0]) : null; return { pid: p.pid, d, pts: d === null ? 0 : pointsFor(d) }; });
+  const [, , lat, lon, , bull] = place(s), before = { ...s.scores }, R = region(s);
+  const rows = s.players.map(p => { const pin = s.pins[p.pid]; const d = pin ? km(lat, lon, pin[1], pin[0]) : null; return { pid: p.pid, d, pts: d === null ? 0 : pointsFor(d, R.far, bull || R.bull) }; });
   rows.forEach(r => (s.scores[r.pid] += r.pts));
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + revealMs(rows.filter(r => r.d !== null).length);
@@ -364,16 +461,16 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   const p = place(s);
-  if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Pin Drop! Drop your pin on the map. Closest wins.' : say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} Where in the world is ${p[0]}?`;
+  if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Pin Drop! Drop your pin on the map. Closest wins.' : say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} ${s.where === 'world' ? 'Where in the world is' : 'Where is'} ${p[0]}?`;
   if (s.phase === 'reveal') {
     const ds = s.result.rows.map(r => r.d).filter(d => d !== null), best = ds.length ? Math.min(...ds) : null;
-    return `It is in ${p[1]}.${best === null ? ' Nobody dropped a pin!' : best < 150 ? say([' Somebody nearly hit it!', ' Right on top of it!'], s.i) : best < 1200 ? say([' Close!', ' Not far off.'], s.i) : best > 5000 ? say([' Not even the right continent.', ' Wrong side of the world!'], s.i) : ''}`;
+    return `${p[6] ? say(['There it is.', 'Right there.', 'That is the one.'], s.i) : `It is in ${p[1]}.`}${best === null ? ' Nobody dropped a pin!' : best < region(s).far * 0.03 ? say([' Somebody nearly hit it!', ' Right on top of it!'], s.i) : best < region(s).far * 0.24 ? say([' Close!', ' Not far off.'], s.i) : best > region(s).far ? (s.where === 'world' ? say([' Not even the right continent.', ' Wrong side of the world!'], s.i) : say([' Not even close!', ' That is a long way off.'], s.i)) : ''}`;
   }
   if (s.phase === 'over') return 'That\'s the whole world tour. Thanks for playing!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'place') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Pin Drop' : `Place ${s.i + 1}`, sub: s.i === 0 ? 'Where in the world?' : `of ${s.order.length}` };
+  if (s.phase === 'place') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Pin Drop' : `Place ${s.i + 1}`, sub: s.i === 0 ? (s.where === 'usa' ? 'Where in the USA?' : s.where === 'europe' ? 'Where in Europe?' : 'Where in the world?') : `of ${s.order.length}` };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} knows the world`, tone: 'dawn', fx: 'confetti' };
   return null;
@@ -381,16 +478,16 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'place' || v.pinned || !v._t) return null;
-  const spread = 4 + rnd() * 34, ang = rnd() * Math.PI * 2;
+  const spread = (4 + rnd() * 34) * (v.where0 && v.where0 !== 'world' ? 0.25 : 1), ang = rnd() * Math.PI * 2;
   return { type: 'pin', lon: v._t[0] + Math.cos(ang) * spread * 1.3, lat: Math.max(-85, Math.min(85, v._t[1] + Math.sin(ang) * spread)) };
 }
 
 export function tvView(s, now = Date.now()) {
   const p = place(s);
-  const v = { phase: s.phase, n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const v = { phase: s.phase, where0: s.where, n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'place') v.players = s.players.map(x => ({ name: x.name, done: !!s.pins[x.pid] }));
   if (s.phase === 'reveal') {
-    v.where = p[1]; v.target = [p[3], p[2]]; v.settled = !!s.settled;
+    v.where = p[6] ? p[0].replace(/^the (state|country) of /, '') : p[1]; v.area = !!p[6]; v.target = [p[3], p[2]]; v.settled = !!s.settled;
     v.pins = s.result.rows.filter(r => r.d !== null).sort((a, b) => b.d - a.d).map(r => ({ name: nameOf(s, r.pid), at: s.pins[r.pid], mi: miles(r.d), pts: r.pts }));
     v.missed = s.result.rows.filter(r => r.d === null).map(r => nameOf(s, r.pid));
     if (!s.settled) v.scores = s.players.map(x => ({ pid: x.pid, name: x.name, score: s.result.before[x.pid] })).sort((a, b) => b.score - a.score);
@@ -399,9 +496,9 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const p = place(s), v = { phase: s.phase, n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], score: s.scores[pid] };
+  const p = place(s), v = { phase: s.phase, where0: s.where, n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], score: s.scores[pid] };
   if (s.phase === 'place') { v.pinned = !!s.pins[pid]; if (String(pid).startsWith('bot-')) v._t = [p[3], p[2]]; }
-  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.where = p[1]; v.mi = r && r.d !== null ? miles(r.d) : null; v.pts = r ? r.pts : 0; } }
+  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.where = p[6] ? 'the middle of the map pin' : p[1]; v.area = !!p[6]; v.mi = r && r.d !== null ? miles(r.d) : null; v.pts = r ? r.pts : 0; } }
   if (s.phase === 'over') { const r = ranking(s); v.rank = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
   return v;
 }
@@ -410,16 +507,23 @@ export function phoneView(s, pid) {
 // The map data is large, so it is fetched the first time a map is drawn; whoever asked gets redrawn when it lands.
 let MAP = null, waiting = [];
 function needMap(redraw) { if (MAP) return true; if (redraw) waiting.push(redraw); if (waiting.loading) return false; waiting.loading = true; import('./worldmap.js').then(m => { MAP = m; const w = waiting; waiting = []; w.forEach(f => { try { f(); } catch {} }); }).catch(() => { waiting.loading = false; }); return false; }
-const X = lon => ((lon + 180) / 360) * 1000, Y = lat => ((90 - lat) / 180) * 500;
+// K narrows the map sideways so shapes look right at a region's latitude (1 for the whole world). It is set from the
+// view at the top of each draw, and every x on the map goes through X().
+let K = 1;
+const X = lon => ((lon + 180) / 360) * 1000 * K, Y = lat => ((90 - lat) / 180) * 500;
+const LON = x => (x / K / 1000) * 360 - 180, LAT = y => 90 - (y / 500) * 180;
+const useRegion = w => { K = (REGIONS[w] || REGIONS.world).k; return w; };
+// The box a game opens on: the whole map, or the region.
+function homeBox(w) { const R = REGIONS[w]; if (!R || w === 'world') return [0, 0, 1000 * K, 500]; return [X(R.lon[0]), Y(R.lat[1]), X(R.lon[1]) - X(R.lon[0]), Y(R.lat[0]) - Y(R.lat[1])]; }
 // box = [x, y, w, h] in map units; `inside` is extra SVG drawn on top (pins, the target).
-const mapSvg = (box, inside = '', cls = '') => `<svg class="pdmap ${cls}" viewBox="${box.map(n => +n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><path class="pdland" d="${MAP.LAND}"/><path class="pdborder" d="${MAP.BORDERS}"/>${inside}</svg>`;
-// A 2:1 box around some points, with room to spare, never smaller than a continent and never past the map's edge.
-function boxAround(points) {
-  const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1]));
-  let w = Math.max(260, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 3);
-  if (w >= 860) return [0, 0, 1000, 500];
-  const h = w / 2, cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-  return [Math.max(0, Math.min(1000 - w, cx - w / 2)), Math.max(0, Math.min(500 - h, cy - h / 2)), w, h];
+const mapSvg = (box, inside = '', cls = '') => `<svg class="pdmap ${cls}" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><g transform="scale(${K} 1)"><path class="pdland" d="${MAP.LAND}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g>${inside}</svg>`;
+// A box around some points, with room to spare: never tighter than `min` wide and never past the home box.
+function boxAround(points, home) {
+  const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1])), ratio = home[2] / home[3], min = home[2] * 0.26;
+  const w = Math.max(min, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 1.5 * ratio);
+  if (w >= home[2] * 0.86) return home;
+  const h = w / ratio, cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return [Math.max(home[0], Math.min(home[0] + home[2] - w, cx - w / 2)), Math.max(home[1], Math.min(home[1] + home[3] - h, cy - h / 2)), w, h];
 }
 
 // ---------- renderers ----------
@@ -428,11 +532,12 @@ let revealKey = '', revealAt = 0, revealTimers = [];
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
+  useRegion(v.where0); const home = homeBox(v.where0);
   const ready = needMap(() => { if (el.isConnected && el.querySelector('.pdwait')) renderTV(v, el); });
   let h = '';
   if (v.phase === 'place') {
-    h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq"><span>${v.icon}</span><div><small>Where in the world is</small><b>${esc(v.what)}?</b></div><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
-      ${ready ? mapSvg([0, 0, 1000, 500]) : '<div class="pdwait">Unrolling the map…</div>'}
+    h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq"><span>${v.icon}</span><div><small>${v.where0 === 'usa' ? 'Where in the United States is' : v.where0 === 'europe' ? 'Where in Europe is' : 'Where in the world is'}</small><b>${esc(v.what)}?</b></div><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
+      ${ready ? mapSvg(home, '', v.where0 !== 'world' ? 'region' : '') : '<div class="pdwait">Unrolling the map…</div>'}
       <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>
       <p class="muted center">Drop your pin on your phone, then lock it in.</p><button class="btn ghost" data-host="next">Show the answer</button>`;
   }
@@ -440,14 +545,14 @@ export function renderTV(v, el) {
     const key = 'r' + v.n, first = key !== revealKey;
     if (first) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el0 = Date.now() - revealAt, n = v.pins.length, tAt = 1200 + n * 420;   // a redraw part-way through carries on from where the reveal is
-    const box = boxAround([v.target, ...v.pins.map(p => p.at)]), u = box[2] / 1000;   // u: one screen unit at this zoom
+    const box = boxAround([v.target, ...v.pins.map(p => p.at)], home), u = box[2] / 1000;   // u: one screen unit at this zoom
     const pins = v.pins.map((p, k) => { const x = X(p.at[0]), y = Y(p.at[1]), c = COLORS[k % COLORS.length], d = 1200 + k * 420 - el0;
       return `<g class="pdpin" style="animation-delay:${d}ms"><line x1="${x}" y1="${y}" x2="${X(v.target[0])}" y2="${Y(v.target[1])}" class="pdline" style="animation-delay:${tAt + 300 - el0}ms" stroke="${c}" stroke-width="${2.2 * u}" stroke-dasharray="${7 * u} ${6 * u}"/><circle cx="${x}" cy="${y}" r="${9 * u}" fill="${c}" stroke="#fff" stroke-width="${2.5 * u}"/><text x="${x}" y="${y - 14 * u}" font-size="${17 * u}" text-anchor="middle" class="pdname">${esc(p.name)}</text></g>`; }).join('');
     const tx = X(v.target[0]), ty = Y(v.target[1]);
     const target = `<g class="pdtarget" style="animation-delay:${tAt - el0}ms"><circle cx="${tx}" cy="${ty}" r="${30 * u}" class="pdring"/><circle cx="${tx}" cy="${ty}" r="${11 * u}" fill="#fff" stroke="#12203c" stroke-width="${3 * u}"/><text x="${tx}" y="${ty + 7 * u}" font-size="${17 * u}" text-anchor="middle">⭐</text></g>`;
     const board = [...v.pins].reverse().slice(0, 5).map((p, k) => `<div class="pdrow ${k === 0 ? 'best' : ''}" style="animation-delay:${tAt + 700 + k * 160 - el0}ms"><b>${esc(p.name)}</b><span>${p.mi.toLocaleString()} mi</span><em>+${p.pts.toLocaleString()}</em></div>`).join('');
-    h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq small"><span>${v.icon}</span><div><small>${esc(v.what[0].toUpperCase() + v.what.slice(1))}</small><b class="pdwhere" style="animation-delay:${tAt - el0}ms">${esc(v.where)}</b></div></div>
-      <div class="pdreveal">${ready ? mapSvg(box, pins + target, 'zoomed') : '<div class="pdwait">Unrolling the map…</div>'}<div class="pdboard">${board}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${tAt + 900 - el0}ms">No pin: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">Next place</button>`;
+    h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq small"><span>${v.icon}</span><div><small>${v.area ? 'Here it is' : esc(v.what[0].toUpperCase() + v.what.slice(1))}</small><b class="pdwhere" style="animation-delay:${tAt - el0}ms">${esc(v.where)}</b></div></div>
+      <div class="pdreveal">${ready ? mapSvg(box, pins + target, 'zoomed' + (v.where0 !== 'world' ? ' region' : '')) : '<div class="pdwait">Unrolling the map…</div>'}<div class="pdboard">${board}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${tAt + 900 - el0}ms">No pin: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">Next place</button>`;
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
       v.pins.forEach((_, k) => at(1200 + k * 420, () => m.play('pop')));
@@ -460,37 +565,66 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pd">${h}</div>${scores}</div>`;
 }
 
-// The phone's map: tap to drop the pin, drag to move the map, + and − to zoom. The view survives redraws.
+// The phone's map: tap to drop the pin, drag to move the map, pinch (or + and −) to zoom. The view survives redraws.
 let pad = { key: '', box: [0, 0, 1000, 500], pin: null };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You know the world!' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.rank - 1] || v.rank + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Here come the pins.</p>'
-      : `<p class="muted">${esc(v.what[0].toUpperCase() + v.what.slice(1))} is in</p><h2>${esc(v.where)}</h2><p class="say ${v.pts >= 800 ? 'win' : ''}">${v.mi === null ? 'You did not drop a pin.' : `You were <b>${v.mi.toLocaleString()} miles</b> away. <b>+${v.pts.toLocaleString()}</b>`}</p><p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
+      : `${v.area ? `<h2>${esc(v.what[0].toUpperCase() + v.what.slice(1))}</h2><p class="muted">See it on the TV.</p>` : `<p class="muted">${esc(v.what[0].toUpperCase() + v.what.slice(1))} is in</p><h2>${esc(v.where)}</h2>`}<p class="say ${v.pts >= 800 ? 'win' : ''}">${v.mi === null ? 'You did not drop a pin.' : `You were <b>${v.mi.toLocaleString()} miles</b> away. <b>+${v.pts.toLocaleString()}</b>`}</p><p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
   if (v.pinned) { el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of}</p><h2>Pin locked 📍</h2><p class="say">Waiting for everyone else…</p>`; return; }
-  const key = 'p' + v.n;
-  if (pad.key !== key) pad = { key, box: [0, 0, 1000, 500], pin: null };
+  useRegion(v.where0); const home = homeBox(v.where0), RATIO = 1;   // zoomed in, the view is square so the phone shows more of the map
+  const key = 'p' + v.n + v.where0;
+  if (pad.key !== key) pad = { key, box: [...home], pin: null };
   if (!needMap(() => { if (el.isConnected) renderPhone(v, el, send); })) { el.innerHTML = '<p class="say">Unrolling the map…</p>'; return; }
+  const fmt = () => pad.box.map(n => +n.toFixed(2)).join(' ');
+  const clamp = () => { pad.box[0] = Math.max(home[0], Math.min(home[0] + home[2] - pad.box[2], pad.box[0])); pad.box[1] = Math.max(home[1], Math.min(home[1] + home[3] - pad.box[3], pad.box[1])); };
+  // Set the view to `w` map units wide, keeping the map point (cx, cy) at the same fraction (fx, fy) of the view.
+  const setView = (w, cx, cy, fx = 0.5, fy = 0.5) => {
+    w = Math.max(v.where0 && v.where0 !== 'world' ? home[2] / 12 : home[2] / 40, Math.min(home[2], w));
+    if (w >= home[2] * 0.98) { pad.box = [...home]; return; }
+    const h = Math.min(home[3], w * RATIO); pad.box = [cx - w * fx, cy - h * fy, w, h]; clamp();
+  };
   const draw = () => {
     const u = pad.box[2] / 1000, pin = pad.pin ? `<g><circle cx="${X(pad.pin[0])}" cy="${Y(pad.pin[1])}" r="${16 * u}" fill="#ff3b5c55"/><circle cx="${X(pad.pin[0])}" cy="${Y(pad.pin[1])}" r="${7 * u}" fill="#ff3b5c" stroke="#fff" stroke-width="${2.5 * u}"/></g>` : '';
     el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of} · tap the map to drop your pin</p><p class="tq small pdask">${v.icon} Where is <b>${esc(v.what)}</b>?</p>
-      <div class="pdpad" id="pdpad">${mapSvg(pad.box, pin, 'phone')}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div></div>
-      <p class="muted small">Drag to move the map. Zoom in to be exact.</p><button class="btn" id="pdlock" ${pad.pin ? '' : 'disabled'}>${pad.pin ? 'Lock it in' : 'Tap the map first'}</button>`;
-    const box = el.querySelector('#pdpad'), svg = box.querySelector('svg');
-    const toMap = e => { const r = svg.getBoundingClientRect(), s = Math.min(r.width / pad.box[2], r.height / pad.box[3]), ox = r.left + (r.width - pad.box[2] * s) / 2, oy = r.top + (r.height - pad.box[3] * s) / 2; return [pad.box[0] + (e.clientX - ox) / s, pad.box[1] + (e.clientY - oy) / s, s]; };
-    const clamp = () => { pad.box[0] = Math.max(0, Math.min(1000 - pad.box[2], pad.box[0])); pad.box[1] = Math.max(0, Math.min(500 - pad.box[3], pad.box[1])); };
-    let down = null;
-    svg.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, box: [...pad.box], moved: false }; try { svg.setPointerCapture(e.pointerId); } catch {} };
-    svg.onpointermove = e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.moved && Math.hypot(dx, dy) < 9) return; down.moved = true; const s = toMap(e)[2]; pad.box[0] = down.box[0] - dx / s; pad.box[1] = down.box[1] - dy / s; clamp(); svg.setAttribute('viewBox', pad.box.map(n => +n.toFixed(1)).join(' ')); };
-    svg.onpointerup = e => { const d = down; down = null; if (!d) return; if (d.moved) return; const [mx, my] = toMap(e); pad.pin = [Math.max(-180, Math.min(180, (mx / 1000) * 360 - 180)), Math.max(-90, Math.min(90, 90 - (my / 500) * 180))]; draw(); };
-    svg.onpointercancel = () => { down = null; };
-    const zoom = f => { const w = Math.max(60, Math.min(1000, pad.box[2] * f)), hh = w >= 1000 ? 500 : Math.min(500, w * 0.75), c = pad.pin && f < 1 ? [X(pad.pin[0]), Y(pad.pin[1])] : [pad.box[0] + pad.box[2] / 2, pad.box[1] + pad.box[3] / 2]; pad.box = [c[0] - w / 2, c[1] - hh / 2, w, hh]; clamp(); draw(); };   // zoomed in, the view is 4:3 so the phone shows more of the map
+      <div class="pdpad" id="pdpad">${mapSvg(pad.box, pin, 'phone' + (v.where0 !== 'world' ? ' region' : '') + (pad.box[2] < home[2] * 0.5 ? ' near' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div></div>
+      <p class="muted small">Pinch to zoom, drag to move. Zoom in to be exact.</p><button class="btn" id="pdlock" ${pad.pin ? '' : 'disabled'}>${pad.pin ? 'Lock it in' : 'Tap the map first'}</button>`;
+    const svg = el.querySelector('#pdpad svg');
+    // Screen point -> map point, and the scale (screen px per map unit).
+    const toMap = (x, y) => { const r = svg.getBoundingClientRect(), sc = Math.min(r.width / pad.box[2], r.height / pad.box[3]), ox = r.left + (r.width - pad.box[2] * sc) / 2, oy = r.top + (r.height - pad.box[3] * sc) / 2; return [pad.box[0] + (x - ox) / sc, pad.box[1] + (y - oy) / sc, sc, (x - ox) / (pad.box[2] * sc), (y - oy) / (pad.box[3] * sc)]; };
+    const fingers = new Map(); let drag = null, pinch = null, busy = false;
+    const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    svg.onpointerdown = e => {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { svg.setPointerCapture(e.pointerId); } catch {}
+      if (fingers.size === 1) drag = { x: e.clientX, y: e.clientY, box: [...pad.box], moved: false };
+      else if (fingers.size === 2) { const sp = spread(), m = toMap(sp.x, sp.y); pinch = { d: Math.max(10, sp.d), w: pad.box[2], mx: m[0], my: m[1] }; busy = true; }
+    };
+    svg.onpointermove = e => {
+      if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size >= 2 && pinch) { const sp = spread(), m = toMap(sp.x, sp.y); setView(pinch.w * (pinch.d / Math.max(10, sp.d)), pinch.mx, pinch.my, m[3], m[4]); svg.setAttribute('viewBox', fmt()); return; }
+      if (!drag || busy) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 9) return;
+      drag.moved = true; const sc = toMap(0, 0)[2]; pad.box[0] = drag.box[0] - dx / sc; pad.box[1] = drag.box[1] - dy / sc; clamp(); svg.setAttribute('viewBox', fmt());
+    };
+    const lift = e => {
+      const had = fingers.size; fingers.delete(e.pointerId);
+      if (had >= 2) { pinch = null; if (!fingers.size) { busy = false; drag = null; draw(); } return; }   // the end of a pinch is not a tap; redraw so strokes and the pin fit the new zoom
+      const d = drag; drag = null; if (!d || busy || e.type === 'pointercancel') { if (!fingers.size) busy = false; return; }
+      if (d.moved) return;
+      const [mx, my] = toMap(e.clientX, e.clientY); pad.pin = [Math.max(-180, Math.min(180, LON(mx))), Math.max(-90, Math.min(90, LAT(my)))]; draw();
+    };
+    svg.onpointerup = lift; svg.onpointercancel = lift;
+    svg.onwheel = e => { e.preventDefault(); const m = toMap(e.clientX, e.clientY); setView(pad.box[2] * (e.deltaY > 0 ? 1.25 : 0.8), m[0], m[1], m[3], m[4]); draw(); };
+    const zoom = f => { const c = pad.pin && f < 1 ? [X(pad.pin[0]), Y(pad.pin[1])] : [pad.box[0] + pad.box[2] / 2, pad.box[1] + pad.box[3] / 2]; setView(pad.box[2] * f, c[0], c[1]); draw(); };
     el.querySelector('#zin').onclick = () => zoom(0.5);
     el.querySelector('#zout').onclick = () => zoom(2);
     el.querySelector('#pdlock').onclick = () => { if (pad.pin) { el.querySelector('#pdlock').disabled = true; send({ type: 'pin', lon: pad.pin[0], lat: pad.pin[1] }); } };
   };
   draw();
 }
+
+meta.options = [{ id: 'where', name: 'Map', choices: [['world', 'the whole world'], ['usa', 'United States only'], ['europe', 'Europe only']] }];

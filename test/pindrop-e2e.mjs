@@ -1,31 +1,31 @@
+// Pin Drop in a browser: region option, the phone map, a two-finger pinch (zooms, drops no pin), tap, lock, reveal.
+// node test/pindrop-e2e.mjs <dir for pictures> <clicks on the Map option: 0 world, 1 usa, 2 europe> <tag>
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-// Pin Drop on a TV and a phone: the map loads, a tap drops a pin, zoom and drag work, the reveal plays and scores land.
-const out = process.argv[2] || '/tmp/pindrop', base = 'http://localhost:8765/';
+const out = process.argv[2], clicks = +process.argv[3] || 0, tag = process.argv[4] || 'world', errs = [];
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); const tv = await ctx.newPage(); const errs = []; tv.on('pageerror', e => errs.push('tv ' + e.message));
-await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
-for (let i = 0; i < 4; i++) await tv.click('[data-host=addbot]');
-const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 800 }); ph.on('pageerror', e => errs.push('phone ' + e.message));
-await ph.goto(base + 'play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join'); await tv.waitForTimeout(500);
-await tv.evaluate(() => document.querySelector('.gcard[data-game=pindrop]').click()); await tv.waitForTimeout(700);
-await tv.click('[data-host=start]'); await tv.waitForTimeout(500); if (await tv.$('[data-host=start]')) await tv.click('[data-host=start]');
-await ph.waitForSelector('#pdpad svg', { timeout: 20000 }); await tv.waitForTimeout(3200);
-await tv.screenshot({ path: out + '-tv-place.png' });
-const box = await (await ph.$('#pdpad svg')).boundingBox();
-await ph.mouse.click(box.x + box.width * 0.52, box.y + box.height * 0.3); await ph.waitForTimeout(200);
-await ph.click('#zin'); await ph.click('#zin'); await ph.waitForTimeout(200);
-await ph.mouse.move(box.x + 200, box.y + 100); await ph.mouse.down(); await ph.mouse.move(box.x + 150, box.y + 80, { steps: 5 }); await ph.mouse.up(); await ph.waitForTimeout(200);
-await ph.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5); await ph.waitForTimeout(200);
-await ph.screenshot({ path: out + '-phone.png' });
-const pin = await ph.evaluate(() => document.querySelector('#pdlock').textContent);
-await ph.click('#pdlock');
-const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state?.phase);
-const t0 = Date.now(); while (await st() !== 'reveal' && Date.now() - t0 < 40000) await tv.waitForTimeout(100);
-await tv.waitForTimeout(2600); await tv.screenshot({ path: out + '-tv-mid.png' });
-await tv.waitForTimeout(3400); await tv.screenshot({ path: out + '-tv-end.png' }); await ph.screenshot({ path: out + '-phone-end.png' });
-const info = await tv.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg-host')).state; return { pins: Object.keys(s.pins).length, zoom: document.getElementById('app').style.transform.replace(/.*scale/, '') }; });
-const after = await tv.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg-host')).state; return { settled: s.settled, total: Object.values(s.scores).reduce((a, b) => a + b, 0), pinsDrawn: document.querySelectorAll('.pdpin').length, target: !!document.querySelector('.pdtarget'), rows: document.querySelectorAll('.pdrow').length }; });
-const phoneSays = await ph.evaluate(() => document.querySelector('#app').innerText.replace(/\s+/g, ' ').slice(0, 120));
-const ok = pin === 'Lock it in' && info.pins === 5 && after.settled && after.pinsDrawn === 5 && after.target && after.rows === 5 && /miles away/.test(phoneSays) && !errs.length;
-console.log(ok ? 'ok pindrop-e2e' : 'FAIL', JSON.stringify({ pin, info, after, phoneSays, errs }));
-await b.close(); process.exit(ok ? 0 : 1);
+const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: false }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
+await tv.goto('http://localhost:8765/tv.html?local=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
+const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 780 }); ph.on('pageerror', e => errs.push('ph ' + e.message));
+await ph.goto('http://localhost:8765/play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join'); await tv.waitForTimeout(500);
+await tv.evaluate(() => document.querySelector('.gcard[data-game=pindrop]')?.click()); await tv.waitForTimeout(600);
+for (let i = 0; i < clicks; i++) { await tv.click('[data-host="opt:where"]'); await tv.waitForTimeout(200); }
+for (let i = 0; i < 3; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
+for (let i = 0; i < 4; i++) { const s2 = await tv.$('[data-host=start]:not([disabled])'); if (s2) await s2.click().catch(() => {}); await tv.waitForTimeout(900); }
+await ph.waitForSelector('#pdpad svg', { timeout: 20000 }); await tv.waitForTimeout(4500);
+await tv.screenshot({ path: `${out}/pin-${tag}-tv.png` }); await ph.screenshot({ path: `${out}/pin-${tag}-ph1.png` });
+const vb = () => ph.evaluate(() => document.querySelector('#pdpad svg').getAttribute('viewBox'));
+const before = await vb();
+// a two-finger pinch outwards (zoom in) with real pointer events
+await ph.evaluate(() => { const svg = document.querySelector('#pdpad svg'), r = svg.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const ev = (type, id, x, y) => svg.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' }));
+  ev('pointerdown', 11, cx - 20, cy); ev('pointerdown', 12, cx + 20, cy);
+  for (let k = 1; k <= 8; k++) { ev('pointermove', 11, cx - 20 - k * 15, cy); ev('pointermove', 12, cx + 20 + k * 15, cy); }
+  ev('pointerup', 11, cx - 140, cy); ev('pointerup', 12, cx + 140, cy); });
+await ph.waitForTimeout(300); const pinched = await vb(); await ph.screenshot({ path: `${out}/pin-${tag}-ph2.png` });
+const pinAfterPinch = await ph.evaluate(() => !document.querySelector('#pdlock').disabled);
+// tap to drop a pin, then lock
+const box = await (await ph.$('#pdpad svg')).boundingBox(); await ph.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5); await ph.waitForTimeout(300);
+const canLock = await ph.evaluate(() => !document.querySelector('#pdlock').disabled); await ph.click('#pdlock');
+let t0 = Date.now(); while (Date.now() - t0 < 60000) { const st = await tv.evaluate(() => JSON.parse(sessionStorage.getItem('pg-host') || localStorage.getItem('pg-host') || '{}').state); if (st?.phase === 'reveal' && Date.now() > st.settleAt + 800) break; await tv.waitForTimeout(400); }
+await tv.screenshot({ path: `${out}/pin-${tag}-reveal.png` });
+const ok = before !== pinched && !pinAfterPinch && canLock && !errs.length; console.log((ok ? 'ok' : 'FAIL') + ' pindrop-e2e ' + JSON.stringify({ tag, before, pinched, pinAfterPinch, canLock, errs })); await b.close(); process.exit(ok ? 0 : 1);

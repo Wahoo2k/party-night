@@ -33,5 +33,18 @@ for (let i = 0; i < 400 && s.phase !== 'over'; i++) { t += 4000; G.tick(s, t); }
 assert.equal(s.phase, 'over'); assert.ok(ps.every(p => s.scores[p.pid] === 0));
 // a human's phone is never told where the place is before the reveal has played
 assert.equal(G.phoneView(G.setup(ps), 'p0')._t, undefined);
+// region games: only places inside the region, half landmarks and half states or countries, tighter scoring
+for (const where of ['usa', 'europe']) {
+  const R = G.REGIONS[where], st = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { where });
+  assert.equal(st.where, where); assert.equal(st.order.length, 8);
+  const all = [...G.PLACES, ...G.REGION_PLACES], ps = st.order.map(i => all[i]);
+  for (const p of ps) assert.ok(p[3] >= R.lon[0] && p[3] <= R.lon[1] && p[2] >= R.lat[0] && p[2] <= R.lat[1], where + ': ' + p[0]);
+  assert.equal(ps.filter(p => p[6]).length, 4);
+  const p0 = ps[0]; G.act(st, 'a', { type: 'pin', lon: p0[3], lat: p0[2] }, 0); G.act(st, 'b', { type: 'pin', lon: p0[3] + 12, lat: p0[2] }, 0);
+  assert.equal(st.scores.a, 1000); assert.ok(st.scores.b < 350, 'a pin 12 degrees off scores little in a region: ' + st.scores.b);
+}
+assert.ok(G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]).order.every(i => i < G.PLACES.length), 'a world game asks no states');
+for (const p of G.REGION_PLACES) assert.ok(p.length === 7 && p[5] > 0 && G.REGIONS[p[6]], p[0]);
+assert.equal(G.pointsFor(60, 1600, 60), 1000); assert.equal(G.pointsFor(1600, 1600, 60), 0);
 console.log('fails', fails);
 if (fails) process.exit(1);
