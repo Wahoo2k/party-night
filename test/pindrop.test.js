@@ -23,7 +23,7 @@ for (let g = 0; g < 200; g++) {
     t += 700; G.tick(s, t);
   }
   if (s.phase !== 'over') { fails++; continue; }
-  for (const p of players) assert.ok(s.scores[p.pid] >= 0 && s.scores[p.pid] <= 1000 * s.order.length);
+  for (const p of players) assert.ok(s.scores[p.pid] >= 0 && s.scores[p.pid] <= 4000 * s.order.length);   // twists can double a round
   // a second game with the same crowd does not repeat places until they run out
   const s2 = G.setup(players, Math.random, s, {}); assert.ok(s2.order.every(i => !s.order.includes(i)));
 }
