@@ -166,7 +166,10 @@ export function startAmbient() {
 export function stopAmbient() { clearInterval(ambient); ambient = null; stopLoop('bed-night'); }
 
 // Phones: a short buzz when it's your turn (Android; iPhones ignore it).
-export const buzz = (p = 120) => { try { navigator.vibrate?.(p); } catch {} };
+// Inside the iPhone/iPad app the page talks to the app through this door: iOS web pages cannot vibrate, the app can.
+export const inApp = () => !!window.ReactNativeWebView;
+export const toApp = m => { try { window.ReactNativeWebView?.postMessage(JSON.stringify(m)); } catch {} };
+export const buzz = (p = 120) => { try { if (inApp()) return toApp({ t: 'buzz', p }); navigator.vibrate?.(p); } catch {} };
 
 // A single note, for games that play tunes or patterns.
 // While the lobby's game preview is running, the games' own notes and music stay silent.

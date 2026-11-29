@@ -22,6 +22,7 @@
   a.choice i{grid-row:span 2;font-style:normal;font-size:44px}
   a.choice b{font-size:22px;font-weight:800}
   a.choice span{opacity:.8;font-size:15px}
+  a.choice[hidden]{display:none}
   a.choice.main{background:#ff9f43;border-color:#ffcf6b;color:#1b1147}
 </style>
 </head>
@@ -29,9 +30,14 @@
 <main>
   <h1><img src="art/couch.svg" alt="">Couch <span>Commotion</span></h1>
   <p class="lead">Party games for everyone in the room. What is this device doing tonight?</p>
+  <a class="choice main" id="scanit" href="#" hidden><i>📷</i><b>Scan the TV</b><span>Point your camera at the code on the screen to jump straight in.</span></a>
   <a class="choice main" href="play.html"><i>🎮</i><b>Join a game</b><span>Someone has a room code on a TV, tablet or phone.</span></a>
   <a class="choice" href="tv.html"><i>📺</i><b>Be the screen</b><span>Prop this device up where everyone can see it. Everyone plays on their own phone.</span></a>
   <a class="choice" href="play.html?host=1"><i>📱</i><b>No shared screen</b><span>Host from this phone. Everyone sees the game on their own phone.</span></a>
 </main>
+<script>
+// Inside the iPhone/iPad app, scanning the code on the TV is the quickest way in: the app opens the camera.
+if (window.ReactNativeWebView) { const b = document.getElementById('scanit'); b.hidden = false; b.onclick = e => { e.preventDefault(); window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'scan' })); }; }
+</script>
 </body>
 </html>

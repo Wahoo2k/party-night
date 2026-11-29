@@ -385,3 +385,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - The header art is now a confetti sky; the village, moon and wolf are gone.
 - Android TV and phone shells: new icon and TV banner; downloads are couch-commotion-tv.apk and couch-commotion-phone.apk. The package id is still com.toolshedapps.partynight.
 - Not checked on a real TV or phone. Outfit (body text) still loads from Google Fonts.
+
+## 28 Nov, late night: iPhone and iPad app
+- iosapp/ is now a complete Expo project (SDK 58): full screen, stays awake, vibration through the app, sound with the ringer off, camera scan of the TV's code (start page and join screen), couchcommotion:// links. Bundle id com.toolshedapps.couchcommotion. Expo project @wahoo2k/couch-commotion created.
+- It bundles for iOS but has never been built or run. The first build needs Tom at a computer for Apple sign-in (iosapp/README.md); later builds: Actions → "iPhone app" (needs the EXPO_TOKEN secret in this repo).
+- Web side: buzz() goes to the app when inside it; "Scan the code" buttons appear only inside the app.
+- Not done: Universal Links (so the phone camera's own QR scan opens the app) need the Apple team id.

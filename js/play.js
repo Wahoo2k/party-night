@@ -31,6 +31,7 @@ let myFace = null;
 function joinForm(err = '', hosting = params.has('host') && !code) {
   app.innerHTML = `<form class="panel ${hosting ? 'hosting' : ''}" id="f">
     <h2>${hosting ? 'Host a game on this phone' : 'Join the game'}</h2>
+    ${window.ReactNativeWebView && !hosting ? '<button class="btn ghost" id="scan" type="button">📷 Scan the code on the TV</button>' : ''}
     <label for="code">Room code from the TV</label>
     <input id="code" class="big" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code)}" required>
     <label for="name">Your name</label>
@@ -40,6 +41,7 @@ function joinForm(err = '', hosting = params.has('host') && !code) {
     <button class="btn" id="join" type="submit">Join</button>
     <div class="notv"><p class="muted small">No TV handy?</p><button class="btn ghost" id="hosthere" type="button">📱 Host on this phone</button><p class="muted small">Everyone plays on their own phone. Keep this phone awake while you play.</p></div>
   </form>`;
+  const scan = app.querySelector('#scan'); if (scan) scan.onclick = () => { try { window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'scan' })); } catch {} };   // the app opens the camera and comes back with the room
   app.querySelector('#hosthere').onclick = () => {
     name = cleanName(app.querySelector('#name').value);
     if (!name) return joinForm('Add your name first, then tap Host on this phone.');

@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Couch Commotion",
+    "slug": "couch-commotion",
+    "owner": "wahoo2k",
+    "scheme": "couchcommotion",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#14123A",
+    "ios": {
+      "bundleIdentifier": "com.toolshedapps.couchcommotion",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMotionUsageDescription": "Some games use shaking or tilting your phone as the controller."
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Couch Commotion uses the camera only to scan the join code on the TV.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "4f652202-fc84-46a1-96f2-4913a70debcc"
+      }
+    }
+  }
+}
