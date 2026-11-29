@@ -1,6 +1,8 @@
 // Party Night website: the shared top bar and footer, plus the game catalog and pricing, all drawn from the
 // same game list and pack list the app uses, so the site never falls out of date.
-import { FREE, PACKS, PRICES, packOf } from '../js/packs.js';
+import { FREE, ON_SALE as PACKS, PRICES, packOf as packOfAny } from '../js/packs.js';
+// Games in packs that are not out yet are shown as coming later.
+const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || PACKS.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
 
 const page = document.body.dataset.page;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,7 +39,7 @@ if (page === 'home') {
 
 if (page === 'games') {
   games().then(({ list }) => {
-    const groups = [['all', 'All games'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')])];
+    const groups = [['all', 'All games'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')]), ['later', 'Coming later']];
     const bar = document.querySelector('#filters'), grid = document.querySelector('#grid');
     let on = new URLSearchParams(location.search).get('pack') || 'all';
     const draw = () => {

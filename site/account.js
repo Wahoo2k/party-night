@@ -1,7 +1,7 @@
 // The account page: sign in by email, see what you own, buy a pack or the pass through Stripe, and link a TV.
 // A TV sends people here with its id in the address (?tv=…); once signed in, that TV is linked to the account.
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
-import { PACKS, PRICES } from '../js/packs.js';
+import { ON_SALE as PACKS, PRICES } from '../js/packs.js';
 
 const FN = SUPABASE_URL + '/functions/v1/party';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'party-night-account' } });

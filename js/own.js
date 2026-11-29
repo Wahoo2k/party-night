@@ -1,7 +1,7 @@
 // What this TV may play. The TV has a private id of its own; an account is linked to it from a phone (the website's
 // account page), and the server then says which packs that account owns. Nothing is locked unless the shop is on.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { FREE, PACKS, SELLING, packOf } from './packs.js';
+import { FREE, ON_SALE as PACKS, SELLING, packOf } from './packs.js';
 import { store, DEMO } from './ui.js';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();

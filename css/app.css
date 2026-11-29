@@ -2980,3 +2980,8 @@ body:has(.walkbar) #joinqr,body:has(.walkbar) #vetobar{display:none!important}
 .gtwist.dog{background:#ffe9a8;color:#3a2a00}
 .twbar.after{margin-top:8px}.twbar.after .twb{flex:0 1 60%;margin:0 auto}
 .audfan{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 12px}.audfan .btn{flex:0 1 auto;padding:8px 14px}
+
+/* ---------- launcher: rows by pack ---------- */
+.grow h3 small{font-weight:500;font-size:.62em;color:#aab0dc;margin-left:.6em}
+.grow.later h3{opacity:.75}.grow.later h3 small{color:#ffd166;border:1px solid #ffd16666;border-radius:99px;padding:.1em .7em}
+.gcard.nofit .gimg{filter:grayscale(.85) brightness(.6)}.gcard.nofit .gfacts{color:#ff9aa8}

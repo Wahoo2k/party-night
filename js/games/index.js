@@ -1,3 +1,4 @@
+import { FREE, CLASSICS, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
 // Game registry. Every game module exports:
 //   meta {id, name, min, max, blurb}
 //   setup(players) -> state          act(state, pid, action) -> state
@@ -84,15 +85,16 @@ export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export const NO_TV = ['fib', 'survive', 'gold', 'rps', 'auction', 'grid', 'story', 'oneword', 'funny', 'bluff', 'whosaid', 'truths', 'split', 'letters', 'quick', 'estimate', 'ladder', 'haunted', 'lineup', 'blackjack', 'hearts', 'gofish', 'clash', 'bluffcards', 'memory', 'werewolf', 'imposter', 'missions'];
+// The launcher's rows: a short "start here", the free games, then one row per pack (js/packs.js is the one place
+// that says which game is in which pack).
+const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥' };
 export const SHELVES = [
-  { id: 'featured', name: '⭐ Start here', games: ['funny', 'ducks', 'bluff', 'whosaid', 'werewolf', 'sketch', 'trivia', 'faker', 'doodle', 'agents', 'taboo', 'spin'] },
+  { id: 'featured', name: '⭐ Start here', games: ['funny', 'ducks', 'bluff', 'trivia', 'sketch', 'doodle', 'whosaid', 'werewolf'] },
   { id: 'all', name: 'All games' },
-  { id: 'party', name: '🎉 Party', games: ['quick', 'potato', 'bracket', 'truths', 'meld', 'meter', 'bowl', 'funny', 'bluff', 'whosaid', 'faker', 'oneword', 'story', 'auction', 'caption'] },
-  { id: 'trivia', name: '🧠 Game shows & puzzles', games: ['trivia', 'spin', 'crowd', 'deepcut', 'rebus', 'pindrop', 'topspot', 'lineup', 'survive', 'fib', 'clock', 'gold', 'grid', 'sound'] },
-  { id: 'secret', name: '🕵️ Secret roles', games: ['werewolf', 'imposter', 'agents', 'faker'] },
-  { id: 'family', name: '👨‍👩‍👧 Family & all ages', games: ['ducks', 'memory', 'clash', 'sketch', 'doodle', 'bowl', 'crowd', 'shake', 'dash', 'rps'] },
-  { id: 'kids', name: '👶 Little kids', games: ['ducks', 'memory', 'charades', 'bingo', 'gofish', 'copycat', 'hunt', 'freeze'] },
-  { id: 'more', name: '➕ More games', games: Object.keys(GAMES).filter(id => !LAUNCH.includes(id)) },
+  { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id)) },
+  ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),
+  { id: 'classics', name: '🃏 Classics (free)', games: CLASSICS },
+  ...(SHOW_LATER ? [...PACKS.filter(p => !p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: 'Later release', later: true, games: p.games })), { id: 'extra', name: '🎃 Seasonal', sub: 'Later release', later: true, games: EXTRAS }] : []),
 ];
 
 export const COMING_SOON = [
@@ -100,7 +102,7 @@ export const COMING_SOON = [
 
 // One-tap game nights: a short list of games played in order.
 export const NIGHTS = [
-  { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'sketch', 'crew'] },
-  { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bowl', 'werewolf'] },
-  { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['hunt', 'freeze', 'copycat', 'memory'] },
+  { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'doodle', 'crowd'] },
+  { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bluff', 'faker'] },
+  { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'bingo', 'sound'] },
 ];

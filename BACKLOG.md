@@ -357,3 +357,10 @@ The bar for "launch worthy" and the batch order are in the road-to-launch doc. B
 - Host: new moments (streak, lead change, comeback, crowd, tomato, crown, cap) and a 1-in-50 rare line. allright/allwrong were written but never used; now wired to the twist games.
 - The lobby's 👑 on the first seat (holds the remote) is now 🎮, so the crown means one thing.
 - Not done: awards on phones; hats on phones; audience votes in more games (only Funny has one).
+
+## 28 Nov, night: nine packs of six (agreed with Tom)
+- js/packs.js is the plan: Game Night, Family Night, Big Night In at launch; Mystery Night, Showtime, Kids' Table, Quiet Night, High Stakes, Hot Takes later; nine free games (four plus five classics); Haunted Quiz held for October.
+- Launcher rows now follow the packs. SHOW_LATER in js/packs.js hides the six later packs when set to false (do this for the public release).
+- With people in the room, games that do not fit the head count are dimmed and say why. "Surprise me" picks a fitting game.
+- NOT DONE: prices were agreed for the old five packs; "everything $39.99" is now more than the three launch packs ($29.97). The server functions (supabase/functions/party, party-stripe) still use the old five pack ids. Both wait for Tom's price decision.
+- NOT DONE: browsing and searching the game list from the remote holder's phone.
