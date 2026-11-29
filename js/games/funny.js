@@ -238,7 +238,7 @@ const general = rnd => { if (!botBag.length) botBag = [...BOT_LINES].sort(() => 
 const fitBag = {};
 const botLine = (rnd, prompt) => {
   const fits = BOT_ANSWERS[prompt]; if (!fits) return general(rnd);
-  if (!fitBag[prompt]?.length) { if (fitBag[prompt]) return general(rnd); fitBag[prompt] = [...fits].sort(() => rnd() - 0.5); setTimeout(() => { delete fitBag[prompt]; }, 120000); }
+  if (!fitBag[prompt]?.length) fitBag[prompt] = [...fits].sort(() => rnd() - 0.5);   // used up: go round again rather than fall back to a line that does not fit
   return fitBag[prompt].pop();
 };
 export function botAct(v, rnd = Math.random) {

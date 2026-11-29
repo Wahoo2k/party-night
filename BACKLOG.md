@@ -433,3 +433,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Simpler rules: Steal = out-score them this round; Side bet = back them to top the round (+unit, −half; needs 3+ players, 2 a game); Double down names the bar per game on the phone and asks to confirm.
 - Still to do: listen for host lines running into each other.
 - Fill in the Funny bots now answer the actual prompt (three written answers per prompt, six per final; js/games/funny-bots.js). A test fails if a new prompt has none.
+
+## 29 Nov: share a moment
+- Phones show "📸 Share this moment" when the TV has something worth posting: the winning answer in Fill in the Funny, the favorite caption, a finished Sketch Telephone chain, a Going Once inspection, and the awards after any game. A preview opens with a "Show players' names" switch, then the phone's share menu (or a download). The picture carries couchcommotion.com and a QR code to couchcommotion.com/site/?from=share. Nothing counts those visits yet.
+- js/moments.js decides what the moment is (tested); js/sharecard.js draws it, loaded only on tap. Off for kids' games and when drawings are hidden for streaming.
+- Seen in desktop Chrome: all five cards and the sheet. Not tried: a real phone's share menu, the iOS app shell.
+- Video clips for TikTok/Reels: scoped, not built (see chat of 29 Nov): redraw the moment as a 6 to 10 second vertical animation on a canvas and record it with MediaRecorder; iPhone needs MP4 support checked on a real device first.

@@ -13,6 +13,7 @@ import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { quip } from './quips.js';
 import { TW_ICON } from './twists.js';
+import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 
 const app = document.getElementById('app');
@@ -488,6 +489,15 @@ function howFor() {
   if (li.length) howCache[host.gameId] = li;
   return howCache[host.gameId] || [game().meta.blurb];
 }
+// The funny bit on screen right now, if this game has one worth sharing (js/moments.js). Worked out once per
+// screen, not once per phone. Kids' games and anything with drawings hidden for streaming never offer one.
+let momentAt = '', momentNow = null;
+function moment() {
+  const s = host.state; if (!s || host.blurDraw || game().meta.kids) return null;
+  const k = host.gameId + '|' + s.phase + '|' + s.round + '|' + (host.awards?.length || 0);
+  if (k !== momentAt) { momentAt = k; momentNow = (SHARE_GAMES.includes(host.gameId) || s.phase === 'over') ? momentOf(host.gameId, game().meta.name, tvView(), { awards: s.phase === 'over' ? host.awards : null }) : null; }
+  return momentNow;
+}
 function viewFor(pid) {
   if (isAudience(pid)) {
     const me = host.audience.find(a => a.pid === pid);
@@ -501,7 +511,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { phase: 'lobby', ...(game().meta.teams ? { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => teamPick()[p.pid] === k).map(p => p.name) })), _team: teamPick()[pid], _teamName: teamName(teamPick()[pid]) } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
+  return { ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.

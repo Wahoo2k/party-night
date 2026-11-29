@@ -191,6 +191,8 @@ function render(v) {
   const G = loaded(v.game);
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
   polish(v, wrap, isNew);
+  // A funny moment on the TV can be sent to friends as a picture.
+  if (v._moment) { const b = document.createElement('button'); b.className = 'btn ghost small sharebtn'; b.textContent = '📸 Share this moment'; b.onclick = () => shareSheet(v._moment); wrap.append(b); }
   document.getElementById('hostfab')?.remove();
   if (v._remote) {
     // Host controls live in a corner button, away from the play buttons, so nobody skips a round by mistake.
@@ -250,6 +252,22 @@ async function keepsake(n, btn) {
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('Saved to your downloads');
   } catch (e) { if (e?.name !== 'AbortError') { btn.textContent = 'Could not save the picture'; } }
+}
+// The share sheet: a preview of the picture, a switch to leave names off, then the phone's own share menu.
+let shareOpen = null;
+async function shareSheet(m) {
+  shareOpen?.remove();
+  const el = shareOpen = document.createElement('div'); el.className = 'sharesheet';
+  el.innerHTML = '<div class="sharebox"><h3>Share this moment</h3><div class="sharepic"><p class="muted">Making the picture…</p></div><label class="sharenames"><input type="checkbox" id="sn" checked> Show players\' names</label><p class="muted small">Only post names and drawings of people who are happy to be posted.</p><div class="row"><button class="btn" id="sgo" disabled>Share</button><button class="btn ghost" id="sx">Close</button></div></div>';
+  document.body.append(el);
+  const close = () => { el.remove(); if (shareOpen === el) shareOpen = null; };
+  el.querySelector('#sx').onclick = close; el.onclick = e => { if (e.target === el) close(); };
+  try {
+    const card = await import('./sharecard.js'); let canvas = null;
+    const draw = async () => { canvas = await card.drawCard(m, { names: el.querySelector('#sn').checked }); canvas.className = 'sharecanvas'; el.querySelector('.sharepic').replaceChildren(canvas); el.querySelector('#sgo').disabled = false; };
+    await draw(); el.querySelector('#sn').onchange = draw;
+    el.querySelector('#sgo').onclick = async () => { try { const how = await card.shareCard(canvas); if (how === 'saved') toast('Saved to your downloads'); close(); } catch (e) { if (e?.name !== 'AbortError') toast('Could not share the picture'); } };
+  } catch { el.querySelector('.sharepic').innerHTML = '<p class="muted">Could not make the picture.</p>'; }
 }
 // No long-press menus on the controller: holding is a game gesture here (peek at a role, hold to buzz).
 document.addEventListener('contextmenu', e => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); });
