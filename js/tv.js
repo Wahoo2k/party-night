@@ -1419,8 +1419,9 @@ function renderLobby() {
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
           <div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, yours to keep</span></div>
-          <div><b>${money(PRICES.everything)}</b><span>Everything: all ${PACKS.length} packs, yours to keep</span></div>
-          <div><b>${money(PRICES.passMonth)}<small>/month</small></b><span>Party Pass: every game, plus new ones</span></div>
+          <div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${PACKS.length} packs, yours to keep</span></div>
+          <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
+          <div><b>${money(PRICES.passYear)}<small>/year</small></b><span>Party Pass: every game, plus new ones</span></div>
         </div>
         <p class="muted small">Only the host buys. Players never pay.</p>
         <div class="row"><button class="btn" data-host="menu">← Back to games</button></div>

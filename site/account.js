@@ -1,7 +1,7 @@
 // The account page: sign in by email, see what you own, buy a pack or the pass through Stripe, and link a TV.
 // A TV sends people here with its id in the address (?tv=…); once signed in, that TV is linked to the account.
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
-import { ON_SALE as PACKS, PRICES } from '../js/packs.js';
+import { ON_SALE as PACKS, PRICES, NIGHT_DAYS } from '../js/packs.js';
 
 const FN = SUPABASE_URL + '/functions/v1/party';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'party-night-account' } });
@@ -56,19 +56,20 @@ async function signedIn() {
     me = await call('me');
   } catch (e) { box.innerHTML = `<p class="note bad">${esc(e.message)}</p><p><button class="btn ghost" id="out">Sign out</button></p>`; box.querySelector('#out').onclick = () => sb.auth.signOut(); return; }
   if (bought && !note) say(me.pass || me.packs.length ? 'Thank you! Your games are unlocked.' : 'Thank you! Your payment is being confirmed; this page will update in a moment.');
-  const all = me.packs.length === PACKS.length, has = id => me.packs.includes(id);
+  const has = id => me.packs.includes(id), all = PACKS.every(p => has(p.id));
   const buy = (item, label, disabled, why) => `<button class="btn ${disabled ? 'ghost' : ''}" data-buy="${item}" ${disabled ? 'disabled' : ''}>${esc(disabled ? why : label)}</button>`;
   const closed = !me.selling;
   box.innerHTML = `${note}
-    <div class="card row"><div><b>${esc(me.email)}</b><p class="fine">${me.pass ? 'Party Pass active' + (me.passItem === 'pass_gift' ? ' (gift)' : '') + (me.passEnds ? (me.passItem === 'pass_gift' ? ', until ' : ', renews or ends ') + new Date(me.passEnds).toLocaleDateString() : '') : all ? 'You own every pack.' : me.packs.length ? `You own ${me.packs.length} of ${PACKS.length} packs.` : 'Nothing bought yet. Three games are free.'}</p></div>
+    <div class="card row"><div><b>${esc(me.email)}</b><p class="fine">${me.pass ? 'Party Pass active' + (me.passItem === 'pass_gift' ? ' (gift)' : me.passItem === 'pass_night' ? ' (weekend)' : '') + (me.passEnds ? (me.passItem === 'pass_gift' || me.passItem === 'pass_night' ? ', until ' : ', renews or ends ') + new Date(me.passEnds).toLocaleDateString() : '') : all ? 'You own every pack.' : PACKS.some(p => has(p.id)) ? `You own ${PACKS.filter(p => has(p.id)).length} of ${PACKS.length} packs.` : 'Nothing bought yet. The free games are yours to play.'}</p></div>
       <div class="cta">${me.pass || me.packs.length ? '<button class="btn ghost small" id="manage">Receipts & subscription</button>' : ''}<button class="btn ghost small" id="out">Sign out</button></div></div>
     ${me.test ? '<p class="note">Test mode: no real money moves. Use card 4242 4242 4242 4242 with any future date and any CVC.</p>' : ''}
     ${closed ? '<p class="note">Buying opens soon. Your account is ready for when it does.</p>' : ''}
     <h2 class="h">Get everything</h2>
     <div class="plans two">
-      <div class="plan best"><h3>Everything</h3><div class="price">${money(PRICES.everything)}</div><p class="fine">One-time. All ${PACKS.length} packs, yours to keep.</p>${buy('everything', 'Buy Everything', all || closed, all ? 'You own this' : 'Coming soon')}</div>
-      <div class="plan"><h3>Party Pass</h3><div class="price">${money(PRICES.passMonth)} <small>a month</small></div><p class="fine">Every game, plus new ones. Cancel any time.</p>
-        <div class="cta">${buy('pass_month', 'Monthly', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${me.pass || closed ? '' : buy('pass_year', money(PRICES.passYear) + ' a year')}</div></div>
+      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One-time. All ${PACKS.length} packs, yours to keep.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
+      <div class="plan"><h3>Party Pass</h3><div class="price">${money(PRICES.passYear)} <small>a year</small></div><p class="fine">Every game, plus new ones the day they arrive. Launch price. Cancel any time.</p>
+        <div class="cta">${buy('pass_year', 'Get the pass', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${me.pass || closed ? '' : buy('pass_night', `Weekend pass ${money(PRICES.passNight)}`)}</div>
+        <p class="fine">Weekend pass: every game for ${NIGHT_DAYS} days, one payment, no renewal.</p></div>
     </div>
     <h2 class="h">Or one pack at a time</h2>
     <div class="packs">${PACKS.map(p => `<div class="pack ${want === p.id ? 'want' : ''}"><div><h3>${esc(p.name)}</h3><p class="fine">${esc(p.blurb)} ${p.games.length} games.</p></div>
@@ -80,7 +81,7 @@ async function signedIn() {
     ${me.admin ? `<h2 class="h">Gift codes (only you see this)</h2>
     <form class="card" id="mint"><label>Make codes</label>
       <div class="row" style="flex-wrap:wrap;gap:8px">
-        <select id="mg">${[['pass', 'Party Pass for…'], ['everything', 'Everything, to keep'], ...PACKS.map(p => [p.id, p.name + ', to keep'])].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>
+        <select id="mg">${[['pass', 'Party Pass for…'], ['bundle', 'Launch bundle, to keep'], ['everything', 'Every pack ever, to keep'], ...PACKS.map(p => [p.id, p.name + ', to keep'])].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>
         <label class="fine">days <input id="md" type="number" min="1" max="3660" value="365" style="width:5.5em"></label>
         <label class="fine">how many <input id="mc" type="number" min="1" max="200" value="1" style="width:4.5em"></label>
         <label class="fine">uses each <input id="mu" type="number" min="1" max="100000" value="1" style="width:5.5em"></label>
@@ -103,7 +104,7 @@ async function signedIn() {
   };
   if (me.admin) {
     const pretty = c => c.replace(/^PARTY(....)(....)$/, 'PARTY-$1-$2'), list = box.querySelector('#codes');
-    const what = c => (c.grants === 'pass' ? `Pass, ${c.days} days` : c.grants === 'everything' ? 'Everything' : (PACKS.find(p => p.id === c.grants)?.name || c.grants));
+    const what = c => (c.grants === 'pass' ? `Pass, ${c.days} days` : c.grants === 'everything' ? 'Every pack' : c.grants === 'bundle' ? 'Launch bundle' : (PACKS.find(p => p.id === c.grants)?.name || c.grants));
     const load = async () => { try { const r = await call('gifts'); list.innerHTML = r.codes.length ? `<table style="width:100%;border-collapse:collapse"><tr><th align="left">Code</th><th align="left">Gives</th><th align="left">Used</th><th align="left">Expires</th><th align="left">Note</th></tr>${r.codes.map(c => `<tr><td><code>${esc(pretty(c.code))}</code></td><td>${esc(what(c))}</td><td>${c.uses} of ${c.max_uses}</td><td>${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'never'}</td><td>${esc(c.note || '')}</td></tr>`).join('')}</table>` : 'No codes made yet.'; } catch (err) { list.textContent = err.message; } };
     load();
     box.querySelector('#mint').onsubmit = async e => {

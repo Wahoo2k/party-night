@@ -4,9 +4,9 @@
 // The plan Tom agreed on 28 Nov 2026: packs of six, each named for a kind of night and mixed inside (a headline game
 // or two, something to write or draw, something to guess, something quick, and at least one that works with three).
 // Three packs go out first; the other six are finished games held for later releases.
-// NOTE: the prices below were agreed on 27 Nov for the old five packs of eight or nine and have NOT been re-agreed
-// for packs of six. "everything" now costs more than the three launch packs together, so it needs a new number
-// before the shop is switched on. The server (supabase/functions/party and party-stripe) still lists the old pack ids.
+// Prices agreed by Tom on 29 Nov 2026 for packs of six: a pack 9.99, the launch bundle (the three launch packs)
+// 24.99, the Party Pass 19.99 a year at launch, and a weekend pass 4.99 (every game for three days, one payment,
+// no renewal). Keep supabase/functions/party and party-stripe in step with these.
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts', 'rps'];   // card and playground classics: free, on their own shelf
 export const FREE = ['funny', 'ducks', 'quick', 'potato', ...CLASSICS];      // one headline game (Fill in the Funny), three light ones, and the classics
 export const PACKS = [
@@ -25,7 +25,8 @@ export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the w
 // While true the launcher also shows the held-back packs (marked "later release"), so they can be tested.
 // Set to false for the public release: the six later packs and the extras disappear from the launcher.
 export const SHOW_LATER = true;
-export const PRICES = { pack: 9.99, everything: 39.99, passMonth: 4.99, passYear: 29.99 };
+export const PRICES = { pack: 9.99, bundle: 24.99, passYear: 19.99, passNight: 4.99 };
+export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
 export const packOf = id => (FREE.includes(id) ? { id: 'free', name: 'Free' } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
 
 // The shop switch. While false every game is open to everyone; add ?shop=1 to the TV page to try the locks.

@@ -4,7 +4,8 @@ import postgres from "npm:postgres@3.4.5";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 const SECRET = Deno.env.get("PARTY_STRIPE_WEBHOOK_SECRET") || "";
-const ITEMS = ["party", "family", "show", "secret", "cards", "everything", "pass_month", "pass_year"];
+const ITEMS = ["gamenight", "family", "bignight", "bundle", "pass_night", "pass_year"];
+const NIGHT_DAYS = 3;   // a weekend pass: every game for this many days from the moment it is paid
 
 async function verified(body: string, header: string) {
   const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
@@ -31,8 +32,9 @@ Deno.serve(async (req) => {
       const item = o.metadata?.item, user = o.metadata?.user_id || o.client_reference_id;
       if (ITEMS.includes(item) && user) {
         const sub = typeof o.subscription === "string" ? o.subscription : null;
-        await sql`insert into party.purchases (user_id, item, status, livemode, stripe_customer, stripe_session, stripe_subscription, stripe_payment_intent)
-                  values (${user}, ${item}, ${sub ? "active" : "paid"}, ${!!ev.livemode}, ${o.customer || null}, ${o.id}, ${sub}, ${typeof o.payment_intent === "string" ? o.payment_intent : null})
+        const until = item === "pass_night" ? new Date(Date.now() + NIGHT_DAYS * 864e5).toISOString() : null;
+        await sql`insert into party.purchases (user_id, item, status, livemode, stripe_customer, stripe_session, stripe_subscription, stripe_payment_intent, period_end)
+                  values (${user}, ${item}, ${sub ? "active" : "paid"}, ${!!ev.livemode}, ${o.customer || null}, ${o.id}, ${sub}, ${typeof o.payment_intent === "string" ? o.payment_intent : null}, ${until})
                   on conflict (stripe_session) do nothing`;
       }
     } else if (ev.type === "customer.subscription.updated" || ev.type === "customer.subscription.deleted" || ev.type === "customer.subscription.created") {

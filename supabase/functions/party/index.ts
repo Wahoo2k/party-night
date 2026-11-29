@@ -9,16 +9,17 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 
 // What is sold. Keep in step with js/packs.js.
-const PACKS = ["party", "family", "show", "secret", "cards"];
+// PACKS is every pack that exists (gift codes can grant any of them); LAUNCH is what the bundle holds.
+const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "kids", "quiet", "stakes", "hottakes"];
+const LAUNCH = ["gamenight", "family", "bignight"];
+const NIGHT_DAYS = 3;
 const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "year"; about: string }> = {
-  party: { name: "Couch Commotion: Party Pack", cents: 999, about: "Nine party games, yours to keep." },
-  family: { name: "Couch Commotion: Family Pack", cents: 999, about: "Nine games for all ages, yours to keep." },
-  show: { name: "Couch Commotion: Game Show Pack", cents: 999, about: "Nine game-show games, yours to keep." },
-  secret: { name: "Couch Commotion: Secret Roles Pack", cents: 999, about: "Eight secret-role games, yours to keep." },
-  cards: { name: "Couch Commotion: Cards & Creative Pack", cents: 999, about: "Nine card and drawing games, yours to keep." },
-  everything: { name: "Couch Commotion: Everything", cents: 3999, about: "All five packs, yours to keep." },
-  pass_month: { name: "Couch Commotion: Party Pass (monthly)", cents: 499, every: "month", about: "Every game, plus new ones, while you subscribe." },
-  pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 2999, every: "year", about: "Every game, plus new ones, while you subscribe." },
+  gamenight: { name: "Couch Commotion: Game Night", cents: 999, about: "Six games for any group, yours to keep." },
+  family: { name: "Couch Commotion: Family Night", cents: 999, about: "Six games for mixed ages, yours to keep." },
+  bignight: { name: "Couch Commotion: Big Night In", cents: 999, about: "Six games for a full room, yours to keep." },
+  bundle: { name: "Couch Commotion: Launch Bundle", cents: 2499, about: "All three launch packs, yours to keep." },
+  pass_night: { name: "Couch Commotion: Weekend Pass", cents: 499, about: "Every game for three days. One payment, no renewal." },
+  pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 1999, every: "year", about: "Every game, plus new ones, while you subscribe." },
 };
 // Sharing limits: how many screens one account may link, and how many may play paid games at the same moment.
 const MAX_SCREENS = 4, PLAY_AT_ONCE = 2;
@@ -44,7 +45,9 @@ async function owned(userId: string) {
   const packs = new Set<string>(); let pass = false, passEnds: string | null = null, passItem: string | null = null;
   for (const r of rows) {
     if (r.item === "everything") PACKS.forEach((p) => packs.add(p));
+    else if (r.item === "bundle") LAUNCH.forEach((p) => packs.add(p));
     else if (PACKS.includes(r.item)) packs.add(r.item);
+    else if (r.item === "pass_night") { if (r.period_end && new Date(r.period_end).getTime() > Date.now() && !pass) { pass = true; passEnds = r.period_end; passItem = r.item; } }   // a weekend pass: paid once, ends on its date
     else if (r.status !== "paid" && (!r.period_end || new Date(r.period_end).getTime() > Date.now() - 3 * 864e5)) { pass = true; passEnds = r.period_end; passItem = r.item; }
   }
   return { packs: [...packs], pass, passEnds, passItem };
@@ -123,8 +126,8 @@ Deno.serve(async (req) => {
       if (!back) return json(req, { error: "bad return address" }, 400);
       const have = await owned(user.id);
       if (PACKS.includes(b.item) && have.packs.includes(b.item)) return json(req, { error: "You already own this pack." }, 400);
-      if (b.item === "everything" && have.packs.length === PACKS.length) return json(req, { error: "You already own every pack." }, 400);
-      if (item.every && have.pass) return json(req, { error: "You already have a Party Pass." }, 400);
+      if (b.item === "bundle" && LAUNCH.every((p) => have.packs.includes(p))) return json(req, { error: "You already own every pack in the bundle." }, 400);
+      if ((item.every || b.item === "pass_night") && have.pass) return json(req, { error: "You already have a Party Pass." }, 400);
       const form: Record<string, string> = {
         mode: item.every ? "subscription" : "payment",
         success_url: back + "?bought=" + b.item, cancel_url: back,
@@ -165,7 +168,7 @@ Deno.serve(async (req) => {
           else await tx`insert into party.purchases (user_id, item, status, livemode, period_end, gift_code) values (${user.id}, 'pass_gift', 'active', true, ${end}, ${code})`;
         } else {
           const have = await owned(user.id);
-          if (g.grants === "everything" ? have.packs.length === PACKS.length : have.packs.includes(g.grants)) return "You already own what this code gives.";
+          if (g.grants === "everything" ? have.packs.length === PACKS.length : g.grants === "bundle" ? LAUNCH.every((p) => have.packs.includes(p)) : have.packs.includes(g.grants)) return "You already own what this code gives.";
           await tx`insert into party.purchases (user_id, item, status, livemode, gift_code) values (${user.id}, ${g.grants}, 'paid', true, ${code})`;
         }
         await tx`insert into party.gift_redemptions (code, user_id) values (${code}, ${user.id})`;
@@ -182,7 +185,7 @@ Deno.serve(async (req) => {
       if (b.action === "mint") {
         const x = b as Record<string, unknown>;
         const grants = String(x.grants || ""), n = Math.min(200, Math.max(1, Number(x.count) || 1));
-        if (!["pass", ...PACKS, "everything"].includes(grants)) return json(req, { error: "Unknown gift." }, 400);
+        if (!["pass", ...PACKS, "bundle", "everything"].includes(grants)) return json(req, { error: "Unknown gift." }, 400);
         const days = grants === "pass" ? Math.min(3660, Math.max(1, Number(x.days) || 365)) : null;
         const maxUses = Math.min(100000, Math.max(1, Number(x.uses) || 1));
         const exp = x.expires ? new Date(String(x.expires)) : null;
