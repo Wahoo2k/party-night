@@ -35,7 +35,7 @@ assert.equal(s.phase, 'over'); assert.ok(ps.every(p => s.scores[p.pid] === 0));
 assert.equal(G.phoneView(G.setup(ps), 'p0')._t, undefined);
 // region games: only places inside the region, half landmarks and half states or countries, tighter scoring
 for (const where of ['usa', 'europe']) {
-  const R = G.REGIONS[where], st = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { where });
+  const R = G.REGIONS[where], st = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { where, twists: false });
   assert.equal(st.where, where); assert.equal(st.order.length, 8);
   const all = [...G.PLACES, ...G.REGION_PLACES], ps = st.order.map(i => all[i]);
   for (const p of ps) assert.ok(p[3] >= R.lon[0] && p[3] <= R.lon[1] && p[2] >= R.lat[0] && p[2] <= R.lat[1], where + ': ' + p[0]);
