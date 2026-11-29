@@ -1,14 +1,20 @@
-// Name That Sound rules: four distinct choices, faster pays more, the answer stays hidden, whole games by bots.
+// Noise Complaint rules: two cards from your own hand, no voting for yourself, votes pay, whole games by bots.
 import assert from 'node:assert';
 import * as G from '../js/games/sound.js';
-import { SOUNDS } from '../js/games/sound-bank.js';
-assert.equal(new Set(SOUNDS.map(s => s[0])).size, SOUNDS.length); SOUNDS.forEach(s => { assert.ok(/^guess-[a-z]+$/.test(s[0])); assert.equal(new Set([s[1], ...s[2]]).size, 4, s[0]); });
-assert.equal(G.pointsAt(0), 300); assert.equal(G.pointsAt(G.TIMES.listen), 100);
-for (let g = 0; g < 200; g++) { const ps = Array.from({ length: 1 + (g % 9) }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i })), s = G.setup(ps, Math.random, null, { short: g % 2 === 0 }); let t = Date.now() + 3000, n = 0;
-  while (s.phase !== 'over' && n++ < 3000) { if (s.phase === 'listen') assert.ok(!/"answer"|"hint"/.test(JSON.stringify(G.tvView(s, t)))); for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); } t += 800; G.tick(s, t); }
+import { CARDS, PROMPTS } from '../js/games/sound-bank.js';
+assert.equal(new Set(CARDS.map(c => c[0])).size, CARDS.length); CARDS.forEach(c => assert.ok(/^(guess|noise)-[a-z]+$/.test(c[0]) && c[1] && c[2], c[0]));
+assert.equal(new Set(PROMPTS).size, PROMPTS.length);
+for (let g = 0; g < 120; g++) { const ps = Array.from({ length: 3 + (g % 8) }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i })), s = G.setup(ps, Math.random, null, { short: g % 2 === 0 }); let t = Date.now(), n = 0;
+  while (s.phase !== 'over' && n++ < 4000) { JSON.stringify(G.tvView(s, t)); if (s.phase === 'vote') assert.ok(!JSON.stringify(G.tvView(s, t)).includes('"name":"B0","votes"')); for (const p of ps) { const hand = s.hands[p.pid]; assert.equal(new Set(hand).size, hand.length); const a = G.botAct(G.phoneView(s, p.pid, t)); if (a) G.act(s, p.pid, a, t); } t += 700; G.tick(s, t); }
   assert.equal(s.phase, 'over'); assert.equal(s.n, s.max); }
-const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p })), s = G.setup(ps); const t = s.startAt;
-G.act(s, 'a', { type: 'pick', i: s.q.answer }, t + 2000); G.act(s, 'a', { type: 'pick', i: (s.q.answer + 1) % 4 }, t + 2500); G.act(s, 'b', { type: 'pick', i: s.q.answer }, t + 12000); G.act(s, 'c', { type: 'pick', i: (s.q.answer + 1) % 4 }, t + 12500);
-assert.equal(s.phase, 'reveal'); assert.equal(s.scores.a, G.pointsAt(2000)); assert.ok(s.scores.a > s.scores.b && s.scores.b >= 100); assert.equal(s.scores.c, 0);
-assert.ok(G.tvView(s, t).scores.every(x => x.score === 0)); G.tick(s, t + 20000); assert.equal(G.phoneView(s, 'a').got, s.scores.a);
+const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p })), s = G.setup(ps), t = Date.now();
+assert.ok(ps.every(p => s.hands[p.pid].length === G.HAND));
+G.act(s, 'a', { type: 'pick', cards: [s.hands.b[0], s.hands.a[0]] }, t); assert.ok(!s.picks.a);            // not your card
+G.act(s, 'a', { type: 'pick', cards: [s.hands.a[0], s.hands.a[0]] }, t); assert.ok(!s.picks.a);            // the same card twice
+ps.forEach(p => G.act(s, p.pid, { type: 'pick', cards: s.hands[p.pid].slice(0, 2) }, t)); assert.equal(s.phase, 'play');
+G.tick(s, s.deadline + 1); assert.equal(s.phase, 'vote');
+G.act(s, 'a', { type: 'vote', for: 'a' }, t); assert.ok(!s.votes.a);                                         // no voting for yourself
+G.act(s, 'a', { type: 'vote', for: 'b' }, t); G.act(s, 'b', { type: 'vote', for: 'c' }, t); G.act(s, 'c', { type: 'vote', for: 'b' }, t);
+assert.equal(s.phase, 'reveal'); assert.equal(s.scores.b, 2 * G.VOTE_PTS + G.WIN_PTS); assert.equal(s.scores.c, G.VOTE_PTS); assert.equal(s.scores.a, 0);
+assert.ok(ps.every(p => s.hands[p.pid].length === G.HAND - 2));
 console.log('ok sound');

@@ -104,5 +104,5 @@ export const COMING_SOON = [
 export const NIGHTS = [
   { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'doodle', 'crowd'] },
   { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bluff', 'faker'] },
-  { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'bingo', 'sound'] },
+  { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'bingo', 'copycat'] },
 ];

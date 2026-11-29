@@ -97,8 +97,8 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 | char-wizard | 1 | The wizard character | A magical sparkle swoosh and an old cartoon wizard saying aha, 2 seconds |
 | char-bat | 1 | The bat character | Squeaky cartoon bat chirps and a quick flutter of wings, 1.5 seconds |
 
-## Name That Sound
-Everyday sounds the players have to recognize. Plain, dry recordings with no music.
+## Everyday sounds (Noise Complaint cards)
+Everyday sounds, first made for a guessing game and now dealt as sound cards. Plain, dry recordings with no music.
 
 | Name | Uses | What it is for | Prompt to generate |
 |---|---|---|---|
@@ -158,6 +158,72 @@ Everyday sounds the players have to recognize. Plain, dry recordings with no mus
 | guess-pour | 1 | Name That Sound: pouring a drink | Water being poured from a jug into a tall glass, 3 seconds |
 | guess-stapler | 1 | Name That Sound: a stapler | An office stapler pressed three times, 2 seconds |
 | guess-dice | 1 | Name That Sound: dice rolling | Two dice shaken in a hand and rolled across a wooden table, 2 seconds |
+
+## Noise Complaint
+Funny sounds for the players' sound cards. Clean, punchy, comedic recordings with no music under them.
+
+| Name | Uses | What it is for | Prompt to generate |
+|---|---|---|---|
+| noise-fart | 1 | Noise Complaint card: a short toot | A short comedic fart, whoopee cushion style, 1 second |
+| noise-fartlong | 1 | Noise Complaint card: a very long toot | A long drawn-out comedic whoopee cushion fart that sputters at the end, 3 seconds |
+| noise-burp | 1 | Noise Complaint card: a big burp | A person doing one big loud burp, 1.5 seconds |
+| noise-scream | 1 | Noise Complaint card: a terrified scream | A person screaming in cartoonish terror, one scream, 2 seconds |
+| noise-evillaugh | 1 | Noise Complaint card: an evil laugh | A villain doing a deep evil laugh, mwahaha, 3 seconds |
+| noise-babylaugh | 1 | Noise Complaint card: a baby giggling | A baby giggling happily, 2.5 seconds |
+| noise-babycry | 1 | Noise Complaint card: a baby crying | A baby crying loudly, 2.5 seconds |
+| noise-trombone | 1 | Noise Complaint card: a sad trombone | Comedic sad trombone, four descending notes, wah wah wah waaah, 2.5 seconds |
+| noise-boing | 1 | Noise Complaint card: a cartoon boing | A cartoon spring boing, single bouncy twang, 1 second |
+| noise-slidedown | 1 | Noise Complaint card: a slide whistle going down | A slide whistle sliding from high to low, 1.5 seconds |
+| noise-slideup | 1 | Noise Complaint card: a slide whistle going up | A slide whistle sliding from low to high, 1.5 seconds |
+| noise-scratch | 1 | Noise Complaint card: a record scratch | A vinyl record scratch stopping the music abruptly, 1 second |
+| noise-crickets | 1 | Noise Complaint card: crickets. just crickets | Crickets chirping in an awkward silence, 3 seconds |
+| noise-airhorn | 1 | Noise Complaint card: an air horn | A loud stadium air horn blast, 1.5 seconds |
+| noise-glass | 1 | Noise Complaint card: glass smashing | A window or glass smashing onto a hard floor, 1.5 seconds |
+| noise-kiss | 1 | Noise Complaint card: a big smooch | An exaggerated loud kiss, mwah, 1 second |
+| noise-slurp | 1 | Noise Complaint card: a long slurp | Someone slurping the last of a drink through a straw, 2 seconds |
+| noise-gulp | 1 | Noise Complaint card: a nervous gulp | A cartoon nervous gulp, single swallow, 1 second |
+| noise-yawn | 1 | Noise Complaint card: a huge yawn | A person doing a long loud yawn, 2.5 seconds |
+| noise-hiccup | 1 | Noise Complaint card: hiccups | A person hiccuping three times, 2 seconds |
+| noise-gargle | 1 | Noise Complaint card: gargling | A person gargling water, 2.5 seconds |
+| noise-yodel | 1 | Noise Complaint card: a yodel | A man yodeling a short phrase in the mountains, 3 seconds |
+| noise-opera | 1 | Noise Complaint card: an opera singer | A soprano opera singer holding one dramatic high note, 3 seconds |
+| noise-chicken | 1 | Noise Complaint card: a panicking chicken | A chicken clucking and squawking in a panic, 2.5 seconds |
+| noise-pig | 1 | Noise Complaint card: a pig | A pig oinking and snorting, 2 seconds |
+| noise-goat | 1 | Noise Complaint card: a screaming goat | A goat that sounds like a person yelling, one long bleat, 2 seconds |
+| noise-donkey | 1 | Noise Complaint card: a donkey | A donkey braying hee-haw twice, 2.5 seconds |
+| noise-elephant | 1 | Noise Complaint card: an elephant | An elephant trumpeting loudly once, 2.5 seconds |
+| noise-monkey | 1 | Noise Complaint card: excited monkeys | Monkeys screeching and hooting excitedly, 2.5 seconds |
+| noise-wolf | 1 | Noise Complaint card: a wolf howl | A lone wolf howling at the moon, 3 seconds |
+| noise-catscreech | 1 | Noise Complaint card: an angry cat | A cat screeching and hissing angrily, 1.5 seconds |
+| noise-whip | 1 | Noise Complaint card: a whip crack | A single sharp whip crack, 1 second |
+| noise-punch | 1 | Noise Complaint card: a cartoon punch | An exaggerated movie punch impact, single hit, 1 second |
+| noise-squeak | 1 | Noise Complaint card: a squeaky toy | A rubber squeaky dog toy squeezed three times, 1.5 seconds |
+| noise-balloon | 1 | Noise Complaint card: a balloon letting go | A balloon being let go and flying around the room deflating, 3 seconds |
+| noise-balloonpop | 1 | Noise Complaint card: a balloon pop | A balloon popping loudly, 1 second |
+| noise-register | 1 | Noise Complaint card: a cash register | An old cash register ka-ching with the drawer opening, 1.5 seconds |
+| noise-siren | 1 | Noise Complaint card: a police siren | A police siren wailing as it passes, 3 seconds |
+| noise-modem | 1 | Noise Complaint card: a dial-up modem | A 1990s dial-up modem connecting, screeches and static, 3 seconds |
+| noise-laser | 1 | Noise Complaint card: laser blasts | Three sci-fi laser blaster shots, pew pew pew, 1.5 seconds |
+| noise-explosion | 1 | Noise Complaint card: an explosion | A big cartoon explosion with a rumble, 2.5 seconds |
+| noise-crash | 1 | Noise Complaint card: a car crash | Tires screeching followed by a car crash with breaking glass, 3 seconds |
+| noise-gong | 1 | Noise Complaint card: a gong | A large gong struck once with a long ring, 3 seconds |
+| noise-harp | 1 | Noise Complaint card: a dreamy harp | A dreamy harp glissando up and down, flashback style, 2.5 seconds |
+| noise-choir | 1 | Noise Complaint card: a choir of angels | A heavenly choir singing one bright ahh chord, 3 seconds |
+| noise-boo | 1 | Noise Complaint card: a crowd booing | A crowd booing in disapproval, 2.5 seconds |
+| noise-tada | 1 | Noise Complaint card: ta-da! | A short brass ta-da fanfare, two notes, 1.5 seconds |
+| noise-rimshot | 1 | Noise Complaint card: ba-dum-tss | A drum rimshot after a joke, ba-dum-tss, 1.5 seconds |
+| noise-clownhorn | 1 | Noise Complaint card: a clown horn | A clown bicycle horn honked twice, honk honk, 1.5 seconds |
+| noise-kazoo | 1 | Noise Complaint card: a kazoo | A kazoo playing a short silly tune, 2.5 seconds |
+| noise-wetsteps | 1 | Noise Complaint card: squelchy footsteps | Wet squelchy footsteps in mud, four steps, 2.5 seconds |
+| noise-chewing | 1 | Noise Complaint card: loud chewing | Someone chewing loudly with their mouth open, 2.5 seconds |
+| noise-typingmad | 1 | Noise Complaint card: furious typing | Someone hammering a keyboard furiously then hitting enter hard, 2.5 seconds |
+| noise-cheerkids | 1 | Noise Complaint card: kids cheering | A group of small children cheering yay, 2 seconds |
+| noise-gasp | 1 | Noise Complaint card: a dramatic gasp | One person doing a huge dramatic gasp, 1 second |
+| noise-sob | 1 | Noise Complaint card: dramatic sobbing | A person sobbing in an over-the-top comedic way, 2.5 seconds |
+| noise-uhoh | 1 | Noise Complaint card: a robot saying uh-oh | A small robot voice saying uh-oh with a sad beep, 1.5 seconds |
+| noise-mosquito | 1 | Noise Complaint card: a mosquito in your ear | A mosquito buzzing very close to the microphone, 2.5 seconds |
+| noise-sword | 1 | Noise Complaint card: a sword being drawn | A sword being drawn from a metal scabbard with a ring, 1.5 seconds |
+| noise-spooky | 1 | Noise Complaint card: a ghost going oooo | A cartoon ghost moaning ooooo, 2.5 seconds |
 
 ## Music and stings
 Nothing here is synthesized except the two thinking beds and the night ambience; the others are silent until a file exists. Loops must be seamless. The game already plays each one at the right moment and lowers music under the narrator.

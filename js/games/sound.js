@@ -1,142 +1,185 @@
-// Name That Sound: the TV plays an everyday sound. Everyone picks what it is from four choices on their phone.
-// The faster you get it, the more it is worth. Only sounds that have been recorded are used.
+// Noise Complaint: the TV shows a prompt ("The sound my knees make when I stand up"). Everyone holds six sound
+// cards and answers with two of them, in order. The TV plays each pair out loud, then everyone votes for the
+// funniest one. (A pick-two-sounds party game, with our own name, prompts, sounds and look.)
 import { esc } from '../ui.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { rec } from '../recorded.js';
-import { SOUNDS } from './sound-bank.js';
+import { CARDS, PROMPTS } from './sound-bank.js';
 
 export const meta = {
   id: 'sound',
-  name: 'Name That Sound',
-  min: 1,
-  max: 20,
+  name: 'Noise Complaint',
+  min: 3,
+  max: 12,
   kids: true,
-  blurb: 'Listen. What made that noise? Fastest ears win.',
-  ownReveal: true,   // this game holds its scores back itself until its reveal has played
+  blurb: 'Answer the prompt with two silly sounds. The room votes for the funniest.',
 };
 
-export const TIMES = { listen: 16000, settle: 3200, after: 5000 }, REPLAY_MS = 5500;
-export const pointsAt = ms => 100 + Math.round(200 * Math.max(0, 1 - ms / TIMES.listen) / 10) * 10;
+export const TIMES = { pick: 50000, intro: 3500, each: 8200, second: 3600, vote: 25000, reveal: 11000 };
+export const HAND = 6, VOTE_PTS = 100, WIN_PTS = 100;
+const L = 'ABCDEFGHIJKL';
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const L = ['A', 'B', 'C', 'D'];
-// The sounds with a recording on file. (With none on file, as in tests, the whole list is used and plays silently.)
-export const available = () => { const ok = SOUNDS.map((_, i) => i).filter(i => rec.sfx.has(SOUNDS[i][0])); return ok.length >= 5 ? ok : SOUNDS.map((_, i) => i); };
+// The cards with a recording on file. (With too few on file, as in tests, every card is dealt and plays silently.)
+export const available = () => { const ok = CARDS.map((_, i) => i).filter(i => rec.sfx.has(CARDS[i][0])); return ok.length >= 30 ? ok : CARDS.map((_, i) => i); };
+const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const pool = available(), max = Math.min(opts.short ? 5 : 8, pool.length);
-  let deck = (prev?.deck || []).filter(i => pool.includes(i)); if (deck.length < max) deck = shuffle(pool.slice(), rnd);
+  const max = opts.short ? 3 : 5;
+  let prompts = (prev?.prompts || []).filter(i => i < PROMPTS.length); if (prompts.length < max) prompts = shuffle(PROMPTS.map((_, i) => i), rnd);
   const s = {
     game: 'sound', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    deck, max, n: 0, q: null, picks: {}, startAt: 0, result: null, settled: false, settleAt: 0, phase: 'listen', deadline: 0,
+    prompts, max, n: 0, prompt: 0, deck: [], hands: {}, picks: {}, order: [], at: 0, playAt: 0, votes: {}, result: null, phase: 'pick', deadline: 0,
   };
-  twInit(s, opts, rnd, max, 100);
+  players.forEach(p => { s.hands[p.pid] = []; });
   ask(s, Date.now() + 3000, rnd);
   return s;
 }
+function draw(s, rnd) { if (!s.deck.length) { const held = new Set(Object.values(s.hands).flat()); s.deck = shuffle(available().filter(i => !held.has(i)), rnd); } return s.deck.pop(); }
 function ask(s, now, rnd) {
-  s.n++; const i = s.deck.shift(), [file, right, wrong] = SOUNDS[i], options = shuffle([right, ...wrong], rnd);
-  s.q = { file, options, answer: options.indexOf(right) }; s.picks = {}; s.result = null; s.settled = false;
-  s.phase = 'listen'; s.round++; s.startAt = now; s.deadline = now + TIMES.listen;
-  twRound(s, s.n, now);
+  s.n++; s.prompt = s.prompts.shift(); s.picks = {}; s.votes = {}; s.result = null; s.order = []; s.at = 0;
+  s.players.forEach(({ pid }) => { const h = s.hands[pid] || (s.hands[pid] = []); while (h.length < HAND) { const c = draw(s, rnd); if (c === undefined) break; h.push(c); } });
+  s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
+function toPlay(s, now, rnd) {
+  // Anyone who ran out of time plays the first two cards in their hand, so every round has a full line-up.
+  s.players.forEach(({ pid }) => { if (!s.picks[pid]) s.picks[pid] = s.hands[pid].slice(0, 2); });
+  s.order = shuffle(s.players.map(p => p.pid), rnd);
+  s.phase = 'play'; s.round++; s.at = 0; s.playAt = now + TIMES.intro; s.deadline = s.playAt + TIMES.each * s.order.length;
+}
+function toVote(s, now) { s.phase = 'vote'; s.round++; s.votes = {}; s.deadline = now + TIMES.vote; }
 function reveal(s, now) {
-  const before = { ...s.scores }, got = {};
-  s.players.forEach(({ pid }) => { const p = s.picks[pid]; got[pid] = p && p.i === s.q.answer ? pointsAt(p.ms) : 0; s.scores[pid] += got[pid]; });
-  const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: got[pid] > 0, pts: got[pid] }])));
-  s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
-  s.result = { before, got };
-  s.settled = false; s.settleAt = now + TIMES.settle;
-  s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
+  const votes = Object.fromEntries(s.order.map(pid => [pid, s.players.filter(p => s.votes[p.pid] === pid).length]));
+  const top = Math.max(0, ...Object.values(votes)), got = {};
+  s.players.forEach(({ pid }) => { got[pid] = votes[pid] * VOTE_PTS + (top > 0 && votes[pid] === top ? WIN_PTS : 0); s.scores[pid] += got[pid]; });
+  s.result = { votes, got, top, winners: top > 0 ? s.order.filter(pid => votes[pid] === top) : [] };
+  // Played cards leave the hand; fresh ones are dealt with the next prompt.
+  s.players.forEach(({ pid }) => { s.hands[pid] = s.hands[pid].filter(c => !s.picks[pid].includes(c)); });
+  s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
 }
-export function act(s, pid, a, now = Date.now()) {
-  if (s.phase === 'listen' && twAct(s, pid, a, !!s.picks[pid])) return s;
-  if (twFrozen(s, pid, now)) return s;
-  if (!a || s.phase !== 'listen' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid]) return s;
-  const i = Number(a.i); if (!Number.isInteger(i) || i < 0 || i > 3) return s;
-  s.picks[pid] = { i, ms: Math.max(0, now - s.startAt) };
-  if (s.players.every(p => s.picks[p.pid])) reveal(s, now);
+export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
+  if (!a || !s.players.some(p => p.pid === pid)) return s;
+  if (s.phase === 'pick' && a.type === 'pick' && !s.picks[pid]) {
+    const c = (a.cards || []).map(Number);
+    if (c.length !== 2 || c[0] === c[1] || !c.every(x => s.hands[pid].includes(x))) return s;
+    s.picks[pid] = c;
+    if (s.players.every(p => s.picks[p.pid])) toPlay(s, now, rnd);
+  } else if (s.phase === 'vote' && a.type === 'vote' && !s.votes[pid]) {
+    if (a.for === pid || !s.order.includes(a.for)) return s;
+    s.votes[pid] = a.for;
+    if (s.players.every(p => s.votes[p.pid])) reveal(s, now);
+  }
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'listen') reveal(s, now);
+  if (s.phase === 'pick') toPlay(s, now, rnd);
+  else if (s.phase === 'play') toVote(s, now);
+  else if (s.phase === 'vote') reveal(s, now);
   else if (s.phase === 'reveal') { if (s.n >= s.max) { s.phase = 'over'; s.round++; s.deadline = 0; } else ask(s, now, rnd); }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
-  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
+  if (s.phase === 'play') { const at = Math.max(0, Math.min(s.order.length - 1, Math.floor((now - s.playAt) / TIMES.each))); if (at !== s.at) { s.at = at; s.round++; } }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
-const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
+const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
+const rot = (list, n) => list[n % list.length];
 
 export function narration(s) {
-  if (s.phase === 'listen') return s.n === 1 ? 'Welcome to Name That Sound! Listen closely, then pick what made the noise.' : twSayAsk(s);   // the host stays quiet while the sound plays
-  if (s.phase === 'reveal') { const a = s.q.options[s.q.answer]; return `It was ${a[0].toLowerCase()}${a.slice(1)}. ${twSayReveal(s)}`.trim(); }
+  if (s.phase === 'pick') return `${s.n === 1 ? 'Welcome to Noise Complaint! Answer with two sounds from your phone. The funniest pair wins.' : ''} ${PROMPTS[s.prompt]}.`.trim();
+  if (s.phase === 'play' && s.at === 0) return rot(['Ears open. Here they come.', 'Let us hear them.', 'Brace yourselves.', 'Quiet, please. This is art.'], s.n);
+  if (s.phase === 'vote') return rot(['Vote for the funniest one.', 'Which one got you? Vote now.', 'Pick your favorite. Not your own.'], s.n);
+  if (s.phase === 'reveal') return s.result.top ? rot(['And the funniest was…', 'The room has spoken.', 'We have a winner.'], s.n) : 'Nobody voted. Tough crowd.';
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'listen') return s.n === 1 ? { sound: 'fanfare', wait: 2600, title: 'Name That Sound', sub: 'Shh. Listen.' } : null;
-  if (s.phase === 'reveal') return s.settled ? null : { sound: 'stamp', wait: TIMES.settle - 400 };
+  if (s.phase === 'pick') return s.n === 1 ? { sound: 'fanfare', wait: 2600, title: 'Noise Complaint', sub: 'Two sounds. One prompt.' } : { sound: 'join', wait: 600 };
+  if (s.phase === 'vote') return { sound: 'vote', wait: 500 };
+  if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1600 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function botAct(v, rnd = Math.random) { const t = v.phase === 'listen' && v.pick === null ? twBot(v.tw, rnd) : null; if (t) return t; if (v.tw?.frozenMs > 0) return null; return v.phase === 'listen' && v.pick === null && rnd() < 0.4 ? { type: 'pick', i: rnd() < 0.65 ? v.hint : Math.floor(rnd() * 4) } : null; }
+export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'pick' && !v.picked && rnd() < 0.35) { const h = shuffle(v.hand.map(c => c.id), rnd); return { type: 'pick', cards: h.slice(0, 2) }; }
+  if (v.phase === 'vote' && !v.voted && rnd() < 0.4) { const o = v.combos.filter(c => !c.mine); return o.length ? { type: 'vote', for: o[Math.floor(rnd() * o.length)].key } : null; }
+  return null;
+}
 
+const card = i => ({ id: i, file: CARDS[i][0], label: CARDS[i][1], icon: CARDS[i][2] });
 export function tvView(s, now = Date.now()) {
-  const held = s.phase === 'reveal' && !s.settled;
-  const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, held ? s.result.before : s.scores) };
+  const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'over') return v;
-  v.file = s.q.file; v.options = s.q.options; v.tw = twTv(s, now);
-  if (s.phase === 'listen') { v.startAt = s.startAt; v.worth = pointsAt(Math.max(0, now - s.startAt)); v.players = s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })); }
-  if (s.phase === 'reveal') { v.settled = !!s.settled; v.answer = s.q.answer; v.by = s.q.options.map((_, i) => s.players.filter(p => s.picks[p.pid]?.i === i).map(p => ({ name: p.name, got: s.result.got[p.pid] }))); }
+  v.prompt = PROMPTS[s.prompt];
+  if (s.phase === 'pick') v.players = s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] }));
+  const combos = () => s.order.map((pid, i) => ({ letter: L[i], cards: s.picks[pid].map(card) }));
+  if (s.phase === 'play') { v.at = s.at; v.playAt = s.playAt + s.at * TIMES.each; v.count = s.order.length; v.combo = combos()[s.at]; }
+  if (s.phase === 'vote') { v.combos = combos(); v.players = s.players.map(p => ({ name: p.name, done: !!s.votes[p.pid] })); }
+  if (s.phase === 'reveal') v.combos = combos().map((c, i) => ({ ...c, name: nameOf(s, s.order[i]), votes: s.result.votes[s.order[i]], got: s.result.got[s.order[i]], win: s.result.winners.includes(s.order[i]) })).sort((a, b) => b.votes - a.votes);
   return v;
 }
-export function phoneView(s, pid, now = Date.now()) {
+export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const held = s.phase === 'reveal' && !s.settled;
-  const v = { phase: s.phase, n: s.n, max: s.max, score: held ? s.result.before[pid] : s.scores[pid] };
-  if (s.phase === 'listen' || s.phase === 'reveal') v.tw = twPhone(s, pid, now, !!s.picks[pid]);
-  if (s.phase === 'listen') { v.options = s.q.options; v.pick = s.picks[pid] ? s.picks[pid].i : null; if (String(pid).startsWith('bot-')) v.hint = s.q.answer; }
-  if (s.phase === 'reveal') { v.settled = !!s.settled; v.options = s.q.options; v.pick = s.picks[pid] ? s.picks[pid].i : null; if (s.settled) { v.answer = s.q.answer; v.got = s.result.got[pid]; } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  const v = { phase: s.phase, n: s.n, max: s.max, score: s.scores[pid] };
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
+  v.prompt = PROMPTS[s.prompt];
+  if (s.phase === 'pick') { v.hand = s.hands[pid].map(card).map(({ file, ...c }) => c); v.picked = s.picks[pid] ? s.picks[pid].map(i => CARDS[i][1]) : null; }
+  if (s.phase === 'play') { v.at = s.at; v.count = s.order.length; v.mineNow = s.order[s.at] === pid; }
+  if (s.phase === 'vote') { v.voted = !!s.votes[pid]; v.combos = s.order.map((p, i) => ({ key: p === pid ? '' : p, letter: L[i], mine: p === pid, on: s.votes[pid] === p, cards: s.picks[p].map(c => ({ label: CARDS[c][1], icon: CARDS[c][2] })) })); }
+  if (s.phase === 'reveal') { v.votes = s.result.votes[pid]; v.got = s.result.got[pid]; v.win = s.result.winners.includes(pid); }
   return v;
 }
 
-// The sound plays when the question appears and again every few seconds while people are still deciding.
+// The TV is the speaker: each pair plays first sound, then second. The winning pair plays once more on the reveal.
 let heard = { key: '', timers: [] };
+function playPair(key, files, startIn) {
+  if (heard.key === key) return;
+  heard.timers.forEach(clearTimeout); heard = { key, timers: [] };
+  if (!key) return;
+  import('../sfx.js').then(m => files.forEach((f, i) => heard.timers.push(setTimeout(() => { if (heard.key === key) { m.play(f); document.querySelector(`.nccard[data-i="${i}"]`)?.classList.add('on'); } }, Math.max(0, startIn) + i * TIMES.second)))).catch(() => {});
+}
+const pairHtml = (c, big, from = 0) => `<div class="ncpair ${big ? 'big' : ''}">${c.cards.map((x, i) => `<div class="nccard ${big && Date.now() < from + i * TIMES.second ? '' : 'on'}" data-i="${i}"><i>${x.icon}</i><span>${esc(x.label)}</span></div>`).join('<b class="ncplus">+</b>')}</div>`;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  const key = v.phase === 'listen' ? 'q' + v.n : '';
-  if (heard.key !== key) {
-    heard.timers.forEach(clearTimeout); heard = { key, timers: [] };
-    if (key) import('../sfx.js').then(m => { const start = Math.max(0, v.startAt - Date.now()); for (let t = start; t < TIMES.listen - 2500; t += REPLAY_MS) heard.timers.push(setTimeout(() => { if (heard.key === key) m.play(v.file); }, t)); }).catch(() => {});
-  }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') { playPair('', []); h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`; }
   else {
-    const rev = v.phase === 'reveal';
-    h = `<p class="cat">Sound ${v.n} of ${v.max} ${!rev ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>
-      <div class="nsear ${rev ? 'done' : ''}"><i>${rev ? '🔊' : '👂'}</i><b>${rev ? esc(v.options[v.answer]) + '!' : 'What made that noise?'}</b>${!rev ? `<span>Worth ${v.worth} right now. It plays again in a moment.</span>` : ''}</div>
-      <div class="loopts ${rev ? 'rev' : ''}">${v.options.map((o, i) => `<div class="loopt ${rev && i === v.answer ? 'right' : ''} ${rev && i !== v.answer ? 'dim' : ''}" style="animation-delay:600ms"><b>${L[i]}</b><span>${esc(o)}</span>${rev ? `<small>${v.by[i].map(p => esc(p.name) + (p.got > 0 ? ' +' + p.got : p.got < 0 ? ' ' + p.got : '')).join(', ')}</small>` : ''}</div>`).join('')}</div>
-      ${twTvHtml(v.tw, rev)}
-      ${rev ? '' : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`}
-      <button class="btn ghost" data-host="next">${rev ? (v.n >= v.max ? 'Finish' : 'Next sound') : 'Show the answer'}</button>`;
+    const head = `<p class="cat">Prompt ${v.n} of ${v.max} ${v.phase === 'pick' || v.phase === 'vote' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><h2 class="ncprompt">${esc(v.prompt)}</h2>`;
+    const roster = v.players ? `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>` : '';
+    if (v.phase === 'pick') { playPair('', []); h = `${head}<p class="say center">📱 Pick two sounds on your phone, in the order they should play.</p>${roster}<button class="btn ghost" data-host="next">Play them</button>`; }
+    if (v.phase === 'play') {
+      h = `${head}<p class="ncwho">Pair ${v.combo.letter} <small>${v.at + 1} of ${v.count}</small></p>${pairHtml(v.combo, true, v.playAt + 900)}<button class="btn ghost" data-host="next">Skip to the vote</button>`;
+      setTimeout(() => playPair(`p${v.n}.${v.at}`, v.combo.cards.map(c => c.file), v.playAt + 900 - Date.now()), 0);
+    }
+    if (v.phase === 'vote') { playPair('', []); h = `${head}<p class="skvote now">🗳️ Vote for the funniest on your phone</p><div class="ncgrid">${v.combos.map(c => `<div class="nctile"><em>${c.letter}</em>${pairHtml(c)}</div>`).join('')}</div>${roster}<button class="btn ghost" data-host="next">Show the votes</button>`; }
+    if (v.phase === 'reveal') {
+      const w = v.combos.find(c => c.win);
+      h = `${head}<div class="ncgrid rev">${v.combos.map((c, i) => `<div class="nctile ${c.win ? 'win' : ''}" style="animation-delay:${(v.combos.length - 1 - i) * 500}ms"><em>${c.letter}</em>${pairHtml(c)}<p><b>${esc(c.name)}</b> · ${c.votes} vote${c.votes === 1 ? '' : 's'}${c.got ? ` <span>+${c.got}</span>` : ''}</p></div>`).join('')}</div><button class="btn ghost" data-host="next">${v.n >= v.max ? 'Finish' : 'Next prompt'}</button>`;
+      if (w) setTimeout(() => playPair(`r${v.n}`, w.cards.map(c => c.file), v.combos.length * 500 + 1200), 0); else playPair('', []);
+    }
   }
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ns">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel nc">${h}</div>${scores}</div>`;
 }
+
+let chosen = { key: '', cards: [] };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
-  if (v.phase === 'listen') {
-    const iced = twFrozenLeft(v.tw) > 0;
-    el.innerHTML = `<h2>👂 What made that noise?</h2><p class="muted">Listen to the TV. Faster is worth more.</p>${twPhoneHtml(v.tw)}<div class="opts">${v.options.map((o, i) => `<button class="opt ${v.pick === i ? 'on' : ''}" data-i="${i}" ${v.pick !== null || iced ? 'disabled' : ''}><b>${L[i]}</b> ${esc(o)}</button>`).join('')}</div>${v.pick !== null ? '<p class="say center">Locked in.</p>' : ''}`;
-    el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => send({ type: 'pick', i: +b.dataset.i })));
-    twBind(el, send, () => renderPhone(v, el, send));
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()}.</p>`; return; }
+  if (v.phase === 'pick') {
+    if (v.picked) { el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>Locked in</h2><p class="say">${v.picked.map(esc).join(' <b>+</b> ')}</p><p class="muted">Watch the TV. The whole room is about to hear it.</p>`; return; }
+    const key = 'n' + v.n; if (chosen.key !== key) chosen = { key, cards: [] };
+    chosen.cards = chosen.cards.filter(c => v.hand.some(h => h.id === c));
+    el.innerHTML = `<p class="muted">Prompt ${v.n} of ${v.max} · pick two, in order</p><h2 class="ncpq">${esc(v.prompt)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === 2 ? '' : 'disabled'}>${chosen.cards.length === 2 ? 'Play these two' : chosen.cards.length ? 'Pick one more' : 'Pick two sounds'}</button>`;
+    el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => { const c = +b.dataset.c, i = chosen.cards.indexOf(c); if (i >= 0) chosen.cards.splice(i, 1); else if (chosen.cards.length < 2) chosen.cards.push(c); else chosen.cards[1] = c; renderPhone(v, el, send); }));
+    el.querySelector('#ncgo').onclick = () => { if (chosen.cards.length === 2) send({ type: 'pick', cards: chosen.cards.slice() }); };
     return;
   }
-  if (!v.settled) { el.innerHTML = '<h2>Watch the TV…</h2>'; return; }
-  el.innerHTML = `<h2 class="${v.got > 0 ? 'win' : 'lose'}">${v.got > 0 ? `Good ears! +${v.got}` : v.got < 0 ? `Ouch. ${v.got}` : v.pick === null ? 'Too slow' : 'Not that'}</h2><p class="say">It was: ${esc(v.options[v.answer])}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} points</p>`;
+  if (v.phase === 'play') { el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>🔊 Listen to the TV</h2><p class="say">${v.mineNow ? 'This one is yours. Act natural.' : `Pair ${v.at + 1} of ${v.count}. Voting comes next.`}</p>`; return; }
+  if (v.phase === 'vote') {
+    el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>${v.voted ? 'Vote in ✓' : '🗳️ Which was funniest?'}</h2><div class="opts">${v.combos.map(c => `<button class="opt ncopt ${c.on ? 'on' : ''}" data-k="${esc(c.key)}" ${c.mine || v.voted ? 'disabled' : ''}><b>${c.letter}</b> ${c.cards.map(x => `${x.icon} ${esc(x.label)}`).join(' <b>+</b> ')}${c.mine ? ' <small class="muted">(yours)</small>' : ''}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'vote', for: b.dataset.k })));
+    return;
+  }
+  el.innerHTML = `<h2 class="${v.win ? 'win' : ''}">${v.win ? `Funniest! +${v.got}` : v.got ? `+${v.got}` : 'No votes this time'}</h2><p class="say">${v.votes} vote${v.votes === 1 ? '' : 's'} for your pair.</p>`;
 }
