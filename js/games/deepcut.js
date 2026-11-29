@@ -213,7 +213,7 @@ export function renderPhone(v, el, send) {
       : `<p class="muted">${esc(v.q)}</p><h2 class="${v.tier >= 3 ? 'win' : ''}">${v.mine ? esc(v.mine) : 'No answer'}</h2>${v.mine ? `<p class="say"><span class="dcbig">${FINDS[v.tier]}</span><br>You dug up: <b style="color:${HUES[v.tier]}">${esc(v.label)}</b><br><small>${SAYS[v.tier]}${v.dup > 1 ? ' Someone else said it too: half.' : ''}</small></p>` : ''}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.pts >= 0 ? '+' : ''}${v.pts} ft this dig · ${v.score.toLocaleString()} ft deep</p>`;
     return;
   }
-  if (v.answered) { el.innerHTML = `<p class="muted">${esc(v.q)}</p><h2>Locked in: ${esc(v.mine)}</h2>${twPhoneHtml(v.tw)}<p class="say">⛏️ How deep does it dig? Watch the TV.</p>`; return; }
+  if (v.answered) { el.innerHTML = `<p class="muted">${esc(v.q)}</p><h2>Locked in: ${esc(v.mine)}</h2>${twPhoneHtml(v.tw)}<p class="say">⛏️ How deep does it dig? Watch the TV.</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   const key = 'q' + v.n; if (typed.key !== key) typed = { key, text: '' };
   const iced = twFrozenLeft(v.tw) > 0;
   el.innerHTML = `<p class="muted">Dig ${v.n} of ${v.of} · one answer, the rarer the deeper</p><h2 class="dcpq">${esc(v.q)}</h2>${twPhoneHtml(v.tw)}

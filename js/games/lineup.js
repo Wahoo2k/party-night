@@ -216,7 +216,7 @@ export function renderPhone(v, el, send) {
       : `${top}<h2 class="${v.pairs === 10 ? 'win' : ''}">${!v.answered ? 'No answer' : v.pairs === 10 ? 'Perfect line! +' + v.pts.toLocaleString() : (v.pts >= 0 ? '+' : '') + v.pts.toLocaleString()}</h2>${v.answered ? `<p class="say">${v.pairs} of 10 pairs the right way round.</p>` : ''}<ol class="lutruth">${v.truth.map(t => `<li>${esc(t)}</li>`).join('')}</ol>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
-  if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2><p class="say">Waiting for everyone else…</p>`; return; }
+  if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2>${twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   const key = 'o' + v.n + v.items.map(x => x.id).join('');
   if (pad.key !== key) pad = { key, line: v.items.map(x => x.id) };
   const draw = () => {

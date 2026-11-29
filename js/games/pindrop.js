@@ -585,7 +585,7 @@ export function renderPhone(v, el, send) {
       : `${v.area ? `<h2>${esc(v.what[0].toUpperCase() + v.what.slice(1))}</h2><p class="muted">See it on the TV.</p>` : `<p class="muted">${esc(v.what[0].toUpperCase() + v.what.slice(1))} is in</p><h2>${esc(v.where)}</h2>`}<p class="say ${v.pts >= 800 ? 'win' : ''}">${v.mi === null ? 'You did not drop a pin.' : `You were <b>${v.mi.toLocaleString()} miles</b> away. <b>${v.pts >= 0 ? '+' : ''}${v.pts.toLocaleString()}</b>`}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
-  if (v.pinned) { el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of}</p><h2>Pin locked 📍</h2><p class="say">Waiting for everyone else…</p>`; return; }
+  if (v.pinned) { el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of}</p><h2>Pin locked 📍</h2>${twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   useRegion(v.where0); const home = homeBox(v.where0), RATIO = 1;   // zoomed in, the view is square so the phone shows more of the map
   const key = 'p' + v.n + v.where0;
   if (pad.key !== key) pad = { key, box: [...home], pin: null };

@@ -21,6 +21,14 @@ export const QUIPS = {
     join: ["A new challenger appears.", "Somebody new just walked in. Act natural.", "Fresh competition. Lovely.", "Welcome aboard. You've missed nothing important.", "One more for the pile. Welcome."],
     lobby: ["Whenever you're ready. No, really, take your time.", "Pick a game. They're all good. I made sure.", "Still deciding? It's a party game, not a mortgage.", "I'll just wait here. In the TV. Alone.", "Somebody grab the remote and be brave.", "The room code is right there. It isn't going to scan itself."],
     again: ["Again? Bold. Let's go.", "A rematch. Somebody has a score to settle.", "Round two. Same people, new grudges.", "Back for more. I respect it."],
+    streak: ["Somebody is on a roll. Somebody else should do something about it.", "Three in a row. This is getting rude.", "One of you has figured this game out. The rest of you, take notes.", "That's a streak. Enjoy it. Streaks end badly.", "Again? Leave some points for the others."],
+    leadchange: ["We have a new leader. Act like you've been here before.", "The lead changes hands. Somebody's evening just got worse.", "New name at the top. Don't get comfortable.", "And just like that, a new front runner.", "The top spot has a new tenant."],
+    comeback: ["From the bottom to the top. I did not see that coming.", "Last place a minute ago. Leading now. Unbelievable.", "That is a comeback. Somebody write this down.", "Dead last to first. The rest of you have no excuse."],
+    crowd: ["The crowd has opinions.", "Lots of feelings in the room right now.", "I can barely hear myself over all that.", "Somebody out there is very invested.", "The audience is restless. I like it."],
+    tomato: ["Tomatoes. In my studio.", "Who keeps throwing fruit?", "A tough crowd tonight. Very tough.", "Save some produce for dinner, please."],
+    crown: ["Somebody walked in wearing a crown. Let's see how long that lasts.", "The champion is back. Everyone else, you know what to do.", "There's a crown in the room. It looks heavy.", "Reigning champion on the floor. No pressure.", "Somebody won the last one. They'd like you to know."],
+    cap: ["Somebody is wearing the cone of shame. Tonight is about redemption.", "Last game's last place is back for more. Brave.", "There's a silly hat in the room. Only one way to get rid of it.", "The cone stays on until somebody else earns it."],
+    rare: ["I had a dream once that I was a toaster. Anyway.", "Between us, I never read the rules either.", "If anyone asks, I was here the whole time.", "I've been told to smile more. I don't have a face.", "Sometimes I wonder what the other TVs are doing tonight.", "Quick reminder that I live in here. Please dust occasionally.", "I'd applaud, but, you know. No hands.", "Fun fact: I made up the last fun fact.", "Is it warm in here, or is that just the processor?", "One day I'll host something classy. Today is not that day.", "I'm contractually obliged to say this is going well.", "Somebody's phone is at four percent. I can feel it."],
     awards: ["And now, the awards nobody asked for.", "Time to hand out some trophies. Imaginary ones.", "Let's honor tonight's heroes. And everyone else.", "The votes are in. By which I mean I decided."],
   },
   kids: {
@@ -54,11 +62,14 @@ export const QUIPS = {
     join: ["A stranger arrives in the village.", "Another soul joins us. How brave."],
   },
 };
+const RAREABLE = ['waiting', 'reveal', 'lobby', 'start', 'again', 'gameover'];
 const NIGHT_GAMES = ['werewolf', 'midnight', 'haunted'];
 const bags = {};
 // One line for a moment, never repeating until that moment's lines have all been heard.
 export function quip(moment, { game = '', kids = false, rnd = Math.random } = {}) {
   const set = NIGHT_GAMES.includes(game) ? 'night' : kids ? 'kids' : 'host';
+  // Once in about fifty lines the host says something nobody asked for, in place of a filler line.
+  if (set === 'host' && RAREABLE.includes(moment) && rnd() < 1 / 50) moment = 'rare';
   const pool = QUIPS[set][moment] || QUIPS.host[moment];
   if (!pool) return '';
   const k = set + ':' + moment;

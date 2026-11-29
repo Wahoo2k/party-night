@@ -178,7 +178,7 @@ export function renderPhone(v, el, send) {
     el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>${v.kind === 'known' ? esc(v.part) : `The ${esc(v.part)}`}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
     return;
   }
-  if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; return; }
+  if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55 };
   const iced = twFrozenLeft(v.tw) > 0;
   el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}

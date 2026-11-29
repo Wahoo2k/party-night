@@ -12,6 +12,7 @@ import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './
 import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { quip } from './quips.js';
+import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
@@ -26,7 +27,7 @@ let host = store.get('pg-host') || { code: newCode(), players: [], gameId: 'were
 // Hosting from a phone with no TV: a new game night always gets a new, empty room.
 if (/[?&]phonehost\b/.test(location.search) && /[?&]newroom\b/.test(location.search)) host = { code: newCode(), players: [], gameId: 'fib', state: null, settings: host.settings };
 // A room left over from another day starts fresh: new code, empty seats, same settings.
-if (host.at && Date.now() - host.at > 12 * 3600 * 1000) host = { ...host, code: newCode(), players: [], audience: [], state: null, queue: [], night: null, screen: 'menu', paused: 0 };
+if (host.at && Date.now() - host.at > 12 * 3600 * 1000) host = { ...host, code: newCode(), players: [], audience: [], state: null, queue: [], night: null, hats: null, fans: {}, screen: 'menu', paused: 0 };
 host.audience = host.audience || [];
 host.settings = { relaxed: false, howto: true, kids: false, music: true, ...(host.settings || {}) };
 host.hidden = host.hidden || [];
@@ -120,7 +121,7 @@ function charSound(name, delay = 0, force = false) {
   if (!kind || !sfx.on || (!force && Date.now() - (charSaid[name] || 0) < 40000)) return;
   charSaid[name] = Date.now(); setTimeout(() => play('char-' + kind), delay);
 }
-const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '👎': 'sad' };
+const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '👎': 'sad', '🍅': 'sad' };
 const moodOf = name => (moods[name] && moods[name].until > Date.now() ? moods[name].m : 'neutral');
 const faceHtml = (f, fallback = '🙂', mood = 'neutral') => { const n = avNum(f); return n === null ? f?.[0] || fallback : `<img class="av" alt="" src="${avatarUrl(n, mood)}">`; };
 function ensureFaces() {
@@ -156,7 +157,7 @@ function standingsDue() {
 function standings(list, then) {
   const now = [...list].sort((a, b) => b.score - a.score).slice(0, 8), before = [...now].sort((a, b) => (stand.order.indexOf(a.name) + 1 || 99) - (stand.order.indexOf(b.name) + 1 || 99));
   const max = Math.max(1, now[0].score), face = n => host.players.find(p => p.name === n)?.face;
-  const row = (p, i) => { const f = face(p.name), gain = p.score - (stand.scores[p.name] || 0); return `<div class="strow" data-n="${esc(p.name)}" style="--i:${i}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', gain > 0 ? 'happy' : gain < 0 ? 'sad' : 'neutral')}</i><b>${esc(p.name)}</b><div class="stbar"><span style="width:${Math.max(3, (100 * Math.max(0, p.score)) / max)}%"></span></div><em>${p.score.toLocaleString()}</em>${gain ? `<small>${gain > 0 ? '+' : '−'}${Math.abs(gain).toLocaleString()}</small>` : '<small></small>'}</div>`; };
+  const row = (p, i) => { const f = face(p.name), gain = p.score - (stand.scores[p.name] || 0); return `<div class="strow" data-n="${esc(p.name)}" style="--i:${i}"><i class="${hatOf(p.name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', gain > 0 ? 'happy' : gain < 0 ? 'sad' : 'neutral')}</i><b>${esc(p.name)}</b><div class="stbar"><span style="width:${Math.max(3, (100 * Math.max(0, p.score)) / max)}%"></span></div><em>${p.score.toLocaleString()}</em>${gain ? `<small>${gain > 0 ? '+' : '−'}${Math.abs(gain).toLocaleString()}</small>` : '<small></small>'}</div>`; };
   const el = document.createElement('div'); el.className = 'standings'; el.dataset.theme = THEME_OF[host.gameId] || '';
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
   document.body.append(el);
@@ -167,6 +168,7 @@ function standings(list, then) {
   // nothing runs out (or moves on) behind them and the 'next' that follows lands on the same moment it was pressed for.
   const shownAt = Date.now(), key = host.state ? host.state.phase + '|' + host.state.round : '';
   const done = () => { if (stand.el !== el) return; stopLoop('music-standings'); clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 450); if (host.state) { shiftTimes(host.state, Date.now() - shownAt); save(); } if (!host.state || host.state.phase + '|' + host.state.round === key) then(); else changed(); };
+  if (now.length >= 4 && now[now.length - 1].score < now[now.length - 2].score) setTimeout(() => { if (stand.el === el) banter('lastplace', 0.3); }, 2200);
   stand.el = el; stand.timer = setTimeout(done, STAND_MS); stand.skip = done;
   el.onclick = done;
   stand.at = Date.now(); stand.order = now.map(p => p.name); stand.scores = Object.fromEntries(list.map(p => [p.name, p.score]));
@@ -262,11 +264,19 @@ function holdScores() {
     const top = get => { const l = [...cur].sort((x, y) => get(y) - get(x)); return l.length > 1 && get(l[0]) > get(l[1]) ? l[0].name : ''; }, led = top(c => ss.vals[c.name] ?? 0), hadPoints = cur.some(c => ss.vals[c.name]);
     for (const c of cur) { const was = ss.vals[c.name]; if (was !== undefined && was !== c.v) { ss.gains[c.name] = { d: c.v - was, at: now }; any = true; if (c.v > was) up++; else down++; } ss.vals[c.name] = c.v; }
     ss.until = 0;
+    if (any) {
+      noteRound(host.stats, cur.map(c => ({ name: c.name, score: c.v })), Object.fromEntries(Object.entries(ss.gains).filter(([, g]) => g.at === now).map(([k, g]) => [k, g.d])));
+      // The same player scoring the most three rounds running gets noticed.
+      const best = [...cur].map(c => [c.name, ss.gains[c.name]?.at === now ? ss.gains[c.name].d : 0]).sort((a, b) => b[1] - a[1]);
+      const hot = best[0] && best[0][1] > 0 && best[0][1] > (best[1]?.[1] || 0) ? best[0][0] : '';
+      roll = hot && hot === roll.name ? { name: hot, n: roll.n + 1 } : { name: hot, n: hot ? 1 : 0 };
+      if (roll.n === 3 && cur.length >= 3) setTimeout(() => banter('streak', 0.8), 3000);
+    }
     if (any && sfx.on) play('points');
     // The room reacts: a new leader gets a sting and a moment in the light; otherwise the crowd cheers when everyone
     // scored, sighs when points were only lost, and is impressed when one player alone scored.
     const leads = top(c => c.v), n = cur.length;
-    if (any && hadPoints && leads && led !== leads && n >= 3 && !game().meta.teams && game().meta.standings !== false) setTimeout(() => { if (sfx.on) play('lead'); feel(leads, 'wow', 3000, 'avpop'); flashLead(leads); }, 900);
+    if (any && hadPoints && leads && led !== leads && n >= 3 && !game().meta.teams && game().meta.standings !== false) setTimeout(() => { if (sfx.on) play('lead'); feel(leads, 'wow', 3000, 'avpop'); flashLead(leads); if (host.stats?.by[leads]?.low) banter('comeback', 0.8); else banter('leadchange', 0.35); }, 900);
     else if (any && sfx.on && n >= 3) { const snd = up === n ? 'cheer' : !up && down ? 'crowd-aww' : up === 1 && n >= 4 ? 'crowd-ooh' : ''; if (snd && Math.random() < 0.6) setTimeout(() => play(snd), 500); }
   }
   for (const c of cur) {
@@ -280,7 +290,7 @@ function holdScores() {
     else c.r.classList.remove('sbump');
   }
 }
-const gainSeen = {};
+const gainSeen = {}; let roll = { name: '', n: 0 };
 // "Ana takes the lead!" slides in over the score chips for a moment.
 function flashLead(name) {
   document.querySelector('.leadflag')?.remove();
@@ -324,6 +334,7 @@ function shareSurvey() {
 }
 
 let doneSeen = { key: '', names: new Set() };
+const hatOf = name => (host.hats?.crown === name ? ' hat hcrown' : host.hats?.cap === name ? ' hat hcap' : '');
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
@@ -351,7 +362,7 @@ function decorate() {
     const i = document.createElement('i');
     // On the podium the winners beam and the champion keeps bouncing; whoever's turn it is stands a little taller.
     const pod = el.parentElement?.classList.contains('pod') ? el.parentElement : null, live = moods[p.name]?.until > Date.now();
-    i.className = 'pface'; i.dataset.who = p.name; i.innerHTML = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); i.style.setProperty('--pc', p.face[1]);
+    i.className = 'pface' + hatOf(p.name); i.dataset.who = p.name; i.innerHTML = faceHtml(p.face, '', pod ? 'happy' : moodOf(p.name)); i.style.setProperty('--pc', p.face[1]);
     if (avNum(p.face) !== null) {
       if (pod) i.classList.add(pod.classList.contains('p1') ? 'avwin' : 'avcheer');
       else if (live) { i.classList.add(moods[p.name].how || 'avpop'); i.style.animationDelay = `-${Date.now() - moods[p.name].at}ms`; }
@@ -380,7 +391,7 @@ setInterval(() => {
   host.audience = host.audience.filter(a => idleFor(a) <= GONE_MS);
   if (ch || n !== host.audience.length) changed();
 }, 5000);
-const REACTIONS = ['👏', '😂', '😱', '🔥', '❤️', '👎'];
+const REACTIONS = ['👏', '😂', '😱', '🔥', '❤️', '👎', '🍅'];
 const isAudience = pid => host.audience.some(a => a.pid === pid);
 // The rules each game shows on the TV, kept so every phone can open them at any time.
 const howCache = {};
@@ -476,7 +487,7 @@ function howFor() {
 function viewFor(pid) {
   if (isAudience(pid)) {
     const me = host.audience.find(a => a.pid === pid);
-    return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, players: host.players.map(p => p.name), reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
+    return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, players: host.players.map(p => p.name), fan: host.fans?.[pid] || '', reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
@@ -632,12 +643,19 @@ function twWatch() {
   const s = host.state, t = s?.tw; if (!t || !s.players) return;
   const nm = pid => s.players.find(p => p.pid === pid)?.name;
   const fk = 'f' + t.n;
-  if (Object.keys(t.frozen || {}).length && !twSeen.has(fk)) { twSeen.add(fk); for (const [pid, by] of Object.entries(t.frozen)) shot({ from: nm(by), to: nm(pid), icon: '🧊', text: `${nm(by)} froze ${nm(pid)}!`, land: 'thud' }); }
+  if (Object.keys(t.frozen || {}).length && !twSeen.has(fk)) { twSeen.add(fk); for (const [pid, by] of Object.entries(t.frozen)) { noteTwist(host.stats, { kind: 'freeze', from: nm(by), to: nm(pid) }); shot({ from: nm(by), to: nm(pid), icon: '🧊', text: `${nm(by)} froze ${nm(pid)}!`, land: 'thud' }); } }
+  const uk = 'u' + t.n;
+  if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
   const ek = 'e' + t.n;
-  if ((t.events || []).length && s.settled !== false && !twSeen.has(ek)) {
+  if (((t.events || []).length || t.rights) && s.settled !== false && !twSeen.has(ek)) {
     twSeen.add(ek);
+    // Everyone right or everyone wrong earns a remark from the host (when the twists themselves had nothing to say).
+    if (t.rights && t.rights.of >= 3 && !t.events.length && (t.rights.right === 0 || t.rights.right === t.rights.of)) setTimeout(() => banter(t.rights.right ? 'allright' : 'allwrong', 0.7), 2600);
     for (const e of t.events) {
-      if (e.kind === 'down') shot({ from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+      noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
+      if (e.kind === 'bet') shot({ from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
+      else if (e.revenge) shot({ from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
+      else if (e.kind === 'down') shot({ from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
       else shot({ from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
     }
   }
@@ -749,12 +767,23 @@ function onMessage(m) {
     // A player picks their own animal in the lobby (first come, first served).
     const p = host.players.find(x => x.pid === m.pid), f = FACES[m.i | 0];
     if (p && f && !host.state && !host.players.some(x => x !== p && x.face?.[0] === f[0])) { p.face = f; lastSent[m.pid] = null; if (sfx.on) play('pop'); charSound(p.name, 200, true); feel(p.name, 'happy', 1500); changed(); }
+  } else if (m.t === 'fan' && isAudience(m.pid)) {
+    // Someone watching picks who they are rooting for: their cheers rise from that player, and the favourite gets an award.
+    const to = host.players.find(p => p.name === m.name);
+    host.fans = { ...(host.fans || {}) }; if (to) host.fans[m.pid] = to.name; else delete host.fans[m.pid];
+    if (to) { feel(to.name, 'happy', 1800); if (sfx.on) play('pop'); }
+    lastSent[m.pid] = null; save(); sendViews(true);
   } else if (m.t === 'react' && (REACTIONS.includes(m.e) || m.e === '👋')) {
     const who = [...host.players, ...host.audience].find(x => x.pid === m.pid);
     const now = Date.now();
     if (!who || now - (lastReact[m.pid] || 0) < 700) return;
     lastReact[m.pid] = now;
-    floatReaction(m.e, who.name);
+    floatReaction(m.e, who.name, isAudience(m.pid) ? host.fans?.[m.pid] : '');
+    bump(host.stats, who.name, 'reacts'); if (m.e === '🍅') bump(host.stats, who.name, 'tomatoes');
+    // A burst from the whole room gets a word from the host, at most once every few minutes.
+    reactTimes.push(now); while (reactTimes[0] < now - 6000) reactTimes.shift();
+    if (reactTimes.length >= 8 && now - reactSaid > 240000 && host.state) { reactSaid = now; banter(reactTimes.tomato >= 4 ? 'tomato' : 'crowd'); }
+    reactTimes.tomato = m.e === '🍅' ? (reactTimes.tomato || 0) + 1 : Math.max(0, (reactTimes.tomato || 0) - 0.5);
     if (!(moods[who.name]?.until > now && moods[who.name].how === 'avpop')) feel(who.name, REACT_MOOD[m.e] || 'happy', 1500);
   } else if (m.t === 'act') {
     const actor = host.players.find(p => p.pid === m.pid) || host.audience.find(p => p.pid === m.pid);
@@ -791,12 +820,17 @@ function handleAct(pidFrom, rawAct) {
 }
 let lastLock = 0;
 
-const lastReact = {};
-function floatReaction(e, name) {
+const lastReact = {}, reactTimes = []; let reactSaid = 0;
+// A reaction rises from the sender's own character when it is on the screen (so the room sees who is cheering or
+// booing), and from somewhere along the bottom when it is not.
+function floatReaction(e, name, at = '') {
   tap.fn?.('react', [e, name]);
   const el = document.createElement('div');
   el.className = 'react';
-  el.style.left = 8 + Math.random() * 84 + 'vw';
+  const me = [...document.querySelectorAll(`.stage [data-who="${CSS.escape(at || name)}"]`)].find(x => x.offsetParent), r = me?.getBoundingClientRect();
+  if (r && r.width) { el.classList.add('from'); el.style.left = r.left + r.width / 2 + (Math.random() * 30 - 15) + 'px'; el.style.bottom = Math.max(0, innerHeight - r.top - 6) + 'px'; }
+  else el.style.left = 8 + Math.random() * 84 + 'vw';
+  if (e === '🍅') el.classList.add('tomato');
   el.innerHTML = `<span>${e}</span><small>${esc(name)}</small>`;
   document.body.append(el);
   setTimeout(() => el.remove(), 3200);
@@ -883,9 +917,12 @@ function ceremony() {
   const flat = tie && list.every(p => val(p) === val(list[0]));   // nobody pulled ahead at all
   const rankOf = i => list.findIndex(p => val(p) === val(list[i])) + 1;   // tied players share a step
   const top = list.slice(0, 3);
-  el.innerHTML = `<h2>${flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div><p>Press any button to continue</p>`;
+  countNight();
+  const aw = (host.awards || []).filter(a => host.players.some(p => p.name === a[1])), LONG = aw.length ? 9500 + aw.length * 1100 : 0;
+  el.innerHTML = `<h2>${flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
   document.body.append(el);
-  tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, 11000]);
+  tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
+  if (aw.length) { el.classList.add('hasawards'); setTimeout(() => { if (el.isConnected) { banter('awards'); if (sfx.on) play('rise'); } }, 5600); aw.forEach((a, i) => setTimeout(() => { if (el.isConnected) { if (sfx.on) play('stamp'); charSound(a[1], 200); } }, 6300 + i * 1100)); }
   if (sfx.on && host.settings.music) setTimeout(() => play('music-win'), 3600);
   if (sfx.on) setTimeout(() => { if (el.isConnected) play('applause'); }, 4300);
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
@@ -895,7 +932,7 @@ function ceremony() {
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300); }
   setTimeout(() => { el.classList.add('first'); confetti(); }, 3300);
-  setTimeout(close, 11000);
+  setTimeout(close, LONG ? 5000 + LONG : 11000);
   return true;
 }
 
@@ -923,13 +960,22 @@ function countNight() {
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (list && host.gameId !== 'imposter') list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
   t.games.push({ game: game().meta.name, winners });
+  // The crown and the dunce cap go to this game's winner and its last place, and stay on into the next game.
+  const hk = list && ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
+  host.hats = host.gameId === 'imposter' || (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && list.map(p => ({ name: p.name, val: p[hk] })), winners);
+  // The silly awards, from what everyone got up to. They also go on tonight's keepsake.
+  if (list && host.gameId !== 'imposter' && host.stats) {
+    host.stats.fans = Object.fromEntries(host.audience.filter(a => host.fans?.[a.pid]).map(a => [a.pid, host.fans[a.pid]]));
+    host.awards = pickAwards(host.stats, list.map(p => p.name));
+    t.titles = [...(t.titles || []), ...host.awards.map(a => [a[0], a[1]])].slice(-12);
+  }
   save();
 }
 // What a phone needs to draw tonight's results as a picture to keep.
 function nightCard() {
   const t = host.tally, face = n => { const f = host.players.find(p => p.name === n)?.face; return avNum(f) === null ? f?.[0] || '' : ''; };
   const top = Object.entries(t.by).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).map(([n, r]) => [n, r.pts || 0, face(n)]);
-  return { date: new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), top, games: t.games.map(g => [g.game, g.winners.join(' & ')]), count: t.games.length };
+  return { date: new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), top, games: t.games.map(g => [g.game, g.winners.join(' & ')]), titles: (t.titles || []).slice(-5), count: t.games.length };
 }
 function nightAwards() {
   const t = host.tally;
@@ -987,9 +1033,11 @@ function startGame(again) {
   introArt = true;
   lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
+  host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;
   changed();
-  setTimeout(() => banter(again ? 'again' : 'start'), 400);
+  const hatted = host.players.some(p => p.name === host.hats?.crown || p.name === host.hats?.cap);
+  setTimeout(() => banter(hatted && Math.random() < 0.5 ? (host.hats.cap && Math.random() < 0.5 ? 'cap' : 'crown') : again ? 'again' : 'start'), 400);
 }
 
 let standPass = false;
@@ -1336,7 +1384,7 @@ function renderLobby() {
         return `<div class="ring n${Math.min(total, 12)}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
           <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p><button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
           ${Array.from({ length: total }, (_, i) => { const p = host.players[i]; return p
-            ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em>👑</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
+            ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
       <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button><button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
@@ -1509,6 +1557,7 @@ setInterval(() => {
       clock.classList.toggle('hurry', left <= 10);
       if (left <= 10 && left > 0) play('tick');
       if (left === 30) say(hostLine('thirty'));
+      if (left === 5) app.querySelectorAll('.stage > .scores .srow.swait [data-who]').forEach(i => feel(i.dataset.who, 'wow', 4500));   // still not in with five seconds to go: panic
       if (left === 14 && barTotal >= 40000) banter('waiting', 0.35);
     }
   }

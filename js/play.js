@@ -118,10 +118,12 @@ function render(v) {
   if (v.phase === 'audience') {
     app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game.</p>
       ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'}" data-aud="${esc(o.v)}">${esc(o.label)}</button>`).join('')}</div>` : ''}
+      ${v.players.length ? `<p class="muted">Who are you rooting for? Your cheers rise from them on the TV.</p><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="muted">Cheer them on! Your reactions float across the TV.</p>
       <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div>
       <p class="muted small">Playing: ${v.players.map(esc).join(', ')}</p><button class="btn ghost" id="leave">Leave room</button></div>`;
     app.querySelectorAll('[data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e }); }));
+    app.querySelectorAll('[data-fan]').forEach(b => (b.onclick = () => room?.send({ t: 'fan', pid, name: v.fan === b.dataset.fan ? '' : b.dataset.fan })));
     app.querySelectorAll('[data-aud]').forEach(b => (b.onclick = () => send({ type: 'aud', pick: b.dataset.aud })));
     app.querySelector('#leave').onclick = leave;
     return;
@@ -146,7 +148,7 @@ function render(v) {
       ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Funny Answers (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
-      ${v._remote ? `<div class="remote"><p class="muted">👑 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
+      ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
       <button class="btn ghost" id="leave">Leave room</button></div>`;
     app.querySelector('#leave').onclick = leave;
     const pg = app.querySelector('#pickgame'); if (pg) pg.onchange = () => send({ type: '_host', a: 'pick:' + pg.value });
@@ -205,11 +207,16 @@ function keepsakeCanvas(n) {
     x.textAlign = 'right'; x.fillStyle = '#ffd166'; x.fillText(`${pts} pts`, W - 150, y); x.textAlign = 'left'; y += 76;
   });
   y += 30; x.fillStyle = '#b9bfe6'; x.font = '800 30px system-ui,sans-serif'; x.fillText('WHO WON WHAT', 120, y); y += 56;
-  const room = Math.max(1, Math.floor((H - 90 - y) / 52)), games = n.games.slice(-room);
+  const titles = (n.titles || []).slice(-3), tRoom = titles.length ? 70 + titles.length * 48 : 0;
+  const room = Math.max(1, Math.floor((H - 90 - tRoom - y) / 52)), games = n.games.slice(-room);
   games.forEach(([game, who]) => {
     x.fillStyle = '#fff'; x.font = '700 34px system-ui,sans-serif'; const gt = fit(game, 420); x.fillText(gt, 120, y);
     x.fillStyle = '#b9bfe6'; x.font = '500 34px system-ui,sans-serif'; x.textAlign = 'right'; x.fillText(fit(who || '—', W - 300 - x.measureText(gt).width), W - 120, y); x.textAlign = 'left'; y += 52;
   });
+  if (titles.length) {
+    y += 22; x.fillStyle = '#b9bfe6'; x.font = '800 30px system-ui,sans-serif'; x.fillText('ALSO NOTED', 120, y); y += 50;
+    titles.forEach(([title, who]) => { x.fillStyle = '#ffd166'; x.font = '700 32px system-ui,sans-serif'; const tt = fit(title, 560); x.fillText(tt, 120, y); x.fillStyle = '#fff'; x.textAlign = 'right'; x.fillText(fit(who, W - 300 - x.measureText(tt).width), W - 120, y); x.textAlign = 'left'; y += 48; });
+  }
   x.textAlign = 'center'; x.fillStyle = '#8a91c4'; x.font = '500 28px system-ui,sans-serif'; x.fillText(`${n.count} game${n.count === 1 ? '' : 's'} played`, W / 2, H - 50);
   return c;
 }

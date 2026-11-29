@@ -254,7 +254,7 @@ export function renderPhone(v, el, send) {
       : `${top}<h2 class="${v.pts > 0 ? 'win' : 'lose'}">${v.pts > 0 ? `+${v.pts.toLocaleString()}` : v.pts < 0 ? v.pts.toLocaleString() : 'Not on the board'}</h2><p class="say">${v.hit ? `“${esc(v.hit)}” was number ${v.rank}.` : v.text ? `Nobody else said “${esc(v.text)}”.` : 'You did not answer.'}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
-  if (v.phase === 'guess' && v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2><p class="say">You said “${esc(v.mine || '')}”.</p>`; return; }
+  if (v.phase === 'guess' && v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2><p class="say">You said “${esc(v.mine || '')}”.</p>${twPhoneHtml(v.tw)}`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   if (v.phase === 'sweepEnd') { el.innerHTML = `${top}<h2>Time!</h2><p class="say">You found ${v.mine.length} of ${v.size}.</p>`; return; }
   const key = v.phase + v.n;
   if (typed.key !== key) typed = { key, text: '' };

@@ -348,3 +348,12 @@ The bar for "launch worthy" and the batch order are in the road-to-launch doc. B
 - **Deep Cut restyled as a dig** (Tom expected it to look more like Krillion's dive): same play (type one answer, rarer scores more), now with a depth theme of our own. Points are feet; the TV shows a slice of ground with a shaft per player and their character sinking as they score; bands are Topsoil 10, Pebble 20, Old boot 40, Fossil 60, Gem 80, Buried treasure 100. Earth, not ocean, and clay characters, not pixel art, on purpose: Krillion's sea, boat and creature names are theirs. Games can now show player characters on their own screens (an element with data-face="name" is filled in by tv.js decorate()). Host lines still say "deep cut", so nothing needed re-recording.
 - **12 more odd characters** (Tom, 28 Nov): clown, witch, mummy, dragon, reaper, monster, yeti, shark, punk, viking, wizard, bat. 24 in all beside the 20 plain ones. Each has four moods and its own sound (SFX.md char-<name>).
 - Twist kit added to Brain Teasers, Line Up and Top Spot's one-guess rounds (not The Sweep). Crowd Says is left out: it is played in teams, and the kit is per player. Deep Cut has a drawn cover (js/art.js). Note: Top Spot has a round called "Deep Cut" (aim for the least popular answer); same idea, different game.
+
+## 28 Nov, late: awards, hats, side bets, revenge, underdog
+- After the podium, up to three silly awards from what happened in the game (js/extras.js). Needs people: are they funny, and is the ceremony now too long (about 17 s with three awards)?
+- Crown on the last winner, striped cone on last place, carried into the next game (TV only; phones do not show them yet).
+- Twist kit: side bets (3 a game, can be placed after answering), revenge steals take double, underdog boost just past halfway.
+- Reactions rise from the sender's character; 🍅 added. Audience can pick who they root for.
+- Host: new moments (streak, lead change, comeback, crowd, tomato, crown, cap) and a 1-in-50 rare line. allright/allwrong were written but never used; now wired to the twist games.
+- The lobby's 👑 on the first seat (holds the remote) is now 🎮, so the crown means one thing.
+- Not done: awards on phones; hats on phones; audience votes in more games (only Funny has one).
