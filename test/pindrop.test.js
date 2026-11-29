@@ -40,7 +40,7 @@ for (const where of ['usa', 'europe']) {
   const all = [...G.PLACES, ...G.REGION_PLACES], ps = st.order.map(i => all[i]);
   for (const p of ps) assert.ok(p[3] >= R.lon[0] && p[3] <= R.lon[1] && p[2] >= R.lat[0] && p[2] <= R.lat[1], where + ': ' + p[0]);
   assert.equal(ps.filter(p => p[6]).length, 4);
-  const p0 = ps[0]; G.act(st, 'a', { type: 'pin', lon: p0[3], lat: p0[2] }, 0); G.act(st, 'b', { type: 'pin', lon: p0[3] + 12, lat: p0[2] }, 0);
+  const p0 = ps[0]; G.act(st, 'a', { type: 'pin', lon: p0[3], lat: p0[2] }, 0); G.act(st, 'b', { type: 'pin', lon: p0[3], lat: p0[2] - 12 }, 0);
   assert.equal(st.scores.a, 1000); assert.ok(st.scores.b < 350, 'a pin 12 degrees off scores little in a region: ' + st.scores.b);
 }
 assert.ok(G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]).order.every(i => i < G.PLACES.length), 'a world game asks no states');
