@@ -445,3 +445,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Site hero: a TV, a laptop and three phones with real screenshots from the game (site/shots/, taken with bots named plainly via tv.html?plainbots=1). Retake them when the Fill in the Funny cover changes, since it shows behind the TV shot. Small-screen header no longer overlaps the menu.
 - Fill in the Funny cover: Tom dislikes the four people on a couch. Two candidates made in Canva, not yet in the repo: objects bursting from a speech bubble (media MAHcUDWQpI4) and a laughing speech-bubble mascot (MAHcUGUSQis). Waiting for his pick. What other party games do, from Jackbox's own posts: each game gets its own mascot or motif and logo (an owl, a potato, flies), rarely people.
 - Fill in the Funny cover is now a drawn game box (tools/boxcover.html renders it: open it in a browser at 1280x965 and screenshot; add ?bg=1 for the flat backdrop). art/funny-bg.jpg is the in-game backdrop. If Tom likes it, the same template can make a box for every game.
+
+## 29 Nov: every cover is a game box
+- All 64 covers are drawn game boxes (title lettering, tagline, logo, spine) with the old painting as the picture on the front. `node tools/boxes.mjs [id...]` redraws them from tools/boxcover.html and tools/boxes.json (titles, taglines, colors). The paintings moved to art/<id>-art.jpg and are still what shows behind a game and in the launcher's big panel.
+- The launcher no longer writes the game's name over the picture (the box carries it). Player counts stay off the boxes on purpose so they can change without redrawing.
+- "Funny Answers" is renamed Fill in the Funny (name, title card, welcome line; needs recording).
+- Taglines on the boxes are first drafts, written quickly; Tom has not read them all.
+- TV timer bar now glides to the deadline in one run; GOAT Toss heading row keeps one height.

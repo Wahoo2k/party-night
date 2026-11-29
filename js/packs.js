@@ -8,7 +8,7 @@
 // for packs of six. "everything" now costs more than the three launch packs together, so it needs a new number
 // before the shop is switched on. The server (supabase/functions/party and party-stripe) still lists the old pack ids.
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts', 'rps'];   // card and playground classics: free, on their own shelf
-export const FREE = ['funny', 'ducks', 'quick', 'potato', ...CLASSICS];      // one headline game (Funny Answers), three light ones, and the classics
+export const FREE = ['funny', 'ducks', 'quick', 'potato', ...CLASSICS];      // one headline game (Fill in the Funny), three light ones, and the classics
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'fib', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'clash', 'sound', 'shade'] },

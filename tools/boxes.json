@@ -1,0 +1,643 @@
+{
+"agents": {
+"small": "SECRET",
+"big": "AGENTS",
+"tag": "One clue. Many words. No slips.",
+"art": "../art/agents-art.jpg",
+"spine": "#b8751d",
+"top": "#e6a755",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"auction": {
+"small": "GOING",
+"big": "ONCE",
+"tag": "Bid smart. Build the best one.",
+"art": "../art/auction-art.jpg",
+"spine": "#b8651d",
+"top": "#e69955",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"bingo": {
+"small": "",
+"big": "BINGO",
+"tag": "The TV calls. You shout.",
+"art": "../art/bingo-art.jpg",
+"spine": "#b87b1d",
+"top": "#e6ad55",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"blackjack": {
+"small": "",
+"big": "BLACKJACK",
+"tag": "Beat the dealer to twenty-one.",
+"art": "../art/blackjack-art.jpg",
+"spine": "#b84c1d",
+"top": "#e68155",
+"accent": "#FFC83D",
+"motif": ""
+},
+"bluff": {
+"small": "TALL",
+"big": "TALES",
+"tag": "Fake the fact. Fool your friends.",
+"art": "../art/bluff-art.jpg",
+"spine": "#b85a1d",
+"top": "#e68e55",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"bluffcards": {
+"small": "LIAR'S",
+"big": "DECK",
+"tag": "Play face down. Claim anything.",
+"art": "../art/bluffcards-art.jpg",
+"spine": "#b8421d",
+"top": "#e67755",
+"accent": "#FFC83D",
+"motif": ""
+},
+"bomb": {
+"small": "BOMB",
+"big": "SQUAD",
+"tag": "Talk fast. Cut the right wire.",
+"art": "../art/bomb-art.jpg",
+"spine": "#b8591d",
+"top": "#e68d55",
+"accent": "#FFC83D",
+"motif": ""
+},
+"bowl": {
+"small": "SALAD",
+"big": "BOWL",
+"tag": "Describe it. One word. Act it out.",
+"art": "../art/bowl-art.jpg",
+"spine": "#b85f1d",
+"top": "#e69355",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"bracket": {
+"small": "BRACKET",
+"big": "BATTLE",
+"tag": "Your answers fight it out.",
+"art": "../art/bracket-art.jpg",
+"spine": "#9d1db8",
+"top": "#cd55e6",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"caption": {
+"small": "CAPTION",
+"big": "THIS",
+"tag": "One picture. Funniest caption wins.",
+"art": "../art/caption-art.jpg",
+"spine": "#b85a1d",
+"top": "#e68e55",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"cases": {
+"small": "PICK A",
+"big": "CASE",
+"tag": "Take the deal, or keep going?",
+"art": "../art/cases-art.jpg",
+"spine": "#b8501d",
+"top": "#e68555",
+"accent": "#FFC83D",
+"motif": ""
+},
+"charades": {
+"small": "PICTURE",
+"big": "CHARADES",
+"tag": "Act it out. No reading needed.",
+"art": "../art/charades-art.jpg",
+"spine": "#b84a1d",
+"top": "#e67f55",
+"accent": "#FFC83D",
+"motif": ""
+},
+"clash": {
+"small": "COLOR",
+"big": "CLASH",
+"tag": "Match it, stack it, empty your hand.",
+"art": "../art/clash-art.jpg",
+"spine": "#1db83a",
+"top": "#55e670",
+"accent": "#FFC83D",
+"motif": ""
+},
+"clock": {
+"small": "INNER",
+"big": "CLOCK",
+"tag": "Count in your head. Stop on time.",
+"art": "../art/clock-art.jpg",
+"spine": "#321db8",
+"top": "#6855e6",
+"accent": "#FFC83D",
+"motif": ""
+},
+"copycat": {
+"small": "COPY",
+"big": "CAT",
+"tag": "Watch the pattern. Do it again.",
+"art": "../art/copycat-art.jpg",
+"spine": "#b8601d",
+"top": "#e69355",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"crew": {
+"small": "CLUE",
+"big": "CREW",
+"tag": "Everyone helps. Matches cancel.",
+"art": "../art/crew-art.jpg",
+"spine": "#b8611d",
+"top": "#e69455",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"crowd": {
+"small": "CROWD",
+"big": "SAYS",
+"tag": "Name what most people said.",
+"art": "../art/crowd-art.jpg",
+"spine": "#1d47b8",
+"top": "#557ce6",
+"accent": "#FFC83D",
+"motif": ""
+},
+"dares": {
+"small": "SECRET",
+"big": "MISSIONS",
+"tag": "Pull off dares without getting caught.",
+"art": "../art/dares-art.jpg",
+"spine": "#b8521d",
+"top": "#e68655",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"dash": {
+"small": "DOODLE",
+"big": "DASH",
+"tag": "One draws. Everyone races.",
+"art": "../art/dash-art.jpg",
+"spine": "#b8831d",
+"top": "#e6b555",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"deepcut": {
+"small": "DEEP",
+"big": "CUT",
+"tag": "Dig past the obvious answer.",
+"art": "",
+"spine": "#b88d1d",
+"top": "#e6be55",
+"accent": "#FF5A4E",
+"motif": "🤿"
+},
+"doodle": {
+"small": "DOODLE",
+"big": "BLUFF",
+"tag": "Draw it badly. Lie about it well.",
+"art": "../art/doodle-art.jpg",
+"spine": "#b8501d",
+"top": "#e68555",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"ducks": {
+"small": "GOAT",
+"big": "TOSS",
+"tag": "Toss the goats. Push your luck.",
+"art": "../art/ducks-art.jpg",
+"spine": "#b85e1d",
+"top": "#e69255",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"estimate": {
+"small": "ESTIMATE",
+"big": "& BET",
+"tag": "Guess the number. Back the best.",
+"art": "../art/estimate-art.jpg",
+"spine": "#b85b1d",
+"top": "#e68f55",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"faker": {
+"small": "ACT",
+"big": "NATURAL",
+"tag": "One of you has no idea.",
+"art": "../art/faker-art.jpg",
+"spine": "#b8771d",
+"top": "#e6a955",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"fib": {
+"small": "FACT OR",
+"big": "FIB",
+"tag": "True or false? Bet on it.",
+"art": "../art/fib-art.jpg",
+"spine": "#1db872",
+"top": "#55e6a4",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"freeze": {
+"small": "FREEZE",
+"big": "DANCE",
+"tag": "Dance. Music stops. Freeze!",
+"art": "../art/freeze-art.jpg",
+"spine": "#b8401d",
+"top": "#e67555",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"funny": {
+"small": "FILL IN THE",
+"big": "FUNNY",
+"tag": "Write the punchline. Win the room.",
+"art": "",
+"spine": "#E2463C",
+"top": "#ffd96b",
+"accent": "#FF5A4E",
+"motif": "",
+"style": "funny"
+},
+"gofish": {
+"small": "GO",
+"big": "FISH",
+"tag": "Got any sevens?",
+"art": "../art/gofish-art.jpg",
+"spine": "#b85f1d",
+"top": "#e69355",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"gold": {
+"small": "GOLD",
+"big": "RUSH",
+"tag": "Open chests. Steal from friends.",
+"art": "../art/gold-art.jpg",
+"spine": "#371db8",
+"top": "#6d55e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"grid": {
+"small": "WORD",
+"big": "STORM",
+"tag": "Find the words nobody else can.",
+"art": "../art/grid-art.jpg",
+"spine": "#1d42b8",
+"top": "#5577e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"haunted": {
+"small": "HAUNTED",
+"big": "QUIZ",
+"tag": "Wrong answers go to the basement.",
+"art": "../art/haunted-art.jpg",
+"spine": "#411db8",
+"top": "#7755e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"hearts": {
+"small": "",
+"big": "HEARTS",
+"tag": "Dodge the hearts. Fear the queen.",
+"art": "../art/hearts-art.jpg",
+"spine": "#b82e1d",
+"top": "#e66455",
+"accent": "#FFC83D",
+"motif": ""
+},
+"hunt": {
+"small": "COLOR",
+"big": "HUNT",
+"tag": "Find something red. Run!",
+"art": "../art/hunt-art.jpg",
+"spine": "#b87f1d",
+"top": "#e6b155",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"imposter": {
+"small": "",
+"big": "IMPOSTER",
+"tag": "One of you is faking it.",
+"art": "../art/imposter-art.jpg",
+"spine": "#b8891d",
+"top": "#e6bb55",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"ladder": {
+"small": "MILLION",
+"big": "LADDER",
+"tag": "Climb as high as you dare.",
+"art": "../art/ladder-art.jpg",
+"spine": "#1d49b8",
+"top": "#557ee6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"letters": {
+"small": "LETTER",
+"big": "LISTS",
+"tag": "Same answer? No points.",
+"art": "../art/letters-art.jpg",
+"spine": "#b8751d",
+"top": "#e6a755",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"lineup": {
+"small": "LINE",
+"big": "UP",
+"tag": "Five things. One right order.",
+"art": "../art/lineup-art.jpg",
+"spine": "#1d3fb8",
+"top": "#5574e6",
+"accent": "#FFC83D",
+"motif": ""
+},
+"meld": {
+"small": "MIND",
+"big": "MELD",
+"tag": "Can the room read your mind?",
+"art": "../art/meld-art.jpg",
+"spine": "#b8841d",
+"top": "#e6b555",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"memory": {
+"small": "MEMORY",
+"big": "MATCH",
+"tag": "Flip two. Find the pair.",
+"art": "../art/memory-art.jpg",
+"spine": "#b87e1d",
+"top": "#e6b055",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"meter": {
+"small": "ROOM",
+"big": "METER",
+"tag": "What percent of this room…?",
+"art": "../art/meter-art.jpg",
+"spine": "#b85d1d",
+"top": "#e69155",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"midnight": {
+"small": "MIDNIGHT",
+"big": "WOLVES",
+"tag": "One night. One vote. Ten minutes.",
+"art": "../art/midnight-art.jpg",
+"spine": "#1d54b8",
+"top": "#5589e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"missions": {
+"small": "INSIDE",
+"big": "JOB",
+"tag": "Pick the team. Trust nobody.",
+"art": "../art/missions-art.jpg",
+"spine": "#b8771d",
+"top": "#e6a955",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"mystery": {
+"small": "MYSTERY",
+"big": "MANOR",
+"tag": "Someone here took the diamond.",
+"art": "../art/mystery-art.jpg",
+"spine": "#b8821d",
+"top": "#e6b355",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"oneword": {
+"small": "ONE",
+"big": "WORD",
+"tag": "One clue each. No matching!",
+"art": "../art/oneword-art.jpg",
+"spine": "#1db88c",
+"top": "#55e6bd",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"pindrop": {
+"small": "PIN",
+"big": "DROP",
+"tag": "Where in the world is it?",
+"art": "../art/pindrop-art.jpg",
+"spine": "#1d83b8",
+"top": "#55b4e6",
+"accent": "#FFC83D",
+"motif": ""
+},
+"potato": {
+"small": "HOT",
+"big": "POTATO",
+"tag": "Answer and pass it on. Quick!",
+"art": "../art/potato-art.jpg",
+"spine": "#1d86b8",
+"top": "#55b7e6",
+"accent": "#FFC83D",
+"motif": ""
+},
+"quick": {
+"small": "SHOW OF",
+"big": "HANDS",
+"tag": "Guess how the room will vote.",
+"art": "../art/quick-art.jpg",
+"spine": "#b81d90",
+"top": "#e655c1",
+"accent": "#FFC83D",
+"motif": ""
+},
+"rebus": {
+"small": "BRAIN",
+"big": "TEASERS",
+"tag": "Picture puzzles. Fastest brain wins.",
+"art": "../art/rebus-art.jpg",
+"spine": "#b81d8e",
+"top": "#e655bf",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"rps": {
+"small": "ROCK PAPER",
+"big": "SHOWDOWN",
+"tag": "Everyone throws at once.",
+"art": "../art/rps-art.jpg",
+"spine": "#1d95b8",
+"top": "#55c6e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"shade": {
+"small": "HUE",
+"big": "KNEW?",
+"tag": "Mix the exact color. Closest wins.",
+"art": "../art/shade-art.jpg",
+"spine": "#b8881d",
+"top": "#e6b955",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"shake": {
+"small": "SHAKE",
+"big": "IT",
+"tag": "Your phone is the controller.",
+"art": "../art/shake-art.jpg",
+"spine": "#b8481d",
+"top": "#e67d55",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"sketch": {
+"small": "SKETCH",
+"big": "TELEPHONE",
+"tag": "Draw it. Guess it. Ruin it.",
+"art": "../art/sketch-art.jpg",
+"spine": "#b85b1d",
+"top": "#e68f55",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"sound": {
+"small": "NOISE",
+"big": "COMPLAINT",
+"tag": "Answer with two silly sounds.",
+"art": "../art/sound-art.jpg",
+"spine": "#1d99b8",
+"top": "#55c9e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"spin": {
+"small": "SPIN &",
+"big": "SOLVE",
+"tag": "Spin, call a letter, crack it.",
+"art": "../art/spin-art.jpg",
+"spine": "#b84e1d",
+"top": "#e68355",
+"accent": "#FFC83D",
+"motif": ""
+},
+"split": {
+"small": "SPLIT THE",
+"big": "ROOM",
+"tag": "Divide them right down the middle.",
+"art": "../art/split-art.jpg",
+"spine": "#b84f1d",
+"top": "#e68455",
+"accent": "#FFC83D",
+"motif": ""
+},
+"story": {
+"small": "SILLY",
+"big": "STORY",
+"tag": "Your words. A ruined story.",
+"art": "../art/story-art.jpg",
+"spine": "#b84d1d",
+"top": "#e68255",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"survive": {
+"small": "LAST ONE",
+"big": "STANDING",
+"tag": "Three lives. No mercy.",
+"art": "../art/survive-art.jpg",
+"spine": "#2f1db8",
+"top": "#6555e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"taboo": {
+"small": "TABOO",
+"big": "TALK",
+"tag": "Say it without saying it.",
+"art": "../art/taboo-art.jpg",
+"spine": "#b8581d",
+"top": "#e68c55",
+"accent": "#FFC83D",
+"motif": ""
+},
+"topspot": {
+"small": "TOP",
+"big": "SPOT",
+"tag": "Guess what everybody said.",
+"art": "../art/topspot-art.jpg",
+"spine": "#b81d40",
+"top": "#e65576",
+"accent": "#FFC83D",
+"motif": ""
+},
+"trivia": {
+"small": "TRIVIA",
+"big": "BOARD",
+"tag": "Pick a square. Buzz in first.",
+"art": "../art/trivia-art.jpg",
+"spine": "#b87d1d",
+"top": "#e6af55",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"truths": {
+"small": "TWO TRUTHS",
+"big": "& A LIE",
+"tag": "Can they spot your lie?",
+"art": "../art/truths-art.jpg",
+"spine": "#1db89f",
+"top": "#55e6cf",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"werewolf": {
+"small": "",
+"big": "WEREWOLF",
+"tag": "Find the wolves before nightfall.",
+"art": "../art/werewolf-art.jpg",
+"spine": "#1d52b8",
+"top": "#5587e6",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"whosaid": {
+"small": "WHO SAID",
+"big": "THAT?",
+"tag": "How well do you know each other?",
+"art": "../art/whosaid-art.jpg",
+"spine": "#b85f1d",
+"top": "#e69355",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"wordhunt": {
+"small": "SECRET",
+"big": "WORD HUNT",
+"tag": "Twenty questions. One knows.",
+"art": "../art/wordhunt-art.jpg",
+"spine": "#b8791d",
+"top": "#e6ab55",
+"accent": "#2ED3B7",
+"motif": ""
+}
+}

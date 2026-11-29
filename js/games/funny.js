@@ -1,4 +1,4 @@
-// Funny Answers: everyone writes answers to silly prompts. Each prompt goes to two players,
+// Fill in the Funny (once called Funny Answers): everyone writes answers to silly prompts. Each prompt goes to two players,
 // then the room votes for the funnier answer. A final round where everyone answers one prompt.
 import { BOT_ANSWERS } from './funny-bots.js';
 import { esc } from '../ui.js';
@@ -7,7 +7,7 @@ import { isRude } from '../names.js';
 export const meta = {
   how: ['Your phone gives you two silly prompts. Type the funniest answer you can for each.', 'Two answers to the same prompt go head to head on the TV.', 'Everyone else votes for their favorite on their phone.', 'Votes are points. Later rounds are worth more, and the last round is everyone against everyone.'],
   id: 'funny',
-  name: 'Funny Answers',
+  name: 'Fill in the Funny',
   min: 3,
   max: 10,
   blurb: 'Answer silly prompts, then the room votes for the funniest.',
@@ -207,7 +207,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 
 export function narration(s) {
   switch (s.phase) {
-    case 'write': return s.round === 0 ? 'Welcome to Funny Answers! Check your phone and answer your two prompts. Funny beats true!' : 'Round two, and points are doubled. Get writing!';
+    case 'write': return s.round === 0 ? 'Welcome to Fill in the Funny! Check your phone and answer your two prompts. Funny beats true!' : 'Round two, and points are doubled. Get writing!';
     case 'vote': { const m = s.matchups[s.m]; return `${PT(s, m.prompt)}.`; }
     case 'finalWrite': return `Final round! Everyone answers the same prompt. ${s.finalPrompt}.`;
     case 'finalVote': return 'Vote for your favorite!';
@@ -218,7 +218,7 @@ export function narration(s) {
 
 export function cue(s) {
   switch (s.phase) {
-    case 'write': return { sound: 'join', wait: 800, title: s.round === 0 ? 'Funny Answers' : 'Round 2', sub: s.round === 0 ? 'Answer your prompts' : 'Double points!' };
+    case 'write': return { sound: 'join', wait: 800, title: s.round === 0 ? 'Fill in the Funny' : 'Round 2', sub: s.round === 0 ? 'Answer your prompts' : 'Double points!' };
     case 'vote': { const k = s.m % 4; return { sound: ['stamp', 'whoosh', 'pop', 'join'][k], after: ['stamp', 'lockin', 'stamp', 'pop'][k], wait: 750 }; }   // each matchup opens with a different pair of sounds
     // The result builds: names, then who voted for what, and only then the winner (about 3 s in). The win sound and
     // the crowd land on that last beat, and they change from matchup to matchup.

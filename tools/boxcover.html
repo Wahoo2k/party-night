@@ -1,4 +1,7 @@
 <!doctype html><meta charset=utf8><link rel=stylesheet href=../css/app.css>
+<!-- Draws a game's cover as a game box. Open tools/boxcover.html?id=<game id> at 1280x965 and take a screenshot
+     (tools/boxes.mjs does all of them). Titles, taglines and colors come from tools/boxes.json. ?bg=1 with id=funny
+     draws the flat sunburst used behind Fill in the Funny while it is played. -->
 <style>
 html,body{margin:0}body{width:1280px;height:965px;overflow:hidden;background:radial-gradient(90% 70% at 50% 35%,#3a2f8f,#14123a 75%);font-family:Rubik,sans-serif;position:relative}
 .floor{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(#1b1850,#0e0c2b)}
@@ -7,38 +10,63 @@ html,body{margin:0}body{width:1280px;height:965px;overflow:hidden;background:rad
 .box{position:absolute;transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(-15deg) rotateY(-27deg);width:700px;height:700px;left:-30px;top:-10px}
 .face{position:absolute;left:0;top:0;backface-visibility:hidden;overflow:hidden}
 .front{width:700px;height:700px;transform:translateZ(85px);background:#FFC83D;border-radius:10px}
-.side{width:170px;height:700px;left:265px;transform:rotateY(90deg) translateZ(350px);background:#E2463C;border-radius:6px}
-.top{width:700px;height:170px;top:265px;transform:rotateX(90deg) translateZ(350px);background:#ffd96b;border-radius:6px}
+.side{width:170px;height:700px;left:265px;transform:rotateY(90deg) translateZ(350px);background:var(--spine);border-radius:6px}
+.top{width:700px;height:170px;top:265px;transform:rotateX(90deg) translateZ(350px);background:var(--top);border-radius:6px}
 .shadow{position:absolute;left:-380px;top:330px;width:900px;height:120px;background:radial-gradient(closest-side,#000a,#0000);filter:blur(14px)}
-/* front art */
 .rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 46%,#ffb52e 0 9deg,#FFC83D 9deg 18deg)}
-.bubble{position:absolute;left:60px;right:60px;top:92px;height:440px;background:#FFF4E0;border:12px solid #14123A;border-radius:70px;box-shadow:14px 14px 0 #14123A}
-.bubble::after{content:'';position:absolute;left:92px;bottom:-78px;width:0;height:0;border:44px solid transparent;border-top:70px solid #14123A;border-left-width:10px;transform:skewX(-18deg)}
-.bubble::before{content:'';position:absolute;z-index:2;left:104px;bottom:-48px;width:0;height:0;border:30px solid transparent;border-top:52px solid #FFF4E0;border-left-width:6px;transform:skewX(-18deg)}
-.l1{position:absolute;left:0;right:0;top:44px;text-align:center;font-weight:900;font-size:92px;line-height:1;color:#14123A;letter-spacing:-.01em}
+.pic{position:absolute;inset:0;background:center/cover no-repeat}
+.pic::after{content:'';position:absolute;inset:0;background:linear-gradient(#14123a66 0,#14123a00 22%,#14123a00 45%,#14123acc 100%)}
+.logo{position:absolute;left:24px;top:22px;display:flex;align-items:center;gap:8px;font:900 22px/1 Rubik,sans-serif;color:#14123A;z-index:3}.logo img{width:54px}
+.onpic .logo{background:#FFF4E0;padding:8px 14px 8px 10px;border-radius:99px;box-shadow:4px 4px 0 #14123A}
+/* the title plate */
+.bxplate{position:absolute;left:44px;right:44px;background:#FFF4E0;border:12px solid #14123A;border-radius:56px;box-shadow:14px 14px 0 #14123A;padding:26px 20px 30px;text-align:center;z-index:2}
+.funny .bxplate{left:60px;right:60px;top:92px;height:384px;padding:40px 0 0;box-sizing:content-box;height:344px}
+.onpic .bxplate{bottom:112px;transform:rotate(-2.5deg)}
+.bxsmall{display:inline-block;font-weight:900;line-height:1;color:#14123A;letter-spacing:-.01em;white-space:nowrap}.bxplate br{display:block}
+.bxbig{font-weight:900;line-height:1;color:var(--accent);-webkit-text-stroke:10px #14123A;paint-order:stroke fill;text-shadow:8px 8px 0 #14123A;white-space:nowrap;margin-top:8px;display:inline-block;transform:rotate(-4deg)}
+.bxbig span{display:inline-block}
+.funny .bxbig{margin-top:14px}
 .blank{position:absolute;left:70px;right:70px;top:330px;height:12px;border-radius:9px;background:#14123A}
-.funny{position:absolute;left:0;right:0;top:158px;text-align:center;font-weight:900;font-size:150px;white-space:nowrap;line-height:1;color:#FF5A4E;transform:rotate(-5deg);-webkit-text-stroke:10px #14123A;paint-order:stroke fill;text-shadow:9px 9px 0 #14123A;letter-spacing:.01em}
-.funny span{display:inline-block}
-.tag{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:800 34px/1 Outfit,sans-serif;color:#14123A}
-.tag b{display:inline-block;background:#14123A;color:#FFC83D;padding:12px 26px;border-radius:99px}
-.badge{position:absolute;right:26px;top:26px;width:132px;height:132px;border-radius:50%;background:#2ED3B7;border:8px solid #14123A;display:grid;place-items:center;text-align:center;font:900 26px/1.05 Rubik,sans-serif;color:#04261f;transform:rotate(12deg);z-index:3}
-.logo{position:absolute;left:28px;top:24px;display:flex;align-items:center;gap:8px;font:900 22px/1 Rubik,sans-serif;color:#14123A;z-index:3}.logo img{width:54px}
+.tail{position:absolute;left:150px;top:500px;width:0;height:0;border:44px solid transparent;border-top:70px solid #14123A;border-left-width:10px;transform:skewX(-18deg);z-index:1}
+.tail::after{content:'';position:absolute;left:4px;top:-88px;width:0;height:0;border:30px solid transparent;border-top:52px solid #FFF4E0;border-left-width:6px}
+.bxtag{position:absolute;left:0;right:0;bottom:36px;text-align:center;font:800 32px/1 Outfit,sans-serif;z-index:3}
+.spine,.lid{display:inline-block}.lid{position:absolute;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+.bxtag b{display:inline-block;background:#14123A;color:#FFC83D;padding:12px 26px;border-radius:99px;white-space:nowrap}
 .gag{position:absolute;font-size:74px;z-index:3;filter:drop-shadow(5px 5px 0 #14123A)}
-.spine{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;font-weight:900;font-size:64px;color:#FFF4E0;letter-spacing:.02em}
+.spine{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;font-weight:900;font-size:76px;color:#FFF4E0;letter-spacing:.02em}
 .spine em{font-style:normal;color:#FFC83D}
-.lid{position:absolute;inset:0;display:grid;place-items:center;font:900 44px/1 Rubik,sans-serif;color:#14123A;opacity:.85}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,#0003,#0000 40%)}.top .shade{background:linear-gradient(#fff3,#0000)}
+.lid{position:absolute;inset:0;display:grid;place-items:center;font:900 44px/1 Rubik,sans-serif;color:#14123A;opacity:.85;white-space:nowrap}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,#0004,#0000 40%)}.top .shade{background:linear-gradient(#fff3,#0000)}
 </style>
 <body><div class="floor"></div>
 <i class="dot" style="left:90px;top:120px;width:44px;height:44px;background:#FF5A4E"></i><i class="dot" style="right:120px;top:190px;width:30px;height:30px;background:#2ED3B7"></i><i class="dot" style="right:70px;bottom:210px;width:54px;height:54px;background:#FFC83D"></i><i class="dot" style="left:140px;bottom:150px;width:26px;height:26px;background:#2ED3B7"></i>
-<div class="scene"><div class="shadow"></div><div class="box">
-  <div class="face front"><div class="rays"></div>
+<div class="scene"><div class="shadow"></div><div class="box" id="box"></div></div>
+<script type="module">
+const q = new URLSearchParams(location.search), id = q.get('id') || 'funny', all = await (await fetch('boxes.json')).json(), c = all[id];
+const esc = t => String(t).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const tilt = [-6, 4, -3, 6, -5, 3, -4, 5], hop = [6, 0, -8, 4, 0, -5, 3, -3];
+// the big word bounces letter by letter (short words) or word by word, so no two boxes sit quite alike
+const jostle = t => (t.length <= 9 ? [...t] : t.split(' ')).map((ch, i, a) => (ch === ' ' ? ' ' : `<span style="transform:rotate(${tilt[i % 8] * (a.length > 6 ? 0.6 : 1)}deg) translateY(${hop[i % 8]}px)">${esc(ch)}${t.length > 9 && i < a.length - 1 ? '&nbsp;' : ''}</span>`)).join('');
+document.body.style.setProperty('--spine', c.spine); document.body.style.setProperty('--top', c.top); document.body.style.setProperty('--accent', c.accent);
+const funny = c.style === 'funny' || !c.art, name = [c.small, c.big].filter(Boolean).join(' ');
+if (q.has('bg')) { document.body.innerHTML = '<div class=rays style="inset:-60%"></div>' + ['🦆', '🍌', '✏️', '🍕', '🎈', '🥸', '🐔', '💬'].map((e, i) => `<div class=gag style="left:${[90, 1020, 180, 930, 560, 330, 760, 620][i]}px;top:${[120, 150, 700, 640, 60, 400, 330, 780][i]}px;font-size:${110 + (i % 3) * 30}px;transform:rotate(${[-14, 16, -8, 10, -5, 12, -10, 6][i]}deg)">${e}</div>`).join(''); document.body.style.background = '#FFC83D'; }
+else {
+  const gags = id === 'funny' ? '<div class="gag" style="left:22px;bottom:92px;transform:rotate(-14deg)">🦆</div><div class="gag" style="right:30px;bottom:104px;transform:rotate(16deg)">🍌</div><div class="gag" style="right:70px;top:500px;transform:rotate(-8deg);font-size:84px">✏️</div>' : c.motif ? `<div class="gag" style="left:40px;bottom:100px;font-size:120px;transform:rotate(-12deg)">${c.motif}</div><div class="gag" style="right:44px;top:560px;font-size:96px;transform:rotate(14deg)">${c.motif}</div>` : '';
+  document.getElementById('box').innerHTML = `
+  <div class="face front ${funny ? 'funny' : 'onpic'}">${funny ? '<div class="rays"></div>' : `<div class="pic" style="background-image:url(${c.art})"></div>`}
     <div class="logo"><img src="../art/couch.svg" alt="">COUCH COMMOTION</div>
-    <div class="bubble"><div class="l1">FILL IN THE</div><div class="funny"><span style="transform:rotate(-6deg) translateY(6px)">F</span><span style="transform:rotate(4deg)">U</span><span style="transform:rotate(-3deg) translateY(-8px)">N</span><span style="transform:rotate(6deg) translateY(4px)">N</span><span style="transform:rotate(-5deg)">Y</span></div><div class="blank"></div></div>
-    <div class="gag" style="left:22px;bottom:92px;transform:rotate(-14deg)">🦆</div><div class="gag" style="right:30px;bottom:104px;transform:rotate(16deg)">🍌</div><div class="gag" style="right:70px;top:500px;transform:rotate(-8deg);font-size:84px">✏️</div>
-    <div class="tag"><b>Write the punchline. Win the room.</b></div></div>
-  <div class="face side"><div class="spine">FILL IN THE <em>FUNNY</em></div><div class="shade"></div></div>
-  <div class="face top"><div class="lid">FILL IN THE FUNNY</div><div class="shade"></div></div>
-</div></div>
-<script>if(location.search.includes('bg')){document.body.innerHTML='<div class=rays style="inset:-60%"></div>'+['🦆','🍌','✏️','🍕','🎈','🥸','🐔','💬'].map((e,i)=>`<div class=gag style="left:${[90,1020,180,930,560,330,760,620][i]}px;top:${[120,150,700,640,60,400,330,780][i]}px;font-size:${110+(i%3)*30}px;transform:rotate(${[-14,16,-8,10,-5,12,-10,6][i]}deg)">${e}</div>`).join('');document.body.style.background='#FFC83D'}
-document.fonts.ready.then(()=>document.title='ok')</script></body>
+    <div class="bxplate">${c.small ? `<div class="bxsmall">${esc(c.small)}</div><br>` : ''}<div class="bxbig">${jostle(c.big)}</div>${funny ? '<div class="blank"></div>' : ''}</div>${funny ? '<div class="tail"></div>' : ''}
+    ${gags}<div class="bxtag"><b>${esc(c.tag)}</b></div></div>
+  <div class="face side"><div class="spine">${c.small ? esc(c.small) + ' ' : ''}<em>${esc(c.big)}</em></div><div class="shade"></div></div>
+  <div class="face top"><div class="lid">${esc(name)}</div><div class="shade"></div></div>`;
+  await document.fonts.load('900 60px Rubik'); await document.fonts.load('800 32px Outfit'); await document.fonts.ready;
+  // every piece of lettering is shrunk until it fits its space
+  const fit = (el, max, from, min = 24) => { let px = from; el.style.fontSize = px + 'px'; while (el.offsetWidth > max && px > min) { px -= 3; el.style.fontSize = px + 'px'; } return px; };
+  const plate = document.querySelector('.bxplate'), W = funny ? 520 : 560, small = plate.querySelector('.bxsmall'), big = plate.querySelector('.bxbig');
+  if (small) fit(small, W, funny ? 92 : 78);
+  const bpx = fit(big, W - 40, funny ? 150 : c.small ? 150 : 170, 54); big.style.webkitTextStroke = Math.max(5, Math.round(bpx / 15)) + 'px #14123A';
+  fit(document.querySelector('.bxtag b'), 610, 32, 20); fit(document.querySelector('.spine'), 640, 76, 28); fit(document.querySelector('.lid'), 640, 44, 22);
+  const pic = document.querySelector('.pic'); if (pic) await new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = c.art; });
+}
+document.title = 'ok';
+</script></body>

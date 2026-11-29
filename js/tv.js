@@ -1343,7 +1343,7 @@ function renderLobby() {
       box.scrollTo({ top: Math.max(0, row.offsetTop - 2), behavior });
       rail.scrollTo({ left: Math.max(0, c.offsetLeft - (rail.clientWidth - c.offsetWidth) / 2), behavior });
     };
-    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
+    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${id === 'deepcut' ? '' : '-art'}.jpg`, location.href).href}")`);   // the painting, not the box if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
     // Moving along a row: the highlight and a click sound answer at once; the big picture and the live preview wait
     // until the highlight rests, so holding an arrow key never queues up a dozen picture loads.
     const pick = (id, now, quiet) => { clearTimeout(pickTimer); if (now) return pickNow(id); if (!quiet && pv && pv.id !== id && sfx.on) play('pop');   // a mouse gliding over the cards stays silent; the remote still ticks

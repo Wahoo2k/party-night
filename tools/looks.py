@@ -28,11 +28,11 @@ def hexa(h, s, l, a):
     return '#%02x%02x%02x%s' % (round(r * 255), round(g * 255), round(b * 255), a)
 out, seen = [], []
 for g in GAMES:
-    p, s = FIX.get(g) or hues('art/%s.jpg' % g)
+    p, s = FIX.get(g) or hues('art/%s-art.jpg' % g if os.path.exists('art/%s-art.jpg' % g) else 'art/%s.jpg' % g)
     seen.append((g, p, s))
     wash = 'linear-gradient(%s,%s 38%%,%s)' % (hexa(p, 60, 10, 'b8'), hexa(p, 60, 12, '5c'), hexa(p, 60, 8, 'e6'))
     vars_ = '--panel:%s;--line:%s;--moon:%s;--dim:%s' % (hexa(p, 55, 13, ''), hexa(p, 78, 60, ''), hexa(s, 92, 76, ''), hexa(p, 45, 86, ''))
-    bg = g + '-bg' if os.path.exists('art/%s-bg.jpg' % g) else g   # a cover drawn as a game box keeps a flat picture for the backdrop
+    bg = g + '-art' if os.path.exists('art/%s-art.jpg' % g) else g   # covers are game boxes now; the painting behind the game is art/<id>-art.jpg
     out.append('body[data-game=%s]:not(.phone),.pvbox[data-game=%s]{%s;--pat:%s,url(../art/%s.jpg) center/cover}' % (g, g, vars_, wash, bg))
     out.append('.pvstage[data-game=%s],body.phone[data-g=%s]{%s}' % (g, g, vars_))
     out.append('.tcard.tg-%s h2{color:%s}.ceremony[data-game=%s] h2,.standings[data-game=%s] h2{color:%s}' % (g, hexa(s, 92, 76, ''), g, g, hexa(s, 92, 76, '')))

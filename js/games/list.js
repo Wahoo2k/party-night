@@ -26,7 +26,7 @@ export const INFO = {
   faker: ["Act Natural", 4, 12],
   fib: ["Fact or Fib", 1, 20],
   freeze: ["Freeze Dance", 1, 20],
-  funny: ["Funny Answers", 3, 10],
+  funny: ["Fill in the Funny", 3, 10],
   gofish: ["Go Fish", 2, 6],
   gold: ["Gold Rush", 2, 12],
   grid: ["Word Storm", 1, 12],
