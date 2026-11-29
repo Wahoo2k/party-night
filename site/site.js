@@ -92,7 +92,7 @@ async function watch(id) {
     dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
   }
   dlg.innerHTML = `<div class="winner"><button class="wclose" data-close aria-label="Close">×</button>
-    <div class="screen"><iframe src="${demoUrl(id)}" title="${esc(g.name)} playing" loading="eager" tabindex="-1"></iframe><span class="live">Bots playing live</span></div>
+    <div class="screen"><iframe src="${demoUrl(id)}" title="${esc(g.name)} playing" loading="eager" tabindex="-1"></iframe><span class="live">Playing live</span></div>
     <div class="wtext"><p class="kick">${esc(g.pack?.name || '')}</p><h2>${esc(g.name)}</h2><p class="lead">${esc(g.blurb)}</p>
       <div class="tags">${facts(g)}${g.best ? `<span class="tag">Best with ${esc(g.best)}</span>` : ''}</div>
       ${g.how ? `<ol class="how">${g.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}

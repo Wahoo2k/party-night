@@ -452,3 +452,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - "Funny Answers" is renamed Fill in the Funny (name, title card, welcome line; needs recording).
 - Taglines on the boxes are first drafts, written quickly; Tom has not read them all.
 - TV timer bar now glides to the deadline in one run; GOAT Toss heading row keeps one height.
+- Site no longer mentions bots (Tom, 29 Nov): the live demo is described as the real game playing itself.
