@@ -1569,7 +1569,7 @@ setInterval(tintBackdrop, 1500);
 const tbar = Object.assign(document.createElement('div'), { id: 'tbar' });
 tbar.innerHTML = '<span></span>';
 document.body.append(tbar);
-let barFor = 0, barTotal = 1;
+let barFor = 0, barTotal = 1, barKey = '';
 const OWN_AUDIO = ['freeze', 'copycat', 'sound'], SECRET = ['potato', 'freeze'];
 function timerBar() {
   const s = host.state, now = Date.now();
@@ -1582,10 +1582,16 @@ function timerBar() {
   // without a timer used to fall silent. Night scenes keep their own sounds; a few games make their own music.
   const wantsBed = s && !host.paused && s.phase !== 'over' && host.settings.music && sfx.on && !OWN_AUDIO.includes(host.gameId) && !document.body.classList.contains('night');
   if (!live) { barFor = 0; if (wantsBed) startBed('think', THEME_OF[host.gameId] || 'night'); else stopBed(); return; }
-  if (s.deadline !== barFor) { barFor = s.deadline; barTotal = Math.max(1000, s.deadline - now); tbar.firstChild.style.transition = 'none'; tbar.firstChild.style.width = '100%'; void tbar.offsetWidth; }
-  const left = s.deadline - now;
-  tbar.firstChild.style.transition = 'width 1s linear';
-  tbar.firstChild.style.width = Math.max(0, (100 * (left - 1000)) / barTotal) + '%';
+  // The bar glides: one straight run from where it is now to empty at the deadline, instead of a hop every second.
+  // A new screen starts it full; a clock that was only moved (a pause, a twist being announced) carries on from
+  // where it stood rather than jumping back to full.
+  const left = s.deadline - now, key = host.gameId + '|' + s.phase + '|' + (s.n ?? '') + '|' + (s.round ?? '');
+  if (s.deadline !== barFor) {
+    const fresh = key !== barKey; barFor = s.deadline; barKey = key;
+    barTotal = fresh ? Math.max(1000, left) : Math.max(barTotal, left);
+    const bar = tbar.firstChild; bar.style.transition = 'none'; bar.style.width = Math.min(100, (100 * left) / barTotal) + '%'; void bar.offsetWidth;
+    bar.style.transition = `width ${Math.max(0, left)}ms linear`; bar.style.width = '0%';
+  }
   tbar.classList.toggle('hurry', left <= 10000);
   if (wantsBed) startBed(barTotal >= 12000 && left <= 10000 ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
 }

@@ -3138,3 +3138,5 @@ body.twhold #app{filter:brightness(.45) saturate(.7);transition:filter .25s}
 .sharenames{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.sharenames input{width:20px;height:20px}
 
 .clipbar{height:10px;border-radius:99px;background:#2a2766;overflow:hidden}.clipbar i{display:block;height:100%;width:0;background:#ffc83d}.clipvid{width:100%;max-height:46vh;border-radius:14px;background:#000}
+/* GOAT Toss: the heading row keeps the height of the big clock even on screens without one, so nothing below it hops. */
+.ghead{min-height:calc(clamp(56px,calc(7*var(--vw,1vw)),110px) + 16px)}
