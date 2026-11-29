@@ -2,7 +2,7 @@
 // in the room: hands up, point at someone, hold up fingers. The faker has to guess and blend in. Then vote.
 import { esc } from '../ui.js';
 
-export const meta = { id: 'faker', name: 'Act Natural', min: 3, max: 12, blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
+export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
 
 // kind, what the TV calls it, what the faker is told, and the real instructions.
 export const TASKS = {

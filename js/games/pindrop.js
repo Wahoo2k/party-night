@@ -293,6 +293,35 @@ export const PLACES = [
   ['Svalbard', 'Norway, in the Arctic', 78.223, 15.647, '🐻‍❄️'],
   ['the Faroe Islands', 'the North Atlantic', 62.008, -6.790, '🐑'],
   ['McMurdo Station', 'Antarctica', -77.846, 166.668, '🐧'],
+  // --- More American cities ---
+  ['the city of Austin', 'Texas, USA', 30.27, -97.74, '🎸'],
+  ['the city of Kansas City', 'Missouri, USA', 39.10, -94.58, '🍖'],
+  ['the city of Pittsburgh', 'Pennsylvania, USA', 40.44, -80.00, '🌉'],
+  ['the city of Cleveland', 'Ohio, USA', 41.50, -81.69, '🎸'],
+  ['the city of Charlotte', 'North Carolina, USA', 35.23, -80.84, '🏁'],
+  ['the city of Sacramento', 'California, USA', 38.58, -121.49, '🏛️'],
+  ['the city of Albuquerque', 'New Mexico, USA', 35.08, -106.65, '🎈'],
+  ['the city of Oklahoma City', 'Oklahoma, USA', 35.47, -97.52, '🤠'],
+  ['the city of Omaha', 'Nebraska, USA', 41.26, -95.93, '🌽'],
+  ['the city of Milwaukee', 'Wisconsin, USA', 43.04, -87.91, '🧀'],
+  ['the city of Boise', 'Idaho, USA', 43.62, -116.20, '🥔'],
+  ['the city of Charleston', 'South Carolina, USA', 32.78, -79.93, '🌴'],
+  ['the city of Buffalo', 'New York, USA', 42.89, -78.88, '🦬'],
+  ['the city of Cincinnati', 'Ohio, USA', 39.10, -84.51, '⚾'],
+  ['the city of Tampa', 'Florida, USA', 27.95, -82.46, '🏴‍☠️'],
+  ['the city of Santa Fe', 'New Mexico, USA', 35.69, -105.94, '🌶️'],
+  ['the city of Savannah', 'Georgia, USA', 32.08, -81.09, '🌳'],
+  ['the city of Juneau', 'Alaska, USA', 58.30, -134.42, '🦅'],
+  ['the city of Seattle', 'Washington, USA', 47.61, -122.33, '☕'],
+  ['the city of Los Angeles', 'California, USA', 34.05, -118.24, '🎬'],
+  ['the city of Washington, D.C.', 'USA', 38.90, -77.04, '🏛️'],
+  ['the city of St. Louis', 'Missouri, USA', 38.63, -90.20, '⚾'],
+  ['the city of San Antonio', 'Texas, USA', 29.42, -98.49, '🤠'],
+  ['the city of Memphis', 'Tennessee, USA', 35.15, -90.05, '🎷'],
+  ['the city of Louisville', 'Kentucky, USA', 38.25, -85.76, '🐎'],
+  ['the city of Indianapolis', 'Indiana, USA', 39.77, -86.16, '🏁'],
+  ['the city of Columbus', 'Ohio, USA', 39.96, -83.00, '🏈'],
+  ['the city of Raleigh', 'North Carolina, USA', 35.78, -78.64, '🌳'],
   // --- National parks and wild places ---
   ['Zion National Park', 'Utah, USA', 37.30, -113.03, '🏜️'],
   ['Grand Teton National Park', 'Wyoming, USA', 43.79, -110.68, '🏔️'],
@@ -479,7 +508,7 @@ const miles = d => Math.round((d * MILES) / (d * MILES >= 100 ? 10 : 1)) * (d * 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const where = REGIONS[opts.where] ? opts.where : 'world', R = REGIONS[where];
   const what = KINDS[opts.what] && opts.what !== 'mix' ? opts.what : 'mix';
-  const inMap = i => (ALL[i][6] ? ALL[i][6] === where : where === 'world' || inRegion(ALL[i], R));
+  const inMap = i => !ALL[i][6] && (where === 'world' || inRegion(ALL[i], R));
   // One kind of place only, when the map has enough of them for a game; otherwise everything.
   const enough = what !== 'mix' && ALL.filter((p, i) => inMap(i) && kindOf(p) === what).length >= (opts.short ? 5 : ROUNDS);
   const fits = i => inMap(i) && (!enough || kindOf(ALL[i]) === what);
@@ -487,9 +516,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   let pool = ALL.map((_, i) => i).filter(i => fits(i) && !used.has(i));
   const n = opts.short ? 5 : ROUNDS;
   if (pool.length < n) { used.clear(); pool = ALL.map((_, i) => i).filter(fits); }
-  // In a region game about half the stops are landmarks and half are states or countries.
-  const marks = shuffle(pool.filter(i => !ALL[i][6]), rnd), areas = shuffle(pool.filter(i => ALL[i][6]), rnd);
-  const order = shuffle([...marks.slice(0, Math.max(n - areas.length, Math.ceil(n / 2))), ...areas.slice(0, Math.floor(n / 2))], rnd).slice(0, n);
+  // States and countries on their own made dull questions ("where is Ohio?"), so every stop is a real place:
+  // a city, a landmark, a park, a river.
+  const order = shuffle(pool.filter(i => !ALL[i][6]), rnd).slice(0, n);
   const st = {
     game: 'pindrop', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),

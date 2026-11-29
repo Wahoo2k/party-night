@@ -39,7 +39,7 @@ for (const where of ['usa', 'europe']) {
   assert.equal(st.where, where); assert.equal(st.order.length, 8);
   const all = [...G.PLACES, ...G.REGION_PLACES], ps = st.order.map(i => all[i]);
   for (const p of ps) assert.ok(p[3] >= R.lon[0] && p[3] <= R.lon[1] && p[2] >= R.lat[0] && p[2] <= R.lat[1], where + ': ' + p[0]);
-  assert.equal(ps.filter(p => p[6]).length, 4);
+  assert.equal(ps.filter(p => p[6]).length, 0);   // no "where is this state" questions
   const p0 = ps[0]; G.act(st, 'a', { type: 'pin', lon: p0[3], lat: p0[2] }, 0); G.act(st, 'b', { type: 'pin', lon: p0[3], lat: p0[2] - 12 }, 0);
   assert.equal(st.scores.a, 1000); assert.ok(st.scores.b < 350, 'a pin 12 degrees off scores little in a region: ' + st.scores.b);
 }

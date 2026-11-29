@@ -412,3 +412,5 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - The sound game (id still `sound`) is now **Noise Complaint**: a prompt, six sound cards each, pick two in order, the TV plays every pair, everyone votes for the funniest (100 a vote, +100 for the favorite). 3+ players, no twists, and the background music is off for the whole game. 55 everyday sounds reused as cards plus 60 new funny ones (rows in audio/SFX.md, `noise-*`); 60 prompts. Removed from the "Just the kids" night because it needs reading.
 - An unfinished copy went live for about 20 minutes (a background commit swept it in); the pair screen was squashed. Fixed.
 - Pin Drop stutter: the whole map (1 MB of path text) was written into the page on every redraw. It is now placed once and each map points at it; the data is also lighter (710 KB, fewer minor rivers). Not timed on a real TV.
+- Pin Drop: no more "where is this state / country" questions on the USA and Europe maps; every stop is a city, landmark, park or water. 28 more American cities added.
+- Act Natural now needs 4 players (was 3).
