@@ -402,3 +402,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - New "Places" option: everything, landmarks, cities, national parks and nature, rivers lakes and seas, islands. 62 new places added (parks, rivers, lakes). Falls back to everything when a map has too few of a kind (islands on the USA map).
 - End screen: "Up next" only looked selected; nothing held the remote's focus, so OK did nothing. Fixed.
 - Auction game ("Going Once"): Tom found it flat and sent a TikTok of an idea to replace it; the link could not be opened from here.
+
+## 29 Nov: Sketch Telephone reveal
+- Slower reveal (words 6.5 s, drawings 9 s) and a 9 s "Vote now!" hold at the end of each chain; the TV names who has not voted yet. Phones say hearts decide the winner. End screen: "NAME wins with N hearts" plus one line saying how the winner is chosen. Opening reveal line no longer has a player name, so it can be recorded.
+- Hue Knew?: twist results now wait until the count-up is over.
+- Not seen in a browser: the "Vote now" state itself and the phone wording.
