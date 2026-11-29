@@ -1,0 +1,40 @@
+# Couch Commotion: working notes for Claude
+
+Jackbox-style party games: `tv.html` is the host screen, `play.html` the phone, `site/` the marketing site. Live at
+https://couchcommotion.com (GitHub Pages from `main`: a push is a release). Owner: Tom, Toolshed Apps LLC.
+
+Read the end of `BACKLOG.md` before starting: it is the dated log of what changed and what was and was not verified.
+Add an entry there for anything you ship.
+
+## Rules
+- Our own names and art; no trademark imitation or known characters. Never "One Night" or "Ultimate Werewolf" in
+  listings or marketing. Not a lawyer: name, terms and privacy need an attorney.
+- Narration is recorded clips only; never browser speech synthesis. No recorded line holds a player's name or the
+  product name. Unrecorded lines are silent.
+- Sign-ups, passwords, 2FA, API keys and purchases are Tom's. Never create, read or paste a key.
+- `tvapp/test-signing.jks` is public on purpose and must never sign a store release.
+- Bots are for testing and the website demo.
+
+## Commands
+- Tests: `for t in test/*.test.js; do timeout 200 node $t; done` (all must pass before a push).
+- Local run: `python3 -m http.server 8765`, then `tv.html?local=1` and `play.html?local=1` in the same browser.
+  `&plainbots=1` names bots without "Bot" (for screenshots).
+- After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a
+  time from `js/games/list.js`; a test fails if it is stale).
+- Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server.
+- Per-game looks: `python3 tools/looks.py`. Pin Drop map: `node tools/worldmap2.mjs <data dir> js/games/worldmap.js`.
+- Narration list: `node test/narration-script.mjs` (about 8 minutes), then `git checkout audio/manifest.json`, commit
+  `audio/SCRIPT.md` and `audio/record-list.csv`, push, and start the recording:
+  `gh api -X POST repos/Wahoo2k/party-night/actions/workflows/audio.yml/dispatches -f ref=main -f 'inputs[job]=voice'`
+  (`job=sfx` for sound effects listed in `audio/SFX.md`).
+- `git pull -q --rebase` before every push. Run one Chromium at a time in a cloud container.
+
+## Map of the code
+- `js/games/<id>.js`: one game each (setup, act, hostAct, tick, tvView, phoneView, renderTV, renderPhone, botAct,
+  narration, cue). `js/games/index.js` lists them; `guide.js` holds how-to-play text.
+- `js/tv.js` host shell (launcher, beats, twists announcements, ceremony, timer bar). `js/play.js` phone shell.
+- `js/twists.js` shared twist kit: one twist per player per round, final and public.
+- `js/extras.js` awards and hats. `js/moments.js` + `js/sharecard.js` + `js/clip.js` share a moment.
+- `js/packs.js` packs, free games, prices, `SELLING` and `SHOW_LATER` switches.
+- `sw.js` caches art and audio only, never code.
+- `supabase/functions/` server (accounts, Stripe). `tvapp/` Android TV and phone shells. `iosapp/` Expo iPhone app.
