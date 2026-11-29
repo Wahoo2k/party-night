@@ -1,6 +1,7 @@
 // Last One Standing: trivia survival. Everyone starts with three lives. A wrong answer (or none) costs a life; at
 // zero you are out, but you keep answering as a ghost for half points. Questions get harder. If nobody still standing
 // gets one right, nobody loses a life. The last one standing takes a big bonus.
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { EASY, MEDIUM, HARD } from './ladder-bank.js';
 
@@ -44,6 +45,7 @@ function ask(s, now, rnd) {
   s.phase = 'question'; s.round++; s.deadline = now + TIMES.question;
 }
 function reveal(s, now) {
+  audMark(s, 'q' + s.n, s.q.answer);
   const before = { ...s.scores }, livesBefore = { ...s.lives }, up = alive(s);
   const right = pid => s.picks[pid] === s.q.answer;
   const mercy = up.length > 0 && !up.some(right);   // nobody standing got it: nobody is hurt
@@ -203,3 +205,8 @@ export function renderPhone(v, el, send) {
   const head = v.right ? `<h2 class="win">Correct! +${v.got}</h2>` : v.out ? '<h2 class="lose">Out! 👻</h2>' : v.lost ? '<h2 class="lose">Wrong. You lose a life.</h2>' : v.mercy ? '<h2>Wrong, but nobody got it. Phew.</h2>' : '<h2>Wrong</h2>';
   el.innerHTML = `${status}${head}<p class="say">The answer was ${L[v.answer]}: ${esc(v.options[v.answer])}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
 }
+
+// The audience answers along and keeps its own count of right answers.
+export function audienceView(s, pid) { return s.q && (s.phase === 'question' || s.phase === 'reveal') ? audQuiz(s, 'q' + s.n, pid, s.q.q, s.q.options, s.phase === 'question') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && s.q.options[Number(a.pick)] !== undefined) audPick(s, 'q' + s.n, pid, Number(a.pick)); }
+export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'q' + s.n) : s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'q' + s.n) ? ` (${audCount(s, 'q' + s.n)} in)` : ''}` : ''; }

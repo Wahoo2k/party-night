@@ -136,8 +136,8 @@ function render(v) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
   if (key !== lastPhaseSeen) { lastPhaseSeen = key; if (v.alive && ['roles', 'night', 'vote'].includes(v.phase)) buzz([80, 60, 80]); }
   if (v.phase === 'audience') {
-    app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game.</p>
-      ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'}" data-aud="${esc(o.v)}">${esc(o.label)}</button>`).join('')}</div>` : ''}
+    app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
+      ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
       ${v.players.length ? `<p class="muted">Who are you rooting for? Your cheers rise from them on the TV.</p><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="muted">Cheer them on! Your reactions float across the TV.</p>
       <div class="reacts">${v.reactions.map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div>

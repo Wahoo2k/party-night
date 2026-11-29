@@ -1,6 +1,7 @@
 // Million Ladder: everyone climbs the same ladder at the same time. Each question is harder than the last.
 // Right: up a rung. Wrong: down to your last safe rung. Not sure: hold your spot. Three one-use lifelines each.
 // Our own name, look and phrasing (inspired by classic TV quiz ladders).
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { LEVELS } from './ladder-bank.js';
 
@@ -70,6 +71,7 @@ function result(s, now) {
     s.pos[p.pid] = to; s.scores[p.pid] = worth(to) + s.rights[p.pid] * BONUS;   // the bonus splits ties between players on the same rung
     res[p.pid] = { how, from, to, use, pick: pick === undefined ? null : pick };
   }
+  audMark(s, 'q' + s.n, s.q.answer);
   s.res = res;
   s.phase = 'result';
   s.deadline = now + TIMES.result;
@@ -221,3 +223,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-life]').forEach(b => (b.onclick = () => send({ type: 'life', name: b.dataset.life })));
   el.querySelector('[data-hold]')?.addEventListener('click', () => send({ type: 'hold' }));
 }
+
+// The audience answers along. Nothing they do moves a player; they keep their own count of right answers.
+export function audienceView(s, pid) { return s.q && ['question', 'lock', 'result'].includes(s.phase) ? audQuiz(s, 'q' + s.n, pid, s.q.q, s.q.options, s.phase === 'question') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && s.q.options[Number(a.pick)] !== undefined) audPick(s, 'q' + s.n, pid, Number(a.pick)); }
+export function audienceTv(s) { return s.phase === 'result' ? audQuizLine(s, 'q' + s.n) : s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'q' + s.n) ? ` (${audCount(s, 'q' + s.n)} in)` : ''}` : ''; }

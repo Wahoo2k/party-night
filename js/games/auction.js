@@ -3,6 +3,7 @@
 // the count ("going once… going twice…"), and the last bid standing takes it. At the end the client inspects every
 // build (stars for quality and for giving them what they asked for, stars off for junk and for missing the one thing
 // the build cannot do without), and then the builds go head to head, two at a time, with the room voting.
+import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
 
@@ -73,12 +74,12 @@ function toDuels(s, now, rnd) {
 function openDuel(s, now) { s.votes = {}; s.duelRes = null; s.phase = 'duel'; s.round++; s.deadline = now + TIMES.duel; }
 const voters = s => s.players.filter(p => !s.duels[s.d].includes(p.pid));
 function closeDuel(s, now) {
-  const [a, b] = s.duels[s.d], va = voters(s).filter(p => s.votes[p.pid] === a).length, vb = voters(s).filter(p => s.votes[p.pid] === b).length;
+  const [a, b] = s.duels[s.d], crowd = audFav(s, 'd' + s.d), va = voters(s).filter(p => s.votes[p.pid] === a).length + (crowd === a ? 1 : 0), vb = voters(s).filter(p => s.votes[p.pid] === b).length + (crowd === b ? 1 : 0);   // the audience's favorite counts as one more vote
   // A matchup is settled by the build's underlying score (the client's stars) plus the room: each vote is worth
   // VOTE_STARS stars. So a clearly better build usually wins, but the room can swing a close one.
   const sa = inspect(s, a).stars, sb = inspect(s, b).stars, ta = sa + va * VOTE_STARS, tb = sb + vb * VOTE_STARS, win = ta !== tb ? (ta > tb ? a : b) : va !== vb ? (va > vb ? a : b) : null;
   s.duelVotes[a] += va; s.duelVotes[b] += vb; if (win) s.duelWins[win]++;
-  s.duelRes = { a, b, va, vb, ta, tb, win };
+  s.duelRes = { a, b, va, vb, ta, tb, win, crowd: crowd === a || crowd === b ? crowd : null };
   s.phase = 'duelEnd'; s.round++; s.deadline = now + TIMES.duelEnd;
 }
 function finish(s, now) {
@@ -246,4 +247,16 @@ export function renderPhone(v, el, send) {
   el.innerHTML = `${head}${now}${raises.length ? `<div class="goraise">${raises.map((a, i) => `<button class="btn ${i ? 'ghost' : ''}" data-bid="${a}">Bid ${$(a)}</button>`).join('')}</div>` : '<p class="say">You cannot afford to raise.</p>'}<button class="btn ghost small" id="goout">I'm out</button>`;
   el.querySelectorAll('[data-bid]').forEach(b => (b.onclick = () => send({ type: 'bid', amount: +b.dataset.bid })));
   el.querySelector('#goout').onclick = () => send({ type: 'out' });
+}
+
+// The audience votes in each head to head; their favorite counts as one more vote.
+export function audienceView(s, pid) {
+  if (s.phase !== 'duel') return null;
+  const nm = p => s.players.find(x => x.pid === p)?.name || 'Someone';
+  return { q: 'Head to head: whose build is better?', options: s.duels[s.d].map(p => ({ v: p, label: nm(p) })), picked: audMine(s, 'd' + s.d, pid) };
+}
+export function audienceAct(s, pid, a) { if (s.phase === 'duel' && a?.type === 'aud' && s.duels[s.d].includes(a.pick)) audPick(s, 'd' + s.d, pid, a.pick); }
+export function audienceTv(s) {
+  if (s.phase === 'duel') { const n = audCount(s, 'd' + s.d); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
+  return s.phase === 'duelEnd' && s.duelRes?.crowd ? `The audience backed ${s.players.find(p => p.pid === s.duelRes.crowd)?.name || 'a favorite'}: one more vote` : '';
 }

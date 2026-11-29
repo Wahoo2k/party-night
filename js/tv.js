@@ -1464,6 +1464,13 @@ function renderLobby() {
 // Remote screens: anyone far away can open watch.html with the room code and see this TV. The picture travels as the
 // drawn page plus the sounds and effects, on its own channel so phones in the room never carry it.
 let screenRoom = null, lastScreen = '', screenTimer = null, screenSeq = 0;
+// A game that gives the audience something to do can say one line about it under its panel.
+function audLine() {
+  if (!host.audience.length || !host.state || !game().audienceTv) return;
+  let t = ''; try { t = game().audienceTv(host.state) || ''; } catch { t = ''; }
+  const p = app.querySelector('.stage .panel'); if (!t || !p) return;
+  const el = document.createElement('p'); el.className = 'audline'; el.textContent = '👥 ' + t; p.append(el);
+}
 const watchers = {};
 const watching = () => { const now = Date.now(); return Object.values(watchers).filter(t => now - t < 25000).length; };
 tap.fn = (name, args) => { if (screenRoom && watching()) screenRoom.send({ t: 'fx', name, args }); };
@@ -1499,7 +1506,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

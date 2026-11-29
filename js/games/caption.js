@@ -1,5 +1,6 @@
 // Caption This: a silly picture goes up on the TV. Everyone writes a caption for it, then everyone votes for the
 // best one that is not their own. A vote is worth 100 to the writer, and the round's favorite gets a bonus.
+import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
@@ -53,8 +54,10 @@ function result(s, now) {
   const before = { ...s.scores }, tally = Object.fromEntries(s.order.map(p => [p, 0]));
   Object.values(s.votes).forEach(p => (tally[p] = (tally[p] || 0) + 1));
   const top = Math.max(0, ...Object.values(tally)), fav = top > 0 ? s.order.filter(p => tally[p] === top) : [];
-  s.order.forEach(p => (s.scores[p] += tally[p] * EACH + (fav.includes(p) ? FAVORITE : 0)));
-  s.result = { before, tally, fav };
+  const ak = audFav(s, 'c' + s.n), crowd = ak !== null ? s.order[Number(ak)] : null; if (crowd) tally[crowd]++;   // the audience's favorite counts as one more vote
+  const top2 = Math.max(0, ...Object.values(tally)), fav2 = top2 > 0 ? s.order.filter(p => tally[p] === top2) : [];
+  s.order.forEach(p => (s.scores[p] += tally[p] * EACH + (fav2.includes(p) ? FAVORITE : 0)));
+  s.result = { before, tally, fav: fav2, crowd };
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -159,4 +162,15 @@ export function renderPhone(v, el, send) {
   el.innerHTML = `${pic}<h2>Write a caption</h2><form id="cpf"><textarea id="cpt" maxlength="80" rows="3" placeholder="What is going on here?">${esc(typed.text)}</textarea><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form>`;
   const f = el.querySelector('#cpf'), t = f.querySelector('#cpt'); t.oninput = () => { typed.text = t.value; };
   f.onsubmit = e => { e.preventDefault(); const r = cleanCaption(t.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; delete el.dataset.cp; send({ type: 'caption', text: r.text }); };
+}
+
+// The audience votes too; their favorite counts as one more vote.
+export function audienceView(s, pid) {
+  if (s.phase !== 'vote') return null;
+  return { q: 'Which caption is best?', options: s.order.map((p, k) => ({ v: String(k), label: s.caps[p] })), picked: audMine(s, 'c' + s.n, pid) };
+}
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && s.order[Number(a.pick)]) audPick(s, 'c' + s.n, pid, Number(a.pick)); }
+export function audienceTv(s) {
+  if (s.phase === 'vote') { const n = audCount(s, 'c' + s.n); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
+  return s.phase === 'result' && s.result?.crowd ? `The audience picked "${s.caps[s.result.crowd]}": one more vote` : '';
 }

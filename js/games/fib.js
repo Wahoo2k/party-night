@@ -1,5 +1,6 @@
 // Fact or Fib: a statement appears. True or false? Everyone answers at once. Right answers in a row build a streak
 // that multiplies the points (x2, then x3), and one wrong answer resets it.
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
@@ -36,6 +37,7 @@ function ask(s, now) {
   twRound(s, s.n, now);
 }
 function reveal(s, now) {
+  audMark(s, 'f' + s.n, STATEMENTS[s.q][1] ? 0 : 1);
   const truth = STATEMENTS[s.q][1], before = { ...s.scores }, was = { ...s.streak }, got = {};
   s.players.forEach(({ pid }) => {
     if (s.picks[pid] === truth) { s.streak[pid]++; got[pid] = 100 * multOf(s.streak[pid]); s.scores[pid] += got[pid]; } else { s.streak[pid] = 0; got[pid] = 0; }
@@ -157,3 +159,8 @@ export function renderPhone(v, el, send) {
   if (!v.settled) { el.innerHTML = `${streak}<h2>Watch the TV…</h2><p class="say">${v.pick === null ? 'You did not answer in time.' : `You said ${v.pick ? 'TRUE' : 'FALSE'}.`}</p>`; return; }
   el.innerHTML = `${streak}<h2 class="${v.got > 0 ? 'win' : 'lose'}">${v.got > 0 ? `Right! +${v.got}` : v.got < 0 ? `Ouch. ${v.got}` : v.lost ? 'Wrong. Streak gone!' : v.pick === null ? 'Too slow' : 'Wrong'}</h2><p class="say"><b>${v.truth ? 'Fact.' : 'Fib!'}</b> ${esc(v.note)}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} points</p>`;
 }
+
+// The audience answers along and keeps its own count of right answers.
+export function audienceView(s, pid) { return s.phase === 'ask' || s.phase === 'reveal' ? audQuiz(s, 'f' + s.n, pid, STATEMENTS[s.q][0], ['Fact', 'Fib'], s.phase === 'ask') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'f' + s.n, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'f' + s.n) : s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'f' + s.n) ? ` (${audCount(s, 'f' + s.n)} in)` : ''}` : ''; }

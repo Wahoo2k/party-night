@@ -1,6 +1,7 @@
 // Noise Complaint: the TV shows a prompt ("The sound my knees make when I stand up"). Everyone holds six sound
 // cards and answers with two of them, in order. The TV plays each pair out loud, then everyone votes for the
 // funniest one. (A pick-two-sounds party game, with our own name, prompts, sounds and look.)
+import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { rec } from '../recorded.js';
 import { CARDS, PROMPTS } from './sound-bank.js';
@@ -49,9 +50,10 @@ function toPlay(s, now, rnd) {
 function toVote(s, now) { s.phase = 'vote'; s.round++; s.votes = {}; s.deadline = now + TIMES.vote; }
 function reveal(s, now) {
   const votes = Object.fromEntries(s.order.map(pid => [pid, s.players.filter(p => s.votes[p.pid] === pid).length]));
+  const crowd = audFav(s, 'n' + s.n); if (crowd && votes[crowd] !== undefined) votes[crowd]++;   // the audience's favorite counts as one more vote
   const top = Math.max(0, ...Object.values(votes)), got = {};
   s.players.forEach(({ pid }) => { got[pid] = votes[pid] * VOTE_PTS + (top > 0 && votes[pid] === top ? WIN_PTS : 0); s.scores[pid] += got[pid]; });
-  s.result = { votes, got, top, winners: top > 0 ? s.order.filter(pid => votes[pid] === top) : [] };
+  s.result = { votes, got, top, winners: top > 0 ? s.order.filter(pid => votes[pid] === top) : [], crowd: crowd && votes[crowd] !== undefined ? crowd : null };
   // Played cards leave the hand; fresh ones are dealt with the next prompt.
   s.players.forEach(({ pid }) => { s.hands[pid] = s.hands[pid].filter(c => !s.picks[pid].includes(c)); });
   s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
@@ -182,4 +184,15 @@ export function renderPhone(v, el, send) {
     return;
   }
   el.innerHTML = `<h2 class="${v.win ? 'win' : ''}">${v.win ? `Funniest! +${v.got}` : v.got ? `+${v.got}` : 'No votes this time'}</h2><p class="say">${v.votes} vote${v.votes === 1 ? '' : 's'} for your pair.</p>`;
+}
+
+// The audience votes too; their favorite counts as one more vote.
+export function audienceView(s, pid) {
+  if (s.phase !== 'vote') return null;
+  return { q: 'Which pair of sounds was funniest?', options: s.order.map(p => ({ v: p, label: s.picks[p].map(c => CARDS[c][1]).join(' + ') })), picked: audMine(s, 'n' + s.n, pid) };
+}
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && s.order.includes(a.pick)) audPick(s, 'n' + s.n, pid, a.pick); }
+export function audienceTv(s) {
+  if (s.phase === 'vote') { const n = audCount(s, 'n' + s.n); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
+  return s.phase === 'reveal' && s.result?.crowd ? `The audience picked ${s.players.find(p => p.pid === s.result.crowd)?.name || 'a favorite'}: one more vote` : '';
 }
