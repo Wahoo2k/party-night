@@ -364,3 +364,10 @@ The bar for "launch worthy" and the batch order are in the road-to-launch doc. B
 - With people in the room, games that do not fit the head count are dimmed and say why. "Surprise me" picks a fitting game.
 - NOT DONE: prices were agreed for the old five packs; "everything $39.99" is now more than the three launch packs ($29.97). The server functions (supabase/functions/party, party-stripe) still use the old five pack ids. Both wait for Tom's price decision.
 - NOT DONE: browsing and searching the game list from the remote holder's phone.
+
+## Idea (28 Nov): play with strangers online — post-launch
+Tom asked. Not for launch: moderation of free text and drawings, store rules for user content, and an empty lobby at launch. Order to try: (1) polish playing with far-away friends by link; (2) open tables for games with no typing or drawing, preset names, emoji-only reactions; (3) scheduled open nights.
+
+## 28 Nov, night: a look of its own for each launch game
+- tools/looks.py writes the LOOKS block at the end of css/app.css: for 21 launch games (Werewolf already has its own), the backdrop is the game's cover under a wash of its own color, and panel, border and headline colors are hand-picked so no two match. Layout, scores, timer and twists are unchanged. Phones take the same colors.
+- Not done: a signature motion and opening sound per game; title cards still use the family style; the 42 later games still share family looks.

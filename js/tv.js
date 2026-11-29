@@ -158,7 +158,7 @@ function standings(list, then) {
   const now = [...list].sort((a, b) => b.score - a.score).slice(0, 8), before = [...now].sort((a, b) => (stand.order.indexOf(a.name) + 1 || 99) - (stand.order.indexOf(b.name) + 1 || 99));
   const max = Math.max(1, now[0].score), face = n => host.players.find(p => p.name === n)?.face;
   const row = (p, i) => { const f = face(p.name), gain = p.score - (stand.scores[p.name] || 0); return `<div class="strow" data-n="${esc(p.name)}" style="--i:${i}"><i class="${hatOf(p.name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', gain > 0 ? 'happy' : gain < 0 ? 'sad' : 'neutral')}</i><b>${esc(p.name)}</b><div class="stbar"><span style="width:${Math.max(3, (100 * Math.max(0, p.score)) / max)}%"></span></div><em>${p.score.toLocaleString()}</em>${gain ? `<small>${gain > 0 ? '+' : '−'}${Math.abs(gain).toLocaleString()}</small>` : '<small></small>'}</div>`; };
-  const el = document.createElement('div'); el.className = 'standings'; el.dataset.theme = THEME_OF[host.gameId] || '';
+  const el = document.createElement('div'); el.className = 'standings'; el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
   document.body.append(el);
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
@@ -687,7 +687,7 @@ function announce() {
   }
   if (s.phase === 'over') setTimeout(() => { if (host.state?.phase === 'over') banter('gameover'); }, 4500);
   if (c?.title && introArt && sfx.on) play('sting-' + (THEME_OF[host.gameId] || 'night'));   // each game family opens with its own short theme
-  if (c?.title) titleCard(c.title, c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
+  if (c?.title) titleCard(c.title, c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); stretchedFor += 2600; }
@@ -910,7 +910,7 @@ function ceremony() {
   ceremonyOff?.();
   const el = document.createElement('div');
   el.className = 'ceremony';
-  el.dataset.theme = THEME_OF[host.gameId] || '';
+  el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
   const face = n => host.players.find(p => p.name === n)?.face;
   const val = p => { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return k ? p[k].toLocaleString() : typeof p.burns === 'number' ? p.burns + ' 🔥' : ''; };
   const tie = list.length > 1 && val(list[0]) !== '' && val(list[0]) === val(list[1]);
@@ -1202,7 +1202,7 @@ function previewGame(id) {
   if (!GAMES[id]) return;
   if (pv?.id !== id) pv = { id, s: null, now: Date.now(), stuck: 0, last: '', over: 0, players: ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay'].slice(0, Math.max(GAMES[id].meta.min, Math.min(5, GAMES[id].meta.max))).map((n, i) => ({ pid: 'bot-pv' + i, name: n })) };
   const m = GAMES[id].meta, q = x => app.querySelector(x);
-  const stageEl = q('.pvstage'); if (stageEl) { stageEl.dataset.theme = THEME_OF[id] || ''; stageEl.parentElement.dataset.theme = THEME_OF[id] || ''; }
+  const stageEl = q('.pvstage'); if (stageEl) { stageEl.dataset.theme = THEME_OF[id] || ''; stageEl.parentElement.dataset.theme = THEME_OF[id] || ''; stageEl.dataset.game = id; stageEl.parentElement.dataset.game = id; }
   if (q('#pvname')) { q('#pvname').textContent = m.name; q('#pvicon').innerHTML = thumb(id, ICONS[id]); q('#pvblurb').textContent = m.blurb; q('#pvtags').innerHTML = `<span>👥 ${m.min}–${m.max} players</span>${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}${m.kids ? '<span>🧒 Little kids</span>' : ''}`; }
   previewStep(true);
 }

@@ -107,6 +107,7 @@ function render(v) {
   document.body.classList.toggle('ingame', inGame);
   { const hold = v.phase === 'lobby' && !!v._noTv; if (hold !== tvHold) { tvHold = hold; tvBox(); } }   // with no TV, its picture is only worth the space once a game is on
   document.body.dataset.theme = inGame ? v._theme || '' : '';
+  document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
   if (titleEl) { titleEl.textContent = inGame ? v._name || 'Party Night' : 'Party Night'; document.querySelector('.scene').style.setProperty('--cover', inGame ? `url(art/${v.game}.jpg)` : 'none'); }
   const key = v.phase + (v.round || '');
