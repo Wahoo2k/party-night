@@ -541,9 +541,9 @@
 "motif": ""
 },
 "split": {
-"small": "SPLIT THE",
-"big": "ROOM",
-"tag": "Divide them right down the middle.",
+"small": "HOUSE",
+"big": "DIVIDED",
+"tag": "Split them right down the middle.",
 "art": "../art/split-art.jpg",
 "spine": "#b84f1d",
 "top": "#e68455",
@@ -571,9 +571,9 @@
 "motif": ""
 },
 "taboo": {
-"small": "TABOO",
-"big": "TALK",
-"tag": "Say it without saying it.",
+"small": "DON'T",
+"big": "SAY IT",
+"tag": "Describe it. Dodge the banned words.",
 "art": "../art/taboo-art.jpg",
 "spine": "#b8581d",
 "top": "#e68c55",

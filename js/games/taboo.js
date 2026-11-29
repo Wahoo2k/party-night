@@ -1,11 +1,11 @@
-// Taboo Talk: two teams. The clue-giver describes the word on their phone without saying any of the
+// Don't Say It (once called Taboo Talk; renamed because the old name used another company's trademark): two teams. The clue-giver describes the word on their phone without saying any of the
 // forbidden words; their team shouts guesses. The other team watches the card and can buzz a slip.
 import { esc } from '../ui.js';
 
 export const meta = {
   id: 'taboo',
   teams: true,   // players choose their side on the join screen
-  name: 'Taboo Talk',
+  name: "Don't Say It",
   min: 4,
   max: 16,
   blurb: 'Describe the word without saying the forbidden ones.',
@@ -141,9 +141,9 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 export function narration(s) {
-  if (s.phase === 'ready') return `${s.turn === 0 ? 'Welcome to Taboo Talk! ' : ''}${T(s)[playing(s)]}, you're up. ${nameOf(s, giver(s))}, you're giving clues. Press start on your phone when your team is ready.`;
+  if (s.phase === 'ready') return `${s.turn === 0 ? "Welcome to Don't Say It! " : ''}${T(s)[playing(s)]}, you're up. ${nameOf(s, giver(s))}, you're giving clues. Press start on your phone when your team is ready.`;
   if (s.phase === 'turnEnd') return `Time! ${T(s)[s.lastTurn.team]} got ${s.lastTurn.log.filter(l => l.result === 'got').length}.`;
-  if (s.phase === 'over') return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Taboo Talk!`;
+  if (s.phase === 'over') return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Don't Say It!`;
   return '';
 }
 
@@ -158,7 +158,7 @@ export function cue(s) {
 export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'got') return { id: s.eventId, sound: 'safe', say: '' };
-  if (s.lastEvent === 'taboo') return { id: s.eventId, sound: 'death', react: 'groan', fx: 'buzz', say: 'Taboo!' };
+  if (s.lastEvent === 'taboo') return { id: s.eventId, sound: 'death', react: 'groan', fx: 'buzz', say: 'You said it!' };
   if (s.lastEvent === 'skip') return { id: s.eventId, sound: 'tick', say: '' };
   return null;
 }
@@ -212,7 +212,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'over') h += `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Your team won!' : v.scores[0] === v.scores[1] ? 'It\'s a tie!' : 'Your team lost'}</h2>`;
   else if (v.phase === 'ready') h += v.isGiver ? `<h2>You're giving clues!</h2><p class="say">Describe each word without saying it or any word on the red list. Your team guesses out loud.</p><button class="btn" data-start>Start (60 seconds)</button>` : v.teamIdx === v.playing ? `<h2>Get ready to guess!</h2><p class="say">${esc(v.giver)} is giving clues. Shout out guesses.</p>` : `<h2>Watch for slips</h2><p class="say">You'll see the card. Buzz if ${esc(v.giver)} says a forbidden word!</p>`;
   else if (v.phase === 'turn' && v.isGiver) h += `${card()}<div class="tbtns"><button class="btn" data-got>Got it! +1</button><button class="btn ghost" data-skip>Skip</button><button class="btn ghost" data-oops>Oops, I said one −1</button></div><p class="muted center">${v.got} so far</p>`;
-  else if (v.phase === 'turn' && v.card) h += `${card()}<button class="buzz live" data-buzz>TABOO!</button><p class="muted center">Buzz if ${esc(v.giver)} says the word or a red word.</p>`;
+  else if (v.phase === 'turn' && v.card) h += `${card()}<button class="buzz live" data-buzz>THEY SAID IT!</button><p class="muted center">Buzz if ${esc(v.giver)} says the word or a red word.</p>`;
   else if (v.phase === 'turn') h += `<h2>Guess out loud!</h2><p class="say">${esc(v.giver)} is describing. ${v.got} so far.</p>`;
   else if (v.phase === 'turnEnd') h += '<h2>Time!</h2><p class="say">Check the TV.</p>';
   el.innerHTML = h;

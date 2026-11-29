@@ -1,4 +1,4 @@
-// Split the Room: finish a what-if question so the room splits as close to 50/50 as possible.
+// House Divided (once called Split the Room; renamed because another company's game has that name): finish a what-if question so the room splits as close to 50/50 as possible.
 // "You can fly, but ____. Do you take the power?" Everyone votes; the closer to a tie, the more you score.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
@@ -6,7 +6,7 @@ import { isRude } from '../names.js';
 import { freshOrder } from './cards.js';
 export const meta = {
   id: 'split',
-  name: 'Split the Room',
+  name: 'House Divided',
   min: 3,
   max: 16,
   blurb: 'Finish the what-if so the room splits right down the middle.',
@@ -96,14 +96,14 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'write') return s.r === 0 ? 'Welcome to Split the Room! Finish your what-if question so the room splits right down the middle. A perfect fifty-fifty scores the most!' : 'Round two! Points count double. Just kidding. Same rules.';
+  if (s.phase === 'write') return s.r === 0 ? 'Welcome to House Divided! Finish your what-if question so the room splits right down the middle. A perfect fifty-fifty scores the most!' : 'Round two! Points count double. Just kidding. Same rules.';
   if (s.phase === 'vote') return full(s, item(s));
   if (s.phase === 'result') return s.result.yes === s.result.no && s.result.yes ? 'A perfect split!' : s.result.yes && s.result.no ? '' : 'Everyone agreed. No points!';
   if (s.phase === 'over') return `${ranking(s)[0].name} splits the room best!`;
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Split the Room' : 'Round 2', sub: 'Aim for 50/50' };
+  if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'House Divided' : 'Round 2', sub: 'Aim for 50/50' };
   if (s.phase === 'vote') return { sound: 'vote', wait: 400 };
   if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, fx: s.result.yes && s.result.yes === s.result.no ? 'confetti' : null };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
