@@ -1,5 +1,6 @@
 // Funny Answers: everyone writes answers to silly prompts. Each prompt goes to two players,
 // then the room votes for the funnier answer. A final round where everyone answers one prompt.
+import { BOT_ANSWERS } from './funny-bots.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
@@ -232,12 +233,19 @@ export function cue(s) {
 
 // Bots draw their lines from a shuffled bag, so two bots don't hand in the same answer to one prompt.
 let botBag = [];
-const botLine = rnd => { if (!botBag.length) botBag = [...BOT_LINES].sort(() => rnd() - 0.5); return botBag.pop(); };
+const general = rnd => { if (!botBag.length) botBag = [...BOT_LINES].sort(() => rnd() - 0.5); return botBag.pop(); };
+// An answer written for this prompt when there is one, each used once before any repeats; a general line otherwise.
+const fitBag = {};
+const botLine = (rnd, prompt) => {
+  const fits = BOT_ANSWERS[prompt]; if (!fits) return general(rnd);
+  if (!fitBag[prompt]?.length) { if (fitBag[prompt]) return general(rnd); fitBag[prompt] = [...fits].sort(() => rnd() - 0.5); setTimeout(() => { delete fitBag[prompt]; }, 120000); }
+  return fitBag[prompt].pop();
+};
 export function botAct(v, rnd = Math.random) {
   const any = a => a[Math.floor(rnd() * a.length)];
-  if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, text: botLine(rnd) } : null; }
+  if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, text: botLine(rnd, todo.prompt) } : null; }
   if (v.phase === 'vote' && v.canVote && !v.voted) return { type: 'vote', pick: any(v.options).pid };
-  if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd) };
+  if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd, v.prompt) };
   if (v.phase === 'finalVote' && !v.voted && v.options?.length) return { type: 'vote', pick: any(v.options).pid };
   return null;
 }

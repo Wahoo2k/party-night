@@ -432,3 +432,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - One twist per player per round; playing it is final and public. The TV dims, holds the clock about 3 s and announces it with both characters; results hold the clock too. A mark sits on the player's character for the round (not yet seen working in a browser).
 - Simpler rules: Steal = out-score them this round; Side bet = back them to top the round (+unit, −half; needs 3+ players, 2 a game); Double down names the bar per game on the phone and asks to confirm.
 - Still to do: listen for host lines running into each other.
+- Fill in the Funny bots now answer the actual prompt (three written answers per prompt, six per final; js/games/funny-bots.js). A test fails if a new prompt has none.

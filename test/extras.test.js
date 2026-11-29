@@ -47,3 +47,8 @@ console.log('ok extras');
   assert.deepEqual(Object.keys(INFO).sort(), Object.keys(GAMES).sort(), 'run node tools/gamelist.mjs');
   for (const [id, G] of Object.entries(GAMES)) { assert.deepEqual(INFO[id], [G.meta.name, G.meta.min, G.meta.max], id + ': run node tools/gamelist.mjs'); assert.ok(fs.existsSync(new URL(`../js/games/${id}.js`, import.meta.url)), id); assert.ok(!/from '\.\/index\.js'/.test(fs.readFileSync(new URL(`../js/games/${id}.js`, import.meta.url), 'utf8')), id + ' must not pull in every game'); }
   console.log('ok game list'); }
+
+// Every Fill in the Funny prompt has bot answers written for it, and each fits the game's own length limit.
+{ const F = await import('../js/games/funny.js'), { BOT_ANSWERS } = await import('../js/games/funny-bots.js');
+  for (const p of [...F.PROMPTS, ...F.FINALS]) { assert.ok(BOT_ANSWERS[p]?.length >= 3, 'no bot answers for: ' + p); for (const a of BOT_ANSWERS[p]) assert.equal(F.cleanAnswer(a).text, a, a); }
+  console.log('ok bot answers'); }
