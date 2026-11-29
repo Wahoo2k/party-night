@@ -12,6 +12,7 @@ import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './
 import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { quip } from './quips.js';
+import { TW_ICON } from './twists.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 
 const app = document.getElementById('app');
@@ -624,7 +625,13 @@ function nextShot() {
   const A = who(x.from), B = who(x.to), mid = { x: innerWidth / 2, y: innerHeight * 0.42 };
   const at = el => { if (!el) return mid; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const a = at(A), b = x.to ? at(B) : mid;
-  const ban = document.createElement('div'); ban.className = 'twban ' + (x.tone || ''); ban.innerHTML = `<i>${x.icon}</i><span>${esc(x.text)}</span>`; document.body.appendChild(ban);
+  // A twist being played stops the clock for a moment: every deadline moves back by the length of the announcement.
+  if (x.hold && host.state?.deadline > Date.now() && !host.paused) { shiftTimes(host.state, x.hold); stretchedFor += x.hold; save(); sendViews(); }
+  const faceOf = n => { const p = n && host.players.find(q => q.name === n); return p ? `<b class="twface" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', 'happy')}</b>` : ''; };
+  const ban = document.createElement('div'); ban.className = 'twban ' + (x.tone || '') + (x.call ? ' call' : '');
+  ban.innerHTML = x.call ? `<div class="twcallrow">${faceOf(x.from)}<i>${x.icon}</i>${x.to ? faceOf(x.to) : ''}</div><span>${esc(x.text)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}` : `<i>${x.icon}</i><span>${esc(x.text)}</span>`;
+  document.body.appendChild(ban);
+  if (x.call) { document.body.classList.add('twhold'); if (x.line) say(x.line); }
   const fly = document.createElement('div'); fly.className = 'twfly'; fly.textContent = x.icon; fly.style.left = a.x + 'px'; fly.style.top = a.y + 'px'; document.body.appendChild(fly);
   if (sfx.on) play('twist');
   if (x.from && !x.self) feel(x.from, 'happy', 2200, 'avpop');
@@ -637,16 +644,33 @@ function nextShot() {
   anim.onfinish = () => {
     if (x.miss) fly.animate([{ opacity: 1, transform: getComputedStyle(fly).transform }, { opacity: 0, transform: `translate(calc(-50% + ${dx + 160}px), calc(-50% + ${dy - 200}px)) rotate(1400deg)` }], { duration: 500, fill: 'forwards' });
     else { fly.classList.add('hit'); if (B) { B.classList.remove('twhit'); void B.offsetWidth; B.classList.add('twhit'); } if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
-    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); nextShot(); }, x.miss ? 900 : 1300);
+    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, x.call ? 1500 : x.miss ? 900 : 1300);
   };
 }
 // The shared twist kit keeps its choices secret until they land, so the TV watches the game's state for the two
 // moments to show: a freeze taking hold as a round opens, and steals and double downs when a round is scored.
+// Whoever has played a twist this round wears its mark on their character until the round is over.
+function twBadges() {
+  const t = host.state?.tw, by = {}; if (t && !t.rights) for (const pl of t.plays || []) { const n = host.state.players.find(p => p.pid === pl.pid)?.name; if (n) by[n] = TW_ICON[pl.kind]; }
+  document.querySelectorAll('[data-who]').forEach(el => { const m = by[el.dataset.who]; if (m) el.dataset.tw = m; else delete el.dataset.tw; });
+}
 function twWatch() {
   const s = host.state, t = s?.tw; if (!t || !s.players) return;
   const nm = pid => s.players.find(p => p.pid === pid)?.name;
   const fk = 'f' + t.n;
   if (Object.keys(t.frozen || {}).length && !twSeen.has(fk)) { twSeen.add(fk); for (const [pid, by] of Object.entries(t.frozen)) { noteTwist(host.stats, { kind: 'freeze', from: nm(by), to: nm(pid) }); shot({ from: nm(by), to: nm(pid), icon: '🧊', text: `${nm(by)} froze ${nm(pid)}!`, land: 'thud' }); } }
+  // A twist the moment it is played: named out loud, with both characters, while the clock waits.
+  const U = t.unit || 100, CALL = {
+    down: (A) => ({ text: `${A} doubles down!`, sub: `Beats the bar: double points. Misses: loses ${U}.`, line: 'Double down!' }),
+    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Out-score them this round and take ${U}.`, line: 'A steal is on!' }),
+    freeze: (A, B) => ({ text: `${A} freezes ${B}!`, sub: 'Five seconds on ice at the start of the next round.', line: 'Somebody is getting frozen!' }),
+    bet: (A, B) => ({ text: `${A} is backing ${B}!`, sub: `${B} tops the round: +${U}. If not: −${Math.round(U / 2)}.`, line: 'A side bet is in!' }),
+  };
+  for (const pl of t.plays || []) {
+    const k = 'p' + t.n + '.' + pl.pid; if (twSeen.has(k)) continue; twSeen.add(k);
+    const A = nm(pl.pid), B = pl.target ? nm(pl.target) : '';
+    shot({ call: true, hold: 2900, from: A, to: B || undefined, self: !B, icon: TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
+  }
   const uk = 'u' + t.n;
   if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
   const ek = 'e' + t.n;
@@ -656,10 +680,10 @@ function twWatch() {
     if (t.rights && t.rights.of >= 3 && !t.events.length && (t.rights.right === 0 || t.rights.right === t.rights.of)) setTimeout(() => banter(t.rights.right ? 'allright' : 'allwrong', 0.7), 2600);
     for (const e of t.events) {
       noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
-      if (e.kind === 'bet') shot({ from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
-      else if (e.revenge) shot({ from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
-      else if (e.kind === 'down') shot({ from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
-      else shot({ from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
+      if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
+      else if (e.revenge) shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
+      else if (e.kind === 'down') shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+      else shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok && !e.n ? `${nm(e.pid)} beat ${nm(e.target)}, who had nothing to steal` : e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
     }
   }
 }
@@ -1453,7 +1477,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

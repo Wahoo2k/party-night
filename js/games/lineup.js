@@ -82,7 +82,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     phase: 'order', deadline: Date.now() + TIMES.order,
   };
   deal(s, rnd);
-  twInit(s, opts, rnd, n, 150); twRound(s, 1, Date.now());
+  twInit(s, opts, rnd, n, 150, { bar: '8 of the 10 pairs in the right order' }); twRound(s, 1, Date.now());
   return s;
 }
 // The order the five things are shown in (never already correct).

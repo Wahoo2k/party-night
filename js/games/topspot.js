@@ -51,7 +51,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     result: null, settled: false, settleAt: 0, eventId: 0, last: null,
     phase: 'guess', deadline: Date.now() + TIMES.guess,
   };
-  twInit(st, opts, rnd, plan.length, 150); twRound(st, 1, Date.now());   // twists apply to the one-guess rounds, not The Sweep
+  twInit(st, opts, rnd, plan.length, 150, { bar: 'at least half of what the top answer pays' }); twRound(st, 1, Date.now());   // twists apply to the one-guess rounds, not The Sweep
   return st;
 }
 

@@ -80,7 +80,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-30) };
   s.seen.push(...s.list);
   s.players.forEach(p => (s.scores[p.pid] = 0));
-  twInit(s, opts, rnd, s.list.length, 200);
+  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it' });
   ready(s, Date.now());
   return s;
 }

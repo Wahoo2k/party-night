@@ -526,7 +526,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     usedPlaces: [...used, ...order],
     phase: 'place', deadline: Date.now() + TIMES.place,
   };
-  twInit(st, opts, rnd, n, 250); twRound(st, 1, Date.now());
+  twInit(st, opts, rnd, n, 250, { bar: 'a pin worth 800 or more' }); twRound(st, 1, Date.now());
   return st;
 }
 const place = s => ALL[s.order[s.i]];

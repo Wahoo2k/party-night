@@ -427,3 +427,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - 79 cover and backdrop pictures re-saved at 1280 px: 22 MB down to 13.7 MB.
 - TVs already had a light mode (no blur, no moving backdrop); the backdrop timer now stops there too.
 - Not done: the TV still redraws the whole game screen every second while a clock runs. Changing that safely means touching how all 64 games draw; left for a separate pass if TVs still feel slow.
+
+## 29 Nov: twists reworked
+- One twist per player per round; playing it is final and public. The TV dims, holds the clock about 3 s and announces it with both characters; results hold the clock too. A mark sits on the player's character for the round (not yet seen working in a browser).
+- Simpler rules: Steal = out-score them this round; Side bet = back them to top the round (+unit, −half; needs 3+ players, 2 a game); Double down names the bar per game on the phone and asks to confirm.
+- Still to do: listen for host lines running into each other.

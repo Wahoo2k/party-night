@@ -3115,3 +3115,17 @@ body:is([data-game=werewolf],[data-game=midnight],[data-game=haunted]) :is(h2,.p
 .gototal{text-align:center;margin:10px 0 0;font:900 clamp(30px,calc(4*var(--vw,1vw)),70px)/1 var(--display,Outfit),sans-serif;color:#ffc83d}.gototal small{font:600 .35em/1 Outfit,sans-serif;color:#d9d4f5;margin-left:10px}
 .gofinal{display:grid;gap:8px;margin:10px 0}.gorow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;align-items:center;gap:12px;padding:8px 16px;border-radius:14px;background:#1b1850;font:700 clamp(14px,calc(1.5*var(--vw,1vw)),26px)/1.2 Outfit,sans-serif}
 .gorow em{font-style:normal;opacity:.8;font-size:.8em}.gorow strong{font:900 1.2em/1 var(--display,Outfit),sans-serif;color:#ffc83d}.gorow.win{background:#3a2f0e;box-shadow:0 0 0 3px #ffc83d}
+
+/* A twist being played: the clock waits, the screen dims, the announcement takes the middle. */
+body.twhold #app{filter:brightness(.45) saturate(.7);transition:filter .25s}
+.twban.call{top:50%;transform:translate(-50%,-50%);flex-direction:column;gap:.15em;padding:.6em 1.2em .7em;border-radius:36px;white-space:normal;text-align:center;border-width:6px;animation:twcallin .4s cubic-bezier(.3,1.6,.5,1) both;font-size:clamp(30px,calc(4.4*var(--vw,1vw)),84px)}
+.twban.call.out{animation:twcallout .3s both}
+.twban.call small{font:600 .42em/1.25 Outfit,sans-serif;opacity:.85;max-width:22em}
+.twcallrow{display:flex;align-items:center;justify-content:center;gap:.35em}.twcallrow i{font-size:1.5em}
+.twface{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--pc,#232a5c);box-shadow:0 0 0 5px #fff;font-size:1em;overflow:hidden}.twface img{width:100%;height:100%;object-fit:cover}
+@keyframes twcallin{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes twcallout{to{transform:translate(-50%,-50%) scale(.8);opacity:0}}
+[data-who][data-tw]{position:relative;overflow:visible}
+[data-who][data-tw]::before{content:attr(data-tw);position:absolute;z-index:4;top:-.5em;left:-.45em;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;background:#ffd60a;box-shadow:0 0 0 3px #12142e,0 4px 10px #0008;font-size:clamp(14px,calc(1.5*var(--vw,1vw)),30px);line-height:1;animation:pop .4s both}
+.twused{margin:0 0 10px;padding:12px 14px;border-radius:14px;background:#ffd60a;color:#221a3a;font:800 16px/1.3 Outfit,sans-serif}.twused small{display:block;margin-top:4px;font-weight:600;opacity:.8;font-size:13px}
+.twt.go{background:#ffd60a;color:#221a3a;border-color:#ffd60a;font-weight:800}

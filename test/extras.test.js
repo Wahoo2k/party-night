@@ -28,32 +28,9 @@ assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 1 }]), { crow
 assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 1 }, { name: 'C', val: 1 }]), { crown: 'A', cap: null });
 assert.deepEqual(hatsFor(null, ['Z']), { crown: 'Z', cap: null });
 
-// ----- side bets, revenge, underdog in the twist kit -----
+// ----- the underdog boost in the twist kit -----
 const mk = (n = 3, rounds = 6) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'N' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 0)); twInit(s, {}, () => 0.99, rounds, 100); return s; };
-{
-  const s = mk(); s.scores = { p0: 300, p1: 300, p2: 300 }; twRound(s, 1, 0);
-  assert.equal(twAct(s, 'p0', { type: 'twist', kind: 'bet', target: 'p1' }, true), true, 'a bet can go in after your own answer');
-  assert.equal(s.tw.use.p0.bet, 'p1');
-  twAct(s, 'p2', { type: 'twist', kind: 'bet', target: 'p0' }, false);
-  twAct(s, 'p1', { type: 'twist', kind: 'bet', target: 'p1' }, false); assert.ok(!s.tw.use.p1?.bet, 'not on yourself');
-  const ex = twSettle(s, { p0: { right: false, pts: 0 }, p1: { right: true, pts: 0 }, p2: { right: true, pts: 0 } });
-  assert.equal(ex.p0, 50); assert.equal(ex.p2, -50); assert.equal(s.tw.bet.p0, TW.bets - 1);
-  assert.ok(twTv(s).events.some(e => /backed N1: \+50/.test(e.text)));
-  assert.equal(twPhone(s, 'p0', 0, true).open, false, 'no betting once the round is scored');
-  assert.deepEqual(s.tw.rights, { right: 2, of: 3 });
-}
-{
-  const s = mk(); s.scores = { p0: 500, p1: 500, p2: 500 }; s.tw.steal = { p0: 2, p1: 2, p2: 2 };
-  twRound(s, 1, 0); twAct(s, 'p0', { type: 'twist', kind: 'steal', target: 'p1' }, false);
-  twSettle(s, { p0: { right: true, pts: 0 }, p1: { right: false, pts: 0 } });
-  assert.equal(s.scores.p0, 600); assert.ok(s.tw.grudge.p1.p0);
-  twRound(s, 2, 0); assert.ok(twPhone(s, 'p1', 0).targets.find(t => t.pid === 'p0').grudge);
-  assert.match(twPhoneHtml(twPhone(s, 'p1', 0)), /Side bet/);
-  twAct(s, 'p1', { type: 'twist', kind: 'steal', target: 'p0' }, false);
-  twSettle(s, { p1: { right: true, pts: 0 }, p0: { right: false, pts: 0 } });
-  assert.equal(s.scores.p1, 600, 'revenge takes double'); assert.equal(s.scores.p0, 400);
-  assert.ok(s.tw.events[0].revenge); assert.ok(!s.tw.grudge.p1.p0, 'the grudge is settled');
-}
+// (side bets and revenge are covered in test/twists.test.js)
 {
   const s = mk(4, 6); s.scores = { p0: 300, p1: 200, p2: 100, p3: 0 };
   twRound(s, 3, 0); assert.equal(s.tw.underdog, null);
