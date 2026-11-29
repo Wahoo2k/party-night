@@ -152,3 +152,14 @@ dialog.watch::backdrop{background:#03051acc;backdrop-filter:blur(4px)}
 button.btn{font-family:inherit}
 button.btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
 @media (max-width:600px){.plans.two{grid-template-columns:1fr}}
+
+/* packs of six, features, and packs on the way */
+.pack .thumbs.six img{aspect-ratio:4/3}
+.pack.later{opacity:.92;border-style:dashed}
+.feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.feat{padding:22px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.feat i{font-style:normal;font-size:34px;display:block;margin-bottom:8px}
+.feat p{color:var(--dim);margin-top:6px}
+.soons{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.soon{padding:18px 20px;border-radius:var(--r);border:1px dashed var(--line);background:#ffffff08;display:grid;gap:4px}
+.soon b{font-size:20px;color:var(--gold)}.soon span{color:var(--dim)}
