@@ -396,3 +396,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - "Spot the Shade" is now **Hue Knew?** (title, title card, welcome line; the recording needs redoing).
 - Reveal: players appear one at a time, furthest off first. Each match counts up from 0% with a rising tick and a filling bar; the closest counts twice as slowly and lands with a cheer and confetti. A "Closest: NAME with N%" line follows.
 - Checked in a bot game on the TV page. Not checked: the sound itself (no speakers here), real phones.
+
+## 29 Nov: Pin Drop map and place kinds; end-screen focus
+- New map (tools/worldmap2.mjs, Natural Earth 1:10m): small islands kept (Hawaii, Caribbean, Canaries), finer coasts and Great Lakes, big rivers drawn. File is about 1 MB (335 KB zipped), loaded only when Pin Drop opens. Not yet tried on a Fire TV stick: watch for slow drawing.
+- New "Places" option: everything, landmarks, cities, national parks and nature, rivers lakes and seas, islands. 62 new places added (parks, rivers, lakes). Falls back to everything when a map has too few of a kind (islands on the USA map).
+- End screen: "Up next" only looked selected; nothing held the remote's focus, so OK did nothing. Fixed.
+- Auction game ("Going Once"): Tom found it flat and sent a TikTok of an idea to replace it; the link could not be opened from here.

@@ -293,6 +293,70 @@ export const PLACES = [
   ['Svalbard', 'Norway, in the Arctic', 78.223, 15.647, '🐻‍❄️'],
   ['the Faroe Islands', 'the North Atlantic', 62.008, -6.790, '🐑'],
   ['McMurdo Station', 'Antarctica', -77.846, 166.668, '🐧'],
+  // --- National parks and wild places ---
+  ['Zion National Park', 'Utah, USA', 37.30, -113.03, '🏜️'],
+  ['Grand Teton National Park', 'Wyoming, USA', 43.79, -110.68, '🏔️'],
+  ['Rocky Mountain National Park', 'Colorado, USA', 40.34, -105.68, '🏔️'],
+  ['Olympic National Park', 'Washington, USA', 47.80, -123.60, '🌲'],
+  ['Big Bend National Park', 'Texas, USA', 29.25, -103.25, '🌵'],
+  ['Joshua Tree National Park', 'California, USA', 33.87, -115.90, '🌵'],
+  ['Sequoia National Park', 'California, USA', 36.49, -118.57, '🌲'],
+  ['Bryce Canyon', 'Utah, USA', 37.59, -112.19, '🏜️'],
+  ['Shenandoah National Park', 'Virginia, USA', 38.53, -78.35, '🍂'],
+  ['Hawaii Volcanoes National Park', 'the Big Island, Hawaii', 19.42, -155.29, '🌋'],
+  ['Redwood National Park', 'northern California, USA', 41.21, -124.00, '🌲'],
+  ['Mount Rainier', 'Washington, USA', 46.85, -121.76, '🏔️'],
+  ['White Sands National Park', 'New Mexico, USA', 32.78, -106.17, '🏜️'],
+  ['Jasper National Park', 'Alberta, Canada', 52.87, -118.08, '🏔️'],
+  ['Kruger National Park', 'South Africa', -24.00, 31.50, '🦏'],
+  ['Torres del Paine National Park', 'Patagonia, Chile', -51.00, -73.00, '🏔️'],
+  ['Plitvice Lakes National Park', 'Croatia', 44.88, 15.62, '💦'],
+  ['Milford Sound', 'New Zealand', -44.67, 167.93, '⛰️'],
+  ['Kakadu National Park', 'northern Australia', -12.67, 132.83, '🐊'],
+  ['Komodo National Park', 'Indonesia', -8.55, 119.49, '🦎'],
+  ['the Ngorongoro Crater', 'Tanzania', -3.17, 35.58, '🦓'],
+  ['Mount Etna', 'Sicily, Italy', 37.75, 14.99, '🌋'],
+  ['the Dolomites', 'northern Italy', 46.41, 11.84, '🏔️'],
+  ['the Black Forest', 'Germany', 48.00, 8.20, '🌲'],
+  ['Ben Nevis', 'the Scottish Highlands', 56.797, -5.004, '🏔️'],
+  ['the Lake District', 'England', 54.46, -3.09, '🏞️'],
+  // --- Rivers, lakes and seas ---
+  ['the Nile River\'s mouth', 'northern Egypt', 31.50, 31.00, '🐊'],
+  ['the Danube River\'s mouth', 'Romania', 45.20, 29.70, '🌊'],
+  ['the Yangtze River\'s mouth', 'near Shanghai, China', 31.40, 121.80, '🌊'],
+  ['the Ganges River\'s mouth', 'Bangladesh', 22.00, 90.00, '🌊'],
+  ['the Congo River\'s mouth', 'the west coast of Africa', -6.05, 12.40, '🌊'],
+  ['the Rhine River\'s mouth', 'the Netherlands', 51.98, 4.10, '🌊'],
+  ['the Mekong River\'s mouth', 'southern Vietnam', 9.80, 106.50, '🌊'],
+  ['the Volga River\'s mouth', 'southern Russia', 46.00, 48.50, '🌊'],
+  ['the St. Lawrence River\'s mouth', 'Quebec, Canada', 49.30, -67.00, '🌊'],
+  ['the Columbia River\'s mouth', 'Oregon and Washington, USA', 46.25, -124.05, '🌊'],
+  ['the Rio Grande\'s mouth', 'Texas and Mexico', 25.96, -97.15, '🌊'],
+  ['the Hudson River\'s mouth', 'New York, USA', 40.70, -74.02, '🌊'],
+  ['the Zambezi River\'s mouth', 'Mozambique', -18.80, 36.30, '🌊'],
+  ['the Indus River\'s mouth', 'Pakistan', 24.00, 67.50, '🌊'],
+  ['the Niger River\'s mouth', 'Nigeria', 4.40, 6.10, '🌊'],
+  ['the Orinoco River\'s mouth', 'Venezuela', 8.60, -61.00, '🌊'],
+  ['the Murray River\'s mouth', 'South Australia', -35.55, 138.88, '🌊'],
+  ['Lake Superior', 'USA and Canada', 47.70, -87.50, '🌊'],
+  ['Lake Michigan', 'USA', 44.00, -87.00, '🌊'],
+  ['the Great Salt Lake', 'Utah, USA', 41.10, -112.50, '🧂'],
+  ['Lake Okeechobee', 'Florida, USA', 26.95, -80.80, '🐊'],
+  ['Lake Champlain', 'Vermont and New York, USA', 44.50, -73.30, '🛶'],
+  ['Chesapeake Bay', 'Maryland and Virginia, USA', 38.00, -76.20, '🦀'],
+  ['the Bay of Fundy', 'eastern Canada', 45.00, -65.80, '🌊'],
+  ['Lake Louise', 'Alberta, Canada', 51.42, -116.18, '🏞️'],
+  ['Great Bear Lake', 'northern Canada', 66.00, -121.00, '🐻'],
+  ['Lake Nicaragua', 'Nicaragua', 11.50, -85.50, '🌋'],
+  ['Lake Geneva', 'Switzerland and France', 46.45, 6.55, '⛵'],
+  ['Lake Como', 'northern Italy', 46.00, 9.26, '⛵'],
+  ['the Bosphorus', 'Istanbul, Türkiye', 41.10, 29.05, '🚢'],
+  ['the English Channel', 'between England and France', 50.20, -1.00, '🌊'],
+  ['Lake Tanganyika', 'East Africa', -6.50, 29.60, '🐟'],
+  ['Lake Malawi', 'southeast Africa', -12.00, 34.50, '🐟'],
+  ['the Red Sea', 'between Africa and Arabia', 20.00, 38.50, '🐠'],
+  ['the Persian Gulf', 'the Middle East', 26.50, 52.00, '🌊'],
+  ['the Sea of Galilee', 'Israel', 32.82, 35.59, '🛶'],
 ];
 
 // Places asked only in a region game: [what, where, latitude, longitude, picture, bullseye radius in km, region].
@@ -385,6 +449,18 @@ export const REGIONS = {
   usa: { name: 'the United States', lon: [-127, -65], lat: [23, 51], k: 0.79, far: 1600, bull: 60 },
   europe: { name: 'Europe', lon: [-26, 46], lat: [33, 72], k: 0.62, far: 1300, bull: 50 },
 };
+// What kind of place each one is, so a game can ask for only one kind.
+export const KINDS = { mix: 'a bit of everything', landmarks: 'Famous landmarks', cities: 'Cities', parks: 'National parks and nature', water: 'Rivers, lakes and seas', islands: 'Islands' };
+export function kindOf(p) {
+  const n = p[0];
+  if (p[6]) return 'area';
+  if (/^the city of |^(Havana|Quebec City|Mexico City|Cancún|Nassau|Hong Kong|Ho Chi Minh City|Hiroshima|Queenstown|Monaco|Vatican City|Timbuktu|Cabo San Lucas|Virginia Beach)$/.test(n)) return 'cities';
+  if (/National Park|Old Faithful/.test(n)) return 'parks';
+  if (/River|Rio Grande|Lake(?! District)|Loch |Falls|\bSea\b|\bBay\b|Canal\b|Reef|Trench|Delta|Bosphorus|Channel|Gulf|Sound/.test(n) && !/Ha Long/.test(n)) return 'water';
+  if (/[Ii]sland|Maldives|Seychelles|Azores|Svalbard|Bora Bora|Key West|Ha Long/.test(n)) return 'islands';
+  if (/National Park|Mount(?! Rushmore)|Mont Blanc|Canyon|Valley|Desert|Denali|Matterhorn|Uluru|Serengeti|Everglades|Badlands|Devils Tower|Cavern|Cave|Table Mountain|Cliffs|Causeway|Cape (Horn|of|Cod)|Kamchatka|Cappadocia|Smoky|Pole|Banff|Machu|Crater|Dolomites|Forest|Ben Nevis|Lake District|Outer Banks/.test(n)) return 'parks';
+  return 'landmarks';
+}
 const inRegion = (p, r) => p[3] >= r.lon[0] && p[3] <= r.lon[1] && p[2] >= r.lat[0] && p[2] <= r.lat[1];
 
 export const TIMES = { place: 35000, after: 7000 };
@@ -402,8 +478,12 @@ const miles = d => Math.round((d * MILES) / (d * MILES >= 100 ? 10 : 1)) * (d * 
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const where = REGIONS[opts.where] ? opts.where : 'world', R = REGIONS[where];
-  const fits = i => (ALL[i][6] ? ALL[i][6] === where : where === 'world' || inRegion(ALL[i], R));
-  const used = new Set((prev?.where === where && prev?.usedPlaces) || []);
+  const what = KINDS[opts.what] && opts.what !== 'mix' ? opts.what : 'mix';
+  const inMap = i => (ALL[i][6] ? ALL[i][6] === where : where === 'world' || inRegion(ALL[i], R));
+  // One kind of place only, when the map has enough of them for a game; otherwise everything.
+  const enough = what !== 'mix' && ALL.filter((p, i) => inMap(i) && kindOf(p) === what).length >= (opts.short ? 5 : ROUNDS);
+  const fits = i => inMap(i) && (!enough || kindOf(ALL[i]) === what);
+  const used = new Set((prev?.where === where && (prev?.what || 'mix') === (enough ? what : 'mix') && prev?.usedPlaces) || []);
   let pool = ALL.map((_, i) => i).filter(i => fits(i) && !used.has(i));
   const n = opts.short ? 5 : ROUNDS;
   if (pool.length < n) { used.clear(); pool = ALL.map((_, i) => i).filter(fits); }
@@ -413,7 +493,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const st = {
     game: 'pindrop', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    where, order, i: 0, pins: {}, result: null, settled: false, settleAt: 0,
+    where, what: enough ? what : 'mix', order, i: 0, pins: {}, result: null, settled: false, settleAt: 0,
     usedPlaces: [...used, ...order],
     phase: 'place', deadline: Date.now() + TIMES.place,
   };
@@ -526,7 +606,7 @@ const useRegion = w => { K = (REGIONS[w] || REGIONS.world).k; return w; };
 // The box a game opens on: the whole map, or the region.
 function homeBox(w) { const R = REGIONS[w]; if (!R || w === 'world') return [0, 0, 1000 * K, 500]; return [X(R.lon[0]), Y(R.lat[1]), X(R.lon[1]) - X(R.lon[0]), Y(R.lat[0]) - Y(R.lat[1])]; }
 // box = [x, y, w, h] in map units; `inside` is extra SVG drawn on top (pins, the target).
-const mapSvg = (box, inside = '', cls = '') => `<svg class="pdmap ${cls}" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><g transform="scale(${K} 1)"><path class="pdland" d="${MAP.LAND}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g>${inside}</svg>`;
+const mapSvg = (box, inside = '', cls = '') => `<svg class="pdmap ${cls}" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><g transform="scale(${K} 1)"><path class="pdland" d="${MAP.LAND}"/><path class="pdriver" d="${MAP.RIVERS || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g>${inside}</svg>`;
 // A box around some points, with room to spare: never tighter than `min` wide and never past the home box.
 function boxAround(points, home) {
   const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1])), ratio = home[2] / home[3], min = home[2] * 0.26;
@@ -638,4 +718,4 @@ export function renderPhone(v, el, send) {
   draw();
 }
 
-meta.options = [{ id: 'where', name: 'Map', choices: [['world', 'the whole world'], ['usa', 'United States only'], ['europe', 'Europe only']] }];
+meta.options = [{ id: 'where', name: 'Map', choices: [['world', 'the whole world'], ['usa', 'United States only'], ['europe', 'Europe only']] }, { id: 'what', name: 'Places', choices: Object.entries(KINDS) }];
