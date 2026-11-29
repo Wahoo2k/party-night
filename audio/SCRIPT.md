@@ -2,7 +2,7 @@
 
 Built by `node test/narration-script.mjs` from 2000 bot-played games of each title. One clip per sentence; the full list with clip ids is `record-list.csv`.
 
-- **Host voice:** 7240 clips, 203,892 characters.
+- **Host voice:** 7264 clips, 205,704 characters.
 - **Night narrator** (Werewolf, Midnight Wolves, Haunted Quiz): 294 clips, 8,358 characters.
 - Sentences that carry a player's name or text a player typed have no clip and are not spoken.
 - Host banter by moment is in QUIPS.md.
@@ -13,22 +13,22 @@ Every game (12):
 - Welcome to Deep Cut!
 - The obvious answer scores ten.
 - An answer nobody else would think of scores a hundred.
+- Dig deep.
 - Somebody starts this one frozen!
-- Double points on this one!
 - Last place gets a little help.
 - Use it well.
-- Dig deep.
+- Double points on this one!
 - And that is the game.
 - Thanks for playing!
 - Think of the one nobody says.
 - Next one.
 
 Questions, words and answers (27, 527 characters), for example:
-- Name a bird.
-- Name a musical instrument.
+- Name an insect or bug.
+- Name a color.
 - Name a gemstone.
-- Name a play by Shakespeare.
-- Name a capital city.
+- Name a kind of cheese.
+- Name a country in Europe.
 
 ## Pin Drop (pindrop) · host
 
@@ -37,23 +37,23 @@ Every game (14):
 - Drop your pin on the map.
 - Closest wins.
 - Close!
-- Double points on this one!
+- On we go.
+- Not far off.
 - Where to now?
 - Pack your bags.
-- Not far off.
 - Last place gets a little help.
 - Use it well.
-- On we go.
+- Somebody starts this one frozen!
 - That's the whole world tour.
 - Thanks for playing!
-- Somebody starts this one frozen!
+- Double points on this one!
 
-Questions, words and answers (568, 19,246 characters), for example:
-- Where in the world is McMurdo Station?
-- It is in Antarctica.
-- Where in the world is the city of Lhasa?
-- It is in Tibet.
-- Where in the world is Acadia National Park?
+Questions, words and answers (568, 19,250 characters), for example:
+- Where in the world is Niagara Falls?
+- It is in Canada and USA.
+- Where in the world is the city of Nice?
+- It is in the French Riviera, France.
+- Where in the world is the city of Taipei?
 
 ## Top Spot (topspot) · host
 
@@ -61,12 +61,13 @@ Every game (18):
 - Welcome to Top Spot!
 - One guess each.
 - Aim for the most popular answer.
-- Everybody is on the board.
+- Let us see who is on the board.
 - Deep Cut.
 - Go for the bottom of the board.
 - Some of you got there.
 - Top Spot again.
 - Think like everyone else.
+- The survey says…
 - A full house.
 - The Sweep!
 - Everyone, find as many answers as you can.
@@ -74,41 +75,39 @@ Every game (18):
 - Here is what was left.
 - And that's the survey.
 - Thanks for playing!
-- The survey says…
-- Let us see who is on the board.
+- Everybody is on the board.
 
 Questions, words and answers (77, 2,657 characters), for example:
-- Name a vegetable kids won't eat.
-- Name a famous cartoon animal.
-- Name a pizza place complaint.
 - Name a color in a box of crayons.
-- Name something a baby does.
+- Name a thing you plug in.
+- Name a fast food item.
+- Name a vegetable kids won't eat.
+- Name something you do at the beach.
 
 ## Line Up (lineup) · host
 
-Every game (15):
+Every game (14):
 - Welcome to Line Up!
 - Put the five things in order on your phone.
 - A perfect line-up!
-- Somebody starts this one frozen!
-- Somebody got every one right.
+- Five more to sort.
+- Here is how it should look.
 - Last place gets a little help.
 - Use it well.
-- Another one.
-- Next line-up.
-- Here is how it should look.
+- Double points on this one!
 - Everything is in its place.
 - Thanks for playing!
-- Double points on this one!
-- Five more to sort.
-- Nobody got it perfect.
+- Somebody got every one right.
+- Another one.
+- Next line-up.
+- Somebody starts this one frozen!
 
-Questions, words and answers (44, 1,131 characters), for example:
-- Smallest number to biggest.
-- Oldest game console to newest.
-- Nearest to Earth to farthest.
-- Slowest to fastest.
-- Shallowest to deepest.
+Questions, words and answers (45, 1,153 characters), for example:
+- Fewest legs to most.
+- Lowest mountain to highest.
+- North to south.
+- Oldest animated movie to newest.
+- Nobody got it perfect.
 
 ## One Word (oneword) · host
 
@@ -118,27 +117,27 @@ Every game (19):
 - Give one-word clues, but matching clues cancel out.
 - Every clue cancelled out!
 - Take a wild guess.
-- Not quite.
+- Got it!
 - New word, same team.
 - So close.
 - Clues, please.
-- Correct!
+- Not this time.
 - One word each.
 - Make it count.
-- Got it!
 - Next word.
 - Yes!
 - Nice work, team.
-- Not this time.
+- Not quite.
 - That's the game.
 - Nice work, team!
+- Correct!
 
 Questions, words and answers (208, 3,861 characters), for example:
-- The word was Frog.
-- The word was Pilot.
-- The word was Pen.
-- The word was Candle.
-- The word was Magic.
+- The word was Circle.
+- The word was Bird.
+- The word was Wheel.
+- The word was Lion.
+- The word was Fall.
 
 ## Silly Story (story) · host
 
@@ -172,23 +171,23 @@ Every game (21):
 - Lives on the line.
 - That cost a life.
 - Ready?
-- That is a knockout.
 - Next question.
 - Somebody is out of lives.
 - Stay sharp.
 - And we have lost someone.
 - And that is the game.
 - Thanks for playing!
-- A clean round.
+- That is a knockout.
 - Everyone survives.
 - Nobody got it, so nobody is hurt.
 - No lives lost.
+- A clean round.
 
 Questions, words and answers (341, 10,509 characters), for example:
-- What gas do we need to breathe to stay alive?
-- The answer is Oxygen.
-- Which animal is the king of the jungle?
-- The answer is Lion.
+- Which vehicle flies in the sky?
+- The answer is Airplane.
+- What is the opposite of north?
+- The answer is South.
 - Which bird is the national symbol of the United States?
 
 ## Shake It (shake) · host
@@ -219,72 +218,71 @@ Every game (28):
 - Welcome to Fact or Fib!
 - True or false?
 - Keep getting them right to build a streak.
-- False!
-- The steal comes up empty!
-- Somebody starts this one frozen!
-- That is a fact.
-- The double down pays off!
-- Double points on this one!
-- Fact!
-- Next one.
-- Fib!
-- A side bet comes in!
 - True!
-- Nope.
-- A fib.
+- How about this one?
+- That is a fact.
+- A steal!
+- Somebody starts this one frozen!
+- Fact!
+- Somebody doubled down and paid for it.
+- False!
+- Next one.
+- Somebody backed the wrong horse.
+- Last place gets a little help.
+- Use it well.
+- Fib!
+- The steal comes up empty!
+- Double points on this one!
+- The double down pays off!
 - Last one.
 - Streaks still count.
 - And that is the game.
 - Thanks for playing!
-- Too easy.
+- A side bet comes in!
+- Nope.
+- A fib.
 - Here we go.
-- Somebody doubled down and paid for it.
-- Last place gets a little help.
-- Use it well.
-- How about this one?
-- A steal!
-- Somebody backed the wrong horse.
+- Too easy.
 
 Questions, words and answers (316, 10,910 characters), for example:
-- The tongue is the strongest muscle in the body.
-- It is not even one muscle.
-- Sharks have no bones.
-- Their skeletons are cartilage.
-- The Hawaiian alphabet has only 13 letters.
+- Koalas have fingerprints.
+- They look a lot like ours.
+- Vatican City is the smallest country in the world.
+- Smaller than most golf courses.
+- An octopus has blue blood.
 
 ## Inner Clock (clock) · host
 
-Every game (23):
+Every game (22):
 - Welcome to Inner Clock!
 - Stop the clock at exactly the right moment.
 - It will not stay on screen for long.
-- Stop at six seconds.
+- Stop at seven seconds.
 - Nobody stopped the clock!
 - Again.
-- Stop at eleven seconds.
+- Stop at thirteen seconds.
 - Decoy round.
 - The clock on screen is lying.
-- Stop at ten seconds.
+- Stop at nine seconds.
 - Blind round.
 - No clock at all.
-- Stop at twelve seconds.
 - Final round.
 - Double points!
 - And that is the game.
 - Thanks for playing!
-- Stop at nine seconds.
-- Stop at eight seconds.
-- Stop at seventeen seconds.
-- Stop at seven seconds.
+- Stop at twelve seconds.
+- Stop at ten seconds.
 - Stop at sixteen seconds.
-- Stop at thirteen seconds.
+- Stop at six seconds.
+- Stop at eleven seconds.
+- Stop at eight seconds.
 
-Questions, words and answers (6, 143 characters), for example:
-- Stop at fifteen seconds.
-- Stop at five seconds.
+Questions, words and answers (7, 169 characters), for example:
+- Stop at twenty seconds.
 - Stop at fourteen seconds.
+- Stop at fifteen seconds.
 - Stop at eighteen seconds.
-- Stop at nineteen seconds.
+- Stop at seventeen seconds.
 
 ## Doodle Dash (dash) · host
 
@@ -305,11 +303,11 @@ Every game (14):
 - Thanks for playing!
 
 Questions, words and answers (160, 3,209 characters), for example:
-- The word was cloud.
-- The word was shark.
+- The word was door.
+- The word was astronaut.
 - The word was cowboy.
-- The word was pizza.
-- The word was flower.
+- The word was knight.
+- The word was castle.
 
 ## Gold Rush (gold) · host
 
@@ -318,32 +316,32 @@ Every game (23):
 - Answer right to open a treasure chest.
 - Watch out for thieves.
 - Winners, choose a chest.
-- The big one!
+- A swap!
+- Scores change hands.
 - Here we go.
 - Open one.
 - Carefully.
-- A swap!
-- Scores change hands.
+- Thief!
 - For a chest.
 - Pick a chest!
-- Next question.
-- Thief!
-- More gold on the table.
 - Robbed in broad daylight!
+- Next question.
+- More gold on the table.
 - Last question.
 - Last chests.
-- Jackpot!
 - And that is the game.
 - Thanks for playing!
-- A good haul.
 - Gold everywhere but in the bag.
+- A good haul.
+- The big one!
+- Jackpot!
 
 Questions, words and answers (232, 6,870 characters), for example:
-- Which planet is closest to the Sun?
-- The answer is Mercury.
-- How many letters are in the English alphabet?
-- The answer is 26.
-- What is the square root of 144?
+- What is the capital of the United States?
+- The answer is Washington, D.C..
+- The Grand Canyon is in which U.S. state?
+- The answer is Arizona.
+- What shape is a stop sign?
 
 ## Rock Paper Showdown (rps) · host
 
@@ -359,13 +357,13 @@ Every game (18):
 - Ready?
 - Throw!
 - Again!
+- Scissors cut paper!
 - Final throw.
 - Double points!
-- Paper covers rock!
 - And that is the game.
 - Thanks for playing!
+- Paper covers rock!
 - Rock crushes scissors!
-- Scissors cut paper!
 
 Questions, words and answers (2, 35 characters), for example:
 - Everybody threw the same.
@@ -379,28 +377,28 @@ Every game (20):
 - One of you secretly knows what it is really worth.
 - Lot one.
 - Sold!
-- Ouch.
-- That cost too much.
+- And a bargain.
 - Lot two.
-- Nicely done.
+- Somebody overpaid.
 - Lot three.
 - Worth every coin.
 - Lot four.
+- Ouch.
+- That cost too much.
 - Lot five.
 - Lot six.
 - That one will sting.
 - Lot seven.
-- And a bargain.
 - And that is the game.
 - Thanks for playing!
-- Somebody overpaid.
+- Nicely done.
 
 Questions, words and answers (50, 1,566 characters), for example:
-- A guitar that belonged to a legend.
-- A very fancy cheese, aged 40 years.
+- A dinosaur egg.
+- Certificate lost..
 - A robot butler that mostly works.
-- A crown from a school play.
-- A sword in a stone, stone included.
+- Grandma's priceless vase.
+- A golden trophy for something.
 
 ## Word Storm (grid) · host
 
@@ -416,29 +414,35 @@ Every game (10):
 - And that is the game.
 - Thanks for playing!
 
-## Name That Sound (sound) · host
+## Noise Complaint (sound) · host
 
-Every game (13):
-- Welcome to Name That Sound!
-- Listen closely, then pick what made the noise.
-- A side bet comes in!
-- Somebody starts this one frozen!
-- Double points on this one!
-- The steal comes up empty!
-- The double down pays off!
-- Last place gets a little help.
-- Use it well.
+Every game (19):
+- Welcome to Noise Complaint!
+- Answer with two sounds from your phone.
+- The funniest pair wins.
+- Let us hear them.
+- Which one got you?
+- Vote now.
+- The room has spoken.
+- Brace yourselves.
+- Pick your favorite.
+- Not your own.
+- We have a winner.
+- Quiet, please.
+- This is art.
+- Vote for the funniest one.
+- And the funniest was…
+- Ears open.
+- Here they come.
 - And that is the game.
 - Thanks for playing!
-- Somebody doubled down and paid for it.
-- A steal!
 
-Questions, words and answers (59, 1,323 characters), for example:
-- It was a frog.
-- It was typing on a keyboard.
-- It was blowing bubbles through a straw.
-- It was knocking on a door.
-- It was a heartbeat.
+Questions, words and answers (60, 2,476 characters), for example:
+- The world's worst alarm clock.
+- The sound of Dad trying to fix the sink.
+- How Thanksgiving dinner ends every year.
+- The new ringtone nobody asked for.
+- What the neighbors hear through the wall.
 
 ## Caption This (caption) · host
 
@@ -459,9 +463,9 @@ Every game (19):
 - And that one wins the round.
 - What is going on here?
 - You tell us.
+- A tie for favorite!
 - And that is the game.
 - Thanks for playing!
-- A tie for favorite!
 
 ## Werewolf (werewolf) · night narrator
 
@@ -492,17 +496,17 @@ Every game (31):
 - Make your choice on your phone, and not a sound.
 - A scream at midnight.
 - Night 3.
-- They were a Seer.
 - The werewolves win!
 - They now outnumber the village.
 - Howls echoed through the night, but the Doctor got there first.
 - Everyone survived!
+- They were a Seer.
 
 Questions, words and answers (5, 56 characters), for example:
 - Night 4.
 - Night 5.
-- Night 6.
 - The wolves feasted well.
+- Night 6.
 - Night 7.
 
 Not spoken: 6 sentences with a player's name (e.g. “The village wakes to find {name} gone.”).
@@ -523,11 +527,11 @@ Every game (11):
 - The imposter got away!
 
 Questions, words and answers (166, 3,628 characters), for example:
-- The category is Things.
-- The word was Headphones.
-- The word was Umbrella.
-- The category is Animals.
-- The word was Camel.
+- The category is Movies.
+- The word was Pirates.
+- The category is Jobs.
+- The word was Referee.
+- The word was Firefighter.
 
 ## Tall Tales (bluff) · host
 
@@ -542,11 +546,11 @@ Every game (8):
 - The master of lies is on the board.
 
 Questions, words and answers (85, 4,046 characters), for example:
-- blank is the only letter that doesn't appear in any U.S. state name.
 - Oxford University is older than the blank Empire.
-- The plastic tip on the end of a shoelace is called an blank.
-- Studies show that cows have best blank.
-- In medieval times, a "moment" was an actual length of time: blank seconds.
+- A cross between a cow and a bison is called a blank.
+- The first oranges weren't orange.
+- They were blank.
+- Play-Doh was originally invented as a blank.
 
 ## Who Said That? (whosaid) · host
 
@@ -561,13 +565,13 @@ Every game (8):
 - Turns out you don't know each other as well as you thought.
 
 Questions, words and answers (71, 2,961 characters), for example:
-- What's a word or phrase you say way too much?
-- What did you want to be when you grew up, when you were little?
-- What's a nickname you've had?
-- What's the longest you've gone without sleep, and why?
-- What would you put on a billboard for everyone to see?
+- What animal would you be?
+- What food did you hate as a kid but like now?
+- What's the most useless thing you know how to do?
+- What's your comfort movie?
+- What's your most irrational fear?
 
-Not spoken: 1 sentence with a player's name (e.g. “It was {name}!”), 546 with typed text (e.g. “Someone answered: Anyway.”).
+Not spoken: 1 sentence with a player's name (e.g. “It was {name}!”), 546 with typed text (e.g. “Someone answered: An eagle.”).
 
 ## GOAT Toss (ducks) · host
 
@@ -577,53 +581,53 @@ Every game (43):
 - Keep tossing to build your round, or bank your points before your goats butt heads.
 - First to 100 is the greatest of all time.
 - Swipe up on your phone to toss!
-- Ouch.
-- Not everyone survived that.
 - Who is brave enough to toss again?
-- Double hooves up!
-- 20 points!
-- Toss again, or bank it?
-- Round over.
-- Check the scores!
-- Here we go again.
-- All goats in the air!
-- Some goats butt heads!
-- 20!
-- Hooves up + On all fours!
-- 10!
-- That is the round!
-- Next round.
-- Everybody toss!
-- Stampede!
 - Butt heads!
 - Somebody is out.
-- They butt heads!
-- Turn over.
+- Toss again, or bank it?
+- Some goats butt heads!
+- That is the round!
+- Double or nothing!
+- Double hooves up!
+- 20 points!
+- Bank it, or risk it?
+- 15!
+- Push your luck, or bank?
 - Everybody is done.
 - Look at that board.
-- Push your luck, or bank?
-- Bank it, or risk it?
-- On all fours + Hooves up!
 - First to 100 points is the greatest of all time.
 - You're up first.
 - Swipe up on your phone to toss.
-- Double or nothing!
-- 15!
+- Stampede!
 - Banked!
+- They butt heads!
+- Turn over.
+- 20!
 - Nose dive!
-- Goat pile!
+- 10!
 - Horn stand!
-- Everybody is still in!
+- Round over.
+- Check the scores!
+- Next round.
+- Everybody toss!
+- Ouch.
+- Not everyone survived that.
 - Safe, all of you.
+- Everybody is still in!
+- Hooves up + On all fours!
+- Here we go again.
+- All goats in the air!
+- On all fours + Hooves up!
+- Goat pile!
 
-Questions, words and answers (39, 847 characters), for example:
-- Hooves up + Horn stand!
-- Another round.
-- Toss them!
-- They all butt heads!
-- Nose dive + On all fours!
+Questions, words and answers (42, 925 characters), for example:
+- Butt heads everywhere!
+- Nobody survives that one.
+- Hooves up + Nose dive!
+- Double nose dive!
+- 40 points!
 
-Not spoken: 73 sentences with a player's name (e.g. “{name} is the greatest of all time!”).
+Not spoken: 76 sentences with a player's name (e.g. “{name} is the greatest of all time!”).
 
 ## Trivia Board (trivia) · host
 
@@ -632,18 +636,18 @@ Every game (9):
 - Pick a category on your phone.
 - Correct!
 - Pick the next one.
-- Double value!
 - You found the Wager Tile!
 - How much will you bet?
+- Double value!
 - Time for the Final Bet.
 - Everyone, place your bet on your phone.
 
-Questions, words and answers (364, 12,465 characters), for example:
-- A dozen is this many.
-- The month with the fewest days.
-- The number of minutes in an hour.
-- He is famous for inventing a practical light bulb.
-- Johannes Gutenberg is known for this machine that printed books.
+Questions, words and answers (364, 12,470 characters), for example:
+- The video game plumber who wears a red cap.
+- The first President of the United States.
+- The center of an atom.
+- The only one of the Seven Wonders of the Ancient World still standing.
+- The company that makes the iPhone.
 
 Not spoken: 2 sentences with a player's name (e.g. “{name}”).
 
@@ -651,65 +655,65 @@ Not spoken: 2 sentences with a player's name (e.g. “{name}”).
 
 Every game (53):
 - Welcome to Spin and Solve!
+- The category is Place.
 - Spin the wheel on your phone.
-- 2 T's
-- 2 N's
-- No S
-- Wipeout!
-- No R
-- No H
-- No L
-- Sorry, no.
-- No C
-- One M
-- One G
-- Solved!
-- Round 2.
-- The category is Event.
-- One T
+- 2 E's
+- No N
 - One S
 - One R
-- One E
-- Skip!
-- One H
-- One A
-- One D
-- No O
+- No H
+- One L
+- No D
+- No C
 - No M
+- One A
+- No G
+- No P
+- Solved!
+- Round 2.
+- Wipeout!
+- Skip!
+- No T
+- No S
+- 2 R's
+- No E
+- 2 L's
+- One C
+- One P
+- No F
+- No O
 - That is it!
 - Round 3.
 - The category is Phrase.
-- No N
-- 2 S's
-- 2 E's
-- One L
+- One N
+- One E
+- No R
+- One H
+- One G
+- No B
 - No A
 - Puzzle solved!
-- The category is Food & Drink.
-- No T
-- One N
-- No D
-- No G
-- No B
-- No F
-- One C
+- The category is Thing.
+- 2 T's
+- 2 S's
 - 3 E's
 - 2 A's
-- The category is Place.
-- No E
-- The category is Thing.
-- No P
-- 2 R's
-- 2 L's
-- One P
+- One T
+- No L
+- One M
+- One D
+- Sorry, no.
+- 2 N's
+- The category is Food & Drink.
 - The category is Fun & Games.
+- The category is Event.
 
 Questions, words and answers (64, 329 characters), for example:
-- The category is Animal.
-- 4 N's
-- 2 G's
 - 3 T's
-- 2 H's
+- One B
+- One F
+- 2 B's
+- One Y
 
 Not spoken: 2 sentences with a player's name (e.g. “{name} got it!”).
 
@@ -717,23 +721,23 @@ Not spoken: 2 sentences with a player's name (e.g. “{name} got it!”).
 
 Every game (11):
 - Welcome to Crowd Says!
+- Strike 2!
+- Team Moon takes 100 points!
 - Team Sun takes 100 points!
 - Final round, double points!
-- Strike 2!
-- Team Sun wins Crowd Says!
+- Team Moon wins Crowd Says!
+- Strike 1!
 - Three strikes!
 - One guess to steal the points.
 - Strike 3!
-- Team Moon takes 100 points!
-- Strike 1!
-- Team Moon wins Crowd Says!
+- Team Sun wins Crowd Says!
 
-Questions, words and answers (324, 9,060 characters), for example:
-- Name something people do on a plane.
-- Name something that melts.
-- Name a color in a box of crayons.
-- Name something kids ask for at the store.
-- Team Moon takes 188 points!
+Questions, words and answers (323, 9,037 characters), for example:
+- Name something that runs on batteries.
+- Name something you might find in a pocket.
+- Name something people bring to the beach.
+- Team Moon takes 88 points!
+- Name something you find in a kitchen junk drawer.
 
 Not spoken: 1 sentence with a player's name (e.g. “Face-off: {name} versus {name}.”).
 
@@ -745,95 +749,95 @@ Every game (94):
 - Round 1: Any line.
 - A full row, column or diagonal.
 - Good luck!
-- G.
-- 58.
-- N.
-- 37.
 - B.
-- 15.
-- O.
-- 67.
-- 14.
-- 71.
-- 7.
-- 38.
+- 10.
 - I.
 - 28.
-- 51.
-- 1.
-- 64.
+- 4.
+- N.
+- 34.
+- 8.
+- 42.
+- 5.
+- O.
+- 67.
+- 12.
+- 9.
+- G.
+- 58.
+- 46.
+- 27.
+- 16.
 - 61.
 - 48.
-- 29.
 - 75.
-- 47.
-- 56.
-- 33.
-- 3.
-- 41.
-- 34.
-- 49.
-- 32.
+- 62.
+- 6.
 - 65.
-- 54.
-- 60.
-- 39.
-- 69.
-- 74.
+- 26.
+- 64.
+- 66.
 - 19.
-- 52.
-- 46.
-- 50.
-- 43.
-- 73.
+- 55.
+- 59.
+- 14.
+- 74.
+- 51.
+- 47.
+- 38.
+- 35.
+- 30.
+- 3.
 - Bingo!
 - We have a winner.
 - Well done!
 - Round 2: Four corners.
 - All four corner squares.
-- 5.
-- 4.
-- 70.
-- 68.
-- 22.
-- 55.
-- 10.
-- 8.
-- 57.
-- 31.
-- 18.
-- 20.
-- 16.
-- 12.
-- 25.
-- 30.
-- 59.
-- 36.
-- 9.
+- 21.
+- 37.
+- 39.
+- 43.
+- 52.
 - 63.
+- 17.
+- 40.
+- 71.
+- 36.
+- 33.
+- 60.
+- 68.
+- 24.
+- 1.
+- 25.
+- 73.
+- 69.
+- 31.
+- 54.
+- 44.
 - 23.
 - 13.
-- 2.
-- 40.
-- 42.
-- 17.
-- 53.
-- 45.
-- 6.
 - Round 3: Full card.
 - Every square on the card.
-- 27.
-- 35.
-- 66.
-- 21.
-- 24.
-- 44.
+- 49.
+- 50.
+- 15.
+- 57.
+- 22.
+- 2.
+- 32.
+- 56.
+- 18.
+- 29.
+- 45.
+- 41.
+- 7.
+- 70.
 - 72.
-- 62.
-- 26.
-- 11.
+- 53.
 - That's all for Bingo.
 - Thanks for playing!
+- 20.
+- 11.
 
 Not spoken: 5 sentences with a player's name (e.g. “Well done, {name} and {name}!”).
 
@@ -843,14 +847,14 @@ Every game (2):
 - That's the pack!
 - Here's who read the room best.
 
-Questions, words and answers (557, 24,048 characters), for example:
-- Best way to cool off?
-- Most of you picked Ice cream!
-- Would you rather have a slide instead of stairs, or have a trampoline for a floor?
-- Most of you picked Have a slide instead of stairs!
-- Who is most likely to laugh at the wrong moment?
+Questions, words and answers (566, 24,400 characters), for example:
+- Worst chore?
+- Most of you picked Dishes!
+- Would you rather be invisible, or read minds?
+- Most of you picked Be invisible!
+- Who is most likely to name a pet something ridiculous?
 
-Not spoken: 4 sentences with a player's name (e.g. “The room says: {name} and {name}!”).
+Not spoken: 4 sentences with a player's name (e.g. “The room says: {name} and {name} and {name}!”).
 
 ## Million Ladder (ladder) · host
 
@@ -870,23 +874,23 @@ Every game (23):
 - For 10,000 points.
 - 10,000 points.
 - For 25,000 points.
+- Oh no!
 - 25,000 points.
 - For 50,000 points.
-- Oh no!
-- That's the end of Million Ladder!
 - 50,000 points.
 - For 100,000 points.
 - 100,000 points.
 - For 250,000 points.
+- That's the end of Million Ladder!
 
 Questions, words and answers (347, 10,789 characters), for example:
-- What do you call a shape with three sides?
-- What gas do we need to breathe to stay alive?
-- Which day comes after Friday?
+- What is the fastest land animal?
+- What do you wear on your feet?
+- What do you call a baby cow?
+- Which bird cannot fly but swims very well?
 - What is the largest mammal on land?
-- Who was the first person to walk on the Moon?
 
-Not spoken: 3 sentences with a player's name (e.g. “{name} walks away with 100,000 points.”).
+Not spoken: 3 sentences with a player's name (e.g. “{name} walks away with 500,000 points.”).
 
 ## Pick a Case (cases) · host
 
@@ -895,37 +899,37 @@ Every game (26):
 - Sixteen cases, one hundred thousand points in one of them.
 - Pick the case you'll keep.
 - Everyone else, pick your lucky case.
-- 50,000
-- 10,000
+- 10
+- 25,000
 - 1,000
-- 50
+- 75,000
 - The phone is ringing.
 - Deal, or keep going?
 - No deal!
-- 2,500
-- 10
-- 100
-- 250
-- 100,000
-- 25
-- 5,000
 - 500
+- 2,500
+- 10,000
+- 100,000
+- 5,000
+- 50
+- 250
+- 25
+- Deal!
+- 50,000
+- That's the end of Pick a Case!
+- 100
 - Two cases left.
 - Keep yours, or swap?
 - No deal, all the way to the end!
-- 75,000
-- 25,000
-- Deal!
-- That's the end of Pick a Case!
 
-Questions, words and answers (443, 12,814 characters), for example:
-- The buyer offers 5,550 points.
-- The buyer offers 10,500 points.
-- The buyer offers 10,000 points.
-- The buyer offers 18,000 points.
-- The buyer offers 28,000 points.
+Questions, words and answers (447, 12,925 characters), for example:
+- The buyer offers 4,500 points.
+- The buyer offers 7,750 points.
+- The buyer offers 4,850 points.
+- The buyer offers 8,900 points.
+- The buyer offers 14,000 points.
 
-Not spoken: 176 sentences with a player's name (e.g. “{name} wins 75,000 points!”).
+Not spoken: 176 sentences with a player's name (e.g. “{name} takes 14,000.”).
 
 ## Funny Answers (funny) · host
 
@@ -941,11 +945,11 @@ Every game (9):
 - That's the game!
 
 Questions, words and answers (127, 4,681 characters), for example:
-- The worst thing a GPS could say.
-- A sign you should not eat at this restaurant.
-- A bad thing to yell at a library.
-- What the school bus driver is really thinking.
-- The worst advice a fortune cookie could give.
+- The least scary monster ever.
+- The first rule of the secret club in the treehouse.
+- The least scary monster.
+- A bad name for a roller coaster.
+- The strangest thing to put on a pizza.
 
 ## Letter Lists (letters) · host
 
@@ -956,11 +960,11 @@ Every game (4):
 - That's the game!
 
 Questions, words and answers (92, 1,462 characters), for example:
-- Your letter is J.
-- A food.
-- Your letter is N.
-- A girl's name.
-- Your letter is F.
+- Your letter is L.
+- Something in the sky.
+- Your letter is I.
+- A zoo animal.
+- Your letter is D.
 
 ## Taboo Talk (taboo) · host
 
@@ -971,42 +975,42 @@ Every game (17):
 - Press start on your phone when your team is ready.
 - Taboo!
 - Time!
-- Team Sun got 26.
 - Team Moon, you're up.
-- Team Sun got 25.
-- Team Moon got 24.
-- Team Moon got 26.
-- Team Moon wins Taboo Talk!
-- Team Sun got 27.
-- Team Sun wins Taboo Talk!
-- Team Sun got 24.
 - Team Moon got 25.
+- Team Sun got 26.
+- Team Moon wins Taboo Talk!
+- Team Moon got 24.
+- Team Sun wins Taboo Talk!
+- Team Sun got 27.
 - Team Moon got 27.
+- Team Sun got 25.
+- Team Sun got 24.
+- Team Moon got 26.
 
-Questions, words and answers (39, 637 characters), for example:
+Questions, words and answers (34, 555 characters), for example:
+- Team Sun got 28.
 - Team Moon got 28.
-- Team Moon got 17.
+- Team Sun got 22.
+- Team Sun got 30.
 - Team Moon got 29.
-- Team Moon got 20.
-- Team Sun got 18.
 
 ## Secret Agents (agents) · host
 
 Every game (14):
 - Welcome to Secret Agents!
-- Team Moon goes first.
+- Team Sun goes first.
 - Spymasters, check your phones for the secret key.
 - Another agent found.
-- Team Moon, your spymaster is thinking.
 - That is one of yours.
-- Team Sun found all their agents and wins!
 - Good find.
-- Team Sun goes first.
+- Team Moon, your spymaster is thinking.
+- That one belongs to the other team!
 - Team Sun, your spymaster is thinking.
 - A bystander.
-- Team Moon found all their agents and wins!
-- That one belongs to the other team!
 - An agent!
+- Team Sun found all their agents and wins!
+- Team Moon goes first.
+- Team Moon found all their agents and wins!
 
 Questions, words and answers (3, 45 characters), for example:
 - Oh no, the trap!
@@ -1041,7 +1045,7 @@ Every game (24):
 - Next one!
 - It started like this.
 
-Not spoken: 7088 sentences with a player's name (e.g. “{name} guessed: A crocodile brushing its teeth”).
+Not spoken: 7059 sentences with a player's name (e.g. “{name} guessed: A penguin on bicycle”).
 
 ## Mind Meld (meld) · host
 
@@ -1051,13 +1055,13 @@ Every game (3):
 - You're the mind reader.
 
 Questions, words and answers (106, 3,881 characters), for example:
-- They see a secret spot between Smells bad and Smells good.
-- Forgettable to Unforgettable.
-- Bad smell to Worst smell.
-- Slow to Fast.
-- Least fun at a party to Most fun at a party.
+- They see a secret spot between Underrated and Overrated.
+- Ugly to Beautiful.
+- Bad pizza topping to Great pizza topping.
+- Bad sport to watch to Great sport to watch.
+- Bad pet to Great pet.
 
-Not spoken: 6 sentences with a player's name (e.g. “{name} is the mind reader.”), 256 with typed text (e.g. “The clue is: Cookies in the oven.”).
+Not spoken: 6 sentences with a player's name (e.g. “{name} is the mind reader.”), 256 with typed text (e.g. “The clue is: Pancakes.”).
 
 ## Salad Bowl (bowl) · host
 
@@ -1076,17 +1080,17 @@ Every game (16):
 - Round 3: Act it out.
 - No talking!
 - Charades only.
-- Team Moon wins!
 - Team Sun wins!
+- Team Moon wins!
 
-Questions, words and answers (13, 202 characters), for example:
+Questions, words and answers (11, 170 characters), for example:
 - Time!
 - 17 for Team Sun.
-- 17 for Team Moon.
 - 16 for Team Sun.
-- 15 for Team Sun.
+- 15 for Team Moon.
+- 16 for Team Moon.
 
-Not spoken: 2 sentences with a player's name (e.g. “Team Moon, {name} is up.”).
+Not spoken: 2 sentences with a player's name (e.g. “Team Sun, {name} is up.”).
 
 ## Clue Crew (crew) · host
 
@@ -1096,28 +1100,28 @@ Every game (20):
 - The guesser must not look at the TV or anyone's phone!
 - Everyone else, write a one-word clue.
 - Matching clues cancel out.
+- 1 clue made it.
+- What's the word?
 - Yes!
 - Next word.
 - Clues, please.
-- 1 clue made it.
-- What's the word?
-- A new guesser.
-- Everyone else, write a clue.
 - Oh no, every clue cancelled out!
 - Take a wild guess.
+- A new guesser.
+- Everyone else, write a clue.
+- That costs us an extra card.
 - New card.
 - Write your clues!
-- That costs us an extra card.
-- Passed.
 - 2 clues made it.
 - Solid crew!
+- Passed.
 
 Questions, words and answers (467, 8,196 characters), for example:
-- It was Graduation!
-- It was Snow day!
-- It was Fourth of July!
-- Nope, it was Skiing.
-- It was Blizzard!
+- It was Snow globe!
+- It was Archery!
+- Nope, it was Detective.
+- It was Burrito!
+- It was Karate!
 
 Not spoken: 2 sentences with a player's name (e.g. “{name} is guessing first.”).
 
@@ -1129,20 +1133,20 @@ Every game (12):
 - You're up!
 - Press start when you're ready.
 - Time!
-- 26 guessed.
-- 22 guessed.
+- 23 guessed.
+- 25 guessed.
 - 24 guessed.
+- 26 guessed.
 - 27 guessed.
 - 28 guessed.
-- 25 guessed.
-- 23 guessed.
+- 22 guessed.
 
 Questions, words and answers (11, 121 characters), for example:
-- 21 guessed.
 - 19 guessed.
-- 16 guessed.
+- 21 guessed.
+- 31 guessed.
 - 29 guessed.
-- 17 guessed.
+- 20 guessed.
 
 Not spoken: 1 sentence with a player's name (e.g. “{name} wins Picture Charades!”).
 
@@ -1151,14 +1155,14 @@ Not spoken: 1 sentence with a player's name (e.g. “{name} wins Picture Charade
 Every game (10):
 - Welcome to Color Clash!
 - Match the color or the symbol.
-- Wild Four!
-- Draw Two!
 - Hands swapped!
+- Skip!
+- Draw Two!
 - One card left!
 - Out of cards!
 - We have a Color Clash champion!
 - Reverse!
-- Skip!
+- Wild Four!
 
 Not spoken: 2 sentences with a player's name (e.g. “{name} goes first.”).
 
@@ -1172,30 +1176,30 @@ Every game (26):
 - The cards are out.
 - Hit or stand?
 - Dealer's turn.
-- Dealer has 19.
+- Dealer has 21.
 - Hand 2.
-- Dealer has 20.
+- Now the dealer plays.
 - Hand 3.
 - Your move.
+- The dealer turns over the hidden card.
 - Hand 4.
 - Check your cards.
-- Dealer busts!
-- Everyone still in gets paid.
-- Hand 5.
-- Now the dealer plays.
-- Hand 6.
-- The dealer turns over the hidden card.
-- Dealer has 17.
-- The table is closed!
 - Dealer has 18.
+- Hand 5.
+- Hand 6.
+- Dealer has 20.
+- The table is closed!
+- Dealer has 19.
+- Dealer has 17.
 - Too many!
 - The dealer busts.
-- Dealer has 21.
+- Dealer busts!
+- Everyone still in gets paid.
 
-Questions, words and answers (3, 42 characters), for example:
-- Dealer has 10.
-- Dealer has 14.
-- Dealer has 12.
+Questions, words and answers (3, 41 characters), for example:
+- Dealer has 13.
+- Dealer has 6.
+- Dealer has 16.
 
 Not spoken: 1 sentence with a player's name (e.g. “{name} leaves with the most chips!”).
 
@@ -1207,21 +1211,21 @@ Every game (18):
 - Get all four to make a set.
 - Nope.
 - Go fish!
+- Good guess!
+- Hand them over!
+- Draw a card.
 - And a lucky catch!
 - A full set!
-- Good guess!
-- Got some!
 - Yes!
 - The cards change hands.
-- Draw a card.
 - A set!
-- Hand them over!
 - All four!
 - That is a set.
-- All the sets are made!
+- Got some!
 - It's a tie!
+- All the sets are made!
 
-Not spoken: 7 sentences with a player's name (e.g. “{name} goes first.”).
+Not spoken: 6 sentences with a player's name (e.g. “{name} goes first.”).
 
 ## Liar's Deck (bluffcards) · host
 
@@ -1235,13 +1239,13 @@ Every game (14):
 - Bluff!
 - Caught lying.
 - Do you believe it?
+- Nope, that was the truth!
 - Honest, or a bluff?
 - Call it, or let it go.
-- Nope, that was the truth!
 - Out of cards!
 - That is the game!
 
-Not spoken: 54 sentences with a player's name (e.g. “{name} played 1 Ac.”).
+Not spoken: 54 sentences with a player's name (e.g. “{name} played 2 Aces.”).
 
 ## Hearts (hearts) · host
 
@@ -1273,47 +1277,48 @@ Every game (24):
 - Mix the color on your phone.
 - The closer you get, the more you score.
 - Good eye!
-- Somebody backed the wrong horse.
-- From what you know.
-- Somebody was in the right neighborhood.
 - Somebody doubled down and paid for it.
+- From what you know.
+- That is a close one.
 - Memory round!
 - Take a good look.
-- Double points on this one!
 - Not bad.
 - Not great.
 - Last place gets a little help.
 - Use it well.
 - No picture to copy this time.
-- That is a close one.
+- Somebody backed the wrong horse.
+- Double points on this one!
 - And that is the game.
 - Thanks for playing!
 - The steal comes up empty!
-- Somebody starts this one frozen!
-- Very close!
+- Somebody was in the right neighborhood.
 - Close enough to count.
 - Barely.
+- Somebody starts this one frozen!
+- Very close!
 
-Questions, words and answers (119, 3,148 characters), for example:
-- Match the color of the body.
-- What color is a rubber duck?
-- What color was the balloon?
-- What color is an orange?
-- Match the color of the bumpers.
+Questions, words and answers (120, 3,177 characters), for example:
+- Match the color of the pick guard.
+- What color is a tennis ball?
+- The double down pays off!
+- What color was the arms?
+- What color is a flamingo?
 
 ## Estimate & Bet (estimate) · host
 
-Every game (3):
+Every game (4):
 - Welcome to Estimate and Bet!
 - Nobody knows these exactly, so just make your best guess.
 - Now bet on the guess you think is closest without going over.
+- The answer is 16!
 
-Questions, words and answers (149, 5,009 characters), for example:
-- In what year did the Wright brothers make their first powered flight?
-- The answer is 1,903!
-- How many elements are in the periodic table?
-- The answer is 118!
-- How many members does the U.S. House of Representatives have?
+Questions, words and answers (148, 4,992 characters), for example:
+- How many countries are in Africa?
+- The answer is 54!
+- How long is an Olympic swimming pool, in meters?
+- The answer is 50!
+- How many cards are in a standard deck, counting two jokers?
 
 Not spoken: 1 sentence with a player's name (e.g. “{name} wins Estimate and Bet!”).
 
@@ -1340,7 +1345,7 @@ Every game (24):
 - The Host picks a secret word.
 - Careful: one of you is the Insider and already knows it.
 - Check your phones!
-- The category is Things.
+- The category is Sports.
 - Ask the Host yes or no questions.
 - You have four minutes!
 - Found it!
@@ -1351,28 +1356,28 @@ Every game (24):
 - New round, new Host.
 - Check your phones.
 - The category is Food.
-- The category is Weather.
+- The category is Places.
+- The category is Around the house.
+- The category is Animals.
 - The category is Movies.
+- The category is Things.
 - The category is Holidays.
 - The category is Jobs.
-- The category is Places.
-- The category is Sports.
-- The category is Around the house.
+- The category is Weather.
 - You caught the Insider!
-- The category is Animals.
 
-Questions, words and answers (152, 3,270 characters), for example:
-- The word was Snow globe.
+Questions, words and answers (150, 3,234 characters), for example:
+- The word was Soccer.
+- The word was Sushi.
 - The word was Tacos.
-- The word was Snowflake.
-- The word was Zombies.
-- The word was Christmas.
+- The word was Archery.
+- The word was Ski lodge.
 
 Not spoken: 4 sentences with a player's name (e.g. “{name} is the Host.”).
 
 ## Midnight Wolves (midnight) · night narrator
 
-Every game (17):
+Every game (18):
 - Welcome to Midnight Wolves.
 - Look at your card, then keep it secret.
 - Three more cards lie face down in the middle of the village.
@@ -1390,8 +1395,6 @@ Every game (17):
 - Time to vote!
 - Point at the wolf on your phone.
 - The werewolves win!
-
-Questions, words and answers (1, 17 characters), for example:
 - The village wins!
 
 ## Inside Job (missions) · host
@@ -1407,24 +1410,25 @@ Every game (22):
 - Off you go!
 - The team is on the mission.
 - Play your cards in secret.
-- Mission success!
-- Mission 2.
-- The leader picks a team of 3.
 - Mission failed!
 - 1 fail card.
+- Mission 2.
+- The leader picks a team of 3.
+- 2 fail cards.
 - Mission 3.
 - The leader picks a team of 4.
-- Mission 4.
-- Mission 5.
 - The traitors win!
-- 2 fail cards.
+- Mission success!
+- Mission 4.
 - The team is turned down.
+- Mission 5.
 
-Questions, words and answers (4, 85 characters), for example:
+Questions, words and answers (5, 103 characters), for example:
 - The crew wins!
 - That's 3 in a row.
 - Careful, five and the traitors win!
 - That's 4 in a row.
+- That's 5 in a row.
 
 Not spoken: 2 sentences with a player's name (e.g. “{name} is the leader.”).
 
@@ -1450,32 +1454,32 @@ Every game (20):
 - Welcome to Split the Room!
 - Finish your what-if question so the room splits right down the middle.
 - A perfect fifty-fifty scores the most!
-- Do you want it?
-- Do you take it?
 - Do you move in?
-- Do you go?
 - Deal?
+- Do you take it?
+- Do you do it?
+- Yes or no?
 - Round two!
 - Points count double.
 - Just kidding.
 - Same rules.
-- Do you do it?
-- Do you keep it?
-- Do you sign up?
+- Do you want it?
+- Do you go?
 - Everyone agreed.
 - No points!
-- Yes or no?
-- Do you take them?
 - Do you accept?
+- Do you take them?
+- Do you keep it?
+- Do you sign up?
 
 Questions, words and answers (6, 102 characters), for example:
-- Do you take the power?
-- Do you go back?
-- Do you want the job?
-- Do you buy it?
 - Do you use it?
+- Do you go back?
+- Do you buy it?
+- Do you want the job?
+- Do you hire them?
 
-Not spoken: 1 sentence with a player's name (e.g. “{name} splits the room best!”), 540 with typed text (e.g. “You can remember everything you read, but your hair turns bright green.”).
+Not spoken: 1 sentence with a player's name (e.g. “{name} splits the room best!”), 540 with typed text (e.g. “You get a treehouse mansion, but every Tuesday you turn into a frog.”).
 
 ## Doodle Bluff (doodle) · host
 
@@ -1514,24 +1518,24 @@ Every game (24):
 - Tap two cards on your phone.
 - Not a match.
 - A match!
-- Two penguins!
+- Two bees!
 - Go again!
 - Two pigs!
 - Two lions!
 - Two octopuses!
+- Two dogs!
 - Two cows!
 - Two frogs!
-- Two monkeys!
-- Two cats!
-- Two bunnies!
 - Every pair is found!
 - What a memory!
-- Two bees!
+- Two cats!
 - Two turtles!
-- Two dogs!
-- Two dinosaurs!
+- Two bunnies!
+- Two monkeys!
 - Two unicorns!
 - Two foxes!
+- Two penguins!
+- Two dinosaurs!
 
 Questions, words and answers (2, 34 characters), for example:
 - It's a tie!
@@ -1547,8 +1551,7 @@ Every game (24):
 - Then copy the pattern on your phone!
 - Now you.
 - Copy it!
-- A clean round.
-- Nobody slipped!
+- A few slips that time.
 - Here it comes again, plus one.
 - Go!
 - Tap it back.
@@ -1560,19 +1563,20 @@ Every game (24):
 - Watch closely.
 - Your turn!
 - Copy the pattern.
-- A few slips that time.
 - Watch carefully!
 - One longer.
 - Watch!
 - That is the game!
 - 7 in a row!
+- A clean round.
+- Nobody slipped!
 
-Questions, words and answers (12, 160 characters), for example:
-- 5 in a row!
-- 8 in a row!
+Questions, words and answers (13, 171 characters), for example:
 - Oh no.
 - Nobody got that one!
+- 8 in a row!
 - 6 in a row!
+- Everybody got it!
 
 Not spoken: 1 sentence with a player's name (e.g. “{name} has the best memory!”).
 
@@ -1589,11 +1593,11 @@ Every game (8):
 - Someone
 
 Questions, words and answers (60, 1,490 characters), for example:
-- Find something GRAY!
-- Find a SOCK!
-- Find something you can WEAR on your head!
-- Find something PINK!
-- Find something YELLOW!
+- Find something SHINY!
+- Find a SHOE!
+- Find something with NUMBERS on it!
+- Find something you can DRAW with!
+- Find something FLAT, like a plate!
 
 Not spoken: 3 sentences with a player's name (e.g. “{name}”).
 
@@ -1604,6 +1608,8 @@ Every game (21):
 - Dance while the music plays.
 - When it stops, freeze like a statue and tap your phone!
 - Don't tap too early!
+- Not yet!
+- The music is still playing!
 - FREEZE!
 - Here comes the music again!
 - Freeze!
@@ -1614,40 +1620,39 @@ Every game (21):
 - Round we go again.
 - Get ready!
 - Get ready to dance!
+- We have a freeze champion!
+- Too soon!
 - Oops!
 - Too early!
 - Someone!
-- We have a freeze champion!
-- Not yet!
-- The music is still playing!
-- Too soon!
 
 Not spoken: 1 sentence with a player's name (e.g. “{name}!”).
 
 ## Haunted Quiz (haunted) · night narrator
 
-Every game (12):
+Every game (13):
 - Welcome to the haunted house.
 - Answer correctly to stay alive.
 - Get one wrong, and you go to the basement.
-- The answer is 6.
-- To the basement!
 - Pick a door.
 - One of them has a ghost behind it…
 - Wooo.
+- Everyone survives!
+- To the basement!
+- Everyone escaped the basement!
 - Quick!
 - Solve the sum to escape!
-- Everyone escaped the basement!
-- Everyone survives!
-
-Questions, words and answers (135, 4,190 characters), for example:
-- How many zeros are in one million?
-- What is a baby dog called?
-- The answer is Puppy.
-- How many continents are there?
+- The answer is 6.
 - The answer is 7.
 
-Not spoken: 9 sentences with a player's name (e.g. “{name} is now a ghost.”).
+Questions, words and answers (134, 4,174 characters), for example:
+- What is a baby kangaroo called?
+- The answer is Joey.
+- Which planet is known as the Red Planet?
+- The answer is Mars.
+- Which animal is the tallest in the world?
+
+Not spoken: 9 sentences with a player's name (e.g. “{name} and {name} and {name}, to the basement!”).
 
 ## Bomb Squad (bomb) · host
 
@@ -1679,8 +1684,8 @@ Questions, words and answers (8, 166 characters), for example:
 - The squad defused 4 of 6 bombs!
 - Three strikes.
 - The squad defused 3 bombs.
-- The squad defused 1 bombs.
 - The squad defused 2 bombs.
+- The squad defused 1 bombs.
 
 Not spoken: 2 sentences with a player's name (e.g. “{name} has the cutters.”).
 
@@ -1692,11 +1697,11 @@ Every game (3):
 - Boom!
 
 Questions, words and answers (56, 1,084 characters), for example:
-- Name something you plug in!
-- Name a movie!
-- Name something in a garage!
-- Name a cartoon character!
-- Name a city!
+- Name a fast food restaurant!
+- Name a job!
+- Name something in a bathroom!
+- Name something that flies!
+- Name something at the beach!
 
 Not spoken: 3 sentences with a player's name (e.g. “{name} starts.”).
 
@@ -1723,13 +1728,13 @@ Every game (18):
 - And they got away with it!
 
 Questions, words and answers (37, 1,748 characters), for example:
-- It happened in the Library, with the Roller skates.
+- It happened in the Library, with the Umbrella.
 - It happened in the Wine Cellar, with the Fishing rod.
-- It happened in the Kitchen, with the Candle.
-- It happened in the Wine Cellar, with the Roller skates.
-- It happened in the Observatory, with the Ladder.
+- It happened in the Kitchen, with the Rope.
+- It happened in the Ballroom, with the Umbrella.
+- It happened in the Library, with the Roller skates.
 
-Not spoken: 10 sentences with a player's name (e.g. “The thief was {name} (The Pilot)!”).
+Not spoken: 10 sentences with a player's name (e.g. “The thief was {name} (The Librarian)!”).
 
 ## Bracket Battle (bracket) · host
 
@@ -1746,20 +1751,20 @@ Every game (10):
 - Nobody saw that coming.
 
 Questions, words and answers (75, 2,545 characters), for example:
-- The best secret talent.
-- The scariest thing in the kitchen.
-- The worst thing to whisper in a library.
-- The best thing to bring to a deserted island.
-- The best thing about Mondays.
+- The best name for a boat owned by a dentist.
+- The best thing to bury in a time capsule.
+- The best excuse for being late.
+- The best invention for lazy mornings.
+- The best name for a pet rock.
 
-Not spoken: 14 sentences with a player's name (e.g. “The champion is Seventeen bees, by {name}!”), 80 with typed text (e.g. “Glitter, or Seventeen bees?”).
+Not spoken: 14 sentences with a player's name (e.g. “The champion is A very confused goose, by {name}!”), 80 with typed text (e.g. “The moon, or A very confused goose?”).
 
 ## Act Natural (faker) · host
 
-Every game (36):
+Every game (38):
 - Act Natural!
 - One of you is faking.
-- Point.
+- Hands Up.
 - Read your phone, and keep it secret.
 - Three.
 - Two.
@@ -1773,32 +1778,34 @@ Every game (36):
 - Same faker.
 - Try again.
 - Fingers.
-- The instruction was: Hold up 1 to 5 fingers: how spicy you like your food.
-- Hands Up.
+- The instruction was: Hold up 1 to 5 fingers: how many siblings you have.
+- Point.
 - The faker got away with it all round.
 - New round, new faker.
-- The instruction was: Raise your hand if you have ever locked yourself out.
-- The instruction was: Hold up 1 to 5 fingers: how many times you hit snooze.
-- Caught!
-- The instruction was: Hold up 1 to 5 fingers: how much you like karaoke.
-- The instruction was: Raise your hand if you have ever fallen asleep in a movie theater.
-- The instruction was: Hold up 1 to 5 fingers: how many hours of sleep you got last night (5 means 5 or more).
-- The instruction was: Hold up 1 to 5 fingers: how many siblings you have.
-- The instruction was: Point at the person most likely to become famous.
-- The instruction was: Hold up 1 to 5 fingers: how many countries you have visited (5 means 5 or more).
-- The instruction was: Hold up 1 to 5 fingers: how many cups of coffee or tea you have a day.
-- The instruction was: Point at the person most likely to win a game show.
 - The instruction was: Hold up 1 to 5 fingers: how messy your room is right now.
-- The instruction was: Hold up 1 to 5 fingers: how much you like camping.
-- The instruction was: Hold up 1 to 5 fingers: how good a driver you are.
-- The instruction was: Hold up 1 to 5 fingers: how good you are at keeping secrets.
-- The instruction was: Hold up 1 to 5 fingers: how much you like scary movies.
-
-Questions, words and answers (24, 1,646 characters), for example:
-- The instruction was: Point at the person who takes the longest to get ready.
+- The instruction was: Hold up 1 to 5 fingers: how many countries you have visited (5 means 5 or more).
+- The instruction was: Hold up 1 to 5 fingers: how much you like karaoke.
+- The instruction was: Raise your hand if you are a morning person.
+- Caught!
+- The instruction was: Hold up 1 to 5 fingers: how many hours of sleep you got last night (5 means 5 or more).
+- The instruction was: Hold up 1 to 5 fingers: how many cups of coffee or tea you have a day.
+- The instruction was: Point at the person most likely to talk their way out of a ticket.
+- The instruction was: Raise your hand if you like pineapple on pizza.
+- The instruction was: Hold up 1 to 5 fingers: how spicy you like your food.
 - The instruction was: Raise your hand if you can whistle.
-- The instruction was: Point at the person with the best laugh.
-- The instruction was: Raise your hand if you can touch your toes.
+- The instruction was: Point at the person most likely to win a game show.
+- The instruction was: Point at the person who takes the longest to get ready.
+- The instruction was: Hold up 1 to 5 fingers: how much you like scary movies.
+- The instruction was: Hold up 1 to 5 fingers: how good you are at keeping secrets.
+- The instruction was: Hold up 1 to 5 fingers: how good a driver you are.
+- The instruction was: Hold up 1 to 5 fingers: how many times you hit snooze.
+- The instruction was: Hold up 1 to 5 fingers: how much you like camping.
+
+Questions, words and answers (22, 1,525 characters), for example:
+- The instruction was: Raise your hand if you have been on TV.
+- The instruction was: Point at the person most likely to adopt ten cats.
+- The instruction was: Point at the person who would be the worst spy.
+- The instruction was: Raise your hand if you have ever locked yourself out.
 - The instruction was: Raise your hand if you have cried at a cartoon.
 
 Not spoken: 3 sentences with a player's name (e.g. “It was {name}!”).
@@ -1813,20 +1820,20 @@ Every game (14):
 - Yes or no.
 - Your guess.
 - Higher or lower?
-- The real answer: 67 percent.
-- So close!
-- The real answer: 50 percent.
 - The real answer: 83 percent.
 - Way off!
+- The real answer: 67 percent.
+- So close!
 - The real answer: 17 percent.
 - The real answer: 33 percent.
+- The real answer: 50 percent.
 
-Questions, words and answers (248, 11,208 characters), for example:
-- People who have been stung by a bee.
-- What percent of this room have been stung by a bee?
-- The guess is 65 percent.
-- People who put ketchup on eggs.
-- What percent of this room put ketchup on eggs?
+Questions, words and answers (247, 11,180 characters), for example:
+- People who have pretended to like a gift.
+- What percent of this room have pretended to like a gift?
+- The guess is 27 percent.
+- People who still know their childhood phone number.
+- What percent of this room still know their childhood phone number?
 
 Not spoken: 1 sentence with a player's name (e.g. “{name} knows this room best!”).
 
@@ -1837,21 +1844,21 @@ Every game (13):
 - A different kind of puzzle every round.
 - Type your answer.
 - Faster is better.
-- Say it out loud.
+- Double points on this one!
 - Zoomed in.
 - What is it?.
-- Double points on this one!
-- What does it say?.
 - Somebody starts this one frozen!
+- What does it say?.
 - Last place gets a little help.
 - Use it well.
+- Say it out loud.
 - Put them together.
 
-Questions, words and answers (170, 2,138 characters), for example:
-- I love you!
-- Parrot!
-- Paradise!
-- Telescope!
-- Saying.
+Questions, words and answers (171, 2,158 characters), for example:
+- Movie.
+- Ratatouille!
+- Tractor!
+- Eggs over easy!
+- Helicopter!
 
 Not spoken: 3 sentences with a player's name (e.g. “{name} has it!”).
