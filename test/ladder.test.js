@@ -21,7 +21,7 @@ for (let g = 0; g < 2000; g++) {
   }
   if (s.phase !== 'over') { if (!fails) console.log('stuck', s.phase); fails++; }
   assert.equal(asked.length, G.QUESTIONS); assert.equal(new Set(asked).size, G.QUESTIONS);
-  for (const p of players) { const v = s.scores[p.pid]; assert.ok(v === 0 || G.RUNGS.includes(v)); sum += s.pos[p.pid]; cnt++; if (s.pos[p.pid] === 10) tops++; }
+  for (const p of players) { const v = s.scores[p.pid]; assert.ok(v % 1000 <= 1000 && (v - s.rights[p.pid] * G.BONUS === 0 || G.RUNGS.includes(v - s.rights[p.pid] * G.BONUS))); sum += s.pos[p.pid]; cnt++; if (s.pos[p.pid] === 10) tops++; }
   prev = s;
 }
 // one game by hand
@@ -44,7 +44,7 @@ assert.deepEqual([s.pos.a, s.pos.b], [4, 3]);
 next(); G.act(s, 'a', { type: 'life', name: 'net' }, t); wrong('a'); G.act(s, 'b', { type: 'life', name: 'double' }, t); right('b'); wrong('c'); next();
 assert.equal(s.res.a.how, 'saved'); assert.equal(s.pos.a, 4); assert.equal(s.pos.b, 5);
 next(); wrong('a'); wrong('b'); G.act(s, 'c', { type: 'hold' }, t); next();
-assert.equal(s.pos.a, 3); assert.equal(s.scores.a, 5000); assert.equal(s.res.a.how, 'fell'); assert.equal(s.pos.b, 3);
+assert.equal(s.pos.a, 3); assert.equal(s.scores.a, 5000 + s.rights.a * G.BONUS); assert.equal(s.res.a.how, 'fell'); assert.equal(s.pos.b, 3);
 // no answer by the bell counts as holding
 next(); right('a'); t += 1e5; G.tick(s, t); assert.equal(s.phase, 'lock'); next(); assert.equal(s.res.b.how, 'held'); assert.equal(s.pos.a, 4);
 const tv = G.tvView(s, t); assert.equal(tv.climbers.length, 3); assert.ok(tv.moves);

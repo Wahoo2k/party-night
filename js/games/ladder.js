@@ -15,6 +15,7 @@ export const meta = {
 export const RUNGS = [1000, 2000, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 export const SAFE = [2, 5];                    // rung indexes that lock in (5,000 and 50,000)
 export const QUESTIONS = 10;
+export const BONUS = 100;                       // per right answer, on top of your rung
 export const LEVEL = n => Math.min(LEVELS.length - 1, Math.floor(n / 2));   // two questions per level, easiest first
 const LEVEL_NAME = ['Warm-up', 'Easy', 'Tricky', 'Hard', 'Expert'];
 export const TIMES = { intro: 9000, question: 30000, lock: 2600, result: 7000 };
@@ -27,10 +28,10 @@ export function setup(players, rnd = Math.random, prev = null) {
     game: 'ladder',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     decks: LEVELS.map(b => shuffle(b.map((_, i) => i), rnd)),
-    pos: {}, life: {}, scores: {}, n: -1, round: 0,
+    pos: {}, life: {}, scores: {}, rights: {}, n: -1, round: 0,
     phase: 'intro', deadline: Date.now() + TIMES.intro,
   };
-  players.forEach(p => { s.pos[p.pid] = 0; s.scores[p.pid] = 0; s.life[p.pid] = { fifty: true, net: true, double: true }; });
+  players.forEach(p => { s.pos[p.pid] = 0; s.scores[p.pid] = 0; s.rights[p.pid] = 0; s.life[p.pid] = { fifty: true, net: true, double: true }; });
   // Don't open with the questions the last game used.
   if (prev?.game === 'ladder' && prev.used) prev.used.forEach(([lv, i]) => { const d = s.decks[lv], k = d.indexOf(i); if (k >= 0) d.push(d.splice(k, 1)[0]); });
   s.used = [];
@@ -63,10 +64,10 @@ function result(s, now) {
     const pick = s.picks[p.pid], from = s.pos[p.pid], use = s.use[p.pid] || null;
     let how, to = from;
     if (pick === undefined || pick === 'hold') how = 'held';
-    else if (pick === s.q.answer) { to = Math.min(RUNGS.length, from + (use === 'double' ? 2 : 1)); how = to > from ? 'up' : 'top'; }
+    else if (pick === s.q.answer) { s.rights[p.pid]++; to = Math.min(RUNGS.length, from + (use === 'double' ? 2 : 1)); how = to > from ? 'up' : 'top'; }
     else if (use === 'net') how = 'saved';
     else { to = floorOf(from); how = to < from ? 'fell' : 'missed'; }
-    s.pos[p.pid] = to; s.scores[p.pid] = worth(to);
+    s.pos[p.pid] = to; s.scores[p.pid] = worth(to) + s.rights[p.pid] * BONUS;   // the bonus splits ties between players on the same rung
     res[p.pid] = { how, from, to, use, pick: pick === undefined ? null : pick };
   }
   s.res = res;
@@ -177,7 +178,7 @@ export function renderTV(v, el) {
   const ground = v.climbers.filter(c => c.pos === 0);
   const ladder = `<div class="ladder lall">${v.rungs.map((r, i) => `<div class="rung ${at(i).length ? 'has' : ''} ${v.safe.includes(i) ? 'safe' : ''}"><span>${i + 1}</span><b>${money(r)}</b><em>${at(i).map(chip).join('')}</em></div>`).reverse().join('')}<div class="rung ground"><span></span><b>Start</b><em>${ground.map(chip).join('')}</em></div></div>`;
   let h = '';
-  if (v.phase === 'intro') h = `<p class="cat">Ten questions, each harder than the last</p><h2>Everyone climbs at once</h2><div class="lrules"><p><b>Right</b> Up one rung.</p><p><b>Wrong</b> Down to your last safe rung: 5,000 or 50,000.</p><p><b>Not sure</b> Hold your spot and stay where you are.</p><p><b>Lifelines</b> One use each: 50:50, Safety net, Double climb.</p></div><button class="btn" data-host="next">Start</button>`;
+  if (v.phase === 'intro') h = `<p class="cat">Ten questions, each harder than the last</p><h2>Everyone climbs at once</h2><div class="lrules"><p><b>Right</b> Up one rung.</p><p><b>Wrong</b> Down to your last safe rung: 5,000 or 50,000.</p><p><b>Not sure</b> Hold your spot and stay where you are.</p><p><b>Ties</b> Every right answer adds 100.</p><p><b>Lifelines</b> One use each: 50:50, Safety net, Double climb.</p></div><button class="btn" data-host="next">Start</button>`;
   else if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${money(p.score)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const R = v.phase === 'result';
