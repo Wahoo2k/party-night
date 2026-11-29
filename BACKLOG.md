@@ -453,3 +453,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Taglines on the boxes are first drafts, written quickly; Tom has not read them all.
 - TV timer bar now glides to the deadline in one run; GOAT Toss heading row keeps one height.
 - Site no longer mentions bots (Tom, 29 Nov): the live demo is described as the real game playing itself.
+
+## 29 Nov: buying made easier, sharing limits, and an outage
+- OUTAGE: the TV page did not load on the live site from about 11:50 to 13:45 ET. A comment added to the end of a line in js/tv.js swallowed the rest of that line. Fixed; test/extras.test.js now checks that every page script parses.
+- Launcher (when selling is on): "Already bought? Link this screen" shows a QR to the account page and unlocks by itself.
+- Server (function `party` v5): 4 screens per account (was 10); 2 screens may play paid games at the same moment. A third finishes its game and is told the account is in use elsewhere. Tom said not to add the cool-down on swapping screens. Columns added to party.tvs: playing_at (used), removed_at (unused).
+- Checkout already offers whatever wallets Stripe has switched on (no payment method is forced); the phone stays signed in on the account page already. Neither was checked in Stripe or on a phone today.
+- Not tested against the real server from here (the container cannot reach it): the playing heartbeat, the "in use elsewhere" screen, the 4-screen refusal.
