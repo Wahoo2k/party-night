@@ -6,6 +6,7 @@ import { FREE, CLASSICS, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
 //   tvView(state) / phoneView(state, pid)   renderTV(view, el) / renderPhone(view, el, send)
 // Later: an `owned` list from the player's account decides which games unlock.
 import { HOW, FACTS } from './guide.js';
+import { NO_TV } from './notv.js';
 import * as werewolf from './werewolf.js';
 import * as imposter from './imposter.js';
 import * as bluff from './bluff.js';
@@ -84,7 +85,7 @@ for (const [id, G] of Object.entries(GAMES)) {
 export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'taboo', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'truths', 'meld', 'meter', 'crowd', 'rebus', 'clash', 'bowl', 'imposter', 'memory'];
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
-export const NO_TV = ['fib', 'survive', 'gold', 'rps', 'grid', 'story', 'oneword', 'funny', 'bluff', 'whosaid', 'truths', 'split', 'letters', 'quick', 'estimate', 'ladder', 'haunted', 'lineup', 'blackjack', 'hearts', 'gofish', 'clash', 'bluffcards', 'memory', 'werewolf', 'imposter', 'missions'];
+export { NO_TV } from './notv.js';
 // The launcher's rows: a short "start here", the free games, then one row per pack (js/packs.js is the one place
 // that says which game is in which pack).
 const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥' };

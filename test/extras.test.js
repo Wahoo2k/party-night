@@ -63,3 +63,10 @@ const mk = (n = 3, rounds = 6) => { const s = { players: Array.from({ length: n 
   const t = mk(4, 6); t.scores = { p0: 300, p1: 200, p2: 0, p3: 0 }; twRound(t, 4, 0); assert.equal(t.tw.underdog, null, 'a tie at the bottom: no boost');
 }
 console.log('ok extras');
+
+// The phone's short game list (js/games/list.js) must match the games themselves, and each game must be loadable
+// on its own by its id.
+{ const { GAMES } = await import('../js/games/index.js'), { INFO } = await import('../js/games/list.js'), fs = await import('node:fs');
+  assert.deepEqual(Object.keys(INFO).sort(), Object.keys(GAMES).sort(), 'run node tools/gamelist.mjs');
+  for (const [id, G] of Object.entries(GAMES)) { assert.deepEqual(INFO[id], [G.meta.name, G.meta.min, G.meta.max], id + ': run node tools/gamelist.mjs'); assert.ok(fs.existsSync(new URL(`../js/games/${id}.js`, import.meta.url)), id); assert.ok(!/from '\.\/index\.js'/.test(fs.readFileSync(new URL(`../js/games/${id}.js`, import.meta.url), 'utf8')), id + ' must not pull in every game'); }
+  console.log('ok game list'); }

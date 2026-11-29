@@ -1,5 +1,6 @@
 // Phone controller page: joins a room, shows whatever the TV sends for this player.
-import { GAMES, NO_TV } from './games/index.js';
+import { known, info, loaded, load } from './games/lazy.js';
+import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
 import { esc, store as localStore, uid, cleanCode, drawScene } from './ui.js';
 import { buzz } from './sfx.js';
@@ -96,7 +97,23 @@ function onMessage(m) {
   const s = JSON.stringify(m.view);
   if (s === lastView) return;
   lastView = s;
-  render(m.view);
+  show(m.view);
+}
+// A game's code is fetched the first time it is needed. The screen before it stays up for the moment that takes.
+const OUTSIDE = ['lobby', 'audience', 'kicked', 'full'];
+let waitingView = null, loadTries = 0;
+function show(v) {
+  const pick = v._gameId || v.game;
+  if (pick && known(pick) && !loaded(pick)) load(pick).catch(() => {});   // get the chosen game ready while everyone is still in the lobby
+  if (!v.game || !known(v.game) || loaded(v.game) || OUTSIDE.includes(v.phase)) { waitingView = null; return render(v); }
+  const first = !waitingView; waitingView = v;
+  if (!first) return;
+  const go = () => load((waitingView || v).game).then(() => { loadTries = 0; const w = waitingView; waitingView = null; if (w) render(w); }).catch(() => {
+    if (!waitingView) return;
+    if (++loadTries >= 2) app.innerHTML = '<div class="panel"><h2>Loading the game…</h2><p class="say">This is taking a while. Check your connection.</p></div>';
+    setTimeout(go, Math.min(4000, 800 * loadTries));
+  });
+  go();
 }
 
 let lastPhaseSeen = '';
@@ -105,7 +122,7 @@ function render(v) {
   document.body.classList.toggle('nodraw', !!v._nodraw);
   if (v._me) { myFace = v._me; document.body.style.setProperty('--me', v._me[1]); if (statusEl.dataset.s === 'live') statusEl.textContent = `${v._me[0][0] === '~' ? '' : v._me[0] + ' '}${v._as || (v.phase === 'lobby' && v.me) || name} · ${code}`; }
   // In a game the header shrinks to one line with the game's name and art, and the phone takes the game's colors.
-  const inGame = !!v.game && !['lobby', 'audience', 'kicked', 'full'].includes(v.phase) && !!GAMES[v.game];
+  const inGame = !!v.game && !['lobby', 'audience', 'kicked', 'full'].includes(v.phase) && known(v.game);
   document.body.classList.toggle('ingame', inGame);
   { const hold = v.phase === 'lobby' && !!v._noTv; if (hold !== tvHold) { tvHold = hold; tvBox(); } }   // with no TV, its picture is only worth the space once a game is on
   document.body.dataset.theme = inGame ? v._theme || '' : '';
@@ -144,7 +161,7 @@ function render(v) {
   }
   if (v.phase === 'lobby') {
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
-      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${NO_TV.filter(id => GAMES[id]).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(GAMES[id].meta.name)} (${GAMES[id].meta.min}–${GAMES[id].meta.max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
+      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${NO_TV.filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${v._teams ? `<div class="teampick"><p class="muted">Pick your team. You can switch until the game starts.</p><div class="teams2">${v._teams.map((t, k) => `<button class="teambtn tb${k} ${v._team === k ? 'on' : ''}" data-team="${k}"><b>${esc(t.name)}</b><small>${t.members.map(esc).join(', ') || 'Nobody yet'}</small></button>`).join('')}</div><form id="tnf" class="row teamname"><input id="tn" maxlength="16" autocomplete="off" placeholder="Name your team" value=""><button class="btn ghost small" type="submit">Rename</button></form></div>` : ''}
@@ -171,7 +188,8 @@ function render(v) {
   const wrap = document.createElement('div');
   wrap.className = 'panel';
   app.replaceChildren(wrap);
-  (GAMES[v.game] || GAMES.werewolf).renderPhone(v, wrap, send);
+  const G = loaded(v.game);
+  if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
   polish(v, wrap, isNew);
   document.getElementById('hostfab')?.remove();
   if (v._remote) {
@@ -266,7 +284,7 @@ function polish(v, wrap, isNew) {
   typingCheck();
   const canAct = !!wrap.querySelector('button:not([disabled]):not(#leave), input:not([disabled]), textarea, canvas, [data-pad], svg.pad');
   // A bar across the top of every screen says, in one line, whether it is your move and what to do.
-  const help = (GAMES[v.game] || {}).phoneHelp?.(v) || null;
+  const help = (loaded(v.game) || {}).phoneHelp?.(v) || null;
   const go = help ? !help.wait && canAct : canAct;
   if (go && !couldAct && !v._paused) { buzz([60, 40, 60]); chime(); }
   if (v.phase !== 'over' && v.phase !== 'spectate') {

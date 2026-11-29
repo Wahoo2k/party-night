@@ -420,3 +420,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - The old "one insider knows the worth" game is gone. Removed from the play-without-a-TV list.
 - Seen in a browser with bots: bidding, sold, inspection, vote, final. Not balanced by real play; numbers are first guesses.
 - Performance ideas noted for Tom (not done): load only the game being played, cache art and sound on the device, lighter effects in the TV app, smaller cover pictures.
+
+## 29 Nov: speed pass
+- Phones download only the game being played (js/games/lazy.js, list.js, notv.js). Code fetched at join: about 100 KB, was about 2.8 MB. The chosen game is fetched while people are still in the lobby. After adding a game or renaming one, run `node tools/gamelist.mjs` (a test fails if you forget).
+- sw.js keeps art, fonts and sound on the device after first use (checked again after a day). Code and pages are never kept, so updates show at once. Safari audio slices handled.
+- 79 cover and backdrop pictures re-saved at 1280 px: 22 MB down to 13.7 MB.
+- TVs already had a light mode (no blur, no moving backdrop); the backdrop timer now stops there too.
+- Not done: the TV still redraws the whole game screen every second while a clock runs. Changing that safely means touching how all 64 games draw; left for a separate pass if TVs still feel slow.
