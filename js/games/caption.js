@@ -18,9 +18,16 @@ export const PICS = [
   ['cap-06', 'an office meeting where a horse sits at the table and nobody mentions it'], ['cap-08', 'two astronauts on the moon staring at a parking ticket on their rover'], ['cap-09', 'a doctor showing a patient an x-ray with a rubber duck in it'],
   ['cap-05', 'a couple at a fancy restaurant; the waiter is presenting a single pea under a silver dome'], ['cap-07', 'a man asleep on a pool float drifting far out at sea past a lighthouse and a cargo ship'], ['cap-10', 'a wedding where the groom is checking his phone and the bride is checking hers'], ['cap-11', 'a firefighter up a tree while a cat on the ground watches'], ['cap-12', 'a pirate at an airport security checkpoint emptying hooks and swords into a tray'],
 ];
-// Every planned picture is in. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
+// Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
-export const PLANNED = [];
+export const PLANNED = [
+  ['cap-13', 'a dentist\'s waiting room where a great white shark in a cardigan reads a magazine and the other patients lean away'],
+  ['cap-14', 'a sauna where a snowman sits calmly between two sweating, worried men'],
+  ['cap-15', 'two removal men carrying a grand piano up a rope ladder into a treehouse'],
+  ['cap-16', 'a crowded office elevator with a dripping scuba diver in full gear among the suits'],
+  ['cap-17', 'a lifeguard on a tall chair seriously watching over a puddle in an empty car park'],
+  ['cap-18', 'a yoga class with a giraffe in the back row, neck bent under the ceiling'],
+];
 export const EACH = 100, FAVORITE = 100;
 export const TIMES = { write: 60000, vote: 25000, settle: 3400, after: 7000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
