@@ -24,7 +24,7 @@ import android.widget.Toast;
  * Back first asks the page whether it has somewhere to go back to; only a second Back at the top level leaves.
  */
 public class MainActivity extends Activity {
-    private static final String HOME = "wahoo2k.github.io";
+    private static final java.util.List<String> HOME = java.util.Arrays.asList("couchcommotion.com", "www.couchcommotion.com");
     private WebView web;
     private long lastBack;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (HOME.equals(u.getHost())) return false;                 // our own pages stay in the app
+                if (HOME.contains(u.getHost())) return false;                 // our own pages stay in the app
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
             }
