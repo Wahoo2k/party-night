@@ -89,7 +89,7 @@ export const NO_TV = ['fib', 'survive', 'gold', 'rps', 'auction', 'grid', 'story
 // that says which game is in which pack).
 const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥' };
 export const SHELVES = [
-  { id: 'featured', name: '⭐ Start here', games: ['funny', 'ducks', 'bluff', 'trivia', 'sketch', 'doodle', 'whosaid', 'werewolf'] },
+  { id: 'featured', name: '⭐ Good first games', games: ['funny', 'ducks', 'bluff', 'trivia', 'sketch', 'doodle', 'whosaid', 'werewolf'] },
   { id: 'all', name: 'All games' },
   { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id)) },
   ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),
