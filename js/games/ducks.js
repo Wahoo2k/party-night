@@ -5,7 +5,7 @@
 import { esc } from '../ui.js';
 
 export const meta = {
-  how: ['Swipe up on your phone to toss two goats onto the table. With four or more players, everybody tosses at the same time.', 'How they land scores points: hooves up and on all fours are 5, a nose dive is 10, a horn stand is 15. Two the same is worth four times as much.', 'Keep tossing to build your turn, or bank your points to keep them.', "If the goats land on two different sides they butt heads and you lose the turn's points. First to 100 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make the thrower toss again before banking.'],
+  how: ['Swipe up on your phone to toss two goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up and on all fours are 5, a nose dive is 10, a horn stand is 15. Two the same is worth four times as much.', 'Keep tossing to build your turn, or bank your points to keep them.', "If the goats land on two different sides they butt heads and you lose the turn's points. First to 100 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make the thrower toss again before banking.'],
   id: 'ducks',
   name: 'GOAT Toss',
   min: 2,
@@ -88,11 +88,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return st;
 }
 
-// ---------- everyone at once (4+ players) ----------
+// ---------- everyone at once (3+ players) ----------
 // A round: everybody tosses together. Whoever is still standing then chooses, secretly, to toss again or bank; the
 // choices play out together, and so on until every player has banked or butted heads. Then the next round. The game
 // ends at the end of a round in which somebody has reached the target: highest score wins, a tie plays on.
-export const TOGETHER_MIN = 4;
+export const TOGETHER_MIN = 3;   // two players take turns, head to head
 export const TG = { first: 10000, choose: 10000, anim: 2600, show: 2000, roundEnd: 3000 };
 const newPen = () => ({ pts: 0, state: 'in', choice: null, last: null, got: 0, lost: 0, kept: 0, tossed: false });
 const tgIn = s => s.order.filter(pid => s.tg.pens[pid].state === 'in');

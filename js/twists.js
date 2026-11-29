@@ -26,7 +26,7 @@ export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, 
   s.tw = {
     unit, rounds, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && s.players.length > 2, bar: cfg.bar || 'the right answer',
     doubles: Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
-    down: each(TW.downs), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && s.players.length > 2 ? TW.freezes : 0), bet: each(s.players.length > 2 ? TW.bets : 0),
+    down: each(TW.downs), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && s.players.length > 2 ? TW.freezes : 0), bet: each(cfg.bets !== false && s.players.length > 2 ? TW.bets : 0),   // cfg.bets false: no side bets in this game
     grudge: {},   // victim pid -> { thief pid: true }: a steal the other way takes double
     underdog: null, boosted: false, rights: null,
     use: {},      // this round: pid -> { kind, target }. One per player, and it cannot be taken back.

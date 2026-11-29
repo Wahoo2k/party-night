@@ -37,7 +37,7 @@ console.log('games ok, fails', fails, 'avg turns/game', (turns / 2000).toFixed(1
 // Twists: double or nothing, and "one more!"
 {
   const players = ['a', 'b', 'c'].map(pid => ({ pid, name: pid.toUpperCase() }));
-  const s = G.setup(players, () => 0, null); const cur = () => s.order[s.t % s.order.length];
+  const s = G.setup(players, () => 0, null, { together: false }); const cur = () => s.order[s.t % s.order.length];
   // a dare: only someone else, only with points on the table, only once; the thrower cannot bank until they toss
   s.turnPts = 20; const thrower = cur(), other = s.order.find(p => p !== thrower);
   G.act(s, thrower, { type: 'dare' }, 1000); assert.equal(s.forced, null, 'the thrower cannot dare themselves');
@@ -46,18 +46,18 @@ console.log('games ok, fails', fails, 'avg turns/game', (turns / 2000).toFixed(1
   assert.equal(G.phoneView(s, thrower, 1100).forced, true); assert.equal(G.phoneView(s, other, 1100).canDare, false);
   G.act(s, thrower, { type: 'toss' }, 1200, () => 0.9); assert.equal(s.forced, null, 'the toss clears the dare');
   // double or nothing: banking doubles
-  const d = G.setup(players, () => 0, null); d.twist = 'double'; d.turnPts = 12; const t2 = d.order[0];
+  const d = G.setup(players, () => 0, null, { together: false }); d.twist = 'double'; d.turnPts = 12; const t2 = d.order[0];
   G.act(d, t2, { type: 'bank' }, 1000); assert.equal(d.scores[t2], 24); assert.equal(d.banked, 24);
   // ...and butting heads costs ten from the bank (left + right sides)
-  const e = G.setup(players, () => 0, null); e.twist = 'double'; const t3 = e.order[0]; e.scores[t3] = 30; e.turnPts = 8;
+  const e = G.setup(players, () => 0, null, { together: false }); e.twist = 'double'; const t3 = e.order[0]; e.scores[t3] = 30; e.turnPts = 8;
   let k = 0; G.act(e, t3, { type: 'toss' }, 1000, () => [0.5, 0.1, 0.4][k++] ?? 0.5);
   if (e.last.bust) assert.equal(e.scores[t3], 20, 'a bust on a double turn costs 10');
   // nobody gets a twist on their first turn
-  const f = G.setup(players, () => 0, null); assert.equal(f.twist, null);
-  // everyone at once (4+ players): waves of tosses, secret toss-or-bank, round ends when all are banked or out
+  const f = G.setup(players, () => 0, null, { together: false }); assert.equal(f.twist, null);
+  // everyone at once (3+ players): waves of tosses, secret toss-or-bank, round ends when all are banked or out
 {
   const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })); const s = G.setup(ps); let t = Date.now();
-  assert.equal(s.mode, 'together'); assert.equal(G.setup(ps.slice(0, 3)).mode, undefined);
+  assert.equal(s.mode, 'together'); assert.equal(G.setup(ps.slice(0, 2)).mode, undefined); assert.equal(G.setup(ps.slice(0, 3)).mode, 'together');
   const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
   // wave 1: nobody can bank; a 'bank' is ignored
   G.act(s, 'a', { type: 'bank' }, t); assert.ok(!s.tg.pens.a.choice);
