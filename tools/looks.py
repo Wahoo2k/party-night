@@ -1,3 +1,4 @@
+import os
 # Each launch game gets a look of its own on top of its family's: the backdrop is the game's own cover painting under
 # a wash of its main color, and the panel, border and headline colors are taken from that cover. Layout is untouched.
 # Run: python3 tools/looks.py   (rewrites the block between the LOOKS markers at the end of css/app.css)
@@ -31,7 +32,8 @@ for g in GAMES:
     seen.append((g, p, s))
     wash = 'linear-gradient(%s,%s 38%%,%s)' % (hexa(p, 60, 10, 'b8'), hexa(p, 60, 12, '5c'), hexa(p, 60, 8, 'e6'))
     vars_ = '--panel:%s;--line:%s;--moon:%s;--dim:%s' % (hexa(p, 55, 13, ''), hexa(p, 78, 60, ''), hexa(s, 92, 76, ''), hexa(p, 45, 86, ''))
-    out.append('body[data-game=%s]:not(.phone),.pvbox[data-game=%s]{%s;--pat:%s,url(../art/%s.jpg) center/cover}' % (g, g, vars_, wash, g))
+    bg = g + '-bg' if os.path.exists('art/%s-bg.jpg' % g) else g   # a cover drawn as a game box keeps a flat picture for the backdrop
+    out.append('body[data-game=%s]:not(.phone),.pvbox[data-game=%s]{%s;--pat:%s,url(../art/%s.jpg) center/cover}' % (g, g, vars_, wash, bg))
     out.append('.pvstage[data-game=%s],body.phone[data-g=%s]{%s}' % (g, g, vars_))
     out.append('.tcard.tg-%s h2{color:%s}.ceremony[data-game=%s] h2,.standings[data-game=%s] h2{color:%s}' % (g, hexa(s, 92, 76, ''), g, g, hexa(s, 92, 76, '')))
 css = open('css/app.css').read()

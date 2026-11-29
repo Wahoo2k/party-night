@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf8><link rel=stylesheet href=../css/app.css>
+<style>
+html,body{margin:0}body{width:1280px;height:965px;overflow:hidden;background:radial-gradient(90% 70% at 50% 35%,#3a2f8f,#14123a 75%);font-family:Rubik,sans-serif;position:relative}
+.floor{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(#1b1850,#0e0c2b)}
+.dot{position:absolute;border-radius:50%;opacity:.55}
+.scene{position:absolute;left:50%;top:50%;width:0;height:0;perspective:2600px}
+.box{position:absolute;transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(-15deg) rotateY(-27deg);width:700px;height:700px;left:-30px;top:-10px}
+.face{position:absolute;left:0;top:0;backface-visibility:hidden;overflow:hidden}
+.front{width:700px;height:700px;transform:translateZ(85px);background:#FFC83D;border-radius:10px}
+.side{width:170px;height:700px;left:265px;transform:rotateY(90deg) translateZ(350px);background:#E2463C;border-radius:6px}
+.top{width:700px;height:170px;top:265px;transform:rotateX(90deg) translateZ(350px);background:#ffd96b;border-radius:6px}
+.shadow{position:absolute;left:-380px;top:330px;width:900px;height:120px;background:radial-gradient(closest-side,#000a,#0000);filter:blur(14px)}
+/* front art */
+.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 46%,#ffb52e 0 9deg,#FFC83D 9deg 18deg)}
+.bubble{position:absolute;left:60px;right:60px;top:92px;height:440px;background:#FFF4E0;border:12px solid #14123A;border-radius:70px;box-shadow:14px 14px 0 #14123A}
+.bubble::after{content:'';position:absolute;left:92px;bottom:-78px;width:0;height:0;border:44px solid transparent;border-top:70px solid #14123A;border-left-width:10px;transform:skewX(-18deg)}
+.bubble::before{content:'';position:absolute;z-index:2;left:104px;bottom:-48px;width:0;height:0;border:30px solid transparent;border-top:52px solid #FFF4E0;border-left-width:6px;transform:skewX(-18deg)}
+.l1{position:absolute;left:0;right:0;top:44px;text-align:center;font-weight:900;font-size:92px;line-height:1;color:#14123A;letter-spacing:-.01em}
+.blank{position:absolute;left:70px;right:70px;top:330px;height:12px;border-radius:9px;background:#14123A}
+.funny{position:absolute;left:0;right:0;top:158px;text-align:center;font-weight:900;font-size:150px;white-space:nowrap;line-height:1;color:#FF5A4E;transform:rotate(-5deg);-webkit-text-stroke:10px #14123A;paint-order:stroke fill;text-shadow:9px 9px 0 #14123A;letter-spacing:.01em}
+.funny span{display:inline-block}
+.tag{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:800 34px/1 Outfit,sans-serif;color:#14123A}
+.tag b{display:inline-block;background:#14123A;color:#FFC83D;padding:12px 26px;border-radius:99px}
+.badge{position:absolute;right:26px;top:26px;width:132px;height:132px;border-radius:50%;background:#2ED3B7;border:8px solid #14123A;display:grid;place-items:center;text-align:center;font:900 26px/1.05 Rubik,sans-serif;color:#04261f;transform:rotate(12deg);z-index:3}
+.logo{position:absolute;left:28px;top:24px;display:flex;align-items:center;gap:8px;font:900 22px/1 Rubik,sans-serif;color:#14123A;z-index:3}.logo img{width:54px}
+.gag{position:absolute;font-size:74px;z-index:3;filter:drop-shadow(5px 5px 0 #14123A)}
+.spine{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;font-weight:900;font-size:64px;color:#FFF4E0;letter-spacing:.02em}
+.spine em{font-style:normal;color:#FFC83D}
+.lid{position:absolute;inset:0;display:grid;place-items:center;font:900 44px/1 Rubik,sans-serif;color:#14123A;opacity:.85}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,#0003,#0000 40%)}.top .shade{background:linear-gradient(#fff3,#0000)}
+</style>
+<body><div class="floor"></div>
+<i class="dot" style="left:90px;top:120px;width:44px;height:44px;background:#FF5A4E"></i><i class="dot" style="right:120px;top:190px;width:30px;height:30px;background:#2ED3B7"></i><i class="dot" style="right:70px;bottom:210px;width:54px;height:54px;background:#FFC83D"></i><i class="dot" style="left:140px;bottom:150px;width:26px;height:26px;background:#2ED3B7"></i>
+<div class="scene"><div class="shadow"></div><div class="box">
+  <div class="face front"><div class="rays"></div>
+    <div class="logo"><img src="../art/couch.svg" alt="">COUCH COMMOTION</div>
+    <div class="badge">3–8<br>players</div>
+    <div class="bubble"><div class="l1">FILL IN THE</div><div class="funny"><span style="transform:rotate(-6deg) translateY(6px)">F</span><span style="transform:rotate(4deg)">U</span><span style="transform:rotate(-3deg) translateY(-8px)">N</span><span style="transform:rotate(6deg) translateY(4px)">N</span><span style="transform:rotate(-5deg)">Y</span></div><div class="blank"></div></div>
+    <div class="gag" style="left:22px;bottom:92px;transform:rotate(-14deg)">🦆</div><div class="gag" style="right:30px;bottom:104px;transform:rotate(16deg)">🍌</div><div class="gag" style="right:70px;top:500px;transform:rotate(-8deg);font-size:84px">✏️</div>
+    <div class="tag"><b>Write the punchline. Win the room.</b></div></div>
+  <div class="face side"><div class="spine">FILL IN THE <em>FUNNY</em></div><div class="shade"></div></div>
+  <div class="face top"><div class="lid">FILL IN THE FUNNY</div><div class="shade"></div></div>
+</div></div>
+<script>if(location.search.includes('bg')){document.body.innerHTML='<div class=rays style="inset:-60%"></div>'+['🦆','🍌','✏️','🍕','🎈','🥸','🐔','💬'].map((e,i)=>`<div class=gag style="left:${[90,1020,180,930,560,330,760,620][i]}px;top:${[120,150,700,640,60,400,330,780][i]}px;font-size:${110+(i%3)*30}px;transform:rotate(${[-14,16,-8,10,-5,12,-10,6][i]}deg)">${e}</div>`).join('');document.body.style.background='#FFC83D'}
+document.fonts.ready.then(()=>document.title='ok')</script></body>
