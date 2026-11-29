@@ -1,7 +1,8 @@
 // Keeps pictures, fonts and sounds on the device after the first time they are used, so they do not download again
 // every visit. Code and pages are deliberately left alone: they always come fresh from the network, so an update
-// shows up straight away. A kept file is checked against the server again once it is a day old.
-const CACHE = 'cc-media-1', DAY = 24 * 60 * 60 * 1000;
+// shows up straight away. A kept file is shown at once and checked against the server in the background once it
+// is an hour old (a cheap "has it changed?" request), so new art or a re-recorded line shows on the next visit.
+const CACHE = 'cc-media-2', HOUR = 60 * 60 * 1000;   // bump the number to throw away every kept file at once
 const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|woff2)$/i;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cc-media-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -9,7 +10,7 @@ const age = r => { const d = Date.parse(r.headers.get('date') || ''); return d ?
 async function whole(url) {
   const cache = await caches.open(CACHE), hit = await cache.match(url);
   const refresh = () => fetch(url, { cache: 'no-cache' }).then(r => { if (r.ok && r.status === 200) cache.put(url, r.clone()).catch(() => {}); return r; });
-  if (hit) { if (age(hit) > DAY) refresh().catch(() => {}); return hit; }
+  if (hit) { if (age(hit) > HOUR) refresh().catch(() => {}); return hit; }
   return refresh();
 }
 // Sound players ask for a slice of the file ("bytes 0 to the end"); Safari insists on getting a slice back.

@@ -460,3 +460,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Server (function `party` v5): 4 screens per account (was 10); 2 screens may play paid games at the same moment. A third finishes its game and is told the account is in use elsewhere. Tom said not to add the cool-down on swapping screens. Columns added to party.tvs: playing_at (used), removed_at (unused).
 - Checkout already offers whatever wallets Stripe has switched on (no payment method is forced); the phone stays signed in on the account page already. Neither was checked in Stripe or on a phone today.
 - Not tested against the real server from here (the container cannot reach it): the playing heartbeat, the "in use elsewhere" screen, the 4-screen refusal.
+- Old covers kept showing after the box art went up: the device cache (sw.js) held pictures for a day. Cache emptied (cc-media-2) and pictures are now re-checked after an hour.
