@@ -463,3 +463,16 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Old covers kept showing after the box art went up: the device cache (sw.js) held pictures for a day. Cache emptied (cc-media-2) and pictures are now re-checked after an hour.
 - Renamed (29 Nov, Tom chose): Split the Room → House Divided (a Jackbox game has that exact name); Taboo Talk → Don't Say It (Hasbro's trademark). In-game shout is now "You said it!" and the buzz button "THEY SAID IT!". Boxes redrawn; welcome lines need recording. No trademark search has been run on any game name.
 - Site numbers no longer change after the page opens: the pages now start with the right values (27 games, 9 free, 3 packs) and the Everything plan starts hidden. A test checks the free count.
+
+## 2026-11-29: Going Once gets live bidding, head-to-head and seven new things to build
+- Bidding is live: raise buttons on the phone (+$10, +$50, +$100), "I'm out", and the TV calls "Going once… going twice… sold".
+  In-phase events use `s.ev` and `cueEvent` (bumping `s.round` made the TV treat each bid as a new screen).
+- After the inspection, builds go head to head (each build in two matchups; one matchup with two players). The pair cannot vote.
+  A matchup's total is the client's stars plus votes × 2. Final score: stars, votes and wins × 100 each, plus cash ÷ 10.
+- Basketball team now uses made-up named players. No real people anywhere in the bank.
+- New themes: dream house, Thanksgiving dinner, zombie survival crew, heist crew, superhero squad (invented heroes),
+  dream vacation, blockbuster movie (invented actors), ultimate pizza. Fourteen themes in all.
+- How-to text and blurb updated.
+- Checked: all tests; in a browser, one game with three bots through bidding and a matchup result.
+- Not checked: the matchup total number appearing (third beat), every new theme in play, a real game with people.
+  The new lines ("Going once!", lot names, matchup lines) are silent until the recording job finishes.
