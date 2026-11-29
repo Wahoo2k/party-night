@@ -234,18 +234,20 @@ export function cue(s) {
 // Bots draw their lines from a shuffled bag, so two bots don't hand in the same answer to one prompt.
 let botBag = [];
 const general = rnd => { if (!botBag.length) botBag = [...BOT_LINES].sort(() => rnd() - 0.5); return botBag.pop(); };
-// An answer written for this prompt when there is one, each used once before any repeats; a general line otherwise.
-const fitBag = {};
-const botLine = (rnd, prompt) => {
-  const fits = BOT_ANSWERS[prompt]; if (!fits) return general(rnd);
-  if (!fitBag[prompt]?.length) fitBag[prompt] = [...fits].sort(() => rnd() - 0.5);   // used up: go round again rather than fall back to a line that does not fit
-  return fitBag[prompt].pop();
+// An answer written for this prompt when there is one. `seat` is which side of the matchup the bot is on (or its
+// place at the table in the final), and `turn` moves the starting point from matchup to matchup, so two bots never
+// hand in the same line and a bot asked twice says the same thing.
+const lastGeneral = {};
+const botLine = (rnd, prompt, seat = 0, turn = 0, me = '') => {
+  const fits = BOT_ANSWERS[prompt];
+  if (fits && seat < fits.length) return fits[(seat + turn) % fits.length];
+  const k = me + '|' + prompt; return (lastGeneral[k] = lastGeneral[k] || general(rnd));
 };
 export function botAct(v, rnd = Math.random) {
   const any = a => a[Math.floor(rnd() * a.length)];
-  if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, text: botLine(rnd, todo.prompt) } : null; }
+  if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, text: botLine(rnd, todo.prompt, todo.side, todo.i, v.me) } : null; }
   if (v.phase === 'vote' && v.canVote && !v.voted) return { type: 'vote', pick: any(v.options).pid };
-  if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd, v.prompt) };
+  if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd, v.prompt, v.seat, 0, v.me) };
   if (v.phase === 'finalVote' && !v.voted && v.options?.length) return { type: 'vote', pick: any(v.options).pid };
   return null;
 }
@@ -280,8 +282,8 @@ export function tvView(s, now = Date.now()) {
 
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, score: s.scores[pid], round: s.round + 1 };
-  if (s.phase === 'write') v.mine = myMatchups(s, pid).map(m => ({ i: m.i, prompt: PT(s, m.prompt), answer: m.answers[pid] ?? null }));
+  const v = { me: pid, seat: s.players.findIndex(p => p.pid === pid), phase: s.phase, score: s.scores[pid], round: s.round + 1 };
+  if (s.phase === 'write') v.mine = myMatchups(s, pid).map(m => ({ i: m.i, side: m.a === pid ? 0 : 1, prompt: PT(s, m.prompt), answer: m.answers[pid] ?? null }));
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = s.matchups[s.m];
     v.prompt = PT(s, m.prompt);
