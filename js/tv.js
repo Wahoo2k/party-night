@@ -1138,9 +1138,10 @@ function hostAction(a) {
   }
   if (a === 'sfx') { sfx.on = !sfx.on; if (sfx.on) play('join'); return render(); }
   if (a === 'addbot' && !host.state && host.players.length < game().meta.max) {
-    const used = new Set(host.players.map(p => (DEMO ? 'Bot ' : '') + p.name));
+    const plain = DEMO || new URLSearchParams(location.search).has('plainbots');   // demos and screenshots show first names only
+    const used = new Set(host.players.map(p => (plain ? 'Bot ' : '') + p.name));
     const name = BOT_NAMES.find(n => !used.has(n)) || 'Bot ' + (host.players.length + 1);
-    host.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 8), name: DEMO ? name.replace(/^Bot /, '') : name, bot: true });
+    host.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 8), name: plain ? name.replace(/^Bot /, '') : name, bot: true });
     return changed();
   }
   if (a.startsWith('edit:')) { editing = a.slice(5); return render(); }
