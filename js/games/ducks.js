@@ -264,7 +264,7 @@ export function cueEvent(s) {
   const pickOf = (...a) => a[(+s.eventId || 0) % a.length];   // the same moment does not sound the same twice running
   if (s.lastEvent === 'bank') return { id: s.eventId, sound: pickOf('points', 'safe', 'lockin'), react: s.banked >= 20 ? 'cheer' : null, say: `Banked! ${nameOf(s, current(s))} banks ${s.banked}.`, delay: 0 };
   if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
-  if (s.lastEvent === 'dare') return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: 'One more toss! No banking yet.', delay: 0 };
+  if (s.lastEvent === 'dare') return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: 'One more toss! No banking yet.', delay: 0, shot: { from: nameOf(s, s.forced), to: nameOf(s, current(s)), icon: '🔩', text: `${nameOf(s, s.forced)} makes ${nameOf(s, current(s))} toss again!`, land: 'thud' } };
   const r = s.last;
   if (!r) return null;
   if (r.pile) return { id: s.eventId, sound: pickOf('lose', 'death'), react: 'groan', fx: 'shake', say: 'Goat pile! There goes your whole score!', delay: TIMES.anim };
@@ -476,7 +476,7 @@ export function renderTV(v, el) {
     const side = k => k === 'left' || k === 'right', L = last && !v.animating ? last : null;
     const hit = L ? new Set(L.pile ? ['pile'] : side(L.a) && side(L.b) ? [L.a === L.b ? 'nap' : 'bust'] : [side(L.a) ? '' : L.a, side(L.b) ? '' : L.b, L.a === L.b ? 'pair' : ''].filter(Boolean)) : new Set();
     const legend = `<div class="glegend">${[['bust', 'left', 'right', 'Butt heads', 'lose turn', 'lose'], ['nap', 'left', 'left', 'Nap time', '1'], ['back', 'back', '', 'Hooves up', '5'], ['stand', 'stand', '', 'On all fours', '5'], ['nose', 'nose', '', 'Nose dive', '10'], ['horn', 'horn', '', 'Horn stand', '15'], ['pair', 'back', 'back', 'Two alike', '×4'], ['pile', 'left', 'left', 'Goat pile', 'back to 0', 'lose']].map(([k, a, b, n, p, c]) => `<div class="gl ${c || ''} ${hit.has(k) ? 'hit' : ''}"><span class="glpic ${k === 'pile' ? 'pile' : ''}">${goatImg(a)}${b ? goatImg(b) : ''}</span><small>${n}</small><b>${p}</b></div>`).join('')}</div>`;
-    const twists = `${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}${v.forcedBy ? `<p class="gtwist dare">😈 ${esc(v.forcedBy)} says: one more toss!</p>` : ''}`;
+    const twists = `${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}${v.forcedBy ? `<p class="gtwist dare">🔩 ${esc(v.forcedBy)} says: one more toss!</p>` : ''}`;
     h = `<div class="ghead"><h2>${esc(v.who)}'s turn</h2>${result}</div>${table}<div class="gfoot">${status}${twists}<div class="history">${v.tosses.map(t => `<span class="${t.bust || t.pile ? 'lose' : ''}">${esc(t.name)}${t.pts ? ' +' + t.pts : ''}</span>`).join('')}</div></div>${legend}<button class="btn ghost" data-host="next" ${v.animating ? 'style="visibility:hidden"' : ''}>${v.ending ? 'Next player' : 'Skip / bank for them'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.winner)} is the G.O.A.T.!</h2><p class="say">Greatest Of All Time, at least until the next game.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -519,7 +519,7 @@ export function renderPhone(v, el, send) {
       ${t.wave > 1 ? `<button class="btn" data-bank>Bank ${t.pts * mult} points</button>` : ''}
       ${t.wave === 1 ? `<p class="muted">Everyone tosses at once. Two goats on different sides butt heads: you lose this round's points.</p>` : ''}`;
   }
-  else if (!v.myTurn) h = `<h2>${esc(v.who)} is tossing</h2><p class="say">Their turn so far: <b>${v.theirTurnPts}</b>${v.twist === 'double' ? ' · double or nothing' : ''}</p>${v.forcedBy ? `<p class="say">😈 ${esc(v.forcedBy)} made them toss again!</p>` : ''}<p class="muted">Your score: ${v.score} of ${v.target}</p>${v.daresLeft ? `<button class="btn ghost" data-dare ${v.canDare ? '' : 'disabled'}>😈 One more! Make them toss again</button><p class="muted small">Once a game. They cannot bank until they toss again.</p>` : ''}`;
+  else if (!v.myTurn) h = `<h2>${esc(v.who)} is tossing</h2><p class="say">Their turn so far: <b>${v.theirTurnPts}</b>${v.twist === 'double' ? ' · double or nothing' : ''}</p>${v.forcedBy ? `<p class="say">😈 ${esc(v.forcedBy)} made them toss again!</p>` : ''}<p class="muted">Your score: ${v.score} of ${v.target}</p>${v.daresLeft ? `<button class="btn ghost" data-dare ${v.canDare ? '' : 'disabled'}>🔩 One more! Make them toss again <b class="twleft">1 left</b></button><p class="muted small">Once a game. They cannot bank until they toss again.${v.canDare ? '' : ' You can use it once they have points this turn.'}</p>` : v.mode ? '' : '<button class="btn ghost twb used" disabled>🔩 One more! <b class="twleft">used</b></button>'}`;
   else {
     const locked = v.busy || v.ending;
     const msg = v.ending ? (v.endReason === 'bust' ? '<p class="say lose">They butt heads! Turn over.</p>' : v.endReason === 'pile' ? '<p class="say lose">Goat pile! Ouch.</p>' : '<p class="say">Turn over.</p>') : v.last ? `<p class="say">${esc(v.last.name)}${v.last.pts ? ` +${v.last.pts}` : ''}</p>` : '<p class="say">Your turn!</p>';

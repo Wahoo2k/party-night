@@ -14,7 +14,7 @@ export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100) 
   if (opts.twists === false) return;
   const sharp = opts.sharp !== false, each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
   s.tw = {
-    unit, n: 0, at: 0, double: false,
+    unit, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && s.players.length > 2,
     doubles: Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
     down: each(TW.downs), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && s.players.length > 2 ? TW.freezes : 0),
     use: {},      // this round: pid -> { down, steal: targetPid }
@@ -94,7 +94,7 @@ export function twPhone(s, pid, now = Date.now(), answered = false) {
   const t = s.tw; if (!t || !s.players.some(p => p.pid === pid)) return null;
   const u = t.use[pid] || {};
   return {
-    n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], locked: !!answered,
+    n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
     using: { down: !!u.down, steal: u.steal || null, stealName: u.steal ? nm(s, u.steal) : '' },
     frozenMs: t.frozen[pid] ? Math.max(0, t.at + TW.freezeMs - now) : 0, frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '',
     targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid] })),
@@ -135,14 +135,13 @@ export function twPhoneHtml(tw) {
   const left = twFrozenLeft(tw);
   if (left > 0) return `${dbl}<p class="twice">🧊 ${esc(tw.frozenBy)} froze you! <b>${Math.ceil(left / 1000)}</b></p>`;
   if (tw.locked) return dbl + (tw.using.down || tw.using.steal ? `<p class="muted center">${tw.using.down ? '⚡ Doubled down. ' : ''}${tw.using.steal ? `🎯 Stealing from ${esc(tw.using.stealName)}.` : ''}</p>` : '');
-  if (!(tw.down || tw.steal || tw.freeze)) return dbl;
   const list = (kind, label) => `<div class="twlist"><small>${label}</small>${tw.targets.map(x => `<button class="twt ${kind === 'steal' && tw.using.steal === x.pid ? 'on' : ''}" data-tw="${kind}" data-t="${esc(x.pid)}" ${kind === 'freeze' && x.frozenNext ? 'disabled' : ''}>${esc(x.name)}</button>`).join('')}</div>`;
   return `${dbl}<div class="twbar">
-    ${tw.down ? `<button class="twb ${tw.using.down ? 'on' : ''}" data-tw="down">⚡ Double down<i>${tw.down}</i></button>` : ''}
-    ${tw.steal ? `<button class="twb ${tw.using.steal ? 'on' : ''}" data-twopen="steal">🎯 Steal<i>${tw.steal}</i></button>` : ''}
-    ${tw.freeze ? `<button class="twb" data-twopen="freeze">🧊 Freeze<i>${tw.freeze}</i></button>` : ''}
+    ${tw.down ? `<button class="twb ${tw.using.down ? 'on' : ''}" data-tw="down">⚡ Double down<i>${tw.down}</i></button>` : '<button class="twb used" disabled>⚡ Double down<i>0</i></button>'}
+    ${!tw.sharp ? '' : tw.steal ? `<button class="twb ${tw.using.steal ? 'on' : ''}" data-twopen="steal">🎯 Steal<i>${tw.steal}</i></button>` : '<button class="twb used" disabled>🎯 Steal<i>0</i></button>'}
+    ${!tw.canFreeze ? '' : tw.freeze ? `<button class="twb" data-twopen="freeze">🧊 Freeze<i>${tw.freeze}</i></button>` : '<button class="twb used" disabled>🧊 Freeze<i>0</i></button>'}
   </div>${open === 'steal' && tw.steal ? list('steal', 'You right, them wrong: take their points. Who?') : open === 'freeze' && tw.freeze ? list('freeze', 'Freeze them for the start of the next round. Who?') : ''}
-  <p class="muted small center">${tw.using.down ? 'Doubled down: right pays double, wrong costs you. ' : ''}${tw.using.steal ? `Stealing from ${esc(tw.using.stealName)}. ` : ''}${!tw.using.down && !tw.using.steal ? 'Twists are optional. Pick one before you answer.' : ''}</p>`;
+  <p class="muted small center">${tw.using.down ? 'Doubled down: right pays double, wrong costs you. ' : ''}${tw.using.steal ? `Stealing from ${esc(tw.using.stealName)}. ` : ''}${!tw.using.down && !tw.using.steal ? (tw.down || tw.steal || tw.freeze ? 'Twists are optional. The number is how many you have left.' : 'You have used all your twists.') : ''}</p>`;
 }
 // Wire the bar up. redraw() is called when only the open list changes; the game redraws itself for everything else.
 export function twBind(el, send, redraw) {

@@ -2894,3 +2894,20 @@ body:has(.walkbar) #joinqr,body:has(.walkbar) #vetobar{display:none!important}
 .shmix input[type=range]::-moz-range-thumb{width:24px;height:36px;border-radius:12px;background:#fff;border:4px solid #221a3a}
 .shcmp{display:flex;gap:12px;margin:10px 0}.shcmp div{flex:1;display:grid;gap:4px;text-align:center}.shcmp i{height:90px;border-radius:14px;border:4px solid #fff}
 .shpart+.twbar{margin-top:0}.shpart~.muted.small.center{display:none}
+
+/* A twist flying from one player to another (tv.js shot) */
+.twfly{position:fixed;z-index:120;font-size:clamp(60px,calc(9*var(--vw,1vw)),150px);line-height:1;pointer-events:none;filter:drop-shadow(0 10px 14px #000a);will-change:transform}
+.twfly.hit{animation:twhitpop .5s both}
+@keyframes twhitpop{0%{filter:drop-shadow(0 0 0 #fff) brightness(1)}30%{filter:drop-shadow(0 0 40px #fff) brightness(1.6)}100%{filter:drop-shadow(0 10px 14px #000a)}}
+.twban{position:fixed;z-index:119;left:50%;top:1.5%;transform:translateX(-50%);display:flex;align-items:center;gap:.5em;max-width:92vw;padding:.35em 1em .35em .6em;border-radius:99px;background:#12142ef2;color:#fff;border:5px solid #ffd60a;box-shadow:0 12px 40px #000a;font:800 clamp(26px,calc(3.6*var(--vw,1vw)),64px)/1.15 Outfit,'DM Sans',sans-serif;animation:twbanin .35s cubic-bezier(.3,1.5,.5,1) both;white-space:nowrap}
+.twban span{overflow:hidden;text-overflow:ellipsis}
+.twban i{font-style:normal;font-size:1.3em}
+.twban.win{border-color:#3ddc97}.twban.lose{border-color:#ff5d73}
+.twban.out{animation:twbanout .35s both}
+@keyframes twbanin{from{transform:translateX(-50%) translateY(-140%) scale(.8);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@keyframes twbanout{to{transform:translateX(-50%) translateY(-140%);opacity:0}}
+[data-who].twhit{animation:twhit .7s both}
+@keyframes twhit{0%,100%{transform:none}15%{transform:translate(-10px,4px) rotate(-14deg) scale(1.25)}35%{transform:translate(10px,-4px) rotate(12deg) scale(1.2)}55%{transform:translate(-8px,2px) rotate(-8deg)}75%{transform:translate(6px,0) rotate(5deg)}}
+.twb:disabled,.twb.used{opacity:.38;filter:grayscale(1);text-decoration:line-through}
+.twb.used i{background:#8a8fb8}
+.twleft{margin-left:8px;padding:2px 8px;border-radius:99px;background:#ffd60a;color:#221a3a;font:800 12px/1.5 Outfit,sans-serif}.twb.used .twleft{background:#8a8fb8}

@@ -585,14 +585,60 @@ function changed() {
     const ce = game().cueEvent?.(host.state);
     if (ce && ce.id !== lastEventId) {
       lastEventId = ce.id;
-      setTimeout(() => { if (sfx.on) { play(ce.sound); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); }, ce.delay || 0);
+      setTimeout(() => { if (sfx.on) { play(ce.sound); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
     }
   }
+  twWatch();
   checkFinal();
   countNight();
   render();
   fresh = false;
   sendViews();
+}
+
+// ---------- twists, made impossible to miss ----------
+// When a player uses a twist on someone, its icon flies across the TV from their character to the victim's, lands
+// with a thump, and a banner says who did what to whom. Shots queue up, so several in one round each get their moment.
+const shots = []; let shooting = false; const twSeen = new Set();
+function shot(x) { shots.push(x); if (!shooting) nextShot(); }
+function nextShot() {
+  const x = shots.shift(); if (!x) { shooting = false; return; }
+  shooting = true;
+  const who = n => n && document.querySelector(`.stage [data-who="${CSS.escape(n)}"], .roster [data-who="${CSS.escape(n)}"], [data-who="${CSS.escape(n)}"]`);
+  const A = who(x.from), B = who(x.to), mid = { x: innerWidth / 2, y: innerHeight * 0.42 };
+  const at = el => { if (!el) return mid; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  const a = at(A), b = x.to ? at(B) : mid;
+  const ban = document.createElement('div'); ban.className = 'twban ' + (x.tone || ''); ban.innerHTML = `<i>${x.icon}</i><span>${esc(x.text)}</span>`; document.body.appendChild(ban);
+  const fly = document.createElement('div'); fly.className = 'twfly'; fly.textContent = x.icon; fly.style.left = a.x + 'px'; fly.style.top = a.y + 'px'; document.body.appendChild(fly);
+  if (sfx.on) play('twist');
+  if (x.from && !x.self) feel(x.from, 'happy', 2200, 'avpop');
+  const dx = b.x - a.x, dy = b.y - a.y, lift = Math.min(-120, -Math.abs(dx) * 0.25);
+  const anim = fly.animate([
+    { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', offset: 0 },
+    { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 + lift}px)) scale(1.7) rotate(360deg)`, offset: 0.55 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${x.miss ? 0.9 : 1.15}) rotate(${x.spin === false ? 720 : 1080}deg)`, offset: 1 },
+  ], { duration: 1100, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+  anim.onfinish = () => {
+    if (x.miss) fly.animate([{ opacity: 1, transform: getComputedStyle(fly).transform }, { opacity: 0, transform: `translate(calc(-50% + ${dx + 160}px), calc(-50% + ${dy - 200}px)) rotate(1400deg)` }], { duration: 500, fill: 'forwards' });
+    else { fly.classList.add('hit'); if (B) { B.classList.remove('twhit'); void B.offsetWidth; B.classList.add('twhit'); } if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
+    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); nextShot(); }, x.miss ? 900 : 1300);
+  };
+}
+// The shared twist kit keeps its choices secret until they land, so the TV watches the game's state for the two
+// moments to show: a freeze taking hold as a round opens, and steals and double downs when a round is scored.
+function twWatch() {
+  const s = host.state, t = s?.tw; if (!t || !s.players) return;
+  const nm = pid => s.players.find(p => p.pid === pid)?.name;
+  const fk = 'f' + t.n;
+  if (Object.keys(t.frozen || {}).length && !twSeen.has(fk)) { twSeen.add(fk); for (const [pid, by] of Object.entries(t.frozen)) shot({ from: nm(by), to: nm(pid), icon: '🧊', text: `${nm(by)} froze ${nm(pid)}!`, land: 'thud' }); }
+  const ek = 'e' + t.n;
+  if ((t.events || []).length && s.settled !== false && !twSeen.has(ek)) {
+    twSeen.add(ek);
+    for (const e of t.events) {
+      if (e.kind === 'down') shot({ from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+      else shot({ from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
+    }
+  }
 }
 
 // Design rule 8: the same moment never sounds the same twice running. A cue's sound is swapped for one of its
@@ -923,7 +969,7 @@ function teamPick() {
   return t;
 }
 function startGame(again) {
-  stand.game = '';
+  stand.game = ''; twSeen.clear(); shots.length = 0;
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
   // First time this room plays the game: explain it and wait for everyone before anything starts.
