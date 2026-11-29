@@ -26,7 +26,7 @@ const n2 = v => { const s = (Math.round(v * 100) / 100).toString(); return s.sta
 const draw = (pts, close) => { let d = 'M' + n2(pts[0][0]) + ' ' + n2(pts[0][1]), cx = Math.round(pts[0][0] * 100), cy = Math.round(pts[0][1] * 100);
   for (let i = 1; i < pts.length; i++) { const x = Math.round(pts[i][0] * 100), y = Math.round(pts[i][1] * 100); if (x === cx && y === cy) continue; const a = n2((x - cx) / 100), b = n2((y - cy) / 100); d += 'l' + a + (b.startsWith('-') ? '' : ' ') + b; cx = x; cy = y; }
   return d + (close ? 'z' : ''); };
-const tolAt = pts => (pts[0][1] > 420 ? 0.2 : pts[0][1] < 55 ? 0.12 : 0.06);   // Antarctica and the high Arctic need less
+const tolAt = pts => (pts[0][1] > 420 ? 0.2 : pts[0][1] < 55 ? 0.16 : 0.085);   // Antarctica and the high Arctic need less
 function ring(coords, minArea, tolK = 1) {
   let pts = coords.map(px); if (area(pts) < minArea) return '';
   pts = simplify(pts, tolAt(pts) * tolK); if (pts.length < 4) return '';
@@ -39,12 +39,12 @@ const polys = g => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPo
 const lines = g => (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []);
 const line = (c, tol) => { const parts = [[]]; const pts = c.map(px); pts.forEach((q, i) => { if (i && Math.abs(q[0] - pts[i - 1][0]) > W / 2) parts.push([]); parts[parts.length - 1].push(q); }); return parts.map(p => simplify(p, tol)).filter(p => p.length > 1).map(p => draw(p, false)).join(''); };
 
-const LAND = [...read('ne_10m_land'), ...read('ne_10m_minor_islands')].map(f => polys(f.geometry).map(p => p.map((r, i) => ring(r, i ? 0.03 : 0.004)).join('')).join('')).join('');
+const LAND = [...read('ne_10m_land'), ...read('ne_10m_minor_islands')].map(f => polys(f.geometry).map(p => p.map((r, i) => ring(r, i ? 0.05 : 0.006)).join('')).join('')).join('');
 const topo = JSON.parse(fs.readFileSync(`${dir}/node_modules/world-atlas/countries-10m.json`));
-const BORDERS = lines(mesh(topo, topo.objects.countries, (a, b) => a !== b)).map(c => line(c, 0.05)).join('');
+const BORDERS = lines(mesh(topo, topo.objects.countries, (a, b) => a !== b)).map(c => line(c, 0.08)).join('');
 const WANT = new Set(['United States of America', 'Canada', 'Australia', 'Brazil']);
 const STATES = read('ne_50m_admin_1_states_provinces_lines').filter(f => WANT.has(f.properties.ADM0_NAME)).map(f => lines(f.geometry).map(c => line(c, 0.06)).join('')).join('');
-const LAKES = read('ne_10m_lakes').filter(f => f.properties.scalerank <= 4).map(f => polys(f.geometry).map(p => ring(p[0], 0.02)).join('')).join('');
-const RIVERS = read('ne_10m_rivers_lake_centerlines').filter(f => f.properties.scalerank <= 4 && f.properties.featurecla === 'River').map(f => lines(f.geometry).map(c => line(c, 0.07)).join('')).join('');
+const LAKES = read('ne_10m_lakes').filter(f => f.properties.scalerank <= 3).map(f => polys(f.geometry).map(p => ring(p[0], 0.02)).join('')).join('');
+const RIVERS = read('ne_10m_rivers_lake_centerlines').filter(f => f.properties.scalerank <= 3 && f.properties.featurecla === 'River').map(f => lines(f.geometry).map(c => line(c, 0.1)).join('')).join('');
 const src = `// World map for Pin Drop: coasts, borders, state lines, lakes and big rivers as SVG paths on a 1000 x 500\n// latitude/longitude grid (x = (lon + 180) / 360 * 1000, y = (90 - lat) / 180 * 500). Made by tools/worldmap2.mjs\n// from Natural Earth 1:10m data (public domain). Do not edit by hand.\nexport const MAP_W = ${W}, MAP_H = ${H};\nexport const LAND = '${LAND}';\nexport const BORDERS = '${BORDERS}';\nexport const STATES = '${STATES}';\nexport const LAKES = '${LAKES}';\nexport const RIVERS = '${RIVERS}';\n`;
 fs.writeFileSync(out, src); console.log({ land: LAND.length, borders: BORDERS.length, states: STATES.length, lakes: LAKES.length, rivers: RIVERS.length, file: src.length });

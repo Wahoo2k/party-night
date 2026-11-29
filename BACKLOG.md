@@ -407,3 +407,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Slower reveal (words 6.5 s, drawings 9 s) and a 9 s "Vote now!" hold at the end of each chain; the TV names who has not voted yet. Phones say hearts decide the winner. End screen: "NAME wins with N hearts" plus one line saying how the winner is chosen. Opening reveal line no longer has a player name, so it can be recorded.
 - Hue Knew?: twist results now wait until the count-up is over.
 - Not seen in a browser: the "Vote now" state itself and the phone wording.
+
+## 29 Nov: Noise Complaint replaces Name That Sound; Pin Drop lag
+- The sound game (id still `sound`) is now **Noise Complaint**: a prompt, six sound cards each, pick two in order, the TV plays every pair, everyone votes for the funniest (100 a vote, +100 for the favorite). 3+ players, no twists, and the background music is off for the whole game. 55 everyday sounds reused as cards plus 60 new funny ones (rows in audio/SFX.md, `noise-*`); 60 prompts. Removed from the "Just the kids" night because it needs reading.
+- An unfinished copy went live for about 20 minutes (a background commit swept it in); the pair screen was squashed. Fixed.
+- Pin Drop stutter: the whole map (1 MB of path text) was written into the page on every redraw. It is now placed once and each map points at it; the data is also lighter (710 KB, fewer minor rivers). Not timed on a real TV.

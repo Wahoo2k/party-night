@@ -138,7 +138,7 @@ function playPair(key, files, startIn) {
   if (!key) return;
   import('../sfx.js').then(m => files.forEach((f, i) => heard.timers.push(setTimeout(() => { if (heard.key === key) { m.play(f); document.querySelector(`.nccard[data-i="${i}"]`)?.classList.add('on'); } }, Math.max(0, startIn) + i * TIMES.second)))).catch(() => {});
 }
-const pairHtml = (c, big, from = 0) => `<div class="ncpair ${big ? 'big' : ''}">${c.cards.map((x, i) => `<div class="nccard ${big && Date.now() < from + i * TIMES.second ? '' : 'on'}" data-i="${i}"><i>${x.icon}</i><span>${esc(x.label)}</span></div>`).join('<b class="ncplus">+</b>')}</div>`;
+const pairHtml = (c, big, from = 0) => `<div class="ncpair ${big ? 'ncbig' : ''}">${c.cards.map((x, i) => `<div class="nccard ${big && Date.now() < from + i * TIMES.second ? '' : 'on'}" data-i="${i}"><i>${x.icon}</i><span>${esc(x.label)}</span></div>`).join('<b class="ncplus">+</b>')}</div>`;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;

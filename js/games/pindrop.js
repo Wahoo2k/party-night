@@ -606,7 +606,10 @@ const useRegion = w => { K = (REGIONS[w] || REGIONS.world).k; return w; };
 // The box a game opens on: the whole map, or the region.
 function homeBox(w) { const R = REGIONS[w]; if (!R || w === 'world') return [0, 0, 1000 * K, 500]; return [X(R.lon[0]), Y(R.lat[1]), X(R.lon[1]) - X(R.lon[0]), Y(R.lat[0]) - Y(R.lat[1])]; }
 // box = [x, y, w, h] in map units; `inside` is extra SVG drawn on top (pins, the target).
-const mapSvg = (box, inside = '', cls = '') => `<svg class="pdmap ${cls}" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><g transform="scale(${K} 1)"><path class="pdland" d="${MAP.LAND}"/><path class="pdriver" d="${MAP.RIVERS || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g>${inside}</svg>`;
+// The map's shapes are put into the page once and every map on screen points at them. (Writing a megabyte of
+// path data into the page again on every redraw is what made the game stutter.)
+function mapDefs() { if (typeof document === 'undefined' || document.getElementById('pdworld')) return; document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="pdworld"><path class="pdland" d="${MAP.LAND}"/><path class="pdriver" d="${MAP.RIVERS || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g></defs></svg>`); }
+const mapSvg = (box, inside = '', cls = '') => (mapDefs(), `<svg class="pdmap ${cls}" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><g transform="scale(${K} 1)"><use href="#pdworld"/></g>${inside}</svg>`);
 // A box around some points, with room to spare: never tighter than `min` wide and never past the home box.
 function boxAround(points, home) {
   const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1])), ratio = home[2] / home[3], min = home[2] * 0.26;
