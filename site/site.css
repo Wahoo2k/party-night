@@ -1,3 +1,7 @@
+@font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/rubik-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:900;font-display:swap;src:url(../art/fonts/rubik-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/rubik-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:900;font-display:swap;src:url(../art/fonts/rubik-latin-ext-900-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* Couch Commotion website. Shares the app's colors and type so the site and the game feel like one thing. */
 :root{--bg:#0b0f2c;--bg2:#131a4a;--ink:#f3f1ff;--dim:#b9bfe6;--gold:#ffd166;--coral:#ff5f6d;--teal:#58d6c0;--card:#161d52;--line:#ffffff24;--r:18px}
 *{box-sizing:border-box}

@@ -379,3 +379,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Domain: CNAME file in the repo; DNS at Namecheap has four A records for GitHub Pages and www as a CNAME. The front page sends computers with no room code to the website; phones and TVs get the join/host choice.
 - Blackjack's opening line no longer says the product name, so no recorded line contains it.
 - Still to do: new store icons inside the Android/iOS shells; the name needs a trademark attorney's check.
+
+## 28 Nov, late night: the rest of the old look replaced
+- Headings everywhere use the brand face (Rubik, kept in art/fonts, SIL Open Font License); Werewolf, Midnight Wolves and Haunted Quiz keep their storybook lettering. Game families keep their own theme faces.
+- The header art is now a confetti sky; the village, moon and wolf are gone.
+- Android TV and phone shells: new icon and TV banner; downloads are couch-commotion-tv.apk and couch-commotion-phone.apk. The package id is still com.toolshedapps.partynight.
+- Not checked on a real TV or phone. Outfit (body text) still loads from Google Fonts.

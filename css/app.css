@@ -1,3 +1,11 @@
+/* The brand's own type, kept with the app so it needs no outside font service. Rubik is under the SIL Open Font License (art/fonts/OFL.txt). */
+@font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/rubik-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:900;font-display:swap;src:url(../art/fonts/rubik-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/rubik-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:900;font-display:swap;src:url(../art/fonts/rubik-latin-ext-900-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Headings use the brand face everywhere except the three night games, which keep their storybook lettering. */
+:root{--display:'Rubik','Outfit',system-ui,sans-serif;--dw:800}
+body:is([data-game=werewolf],[data-game=midnight],[data-game=haunted]),body[data-g=werewolf],body[data-g=midnight],body[data-g=haunted]{--display:'Pirata One',serif;--dw:400}
 :root{color-scheme:dark;--bg:#0e1230;--panel:#171c44;--ink:#f3ecd2;--dim:#b8b5cc;--red:#e2483d;--moss:#7fc8a9;--line:#2f3670;--sky1:#070a22;--sky2:#2a2f6b;--moon:#f4e9c1;--star:1;--hill1:#1b2152;--hill2:#121640;--house:#0b0e29;--lamp:#ffcf6b}
 body.day{--sky1:#f4b48a;--sky2:#9cc8e8;--moon:#fff6cf;--star:0;--hill1:#4f7a6a;--hill2:#2f5a4c;--house:#27303f;--lamp:#3a4456}
 *{box-sizing:border-box;min-width:0}
@@ -6,13 +14,13 @@ body{background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,system-ui,sans-s
 .scene{position:relative;height:clamp(140px,calc(26*var(--vh,1vh)),280px)}
 .scene svg{position:absolute;inset:0;width:100%;height:100%}
 .scene svg *{transition:fill 1.2s,stop-color 1.2s,opacity 1.2s}
-.title{position:absolute;top:clamp(12px,calc(2.5*var(--vw,1vw)),28px);left:max(calc(4*var(--vw,1vw)),16px);margin:0;font:400 clamp(36px,calc(5.5*var(--vw,1vw)),72px)/1 'Pirata One',serif;text-shadow:0 2px 0 #0006}
+.title{position:absolute;top:clamp(12px,calc(2.5*var(--vw,1vw)),28px);left:max(calc(4*var(--vw,1vw)),16px);margin:0;font:var(--dw) clamp(36px,calc(5.5*var(--vw,1vw)),72px)/1 var(--display);text-shadow:0 2px 0 #0006}
 .title a{color:inherit;text-decoration:none}
 #status{position:absolute;right:max(calc(4*var(--vw,1vw)),16px);bottom:12px;font-size:14px;padding:6px 12px;border-radius:99px;background:#0008;color:var(--ink)}
 #status[data-s=offline]{background:var(--red)}
 .wrap{max-width:1500px;margin:0 auto;padding:24px max(calc(4*var(--vw,1vw)),16px) 56px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,calc(2.4*var(--vw,1vw)),36px)}
-h2{font:400 clamp(30px,calc(3.6*var(--vw,1vw)),56px)/1.08 'Pirata One',serif;margin:0 0 12px}
+h2{font:var(--dw) clamp(30px,calc(3.6*var(--vw,1vw)),56px)/1.08 var(--display);margin:0 0 12px}
 h3{margin:22px 0 10px;font-size:18px}
 .say{font-size:clamp(19px,calc(2*var(--vw,1vw)),30px);line-height:1.35;margin:0 0 18px}
 .muted{color:var(--dim)}
@@ -41,7 +49,7 @@ form .btn{margin-top:22px;width:100%}
 .code{font:800 clamp(48px,calc(5*var(--vw,1vw)),110px)/1 Outfit,sans-serif;letter-spacing:.1em;white-space:nowrap;color:var(--moon);margin-top:8px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .game{text-align:left;font:inherit;color:var(--ink);background:#1d2352;border:2px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
-.game b{font:400 28px/1 'Pirata One',serif}
+.game b{font:var(--dw) 28px/1 var(--display)}
 .game span{color:var(--dim);font-size:15px}
 .game small{color:var(--dim)}
 .game.on{border-color:var(--moss);background:#1f2e52}
@@ -70,13 +78,13 @@ body.phone .panel>.btn{width:100%;margin-top:16px}
 .card{user-select:none;-webkit-user-select:none;touch-action:none;margin:8px auto 0;max-width:340px;aspect-ratio:3/4;border-radius:22px;display:grid;place-items:center;text-align:center;padding:22px;border:2px solid var(--line);background:repeating-linear-gradient(45deg,#1c2150 0 14px,#181c47 14px 28px);cursor:pointer}
 .card.on{background:var(--panel);border-color:var(--rc)}
 .card svg{width:90px;height:90px}
-.card .rn{font:400 50px/1 'Pirata One',serif;color:var(--rc);margin:8px 0}
-.reveal{font:400 34px/1.1 'Pirata One',serif;padding:18px;border-radius:14px;background:#0f1336;margin:14px 0}
+.card .rn{font:var(--dw) 50px/1 var(--display);color:var(--rc);margin:8px 0}
+.reveal{font:var(--dw) 34px/1.1 var(--display);padding:18px;border-radius:14px;background:#0f1336;margin:14px 0}
 /* Landing */
 .choose{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;max-width:900px}
 .pick{display:block;text-decoration:none;color:var(--ink);padding:26px;border-radius:18px;border:2px solid var(--line);background:var(--panel)}
 .pick:hover,.pick:focus-visible{border-color:var(--moss)}
-.pick b{display:block;font:400 38px/1.1 'Pirata One',serif;margin-bottom:6px}
+.pick b{display:block;font:var(--dw) 38px/1.1 var(--display);margin-bottom:6px}
 @media(max-width:900px){.lobby,.stage{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.scene svg *,.meter span{transition:none}}
 .chip.bot{border-left-color:var(--dim);font-style:italic}
@@ -153,7 +161,7 @@ body.phone .tcard{display:none}
 .rc-back{background:repeating-linear-gradient(45deg,#1c2150 0 14px,#181c47 14px 28px)}
 .rc-front{transform:rotateY(180deg);background:var(--panel);border-color:var(--rc);display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:12px;box-shadow:0 0 40px color-mix(in srgb,var(--rc) 35%,transparent)}
 .rc-front svg{width:60%;height:auto}
-.rc-front b{font:400 clamp(24px,calc(2.4*var(--vw,1vw)),36px)/1 'Pirata One',serif}
+.rc-front b{font:var(--dw) clamp(24px,calc(2.4*var(--vw,1vw)),36px)/1 var(--display)}
 .rc-front span{color:var(--rc);font-weight:600}
 @keyframes flip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
 /* effects layers */
@@ -196,14 +204,14 @@ button.chip.on{outline:3px solid var(--moon)}
 .srow b{font-variant-numeric:tabular-nums}
 .srow small{color:var(--moss)}
 .secret{margin:12px 0;padding:16px 20px;border-radius:14px;background:#0f1336;font-size:clamp(20px,calc(2*var(--vw,1vw)),30px)}
-.secret b{font:400 clamp(34px,calc(4*var(--vw,1vw)),60px)/1 'Pirata One',serif;color:var(--moon);margin-left:8px}
+.secret b{font:var(--dw) clamp(34px,calc(4*var(--vw,1vw)),60px)/1 var(--display);color:var(--moon);margin-left:8px}
 .recent{display:grid;gap:6px;margin:12px 0}
 .recent div{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:#1f2553}
 .recent span{color:var(--dim)}
 #cf .btn,#gf .btn{width:100%;margin-top:12px}
 
 /* bluff */
-.fact{font:400 clamp(30px,calc(3.4*var(--vw,1vw)),54px)/1.2 'Pirata One',serif;margin:6px 0 16px}
+.fact{font:var(--dw) clamp(30px,calc(3.4*var(--vw,1vw)),54px)/1.2 var(--display);margin:6px 0 16px}
 .fact.small{font-size:26px}
 .blank{display:inline-block;min-width:3em;border-bottom:4px solid var(--moon);color:transparent;line-height:.8}
 .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:14px 0}
@@ -231,7 +239,7 @@ button.chip.on{outline:3px solid var(--moon)}
 /* who said that */
 .qlist{margin:10px 0 16px;padding-left:1.3em;display:grid;gap:6px;font-size:clamp(18px,calc(1.6*var(--vw,1vw)),26px)}
 .qline{font-size:clamp(18px,calc(1.6*var(--vw,1vw)),24px);margin:0}
-.quote{font:400 clamp(40px,calc(5*var(--vw,1vw)),84px)/1.1 'Pirata One',serif;margin:10px 0 18px;color:var(--moon);animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+.quote{font:var(--dw) clamp(40px,calc(5*var(--vw,1vw)),84px)/1.1 var(--display);margin:10px 0 18px;color:var(--moon);animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
 .quote.small{font-size:34px;margin:8px 0}
 .author{font-size:clamp(26px,calc(3*var(--vw,1vw)),46px);margin:6px 0 12px;animation:rise .6s both}
 .author b{color:var(--moss)}
@@ -255,7 +263,7 @@ button.chip.on{outline:3px solid var(--moon)}
 @keyframes tumble{0%{transform:translate(calc(var(--dx)*-220px),260px) rotate(calc(var(--dx)*-720deg)) scale(.6)}55%{transform:translate(calc(var(--dx)*40px),-90px) rotate(calc(var(--dx)*-140deg)) scale(1.1)}80%{transform:translate(calc(var(--dx)*-10px),10px) rotate(calc(var(--dx)*12deg)) scale(.97)}100%{transform:none}}
 .pond.pile{gap:0}
 .pond.pile .d1{margin-left:-70px;margin-top:-70px}
-.toss-name{min-height:1.3em;font:400 clamp(34px,calc(4*var(--vw,1vw)),60px)/1.1 'Pirata One',serif;color:var(--moon);animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.toss-name{min-height:1.3em;font:var(--dw) clamp(34px,calc(4*var(--vw,1vw)),60px)/1.1 var(--display);color:var(--moon);animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 .toss-name b{color:var(--moss);font-family:Outfit,sans-serif;font-size:.7em}
 .turnpts{font-size:1.4em;color:var(--moon)}
 .history{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
@@ -296,7 +304,7 @@ button.chip.on{outline:3px solid var(--moon)}
 .tq{font:700 clamp(26px,calc(3*var(--vw,1vw)),46px)/1.25 Outfit,sans-serif;margin:6px 0 18px}
 .tq.small{font-size:clamp(20px,calc(2*var(--vw,1vw)),28px)}
 .buzzopen{color:var(--moss)}
-.buzzed{font:400 clamp(44px,calc(6*var(--vw,1vw)),90px)/1 'Pirata One',serif;color:var(--moon);animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+.buzzed{font:var(--dw) clamp(44px,calc(6*var(--vw,1vw)),90px)/1 var(--display);color:var(--moon);animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
 .judge{font-size:clamp(20px,calc(2*var(--vw,1vw)),30px);font-weight:700;margin:6px 0}
 .tanswer{font-size:clamp(20px,calc(2*var(--vw,1vw)),30px);margin:10px 0 16px}
 .tanswer b{color:#ffcf6b}
@@ -405,7 +413,7 @@ button.chip.on{outline:3px solid var(--moon)}
 .wyr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin:10px 0 16px}
 .wyr div{display:grid;place-items:center;text-align:center;min-height:clamp(120px,calc(18*var(--vh,1vh)),200px);padding:18px;border-radius:18px;background:color-mix(in srgb,var(--c) 22%,#171c44);border:3px solid var(--c);font:800 clamp(22px,calc(2.4*var(--vw,1vw)),38px)/1.2 Outfit,sans-serif;animation:rise .5s both}
 .wyr div+b+div{animation-delay:.15s}
-.wyr b{font:400 clamp(30px,calc(3*var(--vw,1vw)),48px)/1 'Pirata One',serif;color:var(--moon)}
+.wyr b{font:var(--dw) clamp(30px,calc(3*var(--vw,1vw)),48px)/1 var(--display);color:var(--moon)}
 .bars{display:grid;gap:10px;margin:12px 0 16px}
 .barrow{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3ch;gap:4px 12px;align-items:center}
 .barrow .bl{font-weight:700;font-size:clamp(16px,calc(1.5*var(--vw,1vw)),24px)}
@@ -489,7 +497,7 @@ button.case:disabled{opacity:.5}
 .fa-by{font-size:20px;color:var(--moon)}
 .fa-votes{font-weight:700;color:var(--moss)}
 .fa.won{border-color:#ffcf6b;box-shadow:0 0 30px #ffcf6b40;transform:scale(1.02);transition:transform .4s}
-.vs{align-self:center;font:400 clamp(30px,calc(3*var(--vw,1vw)),48px)/1 'Pirata One',serif;color:var(--moon)}
+.vs{align-self:center;font:var(--dw) clamp(30px,calc(3*var(--vw,1vw)),48px)/1 var(--display);color:var(--moon)}
 #ff .btn{width:100%;margin-top:12px}
 @media(max-width:700px){.faceoff{grid-template-columns:1fr}}
 
@@ -912,7 +920,7 @@ body:not(.phone) .title{left:calc(5*var(--vw,1vw))}
 /* game nights */
 .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:8px}
 .night{display:grid;gap:4px;justify-items:start;text-align:left;padding:16px 18px;border-radius:16px;border:2px solid var(--line);background:linear-gradient(135deg,#232a5c,#2f2a6b);color:var(--ink);cursor:pointer}
-.night span{font-size:clamp(30px,calc(2.6*var(--vw,1vw)),48px);line-height:1}.night b{font:400 clamp(24px,calc(2.2*var(--vw,1vw)),38px)/1.1 'Pirata One',serif}
+.night span{font-size:clamp(30px,calc(2.6*var(--vw,1vw)),48px);line-height:1}.night b{font:var(--dw) clamp(24px,calc(2.2*var(--vw,1vw)),38px)/1.1 var(--display)}
 .night small{color:var(--dim)}
 .night:focus-visible,.night:hover{border-color:var(--moon)}
 .nightbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#2f2a6b;margin:14px 0}
@@ -921,7 +929,7 @@ body:not(.phone) .shelf{font-size:clamp(15px,calc(1.1*var(--vw,1vw)),22px)}
 /* pause */
 #vetobar{display:flex;gap:8px;align-items:flex-end}
 .pausecover{position:fixed;inset:0;z-index:-1;display:grid;place-content:center;justify-items:center;gap:10px;background:#070a22e6;text-align:center}
-.pausecover b{font:400 clamp(60px,calc(9*var(--vw,1vw)),140px)/1 'Pirata One',serif}.pausecover span{font-size:clamp(18px,calc(1.6*var(--vw,1vw)),30px);color:var(--dim)}
+.pausecover b{font:var(--dw) clamp(60px,calc(9*var(--vw,1vw)),140px)/1 var(--display)}.pausecover span{font-size:clamp(18px,calc(1.6*var(--vw,1vw)),30px);color:var(--dim)}
 body.phone.paused #app::before{content:'⏸ Paused';display:block;margin-bottom:10px;padding:12px;border-radius:12px;background:var(--moon);color:#0e1230;font-weight:800;text-align:center}
 body.phone.paused #app{opacity:.8}
 /* player characters */
@@ -940,7 +948,7 @@ body{font-family:Outfit,system-ui,'Noto Sans Symbols','Noto Sans Symbols 2','Not
 body.phone #tbar{display:none}
 .ceremony{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3*var(--vh,1vh));text-align:center;background:radial-gradient(ellipse at 50% 60%,#232a7a 0,#0a0d2c 55%,#05071a 100%);animation:cerin .5s both}
 .ceremony.out{opacity:0;transition:opacity .5s}
-.ceremony h2{font:400 clamp(40px,calc(6*var(--vw,1vw)),96px)/1 'Pirata One',serif;color:#ffd166;margin:0;text-shadow:0 4px 0 #0008}
+.ceremony h2{font:var(--dw) clamp(40px,calc(6*var(--vw,1vw)),96px)/1 var(--display);color:#ffd166;margin:0;text-shadow:0 4px 0 #0008}
 .ceremony p{opacity:0;color:#aab;animation:cerin .6s 5s both;margin:0}
 .cpods{display:flex;align-items:flex-end;justify-content:center;gap:calc(3*var(--vw,1vw))}
 .cpod{display:flex;flex-direction:column;align-items:center;gap:8px;width:clamp(120px,calc(20*var(--vw,1vw)),300px);opacity:0;transform:translateY(60px)}
@@ -1210,7 +1218,7 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .lobby.gather .seat.open i{font-size:clamp(12px,calc(1.1*var(--vw,1vw)),18px)}
 
 /* ---------- Bracket Battle, Act Natural, Room Meter ---------- */
-.vs{display:grid;place-items:center;font:400 clamp(24px,calc(3*var(--vw,1vw)),44px)/1 'Pirata One',serif;color:var(--moon)}
+.vs{display:grid;place-items:center;font:var(--dw) clamp(24px,calc(3*var(--vw,1vw)),44px)/1 var(--display);color:var(--moon)}
 .bktree{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .bktree span{padding:5px 12px;border-radius:99px;background:#232a5c;font-size:clamp(13px,calc(1.2*var(--vw,1vw)),19px);font-weight:700}
 .bktree .out{opacity:.35;text-decoration:line-through}.bktree .champ{background:#ffcf6b;color:#3a2500}
@@ -1244,7 +1252,7 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .rb-grow i{font-style:normal}.rb-grow i:nth-child(1){font-size:.5em}.rb-grow i:nth-child(2){font-size:.75em}.rb-grow i:nth-child(3){font-size:1em}.rb-grow i:nth-child(4){font-size:1.4em}.rb-grow i:nth-child(5){font-size:1.9em}
 .rb-blue{color:#2a6fe0}.rb-lines{letter-spacing:.12em}
 .rbhint{text-align:center;font:800 clamp(20px,calc(2.4*var(--vw,1vw)),38px)/1.2 ui-monospace,monospace;letter-spacing:.2em;color:var(--moon);white-space:pre-wrap;min-height:1.3em;margin:6px 0}
-.rbanswer{text-align:center;font:400 clamp(36px,calc(5*var(--vw,1vw)),84px)/1.1 'Pirata One',serif;color:var(--moss);margin:8px 0}
+.rbanswer{text-align:center;font:var(--dw) clamp(36px,calc(5*var(--vw,1vw)),84px)/1.1 var(--display);color:var(--moss);margin:8px 0}
 .stage.enter .rbanswer{animation:slam .5s 1.3s both}
 .rbask{margin:0;text-align:center;color:var(--moon);font:800 clamp(16px,calc(1.6*var(--vw,1vw)),26px)/1.2 Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .rb-tiles{display:flex;flex-wrap:wrap;gap:.14em;justify-content:center}
@@ -1429,7 +1437,7 @@ body.hubmode:not(.phone) .wrap{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px;m
 .hero::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--art,none) center 35%/cover no-repeat;transition:background-image .25s}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b0f2cf2 0,#0b0f2cd9 30%,#0b0f2c80 55%,#0b0f2c40 100%),linear-gradient(0deg,#0b0f2cb3,#0b0f2c00 40%)}
 .heroinfo{grid-row:1/3;align-self:center;min-width:0;display:grid;gap:8px;align-content:center}
-.heroinfo h2{margin:0;font:400 clamp(38px,calc(5.4*var(--vw,1vw)),96px)/.95 'Pirata One',serif;color:#fff;text-shadow:0 4px 0 #0007;animation:heroin .35s both}
+.heroinfo h2{margin:0;font:var(--dw) clamp(38px,calc(5.4*var(--vw,1vw)),96px)/.95 var(--display);color:#fff;text-shadow:0 4px 0 #0007;animation:heroin .35s both}
 .heroinfo p{margin:0;max-width:34em;font-size:clamp(16px,calc(1.55*var(--vw,1vw)),26px);line-height:1.3;color:#e6e8ff}
 .heroinfo .pvtags span{background:#ffffff1f;backdrop-filter:blur(4px)}
 .heroact{display:flex;align-items:center;gap:14px;margin-top:6px}
@@ -1484,7 +1492,7 @@ body.hubmode:not(.phone) #app{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px}
 .intro{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:clamp(14px,calc(2*var(--vw,1vw)),32px) clamp(18px,calc(3*var(--vw,1vw)),48px);align-items:center;min-height:calc(calc(100*var(--vh,1vh)) - 220px);padding:clamp(16px,calc(2*var(--vw,1vw)),34px);border-radius:26px;background:color-mix(in srgb,var(--panel,#161b4a) 88%,transparent);backdrop-filter:blur(6px);box-shadow:0 18px 50px #0008}
 .introart .art{width:100%;border-radius:22px;box-shadow:0 14px 40px #000a}
 .introkick{margin:0;font:800 clamp(14px,calc(1.3*var(--vw,1vw)),22px)/1 Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--moon,#ffcf6b)}
-.introtext h2{margin:6px 0 14px;font:400 clamp(40px,calc(5*var(--vw,1vw)),88px)/1 var(--hfont,'Pirata One',serif);color:#fff}
+.introtext h2{margin:6px 0 14px;font:400 clamp(40px,calc(5*var(--vw,1vw)),88px)/1 var(--hfont,var(--display));color:#fff}
 .introsteps{margin:0;padding:0;list-style:none;display:grid;gap:clamp(8px,calc(1.1*var(--vw,1vw)),16px);counter-reset:st}
 .introsteps li{counter-increment:st;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;font-size:clamp(18px,calc(1.9*var(--vw,1vw)),32px);line-height:1.25;color:#f1f2ff}
 .introsteps li::before{content:counter(st);display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--moon,#ffcf6b);color:#0e1230;font-weight:800;font-size:.85em}
@@ -3056,3 +3064,7 @@ body[data-game=pindrop]:not(.phone),.pvbox[data-game=pindrop]{--panel:#0f2733;--
 .title.brand::before{content:'';flex:none;width:1.7em;height:1.1em;background:url(../art/couch.svg) center/contain no-repeat}
 .title.brand span{color:#FFC83D}
 body.phone .title.brand{font-size:22px}
+
+/* Brand headings are wider than the old lettering: pull them in a little so long titles still fit. */
+h2,.pick b,.quote,.fact,.reveal{letter-spacing:-.015em}
+body:is([data-game=werewolf],[data-game=midnight],[data-game=haunted]) :is(h2,.pick b,.quote,.fact,.reveal){letter-spacing:0}

@@ -146,29 +146,24 @@ export function autofocus(el) {
 }
 
 export function drawScene(svg) {
+  // The header behind the logo: a late-night sky with twinkling stars and a scatter of confetti in the brand colors,
+  // over two soft cushions of hill. (The old village and moon belonged to the Party Night name.)
   let seed = 42;
   const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const starGroups = ['', '', ''];
-  for (let i = 0; i < 90; i++) starGroups[i % 3] += `<circle cx="${(R() * 1200) | 0}" cy="${(R() * 170) | 0}" r="${(R() * 1.6 + 0.6).toFixed(1)}" fill="#fff" opacity="${(R() * 0.6 + 0.4).toFixed(2)}"/>`;
+  for (let i = 0; i < 70; i++) starGroups[i % 3] += `<circle cx="${(R() * 1200) | 0}" cy="${(R() * 190) | 0}" r="${(R() * 1.5 + 0.6).toFixed(1)}" fill="#fff" opacity="${(R() * 0.5 + 0.3).toFixed(2)}"/>`;
   const stars = starGroups.map((g, i) => `<g class="tw tw${i}">${g}</g>`).join('');
-  let houses = '';
-  [[150, 214, 70, 60], [240, 226, 56, 48], [700, 220, 64, 56], [790, 230, 48, 44], [1010, 216, 72, 58]].forEach(([x, y, w, h], i) => {
-    houses += `<path d="M${x} ${y}h${w}v${300 - y}h-${w}Z M${x - 8} ${y}l${w / 2 + 8} -${h * 0.6} ${w / 2 + 8} ${h * 0.6}Z" style="fill:var(--house)"/><rect class="win w${i % 3}" x="${x + w / 2 - 7}" y="${y + 16}" width="14" height="16" rx="2" style="fill:var(--lamp)"/>`;
-  });
-  let pines = '';
-  for (let i = 0; i < 16; i++) { const x = R() * 1200, s = 0.6 + R() * 0.9; pines += `<use href="#pine" transform="translate(${x.toFixed(0)} ${252 - s * 20}) scale(${s.toFixed(2)})"/>`; }
-  let eyes = '';
-  [[95, 262], [455, 258], [620, 266], [905, 260], [1140, 264]].forEach(([x, y], i) => {
-    eyes += `<g class="eye e${i}" transform="translate(${x} ${y})"><ellipse cx="-5" cy="0" rx="2.6" ry="1.8"/><ellipse cx="5" cy="0" rx="2.6" ry="1.8"/></g>`;
-  });
-  // A wolf on the far hill, head up toward the moon.
-  const wolf = `<g class="wolf" transform="translate(560 205)"><path d="M0 0c6-4 16-5 26-4l8-2 4-14 3 9 6-3-3 8 6 4-8 3-4 9c-2 6 0 14 3 19h-5l-4-12-12 2-3 10h-5l2-11-14 1-3 10h-5l2-12c-6-2-10-8-12-15l-6 4 3-7Z" style="fill:var(--house)"/></g>`;
-  svg.innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient><path id="pine" d="M0 0 22 40H8L26 70H6L30 100H-30L-6 70H-26L-8 40H-22Z" style="fill:var(--hill2)"/></defs>
-  <rect width="1200" height="300" fill="url(#g)"/><g class="stars">${stars}</g>
-  <g class="moon"><circle cx="930" cy="90" r="120" fill="url(#glow)"/><circle cx="930" cy="90" r="54" style="fill:var(--moon)"/><circle cx="912" cy="78" r="9" fill="#000" opacity=".05"/><circle cx="948" cy="104" r="13" fill="#000" opacity=".04"/></g>
-  <path d="M0 230Q300 170 600 220T1200 200V300H0Z" style="fill:var(--hill1)"/>${wolf}${houses}${pines}
-  <g class="eyes">${eyes}</g>
-  <g class="fog"><ellipse cx="300" cy="262" rx="420" ry="22"/><ellipse cx="1000" cy="270" rx="380" ry="18"/></g>
+  const COL = ['#FF5A4E', '#FFC83D', '#2ED3B7', '#FFF4E0'];
+  let bits = '';
+  for (let i = 0; i < 46; i++) {
+    const x = (R() * 1200) | 0, y = (20 + R() * 210) | 0, c = COL[i % 4], rot = (R() * 180) | 0, o = (0.35 + R() * 0.5).toFixed(2), k = i % 3;
+    bits += k === 0 ? `<rect x="${x}" y="${y}" width="16" height="7" rx="2" fill="${c}" opacity="${o}" transform="rotate(${rot} ${x + 8} ${y + 3})"/>`
+      : k === 1 ? `<circle cx="${x}" cy="${y}" r="5" fill="${c}" opacity="${o}"/>`
+      : `<path d="M${x} ${y}q8 -10 16 0t16 0" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity="${o}" transform="rotate(${rot} ${x + 16} ${y})"/>`;
+  }
+  svg.innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs>
+  <rect width="1200" height="300" fill="url(#g)"/><g class="stars">${stars}</g><g class="confet">${bits}</g>
+  <path d="M0 236Q300 190 600 228T1200 214V300H0Z" style="fill:var(--hill1)"/>
   <path d="M0 268Q400 240 800 262T1200 256V300H0Z" style="fill:var(--hill2)"/>`;
 }
 
