@@ -191,7 +191,10 @@ function afterParty() {
     ${G ? `<button class="endcard next" data-host="playnext:${nx}"><span class="aart">${thumb(nx, ICONS[nx])}</span><span class="atext"><small>Up next</small><b>${esc(G.meta.name)}</b></span></button>` : ''}
     <button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`);
+  focusAfter();
 }
+// The end cards must hold the remote's focus: "Up next" only looked selected, so OK on a TV remote pressed nothing.
+function focusAfter() { const w = app.querySelector('.after'); if (w && !w.contains(document.activeElement)) (w.querySelector('.endcard.next') || w.querySelector('.endcard'))?.focus({ preventScroll: true }); }
 
 // Reveal beats. A game marks parts of a result with data-beat="1", "2", ... and they appear one at a time, each with
 // a sound, instead of all at once. data-beat-class adds a class at that moment instead (to color a row that is already
@@ -928,7 +931,7 @@ function ceremony() {
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
-  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); };
+  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true);  focusAfter(); };
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300); }
   setTimeout(() => { el.classList.add('first'); confetti(); }, 3300);
