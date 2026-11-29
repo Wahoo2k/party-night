@@ -52,3 +52,10 @@ console.log('ok extras');
 { const F = await import('../js/games/funny.js'), { BOT_ANSWERS } = await import('../js/games/funny-bots.js');
   for (const p of [...F.PROMPTS, ...F.FINALS]) { assert.ok(BOT_ANSWERS[p]?.length >= 3, 'no bot answers for: ' + p); for (const a of BOT_ANSWERS[p]) assert.equal(F.cleanAnswer(a).text, a, a); }
   console.log('ok bot answers'); }
+
+// The pages' own scripts must at least parse. (Nothing else in the tests loads them, and a stray comment once
+// swallowed half a line of the TV page and took the live site down.)
+{ const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { execFileSync } = await import('node:child_process');
+  for (const f of ['tv.js', 'play.js', 'ui.js', 'sfx.js', 'own.js', 'clip.js', 'sharecard.js']) { const tmp = path.join(os.tmpdir(), 'syntax-' + f.replace('.js', '.mjs')); fs.copyFileSync(new URL('../js/' + f, import.meta.url), tmp); execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); fs.unlinkSync(tmp); }
+  for (const f of ['site.js', 'account.js']) { const tmp = path.join(os.tmpdir(), 'syntax-site-' + f.replace('.js', '.mjs')); fs.copyFileSync(new URL('../site/' + f, import.meta.url), tmp); execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); fs.unlinkSync(tmp); }
+  console.log('ok scripts parse'); }

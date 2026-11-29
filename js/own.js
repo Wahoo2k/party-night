@@ -15,6 +15,8 @@ export function tvId() {
   return id;
 }
 let own = store.get('pg-own') || { linked: false, packs: [], pass: false, at: 0 };
+let busy = false;   // this account is already playing paid games on as many screens as one purchase covers
+export const tooMany = () => busy;
 export const owned = () => own;
 // A TV that can't reach the server keeps what it last knew for a week, so a flaky connection doesn't lock a paid game.
 const fresh = () => Date.now() - (own.at || 0) < WEEK;
@@ -23,16 +25,18 @@ const has = id => fresh() && (own.pass || own.packs.includes(packOf(id)?.id));
 let tried = store.get('pg-tried') || {};
 export const canTry = id => SHOP && !FREE.includes(id) && !has(id) && !tried[id];
 export const markTried = id => { if (canTry(id)) { tried = { ...tried, [id]: Date.now() }; store.set('pg-tried', tried); } };
-export const locked = id => SHOP && !FREE.includes(id) && !has(id) && !!tried[id];
+export const locked = id => SHOP && !FREE.includes(id) && (!has(id) ? !!tried[id] : busy);
 // The games this TV has bought (not the free ones), for the "Yours" row.
 export const ownedGames = () => (SHOP && fresh() && !own.pass && own.packs.length < PACKS.length ? PACKS.filter(p => own.packs.includes(p.id)).flatMap(p => p.games) : [])   // with a pass or every pack, everything is yours and the row says nothing;
-export async function refreshOwn() {
+// playing: true while a paid game is running here, so the server can count the account's busy screens.
+export async function refreshOwn(playing = false) {
   if (!SHOP) return own;
   try {
-    const r = await fetch(PARTY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ action: 'tv', tv: tvId() }) });
-    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, packs: j.packs || [], pass: !!j.pass, at: Date.now() }; store.set('pg-own', own); }
+    const r = await fetch(PARTY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ action: 'tv', tv: tvId(), playing }) });
+    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, packs: j.packs || [], pass: !!j.pass, at: Date.now() }; busy = !!j.busy; store.set('pg-own', own); }
   } catch { /* offline: keep what we knew */ }
   return own;
 }
 export const accountUrl = want => new URL(`site/account.html?tv=${tvId()}${want ? '&want=' + want : ''}`, new URL('..', import.meta.url)).href;
+export const isPaid = id => SHOP && !FREE.includes(id) && has(id);
 export { PACKS };

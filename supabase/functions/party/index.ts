@@ -20,6 +20,8 @@ const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "ye
   pass_month: { name: "Couch Commotion: Party Pass (monthly)", cents: 499, every: "month", about: "Every game, plus new ones, while you subscribe." },
   pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 2999, every: "year", about: "Every game, plus new ones, while you subscribe." },
 };
+// Sharing limits: how many screens one account may link, and how many may play paid games at the same moment.
+const MAX_SCREENS = 4, PLAY_AT_ONCE = 2;
 const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com", "https://partynight.toolshedapps.com"];
 
 const cors = (req: Request) => {
@@ -65,9 +67,16 @@ Deno.serve(async (req) => {
     // The TV asks what it may play. It proves nothing but its own id, which only it and its linked account know.
     if (b.action === "tv") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
-      const [row] = await sql`update party.tvs set seen_at = now() where tv_id = ${tv} returning user_id`;
+      // "playing" is sent every minute while a paid game is running, so the account's screens can be counted.
+      const playing = (b as Record<string, unknown>).playing === true;
+      const [row] = playing
+        ? await sql`update party.tvs set seen_at = now(), playing_at = now() where tv_id = ${tv} returning user_id`
+        : await sql`update party.tvs set seen_at = now() where tv_id = ${tv} returning user_id`;
       if (!row) return json(req, { linked: false, packs: [], pass: false });
-      return json(req, { linked: true, ...(await owned(row.user_id)) });
+      // One purchase covers PLAY_AT_ONCE screens playing paid games at the same moment. A screen beyond that is
+      // told so; it finishes the game it is in and cannot start another paid one until a screen frees up.
+      const [others] = await sql`select count(*)::int as n from party.tvs where user_id = ${row.user_id} and tv_id <> ${tv} and playing_at > now() - interval '3 minutes'`;
+      return json(req, { linked: true, ...(await owned(row.user_id)), busy: others.n >= PLAY_AT_ONCE, atOnce: PLAY_AT_ONCE });
     }
     // Survey games send what real players typed, so the boards can be rebuilt from real answers. Only counts are
     // kept: the question, the answer as typed (lower case, 30 characters at most), which board answer it matched,
@@ -92,12 +101,13 @@ Deno.serve(async (req) => {
     if (b.action === "me") {
       const tvs = await sql`select tv_id, label, linked_at from party.tvs where user_id = ${user.id} order by linked_at desc`;
       const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
-      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at })), selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
+      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at })), maxScreens: MAX_SCREENS, atOnce: PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
     }
     if (b.action === "link") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
       const n = await sql`select count(*)::int as n from party.tvs where user_id = ${user.id}`;
-      if (n[0].n >= 10) return json(req, { error: "This account already has 10 TVs linked. Remove one first." }, 400);
+      const [mine] = await sql`select 1 from party.tvs where tv_id = ${tv} and user_id = ${user.id}`;
+      if (!mine && n[0].n >= MAX_SCREENS) return json(req, { error: `This account already has ${MAX_SCREENS} screens linked. Remove one on your account page first.` }, 400);
       await sql`insert into party.tvs (tv_id, user_id, label) values (${tv}, ${user.id}, ${String(b.label || "").slice(0, 40) || null}) on conflict (tv_id) do update set user_id = excluded.user_id, linked_at = now()`;
       return json(req, { ok: true });
     }

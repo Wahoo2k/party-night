@@ -3143,3 +3143,7 @@ body.twhold #app{filter:brightness(.45) saturate(.7);transition:filter .25s}
 
 /* Covers are game boxes with the title printed on them, so the launcher no longer writes the name across the picture. */
 .gcard .gimg:has(img.painted) .gname,.gcard .gimg:has(img.painted) .gwash{display:none}
+
+/* Link this screen to an account, from the launcher */
+.linksheet{position:fixed;inset:0;z-index:120;background:#0b0920e6;display:grid;place-items:center;padding:4vh 4vw}
+.linkbox{max-width:min(92vw,760px);text-align:center;display:grid;gap:12px;justify-items:center}.linkbox .qr{width:min(38vh,300px)}.linkbox .qr svg,.linkbox .qr img{width:100%;height:auto}

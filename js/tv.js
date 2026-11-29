@@ -1,7 +1,7 @@
 // TV / host page: owns the room, the player list and the game state.
 import { GAMES, COMING_SOON, SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { openRoom } from './net.js';
-import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, PARTY_FN, PARTY_KEY } from './own.js';
+import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, PARTY_FN, PARTY_KEY } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf } from './packs.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
@@ -1114,6 +1114,7 @@ function hostAction(a) {
   if (a === 'clearprompts') { host.custom = []; save(); return changed(); }
   if (a === 'menu' || a === 'settings') { host.screen = a; save(); return render(); }
   if (a === 'awards') return nightAwards();
+  if (a === 'linktv') return linkSheet();
   if (a === 'surprise') {   // a game that fits the people in the room, from the rows on screen, favouring ones this TV has not played
     const n = host.players.length, pool = [...new Set(SHELVES.filter(f => f.games && !f.later).flatMap(f => f.games))].filter(id => GAMES[id] && id !== host.gameId && !locked(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max)) && !(host.settings.kids && GAMES[id].meta.kids === false));
     const fresh = pool.filter(id => !host.played?.[id]), from = fresh.length ? fresh : pool;
@@ -1302,7 +1303,7 @@ function renderLobby() {
     const card = (id, row) => { const m = GAMES[id].meta; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b></div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : '<span class="jwait">Waiting for the first player…</span>'}</div>
-        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button><button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
+        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button><button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${SHOP && !owned().linked ? '<button class="btn ghost small" data-host="linktv">🔗 Already bought? Link this screen</button>' : ''}${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
     const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div>`;
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="rail">${NIGHTS.map(x => `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg"><i>${x.icon}</i></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`).join('')}</div></div>`;
     // Ready-made nights sit right under "Start here"; the packs follow, and the held-back packs come last.
@@ -1343,7 +1344,7 @@ function renderLobby() {
       box.scrollTo({ top: Math.max(0, row.offsetTop - 2), behavior });
       rail.scrollTo({ left: Math.max(0, c.offsetLeft - (rail.clientWidth - c.offsetWidth) / 2), behavior });
     };
-    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${id === 'deepcut' ? '' : '-art'}.jpg`, location.href).href}")`);   // the painting, not the box if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
+    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${id === 'deepcut' ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
     // Moving along a row: the highlight and a click sound answer at once; the big picture and the live preview wait
     // until the highlight rests, so holding an arrow key never queues up a dozen picture loads.
     const pick = (id, now, quiet) => { clearTimeout(pickTimer); if (now) return pickNow(id); if (!quiet && pv && pv.id !== id && sfx.on) play('pop');   // a mouse gliding over the cards stays silent; the remote still ticks
@@ -1398,6 +1399,15 @@ function renderLobby() {
   }
   // A game this TV hasn't unlocked: say what it belongs to and how to get it. The QR opens the account page on a
   // phone with this TV's id in it, so paying there unlocks it here. The TV checks every few seconds while this shows.
+  if (locked(host.gameId) && tooMany() && isPaid(host.gameId)) {
+    // Bought, but the account is already playing on as many screens as one purchase covers.
+    app.innerHTML = `<div class="lobby gather unlock"><section class="panel unlockinfo" style="grid-column:1/-1"><div class="unlockhead"><span class="unlockart">${art(host.gameId, ICONS[host.gameId])}</span>
+        <div><p class="introkick">⏳ In use elsewhere</p><h2>${esc(game().meta.name)}</h2><p class="lead">This account is already playing on two other screens. One purchase covers two screens at a time.</p></div></div>
+        <p class="muted">When a game ends on one of them, this screen unlocks by itself. The free games are always open.</p>
+        <div class="row"><button class="btn" data-host="menu">← Back to games</button></div></section></div>`;
+    watchUnlock();
+    return;
+  }
   if (locked(host.gameId)) {
     const m = game().meta, pack = packOf(host.gameId), money = n => '$' + n.toFixed(2), own = owned();
     app.innerHTML = `<div class="lobby gather unlock"><section class="panel join">
@@ -1635,6 +1645,22 @@ function watchUnlock() {
   }, 4000);
 }
 if (SHOP) refreshOwn().then(() => { if (!host.state) render(); });
+// While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are
+// playing at the same moment.
+if (SHOP) setInterval(() => { if (host.state && host.state.phase !== 'over' && isPaid(host.gameId)) refreshOwn(true); }, 60000);
+
+// "Already bought? Link this TV": the same code a locked game shows, offered up front on the launcher.
+let linkTimer = 0;
+function linkSheet() {
+  document.querySelector('.linksheet')?.remove();
+  const el = document.createElement('div'); el.className = 'linksheet';
+  el.innerHTML = `<div class="panel linkbox"><h2>Link this screen to your account</h2><div class="qr">${qr(accountUrl())}</div><p class="lead">Scan with your phone and sign in with the email you bought with. This screen unlocks by itself a few seconds later.</p><p class="muted small">Nothing to type here. Not bought yet? The same page lets you buy or use a gift code.</p><button class="btn" data-linkclose>Close</button></div>`;
+  document.body.append(el);
+  const close = () => { el.remove(); clearInterval(linkTimer); linkTimer = 0; };
+  el.querySelector('[data-linkclose]').onclick = close; el.querySelector('[data-linkclose]').focus();
+  clearInterval(linkTimer);
+  linkTimer = setInterval(async () => { if (!el.isConnected) return close(); await refreshOwn(); if (owned().linked) { close(); if (sfx.on) play('fanfare'); render(); } }, 4000);
+}
 
 // The TV app's Back button asks this first. True means "handled": we stepped back a screen. During a game, and on the
 // menu, it answers false and the app shows its own "press Back again to leave".

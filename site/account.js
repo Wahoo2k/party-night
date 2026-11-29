@@ -89,9 +89,9 @@ async function signedIn() {
       <input id="mn" maxlength="80" placeholder="Note for yourself (who it is for)">
       <button class="btn" type="submit">Make codes</button>
       <div id="made"></div><div id="codes" class="fine">Loading codes…</div></form>` : ''}
-    <h2 class="h">Your TVs</h2>
-    <div class="card">${me.tvs.length ? me.tvs.map(t => `<div class="row tvrow"><span>📺 Linked ${new Date(t.linked_at).toLocaleDateString()}</span><button class="btn ghost small" data-unlink="${esc(t.id)}">Remove</button></div>`).join('') : '<p class="fine">No TV linked yet. On the TV, pick a locked game and scan the code it shows.</p>'}
-      <p class="fine">Linking a TV lets it play what you own. Remove one to stop it.</p></div>`;
+    <h2 class="h">Your screens <small style="font-weight:600;opacity:.7">${me.tvs.length} of ${me.maxScreens || 4}</small></h2>
+    <div class="card">${me.tvs.length ? me.tvs.map(t => `<div class="row tvrow"><span>📺 Linked ${new Date(t.linked_at).toLocaleDateString()}</span><button class="btn ghost small" data-unlink="${esc(t.id)}">Remove</button></div>`).join('') : '<p class="fine">No screen linked yet. On the TV, choose “Already bought? Link this screen”, or pick a locked game, and scan the code it shows.</p>'}
+      <p class="fine">A linked screen (a TV, laptop or tablet) plays what you own. You can link up to ${me.maxScreens || 4}, and ${me.atOnce || 2} can play paid games at the same time. Remove one to free its place.</p></div>`;
   box.querySelector('#out').onclick = () => sb.auth.signOut();
   const mg = box.querySelector('#manage'); if (mg) mg.onclick = async () => { try { location.href = (await call('portal', { back: here })).url; } catch (e) { say(e.message, true); signedIn(); } };
   box.querySelectorAll('[data-buy]').forEach(b => (b.onclick = async () => { b.disabled = true; b.textContent = 'Opening checkout…'; try { location.href = (await call('checkout', { item: b.dataset.buy, back: here })).url; } catch (e) { say(e.message, true); signedIn(); } }));
@@ -112,7 +112,7 @@ async function signedIn() {
       catch (err) { made.innerHTML = `<p class="note bad">${esc(err.message)}</p>`; }
     };
   }
-  box.querySelectorAll('[data-unlink]').forEach(b => (b.onclick = async () => { await call('unlink', { id: b.dataset.unlink }).catch(() => {}); say('TV removed.'); signedIn(); }));
+  box.querySelectorAll('[data-unlink]').forEach(b => (b.onclick = async () => { await call('unlink', { id: b.dataset.unlink }).catch(() => {}); say('Screen removed.'); signedIn(); }));
   if (want) box.querySelector('.pack.want')?.scrollIntoView({ block: 'center' });
   // Just paid: the confirmation from Stripe can take a few seconds to land.
   if (bought && !(me.pass || me.packs.length) && (signedIn.tries = (signedIn.tries || 0) + 1) < 8) setTimeout(signedIn, 2500);
