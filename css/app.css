@@ -2892,7 +2892,14 @@ body:has(.walkbar) #joinqr,body:has(.walkbar) #vetobar{display:none!important}
 .shpk i{width:calc(4.4*var(--vw,1vw));min-width:40px;height:calc(3.2*var(--vw,1vw));min-height:30px;border-radius:10px;border:3px solid #221a3a}
 .shpk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .shpk b{font-family:Outfit,sans-serif}.shpk em{font-style:normal;color:#1d7a3a;font-weight:800}
-.shpk.best{background:#ffe38a;box-shadow:0 0 0 3px #f2b21d}
+.shpk{position:relative;overflow:hidden;animation:none}
+.shpk>*{position:relative;z-index:1}
+.shpk u{position:absolute;z-index:0;left:0;top:0;bottom:0;width:0;background:#cfe8d4;text-decoration:none}
+.shpk em{opacity:0;transition:opacity .3s}.shpk.done em{opacity:1}
+.shpk.done{animation:shland .35s cubic-bezier(.3,1.7,.5,1)}
+.shpk.best.done{background:#ffe38a;box-shadow:0 0 0 4px #f2b21d;animation:shwin .7s cubic-bezier(.3,1.7,.5,1)}.shpk.best.done u{background:#ffd24a}
+@keyframes shland{50%{transform:scale(1.04)}}@keyframes shwin{40%{transform:scale(1.12) rotate(-1.5deg)}}
+.shwin{margin:6px 0 0;font:800 clamp(18px,calc(2.1*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif;color:#fff4e0}.shwin b{color:#ffc83d}
 .shpart{margin:0 0 8px;text-transform:capitalize}
 .shmix{display:grid;gap:8px;margin:6px 0 10px}
 .shmix .shswatch{height:64px;margin:0;border:4px solid #fff}

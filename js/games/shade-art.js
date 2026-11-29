@@ -1,4 +1,4 @@
-// Drawings for Spot the Shade. Our own flat cartoon art: each drawing has three named parts whose colors are chosen
+// Drawings for Hue Knew?. Our own flat cartoon art: each drawing has three named parts whose colors are chosen
 // fresh every round, so there is nothing to memorize between games. fill(k) gives the paint for part k: its color,
 // or the grey "?" hatch when that part is the one being hidden.
 const INK = '#221a3a';

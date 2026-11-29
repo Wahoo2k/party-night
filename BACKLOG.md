@@ -391,3 +391,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - It bundles for iOS but has never been built or run. The first build needs Tom at a computer for Apple sign-in (iosapp/README.md); later builds: Actions → "iPhone app" (needs the EXPO_TOKEN secret in this repo).
 - Web side: buzz() goes to the app when inside it; "Scan the code" buttons appear only inside the app.
 - Not done: Universal Links (so the phone camera's own QR scan opens the app) need the Apple team id.
+
+## 29 Nov: color game renamed, slower reveal
+- "Spot the Shade" is now **Hue Knew?** (title, title card, welcome line; the recording needs redoing).
+- Reveal: players appear one at a time, furthest off first. Each match counts up from 0% with a rising tick and a filling bar; the closest counts twice as slowly and lands with a cheer and confetti. A "Closest: NAME with N%" line follows.
+- Checked in a bot game on the TV page. Not checked: the sound itself (no speakers here), real phones.

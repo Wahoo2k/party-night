@@ -1,4 +1,4 @@
-// Spot the Shade: a drawing on the TV, one part named, and everybody mixes that exact color on their phone.
+// Hue Knew?: a drawing on the TV, one part named, and everybody mixes that exact color on their phone.
 // Three kinds of round. By eye: the drawing stays up and you match a part. You know this one: a thing whose color
 // everybody knows (a school bus, a flamingo) is shown blank. Memory: a few seconds to look, then a part goes grey. The closer your color, the more you score.
 // The drawings are ours (shade-art.js) and their colors are picked fresh every round.
@@ -8,7 +8,7 @@ import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv
 
 export const meta = {
   id: 'shade',
-  name: 'Spot the Shade',
+  name: 'Hue Knew?',
   min: 2,
   max: 20,
   blurb: 'A drawing on the TV. Mix the exact color on your phone. Closest wins.',
@@ -72,7 +72,7 @@ function reveal(s, now) {
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: match[pid] >= CLOSE, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
   s.result = { before, match, got, best, top };
-  s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
+  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, 7000 + s.players.length * 1100);   // long enough for every score to count up, one player at a time
 }
 
 export function act(s, pid, a, now = Date.now()) {
@@ -100,7 +100,7 @@ const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 export function narration(s) {
   if (s.phase === 'look') return `${rot(['Memory round! Take a good look.', 'This one is from memory. Remember these colors.', 'Memory round. Study the colors while you can.'], s.r)}`;
   if (s.phase === 'match') {
-    const lead = s.r === 1 ? 'Welcome to Spot the Shade! Mix the color on your phone. The closer you get, the more you score.' : twSayAsk(s);
+    const lead = s.r === 1 ? 'Welcome to Hue Knew! Mix the color on your phone. The closer you get, the more you score.' : twSayAsk(s);
     return `${lead} ${s.kind === 'known' ? `${rot(['You know this one.', 'No picture to copy this time.', 'From what you know.'], s.r)} What color is ${part(s)}?` : s.memory ? `What color was the ${part(s)}?` : `Match the color of the ${part(s)}.`}`.trim();
   }
   if (s.phase === 'reveal') {
@@ -113,8 +113,8 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'look') return { sound: 'sting-show', wait: 900, title: 'Memory Round', sub: 'Remember the colors' };
-  if (s.phase === 'match') return s.r === 1 ? { sound: 'fanfare', wait: 1500, title: 'Spot the Shade', sub: 'Mix the exact color' } : s.tw?.double ? { sound: 'twist', wait: 700 } : { sound: 'whoosh', wait: 300 };
-  if (s.phase === 'reveal') return { sound: 'drumroll', after: s.result.top >= CLOSE ? 'win' : s.result.top >= 60 ? 'points' : 'lose', wait: 1500, react: s.result.top >= CLOSE ? 'cheer' : s.result.top < 60 ? 'laugh' : null, fx: s.result.top >= 97 ? 'gold' : null };
+  if (s.phase === 'match') return s.r === 1 ? { sound: 'fanfare', wait: 1500, title: 'Hue Knew?', sub: 'Mix the exact color' } : s.tw?.double ? { sound: 'twist', wait: 700 } : { sound: 'whoosh', wait: 300 };
+  if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1500 };   // the scores then count up one by one (countUp below), and the cheer waits for the last of them
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
@@ -163,9 +163,45 @@ export function renderTV(v, el) {
     if (v.phase === 'look') h = `${head}<div class="shrow">${pic}<div class="shside"><h2 class="shq">Memory round</h2><p class="say">Remember the colors of this ${esc(v.what)}. One of them is about to disappear.</p></div></div><button class="btn ghost" data-host="next">Ready</button>`;
     else if (v.phase === 'match') h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${lead}</p><h2 class="shq">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twTvHtml(v.tw, false)}<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the color</button>`;
     else h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${v.kind === 'known' ? `${esc(v.part[0].toUpperCase() + v.part.slice(1))} is` : `The ${esc(v.part)} was`}</p><div class="shreal" style="background:${v.target}"></div>
-        <div class="shpicks">${v.picks.map((p, i) => `<div class="shpk ${p.best ? 'best' : ''}" style="animation-delay:${0.5 + i * 0.3}s"><i style="background:${p.color || 'repeating-linear-gradient(45deg,#c3c6d8 0 8px,#d9dbe8 8px 16px)'}"></i><span>${esc(p.name)}</span><b>${p.color ? p.match + '%' : '–'}</b><em>${p.got > 0 ? '+' + p.got : p.got < 0 ? p.got : ''}</em></div>`).join('')}</div>${twTvHtml(v.tw, true)}</div></div><button class="btn ghost" data-host="next">${v.r >= v.of ? 'Finish' : 'Next drawing'}</button>`;
+        <div class="shpicks">${v.picks.map((p, i) => `<div class="shpk ${p.best ? 'best' : ''}" data-beat="${v.picks.length - i}" data-k="${v.r}|${esc(p.name)}" data-m="${p.color ? p.match : -1}" data-last="${i === 0 ? 1 : 0}"><i style="background:${p.color || 'repeating-linear-gradient(45deg,#c3c6d8 0 8px,#d9dbe8 8px 16px)'}"></i><span>${esc(p.name)}</span><b>${p.color ? '0%' : '–'}</b><em>${p.got > 0 ? '+' + p.got : p.got < 0 ? p.got : ''}</em><u></u></div>`).join('')}</div>
+        <p class="shwin" data-beat="${v.picks.length + 2}">${v.picks[0]?.color ? `🎯 Closest: <b>${esc(v.picks[0].name)}</b> with ${v.picks[0].match}%` : 'Nobody mixed a color in time.'}</p>${twTvHtml(v.tw, true)}</div></div><button class="btn ghost" data-host="next">${v.r >= v.of ? 'Finish' : 'Next drawing'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sh">${h}</div>${scores}</div>`;
+  if (v.phase === 'reveal') countUp(el, v);
+}
+
+// The reveal: players appear one at a time, furthest off first, and each one's match counts up from zero with a
+// rising tick, slower for the closest of all. Their bar fills as it counts. When the last one lands, the crowd reacts.
+// Start times are kept by round and name, so a redraw in the middle carries on where it was.
+const started = {}; let ticker = 0, sfxMod = null, uiMod = null;
+function countUp(el, v) {
+  if (!sfxMod) import('../sfx.js').then(m => (sfxMod = m)).catch(() => {});
+  if (!uiMod) import('../ui.js').then(m => (uiMod = m)).catch(() => {});
+  cancelAnimationFrame(ticker);
+  const top = v.picks[0]?.match || 0;
+  const step = () => {
+    const rows = [...el.querySelectorAll('.shpk[data-k]')];
+    if (!rows.length) return;
+    let busy = false;
+    for (const r of rows) {
+      const k = r.dataset.k, m = +r.dataset.m, last = r.dataset.last === '1', b = r.querySelector('b'), bar = r.querySelector('u');
+      if (r.classList.contains('beat-off')) { busy = true; continue; }
+      const st = (started[k] = started[k] || { at: Date.now(), tick: -1, done: false });
+      const dur = m < 0 ? 0 : last ? 1900 : 900, t = dur ? Math.min(1, (Date.now() - st.at) / dur) : 1;
+      const eased = last ? 1 - Math.pow(1 - t, 3) : 1 - Math.pow(1 - t, 2), shown = m < 0 ? -1 : Math.round(m * eased);
+      if (m >= 0) { b.textContent = shown + '%'; bar.style.width = shown + '%'; }
+      const tk = Math.floor(shown / 4);
+      if (m >= 0 && t < 1 && tk !== st.tick) { st.tick = tk; sfxMod?.note?.(300 + shown * 7, 0.06, 0, 'square', 0.12); }   // the tick climbs in pitch with the number
+      if (t >= 1 && !st.done) {
+        st.done = true; r.classList.add('done');
+        if (last && m >= 0) { sfxMod?.play?.(top >= CLOSE ? 'win' : top >= 60 ? 'points' : 'lose'); if (top >= CLOSE) { setTimeout(() => sfxMod?.play?.('cheer'), 350); uiMod?.confetti?.(); } else if (top < 60) setTimeout(() => sfxMod?.play?.('laugh'), 350); }
+        else if (m >= 0) sfxMod?.note?.(300 + m * 7, 0.12, 0, 'triangle', 0.2);
+      } else if (st.done) r.classList.add('done');
+      if (t < 1) busy = true;
+    }
+    if (busy && el.isConnected) ticker = requestAnimationFrame(step);
+  };
+  ticker = requestAnimationFrame(step);
 }
 
 // The phone's mixer keeps its sliders between redraws; a new round starts it fresh.

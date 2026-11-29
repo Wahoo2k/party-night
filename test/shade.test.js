@@ -1,4 +1,4 @@
-// Spot the Shade: mix the color of a named part of a drawing; closest scores most.
+// Hue Knew?: mix the color of a named part of a drawing; closest scores most.
 import * as G from '../js/games/shade.js';
 import { ART, KNOWN, drawing, knownDrawing } from '../js/games/shade-art.js';
 import assert from 'node:assert';
