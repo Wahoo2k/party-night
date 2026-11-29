@@ -67,7 +67,7 @@ const packCard = (p, name, later) => `<div class="pack ${later ? 'later' : ''}">
 
 if (page === 'pricing') {
   const total = PACKS.length * PRICES.pack;
-  if (total <= PRICES.everything) document.querySelector('.plan.best')?.remove();   // a bundle that saves nothing is not offered
+  const best = document.querySelector('.plan.best'); if (best) best.hidden = total <= PRICES.everything;   // a bundle that saves nothing is not offered (the page starts with it hidden, so nothing flashes)
   for (const [k, v] of Object.entries({ pack: money(PRICES.pack), everything: money(PRICES.everything), month: money(PRICES.passMonth), year: money(PRICES.passYear), save: money(total - PRICES.everything), packs: PACKS.length, free: FREE.length }))
     document.querySelectorAll(`[data-p=${k}]`).forEach(el => (el.textContent = v));
   games().then(({ list }) => {

@@ -462,3 +462,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Not tested against the real server from here (the container cannot reach it): the playing heartbeat, the "in use elsewhere" screen, the 4-screen refusal.
 - Old covers kept showing after the box art went up: the device cache (sw.js) held pictures for a day. Cache emptied (cc-media-2) and pictures are now re-checked after an hour.
 - Renamed (29 Nov, Tom chose): Split the Room → House Divided (a Jackbox game has that exact name); Taboo Talk → Don't Say It (Hasbro's trademark). In-game shout is now "You said it!" and the buzz button "THEY SAID IT!". Boxes redrawn; welcome lines need recording. No trademark search has been run on any game name.
+- Site numbers no longer change after the page opens: the pages now start with the right values (27 games, 9 free, 3 packs) and the Everything plan starts hidden. A test checks the free count.

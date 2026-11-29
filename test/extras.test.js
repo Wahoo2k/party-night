@@ -59,3 +59,12 @@ console.log('ok extras');
   for (const f of ['tv.js', 'play.js', 'ui.js', 'sfx.js', 'own.js', 'clip.js', 'sharecard.js']) { const tmp = path.join(os.tmpdir(), 'syntax-' + f.replace('.js', '.mjs')); fs.copyFileSync(new URL('../js/' + f, import.meta.url), tmp); execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); fs.unlinkSync(tmp); }
   for (const f of ['site.js', 'account.js']) { const tmp = path.join(os.tmpdir(), 'syntax-site-' + f.replace('.js', '.mjs')); fs.copyFileSync(new URL('../site/' + f, import.meta.url), tmp); execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); fs.unlinkSync(tmp); }
   console.log('ok scripts parse'); }
+
+// Numbers written into the site's pages must match what the page's script will put there, or they visibly change
+// a moment after the page opens.
+{ const fs = await import('node:fs'), P = await import('../js/packs.js'), { GAMES } = await import('../js/games/index.js');
+  const idx = fs.readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), pr = fs.readFileSync(new URL('../site/pricing.html', import.meta.url), 'utf8');
+  const num = (html, re) => Number((html.match(re) || [])[1]);
+  assert.equal(num(pr, /data-p="free">(\d+)</), P.FREE.length, 'pricing.html free count');
+  assert.equal(num(idx, /data-n="free">(\d+)</), P.FREE.length, 'index.html free count');
+  console.log('ok site numbers'); }
