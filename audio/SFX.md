@@ -84,6 +84,18 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 | char-pirate | 1 | The pirate character | A hearty cartoon pirate arr with a ship's bell ding, 2 seconds |
 | char-ninja | 1 | The ninja character | A fast sword swish and a short hi-ya, cartoon style, 1.5 seconds |
 | char-cyclops | 1 | The cyclops character | A big goofy cartoon monster saying duh-huh with a low rumble, 2 seconds |
+| char-clown | 1 | The clown character | A squeaky clown horn honk followed by a short silly laugh, 2 seconds |
+| char-witch | 1 | The witch character | A cackling cartoon witch laugh, playful not scary, 2 seconds |
+| char-mummy | 1 | The mummy character | A muffled cartoon mummy moan under bandages, funny, 2 seconds |
+| char-dragon | 1 | The dragon character | A small cartoon dragon roar ending in a puff of flame, 2 seconds |
+| char-reaper | 1 | The reaper character | A deep hollow cartoon chuckle with a single low bell toll, spooky but comic, 2 seconds |
+| char-monster | 1 | The monster character | A big friendly cartoon monster grunt with an electric zap, 2 seconds |
+| char-yeti | 1 | The yeti character | A goofy cartoon yeti roar that turns into a shiver, brrr, 2 seconds |
+| char-shark | 1 | The shark character | Two ominous low cello notes then a cartoon chomp, 2 seconds |
+| char-punk | 1 | The punk character | A short distorted electric guitar power chord and a shouted cartoon hey, 1.5 seconds |
+| char-viking | 1 | The viking character | A hearty cartoon viking battle cry with a horn blast, 2 seconds |
+| char-wizard | 1 | The wizard character | A magical sparkle swoosh and an old cartoon wizard saying aha, 2 seconds |
+| char-bat | 1 | The bat character | Squeaky cartoon bat chirps and a quick flutter of wings, 1.5 seconds |
 
 ## Name That Sound
 Everyday sounds the players have to recognize. Plain, dry recordings with no music.
