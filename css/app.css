@@ -3162,3 +3162,18 @@ body.twhold #app{filter:brightness(.45) saturate(.7);transition:filter .25s}
 .gonow{margin:8px 0;padding:10px 14px;border-radius:14px;background:#1b1850;font:700 18px/1.25 Outfit,sans-serif;text-align:center}.gonow b{font-size:1.3em;color:#ffc83d}.gonow.mine{background:#3a2f0e;box-shadow:0 0 0 2px #ffc83d}
 .goraise{display:grid;gap:10px;margin:8px 0 12px}.goraise .btn{font-size:20px;padding:16px}
 .godueltotal{margin:0;text-align:center;font:900 clamp(34px,calc(4.4*var(--vw,1vw)),80px)/1 var(--display,Outfit),sans-serif;color:#ffc83d}.goduelvotes b{font-size:1.3em}
+
+/* Million Ladder: everyone on the ladder at once */
+.ladder.lall .rung{align-items:center;min-height:34px}.ladder.lall .rung em{display:flex;gap:3px;margin-left:auto;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.ladder.lall .rung b{min-width:7ch;text-align:right}.ladder.lall .rung.has{background:#ffcf6b22;color:#ffcf6b;font-weight:800}.ladder.lall .rung.ground{border-top:1px dashed var(--line);border-radius:0}
+.lchip{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--pc,#232a5c);font-style:normal;font-size:19px;overflow:hidden;transition:transform .4s}
+body.onstage[data-game=ladder] .lchip{width:38px;height:38px;font-size:24px}body.onstage[data-game=ladder] .ladder.lall .rung{min-height:44px}
+.lrules{display:grid;gap:8px;margin:14px 0;font-size:clamp(18px,calc(1.7*var(--vw,1vw)),28px)}.lrules p{margin:0}.lrules b{display:inline-block;min-width:6.5em;color:#ffcf6b}
+.lmoves{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.lmove{padding:7px 14px;border-radius:99px;background:#ffffff14;font-size:clamp(15px,calc(1.4*var(--vw,1vw)),23px)}
+.lmove.up,.lmove.top{background:#2e9e6a;color:#fff}.lmove.fell{background:#a8261c;color:#fff}.lmove.saved{background:#20286a;box-shadow:0 0 0 2px #ffcf6b}.lmove.held,.lmove.missed{opacity:.75}
+.lused{color:#ffcf6b}
+.lwho{position:relative;display:inline-grid;justify-items:center;gap:1px;line-height:1}.lwho small{font-size:11px;font-weight:700;color:var(--ink);max-width:7ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lchip{background:none;overflow:visible}.lchip img{width:100%;height:100%;display:block}
+.lwho.busy{opacity:.6}.lwho.in::after{content:'✓';position:absolute;top:-5px;right:-6px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#2fbf71;color:#fff;font:800 11px/1 system-ui,sans-serif}
+body.onstage[data-game=ladder] .lwho small{font-size:14px}body.onstage[data-game=ladder] .ladder.lall .rung{min-height:62px}body.onstage[data-game=ladder] .ladder.lall .rung.ground{min-height:62px}
+.ladder.lall .rung{min-height:50px;padding-block:2px}

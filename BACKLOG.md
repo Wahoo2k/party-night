@@ -476,3 +476,15 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; in a browser, one game with three bots through bidding and a matchup result.
 - Not checked: the matchup total number appearing (third beat), every new theme in play, a real game with people.
   The new lines ("Going once!", lot names, matchup lines) are silent until the recording job finishes.
+
+## 2026-11-29: Million Ladder, everyone climbs at once
+- Tom: one player at a time was boring for the rest, and the questions did not get harder.
+- No more hot seat. All players answer every question; each has their own place on the ladder, shown as characters on the rungs.
+  Right: up a rung. Wrong: down to the last safe rung (5,000 / 50,000). "Hold my spot" keeps your place. No answer by the bell holds.
+- Lifelines are per player, one use each, one per question: 50:50, Safety net (a wrong answer does not drop you), Double climb
+  (right goes up two). Ask the Room and Swap are gone (they made no sense with a shared question).
+- Ten questions over five levels, two per level (Warm-up, Easy, Tricky, Hard, Expert). The bank was re-sorted by hand:
+  questions like "Which planet do we live on?" had been filed as medium. 64 new hard and expert questions written.
+  Old exports EASY/MEDIUM/HARD remain for Survive and Gold.
+- Checked: all tests; one browser game with four bots (question, result, phone screens).
+- Not checked: the new questions by a second source (written from general knowledge), a game with people, the end screen.

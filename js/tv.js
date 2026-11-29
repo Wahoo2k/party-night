@@ -96,7 +96,7 @@ const MOMENTS = {
   fib: v => v.phase === 'reveal' && v.settled && [...v.yes, ...v.no].filter(p => p.got && p.streak >= 3).map(p => [p.name, 'wow', 1]),
   clock: v => v.phase === 'result' && v.settled && v.rows.flatMap(r => (r.spot ? [[r.name, 'wow', 1]] : r.off === null ? [[r.name, 'sad', 0]] : [])),
   dash: v => v.phase === 'result' && v.settled && [...v.rows.slice(0, 1).map(r => [r.name, 'wow', 1]), ...v.missed.map(n => [n, 'sad', 0])],
-  ladder: v => v.phase === 'result' && v.right === false && [[v.hotName, 'sad', 1]],
+  ladder: v => v.phase === 'result' && v.fell && v.fell.map(n => [n, 'sad', 1]),
   potato: v => v.phase === 'boom' && v.burned && [[v.burned, 'sad', 1]],
   werewolf: v => (v.phase === 'day' || v.phase === 'verdict') && v.reveal?.name && [[v.reveal.name, 'sad', 1]],
   midnight: v => v.phase === 'over' && v.result?.out?.map(n => [n, 'sad', 1]),

@@ -1,32 +1,52 @@
 import * as G from '../js/games/ladder.js';
-import { EASY, MEDIUM, HARD } from '../js/games/ladder-bank.js';
+import { LEVELS } from '../js/games/ladder-bank.js';
 import assert from 'node:assert';
-for (const q of [...EASY, ...MEDIUM, ...HARD]) { assert.equal(q.length, 5); assert.equal(new Set(q.slice(1)).size, 4, q[0]); }
-let fails = 0, tops = 0, prev = null, seats = 0, walks = 0;
-for (let g = 0; g < 3000; g++) {
+assert.equal(LEVELS.length, 5);
+const seen = new Set();
+for (const b of LEVELS) { assert.ok(b.length >= 24); for (const q of b) { assert.equal(q.length, 5); assert.equal(new Set(q.slice(1)).size, 4, q[0]); assert.ok(!seen.has(q[0]), 'twice: ' + q[0]); seen.add(q[0]); } }
+// levels only go up
+for (let n = 1; n < G.QUESTIONS; n++) assert.ok(G.LEVEL(n) >= G.LEVEL(n - 1));
+assert.equal(G.LEVEL(0), 0); assert.equal(G.LEVEL(G.QUESTIONS - 1), 4);
+let fails = 0, prev = null, tops = 0, sum = 0, cnt = 0;
+for (let g = 0; g < 2000; g++) {
   const n = 2 + (g % 11);
   const players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
   const s = G.setup(players, Math.random, prev);
-  assert.equal(s.seats.length, Math.min(4, n));
-  let t = Date.now(), guard = 0;
-  while (s.phase !== 'over' && guard++ < 2000) {
-    for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
-    t += 3500; G.tick(s, t);
-    if (s.seatEnd && s.seatEnd !== prev?.lastEnd) { }
+  let t = Date.now(), guard = 0, asked = [];
+  while (s.phase !== 'over' && guard++ < 400) {
+    if (s.phase === 'question' && asked[asked.length - 1] !== s.q.q) asked.push(s.q.q);
+    for (let k = 0; k < 3; k++) for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
+    assert.notEqual(s.phase, 'question', 'bots all answer');
+    t += 40000; G.tick(s, t);
   }
   if (s.phase !== 'over') { if (!fails) console.log('stuck', s.phase); fails++; }
+  assert.equal(asked.length, G.QUESTIONS); assert.equal(new Set(asked).size, G.QUESTIONS);
+  for (const p of players) { const v = s.scores[p.pid]; assert.ok(v === 0 || G.RUNGS.includes(v)); sum += s.pos[p.pid]; cnt++; if (s.pos[p.pid] === 10) tops++; }
   prev = s;
 }
-// 50:50 hides two wrong answers, never the right one
-const s = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]);
-G.hostAct(s, 'next', Date.now());
-const h = s.seats[0];
-G.act(s, h, { type: 'life', name: 'fifty' }, 1); assert.equal(s.hidden.length, 2); assert.ok(!s.hidden.includes(s.q.answer));
-G.act(s, h, { type: 'life', name: 'fifty' }, 2); assert.equal(s.hidden.length, 2);
-// safe haven: answer 3 right then miss -> 5000
-for (let k = 0; k < 3; k++) { G.act(s, h, { type: 'answer', i: s.q.answer }, 10); G.tick(s, 1e9); G.tick(s, 2e9); }
-assert.equal(s.rung, 3); G.act(s, h, { type: 'answer', i: (s.q.answer + 1) % 4 }, 10); G.tick(s, 3e9); assert.equal(s.banked, 5000);
-// humans never see the answer before the result
+// one game by hand
+const s = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }]);
+let t = Date.now(); const next = () => { t += 1e5; G.tick(s, t); };
+next(); assert.equal(s.phase, 'question');
+// 50:50 hides two wrong answers for that player only, once
+G.act(s, 'a', { type: 'life', name: 'fifty' }, t); assert.equal(s.hidden.a.length, 2); assert.ok(!s.hidden.a.includes(s.q.answer)); assert.equal(s.hidden.b, undefined);
+G.act(s, 'a', { type: 'life', name: 'net' }, t); assert.equal(s.life.a.net, true, 'one lifeline per question');
+G.act(s, 'a', { type: 'answer', i: s.hidden.a[0] }, t); assert.equal(s.picks.a, undefined, 'a hidden answer cannot be picked');
+G.act(s, 'a', { type: 'answer', i: s.q.answer }, t); G.act(s, 'a', { type: 'answer', i: 0 }, t); assert.equal(s.picks.a, s.q.answer, 'final');
+G.act(s, 'b', { type: 'answer', i: (s.q.answer + 1) % 4 }, t); assert.equal(s.phase, 'question');
+G.act(s, 'c', { type: 'hold' }, t); assert.equal(s.phase, 'lock', 'everyone in ends the question');
+next(); assert.equal(s.phase, 'result'); assert.deepEqual([s.pos.a, s.pos.b, s.pos.c], [1, 0, 0]); assert.equal(s.res.b.how, 'missed'); assert.equal(s.res.c.how, 'held');
 assert.equal(G.phoneView(s, 'a')._ans, undefined);
-console.log('fails', fails);
+// a climbs to rung 4, then: wrong drops to 3 (5,000); net saves; double climbs two
+const right = pid => G.act(s, pid, { type: 'answer', i: s.q.answer }, t), wrong = pid => G.act(s, pid, { type: 'answer', i: (s.q.answer + 1) % 4 }, t);
+for (let k = 0; k < 3; k++) { next(); right('a'); right('b'); G.act(s, 'c', { type: 'hold' }, t); next(); }
+assert.deepEqual([s.pos.a, s.pos.b], [4, 3]);
+next(); G.act(s, 'a', { type: 'life', name: 'net' }, t); wrong('a'); G.act(s, 'b', { type: 'life', name: 'double' }, t); right('b'); wrong('c'); next();
+assert.equal(s.res.a.how, 'saved'); assert.equal(s.pos.a, 4); assert.equal(s.pos.b, 5);
+next(); wrong('a'); wrong('b'); G.act(s, 'c', { type: 'hold' }, t); next();
+assert.equal(s.pos.a, 3); assert.equal(s.scores.a, 5000); assert.equal(s.res.a.how, 'fell'); assert.equal(s.pos.b, 3);
+// no answer by the bell counts as holding
+next(); right('a'); t += 1e5; G.tick(s, t); assert.equal(s.phase, 'lock'); next(); assert.equal(s.res.b.how, 'held'); assert.equal(s.pos.a, 4);
+const tv = G.tvView(s, t); assert.equal(tv.climbers.length, 3); assert.ok(tv.moves);
+console.log('fails', fails, 'avg rung', (sum / cnt).toFixed(1), 'reached the top', (tops / cnt).toFixed(3));
 process.exit(fails ? 1 : 0);
