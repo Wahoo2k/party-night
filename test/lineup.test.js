@@ -16,7 +16,7 @@ for (let g = 0; g < 200; g++) {
     t += 700; G.tick(s, t);
   }
   if (s.phase !== 'over') { fails++; continue; }
-  for (const p of players) assert.ok(s.scores[p.pid] >= 0 && s.scores[p.pid] <= 1250 * s.order.length);
+  for (const p of players) assert.ok(s.scores[p.pid] >= 0 && s.scores[p.pid] <= 5000 * s.order.length);
 }
 // a human: the phone gets the cards numbered by their seat, and a correct line built from the real answer scores full marks
 const ps = [0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i })); const s = G.setup(ps); const t0 = Date.now();

@@ -3,6 +3,7 @@
 // that is on the board but that hardly anyone says) and Sweep (a race to find as many answers as you can).
 // The lists are our own best judgment of what most people would say, not a real poll.
 import { esc } from '../ui.js';
+import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { isRude } from '../names.js';
 import { QUESTIONS } from './crowd-bank.js';
 import { match } from './crowd.js';
@@ -41,7 +42,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   shuffle(pool, rnd);
   const long = pool.filter(i => QUESTIONS[i].a.length >= 8), order = [];
   for (const m of plan) { const from = m === 'top' ? pool : (long.some(i => !order.includes(i)) ? long : pool); order.push(from.find(i => !order.includes(i))); }
-  return {
+  const st = {
     game: 'topspot', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     plan, order, i: 0, usedQs: [...used, ...order],
@@ -50,6 +51,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     result: null, settled: false, settleAt: 0, eventId: 0, last: null,
     phase: 'guess', deadline: Date.now() + TIMES.guess,
   };
+  twInit(st, opts, rnd, plan.length, 150); twRound(st, 1, Date.now());   // twists apply to the one-guess rounds, not The Sweep
+  return st;
 }
 
 export function cleanGuess(t) {
@@ -66,6 +69,9 @@ function reveal(s, now) {
   const q = Q(s), m = mode(s), before = { ...s.scores };
   const rows = s.players.map(p => { const g = s.guesses[p.pid]; const idx = g ? g.idx : -1; return { pid: p.pid, text: g ? g.text : null, idx, pts: payFor(m, q, idx) }; });
   rows.forEach(r => (s.scores[r.pid] += r.pts));
+  const top = Math.max(1, ...q.a.map((_, i) => payFor(m, q, i)));
+  const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.pts >= top * 0.5, pts: r.pts }])));   // at least half the best answer's pay counts as right
+  rows.forEach(r => (r.pts += extra[r.pid]));
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + revealMs(q.a.length);
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -73,12 +79,13 @@ function reveal(s, now) {
 function next(s, now) {
   if (s.i + 1 >= s.plan.length) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
   s.i++; s.guesses = {}; s.found = {}; s.tries = {}; s.sweepLog = []; s.result = null; s.settled = false; s.last = null;
-  if (mode(s) === 'sweep') { s.phase = 'sweep'; s.deadline = now + TIMES.sweep; } else { s.phase = 'guess'; s.deadline = now + TIMES.guess; }
+  if (mode(s) === 'sweep') { s.phase = 'sweep'; s.deadline = now + TIMES.sweep; if (s.tw) { s.tw.use = {}; s.tw.frozen = {}; s.tw.next = {}; s.tw.events = []; s.tw.double = false; } } else { s.phase = 'guess'; s.deadline = now + TIMES.guess; twRound(s, s.i + 1, now); }
   s.round++;
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (!a || a.type !== 'guess' || !s.players.some(p => p.pid === pid)) return s;
+  if (s.phase === 'guess' && twAct(s, pid, a, !!s.guesses[pid])) return s;
+  if (!a || a.type !== 'guess' || !s.players.some(p => p.pid === pid) || (s.phase === 'guess' && twFrozen(s, pid, now))) return s;
   const r = cleanGuess(a.text);
   if (!r.ok) return s;
   const q = Q(s);
@@ -147,6 +154,8 @@ export function cueEvent(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'guess' && !v.sent && v._a) {
+    const tw = twBot(v.tw, rnd); if (tw) return tw;
+    if (v.tw?.frozenMs > 0) return null;
     // Bots know the board (they are for testing): mostly a real answer, sometimes a miss.
     const pick = v.mode === 'deep' ? v._a[Math.floor(v._a.length / 2 + rnd() * (v._a.length / 2))] : v._a[Math.floor(rnd() * rnd() * v._a.length)];
     return { type: 'guess', text: rnd() < 0.85 ? pick : 'Rubber duck' };
@@ -158,7 +167,7 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const q = Q(s), m = mode(s);
   const v = { phase: s.phase, n: s.i + 1, of: s.plan.length, mode: m, modeName: MODES[m].name, rule: MODES[m].rule, hint: MODES[m].hint, q: q.q, size: q.a.length, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
-  if (s.phase === 'guess') v.players = s.players.map(p => ({ name: p.name, done: !!s.guesses[p.pid] }));
+  if (s.phase === 'guess') { v.players = s.players.map(p => ({ name: p.name, done: !!s.guesses[p.pid] })); v.tw = twTv(s, now); }
   if (s.phase === 'reveal') {
     v.settled = !!s.settled;
     v.tiles = q.a.map((a, i) => ({ text: a[0], pct: a[1], pay: payFor(m, q, i), hits: s.result.rows.filter(r => r.idx === i).map(r => nameOf(s, r.pid)) }));
@@ -172,10 +181,11 @@ export function tvView(s, now = Date.now()) {
   }
   return v;
 }
-export function phoneView(s, pid) {
+export function phoneView(s, pid, now = Date.now()) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const q = Q(s), m = mode(s), bot = String(pid).startsWith('bot-');
   const v = { phase: s.phase, n: s.i + 1, of: s.plan.length, mode: m, modeName: MODES[m].name, rule: MODES[m].rule, hint: MODES[m].hint, q: q.q, score: s.scores[pid] };
+  if (s.phase === 'guess' || (s.phase === 'reveal' && s.settled)) v.tw = twPhone(s, pid, now, !!s.guesses[pid] || s.phase === 'reveal');
   if (s.phase === 'guess') { v.sent = !!s.guesses[pid]; v.mine = s.guesses[pid]?.text || null; if (bot) v._a = q.a.map(a => a[0]); }
   if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.text = r?.text || null; v.hit = r && r.idx >= 0 ? q.a[r.idx][0] : null; v.rank = r && r.idx >= 0 ? r.idx + 1 : 0; v.pts = r ? r.pts : 0; } }
   if (s.phase === 'sweep' || s.phase === 'sweepEnd') {
@@ -241,7 +251,7 @@ export function renderPhone(v, el, send) {
   const top = `<p class="muted">Round ${v.n} of ${v.of} · <b>${esc(v.modeName)}</b></p><p class="tq small">${esc(v.q)}</p>`;
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2><p class="say">The board is turning over.</p>`
-      : `${top}<h2 class="${v.pts ? 'win' : 'lose'}">${v.pts ? `+${v.pts.toLocaleString()}` : 'Not on the board'}</h2><p class="say">${v.hit ? `“${esc(v.hit)}” was number ${v.rank}.` : v.text ? `Nobody else said “${esc(v.text)}”.` : 'You did not answer.'}</p><p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
+      : `${top}<h2 class="${v.pts > 0 ? 'win' : 'lose'}">${v.pts > 0 ? `+${v.pts.toLocaleString()}` : v.pts < 0 ? v.pts.toLocaleString() : 'Not on the board'}</h2><p class="say">${v.hit ? `“${esc(v.hit)}” was number ${v.rank}.` : v.text ? `Nobody else said “${esc(v.text)}”.` : 'You did not answer.'}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
   if (v.phase === 'guess' && v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2><p class="say">You said “${esc(v.mine || '')}”.</p>`; return; }
@@ -250,7 +260,7 @@ export function renderPhone(v, el, send) {
   if (typed.key !== key) typed = { key, text: '' };
   const sweep = v.phase === 'sweep';
   const note = sweep && v.last ? `<p class="tsnote ${v.last.hit ? 'win' : 'lose'}">${v.last.hit ? `✓ ${esc(v.last.text)} +${v.last.pts}${v.last.first ? ' · first!' : ''}` : v.last.again ? `You already have ${esc(v.last.text)}` : `✗ “${esc(v.last.text)}” is not on the board`}</p>` : '';
-  el.innerHTML = `${top}<div class="ahelp"><p><b>${esc(v.rule)}</b></p><p>${esc(v.hint)}</p></div>
+  el.innerHTML = `${top}${sweep ? '' : twPhoneHtml(v.tw)}<div class="ahelp"><p><b>${esc(v.rule)}</b></p><p>${esc(v.hint)}</p></div>
     <form id="tsf"><input id="tsi" maxlength="30" autocomplete="off" autocapitalize="off" placeholder="${sweep ? 'Type an answer, press Send, repeat' : 'Your one guess'}" value="${esc(typed.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">${sweep ? 'Send' : 'Lock it in'}</button></form>
     ${note}${sweep ? `<p class="muted">Found ${v.mine.length} of ${v.size}${v.mineText.length ? ': ' + v.mineText.map(esc).join(', ') : ''}</p>` : ''}`;
   const f = el.querySelector('#tsf'), inp = f.querySelector('#tsi');

@@ -55,6 +55,13 @@ export const ART = {
     <g class="a-pulse"><circle cx="100" cy="46" r="24" fill="none" stroke="#fff" stroke-width="7"/><path d="M83 29l34 34" stroke="#fff" stroke-width="7"/></g>`, '#1d2440'),
   crew: () => S(`${[['#ffcf6b', 52], ['#7fc8a9', 86], ['#ff6b3c', 120]].map(([c, x], i) => `<g class="a-hop" style="animation-delay:${i * 0.18}s"><rect x="${x}" y="70" width="28" height="80" rx="14" fill="${c}"/><circle cx="${x + 14}" cy="62" r="15" fill="${c}"/></g>`).join('')}
     <g class="a-pulse"><path d="M100 14l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z" fill="#fff"/></g>`, '#1d2440'),
+  deepcut: () => S(`<rect width="200" height="46" rx="18" fill="#9bd4f5"/><rect y="28" width="200" height="18" fill="#9bd4f5"/><rect y="42" width="200" height="8" fill="#5a9b3c"/>
+    <rect y="50" width="200" height="26" fill="#7a5230"/><rect y="76" width="200" height="28" fill="#5a3a22"/><rect y="104" width="200" height="28" fill="#3d2a22"/><rect y="132" width="200" height="28" rx="0" fill="#241f2c"/>
+    <rect x="84" y="46" width="32" height="74" rx="4" fill="#0006"/>
+    <g class="a-bob"><rect x="86" y="92" width="28" height="26" rx="8" fill="#ffcf3f" stroke="#14183a" stroke-width="3"/><circle cx="94" cy="101" r="3.4" fill="#14183a"/><circle cx="106" cy="101" r="3.4" fill="#14183a"/><path d="M94 109q6 5 12 0" fill="none" stroke="#14183a" stroke-width="2.5" stroke-linecap="round"/><path d="M118 96l14-16" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/><path d="M126 76q10-4 12 6-6-2-10 2z" fill="#c9d3df" stroke="#14183a" stroke-width="2"/></g>
+    <path d="M40 62l5 3-5 3-5-3zM160 90l4 6h-8z" fill="#b9a37a"/><path d="M28 112q8-6 14 0-2 6-7 6t-7-6z" fill="#e8d9b0"/><path d="M150 60q6 2 4 8-6 0-4-8z" fill="#c98a4b"/>
+    <g class="a-glow"><path d="M100 136l10 8-10 12-10-12z" fill="#5fd4ff" stroke="#fff" stroke-width="2"/></g>
+    <path d="M168 138l4-6 4 6 6-4-2 10h-16l-2-10z" fill="#ffd60a" stroke="#14183a" stroke-width="2"/>`, '#241f2c'),
 };
 // Painted covers (generated in Canva) replace the drawn scene where one exists. Full-size files live in art/;
 // add a game id here once its art/<id>.jpg exists.

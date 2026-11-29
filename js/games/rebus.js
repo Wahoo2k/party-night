@@ -2,6 +2,7 @@
 // phrases, anagrams, say-it-out-loud sound-alikes, and mystery pictures that start blurred or zoomed in and slowly
 // clear. Everyone types the answer. Faster is worth more. A hint appears halfway through.
 import { esc } from '../ui.js';
+import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = { id: 'rebus', name: 'Brain Teasers', min: 1, max: 20, blurb: 'Word pictures, emoji phrases, anagrams, sound-alikes and mystery pictures. Fastest answer wins.' };
 
@@ -79,15 +80,22 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-30) };
   s.seen.push(...s.list);
   s.players.forEach(p => (s.scores[p.pid] = 0));
+  twInit(s, opts, rnd, s.list.length, 200);
   ready(s, Date.now());
   return s;
 }
 const P = s => PUZZLES[s.list[Math.min(s.r, s.list.length - 1)]];
 function ready(s, now) { s.solved = []; s.gained = {}; s.tries = {}; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
-function reveal(s, now) { s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal; }
+function reveal(s, now) {
+  // The puzzle's own points went in as each player solved it; the twists are settled on top of those here.
+  const extra = twSettle(s, Object.fromEntries(s.players.map(p => [p.pid, { right: s.solved.includes(p.pid), pts: s.gained[p.pid] || 0 }])));
+  s.players.forEach(p => { if (extra[p.pid]) s.gained[p.pid] = (s.gained[p.pid] || 0) + extra[p.pid]; });
+  s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
+}
 
 export function act(s, pid, a, now = Date.now()) {
-  if (!a || s.phase !== 'solve' || a.type !== 'guess' || s.scores[pid] === undefined || s.solved.includes(pid)) return s;
+  if (s.phase === 'solve' && s.scores[pid] !== undefined && twAct(s, pid, a, s.solved.includes(pid))) return s;
+  if (!a || s.phase !== 'solve' || a.type !== 'guess' || s.scores[pid] === undefined || s.solved.includes(pid) || twFrozen(s, pid, now)) return s;
   s.tries[pid] = (s.tries[pid] || 0) + 1;
   if (isRight(P(s), a.text)) {
     const left = Math.max(0, s.deadline - now) / TIMES.solve;
@@ -99,7 +107,7 @@ export function act(s, pid, a, now = Date.now()) {
 }
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
-  if (s.phase === 'ready') { s.phase = 'solve'; s.round++; s.start = now; s.deadline = now + TIMES.solve; }
+  if (s.phase === 'ready') { s.phase = 'solve'; s.round++; s.start = now; s.deadline = now + TIMES.solve; twRound(s, s.r + 1, now); }
   else if (s.phase === 'solve') reveal(s, now);
   else if (s.phase === 'reveal') { s.r++; if (s.r >= s.list.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now); }
   return s;
@@ -110,7 +118,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const hinted = (s, now) => s.phase === 'solve' && now - s.start > TIMES.solve / 2;
 export function narration(s) {
   if (s.phase === 'ready') return s.r === 0 ? 'Brain Teasers! A different kind of puzzle every round. Type your answer. Faster is better.' : '';
-  if (s.phase === 'solve') return P(s).ask + '.';
+  if (s.phase === 'solve') return `${twSayAsk(s)} ${P(s).ask}.`.trim();
   if (s.phase === 'reveal') return `${P(s).a}!${s.solved.length ? ` ${nameOf(s, s.solved[0])} got it first.` : ' Nobody got that one.'}`;
   if (s.phase === 'over') return `${ranking(s)[0].name} wins Brain Teasers!`;
   return '';
@@ -123,12 +131,13 @@ export function cue(s) {
   return null;
 }
 export function cueEvent(s) { return s.eventId && s.phase === 'solve' ? { id: s.eventId, sound: 'points', say: s.solved.length === 1 ? `${nameOf(s, s.solved[0])} has it!` : '' } : null; }
-export function botAct(v, rnd = Math.random) { return v.phase === 'solve' && !v.solved && rnd() < 0.12 ? { type: 'guess', text: rnd() < 0.6 ? v._answer : 'banana' } : null; }
+export function botAct(v, rnd = Math.random) { const tw = v.phase === 'solve' && !v.solved ? twBot(v.tw, rnd) : null; if (tw) return tw; if (v.tw?.frozenMs > 0) return null; return v.phase === 'solve' && !v.solved && rnd() < 0.12 ? { type: 'guess', text: rnd() < 0.6 ? v._answer : 'banana' } : null; }
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, of: s.list.length, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), eventId: s.eventId || 0 };
   if (s.phase !== 'ready' && s.phase !== 'over') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.solved = s.solved.map(p => ({ name: nameOf(s, p), pts: s.gained[p] })); v.total = s.players.length; v.hint = hinted(s, now) ? hint(P(s).a) : null; v.misses = s.miss?.n || 0; }
   if (s.phase === 'reveal') v.answer = P(s).a;
+  if (s.phase === 'solve' || s.phase === 'reveal') v.tw = twTv(s, now);
   return v;
 }
 export function phoneView(s, pid, now = Date.now()) {
@@ -136,6 +145,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const v = { phase: s.phase, round: s.round, score: s.scores[pid], solved: s.solved.includes(pid), gained: s.gained[pid] || 0, tries: s.tries[pid] || 0 };
   if (s.phase === 'solve') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.hint = hinted(s, now) ? hint(P(s).a) : null; if (pid.startsWith('bot-')) v._answer = P(s).a; }
   if (s.phase === 'reveal') v.answer = P(s).a;
+  if (s.phase === 'solve' || s.phase === 'reveal') v.tw = twPhone(s, pid, now, s.solved.includes(pid) || s.phase === 'reveal');
   return v;
 }
 
@@ -145,7 +155,7 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Puzzle ${v.r} of ${v.of}</p>`;
   if (v.phase === 'ready') h += `<div class="rbbox"><span class="rb-big">?</span></div><div class="how"><h3>How to play</h3><ol><li>Every round is a different puzzle: a word picture, emoji, scrambled letters, a phrase to say out loud, or a mystery picture that slowly clears.</li><li>Type what it says on your phone. Guess as often as you like.</li><li>Faster answers score more. A hint appears halfway through.</li></ol></div>`;
   const secs = Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1);
-  if (v.phase === 'solve' || v.phase === 'reveal') h += `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox ${v.phase === 'reveal' ? 'done' : ''}" style="--el:${secs}s">${v.h}</div>${v.phase === 'reveal' ? `<div class="rbanswer">${esc(v.answer)}</div>` : `<p class="rbhint">${v.hint ? esc(v.hint) : '&nbsp;'}</p><p class="center"><span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>`}<div class="huntfound">${v.solved.map((x, i) => `<span data-pop="rb${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(x.name)}${v.phase === 'reveal' ? ` +${x.pts}` : ''}</span>`).join('')}</div>${v.phase === 'solve' ? '<button class="btn ghost" data-host="next">Show the answer</button>' : '<button class="btn" data-host="next">Next puzzle</button>'}`;
+  if (v.phase === 'solve' || v.phase === 'reveal') h += `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox ${v.phase === 'reveal' ? 'done' : ''}" style="--el:${secs}s">${v.h}</div>${v.phase === 'reveal' ? `<div class="rbanswer">${esc(v.answer)}</div>` : `<p class="rbhint">${v.hint ? esc(v.hint) : '&nbsp;'}</p><p class="center"><span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>`}<div class="huntfound">${v.solved.map((x, i) => `<span data-pop="rb${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(x.name)}${v.phase === 'reveal' ? ` +${x.pts}` : ''}</span>`).join('')}</div>${twTvHtml(v.tw, v.phase === 'reveal')}${v.phase === 'solve' ? '<button class="btn ghost" data-host="next">Show the answer</button>' : '<button class="btn" data-host="next">Next puzzle</button>'}`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -154,11 +164,13 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = '';
   if (v.phase === 'ready') h = '<h2>Get ready…</h2>';
-  else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>` : `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="What does it say?" required><button class="btn">Guess</button></form>${v.tries && Date.now() - wrongAt < 2500 ? '<p class="lose">Not that. Try again!</p>' : ''}`;
-  else if (v.phase === 'reveal') h = `<h2 class="${v.solved ? 'win' : ''}">${esc(v.answer)}</h2><p class="say">${v.solved ? `+${v.gained}` : 'Next time!'}</p>`;
+  else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>` : `<p class="rbask">${esc(v.ask || '')}</p>${twPhoneHtml(v.tw)}<div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="What does it say?" required><button class="btn">Guess</button></form>${v.tries && Date.now() - wrongAt < 2500 ? '<p class="lose">Not that. Try again!</p>' : ''}`;
+  else if (v.phase === 'reveal') h = `<h2 class="${v.solved ? 'win' : ''}">${esc(v.answer)}</h2><p class="say">${v.solved ? `+${v.gained}` : v.gained < 0 ? `${v.gained}` : 'Next time!'}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}`;
   else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score.toLocaleString()}</p>`;
   const f = el.querySelector('#rf');
+  twBind(el, send, () => renderPhone(v, el, send));
+  if (f && twFrozenLeft(v.tw) > 0) f.querySelectorAll('input,button').forEach(x => (x.disabled = true));
   if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); const t = f.querySelector('input').value.trim(); if (t) { wrongAt = Date.now(); send({ type: 'guess', text: t }); f.querySelector('input').value = ''; } }; }
 }
 meta.options = [{ id: 'kind', name: 'Puzzles', choices: [['mix', 'a bit of everything'], ['pics', 'pictures only (kids)'], ['words', 'word pictures'], ['emoji', 'emoji phrases'], ['anagram', 'anagrams'], ['sound', 'say it out loud']] }];
