@@ -27,7 +27,7 @@ G.hostAct(s, 'next', t); assert.equal(s.phase, 'reveal');
 assert.equal(s.scores.a, 5); assert.equal(s.scores.b, 5); assert.equal(s.scores.c, 100); assert.equal(s.scores.d, 0);
 const held = G.tvView(s, t); assert.ok(!held.settled); assert.ok(held.scores.every(x => x.score === 0), 'scores wait for the reveal'); assert.equal(held.rows[held.rows.length - 1].answer, 'Hoopoe'); assert.equal(held.missed[0], 'D');
 G.tick(s, s.settleAt + 1); assert.ok(s.settled); const done = G.tvView(s, s.settleAt + 1); assert.equal(done.scores[0].score, 100); assert.ok(done.deep.length >= 1);
-assert.equal(G.phoneView(s, 'c', t).label, 'Deep cut');
+assert.equal(G.phoneView(s, 'c', t).label, 'Buried treasure');
 // bots finish games of every size, twists on
 let fails = 0;
 for (let g = 0; g < 200; g++) {

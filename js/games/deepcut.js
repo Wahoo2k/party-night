@@ -1,9 +1,11 @@
-// Deep Cut: the TV names a category ("Name a bird"). Everyone types one answer. The answer has to be on the list,
+// Deep Cut: a dig. The TV names a category ("Name a bird"). Everyone types one answer, and every answer digs:
+// the obvious one barely scratches the topsoil, a rare one goes down to the fossils and gems. Points are feet of
+// depth, and the TV shows everyone's shaft going down side by side. The answer has to be on the list,
 // and the fewer people who would think of it, the more it scores: 10 for the one everybody says, 100 for a deep
 // cut. Two players with the same answer split it. (A rarest-answer game, with our own name, lists and look.)
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
-import { PROMPTS, TIERS, POINTS } from './deepcut-bank.js';
+import { PROMPTS, TIERS, POINTS, FINDS, SAYS } from './deepcut-bank.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
@@ -11,7 +13,7 @@ export const meta = {
   name: 'Deep Cut',
   min: 2,
   max: 20,
-  blurb: 'Name something in the category. The fewer people who would say it, the more you score.',
+  blurb: 'Name something in the category. Obvious answers scratch the surface. Rare ones dig deep.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
@@ -160,27 +162,46 @@ export function phoneView(s, pid, now = Date.now()) {
 }
 
 // ---------- drawing the screens ----------
-const HUES = ['#8a8fb8', '#4cc9f0', '#3ddc97', '#ffd60a', '#ff9a2e', '#ff5d73'];
-const scale = `<div class="dcscale">${TIERS.map((t, i) => `<span style="--c:${HUES[i]}"><b>${POINTS[i]}</b>${t}</span>`).join('')}</div>`;
+const HUES = ['#9bbf6a', '#b9a37a', '#c98a4b', '#e8d9b0', '#5fd4ff', '#ffd60a'];
+const strata = `<div class="dcscale">${TIERS.map((t, i) => `<span style="--c:${HUES[i]}"><i>${FINDS[i]}</i><b>${POINTS[i]} ft</b>${t}</span>`).join('')}</div>`;
+// The dig: a slice of ground with a shaft for every player, as deep as their score. `was` remembers how deep each
+// character stood at the last draw, so a new depth is shown as a drop and a plain redraw leaves them still.
+const was = {};
+function dig(v) {
+  // The ground shown is as deep as it needs to be: at least 300 feet, and always some way below the deepest digger.
+  const top = Math.max(0, ...v.scores.map(p => p.score)), max = Math.min(v.of * 100 + 100, Math.max(300, Math.ceil((top * 1.35) / 100) * 100)), pct = n => Math.max(0, Math.min(100, (n / max) * 100)), n = v.scores.length;
+  const order = [...v.scores].sort((a, b) => a.name.localeCompare(b.name));
+  const marks = Array.from({ length: Math.floor(max / 100) }, (_, k) => `<span class="dcmark" style="top:${pct((k + 1) * 100)}%">${(k + 1) * 100} ft</span>`).join('');
+  const shafts = order.map((p, k) => { const to = pct(p.score), from = was[p.name] ?? 0; return `<div class="dcshaft" style="left:${((k + 0.5) / n) * 100}%;--w:${Math.min(13, 72 / n)}%"><div class="dchole" data-to="${to}" style="height:${from}%"></div><div class="dcman" data-to="${to}" data-name="${esc(p.name)}" style="top:${from}%"><i data-face="${esc(p.name)}"></i><small>${esc(p.name)}</small><b>${p.score} ft</b></div></div>`; }).join('');
+  return `<div class="dcdig"><div class="dcsky"><span>⛏️ The dig</span></div><div class="dcground">${marks}${shafts}</div></div>`;
+}
+function settleDig(el) {
+  const men = el.querySelectorAll('.dcman, .dchole'); if (!men.length) return;
+  void el.offsetWidth;   // the starting depth is drawn first, then they sink to the new one
+  men.forEach(m => { const to = m.dataset.to + '%'; if (m.classList.contains('dchole')) m.style.height = to; else { m.style.top = to; was[m.dataset.name] = +m.dataset.to; } });
+}
 let rkey = '', rat = 0, rtimers = [];
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  else if (v.phase === 'answer') h = `<p class="cat">Round ${v.n} of ${v.of} <span class="clock small ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p><h2 class="dcq">${esc(v.q)}</h2>
-      <p class="dclead">The answer everybody gives scores 10. A deep cut scores 100. Same answer as someone else: half.</p>${scale}${twTvHtml(v.tw, false)}
-      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Show the answers</button>`;
-  else {
+  if (v.phase === 'over') { for (const k of Object.keys(was)) delete was[k]; h = `<h2 class="win">${esc(v.scores[0].name)} dug deepest!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()} ft</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`; }
+  else if (v.phase === 'answer') {
+    if (v.n === 1) for (const k of Object.keys(was)) delete was[k];
+    h = `<div class="dcsplit"><div class="dcmain"><p class="cat">Dig ${v.n} of ${v.of} <span class="clock small ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p><h2 class="dcq">${esc(v.q)}</h2>
+      <p class="dclead">Rarer answers dig deeper. Same answer as someone else: half the depth.</p>${strata}${twTvHtml(v.tw, false)}
+      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Show the answers</button></div>${dig(v)}</div>`;
+  } else {
     // Answers come up one at a time, the most obvious first. A redraw part-way through carries on from where it is.
     const key = 'r' + v.n, first = key !== rkey; if (first) { rkey = key; rat = Date.now(); rtimers.forEach(clearTimeout); rtimers = []; }
     const el0 = Date.now() - rat;
-    const rows = v.rows.map((r, i) => `<div class="dcrow ${r.tier >= 4 ? 'deep' : ''}" style="--c:${HUES[r.tier]};animation-delay:${1200 + i * 900 - el0}ms"><span class="dcwho">${esc(r.who)}</span><b class="dcans">${esc(r.answer)}</b><em class="dctier">${esc(r.label)}${r.dup > 1 ? ` · ${r.dup} said it: half` : ''}</em><strong>${v.settled ? (r.pts >= 0 ? '+' : '') + r.pts : '+' + r.base}</strong></div>`).join('');
-    h = `<p class="cat">Round ${v.n} of ${v.of}</p><h2 class="dcq small">${esc(v.q)}</h2><div class="dcrows n${Math.min(10, v.rows.length)}">${rows || '<p class="say center">Nobody had an answer.</p>'}</div>
-      ${v.missed.length ? `<p class="muted center">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}${v.settled ? `${twTvHtml(v.tw, true)}<p class="dcdeep">Deep cuts we would have taken: <b>${v.deep.map(esc).join(', ')}</b></p>` : ''}<button class="btn ghost" data-host="next">${v.n >= v.of ? 'Finish' : 'Next category'}</button>`;
+    const rows = v.rows.map((r, i) => `<div class="dcrow ${r.tier >= 4 ? 'deep' : ''}" style="--c:${HUES[r.tier]};animation-delay:${1200 + i * 900 - el0}ms"><i class="dcfind">${FINDS[r.tier]}</i><span class="dcwho">${esc(r.who)}</span><b class="dcans">${esc(r.answer)}</b><em class="dctier">${esc(r.label)}${r.dup > 1 ? ` · ${r.dup} said it: half` : ''}</em><strong>${v.settled ? (r.pts >= 0 ? '+' : '') + r.pts : '+' + r.base}</strong></div>`).join('');
+    h = `<div class="dcsplit"><div class="dcmain"><p class="cat">Dig ${v.n} of ${v.of}</p><h2 class="dcq small">${esc(v.q)}</h2><div class="dcrows">${rows || '<p class="say center">Nobody had an answer.</p>'}</div>
+      ${v.missed.length ? `<p class="muted center">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}${v.settled ? `${twTvHtml(v.tw, true)}<p class="dcdeep">👑 Buried treasure we would have taken: <b>${v.deep.map(esc).join(', ')}</b></p>` : ''}<button class="btn ghost" data-host="next">${v.n >= v.of ? 'Finish' : 'Next dig'}</button></div>${dig(v)}</div>`;
     if (first) import('../sfx.js').then(m => { v.rows.forEach((r, i) => rtimers.push(setTimeout(() => m.play(r.tier >= 4 ? 'win' : r.tier >= 3 ? 'points' : 'pop'), 1200 + i * 900))); }).catch(() => {});
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel dc">${h}</div>${scores}</div>`;
+  settleDig(el);
 }
 
 let typed = { key: '', text: '' };
@@ -189,13 +210,13 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Here come the answers.</p>'
-      : `<p class="muted">${esc(v.q)}</p><h2 class="${v.tier >= 3 ? 'win' : ''}">${v.mine ? esc(v.mine) : 'No answer'}</h2>${v.mine ? `<p class="say"><b style="color:${HUES[v.tier]}">${esc(v.label)}</b>${v.dup > 1 ? ' · someone else said it too: half' : ''}</p>` : ''}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.pts >= 0 ? '+' : ''}${v.pts} this round · ${v.score.toLocaleString()} points</p>`;
+      : `<p class="muted">${esc(v.q)}</p><h2 class="${v.tier >= 3 ? 'win' : ''}">${v.mine ? esc(v.mine) : 'No answer'}</h2>${v.mine ? `<p class="say"><span class="dcbig">${FINDS[v.tier]}</span><br>You dug up: <b style="color:${HUES[v.tier]}">${esc(v.label)}</b><br><small>${SAYS[v.tier]}${v.dup > 1 ? ' Someone else said it too: half.' : ''}</small></p>` : ''}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.pts >= 0 ? '+' : ''}${v.pts} ft this dig · ${v.score.toLocaleString()} ft deep</p>`;
     return;
   }
-  if (v.answered) { el.innerHTML = `<p class="muted">${esc(v.q)}</p><h2>Locked in: ${esc(v.mine)}</h2>${twPhoneHtml(v.tw)}<p class="say">How rare is it? Watch the TV.</p>`; return; }
+  if (v.answered) { el.innerHTML = `<p class="muted">${esc(v.q)}</p><h2>Locked in: ${esc(v.mine)}</h2>${twPhoneHtml(v.tw)}<p class="say">⛏️ How deep does it dig? Watch the TV.</p>`; return; }
   const key = 'q' + v.n; if (typed.key !== key) typed = { key, text: '' };
   const iced = twFrozenLeft(v.tw) > 0;
-  el.innerHTML = `<p class="muted">Round ${v.n} of ${v.of} · one answer, the rarer the better</p><h2 class="dcpq">${esc(v.q)}</h2>${twPhoneHtml(v.tw)}
+  el.innerHTML = `<p class="muted">Dig ${v.n} of ${v.of} · one answer, the rarer the deeper</p><h2 class="dcpq">${esc(v.q)}</h2>${twPhoneHtml(v.tw)}
     <form id="dcf"><input id="dci" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type your answer" value="${esc(typed.text)}" ${iced ? 'disabled' : ''}><button class="btn" ${iced ? 'disabled' : ''}>Lock it in</button></form>
     ${v.miss ? `<p class="lose">${v.miss.text ? `"${esc(v.miss.text)}" is not on our list.` : 'That is not on our list.'} Try another.</p>` : '<p class="muted small">It has to be on our list. Spelling does not need to be perfect.</p>'}`;
   const f = el.querySelector('#dcf'), inp = el.querySelector('#dci');

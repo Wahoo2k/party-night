@@ -1,7 +1,10 @@
 // Deep Cut: categories and their answers, sorted by how readily people say them. Each prompt has six lists, from
 // the answers everybody gives (worth least) to the deep cuts (worth most). "a|b" means b is another way to say a.
 // The sorting is our own judgement of what comes to mind first, not a survey.
-export const TIERS = ['Everybody says it', 'Common', 'Less common', 'Rare', 'Very rare', 'Deep cut'];
+// What an answer digs up, from the surface down. Every point is a foot of digging.
+export const TIERS = ['Topsoil', 'Pebble', 'Old boot', 'Fossil', 'Gem', 'Buried treasure'];
+export const FINDS = ['🌱', '🪨', '🥾', '🦴', '💎', '👑'];
+export const SAYS = ['The answer everybody blurts out.', 'Common ground.', 'A little under the surface.', 'Now you are digging.', 'Hardly anybody gets down here.', 'A true deep cut.'];
 export const POINTS = [10, 20, 40, 60, 80, 100];
 
 export const PROMPTS = [

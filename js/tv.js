@@ -325,6 +325,8 @@ function shareSurvey() {
 
 let doneSeen = { key: '', names: new Set() };
 function decorate() {
+  // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
+  app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
   holdScores(); turnBanner(); shareSurvey();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
