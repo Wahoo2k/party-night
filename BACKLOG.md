@@ -414,3 +414,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Pin Drop stutter: the whole map (1 MB of path text) was written into the page on every redraw. It is now placed once and each map points at it; the data is also lighter (710 KB, fewer minor rivers). Not timed on a real TV.
 - Pin Drop: no more "where is this state / country" questions on the USA and Europe maps; every stop is a city, landmark, park or water. 28 more American cities added.
 - Act Natural now needs 4 players (was 3).
+
+## 29 Nov: Going Once rebuilt (build for a client)
+- Same $1,000 each; one theme per game (backyard pool, pickup basketball team, outfit, haunted house, birthday party, rock band; six in js/games/auction-bank.js). A client wants three of five things, picked fresh each game. 8 to 14 lots by sealed bid; must-have lots (the pool, the point guard, the shoes) are scarce; some lots are junk in disguise (−2 stars); two pairs per theme score +2 together; no must-have −3. Then inspection per player, people's-choice vote (150 a vote), leftover cash $10 = 1 point.
+- The old "one insider knows the worth" game is gone. Removed from the play-without-a-TV list.
+- Seen in a browser with bots: bidding, sold, inspection, vote, final. Not balanced by real play; numbers are first guesses.
+- Performance ideas noted for Tom (not done): load only the game being played, cache art and sound on the device, lighter effects in the TV app, smaller cover pictures.
