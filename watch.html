@@ -18,6 +18,7 @@
 <body class="tv watch">
 <div class="scene"><svg id="sky" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><h1 class="title brand">Couch <span>Commotion</span></h1><span id="status"></span></div>
 <main class="wrap" id="app"></main>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 <script type="module" src="js/watch.js"></script>
 </body>
 </html>

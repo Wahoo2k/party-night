@@ -1523,6 +1523,7 @@ const backdrop = Object.assign(document.createElement('div'), { id: 'backdrop' }
 backdrop.innerHTML = Array.from({ length: 16 }, (_, i) => `<i class="b${i % 4}" style="left:${(i * 61) % 100}%;--s:${40 + ((i * 37) % 90)}px;--t:${18 + ((i * 7) % 16)}s;animation-delay:${-(i * 2.3)}s"></i>`).join('');
 document.body.prepend(backdrop);
 function tintBackdrop() {
+  if (document.body.classList.contains("lite")) return;   // the backdrop is hidden on TVs
   let h = 0; for (const ch of host.gameId || '') h = (h * 31 + ch.charCodeAt(0)) % 360;
   backdrop.style.setProperty('--hue', host.state ? h : 45);
   backdrop.classList.toggle('busy', !!host.state);
