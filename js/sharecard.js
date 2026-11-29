@@ -3,9 +3,10 @@
 const W = 1080, H = 1350, NAVY = '#14123A', CORAL = '#FF5A4E', MUSTARD = '#FFC83D', MINT = '#2ED3B7', POP = '#FFF4E0';
 export const LINK = 'https://couchcommotion.com/site/?from=share', SHOWN = 'couchcommotion.com';
 const INK = ['#fffdf6', '#1d1f2e', '#e2473b', '#f2a81d', '#3fa34d', '#2f6fd8', '#8a4fd1', '#8b5a2b'], PEN = [3, 7, 16];   // Sketch Telephone's pens
-const F = (w, px) => `${w} ${px}px Rubik, Outfit, system-ui, sans-serif`, T = (w, px) => `${w} ${px}px Outfit, system-ui, sans-serif`;
+export const F = (w, px) => `${w} ${px}px Rubik, Outfit, system-ui, sans-serif`;
+export const T = (w, px) => `${w} ${px}px Outfit, system-ui, sans-serif`;
 
-function wrap(x, text, max, maxLines) {
+export function wrap(x, text, max, maxLines) {
   const words = String(text).split(/\s+/), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > max && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur);
@@ -13,7 +14,7 @@ function wrap(x, text, max, maxLines) {
   return lines;
 }
 // The biggest size (from `from` down to `to`) at which the text fits in `lines` lines.
-function fitText(x, text, weight, from, to, max, lines, font = F) { for (let px = from; px >= to; px -= 4) { x.font = font(weight, px); const l = wrap(x, text, max, 99); if (l.length <= lines) return { px, lines: l }; } x.font = font(weight, to); return { px: to, lines: wrap(x, text, max, lines) }; }
+export function fitText(x, text, weight, from, to, max, lines, font = F) { for (let px = from; px >= to; px -= 4) { x.font = font(weight, px); const l = wrap(x, text, max, 99); if (l.length <= lines) return { px, lines: l }; } x.font = font(weight, to); return { px: to, lines: wrap(x, text, max, lines) }; }
 const fit1 = (x, t, max) => { t = String(t); while (t.length > 3 && x.measureText(t).width > max) t = t.slice(0, -2).trimEnd() + '…'; return t; };
 const img = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 function qrCells(text) { try { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); return { n, on: (r, c) => q.isDark(r, c) }; } catch { return null; } }

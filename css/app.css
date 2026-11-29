@@ -3136,3 +3136,5 @@ body.twhold #app{filter:brightness(.45) saturate(.7);transition:filter .25s}
 .sharebox{width:min(100%,420px);background:#1b1850;border-radius:22px;padding:16px;display:grid;gap:10px;text-align:center}.sharebox h3{margin:0}
 .sharepic{min-height:120px;display:grid;place-items:center}.sharecanvas{width:100%;height:auto;max-height:52vh;object-fit:contain;border-radius:14px}
 .sharenames{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.sharenames input{width:20px;height:20px}
+
+.clipbar{height:10px;border-radius:99px;background:#2a2766;overflow:hidden}.clipbar i{display:block;height:100%;width:0;background:#ffc83d}.clipvid{width:100%;max-height:46vh;border-radius:14px;background:#000}
