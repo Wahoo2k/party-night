@@ -1,0 +1,4 @@
+# Only the iPhone app's own folder goes to Expo's build servers; the game's art and audio are not needed there.
+/*
+!/iosapp
+/iosapp/node_modules
