@@ -1,4 +1,4 @@
-# Party Night for iPhone and iPad
+# Couch Commotion for iPhone and iPad
 
 A thin app shell around the website, the same idea as the Android apps in `tvapp/`. It opens `start.html`, which
 offers "Join a game", "Be the screen" and "No shared screen".
@@ -13,7 +13,7 @@ picks up whatever Expo version is current, and it is built in Expo's cloud, so n
 1. `npx create-expo-app@latest partynight-ios --template blank`
 2. `cd partynight-ios && npx expo install react-native-webview expo-keep-awake`
 3. Replace the new project's `App.js` with the `App.js` from this folder.
-4. In `app.json` set: `"name": "Party Night"`, `"slug": "party-night"`, `"orientation": "default"`,
+4. In `app.json` set: `"name": "Couch Commotion"`, `"slug": "party-night"`, `"orientation": "default"`,
    `"ios": { "bundleIdentifier": "com.toolshedapps.partynight", "supportsTablet": true }`.
 5. `npx eas-cli build --platform ios --profile preview` (sign in when asked; let it manage the certificates).
 6. `npx eas-cli submit --platform ios` to send the build to TestFlight.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates Party Night's recorded audio with ElevenLabs: narration clips, sound effects and music.
+// Generates Couch Commotion's recorded audio with ElevenLabs: narration clips, sound effects and music.
 //
 //   node tools/eleven.mjs estimate                 what is left to make and roughly what it costs in credits
 //   node tools/eleven.mjs voices                   the voices this account can use (name, id, description)
@@ -141,7 +141,7 @@ if (cmd === 'estimate') {
   }
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const groups = [...new Set(rows.map(r => r.name + ' · ' + r.model))];
-  fs.writeFileSync('audio/audition/index.html', `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Party Night voice auditions</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#0b0f2c;color:#f3f1ff}h2{margin:28px 0 8px;color:#ffd166}p{margin:10px 0 4px}small{color:#b9bfe6}audio{width:100%}</style><h1>Voice auditions</h1><p><small>Same lines in each voice. "host" is the game-show narrator; "night" is the storyteller for Werewolf, Midnight Wolves and Haunted Quiz.</small></p>${groups.map(g => `<h2>${esc(g)}</h2>${rows.filter(r => r.name + ' · ' + r.model === g).map(r => `<p><small>${r.kind}</small> ${esc(r.text)}</p><audio controls preload="none" src="${r.file}"></audio>`).join('')}`).join('')}`);
+  fs.writeFileSync('audio/audition/index.html', `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Couch Commotion voice auditions</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#0b0f2c;color:#f3f1ff}h2{margin:28px 0 8px;color:#ffd166}p{margin:10px 0 4px}small{color:#b9bfe6}audio{width:100%}</style><h1>Voice auditions</h1><p><small>Same lines in each voice. "host" is the game-show narrator; "night" is the storyteller for Werewolf, Midnight Wolves and Haunted Quiz.</small></p>${groups.map(g => `<h2>${esc(g)}</h2>${rows.filter(r => r.name + ' · ' + r.model === g).map(r => `<p><small>${r.kind}</small> ${esc(r.text)}</p><audio controls preload="none" src="${r.file}"></audio>`).join('')}`).join('')}`);
   console.log('Listen: audio/audition/index.html', JSON.stringify(await credits()));
 } else if (cmd === 'voice') {
   let jobs = todo(); const lim = +flag('limit') || 0; if (lim) jobs = jobs.slice(0, lim);

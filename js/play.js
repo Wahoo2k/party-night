@@ -109,7 +109,7 @@ function render(v) {
   document.body.dataset.theme = inGame ? v._theme || '' : '';
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
-  if (titleEl) { titleEl.textContent = inGame ? v._name || 'Party Night' : 'Party Night'; document.querySelector('.scene').style.setProperty('--cover', inGame ? `url(art/${v.game}.jpg)` : 'none'); }
+  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? `url(art/${v.game}.jpg)` : 'none'); }
   const key = v.phase + (v.round || '');
   const isNew = key !== lastPhaseSeen;
   if (isNew) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
@@ -153,7 +153,7 @@ function render(v) {
       <button class="btn ghost" id="leave">Leave room</button></div>`;
     app.querySelector('#leave').onclick = leave;
     const pg = app.querySelector('#pickgame'); if (pg) pg.onchange = () => send({ type: '_host', a: 'pick:' + pg.value });
-    const sc = app.querySelector('#sharecode'); if (sc) sc.onclick = async () => { const url = location.origin + location.pathname + '?code=' + v._code; try { if (navigator.share) await navigator.share({ title: 'Party Night', text: 'Join my game: code ' + v._code, url }); else { await navigator.clipboard.writeText(url); sc.textContent = 'Link copied'; } } catch {} };
+    const sc = app.querySelector('#sharecode'); if (sc) sc.onclick = async () => { const url = location.origin + location.pathname + '?code=' + v._code; try { if (navigator.share) await navigator.share({ title: 'Couch Commotion', text: 'Join my game: code ' + v._code, url }); else { await navigator.clipboard.writeText(url); sc.textContent = 'Link copied'; } } catch {} };
     if (v._noTv && !noTvSeen) { noTvSeen = true; tvOn = true; }
    // no TV in the room: show its picture on every phone
     app.querySelectorAll('[data-face]').forEach(b => (b.onclick = () => room?.send({ t: 'face', pid, i: +b.dataset.face })));
@@ -193,7 +193,7 @@ function keepsakeCanvas(n) {
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1b1f5e'); g.addColorStop(1, '#0b0f2c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = '#ffd16622'; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc((i * 397) % W, (i * 811) % H, 3 + (i % 5) * 3, 0, 7); x.fill(); }
   const fit = (t, max) => { t = String(t); while (t.length > 3 && x.measureText(t).width > max) t = t.slice(0, -2).trimEnd() + '…'; return t; };
-  x.textAlign = 'center'; x.fillStyle = '#ffd166'; x.font = '800 44px system-ui,sans-serif'; x.fillText('PARTY NIGHT', W / 2, 110);
+  x.textAlign = 'center'; x.fillStyle = '#ffd166'; x.font = '800 44px system-ui,sans-serif'; x.fillText('COUCH COMMOTION', W / 2, 110);
   x.fillStyle = '#b9bfe6'; x.font = '600 34px system-ui,sans-serif'; x.fillText(n.date, W / 2, 162);
   let y = 290;
   if (n.top[0]) {
@@ -224,9 +224,9 @@ function keepsakeCanvas(n) {
 async function keepsake(n, btn) {
   try {
     const blob = await new Promise(r => keepsakeCanvas(n).toBlob(r, 'image/png'));
-    const file = new File([blob], 'party-night.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Party Night' }); return; }
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'party-night.png' });
+    const file = new File([blob], 'couch-commotion.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Couch Commotion' }); return; }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'couch-commotion.png' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('Saved to your downloads');
   } catch (e) { if (e?.name !== 'AbortError') { btn.textContent = 'Could not save the picture'; } }

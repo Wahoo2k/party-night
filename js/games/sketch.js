@@ -431,7 +431,7 @@ function savePng(svg) {
   img.onload = () => {
     const c = document.createElement('canvas'); c.width = 900; c.height = 900;
     const g = c.getContext('2d'); g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 900, 900); g.drawImage(img, 0, 0, 900, 900);
-    const a = document.createElement('a'); a.download = 'party-night-drawing.png'; a.href = c.toDataURL('image/png'); document.body.append(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.download = 'couch-commotion-drawing.png'; a.href = c.toDataURL('image/png'); document.body.append(a); a.click(); a.remove();
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml.includes('xmlns=') ? xml : xml.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'));
 }
@@ -442,7 +442,7 @@ async function saveChain(chain) {
   const H = 90 + chain.reduce((n, e) => n + ROW[e.kind === 'draw' ? 'draw' : 'text'], 0);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#0e1230'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#f4e9c1'; g.font = 'bold 34px sans-serif'; g.fillText('Party Night · Sketch Telephone', 30, 56);
+  g.fillStyle = '#f4e9c1'; g.font = 'bold 34px sans-serif'; g.fillText('Couch Commotion · Sketch Telephone', 30, 56);
   let y = 90;
   for (const e of chain) {
     g.fillStyle = '#aab'; g.font = '20px sans-serif'; g.fillText(`${e.kind === 'draw' ? 'drawn' : 'written'} by ${e.name}`, 30, y + 26);
@@ -453,7 +453,7 @@ async function saveChain(chain) {
     } else { g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.fillText(`“${e.text.slice(0, 40)}”`, 30, y + 70); }
     y += ROW[e.kind === 'draw' ? 'draw' : 'text'];
   }
-  const a = document.createElement('a'); a.download = 'party-night-chain.png'; a.href = c.toDataURL('image/png'); document.body.append(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.download = 'couch-commotion-chain.png'; a.href = c.toDataURL('image/png'); document.body.append(a); a.click(); a.remove();
 }
 
 meta.options = [{ id: 'mode', name: 'Twist', choices: [['normal', 'none'], ['memory', 'redraw from memory'], ['ink', 'invisible ink'], ['squiggle', 'start from a squiggle']] }];

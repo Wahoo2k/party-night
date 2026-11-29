@@ -1,4 +1,4 @@
-// Party Night accounts: what an account owns, linking a TV to it, and starting a Stripe checkout.
+// Couch Commotion accounts: what an account owns, linking a TV to it, and starting a Stripe checkout.
 // Called from the website (signed in, with the user's token) and from the TV (with only its own TV id).
 // Tables live in the "party" schema and are reachable only from here.
 import postgres from "npm:postgres@3.4.5";
@@ -11,16 +11,16 @@ const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 // What is sold. Keep in step with js/packs.js.
 const PACKS = ["party", "family", "show", "secret", "cards"];
 const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "year"; about: string }> = {
-  party: { name: "Party Night: Party Pack", cents: 999, about: "Nine party games, yours to keep." },
-  family: { name: "Party Night: Family Pack", cents: 999, about: "Nine games for all ages, yours to keep." },
-  show: { name: "Party Night: Game Show Pack", cents: 999, about: "Nine game-show games, yours to keep." },
-  secret: { name: "Party Night: Secret Roles Pack", cents: 999, about: "Eight secret-role games, yours to keep." },
-  cards: { name: "Party Night: Cards & Creative Pack", cents: 999, about: "Nine card and drawing games, yours to keep." },
-  everything: { name: "Party Night: Everything", cents: 3999, about: "All five packs, yours to keep." },
-  pass_month: { name: "Party Night: Party Pass (monthly)", cents: 499, every: "month", about: "Every game, plus new ones, while you subscribe." },
-  pass_year: { name: "Party Night: Party Pass (yearly)", cents: 2999, every: "year", about: "Every game, plus new ones, while you subscribe." },
+  party: { name: "Couch Commotion: Party Pack", cents: 999, about: "Nine party games, yours to keep." },
+  family: { name: "Couch Commotion: Family Pack", cents: 999, about: "Nine games for all ages, yours to keep." },
+  show: { name: "Couch Commotion: Game Show Pack", cents: 999, about: "Nine game-show games, yours to keep." },
+  secret: { name: "Couch Commotion: Secret Roles Pack", cents: 999, about: "Eight secret-role games, yours to keep." },
+  cards: { name: "Couch Commotion: Cards & Creative Pack", cents: 999, about: "Nine card and drawing games, yours to keep." },
+  everything: { name: "Couch Commotion: Everything", cents: 3999, about: "All five packs, yours to keep." },
+  pass_month: { name: "Couch Commotion: Party Pass (monthly)", cents: 499, every: "month", about: "Every game, plus new ones, while you subscribe." },
+  pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 2999, every: "year", about: "Every game, plus new ones, while you subscribe." },
 };
-const ORIGINS = ["https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com", "https://partynight.toolshedapps.com"];
+const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com", "https://partynight.toolshedapps.com"];
 
 const cors = (req: Request) => {
   const o = req.headers.get("origin") || "";

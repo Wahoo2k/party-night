@@ -1,4 +1,4 @@
-// Party Night for iPhone and iPad: a thin shell that shows the web game full-screen, like the Android apps.
+// Couch Commotion for iPhone and iPad: a thin shell that shows the web game full-screen, like the Android apps.
 // The game itself lives on the website, so game updates reach the app without a new App Store version.
 import React, { useRef } from 'react';
 import { Linking, StatusBar, StyleSheet, View } from 'react-native';
@@ -6,7 +6,7 @@ import { WebView } from 'react-native-webview';
 import { useKeepAwake } from 'expo-keep-awake';
 
 const HOME = 'wahoo2k.github.io';
-const START = 'https://wahoo2k.github.io/party-night/start.html?app=ios';
+const START = 'https://couchcommotion.com/start.html?app=ios';
 
 export default function App() {
   useKeepAwake();                       // a game stalls if the hosting phone goes to sleep

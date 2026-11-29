@@ -1,4 +1,4 @@
-// Party Night for Google TV / Android TV (and Fire TV): a thin shell that shows the web game full-screen.
+// Couch Commotion for Google TV / Android TV (and Fire TV): a thin shell that shows the web game full-screen.
 // The game itself lives on the website, so game updates reach the TV without a new app version.
 plugins { id 'com.android.application' }
 
@@ -18,14 +18,14 @@ android {
     productFlavors {
         tv {
             dimension 'device'
-            buildConfigField 'String', 'START_URL', '"https://wahoo2k.github.io/party-night/tv.html?app=android"'
-            manifestPlaceholders = [orientation: 'sensorLandscape', appName: 'Party Night']
+            buildConfigField 'String', 'START_URL', '"https://couchcommotion.com/tv.html?app=android"'
+            manifestPlaceholders = [orientation: 'sensorLandscape', appName: 'Couch Commotion']
         }
         phone {
             dimension 'device'
             applicationIdSuffix '.phone'
-            buildConfigField 'String', 'START_URL', '"https://wahoo2k.github.io/party-night/start.html?app=android-phone"'
-            manifestPlaceholders = [orientation: 'unspecified', appName: 'Party Night']
+            buildConfigField 'String', 'START_URL', '"https://couchcommotion.com/start.html?app=android-phone"'
+            manifestPlaceholders = [orientation: 'unspecified', appName: 'Couch Commotion']
         }
     }
     signingConfigs {

@@ -3050,3 +3050,9 @@ body[data-game=pindrop]:not(.phone),.pvbox[data-game=pindrop]{--panel:#0f2733;--
 .pvstage[data-game=pindrop],body.phone[data-g=pindrop]{--panel:#0f2733;--line:#49b1e9;--moon:#fac289;--dim:#cbe0eb}
 .tcard.tg-pindrop h2{color:#fac289}.ceremony[data-game=pindrop] h2,.standings[data-game=pindrop] h2{color:#fac289}
 /* LOOKS:END */
+
+/* ---------- the brand: COUCH stays level, COMMOTION is the loud word, and the couch is tipping over ---------- */
+.title.brand{display:flex;align-items:center;gap:.3em;font-family:'Rubik','Outfit',sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em;font-size:clamp(22px,calc(3.2*var(--vw,1vw)),44px);color:#FFF4E0;white-space:nowrap}
+.title.brand::before{content:'';flex:none;width:1.7em;height:1.1em;background:url(../art/couch.svg) center/contain no-repeat}
+.title.brand span{color:#FFC83D}
+body.phone .title.brand{font-size:22px}

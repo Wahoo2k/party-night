@@ -1,4 +1,4 @@
-// Stripe tells us when a Party Night payment succeeds, a subscription changes or ends, or a charge is refunded.
+// Stripe tells us when a Couch Commotion payment succeeds, a subscription changes or ends, or a charge is refunded.
 // The signature on every message is checked against the endpoint's signing secret before anything is recorded.
 import postgres from "npm:postgres@3.4.5";
 

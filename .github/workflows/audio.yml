@@ -1,4 +1,4 @@
-# Makes Party Night's recorded audio with ElevenLabs and commits the files. Started by hand from the Actions tab.
+# Makes Couch Commotion's recorded audio with ElevenLabs and commits the files. Started by hand from the Actions tab.
 # The API key lives in the repository secret ELEVENLABS_API_KEY and is never printed.
 name: Audio
 on:

@@ -19,7 +19,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 /**
- * The whole app: one full-screen web view showing the Party Night TV page.
+ * The whole app: one full-screen web view showing the Couch Commotion TV page.
  * The remote's arrows and OK button reach the page as arrow keys and Enter, which the page already understands.
  * Back first asks the page whether it has somewhere to go back to; only a second Back at the top level leaves.
  */
@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
     /** No connection: say so plainly and keep trying, so the game appears by itself when the network is back. */
     private void offline() {
         String page = "<html><body style='margin:0;height:100vh;display:grid;place-items:center;background:#0b0f2c;color:#f3f1ff;font:28px sans-serif;text-align:center'>"
-                + "<div><div style='font-size:64px'>📡</div><p><b>Party Night can't reach the internet.</b></p><p style='opacity:.7'>Check the TV's connection. Trying again in a few seconds…</p></div></body></html>";
+                + "<div><div style='font-size:64px'>📡</div><p><b>Couch Commotion can't reach the internet.</b></p><p style='opacity:.7'>Check the TV's connection. Trying again in a few seconds…</p></div></body></html>";
         web.loadDataWithBaseURL(null, page, "text/html", "utf-8", null);
         main.postDelayed(() -> web.loadUrl(BuildConfig.START_URL), 6000);
     }

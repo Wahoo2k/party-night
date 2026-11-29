@@ -371,3 +371,11 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 ## 28 Nov, night: a look of its own for each launch game
 - tools/looks.py writes the LOOKS block at the end of css/app.css: for 21 launch games (Werewolf already has its own), the backdrop is the game's cover under a wash of its own color, and panel, border and headline colors are hand-picked so no two match. Layout, scores, timer and twists are unchanged. Phones take the same colors.
 - Not done: a signature motion and opening sound per game; title cards still use the family style; the 42 later games still share family looks.
+
+## 28 Nov, late night: the product is now Couch Commotion (was Party Night)
+- Tom chose the name and logo A (the tipping couch) and bought couchcommotion.com at Namecheap.
+- Renamed everywhere people see it: TV, phone, remote screen, website, manifest, keepsake picture, TV and phone app shells. The repo, the Android package (com.toolshedapps.partynight) and storage keys keep the old name.
+- Logo: art/couch.svg plus the name in Rubik Black; icon.svg is the couch on coral. In-game headings still use the older display fonts.
+- Domain: CNAME file in the repo; DNS at Namecheap has four A records for GitHub Pages and www as a CNAME. The front page sends computers with no room code to the website; phones and TVs get the join/host choice.
+- Blackjack's opening line no longer says the product name, so no recorded line contains it.
+- Still to do: new store icons inside the Android/iOS shells; the name needs a trademark attorney's check.
