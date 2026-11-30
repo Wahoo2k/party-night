@@ -760,3 +760,17 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   start within 5 seconds); Spin & Solve's letter prompt uses it. "We have a solver!" and "Not quite!" still cut in, on
   purpose. `announce` in `js/tv.js` also accepts a cue with no sound.
 - Checked: all tests. Not checked: by ear on the TV.
+
+## 2026-11-30: Phones pick up the TV's version of a game; Solve it typing fixes
+- Tom: Solve it "didn't actually stop" the game, and next turn a solve went through without the stop; not sure the
+  tense music played. Most likely cause: the phone (or TV) still had the game from before the release (a page left
+  open keeps the game it loaded; GitHub Pages also lets browsers reuse files for 10 minutes). An old phone's Solve it
+  opens a typing box without stopping anyone and sends the whole answer at once, which the new TV scores straight away:
+  exactly what Tom saw, and no solving screen means no tense music. Not proven: there is no way to see which copy his
+  devices ran.
+- Fix for next time: a game can export `REV` (Spin & Solve does). The TV sends it with every phone view; a phone with
+  another REV fetches the game file again with `?v=<REV>` (no cache can answer), once, and uses it. Checked in Node:
+  a mismatch refetches, and is then accepted (no loop). Only helps phones already on this release, so phones and TV need
+  one reload now. Noted in CLAUDE.md.
+- Each typed letter no longer plays the TV's lock-in sound or lands in the host's "hide an answer" list.
+- Checked: all tests; the local browser run of Solve it again (wrong then right, no errors). Not checked: real devices.

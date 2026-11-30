@@ -32,6 +32,8 @@ Add an entry there for anything you ship.
 - `git pull -q --rebase` before every push. Run one Chromium at a time in a cloud container.
 
 ## Map of the code
+- A game may export `REV`; bump it when what phones send or expect changes, so phones with an older copy fetch the
+  TV's (`js/games/lazy.js`).
 - `js/games/<id>.js`: one game each (setup, act, hostAct, tick, tvView, phoneView, renderTV, renderPhone, botAct,
   narration, cue). `js/games/index.js` lists them; `guide.js` holds how-to-play text.
 - `js/tv.js` host shell (launcher, beats, twists announcements, ceremony, timer bar). `js/play.js` phone shell.

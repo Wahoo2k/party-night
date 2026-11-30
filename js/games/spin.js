@@ -2,6 +2,9 @@
 // wheel's value is for everybody; then everyone at once calls a consonant, buys a vowel, or solves. Our own wheel, names and look (inspired by classic TV word-puzzle shows).
 import { esc } from '../ui.js';
 
+// Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
+export const REV = '2026-11-30-solve';
+
 export const meta = {
   id: 'spin',
   name: 'Spin & Solve',

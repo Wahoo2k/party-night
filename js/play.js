@@ -108,10 +108,10 @@ let waitingView = null, loadTries = 0;
 function show(v) {
   const pick = v._gameId || v.game;
   if (pick && known(pick) && !loaded(pick)) load(pick).catch(() => {});   // get the chosen game ready while everyone is still in the lobby
-  if (!v.game || !known(v.game) || loaded(v.game) || OUTSIDE.includes(v.phase)) { waitingView = null; return render(v); }
+  if (!v.game || !known(v.game) || loaded(v.game, v._rev) || OUTSIDE.includes(v.phase)) { waitingView = null; return render(v); }
   const first = !waitingView; waitingView = v;
   if (!first) return;
-  const go = () => load((waitingView || v).game).then(() => { loadTries = 0; const w = waitingView; waitingView = null; if (w) render(w); }).catch(() => {
+  const go = () => load((waitingView || v).game, (waitingView || v)._rev).then(() => { loadTries = 0; const w = waitingView; waitingView = null; if (w) render(w); }).catch(() => {
     if (!waitingView) return;
     if (++loadTries >= 2) app.innerHTML = '<div class="panel"><h2>Loading the game…</h2><p class="say">This is taking a while. Check your connection.</p></div>';
     setTimeout(go, Math.min(4000, 800 * loadTries));
