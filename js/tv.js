@@ -227,7 +227,11 @@ function afterHtml() {
     : `<button class="endcard ${i === 1 ? 'next' : ''}" data-host="playnext:${id}"><span class="aart">${thumb(id, ICONS[id])}</span><span class="atext"><small>${i === 1 ? 'Up next' : 'Suggested'}</small><b>${esc(GAMES[id].meta.name)}</b></span>${votes(id)}</button>`;
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
-  return `<div class="after">${line}${ids.map(card).join('')}
+  // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
+  const sl = scoreList() && [...scoreList()].sort((a, b) => b.score - a.score), top = sl && sl.length >= 2 && sl[0].score > 0 ? sl.slice(0, 3) : [];
+  const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
+  const pod = top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
+  return `<div class="after">${pod}${line}${ids.map(card).join('')}
     <button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
 }
@@ -1059,7 +1063,7 @@ function ceremony() {
   el.className = 'ceremony';
   el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
   const face = n => host.players.find(p => p.name === n)?.face;
-  const val = p => { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return k ? p[k].toLocaleString() : typeof p.burns === 'number' ? p.burns + ' 🔥' : ''; };
+  const val = p => { if (typeof p.label === 'string') return p.label; const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return k ? p[k].toLocaleString() : typeof p.burns === 'number' ? p.burns + ' 🔥' : ''; };
   const tie = list.length > 1 && val(list[0]) !== '' && val(list[0]) === val(list[1]);
   const flat = tie && list.every(p => val(p) === val(list[0]));   // nobody pulled ahead at all
   const rankOf = i => list.findIndex(p => val(p) === val(list[i])) + 1;   // tied players share a step

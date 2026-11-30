@@ -44,6 +44,8 @@ for (let i = 0; i < 40; i++) { if ((await st()).phase === 'finalReveal') break; 
 await tv.waitForTimeout(2500); await tv.screenshot({ path: out + '/tv-final-reveal1.png' });
 await tv.waitForTimeout(5000); await tv.screenshot({ path: out + '/tv-final-reveal2.png' }); await me.screenshot({ path: out + '/p-final-result.png' });
 for (let i = 0; i < 30; i++) { if ((await st()).phase === 'over') break; await tv.waitForTimeout(500); }
+await tv.waitForTimeout(2500); await tv.screenshot({ path: out + '/tv-over-1.png' }); console.log('ceremony shown', await tv.$('.ceremony') !== null);
+await tv.waitForTimeout(4000); await tv.screenshot({ path: out + '/tv-over-2.png' }); await tv.waitForTimeout(9000); await tv.screenshot({ path: out + '/tv-over-3.png' });
 const e = await st(); console.log('end', e.phase, JSON.stringify(e.total), JSON.stringify(e.final.done));
 console.log('errors', errors);
 await b.close();

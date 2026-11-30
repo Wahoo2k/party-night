@@ -951,3 +951,14 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; in a local browser with two phones and a bot: options, the Picker's crown, a vote showing on
   the TV with the clock, and the Picker's tap moving the TV to that game. Not checked: real phones, a full 20-second
   run-out.
+
+## 2026-11-30 (evening): Podium stays on the end screen; Spin & Solve scores show totals
+- Tom's photo of a finished Spin & Solve: no podium. The shared podium ceremony does run (checked in a local browser:
+  "And the winner is…" with steps 1–2–3), for about 11 s, then the end screen; OK on the remote closes it early, and his
+  TV may have had a copy from before Spin & Solve passed its scores (09:30). Now the end screen keeps a small top-3
+  podium (faces, names, scores, 1-2-3 steps) above the next-game cards, for every game with scores (`afterHtml`). The
+  ceremony and podium show a game's own score label when it gives one (Spin & Solve: "$5,000").
+- Tom: people were confused when scores went to $0 between puzzles. Spin & Solve's scoreboard, the TV's score chips
+  and phones now show each player's **total** (banked + this puzzle); this puzzle's money is a small "+$700 this
+  puzzle" beside it on the TV and phone.
+- Checked: all tests; the ceremony, the end-screen podium and the scoreboard in a local browser. Not checked: a real TV.

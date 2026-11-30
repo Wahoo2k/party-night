@@ -413,7 +413,7 @@ export function tvView(s, now = Date.now()) {
     rows: rows(pz.a).map(line => line.split('').map(c => ({ c: show(c) ? c : '', blank: c === ' ', hidden: !show(c), fresh: fresh.includes(c) }))),
     guessed: s.guessed, spinner: nameOf(s, spinner(s)), wedge: s.wedge, angle: s.angle, spinId: s.spinId,
     spinning: s.phase === 'spinning', left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
-    board: [...s.players].sort((a, b) => (s.total[b.pid] + s.cash[b.pid]) - (s.total[a.pid] + s.cash[a.pid])).map(p => ({ name: p.name, cash: s.cash[p.pid], total: s.total[p.pid] })),
+    board: [...s.players].sort((a, b) => (s.total[b.pid] + s.cash[b.pid]) - (s.total[a.pid] + s.cash[a.pid])).map(p => { const banked = s.phase === 'roundEnd' || s.phase === 'over'; return { name: p.name, cash: banked ? 0 : s.cash[p.pid], total: s.total[p.pid] + (banked ? 0 : s.cash[p.pid]) }; }),   // total = banked + this puzzle, so a score never seems to drop to zero between puzzles
     locked: s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })),
     solvedBy: s.solvedBy.map(p => nameOf(s, p)),
     answer: s.phase === 'roundEnd' || s.phase === 'over' ? pz.a : null,
@@ -423,7 +423,7 @@ export function tvView(s, now = Date.now()) {
       shown: s.phase === 'finalReveal' || s.phase === 'over' ? s.final.order.slice(0, s.final.i + 1).map(pid => ({ name: nameOf(s, pid), letters: s.final.letters[pid] || [], ans: s.final.ans[pid] || '', ...s.final.done[pid], total: s.total[pid] })) : [],
     } : null,
     // Money so far (banked plus this puzzle's), for the shared standings screen and the podium.
-    scores: s.players.map(p => ({ name: p.name, score: s.total[p.pid] + (s.phase === 'roundEnd' || s.phase === 'over' ? 0 : s.cash[p.pid]) })).sort((a, b) => b.score - a.score),
+    scores: s.players.map(p => { const n = s.total[p.pid] + (s.phase === 'roundEnd' || s.phase === 'over' ? 0 : s.cash[p.pid]); return { name: p.name, score: n, label: money(n) }; }).sort((a, b) => b.score - a.score),
     solver: s.solver ? nameOf(s, s.solver) : null, solveText: s.phase === 'solving' ? s.solveText : '',
     missed: s.missed ? { name: nameOf(s, s.missed.pid), text: s.missed.text, out: s.missed.out } : null,
   };
@@ -534,7 +534,7 @@ export function renderTV(v, el) {
   const tile = t => { const lit = t.fresh && !t.hidden; const d = lit ? k++ * step : 0; return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms" ${quick ? '' : `data-ding="${d + 150}"`}` : ''}>${esc(t.c)}</div>`; };
   const boardHtml = `<div class="pboard" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
-  const scores = `<div class="scores"><h3>${v.final ? 'Final round' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${v.final ? money(p.total) : `${money(p.cash)}<small class="muted"> · ${money(p.total)}</small>`}</b></div>`).join('')}<p class="muted small">${v.final ? 'Total' : 'This puzzle · banked'}</p></div>`;
+  const scores = `<div class="scores"><h3>${v.final ? 'Final round' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.total)}${!v.final && p.cash ? `<small class="muted"> +${money(p.cash)} this puzzle</small>` : ''}</b></div>`).join('')}<p class="muted small">Total money</p></div>`;
   const wheel = wheelHtml(v); tickPegs(v);
   const chips = `<div class="roster">${v.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="s${v.round}-${v.turn}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   let side = '';
@@ -587,7 +587,7 @@ export function phoneHelp(v) {
 }
 export function renderPhone(v, el, send) {
   const pat = `<p class="pattern">${esc(v.pattern || '')}</p>`;
-  const money2 = `<p class="muted">This puzzle: <b>${money(v.cash ?? 0)}</b> · banked ${money(v.total ?? 0)}</p>`;
+  const money2 = `<p class="muted">Your total: <b>${money((v.total ?? 0) + (v.cash ?? 0))}</b>${v.cash ? ` (+${money(v.cash)} this puzzle)` : ''}</p>`;
   const top = `<p class="muted">${esc(v.cat)} ${phClock(v)}</p>${missLine(v.missed, v.missed?.mine)}${pat}`;
   let h = '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';

@@ -3406,3 +3406,14 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 .after .endcard{position:relative}
 .after .nvline{flex-basis:100%;width:100%;text-align:center;margin:0 0 6px;font-weight:700}
 #nvclock{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:99px;background:#232a5c;font-variant-numeric:tabular-nums}
+/* A small podium of the top three on the end screen (afterHtml in js/tv.js) */
+.after .minipod{flex-basis:100%;width:100%;display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:0 0 8px}
+.minipod .mp{display:grid;justify-items:center;gap:2px;width:clamp(110px,calc(10*var(--vw,1vw)),170px)}
+.minipod .mp i{width:clamp(44px,calc(4*var(--vw,1vw)),70px);height:clamp(44px,calc(4*var(--vw,1vw)),70px);display:grid;place-items:center;border-radius:50%;background:var(--pc);overflow:hidden;font-style:normal}
+.minipod .mp i img{width:100%;height:100%;object-fit:cover}
+.minipod .mp b{font:800 clamp(14px,calc(1.3*var(--vw,1vw)),22px) Outfit,sans-serif;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.minipod .mp span{font:700 clamp(13px,calc(1.1*var(--vw,1vw)),19px) Outfit,sans-serif;color:#FFC83D}
+.minipod .mp em{display:grid;place-items:center;width:100%;border-radius:10px 10px 0 0;font:900 clamp(18px,calc(1.8*var(--vw,1vw)),30px) Rubik,Outfit,sans-serif;font-style:normal;color:#14123A}
+.minipod .m1 em{height:clamp(40px,calc(4*var(--vw,1vw)),64px);background:linear-gradient(#FFD866,#f0a91c)}
+.minipod .m2 em{height:clamp(28px,calc(2.8*var(--vw,1vw)),46px);background:linear-gradient(#e6e9f5,#aab1c8)}
+.minipod .m3 em{height:clamp(20px,calc(2*var(--vw,1vw)),34px);background:linear-gradient(#f3b98a,#c47a42)}
