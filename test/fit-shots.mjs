@@ -1,7 +1,8 @@
 // Checks that the phone start and join screens fit one screen with no scrolling, at common phone sizes with the
 // notch and home bar the iPhone app draws under. Needs the local server. Usage: node test/fit-shots.mjs "start.html?app=ios,play.html?app=ios" (saves to /tmp/shots).
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-const b = (await import('fs')).mkdirSync('/tmp/shots', { recursive: true }); const b0 = 0; await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+(await import('fs')).mkdirSync('/tmp/shots', { recursive: true });
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 // [w,h,name,insetTop,insetBottom]: real app sizes (iPhone app draws under the notch; status bar hidden)
 const sizes = [[375,667,'se',0,0],[390,844,'14',47,34],[393,852,'15',59,34],[360,740,'android',24,24],[430,932,'pro-max',59,34]];
 for (const p of process.argv[2].split(',')) for (const [w,h,n,t,bt] of sizes) {
