@@ -715,3 +715,12 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: a code requested after the switch arrived at once and Resend's log shows it Delivered.
 - The code box on the account and admin pages now says "Code from the email" (codes are 8 digits, it said 6).
 - Yesterday's Google site-verification TXT record on toolshedapps.com must stay (Play Console website check).
+
+## 2026-11-30: promo video on the home page
+- Tom approved the 21-second promo (logo intro, TV menu, phones joining, a Fill in the Funny vote, box art, end
+  card; real game screens, music and stings from the game's own sounds). It is on the home page in "How it works"
+  (`site/media/promo.mp4`, 1280x720, 2.3 MB, loads only when played; poster `site/media/promo.jpg`).
+- The full-HD original is not in the repo. To rebuild: the scene page and frame script are described in this entry's
+  commit; screens came from `tvapp/store/`.
+- Checked: the page at 1280 and 400 wide, no sideways scroll, poster loads. Not checked: playback on a phone, the
+  sound (Tom approved it by ear).
