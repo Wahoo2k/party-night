@@ -22,7 +22,7 @@ android {
         // one. It is not secret and is never used for a store release.
         test { storeFile file('../test-signing.jks'); storePassword 'partynight-test'; keyAlias 'test'; keyPassword 'partynight-test' }
         if (uploadStore) {
-            store {
+            upload {
                 storeFile file(uploadStore)
                 storePassword System.getenv('CC_UPLOAD_STORE_PASSWORD')
                 keyAlias System.getenv('CC_UPLOAD_KEY_ALIAS') ?: 'upload'
@@ -33,7 +33,7 @@ android {
     buildTypes {
         // The test build has its own id, so it sits beside the store app on the same device.
         debug { signingConfig signingConfigs.test; applicationIdSuffix '.test'; manifestPlaceholders = [appName: 'Couch Commotion test'] }
-        release { signingConfig uploadStore ? signingConfigs.store : null; minifyEnabled false; manifestPlaceholders = [appName: 'Couch Commotion'] }
+        release { signingConfig uploadStore ? signingConfigs.upload : null; minifyEnabled false; manifestPlaceholders = [appName: 'Couch Commotion'] }
     }
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
