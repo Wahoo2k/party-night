@@ -720,7 +720,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Tom approved the 21-second promo (logo intro, TV menu, phones joining, a Fill in the Funny vote, box art, end
   card; real game screens, music and stings from the game's own sounds). It is on the home page in "How it works"
   (`site/media/promo.mp4`, 1280x720, 2.3 MB, loads only when played; poster `site/media/promo.jpg`).
-- The full-HD original is not in the repo. To rebuild: the scene page and frame script are described in this entry's
-  commit; screens came from `tvapp/store/`.
+- The full-HD original is not in the repo. To rebuild it: `tools/promo/` (scene page, frame script, README);
+  the screens came from `tvapp/store/`.
 - Checked: the page at 1280 and 400 wide, no sideways scroll, poster loads. Not checked: playback on a phone, the
   sound (Tom approved it by ear).

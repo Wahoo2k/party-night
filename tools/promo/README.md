@@ -1,0 +1,15 @@
+# The promo video
+
+`promo.html` draws the 21-second promo one frame at a time (`frame(t)`); `shoot.mjs` photographs it with Playwright.
+Needs the local server (`python3 -m http.server 8765` in the repo root) and the brand fonts: `fontroute.mjs` serves
+them from `@fontsource/*` packages installed beside it (`npm i @fontsource/outfit @fontsource/rubik`), because a
+cloud container cannot reach Google Fonts.
+
+1. Key frames to look at first: `node shoot.mjs keys <out dir>`
+2. Each scene: `node shoot.mjs frames f1 0 3` (then 3-7, 7-11, 11-15, 15-18, 18-21), and
+   `ffmpeg -framerate 30 -i f1/%05d.jpg -c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p s1.mp4`
+3. Join with the concat demuxer and `-c copy`; add sound with `-c:v copy` (music-lobby at 0.42, logo.mp3 at 0,
+   pop.mp3 at 8.0/8.35/8.7 s, fanfare.mp3 at 18.5 s, all from `audio/sfx/`).
+4. Website copy: `ffmpeg -i promo.mp4 -vf scale=1280:720 -crf 25 -preset slow -movflags +faststart site/media/promo.mp4`
+
+The screens in it are `tvapp/store/*.jpg`; re-shoot those first if the game's look has changed.

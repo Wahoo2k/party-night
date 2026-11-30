@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@900&family=Outfit:wght@600;800" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0f2c}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(120% 140% at 30% 0%,#2a2670 0%,#14123A 55%,#0b0f2c 100%);font-family:Outfit,sans-serif;color:#FFF4E0}
+.sc{position:absolute;inset:0;opacity:0}
+.cap{position:absolute;left:0;right:0;text-align:center;font:900 92px/1 Rubik,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.cap em{font-style:normal;color:#FFC83D}
+.sub{position:absolute;left:0;right:0;text-align:center;font:600 44px/1.2 Outfit,sans-serif;opacity:.92}
+.tv{position:absolute;border-radius:26px;background:#05060f;padding:16px;box-shadow:0 40px 90px #0009,0 0 0 3px #2b2f55}
+.tv img{display:block;width:100%;border-radius:12px}.tv:after{content:"";position:absolute;left:38%;right:38%;bottom:-34px;height:34px;background:#1b1e3a;border-radius:0 0 14px 14px}
+.ph{position:absolute;width:300px;border-radius:40px;background:#05060f;padding:12px;box-shadow:0 30px 70px #000a,0 0 0 3px #2b2f55}
+.ph img{display:block;width:100%;border-radius:30px}
+.box{position:absolute;width:520px;border-radius:14px;box-shadow:0 20px 50px #0008}
+.conf i{position:absolute;width:16px;height:9px;border-radius:2px}
+#couch1,#couch6{position:absolute;left:50%}
+.name{position:absolute;left:0;right:0;text-align:center;font:900 190px/.92 Rubik,sans-serif;text-transform:uppercase}
+.name b{display:block}.name .g{color:#FFC83D}
+.pill{position:absolute;left:50%;transform:translateX(-50%);padding:22px 54px;border-radius:99px;background:#FF5A4E;color:#fff;font:800 56px Outfit,sans-serif;white-space:nowrap}
+.url{position:absolute;left:0;right:0;text-align:center;font:800 64px Outfit,sans-serif;color:#2ED3B7}
+</style>
+<div id="stage">
+  <div class="sc" id="s1"><img id="couch1" src="http://localhost:8765/art/couch.svg" style="width:640px"><div class="name" id="n1" style="top:520px"><b>Couch</b><b class="g">Commotion</b></div><div class="conf" id="c1"></div></div>
+  <div class="sc" id="s2"><div class="cap" id="cap2" style="top:70px">Put a game <em>on the TV</em></div><div class="tv" id="tv2" style="left:330px;top:215px;width:1260px"><img src="http://localhost:8765/tvapp/store/tv-1-menu.jpg"></div></div>
+  <div class="sc" id="s3"><div class="cap" id="cap3" style="top:70px">Everyone plays <em>on their phone</em></div><div class="sub" id="sub3" style="top:185px">Scan the code. Nothing to install.</div>
+    <div class="tv" id="tv3" style="left:70px;top:340px;width:790px"><img src="http://localhost:8765/tvapp/store/tv-2-join.jpg"></div>
+    <div class="ph" id="p3a" style="left:930px;top:300px;width:280px"><img src="http://localhost:8765/tvapp/store/phone-1-join.jpg"></div>
+    <div class="ph" id="p3b" style="left:1250px;top:360px;width:280px"><img src="http://localhost:8765/tvapp/store/phone-2-character.jpg"></div>
+    <div class="ph" id="p3c" style="left:1570px;top:300px;width:280px"><img src="http://localhost:8765/tvapp/store/phone-3-write.jpg"></div></div>
+  <div class="sc" id="s4"><div class="cap" id="cap4" style="top:70px">Be funny. <em>The room votes.</em></div>
+    <div class="tv" id="tv4" style="left:150px;top:230px;width:1220px"><img id="tv4a" src="http://localhost:8765/tvapp/store/tv-3-vote.jpg"><img id="tv4b" src="http://localhost:8765/tvapp/store/tv-4-result.jpg" style="position:absolute;left:16px;top:16px;width:calc(100% - 32px);opacity:0"></div>
+    <div class="ph" id="p4" style="left:1480px;top:290px;width:330px"><img src="http://localhost:8765/tvapp/store/phone-4-vote.jpg"></div></div>
+  <div class="sc" id="s5"><div id="boxes"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,#0b0f2cf2 0%,#0b0f2c22 30%,#0b0f2c22 66%,#0b0f2cf2 100%)"></div><div class="cap" id="cap5" style="top:40px">Dozens of games</div><div class="sub" id="sub5" style="top:935px;font-size:60px;font-weight:800"><span style="background:#0b0f2cee;padding:14px 44px;border-radius:99px">Four are <span style="color:#FFC83D">always free</span></span></div></div>
+  <div class="sc" id="s6"><img id="couch6" src="http://localhost:8765/art/couch.svg" style="width:420px;top:90px;margin-left:-210px"><div class="name" id="n6" style="top:370px;font-size:150px"><b>Couch</b><b class="g">Commotion</b></div><div class="pill" id="pill6" style="top:715px">Play free tonight</div><div class="url" id="url6" style="top:890px">couchcommotion.com</div><div class="conf" id="c6"></div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const out3 = x => 1 - Math.pow(1 - cl(x), 3), back = x => { x = cl(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const seg = (t, a, d) => cl((t - a) / d);
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const COLS = ['#FF5A4E', '#FFC83D', '#2ED3B7', '#FFF4E0'];
+const mkConf = (el, n) => { const a = []; for (let i = 0; i < n; i++) { const d = document.createElement('i'); d.style.background = COLS[i % 4]; el.append(d); a.push({ d, x: rnd() * 2 - 1, y: -0.2 - rnd(), r: rnd() * 720 - 360, dl: rnd() * 0.25 }); } return a; };
+const conf1 = mkConf($('c1'), 70), conf6 = mkConf($('c6'), 70);
+const doConf = (a, t, cx, cy) => a.forEach(o => { const k = cl((t - o.dl) / 1.6), e = out3(k); o.d.style.opacity = k <= 0 || k >= 1 ? 0 : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; o.d.style.transform = `translate(${cx + o.x * 900 * e}px,${cy + (o.y * 520) * e + 620 * k * k}px) rotate(${o.r * k}deg)`; });
+const BOX = ['funny','ducks','ladder','auction','caption','werewolf','trivia','fib','cases','sound','doodle','potato','bingo','bluff','bomb','bracket','agents','bowl'];
+const boxes = BOX.map((id, i) => { const im = new Image(); im.src = `http://localhost:8765/art/${id}.jpg`; im.className = 'box'; $('boxes').append(im); return { im, col: i % 6, row: Math.floor(i / 6) }; });
+const show = (id, t, a, b, f = 0.3) => { const o = cl(Math.min((t - a) / f, (b - t) / f)); $(id).style.opacity = t < a || t > b ? 0 : o; return t >= a - 0.01 && t <= b + 0.01; };
+const pop = (id, t, a, d = 0.5, from = 'translateY(80px) scale(.8)') => { const k = back(seg(t, a, d)); const el = $(id); el.style.opacity = cl(seg(t, a, 0.2)); el.style.transform = `translateY(${(1 - k) * 90}px) scale(${0.8 + 0.2 * k})`; };
+const capIn = (id, t, a) => { const k = back(seg(t, a, 0.45)); const el = $(id); el.style.opacity = cl(seg(t, a, 0.15)); el.style.transform = `scale(${1.5 - 0.5 * k})`; };
+window.DUR = 21;
+window.frame = t => {
+  // 1: logo
+  if (show('s1', t, -1, 3.0, 0.3)) {
+    const k = seg(t, 0.05, 1.5); let y, rot = 0, sx = 1, sy = 1;
+    if (k < 0.38) { y = -1100 * (1 - Math.pow(k / 0.38, 2)); } else if (k < 0.52) { const u = (k - 0.38) / 0.14; y = -70 * Math.sin(u * Math.PI); rot = 7 * Math.sin(u * Math.PI); sx = 1.12 - 0.16 * u; sy = 0.84 + 0.21 * u; }
+    else if (k < 0.8) { const u = (k - 0.52) / 0.28; y = -24 * Math.sin(u * Math.PI); rot = -3 * Math.sin(u * Math.PI * 2); } else y = 0;
+    $('couch1').style.transform = `translate(-50%,${150 + y}px) rotate(${rot}deg) scale(${sx},${sy})`;
+    const [b1, b2] = $('n1').children; [[b1, 0.95], [b2, 1.15]].forEach(([b, a]) => { const q = back(seg(t, a, 0.45)); b.style.opacity = cl(seg(t, a, 0.12)); b.style.transform = `scale(${2.2 - 1.2 * q}) rotate(${-6 * (1 - q)}deg)`; });
+    doConf(conf1, t - 1.25, 960, 420);
+  }
+  // 2: TV
+  if (show('s2', t, 3.0, 7.0)) { capIn('cap2', t, 3.15); const k = back(seg(t, 3.35, 0.7)); const z = 1 + 0.05 * seg(t, 3.3, 3.7); $('tv2').style.opacity = cl(seg(t, 3.35, 0.2)); $('tv2').style.transform = `translateY(${(1 - k) * 260}px) scale(${(0.86 + 0.14 * k) * z})`; }
+  // 3: phones
+  if (show('s3', t, 7.0, 11.0)) { capIn('cap3', t, 7.15); $('sub3').style.opacity = cl(seg(t, 7.9, 0.3)); pop('tv3', t, 7.3, 0.6); pop('p3a', t, 8.0); pop('p3b', t, 8.35); pop('p3c', t, 8.7); }
+  // 4: vote and result
+  if (show('s4', t, 11.0, 15.0)) { capIn('cap4', t, 11.15); pop('tv4', t, 11.3, 0.6); pop('p4', t, 11.7); $('tv4b').style.opacity = cl(seg(t, 13.0, 0.35)); const tap = seg(t, 12.3, 0.25); $('p4').style.transform += ` rotate(${-3 * Math.sin(tap * Math.PI)}deg)`; }
+  // 5: boxes
+  if (show('s5', t, 15.0, 18.0)) { const drift = (t - 15) * 70; boxes.forEach(o => { const x = -260 + o.col * 500 - drift * (o.row % 2 ? -1 : 1) - (o.row % 2 ? 250 : 0), y = 150 + o.row * 290; const k = back(seg(t, 15.05 + (o.col + o.row * 2) * 0.05, 0.4)); o.im.style.transform = `translate(${x}px,${y}px) scale(${0.6 + 0.4 * k}) rotate(${(o.col % 2 ? 2 : -2)}deg)`; o.im.style.opacity = cl(seg(t, 15.05 + (o.col + o.row * 2) * 0.05, 0.2)); }); capIn('cap5', t, 15.3); $('sub5').style.opacity = cl(seg(t, 16.1, 0.3)); }
+  // 6: end card
+  if (show('s6', t, 18.0, 22, 0.3)) { const k = back(seg(t, 18.1, 0.6)); $('couch6').style.transform = `translateY(${(1 - k) * -300}px) rotate(${-8 * (1 - k)}deg)`; const [b1, b2] = $('n6').children; [[b1, 18.4], [b2, 18.55]].forEach(([b, a]) => { const q = back(seg(t, a, 0.4)); b.style.opacity = cl(seg(t, a, 0.12)); b.style.transform = `scale(${1.8 - 0.8 * q})`; }); const pk = back(seg(t, 19.0, 0.45)), pulse = 1 + 0.03 * Math.sin((t - 19.5) * 5) * cl(seg(t, 19.5, 0.3)); $('pill6').style.opacity = cl(seg(t, 19.0, 0.15)); $('pill6').style.transform = `translateX(-50%) scale(${(0.6 + 0.4 * pk) * pulse})`; $('url6').style.opacity = cl(seg(t, 19.4, 0.35)); doConf(conf6, t - 18.6, 960, 330); }
+};
+frame(0);
+</script>
