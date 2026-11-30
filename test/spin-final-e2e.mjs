@@ -45,7 +45,7 @@ await tv.waitForTimeout(2500); await tv.screenshot({ path: out + '/tv-final-reve
 await tv.waitForTimeout(5000); await tv.screenshot({ path: out + '/tv-final-reveal2.png' }); await me.screenshot({ path: out + '/p-final-result.png' });
 for (let i = 0; i < 30; i++) { if ((await st()).phase === 'over') break; await tv.waitForTimeout(500); }
 await tv.waitForTimeout(2500); await tv.screenshot({ path: out + '/tv-over-1.png' }); console.log('ceremony shown', await tv.$('.ceremony') !== null);
-await tv.waitForTimeout(4000); await tv.screenshot({ path: out + '/tv-over-2.png' }); await tv.waitForTimeout(9000); await tv.screenshot({ path: out + '/tv-over-3.png' });
+await tv.waitForTimeout(4000); await tv.screenshot({ path: out + '/tv-over-2.png' }); await tv.waitForTimeout(9000); await tv.screenshot({ path: out + '/tv-over-3.png' }); console.log('endscreen', await tv.evaluate(() => { const e = document.getElementById('endscreen'); return e ? [...e.querySelectorAll('.endcard,.nvline,.aftcards')].map(x => x.className + ':' + x.getBoundingClientRect().height + ':' + getComputedStyle(x).display).join(' | ') : 'none'; }));
 const e = await st(); console.log('end', e.phase, JSON.stringify(e.total), JSON.stringify(e.final.done));
 console.log('errors', errors);
 await b.close();

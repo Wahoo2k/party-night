@@ -118,7 +118,8 @@ export function enableDpad(root = document) {
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (!dir) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && dir[0]) return;
-    const items = [...document.querySelectorAll('button:not([disabled]), [tabindex="0"], summary, input')].filter(el => el.offsetParent);
+    const over = document.getElementById('endscreen');   // the end screen covers the game: the remote stays on it (and the host bar)
+    const items = [...document.querySelectorAll('button:not([disabled]), [tabindex="0"], summary, input')].filter(el => el.offsetParent && (!over || over.contains(el) || el.closest('#vetobar')));
     if (!items.length) return;
     const cur = document.activeElement;
     if (!items.includes(cur)) { items[0].focus(); e.preventDefault(); return; }

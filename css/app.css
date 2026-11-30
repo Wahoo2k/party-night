@@ -2192,7 +2192,7 @@ body.onstage[data-game=copycat] .stage .panel>h2{white-space:nowrap;font-size:cl
 
 /* Demo mode (website): only the game, nothing to press. */
 body.demo{cursor:default}
-body.demo #joinqr,body.demo #vetobar,body.demo .after,body.demo #status,body.demo .stage [data-host],body.demo .standings~#joinqr{display:none!important}
+body.demo #joinqr,body.demo #vetobar,body.demo .after,body.demo #endscreen,body.demo #status,body.demo .stage [data-host],body.demo .standings~#joinqr{display:none!important}
 /* Imposter on the stage: the clue board already names every player, so the score list steps aside and the board
    runs two-up. The screen fills the TV instead of sitting in a narrow column. */
 body.onstage[data-game=imposter] .stage{grid-template-columns:minmax(0,1fr)}
@@ -3424,3 +3424,30 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 .survey input{width:100%;box-sizing:border-box;font:700 18px Outfit,sans-serif;padding:12px;border-radius:12px}
 .survey .row{gap:8px;margin-top:8px}
 .roomsaid{margin:6px 0;padding:8px 14px;border-radius:12px;background:#2ED3B722;font-weight:600}
+/* End screen after the ceremony (afterHtml in js/tv.js): covers the game board. Podium left, tonight's standings
+   right, what's next below. */
+#endscreen .after.full{position:fixed;inset:0;z-index:30;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.6*var(--vh,1vh));padding:calc(4*var(--vh,1vh)) calc(5*var(--vw,1vw)) calc(16*var(--vh,1vh));box-sizing:border-box;background:radial-gradient(ellipse at 50% 30%,#2a2370 0%,#14123A 70%);animation:ssin .5s both}
+.after.full .afttitle{margin:0;font:900 clamp(28px,calc(3*var(--vw,1vw)),56px) Rubik,Outfit,sans-serif;color:#FFC83D;text-align:center}
+.after.full .aftgrid{display:flex;align-items:flex-end;justify-content:center;gap:calc(5*var(--vw,1vw));width:100%}
+.after.full .minipod{flex-basis:auto;width:auto;margin:0}
+.after.full .minipod .mp{width:clamp(130px,calc(12*var(--vw,1vw)),230px)}
+.after.full .minipod .mp i{width:clamp(64px,calc(6*var(--vw,1vw)),110px);height:clamp(64px,calc(6*var(--vw,1vw)),110px)}
+.after.full .minipod .mp b{font-size:clamp(17px,calc(1.6*var(--vw,1vw)),30px)}
+.after.full .minipod .mp span{font-size:clamp(16px,calc(1.4*var(--vw,1vw)),26px)}
+.after.full .minipod .m1 em{height:clamp(70px,calc(7*var(--vw,1vw)),120px)}
+.after.full .minipod .m2 em{height:clamp(50px,calc(5*var(--vw,1vw)),86px)}
+.after.full .minipod .m3 em{height:clamp(34px,calc(3.4*var(--vw,1vw)),60px)}
+.tonight{min-width:clamp(260px,calc(26*var(--vw,1vw)),460px);padding:12px 16px;border-radius:20px;background:#ffffff0d;border:2px solid #ffffff1a}
+.tonight h3{margin:0 0 8px;font:900 clamp(20px,calc(1.9*var(--vw,1vw)),34px) Rubik,Outfit,sans-serif;color:#2ED3B7}
+.tonight h3 small{font:700 .55em Outfit,sans-serif;color:#fff4e0aa;margin-left:8px}
+.tnrow{display:grid;grid-template-columns:1.6em auto 1fr auto 3em;align-items:center;gap:10px;padding:4px 6px;border-radius:12px;font:700 clamp(15px,calc(1.35*var(--vw,1vw)),24px) Outfit,sans-serif}
+.tnrow.lead{background:#FFC83D22}
+.tnrow em{font-style:normal;font-weight:900;color:#FFC83D;text-align:center}
+.tnrow i{width:1.7em;height:1.7em;border-radius:50%;background:var(--pc);display:grid;place-items:center;overflow:hidden;font-style:normal}
+.tnrow i img{width:100%;height:100%;object-fit:cover}
+.tnrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tnrow span{color:#FFC83D;font-weight:900}
+.tnrow small{opacity:.8}
+.after.full .nvline{margin:0;flex:none}
+.after.full>*{flex:none}
+.after.full .aftcards{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}

@@ -979,3 +979,13 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Top Spot's test skipped its "no answer on the TV" check for number answers (an "8" appears in clocks and scores).
 - Checked: all tests; in a local browser, two phones answered, the TV kept the answers, Crowd Says opened with that
   question. Not checked: "Your room said" on a real TV.
+
+## 2026-11-30 (evening): End screen after the podium, for every game with scores
+- Tom: the podium should be the last thing shown, not the game's board; tonight's running standings after it are
+  welcome. After the ceremony, every game that keeps scores now shows a full end screen over everything (a new
+  `#endscreen` on the page, not inside the scaled game area): "<Game>: final results", the top-3 podium (faces, names,
+  scores, 1-2-3 steps), **Tonight** standings for everyone (points: 3 for a win, 2 for second, 1 for third; trophies
+  for wins; up to 8 rows), the vote line and the next-game cards. Games without scores keep the old cards under their
+  own end screen. The remote's arrow keys stay on the end screen (and the host bar) while it is up (`enableDpad`).
+- Checked: all tests; in a local browser, the ceremony then the end screen (Spin & Solve), and the next-game vote
+  still working from it. Not checked: a real TV with the remote; other games' end screens by eye.

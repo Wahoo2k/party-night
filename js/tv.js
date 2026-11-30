@@ -215,8 +215,16 @@ function suggestNext() {
 function afterParty() {
   runEnded();
   openVote();
-  app.insertAdjacentHTML('beforeend', afterHtml());
+  const html = afterHtml();
+  if (html.startsWith('<div class="after full"')) showEnd(html); else app.insertAdjacentHTML('beforeend', html);
   focusAfter();
+}
+// The full end screen sits on the page itself, over everything, not inside the game area (which is scaled to fit).
+function showEnd(html) {
+  let d = document.getElementById('endscreen');
+  if (!d) { d = document.createElement('div'); d.id = 'endscreen'; document.body.append(d); }
+  d.innerHTML = html;
+  d.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
 }
 // The end cards, with the phones' votes on them (next-game vote, below).
 function afterHtml() {
@@ -232,8 +240,17 @@ function afterHtml() {
   const sl = scoreList() && [...scoreList()].sort((a, b) => b.score - a.score), top = sl && sl.length >= 2 && sl[0].score > 0 ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const pod = top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
-  return `<div class="after">${pod}${line}${ids.map(card).join('')}
-    <button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>
+  const cards = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+  // With a podium, the end screen covers the game board after the ceremony (Tom, 30 Nov: the podium is the last thing
+  // shown): this game's top three, tonight's standings for everyone, and what's next.
+  if (pod) {
+    countNight();
+    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
+    const games = host.tally?.games.length || 0;
+    const board = tn.length ? `<div class="tonight"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pts</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    return `<div class="after full"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards">${cards}</div></div>`;
+  }
+  return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
 }
 
@@ -309,7 +326,7 @@ function decideNext(id) {
   flash('gold');
   hostAction(id === host.gameId ? 'again' : 'playnext:' + id);
 }
-function repaintAfter() { const el = app.querySelector('.after'); if (!el) return; const had = el.contains(document.activeElement); el.outerHTML = afterHtml(); if (had) focusAfter(); }
+function repaintAfter() { const es = document.getElementById('endscreen'); if (es) { const had = es.contains(document.activeElement); showEnd(afterHtml()); if (had) focusAfter(); return; } const el = app.querySelector('.after'); if (!el) return; const had = el.contains(document.activeElement); el.outerHTML = afterHtml(); if (had) focusAfter(); }
 setInterval(() => {
   if (!nextVote?.until || host.state?.phase !== 'over') return;
   const left = Math.max(0, Math.ceil((nextVote.until - Date.now()) / 1000)), c = document.getElementById('nvclock');
@@ -317,7 +334,7 @@ setInterval(() => {
   if (!left && !host.paused) decideNext();
 }, 250);
 // The end cards must hold the remote's focus: "Up next" only looked selected, so OK on a TV remote pressed nothing.
-function focusAfter() { const w = app.querySelector('.after'); if (w && !w.contains(document.activeElement)) (w.querySelector('.endcard.next') || w.querySelector('.endcard'))?.focus({ preventScroll: true }); }
+function focusAfter() { const w = document.querySelector('#endscreen .after') || app.querySelector('.after'); if (w && !w.contains(document.activeElement)) (w.querySelector('.endcard.next') || w.querySelector('.endcard'))?.focus({ preventScroll: true }); }
 
 // Reveal beats. A game marks parts of a result with data-beat="1", "2", ... and they appear one at a time, each with
 // a sound, instead of all at once. data-beat-class adds a class at that moment instead (to color a row that is already
@@ -1695,6 +1712,7 @@ const watchUrl = () => { const u = new URL('watch.html', location.href); u.searc
 const SAME_ROOM = ['charades', 'faker', 'freeze', 'hunt', 'dares'];
 
 function render() {
+  if (host.state?.phase !== 'over') document.getElementById('endscreen')?.remove();
   voiceContext(host.players.map(p => p.name), host.state ? host.gameId : '');
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
