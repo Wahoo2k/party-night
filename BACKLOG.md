@@ -525,7 +525,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - The Supabase org shows an over-quota warning: projects restricted from 14 Dec 2026 unless usage drops or the
   plan changes. This project runs accounts and buying.
 - Later the same night: **Terms** and **Privacy** pages written (they were placeholders while live buying was on).
-  First drafts by Claude, not reviewed by an attorney. Refund policy as drafted: full refund on request within 14
+  First drafts by Claude, not reviewed by an attorney. Refund policy first drafted as: full refund on request within 14
   days of any payment (Tom has not confirmed this). FAQ corrected (9 free games, 4 screens / 2 at once, launch
   bundle, refunds). `SELLING` now also opens the shop on the site: pricing buttons link to the account page and
   `data-shop="open|closed"` blocks swap. "Confirm sign up" email reworded with a code and a link.
@@ -535,3 +535,6 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   games show "Free try", then lock with the buy screen. A locked game from a pack that is not out yet offers only
   the passes (its pack cannot be bought). Checked: launcher and pricing page in a local browser. Not checked: the
   lock screen on a real TV after a free try, linking a TV to the live purchase.
+- Refunds reworded after Tom worried a 14-day refund could be abused: purchases are final because every paid game
+  has a free try; if something does not work, email within 14 days for a fix or refund. Tom's account
+  (tomniemas@gmail.com) has a 20-year gift pass so nothing locks during his own testing.
