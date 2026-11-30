@@ -508,3 +508,19 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; Pick a Case in a browser with four bots; launcher and pricing page screenshots.
 - Not checked: audience on real phones (unit tests only), a purchase end to end, the pauses by ear, the twist badge
   on a character (still open).
+
+## 2026-11-29 (night): Stripe live, sign-in email from Toolshed Apps
+- Stripe account for Toolshed Apps LLC verified and live. Public name "Toolshed Apps", statement descriptor
+  TOOLSHED APPS, support phone is a Google Voice number, address is the registered agent's. Radar Lite (free),
+  tax monitoring on (free until a registration is added), no climate contribution.
+- Live webhook to `party-stripe` imported from the sandbox. Tom created a restricted live key ("full access except
+  sensitive operations", so it starts `rk_live_`) and put it and the live signing secret into the Supabase secrets.
+- One sandbox test purchase (Game Night, 4242 card) worked end to end, then was deleted from `party.purchases`.
+- Sign-in emails: sender is now Toolshed Apps <support@toolshedapps.com> through iCloud SMTP (smtp.mail.me.com:587);
+  subject "Your Toolshed Apps sign-in code", neutral body shared with YardShelf. Tom confirmed one arrived.
+- The account page's Buy buttons now take real cards for anyone signed in. `SELLING` in `js/packs.js` is still
+  false, so every game is open and the TV shows no locks. Flip it only on Tom's word.
+- Not done: payout bank account (Tom), a real-card purchase, checking the checkout page shows "Toolshed Apps",
+  refund policy text on the site, the "Confirm sign up" email template (still Supabase's default wording).
+- The Supabase org shows an over-quota warning: projects restricted from 14 Dec 2026 unless usage drops or the
+  plan changes. This project runs accounts and buying.
