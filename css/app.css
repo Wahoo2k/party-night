@@ -3365,3 +3365,18 @@ body.onstage[data-game=spin] .whub small{font-size:15px}
 .key.on{background:#FFC83D;color:#14123A;border-color:#fff4e0}
 .betform input{width:100%;box-sizing:border-box;font:900 30px Outfit,sans-serif;text-align:center;padding:12px;border-radius:14px;margin:6px 0}
 .betform .row{display:flex;justify-content:center;gap:8px}
+
+/* The join screen fits one phone screen without scrolling (30 Nov): a short sky, tighter spacing, and "No TV handy?"
+   beside its button. The hosting form keeps its own layout. */
+body.phone:has(#f:not(.hosting)) .scene{height:calc(64px + env(safe-area-inset-top,0px))}
+body.phone:has(#f:not(.hosting)) .title{top:calc(14px + env(safe-area-inset-top,0px))}
+body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#f:not(.hosting){padding:16px 18px 18px}
+#f:not(.hosting) h2{font-size:30px;margin-bottom:10px}
+#f:not(.hosting) label{margin:12px 0 5px}
+#f:not(.hosting) #scan{width:100%;margin-top:0}
+#f:not(.hosting) #join{margin-top:16px}
+#f:not(.hosting) .notv{margin-top:14px;padding-top:12px;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;text-align:left}
+#f:not(.hosting) .notv p{margin:0}
+#f:not(.hosting) .notv .btn{margin-top:0;min-height:48px;padding:0 12px;font-size:17px;white-space:nowrap}
+#f:not(.hosting) .notv p:last-child:not(:first-child){grid-column:1/-1;text-align:center}

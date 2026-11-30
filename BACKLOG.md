@@ -874,3 +874,18 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; `screenName` and `device` against an Android phone description with the new token.
   Not checked: the Android build on a real phone (vibration, scanner, links); iPhone buzzes in games by hand.
   The test build compiled on GitHub. Tom has no Android phone to try it on for now.
+
+## 2026-11-30: phone start and join screens fit without scrolling
+- Tom asked for the iPhone (and Android) companion to fit on one screen. Measured at iPhone SE, 14, 15, 15 Pro Max
+  and a 360x740 Android, with the notch and home bar the iPhone app draws under: the start page ran over by 20-270px
+  and the join screen by 25-310px.
+- Start page: couch, title and cards size to the screen height; card descriptions cut to one short line each
+  ("Point your camera at the code to jump in.", "Type the room code from the TV.", "Prop this up where everyone can
+  see it.", "Host from this phone. Everyone plays on theirs.").
+- Join screen: shorter sky header on that screen only (title now clears the notch there), tighter spacing, the
+  "Up to 12 characters" hint replaced by the placeholder "Or tap 🎲", "No TV handy?" beside its button, and the
+  "keep this phone awake" note dropped inside the apps (they keep the screen on) but kept in browsers and on the
+  host form.
+- Web-only: live in both apps without a new build. `test/fit-shots.mjs` repeats the check.
+- Checked: all tests; every size above fits with no scroll on start, join and host-on-this-phone, screenshots looked
+  at. Not checked: on a real iPhone (the keyboard opening still scrolls the page, as it should).

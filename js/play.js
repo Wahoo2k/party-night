@@ -39,11 +39,10 @@ function joinForm(err = '', hosting = params.has('host') && !code) {
     <label for="code">Room code from the TV</label>
     <input id="code" class="big" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code)}" required>
     <label for="name">Your name</label>
-    <div class="namebox"><input id="name" maxlength="${MAX_NAME}" autocomplete="nickname" value="${esc(name)}" required><button type="button" class="btn ghost dice" id="dice" aria-label="Pick a random name">🎲</button></div>
-    <p class="muted small">Up to ${MAX_NAME} characters. Tap 🎲 for a random name.</p>
+    <div class="namebox"><input id="name" maxlength="${MAX_NAME}" autocomplete="nickname" placeholder="Or tap 🎲" value="${esc(name)}" required><button type="button" class="btn ghost dice" id="dice" aria-label="Pick a random name">🎲</button></div>
     ${err ? `<p class="lose">${esc(err)}</p>` : ''}
     <button class="btn" id="join" type="submit">Join</button>
-    <div class="notv"><p class="muted small">No TV handy?</p><button class="btn ghost" id="hosthere" type="button">📱 Host on this phone</button><p class="muted small">Everyone plays on their own phone. Keep this phone awake while you play.</p></div>
+    <div class="notv"><p class="muted small">No TV handy?</p><button class="btn ghost" id="hosthere" type="button">📱 Host on this phone</button>${hosting || !window.ReactNativeWebView ? '<p class="muted small">Everyone plays on their own phone. Keep this phone awake while you play.</p>' : ''}</div>
   </form>`;
   const scan = app.querySelector('#scan'); if (scan) scan.onclick = () => { try { window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'scan' })); } catch {} };   // the app opens the camera and comes back with the room
   app.querySelector('#hosthere').onclick = () => {

@@ -12,16 +12,16 @@
 <style>
   :root{color-scheme:dark}
   html,body{height:100%;margin:0}
-  body{display:grid;place-items:center;background:radial-gradient(circle at 70% 15%,#2b3a8f,#0e1230 60%);color:#f3f1ff;font:17px/1.4 Outfit,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));box-sizing:border-box}
-  main{width:min(100%,560px);display:grid;gap:14px}
+  body{display:grid;place-items:center;background:radial-gradient(circle at 70% 15%,#2b3a8f,#0e1230 60%);color:#f3f1ff;font:17px/1.4 Outfit,system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));box-sizing:border-box}
+  main{width:min(100%,560px);display:grid;gap:clamp(8px,1.6vh,14px)}
   @font-face{font-family:'Rubik';font-weight:900;font-display:swap;src:url(art/fonts/rubik-latin-900-normal.woff2) format('woff2')}
-  h1{margin:0 0 6px;font:900 clamp(30px,9vw,54px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;letter-spacing:-.01em;text-align:center;color:#FFF4E0}h1 span{color:#FFC83D}h1 img{display:block;margin:0 auto 6px;width:min(46vw,190px)}
-  p.lead{margin:0 0 8px;text-align:center;opacity:.85}
-  a.choice{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;padding:18px 20px;border-radius:20px;background:#1a2260;border:2px solid #4b56b0;color:inherit;text-decoration:none}
+  h1{margin:0 0 4px;font:900 clamp(28px,min(9vw,5.4vh),54px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;letter-spacing:-.01em;text-align:center;color:#FFF4E0}h1 span{color:#FFC83D}h1 img{display:block;margin:0 auto 6px;width:min(46vw,190px,17vh)}
+  p.lead{margin:0 0 4px;text-align:center;opacity:.85}
+  a.choice{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;padding:clamp(10px,1.8vh,18px) 18px;border-radius:20px;background:#1a2260;border:2px solid #4b56b0;color:inherit;text-decoration:none}
   a.choice:active,a.choice:focus-visible{border-color:#ffcf6b;outline:0}
-  a.choice i{grid-row:span 2;font-style:normal;font-size:44px}
-  a.choice b{font-size:22px;font-weight:800}
-  a.choice span{opacity:.8;font-size:15px}
+  a.choice i{grid-row:span 2;font-style:normal;font-size:clamp(32px,5vh,44px)}
+  a.choice b{font-size:clamp(19px,2.7vh,22px);font-weight:800}
+  a.choice span{opacity:.8;font-size:15px;line-height:1.3}
   a.choice[hidden]{display:none}
   a.choice.main{background:#ff9f43;border-color:#ffcf6b;color:#1b1147}
 </style>
@@ -30,11 +30,11 @@
 <main>
   <h1><img src="art/couch.svg" alt="">Couch <span>Commotion</span></h1>
   <p class="lead">Party games for everyone in the room. What is this device doing tonight?</p>
-  <a class="choice main" id="scanit" href="#" hidden><i>📷</i><b>Scan the TV</b><span>Point your camera at the code on the screen to jump straight in.</span></a>
-  <a class="choice main" href="play.html"><i>🎮</i><b>Join a game</b><span>Someone has a room code on a TV, tablet or phone.</span></a>
-  <a class="choice" href="tv.html"><i>📺</i><b>Be the screen</b><span>Prop this device up where everyone can see it. Everyone plays on their own phone.</span></a>
-  <a class="choice" href="play.html?host=1"><i>📱</i><b>No shared screen</b><span>Host from this phone. Everyone sees the game on their own phone.</span></a>
-  <p style="margin-top:22px;font-size:14px;opacity:.75"><a href="site/privacy.html" style="color:inherit">Privacy</a></p>
+  <a class="choice main" id="scanit" href="#" hidden><i>📷</i><b>Scan the TV</b><span>Point your camera at the code to jump in.</span></a>
+  <a class="choice main" href="play.html"><i>🎮</i><b>Join a game</b><span>Type the room code from the TV.</span></a>
+  <a class="choice" href="tv.html"><i>📺</i><b>Be the screen</b><span>Prop this up where everyone can see it.</span></a>
+  <a class="choice" href="play.html?host=1"><i>📱</i><b>No shared screen</b><span>Host from this phone. Everyone plays on theirs.</span></a>
+  <p style="margin:4px 0 0;font-size:14px;opacity:.75;text-align:center"><a href="site/privacy.html" style="color:inherit">Privacy</a></p>
 </main>
 <script>
 // Inside the iPhone/iPad or Android app, scanning the code on the TV is the quickest way in: the app opens the camera.
