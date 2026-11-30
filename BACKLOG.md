@@ -1001,3 +1001,21 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   `TURN_MS` in spin.js). The reveal screen waits for all of it (+3 s).
 - Checked: all tests; in a local browser, the listen banner showed and lifted when the opening line ended (~16 s),
   and two tiles lit up, held, then turned in order. Not checked: a real TV, by ear.
+
+## 2026-11-30 (evening): Solve box steady, final bet safety, end screen fit and flicker, smart bet
+- **Solve box kept resizing** while someone typed: it replayed its pop-in animation on every redraw (every letter).
+  It now pops in once (`.solvebox.pop` only when fresh) and, on the TV, sits in the wheel's spot at a fixed size
+  (400×430), text area 3 lines. Measured in a local browser: the same size for every letter.
+- **Tom's all-in final bet scored $0** after a right answer. Not reproduced (a locked bet pays in the browser test);
+  most likely the letters-and-bet clock ran out first (no bet = $0), or an older copy. Now: 50 s for letters and bet
+  (was 35); what's in the bet box (typed, or a button tapped) is sent as a draft and counts if time runs out
+  (`finalBetDraft`); the reveal and phone say "no bet locked in" instead of "+$0"; the solve screen shows "Your bet".
+- **End screen flicker and cut-off cards** (Tom's video on the real TV): the screen faded in again on every redraw,
+  flashing the game behind; and it was taller than the TV, so the cards were below the edge. Now it fades in once,
+  skips redraws with nothing new, and scales its content to fit the screen (`fitEnd`).
+- **Smart bet** (Tom asked): on the bet screen, the leader gets "🛡 Cover 2nd place: $X" (bet just enough that if
+  second bets it all and is right, you still win by $1 when right), or "🔒 Play it safe: $0" when nobody can catch
+  them; anyone behind gets "🚀 Pass the leader: $X" (finish $1 ahead of the leader's current total if right). The
+  bet box takes any dollar amount (step 1).
+- Checked: all tests; local browser runs of Solve it, the final round with a bet, the end screen and the vote. Not
+  checked: the real TV.

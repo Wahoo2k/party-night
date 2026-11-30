@@ -74,15 +74,17 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   assert.equal(G.phoneView(f, 'ann').maxBet, 1000, 'house money when you have little');
   G.act(f, 'ann', { type: 'finalLetters', letters: ['M', 'P', 'G', 'O'] }, 0); G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0);
   assert.equal(f.phase, 'finalPick');
-  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on without bob');
+  G.act(f, 'bob', { type: 'finalLetters', letters: ['D', 'M', 'C', 'A'] }, 0); G.act(f, 'bob', { type: 'finalBetDraft', amount: 400 }, 0);
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
   const pv = G.phoneView(f, 'tom'); assert.ok(!pv.pattern.includes('_') || true);
   const A = G.PUZZLES[f.fz].a;
   G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, 0); G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, 0); G.act(f, 'bob', { type: 'finalAnswer', text: A }, 0);
   assert.equal(f.phase, 'finalReveal'); assert.deepEqual(f.final.order, ['ann', 'bob', 'tom'], 'lowest money first');
-  assert.equal(f.total.ann, 1000, 'house money won'); assert.equal(f.total.bob, 1000, 'bet nothing (never locked in)');
-  G.hostAct(f, 'next', 0); G.hostAct(f, 'next', 0); assert.equal(f.total.tom, 0, 'bet it all and missed');
+  assert.equal(f.total.ann, 1000, 'house money won'); assert.equal(f.total.bob, 1000, 'not revealed yet');
+  G.hostAct(f, 'next', 0); assert.equal(f.total.bob, 1400, 'the bet left in the box was won');
+  G.hostAct(f, 'next', 0); assert.equal(f.total.tom, 0, 'bet it all and missed');
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'over'); assert.ok(G.narration(f));
-  assert.equal(G.tvView(f).scores[0].name, 'ann');
+  assert.equal(G.tvView(f).scores[0].name, 'bob');
 }
 // bots and the clock finish whole games
 let fails = 0, prev = null;

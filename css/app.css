@@ -3340,7 +3340,8 @@ body.onstage[data-game=spin] .whub small{font-size:15px}
 .pclock.hurry{background:#e2483d;color:#fff;animation:pulse 1s infinite}
 .solveform label{display:block;font:900 26px Rubik,Outfit,sans-serif;margin:6px 0 10px}
 .solveform input{width:100%;box-sizing:border-box;font:800 24px Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:14px;border-radius:14px}
-.solvebox{margin:18px auto 0;max-width:1100px;padding:22px 28px;border-radius:24px;background:linear-gradient(180deg,#2a2370,#1a1650);border:4px solid #FFC83D;box-shadow:0 0 60px #ffc83d55;text-align:center;animation:solvein .45s cubic-bezier(.2,1.4,.4,1) both}
+.solvebox{margin:18px auto 0;max-width:1100px;padding:22px 28px;border-radius:24px;background:linear-gradient(180deg,#2a2370,#1a1650);border:4px solid #FFC83D;box-shadow:0 0 60px #ffc83d55;text-align:center}
+.solvebox.pop{animation:solvein .45s cubic-bezier(.2,1.4,.4,1) both}   /* only when it first appears: the TV redraws on every letter typed */
 @keyframes solvein{from{transform:scale(.85);opacity:0}}
 .solvewho{font:900 clamp(30px,calc(3.6*var(--vw,1vw)),60px)/1.1 Rubik,Outfit,sans-serif;margin:0 0 14px;color:#FFC83D}
 .solvewho b{color:#fff4e0}
@@ -3428,7 +3429,11 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 .roomsaid{margin:6px 0;padding:8px 14px;border-radius:12px;background:#2ED3B722;font-weight:600}
 /* End screen after the ceremony (afterHtml in js/tv.js): covers the game board. Podium left, tonight's standings
    right, what's next below. */
-#endscreen .after.full{position:fixed;inset:0;z-index:30;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.6*var(--vh,1vh));padding:calc(4*var(--vh,1vh)) calc(5*var(--vw,1vw)) calc(16*var(--vh,1vh));box-sizing:border-box;background:radial-gradient(ellipse at 50% 30%,#2a2370 0%,#14123A 70%);animation:ssin .5s both}
+#endscreen .after.full{position:fixed;inset:0;z-index:30;margin:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:radial-gradient(ellipse at 50% 30%,#2a2370 0%,#14123A 70%)}
+#endscreen.new .after.full{animation:endin .5s both}
+@keyframes endin{from{opacity:0}}
+.after.full .aftin{display:flex;flex-direction:column;align-items:center;gap:14px;transform-origin:center center;flex:none}
+.after.full .aftin>*{flex:none}
 .after.full .afttitle{margin:0;font:900 clamp(28px,calc(3*var(--vw,1vw)),56px) Rubik,Outfit,sans-serif;color:#FFC83D;text-align:center}
 .after.full .aftgrid{display:flex;align-items:flex-end;justify-content:center;gap:calc(5*var(--vw,1vw));width:100%}
 .after.full .minipod{flex-basis:auto;width:auto;margin:0}
@@ -3456,3 +3461,14 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 /* Phones while the host explains the rules (js/play.js) */
 .listenbar{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#FFC83D;color:#14123A;font:800 16px Outfit,sans-serif;text-align:center;animation:pulse 1.6s infinite}
 .panel.listening .spinpad{opacity:.45;pointer-events:none}
+/* The solve box on the TV keeps one size while the letters come in (Tom, 30 Nov: it kept resizing as they typed,
+   and the TV rescaled the screen with it). Room for three lines of a long phrase. */
+.stage .solvebox{box-sizing:border-box;width:clamp(460px,calc(42*var(--vw,1vw)),760px);max-width:100%}
+.stage .solvebox .solvetext{box-sizing:border-box;width:100%;height:4.2em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;overflow:hidden;font-size:clamp(26px,calc(2.6*var(--vw,1vw)),46px);line-height:1.3;text-align:center}
+.stage .solvebox .solvewho{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.onstage[data-game=spin] .stage .solvebox{grid-area:wheel;width:400px;height:430px;margin:0;align-self:center;display:flex;flex-direction:column;justify-content:center;padding:18px 20px}
+body.onstage[data-game=spin] .stage .solvebox .solvewho{font-size:34px;white-space:normal;line-height:1.15;max-height:2.4em}
+body.onstage[data-game=spin] .stage .solvebox .solvetext{font-size:32px;height:5.4em;line-height:1.3}
+body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
+.smartbet{display:block;width:100%;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#2ED3B7;color:#14123A;font:800 17px Outfit,sans-serif;text-align:left}
+.smartbet small{display:block;font:600 13px Outfit,sans-serif;opacity:.85;margin-top:2px}

@@ -222,10 +222,23 @@ function afterParty() {
 // The full end screen sits on the page itself, over everything, not inside the game area (which is scaled to fit).
 function showEnd(html) {
   let d = document.getElementById('endscreen');
-  if (!d) { d = document.createElement('div'); d.id = 'endscreen'; document.body.append(d); }
+  // Fades in once; a redraw with nothing new is skipped, and one with new votes swaps the content without the fade
+  // (it used to flash the game behind it, Tom 30 Nov).
+  if (!d) { d = document.createElement('div'); d.id = 'endscreen'; d.className = 'new'; document.body.append(d); setTimeout(() => d.classList.remove('new'), 700); }
+  else if (d.dataset.html === html) return;
+  d.dataset.html = html;
   d.innerHTML = html;
   d.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
+  fitEnd();
 }
+// Everything on the end screen fits the TV: the content shrinks to the screen's height (the cards were below the edge).
+function fitEnd() {
+  const inn = document.querySelector('#endscreen .aftin'); if (!inn) return;
+  inn.style.transform = 'none';
+  const k = Math.min(1, (innerHeight * 0.9) / inn.scrollHeight, (innerWidth * 0.94) / inn.scrollWidth);
+  inn.style.transform = k < 1 ? `scale(${k})` : '';
+}
+addEventListener('resize', () => fitEnd());
 // The end cards, with the phones' votes on them (next-game vote, below).
 function afterHtml() {
   const t = host.tally, night = t?.games.length > 1 ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5) : [];
@@ -248,7 +261,7 @@ function afterHtml() {
     const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
     const games = host.tally?.games.length || 0;
     const board = tn.length ? `<div class="tonight"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pts</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
-    return `<div class="after full"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards">${cards}</div></div>`;
+    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards">${cards}</div></div></div>`;
   }
   return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;

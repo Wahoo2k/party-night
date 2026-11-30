@@ -24,7 +24,11 @@ await tv.screenshot({ path: out + '/tv-call.png' }); await ann.screenshot({ path
 await me.click('[data-solve]');
 await me.waitForSelector('#sol');
 const s = await st(); const PZ = await tv.evaluate(async () => (await import('./js/games/spin.js')).PUZZLES); const ans = PZ[s.puzzles[s.r]].a;
-await me.type('#sol', 'WRONG ONE', { delay: 80 });
+const sz = () => tv.evaluate(() => { const b = document.querySelector('.solvebox'), st = document.querySelector('.stage'); return b ? `${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)} box ${b.offsetWidth}x${b.offsetHeight} stage ${st?.offsetWidth}x${st?.offsetHeight} t=${getComputedStyle(st).transform} app=${getComputedStyle(document.getElementById('app')).transform} body=${document.body.className.slice(0,60)}` : 'none'; });
+const sizes = new Set(); await tv.waitForTimeout(600); sizes.add(await sz());
+for (const ch of 'WRONG ONE AND A VERY LONG GUESS') { await me.type('#sol', ch); await tv.waitForTimeout(250); sizes.add(await sz()); }
+console.log('box sizes while typing', [...sizes]);
+await me.fill('#sol', ''); await me.type('#sol', 'WRONG ONE', { delay: 80 });
 await tv.waitForTimeout(800);
 const focused = await me.evaluate(() => document.activeElement?.id);
 await tv.screenshot({ path: out + '/tv-solving.png' }); await ann.screenshot({ path: out + '/p-solving-ann.png' }); await me.screenshot({ path: out + '/p-solving-me.png' });
