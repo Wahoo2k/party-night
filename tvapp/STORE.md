@@ -44,8 +44,9 @@ the shared screen on a TV and the start page elsewhere. Targets Android 16 (API 
 apps. Test builds use the id `…couchcommotion.test` and the public test key, and install beside the store app.
 
 ## Publishing to Google Play (steps that are Tom's are marked)
-1. **Tom:** Play Console account as an organization, Toolshed Apps LLC ($25 once). Needs the LLC's D-U-N-S number
-   (free from Dun & Bradstreet, can take days to weeks) and identity checks. Organization accounts skip the
+1. **Tom:** Play Console account as an organization, Toolshed Apps LLC ($25 once), owned by the Google account
+   tom@toolshedapps.com (needs 2-step verification on). Needs the LLC's D-U-N-S number
+   (the LLC already has one; it is in Tom's Apple developer enrollment email of 10 Nov 2026) and identity checks. Organization accounts skip the
    12-testers-for-14-days rule that personal accounts have.
 2. **Tom:** make the upload key once and store it as two GitHub secrets (never in chat, never in the repo):
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`, then
@@ -90,6 +91,10 @@ Do not use other companies' game names in the listing or keywords.
 - Players' names and what they type are sent to the other screens in the room and not kept.
 - No ads. No location, contacts, photos, or microphone.
 
-## Still to make
-- Images: 512 icon, 1024x500 feature graphic, 1280x720 TV banner, at least 2 phone screenshots and 1 TV screenshot.
+## Images
+In `tvapp/store/`: `icon-512.png`, `feature-1024x500.png`, `tv-banner-1280x720.png`, `background-1920x1080.png`
+(Amazon), four TV screenshots (1920x1080) and four phone screenshots (1080x1920). The screenshots are the real
+game in test mode with the test-only buttons removed and the address shown as couchcommotion.com.
+
+## Still to do
 - A check on a real phone that the app looks right edge to edge under Android 15/16.
