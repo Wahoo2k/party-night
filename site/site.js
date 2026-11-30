@@ -56,7 +56,7 @@ if (page === 'games') {
     let on = new URLSearchParams(location.search).get('pack') || 'out';
     const draw = () => {
       bar.innerHTML = groups.map(([id, n]) => `<button aria-pressed="${on === id}" data-f="${id}">${esc(n)}</button>`).join('');
-      const show = list.filter(g => on === 'all' || (on === 'out' ? g.pack && g.pack.id !== 'later' : g.pack?.id === on)).sort((a, b) => a.name.localeCompare(b.name));
+      const show = list.filter(g => on === 'all' || (on === 'out' ? g.pack && g.pack.id !== 'later' : g.pack?.id === on)).sort((a, b) => on === 'free' ? FREE.indexOf(a.id) - FREE.indexOf(b.id) : a.name.localeCompare(b.name));   // free games: our best first
       grid.innerHTML = show.map(card).join('');
       document.querySelector('#shown').textContent = `${show.length} game${show.length === 1 ? '' : 's'}`;
     };

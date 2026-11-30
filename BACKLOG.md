@@ -724,3 +724,5 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   the screens came from `tvapp/store/`.
 - Checked: the page at 1280 and 400 wide, no sideways scroll, poster loads. Not checked: playback on a phone, the
   sound (Tom approved it by ear).
+
+- 2026-11-30: Promo video now says "Nine are free forever" (was four). Games page Free filter shows best first (Fill in the Funny, GOAT Toss) in FREE order instead of A-Z.
