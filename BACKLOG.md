@@ -589,3 +589,17 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - **Website:** the games page opens on the 27 games that are out now, with "Coming later" and "All" as filters; on a phone the cards are compact and two across (page height went from about 33,000 px to about 6,000). The home page ties the coming packs to the Party Pass. Outfit is served from our own files on the site (no Google Fonts on the website pages; the game pages still use them, and the privacy page already says so). Site headings use Rubik Black, per the brand. The hero phone screenshots show the current header ("Fill in the Funny").
 - `/get` and `/getphone` are noindex; a `robots.txt` keeps them and the admin page out of search.
 - Checked: all tests; in a local browser, the launcher at 960×540 and 1600×900 with five players, row scrolling, the free-try note, the phone gate and setup page on an iPhone-size screen, the games page on phone and desktop, the house answers and done chips in a game. Not checked: a real TV, a real phone, sound, the iPhone and Android apps.
+
+## 2026-11-29 (late): Google Play account, store build, access codes
+- Google Play developer account "Toolshed Apps" (organization, owner tom@toolshedapps.com) created and verified
+  (identity, website via a DNS TXT record on toolshedapps.com, trader status, phones). App created:
+  Couch Commotion, `com.toolshedapps.couchcommotion`, free game. Privacy URL and "no ads" saved as drafts.
+- Tom's upload key is in GitHub secrets; the store build job produced a signed bundle and APK (run 46345558027).
+- **Access codes**: Settings > "Enter an access code" opens every game on that screen for a while with no account
+  (edge function `party-code`, tables `party.screen_codes`, `party.tv_passes`). One code exists for app-store
+  reviewers (90 days per screen); it goes in the store's reviewer notes, not in this repo.
+- Settings has a Privacy button (Google requires a policy link inside the app); the phone start page links it too.
+  Inside an app the site's Back returns to the game.
+- Store images are in `tvapp/store/`.
+- Checked: access-code flow in a local browser against a stand-in server. Not checked: the real `party-code`
+  function end to end, typing a code with a TV remote, the Android build on a device.

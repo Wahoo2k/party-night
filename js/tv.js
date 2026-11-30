@@ -1,7 +1,7 @@
 // TV / host page: owns the room, the player list and the game state.
 import { GAMES, COMING_SOON, SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { openRoom } from './net.js';
-import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
+import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
@@ -1153,6 +1153,8 @@ function hostAction(a) {
   if (a === 'menu' || a === 'settings') { host.screen = a; save(); return render(); }
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
+  if (a === 'code') return codeSheet();
+  if (a === 'privacy') { location.href = new URL('site/privacy.html', location.href).href; return; }
   if (a === 'surprise') {   // a game that fits the people in the room, from the rows on screen, favouring ones this TV has not played
     const n = host.players.length, pool = [...new Set(SHELVES.filter(f => f.games && !f.later).flatMap(f => f.games))].filter(id => GAMES[id] && id !== host.gameId && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max)) && !(host.settings.kids && GAMES[id].meta.kids === false));
     const fresh = pool.filter(id => !host.played?.[id]), from = fresh.length ? fresh : pool;
@@ -1434,7 +1436,7 @@ function renderLobby() {
         ${host.players.some(p => p.bot) ? '<button class="btn ghost" data-host="clearbots">Remove bots</button>' : ''}
         <span class="muted">Bots fill empty seats for testing. They play at random.</span>
       </div></details>
-      <div class="row"><button class="btn" data-host="menu">← Back to games</button></div>
+      <div class="row"><button class="btn" data-host="menu">← Back to games</button>${SHOP ? `<button class="btn ghost small" data-host="code">${owned().screen ? '✓ Access code in use' : 'Enter an access code'}</button>` : ''}<button class="btn ghost small" data-host="privacy">Privacy</button></div>
     </section></div>`;
     host.players.forEach(p => seen.add(p.pid));
     return;
@@ -1719,6 +1721,21 @@ track('tv_open'); watchErrors('tv', () => (host.state ? host.gameId : null)); fl
 // playing at the same moment.
 if (SHOP) setInterval(() => { if (host.state && host.state.phase !== 'over' && isPaid(host.gameId)) refreshOwn(true); }, 60000);
 
+// An access code (given to app-store reviewers, or for a demo) opens every game on this screen without an account.
+function codeSheet() {
+  document.querySelector('.linksheet')?.remove();
+  const el = document.createElement('div'); el.className = 'linksheet';
+  el.innerHTML = `<form class="panel linkbox codebox"><h2>Enter an access code</h2><p class="lead">If you were given a code for this screen, type it here.</p><input id="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="Access code"><p class="muted small" id="codemsg" role="status"></p><div class="row"><button class="btn" type="submit">Use code</button><button class="btn ghost" type="button" data-linkclose>Close</button></div></form>`;
+  document.body.append(el);
+  const close = () => el.remove(), inp = el.querySelector('#codein'), msg = el.querySelector('#codemsg');
+  el.querySelector('[data-linkclose]').onclick = close; inp.focus();
+  el.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); if (!inp.value.trim()) return; msg.textContent = 'Checking…';
+    const r = await useCode(inp.value.trim());
+    if (r.error) { msg.textContent = r.error; inp.focus(); return; }
+    close(); if (sfx.on) play('fanfare'); render();
+  };
+}
 // "Already bought? Link this TV": the same code a locked game shows, offered up front on the launcher.
 let linkTimer = 0;
 function linkSheet() {

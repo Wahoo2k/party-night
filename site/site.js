@@ -123,7 +123,7 @@ if (live) {
 
 // One switch (SELLING in js/packs.js) opens the shop everywhere: "Coming soon" buttons become links to the account
 // page, and anything marked data-shop="open" or "closed" is shown to match.
-if (IN_APP) document.body.classList.add('applink');   // inside a store app: nothing for sale, no way to the shop
+if (IN_APP) { document.body.classList.add('applink'); window.partyBack = () => { history.back(); return true; }; }   // the app's Back button returns to the game   // inside a store app: nothing for sale, no way to the shop
 document.querySelectorAll('[data-shop]').forEach(el => (el.hidden = (el.dataset.shop === 'open') !== SELLING));
 if (SELLING) document.querySelectorAll('a[data-buy]').forEach(a => { a.textContent = a.dataset.buy; a.removeAttribute('aria-disabled'); a.href = 'account.html'; });
 

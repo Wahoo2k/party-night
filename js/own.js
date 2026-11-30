@@ -14,26 +14,41 @@ export function tvId() {
   if (!id) { const a = new Uint8Array(18); crypto.getRandomValues(a); id = [...a].map(x => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 55]).join('') + Date.now().toString(36); store.set('pg-tv', id); }
   return id;
 }
-let own = store.get('pg-own') || { linked: false, packs: [], pass: false, at: 0 };
+let own = store.get('pg-own') || { linked: false, packs: [], pass: false, screen: false, at: 0 };
 let busy = false;   // this account is already playing paid games on as many screens as one purchase covers
 export const tooMany = () => busy;
 export const owned = () => own;
 // A TV that can't reach the server keeps what it last knew for a week, so a flaky connection doesn't lock a paid game.
 const fresh = () => Date.now() - (own.at || 0) < WEEK;
-const has = id => fresh() && (own.pass || own.packs.includes(packOf(id)?.id));
+const has = id => fresh() && (own.pass || own.screen || own.packs.includes(packOf(id)?.id));
 // Each game this TV has not bought can be played once for free; after that it is locked until it is bought.
 let tried = store.get('pg-tried') || {};
 export const canTry = id => SHOP && !FREE.includes(id) && !has(id) && !tried[id];
 export const markTried = id => { if (canTry(id)) { tried = { ...tried, [id]: Date.now() }; store.set('pg-tried', tried); } };
 export const locked = id => SHOP && !FREE.includes(id) && (!has(id) ? !!tried[id] : busy);
 // The games this TV has bought (not the free ones), for the "Yours" row.
-export const ownedGames = () => (SHOP && fresh() && !own.pass && own.packs.length < PACKS.length ? PACKS.filter(p => own.packs.includes(p.id)).flatMap(p => p.games) : [])   // with a pass or every pack, everything is yours and the row says nothing;
+export const ownedGames = () => (SHOP && fresh() && !own.pass && !own.screen && own.packs.length < PACKS.length ? PACKS.filter(p => own.packs.includes(p.id)).flatMap(p => p.games) : [])   // with a pass or every pack, everything is yours and the row says nothing;
+// An access code typed on this screen (Settings) opens every game here for a while, with no account: for app-store
+// reviewers and demos. The server keeps the pass; this asks whether it is still good.
+const CODE_FN = SUPABASE_URL + '/functions/v1/party-code';
+async function screenPass(was) {
+  try { const r = await fetch(CODE_FN, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'check', tv: tvId() }) }); return r.ok ? !!(await r.json()).pass : !!was; } catch { return !!was; }
+}
+export async function useCode(code) {
+  try {
+    const r = await fetch(CODE_FN, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'use', tv: tvId(), code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: j.error || 'That did not work. Try again.' };
+    own = { ...own, screen: true, at: Date.now() }; store.set('pg-own', own);
+    return { until: j.until };
+  } catch { return { error: 'Could not reach the server. Check the connection and try again.' }; }
+}
 // playing: true while a paid game is running here, so the server can count the account's busy screens.
 export async function refreshOwn(playing = false) {
   if (!SHOP) return own;
   try {
     const r = await fetch(PARTY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ action: 'tv', tv: tvId(), playing }) });
-    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, packs: j.packs || [], pass: !!j.pass, at: Date.now() }; busy = !!j.busy; store.set('pg-own', own); }
+    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, packs: j.packs || [], pass: !!j.pass, screen: await screenPass(own.screen), at: Date.now() }; busy = !!j.busy; store.set('pg-own', own); }
   } catch { /* offline: keep what we knew */ }
   return own;
 }
