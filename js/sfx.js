@@ -8,17 +8,26 @@ let master = null;
 let on = DEMO ? false : store.get('pg-sfx') ?? true;
 let ambient = null;
 
-// Browsers only allow audio after a click or key press, so unlock on the first one.
+// Browsers only allow audio after a click or key press, so unlock on the first one. The TV and phone apps allow sound
+// straight away, so the sound engine is also made as the page opens: there it starts running at once and the lobby
+// music plays without anyone pressing a button first (it used to wait for the first press, which looked like the music
+// sometimes not starting until someone moved around the menu).
+const readyFns = [];
+export const onAudioReady = fn => { readyFns.push(fn); if (ready()) fn(); };
+const fireReady = () => { if (ready()) readyFns.forEach(f => { try { f(); } catch {} }); };
 function unlock() {
-  if (ctx) { ctx.state === 'suspended' && ctx.resume(); return; }
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume().then(fireReady, () => {}); return; }
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
     master.gain.value = 0.55;
     master.connect(ctx.destination);
+    ctx.onstatechange = fireReady;
+    if (ctx.state === 'suspended') ctx.resume().then(fireReady, () => {});
   } catch { ctx = null; }
 }
-['pointerdown', 'keydown'].forEach(e => addEventListener(e, unlock, { passive: true }));
+['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, unlock, { passive: true }));
+if (!DEMO) unlock();
 
 export const sfx = {
   get on() { return on; },
@@ -237,7 +246,11 @@ export function startLoop(name) {
   let pick = takes[Math.floor(Math.random() * takes.length)];
   if (takes.length > 1 && pick === lastTake['loop:' + name]) pick = takes[(takes.indexOf(pick) + 1) % takes.length];
   lastTake['loop:' + name] = pick;
-  try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.loop = true; a.volume = level(name); a.play().catch(() => {}); loops[name] = a; return true; } catch { return false; }
+  // If the browser refuses to start it (no press yet) or the file fails, forget it, so the next try starts it again
+  // instead of thinking it is already playing.
+  try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.loop = true; a.volume = level(name); loops[name] = a;
+    const drop = () => { if (loops[name] === a) delete loops[name]; };
+    a.play().catch(drop); a.onerror = drop; return true; } catch { return false; }
 }
 export function stopLoop(name) { const a = loops[name]; if (a) { try { a.pause(); } catch {} delete loops[name]; } }
 // Music drops under the narrator while a line is spoken.

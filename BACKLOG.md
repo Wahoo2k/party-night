@@ -631,3 +631,13 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   exists; in a browser the sound waits for the first press, in the TV app it plays straight away.
 - Checked in a local browser: plays once, skips on a key, gone after about three seconds. Not checked: on a real
   TV, the sound.
+
+## 2026-11-30: lobby music starts on its own; Straight Face's look
+- **Lobby music sometimes didn't play until someone pressed a button.** The sound engine was only made at the first
+  key press, and the music was only started at the next redraw after that. The engine is now made as the page opens
+  (the TV and phone apps allow sound straight away), and the moment sound becomes allowed the screen redraws so the
+  music for that screen starts. A music file the browser refuses to start (or that fails to load) is forgotten, so the
+  next redraw tries again instead of thinking it is already playing. `onAudioReady` in `js/sfx.js`.
+- Straight Face now uses the noir theme (it fell back to the night theme: moon and night music).
+- `test/taboo.test.js` failed once in 7 runs (random draw); left as is, noted here.
+- Checked: all tests. Not checked: on the real TV app (can't hear it).

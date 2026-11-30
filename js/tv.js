@@ -6,7 +6,7 @@ import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
-import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet } from './sfx.js';
+import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -1266,7 +1266,7 @@ const THEME_OF = {};
 Object.entries({
   comic: ['funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['sketch', 'doodle', 'shade', 'dash'],
   kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'potato', 'bingo', 'charades', 'gofish', 'shake', 'rps', 'sound'], show: ['trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
-  noir: ['imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['taboo', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
+  noir: ['straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['taboo', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.
 const TINT = { night: '#1b2a6b', comic: '#b0185a', paper: '#a8231c', sketch: '#0a6f7a', kids: '#1c6b46', show: '#4a1ba8', noir: '#1c2433', teams: '#a04c08', felt: '#14532d' };
@@ -1742,6 +1742,9 @@ function logoIntro() {
   sound(); setTimeout(end, 3200);
 }
 logoIntro();
+// When sound becomes allowed (straight away in the TV app, at the first press in a browser), start whatever music the
+// screen wants right then, without waiting for the next redraw.
+onAudioReady(() => render());
 // Counts and switches for the admin page (js/track.js): this screen opened, uncaught errors, games turned off.
 track('tv_open'); watchErrors('tv', () => (host.state ? host.gameId : null)); flags(() => { if (!host.state) render(); });
 // While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are
