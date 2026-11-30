@@ -326,12 +326,9 @@ button.chip.on{outline:3px solid var(--moon)}
 .ptile.flip{animation:tflip .6s ease both}
 @keyframes tflip{0%{transform:rotateY(90deg);background:#7fc8a9}60%{background:#b8f0d6}100%{transform:none}}
 .spinrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
-.wheelwrap{position:relative;width:clamp(200px,calc(22*var(--vw,1vw)),300px);aspect-ratio:1}
 .wheelwrap svg{width:100%;height:100%}
-.wheel{width:100%;height:100%;transform:rotate(var(--to));filter:drop-shadow(0 8px 14px #0006)}
 .wheel.spinning{animation:wspin 3.4s cubic-bezier(.12,.7,.18,1) both}
 @keyframes wspin{from{transform:rotate(var(--from))}to{transform:rotate(var(--to))}}
-.pointer{position:absolute;left:50%;top:-6px;z-index:2;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid var(--moon);transform:translateX(-50%);filter:drop-shadow(0 2px 2px #0008)}
 .used{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
 .used span{width:28px;text-align:center;padding:4px 0;border-radius:6px;background:#1f2553;font-weight:700;font-size:15px}
 .used span.vw{color:#ffcf6b}
@@ -3291,3 +3288,36 @@ body.onstage[data-game=bingo] .ball.pictures small{font-size:.26em;max-width:82%
 .spr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:6px 12px;border-radius:10px;background:#ffffff10;font-size:clamp(14px,calc(1.25*var(--vw,1vw)),22px)}
 .spr b{font-weight:800}.spr span{color:var(--dim)}.spr em{font-style:normal;font-weight:900}
 .spr.good{background:#2fbf7126}.spr.good em{color:#7df0b5}.spr.bad em{color:#ff8a8a}
+
+/* Spin & Solve wheel (30 Nov redraw): gold rim, chasing bulbs, pegs, a hub that stays upright and shows the landed
+   value, a pointer flap that ticks as pegs pass, motion blur at speed, and a glow on the winning wedge. */
+.wheelwrap{position:relative;width:clamp(220px,calc(26*var(--vw,1vw)),340px);aspect-ratio:1;filter:drop-shadow(0 14px 22px #0008)}
+.wheel{width:100%;height:100%;transform:rotate(var(--to))}
+.wheel svg{display:block}
+.wheel.spinning svg{animation:wblur 3.4s ease-out both}
+@keyframes wblur{0%{filter:blur(0)}12%{filter:blur(2.2px)}55%{filter:blur(1px)}85%,100%{filter:blur(0)}}
+.wheelwrap .bulb{fill:#fff3c2;stroke:#a8741a;stroke-width:.8}
+.wheelwrap .bulb.b0{animation:bulb 1.4s ease-in-out infinite alternate}
+.wheelwrap .bulb.b1{animation:bulb 1.4s ease-in-out .7s infinite alternate}
+.wheelwrap.spinning .bulb.b0,.wheelwrap.spinning .bulb.b1{animation-duration:.18s}
+.wheelwrap.landed .bulb{animation:bulbwin .35s steps(2) 6}
+@keyframes bulb{from{fill:#fff3c2;filter:drop-shadow(0 0 3px #ffe58a)}to{fill:#8a6a2a;filter:none}}
+@keyframes bulbwin{from{fill:#fff}to{fill:#ff5a4e}}
+.wheelwrap .hiw{stroke:#fff;stroke-width:5;animation:hiw .9s ease-in-out 3 alternate both;paint-order:stroke}
+@keyframes hiw{from{stroke-opacity:1;filter:brightness(1.35)}to{stroke-opacity:.4;filter:brightness(1)}}
+.wgloss{position:absolute;inset:4%;border-radius:50%;pointer-events:none;background:radial-gradient(120% 70% at 30% 8%,#ffffff55,#ffffff10 40%,transparent 60%)}
+.whub{position:absolute;left:50%;top:50%;width:27%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-content:center;justify-items:center;text-align:center;line-height:1;
+  background:radial-gradient(circle at 35% 30%,#fff6cf,#f2c14e 45%,#a8741a);border:3px solid #fff4e0;box-shadow:0 4px 10px #0007,inset 0 -4px 8px #0004;color:#2a1a05}
+.whub b{font:900 clamp(14px,calc(1.9*var(--vw,1vw)),30px)/1 Rubik,Outfit,sans-serif}
+.whub small{font:800 clamp(9px,calc(.9*var(--vw,1vw)),14px)/1.1 Outfit,sans-serif;letter-spacing:.05em}
+.wheelwrap.landed .whub{animation:hubpop .55s cubic-bezier(.2,1.6,.4,1) both}
+.wheelwrap.wiped .whub{background:radial-gradient(circle at 35% 30%,#666,#111 60%);color:#fff;border-color:#ff5a4e}
+@keyframes hubpop{0%{transform:translate(-50%,-50%) scale(.6)}100%{transform:translate(-50%,-50%) scale(1)}}
+.wheelwrap .pointer{position:absolute;left:50%;top:-5%;width:12%;height:auto;z-index:2;transform:translateX(-50%);transform-origin:50% 30%;filter:drop-shadow(0 3px 3px #0009)}
+.wheelwrap.spinning .pointer{animation:flap .07s 0s 22 alternate,flap .13s 1.54s 9 alternate,flap .24s 2.7s 3 alternate}
+@keyframes flap{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(-16deg)}}
+body.onstage[data-game=spin] .wheelwrap{width:400px}
+body.onstage[data-game=spin] .whub b{font-size:34px}
+body.onstage[data-game=spin] .whub small{font-size:15px}
+.miniwheel svg{display:block;filter:drop-shadow(0 6px 10px #0008)}
+.wheelwrap .wheel>svg{width:100%;height:100%}

@@ -687,3 +687,13 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; in a local browser, a Spin & Solve game with a phone and 3 bots through spin, spinning, call and
   reveal. Not checked: a real TV or phone, the new music by ear, a whole game played by people.
 - Spin & Solve's new host lines (everyone-at-once wording) recorded the same morning (voice job).
+
+## 2026-11-30: Spin & Solve wheel redrawn
+- The wheel is the game's centerpiece, so it now looks the part: a gold rim with 32 bulbs that twinkle (chase fast
+  while it spins, flash when it lands), shaded wedges with gold borders and pegs, bigger values with a small "$", a
+  gold ★ BONUS wedge and a glossy black WIPEOUT wedge, a glass shine over the top, and a red pointer flap that ticks
+  fast and then slower as the wheel slows. The hub stays upright and shows SPIN, then pops up the value it landed on
+  (black for a wipeout), and the winning wedge glows for a moment. Slight motion blur at full speed. The spinner's
+  phone uses the same wheel, and its banner now says "Your move" (the swipe pad counts as something to do).
+- Checked: all tests; in a local browser at TV size, the wheel waiting, mid-spin and landed (hub showing $600, pointer
+  on the $600 wedge), and the spinner's phone. Not checked: a real TV (smoothness of the spin and bulbs on the box).

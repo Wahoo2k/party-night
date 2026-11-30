@@ -267,21 +267,40 @@ export function phoneView(s, pid, now = Date.now()) {
 }
 
 // ---------- wheel drawing ----------
-const COLORS = ['#e2483d', '#ffcf6b', '#7fc8a9', '#a9b8ff', '#ff8a1f', '#c77dff', '#4cc9f0', '#f4e9c1'];
-function wheelSvg(size = 300) {
-  const r = 140;
-  const wedge = (i) => {
+// The wheel is the game's centerpiece (30 Nov redraw): shaded wedges, a gold rim with chasing bulbs, pegs between the
+// wedges, and big values. The pointer flap and the hub sit outside the turning part, so they stay upright; the hub
+// shows the value the wheel landed on.
+const SHADES = [['#ff6b5e', '#b8261c'], ['#ffe08a', '#d99a1e'], ['#9be8c6', '#3f9e78'], ['#c3ceff', '#6b7fe0'],
+  ['#ffa95c', '#d0600a'], ['#dca6ff', '#8f3fd1'], ['#7fdcff', '#1b8fbf'], ['#fff4d6', '#d9c38c']];
+function wheelSvg(size = 300, id = 'w', hi = null) {
+  const R = 138, wedges = WEDGES.map((w, i) => {
     const a0 = (i * SLICE - 90) * Math.PI / 180, a1 = ((i + 1) * SLICE - 90) * Math.PI / 180;
-    const x0 = r * Math.cos(a0), y0 = r * Math.sin(a0), x1 = r * Math.cos(a1), y1 = r * Math.sin(a1);
-    const w = WEDGES[i];
-    const fill = w === 'wipe' ? '#111' : w === 'bonus' ? '#fff' : COLORS[i % COLORS.length];
-    const label = w === 'wipe' ? 'WIPEOUT' : w === 'bonus' ? 'BONUS' : String(w);
-    const mid = (i + 0.5) * SLICE;
-    const ink = w === 'wipe' ? '#fff' : '#1b1b2f';
-    return `<path d="M0 0L${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${fill}" stroke="#0e1230" stroke-width="2"/>
-      <text transform="rotate(${mid}) translate(0 -${r - 10}) rotate(90)" text-anchor="start" dominant-baseline="middle" font-size="${typeof w === 'number' ? 17 : 12}" font-weight="800" fill="${ink}" font-family="Outfit,sans-serif" style="paint-order:normal;stroke:none">${label}</text>`;
-  };
-  return `<svg viewBox="-150 -150 300 300" width="${size}" height="${size}"><circle r="148" fill="#0e1230"/>${WEDGES.map((_, i) => wedge(i)).join('')}<circle r="22" fill="#f4e9c1" stroke="#0e1230" stroke-width="3"/></svg>`;
+    const d = `M0 0L${(R * Math.cos(a0)).toFixed(1)} ${(R * Math.sin(a0)).toFixed(1)}A${R} ${R} 0 0 1 ${(R * Math.cos(a1)).toFixed(1)} ${(R * Math.sin(a1)).toFixed(1)}Z`;
+    const fill = w === 'wipe' ? `url(#${id}wipe)` : w === 'bonus' ? `url(#${id}gold)` : `url(#${id}c${i % SHADES.length})`;
+    const mid = (i + 0.5) * SLICE, dark = w === 'wipe';
+    const label = w === 'wipe' ? `<tspan font-size="13" letter-spacing="1">WIPEOUT</tspan>` : w === 'bonus' ? `<tspan font-size="14">★ BONUS</tspan>` : `<tspan font-size="12" dy="-1">$</tspan><tspan font-size="22" dy="1">${w}</tspan>`;
+    return `<path d="${d}" fill="${fill}" stroke="#f6d27a" stroke-width="1.6"${i === hi ? ' class="hiw"' : ''}/>
+      <text transform="rotate(${mid}) translate(0 -${R - 12}) rotate(90)" text-anchor="start" dominant-baseline="middle" font-weight="900" fill="${dark ? '#fff' : '#1b1b2f'}" font-family="Rubik,Outfit,sans-serif" stroke="${dark ? '#000' : '#ffffffaa'}" stroke-width="${dark ? 0 : 0.6}" paint-order="stroke">${label}</text>`;
+  }).join('');
+  const pegs = WEDGES.map((_, i) => { const a = (i * SLICE - 90) * Math.PI / 180; return `<circle cx="${(R * Math.cos(a)).toFixed(1)}" cy="${(R * Math.sin(a)).toFixed(1)}" r="3.6" fill="url(#${id}peg)" stroke="#6b4a0e" stroke-width=".8"/>`; }).join('');
+  const bulbs = Array.from({ length: 32 }, (_, i) => { const a = (i * 360 / 32 - 90) * Math.PI / 180; return `<circle class="bulb b${i % 2}" cx="${(149 * Math.cos(a)).toFixed(1)}" cy="${(149 * Math.sin(a)).toFixed(1)}" r="3.2"/>`; }).join('');
+  const grads = SHADES.map(([lt, dk], i) => `<radialGradient id="${id}c${i}" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="${dk}"/><stop offset=".75" stop-color="${lt}"/><stop offset="1" stop-color="${dk}"/></radialGradient>`).join('');
+  return `<svg viewBox="-160 -160 320 320" width="${size}" height="${size}" aria-hidden="true"><defs>${grads}
+    <radialGradient id="${id}wipe" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#000"/><stop offset=".8" stop-color="#3a3a46"/><stop offset="1" stop-color="#0b0b10"/></radialGradient>
+    <radialGradient id="${id}gold" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#b07a12"/><stop offset=".7" stop-color="#ffe9a3"/><stop offset=".85" stop-color="#ffd35a"/><stop offset="1" stop-color="#a86f0c"/></radialGradient>
+    <linearGradient id="${id}rim" x1="0" y1="-160" x2="0" y2="160" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe8a0"/><stop offset=".45" stop-color="#c98a1a"/><stop offset=".55" stop-color="#e9b44c"/><stop offset="1" stop-color="#7a4f08"/></linearGradient>
+    <radialGradient id="${id}peg" cx="-.3" cy="-.3" r="1"><stop offset="0" stop-color="#fff7d6"/><stop offset="1" stop-color="#c08a20"/></radialGradient></defs>
+    <circle r="158" fill="url(#${id}rim)"/><circle r="141" fill="#2a1a05"/>${wedges}${pegs}${bulbs}</svg>`;
+}
+const hubText = w => (w === null || w === undefined ? '<b>SPIN</b>' : w === 'wipe' ? '<b>WIPE</b><small>OUT</small>' : w === 'bonus' ? '<small>BONUS</small><b>$1,000</b>' : `<b>$${w}</b>`);
+const underPointer = angle => { const r = ((angle % 360) + 360) % 360; return Math.floor(((360 - r) % 360) / SLICE) % WEDGES.length; };
+// The whole wheel, as the TV and the spinner's phone show it.
+function wheelHtml(v, mini = false) {
+  const landed = !v.spinning && v.wedge !== null && v.wedge !== undefined && v.angle;
+  return `<div class="wheelwrap ${mini ? 'mini' : ''} ${v.spinning ? 'spinning' : ''} ${landed ? 'landed' : ''} ${v.wedge === 'wipe' && landed ? 'wiped' : ''}">
+    <div class="wheel ${v.spinning ? 'spinning' : ''}" style="--to:${v.angle || 0}deg;--from:${(v.angle || 0) - 1800}deg">${wheelSvg(300, mini ? 'm' : 'w', landed ? underPointer(v.angle) : null)}</div>
+    <div class="wgloss"></div><div class="whub" data-k="${landed ? v.spinId : 'idle'}">${landed ? hubText(v.wedge) : hubText(null)}</div>
+    <svg class="pointer" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 L5 14 A16 16 0 1 1 35 14 Z" fill="#e2483d" stroke="#fff4e0" stroke-width="3"/><circle cx="20" cy="16" r="6" fill="#fff4e0"/></svg></div>`;
 }
 
 // ---------- renderers ----------
@@ -293,7 +312,7 @@ export function renderTV(v, el) {
   const boardHtml = `<div class="pboard">${v.rows.map(r => `<div class="prow">${r.map(t => `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${t.fresh && !t.hidden ? 'flip' : ''}">${esc(t.c)}</div>`).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   const scores = `<div class="scores"><h3>Puzzle ${v.round} of ${v.rounds}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.cash)}<small class="muted"> · ${money(p.total)}</small></b></div>`).join('')}<p class="muted small">This puzzle · banked</p></div>`;
-  const wheel = `<div class="wheelwrap"><div class="pointer"></div><div class="wheel ${v.spinning ? 'spinning' : ''}" style="--to:${v.angle}deg;--from:${v.angle - 1800}deg">${wheelSvg()}</div></div>`;
+  const wheel = wheelHtml(v);
   const chips = `<div class="roster">${v.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="s${v.round}-${v.turn}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   let side = '';
   if (v.phase === 'spin') side = `<h2>${esc(v.spinner)} spins</h2><p class="say">Swipe the wheel on your phone. Whatever it lands on, everybody plays for it.</p><button class="btn ghost" data-host="next">Spin for them</button>`;
@@ -316,7 +335,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'You won!' : `${esc(v.winner)} wins!`}</h2><p class="say">You banked ${money(v.total)}.</p>`;
   else if (v.phase === 'roundEnd') h = `<h2>${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="pattern">${esc(v.answer)}</p><p class="muted">You banked it. Total: ${money(v.total)}</p>`;
-  else if (v.phase === 'spin') h = v.mySpin ? `<p class="muted">${esc(v.cat)}</p>${pat}<h2>You spin!</h2><p class="say">Whatever it lands on, everyone plays for it.</p><div class="spinpad" id="spinpad"><div class="miniwheel">${wheelSvg(140)}</div><b>Swipe to spin</b><small>or tap</small></div>` : `<p class="muted">${esc(v.cat)}</p>${pat}<h2>${esc(v.spinner)} is spinning</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
+  else if (v.phase === 'spin') h = v.mySpin ? `<p class="muted">${esc(v.cat)}</p>${pat}<h2>You spin!</h2><p class="say">Whatever it lands on, everyone plays for it.</p><div class="spinpad" id="spinpad" data-pad><div class="miniwheel">${wheelSvg(170, 'm')}</div><b>Swipe to spin</b><small>or tap</small></div>` : `<p class="muted">${esc(v.cat)}</p>${pat}<h2>${esc(v.spinner)} is spinning</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
   else if (v.phase === 'spinning') h = `<p class="muted">${esc(v.cat)}</p>${pat}<h2>Spinning…</h2><p class="say">Watch the wheel!</p>`;
   else if (v.phase === 'call' && v.picked) h = `<p class="muted">${esc(v.cat)}</p>${pat}<h2>${v.picked.type === 'letter' ? `You called ${v.picked.letter}` : v.picked.type === 'vowel' ? `You bought ${v.picked.letter}` : v.picked.type === 'solve' ? 'Your answer is in' : 'You passed'}</h2><p class="say">Watch the board.</p>${money2}`;
   else if (v.phase === 'call' && solving) h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf"><label for="sol">Solve the puzzle (+$2,000; wrong costs $500)</label><input id="sol" autocomplete="off" autocapitalize="characters" required><button class="btn" type="submit">Solve</button><button class="btn ghost" type="button" id="nosolve">Back</button></form>`;
