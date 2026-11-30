@@ -71,10 +71,10 @@ export const VOWEL_COST = 250, SOLVE_BONUS = 2000, WRONG_SOLVE = 500, WIPE_VALUE
 const ROUNDS = 3;
 // Everyone plays every turn (30 Nov rebuild): one player spins, the wheel's value is for everybody, then everyone at
 // once calls a consonant, buys a vowel or solves. Nobody waits for someone else's turn.
-export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 15000, finalPick: 35000, finalSolve: 20000, finalStep: 5000 };
+export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 20000, finalPick: 35000, finalSolve: 25000, finalStep: 5000 };
 // Final round (30 Nov, Tom chose): one last puzzle for everyone at once. R S T L N E are shown; each player secretly
 // picks 3 more consonants and a vowel, which fill in on their own phone only, and bets any part of their money
-// (up to $1,000 of house money if they have less). Then 20 seconds to solve. Right adds the bet, wrong loses it.
+// (up to $1,000 of house money if they have less). Then 25 seconds or more (by length) to solve. Right adds the bet, wrong loses it.
 // The TV reveals everyone's letters, answer and bet, lowest money first.
 export const FINAL_GIVEN = ['R', 'S', 'T', 'L', 'N', 'E'], FINAL_CONS = 3, FINAL_VOWELS = 1, HOUSE_MONEY = 1000;
 const isFinal = s => /^final/.test(s.phase) || (s.phase === 'over' && s.fz != null);
@@ -83,6 +83,9 @@ export const maxBet = (s, pid) => Math.max(s.total[pid], HOUSE_MONEY);
 // type as they type it, and they have TIMES.solve to get it. Wrong (or out of time) costs WRONG_SOLVE and the turn picks
 // up where it stopped; that player can't solve again until the next turn, everyone else still can.
 const SOLVE_FROM = ['spin', 'spinning', 'call'];
+// Typing a long phrase on a phone takes a while (Tom, 30 Nov): the solve clock grows with the puzzle, about two thirds
+// of a second per letter on top of the base, up to a minute.
+export const solveTime = (a, base = TIMES.solve) => Math.min(60000, base + Math.round(String(a).replace(/[^A-Z]/g, '').length * 650 / 1000) * 1000);
 const cleanTyped = t => String(t || '').toUpperCase().replace(/[^A-Z '&-]/g, '').replace(/\s+/g, ' ').slice(0, 60);
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -154,7 +157,9 @@ export function settle(s, now = Date.now()) {
   s.result = { rows, solved: solvers.length > 0, before }; s.missed = null;
   if (solvers.length) { solvers.forEach(pid => (s.cash[pid] += SOLVE_BONUS)); s.solvedBy = solvers; event(s, 'solved'); }
   else event(s, rows.some(r => r.n > 0) ? 'hit' : 'miss');
-  s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
+  // Long enough for every new tile to light up and turn (0.8 s each) before the next turn.
+  const tiles = puzzle(s).a.split('').filter(c => s.result.rows.some(r => r.letter === c)).length;
+  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, tiles * 800 + 2500);
   return s.result;
 }
 function endRound(s, now) {
@@ -177,7 +182,7 @@ function startFinal(s, now, rnd = Math.random) {
   s.guessed = letters(puzzle(s).a).filter(l => FINAL_GIVEN.includes(l));
 }
 function toFinalSolve(s, now) {
-  s.phase = 'finalSolve'; s.round++; s.deadline = now + TIMES.finalSolve;
+  s.phase = 'finalSolve'; s.round++; s.deadline = now + solveTime(puzzle(s).a, TIMES.finalSolve);
 }
 function toFinalReveal(s, now) {
   const f = s.final, pz = puzzle(s);
@@ -217,7 +222,7 @@ function startSolve(s, pid, now) {
   if (!SOLVE_FROM.includes(s.phase) || s.noSolve[pid] || s.solver) return false;
   s.resume = { phase: s.phase, ms: Math.max(0, s.deadline - now) };
   s.solver = pid; s.solveText = ''; s.solveSid++; s.missed = null;
-  s.phase = 'solving'; s.round++; s.deadline = now + TIMES.solve;
+  s.phase = 'solving'; s.round++; s.deadline = now + solveTime(puzzle(s).a);
   return true;
 }
 // The solver's answer (or whatever they had typed when the clock ran out).
@@ -523,7 +528,11 @@ const wedgeLabel = w => (w === 'wipe' ? 'WIPEOUT · $1,000' : w === 'bonus' ? 'B
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
-  const boardHtml = `<div class="pboard">${v.rows.map(r => `<div class="prow">${r.map(t => `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${t.fresh && !t.hidden ? 'flip' : ''}">${esc(t.c)}</div>`).join('')}</div>`).join('')}</div>`;
+  // New letters turn over like the TV show: each matching tile lights up blue in reading order with a ding, then
+  // turns to show its letter (Tom, 30 Nov). A full board at the end of a puzzle turns over quickly, without dings.
+  let k = 0; const quick = v.phase !== 'reveal', step = quick ? 90 : 800;
+  const tile = t => { const lit = t.fresh && !t.hidden; const d = lit ? k++ * step : 0; return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms" ${quick ? '' : `data-ding="${d + 150}"`}` : ''}>${esc(t.c)}</div>`; };
+  const boardHtml = `<div class="pboard" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   const scores = `<div class="scores"><h3>${v.final ? 'Final round' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${v.final ? money(p.total) : `${money(p.cash)}<small class="muted"> · ${money(p.total)}</small>`}</b></div>`).join('')}<p class="muted small">${v.final ? 'Total' : 'This puzzle · banked'}</p></div>`;
   const wheel = wheelHtml(v); tickPegs(v);

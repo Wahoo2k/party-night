@@ -556,6 +556,14 @@ function sixSevenMoment(name) {
   if (sfx.on) play('pop');
   banter('sixseven');
 }
+// A game can mark elements with data-ding="<ms>" inside an element carrying data-dingkey: the TV plays a ding at each
+// time, once per key (Spin & Solve's letter tiles lighting up one by one).
+let dingKey = '';
+function dings() {
+  const box = app.querySelector('[data-dingkey]'); if (!box || box.dataset.dingkey === dingKey) return;
+  dingKey = box.dataset.dingkey;
+  box.querySelectorAll('[data-ding]').forEach(t => setTimeout(() => { if (sfx.on && !host.paused) play('ding'); }, +t.dataset.ding || 0));
+}
 function trackScores() {
   if (!host.state) return;
   const list = scoreList();
@@ -1595,7 +1603,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

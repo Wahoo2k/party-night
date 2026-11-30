@@ -3389,3 +3389,7 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 @keyframes sswave{from{transform:translateY(-.12em) rotate(-8deg)}to{transform:translateY(.12em) rotate(8deg)}}
 @keyframes ssin{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
 @keyframes ssout{to{transform:translate(-50%,-50%) scale(1.2);opacity:0}}
+/* Spin & Solve: new letters light up blue one by one (with a ding from the TV), then turn to show the letter. */
+.ptile.lite{animation:tlite 1.3s var(--d,0ms) ease both}
+@keyframes tlite{0%{background:#e9efe6;color:transparent}12%{background:#3fa9ff;color:transparent;box-shadow:0 0 22px #3fa9ffcc,0 2px 0 #0004}62%{background:#3fa9ff;color:transparent;transform:none;box-shadow:0 0 22px #3fa9ffcc}80%{transform:rotateY(90deg);background:#3fa9ff;color:transparent}81%{background:#f4f7f2;color:#111}100%{transform:none;background:#f4f7f2;color:#111}}
+.ptile.flip{animation-delay:var(--d,0ms)}

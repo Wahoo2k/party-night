@@ -924,3 +924,14 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - **Trivia Board**: new category "Do You Speak Teen?" (no cap, mid, rizz, delulu).
 - New lines need recording.
 - Checked: all tests; the six-seven pop-up in a local browser. Not checked: a real game reaching 67, by ear.
+
+## 2026-11-30 (evening): Spin & Solve longer solve clock; letters light up like the show
+- Tom: more time to solve, especially long phrases. Solve it is now 20 s plus about 0.65 s per letter (up to a minute):
+  NO CAP 23 s, PIECE OF CAKE 27 s, TIME FLIES WHEN YOU'RE HAVING FUN 38 s. The final round's solve is 25 s plus the same
+  (28–43 s). `solveTime()` in spin.js. How-to-play text updated.
+- Tom: reveal letters like the TV show. Each new tile lights up blue in reading order, 0.8 s apart, with a ding, then
+  turns to show its letter. The reveal screen stays up long enough for all of them (0.8 s a tile + 2.5 s, at least
+  6.5 s). At the end of a puzzle the rest of the board turns over quickly without dings. The dings come from a new
+  TV hook (`data-ding` times inside a `data-dingkey` element, played once per key; `dings()` in `js/tv.js`) and a new
+  synthesized `ding` sound in `js/sfx.js`.
+- Checked: all tests; in a local browser, two tiles lit up and turned in order. Not checked: the ding by ear, a real TV.

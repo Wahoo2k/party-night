@@ -102,6 +102,7 @@ function crowd({ t = 0, dur = 1.4, vol = 0.22, lo = 700, hi = 2600, rise = true 
   for (let i = 0; i < 7; i++) noise({ t: t + i * (dur / 9), dur: dur * 0.55, vol: vol * (rise ? 0.5 + i / 12 : 1 - i / 10), freq: lo + ((hi - lo) * (rise ? i : 6 - i)) / 6, q: 0.8 });
 }
 const SOUNDS = {
+  ding() { tone({ type: 'sine', f0: 1568, dur: 0.55, vol: 0.22 }); tone({ type: 'sine', f0: 2093, t: 0.02, dur: 0.4, vol: 0.12 }); tone({ type: 'triangle', f0: 784, dur: 0.25, vol: 0.06 }); },
   cheer() { crowd({}); [784, 988, 1175, 1568].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 0.15 + i * 0.09, dur: 0.5, vol: 0.12 })); },
   groan() { crowd({ dur: 1.1, vol: 0.16, lo: 300, hi: 900, rise: false }); tone({ type: 'sawtooth', f0: 220, f1: 130, dur: 0.9, vol: 0.1, curve: 'lin' }); },
   gasp() { noise({ dur: 0.35, vol: 0.25, freq: 2400, q: 0.6 }); noise({ t: 0.05, dur: 0.5, vol: 0.12, freq: 1200, q: 0.5 }); },

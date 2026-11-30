@@ -51,9 +51,9 @@ assert.equal(s.missed.pid, 'ann'); assert.ok(G.narration(s).startsWith('Not quit
 G.act(s, 'ann', { type: 'solveStart' }, 2100); assert.equal(s.phase, 'call', 'one solve a turn each');
 // out of time: whatever was typed is the answer
 G.act(s, 'tom', { type: 'solveStart' }, 3000); G.act(s, 'tom', { type: 'solveType', text: 'piece of ca' }, 3500);
-G.tick(s, 3000 + G.TIMES.solve); assert.equal(s.phase, 'call'); assert.equal(s.cash.tom, 0, 'never below zero'); assert.ok(s.missed.out); assert.ok(G.narration(s).startsWith("Time's up"));
+G.tick(s, 3000 + G.solveTime(G.PUZZLES[s.puzzles[s.r]].a)); assert.equal(s.phase, 'call'); assert.equal(s.cash.tom, 0, 'never below zero'); assert.ok(s.missed.out); assert.ok(G.narration(s).startsWith("Time's up"));
 G.act(s, 'bob', { type: 'solveStart' }, 20000); G.act(s, 'bob', { type: 'solveType', text: 'piece of cake' }, 21000);
-G.tick(s, 20000 + G.TIMES.solve);
+G.tick(s, 20000 + G.solveTime(G.PUZZLES[s.puzzles[s.r]].a));
 assert.equal(s.phase, 'roundEnd', 'typed right when time ran out still counts'); assert.equal(s.cash.bob, 2000); assert.equal(s.total.ann, 1500, 'everyone banks');
 assert.deepEqual(s.solvedBy, ['bob']);
 // solve can start during the spin too, and goes back to it
