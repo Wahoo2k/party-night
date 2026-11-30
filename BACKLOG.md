@@ -519,7 +519,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Sign-in emails: sender is now Toolshed Apps <support@toolshedapps.com> through iCloud SMTP (smtp.mail.me.com:587);
   subject "Your Toolshed Apps sign-in code", neutral body shared with YardShelf. Tom confirmed one arrived.
 - The account page's Buy buttons now take real cards for anyone signed in. `SELLING` in `js/packs.js` is still
-  false, so every game is open and the TV shows no locks. Flip it only on Tom's word.
+  false, so every game is open and the TV shows no locks. Flip it only on Tom's word. (Flipped later that night after a real purchase went through.)
 - Not done: payout bank account (Tom), a real-card purchase, checking the checkout page shows "Toolshed Apps",
   refund policy text on the site, the "Confirm sign up" email template (still Supabase's default wording).
 - The Supabase org shows an over-quota warning: projects restricted from 14 Dec 2026 unless usage drops or the
@@ -531,3 +531,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   `data-shop="open|closed"` blocks swap. "Confirm sign up" email reworded with a code and a link.
 - Supabase usage: last cycle went over on egress (5 GB free). This cycle 2.34 GB by day 13. Rooms run on Supabase
   Realtime in the same project, so play adds to egress. Pro plan is the fix if it stays over; Tom's call.
+- **Shop is on** (`SELLING = true`), after Tom's real Game Night purchase was recorded with `livemode` true. Paid
+  games show "Free try", then lock with the buy screen. A locked game from a pack that is not out yet offers only
+  the passes (its pack cannot be bought). Checked: launcher and pricing page in a local browser. Not checked: the
+  lock screen on a real TV after a free try, linking a TV to the live purchase.

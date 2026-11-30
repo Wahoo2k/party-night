@@ -30,4 +30,4 @@ export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
 export const packOf = id => (FREE.includes(id) ? { id: 'free', name: 'Free' } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
 
 // The shop switch. While false every game is open to everyone; add ?shop=1 to the TV page to try the locks.
-export const SELLING = false;
+export const SELLING = true;

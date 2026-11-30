@@ -1409,17 +1409,17 @@ function renderLobby() {
     return;
   }
   if (locked(host.gameId)) {
-    const m = game().meta, pack = packOf(host.gameId), money = n => '$' + n.toFixed(2), own = owned();
+    const m = game().meta, pack = packOf(host.gameId), money = n => '$' + n.toFixed(2), own = owned(), onSale = PACKS.some(p => p.id === pack?.id);   // a game in a pack that is not out yet can only be opened with a pass
     app.innerHTML = `<div class="lobby gather unlock"><section class="panel join">
-        <h2>Unlock on your phone</h2><div class="qr">${qr(accountUrl(pack?.id))}</div>
+        <h2>Unlock on your phone</h2><div class="qr">${qr(accountUrl(onSale ? pack?.id : 'pass'))}</div>
         <p class="muted">Scan to sign in and buy, or to use a gift code.<br>This TV unlocks by itself a few seconds later.</p><p class="muted small">You have had your free play of this game.</p>
         ${own.linked ? '<p class="muted small">This TV is linked to an account that doesn\'t have this game yet.</p>' : ''}
       </section>
       <section class="panel unlockinfo"><div class="unlockhead"><span class="unlockart">${art(host.gameId, ICONS[host.gameId])}</span>
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
-          <div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, yours to keep</span></div>
-          <div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${PACKS.length} packs, yours to keep</span></div>
+          ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, yours to keep</span></div>
+          <div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${PACKS.length} packs, yours to keep</span></div>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
           <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
           <div><b>${money(PRICES.passYear)}<small>/year</small></b><span>Party Pass: every game, plus new ones</span></div>
         </div>
