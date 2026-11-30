@@ -672,3 +672,17 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - **Bingo pictures:** the word under a called picture ("Penguin") ran off the ball on the big stage; it now fits.
 - Not checked: a real TV or phone, sound. The review's player can't swipe (GOAT Toss) or tap a map (Pin Drop), so
   those were checked by the bots only.
+
+## 2026-11-30: Spin & Solve rebuilt so everyone plays every turn; more music
+- **Spin & Solve** (Tom said yes): one player spins (the spinner rotates each turn), and the wheel's value is for
+  everybody. Then everyone at once, on their own phone, calls a consonant (earns the value for each time it appears;
+  two people can call the same letter), buys a vowel (250), solves (+2,000, wrong costs 500), or passes. 20 seconds,
+  or as soon as everyone has picked. The reveal lists what each person did and won. **Wipeout** now pays 1,000 a letter
+  but a miss loses your cash for this puzzle; the old Skip wedges are **Bonus** (1,000 a letter). At the end of each
+  puzzle everybody banks what they won. Puzzles, wheel and look are unchanged. How-to-play text rewritten. Tests
+  rewritten (`test/spin.test.js`, 800 bot games).
+- **Music:** recording started for two more tracks each for comic, game-show, kids and paper games
+  (`bed-think-comic-3`/`-4` and so on) and a second standings jingle (`music-standings-2`). They join the rotation by
+  themselves once the files land (each time music starts it picks a different take).
+- Checked: all tests; in a local browser, a Spin & Solve game with a phone and 3 bots through spin, spinning, call and
+  reveal. Not checked: a real TV or phone, the new music by ear, a whole game played by people.

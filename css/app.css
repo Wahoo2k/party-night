@@ -3284,3 +3284,10 @@ body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-heig
 @media (prefers-reduced-motion:reduce){.licouch,.liname b,.liconf i{animation-duration:.01s;animation-delay:0s}}
 /* Bingo picture calls on the big stage: the word under the picture stays inside the ball ("Penguin" ran off it). */
 body.onstage[data-game=bingo] .ball.pictures small{font-size:.26em;max-width:82%;line-height:1.05;text-align:center;overflow-wrap:anywhere}
+/* Spin & Solve, everyone at once (30 Nov) */
+.spinval{margin:4px 0 8px;font:900 clamp(26px,calc(3*var(--vw,1vw)),52px)/1 Rubik,Outfit,sans-serif;color:#ffd166}
+.spinval small{display:block;margin-top:4px;font:600 clamp(13px,calc(1.1*var(--vw,1vw)),18px) Outfit,sans-serif;color:var(--dim)}
+.spinres{display:grid;gap:6px;margin:6px 0 10px}
+.spr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:6px 12px;border-radius:10px;background:#ffffff10;font-size:clamp(14px,calc(1.25*var(--vw,1vw)),22px)}
+.spr b{font-weight:800}.spr span{color:var(--dim)}.spr em{font-style:normal;font-weight:900}
+.spr.good{background:#2fbf7126}.spr.good em{color:#7df0b5}.spr.bad em{color:#ff8a8a}
