@@ -259,6 +259,8 @@ export function cue(s) {
   return null;
 }
 // While someone solves, the TV switches to the tense music and the clock ticks every second.
+// The standings come up after every puzzle (Tom, 30 Nov), not only now and then.
+export const standingsNow = s => s?.phase === 'roundEnd';
 export const tense = s => s?.phase === 'solving';
 export function cueEvent(s) {
   if (s.lastEvent === 'spin' && s.phase === 'spinning') return { id: s.eventId, sound: 'whoosh', say: '', delay: 0 };   // the peg clicks carry the spin
@@ -308,6 +310,8 @@ export function tvView(s, now = Date.now()) {
     solvedBy: s.solvedBy.map(p => nameOf(s, p)),
     answer: s.phase === 'roundEnd' || s.phase === 'over' ? pz.a : null,
     winner: s.phase === 'over' ? nameOf(s, winner(s)) : null,
+    // Money so far (banked plus this puzzle's), for the shared standings screen and the podium.
+    scores: s.players.map(p => ({ name: p.name, score: s.total[p.pid] + (s.phase === 'roundEnd' || s.phase === 'over' ? 0 : s.cash[p.pid]) })).sort((a, b) => b.score - a.score),
     solver: s.solver ? nameOf(s, s.solver) : null, solveText: s.phase === 'solving' ? s.solveText : '',
     missed: s.missed ? { name: nameOf(s, s.missed.pid), text: s.missed.text, out: s.missed.out } : null,
   };

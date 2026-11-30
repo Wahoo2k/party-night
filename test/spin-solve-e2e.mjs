@@ -36,5 +36,8 @@ await ann.click('[data-solve]'); await ann.waitForSelector('#sol'); await ann.ty
 await tv.waitForTimeout(2500);
 const e = await st(); console.log('after right', e.phase, e.solvedBy, JSON.stringify(e.cash));
 await tv.screenshot({ path: out + '/tv-solved.png' });
+const st2 = await tv.waitForSelector('.standings', { timeout: 12000 }).then(() => true).catch(() => false);
+console.log('standings after the puzzle', st2); if (st2) { await tv.waitForTimeout(1500); await tv.screenshot({ path: out + '/tv-standings.png' }); }
+await tv.waitForTimeout(6000); console.log('then', (await st()).phase, (await st()).r);
 console.log('errors', errors);
 await b.close();

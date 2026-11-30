@@ -173,7 +173,9 @@ function standList() {
 function standingsDue() {
   const s = host.state, G = game(), now = Date.now();
   if (stand.game !== host.gameId) stand = { game: host.gameId, at: now, order: [], scores: {}, el: null, timer: 0 };
-  if (!s || host.paused || host.intro || G.meta.standings === false || G.meta.teams || !REVEALISH.test(s.phase) || s.phase === 'over' || now - stand.at < STAND_GAP || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  // A game can ask for the standings at a moment of its own (Spin & Solve: after every puzzle), whatever the gap.
+  const asked = !!G.standingsNow?.(s);
+  if (!s || host.paused || host.intro || G.meta.standings === false || G.meta.teams || (!asked && (!REVEALISH.test(s.phase) || now - stand.at < STAND_GAP)) || s.phase === 'over' || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   const list = standList();
   if (!list || list.length < 2 || !list.some(p => p.score) || !list.some(p => p.score !== (stand.scores[p.name] || 0))) return null;
   try { const c = JSON.parse(JSON.stringify(s)); G.hostAct(c, 'next', now); if (c.phase === 'over') return null; } catch { return null; }   // the podium is next: no need
@@ -1694,6 +1696,8 @@ setInterval(() => {
   if (!host.state || host.paused || stand.el) return;   // paused, or the standings are up
   runBots();
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
+  // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
+  if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
   game().tick(host.state, Date.now());
   if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over') banter('timesup', 0.5); return changed(); }
   stretch();

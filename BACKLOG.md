@@ -774,3 +774,11 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   one reload now. Noted in CLAUDE.md.
 - Each typed letter no longer plays the TV's lock-in sound or lands in the host's "hide an answer" list.
 - Checked: all tests; the local browser run of Solve it again (wrong then right, no errors). Not checked: real devices.
+
+## 2026-11-30: Spin & Solve standings after every puzzle
+- Tom asked for leaderboards between rounds. The shared standings screen now comes up after every puzzle in Spin &
+  Solve (new game hook `standingsNow`; `js/tv.js` also shows the standings when that screen's clock runs out, not
+  only on Next). Spin & Solve's `tvView` now gives `scores` (banked plus this puzzle's money), so the standings and the
+  end-of-game podium use money. Shown as plain numbers (2,000), no "$".
+- Checked: all tests; in a local browser, the standings came up after a solved puzzle and the next puzzle followed.
+  Not checked: a real TV.
