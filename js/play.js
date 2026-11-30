@@ -197,6 +197,8 @@ function render(v) {
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));
     return;
   }
+  // A game can keep its screen as it is (Spin & Solve keeps the solver's typing box, so the keyboard stays up).
+  { const G0 = loaded(v.game); if (G0?.patchPhone && app.firstElementChild?.classList.contains('panel') && G0.patchPhone(v, app.firstElementChild, send)) return; }
   const wrap = document.createElement('div');
   wrap.className = 'panel';
   app.replaceChildren(wrap);

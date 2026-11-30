@@ -1682,7 +1682,9 @@ function timerBar() {
     bar.style.transition = `transform ${Math.max(0, left)}ms linear`; bar.style.transform = 'scaleX(0)';
   }
   tbar.classList.toggle('hurry', left <= 10000);
-  if (wantsBed) startBed(barTotal >= 12000 && left <= 10000 ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
+  // A game can ask for the tense music for a moment of its own (Spin & Solve while someone is solving).
+  const tense = !!game().tense?.(s);
+  if (wantsBed) startBed(tense || (barTotal >= 12000 && left <= 10000) ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
 }
 setInterval(timerBar, 1000);
 
@@ -1702,7 +1704,7 @@ setInterval(() => {
     if (clock) {
       clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       clock.classList.toggle('hurry', left <= 10);
-      if (left <= 10 && left > 0) play('tick');
+      if ((left <= 10 || game().tense?.(host.state)) && left > 0) play('tick');   // a tense moment ticks all the way down
       if (left === 30) say(hostLine('thirty'));
       if (left === 5) app.querySelectorAll('.stage > .scores .srow.swait [data-who]').forEach(i => feel(i.dataset.who, 'wow', 4500));   // still not in with five seconds to go: panic
       if (left === 14 && barTotal >= 40000) banter('waiting', 0.35);

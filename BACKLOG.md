@@ -726,3 +726,27 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   sound (Tom approved it by ear).
 
 - 2026-11-30: Promo video now says "Nine are free forever" (was four). Games page Free filter shows best first (Fill in the Funny, GOAT Toss) in FREE order instead of A-Z.
+## 2026-11-30: Spin & Solve "Solve it" stops the game; clocks; tense music
+- **Solve it** (Tom asked): a big gold **Solve it** button sits on every phone screen of a turn (while someone spins,
+  while the wheel turns, while picking letters, after you've picked). Tapping it **stops everything**: the turn's clock
+  freezes, nobody else can pick, the TV shows "Tom is solving!" with **what they type, live**, and every other phone
+  shows it too. The solver has **15 seconds** (`TIMES.solve`). Right: +2,000 and the puzzle ends. Wrong or out of time:
+  −500 (never below zero), the TV and phones say what was tried, and the turn picks up where it stopped (at least 7 s
+  left to pick, 5 s to spin; a solve during the spin goes on to picking). That player can't solve again until the next
+  turn; everyone else can. If time runs out with the right answer typed, it counts. One solver at a time. The TV's
+  "Time's up" button ends a solve like the clock does.
+- The solver's typing box isn't redrawn while they type (new `patchPhone` hook in `js/play.js`, used only by Spin &
+  Solve), so the keyboard stays up. Letters go to the TV at most every 150 ms.
+- **Clocks** (Tom asked): the TV now shows a running clock (and the shared bar across the top) on the spin and letter
+  screens; phones show a small clock beside the category, and a big one while solving.
+- **Music** (Tom asked): while someone solves, the TV switches to the tense "hurry" music and ticks every second
+  (`tense` hook read by `timerBar` in `js/tv.js`). A buzzer and a gold flash mark the start; a groan sound a miss.
+- Host lines (recorded by the voice job): "Hands off, everybody. We have a solver!", "Somebody thinks they know it!
+  Everybody else, hands off.", "Not quite! It's still anyone's puzzle." and "Time's up! ..." (already recorded).
+- Bots now hit Solve it and type their answer a few letters a second (about one in five is wrong); they wait a turn
+  after a miss.
+- How-to-play text updated. Tests: `test/spin.test.js` (solve rules); `test/spin-solve-e2e.mjs` (local browser: TV and
+  two phones; wrong solve, then right solve).
+- Checked: all tests; in a local browser, the TV and both phones during a solve, typing shown live, focus kept, wrong
+  answer back to the turn, right answer ends the puzzle; no page errors. Not checked: a real TV and phones (iPhone
+  keyboard staying up), the music and new lines by ear.

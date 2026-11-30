@@ -36,9 +36,33 @@ G.act(s, 'tom', { type: 'letter', letter: 'Q' }, 0); G.act(s, 'ann', { type: 'le
 assert.equal(s.cash.tom, 0, 'wiped'); assert.equal(s.cash.ann, 2000, '1,000 a letter on the wipeout wedge');
 // solving: right gets the bonus, wrong pays; everyone banks at the end of the puzzle
 G.hostAct(s, 'next', 0); if (s.phase === 'spin') { G.hostAct(s, 'next', 0); G.hostAct(s, 'next', 0); }
-G.act(s, 'tom', { type: 'solve', text: 'piece of cake!' }, 0); G.act(s, 'ann', { type: 'solve', text: 'pie of cake' }, 0); G.act(s, 'bob', { type: 'pass' }, 0);
-assert.equal(s.result.solved, true); assert.equal(s.cash.tom, 2000); assert.equal(s.cash.ann, 1500);
-G.hostAct(s, 'next', 0); assert.equal(s.phase, 'roundEnd'); assert.equal(s.total.ann, 1500, 'everyone banks');
+// Solve it: everything stops for the solver, everyone sees the typing, the clock is limited.
+G.act(s, 'bob', { type: 'pass' }, 0);
+const dl = s.deadline;
+G.act(s, 'ann', { type: 'solveStart' }, 1000); assert.equal(s.phase, 'solving'); assert.equal(s.solver, 'ann');
+G.act(s, 'tom', { type: 'solveStart' }, 1000); assert.equal(s.solver, 'ann', 'one solver at a time');
+G.act(s, 'tom', { type: 'letter', letter: 'K' }, 1000); assert.equal(s.picks.tom, undefined, 'everything else stops');
+G.act(s, 'ann', { type: 'solveType', text: 'pie of' }, 1200);
+assert.equal(G.phoneView(s, 'tom').text, 'PIE OF', 'others see the typing'); assert.equal(G.phoneView(s, 'ann').text, undefined, "solver's view stays still");
+assert.equal(G.tvView(s).solveText, 'PIE OF');
+G.act(s, 'ann', { type: 'solveSubmit', text: 'pie of cake' }, 2000);
+assert.equal(s.phase, 'call', 'wrong: back to the turn'); assert.equal(s.cash.ann, 1500, 'wrong costs 500'); assert.ok(s.deadline >= 2000 + 7000 || s.deadline >= dl, 'clock picks up');
+assert.equal(s.missed.pid, 'ann'); assert.ok(G.narration(s).startsWith('Not quite'));
+G.act(s, 'ann', { type: 'solveStart' }, 2100); assert.equal(s.phase, 'call', 'one solve a turn each');
+// out of time: whatever was typed is the answer
+G.act(s, 'tom', { type: 'solveStart' }, 3000); G.act(s, 'tom', { type: 'solveType', text: 'piece of ca' }, 3500);
+G.tick(s, 3000 + G.TIMES.solve); assert.equal(s.phase, 'call'); assert.equal(s.cash.tom, 0, 'never below zero'); assert.ok(s.missed.out); assert.ok(G.narration(s).startsWith("Time's up"));
+G.act(s, 'bob', { type: 'solveStart' }, 20000); G.act(s, 'bob', { type: 'solveType', text: 'piece of cake' }, 21000);
+G.tick(s, 20000 + G.TIMES.solve);
+assert.equal(s.phase, 'roundEnd', 'typed right when time ran out still counts'); assert.equal(s.cash.bob, 2000); assert.equal(s.total.ann, 1500, 'everyone banks');
+assert.deepEqual(s.solvedBy, ['bob']);
+// solve can start during the spin too, and goes back to it
+const s2 = G.setup(ps); const sp2 = s2.order[0];
+const other = ps.find(p => p.pid !== sp2).pid;
+G.act(s2, other, { type: 'solveStart' }, 0); assert.equal(s2.phase, 'solving');
+G.act(s2, other, { type: 'solveSubmit', text: 'zzz' }, 100); assert.equal(s2.phase, 'spin');
+G.act(s2, sp2, { type: 'solveStart' }, 200); G.hostAct(s2, 'next', 300); assert.equal(s2.phase, 'spin', 'host skip = time up');
+assert.equal(G.phoneView(s2, other).noSolve, true);
 // bots and the clock finish whole games
 let fails = 0, prev = null;
 for (let g = 0; g < 800; g++) {
