@@ -868,7 +868,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Web change for both apps: the games' own `navigator.vibrate` calls now go to the app too (in `js/sfx.js`), so
   iPhones in our app feel the buzzes in Hot Potato, Trivia buzzers, Spin & Solve and others, not just the turn buzz.
 - Privacy page: Google Play services listed for the Android scanner (Google gets basic device details for its
-  diagnostics). Play Data safety needs the same change before 1.0.13 is uploaded (STORE.md). Not a lawyer.
+  diagnostics). Play Data safety checked the same day: it already declares Diagnostics and Device or other IDs, so
+  nothing changed there. Not a lawyer.
 - Hold the Play upload of 1.0.13 until Google approves 1.0.12, so the review doesn't restart.
 - Checked: all tests; `screenName` and `device` against an Android phone description with the new token.
   Not checked: the Android build on a real phone (vibration, scanner, links); iPhone buzzes in games by hand.
+  The test build compiled on GitHub. Tom has no Android phone to try it on for now.

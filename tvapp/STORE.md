@@ -93,9 +93,9 @@ Do not use other companies' game names in the listing or keywords.
 - Players' names and what they type are sent to the other screens in the room and not kept.
 - No ads. No location, contacts, photos, or microphone.
 - From 1.0.13: Google's code scanner (ML Kit, in Google Play services) sends device information (model, system
-  version) to Google for diagnostics, encrypted, not shared with third parties. Update the Play form before
-  uploading 1.0.13: diagnostics / device info collected, purpose analytics, not shared. (Google's page:
-  developers.google.com/ml-kit/android-data-disclosure.) Not a lawyer: Tom decides the answers.
+  version) to Google for diagnostics, encrypted, not shared with third parties
+  (developers.google.com/ml-kit/android-data-disclosure). Checked 30 Nov: the Play form already declares
+  Diagnostics and Device or other IDs as collected, so no change was needed.
 
 ## Images
 In `tvapp/store/`: `icon-512.png`, `feature-1024x500.png`, `tv-banner-1280x720.png`, `background-1920x1080.png`
