@@ -834,8 +834,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - A screen linked to an admin account (`party.admins`) still shows them: `LATER_SHELVES` in `js/games/index.js`,
   added in `js/tv.js` when `owned().admin`; the TV's `tv` call to the `party` function now returns `admin`
   (repo change in `supabase/functions/party/index.ts`, one query).
-- **Server not deployed yet**: deploying the live `party` function needs Tom's okay. Until it is, admin screens
-  don't get `admin` and see the public launcher too. The new Play app's screen is also not linked yet (fresh app
+- `party` function deployed with Tom's okay (version 9, 30 Nov 11:24); a smoke call for an unlinked screen answers
+  as before. The new Play app's screen is also not linked yet (fresh app
   storage), so Tom links it once ("Have an account? Link this screen").
 - Checked: all tests; in a local browser, the launcher rows without and with `admin` (later rows only with it).
-  Not checked: on the real TV, against the live server.
+  Not checked: a linked admin screen on the real TV. Tom: Blackjack and Bingo do not appear in the Play app on the TV.
