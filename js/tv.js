@@ -1,5 +1,6 @@
 // TV / host page: owns the room, the player list and the game state.
 import { SLANG, isSixSeven } from './slang.js';
+import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
 import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
@@ -254,6 +255,34 @@ function openVote() {
   nextVote = { st: host.state, options: [host.gameId, sug, extra].filter((id, i, a) => id && a.indexOf(id) === i), votes: {}, picker: humans[host.pickerTurn]?.pid || null, until: 0 };
 }
 function voteTally() { const t = {}; for (const id of Object.values(nextVote?.votes || {})) t[id] = (t[id] || 0) + 1; return t; }
+// Waiting-room survey (Tom, 30 Nov): while people wait in the lobby, each phone gets broad survey questions from Crowd
+// Says' bank, one at a time (skip any). Answers stay on this TV for the night, with no names, and Crowd Says plays the
+// questions the room answered first and shows "Your room said…". Sending them to our server to build boards over time
+// is off (SURVEY_SEND) until the privacy page says so.
+const SURVEY_SEND = false, SURVEY_MAX = 6;
+function surveyFor(pid) {
+  if (host.state || String(pid).startsWith('bot-')) return {};
+  host.survey ||= {}; host.surveyDone ||= {};
+  if (!host.surveyOrder?.length) {
+    // Tom's kind of question first (favorites and how-many), then a random mix.
+    const first = SURVEY_QS.map((q, i) => i).filter(i => /pizza topping|ice cream flavor|hours of sleep|hit snooze/i.test(SURVEY_QS[i].q)).sort(() => Math.random() - 0.5);
+    host.surveyOrder = [...first, ...SURVEY_QS.map((q, i) => i).filter(i => !first.includes(i)).sort(() => Math.random() - 0.5)].slice(0, 40);
+  }   // the same order for everyone tonight, so answers pile up
+  const done = host.surveyDone[pid] || [];
+  if (done.length >= SURVEY_MAX) return { _survey: { done: true } };
+  const i = host.surveyOrder.find(k => !done.includes(k));
+  return i == null ? {} : { _survey: { i, q: SURVEY_QS[i].q, n: done.length + 1, of: SURVEY_MAX } };
+}
+function surveyAct(pid, a) {
+  if (host.state || !host.players.some(p => p.pid === pid) || !Number.isInteger(a.i) || !SURVEY_QS[a.i]) return;
+  host.surveyDone ||= {}; host.survey ||= {};
+  const done = host.surveyDone[pid] ||= [];
+  if (done.includes(a.i)) return;
+  done.push(a.i);
+  const t = String(a.text || '').trim().slice(0, 40);
+  if (t && !isRude(t)) host.survey[a.i] = [...(host.survey[a.i] || []), t].slice(-40);
+  lastSent[pid] = null; save(); changed();
+}
 function nextFor(pid) {
   if (!nextVote || host.state?.phase !== 'over' || String(pid).startsWith('bot-')) return {};
   const nv = nextVote;
@@ -601,7 +630,7 @@ function viewFor(pid) {
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { phase: 'lobby', ...(game().meta.teams ? { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => teamPick()[p.pid] === k).map(p => p.name) })), _team: teamPick()[pid], _teamName: teamName(teamPick()[pid]) } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
+    return { ...surveyFor(pid), phase: 'lobby', ...(game().meta.teams ? { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => teamPick()[p.pid] === k).map(p => p.name) })), _team: teamPick()[pid], _teamName: teamName(teamPick()[pid]) } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
   return { ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
 }
@@ -958,6 +987,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host' && PHONE_HOST && String(rawAct.a).startsWith('pick:')) { const id = String(rawAct.a).slice(5); if (pidFrom === remotePid() && !host.state && !host.intro && NO_TV.includes(id) && GAMES[id]) { host.gameId = id; save(); changed(); } return; }
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
+  if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
   if (!host.state || host.paused) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
@@ -1198,7 +1228,7 @@ function startGame(again) {
   // The audience gets promoted into open seats for the next game.
   while (host.audience.length && host.players.length < game().meta.max) host.players.push(host.audience.shift());
   const prev = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
-  host.state = game().setup(host.players, Math.random, prev, { short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
+  host.state = game().setup(host.players, Math.random, prev, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
   introArt = true;

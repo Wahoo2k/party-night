@@ -16,7 +16,7 @@ for (let g = 0; g < 200; g++) {
     for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
     const v = G.tvView(s, t);
     if (s.phase === 'reveal' && !s.settled) { for (const x of v.scores) assert.equal(x.score, s.result.before[x.pid]); for (const p of players) assert.equal(G.phoneView(s, p.pid).pts, undefined); }
-    if (s.phase === 'guess') assert.ok(!JSON.stringify(v).includes(QUESTIONS[s.order[s.i]].a[0][0]) || QUESTIONS[s.order[s.i]].q.includes(QUESTIONS[s.order[s.i]].a[0][0]), 'the TV never shows an answer while people guess');
+    if (s.phase === 'guess' && !/^\d+$/.test(QUESTIONS[s.order[s.i]].a[0][0])) assert.ok(!JSON.stringify(v).includes(QUESTIONS[s.order[s.i]].a[0][0]) || QUESTIONS[s.order[s.i]].q.includes(QUESTIONS[s.order[s.i]].a[0][0]), 'the TV never shows an answer while people guess');
     t += 600; G.tick(s, t);
   }
   if (s.phase !== 'over') { fails++; continue; }

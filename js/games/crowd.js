@@ -47,11 +47,13 @@ export function match(guess, answers) {
   return best;
 }
 
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedQs || []);
   let pool = QUESTIONS.map((q, i) => i).filter(i => !recent.has(i));
   if (pool.length < ROUNDS) pool = QUESTIONS.map((q, i) => i);
-  const qs = shuffle(pool, rnd).slice(0, ROUNDS);
+  // Questions the room answered on their phones while waiting (js/tv.js survey) come first.
+  const room = opts.room || {}, answered = shuffle(pool.filter(i => (room[i] || []).length >= 2), rnd);
+  const qs = [...answered, ...shuffle(pool.filter(i => !answered.includes(i)), rnd)].slice(0, ROUNDS);
   // Split into two teams; keep last game's teams if the same people are playing.
   const sameCrowd = prev?.teamOf && players.every(p => prev.teamOf[p.pid] !== undefined) && Math.abs(players.filter(p => prev.teamOf[p.pid] === 0).length * 2 - players.length) <= 1;
   const order = shuffle(players.map(p => p.pid), rnd);
@@ -65,6 +67,7 @@ export function setup(players, rnd = Math.random, prev = null) {
     qs, r: 0,
     teamScore: [0, 0],
     usedQs: [...recent, ...qs].slice(-12),
+    room: Object.fromEntries(qs.filter(i => room[i]?.length).map(i => [i, room[i].slice(0, 40)])),
     turnIdx: [0, 0],
     eventId: 0, lastEvent: null,
   };
@@ -258,6 +261,8 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'faceoff') v.facers = s.facers.map(p => ({ name: nameOf(s, p), team: s.teamOf[p], done: !!s.fo[p] }));
   if (s.phase === 'play') v.guesser = nameOf(s, guesser(s));
   if (s.phase === 'play' || s.phase === 'steal' || s.phase === 'roundEnd') v.log = s.guessLog.slice(-4).map(g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit }));
+  // "Your room said": how the people here answered this question in the waiting-room survey.
+  if (s.phase === 'roundEnd' && s.room?.[s.qs[s.r]]) { const q = question(s), said = {}; for (const t of s.room[s.qs[s.r]]) { const k = match(t, q.a); const lab = k >= 0 ? q.a[k][0] : null; if (lab) said[lab] = (said[lab] || 0) + 1; } v.roomSaid = Object.entries(said).sort((a, b) => b[1] - a[1]).slice(0, 4); v.roomOf = s.room[s.qs[s.r]].length; }
   if (s.phase === 'roundEnd') Object.assign(v, { roundWinner: s.roundWinner, won: s.won, stealText: s.stealText, stealBy: s.stealBy ? nameOf(s, s.stealBy) : null });
   return v;
 }
@@ -286,7 +291,7 @@ export function renderTV(v, el) {
   if (v.phase === 'faceoff') status = `<p class="say">Face-off: ${v.facers.map(f => `<b class="tc${f.team}">${esc(f.name)}</b>${f.done ? ' ✓' : ''}`).join(' vs ')}</p><p class="muted">Type your answer on your phone. The higher answer wins control.</p>`;
   if (v.phase === 'play') status = `<p class="say"><b class="tc${v.control}">${esc(v.teams[v.control].name)}</b> · <b>${esc(v.guesser)}</b>'s guess</p>${strikes}`;
   if (v.phase === 'steal') status = `<p class="say"><b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>, talk it over! Anyone on your team can type one steal guess.</p>${strikes}`;
-  if (v.phase === 'roundEnd') status = `<p class="say">${v.stealBy ? `Steal guess from ${esc(v.stealBy)}: “${esc(v.stealText || '…')}”. ` : ''}${v.roundWinner === null ? 'No points this round.' : `<b class="tc${v.roundWinner}">${esc(v.teams[v.roundWinner].name)}</b> wins <b>${v.won}</b> points!`}</p><button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'roundEnd') status = `<p class="say">${v.stealBy ? `Steal guess from ${esc(v.stealBy)}: “${esc(v.stealText || '…')}”. ` : ''}${v.roundWinner === null ? 'No points this round.' : `<b class="tc${v.roundWinner}">${esc(v.teams[v.roundWinner].name)}</b> wins <b>${v.won}</b> points!`}</p>${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') status = `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
   const timer = ['faceoff', 'play', 'steal'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';

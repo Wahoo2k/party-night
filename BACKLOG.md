@@ -962,3 +962,20 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   and phones now show each player's **total** (banked + this puzzle); this puzzle's money is a small "+$700 this
   puzzle" beside it on the TV and phone.
 - Checked: all tests; the ceremony, the end-screen podium and the scoreboard in a local browser. Not checked: a real TV.
+
+## 2026-11-30 (evening): Waiting-room survey on phones (built, tonight-only)
+- Tom never saw survey questions: they were decided this morning but not built until now.
+- While people wait in the lobby, each phone (not bots) shows **Quick survey**, right under the player list: one broad
+  question at a time from Crowd Says' bank, with Send (off until something is typed) and Skip, up to 6 per person.
+  Tom's kind first (pizza topping, ice cream flavor, and two new "how many" questions added to the bank: hours of
+  sleep on a school night, times you hit snooze), then a random mix, in the same order for everyone so answers pile up.
+  Typing survives the lobby redrawing when someone joins.
+- Answers stay on the TV for the night (`host.survey`, no names, a rude-word filter, 40 characters). **Crowd Says**
+  plays questions with 2+ room answers first and, at the end of each round, shows "📋 Your room said: Pepperoni ×2 ·
+  Cheese (3 answers)".
+- **Sending answers to our server is built as a switch and off** (`SURVEY_SEND = false` in `js/tv.js`; nothing is
+  sent): Tom chose to collect anonymous answers to build boards over time, which needs a server table and a privacy
+  page update first.
+- Top Spot's test skipped its "no answer on the TV" check for number answers (an "8" appears in clocks and scores).
+- Checked: all tests; in a local browser, two phones answered, the TV kept the answers, Crowd Says opened with that
+  question. Not checked: "Your room said" on a real TV.

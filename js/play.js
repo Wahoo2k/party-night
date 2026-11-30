@@ -194,6 +194,7 @@ function render(v) {
     const wv = app.querySelector('#wave'); if (wv) wv.onclick = () => { room?.send({ t: 'react', pid, e: '👋' }); wv.classList.remove('hit'); void wv.offsetWidth; wv.classList.add('hit'); };
     app.querySelector('#pf')?.addEventListener('submit', e => { e.preventDefault(); const t = app.querySelector('#pt')?.value.trim(); if (t) room?.send({ t: 'suggest', pid, text: t }); });
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));
+    surveyCard(v);
     return;
   }
   // A game can keep its screen as it is (Spin & Solve keeps the solver's typing box, so the keyboard stays up).
@@ -358,6 +359,25 @@ function polish(v, wrap, isNew) {
     if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) buzz([80, 60, 80, 60, 200]); }
   } else lastPlace = '';
   if (v.phase === 'over') showInvite(wrap);
+}
+
+// Waiting-room survey (js/tv.js): a broad question at a time while people join. The answer box keeps what's typed
+// when the lobby redraws (someone joins), and keeps the keyboard up.
+let surveyText = { i: -1, t: '' };
+function surveyCard(v) {
+  const sv = v._survey, panel = app.querySelector('.panel'); if (!sv || !panel) return;
+  const box = document.createElement('div'); box.className = 'survey';
+  const put = () => { const r = panel.querySelector('.roster'); if (r) r.after(box); else panel.append(box); };   // right under the players, where it's seen
+  if (sv.done) { box.innerHTML = '<p class="muted small">📋 Thanks! Your survey answers are in. Watch for them in Crowd Says.</p>'; put(); return; }
+  if (surveyText.i !== sv.i) surveyText = { i: sv.i, t: '' };
+  box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Says.</p></form>`;
+  put();
+  const inp = box.querySelector('#svt'), sub = box.querySelector('[type=submit]'), had = surveyText.focus;
+  inp.oninput = () => { surveyText.t = inp.value; sub.disabled = !inp.value.trim(); };
+  inp.onfocus = () => (surveyText.focus = true); inp.onblur = () => (surveyText.focus = false);
+  if (had) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
+  box.querySelector('#svf').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; surveyText = { i: -1, t: '' }; send({ type: 'survey', i: sv.i, text: t }); };
+  box.querySelector('[data-svskip]').onclick = () => { surveyText = { i: -1, t: '' }; send({ type: 'survey', i: sv.i, text: '' }); };
 }
 
 // What's next? (next-game vote, js/tv.js): vote for a card or suggest any game this TV can play. The Picker's tap

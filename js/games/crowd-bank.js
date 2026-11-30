@@ -79,4 +79,6 @@ export const QUESTIONS = [
   { q: 'Name a thing people do at a picnic.', a: [['Eat', 36, 'food', 'eat sandwiches'], ['Play games', 22, 'frisbee', 'games', 'catch', 'ball'], ['Swat bugs', 16, 'ants', 'bugs', 'flies'], ['Lie on a blanket', 12, 'blanket', 'relax', 'lie down'], ['Grill', 8, 'barbecue', 'bbq'], ['Take pictures', 6, 'photos', 'pictures']] },
   { q: 'Name something that runs on batteries.', a: [['TV remote', 32, 'remote', 'remote control'], ['Flashlight', 24, 'torch'], ['Toys', 16, 'toy'], ['Clock', 12, 'watch', 'smoke alarm', 'smoke detector'], ['Phone', 10], ['Game controller', 6, 'controller']] },
   { q: 'Name something people say when they answer the phone.', a: [['Hello', 52, 'hi', 'hey'], ['Who is this', 16, 'who\'s this', 'who is it'], ['What\'s up', 12, 'sup', 'whats up'], ['Yes', 8, 'yeah'], ['Speaking', 6, 'this is'], ['Good morning', 6, 'morning']] },
+  { q: 'How many hours of sleep do you get on a school night?', a: [['8', 30, 'eight', '8 hours'], ['7', 24, 'seven', '7 hours'], ['6', 16, 'six', '6 hours'], ['9', 12, 'nine', '9 hours'], ['5', 8, 'five', '5 hours'], ['10', 5, 'ten', '10 hours']] },
+  { q: 'How many times do you hit snooze in the morning?', a: [['1', 28, 'one', 'once'], ['0', 24, 'zero', 'never', 'none'], ['2', 20, 'two', 'twice'], ['3', 14, 'three'], ['5', 6, 'five'], ['4', 5, 'four']] },
 ];

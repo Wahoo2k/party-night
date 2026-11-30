@@ -3417,3 +3417,10 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 .minipod .m1 em{height:clamp(40px,calc(4*var(--vw,1vw)),64px);background:linear-gradient(#FFD866,#f0a91c)}
 .minipod .m2 em{height:clamp(28px,calc(2.8*var(--vw,1vw)),46px);background:linear-gradient(#e6e9f5,#aab1c8)}
 .minipod .m3 em{height:clamp(20px,calc(2*var(--vw,1vw)),34px);background:linear-gradient(#f3b98a,#c47a42)}
+/* Waiting-room survey on phones (js/play.js surveyCard) */
+.survey{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:#ffffff0f;border:2px dashed #2ED3B766}
+.survey .svhead{margin:0 0 6px;font:900 18px Rubik,Outfit,sans-serif;color:#2ED3B7}
+.survey label{display:block;font:800 19px Outfit,sans-serif;margin:0 0 8px}
+.survey input{width:100%;box-sizing:border-box;font:700 18px Outfit,sans-serif;padding:12px;border-radius:12px}
+.survey .row{gap:8px;margin-top:8px}
+.roomsaid{margin:6px 0;padding:8px 14px;border-radius:12px;background:#2ED3B722;font-weight:600}
