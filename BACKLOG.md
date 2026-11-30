@@ -849,5 +849,6 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   `party` function v10, deployed with Tom's okay (30 Nov 11:34).
 - Screens linked before this name themselves: each TV check-in sends its description, and the server fills it in
   only where no name is set (a name the owner chose is never overwritten).
-- Checked: all tests; `screenName()` against sample TV, Fire TV, iPhone app, Mac and Windows descriptions. Not
-  checked: the account page signed in, a real link from the TV.
+- Checked: all tests; `screenName()` against sample TV, Fire TV, iPhone app, Mac and Windows descriptions. Tom
+  (11:37): removed the old screens, linked the Play app on the onn; the account page shows "onn. Streaming Device 4K
+  pro, TV app · last used today" with Rename and Remove.
