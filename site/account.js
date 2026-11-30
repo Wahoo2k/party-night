@@ -45,7 +45,7 @@ function signedOut(sentTo) {
       <button class="btn" type="submit">${sentTo ? 'Send it again' : 'Email me a sign-in link'}</button>
       <p class="fine">${quiet ? 'No password. Use the email of the account you already have; we email you a link and a code.' : `No password. We email you a link${sentTo ? '' : ' and a code'}; purchases are tied to this email.`}</p></form>
     ${sentTo ? `<form class="card" id="f2"><label for="cd">Check ${esc(sentTo)}. Tap the link in the email, or type the code from it here.</label>
-      <input id="cd" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="6-digit code" required>
+      <input id="cd" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="Code from the email" required>
       <button class="btn ghost" type="submit">Sign in with the code</button></form>` : ''}`;
   box.querySelector('#f1').onsubmit = async e => {
     e.preventDefault(); const email = box.querySelector('#em').value.trim(); const b = e.target.querySelector('button'); b.disabled = true;

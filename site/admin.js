@@ -36,7 +36,7 @@ function signedOut(sentTo) {
       <input id="em" type="email" autocomplete="email" required placeholder="tom@toolshedapps.com" value="${esc(sentTo || '')}">
       <button class="btn" type="submit">${sentTo ? 'Send it again' : 'Email me a sign-in code'}</button></form>
     ${sentTo ? `<form class="card" id="f2" style="max-width:520px"><label for="cd">Type the code sent to ${esc(sentTo)}</label>
-      <input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code" required>
+      <input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code from the email" required>
       <button class="btn ghost" type="submit">Sign in</button></form>` : ''}`;
   box.querySelector('#f1').onsubmit = async e => {
     e.preventDefault(); const email = box.querySelector('#em').value.trim();
