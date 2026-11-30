@@ -681,8 +681,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   but a miss loses your cash for this puzzle; the old Skip wedges are **Bonus** (1,000 a letter). At the end of each
   puzzle everybody banks what they won. Puzzles, wheel and look are unchanged. How-to-play text rewritten. Tests
   rewritten (`test/spin.test.js`, 800 bot games).
-- **Music:** recording started for two more tracks each for comic, game-show, kids and paper games
+- **Music:** recorded (all 9 files are in `audio/sfx/`): two more tracks each for comic, game-show, kids and paper games
   (`bed-think-comic-3`/`-4` and so on) and a second standings jingle (`music-standings-2`). They join the rotation by
-  themselves once the files land (each time music starts it picks a different take).
+  themselves (each time music starts it picks a different take).
 - Checked: all tests; in a local browser, a Spin & Solve game with a phone and 3 bots through spin, spinning, call and
   reveal. Not checked: a real TV or phone, the new music by ear, a whole game played by people.
