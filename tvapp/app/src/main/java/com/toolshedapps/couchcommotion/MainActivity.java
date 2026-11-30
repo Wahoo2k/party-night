@@ -1,7 +1,12 @@
-package com.toolshedapps.partynight;
+package com.toolshedapps.couchcommotion;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -19,12 +24,16 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 /**
- * The whole app: one full-screen web view showing the Couch Commotion TV page.
+ * The whole app: one full-screen web view. On a TV it shows the shared screen; on a phone or tablet, the start
+ * page ("join a game" or "use this device as the screen").
  * The remote's arrows and OK button reach the page as arrow keys and Enter, which the page already understands.
  * Back first asks the page whether it has somewhere to go back to; only a second Back at the top level leaves.
  */
 public class MainActivity extends Activity {
     private static final java.util.List<String> HOME = java.util.Arrays.asList("couchcommotion.com", "www.couchcommotion.com");
+    private static final String TV_URL = "https://couchcommotion.com/tv.html?app=android";
+    private static final String PHONE_URL = "https://couchcommotion.com/start.html?app=android-phone";
+    private String startUrl = PHONE_URL;
     private WebView web;
     private long lastBack;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -33,6 +42,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        boolean tv = isTv();
+        startUrl = tv ? TV_URL : PHONE_URL;
+        setRequestedOrientation(tv ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // a party is not a reason to dim the TV
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(11, 15, 44));
@@ -43,7 +55,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);                    // the room survives the app being closed and reopened
         s.setMediaPlaybackRequiresUserGesture(false);    // narration and music start without a click
-        s.setUserAgentString(s.getUserAgentString() + " PartyNightTV/" + BuildConfig.VERSION_NAME);
+        s.setUserAgentString(s.getUserAgentString() + " CouchCommotionTV/" + BuildConfig.VERSION_NAME + " PartyNightTV/" + BuildConfig.VERSION_NAME);   // the second name is the one the website already looks for
         s.setSupportZoom(false);
         // The page is laid out at exactly the screen's width and never zoomed by the web view. (With the 'wide
         // viewport' and 'overview' modes on, the view re-zoomed the whole page whenever something reached past an edge.)
@@ -68,8 +80,16 @@ public class MainActivity extends Activity {
                 if (r.isForMainFrame()) offline();
             }
         });
-        if (saved != null) web.restoreState(saved); else web.loadUrl(BuildConfig.START_URL);
+        if (saved != null) web.restoreState(saved); else web.loadUrl(startUrl);
         web.requestFocus();
+    }
+
+    /** A TV (Google TV, Android TV, Fire TV) rather than a phone or tablet. */
+    private boolean isTv() {
+        UiModeManager ui = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+        PackageManager pm = getPackageManager();
+        return (ui != null && ui.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION)
+                || pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || pm.hasSystemFeature("amazon.hardware.fire_tv");
     }
 
     /** No connection: say so plainly and keep trying, so the game appears by itself when the network is back. */
@@ -77,7 +97,7 @@ public class MainActivity extends Activity {
         String page = "<html><body style='margin:0;height:100vh;display:grid;place-items:center;background:#0b0f2c;color:#f3f1ff;font:28px sans-serif;text-align:center'>"
                 + "<div><div style='font-size:64px'>📡</div><p><b>Couch Commotion can't reach the internet.</b></p><p style='opacity:.7'>Check the TV's connection. Trying again in a few seconds…</p></div></body></html>";
         web.loadDataWithBaseURL(null, page, "text/html", "utf-8", null);
-        main.postDelayed(() -> web.loadUrl(BuildConfig.START_URL), 6000);
+        main.postDelayed(() -> web.loadUrl(startUrl), 6000);
     }
 
     private void immersive() {

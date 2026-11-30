@@ -1,7 +1,7 @@
 // Couch Commotion website: the shared top bar and footer, plus the game catalog and pricing, all drawn from the
 // same game list and pack list the app uses, so the site never falls out of date.
 import { track, watchErrors, flags } from '../js/track.js';
-import { FREE, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, packOf as packOfAny } from '../js/packs.js';
+import { FREE, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, packOf as packOfAny } from '../js/packs.js';
 const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.length + PACKS.reduce((n, p) => n + p.games.length, 0);   // games out today: the free ones and the packs on sale
 // Games in packs that are not out yet are shown as coming later.
 const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || PACKS.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
@@ -118,6 +118,7 @@ if (live) {
 
 // One switch (SELLING in js/packs.js) opens the shop everywhere: "Coming soon" buttons become links to the account
 // page, and anything marked data-shop="open" or "closed" is shown to match.
+if (IN_APP) document.body.classList.add('applink');   // inside a store app: nothing for sale, no way to the shop
 document.querySelectorAll('[data-shop]').forEach(el => (el.hidden = (el.dataset.shop === 'open') !== SELLING));
 if (SELLING) document.querySelectorAll('a[data-buy]').forEach(a => { a.textContent = a.dataset.buy; a.removeAttribute('aria-disabled'); a.href = 'account.html'; });
 

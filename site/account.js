@@ -1,7 +1,7 @@
 // The account page: sign in by email, see what you own, buy a pack or the pass through Stripe, and link a TV.
 // A TV sends people here with its id in the address (?tv=…); once signed in, that TV is linked to the account.
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
-import { ON_SALE as PACKS, PRICES, NIGHT_DAYS } from '../js/packs.js';
+import { ON_SALE as PACKS, PRICES, NIGHT_DAYS, IN_APP } from '../js/packs.js';
 import { track } from '../js/track.js';
 
 const FN = SUPABASE_URL + '/functions/v1/party';
@@ -20,7 +20,13 @@ let tv = keep('tv'); const want = keep('want'), bought = q.get('bought');
 if (q.has('tv') && (q.has('want') || q.has('g'))) track('unlock', { g: (q.get('g') || '').slice(0, 24) || undefined, label: (q.get('want') || '').slice(0, 24) });
 if (bought) track('bought', { label: bought.slice(0, 24) });
 let signinSeen = false;
-if (q.has('tv') || q.has('want')) history.replaceState(null, '', here + (bought ? '?bought=' + bought : ''));
+// Link-only: someone came from a code shown by one of our store apps (or is inside one). They can sign in to an
+// account they already have and link the screen; nothing is offered for sale and no new account is made, because
+// the app stores do not allow an app to lead to a purchase outside their own billing. Lasts half an hour, so it
+// survives the trip out to the sign-in email and back.
+const quiet = IN_APP || (() => { try { if (q.get('applink') === '1') localStorage.setItem('pn-applink', String(Date.now())); return Date.now() - Number(localStorage.getItem('pn-applink') || 0) < 30 * 60000; } catch { return q.get('applink') === '1'; } })();
+if (quiet) document.body.classList.add('applink');
+if (q.has('tv') || q.has('want') || q.has('applink')) history.replaceState(null, '', here + (bought ? '?bought=' + bought : ''));
 
 async function call(action, extra = {}) {
   const { data } = await sb.auth.getSession();
@@ -33,18 +39,18 @@ let note = '';
 const say = (t, bad) => { note = t ? `<p class="note ${bad ? 'bad' : ''}" role="status">${esc(t)}</p>` : ''; };
 
 function signedOut(sentTo) {
-  title.textContent = tv ? 'Sign in to unlock your TV' : 'Sign in';
+  title.textContent = quiet ? 'Sign in to link your screen' : tv ? 'Sign in to unlock your TV' : 'Sign in';
   box.innerHTML = `${note}<form class="card" id="f1"><label for="em">Your email</label>
       <input id="em" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" value="${esc(sentTo || '')}">
       <button class="btn" type="submit">${sentTo ? 'Send it again' : 'Email me a sign-in link'}</button>
-      <p class="fine">No password. We email you a link${sentTo ? '' : ' and a code'}; purchases are tied to this email.</p></form>
+      <p class="fine">${quiet ? 'No password. Use the email of the account you already have; we email you a link and a code.' : `No password. We email you a link${sentTo ? '' : ' and a code'}; purchases are tied to this email.`}</p></form>
     ${sentTo ? `<form class="card" id="f2"><label for="cd">Check ${esc(sentTo)}. Tap the link in the email, or type the code from it here.</label>
       <input id="cd" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="6-digit code" required>
       <button class="btn ghost" type="submit">Sign in with the code</button></form>` : ''}`;
   box.querySelector('#f1').onsubmit = async e => {
     e.preventDefault(); const email = box.querySelector('#em').value.trim(); const b = e.target.querySelector('button'); b.disabled = true;
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: here } });
-    say(error ? (/rate|seconds/i.test(error.message) ? 'Too many emails just now. Wait a minute and try again.' : error.message) : '', !!error); signedOut(error ? '' : email);
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: here, shouldCreateUser: !quiet } });
+    say(error ? (quiet && /not allowed|not found|signups/i.test(error.message) ? 'There is no account with that email.' : /rate|seconds/i.test(error.message) ? 'Too many emails just now. Wait a minute and try again.' : error.message) : '', !!error); signedOut(error ? '' : email);
   };
   const f2 = box.querySelector('#f2');
   if (f2) f2.onsubmit = async e => {
@@ -69,8 +75,8 @@ async function signedIn() {
     <div class="card row"><div><b>${esc(me.email)}</b><p class="fine">${me.pass ? 'Party Pass active' + (me.passItem === 'pass_gift' ? ' (gift)' : me.passItem === 'pass_night' ? ' (weekend)' : '') + (me.passEnds ? (me.passItem === 'pass_gift' || me.passItem === 'pass_night' ? ', until ' : ', renews or ends ') + new Date(me.passEnds).toLocaleDateString() : '') : all ? 'You own every pack.' : PACKS.some(p => has(p.id)) ? `You own ${PACKS.filter(p => has(p.id)).length} of ${PACKS.length} packs.` : 'Nothing bought yet. The free games are yours to play.'}</p></div>
       <div class="cta">${me.pass || me.packs.length ? '<button class="btn ghost small" id="manage">Receipts & subscription</button>' : ''}<button class="btn ghost small" id="out">Sign out</button></div></div>
     ${me.test ? '<p class="note">Test mode: no real money moves. Use card 4242 4242 4242 4242 with any future date and any CVC.</p>' : ''}
-    ${closed ? '<p class="note">Buying opens soon. Your account is ready for when it does.</p>' : ''}
-    <h2 class="h">Get everything</h2>
+    ${closed ? '<p class="note shopnote">Buying opens soon. Your account is ready for when it does.</p>' : ''}
+    <div id="shop"><h2 class="h">Get everything</h2>
     <div class="plans two">
       <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One-time. All ${PACKS.length} packs, yours to keep.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
       <div class="plan"><h3>Party Pass</h3><div class="price">${money(PRICES.passYear)} <small>a year</small></div><p class="fine">Every game, plus new ones the day they arrive. Launch price. Cancel any time.</p>
@@ -80,7 +86,7 @@ async function signedIn() {
     <h2 class="h">Or one pack at a time</h2>
     <div class="packs">${PACKS.map(p => `<div class="pack ${want === p.id ? 'want' : ''}"><div><h3>${esc(p.name)}</h3><p class="fine">${esc(p.blurb)} ${p.games.length} games.</p></div>
       <div class="cta"><b class="price" style="font-size:28px">${money(PRICES.pack)}</b>${buy(p.id, 'Buy', has(p.id) || closed, has(p.id) ? 'Owned' : 'Coming soon')}<a class="btn ghost small" href="games.html?pack=${p.id}">See games</a></div></div>`).join('')}</div>
-    <h2 class="h">Have a gift code?</h2>
+    </div><h2 class="h">Have a gift code?</h2>
     <form class="card" id="gift"><label for="gc">Type the code you were given. No card needed.</label>
       <input id="gc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="PARTY-XXXX-XXXX" required>
       <button class="btn ghost" type="submit">Use the code</button></form>
@@ -99,6 +105,7 @@ async function signedIn() {
     <h2 class="h">Your screens <small style="font-weight:600;opacity:.7">${me.tvs.length} of ${me.maxScreens || 4}</small></h2>
     <div class="card">${me.tvs.length ? me.tvs.map(t => `<div class="row tvrow"><span>📺 Linked ${new Date(t.linked_at).toLocaleDateString()}</span><button class="btn ghost small" data-unlink="${esc(t.id)}">Remove</button></div>`).join('') : '<p class="fine">No screen linked yet. On the TV, choose “Already bought? Link this screen”, or pick a locked game, and scan the code it shows.</p>'}
       <p class="fine">A linked screen (a TV, laptop or tablet) plays what you own. You can link up to ${me.maxScreens || 4}, and ${me.atOnce || 2} can play paid games at the same time. Remove one to free its place.</p></div>`;
+  if (quiet) box.querySelectorAll('#shop, #manage, .note.shopnote').forEach(el => el.remove());
   box.querySelector('#out').onclick = () => sb.auth.signOut();
   const mg = box.querySelector('#manage'); if (mg) mg.onclick = async () => { try { location.href = (await call('portal', { back: here })).url; } catch (e) { say(e.message, true); signedIn(); } };
   box.querySelectorAll('[data-buy]').forEach(b => (b.onclick = async () => { track('checkout', { label: b.dataset.buy }); b.disabled = true; b.textContent = 'Opening checkout…'; try { location.href = (await call('checkout', { item: b.dataset.buy, back: here })).url; } catch (e) { say(e.message, true); signedIn(); } }));

@@ -1,11 +1,17 @@
-# Builds the Google TV / Android TV test app and publishes it as a download.
-# Runs when anything under tvapp/ changes, or by hand from the Actions tab.
+# Builds the Android app (Google TV, Android TV, Fire TV, phones and tablets).
+# Every change under tvapp/ publishes a test build as a download. Run by hand with "store build" ticked to make the
+# signed bundle that is uploaded to Google Play (and the signed APK for Amazon); see tvapp/STORE.md.
 name: TV app
 on:
   push:
     branches: [main]
     paths: ['tvapp/**', '.github/workflows/tvapp.yml']
   workflow_dispatch:
+    inputs:
+      store:
+        description: 'Store build (signed with the upload key)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -17,16 +23,47 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
-      - name: Build
+        with: { gradle-version: '8.11.1' }
+      - name: Build the test app
         working-directory: tvapp
-        run: gradle --no-daemon assembleTvDebug assemblePhoneDebug
+        run: gradle --no-daemon assembleDebug
       - name: Publish the download
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cp tvapp/app/build/outputs/apk/tv/debug/app-tv-debug.apk couch-commotion-tv.apk
-          cp tvapp/app/build/outputs/apk/phone/debug/app-phone-debug.apk couch-commotion-phone.apk
+          # One app now serves TVs and phones; both download names are kept so old links still work.
+          cp tvapp/app/build/outputs/apk/debug/app-debug.apk couch-commotion-tv.apk
+          cp tvapp/app/build/outputs/apk/debug/app-debug.apk couch-commotion-phone.apk
           ls -la couch-commotion-tv.apk couch-commotion-phone.apk
-          gh release view tv-test >/dev/null 2>&1 || gh release create tv-test --prerelease --title "Couch Commotion TV: test build" --notes "Test build of the Google TV app. Install it on an Android TV or Google TV box. Rebuilt automatically; the newest file replaces the old one."
+          gh release view tv-test >/dev/null 2>&1 || gh release create tv-test --prerelease --title "Couch Commotion: test build" --notes "Test build of the Android app."
           gh release upload tv-test couch-commotion-tv.apk couch-commotion-phone.apk --clobber
-          gh release edit tv-test --notes "Test build 0.1.${GITHUB_RUN_NUMBER} of the Google TV app, built $(date -u +'%Y-%m-%d %H:%M UTC'). Install it on an Android TV or Google TV box. Rebuilt automatically; the newest file replaces the old one."
+          gh release edit tv-test --notes "Test build 1.0.${GITHUB_RUN_NUMBER} of the Android app (TVs, phones and tablets), built $(date -u +'%Y-%m-%d %H:%M UTC'). Rebuilt automatically; the newest file replaces the old one."
+  store:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.store }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Check the upload key is set
+        env: { KS: '${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}', PW: '${{ secrets.PLAY_UPLOAD_PASSWORD }}' }
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then echo "::error::Add the PLAY_UPLOAD_KEYSTORE_B64 and PLAY_UPLOAD_PASSWORD secrets first (tvapp/STORE.md says how)."; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Build the store bundle and APK
+        working-directory: tvapp
+        env:
+          CC_UPLOAD_KEYSTORE: '${{ runner.temp }}/upload.jks'
+          CC_UPLOAD_STORE_PASSWORD: '${{ secrets.PLAY_UPLOAD_PASSWORD }}'
+        run: gradle --no-daemon bundleRelease assembleRelease
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couch-commotion-store-${{ github.run_number }}
+          path: |
+            tvapp/app/build/outputs/bundle/release/app-release.aab
+            tvapp/app/build/outputs/apk/release/app-release.apk

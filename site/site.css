@@ -181,3 +181,6 @@ button.btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
 .dv-ph.ph1{right:36%;bottom:13%;transform:rotate(-7deg)}.dv-ph.ph2{right:17%;bottom:15%;transform:rotate(2deg)}.dv-ph.ph3{right:-1%;bottom:12%;transform:rotate(9deg)}
 @media (max-width:900px){.devices{max-width:560px;margin:0 auto}}
 @media (max-width:560px){.top .wrapw{flex-wrap:wrap;gap:4px 12px;padding-top:8px;padding-bottom:8px}.top .nav{flex:1 1 100%;justify-content:flex-start;flex-wrap:nowrap}}
+
+/* Link-only (arrived from a store app, or inside one): no shop and no way to it. */
+.applink .nav,.applink #foot,.applink [data-shop],.applink a[data-buy],.applink .plans,.applink .packs,.applink a[href*="pricing"]{display:none!important}

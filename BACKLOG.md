@@ -557,3 +557,20 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; admin page drawn from sample numbers at 1280 and 400 wide with no script errors; site, TV and
   phone pages load with the counting code. Not checked in the container (it cannot reach Supabase): real counts
   arriving, the refund button against Stripe, a game being switched off on a real TV.
+
+## 2026-11-29 (night): app stores: the apps play, the website sells
+- Researched Google Play, Amazon Appstore and Roku billing rules (summary and sources in `tvapp/STORE.md`). Chosen
+  approach, to owe no store a commission and stay inside every store's rules: inside a store app nothing is sold and
+  nothing leads to a purchase. `IN_APP` (`js/packs.js`) is true when the page runs in one of our apps.
+  In an app: the lock screen has no prices and no buy code, only "Link this screen"; that code opens the account
+  page link-only (`?applink=1`, remembered 30 minutes): existing accounts only, no shop, no site menu. Site pages
+  opened inside an app hide prices and the shop. The browser version is unchanged.
+- Android: one app instead of two (TV and phone flavors merged; it picks the TV page or the start page by device).
+  Package renamed to `com.toolshedapps.couchcommotion` (test builds: `.test` suffix, so **the old test app must be
+  uninstalled once**). Targets API 36. Store build job added to the "TV app" workflow (needs Tom's upload key in
+  secrets `PLAY_UPLOAD_KEYSTORE_B64`, `PLAY_UPLOAD_PASSWORD`). Listing text and data-safety answers drafted in STORE.md.
+- Roku: not a fit (no web view, Roku Pay and on-device sign-in required). Newest Fire TV sticks run Vega OS and do
+  not take Android apps.
+- Checked: tests; in a local browser the lock screen with and without `?app=android`, the link-only account page,
+  pricing hidden in-app. Not checked: the Android build on a device (only that it compiles in GitHub, see next
+  entry if it failed), back button and full-screen layout under API 36, store images (not made yet).

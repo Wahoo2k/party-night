@@ -18,7 +18,7 @@ function sid() {
 // What kind of device this is, from the browser's own description of itself. "app" says whether the page is running
 // inside one of our apps (the iPhone companion app or the Android/TV app) or in an ordinary browser.
 export function device(ua = navigator.userAgent, touch = navigator.maxTouchPoints || 0) {
-  const app = /CouchCommotionApp|PartyNightPhone/.test(ua) ? 'ios-app' : /PartyNightTV/.test(ua) ? 'android-app' : 'browser';
+  const app = /CouchCommotionApp|PartyNightPhone/.test(ua) ? 'ios-app' : /PartyNightTV|CouchCommotionTV/.test(ua) ? 'android-app' : 'browser';
   const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
   const os = /iPhone|iPod/.test(ua) || ipad ? 'iOS' : /AFT[A-Z0-9]+|Fire TV|; KF[A-Z]+/.test(ua) ? 'Fire OS' : /Android/.test(ua) ? 'Android' : /Tizen/.test(ua) ? 'Samsung TV' : /Web0S|webOS/.test(ua) ? 'LG TV' : /Roku/.test(ua) ? 'Roku'
     : /CrOS/.test(ua) ? 'ChromeOS' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Other';

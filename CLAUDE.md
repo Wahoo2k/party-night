@@ -14,6 +14,8 @@ Add an entry there for anything you ship.
 - Sign-ups, passwords, 2FA, API keys and purchases are Tom's. Never create, read or paste a key.
 - `tvapp/test-signing.jks` is public on purpose and must never sign a store release.
 - Bots are for testing and the website demo.
+- App stores: the apps play, the website sells. Inside a store app (`IN_APP` in `js/packs.js`) no prices, no buy
+  buttons, nothing that leads to checkout. Read `tvapp/STORE.md` before touching the lock screen or the apps.
 
 ## Commands
 - Tests: `for t in test/*.test.js; do timeout 200 node $t; done` (all must pass before a push).

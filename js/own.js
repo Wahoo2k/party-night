@@ -1,7 +1,7 @@
 // What this TV may play. The TV has a private id of its own; an account is linked to it from a phone (the website's
 // account page), and the server then says which packs that account owns. Nothing is locked unless the shop is on.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { FREE, ON_SALE as PACKS, SELLING, packOf } from './packs.js';
+import { FREE, ON_SALE as PACKS, SELLING, IN_APP, packOf } from './packs.js';
 import { store, DEMO } from './ui.js';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -38,6 +38,7 @@ export async function refreshOwn(playing = false) {
   return own;
 }
 // g: the locked game that sent them, so the admin page can tell which games sell.
-export const accountUrl = (want, g) => new URL(`site/account.html?tv=${tvId()}${want ? '&want=' + want : ''}${g ? '&g=' + g : ''}`, new URL('..', import.meta.url)).href;
+// From a store app the code opens the same page in its link-only form: sign in and link, with nothing for sale.
+export const accountUrl = (want, g) => new URL(IN_APP ? `site/account.html?tv=${tvId()}&applink=1` : `site/account.html?tv=${tvId()}${want ? '&want=' + want : ''}${g ? '&g=' + g : ''}`, new URL('..', import.meta.url)).href;
 export const isPaid = id => SHOP && !FREE.includes(id) && has(id);
-export { PACKS };
+export { PACKS, IN_APP };

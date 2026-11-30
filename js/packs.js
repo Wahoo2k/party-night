@@ -31,3 +31,8 @@ export const packOf = id => (FREE.includes(id) ? { id: 'free', name: 'Free' } : 
 
 // The shop switch. While false every game is open to everyone; add ?shop=1 to the TV page to try the locks.
 export const SELLING = true;
+// Inside one of our store apps (Google Play, Amazon, the iPhone app) nothing is sold and nothing points to where it
+// is sold: the stores require their own billing for anything bought in an app, or reached from one. The app only
+// plays what an account already owns. Buying happens on the website, which people find outside the app.
+export const IN_APP = typeof navigator !== 'undefined' && typeof location !== 'undefined'
+  && (/PartyNightTV|CouchCommotionTV|CouchCommotionApp|PartyNightPhone/.test(navigator.userAgent || '') || /[?&]app=/.test(location.search));
