@@ -574,3 +574,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: tests; in a local browser the lock screen with and without `?app=android`, the link-only account page,
   pricing hidden in-app. Not checked: the Android build on a device (only that it compiles in GitHub, see next
   entry if it failed), back button and full-screen layout under API 36, store images (not made yet).
+
+## 29 Nov 2026 — iPhone app: zoom on the QR scanner
+- The scan screen in iosapp/App.js now zooms: pinch with two fingers, or tap the 1× / 2× / 4× buttons above "Type the code instead". Zoom resets each time the scanner opens and is capped at 60% of the lens range (past that the image is too blurry to read a code). The hint under the title says "Too far away? Pinch to zoom."
+- Verified: the iOS bundle builds (`npx expo export --platform ios`). Not verified: on a real iPhone. Needs a new EAS build and TestFlight to try, and the pinch feel (speed) may need tuning.

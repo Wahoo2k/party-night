@@ -29,6 +29,11 @@ function buzz(p) {
   });
 }
 
+// Zoom shortcuts beside the pinch. expo-camera's zoom runs 0 to 1 across the lens's whole range, which on
+// recent iPhones goes far past what is useful for a QR code, so it is capped.
+const MAX_ZOOM = 0.6;
+const ZOOM_STEPS = [['1×', 0], ['2×', 0.15], ['4×', 0.35]];
+
 export default function App() {
   useKeepAwake();                       // a game stalls if the hosting phone goes to sleep
   const web = useRef(null);
@@ -38,6 +43,8 @@ export default function App() {
   const [failed, setFailed] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const scanned = useRef(false);
+  const [zoom, setZoom] = useState(0);  // expo-camera zoom: 0 = no zoom, 1 = the camera's maximum
+  const pinch = useRef(null);           // { dist, zoom } at the start of a two-finger pinch
 
   // Game sounds play even when the ringer switch is off: people expect a game they opened to make noise.
   useEffect(() => { setAudioModeAsync({ playsInSilentMode: true }).catch(() => {}); }, []);
@@ -59,7 +66,7 @@ export default function App() {
   }, [openLink]);
 
   const startScan = async () => {
-    scanned.current = false; setScanNote('');
+    scanned.current = false; setScanNote(''); setZoom(0);
     const ok = permission?.granted || (await requestPermission()).granted;
     if (!ok) setScanNote('Camera access is off. You can still type the four letters shown on the TV.');
     setScanning(true);
@@ -68,6 +75,15 @@ export default function App() {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (m?.t === 'buzz') buzz(m.p);
     else if (m?.t === 'scan') startScan();
+  };
+  // Pinch to zoom, for a TV across the room. Spread two fingers to zoom in, pinch to zoom out.
+  const gap = t => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
+  const onPinchMove = e => {
+    const t = e.nativeEvent.touches;
+    if (t.length < 2) { pinch.current = null; return; }
+    if (!pinch.current) { pinch.current = { dist: gap(t), zoom }; return; }
+    const next = pinch.current.zoom + (gap(t) - pinch.current.dist) / 600;
+    setZoom(Math.min(MAX_ZOOM, Math.max(0, next)));
   };
   const onScanned = ({ data }) => {
     if (scanned.current) return;
@@ -110,8 +126,20 @@ export default function App() {
       )}
       <Modal visible={scanning} animationType="slide" onRequestClose={() => setScanning(false)}>
         <View style={styles.scan}>
-          {permission?.granted && <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={onScanned} />}
-          <View style={styles.scanTop}><Text style={styles.big}>Point at the code on the TV</Text>{!!scanNote && <Text style={styles.small}>{scanNote}</Text>}</View>
+          {permission?.granted && <CameraView style={StyleSheet.absoluteFill} facing="back" zoom={zoom} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={onScanned} />}
+          <View style={StyleSheet.absoluteFill}
+            onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}
+            onResponderMove={onPinchMove} onResponderRelease={() => { pinch.current = null; }} onResponderTerminate={() => { pinch.current = null; }} />
+          <View style={styles.scanTop}><Text style={styles.big}>Point at the code on the TV</Text><Text style={styles.small}>Too far away? Pinch to zoom.</Text>{!!scanNote && <Text style={styles.small}>{scanNote}</Text>}</View>
+          {permission?.granted && (
+            <View style={styles.zoomRow}>
+              {ZOOM_STEPS.map(([label, z]) => (
+                <Pressable key={label} onPress={() => setZoom(z)} style={[styles.zoomChip, Math.abs(zoom - z) < 0.03 && styles.zoomOn]}>
+                  <Text style={styles.zoomText}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           <Pressable style={[styles.btn, styles.scanClose]} onPress={() => setScanning(false)}><Text style={styles.btnText}>Type the code instead</Text></Pressable>
         </View>
       </Modal>
@@ -128,4 +156,8 @@ const styles = StyleSheet.create({
   scan: { flex: 1, backgroundColor: '#000' },
   scanTop: { position: 'absolute', top: 70, left: 20, right: 20, backgroundColor: '#14123Acc', borderRadius: 16, padding: 16, gap: 6 },
   scanClose: { position: 'absolute', bottom: 60, alignSelf: 'center' },
+  zoomRow: { position: 'absolute', bottom: 140, alignSelf: 'center', flexDirection: 'row', gap: 10 },
+  zoomChip: { backgroundColor: '#14123Acc', borderRadius: 22, minWidth: 48, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  zoomOn: { backgroundColor: '#FFF4E0' },
+  zoomText: { color: '#FF5A4E', fontSize: 16, fontWeight: '800' },
 });
