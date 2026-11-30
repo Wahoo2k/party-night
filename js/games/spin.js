@@ -247,6 +247,8 @@ const winner = s => [...s.players].sort((a, b) => s.total[b.pid] - s.total[a.pid
 export function cue(s) {
   if (s.phase === 'solving') return { sound: 'buzzer', wait: 700, flash: 'gold' };
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return { sound: 'lose', wait: 500 };
+  // The letter prompt can come while the host is still reading the category (a quick spin): it waits for him.
+  if (s.phase === 'call') return { waitTurn: true };
   if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Spin & Solve' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
   if (s.phase === 'reveal') return { sound: s.result.solved ? 'win' : s.result.rows.some(r => r.n > 0) ? 'safe' : 'lose', wait: 300 };
   if (s.phase === 'roundEnd') return { sound: 'win', wait: 1200, fx: 'confetti' };

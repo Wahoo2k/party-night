@@ -752,3 +752,11 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   keyboard staying up), the music and new lines by ear.
 - Host lines for Solve it recorded the same morning (voice job, Tom said yes): all six sentences are in the manifest.
   Not heard by ear.
+
+## 2026-11-30: Spin & Solve host no longer cut off at the start of a puzzle
+- Tom: the host was cut off while reading the category. Cause: a quick spin moved the game to letter picking, and that
+  screen's "Call a letter on your phone" line cut in over the longer opening line. Game lines always replace the one
+  playing. Now a cue can say `waitTurn: true`, and the line waits for the host to finish (it is dropped if it can't
+  start within 5 seconds); Spin & Solve's letter prompt uses it. "We have a solver!" and "Not quite!" still cut in, on
+  purpose. `announce` in `js/tv.js` also accepts a cue with no sound.
+- Checked: all tests. Not checked: by ear on the TV.

@@ -735,7 +735,7 @@ function announce() {
   clearTimeout(sayTimer);
   stopAmbient();
   if (c && sfx.on) {
-    play(vary(c.sound, c.title));
+    if (c.sound) play(vary(c.sound, c.title));
     if (c.after) setTimeout(() => play(vary(c.after)), c.wait - 500);
     if (c.ambient) setTimeout(startAmbient, c.wait);
   }
@@ -758,7 +758,9 @@ function announce() {
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.
   const react = c?.react || (c?.fx === 'confetti' ? 'cheer' : c?.fx === 'claws' ? 'gasp' : c?.sound === 'lose' ? 'groan' : null);
   if (react && sfx.on) setTimeout(() => play(react), (c.wait || 600) + 250);
-  sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), c && sfx.on ? c.wait : 0);
+  // A cue can mark its line as one that waits for the narrator to finish instead of cutting in (a prompt that
+  // follows quickly on a longer line, like Spin & Solve's "call a letter" right after the category).
+  sayTimer = setTimeout(() => say(maskLine(line, host.hidden), false, !!c?.waitTurn), c && sfx.on ? c.wait || 0 : 0);
 }
 
 function onMessage(m) {
