@@ -66,7 +66,7 @@ async function load() {
 function draw() {
   const d = data, num = x => Number(x) || 0;
   // ---- funnel
-  const byDay = {}; d.funnel.forEach(r => (byDay[r.day] = { ...r })); d.salesDay.forEach(r => (byDay[r.day] = { ...(byDay[r.day] || { day: r.day }), paid: r.paid, cents: r.cents }));
+  const dk = r => String(r.day).slice(0, 10), byDay = {}; d.funnel.forEach(r => (byDay[dk(r)] = { ...r, day: dk(r) })); d.salesDay.forEach(r => (byDay[dk(r)] = { ...(byDay[dk(r)] || { day: dk(r) }), paid: r.paid, cents: r.cents }));
   const daysList = Object.values(byDay).sort((a, b) => (a.day < b.day ? 1 : -1));
   const sum = k => daysList.reduce((a, r) => a + num(r[k]), 0);
   const visitors = sum('visitors'), signins = sum('signins'), checkouts = sum('checkouts'), paid = sum('paid'), cents = sum('cents');
