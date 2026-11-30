@@ -3331,7 +3331,7 @@ body.onstage[data-game=spin] .whub small{font-size:15px}
 .clock.spclock{display:inline-block;font-size:clamp(26px,calc(2.8*var(--vw,1vw)),44px);margin:0 0 0 10px;padding:2px 14px;border-radius:99px;background:#232a5c;color:var(--ink);vertical-align:middle}
 .solvebig{display:block;width:100%;margin:10px 0 12px;padding:18px 16px;font:900 26px/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#14123A;background:linear-gradient(180deg,#FFD866,#FFC83D 55%,#f0a91c);border:3px solid #fff4e0;border-radius:18px;box-shadow:0 6px 0 #b9781a,0 10px 24px #ffc83d55;animation:solveglow 2.4s ease-in-out infinite}
 .solvebig:active{transform:translateY(4px);box-shadow:0 2px 0 #b9781a}
-.solvebig:disabled{animation:none;opacity:.7}
+.solvebig:disabled{animation:none;opacity:.45;filter:grayscale(.7);box-shadow:none}
 @keyframes solveglow{0%,100%{box-shadow:0 6px 0 #b9781a,0 10px 24px #ffc83d33}50%{box-shadow:0 6px 0 #b9781a,0 10px 34px #ffc83daa}}
 .solvedone{margin:10px 0;padding:10px;border-radius:14px;background:#ffffff12;text-align:center;opacity:.8}
 .solvemiss{margin:8px 0;padding:10px 14px;border-radius:14px;background:#e2483d26;border:2px solid #e2483d88;font-weight:700}

@@ -591,18 +591,18 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'finalPick' && v.myBet == null) {
     const house = v.total < v.maxBet;
     h = `<p class="muted">Final round ${phClock(v)}</p><h2>Make your bet</h2><p class="say">${house ? `You have ${money(v.total)}, so you can bet up to ${money(v.maxBet)} of house money.` : `You have ${money(v.total)}. Bet any part of it.`} Right: you win the bet. Wrong: you lose it.</p>
-      <form id="bf" class="betform"><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="50" value="${Math.floor(v.maxBet / 2)}"><div class="row"><button type="button" class="btn ghost small" data-b="0">Nothing</button><button type="button" class="btn ghost small" data-b="${Math.floor(v.maxBet / 2)}">Half</button><button type="button" class="btn ghost small" data-b="${v.maxBet}">All in</button></div><button class="btn solvebig" type="submit">Lock in my bet</button></form>`;
+      <form id="bf" class="betform"><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="50" value="" placeholder="Your bet"><div class="row"><button type="button" class="btn ghost small" data-b="0">Nothing</button><button type="button" class="btn ghost small" data-b="${Math.floor(v.maxBet / 2)}">Half</button><button type="button" class="btn ghost small" data-b="${v.maxBet}">All in</button></div><button class="btn solvebig" type="submit" disabled>Lock in my bet</button></form>`;
   }
   else if (v.phase === 'finalPick') h = `<h2>Locked in!</h2><p class="say">Your letters: <b>${(v.myLetters || []).join(' ')}</b><br>Your bet: <b>${money(v.myBet)}</b></p><p class="muted">Waiting for everyone… ${phClock(v)}</p>`;
   else if (v.phase === 'finalSolve' && v.myAnswer == null) {
     if (typed.sid !== 'f' + v.r) typed = { sid: 'f' + v.r, text: '' };
-    h = `<p class="muted">${esc(v.cat)} · your letters: ${[...FINAL_GIVEN, ...(v.myLetters || [])].join(' ')}</p>${pat}<form id="ff" class="solveform"><label for="fsol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="fsol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the whole puzzle"><button class="btn solvebig" type="submit">Lock in my answer</button><p class="muted small">Bet: ${money(v.myBet ?? 0)}. Nobody else sees what you type.</p></form>`;
+    h = `<p class="muted">${esc(v.cat)} · your letters: ${[...FINAL_GIVEN, ...(v.myLetters || [])].join(' ')}</p>${pat}<form id="ff" class="solveform"><label for="fsol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="fsol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the whole puzzle"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">Bet: ${money(v.myBet ?? 0)}. Nobody else sees what you type.</p></form>`;
   }
   else if (v.phase === 'finalSolve') h = `<h2>Answer locked</h2><p class="pattern">${esc(v.myAnswer || '—')}</p><p class="say">Watch the TV for the reveal.</p>`;
   else if (v.phase === 'finalReveal') h = v.myResult ? `<h2 class="${v.myResult.right ? 'win' : 'lose'}">${v.myResult.right ? `You got it! +${money(v.myResult.bet)}` : `Not this time${v.myResult.delta ? ` (−${money(-v.myResult.delta)})` : ''}`}</h2><p class="say">Total: ${money(v.total)}</p>` : '<h2>Watch the TV…</h2><p class="say">Here come the answers.</p>';
   else if (v.phase === 'solving' && v.mySolve) {
     if (typed.sid !== v.sid) typed = { sid: v.sid, text: '' };
-    h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf" class="solveform" data-sid="${v.sid}"><label for="sol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="sol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the whole puzzle"><button class="btn solvebig" type="submit">Lock in my answer</button><p class="muted small">Everyone can see what you type. Right: +$2,000. Wrong: −$500.</p></form>`;
+    h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf" class="solveform" data-sid="${v.sid}"><label for="sol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="sol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the whole puzzle"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">Everyone can see what you type. Right: +$2,000. Wrong: −$500.</p></form>`;
   }
   else if (v.phase === 'solving') h = `<p class="muted">${esc(v.cat)}</p><h2>💡 ${esc(v.solver)} is solving!</h2><div class="solvetext ph">${esc(v.text || '')}<i class="caret"></i></div><p class="say">Hands off. <span class="pclock" data-ends="${v.ends}"></span></p>${pat}`;
   else if (v.phase === 'spin') h = v.mySpin ? `${top}<h2>You spin!</h2><div class="spinpad" id="spinpad" data-pad><div class="miniwheel">${wheelSvg(170, 'm')}</div><b>Swipe to spin</b><small>or tap</small></div>${solveBtn(v)}` : `${top}${solveBtn(v)}<h2>${esc(v.spinner)} is spinning</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
@@ -624,9 +624,10 @@ export function renderPhone(v, el, send) {
     const inp = sf.querySelector('input');
     // Letters go to the TV as they're typed (a few times a second at most), so the room watches the answer appear.
     const push = () => { clearTimeout(typeTimer); typeTimer = 0; send({ type: 'solveType', text: inp.value }); };
-    inp.oninput = () => { typed.text = inp.value; if (!typeTimer) typeTimer = setTimeout(push, 150); };
+    const sub = sf.querySelector('button');
+    inp.oninput = () => { typed.text = inp.value; sub.disabled = inp.value.replace(/[^a-z]/gi, '').length < 2; if (!typeTimer) typeTimer = setTimeout(push, 150); };
     if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
-    sf.onsubmit = e => { e.preventDefault(); clearTimeout(typeTimer); typeTimer = 0; sf.querySelector('button').disabled = true; send({ type: 'solveSubmit', text: inp.value }); };
+    sf.onsubmit = e => { e.preventDefault(); if (inp.value.replace(/[^a-z]/gi, '').length < 2) return; clearTimeout(typeTimer); typeTimer = 0; sub.disabled = true; send({ type: 'solveSubmit', text: inp.value }); };
   }
   el.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => {
     const l = b.dataset.f, list = VOWELS.includes(l) ? fsel.v : fsel.c, cap = VOWELS.includes(l) ? FINAL_VOWELS : FINAL_CONS;
@@ -637,15 +638,19 @@ export function renderPhone(v, el, send) {
   const bf = el.querySelector('#bf');
   if (bf) {
     const inp = bf.querySelector('input');
-    bf.querySelectorAll('[data-b]').forEach(b => (b.onclick = () => { inp.value = b.dataset.b; }));
-    bf.onsubmit = e => { e.preventDefault(); bf.querySelector('[type=submit]').disabled = true; send({ type: 'finalBet', amount: Math.max(0, Math.min(v.maxBet, Math.floor(+inp.value || 0))) }); };
+    // The button wakes up only once there's an amount (Tom hit submit by mistake, 30 Nov).
+    const sub = bf.querySelector('[type=submit]'), ok = () => (sub.disabled = inp.value.trim() === '' || !(+inp.value >= 0));
+    inp.oninput = ok;
+    bf.querySelectorAll('[data-b]').forEach(b => (b.onclick = () => { inp.value = b.dataset.b; ok(); }));
+    bf.onsubmit = e => { e.preventDefault(); if (sub.disabled) return; sub.disabled = true; send({ type: 'finalBet', amount: Math.max(0, Math.min(v.maxBet, Math.floor(+inp.value || 0))) }); };
   }
   const ff = el.querySelector('#ff');
   if (ff) {
     const inp = ff.querySelector('input');
-    inp.oninput = () => (typed.text = inp.value);
+    const sub = ff.querySelector('button'), ok = () => (sub.disabled = inp.value.replace(/[^a-z]/gi, '').length < 2);   // nothing to lock in until there's an answer
+    inp.oninput = () => { typed.text = inp.value; ok(); };
     if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
-    ff.onsubmit = e => { e.preventDefault(); ff.querySelector('button').disabled = true; send({ type: 'finalAnswer', text: inp.value }); };
+    ff.onsubmit = e => { e.preventDefault(); if (inp.value.replace(/[^a-z]/gi, '').length < 2) return; sub.disabled = true; send({ type: 'finalAnswer', text: inp.value }); };
   }
   const pad = el.querySelector('#spinpad');
   if (pad) {

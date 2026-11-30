@@ -31,13 +31,15 @@ await me.screenshot({ path: out + '/p-final-letters.png' });
 await me.click('[data-flock]');
 await me.waitForSelector('#bf');
 await me.screenshot({ path: out + '/p-final-bet.png' });
-await me.click('[data-b]:last-child'); await me.click('#bf [type=submit]');
+console.log('bet button off at first', await me.isDisabled('#bf [type=submit]'));
+await me.click('[data-b]:last-child'); console.log('bet button on after All in', !(await me.isDisabled('#bf [type=submit]'))); await me.click('#bf [type=submit]');
 for (let i = 0; i < 40; i++) { if ((await st()).phase === 'finalSolve') break; await tv.waitForTimeout(500); }
 await me.waitForSelector('#fsol');
 await tv.waitForTimeout(1500);
 await me.screenshot({ path: out + '/p-final-solve.png' }); await tv.screenshot({ path: out + '/tv-final-solve.png' });
 const s = await st(); const PZ = await tv.evaluate(async () => (await import('./js/games/spin.js')).PUZZLES);
-await me.type('#fsol', PZ[s.fz].a, { delay: 30 }); await me.click('#ff button');
+console.log('answer button off at first', await me.isDisabled('#ff button'));
+await me.type('#fsol', PZ[s.fz].a, { delay: 30 }); console.log('answer button on after typing', !(await me.isDisabled('#ff button'))); await me.click('#ff button');
 for (let i = 0; i < 40; i++) { if ((await st()).phase === 'finalReveal') break; await tv.waitForTimeout(500); }
 await tv.waitForTimeout(2500); await tv.screenshot({ path: out + '/tv-final-reveal1.png' });
 await tv.waitForTimeout(5000); await tv.screenshot({ path: out + '/tv-final-reveal2.png' }); await me.screenshot({ path: out + '/p-final-result.png' });

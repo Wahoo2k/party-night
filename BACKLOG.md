@@ -902,3 +902,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - All games: the quiet between queued host lines is 0.9 s (was 0.55 s) in `js/ui.js`.
 - New lines need recording.
 - Checked: all tests; simulation of 40 bot games (counts above, even spread). Not checked: by ear.
+- Tom hit the final round's submit by mistake. Now "Lock in my answer" (final round and Solve it) stays off until at
+  least 2 letters are typed, and the bet box starts empty with "Lock in my bet" off until there's an amount (typed, or
+  Nothing / Half / All in). Off buttons look clearly off (faded, grey). Checked in a local browser: both start off and
+  turn on.
