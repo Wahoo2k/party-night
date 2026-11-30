@@ -14,6 +14,7 @@ const me = await join('Tom'); const ann = await join('Ann');
 await tv.click('[data-game=spin]'); await tv.click('[data-host=start]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 for (let i = 0; i < 60; i++) { const s = await st(); if (s && s.phase === 'spin') break; await tv.waitForTimeout(500); }
+for (let i = 0; i < 120; i++) { const pages = ctx.pages().slice(1); let busy = false; for (const pg of pages) if (await pg.$('.listenbar')) busy = true; if (!busy && i > 2) break; await tv.waitForTimeout(250); }   // the host finishes the rules first
 await tv.waitForTimeout(3500);
 await me.screenshot({ path: out + '/p-spin-me.png' }); await ann.screenshot({ path: out + '/p-spin-ann.png' }); await tv.screenshot({ path: out + '/tv-spin.png' });
 for (const p of [me, ann]) { const pad = await p.$('#spinpad'); if (pad) await pad.click(); }

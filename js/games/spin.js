@@ -83,6 +83,7 @@ export const maxBet = (s, pid) => Math.max(s.total[pid], HOUSE_MONEY);
 // type as they type it, and they have TIMES.solve to get it. Wrong (or out of time) costs WRONG_SOLVE and the turn picks
 // up where it stopped; that player can't solve again until the next turn, everyone else still can.
 const SOLVE_FROM = ['spin', 'spinning', 'call'];
+export const LIGHT_MS = 950, TURN_PAUSE = 900, TURN_MS = 650;   // the letter reveal's pace (tiles light up, then turn)
 // Typing a long phrase on a phone takes a while (Tom, 30 Nov): the solve clock grows with the puzzle, about two thirds
 // of a second per letter on top of the base, up to a minute.
 export const solveTime = (a, base = TIMES.solve) => Math.min(60000, base + Math.round(String(a).replace(/[^A-Z]/g, '').length * 650 / 1000) * 1000);
@@ -157,9 +158,9 @@ export function settle(s, now = Date.now()) {
   s.result = { rows, solved: solvers.length > 0, before }; s.missed = null;
   if (solvers.length) { solvers.forEach(pid => (s.cash[pid] += SOLVE_BONUS)); s.solvedBy = solvers; event(s, 'solved'); }
   else event(s, rows.some(r => r.n > 0) ? 'hit' : 'miss');
-  // Long enough for every new tile to light up and turn (0.8 s each) before the next turn.
+  // Long enough for every new tile to light up and then turn over, before the next turn.
   const tiles = puzzle(s).a.split('').filter(c => s.result.rows.some(r => r.letter === c)).length;
-  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, tiles * 800 + 2500);
+  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, tiles * (LIGHT_MS + TURN_MS) + TURN_PAUSE + 3000);
   return s.result;
 }
 function endRound(s, now) {
@@ -530,8 +531,13 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   // New letters turn over like the TV show: each matching tile lights up blue in reading order with a ding, then
   // turns to show its letter (Tom, 30 Nov). A full board at the end of a puzzle turns over quickly, without dings.
-  let k = 0; const quick = v.phase !== 'reveal', step = quick ? 90 : 800;
-  const tile = t => { const lit = t.fresh && !t.hidden; const d = lit ? k++ * step : 0; return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms" ${quick ? '' : `data-ding="${d + 150}"`}` : ''}>${esc(t.c)}</div>`; };
+  // Like the show (Tom: it was far too fast): every matching tile lights up blue with a ding, about a second apart,
+  // they all stay lit, then after a beat they turn over one by one.
+  const quick = v.phase !== 'reveal', n = v.rows.flat().filter(t => t.fresh && !t.hidden).length;
+  let k = 0;
+  const tile = t => { const lit = t.fresh && !t.hidden, i = lit ? k++ : 0;
+    const d = quick ? i * 90 : i * LIGHT_MS, f = n * LIGHT_MS + TURN_PAUSE + i * TURN_MS;
+    return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms;--f:${f}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}>${esc(t.c)}</div>`; };
   const boardHtml = `<div class="pboard" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   const scores = `<div class="scores"><h3>${v.final ? 'Final round' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.total)}${!v.final && p.cash ? `<small class="muted"> +${money(p.cash)} this puzzle</small>` : ''}</b></div>`).join('')}<p class="muted small">Total money</p></div>`;

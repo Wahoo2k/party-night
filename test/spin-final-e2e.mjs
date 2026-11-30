@@ -18,6 +18,7 @@ await tv.click('[data-host=addbot]');
 await tv.click('[data-game=spin]'); await tv.click('[data-host=start]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 for (let i = 0; i < 60; i++) { const s = await st(); if (s && s.phase === 'spin') break; await tv.waitForTimeout(500); }
+for (let i = 0; i < 120; i++) { const pages = ctx.pages().slice(1); let busy = false; for (const pg of pages) if (await pg.$('.listenbar')) busy = true; if (!busy && i > 2) break; await tv.waitForTimeout(250); }   // the host finishes the rules first
 // jump to the end of the last puzzle
 await tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); const s = h.state; s.r = s.puzzles.length - 1; s.phase = 'roundEnd'; s.round += 5; s.deadline = Date.now() + 1500; const ids = Object.keys(s.total); s.total[ids[0]] = 2500; s.total[ids[1]] = 800; localStorage.setItem('pg-host', JSON.stringify(h)); });
 await tv.reload();

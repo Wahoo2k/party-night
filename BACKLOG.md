@@ -989,3 +989,15 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   own end screen. The remote's arrow keys stay on the end screen (and the host bar) while it is up (`enableDpad`).
 - Checked: all tests; in a local browser, the ceremony then the end screen (Spin & Solve), and the next-game vote
   still working from it. Not checked: a real TV with the remote; other games' end screens by eye.
+
+## 2026-11-30 (evening): Listen first; slower letter reveal
+- Tom: the game started while the host was still explaining the rules. All games: on a game's first screen the
+  clock waits and phones' taps are ignored until the host's opening line has finished (`openHold` in `js/tv.js`; at
+  least the cue's wait + 1.5 s, at most 25 s; works like a pause: the clock is shifted, bots and auto-advance wait).
+  Phones show "🎙 Listen to the host… your turn starts when he's done." with their buttons off. New `voiceBusy()` in
+  `js/ui.js`. The browser test scripts wait for it too.
+- Tom: the letters lit up and flipped far too fast compared to the show. Now every matching tile lights up blue with a
+  ding 0.95 s apart and stays lit; after 0.9 s they turn over one by one, 0.65 s apart (`LIGHT_MS`, `TURN_PAUSE`,
+  `TURN_MS` in spin.js). The reveal screen waits for all of it (+3 s).
+- Checked: all tests; in a local browser, the listen banner showed and lifted when the opening line ended (~16 s),
+  and two tiles lit up, held, then turned in order. Not checked: a real TV, by ear.

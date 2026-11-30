@@ -7,7 +7,7 @@ import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
-import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
+import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
@@ -376,7 +376,7 @@ function autoNext() {
   btn.dataset.count = Math.max(0, left);
   if (left <= 0 && ++auto.quiet >= 2) { auto.key = ''; hostAction('next'); }   // two checks in a row, so one slow phone isn't cut off
 }
-setInterval(() => { if (host.state && !host.paused) autoNext(); }, 500);
+setInterval(() => { if (host.state && !host.paused && !openHold) autoNext(); }, 500);
 
 // Design rules 2 and 3 (see DESIGN.md), for every game at once.
 // Nothing gives the result away early: when a reveal starts, the score chips keep showing what everyone had until
@@ -649,7 +649,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...surveyFor(pid), phase: 'lobby', ...(game().meta.teams ? { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => teamPick()[p.pid] === k).map(p => p.name) })), _team: teamPick()[pid], _teamName: teamName(teamPick()[pid]) } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
+  return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -873,6 +873,7 @@ function announce() {
     if (c.ambient) setTimeout(startAmbient, c.wait);
   }
   const line = g.narration(s);
+  if (openHold?.pending) { if (line) { openHold.pending = false; openHold.at = Date.now(); openHold.min = Date.now() + ((c && sfx.on ? c.wait : 0) || 0) + 1500; } else openHold = null; }
   // Game over with a score table: the shared winners' ceremony replaces the game's own title card.
   if (s.phase === 'over' && host.gameId !== 'imposter' && ceremony()) {
     sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
@@ -1005,7 +1006,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
-  if (!host.state || host.paused) return;
+  if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
     const a = cleanAct(m.a, host.settings.kids);
@@ -1253,10 +1254,23 @@ function startGame(again) {
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;
+  openHold = { at: Date.now(), pending: true };
   changed();
   const hatted = host.players.some(p => p.name === host.hats?.crown || p.name === host.hats?.cap);
   setTimeout(() => banter(hatted && Math.random() < 0.5 ? (host.hats.cap && Math.random() < 0.5 ? 'cap' : 'crown') : again ? 'again' : 'start'), 400);
 }
+
+// Listen first (Tom, 30 Nov: the game started while the host was still explaining the rules): on a game's first
+// screen the clock waits and phones' taps are ignored until the host's opening line is done (25 s at most), like a
+// pause. Phones show "Listen to the host".
+let openHold = null;
+setInterval(() => {
+  if (!openHold || openHold.pending || !host.state) return;
+  const now = Date.now();
+  if ((now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
+  shiftTimes(host.state, now - openHold.at); stretchedFor += now - openHold.at;
+  openHold = null; lastSent = {}; save(); changed();
+}, 300);
 
 let standPass = false;
 function hostAction(a) {
@@ -1805,7 +1819,7 @@ function timerBar() {
   const vbar = document.getElementById('vetobar'); if (vbar) vbar.style.display = s ? '' : 'none';
   vetoExtras();
   // Only timers the game itself shows on screen: a hidden fuse (Hot Potato, Freeze Dance) must stay hidden.
-  const live = s && !host.paused && s.phase !== 'over' && s.deadline > now && !SECRET.includes(host.gameId) && !!app.querySelector('.clock');
+  const live = s && !host.paused && !openHold && s.phase !== 'over' && s.deadline > now && !SECRET.includes(host.gameId) && !!app.querySelector('.clock');
   tbar.hidden = !live;
   // Music runs under the whole game, not only while a clock is counting: a turn-based game (GOAT Toss) or a screen
   // without a timer used to fall silent. Night scenes keep their own sounds; a few games make their own music.
@@ -1831,7 +1845,7 @@ function timerBar() {
 setInterval(timerBar, 1000);
 
 setInterval(() => {
-  if (!host.state || host.paused || stand.el) return;   // paused, or the standings are up
+  if (!host.state || host.paused || stand.el || openHold) return;   // paused, the standings are up, or the host is still explaining
   runBots();
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.

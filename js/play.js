@@ -207,6 +207,8 @@ function render(v) {
   polish(v, wrap, isNew);
   // A funny moment on the TV can be sent to friends as a picture.
   if (v._next) nextPanel(v, wrap);
+  // The host is still explaining the rules on the TV: buttons wait until he's done (js/tv.js openHold).
+  if (v._listen) { wrap.classList.add('listening'); wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… your turn starts when he’s done.</p>'); wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true)); }
   if (v._moment) { const b = document.createElement('button'); b.className = 'btn ghost small sharebtn'; b.textContent = '📸 Share this moment'; b.onclick = () => shareSheet(v._moment); wrap.append(b); }
   document.getElementById('hostfab')?.remove();
   if (v._remote) {

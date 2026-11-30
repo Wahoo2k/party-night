@@ -91,6 +91,8 @@ function pump() {
   }
   done();
 }
+// Is the narrator talking, or about to (a game line waiting)?
+export const voiceBusy = () => !!current || queue.some(q => !q.low);
 export function say(text, force, low) {
   if (text) tap.fn?.('say', [String(text), !!low]);
   if (DEMO) return;
