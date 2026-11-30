@@ -72,9 +72,11 @@ Deno.serve(async (req) => {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
       // "playing" is sent every minute while a paid game is running, so the account's screens can be counted.
       const playing = (b as Record<string, unknown>).playing === true;
+      // A screen linked before it could describe itself takes its description now; a name the owner chose stays.
+      const name = String((b as Record<string, unknown>).name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || null;
       const [row] = playing
-        ? await sql`update party.tvs set seen_at = now(), playing_at = now() where tv_id = ${tv} returning user_id`
-        : await sql`update party.tvs set seen_at = now() where tv_id = ${tv} returning user_id`;
+        ? await sql`update party.tvs set seen_at = now(), playing_at = now(), label = coalesce(label, ${name}) where tv_id = ${tv} returning user_id`
+        : await sql`update party.tvs set seen_at = now(), label = coalesce(label, ${name}) where tv_id = ${tv} returning user_id`;
       if (!row) return json(req, { linked: false, packs: [], pass: false });
       // One purchase covers PLAY_AT_ONCE screens playing paid games at the same moment. A screen beyond that is
       // told so; it finishes the game it is in and cannot start another paid one until a screen frees up.

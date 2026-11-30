@@ -845,9 +845,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   link code's address (`screenName()` in `js/own.js`, from the browser's own description: "onn. 4K Pro Streaming
   Device, TV app", "Chrome on a Mac", "Fire TV, TV app"; no personal data), and the account page stores it as the
   screen's label when linking. Rows show the name, the linked date and "last used today / 3 days ago".
-- Rename button (inline box, Enter saves, Escape cancels) and "last used" need the `party` function update in the
-  repo (`rename` action, `seen_at` in `me`, re-linking keeps or replaces the label). **Not deployed**: blocked
-  without Tom's okay for this deploy. Until then the page hides Rename; new links already get their name (the live
-  function already stored `label`). The two existing screens have no name and show "Screen XXXX".
+- Rename button (inline box, Enter saves, Escape cancels), "last used", re-linking keeps or replaces the label:
+  `party` function v10, deployed with Tom's okay (30 Nov 11:34).
+- Screens linked before this name themselves: each TV check-in sends its description, and the server fills it in
+  only where no name is set (a name the owner chose is never overwritten).
 - Checked: all tests; `screenName()` against sample TV, Fire TV, iPhone app, Mac and Windows descriptions. Not
   checked: the account page signed in, a real link from the TV.
