@@ -538,3 +538,22 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Refunds reworded after Tom worried a 14-day refund could be abused: purchases are final because every paid game
   has a free try; if something does not work, email within 14 days for a fix or refund. Tom's account
   (tomniemas@gmail.com) has a 20-year gift pass so nothing locks during his own testing.
+
+## 2026-11-29: admin page and usage counts
+- **Admin page** at `/site/admin.html` (not linked from the site, `noindex`). Sign in with an email in `party.admins`
+  (tom@toolshedapps.com, tomniemas@gmail.com). Shows: sales funnel by day (site visitors, screens opened, sign-ins,
+  checkouts, purchases, close rate), what sold, customers (what they own, linked screens, last played; give a pack
+  or pass, remove a given one, refund a one-time pack payment through Stripe), games (started, average players,
+  finished, left early, minutes, free tries, lock screens, scanned to buy, then bought, errors), devices (TV, phone,
+  tablet, computer; system; iPhone app vs Android/TV app vs browser), website pages and button presses, arrivals
+  from shared pictures, errors and player reports, gift codes, and two switches: turn games off, and a banner
+  message on the TV menu and site. Supabase usage cannot be read by the function, so the page links to it.
+- **Usage counts** (`js/track.js` -> edge function `party-ops` -> `party.events`): kind, time, random browser id
+  (`cc-sid` in local storage), game, a number, device/system/app, page, a short label. No names, emails, or game
+  content; no cookies. Off in `?local`, `?demo` and on localhost. Deleted after a year. Privacy page says so.
+  Phones have a "Report a problem" link in the lobby. `party.members` records accounts that opened the Couch
+  Commotion account page, since sign-in is shared with YardShelf.
+- Passes (weekend and year) are refunded in the Stripe dashboard, not from the admin page.
+- Checked: all tests; admin page drawn from sample numbers at 1280 and 400 wide with no script errors; site, TV and
+  phone pages load with the counting code. Not checked in the container (it cannot reach Supabase): real counts
+  arriving, the refund button against Stripe, a game being switched off on a real TV.

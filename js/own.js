@@ -37,6 +37,7 @@ export async function refreshOwn(playing = false) {
   } catch { /* offline: keep what we knew */ }
   return own;
 }
-export const accountUrl = want => new URL(`site/account.html?tv=${tvId()}${want ? '&want=' + want : ''}`, new URL('..', import.meta.url)).href;
+// g: the locked game that sent them, so the admin page can tell which games sell.
+export const accountUrl = (want, g) => new URL(`site/account.html?tv=${tvId()}${want ? '&want=' + want : ''}${g ? '&g=' + g : ''}`, new URL('..', import.meta.url)).href;
 export const isPaid = id => SHOP && !FREE.includes(id) && has(id);
 export { PACKS };

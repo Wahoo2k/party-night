@@ -3,6 +3,7 @@ import { GAMES, COMING_SOON, SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, PARTY_FN, PARTY_KEY } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf } from './packs.js';
+import { track, watchErrors, flags } from './track.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet } from './sfx.js';
@@ -186,6 +187,7 @@ function suggestNext() {
   return pool.find(id => !host.played?.[id]) || pool[0] || null;
 }
 function afterParty() {
+  runEnded();
   const nx = suggestNext(), G = nx && GAMES[nx];
   const t = host.tally, night = t?.games.length > 1 ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5) : [];
   app.insertAdjacentHTML('beforeend', `<div class="after">
@@ -1053,6 +1055,19 @@ function teamPick() {
   for (const p of host.players) if (t[p.pid] !== 0 && t[p.pid] !== 1) { const c = [0, 1].map(k => host.players.filter(x => t[x.pid] === k).length); t[p.pid] = c[0] <= c[1] ? 0 : 1; }
   return t;
 }
+// Counts for the admin page: a game started, was finished, or was left part-way. One run at a time.
+let run = null;
+const lockSeen = new Set();
+const realPlayers = () => host.players.filter(p => !String(p.pid).startsWith('bot-')).length;
+function runStarted(freeTry) {
+  const n = realPlayers(); run = null;
+  if (!n) return;   // a table of bots is a test, not a game night
+  run = { g: host.gameId, at: Date.now() };
+  track('start', { g: run.g, n });
+  if (freeTry) track('try', { g: run.g });
+}
+function runEnded() { if (!run) return; track('end', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000) } }); run = null; }
+function runLeft() { if (!run || !host.state || host.state.phase === 'over') { run = null; return; } track('quit', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000), phase: String(host.state.phase).slice(0, 20) } }); run = null; }
 function startGame(again) {
   stand.game = ''; twSeen.clear(); shots.length = 0;
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); }
@@ -1061,12 +1076,14 @@ function startGame(again) {
   if (!host.intro && !again && wantsIntro()) { host.intro = { id: host.gameId, ready: {}, at: Date.now() }; if (sfx.on) play('whoosh'); return changed(); }   // the game's own theme sting plays when it actually starts
   host.intro = null;
   host.paused = 0;
+  const freeTry = canTry(host.gameId);
   markTried(host.gameId);   // a game that isn't bought gets one free play on this TV
   // The audience gets promoted into open seats for the next game.
   while (host.audience.length && host.players.length < game().meta.max) host.players.push(host.audience.shift());
   const prev = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
   host.state = game().setup(host.players, Math.random, prev, { short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
   if (host.gameId === 'funny') host.custom = [];
+  runStarted(freeTry);
   introArt = true;
   lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
@@ -1086,8 +1103,8 @@ function hostAction(a) {
   if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)); if (nt) { host.queue = nt.games.slice(1); host.night = nt.id; host.gameId = nt.games[0]; host.screen = 'gather'; save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
-  if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
-  if (a === 'lobby') { menuAt = null; host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
+  if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
+  if (a === 'lobby') { runLeft(); menuAt = null; host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf };
@@ -1116,7 +1133,7 @@ function hostAction(a) {
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
   if (a === 'surprise') {   // a game that fits the people in the room, from the rows on screen, favouring ones this TV has not played
-    const n = host.players.length, pool = [...new Set(SHELVES.filter(f => f.games && !f.later).flatMap(f => f.games))].filter(id => GAMES[id] && id !== host.gameId && !locked(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max)) && !(host.settings.kids && GAMES[id].meta.kids === false));
+    const n = host.players.length, pool = [...new Set(SHELVES.filter(f => f.games && !f.later).flatMap(f => f.games))].filter(id => GAMES[id] && id !== host.gameId && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max)) && !(host.settings.kids && GAMES[id].meta.kids === false));
     const fresh = pool.filter(id => !host.played?.[id]), from = fresh.length ? fresh : pool;
     if (!from.length) return;
     host.gameId = from[Math.floor(Math.random() * from.length)];
@@ -1294,7 +1311,8 @@ function renderLobby() {
     // The hub: a big hero for the game in focus (its painted cover behind, a live preview beside), and rows of cover
     // cards underneath, one row per kind of game. The remote moves through the cards; rows slide, nothing scrolls by hand.
     if (!GAMES[host.gameId]) host.gameId = 'werewolf';
-    const rows = SHELVES.filter(f => f.games).map(f => ({ id: f.id, name: f.name, sub: f.sub || '', later: !!f.later, games: f.games.filter(id => GAMES[id]) }));
+    const offNow = new Set(flags().off);   // games switched off from the admin page
+    const rows = SHELVES.filter(f => f.games).map(f => ({ id: f.id, name: f.name, sub: f.sub || '', later: !!f.later, games: f.games.filter(id => GAMES[id] && !offNow.has(id)) })).filter(r => r.games.length);
     const seats = host.players.length, fits = m => !seats || (seats >= m.min && seats <= m.max);   // with people in the room, games that do not fit them are dimmed and say why
     // The games this TV has played most, first in line, so favorites are never a hunt. Shown once two games have been played.
     { const mine = ownedGames().filter(id => GAMES[id]); if (mine.length) rows.unshift({ id: 'yours', name: '✅ Yours', games: mine }); }
@@ -1308,7 +1326,7 @@ function renderLobby() {
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="rail">${NIGHTS.map(x => `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg"><i>${x.icon}</i></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`).join('')}</div></div>`;
     // Ready-made nights sit right under "Start here"; the packs follow, and the held-back packs come last.
     const cut = rows.findIndex(r => r.id === 'featured') + 1;
-    const rowsHtml = rows.slice(0, cut).map(rowHtml).join('') + nightsHtml + rows.slice(cut).map(rowHtml).join('');
+    const note = flags().banner, rowsHtml = (note ? `<p class="hubbanner">📣 ${esc(note)}</p>` : '') + rows.slice(0, cut).map(rowHtml).join('') + nightsHtml + rows.slice(cut).map(rowHtml).join('');
     // Someone joining, leaving or dozing off only changes the top bar. If the game rows are the same as what is on
     // screen, just the bar is swapped: the rows keep their place, their pictures and the highlight (no jump to the top).
     const rowsKey = rowsHtml.replace(/class="gcard on"/g, 'class="gcard "');
@@ -1409,9 +1427,10 @@ function renderLobby() {
     return;
   }
   if (locked(host.gameId)) {
+    if (!lockSeen.has(host.gameId)) { lockSeen.add(host.gameId); track('lock', { g: host.gameId }); }
     const m = game().meta, pack = packOf(host.gameId), money = n => '$' + n.toFixed(2), own = owned(), onSale = PACKS.some(p => p.id === pack?.id);   // a game in a pack that is not out yet can only be opened with a pass
     app.innerHTML = `<div class="lobby gather unlock"><section class="panel join">
-        <h2>Unlock on your phone</h2><div class="qr">${qr(accountUrl(onSale ? pack?.id : 'pass'))}</div>
+        <h2>Unlock on your phone</h2><div class="qr">${qr(accountUrl(onSale ? pack?.id : 'pass', host.gameId))}</div>
         <p class="muted">Scan to sign in and buy, or to use a gift code.<br>This TV unlocks by itself a few seconds later.</p><p class="muted small">You have had your free play of this game.</p>
         ${own.linked ? '<p class="muted small">This TV is linked to an account that doesn\'t have this game yet.</p>' : ''}
       </section>
@@ -1653,6 +1672,8 @@ function watchUnlock() {
   }, 4000);
 }
 if (SHOP) refreshOwn().then(() => { if (!host.state) render(); });
+// Counts and switches for the admin page (js/track.js): this screen opened, uncaught errors, games turned off.
+track('tv_open'); watchErrors('tv', () => (host.state ? host.gameId : null)); flags(() => { if (!host.state) render(); });
 // While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are
 // playing at the same moment.
 if (SHOP) setInterval(() => { if (host.state && host.state.phase !== 'over' && isPaid(host.gameId)) refreshOwn(true); }, 60000);

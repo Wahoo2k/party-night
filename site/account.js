@@ -2,6 +2,7 @@
 // A TV sends people here with its id in the address (?tv=…); once signed in, that TV is linked to the account.
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
 import { ON_SALE as PACKS, PRICES, NIGHT_DAYS } from '../js/packs.js';
+import { track } from '../js/track.js';
 
 const FN = SUPABASE_URL + '/functions/v1/party';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'party-night-account' } });
@@ -15,6 +16,10 @@ const q = new URLSearchParams(location.search);
 const keep = k => { const v = q.get(k); try { if (v) sessionStorage.setItem('pn-' + k, v), localStorage.setItem('pn-' + k, v); return v || sessionStorage.getItem('pn-' + k) || localStorage.getItem('pn-' + k); } catch { return v; } };
 const drop = k => { try { sessionStorage.removeItem('pn-' + k); localStorage.removeItem('pn-' + k); } catch { /* fine */ } };
 let tv = keep('tv'); const want = keep('want'), bought = q.get('bought');
+// Counts for the admin page: someone arrived from a locked game's code, or came back from paying.
+if (q.has('tv') && (q.has('want') || q.has('g'))) track('unlock', { g: (q.get('g') || '').slice(0, 24) || undefined, label: (q.get('want') || '').slice(0, 24) });
+if (bought) track('bought', { label: bought.slice(0, 24) });
+let signinSeen = false;
 if (q.has('tv') || q.has('want')) history.replaceState(null, '', here + (bought ? '?bought=' + bought : ''));
 
 async function call(action, extra = {}) {
@@ -50,6 +55,7 @@ function signedOut(sentTo) {
 
 async function signedIn() {
   title.textContent = 'Your account';
+  if (!signinSeen) { signinSeen = true; track('signin'); fetch(SUPABASE_URL + '/functions/v1/party-ops', { method: 'POST', headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + ((await sb.auth.getSession()).data.session?.access_token || '') }, body: JSON.stringify({ action: 'hello' }) }).catch(() => {}); }
   let me;
   try {
     if (tv) { await call('link', { tv }); say('Your TV is linked. Anything you own is unlocking on it now.'); drop('tv'); tv = null; }
@@ -95,7 +101,7 @@ async function signedIn() {
       <p class="fine">A linked screen (a TV, laptop or tablet) plays what you own. You can link up to ${me.maxScreens || 4}, and ${me.atOnce || 2} can play paid games at the same time. Remove one to free its place.</p></div>`;
   box.querySelector('#out').onclick = () => sb.auth.signOut();
   const mg = box.querySelector('#manage'); if (mg) mg.onclick = async () => { try { location.href = (await call('portal', { back: here })).url; } catch (e) { say(e.message, true); signedIn(); } };
-  box.querySelectorAll('[data-buy]').forEach(b => (b.onclick = async () => { b.disabled = true; b.textContent = 'Opening checkout…'; try { location.href = (await call('checkout', { item: b.dataset.buy, back: here })).url; } catch (e) { say(e.message, true); signedIn(); } }));
+  box.querySelectorAll('[data-buy]').forEach(b => (b.onclick = async () => { track('checkout', { label: b.dataset.buy }); b.disabled = true; b.textContent = 'Opening checkout…'; try { location.href = (await call('checkout', { item: b.dataset.buy, back: here })).url; } catch (e) { say(e.message, true); signedIn(); } }));
   box.querySelector('#gift').onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
     try { const r = await call('redeem', { code: box.querySelector('#gc').value }); say(r.pass ? 'Code accepted. Your Party Pass is on' + (r.passEnds ? ' until ' + new Date(r.passEnds).toLocaleDateString() : '') + '.' : 'Code accepted. Your games are unlocked.'); }

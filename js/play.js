@@ -1,5 +1,6 @@
 // Phone controller page: joins a room, shows whatever the TV sends for this player.
 import { known, info, loaded, load } from './games/lazy.js';
+import { track, watchErrors } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
 import { esc, store as localStore, uid, cleanCode, drawScene } from './ui.js';
@@ -117,7 +118,12 @@ function show(v) {
 }
 
 let lastPhaseSeen = '';
+// Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
+let reportOpen = false, reportSent = false, joinTracked = false, gameNow = null;
+watchErrors('phone', () => gameNow);
 function render(v) {
+  gameNow = v && typeof v.game === 'string' && known(v.game) ? v.game : gameNow;
+  if (!joinTracked && v && !['kicked', 'full'].includes(v.phase)) { joinTracked = true; track('join'); }
   document.body.classList.toggle('paused', !!v._paused);
   document.body.classList.toggle('nodraw', !!v._nodraw);
   if (v._me) { myFace = v._me; document.body.style.setProperty('--me', v._me[1]); if (statusEl.dataset.s === 'live') statusEl.textContent = `${v._me[0][0] === '~' ? '' : v._me[0] + ' '}${v._as || (v.phase === 'lobby' && v.me) || name} · ${code}`; }
@@ -169,8 +175,11 @@ function render(v) {
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
-      <button class="btn ghost" id="leave">Leave room</button></div>`;
+      <button class="btn ghost" id="leave">Leave room</button>
+      ${reportOpen ? `<form id="rep" class="audask"><p class="muted">What went wrong? Please don't include names or anything private.</p><textarea id="rept" maxlength="400" rows="3" placeholder="The timer froze on the second question…"></textarea><button class="btn ghost" type="submit">Send report</button></form>` : `<button class="linkbtn" id="repopen">${reportSent ? 'Thanks, report sent. Report something else' : 'Report a problem'}</button>`}</div>`;
     app.querySelector('#leave').onclick = leave;
+    const ro = app.querySelector('#repopen'); if (ro) ro.onclick = () => { reportOpen = true; render(v); };
+    const rf = app.querySelector('#rep'); if (rf) rf.onsubmit = e => { e.preventDefault(); const t = rf.querySelector('#rept').value.trim(); if (t.length < 4) return; track('report', { label: t, g: v._gameId || undefined, page: 'phone' }); reportOpen = false; reportSent = true; render(v); };
     const pg = app.querySelector('#pickgame'); if (pg) pg.onchange = () => send({ type: '_host', a: 'pick:' + pg.value });
     const sc = app.querySelector('#sharecode'); if (sc) sc.onclick = async () => { const url = location.origin + location.pathname + '?code=' + v._code; try { if (navigator.share) await navigator.share({ title: 'Couch Commotion', text: 'Join my game: code ' + v._code, url }); else { await navigator.clipboard.writeText(url); sc.textContent = 'Link copied'; } } catch {} };
     if (v._noTv && !noTvSeen) { noTvSeen = true; tvOn = true; }

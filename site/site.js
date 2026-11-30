@@ -1,5 +1,6 @@
 // Couch Commotion website: the shared top bar and footer, plus the game catalog and pricing, all drawn from the
 // same game list and pack list the app uses, so the site never falls out of date.
+import { track, watchErrors, flags } from '../js/track.js';
 import { FREE, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, packOf as packOfAny } from '../js/packs.js';
 const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.length + PACKS.reduce((n, p) => n + p.games.length, 0);   // games out today: the free ones and the packs on sale
 // Games in packs that are not out yet are shown as coming later.
@@ -119,3 +120,19 @@ if (live) {
 // page, and anything marked data-shop="open" or "closed" is shown to match.
 document.querySelectorAll('[data-shop]').forEach(el => (el.hidden = (el.dataset.shop === 'open') !== SELLING));
 if (SELLING) document.querySelectorAll('a[data-buy]').forEach(a => { a.textContent = a.dataset.buy; a.removeAttribute('aria-disabled'); a.href = 'account.html'; });
+
+// Counts for the admin page (js/track.js): a page was seen, and which of the main buttons were pressed. No names.
+{
+  const from = new URLSearchParams(location.search).get('from');
+  track('view', { page, d: from ? { from: from.slice(0, 20) } : undefined });
+  watchErrors('site:' + page);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a, button'); if (!a) return;
+    const href = a.getAttribute('href') || '';
+    const label = a.dataset.buy ? 'buy:' + a.dataset.buy : /tv\.html/.test(href) ? 'play' : /pricing\.html/.test(href) ? 'pricing' : /account\.html/.test(href) ? 'account' : /games\.html/.test(href) ? 'games' : /faq\.html/.test(href) ? 'questions' : a.dataset.id ? 'demo:' + a.dataset.id : '';
+    if (label) track('click', { page, label: label.slice(0, 60) });
+  });
+  // A message set on the admin page shows as a strip under the top bar.
+  const strip = f => { let el = document.querySelector('#sitebanner'); if (!f.banner) { el?.remove(); return; } if (!el) { el = document.createElement('p'); el.id = 'sitebanner'; el.style.cssText = 'margin:0;padding:10px 16px;text-align:center;background:#ffcf6b;color:#14123a;font:700 15px/1.35 Outfit,sans-serif'; document.querySelector('#top').after(el); } el.textContent = f.banner; };
+  strip(flags(() => strip(flags())));
+}

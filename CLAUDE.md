@@ -36,5 +36,7 @@ Add an entry there for anything you ship.
 - `js/twists.js` shared twist kit: one twist per player per round, final and public.
 - `js/extras.js` awards and hats. `js/moments.js` + `js/sharecard.js` + `js/clip.js` share a moment.
 - `js/packs.js` packs, free games, prices, `SELLING` and `SHOW_LATER` switches.
+- `js/track.js` usage counts (no names; off in `?local`, `?demo`, localhost) and the admin switches (games off, banner).
+  `site/admin.html` is the admin page; its data comes from `supabase/functions/party-ops` (emails in `party.admins`).
 - `sw.js` caches art and audio only, never code.
 - `supabase/functions/` server (accounts, Stripe). `tvapp/` Android TV and phone shells. `iosapp/` Expo iPhone app.
