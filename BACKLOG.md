@@ -814,3 +814,5 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Also listed (not recorded): Spin & Solve final-round host lines in `audio/record-list.csv`.
 - Checked: all tests; screenshots of the launcher at 1920×1080 and 1000×620 (`test/launcher-shots.mjs`). Not checked:
   the real TV.
+- Spin & Solve final-round host lines recorded (voice job, Tom said "record it"): all nine new sentences are in the
+  manifest. Not heard by ear.
