@@ -1,5 +1,6 @@
 // TV / host page: owns the room, the player list and the game state.
 import { GAMES, COMING_SOON, SHELVES, NIGHTS, NO_TV } from './games/index.js';
+import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
@@ -202,7 +203,7 @@ function standings(list, then) {
 const joinHost = () => { try { const u = new URL(joinUrl()); return (u.host + u.pathname).replace(/\/play\.html$/, '').replace(/\/$/, ''); } catch { return location.host; } };
 function suggestNext() {
   if (host.queue?.length) return host.queue[0];
-  const n = host.players.length, ok = id => id !== host.gameId && GAMES[id] && n >= GAMES[id].meta.min && n <= GAMES[id].meta.max && !(host.settings.kids && GAMES[id].meta.kids === false);
+  const n = host.players.length, ok = id => id !== host.gameId && GAMES[id] && !hiddenHere(id) && n >= GAMES[id].meta.min && n <= GAMES[id].meta.max && !(host.settings.kids && GAMES[id].meta.kids === false);
   const shelf = SHELVES.find(s => s.games?.includes(host.gameId) && s.id !== 'featured') || SHELVES[0];
   const pool = [...(shelf.games || []), ...SHELVES[0].games].filter(ok);
   return pool.find(id => !host.played?.[id]) || pool[0] || null;
@@ -1090,7 +1091,9 @@ function runStarted(freeTry) {
 let tryTimer = 0;
 function runEnded() { if (run) markTried(run.g); else if (host.gameId) markTried(host.gameId); if (!run) return; track('end', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000) } }); run = null; }
 function runLeft() { if (!run || !host.state || host.state.phase === 'over') { run = null; return; } track('quit', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000), phase: String(host.state.phase).slice(0, 20) } }); run = null; }
+const GAME_IDS_HIDDEN = () => Object.keys(GAMES).filter(hiddenHere);
 function startGame(again) {
+  if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
@@ -1125,7 +1128,7 @@ function hostAction(a) {
   if (walk.on && (a === 'next' || a === 'start')) return walkEnd();   // any go-ahead button skips the walkthrough
   if (a === 'start') return startGame();
   if (a === 'again') return startGame(true);
-  if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)); if (nt) { host.queue = nt.games.slice(1); host.night = nt.id; host.gameId = nt.games[0]; host.screen = 'gather'; save(); } return changed(); }
+  if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
   if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
@@ -1160,7 +1163,7 @@ function hostAction(a) {
   if (a === 'code') return codeSheet();
   if (a === 'privacy') { location.href = new URL('site/privacy.html', location.href).href; return; }
   if (a === 'surprise') {   // a game that fits the people in the room, from the rows on screen, favouring ones this TV has not played
-    const n = host.players.length, pool = [...new Set(SHELVES.filter(f => f.games && !f.later).flatMap(f => f.games))].filter(id => GAMES[id] && id !== host.gameId && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max)) && !(host.settings.kids && GAMES[id].meta.kids === false));
+    const n = host.players.length, pool = [...new Set(SHELVES.filter(f => f.games && !f.later).flatMap(f => f.games))].filter(id => GAMES[id] && id !== host.gameId && !locked(id) && !flags().off.includes(id) && !hiddenHere(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max)) && !(host.settings.kids && GAMES[id].meta.kids === false));
     const fresh = pool.filter(id => !host.played?.[id]), from = fresh.length ? fresh : pool;
     if (!from.length) return;
     host.gameId = from[Math.floor(Math.random() * from.length)];
@@ -1338,7 +1341,7 @@ function renderLobby() {
     // The hub: a big hero for the game in focus (its painted cover behind, a live preview beside), and rows of cover
     // cards underneath, one row per kind of game. The remote moves through the cards; rows slide, nothing scrolls by hand.
     if (!GAMES[host.gameId]) host.gameId = 'funny';
-    const offNow = new Set(flags().off);   // games switched off from the admin page
+    const offNow = new Set([...flags().off, ...GAME_IDS_HIDDEN()]);   // games switched off from the admin page
     const rows = SHELVES.filter(f => f.games).map(f => ({ id: f.id, name: f.name, sub: f.sub || '', later: !!f.later, games: f.games.filter(id => GAMES[id] && !offNow.has(id)) })).filter(r => r.games.length);
     const seats = host.players.length, fits = m => !seats || (seats >= m.min && seats <= m.max);   // with people in the room, games that do not fit them are dimmed and say why
     // The games this TV has played most, first in line, so favorites are never a hunt. Shown once two games have been played.

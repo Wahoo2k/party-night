@@ -40,3 +40,7 @@ export const SELLING = true;
 // plays what an account already owns. Buying happens on the website, which people find outside the app.
 export const IN_APP = typeof navigator !== 'undefined' && typeof location !== 'undefined'
   && (/PartyNightTV|CouchCommotionTV|CouchCommotionApp|PartyNightPhone/.test(navigator.userAgent || '') || /[?&]app=/.test(location.search));
+// Left out of the store apps (Tom, 30 Nov 2026): casino-style games count as simulated gambling for the age ratings,
+// which makes an app 18+ in Europe and Australia. They stay on the website.
+export const STORE_HIDDEN = ['blackjack', 'bingo'];
+export const hiddenHere = id => IN_APP && STORE_HIDDEN.includes(baseOf(id));

@@ -647,3 +647,12 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   doesn't start. Two fixes: the service worker now always checks code and pages with the server (`cache: 'no-cache'`,
   a cheap "has it changed?" request; pictures and sounds are kept as before), and `tv.html`, `play.html` and
   `watch.html` reload once by themselves if their code hasn't started after 12 seconds (`window.__ccUp`).
+
+## 2026-11-30: Blackjack and Bingo left out of the store apps
+- Google Play's age-rating questionnaire counts playable casino games and bingo as simulated gambling, which rates
+  the app 18+ in Europe (PEGI 18), Australia and other regions. Tom chose to leave them out of the store apps.
+- `STORE_HIDDEN` and `hiddenHere()` in `js/packs.js`. Inside a store app (`IN_APP`) the launcher, Surprise me, the
+  suggested next game and ready-made nights skip them, and `startGame` sends a hidden game back to the menu. The
+  website and browser play are unchanged.
+- Checked: all tests. Not checked: in a browser with `?app=1`, or on the TV and phone apps (the local browser check
+  was not allowed in this session).
