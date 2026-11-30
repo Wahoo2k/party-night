@@ -205,6 +205,7 @@ function render(v) {
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
   polish(v, wrap, isNew);
   // A funny moment on the TV can be sent to friends as a picture.
+  if (v._next) nextPanel(v, wrap);
   if (v._moment) { const b = document.createElement('button'); b.className = 'btn ghost small sharebtn'; b.textContent = '📸 Share this moment'; b.onclick = () => shareSheet(v._moment); wrap.append(b); }
   document.getElementById('hostfab')?.remove();
   if (v._remote) {
@@ -357,6 +358,24 @@ function polish(v, wrap, isNew) {
     if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) buzz([80, 60, 80, 60, 200]); }
   } else lastPlace = '';
   if (v.phase === 'over') showInvite(wrap);
+}
+
+// What's next? (next-game vote, js/tv.js): vote for a card or suggest any game this TV can play. The Picker's tap
+// decides. A small clock shows once the first vote is in.
+let nvTimer = 0;
+function nextPanel(v, wrap) {
+  const n = v._next, nm = id => info(id)?.name || id, t = n.tally || {};
+  const box = document.createElement('div'); box.className = 'nextvote' + (n.picker ? ' picker' : '');
+  box.innerHTML = `<h3>${n.picker ? '👑 You pick what\'s next' : 'What\'s next?'}</h3>
+    <p class="muted small">${n.picker ? 'See the votes, then tap a game to play it.' : `Vote! ${n.pickerName ? `👑 ${esc(n.pickerName)} has the final say.` : 'Most votes wins.'}`} <span class="nvleft"></span></p>
+    <div class="nvopts">${n.opts.map(id => `<button class="nvopt ${n.mine === id ? 'on' : ''}" data-nv="${esc(id)}"><b>${id === n.same ? '🔁 Play again' : esc(nm(id))}</b><small>${t[id] ? `${t[id]} vote${t[id] > 1 ? 's' : ''}` : n.picker ? 'no votes yet' : ''}${n.mine === id ? ' · your vote' : ''}</small></button>`).join('')}</div>
+    <label class="nvmore muted small">Or suggest another <select><option value="">Choose a game…</option>${n.ok.filter(id => !n.opts.includes(id)).map(id => [id, nm(id)]).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('')}</select></label>`;
+  const go = id => { if (!id) return; buzz(30); send({ type: n.picker ? 'nextPick' : 'nextVote', id }); box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.nv === id)); };
+  box.querySelectorAll('[data-nv]').forEach(b => (b.onclick = () => go(b.dataset.nv)));
+  box.querySelector('select').onchange = e => { const id = e.target.value; if (id) send({ type: 'nextVote', id }); if (n.picker && id) send({ type: 'nextPick', id }); };
+  clearInterval(nvTimer);
+  if (n.until) { const left = box.querySelector('.nvleft'); const tk = () => { const s = Math.max(0, Math.ceil((n.until - Date.now()) / 1000)); left.textContent = `⏱ 0:${String(s).padStart(2, '0')}`; }; tk(); nvTimer = setInterval(tk, 500); }
+  const place = wrap.querySelector('.myplace'); if (place) place.after(box); else wrap.prepend(box);
 }
 
 // After a game, guests get "Host this at your place" (js/invite.js). Not on the phone that is hosting the game itself.

@@ -935,3 +935,19 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   TV hook (`data-ding` times inside a `data-dingkey` element, played once per key; `dings()` in `js/tv.js`) and a new
   synthesized `ding` sound in `js/sfx.js`.
 - Checked: all tests; in a local browser, two tiles lit up and turned in order. Not checked: the ding by ear, a real TV.
+
+## 2026-11-30 (evening): Next-game vote (built)
+- Tom finished a game and saw no next-game choice: the vote was decided this morning but not built until now.
+- After a game, every (non-bot) phone shows **What's next?**: Play again, the "Up next" suggestion, one more suggested
+  game, and "Or suggest another" (any game this screen can play; a suggested game gets its own card, up to 6). The TV's
+  end cards show each card's votes live and a line "Vote on your phones… 👑 <name> has the final say". One player is
+  the **Picker**, taking turns game to game among the people (bots skipped); their phone shows the votes and their tap
+  decides at once. The first vote starts a 20-second clock on the TV and phones; when it runs out, the most votes win
+  (a tie goes the Picker's way, then to the first card). The TV remote's end cards still work as before.
+- Only games on this screen's menu are offered (later-release rows only for admins, as on the launcher), that fit the
+  player count, kids setting, and, inside store apps, aren't locked.
+- Code: `openVote`, `nextFor`, `nextAct`, `decideNext`, `afterHtml` in `js/tv.js`; `nextPanel` in `js/play.js`.
+  `test/nextvote-e2e.mjs`.
+- Checked: all tests; in a local browser with two phones and a bot: options, the Picker's crown, a vote showing on
+  the TV with the clock, and the Picker's tap moving the TV to that game. Not checked: real phones, a full 20-second
+  run-out.

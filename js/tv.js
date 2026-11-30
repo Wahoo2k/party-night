@@ -213,15 +213,76 @@ function suggestNext() {
 }
 function afterParty() {
   runEnded();
-  const nx = suggestNext(), G = nx && GAMES[nx];
-  const t = host.tally, night = t?.games.length > 1 ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5) : [];
-  app.insertAdjacentHTML('beforeend', `<div class="after">
-    <button class="endcard" data-host="again"><span class="aart">${thumb(host.gameId, ICONS[host.gameId])}</span><span class="atext"><small>Same game</small><b>Play again</b></span></button>
-    ${G ? `<button class="endcard next" data-host="playnext:${nx}"><span class="aart">${thumb(nx, ICONS[nx])}</span><span class="atext"><small>Up next</small><b>${esc(G.meta.name)}</b></span></button>` : ''}
-    <button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>
-    ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`);
+  openVote();
+  app.insertAdjacentHTML('beforeend', afterHtml());
   focusAfter();
 }
+// The end cards, with the phones' votes on them (next-game vote, below).
+function afterHtml() {
+  const t = host.tally, night = t?.games.length > 1 ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5) : [];
+  const nv = nextVote, tally = voteTally(), votes = id => tally[id] ? `<i class="vcount">${tally[id]} vote${tally[id] > 1 ? 's' : ''}</i>` : '';
+  const ids = nv ? nv.options : [host.gameId, suggestNext()].filter(Boolean);
+  const card = (id, i) => id === host.gameId
+    ? `<button class="endcard" data-host="again"><span class="aart">${thumb(id, ICONS[id])}</span><span class="atext"><small>Same game</small><b>Play again</b></span>${votes(id)}</button>`
+    : `<button class="endcard ${i === 1 ? 'next' : ''}" data-host="playnext:${id}"><span class="aart">${thumb(id, ICONS[id])}</span><span class="atext"><small>${i === 1 ? 'Up next' : 'Suggested'}</small><b>${esc(GAMES[id].meta.name)}</b></span>${votes(id)}</button>`;
+  const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
+  const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
+  return `<div class="after">${line}${ids.map(card).join('')}
+    <button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>
+    ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
+}
+
+// Next-game vote (Tom, 30 Nov): after a game, every phone shows what's next: play again, two suggestions, or any other
+// game this TV can play. Votes show on the TV as they come in. One player, taking turns game to game, is the Picker
+// (a crown on their phone): they see the votes and make the final call. The first vote starts a 20-second clock; if
+// the Picker hasn't chosen by then, the most votes win (a tie goes the Picker's way, then to the first card).
+const NEXT_MS = 20000;
+let nextVote = null;
+// Only games this screen shows on its menu (later-release rows are shown to admins only, as on the launcher).
+const onMenu = id => [...SHELVES, ...(owned().admin ? LATER_SHELVES : [])].some(sh => sh.games?.includes(id));
+const canNext = id => { const n = host.players.length, G = GAMES[id]; return !!G && onMenu(id) && !COMING_SOON.includes(id) && !hiddenHere(id) && n >= G.meta.min && n <= G.meta.max && !(host.settings.kids && G.meta.kids === false) && !(IN_APP && locked(id) && !canTry(id)); };
+function openVote() {
+  if (nextVote?.st === host.state) return;   // one vote per finished game
+  const humans = host.players.filter(p => !String(p.pid).startsWith('bot-'));
+  host.pickerTurn = ((host.pickerTurn ?? -1) + 1) % Math.max(1, humans.length);
+  const sug = suggestNext(), others = Object.keys(GAMES).filter(id => canNext(id) && id !== host.gameId && id !== sug && !host.played?.[id]);
+  const extra = others[Math.floor(Math.random() * others.length)] || Object.keys(GAMES).find(id => canNext(id) && id !== host.gameId && id !== sug);
+  nextVote = { st: host.state, options: [host.gameId, sug, extra].filter((id, i, a) => id && a.indexOf(id) === i), votes: {}, picker: humans[host.pickerTurn]?.pid || null, until: 0 };
+}
+function voteTally() { const t = {}; for (const id of Object.values(nextVote?.votes || {})) t[id] = (t[id] || 0) + 1; return t; }
+function nextFor(pid) {
+  if (!nextVote || host.state?.phase !== 'over' || String(pid).startsWith('bot-')) return {};
+  const nv = nextVote;
+  return { _next: { opts: nv.options, ok: Object.keys(GAMES).filter(canNext), mine: nv.votes[pid] || null, picker: nv.picker === pid, pickerName: host.players.find(p => p.pid === nv.picker)?.name || '', tally: voteTally(), until: nv.until, same: host.gameId } };
+}
+function nextAct(pid, a) {
+  if (!nextVote || host.state?.phase !== 'over' || !canNext(a.id) || !host.players.some(p => p.pid === pid)) return;
+  if (a.type === 'nextPick' && pid === nextVote.picker) return decideNext(a.id);
+  if (a.type !== 'nextVote') return;
+  nextVote.votes[pid] = a.id;
+  if (!nextVote.options.includes(a.id) && nextVote.options.length < 6) nextVote.options.push(a.id);   // a game someone suggested gets its own card
+  if (!nextVote.until) nextVote.until = Date.now() + NEXT_MS;
+  if (sfx.on) play('pop');
+  repaintAfter(); lastSent = {}; changed();
+}
+function decideNext(id) {
+  const nv = nextVote; if (!nv) return;
+  if (!id) {
+    const t = voteTally(), top = Math.max(0, ...Object.values(t)), tied = nv.options.filter(o => t[o] === top);
+    id = top ? (tied.includes(nv.votes[nv.picker]) ? nv.votes[nv.picker] : tied[0]) : null;
+  }
+  nextVote = null;
+  if (!id) return;
+  flash('gold');
+  hostAction(id === host.gameId ? 'again' : 'playnext:' + id);
+}
+function repaintAfter() { const el = app.querySelector('.after'); if (!el) return; const had = el.contains(document.activeElement); el.outerHTML = afterHtml(); if (had) focusAfter(); }
+setInterval(() => {
+  if (!nextVote?.until || host.state?.phase !== 'over') return;
+  const left = Math.max(0, Math.ceil((nextVote.until - Date.now()) / 1000)), c = document.getElementById('nvclock');
+  if (c) c.textContent = `0:${String(left).padStart(2, '0')}`;
+  if (!left && !host.paused) decideNext();
+}, 250);
 // The end cards must hold the remote's focus: "Up next" only looked selected, so OK on a TV remote pressed nothing.
 function focusAfter() { const w = app.querySelector('.after'); if (w && !w.contains(document.activeElement)) (w.querySelector('.endcard.next') || w.querySelector('.endcard'))?.focus({ preventScroll: true }); }
 
@@ -538,7 +599,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { phase: 'lobby', ...(game().meta.teams ? { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => teamPick()[p.pid] === k).map(p => p.name) })), _team: teamPick()[pid], _teamName: teamName(teamPick()[pid]) } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
+  return { ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -892,6 +953,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_ready') { if (host.intro && host.players.some(p => p.pid === pidFrom)) { host.intro.ready[pidFrom] = 1; if (introReady()) startGame(); else changed(); } return; }
   if (rawAct?.type === '_host' && PHONE_HOST && String(rawAct.a).startsWith('pick:')) { const id = String(rawAct.a).slice(5); if (pidFrom === remotePid() && !host.state && !host.intro && NO_TV.includes(id) && GAMES[id]) { host.gameId = id; save(); changed(); } return; }
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
+  if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (!host.state || host.paused) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {

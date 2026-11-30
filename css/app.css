@@ -3393,3 +3393,16 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 .ptile.lite{animation:tlite 1.3s var(--d,0ms) ease both}
 @keyframes tlite{0%{background:#e9efe6;color:transparent}12%{background:#3fa9ff;color:transparent;box-shadow:0 0 22px #3fa9ffcc,0 2px 0 #0004}62%{background:#3fa9ff;color:transparent;transform:none;box-shadow:0 0 22px #3fa9ffcc}80%{transform:rotateY(90deg);background:#3fa9ff;color:transparent}81%{background:#f4f7f2;color:#111}100%{transform:none;background:#f4f7f2;color:#111}}
 .ptile.flip{animation-delay:var(--d,0ms)}
+/* Next-game vote (js/tv.js, js/play.js) */
+.nextvote{margin:10px 0 14px;padding:12px 14px;border-radius:18px;background:#ffffff10;border:2px solid #FFC83D66}
+.nextvote.picker{border-color:#FFC83D;box-shadow:0 0 24px #ffc83d33}
+.nextvote h3{margin:0 0 4px;font:900 22px Rubik,Outfit,sans-serif;color:#FFC83D}
+.nvopts{display:grid;gap:8px;margin:8px 0}
+.nvopt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;border:2px solid #ffffff22;background:#14123A;color:#fff4e0;font:800 17px Outfit,sans-serif;text-align:left}
+.nvopt small{font-weight:700;opacity:.75;white-space:nowrap}
+.nvopt.on{border-color:#2ED3B7;background:#173a45}
+.nvmore{display:block;margin-top:4px}.nvmore select{width:100%;margin-top:4px;padding:10px;border-radius:12px;font:700 16px Outfit,sans-serif}
+.after .vcount{position:absolute;top:-12px;right:10px;padding:3px 10px;border-radius:99px;background:#FFC83D;color:#14123A;font:900 16px Outfit,sans-serif;font-style:normal}
+.after .endcard{position:relative}
+.after .nvline{flex-basis:100%;width:100%;text-align:center;margin:0 0 6px;font-weight:700}
+#nvclock{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:99px;background:#232a5c;font-variant-numeric:tabular-nums}
