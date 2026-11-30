@@ -37,7 +37,7 @@
   <p style="margin-top:22px;font-size:14px;opacity:.75"><a href="site/privacy.html" style="color:inherit">Privacy</a></p>
 </main>
 <script>
-// Inside the iPhone/iPad app, scanning the code on the TV is the quickest way in: the app opens the camera.
+// Inside the iPhone/iPad or Android app, scanning the code on the TV is the quickest way in: the app opens the camera.
 if (window.ReactNativeWebView) { const b = document.getElementById('scanit'); b.hidden = false; b.onclick = e => { e.preventDefault(); window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'scan' })); }; }
 </script>
 </body>

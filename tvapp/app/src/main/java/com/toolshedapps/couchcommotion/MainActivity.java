@@ -22,12 +22,24 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.webkit.JavascriptInterface;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * The whole app: one full-screen web view. On a TV it shows the shared screen; on a phone or tablet, the start
  * page ("join a game" or "use this device as the screen").
  * The remote's arrows and OK button reach the page as arrow keys and Enter, which the page already understands.
  * Back first asks the page whether it has somewhere to go back to; only a second Back at the top level leaves.
+ * On a phone or tablet the app also does what the iPhone app does: vibration when the page asks, a "Scan the TV"
+ * camera, and couchcommotion://join?code=ABCD links. The page reaches it through the same door the iPhone app
+ * uses (window.ReactNativeWebView.postMessage), so the website needs no Android-only code.
  */
 public class MainActivity extends Activity {
     private static final java.util.List<String> HOME = java.util.Arrays.asList("couchcommotion.com", "www.couchcommotion.com");
@@ -37,12 +49,13 @@ public class MainActivity extends Activity {
     private WebView web;
     private long lastBack;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private boolean tv;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        boolean tv = isTv();
+        tv = isTv();
         startUrl = tv ? TV_URL : PHONE_URL;
         setRequestedOrientation(tv ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // a party is not a reason to dim the TV
@@ -55,7 +68,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);                    // the room survives the app being closed and reopened
         s.setMediaPlaybackRequiresUserGesture(false);    // narration and music start without a click
-        s.setUserAgentString(s.getUserAgentString() + " CouchCommotionTV/" + BuildConfig.VERSION_NAME + " PartyNightTV/" + BuildConfig.VERSION_NAME);   // the second name is the one the website already looks for
+        s.setUserAgentString(s.getUserAgentString() + " CouchCommotionTV/" + BuildConfig.VERSION_NAME + " PartyNightTV/" + BuildConfig.VERSION_NAME   // the second name is the one the website already looks for
+                + (tv ? "" : " CouchCommotionPhone/" + BuildConfig.VERSION_NAME));   // phones and tablets: "Pixel 8, Android app" on the account page
         s.setSupportZoom(false);
         // The page is laid out at exactly the screen's width and never zoomed by the web view. (With the 'wide
         // viewport' and 'overview' modes on, the view re-zoomed the whole page whenever something reached past an edge.)
@@ -80,8 +94,78 @@ public class MainActivity extends Activity {
                 if (r.isForMainFrame()) offline();
             }
         });
-        if (saved != null) web.restoreState(saved); else web.loadUrl(startUrl);
+        if (!tv) web.addJavascriptInterface(new Door(), "ReactNativeWebView");   // TVs keep the plain page: no camera, no buzz
+        String link = joinLink(getIntent());
+        if (link != null) web.loadUrl(link);
+        else if (saved != null) web.restoreState(saved); else web.loadUrl(startUrl);
         web.requestFocus();
+    }
+
+    /** Messages from our own pages: {t:'buzz', p: ms or [on, off, on…]} and {t:'scan'}. */
+    private class Door {
+        @JavascriptInterface
+        public void postMessage(String msg) {
+            main.post(() -> {
+                String at = web.getUrl();
+                if (at == null || !HOME.contains(Uri.parse(at).getHost())) return;   // only our pages may ask
+                try {
+                    JSONObject m = new JSONObject(msg);
+                    String t = m.optString("t");
+                    if ("buzz".equals(t)) buzz(m.opt("p"));
+                    else if ("scan".equals(t)) scan();
+                } catch (Exception ignored) { }
+            });
+        }
+    }
+
+    private void buzz(Object p) {
+        Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (v == null || !v.hasVibrator()) return;
+        long[] wave;
+        if (p instanceof JSONArray) {
+            JSONArray a = (JSONArray) p;
+            int n = Math.min(a.length(), 20);
+            wave = new long[n + 1];
+            for (int i = 0; i < n; i++) wave[i + 1] = Math.max(0, Math.min(2000, a.optLong(i)));   // starts with 0 ms off
+        } else {
+            long ms = p instanceof Number ? ((Number) p).longValue() : 120;
+            wave = new long[] { 0, Math.max(1, Math.min(2000, ms)) };
+        }
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(wave, -1));
+        else v.vibrate(wave, -1);
+    }
+
+    /** Google's own code scanner: no camera permission for us, its own screen with zoom. Not on Fire tablets. */
+    private void scan() {
+        GmsBarcodeScannerOptions o = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build();
+        GmsBarcodeScanning.getClient(this, o).startScan()
+                .addOnSuccessListener(b -> {
+                    String raw = b.getRawValue();
+                    Uri u = raw == null ? null : Uri.parse(raw);
+                    if (u != null && "https".equals(u.getScheme()) && HOME.contains(u.getHost())) { buzz(40); web.loadUrl(raw); }
+                    else Toast.makeText(this, R.string.not_ours, Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, R.string.no_scanner, Toast.LENGTH_LONG).show());
+    }
+
+    /** couchcommotion://join?code=ABCD (and https://couchcommotion.com/... links) open straight into the room. */
+    private String joinLink(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null) return null;
+        if ("https".equals(u.getScheme()) && HOME.contains(u.getHost())) return u.toString();
+        if ("couchcommotion".equals(u.getScheme()) && "join".equals(u.getHost())) {
+            String code = u.getQueryParameter("code");
+            if (code != null && code.matches("[A-Za-z]{4}")) return "https://couchcommotion.com/play.html?code=" + code.toUpperCase();
+        }
+        return null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String link = joinLink(i);
+        if (link != null) web.loadUrl(link);
     }
 
     /** A TV (Google TV, Android TV, Fire TV) rather than a phone or tablet. */

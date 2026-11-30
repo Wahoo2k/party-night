@@ -852,3 +852,23 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; `screenName()` against sample TV, Fire TV, iPhone app, Mac and Windows descriptions. Tom
   (11:37): removed the old screens, linked the Play app on the onn; the account page shows "onn. Streaming Device 4K
   pro, TV app · last used today" with Rename and Remove.
+
+## 2026-11-30: Android phones get what the iPhone app has
+- Tom asked for an Android phone companion like the iPhone app. The Android app (in Play review as 1.0.12) already
+  runs on phones full screen; it now also matches the iPhone app on phones and tablets:
+  - **Vibration**: the page's buzz reaches the phone (VIBRATE permission, no prompt). The Android app answers the
+    same `window.ReactNativeWebView.postMessage` door the iPhone app uses, so the website has no Android-only code.
+    TVs don't get the door.
+  - **Scan the TV**: the button on the start and join pages opens Google's code scanner (auto-zoom; no camera
+    permission for us). Only our own couchcommotion.com codes open; anything else gets a note. Devices without
+    Google Play services (Fire tablets) get "type the four letters".
+  - **Join links**: `couchcommotion://join?code=ABCD` opens straight into the room.
+  - Phones add `CouchCommotionPhone/` to the browser description: the account page names them "Pixel 8, Android app"
+    instead of "TV app". Admin counts already split phone from TV.
+- Web change for both apps: the games' own `navigator.vibrate` calls now go to the app too (in `js/sfx.js`), so
+  iPhones in our app feel the buzzes in Hot Potato, Trivia buzzers, Spin & Solve and others, not just the turn buzz.
+- Privacy page: Google Play services listed for the Android scanner (Google gets basic device details for its
+  diagnostics). Play Data safety needs the same change before 1.0.13 is uploaded (STORE.md). Not a lawyer.
+- Hold the Play upload of 1.0.13 until Google approves 1.0.12, so the review doesn't restart.
+- Checked: all tests; `screenName` and `device` against an Android phone description with the new token.
+  Not checked: the Android build on a real phone (vibration, scanner, links); iPhone buzzes in games by hand.

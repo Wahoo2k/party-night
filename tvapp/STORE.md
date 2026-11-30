@@ -42,6 +42,8 @@ and blocks side-loading; reaching those needs a separate Vega app (unresearched)
 Package `com.toolshedapps.couchcommotion` (permanent once uploaded). One app for TVs, phones and tablets: it opens
 the shared screen on a TV and the start page elsewhere. Targets Android 16 (API 36), which Play requires for phone
 apps. Test builds use the id `…couchcommotion.test` and the public test key, and install beside the store app.
+On phones and tablets (from 1.0.13) it matches the iPhone app: vibration, a "Scan the TV" button (Google's code
+scanner, no camera permission), and `couchcommotion://join?code=ABCD` links. TVs don't get the bridge.
 
 ## Publishing to Google Play (steps that are Tom's are marked)
 1. **Tom:** Play Console account as an organization, Toolshed Apps LLC ($25 once), owned by the Google account
@@ -90,6 +92,10 @@ Do not use other companies' game names in the listing or keywords.
 - Optional account: email address (sign-in), purchase history (made on the website). Deletion by emailing support.
 - Players' names and what they type are sent to the other screens in the room and not kept.
 - No ads. No location, contacts, photos, or microphone.
+- From 1.0.13: Google's code scanner (ML Kit, in Google Play services) sends device information (model, system
+  version) to Google for diagnostics, encrypted, not shared with third parties. Update the Play form before
+  uploading 1.0.13: diagnostics / device info collected, purpose analytics, not shared. (Google's page:
+  developers.google.com/ml-kit/android-data-disclosure.) Not a lawyer: Tom decides the answers.
 
 ## Images
 In `tvapp/store/`: `icon-512.png`, `feature-1024x500.png`, `tv-banner-1280x720.png`, `background-1920x1080.png`

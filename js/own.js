@@ -58,7 +58,7 @@ export const accountUrl = (want, g) => new URL(IN_APP ? `site/account.html?tv=${
 // A plain description of this screen for the account page's list ("onn 4K Pro, TV app", "Chrome on a Mac"), made
 // from the browser's own description of itself. Nothing personal: device model and browser only.
 export function screenName(ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '') {
-  const app = /CouchCommotionTV|PartyNightTV/.test(ua) ? 'TV app' : /CouchCommotionApp|PartyNightPhone/.test(ua) ? 'iPhone app' : '';
+  const app = /CouchCommotionPhone/.test(ua) ? 'Android app' : /CouchCommotionTV|PartyNightTV/.test(ua) ? 'TV app' : /CouchCommotionApp|PartyNightPhone/.test(ua) ? 'iPhone app' : '';
   const and = /Android [\d.]+;\s*(?:[a-z]{2}[-_][a-z]{2};\s*)?([^;)]+?)(?:\s+Build\/|\))/i.exec(ua);
   let device = '';
   if (/AFT[A-Z]/.test(ua)) device = 'Fire TV';
