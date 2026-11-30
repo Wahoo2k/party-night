@@ -104,16 +104,22 @@ Deno.serve(async (req) => {
     const user = await userOf(req);
     if (!user) return json(req, { error: "Please sign in." }, 401);
     if (b.action === "me") {
-      const tvs = await sql`select tv_id, label, linked_at from party.tvs where user_id = ${user.id} order by linked_at desc`;
+      const tvs = await sql`select tv_id, label, linked_at, seen_at from party.tvs where user_id = ${user.id} order by linked_at desc`;
       const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
-      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at })), maxScreens: MAX_SCREENS, atOnce: PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
+      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: MAX_SCREENS, atOnce: PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
     }
     if (b.action === "link") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
       const n = await sql`select count(*)::int as n from party.tvs where user_id = ${user.id}`;
       const [mine] = await sql`select 1 from party.tvs where tv_id = ${tv} and user_id = ${user.id}`;
       if (!mine && n[0].n >= MAX_SCREENS) return json(req, { error: `This account already has ${MAX_SCREENS} screens linked. Remove one on your account page first.` }, 400);
-      await sql`insert into party.tvs (tv_id, user_id, label) values (${tv}, ${user.id}, ${String(b.label || "").slice(0, 40) || null}) on conflict (tv_id) do update set user_id = excluded.user_id, linked_at = now()`;
+      await sql`insert into party.tvs (tv_id, user_id, label) values (${tv}, ${user.id}, ${String(b.label || "").slice(0, 40) || null}) on conflict (tv_id) do update set user_id = excluded.user_id, linked_at = now(), label = coalesce(excluded.label, party.tvs.label)`;
+      return json(req, { ok: true });
+    }
+    // The account page lets people give a screen their own name ("Living room TV").
+    if (b.action === "rename") {
+      const label = String(b.label || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || null;
+      await sql`update party.tvs set label = ${label} where user_id = ${user.id} and left(tv_id, 6) = ${String(b.id || "")}`;
       return json(req, { ok: true });
     }
     if (b.action === "unlink") {

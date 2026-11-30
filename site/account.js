@@ -9,13 +9,15 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { st
 const box = document.querySelector('#acct'), title = document.querySelector('#acctitle');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + n.toFixed(2);
+// "today", "yesterday", "3 days ago", or the date for anything older than a month.
+const ago = d => { const t = new Date(d), days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 31 ? days + ' days ago' : t.toLocaleDateString(); };
 const here = location.origin + location.pathname;
 
 // The TV's id and the pack someone came for survive the trip out to email and back.
 const q = new URLSearchParams(location.search);
 const keep = k => { const v = q.get(k); try { if (v) sessionStorage.setItem('pn-' + k, v), localStorage.setItem('pn-' + k, v); return v || sessionStorage.getItem('pn-' + k) || localStorage.getItem('pn-' + k); } catch { return v; } };
 const drop = k => { try { sessionStorage.removeItem('pn-' + k); localStorage.removeItem('pn-' + k); } catch { /* fine */ } };
-let tv = keep('tv'); const want = keep('want'), bought = q.get('bought');
+let tv = keep('tv'); const tvName = keep('name'); const want = keep('want'), bought = q.get('bought');
 // Counts for the admin page: someone arrived from a locked game's code, or came back from paying.
 if (q.has('tv') && (q.has('want') || q.has('g'))) track('unlock', { g: (q.get('g') || '').slice(0, 24) || undefined, label: (q.get('want') || '').slice(0, 24) });
 if (bought) track('bought', { label: bought.slice(0, 24) });
@@ -64,7 +66,7 @@ async function signedIn() {
   if (!signinSeen) { signinSeen = true; track('signin'); fetch(SUPABASE_URL + '/functions/v1/party-ops', { method: 'POST', headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + ((await sb.auth.getSession()).data.session?.access_token || '') }, body: JSON.stringify({ action: 'hello' }) }).catch(() => {}); }
   let me;
   try {
-    if (tv) { await call('link', { tv }); say('Your TV is linked. Anything you own is unlocking on it now.'); drop('tv'); tv = null; }
+    if (tv) { await call('link', { tv, label: tvName || '' }); drop('name'); say('Your TV is linked. Anything you own is unlocking on it now.'); drop('tv'); tv = null; }
     me = await call('me');
   } catch (e) { box.innerHTML = `<p class="note bad">${esc(e.message)}</p><p><button class="btn ghost" id="out">Sign out</button></p>`; box.querySelector('#out').onclick = () => sb.auth.signOut(); return; }
   if (bought && !note) say(me.pass || me.packs.length ? 'Thank you! Your games are unlocked.' : 'Thank you! Your payment is being confirmed; this page will update in a moment.');
@@ -103,7 +105,7 @@ async function signedIn() {
       <button class="btn" type="submit">Make codes</button>
       <div id="made"></div><div id="codes" class="fine">Loading codes…</div></form>` : ''}
     <h2 class="h">Your screens <small style="font-weight:600;opacity:.7">${me.tvs.length} of ${me.maxScreens || 4}</small></h2>
-    <div class="card">${me.tvs.length ? me.tvs.map(t => `<div class="row tvrow"><span>📺 Linked ${new Date(t.linked_at).toLocaleDateString()}</span><button class="btn ghost small" data-unlink="${esc(t.id)}">Remove</button></div>`).join('') : '<p class="fine">No screen linked yet. On the TV, choose “Already bought? Link this screen”, or pick a locked game, and scan the code it shows.</p>'}
+    <div class="card">${me.tvs.length ? me.tvs.map(t => `<div class="row tvrow"><span>📺 <b>${esc(t.label || 'Screen ' + t.id.slice(0, 4).toUpperCase())}</b><br><small class="fine">Linked ${new Date(t.linked_at).toLocaleDateString()}${t.seen_at ? ' · last used ' + ago(t.seen_at) : ''}</small></span><span>${'seen_at' in t ? `<button class="btn ghost small" data-rename="${esc(t.id)}" data-name="${esc(t.label || '')}">Rename</button> ` : ''}<button class="btn ghost small" data-unlink="${esc(t.id)}">Remove</button></span></div>`).join('') : '<p class="fine">No screen linked yet. On the TV, choose “Already bought? Link this screen”, or pick a locked game, and scan the code it shows.</p>'}
       <p class="fine">A linked screen (a TV, laptop or tablet) plays what you own. You can link up to ${me.maxScreens || 4}, and ${me.atOnce || 2} can play paid games at the same time. Remove one to free its place.</p></div>`;
   if (quiet) box.querySelectorAll('#shop, #manage, .note.shopnote').forEach(el => el.remove());
   box.querySelector('#out').onclick = () => sb.auth.signOut();
@@ -126,6 +128,14 @@ async function signedIn() {
       catch (err) { made.innerHTML = `<p class="note bad">${esc(err.message)}</p>`; }
     };
   }
+  // Rename a screen in place: the row turns into a box with Save, Enter saves, Escape puts it back.
+  box.querySelectorAll('[data-rename]').forEach(b => (b.onclick = () => {
+    const row = b.closest('.tvrow');
+    row.innerHTML = `<form class="row" style="gap:8px;flex:1"><input maxlength="40" value="${esc(b.dataset.name)}" placeholder="Living room TV" aria-label="Screen name" style="flex:1;min-width:0"><button class="btn small" type="submit">Save</button></form>`;
+    const f = row.querySelector('form'), inp = f.querySelector('input'); inp.focus(); inp.select();
+    inp.onkeydown = e => { if (e.key === 'Escape') signedIn(); };
+    f.onsubmit = async e => { e.preventDefault(); try { await call('rename', { id: b.dataset.rename, label: inp.value.trim() }); } catch (err) { say(err.message, true); } signedIn(); };
+  }));
   box.querySelectorAll('[data-unlink]').forEach(b => (b.onclick = async () => { await call('unlink', { id: b.dataset.unlink }).catch(() => {}); say('Screen removed.'); signedIn(); }));
   if (want) box.querySelector('.pack.want')?.scrollIntoView({ block: 'center' });
   // Just paid: the confirmation from Stripe can take a few seconds to land.

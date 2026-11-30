@@ -54,6 +54,24 @@ export async function refreshOwn(playing = false) {
 }
 // g: the locked game that sent them, so the admin page can tell which games sell.
 // From a store app the code opens the same page in its link-only form: sign in and link, with nothing for sale.
-export const accountUrl = (want, g) => new URL(IN_APP ? `site/account.html?tv=${tvId()}&applink=1` : `site/account.html?tv=${tvId()}${want ? '&want=' + want : ''}${g ? '&g=' + g : ''}`, new URL('..', import.meta.url)).href;
+export const accountUrl = (want, g) => new URL(IN_APP ? `site/account.html?tv=${tvId()}&applink=1&name=${encodeURIComponent(screenName())}` : `site/account.html?tv=${tvId()}&name=${encodeURIComponent(screenName())}${want ? '&want=' + want : ''}${g ? '&g=' + g : ''}`, new URL('..', import.meta.url)).href;
+// A plain description of this screen for the account page's list ("onn 4K Pro, TV app", "Chrome on a Mac"), made
+// from the browser's own description of itself. Nothing personal: device model and browser only.
+export function screenName(ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '') {
+  const app = /CouchCommotionTV|PartyNightTV/.test(ua) ? 'TV app' : /CouchCommotionApp|PartyNightPhone/.test(ua) ? 'iPhone app' : '';
+  const and = /Android [\d.]+;\s*(?:[a-z]{2}[-_][a-z]{2};\s*)?([^;)]+?)(?:\s+Build\/|\))/i.exec(ua);
+  let device = '';
+  if (/AFT[A-Z]/.test(ua)) device = 'Fire TV';
+  else if (and && and[1].trim().length > 1 && !/^K$/i.test(and[1].trim())) device = and[1].trim().replace(/_/g, ' ');
+  else if (/Android/.test(ua)) device = /TV|AFT|BRAVIA|Chromecast|GoogleTV/i.test(ua) ? 'Android TV' : 'Android device';
+  else if (/iPad/.test(ua)) device = 'iPad';
+  else if (/iPhone/.test(ua)) device = 'iPhone';
+  else if (/CrOS/.test(ua)) device = 'Chromebook';
+  else if (/Macintosh/.test(ua)) device = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac';
+  else if (/Windows/.test(ua)) device = 'Windows PC';
+  else if (/Linux/.test(ua)) device = 'Linux computer';
+  const browser = app ? '' : /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Silk\//.test(ua) ? 'Silk' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  return (app ? `${device || 'TV'}, ${app}` : `${browser} on ${/^[AEIOU]/.test(device) ? 'an' : 'a'} ${device || 'computer'}`).slice(0, 40);
+}
 export const isPaid = id => SHOP && !FREE.includes(id) && has(id);
 export { PACKS, IN_APP };

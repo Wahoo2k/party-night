@@ -839,3 +839,15 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   storage), so Tom links it once ("Have an account? Link this screen").
 - Checked: all tests; in a local browser, the launcher rows without and with `admin` (later rows only with it).
   Not checked: a linked admin screen on the real TV. Tom: Blackjack and Bingo do not appear in the Play app on the TV.
+
+## 2026-11-30: screens on the account page get names
+- Tom: "Your screens" only said "Linked 11/30/2026" twice. The TV now sends a plain description of itself in the
+  link code's address (`screenName()` in `js/own.js`, from the browser's own description: "onn. 4K Pro Streaming
+  Device, TV app", "Chrome on a Mac", "Fire TV, TV app"; no personal data), and the account page stores it as the
+  screen's label when linking. Rows show the name, the linked date and "last used today / 3 days ago".
+- Rename button (inline box, Enter saves, Escape cancels) and "last used" need the `party` function update in the
+  repo (`rename` action, `seen_at` in `me`, re-linking keeps or replaces the label). **Not deployed**: blocked
+  without Tom's okay for this deploy. Until then the page hides Rename; new links already get their name (the live
+  function already stored `label`). The two existing screens have no name and show "Screen XXXX".
+- Checked: all tests; `screenName()` against sample TV, Fire TV, iPhone app, Mac and Windows descriptions. Not
+  checked: the account page signed in, a real link from the TV.
