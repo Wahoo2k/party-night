@@ -798,3 +798,19 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests (new final-round test: letters rules, bet limits, house money, reveal order, totals); in a local
   browser (`test/spin-final-e2e.mjs`), a phone picking letters, betting all in, solving, and the TV reveal with a bot.
   Not checked: a real TV and phones, the lines by ear.
+
+## 2026-11-30: Launcher fixes from Tom's screenshots
+- **Tonight bar overlapped the logo** ("COMMOTION" under "TONIGHT"): the bar had a fixed left edge. It now starts
+  16 px after the logo, measured, and again on resize.
+- **Player count cut off under a card** at the left edge of a row: the chosen card grows 7% from its middle, so at the
+  row's edge it grew past the row and was clipped. Cards at a row's visible edges now grow inward (first/last card,
+  and the edge cards after the row scrolls).
+- **Straight Face showed an emoji, not its box**: it was missing from `PAINTED` in `js/art.js`. Added; the hero
+  background uses the box too (no `-art` painting yet), like Deep Cut.
+- **Live preview stretched into a flat strip** on a wide, short hero: the box is now TV-shaped (16:9), at the right of
+  its space.
+- **Blank space after the last row**: the rows area had 60vh of empty space after it, so D-pad focus could bring the
+  last rows to the top. Now 12 px; scrolling stops at the end.
+- Also listed (not recorded): Spin & Solve final-round host lines in `audio/record-list.csv`.
+- Checked: all tests; screenshots of the launcher at 1920×1080 and 1000×620 (`test/launcher-shots.mjs`). Not checked:
+  the real TV.

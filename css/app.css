@@ -1192,7 +1192,7 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .pvtags{display:flex;flex-wrap:wrap;gap:6px}.pvtags span{padding:3px 10px;border-radius:99px;background:#232a5c;font-size:clamp(12px,calc(1*var(--vw,1vw)),16px);font-weight:700}
 .mroom{display:grid;justify-items:center;padding:8px 14px;border-radius:14px;background:#0e1230;color:var(--dim);font-size:13px}
 .code.mini{font-size:clamp(22px,calc(2.2*var(--vw,1vw)),36px);margin:0;letter-spacing:.12em;animation:none;box-shadow:none;padding:0;background:none}
-.pvbox{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:#0a0d2c;box-shadow:inset 0 0 0 3px #3a43a0,0 12px 30px #0006}
+.pvbox{position:relative;flex:1;min-height:0;justify-self:end;border-radius:18px;overflow:hidden;background:#0a0d2c;box-shadow:inset 0 0 0 3px #3a43a0,0 12px 30px #0006}
 .pvstage{position:absolute;left:0;top:0;width:1180px;height:640px;transform-origin:0 0;pointer-events:none;padding:16px}
 .pvstage .stage{margin:0}.pvstage button{pointer-events:none}
 .pvlabel{position:absolute;right:12px;bottom:10px;padding:4px 12px;border-radius:99px;background:#0e1230cc;color:var(--moon);font-size:clamp(12px,calc(1*var(--vw,1vw)),16px);font-weight:700}
@@ -1459,6 +1459,7 @@ body.hubmode:not(.phone) .wrap{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px;m
 .gcard .gbadge{position:absolute;top:8px;right:8px;padding:2px 6px;border-radius:99px;background:#0e1230cc;font-size:14px}
 .gcard .sameroom{position:absolute;top:8px;left:8px;margin:0;padding:3px 8px;border-radius:99px;background:#0e1230dd;color:#fff;font-size:11px;opacity:1}
 .gcard:hover,.gcard:focus-visible,.gcard.on{color:#fff;outline:0;transform:scale(1.07);z-index:2}
+.rail>.gcard:first-child,.gcard.atleft{transform-origin:left center}.rail>.gcard:last-child,.gcard.atright{transform-origin:right center}   /* grow inward at the row's edges, so the name and player count aren't cut off */
 .gcard:focus-visible .gimg,.gcard.on .gimg{box-shadow:0 0 0 4px var(--moon,#ffcf6b),0 14px 30px #000b}
 .gcard.night .nightimg{display:grid;place-items:center;background:linear-gradient(135deg,#3a43a0,#7a3fa8)}
 .gcard.night .nightimg i{font-style:normal;font-size:clamp(40px,calc(4.6*var(--vw,1vw)),84px)}
@@ -1484,7 +1485,7 @@ body.compact .hub{height:calc(calc(100*var(--vh,1vh)) - 46px - 26px)}
 .hsrole{padding:12px 14px;border-radius:14px;background:#ffcf6b;color:#0e1230;font-weight:700;line-height:1.35}
 .hsgoal{margin:10px 0 0;font-weight:700}
 .heroact{margin:4px 0 0}
-.grows::after{content:"";display:block;height:calc(60*var(--vh,1vh))}
+.grows::after{content:"";display:block;height:12px}   /* was 60vh so the last row could rise to the top; it left blank space at the bottom */
 .hub>*{min-width:0}
 body.hubmode:not(.phone) #app{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px}
 

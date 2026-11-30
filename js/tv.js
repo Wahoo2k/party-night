@@ -1322,6 +1322,9 @@ function previewStep(first) {
   } catch (e) { el.innerHTML = `<div class="pvfall">${ICONS[pv.id] || '🎲'}</div>`; pv.s = null; }
   // Fit the whole game screen inside the box: lay it out at a fixed width, measure how tall it came out, and scale to fit both ways.
   const box = el.parentElement;
+  // The box is shaped like a TV (16:9) and sits at the right of its space: on a wide, short hero it used to stretch
+  // into a flat strip with the game shrunk to a sliver in the middle (Tom, 30 Nov).
+  box.style.width = ''; { const bw = box.clientWidth, bh = box.clientHeight; if (bh && bw / bh > 16 / 9 * 1.05) box.style.width = Math.round(bh * 16 / 9) + 'px'; }
   el.style.transform = 'none'; el.style.width = '1040px'; el.style.height = 'auto';
   const h = Math.max(300, el.scrollHeight), k = Math.min(box.clientWidth / 1040, box.clientHeight / h);
   el.style.transform = `translate(${Math.max(0, (box.clientWidth - 1040 * k) / 2)}px, ${Math.max(0, (box.clientHeight - h * k) / 2)}px) scale(${k})`;
@@ -1398,8 +1401,9 @@ function renderLobby() {
       const cards = [...rail.children], i = cards.indexOf(c), step = (cards[1]?.offsetLeft ?? c.offsetLeft + c.offsetWidth) - (cards[0]?.offsetLeft ?? 0) || c.offsetWidth;
       const fit = Math.max(1, Math.floor((rail.clientWidth - 12) / step + 0.04)), first = Math.max(0, Math.min(i - Math.floor((fit - 1) / 2), cards.length - fit));
       rail.scrollTo({ left: first > 0 ? Math.max(0, cards[first].offsetLeft - 12) : 0, behavior });
+      cards.forEach((x, j) => { x.classList.toggle('atleft', j === first); x.classList.toggle('atright', j === first + fit - 1); });
     };
-    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${id === 'deepcut' ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
+    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
     // Moving along a row: the highlight and a click sound answer at once; the big picture and the live preview wait
     // until the highlight rests, so holding an arrow key never queues up a dozen picture loads.
     const pick = (id, now, quiet) => { clearTimeout(pickTimer); if (now) return pickNow(id); if (!quiet && pv && pv.id !== id && sfx.on) play('pop');   // a mouse gliding over the cards stays silent; the remote still ticks
@@ -1842,8 +1846,11 @@ stayAwake(); document.addEventListener('visibilitychange', stayAwake); addEventL
 
 // Tonight's standings across games, in the bar at the top of the menu: 3 points for a win, 2 for second, 1 for third.
 // It scrolls like a ticker only when it is too long to fit.
+addEventListener('resize', () => nightLine());
 function nightLine() {
   const el = document.getElementById('nightline'); if (!el) return;
+  // Start just after the logo, whatever its width (it overlapped "Commotion" on some screens).
+  const logo = document.querySelector('.scene .title'); if (logo) el.style.left = Math.round(logo.getBoundingClientRect().right + 16) + 'px';
   const t = host.tally, rows = t?.games.length ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts || b[1].wins - a[1].wins) : [];
   if (host.state || host.intro || !rows.length) { el.hidden = true; el.dataset.key = ''; return; }
   const last = t.games[t.games.length - 1], medals = ['🥇', '🥈', '🥉'];
