@@ -3,6 +3,7 @@
 import { openRoom } from './net.js';
 import { esc, store, uid, cleanCode, drawScene, say, titleCard, confetti, clawMarks, fitScreen, stageFit, keepFitted } from './ui.js';
 import { play, sfx, startBed, stopBed } from './sfx.js';
+window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');

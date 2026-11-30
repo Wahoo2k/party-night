@@ -9,6 +9,7 @@ import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
 import { inviteCard } from './invite.js';
+window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');

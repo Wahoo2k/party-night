@@ -1,6 +1,6 @@
 // Keeps pictures, fonts and sounds on the device after the first time they are used, so they do not download again
-// every visit. Code and pages are deliberately left alone: they always come fresh from the network, so an update
-// shows up straight away. A kept file is shown at once and checked against the server in the background once it
+// every visit. Code and pages are never kept: they always come fresh from the network, so an update shows up
+// straight away. A kept file is shown at once and checked against the server in the background once it
 // is an hour old (a cheap "has it changed?" request), so new art or a re-recorded line shows on the next visit.
 const CACHE = 'cc-media-2', HOUR = 60 * 60 * 1000;   // bump the number to throw away every kept file at once
 const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|woff2)$/i;
@@ -22,9 +22,15 @@ async function slice(req, url) {
   if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
   return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': full.headers.get('content-type') || 'application/octet-stream', 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
 }
+// Code and pages are always checked with the server (a cheap "has it changed?" request), never taken from the
+// browser's own short-term store: right after a release that store could hand over an old file next to a new one, and
+// a page built from mismatched files does not start (30 Nov: a TV page stuck on "Connecting…").
+const CODE = /\.(js|mjs|css|html|json)$|\/$/i;
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
-  const u = new URL(req.url); if (u.origin !== location.origin || !MEDIA.test(u.pathname)) return;
+  const u = new URL(req.url); if (u.origin !== location.origin) return;
+  if (CODE.test(u.pathname) && !MEDIA.test(u.pathname)) { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => fetch(req))); return; }
+  if (!MEDIA.test(u.pathname)) return;
   const url = u.origin + u.pathname;
   e.respondWith((req.headers.has('range') ? slice(req, url) : whole(url)).catch(() => fetch(req)));
 });

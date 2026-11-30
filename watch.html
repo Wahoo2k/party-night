@@ -20,5 +20,6 @@
 <main class="wrap" id="app"></main>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 <script type="module" src="js/watch.js"></script>
+<script>/* If the page's code fails to start (an old and a new file mixed right after a release), reload once. */setTimeout(function () { try { if (window.__ccUp || sessionStorage.getItem('cc-reloaded')) return; sessionStorage.setItem('cc-reloaded', '1'); location.reload(); } catch (e) {} }, 12000);</script>
 </body>
 </html>

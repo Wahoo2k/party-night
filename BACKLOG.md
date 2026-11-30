@@ -641,3 +641,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Straight Face now uses the noir theme (it fell back to the night theme: moon and night music).
 - `test/taboo.test.js` failed once in 7 runs (random draw); left as is, noted here.
 - Checked: all tests. Not checked: on the real TV app (can't hear it).
+- **Blank "Connecting…" screen right after a release.** On the live site, a TV page opened just after the push above sat
+  on "Connecting…" with nothing else on screen (the next load was fine, 0.25 s). Most likely cause: the browser's
+  short-term store handed over the old `sfx.js` next to the new `tv.js`, and a page built from mismatched files
+  doesn't start. Two fixes: the service worker now always checks code and pages with the server (`cache: 'no-cache'`,
+  a cheap "has it changed?" request; pictures and sounds are kept as before), and `tv.html`, `play.html` and
+  `watch.html` reload once by themselves if their code hasn't started after 12 seconds (`window.__ccUp`).
