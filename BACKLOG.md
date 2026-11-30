@@ -686,3 +686,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   themselves (each time music starts it picks a different take).
 - Checked: all tests; in a local browser, a Spin & Solve game with a phone and 3 bots through spin, spinning, call and
   reveal. Not checked: a real TV or phone, the new music by ear, a whole game played by people.
+- Spin & Solve's new host lines (everyone-at-once wording) recorded the same morning (voice job).
