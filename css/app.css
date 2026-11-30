@@ -3344,3 +3344,20 @@ body.onstage[data-game=spin] .whub small{font-size:15px}
 .solvetext.ph{font-size:28px;margin:10px 0}
 .solvetext .caret{display:inline-block;width:.08em;height:1em;margin-left:.06em;vertical-align:-.12em;background:#FFC83D;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
+/* Spin & Solve final round (30 Nov) */
+.finalbox{margin:18px auto 0;max-width:1100px;padding:20px 28px;border-radius:24px;background:linear-gradient(180deg,#2a2370,#1a1650);border:4px solid #FFC83D;box-shadow:0 0 60px #ffc83d44;text-align:center}
+.finalbox h2{font:900 clamp(30px,calc(3.4*var(--vw,1vw)),58px)/1.1 Rubik,Outfit,sans-serif;color:#FFC83D;margin:0 0 10px}
+.fletters{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.fletters i{font:900 1.1em Rubik,Outfit,sans-serif;font-style:normal;min-width:1.5em;padding:2px 8px;border-radius:8px;background:#FFC83D;color:#14123A}
+.fletters i.given{background:#fff4e0}
+.frev{animation:solvein .45s cubic-bezier(.2,1.4,.4,1) both;font-size:clamp(20px,calc(2.2*var(--vw,1vw)),36px)}
+.frev .fwho{font:900 1.6em Rubik,Outfit,sans-serif;margin:0;color:#fff4e0}
+.frev .fans{font:900 1.5em Rubik,Outfit,sans-serif;letter-spacing:.05em;margin:10px 0;color:#fff4e0}
+.frev .fverdict{font:900 1.5em Rubik,Outfit,sans-serif;margin:0;animation:solvein .4s .9s both}
+.frev.good .fverdict{color:#2ED3B7}.frev.bad .fverdict{color:#FF5A4E}
+.fpast{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.fpast span{padding:4px 12px;border-radius:99px;background:#ffffff14;font-weight:700}
+.fpast .good{color:#2ED3B7}.fpast .bad{color:#ff8a80}
+.key.on{background:#FFC83D;color:#14123A;border-color:#fff4e0}
+.betform input{width:100%;box-sizing:border-box;font:900 30px Outfit,sans-serif;text-align:center;padding:12px;border-radius:14px;margin:6px 0}
+.betform .row{display:flex;justify-content:center;gap:8px}

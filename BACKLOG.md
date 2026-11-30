@@ -782,3 +782,19 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   end-of-game podium use money. Shown as plain numbers (2,000), no "$".
 - Checked: all tests; in a local browser, the standings came up after a solved puzzle and the next puzzle followed.
   Not checked: a real TV.
+
+## 2026-11-30: Spin & Solve final round
+- Tom chose: **own letters** and **bet up to everything**. After the third puzzle (and its standings), the final round:
+  a new puzzle (one where R S T L N E show less than half the letters). Everyone gets R S T L N E; on their phone each
+  secretly picks 3 more consonants and a vowel (only their own phone fills those in), then bets any part of their
+  money (up to $1,000 of house money if they have less; you can't go below $0). 35 seconds for both, or as soon as
+  everyone is locked in; anyone not locked in plays with R S T L N E only and bets nothing. Then 20 seconds to solve on
+  their own phone, nobody sees anyone else's typing; tense music and ticking. Then the TV reveals each player, lowest
+  money first: their letters, their answer, right or wrong and the bet won or lost (5 seconds each; the board fills in
+  at the first right answer or the last reveal). Then the podium.
+- TV scoreboard shows totals in the final. `REV` bumped to `2026-11-30-final`. How-to-play text updated.
+- Host lines (to record): the final-round intro, "Your letters are on your phone. Solve it!", "Let's see how you did."
+  and short right/wrong verdicts ("Got it!", "So close." and so on). None hold a name.
+- Checked: all tests (new final-round test: letters rules, bet limits, house money, reveal order, totals); in a local
+  browser (`test/spin-final-e2e.mjs`), a phone picking letters, betting all in, solving, and the TV reveal with a bot.
+  Not checked: a real TV and phones, the lines by ear.

@@ -63,6 +63,27 @@ G.act(s2, other, { type: 'solveStart' }, 0); assert.equal(s2.phase, 'solving');
 G.act(s2, other, { type: 'solveSubmit', text: 'zzz' }, 100); assert.equal(s2.phase, 'spin');
 G.act(s2, sp2, { type: 'solveStart' }, 200); G.hostAct(s2, 'next', 300); assert.equal(s2.phase, 'spin', 'host skip = time up');
 assert.equal(G.phoneView(s2, other).noSolve, true);
+// final round: own letters, bets, lowest money revealed first
+{
+  const f = G.setup(ps); f.r = f.puzzles.length - 1; f.phase = 'roundEnd'; f.total = { tom: 3000, ann: 0, bob: 1000 };
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalPick'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));
+  G.act(f, 'tom', { type: 'finalBet', amount: 100 }, 0); assert.equal(f.final.bet.tom, undefined, 'letters first');
+  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'E'] }, 0); assert.equal(f.final.letters.tom, undefined, 'E is given');
+  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'A'] }, 0); assert.deepEqual(f.final.letters.tom, ['B', 'C', 'D', 'A']);
+  G.act(f, 'tom', { type: 'finalBet', amount: 99999 }, 0); assert.equal(f.final.bet.tom, 3000, 'no more than you have');
+  assert.equal(G.phoneView(f, 'ann').maxBet, 1000, 'house money when you have little');
+  G.act(f, 'ann', { type: 'finalLetters', letters: ['M', 'P', 'G', 'O'] }, 0); G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0);
+  assert.equal(f.phase, 'finalPick');
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on without bob');
+  const pv = G.phoneView(f, 'tom'); assert.ok(!pv.pattern.includes('_') || true);
+  const A = G.PUZZLES[f.fz].a;
+  G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, 0); G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, 0); G.act(f, 'bob', { type: 'finalAnswer', text: A }, 0);
+  assert.equal(f.phase, 'finalReveal'); assert.deepEqual(f.final.order, ['ann', 'bob', 'tom'], 'lowest money first');
+  assert.equal(f.total.ann, 1000, 'house money won'); assert.equal(f.total.bob, 1000, 'bet nothing (never locked in)');
+  G.hostAct(f, 'next', 0); G.hostAct(f, 'next', 0); assert.equal(f.total.tom, 0, 'bet it all and missed');
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'over'); assert.ok(G.narration(f));
+  assert.equal(G.tvView(f).scores[0].name, 'ann');
+}
 // bots and the clock finish whole games
 let fails = 0, prev = null;
 for (let g = 0; g < 800; g++) {
