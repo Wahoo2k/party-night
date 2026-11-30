@@ -1,4 +1,4 @@
-// Secret Missions: a game that runs in the background of your party. Each phone holds three secret missions
+// Pull It Off: a game that runs in the background of your party. Each phone holds three secret missions
 // ("Get someone to say 'pineapple'"). Pull one off, tap Done, and the TV announces it. Everyone else has a
 // few seconds to cry foul. Most points when the clock runs out wins.
 import { esc } from '../ui.js';
@@ -6,7 +6,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 export const meta = {
   id: 'dares',
-  name: 'Secret Missions',
+  name: 'Pull It Off',
   min: 3,
   max: 20,
   blurb: 'Your phone gives you secret dares during the party. Pull them off!',
@@ -87,12 +87,12 @@ export function tick(s, now = Date.now()) {
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'play' && !s.feed.length && !s.claims.length) return 'Secret Missions has begun! Check your phone for three secret missions. Pull them off without getting caught. Keep partying!';
+  if (s.phase === 'play' && !s.feed.length && !s.claims.length) return 'Pull It Off has begun! Check your phone for three secret missions. Pull them off without getting caught. Keep partying!';
   if (s.phase === 'over') return `Time's up! ${ranking(s)[0].name} completed the most missions!`;
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'play') return { sound: 'join', wait: 700, title: 'Secret Missions', sub: '15 minutes. Go!' };
+  if (s.phase === 'play') return { sound: 'join', wait: 700, title: 'Pull It Off', sub: '15 minutes. Go!' };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: "Time's up!", sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
@@ -130,7 +130,7 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'over');
   const scores = `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'play') h = `<h2>🕵️ Secret Missions</h2><p class="clock ${v.left <= 60 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${v.claims.map(c => `<div class="dclaim"><b>${esc(c.name)}</b> says they did it: <i>${esc(c.text)}</i><small>Did they? Tap 👎 on your phone if not. ${c.fouls ? `${c.fouls} 👎 · ` : ''}${c.left}s</small></div>`).join('')}<div class="dfeed">${v.feed.map(f => `<div class="${f.ok ? 'ok' : 'no'}">${f.ok ? '✅' : '❌'} <b>${esc(f.name)}</b>: ${esc(f.text)} ${f.ok ? `<b class="win">+${f.pts}</b>` : '<span class="lose">foul!</span>'}</div>`).join('') || '<p class="say">Keep partying! Missions pop up here when someone pulls one off.</p>'}</div><button class="btn ghost" data-host="next">End the game</button><div class="how"><h3>How to play</h3><ol><li>Your phone has three secret missions, like "Get someone to say pineapple".</li><li>Pull one off sneakily during the party, then tap Done.</li><li>Everyone else gets a few seconds to tap 👎 if it didn't really happen.</li><li>You get a new mission each time. Most points at the end wins.</li></ol></div>`;
+  if (v.phase === 'play') h = `<h2>🕵️ Pull It Off</h2><p class="clock ${v.left <= 60 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${v.claims.map(c => `<div class="dclaim"><b>${esc(c.name)}</b> says they did it: <i>${esc(c.text)}</i><small>Did they? Tap 👎 on your phone if not. ${c.fouls ? `${c.fouls} 👎 · ` : ''}${c.left}s</small></div>`).join('')}<div class="dfeed">${v.feed.map(f => `<div class="${f.ok ? 'ok' : 'no'}">${f.ok ? '✅' : '❌'} <b>${esc(f.name)}</b>: ${esc(f.text)} ${f.ok ? `<b class="win">+${f.pts}</b>` : '<span class="lose">foul!</span>'}</div>`).join('') || '<p class="say">Keep partying! Missions pop up here when someone pulls one off.</p>'}</div><button class="btn ghost" data-host="next">End the game</button><div class="how"><h3>How to play</h3><ol><li>Your phone has three secret missions, like "Get someone to say pineapple".</li><li>Pull one off sneakily during the party, then tap Done.</li><li>Everyone else gets a few seconds to tap 👎 if it didn't really happen.</li><li>You get a new mission each time. Most points at the end wins.</li></ol></div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} is the top secret agent!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }

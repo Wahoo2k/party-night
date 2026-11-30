@@ -1,12 +1,12 @@
-// Secret Word Hunt: the Host knows a secret word and answers yes/no questions with taps on their phone.
-// Everyone else asks questions out loud to find it before time runs out. But one player, the Insider,
-// secretly knows the word too and steers the group. Find the word, then find the Insider. (Insider/Werewords-style.)
+// Yes, No, Maybe: the Host knows a secret word and answers yes/no questions with taps on their phone.
+// Everyone else asks questions out loud to find it before time runs out. But one player, the Mole,
+// secretly knows the word too and steers the group. Find the word, then find the Mole. 
 import { esc } from '../ui.js';
 import { WORDS } from './imposter.js';
 
 export const meta = {
   id: 'wordhunt',
-  name: 'Secret Word Hunt',
+  name: 'Yes, No, Maybe',
   min: 4,
   max: 12,
   blurb: 'Yes-or-no questions to find the word. Someone already knows it…',
@@ -27,7 +27,7 @@ export function setup(players, rnd = Math.random) {
 function start(s, now, rnd) {
   s.host = s.players[s.r % s.players.length].pid;
   const others = s.players.filter(p => p.pid !== s.host);
-  s.insider = others[Math.floor(rnd() * others.length)].pid;
+  s.mole = others[Math.floor(rnd() * others.length)].pid;
   s.options = shuffle([...POOL], rnd).slice(0, 3);
   s.word = null; s.tokens = { yes: 0, no: 0, maybe: 0, close: 0, off: 0 }; s.log = [];
   s.found = null; s.votes = {}; s.result = null;
@@ -44,10 +44,10 @@ function finish(s, now) {
     Object.values(s.votes).forEach(v => (count[v] = (count[v] || 0) + 1));
     const top = Math.max(0, ...Object.values(count));
     const most = Object.keys(count).filter(k => count[k] === top);
-    caught = top > 0 && most.length === 1 && most[0] === s.insider;
-    if (caught) s.players.forEach(p => { if (p.pid !== s.insider) s.scores[p.pid] += 1; });
-    else s.scores[s.insider] += 3;
-    if (s.found !== s.insider) s.scores[s.found] += 1;   // bonus for actually saying the word
+    caught = top > 0 && most.length === 1 && most[0] === s.mole;
+    if (caught) s.players.forEach(p => { if (p.pid !== s.mole) s.scores[p.pid] += 1; });
+    else s.scores[s.mole] += 3;
+    if (s.found !== s.mole) s.scores[s.found] += 1;   // bonus for actually saying the word
   }
   s.result = { caught, found: !!s.found };
   s.phase = 'end'; s.round++; s.deadline = now + TIMES.end;
@@ -85,18 +85,18 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'pick') return s.r === 0 ? `Welcome to Secret Word Hunt! The Host picks a secret word. Careful: one of you is the Insider and already knows it. Check your phones! ${nameOf(s, s.host)} is the Host.` : `New round, new Host. Check your phones. ${nameOf(s, s.host)} is the Host this round.`;
+  if (s.phase === 'pick') return s.r === 0 ? `Welcome to Yes, No, Maybe! The Host picks a secret word. Careful: one of you is the Mole and already knows it. Check your phones! ${nameOf(s, s.host)} is the Host.` : `New round, new Host. Check your phones. ${nameOf(s, s.host)} is the Host this round.`;
   if (s.phase === 'ask') return `The category is ${s.word.cat}. Ask the Host yes or no questions. You have four minutes!`;
-  if (s.phase === 'vote') return `Found it! The word was ${s.word.word}. Now, who was the Insider? It was too easy... Vote!`;
-  if (s.phase === 'end') return !s.result.found ? `Time's up! The word was ${s.word.word}. Everyone loses this round.` : s.result.caught ? `You caught the Insider! It was ${nameOf(s, s.insider)}.` : `The Insider got away with it! It was ${nameOf(s, s.insider)}.`;
+  if (s.phase === 'vote') return `Found it! The word was ${s.word.word}. Now, who was the Mole? It was too easy... Vote!`;
+  if (s.phase === 'end') return !s.result.found ? `Time's up! The word was ${s.word.word}. Everyone loses this round.` : s.result.caught ? `You caught the Mole! It was ${nameOf(s, s.mole)}.` : `The Mole got away with it! It was ${nameOf(s, s.mole)}.`;
   if (s.phase === 'over') return `${ranking(s)[0].name} wins!`;
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'pick') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Secret Word Hunt' : `Round ${s.r + 1}`, sub: `${nameOf(s, s.host)} is the Host`, tone: 'night' };
+  if (s.phase === 'pick') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Yes, No, Maybe' : `Round ${s.r + 1}`, sub: `${nameOf(s, s.host)} is the Host`, tone: 'night' };
   if (s.phase === 'ask') return { sound: 'vote', wait: 300 };
-  if (s.phase === 'vote') return { sound: 'win', wait: 800, title: s.word.word, sub: 'Now find the Insider!', fx: 'confetti' };
-  if (s.phase === 'end') return { sound: s.result.caught ? 'win' : 'death', wait: 900, title: s.result.found ? (s.result.caught ? 'Insider caught!' : 'Insider escaped!') : "Time's up!", sub: `It was ${nameOf(s, s.insider)}`, tone: s.result.caught ? 'dawn' : 'blood' };
+  if (s.phase === 'vote') return { sound: 'win', wait: 800, title: s.word.word, sub: 'Now find the Mole!', fx: 'confetti' };
+  if (s.phase === 'end') return { sound: s.result.caught ? 'win' : 'death', wait: 900, title: s.result.found ? (s.result.caught ? 'Mole caught!' : 'Mole escaped!') : "Time's up!", sub: `It was ${nameOf(s, s.mole)}`, tone: s.result.caught ? 'dawn' : 'blood' };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
@@ -117,18 +117,18 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, rounds: s.rounds, host: nameOf(s, s.host), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), tokens: s.tokens, log: s.log };
   if (s.word) v.cat = s.word.cat;
   if (s.phase === 'vote' || s.phase === 'end') { v.word = s.word.word; v.found = s.found ? nameOf(s, s.found) : null; v.n = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'end') { v.insider = nameOf(s, s.insider); v.result = s.result; v.tally = s.players.map(p => ({ name: p.name, n: Object.values(s.votes).filter(x => x === p.pid).length })).filter(x => x.n).sort((a, b) => b.n - a.n); }
+  if (s.phase === 'end') { v.mole = nameOf(s, s.mole); v.result = s.result; v.tally = s.players.map(p => ({ name: p.name, n: Object.values(s.votes).filter(x => x === p.pid).length })).filter(x => x.n).sort((a, b) => b.n - a.n); }
   return v;
 }
 export function phoneView(s, pid) {
   if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
-  const role = pid === s.host ? 'host' : pid === s.insider ? 'insider' : 'player';
+  const role = pid === s.host ? 'host' : pid === s.mole ? 'mole' : 'player';
   const v = { phase: s.phase, round: s.round, role, host: nameOf(s, s.host), score: s.scores[pid], cat: s.word?.cat || null };
   if (s.phase === 'pick' && role === 'host') v.options = s.options;
   if ((s.phase === 'ask' && role !== 'player') || s.phase === 'vote' || s.phase === 'end') v.word = s.word?.word;
   if (s.phase === 'ask' && role === 'host') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.tokens = s.tokens; v.asked = s.log.length; }
   if (s.phase === 'vote') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.voted = s.votes[pid] || null; v.found = s.found; }
-  if (s.phase === 'end') { v.caught = s.result.caught; v.foundIt = s.result.found; v.insider = nameOf(s, s.insider); }
+  if (s.phase === 'end') { v.caught = s.result.caught; v.foundIt = s.result.found; v.mole = nameOf(s, s.mole); }
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
   return v;
 }
@@ -138,10 +138,10 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'vote' || v.phase === 'over' || (v.phase === 'end' && v.result?.caught));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
-  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Insider</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes, No, Maybe, So close, or Way off.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Insider knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Insider was.</li></ol></div>`;
+  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes, No, Maybe, So close, or Way off.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
   if (v.phase === 'ask') h += `<p class="cat">Category</p><div class="cq">${esc(v.cat)}</div><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say center">Ask <b>${esc(v.host)}</b> yes-or-no questions out loud!</p>${tokenRow(v.tokens, v.log)}<button class="btn ghost" data-host="next">Give up</button>`;
-  if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Insider? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
-  if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.insider)} was the Insider` : `${esc(v.insider)} was the Insider and got away!`}</h2>${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
+  if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -151,12 +151,12 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   if (v.phase !== 'ask') picking = false;
   let h = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
-  if (v.phase === 'pick') h += v.role === 'host' ? `<h2>You're the Host! Pick a secret word</h2><div class="opts">${v.options.map((o, i) => `<button class="opt" data-w="${i}"><b>${esc(o.word)}</b> <small class="muted">${esc(o.cat)}</small></button>`).join('')}</div>` : v.role === 'insider' ? '<div class="role insider"><h2>🤫 You are the Insider</h2><p>You\'ll see the secret word. Help the group find it, but don\'t get caught!</p></div>' : `<h2>${esc(v.host)} is picking a word…</h2><p class="say">You're a regular player. Get ready to ask questions.</p>`;
+  if (v.phase === 'pick') h += v.role === 'host' ? `<h2>You're the Host! Pick a secret word</h2><div class="opts">${v.options.map((o, i) => `<button class="opt" data-w="${i}"><b>${esc(o.word)}</b> <small class="muted">${esc(o.cat)}</small></button>`).join('')}</div>` : v.role === 'mole' ? '<div class="role mole"><h2>🤫 You are the Mole</h2><p>You\'ll see the secret word. Help the group find it, but don\'t get caught!</p></div>' : `<h2>${esc(v.host)} is picking a word…</h2><p class="say">You're a regular player. Get ready to ask questions.</p>`;
   else if (v.phase === 'ask' && v.role === 'host') h += picking ? `<h2>Who said it?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-by="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" id="back">Back</button>` : `<p class="muted">Secret word</p><div class="tcard2"><div class="tword">${esc(v.word)}</div></div><div class="whbtns">${Object.entries(TOKENS).map(([k, label]) => `<button class="wht ${k}" data-t="${k}">${label}</button>`).join('')}</div><button class="btn" id="got">🎉 Someone said it!</button>`;
-  else if (v.phase === 'ask' && v.role === 'insider') h += `<div class="role insider"><h2>🤫 Insider</h2><p>The word is <b>${esc(v.word)}</b>. Nudge the group toward it, but blend in!</p></div>`;
+  else if (v.phase === 'ask' && v.role === 'mole') h += `<div class="role mole"><h2>🤫 Mole</h2><p>The word is <b>${esc(v.word)}</b>. Nudge the group toward it, but blend in!</p></div>`;
   else if (v.phase === 'ask') h += `<h2>Ask ${esc(v.host)} questions!</h2><p class="say">Category: <b>${esc(v.cat)}</b>. Yes-or-no questions, out loud.</p>`;
-  else if (v.phase === 'vote') h += v.voted ? '<h2>Vote in!</h2>' : `<h2>Who was the Insider?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
-  else if (v.phase === 'end') h += `<h2>${v.role === 'insider' ? (v.caught ? 'You got caught!' : v.foundIt ? 'You got away with it!' : 'Nobody found it…') : v.caught ? 'Insider caught!' : v.foundIt ? `${esc(v.insider)} fooled you!` : "Time's up!"}</h2><p class="say">The word was <b>${esc(v.word)}</b>.</p>`;
+  else if (v.phase === 'vote') h += v.voted ? '<h2>Vote in!</h2>' : `<h2>Who was the Mole?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
+  else if (v.phase === 'end') h += `<h2>${v.role === 'mole' ? (v.caught ? 'You got caught!' : v.foundIt ? 'You got away with it!' : 'Nobody found it…') : v.caught ? 'Mole caught!' : v.foundIt ? `${esc(v.mole)} fooled you!` : "Time's up!"}</h2><p class="say">The word was <b>${esc(v.word)}</b>.</p>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => send({ type: 'word', i: Number(b.dataset.w) })));

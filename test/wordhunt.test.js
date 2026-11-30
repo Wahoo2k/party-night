@@ -7,7 +7,7 @@ for (let g = 0; g < 800; g++) {
   const s = G.setup(players); let t = Date.now(), guard = 0;
   while (s.phase !== 'over' && guard++ < 3000) {
     for (const p of players) if (Math.random() < 0.9) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
-    if (s.phase === 'ask') for (const p of players) { const v = G.phoneView(s, p.pid); assert.equal(v.word !== undefined, p.pid === s.host || p.pid === s.insider); }
+    if (s.phase === 'ask') for (const p of players) { const v = G.phoneView(s, p.pid); assert.equal(v.word !== undefined, p.pid === s.host || p.pid === s.mole); }
     t += 3000; G.tick(s, t);
     if (s.phase === 'end' && s.result) { s.result.found ? (s.result.caught ? caught++ : escaped++) : lost++; }
   }
@@ -15,7 +15,7 @@ for (let g = 0; g < 800; g++) {
 }
 const ps = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }));
 const s = G.setup(ps);
-assert.notEqual(s.host, s.insider);
+assert.notEqual(s.host, s.mole);
 assert.equal(JSON.stringify(G.tvView(s)).includes(s.options[0].word), false);
 console.log('fails', fails, { caught, escaped, lost });
 process.exit(fails ? 1 : 0);

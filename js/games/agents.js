@@ -1,4 +1,4 @@
-// Secret Agents: two teams, a 5x5 board of words. Each team's spymaster sees which words are their agents
+// Word Turf: two teams, a 5x5 board of words. Each team's captain sees which words are their team's
 // and gives a one-word clue plus a number. Teammates vote on their phones to pick words. Avoid the trap!
 // (Codenames-style word association, with our own name and look.)
 import { esc } from '../ui.js';
@@ -6,18 +6,18 @@ import { isRude } from '../names.js';
 
 export const meta = {
   walk: [
-    { text: 'Here is how Secret Agents works. It takes one minute.' },
-    { phase: 'clue', text: 'There are two teams. Each team has a spymaster, who can see on their phone which words belong to their team.' },
-    { phase: 'clue', text: 'The spymaster gives one word and a number. Ocean, two, means two of our words have to do with the ocean.' },
+    { text: 'Here is how Word Turf works. It takes one minute.' },
+    { phase: 'clue', text: 'There are two teams. Each team has a captain, who can see on their phone which words belong to their team.' },
+    { phase: 'clue', text: 'The captain gives one word and a number. Ocean, two, means two of our words have to do with the ocean.' },
     { phase: 'guess', text: 'Teammates talk it over and tap the words they think the clue means. A right word keeps your turn going.' },
     { text: 'The first team to find all its words wins. But tap the trap word, and your team loses on the spot.' },
   ],
   id: 'agents',
   teams: true,   // players choose their side on the join screen
-  name: 'Secret Agents',
+  name: 'Word Turf',
   min: 4,
   max: 16,
-  blurb: 'Spymasters give one-word clues to find their team\'s words.',
+  blurb: 'Captains give one-word clues. Claim your team\'s words before the other team.',
 };
 
 export const WORDS = [
@@ -51,7 +51,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   else if (sameCrowd) players.forEach(p => (teamOf[p.pid] = prev.teamOf[p.pid]));
   else shuffle(players.map(p => p.pid), rnd).forEach((pid, i) => (teamOf[pid] = i % 2));
   const team = t => players.filter(p => teamOf[p.pid] === t).map(p => p.pid);
-  // Spymasters rotate each game.
+  // Captains rotate each game.
   const k = (prev?.round || 0);
   // A real person gives the clues whenever a team has one: a bot can't think of a clue, and can't follow one either.
   const isBot = pid => String(pid).startsWith('bot-');
@@ -156,23 +156,23 @@ export function tick(s, now = Date.now()) {
 
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every time
 export function narration(s) {
-  if (s.phase === 'clue') return s.history.length === 0 && !s.clue ? `Welcome to Secret Agents! ${T(s)[s.turn]} goes first. Spymasters, check your phones for the secret key.` : `${T(s)[s.turn]}, your spymaster is thinking.`;
+  if (s.phase === 'clue') return s.history.length === 0 && !s.clue ? `Welcome to Word Turf! ${T(s)[s.turn]} goes first. Captains, check your phones for the secret key.` : `${T(s)[s.turn]}, your captain is thinking.`;
   if (s.phase === 'guess' && s.lastEvent === 'clue') return `${s.clue.word}, ${s.clue.n}.`;
-  if (s.phase === 'over') return s.why === 'trap' ? `Oh no, the trap! ${T(s)[s.winner]} wins!` : `${T(s)[s.winner]} found all their agents and wins!`;
+  if (s.phase === 'over') return s.why === 'trap' ? `Oh no, the trap! ${T(s)[s.winner]} wins!` : `${T(s)[s.winner]} found all their words and wins!`;
   return '';
 }
 
 export function cue(s) {
-  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: T(s)[s.turn], sub: 'Spymaster, give a clue' };
+  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: T(s)[s.turn], sub: 'Captain, give a clue' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
-  if (s.phase === 'over') return { sound: s.why === 'trap' ? 'lose' : 'win', wait: 1500, title: `${T(s)[s.winner]} Wins!`, sub: s.why === 'trap' ? 'The other team hit the trap' : 'All agents found', tone: s.why === 'trap' ? 'blood' : 'dawn', fx: s.why === 'trap' ? 'claws' : 'confetti' };
+  if (s.phase === 'over') return { sound: s.why === 'trap' ? 'lose' : 'win', wait: 1500, title: `${T(s)[s.winner]} Wins!`, sub: s.why === 'trap' ? 'The other team hit the trap' : 'All words found', tone: s.why === 'trap' ? 'blood' : 'dawn', fx: s.why === 'trap' ? 'claws' : 'confetti' };
   return null;
 }
 
 export function cueEvent(s) {
   if (!s.eventId || !s.last) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: rot(['An agent!', 'Good find.', 'That is one of yours.', 'Another agent found.'], s.eventId) };
-  if (s.lastEvent === 'miss') return { id: s.eventId, sound: 'death', say: s.last.key === 'n' ? 'A bystander.' : 'That one belongs to the other team!' };
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: rot(['One of yours!', 'Good find.', 'That is one of yours.', 'Another one claimed.'], s.eventId) };
+  if (s.lastEvent === 'miss') return { id: s.eventId, sound: 'death', say: s.last.key === 'n' ? 'Nobody\'s word.' : 'That one belongs to the other team!' };
   return null;
 }
 
@@ -239,12 +239,12 @@ export function phoneView(s, pid) {
 const KEY_CLASS = k => (k === 0 ? 'k0' : k === 1 ? 'k1' : k === 'x' ? 'kx' : k === 'n' ? 'kn' : '');
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'over' || v.why !== 'trap');
-  const side = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.turn === i && v.phase !== 'over' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.left}</div><p class="muted small">agents left</p><p class="small">Spymaster: <b>${esc(t.spy)}</b></p><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
+  const side = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.turn === i && v.phase !== 'over' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.left}</div><p class="muted small">words left</p><p class="small">Spymaster: <b>${esc(t.spy)}</b></p><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
   const grid = `<div class="agrid">${v.board.map(b => `<div class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : ''} ${v.phase === 'over' && !b.revealed ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.last && v.last.i === b.i ? 'flipnow' : ''}"><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.map(esc).join(', ')}</small>` : ''}</div>`).join('')}</div>`;
   let status = '';
-  if (v.phase === 'clue') status = `<p class="say"><b class="tc${v.turn}">${esc(v.teams[v.turn].name)}</b>: ${esc(v.teams[v.turn].spy)} is thinking of a clue…</p><p class="muted center">The spymaster sees which words belong to the team and types one word that links some of them.</p>`;
+  if (v.phase === 'clue') status = `<p class="say"><b class="tc${v.turn}">${esc(v.teams[v.turn].name)}</b>: ${esc(v.teams[v.turn].spy)} is thinking of a clue…</p><p class="muted center">The captain sees which words belong to the team and types one word that links some of them.</p>`;
   if (v.phase === 'guess') status = `<div class="clueline"><span class="tc${v.turn}">${esc(v.teams[v.turn].name)}</span><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i><small>${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left${v.endVotes ? ` · ${v.endVotes} want to stop` : ''}</small></div><p class="muted center">${esc(v.teams[v.turn].name)}: on your phones, tap the ${v.clue.n} word${v.clue.n === 1 ? '' : 's'} you think go${v.clue.n === 1 ? 'es' : ''} with “${esc(v.clue.word)}”.</p>`;
-  if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : 'All agents found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : 'All words found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const ctl = v.phase === 'over' ? '' : `<button class="btn ghost" data-host="next">End ${esc(v.teams[v.turn].name)}'s turn</button>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${status}${grid}${ctl}</div>${side}</div>`;
 }
@@ -252,7 +252,7 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   let h = '';
   const grid = clickable => `<div class="agrid small">${v.board.map(b => `<button class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : v.isSpy || v.phase === 'over' ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.myVote === b.i ? 'mine' : ''}" ${clickable && !b.revealed ? `data-v="${b.i}"` : 'disabled'}><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.length}</small>` : ''}</button>`).join('')}</div>`;
-  const head = `<p class="muted"><b class="tc${v.team}">${esc(v.teamName || '')}</b>${v.isSpy ? ' · <b>Spymaster</b>' : ''} · agents left: ${esc(v.names?.[0] || 'Sun')} ${v.left?.[0]} · ${esc(v.names?.[1] || 'Moon')} ${v.left?.[1]}</p>`;
+  const head = `<p class="muted"><b class="tc${v.team}">${esc(v.teamName || '')}</b>${v.isSpy ? ' · <b>Captain</b>' : ''} · words left: ${esc(v.names?.[0] || 'Sun')} ${v.left?.[0]} · ${esc(v.names?.[1] || 'Moon')} ${v.left?.[1]}</p>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'over') h = `${head}<h2 class="${v.winner === v.team ? 'win' : 'lose'}">${v.winner === v.team ? 'Your team won!' : 'Your team lost'}</h2>${grid(false)}`;
   else if (v.isSpy && v.phase === 'clue' && v.myTurn) h = `${head}<h2>You give the clue</h2><div class="ahelp"><p>Only you can see the colors. Your team must find the words in <b class="tc${v.team}">your color</b>.</p><p>Type <b>one word</b> that links some of them, and <b>how many</b> it links. Example: <i>ocean 2</i> for WAVE and SHIP.</p><p>Don't lead them to the <b>black trap</b>: picking it loses the game.</p></div>${grid(false)}<form id="af2"><div class="row"><input id="cw" maxlength="20" placeholder="One word" autocomplete="off" required><input id="cn" type="number" inputmode="numeric" min="1" max="9" value="2" class="num" required></div><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;

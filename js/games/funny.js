@@ -355,7 +355,7 @@ export function audienceView(s, pid) {
   if (s.phase !== 'vote') return null;
   const m = s.matchups[s.m];
   if (!m.answers[m.a] || !m.answers[m.b]) return null;
-  return { q: PT(s, m.prompt), options: [m.a, m.b].map(p => ({ v: p, label: m.answers[p] })), picked: m.aud?.[pid] || null };
+  return { q: PT(s, m.prompt), options: [m.a, m.b].map(p => ({ v: p, label: shown(m, p) })), picked: m.aud?.[pid] || null };
 }
 export function audienceAct(s, pid, a) {
   if (s.phase !== 'vote' || a?.type !== 'aud') return;

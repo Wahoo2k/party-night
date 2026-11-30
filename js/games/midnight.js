@@ -1,17 +1,18 @@
-// Midnight Wolves: a ten-minute werewolf game with one night and one vote. Three extra role cards sit in
+// Werewolf: Quick Night (was Midnight Wolves; a mode inside Werewolf's card since 29 Nov 2026): a ten-minute werewolf game with one night and one vote. Three extra role cards sit in
 // the middle. At night some roles peek at or swap cards, so you may not be what you started as!
 // Then everyone talks and votes once. Village wins if a wolf is voted out.
 import { esc } from '../ui.js';
 
 export const meta = {
   id: 'midnight',
-  name: 'Midnight Wolves',
+  name: 'Werewolf: Quick Night',
+  short: 'Quick Night',
   min: 3,
   max: 10,
-  blurb: 'One night, one vote, ten minutes. Who is the wolf?',
+  blurb: 'Werewolf in ten minutes, for 3 or more: one night, one vote. Who is the wolf?',
   // The walkthrough: a sample game on the real screens (see walkStart in js/tv.js).
   walk: [
-    { text: 'Midnight Wolves is one night and one vote. Here is the whole game in a minute.' },
+    { text: 'Quick Night is one night and one vote. Here is the whole game in a minute.' },
     { phase: 'look', text: 'Everyone gets one role card on their phone. Three more cards sit face down in the middle. Remember yours.' },
     { phase: 'night', text: 'There is only one night. Some roles peek at a card. Some swap cards around. Your own card might be swapped without you knowing.' },
     { phase: 'morning', text: 'In the morning your phone tells you only what you did or saw. Not what happened to your card afterwards.' },
@@ -122,7 +123,7 @@ export function hostAct(s, a, now = Date.now()) {
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
 
 export function narration(s) {
-  if (s.phase === 'look') return 'Welcome to Midnight Wolves. Look at your card, then keep it secret. Three more cards lie face down in the middle of the village.';
+  if (s.phase === 'look') return 'Welcome to Quick Night. Look at your card, then keep it secret. Three more cards lie face down in the middle of the village.';
   if (s.phase === 'night') return 'Everyone, close your eyes… just kidding. Look at your phone. If you have a night power, use it now. Everyone else, tap anything so nobody can tell.';
   if (s.phase === 'morning') return 'The sun rises. Check what you learned in the night.';
   if (s.phase === 'day') return 'Now talk! Who is a wolf? Remember, your card may have changed in the night. You have three minutes.';
@@ -131,7 +132,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'look') return { sound: 'join', wait: 700, title: 'Midnight Wolves', sub: 'Check your card', tone: 'night' };
+  if (s.phase === 'look') return { sound: 'join', wait: 700, title: 'Quick Night', sub: 'Check your card', tone: 'night' };
   if (s.phase === 'night') return { sound: 'night', wait: 1800, title: 'Night falls', tone: 'night', ambient: 'crickets' };
   if (s.phase === 'morning') return { sound: 'dawn', wait: 1500, title: 'Morning', tone: 'dawn' };
   if (s.phase === 'day') return { sound: 'join', wait: 500 };

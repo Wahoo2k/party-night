@@ -1,7 +1,7 @@
 // What this TV may play. The TV has a private id of its own; an account is linked to it from a phone (the website's
 // account page), and the server then says which packs that account owns. Nothing is locked unless the shop is on.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { FREE, ON_SALE as PACKS, SELLING, IN_APP, packOf } from './packs.js';
+import { FREE, ON_SALE as PACKS, SELLING, IN_APP, packOf, baseOf } from './packs.js';
 import { store, DEMO } from './ui.js';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -23,9 +23,9 @@ const fresh = () => Date.now() - (own.at || 0) < WEEK;
 const has = id => fresh() && (own.pass || own.screen || own.packs.includes(packOf(id)?.id));
 // Each game this TV has not bought can be played once for free; after that it is locked until it is bought.
 let tried = store.get('pg-tried') || {};
-export const canTry = id => SHOP && !FREE.includes(id) && !has(id) && !tried[id];
-export const markTried = id => { if (canTry(id)) { tried = { ...tried, [id]: Date.now() }; store.set('pg-tried', tried); } };
-export const locked = id => SHOP && !FREE.includes(id) && (!has(id) ? !!tried[id] : busy);
+export const canTry = id => (id = baseOf(id), SHOP && !FREE.includes(id) && !has(id) && !tried[id]);
+export const markTried = id => { id = baseOf(id); if (canTry(id)) { tried = { ...tried, [id]: Date.now() }; store.set('pg-tried', tried); } };
+export const locked = id => (id = baseOf(id), SHOP && !FREE.includes(id) && (!has(id) ? !!tried[id] : busy));
 // The games this TV has bought (not the free ones), for the "Yours" row.
 export const ownedGames = () => (SHOP && fresh() && !own.pass && !own.screen && own.packs.length < PACKS.length ? PACKS.filter(p => own.packs.includes(p.id)).flatMap(p => p.games) : [])   // with a pass or every pack, everything is yours and the row says nothing;
 // An access code typed on this screen (Settings) opens every game here for a while, with no account: for app-store

@@ -13,7 +13,7 @@ export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'fib', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'clash', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'midnight', 'bluffcards', 'truths', 'survive'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'straight', 'bluffcards', 'truths', 'survive'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
   { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['memory', 'copycat', 'hunt', 'freeze', 'shake', 'dash'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'oneword', 'crew', 'letters', 'grid', 'wordhunt'] },
@@ -27,7 +27,11 @@ export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the w
 export const SHOW_LATER = true;
 export const PRICES = { pack: 9.99, bundle: 24.99, passYear: 19.99, passNight: 4.99 };
 export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
-export const packOf = id => (FREE.includes(id) ? { id: 'free', name: 'Free' } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
+// Modes: a game that lives inside another game's card (Werewolf's ten-minute Quick Night). It belongs to that game's
+// pack, has no card of its own in the launcher or on the website, and shares its free try.
+export const MODES = { midnight: 'werewolf' };
+export const baseOf = id => MODES[id] || id;
+export const packOf = id => (id = baseOf(id), FREE.includes(id) ? { id: 'free', name: 'Free' } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
 
 // The shop switch. While false every game is open to everyone; add ?shop=1 to the TV page to try the locks.
 export const SELLING = true;

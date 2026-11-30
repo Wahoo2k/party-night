@@ -1,6 +1,6 @@
 // Every game's name and player counts, without the game itself. Made by tools/gamelist.mjs. Do not edit by hand.
 export const INFO = {
-  agents: ["Secret Agents", 4, 16],
+  agents: ["Word Turf", 4, 16],
   auction: ["Going Once", 3, 8],
   bingo: ["Bingo", 2, 40],
   blackjack: ["Blackjack", 1, 8],
@@ -17,7 +17,7 @@ export const INFO = {
   copycat: ["Copy Cat", 1, 20],
   crew: ["Clue Crew", 3, 12],
   crowd: ["Crowd Says", 2, 16],
-  dares: ["Secret Missions", 3, 20],
+  dares: ["Pull It Off", 3, 20],
   dash: ["Doodle Dash", 3, 12],
   deepcut: ["Deep Cut", 2, 20],
   doodle: ["Doodle Bluff", 3, 10],
@@ -40,7 +40,7 @@ export const INFO = {
   meld: ["Mind Meld", 2, 20],
   memory: ["Memory Match", 1, 8],
   meter: ["Room Meter", 3, 16],
-  midnight: ["Midnight Wolves", 3, 10],
+  midnight: ["Werewolf: Quick Night", 3, 10],
   missions: ["Inside Job", 5, 10],
   mystery: ["Mystery Manor", 4, 10],
   oneword: ["One Word", 3, 12],
@@ -56,6 +56,7 @@ export const INFO = {
   spin: ["Spin & Solve", 2, 8],
   split: ["House Divided", 3, 16],
   story: ["Silly Story", 2, 10],
+  straight: ["Straight Face", 3, 10],
   survive: ["Last One Standing", 2, 12],
   taboo: ["Don't Say It", 4, 16],
   topspot: ["Top Spot", 2, 20],
@@ -63,5 +64,5 @@ export const INFO = {
   truths: ["Two Truths & a Lie", 3, 12],
   werewolf: ["Werewolf", 5, 16],
   whosaid: ["Who Said That?", 3, 12],
-  wordhunt: ["Secret Word Hunt", 4, 12],
+  wordhunt: ["Yes, No, Maybe", 4, 12],
 };

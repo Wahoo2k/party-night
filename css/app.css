@@ -763,7 +763,7 @@ p.center .clock{display:inline-block;font-size:1em;margin:0 0 0 8px;padding:2px 
 .whlog .wht:last-child{outline:3px solid #fff}
 .whbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .whbtns .wht{padding:20px 6px;font-size:20px;cursor:pointer}.whbtns .wht.yes{grid-column:1}.whbtns .wht.off{grid-column:1/-1}
-.role.insider{padding:16px;border-radius:16px;background:#3a2050;border:2px solid #c48fff}
+.role.mole{padding:16px;border-radius:16px;background:#3a2050;border:2px solid #c48fff}
 /* midnight wolves */
 .mwcard{display:inline-grid;justify-items:center;gap:4px;padding:10px 12px;border-radius:12px;background:#f4e9c1;color:#0e1230;min-width:92px}
 .mwcard span{font-size:34px;line-height:1}.mwcard b{font-size:13px}
@@ -790,7 +790,7 @@ p.center .clock{display:inline-block;font-size:1em;margin:0 0 0 8px;padding:2px 
 .mscard{display:grid;place-items:center;width:120px;aspect-ratio:5/7;border-radius:12px;border:0;font:900 18px/1 Outfit,sans-serif;color:#fff;animation:ccdrop .5s both;cursor:pointer}
 .mscard.ok{background:#3fa34d}.mscard.fail{background:#a8261c}
 .role.crew{padding:16px;border-radius:16px;background:#1f3a5a;border:2px solid #7fb4ff;margin-top:12px}
-.role.insider{margin-top:12px}
+.role.mole{margin-top:12px}
 /* secret missions */
 .dclaim{padding:12px 16px;margin:10px 0;border-radius:14px;background:#ffcf6b;color:#0e1230;animation:rise .4s both}
 .dclaim small{display:block;margin-top:4px;font-weight:700}
@@ -943,8 +943,11 @@ svg.sk.anim path{stroke-dasharray:1;stroke-dashoffset:1;animation:skdraw .4s lin
 /* ---------- shared kit: emoji art, timer bar, winners' ceremony ---------- */
 body{font-family:Outfit,system-ui,'Noto Sans Symbols','Noto Sans Symbols 2','Noto Color Emoji',sans-serif}
 #tbar{position:fixed;left:0;right:0;top:0;height:10px;z-index:15;background:#0b0e2a;pointer-events:none}
-#tbar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3ed6a0,#ffd166);border-radius:0 6px 6px 0;box-shadow:0 0 14px #ffd16688}
-#tbar.hurry span{background:linear-gradient(90deg,#ff8a5c,#e2483d);box-shadow:0 0 18px #e2483dcc;animation:pulse .5s infinite}
+#tbar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3ed6a0,#ffd166);box-shadow:0 0 14px #ffd16688;transform-origin:0 50%;will-change:transform}
+#tbar.hurry span{background:linear-gradient(90deg,#ff8a5c,#e2483d);box-shadow:0 0 18px #e2483dcc}
+/* the last ten seconds blink the whole strip; it no longer pulses the bar's size, which fought the glide and jerked it */
+#tbar.hurry{animation:tbarblink .5s ease-in-out infinite alternate}
+@keyframes tbarblink{to{opacity:.6}}
 body.phone #tbar{display:none}
 .ceremony{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3*var(--vh,1vh));text-align:center;background:radial-gradient(ellipse at 50% 60%,#232a7a 0,#0a0d2c 55%,#05071a 100%);animation:cerin .5s both}
 .ceremony.out{opacity:0;transition:opacity .5s}
@@ -3235,3 +3238,22 @@ body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-heig
 /* Access code entry (Settings) */
 .codebox input{font:800 clamp(22px,3vw,34px) Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;width:min(80vw,520px);padding:.4em .6em;border-radius:14px;border:2px solid #ffffff55;background:#0b0f2c;color:#fff}
 .codebox input:focus{outline:3px solid var(--gold,#FFC83D)}
+/* Straight Face */
+.sfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(110px,calc(12*var(--vw,1vw)),190px),1fr));gap:clamp(8px,calc(1*var(--vw,1vw)),16px);margin:12px 0}
+.sftile{position:relative;display:grid;justify-items:center;gap:2px;padding:12px 8px 14px;border-radius:16px;background:#1f2553;border:2px solid var(--line);text-align:center}
+.sftile.in{border-color:#2fbf71aa}
+.sftile .sfnum{font:900 clamp(40px,calc(5.2*var(--vw,1vw)),84px)/1 Rubik,Outfit,sans-serif;color:#ffd166}
+.sftile span{font-weight:800;font-size:clamp(15px,calc(1.4*var(--vw,1vw)),24px)}
+.sftile small{color:var(--dim);font-size:clamp(12px,calc(1*var(--vw,1vw)),17px)}
+.sftile .sfcall{color:#ffcf6b}
+.sftile em{font-style:normal;font-weight:900;font-size:clamp(16px,calc(1.6*var(--vw,1vw)),28px);color:#7df0b5}
+.sftile em.neg{color:#ff8a8a}
+.sftile.flip{animation:sfflip .6s cubic-bezier(.2,.8,.2,1) both}
+.sftile.liar{background:#3a1f3a}.sftile.caught{border-color:#ff5a4e;box-shadow:0 0 0 3px #ff5a4e55}
+.sftile.honest{background:#1c3a3a}
+@keyframes sfflip{from{transform:rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+.sfmine{display:grid;justify-items:center;gap:2px;margin:6px 0 12px;padding:14px;border-radius:18px;background:#0e1230;border:2px dashed #ffd16688}
+.sfmine b{font:900 72px/1 Rubik,Outfit,sans-serif;color:#ffd166}
+.sfmine small{color:var(--dim)}
+.sfpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.sfpad .btn{min-height:68px;font-size:30px;font-weight:900}

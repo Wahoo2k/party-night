@@ -1,8 +1,8 @@
 {
 "agents": {
-"small": "SECRET",
-"big": "AGENTS",
-"tag": "One clue. Many words. No slips.",
+"small": "WORD",
+"big": "TURF",
+"tag": "One clue. Claim your words.",
 "art": "../art/agents-art.jpg",
 "spine": "#b8751d",
 "top": "#e6a755",
@@ -170,9 +170,9 @@
 "motif": ""
 },
 "dares": {
-"small": "SECRET",
-"big": "MISSIONS",
-"tag": "Pull off dares without getting caught.",
+"small": "PULL IT",
+"big": "OFF",
+"tag": "Secret dares. Sneak them in.",
 "art": "../art/dares-art.jpg",
 "spine": "#b8521d",
 "top": "#e68655",
@@ -401,8 +401,8 @@
 "motif": ""
 },
 "midnight": {
-"small": "MIDNIGHT",
-"big": "WOLVES",
+"small": "WEREWOLF",
+"big": "QUICK NIGHT",
 "tag": "One night. One vote. Ten minutes.",
 "art": "../art/midnight-art.jpg",
 "spine": "#1d54b8",
@@ -631,13 +631,24 @@
 "motif": ""
 },
 "wordhunt": {
-"small": "SECRET",
-"big": "WORD HUNT",
-"tag": "Twenty questions. One knows.",
+"small": "YES, NO,",
+"big": "MAYBE",
+"tag": "Find the word. Find the mole.",
 "art": "../art/wordhunt-art.jpg",
 "spine": "#b8791d",
 "top": "#e6ab55",
 "accent": "#2ED3B7",
 "motif": ""
+},
+"straight": {
+"small": "STRAIGHT",
+"big": "FACE",
+"tag": "Claim anything. Don't blink.",
+"art": "",
+"spine": "#3d2fa8",
+"top": "#7c6cf0",
+"accent": "#FFC83D",
+"motif": "",
+"style": "funny"
 }
 }
