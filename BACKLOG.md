@@ -816,3 +816,14 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   the real TV.
 - Spin & Solve final-round host lines recorded (voice job, Tom said "record it"): all nine new sentences are in the
   manifest. Not heard by ear.
+
+## 2026-11-30: logo intro waits for its pieces, holds longer, tagline
+- Tom on the Play test build: the opening logo went by so fast he barely saw it. Its clock started when the page
+  opened, so on a slow first launch on the TV most of it ran before the couch picture and title font had loaded.
+- Now the intro waits on its dark backdrop until the couch picture and the Rubik font are in (at most 2.5 s), then
+  plays: couch drops and tips, name lands, confetti, then **"Dignity optional."** fades in. About 4.3 s from the start
+  of the animation; the logo sting starts with the animation, not before. A button skips it only after the name has
+  landed (1.7 s), so the OK press that opened the app can't cut it short.
+- Web-only change: live on the TV app without a new Play upload.
+- Checked: all tests; in a local browser with the couch picture slowed down, screenshots through the intro (name and
+  tagline shown, gone after the end). Not checked: the real TV, the sting by ear.

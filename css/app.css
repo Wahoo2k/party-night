@@ -3279,7 +3279,10 @@ body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-heig
 .liconf{position:absolute;left:50%;top:38%;width:0;height:0}
 .liconf i{position:absolute;width:1.3vmin;height:.7vmin;border-radius:2px;background:var(--c);opacity:0;animation:liconf 1.5s cubic-bezier(.1,.7,.3,1) both;animation-delay:calc(1.2s + var(--d))}
 @keyframes liconf{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*46vw),calc(var(--y)*44vh + 30vh)) rotate(var(--r))}}
-@media (prefers-reduced-motion:reduce){.licouch,.liname b,.liconf i{animation-duration:.01s;animation-delay:0s}}
+.litag{opacity:0;font:600 clamp(18px,2.2vw,38px)/1 Outfit,system-ui,sans-serif;color:#2ED3B7;letter-spacing:.04em;animation:litag .6s ease-out both;animation-delay:1.9s}
+@keyframes litag{0%{opacity:0;transform:translateY(1.5vh)}100%{opacity:1;transform:none}}
+.logointro:not(.go) .licouch,.logointro:not(.go) .liname b,.logointro:not(.go) .liconf i,.logointro:not(.go) .litag{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.licouch,.liname b,.liconf i,.litag{animation-duration:.01s;animation-delay:0s}}
 /* Bingo picture calls on the big stage: the word under the picture stays inside the ball ("Penguin" ran off it). */
 body.onstage[data-game=bingo] .ball.pictures small{font-size:.26em;max-width:82%;line-height:1.05;text-align:center;overflow-wrap:anywhere}
 /* Spin & Solve, everyone at once (30 Nov) */
