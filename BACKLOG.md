@@ -702,3 +702,16 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   40 ms are dropped), then slower, deeper and a bit louder as it stops; about 34 clicks a spin. Synthesized, so no
   file to record. The drumroll at the start of a spin is now a short whoosh, so the clicks carry it. Silent in the
   lobby preview. Checked: a spin in a local browser made 34 clicks with no errors. Not heard by ear.
+
+## 2026-11-30 (morning): sign-in emails moved from iCloud to Resend
+- Problem: Tom's sign-in codes arrived about six minutes late (Supabase handed them to iCloud's mail server at once;
+  iCloud held them). iCloud is a personal mailbox, not a sender for automated mail.
+- Fix: Supabase Auth custom SMTP now uses Resend (smtp.resend.com, port 465, user `resend`, Tom's API key).
+  Sender unchanged: Toolshed Apps <support@toolshedapps.com>. toolshedapps.com is verified in Resend (team
+  "toolshedapps"); DNS at Namecheap gained TXT `resend._domainkey` and CNAMEs `send` and `rsend`. iCloud's MX, SPF
+  and DKIM records are untouched, so normal mail still goes through iCloud. Resend's optional receiving MX record
+  was NOT added (it would divert incoming mail).
+- This Supabase project is shared with YardShelf, so its sign-in emails moved too.
+- Checked: a code requested after the switch arrived at once and Resend's log shows it Delivered.
+- The code box on the account and admin pages now says "Code from the email" (codes are 8 digits, it said 6).
+- Yesterday's Google site-verification TXT record on toolshedapps.com must stay (Play Console website check).
