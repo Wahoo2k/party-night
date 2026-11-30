@@ -1721,6 +1721,27 @@ function watchUnlock() {
   }, 4000);
 }
 if (SHOP) refreshOwn().then(() => { if (!host.state) render(); });
+// The logo intro: once per sitting, when the screen first opens on the menu. The couch drops in and tips, the name
+// lands, confetti pops. Any button skips it. No voice: the sound is one recorded sting (audio/sfx/logo.mp3) and it
+// stays silent until that exists or when sound effects are off.
+function logoIntro() {
+  const qs = new URLSearchParams(location.search);
+  let seen = false; try { seen = !!sessionStorage.getItem('cc-intro'); sessionStorage.setItem('cc-intro', '1'); } catch {}
+  if (seen || host.state || host.intro || qs.has('demo') || qs.has('nointro') || document.body.classList.contains('demo')) return;
+  const el = document.createElement('div'); el.className = 'logointro'; el.setAttribute('aria-hidden', 'true');
+  const bits = Array.from({ length: 34 }, (_, i) => `<i style="--x:${(Math.random() * 2 - 1).toFixed(2)};--y:${(-0.3 - Math.random()).toFixed(2)};--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.25).toFixed(2)}s;--c:${['#FF5A4E', '#FFC83D', '#2ED3B7', '#FFF4E0'][i % 4]}"></i>`).join('');
+  el.innerHTML = `<div class="lis"><img class="licouch" src="art/couch.svg" alt=""><div class="liname"><b>Couch</b><b class="g">Commotion</b></div><div class="liconf">${bits}</div></div>`;
+  document.body.append(el);
+  let snd = null, done = false;
+  const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio('audio/sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
+  const end = () => { if (done) return; done = true; el.classList.add('out'); removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); setTimeout(() => el.remove(), 450); };
+  // The first press only starts the sound where the browser was holding it back; after the name has landed, a press skips.
+  const born = Date.now();
+  const skip = e => { if (Date.now() - born < 900) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
+  addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
+  sound(); setTimeout(end, 3200);
+}
+logoIntro();
 // Counts and switches for the admin page (js/track.js): this screen opened, uncaught errors, games turned off.
 track('tv_open'); watchErrors('tv', () => (host.state ? host.gameId : null)); flags(() => { if (!host.state) render(); });
 // While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are

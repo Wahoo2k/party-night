@@ -3268,3 +3268,17 @@ body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-heig
 .invnews{display:flex;gap:10px;align-items:flex-start;color:var(--dim);font-weight:400;text-align:left}.invnews input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0;accent-color:#2ED3B7}
 .invmsg:empty{display:none}
 .invite .tiny{font-size:12px}
+
+/* Logo intro (once per sitting, when the TV page opens) */
+.logointro{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:radial-gradient(120% 140% at 30% 0%,#2a2670 0%,#14123A 55%,#0b0f2c 100%);transition:opacity .4s ease}
+.logointro.out{opacity:0;pointer-events:none}
+.lis{position:relative;display:grid;justify-items:center;gap:2vh}
+.licouch{width:min(38vw,56vh);height:auto;transform-origin:50% 85%;animation:licouch 1.5s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes licouch{0%{transform:translateY(-120vh) rotate(0deg)}38%{transform:translateY(0) rotate(0deg) scale(1.12,.84)}52%{transform:translateY(-7vh) rotate(7deg) scale(.96,1.05)}66%{transform:translateY(0) rotate(-3deg) scale(1.06,.93)}80%{transform:translateY(-2vh) rotate(2deg)}100%{transform:none}}
+.liname{font:900 clamp(40px,9vw,150px)/.92 Rubik,system-ui,sans-serif;text-transform:uppercase;text-align:center;color:#FFF4E0;letter-spacing:.01em}
+.liname b{display:block;opacity:0;animation:liname .5s cubic-bezier(.2,1.6,.4,1) both}.liname b:first-child{animation-delay:.95s}.liname b.g{color:#FFC83D;animation-delay:1.15s}
+@keyframes liname{0%{opacity:0;transform:scale(2.4) rotate(-6deg)}70%{opacity:1;transform:scale(.94) rotate(1deg)}100%{opacity:1;transform:none}}
+.liconf{position:absolute;left:50%;top:38%;width:0;height:0}
+.liconf i{position:absolute;width:1.3vmin;height:.7vmin;border-radius:2px;background:var(--c);opacity:0;animation:liconf 1.5s cubic-bezier(.1,.7,.3,1) both;animation-delay:calc(1.2s + var(--d))}
+@keyframes liconf{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*46vw),calc(var(--y)*44vh + 30vh)) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.licouch,.liname b,.liconf i{animation-duration:.01s;animation-delay:0s}}

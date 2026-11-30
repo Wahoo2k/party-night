@@ -622,3 +622,12 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Privacy page: new section on "email me the link", Resend listed as a provider, date 30 Nov.
 - Not done: admin page tiles for invite and email arrivals and the list size (party-ops change written, not deployed; clicks already show `invite:*`). A double opt-in for the new-games list (today someone could tick the box for another person's address; they get the one email with an unsubscribe link).
 - Checked: all tests; in a local browser, the card at game end and in the lobby on a 390 px phone, a half-typed email surviving redraws and the move to the lobby, the bad-email message. Not checked: the share menu on a real phone, the live `party-mail` function from a browser, any real email (no key yet).
+
+## 2026-11-30: logo intro
+- When the TV page first opens (once per sitting, not in the website demo, not when a game is resuming): the couch
+  drops in and tips, the name lands, confetti pops; about three seconds, any button skips it. `logoIntro()` in
+  `js/tv.js`, `?nointro` turns it off.
+- Sound: one recorded sting, `audio/sfx/logo.mp3` (row "logo" in `audio/SFX.md`), no voice. Silent until the file
+  exists; in a browser the sound waits for the first press, in the TV app it plays straight away.
+- Checked in a local browser: plays once, skips on a key, gone after about three seconds. Not checked: on a real
+  TV, the sound.

@@ -5,6 +5,7 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 ## Effects
 | Name | Uses | What it is for | Prompt to generate |
 |---|---|---|---|
+| logo | 1 | The logo intro when the screen first opens | Playful cartoon sting: a soft springy couch thud and two cushion bounces, then a bright party horn with a confetti pop and a short happy brass button, about 2.5 seconds, no voice |
 | join | 56 | A player joins; a new phase starts | Short bright two-note chime, friendly, like a doorbell ding for a game show, under 1 second |
 | win | 53 | A win or a correct result | Short triumphant brass sting with sparkle, game show winner, about 1.5 seconds |
 | vote | 40 | Voting or a question phase opens | Short suspenseful rising synth whoosh into a soft hit, about 1 second |
