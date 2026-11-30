@@ -1,3 +1,4 @@
+import { SLANG, SLANG_QUIPS, MORE_QUIPS, SIX_SEVEN_LINES } from './slang.js';
 // The host's personality: short lines grouped by moment, shared by every game. Dry and teasing, never about a named
 // player, so each one can be recorded once. Three voices: the host, a gentler set for kids' games, and the night narrator.
 export const QUIPS = {
@@ -62,14 +63,17 @@ export const QUIPS = {
     join: ["A stranger arrives in the village.", "Another soul joins us. How brave."],
   },
 };
+// Extra jokes (and, while SLANG is on, the slang lines) go into the same pools, so every game gets them.
+for (const add of [MORE_QUIPS, SLANG ? SLANG_QUIPS : {}]) for (const [set, moments] of Object.entries(add)) for (const [m, lines] of Object.entries(moments)) QUIPS[set][m] = [...(QUIPS[set][m] || []), ...lines];
+QUIPS.host.sixseven = SIX_SEVEN_LINES; QUIPS.kids.sixseven = SIX_SEVEN_LINES;
 const RAREABLE = ['waiting', 'reveal', 'lobby', 'start', 'again', 'gameover'];
 const NIGHT_GAMES = ['werewolf', 'midnight', 'haunted'];
 const bags = {};
 // One line for a moment, never repeating until that moment's lines have all been heard.
 export function quip(moment, { game = '', kids = false, rnd = Math.random } = {}) {
   const set = NIGHT_GAMES.includes(game) ? 'night' : kids ? 'kids' : 'host';
-  // Once in about fifty lines the host says something nobody asked for, in place of a filler line.
-  if (set === 'host' && RAREABLE.includes(moment) && rnd() < 1 / 50) moment = 'rare';
+  // Once in about thirty lines the host says something nobody asked for, in place of a filler line.
+  if (set === 'host' && RAREABLE.includes(moment) && rnd() < 1 / 30) moment = 'rare';
   const pool = QUIPS[set][moment] || QUIPS.host[moment];
   if (!pool) return '';
   const k = set + ':' + moment;

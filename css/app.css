@@ -3380,3 +3380,12 @@ body.phone:has(#f:not(.hosting)) .wrap{padding-top:12px;padding-bottom:calc(16px
 #f:not(.hosting) .notv p{margin:0}
 #f:not(.hosting) .notv .btn{margin-top:0;min-height:48px;padding:0 12px;font-size:17px;white-space:nowrap}
 #f:not(.hosting) .notv p:last-child:not(:first-child){grid-column:1/-1;text-align:center}
+/* The six-seven moment (js/slang.js): a score lands on 67. Big 6 and 7 seesaw like the hand wave. */
+.sixseven{position:fixed;left:50%;top:42%;z-index:80;display:flex;align-items:center;gap:.3em;transform:translate(-50%,-50%);font:900 clamp(80px,calc(11*var(--vw,1vw)),190px)/1 Rubik,Outfit,sans-serif;color:#FFC83D;text-shadow:0 8px 0 #14123A,0 0 50px #ffc83d88;pointer-events:none;animation:ssin .35s cubic-bezier(.2,1.5,.4,1) both,ssout .4s 2.8s both}
+.sixseven b{display:inline-block;animation:sswave .45s ease-in-out infinite alternate}
+.sixseven b+span+b{animation-delay:-.45s;color:#FF5A4E}
+.sixseven span{font-size:.6em}
+.sixseven small{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:.2em;font:800 clamp(20px,calc(2*var(--vw,1vw)),34px) Outfit,sans-serif;color:#fff4e0;text-shadow:none;white-space:nowrap;background:#14123Add;padding:4px 16px;border-radius:99px}
+@keyframes sswave{from{transform:translateY(-.12em) rotate(-8deg)}to{transform:translateY(.12em) rotate(8deg)}}
+@keyframes ssin{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
+@keyframes ssout{to{transform:translate(-50%,-50%) scale(1.2);opacity:0}}

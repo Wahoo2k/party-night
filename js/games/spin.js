@@ -1,9 +1,10 @@
 // Spin & Solve: a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player spins, and the
 // wheel's value is for everybody; then everyone at once calls a consonant, buys a vowel, or solves. Our own wheel, names and look (inspired by classic TV word-puzzle shows).
+import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
-export const REV = '2026-11-30-final';   // (narration changes don't change what phones send)
+export const REV = '2026-11-30-slang';
 
 export const meta = {
   id: 'spin',
@@ -661,3 +662,4 @@ export function renderPhone(v, el, send) {
     pad.addEventListener('pointerup', () => { if (x0 !== null) fire(); x0 = null; });
   }
 }
+if (SLANG) PUZZLES.push(...SLANG_PUZZLES);   // added at the end, so saved games keep their puzzle numbers

@@ -3,6 +3,7 @@
 // are caught score nothing and pay the callers; honest players who are called wrongly get paid by the callers.
 // Every phase is played by everyone at once (nobody waits for a turn).
 import { esc } from '../ui.js';
+import { SLANG } from '../slang.js';
 
 export const meta = {
   id: 'straight',
@@ -94,6 +95,8 @@ const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.len
 export function narration(s) {
   if (s.phase === 'claim') return s.i === 0 ? 'Welcome to Straight Face! Check your phone for your secret number. Claim any number you like. The bigger the claim, the bigger the points, if nobody calls your bluff.'
     : last(s) ? 'Final round. Double points. Keep a straight face.' : pick(['New numbers. Claim away.', 'Fresh numbers on your phones.', 'Here we go again. Claim something believable.'], s.i);
+  // A six and a seven on the board together: the host can't help himself (slang layer, js/slang.js).
+  if (s.phase === 'call' && SLANG && Object.values(s.claims).includes(6) && Object.values(s.claims).includes(7)) return pick(['A six and a seven up there. I have to say it. Six, seven.', 'Six. Seven. Somebody did that on purpose.'], s.i);
   if (s.phase === 'call') { const hi = Math.max(...Object.values(s.claims)); return hi >= 8 ? pick(['Some very confident claims up there. Anyone buying it?', 'Big numbers. Somebody is lying. Call them out.'], s.i) : pick(['Every claim is up. Who is bluffing? Call one, or trust them all.', 'Look them in the eye. Then call a bluff on your phone.'], s.i); }
   if (s.phase === 'reveal') { const caught = s.result.rows.filter(r => r.lied && r.callers.length).length, got = s.result.rows.filter(r => r.lied && !r.callers.length).length;
     return caught ? pick(['Caught red-handed!', 'Busted. That face gave it away.', 'The room saw right through that.'], s.i) : got ? pick(['Somebody got away with it.', 'Not a flicker. Impressive.', 'Bold. And nobody noticed.'], s.i) : pick(['All honest? How wholesome.', 'Nobody lied. Or nobody got caught.'], s.i); }

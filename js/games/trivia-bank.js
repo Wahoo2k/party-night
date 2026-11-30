@@ -1,3 +1,4 @@
+import { SLANG, SLANG_TRIVIA } from '../slang.js';
 // Trivia Board question bank. Each category has 4 clues, easiest first.
 // a = accepted answers (first is shown); keep facts well established and family-friendly.
 export const CATEGORIES = [
@@ -309,3 +310,4 @@ export const FINALS = [
   { cat: 'Continents', q: 'The smallest continent.', a: ['Australia', 'Oceania'] },
   { cat: 'Space Travel', q: 'The year people first walked on the Moon.', a: ['1969'] },
 ];
+if (SLANG) CATEGORIES.push(SLANG_TRIVIA);

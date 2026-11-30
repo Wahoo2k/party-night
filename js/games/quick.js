@@ -3,6 +3,7 @@
 //   Would You Rather:  pick a side, then guess which side wins.
 //   Most Likely To:    vote for the player most likely to... and score for reading the room.
 import { esc } from '../ui.js';
+import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
 
 export const meta = {
   id: 'quick',
@@ -348,3 +349,4 @@ export function renderPhone(v, el, send) {
 
 // A latecomer can take a seat mid-game, starting from zero.
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; }
+if (SLANG) { HOT.push(...SLANG_HOT); WYR.push(...SLANG_WYR); MLT.push(...SLANG_MLT); }

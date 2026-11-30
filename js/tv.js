@@ -1,4 +1,5 @@
 // TV / host page: owns the room, the player list and the game state.
+import { SLANG, isSixSeven } from './slang.js';
 import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
@@ -541,10 +542,19 @@ function viewFor(pid) {
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
+let sixSeven = {};   // who has had the six-seven moment this game
 let gains = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
 function scoreList() {
   const v = game().tvView(host.state, Date.now());
   return Array.isArray(v.scores) && v.scores[0]?.name && typeof v.scores[0].score === 'number' ? v.scores : null;
+}
+function sixSevenMoment(name) {
+  if (!host.state || host.state.phase === 'over') return;
+  const d = document.createElement('div'); d.className = 'sixseven';
+  d.innerHTML = `<b>6</b><span>🤲</span><b>7</b><small>${esc(name)}</small>`;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 3200);
+  if (sfx.on) play('pop');
+  banter('sixseven');
 }
 function trackScores() {
   if (!host.state) return;
@@ -555,6 +565,8 @@ function trackScores() {
     const p = host.players.find(x => x.name === row.name);
     if (!p) return;
     if (lastScore[p.pid] !== undefined && row.score > lastScore[p.pid]) gains[p.pid] = { n: row.score - lastScore[p.pid], id: ++gainId };
+    // A score that lands on 67 (or 670, 6,700...): the six-seven moment, once per player per game (js/slang.js).
+    if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven[p.pid]) { sixSeven[p.pid] = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length, score: row.score };   // shown on the idle phone
     if (over && host.gameId !== 'imposter' && list.some(x => x.score !== list[0].score)) places[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length };
@@ -1116,7 +1128,7 @@ function startGame(again) {
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
   introArt = true;
-  lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; finalRound = false; finalSaid = false;
+  lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;

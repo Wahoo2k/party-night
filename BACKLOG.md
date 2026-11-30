@@ -906,3 +906,21 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   least 2 letters are typed, and the bet box starts empty with "Lock in my bet" off until there's an amount (typed, or
   Nothing / Half / All in). Off buttons look clearly off (faded, grey). Checked in a local browser: both start off and
   turn on.
+
+## 2026-11-30 (evening): Fresh slang and more jokes, across the games
+- Tom: use all of the slang ideas, across all the games, plus more jokes and funny moments. New `js/slang.js` holds
+  it all with one switch (`SLANG`), so the slang can be turned off when it dates. General slang only (no named shows,
+  characters or creators), nothing mean or crude.
+- **Shared host lines** (`js/quips.js`, used by every game): slang reactions added to streak, all wrong, all right,
+  lead change, runaway, close, last place, winner, comeback, reveal and game over (one or two per moment, about 1 in
+  7–9 lines). Plus ~18 new non-slang jokes across waiting, thirty seconds, time's up, reveal, all wrong, tie, game
+  over, winner, last place, streak, lobby, and 4 new "rare" lines; rare lines now come about 1 in 30 (was 1 in 50).
+- **Six-seven moment** (all games that keep score): when a player's score lands on 67, 670, 6,700 or 67,000, once per
+  player per game, a big seesawing "6 🤲 7" with their name pops up on the TV, a pop sound, and the host says one of
+  4 six-seven lines. In Straight Face, a 6 and a 7 claimed in the same round gets its own call-phase line.
+- **Spin & Solve**: 16 new puzzles in "Things Teens Say" and "Dad Tries Slang". `REV` bumped.
+- **Fill in the Funny**: 11 slang prompts and 9 new non-slang prompts, each with 3 bot answers.
+- **Show of Hands**: 4 slang "hot take" polls, 3 would-you-rathers, 5 most-likely-tos.
+- **Trivia Board**: new category "Do You Speak Teen?" (no cap, mid, rizz, delulu).
+- New lines need recording.
+- Checked: all tests; the six-seven pop-up in a local browser. Not checked: a real game reaching 67, by ear.

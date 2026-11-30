@@ -1,5 +1,6 @@
 // Fill in the Funny (once called Funny Answers): everyone writes answers to silly prompts. Each prompt goes to two players,
 // then the room votes for the funnier answer. A final round where everyone answers one prompt.
+import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { BOT_ANSWERS } from './funny-bots.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
@@ -362,3 +363,4 @@ export function audienceAct(s, pid, a) {
   const m = s.matchups[s.m];
   if (a.pick === m.a || a.pick === m.b) (m.aud = m.aud || {})[pid] = a.pick;
 }
+PROMPTS.push(...MORE_PROMPTS, ...(SLANG ? SLANG_PROMPTS : []));
