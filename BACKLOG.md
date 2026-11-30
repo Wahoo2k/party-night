@@ -826,4 +826,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   landed (1.7 s), so the OK press that opened the app can't cut it short.
 - Web-only change: live on the TV app without a new Play upload.
 - Checked: all tests; in a local browser with the couch picture slowed down, screenshots through the intro (name and
-  tagline shown, gone after the end). Not checked: the real TV, the sting by ear.
+  tagline shown, gone after the end). Tom on the onn 4K (Play internal test build, 30 Nov 11:06): "works great".
