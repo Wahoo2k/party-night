@@ -524,3 +524,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   refund policy text on the site, the "Confirm sign up" email template (still Supabase's default wording).
 - The Supabase org shows an over-quota warning: projects restricted from 14 Dec 2026 unless usage drops or the
   plan changes. This project runs accounts and buying.
+- Later the same night: **Terms** and **Privacy** pages written (they were placeholders while live buying was on).
+  First drafts by Claude, not reviewed by an attorney. Refund policy as drafted: full refund on request within 14
+  days of any payment (Tom has not confirmed this). FAQ corrected (9 free games, 4 screens / 2 at once, launch
+  bundle, refunds). `SELLING` now also opens the shop on the site: pricing buttons link to the account page and
+  `data-shop="open|closed"` blocks swap. "Confirm sign up" email reworded with a code and a link.
+- Supabase usage: last cycle went over on egress (5 GB free). This cycle 2.34 GB by day 13. Rooms run on Supabase
+  Realtime in the same project, so play adds to egress. Pro plan is the fix if it stays over; Tom's call.
