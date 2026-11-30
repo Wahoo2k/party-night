@@ -578,3 +578,4 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 ## 29 Nov 2026 — iPhone app: zoom on the QR scanner
 - The scan screen in iosapp/App.js now zooms: pinch with two fingers, or tap the 1× / 2× / 4× buttons above "Type the code instead". Zoom resets each time the scanner opens and is capped at 60% of the lens range (past that the image is too blurry to read a code). The hint under the title says "Too far away? Pinch to zoom."
 - Verified: the iOS bundle builds (`npx expo export --platform ios`). Not verified: on a real iPhone. Needs a new EAS build and TestFlight to try, and the pinch feel (speed) may need tuning.
+- Built and uploaded to TestFlight from Tom's Mac with xcodebuild (Expo credits used up; the GitHub workflow has no EXPO_TOKEN). The copy-paste command is now in iosapp/README.md under "Later builds".
