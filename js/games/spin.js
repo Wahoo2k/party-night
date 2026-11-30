@@ -203,7 +203,7 @@ export function cue(s) {
   return null;
 }
 export function cueEvent(s) {
-  if (s.lastEvent === 'spin' && s.phase === 'spinning') return { id: s.eventId, sound: 'drumroll', say: '', delay: 0 };
+  if (s.lastEvent === 'spin' && s.phase === 'spinning') return { id: s.eventId, sound: 'whoosh', say: '', delay: 0 };   // the peg clicks carry the spin
   return null;
 }
 
@@ -294,6 +294,25 @@ function wheelSvg(size = 300, id = 'w', hi = null) {
 }
 const hubText = w => (w === null || w === undefined ? '<b>SPIN</b>' : w === 'wipe' ? '<b>WIPE</b><small>OUT</small>' : w === 'bonus' ? '<small>BONUS</small><b>$1,000</b>' : `<b>$${w}</b>`);
 const underPointer = angle => { const r = ((angle % 360) + 360) % 360; return Math.floor(((360 - r) % 360) / SLICE) % WEDGES.length; };
+// A click each time a peg passes the pointer, following the wheel's own slow-down (the CSS curve
+// cubic-bezier(.12,.7,.18,1) over 3.4 s). Clicks closer than 40 ms are dropped, so the start is a fast rattle rather
+// than a buzz, and the last few are slow and loud, like a real wheel. Scheduled once per spin.
+let tickedSpin = -1;
+const bez = (u, a, b) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+export function pegTimes(from, to, ms = 3400) {
+  const out = []; let last = Math.floor(from / SLICE), lastT = -1;
+  for (let k = 1; k <= 2000; k++) {
+    const u = k / 2000, t = bez(u, 0.12, 0.18) * ms, ang = from + (to - from) * bez(u, 0.7, 1), peg = Math.floor(ang / SLICE);
+    if (peg !== last) { last = peg; if (t - lastT >= 40) { out.push(t); lastT = t; } }
+  }
+  return out;
+}
+function tickPegs(v) {
+  if (!v.spinning || v.spinId === tickedSpin) return;
+  tickedSpin = v.spinId;
+  const times = pegTimes(v.angle - 1800, v.angle), n = times.length;
+  import('../sfx.js').then(m => times.forEach((t, i) => { const late = i / n; m.note(1900 - late * 500, 0.025, t / 1000, 'square', 0.05 + late * 0.09); m.note(180, 0.04, t / 1000, 'triangle', 0.06 + late * 0.12); })).catch(() => {});
+}
 // The whole wheel, as the TV and the spinner's phone show it.
 function wheelHtml(v, mini = false) {
   const landed = !v.spinning && v.wedge !== null && v.wedge !== undefined && v.angle;
@@ -312,7 +331,7 @@ export function renderTV(v, el) {
   const boardHtml = `<div class="pboard">${v.rows.map(r => `<div class="prow">${r.map(t => `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${t.fresh && !t.hidden ? 'flip' : ''}">${esc(t.c)}</div>`).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   const scores = `<div class="scores"><h3>Puzzle ${v.round} of ${v.rounds}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.cash)}<small class="muted"> · ${money(p.total)}</small></b></div>`).join('')}<p class="muted small">This puzzle · banked</p></div>`;
-  const wheel = wheelHtml(v);
+  const wheel = wheelHtml(v); tickPegs(v);
   const chips = `<div class="roster">${v.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="s${v.round}-${v.turn}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   let side = '';
   if (v.phase === 'spin') side = `<h2>${esc(v.spinner)} spins</h2><p class="say">Swipe the wheel on your phone. Whatever it lands on, everybody plays for it.</p><button class="btn ghost" data-host="next">Spin for them</button>`;

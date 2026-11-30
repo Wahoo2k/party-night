@@ -697,3 +697,8 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   phone uses the same wheel, and its banner now says "Your move" (the swipe pad counts as something to do).
 - Checked: all tests; in a local browser at TV size, the wheel waiting, mid-spin and landed (hub showing $600, pointer
   on the $600 wedge), and the spinner's phone. Not checked: a real TV (smoothness of the spin and bulbs on the box).
+- **Peg clicks** (Tom said yes): the TV plays a click each time a peg passes the pointer, timed to the wheel's own
+  slow-down (`pegTimes` in `js/games/spin.js` follows the CSS curve). A fast rattle at the start (clicks closer than
+  40 ms are dropped), then slower, deeper and a bit louder as it stops; about 34 clicks a spin. Synthesized, so no
+  file to record. The drumroll at the start of a spin is now a short whoosh, so the clicks carry it. Silent in the
+  lobby preview. Checked: a spin in a local browser made 34 clicks with no errors. Not heard by ear.
