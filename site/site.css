@@ -86,8 +86,11 @@ section.alt{background:var(--bg2)}
 /* Pricing */
 .plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
 .plan{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:10px;padding:26px 22px 22px;border-radius:22px;background:var(--card);border:1.5px solid var(--line)}
-.plan.best{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16622;position:relative}
-.plan.best::before{content:'Best value';position:absolute;top:-13px;left:22px;padding:3px 12px;border-radius:99px;background:var(--gold);color:#1a1238;font-weight:800;font-size:13px}
+.plan.best,.plan.toppick{position:relative}
+.plan.toppick{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16622}
+/* The Party Pass is the main offer (30 Nov); the bundle is for people who want no subscription. */
+.plan.best::before{content:'Yours forever, no subscription';position:absolute;top:-13px;left:22px;padding:3px 12px;border-radius:99px;background:#2ED3B7;color:#06231d;font-weight:800;font-size:13px}
+.plan.toppick::before{content:'Best value';position:absolute;top:-13px;left:22px;padding:3px 12px;border-radius:99px;background:var(--gold);color:#1a1238;font-weight:800;font-size:13px}
 .price{font-size:46px;font-weight:800;line-height:1}
 .price small{font-size:16px;font-weight:600;color:var(--dim)}
 .plan ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px;align-content:start}

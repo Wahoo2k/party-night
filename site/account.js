@@ -78,10 +78,10 @@ async function signedIn() {
     ${closed ? '<p class="note shopnote">Buying opens soon. Your account is ready for when it does.</p>' : ''}
     <div id="shop"><h2 class="h">Get everything</h2>
     <div class="plans two">
-      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One-time. All ${PACKS.length} packs, yours to keep.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
-      <div class="plan"><h3>Party Pass</h3><div class="price">${money(PRICES.passYear)} <small>a year</small></div><p class="fine">Every game, plus new ones the day they arrive. Launch price. Cancel any time.</p>
+      <div class="plan toppick"><h3>Party Pass</h3><div class="price">${money(PRICES.passYear)} <small>a year</small></div><p class="fine">Every game, plus new ones the day they arrive. Launch price. Cancel any time.</p>
         <div class="cta">${buy('pass_year', 'Get the pass', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${me.pass || closed ? '' : buy('pass_night', `Weekend pass ${money(PRICES.passNight)}`)}</div>
         <p class="fine">Weekend pass: every game for ${NIGHT_DAYS} days, one payment, no renewal.</p></div>
+      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One-time. All ${PACKS.length} packs, yours to keep.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
     </div>
     <h2 class="h">Or one pack at a time</h2>
     <div class="packs">${PACKS.map(p => `<div class="pack ${want === p.id ? 'want' : ''}"><div><h3>${esc(p.name)}</h3><p class="fine">${esc(p.blurb)} ${p.games.length} games.</p></div>
