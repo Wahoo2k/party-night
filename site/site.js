@@ -7,16 +7,20 @@ const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.length + PACKS.re
 const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || PACKS.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
 
 const page = document.body.dataset.page;
+// A phone held in the hand is a controller, not the shared screen: its "Play free" goes to the page on getting the game
+// onto a TV. Tablets and computers go straight to the game.
+const PHONE = matchMedia('(pointer: coarse) and (max-width: 600px)').matches;
+const PLAY = PHONE ? 'tv-setup.html' : '../tv.html';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + n.toFixed(2);
 
 document.querySelector('#top').innerHTML = `<div class="wrapw">
   <a class="logo" href="./"><img src="../art/couch.svg" alt="" width="52" height="33">Couch <span>Commotion</span></a>
   <nav class="nav" aria-label="Site">${[['games.html', 'Games', 'games'], ['pricing.html', 'Pricing', 'pricing'], ['faq.html', 'Questions', 'faq'], ['account.html', 'Account', 'account']].map(([h, t, k]) => `<a href="${h}" ${page === k ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-  <a class="btn small" href="../tv.html">Play free</a></div>`;
+  <a class="btn small" href="${PLAY}">Play free</a></div>`;
 document.querySelector('#foot').innerHTML = `<div class="wrapw">
   <span class="sp">© ${new Date().getFullYear()} Toolshed Apps LLC</span>
-  <a href="games.html">Games</a><a href="pricing.html">Pricing</a><a href="faq.html">Questions</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+  <a href="games.html">Games</a><a href="pricing.html">Pricing</a><a href="faq.html">Questions</a><a href="tv-setup.html">On your TV</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
   <a href="mailto:support@toolshedapps.com">support@toolshedapps.com</a></div>`;
 
 // The game list is the app's own module. It expects to run inside the game pages, so it is loaded on demand and a
@@ -46,12 +50,13 @@ if (page === 'home') {
 
 if (page === 'games') {
   games().then(({ list }) => {
-    const groups = [['all', 'All games'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')]), ['later', 'Coming later']];
+    // Out now first: the free games and the packs on sale. The packs still to come have their own filter.
+    const groups = [['out', 'Out now'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')]), ['later', 'Coming later'], ['all', 'All']];
     const bar = document.querySelector('#filters'), grid = document.querySelector('#grid');
-    let on = new URLSearchParams(location.search).get('pack') || 'all';
+    let on = new URLSearchParams(location.search).get('pack') || 'out';
     const draw = () => {
       bar.innerHTML = groups.map(([id, n]) => `<button aria-pressed="${on === id}" data-f="${id}">${esc(n)}</button>`).join('');
-      const show = list.filter(g => on === 'all' || g.pack?.id === on).sort((a, b) => a.name.localeCompare(b.name));
+      const show = list.filter(g => on === 'all' || (on === 'out' ? g.pack && g.pack.id !== 'later' : g.pack?.id === on)).sort((a, b) => a.name.localeCompare(b.name));
       grid.innerHTML = show.map(card).join('');
       document.querySelector('#shown').textContent = `${show.length} game${show.length === 1 ? '' : 's'}`;
     };
@@ -97,7 +102,7 @@ async function watch(id) {
     <div class="wtext"><p class="kick">${esc(g.pack?.name || '')}</p><h2>${esc(g.name)}</h2><p class="lead">${esc(g.blurb)}</p>
       <div class="tags">${facts(g)}${g.best ? `<span class="tag">Best with ${esc(g.best)}</span>` : ''}</div>
       ${g.how ? `<ol class="how">${g.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
-      <div class="cta"><a class="btn" href="../tv.html">Play free</a><button class="btn ghost" data-close>Close</button></div></div></div>`;
+      <div class="cta"><a class="btn" href="${PLAY}">Play free</a><button class="btn ghost" data-close>Close</button></div></div></div>`;
   if (!dlg.open) dlg.showModal();
 }
 document.addEventListener('click', e => { const c = e.target.closest('.game[data-id]'); if (c) watch(c.dataset.id); });
@@ -122,6 +127,16 @@ if (IN_APP) document.body.classList.add('applink');   // inside a store app: not
 document.querySelectorAll('[data-shop]').forEach(el => (el.hidden = (el.dataset.shop === 'open') !== SELLING));
 if (SELLING) document.querySelectorAll('a[data-buy]').forEach(a => { a.textContent = a.dataset.buy; a.removeAttribute('aria-disabled'); a.href = 'account.html'; });
 
+if (PHONE) document.querySelectorAll('a[href="../tv.html"]').forEach(a => (a.href = 'tv-setup.html'));
+if (page === 'tvsetup') {
+  document.querySelector('.onphone').hidden = !PHONE;
+  document.querySelector('.oncomputer').hidden = PHONE;
+  document.querySelector('#sharelink')?.addEventListener('click', async e => {
+    const url = 'https://couchcommotion.com', b = e.currentTarget;
+    try { if (navigator.share) await navigator.share({ title: 'Couch Commotion', text: 'Party games for the TV. Open this on the big screen:', url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } } catch {}
+  });
+}
+
 // Counts for the admin page (js/track.js): a page was seen, and which of the main buttons were pressed. No names.
 {
   const from = new URLSearchParams(location.search).get('from');
@@ -130,7 +145,7 @@ if (SELLING) document.querySelectorAll('a[data-buy]').forEach(a => { a.textConte
   document.addEventListener('click', e => {
     const a = e.target.closest('a, button'); if (!a) return;
     const href = a.getAttribute('href') || '';
-    const label = a.dataset.buy ? 'buy:' + a.dataset.buy : /tv\.html/.test(href) ? 'play' : /pricing\.html/.test(href) ? 'pricing' : /account\.html/.test(href) ? 'account' : /games\.html/.test(href) ? 'games' : /faq\.html/.test(href) ? 'questions' : a.dataset.id ? 'demo:' + a.dataset.id : '';
+    const label = a.dataset.buy ? 'buy:' + a.dataset.buy : /tv\.html/.test(href) ? 'play' : /pricing\.html/.test(href) ? 'pricing' : /account\.html/.test(href) ? 'account' : /games\.html/.test(href) ? 'games' : /faq\.html/.test(href) ? 'questions' : /tv-setup\.html/.test(href) ? 'tvsetup' : a.dataset.id ? 'demo:' + a.dataset.id : '';
     if (label) track('click', { page, label: label.slice(0, 60) });
   });
   // A message set on the admin page shows as a strip under the top bar.

@@ -3191,8 +3191,43 @@ body.onstage[data-game=cases] .case.own{font-size:28px}
 /* Launcher rows: a pack is six games, so six fit across with nothing cut off. A longer row scrolls as before. */
 .rail{--rg:clamp(10px,calc(1.1*var(--vw,1vw)),18px);gap:var(--rg);-webkit-mask-image:none;mask-image:none}
 .rail:has(.gcard:nth-child(7)){-webkit-mask-image:linear-gradient(90deg,#000 0,#000 94%,#0000 100%);mask-image:linear-gradient(90deg,#000 0,#000 94%,#0000 100%)}
-.rail>.gcard{flex:0 0 calc((100% - 5*var(--rg))/6);width:auto;min-width:140px}
+.rail>.gcard{flex:0 0 calc((100% - 5*var(--rg))/6);width:auto;min-width:120px}
 /* A message from the admin page, above the game rows */
 .hubbanner{margin:0 6px 10px;padding:8px 16px;border-radius:12px;background:#ffcf6b22;border:1px solid #ffcf6b66;color:#ffe9b0;font:700 clamp(15px,calc(1.3*var(--vw,1vw)),22px)/1.3 Outfit,sans-serif}
 .linkbtn{display:block;margin:14px auto 0;padding:6px;background:none;border:0;color:#aab0dc;font:600 14px/1.3 system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 #rept{width:100%;box-sizing:border-box;border-radius:12px;border:2px solid var(--line);background:#0e1230;color:var(--ink);padding:10px;font:16px/1.4 system-ui,sans-serif}
+
+/* Launcher top bar (29 Nov review): who has joined gets its own line next to the join box, and the buttons sit under
+   it, so players are never squeezed down to a "+4" by the buttons. */
+.hub .herobar{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;row-gap:6px}
+.hub .herobar .joinbox{grid-row:1/3}
+.hub .herobar .joined{grid-column:2;grid-row:1;justify-content:flex-start}
+.hub .herobar .herobtns{grid-column:2;grid-row:2;justify-content:flex-end}
+.hub .jwait{color:var(--dim);font-size:clamp(13px,calc(1.2*var(--vw,1vw)),18px)}
+/* Free games say so; the kids badge sits under the corner tag instead of on top of it. */
+.gcard .gtry.gfree{background:#58d6c0;color:#06231d}
+.gcard .gtry~.gbadge,.gcard .glock~.gbadge{right:auto;left:8px}
+.ringmid .trynote{margin-top:6px;font-size:clamp(13px,calc(1.15*var(--vw,1vw)),18px);color:#ffd166}
+/* A phone that opened the TV page */
+.phonegate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#0b0f2cf2;overflow:auto}
+.pgcard{display:grid;gap:12px;width:min(420px,100%);text-align:center}
+.pgcard img{justify-self:center}
+.pgcard h2{font:900 30px/1.1 Rubik,Outfit,sans-serif;color:#fff4e0;margin:0}
+.pgcard p{margin:0 0 6px;color:var(--dim)}
+.pgcard .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%}
+.pgcard .btn.ghost{background:none;color:#fff}
+/* Fill in the Funny: an answer the house wrote for a player who ran out of time */
+.fa-house{margin-top:6px;font-size:.42em;font-weight:700;opacity:.75;font-style:italic}
+.opt .ohouse{display:block;font-size:.72em;font-weight:600;opacity:.7;font-style:italic}
+/* Phone header (29 Nov review): the TV button is just the icon on a phone, so it never sits on the title or the name pill. */
+@media (max-width:480px){
+  body.phone #tvbtn{padding:6px 9px;font-size:16px}
+  body.phone #tvbtn span{display:none}
+  body.phone.ingame #status{right:56px;max-width:34%}
+  body.phone.ingame .title{max-width:calc(100% - 56px - 36% - 24px)}
+}
+/* Voting on a phone: big, easy targets (the screen has room for them). */
+body.phone .opts{gap:12px}
+body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-height:1.25}
+.donechips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.donechip{background:#2fbf7133;border:1px solid #2fbf71aa;color:#d9ffe9;font-weight:800}

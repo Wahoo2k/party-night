@@ -424,7 +424,7 @@ function tvBox() {
   let btn = document.getElementById('tvbtn');
   if (!room || !code) { btn?.remove(); document.getElementById('tvbox')?.remove(); return; }
   if (!btn) { btn = Object.assign(document.createElement('button'), { id: 'tvbtn' }); btn.onclick = () => { tvOn = !tvOn; store.set('pg-showtv', tvOn); tvBox(); }; document.body.append(btn); }
-  btn.textContent = tvOn ? '📺 Hide TV' : '📺 Show TV';
+  btn.innerHTML = `📺<span> ${tvOn ? 'Hide TV' : 'Show TV'}</span>`; btn.title = btn.ariaLabel = tvOn ? 'Hide the TV picture' : 'Show the TV picture';
   let box = document.getElementById('tvbox');
   const want = `watch.html?code=${code}&embed=1${params.has('local') ? '&local=1' : ''}`;
   if (!tvOn || tvHold) { box?.remove(); return; }   // with no TV, the picture only matters once a game is on

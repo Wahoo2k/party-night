@@ -1,3 +1,7 @@
+@font-face{font-family:'Outfit';font-style:normal;font-weight:400;font-display:swap;src:url(../art/fonts/outfit-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:600;font-display:swap;src:url(../art/fonts/outfit-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:700;font-display:swap;src:url(../art/fonts/outfit-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/outfit-latin-800-normal.woff2) format('woff2')}
 @font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/rubik-latin-800-normal.woff2) format('woff2')}
 @font-face{font-family:'Rubik';font-style:normal;font-weight:900;font-display:swap;src:url(../art/fonts/rubik-latin-900-normal.woff2) format('woff2')}
 @font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(../art/fonts/rubik-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -5,14 +9,15 @@
 /* Couch Commotion website. Shares the app's colors and type so the site and the game feel like one thing. */
 :root{--bg:#0b0f2c;--bg2:#131a4a;--ink:#f3f1ff;--dim:#b9bfe6;--gold:#ffd166;--coral:#ff5f6d;--teal:#58d6c0;--card:#161d52;--line:#ffffff24;--r:18px}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit}
 .wrapw{width:min(1180px,calc(100% - 40px));margin:0 auto}
 h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.01em}
-h1{font-size:clamp(40px,7vw,84px);font-weight:800}
-h2{font-size:clamp(28px,4vw,46px);font-weight:800}
+h1{font-size:clamp(40px,7vw,84px);font-weight:900;font-family:Rubik,Outfit,sans-serif}
+h2{font-size:clamp(28px,4vw,46px);font-weight:900;font-family:Rubik,Outfit,sans-serif}
 h3{font-size:22px;font-weight:800}
 p{margin:0}
 .lead{font-size:clamp(18px,2.1vw,23px);color:var(--dim);max-width:38em}
@@ -184,3 +189,21 @@ button.btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
 
 /* Link-only (arrived from a store app, or inside one): no shop and no way to it. */
 .applink .nav,.applink #foot,.applink [data-shop],.applink a[data-buy],.applink .plans,.applink .packs,.applink a[href*="pricing"]{display:none!important}
+
+/* Put it on your TV */
+.ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.way{padding:22px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.way i{font-style:normal;font-size:32px;display:block;margin-bottom:8px}
+.way p{color:var(--dim);margin-top:6px}
+.way.soonway{border-style:dashed;background:#ffffff08}
+.onphone{margin-bottom:24px}
+
+/* Game cards on a phone: two across, picture, name and the pack, so the list is a browse and not a long scroll. */
+@media (max-width:600px){
+  .grid{grid-template-columns:1fr 1fr;gap:12px}
+  .game .gbody{padding:10px 12px 12px;gap:6px}
+  .game h3{font-size:17px}
+  .game p{display:none}
+  .game .tags .tag:not(.free):not(.inpack){display:none}
+  .gshot em{left:6px;bottom:6px;padding:3px 8px;font-size:12px}
+}

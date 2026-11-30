@@ -122,9 +122,16 @@ const myMatchups = (s, pid) => s.matchups.map((m, i) => ({ ...m, i })).filter(m 
 const allWritten = s => s.matchups.every(m => m.answers[m.a] !== undefined && m.answers[m.b] !== undefined);
 const voters = (s, m) => s.players.filter(p => p.pid !== m.a && p.pid !== m.b).map(p => p.pid);
 
+// Nobody's answer is ever shown as a blank: when time runs out, the house writes one for them, marked as the house's.
+// A house answer earns its player nothing (votes for it don't count, and it can't sweep); the other player gets the forfeit.
 function fillBlanks(s) {
-  s.matchups.forEach(m => [m.a, m.b].forEach(pid => { if (m.answers[pid] === undefined) m.answers[pid] = ''; }));
+  let k = (s.matchups[0]?.prompt || 0) + s.round * 7;
+  s.matchups.forEach(m => [m.a, m.b].forEach(pid => {
+    if (m.answers[pid] === undefined) m.answers[pid] = '';
+    if (!m.answers[pid]) { m.house = m.house || {}; m.house[pid] = BOT_LINES[k++ % BOT_LINES.length]; }
+  }));
 }
+const shown = (m, pid) => m.answers[pid] || m.house?.[pid] || '(no answer)';
 
 function startVote(s, now) { fillBlanks(s); s.m = 0; s.phase = 'vote'; s.deadline = now + TIMES.vote; }
 
@@ -136,6 +143,7 @@ function score(s) {
   const g = { [m.a]: count[m.a] * PTS * mult(s), [m.b]: count[m.b] * PTS * mult(s) };
   // A sweep (every vote) earns a bonus; a blank answer forfeits to the other player.
   [m.a, m.b].forEach(pid => { if (total > 0 && count[pid] === total) g[pid] += 100 * mult(s); });
+  [m.a, m.b].forEach(pid => { if (!m.answers[pid]) g[pid] = 0; });   // the house's answer earns its player nothing
   if (!m.answers[m.a] && m.answers[m.b]) g[m.b] += 100 * mult(s);
   if (!m.answers[m.b] && m.answers[m.a]) g[m.a] += 100 * mult(s);
   // The audience's favorite earns a small bonus.
@@ -143,6 +151,7 @@ function score(s) {
   if (na !== nb) { m.crowd = na > nb ? m.a : m.b; g[m.crowd] += 50 * mult(s); }
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   m.count = count; m.gained = g; m.sweep = total > 0 && (count[m.a] === total || count[m.b] === total) ? (count[m.a] === total ? m.a : m.b) : null;
+  if (m.sweep && !m.answers[m.sweep]) m.sweep = null;
 }
 
 function nextMatchup(s, now, rnd) {
@@ -257,12 +266,12 @@ const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid] })
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, round: s.round + 1, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), eventId: s.eventId };
-  if (s.phase === 'write') { v.waiting = s.players.filter(p => myMatchups(s, p.pid).some(m => m.answers[p.pid] === undefined)).map(p => p.name); v.total = s.players.length; }
+  if (s.phase === 'write') { v.waiting = s.players.filter(p => myMatchups(s, p.pid).some(m => m.answers[p.pid] === undefined)).map(p => p.name); v.done = s.players.filter(p => !v.waiting.includes(p.name)).map(p => p.name); v.total = s.players.length; }
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = s.matchups[s.m];
     // Answers are shown anonymously until the result.
     v.prompt = PT(s, m.prompt); v.n = s.m + 1; v.of = s.matchups.length;
-    v.answers = [m.a, m.b].map(pid => ({ text: m.answers[pid] || '(no answer)', name: s.phase === 'result' ? nameOf(s, pid) : null, votes: s.phase === 'result' ? m.count[pid] : null, gained: s.phase === 'result' ? m.gained[pid] : null, sweep: s.phase === 'result' && m.sweep === pid, crowd: s.phase === 'result' && m.crowd === pid, voters: s.phase === 'result' ? Object.entries(m.votes).filter(([, x]) => x === pid).map(([p]) => nameOf(s, p)) : [] }));
+    v.answers = [m.a, m.b].map(pid => ({ text: shown(m, pid), house: !m.answers[pid], name: s.phase === 'result' ? nameOf(s, pid) : null, votes: s.phase === 'result' ? m.count[pid] : null, gained: s.phase === 'result' ? m.gained[pid] : null, sweep: s.phase === 'result' && m.sweep === pid, crowd: s.phase === 'result' && m.crowd === pid, voters: s.phase === 'result' ? Object.entries(m.votes).filter(([, x]) => x === pid).map(([p]) => nameOf(s, p)) : [] }));
     v.votesIn = Object.keys(m.votes).length; v.need = voters(s, m).length;
   }
   if (s.phase.startsWith('final')) {
@@ -290,7 +299,7 @@ export function phoneView(s, pid) {
     v.mineUp = m.a === pid || m.b === pid;
     v.canVote = voters(s, m).includes(pid);
     v.voted = m.votes[pid] || null;
-    v.options = [m.a, m.b].map(p => ({ pid: p, text: m.answers[p] || '(no answer)' }));
+    v.options = [m.a, m.b].map(p => ({ pid: p, text: shown(m, p), house: !m.answers[p] }));
     if (s.phase === 'result' && v.mineUp) v.gained = m.gained[pid];
   }
   if (s.phase.startsWith('final')) {
@@ -307,14 +316,14 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'finalResult', 'over'].includes(v.phase));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'write') h = `<p class="cat">Round ${v.round}${v.round > 1 ? ' · double points' : ''}</p><h2>Answer your prompts</h2><p class="say">Check your phone. Each prompt goes head-to-head against one other player.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${v.waiting.length ? `<p class="muted">Still writing: ${v.waiting.map(esc).join(', ')}</p>` : ''}<button class="btn ghost" data-host="next">Stop writing</button>`;
+  if (v.phase === 'write') h = `<p class="cat">Round ${v.round}${v.round > 1 ? ' · double points' : ''}</p><h2>Answer your prompts</h2><p class="say">Check your phone. Each prompt goes head-to-head against one other player.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${v.done?.length ? `<div class="donechips">${v.done.map(n => `<span class="chip donechip" data-pop="w${v.round}-${esc(n)}">✓ ${esc(n)}</span>`).join('')}</div>` : ''}${v.waiting.length ? `<p class="muted">Still writing: ${v.waiting.map(esc).join(', ')}</p>` : ''}<button class="btn ghost" data-host="next">Stop writing</button>`;
   if (v.phase === 'vote' || v.phase === 'result') {
     // While votes come in, only the progress bar changes: rebuilding the cards made them jump every time someone voted.
     const vkey = `${v.round}.${v.n}`, bar = el.querySelector('.faceoff.vote ~ .meter span');
     if (v.phase === 'vote' && bar && drawnVote === vkey) { bar.style.width = `${v.need ? (100 * v.votesIn) / v.need : 0}%`; return; }
     drawnVote = v.phase === 'vote' ? vkey : '';
     const res = v.phase === 'result', tie = res && v.answers[0].votes === v.answers[1].votes;
-    h = `<p class="cat">Matchup ${v.n} of ${v.of} · Round ${v.round}</p><div class="cq">${esc(v.prompt)}</div><div class="faceoff ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map((a, i) => `<div class="fa" ${res && !tie ? `data-beat="3" data-beat-class="${a.votes > v.answers[1 - i].votes ? 'won' : 'lost'}"` : ''} style="animation-delay:${i * 0.25}s"><div class="fa-text">${esc(a.text)}</div>${res ? `<div class="fa-by" data-beat="1">${esc(a.name)}${a.crowd ? ' · 👏 crowd favorite' : ''}</div><div class="fa-voters" data-beat="2">${a.voters.length ? a.voters.map(n => `<span class="chip">${esc(n)}</span>`).join('') : '<span class="chip none">no votes</span>'}</div>${a.gained ? `<div class="fa-votes" data-beat="3"><b>+${a.gained.toLocaleString()}</b>${a.sweep ? '<i>SWEEP!</i>' : ''}</div>` : ''}` : ''}</div>`).join('<b class="vs">vs</b>')}</div>`;
+    h = `<p class="cat">Matchup ${v.n} of ${v.of} · Round ${v.round}</p><div class="cq">${esc(v.prompt)}</div><div class="faceoff ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map((a, i) => `<div class="fa" ${res && !tie ? `data-beat="3" data-beat-class="${a.votes > v.answers[1 - i].votes ? 'won' : 'lost'}"` : ''} style="animation-delay:${i * 0.25}s"><div class="fa-text">${esc(a.text)}</div>${a.house ? '<div class="fa-house">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="fa-by" data-beat="1">${esc(a.name)}${a.crowd ? ' · 👏 crowd favorite' : ''}</div><div class="fa-voters" data-beat="2">${a.voters.length ? a.voters.map(n => `<span class="chip">${esc(n)}</span>`).join('') : '<span class="chip none">no votes</span>'}</div>${a.gained ? `<div class="fa-votes" data-beat="3"><b>+${a.gained.toLocaleString()}</b>${a.sweep ? '<i>SWEEP!</i>' : ''}</div>` : ''}` : ''}</div>`).join('<b class="vs">vs</b>')}</div>`;
     h += v.phase === 'vote' ? `<p class="say center">Vote for the funnier answer on your phone!</p><div class="meter"><span style="width:${v.need ? (100 * v.votesIn) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   }
   if (v.phase === 'finalWrite') h = `<p class="cat">Final round · triple points</p><div class="cq">${esc(v.prompt)}</div><p class="say">Everyone answers on their phone.</p><div class="meter"><span style="width:${(100 * v.answersIn) / v.total}%"></span></div><button class="btn ghost" data-host="next">Stop writing</button>`;
@@ -330,7 +339,7 @@ export function renderPhone(v, el, send) {
     const todo = v.mine.find(m => m.answer === null);
     h = todo ? `<p class="muted">Prompt ${v.mine.indexOf(todo) + 1} of ${v.mine.length}</p><p class="tq small">${esc(todo.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required placeholder="Make it funny…"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">🛟 Stuck? Give me one</button>` : '<h2>All done!</h2><p class="say">Waiting for everyone else…</p>';
     if (todo) { el.innerHTML = h; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]; }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'answer', m: todo.i, text: r.text }); }; return; }
-  } else if (v.phase === 'vote') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? '<h2>That\'s yours!</h2><p class="say">Sit back while the room votes.</p>' : v.canVote ? `<h2>Which is funnier?</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}">${esc(o.text)}</button>`).join('')}</div>` : '<p class="say">Watch the TV!</p>'}`;
+  } else if (v.phase === 'vote') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? '<h2>That\'s yours!</h2><p class="say">Sit back while the room votes.</p>' : v.canVote ? `<h2>Which is funnier?</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}">${esc(o.text)}${o.house ? '<small class="ohouse">written by the house</small>' : ''}</button>`).join('')}</div>` : '<p class="say">Watch the TV!</p>'}`;
   else if (v.phase === 'result') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? `<h2 class="${v.gained ? 'win' : ''}">+${v.gained}</h2>` : ''}<p class="muted">${v.score.toLocaleString()} points</p>`;
   else if (v.phase === 'finalWrite') {
     if (v.myFinal === null) { el.innerHTML = `<p class="muted">Final round</p><p class="tq small">${esc(v.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">🛟 Stuck? Give me one</button>`; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]; }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'answer', text: r.text }); }; return; }

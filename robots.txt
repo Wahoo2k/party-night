@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /get/
+Disallow: /getphone/
+Disallow: /site/admin.html

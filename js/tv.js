@@ -2,7 +2,7 @@
 import { GAMES, COMING_SOON, SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
-import { ON_SALE as PACKS, PRICES, packOf } from './packs.js';
+import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
@@ -23,10 +23,28 @@ keepFitted(app);
 // Host buttons on the TV fade away after a few seconds without a key press or mouse move, so the screen shows only the game.
 { let qt = 0; const wake = () => { document.body.classList.remove('quiet'); clearTimeout(qt); qt = setTimeout(() => document.body.classList.add('quiet'), 5000); }; ['keydown', 'pointermove', 'pointerdown'].forEach(e => addEventListener(e, wake, { passive: true })); wake(); }
 drawScene(document.getElementById('sky'));
+// A phone that opens the TV page (usually from "Play free" on the website) gets a choice first: the TV page is built
+// for a big screen and is cramped on a phone held upright. Tablets, TVs, the website demo and phone hosting skip this.
+{
+  const qs = new URLSearchParams(location.search);
+  const phoneish = matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) and (max-width: 950px)').matches;
+  let seen = false; try { seen = sessionStorage.getItem('cc-phone-tv') === '1'; } catch {}
+  if (phoneish && !seen && !qs.has('phonehost') && !qs.has('demo') && !qs.has('local') && parent === window) {
+    const d = document.createElement('div'); d.className = 'phonegate';
+    d.innerHTML = `<div class="pgcard"><img src="art/couch.svg" alt="" width="72" height="46"><h2>This is the TV page</h2>
+      <p>It goes on the big screen everyone can see. On a phone you probably want one of these:</p>
+      <a class="btn" href="play.html">🎮 Join a game</a>
+      <a class="btn ghost" href="play.html?host=1">📱 Host from this phone (no TV)</a>
+      <a class="btn ghost" href="site/tv-setup.html">📺 How to put it on the TV</a>
+      <button class="linkbtn" data-pgok>Use this phone as the screen anyway (turn it sideways)</button></div>`;
+    document.body.append(d);
+    d.querySelector('[data-pgok]').onclick = () => { try { sessionStorage.setItem('cc-phone-tv', '1'); } catch {} d.remove(); };
+  }
+}
 enableDpad();
 
 // Saved so a TV refresh doesn't lose the game.
-let host = store.get('pg-host') || { code: newCode(), players: [], gameId: 'werewolf', state: null };
+let host = store.get('pg-host') || { code: newCode(), players: [], gameId: 'funny', state: null };
 // Hosting from a phone with no TV: a new game night always gets a new, empty room.
 if (/[?&]phonehost\b/.test(location.search) && /[?&]newroom\b/.test(location.search)) host = { code: newCode(), players: [], gameId: 'fib', state: null, settings: host.settings };
 // A room left over from another day starts fresh: new code, empty seats, same settings.
@@ -1066,7 +1084,8 @@ function runStarted(freeTry) {
   track('start', { g: run.g, n });
   if (freeTry) track('try', { g: run.g });
 }
-function runEnded() { if (!run) return; track('end', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000) } }); run = null; }
+let tryTimer = 0;
+function runEnded() { if (run) markTried(run.g); else if (host.gameId) markTried(host.gameId); if (!run) return; track('end', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000) } }); run = null; }
 function runLeft() { if (!run || !host.state || host.state.phase === 'over') { run = null; return; } track('quit', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000), phase: String(host.state.phase).slice(0, 20) } }); run = null; }
 function startGame(again) {
   stand.game = ''; twSeen.clear(); shots.length = 0;
@@ -1077,7 +1096,9 @@ function startGame(again) {
   host.intro = null;
   host.paused = 0;
   const freeTry = canTry(host.gameId);
-  markTried(host.gameId);   // a game that isn't bought gets one free play on this TV
+  // A game that isn't bought gets one free play on this TV. It counts once the game is finished or has run three
+  // minutes, so a mistaken start, a crash or someone leaving in the first round doesn't use it up.
+  if (freeTry) { const id = host.gameId; clearTimeout(tryTimer); tryTimer = setTimeout(() => { if (host.state && host.gameId === id) markTried(id); }, 3 * 60000); }
   // The audience gets promoted into open seats for the next game.
   while (host.audience.length && host.players.length < game().meta.max) host.players.push(host.audience.shift());
   const prev = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
@@ -1310,7 +1331,7 @@ function renderLobby() {
   if (screen === 'menu') {
     // The hub: a big hero for the game in focus (its painted cover behind, a live preview beside), and rows of cover
     // cards underneath, one row per kind of game. The remote moves through the cards; rows slide, nothing scrolls by hand.
-    if (!GAMES[host.gameId]) host.gameId = 'werewolf';
+    if (!GAMES[host.gameId]) host.gameId = 'funny';
     const offNow = new Set(flags().off);   // games switched off from the admin page
     const rows = SHELVES.filter(f => f.games).map(f => ({ id: f.id, name: f.name, sub: f.sub || '', later: !!f.later, games: f.games.filter(id => GAMES[id] && !offNow.has(id)) })).filter(r => r.games.length);
     const seats = host.players.length, fits = m => !seats || (seats >= m.min && seats <= m.max);   // with people in the room, games that do not fit them are dimmed and say why
@@ -1318,7 +1339,7 @@ function renderLobby() {
     { const mine = ownedGames().filter(id => GAMES[id]); if (mine.length) rows.unshift({ id: 'yours', name: '✅ Yours', games: mine }); }
     { const most = Object.entries(host.played || {}).filter(([id, n]) => GAMES[id] && n > 0).sort((x, y) => y[1] - x[1]).slice(0, 8).map(e => e[0]); if (most.length >= 2) rows.unshift({ id: 'most', name: '🔁 Played most here', games: most }); }
     if (!menuAt || !rows.some(r => r.id === menuAt.row && r.games.includes(menuAt.game))) { const r = rows.find(x => x.games.includes(host.gameId)) || rows[0]; menuAt = { row: r.id, game: r.games.includes(host.gameId) ? host.gameId : r.games[0] }; }
-    const card = (id, row) => { const m = GAMES[id].meta; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
+    const card = (id, row) => { const m = GAMES[id].meta; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b></div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : '<span class="jwait">Waiting for the first player…</span>'}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button><button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${SHOP && !owned().linked ? `<button class="btn ghost small" data-host="linktv">🔗 ${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
@@ -1360,7 +1381,10 @@ function renderLobby() {
     const show = (c, smooth) => {
       const row = c.closest('.grow'), rail = c.closest('.rail'), box = app.querySelector('#grows'), behavior = smooth && !document.body.classList.contains('lite') ? 'smooth' : 'instant';
       box.scrollTo({ top: Math.max(0, row.offsetTop - 2), behavior });
-      rail.scrollTo({ left: Math.max(0, c.offsetLeft - (rail.clientWidth - c.offsetWidth) / 2), behavior });
+      // Whole cards only: the row starts on a card's edge, with the focused card as near the middle as fits.
+      const cards = [...rail.children], i = cards.indexOf(c), step = (cards[1]?.offsetLeft ?? c.offsetLeft + c.offsetWidth) - (cards[0]?.offsetLeft ?? 0) || c.offsetWidth;
+      const fit = Math.max(1, Math.floor((rail.clientWidth - 12) / step + 0.04)), first = Math.max(0, Math.min(i - Math.floor((fit - 1) / 2), cards.length - fit));
+      rail.scrollTo({ left: first > 0 ? Math.max(0, cards[first].offsetLeft - 12) : 0, behavior });
     };
     const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${id === 'deepcut' ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
     // Moving along a row: the highlight and a click sound answer at once; the big picture and the live preview wait
@@ -1479,7 +1503,7 @@ function renderLobby() {
         const total = Math.max(n, Math.min(g.meta.max, 8));
         const seat = (i, inner, cls, attrs = '') => { const a = ((i + 0.5) / total) * Math.PI * 2 - Math.PI / 2; return `<${attrs ? 'button' : 'div'} class="seat ${cls}" ${attrs} style="left:${(50 + 42 * Math.cos(a)).toFixed(1)}%;top:${(52 + 35 * Math.sin(a)).toFixed(1)}%;--d:${(i * 0.37) % 2}s">${inner}</${attrs ? 'button' : 'div'}>`; };
         return `<div class="ring n${Math.min(total, 12)}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
-          <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p><button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
+          <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p>${canTry(host.gameId) ? '<p class="trynote">🎟️ Free try: one full game on this screen, on the house.</p>' : ''}<button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
           ${Array.from({ length: total }, (_, i) => { const p = host.players[i]; return p
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
@@ -1670,6 +1694,7 @@ setInterval(() => {
       if (left === 30) say(hostLine('thirty'));
       if (left === 5) app.querySelectorAll('.stage > .scores .srow.swait [data-who]').forEach(i => feel(i.dataset.who, 'wow', 4500));   // still not in with five seconds to go: panic
       if (left === 14 && barTotal >= 40000) banter('waiting', 0.35);
+      if (left === 50 && barTotal >= 80000) banter('waiting', 0.5);   // a long writing time gets a nudge in the middle too
     }
   }
 }, 1000);
