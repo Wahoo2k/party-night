@@ -8,6 +8,7 @@ import { buzz } from './sfx.js';
 import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
+import { inviteCard } from './invite.js';
 
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
@@ -182,6 +183,7 @@ function render(v) {
     const rf = app.querySelector('#rep'); if (rf) rf.onsubmit = e => { e.preventDefault(); const t = rf.querySelector('#rept').value.trim(); if (t.length < 4) return; track('report', { label: t, g: v._gameId || undefined, page: 'phone' }); reportOpen = false; reportSent = true; render(v); };
     const pg = app.querySelector('#pickgame'); if (pg) pg.onchange = () => send({ type: '_host', a: 'pick:' + pg.value });
     const sc = app.querySelector('#sharecode'); if (sc) sc.onclick = async () => { const url = location.origin + location.pathname + '?code=' + v._code; try { if (navigator.share) await navigator.share({ title: 'Couch Commotion', text: 'Join my game: code ' + v._code, url }); else { await navigator.clipboard.writeText(url); sc.textContent = 'Link copied'; } } catch {} };
+    if (v._night) showInvite(app.querySelector('.panel'), app.querySelector('#leave'));   // after a game tonight, back in the lobby
     if (v._noTv && !noTvSeen) { noTvSeen = true; tvOn = true; }
    // no TV in the room: show its picture on every phone
     app.querySelectorAll('[data-face]').forEach(b => (b.onclick = () => room?.send({ t: 'face', pid, i: +b.dataset.face })));
@@ -351,6 +353,14 @@ function polish(v, wrap, isNew) {
     wrap.insertAdjacentHTML('afterbegin', `<div class="myplace p${Math.min(v._place.n, 4)}"><b>${v._place.n === 1 ? '🏆 ' : ''}${nth}</b><span>of ${v._place.of}</span></div>`);
     if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) buzz([80, 60, 80, 60, 200]); }
   } else lastPlace = '';
+  if (v.phase === 'over') showInvite(wrap);
+}
+
+// After a game, guests get "Host this at your place" (js/invite.js). Not on the phone that is hosting the game itself.
+function showInvite(into, before = null) {
+  if (!into || store.get('pg-phonehost') || params.has('local') && !params.has('invite')) return;   // automated tests skip it unless they ask
+  const c = inviteCard(); if (!c) return;
+  if (before) into.insertBefore(c, before); else into.append(c);
 }
 
 // "How to play" is one tap away on every screen, and opens by itself the first time someone plays a game.

@@ -3257,3 +3257,14 @@ body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-heig
 .sfmine small{color:var(--dim)}
 .sfpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
 .sfpad .btn{min-height:68px;font-size:30px;font-weight:900}
+
+/* "Host this at your place" after a game (js/invite.js) */
+.invite{display:grid;gap:8px;margin:16px 0 4px;padding:14px;border-radius:16px;background:#0f1336;border:1px solid #ffffff1f;text-align:left}
+.invite h3{margin:0;font:900 20px/1.2 Rubik,Outfit,sans-serif}
+.invite p{margin:0}
+.invmail{display:grid;gap:6px;margin-top:6px}
+.invmail label{margin:0}
+.invmail .row{display:flex;gap:6px;align-items:stretch;flex-wrap:nowrap}.invmail .row input{flex:1;min-width:0;width:auto;margin:0}.invmail .row .btn{flex:0 0 auto;width:auto;margin:0;padding:0 18px}
+.invnews{display:flex;gap:10px;align-items:flex-start;color:var(--dim);font-weight:400;text-align:left}.invnews input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0;accent-color:#2ED3B7}
+.invmsg:empty{display:none}
+.invite .tiny{font-size:12px}
