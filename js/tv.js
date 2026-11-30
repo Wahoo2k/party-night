@@ -1,5 +1,5 @@
 // TV / host page: owns the room, the player list and the game state.
-import { GAMES, COMING_SOON, SHELVES, NIGHTS, NO_TV } from './games/index.js';
+import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
@@ -1349,7 +1349,7 @@ function renderLobby() {
     // cards underneath, one row per kind of game. The remote moves through the cards; rows slide, nothing scrolls by hand.
     if (!GAMES[host.gameId]) host.gameId = 'funny';
     const offNow = new Set([...flags().off, ...GAME_IDS_HIDDEN()]);   // games switched off from the admin page
-    const rows = SHELVES.filter(f => f.games).map(f => ({ id: f.id, name: f.name, sub: f.sub || '', later: !!f.later, games: f.games.filter(id => GAMES[id] && !offNow.has(id)) })).filter(r => r.games.length);
+    const rows = [...SHELVES, ...(owned().admin ? LATER_SHELVES : [])].filter(f => f.games).map(f => ({ id: f.id, name: f.name, sub: f.sub || '', later: !!f.later, games: f.games.filter(id => GAMES[id] && !offNow.has(id)) })).filter(r => r.games.length);
     const seats = host.players.length, fits = m => !seats || (seats >= m.min && seats <= m.max);   // with people in the room, games that do not fit them are dimmed and say why
     // The games this TV has played most, first in line, so favorites are never a hunt. Shown once two games have been played.
     { const mine = ownedGames().filter(id => GAMES[id]); if (mine.length) rows.unshift({ id: 'yours', name: '✅ Yours', games: mine }); }

@@ -48,7 +48,7 @@ export async function refreshOwn(playing = false) {
   if (!SHOP) return own;
   try {
     const r = await fetch(PARTY_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify({ action: 'tv', tv: tvId(), playing }) });
-    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, packs: j.packs || [], pass: !!j.pass, screen: await screenPass(own.screen), at: Date.now() }; busy = !!j.busy; store.set('pg-own', own); }
+    if (r.ok) { const j = await r.json(); own = { linked: !!j.linked, admin: !!j.admin, packs: j.packs || [], pass: !!j.pass, screen: await screenPass(own.screen), at: Date.now() }; busy = !!j.busy; store.set('pg-own', own); }
   } catch { /* offline: keep what we knew */ }
   return own;
 }

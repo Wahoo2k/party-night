@@ -22,9 +22,9 @@ export const PACKS = [
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the website offer today
-// While true the launcher also shows the held-back packs (marked "later release"), so they can be tested.
-// Set to false for the public release: the six later packs and the extras disappear from the launcher.
-export const SHOW_LATER = true;
+// While true every screen also shows the held-back packs (marked "later release"). Off for the public release (30 Nov):
+// only screens linked to an admin account (party.admins) still show them, so the family can keep testing.
+export const SHOW_LATER = false;
 export const PRICES = { pack: 9.99, bundle: 24.99, passYear: 19.99, passNight: 4.99 };
 export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
 // Modes: a game that lives inside another game's card (Werewolf's ten-minute Quick Night). It belongs to that game's

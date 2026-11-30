@@ -827,3 +827,15 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Web-only change: live on the TV app without a new Play upload.
 - Checked: all tests; in a local browser with the couch picture slowed down, screenshots through the intro (name and
   tagline shown, gone after the end). Tom on the onn 4K (Play internal test build, 30 Nov 11:06): "works great".
+
+## 2026-11-30: later packs hidden for the public, kept for admin screens
+- Before sending the Play app to review, Tom chose "hide for public, keep for me". `SHOW_LATER = false` in
+  `js/packs.js`: the six held-back packs and Seasonal no longer show on the launcher or the website.
+- A screen linked to an admin account (`party.admins`) still shows them: `LATER_SHELVES` in `js/games/index.js`,
+  added in `js/tv.js` when `owned().admin`; the TV's `tv` call to the `party` function now returns `admin`
+  (repo change in `supabase/functions/party/index.ts`, one query).
+- **Server not deployed yet**: deploying the live `party` function needs Tom's okay. Until it is, admin screens
+  don't get `admin` and see the public launcher too. The new Play app's screen is also not linked yet (fresh app
+  storage), so Tom links it once ("Have an account? Link this screen").
+- Checked: all tests; in a local browser, the launcher rows without and with `admin` (later rows only with it).
+  Not checked: on the real TV, against the live server.

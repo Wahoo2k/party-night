@@ -79,7 +79,9 @@ Deno.serve(async (req) => {
       // One purchase covers PLAY_AT_ONCE screens playing paid games at the same moment. A screen beyond that is
       // told so; it finishes the game it is in and cannot start another paid one until a screen frees up.
       const [others] = await sql`select count(*)::int as n from party.tvs where user_id = ${row.user_id} and tv_id <> ${tv} and playing_at > now() - interval '3 minutes'`;
-      return json(req, { linked: true, ...(await owned(row.user_id)), busy: others.n >= PLAY_AT_ONCE, atOnce: PLAY_AT_ONCE });
+      // A screen linked to an admin account also shows the held-back packs (for testing before their release).
+      const [adm] = await sql`select 1 from party.admins a join auth.users u on lower(u.email) = a.email where u.id = ${row.user_id}`;
+      return json(req, { linked: true, admin: !!adm, ...(await owned(row.user_id)), busy: others.n >= PLAY_AT_ONCE, atOnce: PLAY_AT_ONCE });
     }
     // Survey games send what real players typed, so the boards can be rebuilt from real answers. Only counts are
     // kept: the question, the answer as typed (lower case, 30 characters at most), which board answer it matched,

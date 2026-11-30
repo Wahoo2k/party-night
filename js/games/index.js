@@ -96,8 +96,12 @@ export const SHELVES = [
   { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id)) },
   ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),
   { id: 'classics', name: '🃏 Classics (free)', games: CLASSICS },
-  ...(SHOW_LATER ? [...PACKS.filter(p => !p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: 'Later release', later: true, games: p.games })), { id: 'extra', name: '🎃 Seasonal', sub: 'Later release', later: true, games: EXTRAS }] : []),
+  ...(SHOW_LATER ? LATER_ROWS() : []),
 ];
+// The held-back packs as launcher rows: on every screen while SHOW_LATER is on, otherwise only on a screen linked to
+// an admin account (js/tv.js adds them).
+function LATER_ROWS() { return [...PACKS.filter(p => !p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: 'Later release', later: true, games: p.games })), { id: 'extra', name: '🎃 Seasonal', sub: 'Later release', later: true, games: EXTRAS }]; }
+export const LATER_SHELVES = SHOW_LATER ? [] : LATER_ROWS();
 
 export const COMING_SOON = [
 ];
