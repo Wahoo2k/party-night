@@ -656,3 +656,19 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   website and browser play are unchanged.
 - Checked: all tests. Not checked: in a browser with `?app=1`, or on the TV and phone apps (the local browser check
   was not allowed in this session).
+## 2026-11-30: launch-game review (all 27 played end to end) and fixes
+- Played every launch game in a local browser, start to finish: one phone playing as a person plus bots, with the
+  clock sped up. All 27 reached the end except Hearts, which was still going at the test's time limit (it is the
+  longest game, 4 hands). No code errors in any game. Plus a live check on couchcommotion.com in Tom's Chrome: the TV
+  page loads in about 0.25 s, and a phone's move reaches the TV and back in about 0.1 s.
+- **Hearts and Color Clash: the phone said "Watch the TV, nothing to do" on your own turn** (cards you can tap are not
+  buttons, so the phone didn't count them). It now does: the banner says "Your move" and the phone buzzes.
+- **The "Your move" banner no longer says "Everyone is waiting on you!"** That was false in most games (Bingo, Show of
+  Hands…), where nobody waits on you. It now says "Do the step below."
+- **Act Natural ran past 20 minutes** (up to 5 rounds of 3 tries, 45 s of holding and 30 s of voting each). Now 4
+  rounds, 30 s holding, 22 s voting.
+- **Side bets that cost nothing:** "Tom backed Dax and lost 0" now reads "Tom backed the wrong horse" (TV) and
+  "Your bet on Dax missed (nothing was riding on it)" (phone).
+- **Bingo pictures:** the word under a called picture ("Penguin") ran off the ball on the big stage; it now fits.
+- Not checked: a real TV or phone, sound. The review's player can't swipe (GOAT Toss) or tap a map (Pin Drop), so
+  those were checked by the bots only.

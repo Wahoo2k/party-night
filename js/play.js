@@ -327,7 +327,8 @@ function chime() {
 let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false;
 function polish(v, wrap, isNew) {
   typingCheck();
-  const canAct = !!wrap.querySelector('button:not([disabled]):not(#leave), input:not([disabled]), textarea, canvas, [data-pad], svg.pad');
+  // Cards you can tap (Hearts, Color Clash) are not buttons: they carry data-id or role=button only while playable.
+  const canAct = !!wrap.querySelector('button:not([disabled]):not(#leave), input:not([disabled]), textarea, canvas, [data-pad], svg.pad, [data-id]:not(.dim), [role=button]');
   // A bar across the top of every screen says, in one line, whether it is your move and what to do.
   const help = (loaded(v.game) || {}).phoneHelp?.(v) || null;
   const go = help ? !help.wait && canAct : canAct;
@@ -335,7 +336,7 @@ function polish(v, wrap, isNew) {
   if (v.phase !== 'over' && v.phase !== 'spectate') {
     const bar = document.createElement('div');
     bar.className = 'actbar ' + (go ? 'go' : 'wait');
-    bar.innerHTML = `<b>${go ? '👉 Your move' : '📺 Watch the TV'}</b><span>${esc(help?.now || (go ? 'Do the step below. Everyone is waiting on you!' : 'Nothing to do on your phone right now.'))}</span>`;
+    bar.innerHTML = `<b>${go ? '👉 Your move' : '📺 Watch the TV'}</b><span>${esc(help?.now || (go ? 'Do the step below.' : 'Nothing to do on your phone right now.'))}</span>`;
     wrap.prepend(bar);
     // Nothing to tap: show where you stand and let you cheer, instead of an empty screen.
     if (!go) {

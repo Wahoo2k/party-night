@@ -714,7 +714,7 @@ function twWatch() {
     if (t.rights && t.rights.of >= 3 && !t.events.length && (t.rights.right === 0 || t.rights.right === t.rights.of)) setTimeout(() => banter(t.rights.right ? 'allright' : 'allwrong', 0.7), 2600);
     for (const e of t.events) {
       noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
-      if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
+      if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : (e.n ? `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}` : `${nm(e.pid)} backed the wrong horse`), tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
       else if (e.revenge) shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
       else if (e.kind === 'down') shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
       else shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok && !e.n ? `${nm(e.pid)} beat ${nm(e.target)}, who had nothing to steal` : e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });

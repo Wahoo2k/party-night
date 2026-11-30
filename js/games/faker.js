@@ -11,13 +11,13 @@ export const TASKS = {
   number: { name: 'Fingers', icon: '🖐️', faker: 'Hold up some fingers, 1 to 5. Pick a number that feels safe.', list: ['Hold up 1 to 5 fingers: how many hours of sleep you got last night (5 means 5 or more)', 'Hold up 1 to 5 fingers: how spicy you like your food', 'Hold up 1 to 5 fingers: how many cups of coffee or tea you have a day', 'Hold up 1 to 5 fingers: how much you like scary movies', 'Hold up 1 to 5 fingers: how many countries you have visited (5 means 5 or more)', 'Hold up 1 to 5 fingers: how good a driver you are', 'Hold up 1 to 5 fingers: how many siblings you have', 'Hold up 1 to 5 fingers: how much you like camping', 'Hold up 1 to 5 fingers: how messy your room is right now', 'Hold up 1 to 5 fingers: how many times you hit snooze', 'Hold up 1 to 5 fingers: how good you are at keeping secrets', 'Hold up 1 to 5 fingers: how much you like karaoke'] },
 };
 const KINDS = Object.keys(TASKS);
-export const TIMES = { read: 9000, go: 5000, talk: 45000, vote: 30000, result: 8000 };
+export const TIMES = { read: 9000, go: 5000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
 export const MAX_TASKS = 3;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 3 : 5), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-40), fakers: shuffle(players.map(p => p.pid), rnd) };
+  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 3 : 4), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-40), fakers: shuffle(players.map(p => p.pid), rnd) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   newRound(s, Date.now(), rnd);
   return s;
