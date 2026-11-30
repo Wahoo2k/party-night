@@ -3,7 +3,7 @@
 import { esc } from '../ui.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
-export const REV = '2026-11-30-final';
+export const REV = '2026-11-30-final';   // (narration changes don't change what phones send)
 
 export const meta = {
   id: 'spin',
@@ -70,7 +70,7 @@ export const VOWEL_COST = 250, SOLVE_BONUS = 2000, WRONG_SOLVE = 500, WIPE_VALUE
 const ROUNDS = 3;
 // Everyone plays every turn (30 Nov rebuild): one player spins, the wheel's value is for everybody, then everyone at
 // once calls a consonant, buys a vowel or solves. Nobody waits for someone else's turn.
-export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 5000, roundEnd: 7000, solve: 15000, finalPick: 35000, finalSolve: 20000, finalStep: 5000 };
+export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 15000, finalPick: 35000, finalSolve: 20000, finalStep: 5000 };
 // Final round (30 Nov, Tom chose): one last puzzle for everyone at once. R S T L N E are shown; each player secretly
 // picks 3 more consonants and a vowel, which fill in on their own phone only, and bets any part of their money
 // (up to $1,000 of house money if they have less). Then 20 seconds to solve. Right adds the bet, wrong loses it.
@@ -303,18 +303,38 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 const wedgeWords = w => (w === 'wipe' ? 'Wipeout: 1,000 a letter, but a miss loses your round cash' : w === 'bonus' ? 'Bonus: 1,000 a letter' : `${w} a letter`);
-const SOLVING_LINES = ['Hands off, everybody. We have a solver!', 'Somebody thinks they know it! Everybody else, hands off.'];
-const RIGHT_LINES = ['Got it!', 'Nailed it!', 'That is right!'], WRONG_LINES = ['Not this time.', 'Ooh. No.', 'So close.'];
+const SOLVING_LINES = ['Hands off, everybody. We have a solver!', 'Somebody thinks they know it! Everybody else, hands off.', 'Ooh, a challenger! Let them type.', 'Brave move. Everyone, hands off.'];
+// A steady scramble of the round number, so picks look random but every screen agrees.
+const roll = (s, salt) => { let h = ((s.round || 0) * 0x9e3779b1 + salt * 0x85ebca6b + (s.r || 0) * 0xc2b2ae35) | 0; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
+const pick = (pool, s) => pool[roll(s, pool.length) % pool.length];
+const CALL_LINES = ['Call a letter on your phone.', 'Everybody, pick a letter.', 'Letters, please.', 'Pick a consonant. Any consonant.', 'What letter are we feeling?', 'Phones up. Pick your letter.', 'Go on, call one.'];
+const HIT_LINES = ['There they are.', 'Some hits on the board.', 'Nice letters.', 'Look at that board fill up.', "Now we're getting somewhere.", 'Oh, that helps.', 'The puzzle is starting to talk.', 'Good calls, everybody.'];
+const MISS_LINES = ['Ooh. Nothing. Tough turn.', 'Not a single one.', 'The board says no.', 'Nope. Nothing there.', 'Swing and a miss.'];
+const WIPE_LINES = ['Wipeout! A thousand a letter. Miss, and you lose your round cash.', 'Wipeout wedge! Big money, big risk. A miss costs your round cash.'];
+const BONUS_LINES = ['Bonus wedge! A thousand a letter.', 'Bonus! Every letter is worth a thousand.'];
+const RIGHT_LINES = ['Got it!', 'Nailed it!', 'That is right!', 'Yes! Right on.'], WRONG_LINES = ['Not this time.', 'Ooh. No.', 'So close.', 'Afraid not.'];
 export function narration(s) {
-  if (s.phase === 'solving') return SOLVING_LINES[s.solveSid % 2];
+  if (s.phase === 'solving') return pick(SOLVING_LINES, s);
   if (s.phase === 'finalPick') return 'The final round! Everyone gets R, S, T, L, N and E. Pick three more consonants and a vowel on your phone, then make your bet.';
   if (s.phase === 'finalSolve') return 'Your letters are on your phone. Solve it!';
-  if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = d.right ? RIGHT_LINES[f.i % 3] : WRONG_LINES[f.i % 3]; return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
+  if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = pick(d.right ? RIGHT_LINES : WRONG_LINES, s); return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return s.missed.out ? "Time's up! It's still anyone's puzzle." : "Not quite! It's still anyone's puzzle.";
   if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Spin and Solve! Everyone plays every turn. The category is ${puzzle(s).cat}. One of you spins, and the wheel pays everybody.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
-  if (s.phase === 'call') return s.wedge === 'wipe' ? 'Wipeout! A thousand a letter. Miss, and you lose your round cash.' : s.wedge === 'bonus' ? 'Bonus wedge! A thousand a letter.' : s.wedge === null ? 'Every consonant is up. Buy a vowel, or solve it.' : ['Call a letter on your phone.', 'Everybody, pick a letter.', 'Letters, please.'][s.turn % 3];
-  if (s.phase === 'reveal') return s.result.solved ? `${s.solvedBy.map(p => nameOf(s, p)).join(' and ')} solved it!` : s.result.rows.some(r => r.n > 0) ? ['There they are.', 'Some hits on the board.', 'Nice letters.'][s.turn % 3] : 'Ooh. Nothing. Tough turn.';
-  if (s.phase === 'roundEnd') return s.solvedBy.length ? 'Everybody banks what they won.' : 'The board is full. Everybody banks.';
+  // The host talks less and mixes it up (Tom, 30 Nov: lines came too close together and repeated): the letter prompt
+  // on a puzzle's first turn and about one turn in four, reveal lines for a miss or a big turn and now and then
+  // otherwise, each picked from a bigger pool.
+  if (s.phase === 'call') {
+    if (s.wedge === 'wipe') return pick(WIPE_LINES, s); if (s.wedge === 'bonus') return pick(BONUS_LINES, s);
+    if (s.wedge === null) return 'Every consonant is up. Buy a vowel, or solve it.';
+    return s.turn === 0 || roll(s, 1) % 4 === 0 ? pick(CALL_LINES, s) : '';
+  }
+  if (s.phase === 'reveal') {
+    if (s.result.solved) return `${s.solvedBy.map(p => nameOf(s, p)).join(' and ')} solved it!`;
+    const hits = s.result.rows.filter(r => r.type === 'letter' || r.type === 'vowel').reduce((n, r) => Math.max(n, r.n || 0), 0);
+    if (!hits) return roll(s, 2) % 10 < 7 ? pick(MISS_LINES, s) : '';
+    return hits >= 3 || roll(s, 3) % 10 < 4 ? pick(HIT_LINES, s) : '';
+  }
+  if (s.phase === 'roundEnd') return s.solvedBy.length ? pick(['Everybody banks what they won.', 'Cash it in, everybody.', 'And that money is yours to keep.'], s) : 'The board is full. Everybody banks.';
   if (s.phase === 'over') return `${nameOf(s, winner(s))} wins Spin and Solve!`;
   return '';
 }
@@ -329,7 +349,7 @@ export function cue(s) {
   // The letter prompt can come while the host is still reading the category (a quick spin): it waits for him.
   if (s.phase === 'call') return { waitTurn: true };
   if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Spin & Solve' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
-  if (s.phase === 'reveal') return { sound: s.result.solved ? 'win' : s.result.rows.some(r => r.n > 0) ? 'safe' : 'lose', wait: 300 };
+  if (s.phase === 'reveal') return { sound: s.result.solved ? 'win' : s.result.rows.some(r => r.n > 0) ? 'safe' : 'lose', wait: 600, waitTurn: !s.result.solved };
   if (s.phase === 'roundEnd') return { sound: 'win', wait: 1200, fx: 'confetti' };
   if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: `${nameOf(s, winner(s))} wins!`, tone: 'dawn', fx: 'confetti' };
   return null;

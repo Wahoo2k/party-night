@@ -61,7 +61,7 @@ export const voice = {
 // "low": it waits its turn, never interrupts, and is dropped if it can't start within a few seconds.
 const queue = [];
 let current = null;
-const SENTENCE_GAP = 320, LINE_GAP = 550;   // milliseconds of quiet
+const SENTENCE_GAP = 320, LINE_GAP = 900;   // LINE_GAP was 550 (Tom, 30 Nov: lines followed each other too closely)   // milliseconds of quiet
 function stopCurrent() {
   if (!current) return;
   try { current.audio?.pause(); } catch {}

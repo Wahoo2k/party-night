@@ -889,3 +889,16 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Web-only: live in both apps without a new build. `test/fit-shots.mjs` repeats the check.
 - Checked: all tests; every size above fits with no scroll on start, join and host-on-this-phone, screenshots looked
   at. Not checked: on a real iPhone (the keyboard opening still scrolls the page, as it should).
+
+## 2026-11-30 (evening): Spin & Solve host talks less, waits his turn, repeats less
+- Tom: the host rushes, lines follow each other too closely, and the same lines repeat a lot. Causes: a line on almost
+  every phase (about 3 per turn), reveal lines cutting straight into the one playing, and 2–3 variants picked in a
+  fixed order by turn number.
+- Now: the letter prompt only on a puzzle's first turn, special wedges, and about one turn in four; reveal lines for a
+  miss (most of the time), a big turn (3+ of a letter) or now and then; reveal lines wait for the current line instead
+  of cutting in; reveal screen 6.5 s (was 5). Bigger pools (7 letter prompts, 8 hit lines, 5 miss lines, 4 solver
+  lines, more wipeout/bonus/bank/final verdicts), picked by a scramble of the round number so they look random and
+  spread evenly. Simulated: lines per turn 2.97 → 2.08.
+- All games: the quiet between queued host lines is 0.9 s (was 0.55 s) in `js/ui.js`.
+- New lines need recording.
+- Checked: all tests; simulation of 40 bot games (counts above, even spread). Not checked: by ear.
