@@ -488,3 +488,23 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   Old exports EASY/MEDIUM/HARD remain for Survive and Gold.
 - Checked: all tests; one browser game with four bots (question, result, phone screens).
 - Not checked: the new questions by a second source (written from general knowledge), a game with people, the end screen.
+
+## 2026-11-29 (evening): Pick a Case for everyone, audience, prices, six-wide rows, host pauses
+- **Pick a Case** rebuilt: everybody keeps a case; the rest are opened in batches (players take turns choosing); one
+  offer to everyone still holding, decided in secret; sellers find out at the end whether they sold too soon. Cases
+  scale with the group (players + 10, at least 16).
+- **GOAT Toss**: two players take turns head to head; three or more toss together (was four or more).
+- **Deep Cut**: no side bets (`twInit` cfg `bets: false`).
+- **Audience** (`js/games/aud.js`): favorite counts as one more vote in Caption This, Noise Complaint and Going Once
+  matchups (Fill in the Funny already had its own bonus); play-along with a personal score in Million Ladder, Fact or
+  Fib and Last One Standing. The TV shows one line under the panel (`audienceTv`). Not done: the other voting and quiz
+  games, raising player caps, team mode.
+- **Prices** (Tom agreed): pack 9.99, launch bundle 24.99 (three launch packs), Party Pass 19.99 a year, weekend pass
+  4.99 (every game for three days, one payment). `js/packs.js`, pricing page, account page, TV unlock screen.
+  Server: `party` v6 and `party-stripe` v2 deployed with the new item ids; table checks widened (both tables were empty).
+  `SELLING` is still false, so every game is open to everyone and nothing can be bought.
+- **Launcher**: a row of six fits across with nothing cut off; longer rows scroll.
+- **Host voice**: 320 ms between sentences, 550 ms between lines.
+- Checked: all tests; Pick a Case in a browser with four bots; launcher and pricing page screenshots.
+- Not checked: audience on real phones (unit tests only), a purchase end to end, the pauses by ear, the twist badge
+  on a character (still open).

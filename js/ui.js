@@ -61,6 +61,7 @@ export const voice = {
 // "low": it waits its turn, never interrupts, and is dropped if it can't start within a few seconds.
 const queue = [];
 let current = null;
+const SENTENCE_GAP = 320, LINE_GAP = 550;   // milliseconds of quiet
 function stopCurrent() {
   if (!current) return;
   try { current.audio?.pause(); } catch {}
@@ -73,7 +74,8 @@ function pump() {
   if (!item) return;
   current = item;
   tap.duck?.(true);
-  const done = () => { if (current === item) { current = null; tap.duck?.(false); pump(); } };
+  // A breath between sentences and a longer one between lines, so one statement does not run into the next.
+  const done = () => { if (current === item) { current = null; tap.duck?.(false); setTimeout(pump, LINE_GAP); } };
   if (item.clips) {
     // One clip per sentence, played back to back.
     let i = 0;
@@ -82,7 +84,7 @@ function pump() {
       if (i >= item.clips.length) return done();
       const a = (item.audio = new Audio(item.clips[i++]));
       window.__voiceNow = a;   // so the page can pause the narrator when it is hidden (see hush in sfx.js)
-      a.onended = next; a.onerror = next;
+      a.onended = () => setTimeout(next, i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = next;
       a.play().catch(next);
     };
     return next();
