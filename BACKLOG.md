@@ -750,3 +750,5 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests; in a local browser, the TV and both phones during a solve, typing shown live, focus kept, wrong
   answer back to the turn, right answer ends the puzzle; no page errors. Not checked: a real TV and phones (iPhone
   keyboard staying up), the music and new lines by ear.
+- Host lines for Solve it recorded the same morning (voice job, Tom said yes): all six sentences are in the manifest.
+  Not heard by ear.
