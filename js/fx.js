@@ -24,6 +24,19 @@ export function coinBurst(row, d, play) {
   }
 }
 
+// Coins from one element (a letter tile) down into a player's score row.
+export function coinsFrom(from, row, n = 4, play) {
+  if (!from?.isConnected || !row?.isConnected || reduce()) return;
+  const a = from.getBoundingClientRect(), b = (row.querySelector('[data-who]') || row.querySelector('b') || row).getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'fxcoin';
+    c.style.left = a.left + a.width / 2 + 'px'; c.style.top = a.top + a.height / 2 + 'px'; document.body.append(c);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), sx = (i - (n - 1) / 2) * 26;
+    c.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${sx}px), calc(-50% - 40px)) scale(1.1)`, opacity: 1, offset: 0.25 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6)`, opacity: 0.9 }], { duration: 950 + i * 90, delay: i * 60, easing: 'cubic-bezier(.4,.1,.6,1)', fill: 'forwards' })
+      .onfinish = () => { c.remove(); if (i < 3) play?.('coin' + (i + 2)); if (i === n - 1) { row.classList.remove('fxcatch'); void row.offsetWidth; row.classList.add('fxcatch'); } };
+  }
+}
+
 // The hype meter: every reaction from a phone fills it a little; it drains slowly. Full: onFull() (confetti, a word
 // from the host) and it empties again.
 const hype = { v: 0, el: null, at: 0 };

@@ -21,7 +21,7 @@ import { quip } from './quips.js';
 import { TW_ICON } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
-import { coinBurst, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
+import { coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
@@ -483,7 +483,7 @@ function holdScores() {
     c.b.dataset.shown = show;
     const g = ss.gains[c.name], el = g ? now - g.at : 9e9;
     c.r.querySelector('.sgain')?.remove();
-    if (el < 2600 && g.d > 0 && !g.burst) { g.burst = 1; const row = c.r; setTimeout(() => coinBurst(row, g.d, n => sfx.on && play(n)), 120); }
+    if (el < 2600 && g.d > 0 && !g.burst && !game().OWN_COINS) { g.burst = 1; const row = c.r; setTimeout(() => coinBurst(row, g.d, n => sfx.on && play(n)), 120); }
     if (el < 2600) { const tag = document.createElement('small'); tag.className = 'sgain ' + (g.d < 0 ? 'neg' : ''); tag.textContent = (g.d > 0 ? '+' : '−') + Math.abs(g.d).toLocaleString(); tag.style.animationDelay = `-${el}ms`; c.r.append(tag); c.r.classList.add('sbump'); if (gainSeen[c.name] !== g.at) { gainSeen[c.name] = g.at; feel(c.name, g.d < 0 ? 'sad' : 'happy', 3000, 'avpop'); } c.r.style.setProperty('--bump', `-${el}ms`); }
     else c.r.classList.remove('sbump');
   }
@@ -757,6 +757,11 @@ function dings() {
   const box = app.querySelector('[data-dingkey]'); if (!box || box.dataset.dingkey === dingKey) return;
   dingKey = box.dataset.dingkey;
   box.querySelectorAll('[data-ding]').forEach(t => setTimeout(() => { if (sfx.on && !host.paused) play('ding'); }, +t.dataset.ding || 0));
+  // Money flying from a tile to whoever earned it (Tom, 1 Dec: Spin & Solve): data-coin="<name>|<name>" with data-coinat.
+  box.querySelectorAll('[data-coin]').forEach(t => setTimeout(() => {
+    if (!t.isConnected) return;
+    t.dataset.coin.split('|').filter(Boolean).forEach(n => { const row = [...app.querySelectorAll('.srow')].find(r => r.querySelector(`[data-who="${CSS.escape(n)}"]`) || r.textContent.trim().startsWith(n)); if (row) coinsFrom(t, row, 4, fxPlay); });
+  }, +t.dataset.coinat || 0));
 }
 let kidBoosted = false;
 function trackScores() {

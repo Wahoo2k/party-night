@@ -1269,3 +1269,9 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Twist of the night: "Helium host" removed (Tom: the voice was "really weird"). A TV that rolled it re-rolls.
 - Giant heads twist: avatars on the score chips were clipped at the top (Tom's photo); the chip's inner wrapper now
   lets them overflow. Checked in a browser.
+
+## 2026-12-01 · Spin & Solve: money flies from the tile to the player
+- As each matching tile lights up, coins fly from that tile down to the character of every player who called the
+  letter (with gain), a coin ding each and a bump on their chip (`data-coin` on tiles, handled in js/tv.js; fx.js
+  `coinsFrom`). Spin skips the shell's generic coin burst (`OWN_COINS`).
+- Checked: browser run of a reveal (coins seen flying from tiles to chips), all tests.

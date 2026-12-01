@@ -83,6 +83,9 @@ export const maxBet = (s, pid) => Math.max(s.total[pid], HOUSE_MONEY);
 // type as they type it, and they have TIMES.solve to get it. Wrong (or out of time) costs WRONG_SOLVE and the turn picks
 // up where it stopped; that player can't solve again until the next turn, everyone else still can.
 const SOLVE_FROM = ['spin', 'spinning', 'call'];
+// Money flies from each lit tile to the players who called that letter (data-coin, js/tv.js); the shell's own
+// coin burst is skipped for this game.
+export const OWN_COINS = true;
 export const LIGHT_MS = 950, TURN_PAUSE = 900, TURN_MS = 650;   // the letter reveal's pace (tiles light up, then turn)
 // Typing a long phrase on a phone takes a while (Tom, 30 Nov): the solve clock grows with the puzzle, about two thirds
 // of a second per letter on top of the base, up to a minute.
@@ -541,7 +544,8 @@ export function renderTV(v, el) {
   let k = 0;
   const tile = t => { const lit = t.fresh && !t.hidden, i = lit ? k++ : 0;
     const d = quick ? i * 90 : i * LIGHT_MS, f = n * LIGHT_MS + TURN_PAUSE + i * TURN_MS;
-    return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms;--f:${f}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}>${esc(t.c)}</div>`; };
+    const earners = lit && !quick ? (v.rows2 || []).filter(r => r.letter === t.c && r.gain > 0).map(r => r.name) : [];   // money flies from the tile to them (js/tv.js)
+    return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms;--f:${f}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}${earners.length ? ` data-coin="${esc(earners.join('|'))}" data-coinat="${d + 250}"` : ''}>${esc(t.c)}</div>`; };
   const boardHtml = `<div class="pboard" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   const scores = `<div class="scores"><h3>${v.final ? 'Final round' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.total)}${!v.final && p.cash ? `<small class="muted"> +${money(p.cash)} this puzzle</small>` : ''}</b></div>`).join('')}<p class="muted small">Total money</p></div>`;
