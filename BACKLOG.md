@@ -1445,3 +1445,6 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   the twist chip and Awards they piled on top of each other and pushed the page sideways. They wrap onto a second
   line now, with shorter labels (Vs. the TV, Trophies, Surprise), and the page can't scroll sideways. The "Tonight"
   ticker at the top stops before the room pill. Checked at 960×540 with seven buttons.
+- On fire (Tom: the "on fire" banner showed but not on his character): the flame mark was set before the characters
+  were put on the score chips, so every redraw dropped it. It's set after now (and right when the banner shows).
+  Not seen on the TV.

@@ -542,7 +542,7 @@ function holdScores() {
 const gainSeen = {}; let roll = { name: '', n: 0 };
 const fire = {}, roundWins = {}; let winId = 0;
 function onFire(name) {
-  twirl(name);
+  markFire(); twirl(name);
   feel(name, 'wow', 3000, 'avpop'); if (sfx.on) play('whoosh');
   document.querySelector('.leadflag')?.remove();
   const el = document.createElement('div'); el.className = 'leadflag fireflag'; el.innerHTML = '🔥 <b></b> is on fire!'; el.querySelector('b').textContent = name;
@@ -599,7 +599,6 @@ function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
   holdScores(); turnBanner(); shareSurvey();
-  app.querySelectorAll('.stage > .scores .srow').forEach(r => { const w = r.querySelector('[data-who]')?.dataset.who; if (w) r.classList.toggle('onfire', (fire[w] || 0) >= 3); });
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
@@ -633,7 +632,11 @@ function decorate() {
     if (el.matches('.srow > span:first-child')) { const n = document.createElement('em'); n.className = 'sname'; n.append(...el.childNodes); el.append(n); }
     el.prepend(i);
   });
+  markFire();
 }
+// A player on a streak keeps the flame on their character (Tom, 1 Dec: the "on fire" banner showed but the flame
+// didn't: this used to run before the characters were put on the chips, so a redraw lost it).
+function markFire() { app.querySelectorAll('.stage > .scores .srow').forEach(r => { const w = r.querySelector('[data-who]')?.dataset.who; if (w) r.classList.toggle('onfire', (fire[w] || 0) >= 3); }); }
 
 // Phones say hello every few seconds while their page is open. A player who goes quiet is marked away after half a
 // minute; in the lobby they lose their seat after two minutes (they get it back the moment their phone returns).
