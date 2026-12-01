@@ -1291,3 +1291,14 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Still kiddie: the game's box cover (cartoon potato). Needs a new painting for the box.
 - Checked: new test/potato.test.js (ladder rules, same letter after a boom, last one standing, fuse), 300 bot games,
   browser run (TV ready/live/boom, phone reject message). New host lines to be recorded.
+
+## 2026-12-01 · Bigger moments in Crowd Says and Spin & Solve (Tom)
+- Crowd Says: each guess (both face-off answers at once) hangs in a big card for 1.6 s, then the board answers: the
+  slot flips in and the card turns green, or a giant red ✕ (one per strike so far, up to 3) slams down with the
+  buzzer and "Strike n!". Sounds wait for the moment (`delay` on cueEvent). Redraws during the wait keep the slot
+  hidden until its moment.
+- Spin & Solve: the reveal goes call by call (`callPlan`): "Ava calls N" in a big card, then that letter's tiles light
+  one by one with the coins, or the card shakes red with "✕ No N" and a buzzer; then the next call (players who
+  called the same letter share a card). Solve attempts get a card too. Reveal time grows to fit. The list below
+  stays as the summary. Generic `data-sfx`/`data-sfxat` sounds on TV screens (js/tv.js).
+- Checked: browser runs of both (cards, flips, red X, tile timing), all tests.

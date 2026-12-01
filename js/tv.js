@@ -757,6 +757,8 @@ function dings() {
   const box = app.querySelector('[data-dingkey]'); if (!box || box.dataset.dingkey === dingKey) return;
   dingKey = box.dataset.dingkey;
   box.querySelectorAll('[data-ding]').forEach(t => setTimeout(() => { if (sfx.on && !host.paused) play('ding'); }, +t.dataset.ding || 0));
+  // Any sound at a set moment: data-sfx="name" data-sfxat="ms" (and data-sfx2 / data-sfxat2), anywhere on the screen.
+  app.querySelectorAll('[data-sfx],[data-sfx2]').forEach(t => ['', '2'].forEach(k => { const n = t.dataset['sfx' + k]; if (n) setTimeout(() => { if (sfx.on && !host.paused) play(n); }, +t.dataset['sfxat' + k] || 0); }));
   // Money flying from a tile to whoever earned it (Tom, 1 Dec: Spin & Solve): data-coin="<name>|<name>" with data-coinat.
   box.querySelectorAll('[data-coin]').forEach(t => setTimeout(() => {
     if (!t.isConnected) return;

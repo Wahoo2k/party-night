@@ -112,6 +112,7 @@ function reveal(s, idx) {
 
 function resolveFaceoff(s, now) {
   const entries = s.facers.map(pid => ({ pid, ...(s.fo[pid] || { idx: -1, text: '' }) }));
+  s.shout = { faceoff: entries.map(e => ({ pid: e.pid, text: String(e.text || '').slice(0, 30), hit: e.idx >= 0 && !s.revealed.includes(e.idx), idx: e.idx })) };
   entries.forEach(e => reveal(s, e.idx));
   const hits = entries.filter(e => e.idx >= 0).sort((x, y) => x.idx - y.idx || x.at - y.at);
   if (hits.length) {
@@ -136,6 +137,7 @@ function guess(s, pid, text, now) {
   const idx = match(text, question(s).a);
   const fresh = idx >= 0 && !s.revealed.includes(idx);
   s.guessLog.push({ pid, text: String(text || '').slice(0, 30), hit: fresh });
+  s.shout = { pid, text: String(text || '').slice(0, 30), hit: fresh, idx: fresh ? idx : -1 };
   s.turnIdx[s.control]++;
   if (fresh) {
     reveal(s, idx);
@@ -155,6 +157,7 @@ function steal(s, pid, text, now) {
   const ok = idx >= 0 && !s.revealed.includes(idx);
   s.stealBy = pid;
   s.stealText = String(text || '').slice(0, 30);
+  s.shout = { pid, text: s.stealText, hit: ok, idx: ok ? idx : -1, steal: true };
   if (ok) { reveal(s, idx); event(s, 'hit'); return endRound(s, now, 1 - s.control); }
   event(s, 'strike');
   endRound(s, now, s.control);
@@ -222,8 +225,8 @@ export function cue(s) {
 
 export function cueEvent(s) {
   if (!s.eventId) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: '' };
-  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'death', say: s.phase === 'play' || s.phase === 'steal' ? `Strike ${s.strikes}!` : '' };
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: '', delay: SHOUT_MS };
+  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', react: 'death', say: s.phase === 'play' || s.phase === 'steal' ? `Strike ${s.strikes}!` : '', delay: SHOUT_MS };
   return null;
 }
 
@@ -258,6 +261,8 @@ export function tvView(s, now = Date.now()) {
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     eventId: s.eventId, lastEvent: s.lastEvent,
   };
+  // The latest guess, shown big before the board answers it (Tom, 1 Dec: "more dramatic").
+  if (s.shout && ['hit', 'strike', 'control'].includes(s.lastEvent)) { const one = g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit, idx: g.idx }); v.shout = { id: s.eventId, list: s.shout.faceoff ? s.shout.faceoff.map(one) : [one(s.shout)], strikes: s.strikes, steal: !!s.shout.steal }; }
   if (s.phase === 'faceoff') v.facers = s.facers.map(p => ({ name: nameOf(s, p), team: s.teamOf[p], done: !!s.fo[p] }));
   if (s.phase === 'play') v.guesser = nameOf(s, guesser(s));
   if (s.phase === 'play' || s.phase === 'steal' || s.phase === 'roundEnd') v.log = s.guessLog.slice(-4).map(g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit }));
@@ -280,10 +285,17 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
+// The guess hangs on screen this long, then the board answers it: a slot flips, or a giant red X slams down.
+export const SHOUT_MS = 1600;
+let shoutSeen = 0, shoutAt = 0, shoutFlips = [];
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const half = Math.ceil(v.board.length / 2);
-  const slot = b => `<div class="cslot ${b.hidden ? 'hid' : 'on'} ${b.shown === false ? 'missed' : ''}"><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`;
+  const fresh = v.shout && v.shout.id !== shoutSeen ? v.shout : null;
+  if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx); }
+  // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment.
+  const wait = Math.max(0, SHOUT_MS - (Date.now() - shoutAt)), flips = Date.now() - shoutAt < SHOUT_MS + 700 ? shoutFlips : [];
+  const slot = b => `<div class="cslot ${b.hidden ? 'hid' : 'on'} ${b.shown === false ? 'missed' : ''} ${flips.includes(b.i) ? 'cflipin' : ''}" style="--cd:${wait}ms"><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`;
   const boardHtml = `<div class="cboard"><div>${v.board.slice(0, half).map(slot).join('')}</div><div>${v.board.slice(half).map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes">${[0, 1, 2].map(i => `<span class="${i < v.strikes ? 'on' : ''}">✕</span>`).join('')}</div>`;
   const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
@@ -296,7 +308,10 @@ export function renderTV(v, el) {
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
   const timer = ['faceoff', 'play', 'steal'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
   const h = `<p class="cat">Round ${v.r} of ${v.rounds}${v.double ? ' · <b>Double points</b>' : ''} · Pot <b>${v.pot}</b> ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${status}${log}${['faceoff', 'play', 'steal'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
+  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}${fresh.steal ? ' · steal' : ''}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? `<div class="cbigx">${'✕'.repeat(Math.max(1, fresh.list.length > 1 ? 1 : Math.min(3, fresh.strikes || 1)))}</div>` : ''}</div>` : '';
+  if (fresh) shoutSeen = fresh.id;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
+  if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); setTimeout(() => box?.remove(), SHOUT_MS + 1400); }
 }
 
 export function renderPhone(v, el, send) {

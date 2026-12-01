@@ -3751,3 +3751,35 @@ body[data-game=potato]:not(.phone) .potatostage .pblast h2{font-size:2.6rem;colo
 .pspark{filter:drop-shadow(0 0 8px #ffb347) drop-shadow(0 0 16px #ff6a00)}
 .pbomb.lit .pspark{animation:pspark .12s linear infinite alternate}
 @keyframes pspark{to{r:9}}
+/* Crowd Says: the guess hangs big, then the board answers (1 Dec) */
+.cshout{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle,#0009,transparent 70%);animation:csfade calc(var(--cd) + 1400ms) ease both}
+@keyframes csfade{0%{opacity:0}8%,85%{opacity:1}100%{opacity:0}}
+.cs1{padding:22px 46px;border-radius:26px;background:#fff4e0;color:#14123a;text-align:center;box-shadow:0 20px 60px #000a;border:6px solid #ffc83d;animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both}
+.cs1 small{display:block;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6a5a8a}
+.cs1 b{display:block;font:900 4.4rem/1.05 Rubik,system-ui}
+@keyframes cspop{from{transform:scale(.3) rotate(-4deg);opacity:0}to{transform:scale(1) rotate(-1.5deg);opacity:1}}
+.cshout.hit .cs1.hit{animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both,cshit .5s ease var(--cd) both}
+@keyframes cshit{to{border-color:#2ed3b7;background:#d9fff6;transform:scale(1.08) rotate(0)}}
+.cshout .cs1.miss{animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both,csmiss .4s ease var(--cd) both}
+@keyframes csmiss{to{filter:grayscale(1) brightness(.7);transform:scale(.92) rotate(3deg)}}
+.cbigx{position:absolute;font:900 22rem/1 Rubik,system-ui;color:#ff2a2a;letter-spacing:-.05em;text-shadow:0 0 60px #ff0000aa,0 12px 0 #6b0000;opacity:0;animation:cbigx .5s cubic-bezier(.2,1.6,.4,1) var(--cd) both}
+@keyframes cbigx{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
+.cslot.cflipin{animation:cflipin .6s ease var(--cd) both;transform-origin:50% 50%}
+@keyframes cflipin{0%{transform:rotateX(90deg);filter:brightness(2)}60%{transform:rotateX(-12deg)}100%{transform:rotateX(0);filter:none}}
+.cslot.cflipin .ctext,.cslot.cflipin .cpts{animation:csin .01s linear var(--cd) both}
+@keyframes csin{from{opacity:0}to{opacity:1}}
+/* Spin & Solve: each call shown big, one by one (1 Dec) */
+.scalls{position:fixed;left:62%;top:42%;transform:translate(-50%,-50%);z-index:44;pointer-events:none;width:0;height:0}
+.scall{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(.4);opacity:0;min-width:460px;padding:22px 40px;border-radius:26px;background:#fff4e0;color:#14123a;text-align:center;border:6px solid #ffc83d;box-shadow:0 24px 70px #000b;animation:scin .4s cubic-bezier(.2,1.5,.4,1) var(--t) forwards,scout .35s ease-in calc(var(--e) - 350ms) forwards}
+.scall small{display:block;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6a5a8a}
+.scall b{display:block;font:900 3.6rem/1.1 Rubik,system-ui}
+.scall b em{font-style:normal;display:inline-block;min-width:1.1em;padding:0 .15em;margin-left:.15em;border-radius:12px;background:#1f5fd1;color:#fff}
+.scall .scres{display:block;font:900 2rem/1.2 Rubik,system-ui;margin-top:6px;opacity:0;animation:scres .3s ease var(--x) forwards}
+.scall.hit .scres{color:#0f9f86}
+.scall.miss .scres{color:#e0261b;font-size:3rem}
+.scall.miss{animation:scin .4s cubic-bezier(.2,1.5,.4,1) var(--t) forwards,scmiss .4s ease var(--x) forwards,scout .35s ease-in calc(var(--e) - 350ms) forwards}
+@keyframes scin{to{transform:translate(-50%,-50%) scale(1) rotate(-1.5deg);opacity:1}}
+@keyframes scout{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-160%) scale(.5);opacity:0}}
+@keyframes scres{to{opacity:1}}
+@keyframes scmiss{0%{transform:translate(-50%,-50%) scale(1)}30%{transform:translate(calc(-50% - 14px),-50%) rotate(-3deg)}60%{transform:translate(calc(-50% + 14px),-50%) rotate(3deg)}100%{transform:translate(-50%,-50%) rotate(0);opacity:1;border-color:#e0261b;background:#ffe1de}}
+#app.redraw .scall{animation:none!important;opacity:0}

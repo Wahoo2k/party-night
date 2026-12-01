@@ -86,6 +86,24 @@ const SOLVE_FROM = ['spin', 'spinning', 'call'];
 // Money flies from each lit tile to the players who called that letter (data-coin, js/tv.js); the shell's own
 // coin burst is skipped for this game.
 export const OWN_COINS = true;
+// The reveal goes call by call (Tom, 1 Dec: "show what each person guesses in a larger box… one by one"): a big
+// callout ("Ava calls T"), then that letter's tiles light up one by one, or a red ✕ for a miss; then the next call.
+export const CALL_SHOW = 1100, CALL_MISS = 2400, CALL_GAP = 250;
+export function callPlan(rows, answer) {
+  const groups = [];
+  for (const r of rows) {
+    if ((r.type === 'letter' || r.type === 'vowel') && r.letter) { const g = groups.find(x => x.letter === r.letter); if (g) { g.names.push(r.name); if (r.gain > 0) g.earners.push(r.name); continue; } groups.push({ kind: r.type, letter: r.letter, names: [r.name], earners: r.gain > 0 ? [r.name] : [], wiped: !!r.wiped }); }
+    else if (r.type === 'solve') groups.push({ kind: 'solve', names: [r.name], text: r.text, right: r.right });
+  }
+  let t = 300;
+  for (const g of groups) {
+    g.start = t; g.light = t + CALL_SHOW;
+    g.n = g.letter ? answer.split('').filter(c => c === g.letter).length : 0;
+    t = g.light + (g.n ? g.n * LIGHT_MS : CALL_MISS - CALL_SHOW + (g.kind === 'solve' ? 600 : 0)) + CALL_GAP;
+    g.end = t;
+  }
+  return { groups, total: t };
+}
 export const LIGHT_MS = 950, TURN_PAUSE = 900, TURN_MS = 650;   // the letter reveal's pace (tiles light up, then turn)
 // Typing a long phrase on a phone takes a while (Tom, 30 Nov): the solve clock grows with the puzzle, about two thirds
 // of a second per letter on top of the base, up to a minute.
@@ -163,7 +181,8 @@ export function settle(s, now = Date.now()) {
   else event(s, rows.some(r => r.n > 0) ? 'hit' : 'miss');
   // Long enough for every new tile to light up and then turn over, before the next turn.
   const tiles = puzzle(s).a.split('').filter(c => s.result.rows.some(r => r.letter === c)).length;
-  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, tiles * (LIGHT_MS + TURN_MS) + TURN_PAUSE + 3000);
+  const plan = callPlan(rows.map(r => ({ ...r, name: '' })), puzzle(s).a);
+  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, plan.total + tiles * TURN_MS + TURN_PAUSE + 3000);
   return s.result;
 }
 function endRound(s, now) {
@@ -541,10 +560,12 @@ export function renderTV(v, el) {
   // Like the show (Tom: it was far too fast): every matching tile lights up blue with a ding, about a second apart,
   // they all stay lit, then after a beat they turn over one by one.
   const quick = v.phase !== 'reveal', n = v.rows.flat().filter(t => t.fresh && !t.hidden).length;
+  const plan = !quick && v.rows2 ? callPlan(v.rows2, v.rows.flat().map(t => t.c || '?').join('')) : null, seen = {};
   let k = 0;
   const tile = t => { const lit = t.fresh && !t.hidden, i = lit ? k++ : 0;
-    const d = quick ? i * 90 : i * LIGHT_MS, f = n * LIGHT_MS + TURN_PAUSE + i * TURN_MS;
-    const earners = lit && !quick ? (v.rows2 || []).filter(r => r.letter === t.c && r.gain > 0).map(r => r.name) : [];   // money flies from the tile to them (js/tv.js)
+    const g = plan && lit ? plan.groups.find(x => x.letter === t.c) : null, j = g ? (seen[t.c] = (seen[t.c] ?? -1) + 1) : 0;
+    const d = quick ? i * 90 : g ? g.light + j * LIGHT_MS : i * LIGHT_MS, f = (plan ? plan.total : n * LIGHT_MS) + TURN_PAUSE + i * TURN_MS;
+    const earners = g ? g.earners : [];   // money flies from the tile to them (js/tv.js)
     return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d}ms;--f:${f}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}${earners.length ? ` data-coin="${esc(earners.join('|'))}" data-coinat="${d + 250}"` : ''}>${esc(t.c)}</div>`; };
   const boardHtml = `<div class="pboard" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
@@ -559,6 +580,7 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') side = `<div class="spinres">${v.rows2.map(r => `<div class="spr ${r.gain > 0 || r.right ? 'good' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'bad' : ''}"><b>${esc(r.name)}</b><span>${r.type === 'letter' ? `${r.letter} · ${r.n ? `${r.n} found` : 'none'}` : r.type === 'vowel' ? `bought ${r.letter} · ${r.n} found` : r.type === 'solve' ? (r.right ? 'SOLVED IT!' : `“${esc(r.text)}” · no`) : 'passed'}</span><em>${r.right ? '+$2,000' : r.wiped ? 'wiped out' : r.gain ? money(r.gain) : ''}</em></div>`).join('')}</div><button class="btn ghost" data-host="next">Next</button>`;
   if (v.phase === 'roundEnd') side = `<h2 class="win">${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="say">Everybody banks what they won.</p><button class="btn" data-host="next">Next puzzle</button>`;
   let h = `<p class="cat">${esc(v.cat)}</p>${boardHtml}`;
+  if (plan) h += `<div class="scalls" data-dingkey2="${v.round}">${plan.groups.map(g => `<div class="scall ${g.kind === 'solve' ? (g.right ? 'hit' : 'miss') : g.n ? 'hit' : 'miss'}" style="--t:${g.start}ms;--e:${g.end}ms;--x:${g.light}ms" ${g.kind === 'solve' || !g.n ? `data-sfx="buzzer" data-sfxat="${g.light}"` : ''} data-sfx2="whoosh" data-sfxat2="${g.start}"><small>${esc(g.names.join(' & '))}</small><b>${g.kind === 'solve' ? `“${esc(g.text || '…')}”` : `${g.kind === 'vowel' ? 'buys' : 'calls'} <em>${g.letter}</em>`}</b><span class="scres">${g.kind === 'solve' ? (g.right ? 'SOLVED!' : '✕') : g.n ? `${g.n} found!` : `✕ No ${g.letter}`}</span></div>`).join('')}</div>`;
   // Someone hit Solve it: everything stops and the room watches them type.
   const fchips = v.final ? `<div class="roster">${v.final.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>` : '';
   const fl = ls => `<span class="fletters">${FINAL_GIVEN.map(l => `<i class="given">${l}</i>`).join('')}${ls.map(l => `<i>${l}</i>`).join('')}</span>`;
