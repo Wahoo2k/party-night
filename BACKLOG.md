@@ -1173,3 +1173,25 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   tally (last 8); the end screen shows the latest two under the podium, and the phones' "Save tonight's results"
   picture gets a BEST OF TONIGHT section (two moments). Only moments by players in the room.
 - Checked: browser run of Fill in the Funny (moment on the end screen), all tests. The keepsake picture not opened.
+
+## 2026-11-30 · Party extras: celebrations and comeback (Tom: "Do all of these")
+Our own look, sounds and names throughout; borrowed only the feel of platform/party-game celebrations.
+- Coins: points burst out of the player's character and fly into their score, a rising coin ding each (js/fx.js).
+- Your phone celebrates: the round's top scorer gets a full-screen "YOU!" burst with a buzz.
+- Streaks: scoring three updates running sets you 🔥 on fire (flag on the TV, flame on your chip, toast on your phone)
+  until you miss one. Visual only; no extra points.
+- Victory pose: the winner picks Dance / Flex / Mic drop / Spin / Slow clap / Bow on their phone; the podium and end
+  screen play it; it's remembered for later wins.
+- Photo finish: top two within 5% → slow zoom, grey "📸 Photo finish!", second drumroll, then the reveal.
+- Bonus awards count: each end-of-game award is +1 tonight point (can flip the night's lead), shown on the stamp.
+- Comeback box: when a final round starts, the player alone in last (not a bot) picks 1 of 3 boxes on their phone:
+  10/20/30% of the leader's score. Once a game; games with a `scores` object; not team or secret games.
+- Draw your own character: lobby "✏️ Draw my own" → finger drawing becomes the face everywhere; remembered on rejoin.
+  The path only goes in lobby/intro views (it's ~1–3 KB).
+- Hype meter: phone reactions during a game fill a meter on the right; full → confetti, cheer, a host line.
+- Prize capsules: tickets per game (1 play, +1 podium, +2 win); 3 tickets = a capsule with a random prize hat worn
+  from then on. Opened from the end screen or the launcher. Capsule wording, not a slot machine (store ratings).
+- Trophy shelf (launcher button): kept on the TV across nights: most wins, champions by night, best moments. Real
+  players only; not in demo.
+- Checked: browser runs (drawn face on launcher, coins flying, comeback box on phone and TV flag, end screen, prize
+  capsule, trophy shelf, hype meter filling), all tests. Not seen: victory pose on a real win, photo finish, YOU! burst.

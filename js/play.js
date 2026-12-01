@@ -131,7 +131,7 @@ function render(v) {
   if (!joinTracked && v && !['kicked', 'full'].includes(v.phase)) { joinTracked = true; track('join'); }
   document.body.classList.toggle('paused', !!v._paused);
   document.body.classList.toggle('nodraw', !!v._nodraw);
-  if (v._me) { if (v._me[0] !== store.get('pg-face')) store.set('pg-face', v._me[0]); myFace = v._me; document.body.style.setProperty('--me', v._me[1]); if (statusEl.dataset.s === 'live') statusEl.textContent = `${v._me[0][0] === '~' ? '' : v._me[0] + ' '}${v._as || (v.phase === 'lobby' && v.me) || name} · ${code}`; }
+  if (v._me) { if (v._me[0] !== store.get('pg-face')) store.set('pg-face', v._me[0]); if (v._me[2]) store.set('pg-draw', v._me[2]); else if (v._me[0] !== '✏️') store.set('pg-draw', ''); myFace = v._me; document.body.style.setProperty('--me', v._me[1]); if (statusEl.dataset.s === 'live') statusEl.textContent = `${v._me[0][0] === '~' ? '' : v._me[0] + ' '}${v._as || (v.phase === 'lobby' && v.me) || name} · ${code}`; }
   // In a game the header shrinks to one line with the game's name and art, and the phone takes the game's colors.
   const inGame = !!v.game && !['lobby', 'audience', 'kicked', 'full'].includes(v.phase) && known(v.game);
   document.body.classList.toggle('ingame', inGame);
@@ -177,7 +177,7 @@ function render(v) {
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
-      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
+      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button><button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
@@ -195,6 +195,8 @@ function render(v) {
     wireTeams();
     const ks = app.querySelector('#keepsake'); if (ks) ks.onclick = () => keepsake(v._night, ks);
     const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); };
+    const dm = app.querySelector('#drawme'); if (dm) dm.onclick = drawMe;
+    partyBits(v, app.querySelector('.panel'));
     const wv = app.querySelector('#wave'); if (wv) wv.onclick = () => { room?.send({ t: 'react', pid, e: '👋' }); wv.classList.remove('hit'); void wv.offsetWidth; wv.classList.add('hit'); };
     app.querySelector('#pf')?.addEventListener('submit', e => { e.preventDefault(); const t = app.querySelector('#pt')?.value.trim(); if (t) room?.send({ t: 'suggest', pid, text: t }); });
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));
@@ -342,7 +344,7 @@ function chime() {
 
 // Phone polish shared by every game: a buzz and a banner when it becomes your turn to do something, a nudge to
 // watch the TV when there's nothing to tap, your points the moment you score, and your place at the end.
-let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false;
+let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false, lastWin = 0, lastFire = 0;
 function polish(v, wrap, isNew) {
   typingCheck();
   // Cards you can tap (Hearts, Color Clash) are not buttons: they carry data-id or role=button only while playable.
@@ -374,6 +376,35 @@ function polish(v, wrap, isNew) {
     if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) buzz([80, 60, 80, 60, 200]); }
   } else lastPlace = '';
   if (v.phase === 'over') showInvite(wrap);
+  partyBits(v, wrap);
+}
+
+// Party extras (js/tv.js partyFor): your phone celebrates your round, your streak, the comeback box, the prize
+// machine and your victory pose.
+function partyBits(v, wrap) {
+  if (v._win && v._win !== lastWin) { const first = !lastWin; lastWin = v._win; if (!first) youWon(); }
+  if (v._fire && v._fire !== lastFire) { lastFire = v._fire; if (v._fire >= 3) toast(`🔥 On fire! ${v._fire} in a row`, 'gold'); } else if (!v._fire) lastFire = 0;
+  if (v._comeback) {
+    wrap.insertAdjacentHTML('afterbegin', `<div class="comeback"><h2>🎁 Comeback chance!</h2><p class="say">Pick a box. One holds 10%, one 20%, one 30% of ${esc(v._comeback.leader)}'s score.</p><div class="cbboxes">${[0, 1, 2].map(i => `<button class="cbbox" data-cb="${i}">🎁</button>`).join('')}</div></div>`);
+    wrap.querySelectorAll('[data-cb]').forEach(b => (b.onclick = () => { wrap.querySelectorAll('[data-cb]').forEach(x => (x.disabled = true)); b.classList.add('open'); buzz([40, 40, 120]); send({ type: '_comeback', i: +b.dataset.cb }); }));
+  }
+  if (v._crank) {
+    wrap.insertAdjacentHTML('afterbegin', `<div class="crankcard"><h2>🎁 Prize capsules</h2><p class="muted">You have 🎟 ${v._crank} tickets. 3 for a capsule.</p><button class="btn solvebig" id="crank">Turn the handle!</button></div>`);
+    wrap.querySelector('#crank').onclick = e => { e.currentTarget.disabled = true; buzz([20, 20, 20, 20, 20, 20, 150]); send({ type: '_crank' }); };
+  }
+  if (v._pose) {
+    wrap.insertAdjacentHTML('afterbegin', `<div class="posecard"><p class="muted">🏆 You won! Pick your victory pose for the TV</p><div class="poses">${v._pose.poses.map(([k, e, n]) => `<button class="posebtn ${v._pose.mine === k ? 'on' : ''}" data-pose="${k}"><span>${e}</span><small>${esc(n)}</small></button>`).join('')}</div></div>`);
+    wrap.querySelectorAll('[data-pose]').forEach(b => (b.onclick = () => { buzz([30]); send({ type: '_pose', k: b.dataset.pose }); }));
+  }
+}
+// Your round: fireworks on your phone, a buzz and a big YOU!
+function youWon() {
+  document.querySelector('.youwon')?.remove();
+  const el = document.createElement('div'); el.className = 'youwon';
+  el.innerHTML = '<b>YOU!</b><small>Best of the round</small>' + Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 360) / 14}deg;--d:${(i % 3) * 0.12}s"></i>`).join('');
+  document.body.append(el); buzz([60, 40, 60, 40, 200]);
+  try { chime(); } catch {}
+  setTimeout(() => el.remove(), 1900);
 }
 
 // Waiting-room survey (js/tv.js): a broad question at a time while people join. The answer box keeps what's typed
@@ -517,7 +548,7 @@ async function join() {
     statusEl.dataset.s = s;
   });
   if (!keys) { try { keys = await newKeys(); if (keys) store.set('pg-keys', keys); } catch { keys = null; } }
-  const ping = () => room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined });
+  const ping = () => room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined });
   ping();
   clearInterval(hello);
   // Keep saying hello: it re-syncs after either side refreshes. Fast until the TV answers.
@@ -539,4 +570,39 @@ const teamPickHtml = v => (v._teams ? `<div class="teampick"><p class="muted">Pi
 function wireTeams() {
     app.querySelectorAll('[data-team]').forEach(b => (b.onclick = () => room?.send({ t: 'team', pid, team: +b.dataset.team })));
     const tnf = app.querySelector('#tnf'); if (tnf) tnf.onsubmit = e => { e.preventDefault(); const n = tnf.querySelector('#tn').value.trim(); if (n.length >= 2) room?.send({ t: 'teamname', pid, name: n }); };
+}
+
+// Draw your own character (Tom, 30 Nov): a finger drawing in a circle, sent to the TV as one simple path (100×100).
+function drawMe() {
+  document.querySelector('.drawme')?.remove();
+  const box = document.createElement('div'); box.className = 'drawme';
+  box.innerHTML = '<div class="dmin"><h2>Draw your face</h2><p class="muted">Eyes, a smile, hair… it becomes your character tonight.</p><canvas width="300" height="300"></canvas><div class="row"><button class="btn ghost" data-dm="undo">↩ Undo</button><button class="btn ghost" data-dm="clear">Clear</button></div><div class="row"><button class="btn ghost" data-dm="cancel">Cancel</button><button class="btn" data-dm="use">Use it</button></div></div>';
+  document.body.append(box);
+  const cv = box.querySelector('canvas'), x = cv.getContext('2d'), lines = [];
+  let cur = null;
+  const paint = () => {
+    x.clearRect(0, 0, 300, 300); x.fillStyle = '#fff4e0'; x.beginPath(); x.arc(150, 150, 144, 0, 7); x.fill();
+    x.strokeStyle = '#14123a'; x.lineWidth = 13; x.lineCap = x.lineJoin = 'round';
+    for (const l of lines) { x.beginPath(); l.forEach(([a, b], i) => (i ? x.lineTo(a * 3, b * 3) : x.moveTo(a * 3, b * 3))); if (l.length === 1) x.lineTo(l[0][0] * 3 + 0.1, l[0][1] * 3); x.stroke(); }
+  };
+  const at = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(100, Math.round(((e.clientX - r.left) / r.width) * 100))), Math.max(0, Math.min(100, Math.round(((e.clientY - r.top) / r.height) * 100)))]; };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = [at(e)]; lines.push(cur); paint(); };
+  cv.onpointermove = e => { if (!cur) return; const p = at(e), q = cur[cur.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) >= 2) { cur.push(p); paint(); } };
+  cv.onpointerup = cv.onpointercancel = () => (cur = null);
+  cv.style.touchAction = 'none';
+  paint();
+  box.querySelectorAll('[data-dm]').forEach(b => (b.onclick = () => {
+    const k = b.dataset.dm;
+    if (k === 'undo') { lines.pop(); paint(); }
+    if (k === 'clear') { lines.length = 0; paint(); }
+    if (k === 'cancel') box.remove();
+    if (k === 'use') {
+      let d = lines.map(l => 'M' + l.map(p => p.join(' ')).join('L') + (l.length === 1 ? 'L' + (l[0][0] + 0.5) + ' ' + l[0][1] : '')).join('');
+      // Keep it small: drop every other point until it fits.
+      let ls = lines.map(l => l.slice());
+      while (d.length > 2900 && ls.some(l => l.length > 3)) { ls = ls.map(l => (l.length > 3 ? l.filter((_, i) => i % 2 === 0 || i === l.length - 1) : l)); d = ls.map(l => 'M' + l.map(p => p.join(' ')).join('L') + (l.length === 1 ? 'L' + (l[0][0] + 0.5) + ' ' + l[0][1] : '')).join(''); }
+      if (d.length >= 4 && d.length <= 3000) send({ type: '_drawface', d });
+      box.remove();
+    }
+  }));
 }
