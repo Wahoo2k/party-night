@@ -10,7 +10,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord } from './potato-bots.js';
-export const REV = '2026-12-01-burn';
+export const REV = '2026-12-01-steady';
 
 export const meta = {
   id: 'potato',
@@ -157,7 +157,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const v = {
     phase: s.phase, round: s.round, cat: cat(s), letter: LETTERS[s.li % 26], li: s.li, holder: h ? nameOf(s, h) : '', holding: s.phase === 'live' && h === pid,
     alive: s.alive.includes(pid), last: s.words.slice(-1)[0] || null, used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
-    deadline: s.deadline, leftMs: s.deadline - now, score: s.scores[pid], pts: pointsFor(s.li),
+    deadline: s.deadline, fuseMs: fuse(s.li), score: s.scores[pid], pts: pointsFor(s.li),
     next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
     out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,
   };
@@ -213,16 +213,18 @@ export function renderTV(v, el) {
 
 // ---------- phone ----------
 let typed = '', typedFor = -1;
-let phoneTimer = 0;
+// The phone's view stays the same for the whole turn (Tom, 1 Dec: a view that changed every send made the phone redraw
+// and blink), so the points countdown runs from when this phone first saw the turn.
+let phoneTimer = 0, turnGot = 0;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score} points</p>`;
   if (v.phase === 'ready') h += `<p class="pkick">${esc(v.cat)}</p><h2>A to Z, one letter each</h2><p class="say">When the bomb comes to you, type something starting with the letter on the screen.</p>`;
   else if (v.phase === 'live' && v.holding) {
-    if (typedFor !== v.round) { typedFor = v.round; typed = ''; }
+    if (typedFor !== v.round) { typedFor = v.round; typed = ''; turnGot = Date.now(); }
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
       <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Pass it on ▶</button></form>
-      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.leftMs)}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
+      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.fuseMs - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="say">${v.next === v.holder ? '' : 'Get your next one ready…'}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
@@ -230,8 +232,8 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   clearInterval(phoneTimer);
-  const pp = el.querySelector('#ppts'), got = Date.now();
-  if (pp) phoneTimer = setInterval(() => { if (!pp.isConnected) return clearInterval(phoneTimer); pp.textContent = '+' + worth(v.li, v.leftMs - (Date.now() - got)); }, 200);
+  const pp = el.querySelector('#ppts');
+  if (pp) phoneTimer = setInterval(() => { if (!pp.isConnected) return clearInterval(phoneTimer); pp.textContent = '+' + worth(v.li, v.fuseMs - (Date.now() - turnGot)); }, 200);
   if (v.holding) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
   const inp = el.querySelector('#pt'), f = el.querySelector('#pf');
   if (inp) {

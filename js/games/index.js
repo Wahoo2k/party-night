@@ -87,11 +87,10 @@ export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export { NO_TV } from './notv.js';
-// The launcher's rows: a short "start here", the free games, then one row per pack (js/packs.js is the one place
+// The launcher's rows: the free games, then one row per pack (Tom, 1 Dec: no "Good first games" row) (js/packs.js is the one place
 // that says which game is in which pack).
 const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥' };
 export const SHELVES = [
-  { id: 'featured', name: '⭐ Good first games', games: ['funny', 'ducks', 'quick', 'bluff', 'trivia', 'sketch', 'doodle', 'whosaid', 'werewolf'] },
   { id: 'all', name: 'All games' },
   { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id)) },
   ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),

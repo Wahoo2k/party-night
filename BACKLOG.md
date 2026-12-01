@@ -1418,3 +1418,11 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Checked: rules tests for each event, a 4-bot game through all six events (TV screenshots), phone views in a
   browser with pretend tilt (maze ball rolls and reports progress). Not tried on a real phone: the tilt directions,
   the 35° tray limit and the shake counting need a real hand.
+
+## 2026-12-01 · Launcher rows; A to Boom phone no longer blinks
+- Launcher (Tom): the "Good first games" row is gone; Ready-made nights moved below the packs and Classics; each
+  night's card now shows its games' boxes fanned out with "4 games", instead of an emoji.
+- A to Boom (Tom: "my phone screen is blinking"): the holder's view carried the time left, which changed on every
+  send, so the phone redrew (and the answer box flickered) all turn. The view is steady for the turn now; the
+  countdown runs on the phone from when it saw the turn. REV bumped.
+- Checked: launcher screenshot, tests. Phone fix not seen on a real phone.
