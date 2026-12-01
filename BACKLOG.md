@@ -1377,3 +1377,12 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   Charades, Color Clash, Hue Knew?, Who Said That?, Bracket Battle, Brain Teasers, Pin Drop, GOAT Toss, Show of
   Hands) in audio/THEMES.json; recorded when ElevenLabs credits renew (job `themes`, about 1,300 credits a take,
   2 takes each ≈ 37k). Until then those games keep their current music.
+
+## 2026-12-01 · Grown-up boxes (Tom: "do the remaining ones you listed there in grown up looks")
+- Nine boxes redrawn in the Hot Potato late-night style (`tools/boxart.html` + `tools/boxart.mjs` → art/<id>-box.jpg,
+  dark spines): Blackjack (cards and chips on green felt light), Picture Charades (clapperboard), Color Hunt
+  (magnifier over swatches), Imposter (a row of figures, one glowing red), Don't Say It (bleeped speech bubble),
+  Caption This (three instant photos), Liar's Deck (two face-down cards and an ace), Hue Knew? (paint-chip fan), Last
+  One Standing (one red heart between two dark ones). The old paintings stay as files (charades-art and shade-art
+  are still those games' backgrounds).
+- Checked: every box image looked at. Not seen on the TV.
