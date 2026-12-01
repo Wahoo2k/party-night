@@ -1123,3 +1123,9 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   `&hold=1`. On: Fill in the Funny (results, final result), Caption, Doodle, Noise Complaint and Two Truths reveals,
   Tall Tales scores. Sketch Telephone has its own.
 - Checked: browser run (Fill in the Funny final result held, phone Next advanced it), all tests.
+
+## 2026-11-30 · Final rounds count double in more games
+- Pin Drop (last place), Hue Knew? (last color) and Caption This (last picture) pay double; games export `FINAL = 2`.
+  The TV's corner ribbon says "FINAL · DOUBLE" and phones toast "Final round! ×2 points". Crowd Says already doubled
+  its last round; Million Ladder already builds to the top rung; Spin & Solve, Trivia and Tall Tales have their own.
+- Checked: all tests. Not seen in a browser run to the last round.

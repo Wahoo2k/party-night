@@ -14,6 +14,8 @@ export const meta = {
   blurb: 'A drawing on the TV. Mix the exact color on your phone. Closest wins.',
 };
 
+// The last round of the game is worth this many times as much (Tom, 30 Nov: every scored game ends on a big round).
+export const FINAL = 2;
 export const TIMES = { look: 7000, match: 30000, reveal: 11000 };
 export const CLOSE = 85, BEST_BONUS = 25;   // a match of 85% or better counts as "right" for the twists
 
@@ -68,6 +70,7 @@ function reveal(s, now) {
   s.players.forEach(({ pid }) => { match[pid] = s.picks[pid] ? m(s.picks[pid]) : 0; got[pid] = match[pid]; });
   const top = Math.max(0, ...Object.values(match)), best = top >= 50 ? s.players.filter(p => match[p.pid] === top).map(p => p.pid) : [];
   best.forEach(pid => (got[pid] += BEST_BONUS));
+  if (s.r >= s.rounds) s.players.forEach(({ pid }) => (got[pid] *= FINAL));   // last color: double
   s.players.forEach(({ pid }) => (s.scores[pid] += got[pid]));
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: match[pid] >= CLOSE, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));

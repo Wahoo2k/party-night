@@ -3517,3 +3517,4 @@ body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 #holdbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:10px 20px;border-radius:999px;background:rgba(20,18,58,.92);border:2px solid #ffc83d;font-weight:700;font-size:1.15rem;color:#fff4e0;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 #holdbar span{margin-left:8px;opacity:.7}
 .holdnext{margin-bottom:12px}
+body.finaldouble:not(.phone)::after{content:'FINAL · DOUBLE'}

@@ -492,6 +492,8 @@ export function kindOf(p) {
 }
 const inRegion = (p, r) => p[3] >= r.lon[0] && p[3] <= r.lon[1] && p[2] >= r.lat[0] && p[2] <= r.lat[1];
 
+// The last place of the game is worth this many times as much.
+export const FINAL = 2;
 export const TIMES = { place: 35000, after: 7000 };
 const ROUNDS = 8, MILES = 0.621371;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -537,8 +539,9 @@ export const revealMs = n => 1200 + n * 420 + 1800;
 function reveal(s, now) {
   const [, , lat, lon, , bull] = place(s), before = { ...s.scores }, R = region(s);
   const rows = s.players.map(p => { const pin = s.pins[p.pid]; const d = pin ? km(lat, lon, pin[1], pin[0]) : null; return { pid: p.pid, d, pts: d === null ? 0 : pointsFor(d, R.far, bull || R.bull) }; });
+  if (s.i === s.order.length - 1) rows.forEach(r => (r.pts *= FINAL));   // last place: double
   rows.forEach(r => (s.scores[r.pid] += r.pts));
-  const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.pts >= 800, pts: r.pts }])));   // 800 or more counts as "right" for the twists
+  const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.pts >= 800 * (s.i === s.order.length - 1 ? FINAL : 1), pts: r.pts }])));   // 800 or more counts as "right" for the twists
   rows.forEach(r => (r.pts += extra[r.pid]));
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + revealMs(rows.filter(r => r.d !== null).length);

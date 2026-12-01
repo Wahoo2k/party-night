@@ -31,6 +31,8 @@ export const PLANNED = [];
 export const EACH = 100, FAVORITE = 100;
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = ['result'];
+// The last picture of the game is worth this many times as much.
+export const FINAL = 2;
 export const TIMES = { write: 60000, vote: 25000, settle: 3400, after: 7000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function cleanCaption(t) { const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x.length < 2) return { ok: false, why: 'Write a few words.' }; if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' }; return { ok: true, text: x }; }
@@ -58,7 +60,9 @@ function result(s, now) {
   const top = Math.max(0, ...Object.values(tally)), fav = top > 0 ? s.order.filter(p => tally[p] === top) : [];
   const ak = audFav(s, 'c' + s.n), crowd = ak !== null ? s.order[Number(ak)] : null; if (crowd) tally[crowd]++;   // the audience's favorite counts as one more vote
   const top2 = Math.max(0, ...Object.values(tally)), fav2 = top2 > 0 ? s.order.filter(p => tally[p] === top2) : [];
-  s.order.forEach(p => (s.scores[p] += tally[p] * EACH + (fav2.includes(p) ? FAVORITE : 0)));
+  const x = s.n + 1 >= s.pics.length ? FINAL : 1;   // last picture: double
+  s.order.forEach(p => (s.scores[p] += x * (tally[p] * EACH + (fav2.includes(p) ? FAVORITE : 0))));
+  s.mult = x;
   s.result = { before, tally, fav: fav2, crowd };
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -115,7 +119,7 @@ export function tvView(s, now = Date.now()) {
   v.pic = PICS[s.pics[s.n]][0];
   if (s.phase === 'write') v.players = s.players.map(p => ({ name: p.name, done: !!s.caps[p.pid] }));
   if (s.phase === 'vote') { v.caps = s.order.map(p => s.caps[p]); v.voted = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'result') { v.settled = !!s.settled; v.rows = s.order.map(p => ({ text: s.caps[p], by: nameOf(s, p), votes: s.result.tally[p], fav: s.result.fav.includes(p), pts: s.result.tally[p] * EACH + (s.result.fav.includes(p) ? FAVORITE : 0) })).sort((a, b) => b.votes - a.votes); }
+  if (s.phase === 'result') { v.settled = !!s.settled; v.rows = s.order.map(p => ({ text: s.caps[p], by: nameOf(s, p), votes: s.result.tally[p], fav: s.result.fav.includes(p), pts: (s.mult || 1) * (s.result.tally[p] * EACH + (s.result.fav.includes(p) ? FAVORITE : 0)) })).sort((a, b) => b.votes - a.votes); }
   return v;
 }
 export function phoneView(s, pid) {
@@ -125,7 +129,7 @@ export function phoneView(s, pid) {
   if (s.phase !== 'over') v.pic = PICS[s.pics[s.n]][0];
   if (s.phase === 'write') v.done = !!s.caps[pid];
   if (s.phase === 'vote') { v.voted = s.votes[pid] === undefined ? null : s.order.indexOf(s.votes[pid]); v.options = s.order.map((p, k) => ({ k, text: s.caps[p], mine: p === pid })).filter(o => !o.mine); }
-  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.votes = s.result.tally[pid] || 0; v.fav = s.result.fav.includes(pid); v.pts = v.votes * EACH + (v.fav ? FAVORITE : 0); v.wrote = !!s.caps[pid]; } }
+  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.votes = s.result.tally[pid] || 0; v.fav = s.result.fav.includes(pid); v.pts = (s.mult || 1) * (v.votes * EACH + (v.fav ? FAVORITE : 0)); v.wrote = !!s.caps[pid]; } }
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
   return v;
 }

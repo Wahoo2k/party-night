@@ -357,7 +357,7 @@ function polish(v, wrap, isNew) {
   }
   helpButton(v, help, isNew);
   couldAct = canAct;
-  if (v._final && isNew) toast('Final round!', 'gold');
+  if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
   if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); }
   if (v._place && v.phase === 'over') {
     const key = v._place.n + '/' + v._place.of;
