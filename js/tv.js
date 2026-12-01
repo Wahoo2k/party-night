@@ -131,7 +131,7 @@ const MOMENTS = {
   clock: v => v.phase === 'result' && v.settled && v.rows.flatMap(r => (r.spot ? [[r.name, 'wow', 1]] : r.off === null ? [[r.name, 'sad', 0]] : [])),
   dash: v => v.phase === 'result' && v.settled && [...v.rows.slice(0, 1).map(r => [r.name, 'wow', 1]), ...v.missed.map(n => [n, 'sad', 0])],
   ladder: v => v.phase === 'result' && v.fell && v.fell.map(n => [n, 'sad', 1]),
-  potato: v => v.phase === 'boom' && v.burned && [[v.burned, 'sad', 1]],
+  potato: v => v.phase === 'boom' && v.out && [[v.out.name, 'sad', 1]],
   werewolf: v => (v.phase === 'day' || v.phase === 'verdict') && v.reveal?.name && [[v.reveal.name, 'sad', 1]],
   midnight: v => v.phase === 'over' && v.result?.out?.map(n => [n, 'sad', 1]),
   imposter: v => v.phase === 'guess' && v.imposterName && [[v.imposterName, 'wow', 1]],
@@ -1631,8 +1631,8 @@ const ICONS = { straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬
 const THEME_OF = {};
 Object.entries({
   comic: ['funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['sketch', 'doodle', 'shade', 'dash'],
-  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'potato', 'bingo', 'charades', 'gofish', 'shake', 'rps', 'sound'], show: ['trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
-  noir: ['straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['taboo', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
+  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'charades', 'gofish', 'shake', 'rps', 'sound'], show: ['trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
+  noir: ['potato', 'straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['taboo', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.
 const TINT = { night: '#1b2a6b', comic: '#b0185a', paper: '#a8231c', sketch: '#0a6f7a', kids: '#1c6b46', show: '#4a1ba8', noir: '#1c2433', teams: '#a04c08', felt: '#14532d' };
@@ -2025,7 +2025,7 @@ const tbar = Object.assign(document.createElement('div'), { id: 'tbar' });
 tbar.innerHTML = '<span></span>';
 document.body.append(tbar);
 let barFor = 0, barTotal = 1, barKey = '';
-const OWN_AUDIO = ['freeze', 'copycat', 'sound'], SECRET = ['potato', 'freeze'];
+const OWN_AUDIO = ['freeze', 'copycat', 'sound'], SECRET = ['freeze'];   // Hot Potato's fuse is on show since 1 Dec
 function timerBar() {
   const s = host.state, now = Date.now();
   const vbar = document.getElementById('vetobar'); if (vbar) vbar.style.display = s ? '' : 'none';

@@ -1275,3 +1275,19 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   letter (with gain), a coin ding each and a bump on their chip (`data-coin` on tiles, handled in js/tv.js; fx.js
   `coinsFrom`). Spin skips the shell's generic coin burst (`OWN_COINS`).
 - Checked: browser run of a reveal (coins seen flying from tiles to chips), all tests.
+
+## 2026-12-01 · Hot Potato rebuilt: the Alphabet Ladder, late-night game show look (Tom's picks)
+- Rules: 4 rounds (3 short), one broad category each ("Food & drink", "Movies & TV shows"…; 3 winter ones in
+  December). The bomb goes round in order; the holder types something starting with the next letter (A, B, C…), no
+  repeats, then passes it. Fuse 16 s at A, −0.45 s per letter, never under 6 s, +3 s on Q X Z J K V Y U. Miss the
+  fuse: out of the round, and the next player takes the SAME letter. Last one standing +500; every answer scores
+  100 + 20 × letter index. Points (not burns) decide the winner, so podium / tonight / co-op / kid mode work.
+- Look: dark stage with a warm spotlight (no cartoon art), a drawn bomb whose fuse burns down with a spark, a big
+  letter, a ticking clock that turns red and shakes the bomb under 4 s, the A–Z ladder (hard letters in red), the
+  turn order with outs struck through, a BOOM with a flash and shake. Tense music bed and ticks while the bomb is
+  held (`tense`), noir theme, synth boom. Not secret any more (the clock shows).
+- Phone: big letter, text box, "Pass it on ▶"; checks the first letter and repeats before sending.
+- Bots answer `<letter>x` and miss more often further down and on hard letters (one roll per turn).
+- Still kiddie: the game's box cover (cartoon potato). Needs a new painting for the box.
+- Checked: new test/potato.test.js (ladder rules, same letter after a boom, last one standing, fuse), 300 bot games,
+  browser run (TV ready/live/boom, phone reject message). New host lines to be recorded.

@@ -45,7 +45,7 @@ export const INFO = {
   mystery: ["Mystery Manor", 4, 10],
   oneword: ["One Word", 3, 12],
   pindrop: ["Pin Drop", 2, 20],
-  potato: ["Hot Potato", 3, 16],
+  potato: ["Hot Potato", 3, 12],
   quick: ["Show of Hands", 3, 20],
   rebus: ["Brain Teasers", 1, 20],
   rps: ["Rock Paper Showdown", 2, 20],

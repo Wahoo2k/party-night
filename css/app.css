@@ -3702,3 +3702,52 @@ canvas.fx.fxtop{z-index:67}
 #leavefab.open .lfmenu{display:block}
 #leavefab .btn.warn{border-color:#ff5a4e;color:#ff5a4e}
 body.bigheads .scores .srow *:has(> [data-who]),body.bigheads .scores .srow [data-who]{overflow:visible!important;clip-path:none}
+/* Hot Potato, the alphabet ladder: a late-night game show (1 Dec) */
+body[data-game=potato]:not(.phone)::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 45% 60% at 50% 38%,transparent 30%,#000c 85%)}
+body[data-game=potato] .potatostage .panel,body.onstage[data-game=potato] .potatostage .panel{background:rgba(8,9,16,.78)!important;border:1px solid #c8a37a55!important;border-radius:28px!important;padding:24px 34px!important;box-shadow:0 30px 80px #000c!important;text-align:center;position:relative;z-index:2}
+.potatostage .pkick{font:700 1.05rem/1 Outfit,system-ui;letter-spacing:.25em;text-transform:uppercase;color:#c8a37a;margin:0 0 8px}
+.potatostage .pcat{font:900 4.2rem/1.05 Rubik,system-ui;color:#fff4e0;margin:6px 0 10px;letter-spacing:-.01em}
+.potatostage .pnow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:30px;margin:6px 0 10px}
+.pletter{font:900 9rem/1 Rubik,system-ui;color:#ffc83d;text-shadow:0 0 40px #ffc83d66,0 6px 0 #6b4a10;width:1.2em;text-align:center}
+.pletter.small{font-size:5rem;margin:6px auto}
+.potatostage .pwho{text-align:left}
+.potatostage .pwho small{display:block;letter-spacing:.2em;text-transform:uppercase;color:#c8a37a;font-weight:700}
+.potatostage .pwho b{display:block;font:900 3.4rem/1.1 Rubik,system-ui;color:#fff4e0}
+.potatostage .pwho .clock{display:inline-block;font:800 3rem/1 'Outfit',monospace;color:#fff4e0;min-width:1.6em;padding:4px 12px;border-radius:12px;background:#ffffff12;margin-top:6px;font-variant-numeric:tabular-nums}
+.potatostage .pwho .clock.red{color:#ff5a4e;background:#ff5a4e22;animation:pclock .5s ease-in-out infinite alternate}
+@keyframes pclock{to{transform:scale(1.12)}}
+.potatostage .pwho em{display:inline-block;margin-left:12px;font-style:normal;font-weight:800;color:#2ed3b7;font-size:1.4rem}
+.pbomb{width:180px;height:198px;filter:drop-shadow(0 20px 20px #000a)}
+.potatostage.ready .pbomb{width:150px;height:165px;display:block;margin:6px auto}
+.pbomb.lit .pfuse{filter:drop-shadow(0 0 6px #ffb347)}
+.pbomb.lit::after{content:''}
+.pbomb.shake{animation:pshake .12s linear infinite}
+@keyframes pshake{25%{transform:translate(2px,-1px) rotate(1deg)}75%{transform:translate(-2px,1px) rotate(-1deg)}}
+.pladder{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px 0}
+.pladder i{width:34px;height:40px;display:grid;place-items:center;font:800 1.15rem/1 Rubik,system-ui;font-style:normal;border-radius:8px;background:#ffffff0d;color:#ffffff55;border:1px solid #ffffff14}
+.pladder i.hard{color:#ff5a4e88}
+.pladder i.done{background:#c8a37a33;color:#fff4e0;border-color:#c8a37a66}
+.pladder i.now{background:#ffc83d;color:#14123a;transform:scale(1.25);box-shadow:0 0 24px #ffc83d99}
+.potatostage .pwords{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.potatostage .pwords span{padding:6px 14px;border-radius:999px;background:#ffffff10;font-size:1.05rem}
+.potatostage .pwords span b{color:#ffc83d;margin-right:4px}.potatostage .pwords span small{opacity:.55;margin-left:6px}
+.potatostage .pwords span.new{background:#2ed3b733;animation:pop .4s both}
+.pseats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.pseats span{padding:6px 14px;border-radius:999px;border:1px solid #ffffff22;font-weight:700}
+.pseats span.on{background:#ffc83d;color:#14123a;border-color:#ffc83d}
+.pseats span.out{opacity:.35;text-decoration:line-through}
+.pblast{position:relative;padding:20px 0}
+.pblast h1{font:900 8rem/1 Rubik,system-ui;color:#ff5a4e;letter-spacing:.05em;animation:pboom .6s cubic-bezier(.2,1.6,.4,1) both;text-shadow:0 0 60px #ff8a3d}
+@keyframes pboom{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+.pflash{position:fixed;inset:0;background:#fff;animation:pflash .5s ease-out both;pointer-events:none;z-index:5}
+@keyframes pflash{from{opacity:.9}to{opacity:0}}
+body[data-game=potato] .potatostage.boom{animation:pshake .1s linear 6}
+body.phone[data-g=potato] .pkick{letter-spacing:.2em;text-transform:uppercase;color:#c8a37a;font-weight:700;font-size:.8rem}
+/* Hot Potato's grown-up stage: no cartoon art behind it, a dark room and one warm spotlight */
+body[data-game=potato]:not(.phone),.pvbox[data-game=potato]{--panel:#0b0c14;--line:#c8a37a;--moon:#ffc83d;--dim:#d8cbb8;--pat:radial-gradient(ellipse 50% 55% at 50% 30%,#3a2c1f 0%,#17120f 45%,#050508 100%)!important}
+body[data-game=potato]:not(.phone) .potatostage .pwho b{font:900 3.4rem/1.1 Rubik,system-ui!important}
+body[data-game=potato]:not(.phone) .potatostage .pblast h1.lose{display:block;background:none!important;padding:0!important;font:900 9rem/1 Rubik,system-ui!important;color:#ff5a4e!important;text-shadow:0 0 70px #ff8a3d}
+body[data-game=potato]:not(.phone) .potatostage .pblast h2{font-size:2.6rem;color:#fff4e0}
+.pspark{filter:drop-shadow(0 0 8px #ffb347) drop-shadow(0 0 16px #ff6a00)}
+.pbomb.lit .pspark{animation:pspark .12s linear infinite alternate}
+@keyframes pspark{to{r:9}}

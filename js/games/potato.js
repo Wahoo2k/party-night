@@ -1,140 +1,226 @@
-// Hot Potato: a category goes up on the TV ("Name a fruit!"). Whoever holds the potato types an answer on their phone
-// and tosses it to someone else. Every answer must start with a letter nobody has used yet this round (Tom, 30 Nov:
-// typed, so remote players can play, and the used letters make it harder as it goes). A hidden timer is ticking.
-// Holding it when it blows? That's a burn.
+// Hot Potato: the Alphabet Ladder (Tom, 1 Dec: "more grown up… one letter and keep going until it stumps all
+// people… harder as you go through the alphabet"). Each round has one broad category ("Food & drink"). The bomb goes
+// round the room in order; whoever holds it types something in the category starting with the next letter: A, then
+// B, then C… Can't think of one before the fuse burns down? Boom, you're out of the round, and the next player has
+// to beat the SAME letter. The fuse gets shorter as the letters go, and Q, X and Z are brutal. Last one standing
+// takes the round. Points for every answer (later letters are worth more) and a bonus for surviving.
+// Typed on phones, so remote players can play. The look is a late-night game show: dark stage, one spotlight, a
+// lit fuse, a clock that ticks faster.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
-export const REV = '2026-11-30-typed';
+import { WINTER_CATS, seasonFirst } from '../season.js';
+export const REV = '2026-12-01-ladder';
 
 export const meta = {
   id: 'potato',
   name: 'Hot Potato',
   min: 3,
-  max: 16,
-  blurb: 'Type an answer with a letter nobody has used, toss the potato. Don\'t be holding it when it blows!',
+  max: 12,
+  blurb: 'The alphabet ladder: name something for the next letter before the fuse burns out. Q, X and Z are brutal.',
 };
 
-import { WINTER_CATS, seasonFirst } from '../season.js';
+// Broad on purpose: most letters should have an answer, the hard ones barely.
 export const CATEGORIES = [
-  'Name a fruit', 'Name an animal', 'Name a color', 'Name a sport', 'Name a cartoon character', 'Name something in a kitchen', 'Name a pizza topping',
-  'Name a country', 'Name a vegetable', 'Name something you wear', 'Name a breakfast food', 'Name a song', 'Name an ocean animal', 'Name a superhero',
-  'Name a board game', 'Name a dessert', 'Name a job', 'Name something with wheels', 'Name a holiday', 'Name a bird', 'Name something cold',
-  'Name a city', 'Name a candy', 'Name a musical instrument', 'Name a body part', 'Name something at the beach', 'Name a movie', 'Name a drink',
-  'Name a flavor of ice cream', 'Name a farm animal', 'Name something in a classroom', 'Name a kind of sandwich', 'Name something that flies', 'Name a cereal', 'Name a zoo animal', 'Name something in a bathroom', 'Name a US state', 'Name a snack', 'Name something round', 'Name a kind of tree', 'Name a TV show', 'Name something in the sky', 'Name a fast food restaurant', 'Name a toy', 'Name something you plug in', 'Name a kind of dog', 'Name something green', 'Name a thing in a backpack', 'Name a kind of soup', 'Name something loud', 'Name a bug', 'Name a planet', 'Name something in a garage', 'Name a kind of cookie', 'Name a card game', 'Name something that melts',
+  'Food & drink', 'Animals', 'Places in the world', 'Jobs', 'Things in a house', 'First names', 'Movies & TV shows', 'Things in a grocery store',
+  'Sports & hobbies', 'Famous people', 'Things that are round', 'Words that describe a person', 'Things in an office', 'Brands', 'Things you take on a trip',
+  'Things in a city', 'Songs & bands', 'Things in nature', 'Things you do on a weekend', 'Things with a motor',
 ];
-export const ROUNDS = 8;
+const WINTER_AT = CATEGORIES.length; CATEGORIES.push(...WINTER_CATS);   // in December, one per game comes first (js/season.js)
+export const ROUNDS = 4;
 export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+export const HARD = 'QXZJKVYU';
+// The fuse for a turn: 16 s at A, a little less every letter, never under 6 s; the hard letters get 3 s of mercy.
+export const fuse = i => Math.max(6000, 16000 - i * 450) + (HARD.includes(LETTERS[i % 26]) ? 3000 : 0);
+export const TIMES = { ready: 6000, boom: 3800, roundEnd: 7000 };
+export const pointsFor = i => 100 + 20 * i;   // an answer at A is 100, at Z 600
+export const SURVIVE = 500;
 const firstLetter = t => (String(t).toUpperCase().match(/[A-Z]/) || [''])[0];
-export const TIMES = { ready: 4000, boom: 6000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })), cats: seasonFirst(shuffle([...CATEGORIES.keys()], rnd), WINTER_AT, 2, rnd).slice(0, opts.short ? 5 : ROUNDS), r: 0, round: 0, burns: {}, holder: null, passes: 0, eventId: 0 };
-  s.players.forEach(p => (s.burns[p.pid] = 0));
+  const s = {
+    game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })),
+    cats: seasonFirst(shuffle([...CATEGORIES.keys()], rnd), WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS),
+    r: 0, round: 0, scores: {}, outs: {}, eventId: 0, lastEvent: null,
+  };
+  s.players.forEach(p => { s.scores[p.pid] = 0; s.outs[p.pid] = 0; });
   ready(s, Date.now(), rnd);
   return s;
 }
 function ready(s, now, rnd) {
-  s.holder = s.players[Math.floor(rnd() * s.players.length)].pid;
-  s.passes = 0; s.used = []; s.words = []; s.reject = {}; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
+  // A new order every round; the round's first player is whoever went out first last time (so it isn't always the same).
+  s.order = shuffle(s.players.map(p => p.pid), rnd);
+  s.alive = [...s.order]; s.turn = 0; s.li = 0; s.words = []; s.reject = {}; s.out = null; s.survivor = null;
+  s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
 }
-const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
+const holder = s => s.alive[s.turn % s.alive.length];
+function startTurn(s, now) { s.phase = 'live'; s.round++; s.since = now; s.deadline = now + fuse(s.li); }
+function boom(s, now) {
+  const pid = holder(s);
+  s.out = { pid, letter: LETTERS[s.li % 26] }; s.outs[pid]++;
+  s.alive = s.alive.filter(p => p !== pid);
+  if (s.turn >= s.alive.length) s.turn = 0;   // the next player in order takes the same letter
+  s.phase = 'boom'; s.round++; s.deadline = now + TIMES.boom; s.lastEvent = 'boom'; s.eventId++;
+}
+function endRound(s, now) {
+  s.survivor = s.alive.length === 1 ? s.alive[0] : null;
+  if (s.survivor) s.scores[s.survivor] += SURVIVE;
+  s.phase = 'roundEnd'; s.round++; s.deadline = now + TIMES.roundEnd;
+}
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
-  if (!a || s.phase !== 'live' || pid !== s.holder || a.type !== 'toss') return s;
-  // The answer: a real word or two, starting with a letter nobody has used this round, and not a repeat.
-  const bot = String(pid).startsWith('bot-'), text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 30), L = firstLetter(text);
-  s.reject ||= {}; s.used ||= []; s.words ||= [];
+  if (!a || s.phase !== 'live' || pid !== holder(s) || a.type !== 'answer') return s;
+  const bot = String(pid).startsWith('bot-'), text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 30), L = LETTERS[s.li % 26];
+  s.reject ||= {};
   const no = why => { s.reject[pid] = { why, at: now }; s.ev = (s.ev || 0) + 1; return s; };
-  if (!L || (!bot && text.replace(/[^a-z]/gi, '').length < 2)) return no('Type an answer first.');
-  if (s.used.includes(L)) return no(`${L} is taken. Pick a word starting with another letter.`);
-  if (!bot && isRude(text)) return no('Keep it family-friendly.');
+  if (!bot) {
+    if (text.replace(/[^a-z]/gi, '').length < 2) return no('Type an answer first.');
+    if (firstLetter(text) !== L) return no(`It has to start with ${L}.`);
+    if (s.words.some(w => norm(w.text) === norm(text))) return no('Already said this round.');
+    if (isRude(text)) return no('Keep it clean-ish.');
+  }
   delete s.reject[pid];
-  s.used.push(L); s.words.push({ name: nameOf(s, pid), text: bot ? L + '…' : text });
-  if (s.used.length >= LETTERS.length) s.used = [];   // every letter gone: the board starts over
-  const others = s.players.filter(p => p.pid !== pid);
-  const to = others.some(p => p.pid === a.to) ? a.to : others[Math.floor(rnd() * others.length)].pid;
-  s.holder = to; s.since = now; s.passes++; s.eventId++;
+  s.words.push({ name: nameOf(s, pid), text: bot ? `${L}…` : text, L, pts: pointsFor(s.li) });
+  s.scores[pid] += pointsFor(s.li);
+  s.li++; s.turn = (s.turn + 1) % s.alive.length; s.lastEvent = 'pass'; s.eventId++;
+  if (s.li >= LETTERS.length) return endRound(s, now), s;   // all the way to Z: everyone still in survives
+  startTurn(s, now);
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'ready') { s.phase = 'live'; s.round++; s.since = now; s.boomAt = now + Math.floor((24000 + rnd() * 22000) * Math.max(0.65, 1 - s.r * 0.05)); /* longer than when answers were said out loud: typing takes a moment */ s.deadline = s.boomAt; }
-  else if (s.phase === 'live') { s.burns[s.holder]++; s.burned = s.holder; s.phase = 'boom'; s.round++; s.deadline = now + TIMES.boom; }
-  else if (s.phase === 'boom') { s.r++; if (s.r >= s.cats.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now, rnd); }
+  if (s.phase === 'ready') startTurn(s, now);
+  else if (s.phase === 'live') boom(s, now);
+  else if (s.phase === 'boom') { if (s.alive.length <= 1) endRound(s, now); else startTurn(s, now); }
+  else if (s.phase === 'roundEnd') { s.r++; if (s.r >= s.cats.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now, rnd); }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
+// The clock ticks (and the music tightens) the whole time someone holds the bomb (js/tv.js).
+export const tense = s => s.phase === 'live';
+export const TIMESUP = [];   // the bomb says it; no "Time's up" on top
 
-const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, burns: s.burns[p.pid] })).sort((a, b) => a.burns - b.burns);
+const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid], outs: s.outs[p.pid] })).sort((a, b) => b.score - a.score);
+const cat = s => (s.cats[s.r] !== undefined ? CATEGORIES[s.cats[s.r]] : '');
 export function narration(s) {
-  if (s.phase === 'ready') return `${s.r === 0 ? 'Hot Potato! Type an answer on your phone, then toss the potato. Every first letter can only be used once. ' : ''}${CATEGORIES[s.cats[s.r]]}! ${nameOf(s, s.holder)} starts.`;
-  if (s.phase === 'boom') return `Boom! ${nameOf(s, s.burned)} got burned!`;
-  if (s.phase === 'over') { const r = ranking(s); return `${r[0].name} kept the coolest hands!`; }
+  if (s.phase === 'ready') return s.r === 0 ? 'The alphabet ladder. Name something in the category, starting with the next letter. Miss the fuse and you are out. Last one standing takes the round.' : 'New round. Back to A.';
+  if (s.phase === 'boom') return '';
+  if (s.phase === 'roundEnd') return s.survivor ? 'Last one standing!' : 'All the way to Z. Respect.';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'ready') return { sound: 'join', wait: 400, title: CATEGORIES[s.cats[s.r]] + '!', sub: `${nameOf(s, s.holder)} starts` };
-  if (s.phase === 'live') return { sound: 'drumroll', wait: 200, ambient: 'buzz' };
-  if (s.phase === 'boom') return { sound: 'death', wait: 200, title: '💥 BOOM!', sub: `${nameOf(s, s.burned)} got burned`, tone: 'blood', flash: 'boom', react: 'gasp' };
+  if (s.phase === 'ready') return { sound: 'rise', wait: 400, title: cat(s), sub: `Round ${s.r + 1} of ${s.cats.length} · A to Z` };
+  if (s.phase === 'boom') return { sound: 'boom', wait: 100, flash: 'boom', react: 'gasp' };
+  if (s.phase === 'roundEnd') return { sound: 'fanfare', wait: 600 };
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function cueEvent(s) { return s.phase === 'live' && s.eventId ? { id: s.eventId, sound: 'whoosh', say: '' } : null; }
-export function botAct(v, rnd = Math.random) { if (!(v.phase === 'live' && v.holding && v.held > 2.5 && rnd() < 0.5)) return null; const free = LETTERS.filter(l => !v.used.includes(l) && !'QXZ'.includes(l)); return { type: 'toss', text: free[Math.floor(rnd() * free.length)] || 'A', to: v.others[Math.floor(rnd() * v.others.length)].pid }; }
+export function cueEvent(s) {
+  if (s.lastEvent === 'pass') return { id: s.eventId, sound: 'ding', say: '' };
+  if (s.lastEvent === 'boom') return { id: s.eventId, sound: 'boom', say: '' };
+  return null;
+}
+// Bots: fine early on, shakier further down the alphabet, mostly stumped by the hard letters.
+export function botAct(v, rnd = Math.random) {
+  if (!(v.phase === 'live' && v.holding && v.held > 2 + rnd() * 3)) return null;
+  const miss = HARD.includes(v.letter) ? 0.55 : 0.03 + v.li * 0.012, roll = ((v.round * 9301 + 49297) % 233280) / 233280;   // one roll per turn
+  return roll < miss ? null : { type: 'answer', text: v.letter + 'x' };
+}
 
 export function tvView(s, now = Date.now()) {
-  return { phase: s.phase, r: s.r + 1, of: s.cats.length, cat: s.cats[s.r] !== undefined ? CATEGORIES[s.cats[s.r]] : '', holder: nameOf(s, s.holder), passes: s.passes, since: s.since, burned: s.burned ? nameOf(s, s.burned) : null, scores: ranking(s), eventId: s.eventId, used: s.used || [], words: (s.words || []).slice(-4) };
+  const h = holder(s);
+  return {
+    phase: s.phase, r: s.r + 1, of: s.cats.length, cat: cat(s), li: s.li, letter: LETTERS[s.li % 26], holder: h ? nameOf(s, h) : '',
+    order: s.order.map(pid => ({ name: nameOf(s, pid), out: !s.alive.includes(pid), on: pid === h && s.phase === 'live' })),
+    words: s.words.slice(-6), since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
+    out: s.out ? { name: nameOf(s, s.out.pid), letter: s.out.letter } : null, survivor: s.survivor ? nameOf(s, s.survivor) : null,
+    scores: ranking(s).map(r => ({ name: r.name, score: r.score })), eventId: s.eventId, pts: pointsFor(s.li),
+  };
 }
 export function phoneView(s, pid, now = Date.now()) {
-  if (s.burns[pid] === undefined) return { phase: 'spectate' };
-  const v = { used: s.used || [], last: (s.words || []).slice(-1)[0] || null, reject: s.holder === pid && s.reject?.[pid] ? s.reject[pid] : null, phase: s.phase, round: s.round, cat: s.cats[s.r] !== undefined ? CATEGORIES[s.cats[s.r]] : '', holding: s.holder === pid && s.phase === 'live', holder: nameOf(s, s.holder), burns: s.burns[pid], burned: s.phase === 'boom' && s.burned === pid, others: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })), place: s.phase === 'over' ? ranking(s).findIndex(x => x.pid === pid) + 1 : 0 };
+  if (s.scores[pid] === undefined) return { phase: 'spectate' };
+  const h = holder(s);
+  const v = {
+    phase: s.phase, round: s.round, cat: cat(s), letter: LETTERS[s.li % 26], li: s.li, holder: h ? nameOf(s, h) : '', holding: s.phase === 'live' && h === pid,
+    alive: s.alive.includes(pid), last: s.words.slice(-1)[0] || null, reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
+    deadline: s.deadline, score: s.scores[pid], pts: pointsFor(s.li),
+    next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
+    out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,
+  };
+  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
   if (String(pid).startsWith('bot-') && v.holding) v.held = (now - s.since) / 1000;
   return v;
 }
 
-// The longer the potato has been live, the faster it shakes and the redder it glows. (The fuse length itself stays secret.)
-function heat(since) { const t = Math.max(0, (Date.now() - since) / 1000); return `style="--w:${Math.max(0.12, 0.45 - t * 0.012).toFixed(2)}s;--heat:${-Math.min(29, t).toFixed(1)}s"`; }
-export function renderTV(v, el) {
-  document.body.classList.toggle('day', v.phase !== 'boom');
-  const scores = `<div class="scores"><h3>Burns</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${'🔥'.repeat(p.burns) || '—'}</b></div>`).join('')}</div>`;
-  let h = `<p class="cat">Round ${Math.min(v.r, v.of)} of ${v.of}</p>`;
-  if (v.phase === 'ready' || v.phase === 'live') h += `<div class="cq">${esc(v.cat)}!</div><div class="potato ${v.phase === 'live' ? 'live' : ''}" key="${v.eventId}" ${v.phase === 'live' ? heat(v.since) : ''}>🥔</div><h2 class="center">${esc(v.holder)}</h2><p class="muted center">${v.phase === 'live' ? `Type an answer with a free letter, then toss it! · ${v.passes} tosses` : 'Get ready…'}</p>`;
-  if (v.phase === 'live' || v.phase === 'boom') h += `<div class="abc">${LETTERS.map(l => `<i class="${v.used.includes(l) ? 'used' : ''}">${l}</i>`).join('')}</div>${v.words.length ? `<div class="pwords">${v.words.map((w, k) => `<span class="${k === v.words.length - 1 ? 'new' : ''}"><b>${esc(w.name)}</b> ${esc(w.text)}</span>`).join('')}</div>` : ''}`;
-  if (v.phase === 'boom') h += `<div class="potato boom">💥</div><h2 class="center lose">${esc(v.burned)} got burned!</h2><button class="btn" data-host="next">Next round</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} has the coolest hands!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.burns} 🔥</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+// ---------- TV: a late-night game show ----------
+// The bomb: drawn, not an emoji. Its fuse shortens with the clock; the spark rides the end of it.
+function bombSvg(frac, lit) {
+  const len = Math.max(0.04, frac), path = 'M100 58 C 118 30, 150 30, 160 8';
+  return `<svg class="pbomb ${lit ? 'lit' : ''}" viewBox="0 0 200 220" aria-hidden="true">
+    <defs><radialGradient id="pbg" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#5a5f74"/><stop offset=".35" stop-color="#23252f"/><stop offset="1" stop-color="#07080b"/></radialGradient></defs>
+    <ellipse cx="100" cy="212" rx="70" ry="8" fill="#0008"/>
+    <circle cx="100" cy="135" r="72" fill="url(#pbg)"/>
+    <ellipse cx="74" cy="104" rx="20" ry="12" fill="#ffffff22" transform="rotate(-30 74 104)"/>
+    <rect x="84" y="52" width="32" height="20" rx="4" fill="#3a3d4a" stroke="#191b22" stroke-width="3"/>
+    <path d="${path}" fill="none" stroke="#3a2a1a" stroke-width="5" stroke-linecap="round"/>
+    <path class="pfuse" d="${path}" pathLength="1" fill="none" stroke="#c8a37a" stroke-width="5" stroke-linecap="round" stroke-dasharray="${len.toFixed(3)} 1"/>
+    ${lit ? '<circle class="pspark" r="6" cx="160" cy="8" fill="#fff3b0"/>' : ''}
+  </svg>`;
 }
-let heldSince = 0, typed = '', typedFor = -1;
+let fuseTimer = 0;
+export function renderTV(v, el) {
+  document.body.classList.toggle('day', false);
+  const ladder = `<div class="pladder">${LETTERS.map((l, i) => `<i class="${i < v.li ? 'done' : i === v.li && v.phase !== 'roundEnd' && v.phase !== 'over' ? 'now' : ''} ${HARD.includes(l) ? 'hard' : ''}">${l}</i>`).join('')}</div>`;
+  const seats = `<div class="pseats">${v.order.map(p => `<span class="${p.out ? 'out' : ''} ${p.on ? 'on' : ''}">${esc(p.name)}</span>`).join('')}</div>`;
+  const words = v.words.length ? `<div class="pwords">${v.words.map((w, k) => `<span class="${k === v.words.length - 1 ? 'new' : ''}"><b>${esc(w.L)}</b> ${esc(w.text)} <small>${esc(w.name)}</small></span>`).join('')}</div>` : '';
+  let h = '';
+  if (v.phase === 'ready') h = `<p class="pkick">Round ${v.r} of ${v.of}</p><h1 class="pcat">${esc(v.cat)}</h1><p class="say">From A to Z. Name something that starts with the next letter before the fuse burns out. Miss it and you're out; the next player takes the same letter.</p>${bombSvg(1, false)}${seats}<button class="btn ghost" data-host="next">Light it</button>`;
+  if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="clock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><em>+${v.pts}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
+  if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><h2>${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2></div>${ladder}${seats}`;
+  if (v.phase === 'roundEnd') h = `<p class="pkick">${esc(v.cat)}</p><h1 class="win">${v.survivor ? `${esc(v.survivor)} is the last one standing` : 'All the way to Z!'}</h1>${v.survivor ? `<p class="say">+${SURVIVE} for surviving</p>` : ''}${ladder}${words}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'over') h = `<h1 class="win">${esc(v.scores[0].name)} wins</h1>${ladder}`;
+  const scores = `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+  el.innerHTML = `<div class="stage potatostage ${v.phase}"><div class="panel">${h}</div>${scores}</div>`;
+  // Keep the fuse and the clock moving between redraws.
+  clearInterval(fuseTimer);
+  if (v.phase === 'live') fuseTimer = setInterval(() => {
+    const f = el.querySelector('.pfuse'), c = el.querySelector('.pwho .clock');
+    if (!f) return clearInterval(fuseTimer);
+    const left = Math.max(0, v.deadline - Date.now()), frac = Math.max(0.04, left / v.fuse);
+    f.setAttribute('stroke-dasharray', `${frac.toFixed(3)} 1`);
+    const sp = el.querySelector('.pspark'); if (sp && f.getTotalLength) { const pt = f.getPointAtLength(f.getTotalLength() * frac); sp.setAttribute('cx', pt.x); sp.setAttribute('cy', pt.y); }
+    if (c) { c.textContent = Math.ceil(left / 1000); c.classList.toggle('red', left < 4000); }
+    el.querySelector('.pbomb')?.classList.toggle('shake', left < 4000);
+  }, 120);
+}
+
+// ---------- phone ----------
+let typed = '', typedFor = -1;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  let h = `<p class="muted">${'🔥'.repeat(v.burns) || 'No burns yet'}</p>`;
-  if (v.phase === 'ready') h += `<div class="cq small">${esc(v.cat)}!</div><h2>${esc(v.holder)} starts…</h2>`;
+  let h = `<p class="muted">${v.score} points</p>`;
+  if (v.phase === 'ready') h += `<p class="pkick">${esc(v.cat)}</p><h2>A to Z, one letter each</h2><p class="say">When the bomb comes to you, type something starting with the letter on the screen.</p>`;
   else if (v.phase === 'live' && v.holding) {
-    heldSince = heldSince || Date.now();
     if (typedFor !== v.round) { typedFor = v.round; typed = ''; }
-    h += `<div class="cq small">${esc(v.cat)}!</div><div class="potato live small">🥔</div>
-      <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type an answer…" value="${esc(typed)}"></form>
-      <p class="pused">Taken: ${v.used.length ? v.used.map(l => `<b>${l}</b>`).join(' ') : 'none yet'}</p>
-      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="muted small">Then toss it to:</p>
-      <div class="ptoss">${v.others.map(o => `<button class="btn" data-to="${esc(o.pid)}" disabled>${esc(o.name)}</button>`).join('')}<button class="btn ghost" data-to="" disabled>🎲 Anyone</button></div>`;
-  } else if (v.phase === 'live') { heldSince = 0; h += `<div class="cq small">${esc(v.cat)}!</div><h2>🥔 ${esc(v.holder)} has it</h2><p class="say">Think of your answer!</p>`; }
-  else if (v.phase === 'boom') h += `<h2 class="${v.burned ? 'lose' : 'win'}">${v.burned ? '💥 You got burned!' : `💥 ${esc(v.holder)} got burned!`}</h2>`;
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'Coolest hands! You won!' : `You came #${v.place}`}</h2>`;
+    h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
+      <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Pass it on ▶</button></form>
+      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="muted small">+${v.pts} if you make it. Next up: ${esc(v.next)}</p>`;
+  } else if (v.phase === 'live') {
+    h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="say">${v.next === v.holder ? '' : 'Get your next one ready…'}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
+  } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
+  else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
+  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   if (v.holding) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
-  // Toss buttons wake up once the answer starts with a free letter; the TV has the final say.
-  const inp = el.querySelector('#pt'), btns = [...el.querySelectorAll('[data-to]')];
-  const check = () => { typed = inp.value; const L = (typed.toUpperCase().match(/[A-Z]/) || [''])[0], ok = typed.replace(/[^a-z]/gi, '').length >= 2 && L && !v.used.includes(L); btns.forEach(b => (b.disabled = !ok)); const hint = el.querySelector('.phint'); if (hint) hint.textContent = L && v.used.includes(L) ? `${L} is taken!` : ''; };
-  if (inp) { inp.insertAdjacentHTML('afterend', '<p class="phint lose small"></p>'); inp.oninput = check; check(); if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); } catch {} } el.querySelector('#pf').onsubmit = e => e.preventDefault(); }
-  btns.forEach(b => (b.onpointerdown = e => {
-    e.preventDefault(); if (b.disabled) return;
-    heldSince = 0; btns.forEach(x => (x.disabled = true));
-    send({ type: 'toss', text: inp?.value || '', to: b.dataset.to || null });
-  }));
+  const inp = el.querySelector('#pt'), f = el.querySelector('#pf');
+  if (inp) {
+    inp.oninput = () => (typed = inp.value);
+    if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); } catch {} }
+    f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; send({ type: 'answer', text: t }); };
+  }
 }
 
-// A latecomer can take a seat mid-game.
-export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.burns[p.pid] = 0; }
-
-const WINTER_AT = CATEGORIES.length; CATEGORIES.push(...WINTER_CATS);   // in December, a couple per game (js/season.js)
+// A latecomer can take a seat mid-game (they join the next round).
+export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.outs[p.pid] = 0; }

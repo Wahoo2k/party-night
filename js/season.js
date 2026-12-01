@@ -63,4 +63,4 @@ export const WINTER_MLT = [
 ];
 
 // Hot Potato
-export const WINTER_CATS = ['Name something you see in winter', 'Name a holiday food', 'Name something you wrap', 'Name a winter sport', 'Name something that\'s cold', 'Name a gift for a grown-up', 'Name something you do on a snow day', 'Name a party snack'];
+export const WINTER_CATS = ['Winter & the holidays', 'Holiday food & treats', 'Things you could give as a gift'];   // Hot Potato's alphabet ladder: broad, A to Z
