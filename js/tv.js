@@ -1936,7 +1936,10 @@ function renderLobby() {
       ${(() => {
         // Seats around the campfire: everyone who has joined, plus open seats waiting to be filled.
         const total = Math.max(n, Math.min(g.meta.max, 8));
-        const seat = (i, inner, cls, attrs = '') => { const a = ((i + 0.5) / total) * Math.PI * 2 - Math.PI / 2; return `<${attrs ? 'button' : 'div'} class="seat ${cls}" ${attrs} style="left:${(50 + 42 * Math.cos(a)).toFixed(1)}%;top:${(52 + 35 * Math.sin(a)).toFixed(1)}%;--d:${(i * 0.37) % 2}s">${inner}</${attrs ? 'button' : 'div'}>`; };
+        // Seats sit in two arcs, left and right, so none lands on the game's name and button in the middle (Tom, 1 Dec:
+        // "Everybody's in" was covered and cut off).
+        const side = Math.ceil(total / 2), spot = i => { const right = i % 2 === 0, j = Math.floor(i / 2), m = right ? side : total - side, t = m > 1 ? j / (m - 1) : 0.5, ang = (-58 + 116 * t) * Math.PI / 180; return [50 + (right ? 1 : -1) * 41 * Math.cos(ang), 50 + 40 * Math.sin(ang)]; };
+        const seat = (i, inner, cls, attrs = '') => { const [sx, sy] = spot(i); return `<${attrs ? 'button' : 'div'} class="seat ${cls}" ${attrs} style="left:${sx.toFixed(1)}%;top:${sy.toFixed(1)}%;--d:${(i * 0.37) % 2}s">${inner}</${attrs ? 'button' : 'div'}>`; };
         return `<div class="ring n${Math.min(total, 12)}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
           <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.short || g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p>${canTry(host.gameId) ? '<p class="trynote">🎟️ Free try: one full game on this screen, on the house.</p>' : ''}<button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
           ${Array.from({ length: total }, (_, i) => { const p = host.players[i]; return p

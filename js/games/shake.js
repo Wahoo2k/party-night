@@ -15,12 +15,12 @@ export const meta = {
 };
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): new events and the pose message (1 Dec).
-export const REV = '2026-12-01-events';
+export const REV = '2026-12-01-events2';
 export const EVENTS = {
   shake: { name: 'Shake Race', icon: '📳', how: 'Shake your phone as hard as you can. Hold on tight!', go: 'SHAKE!', ready: 6000, time: 10000 },
   still: { name: 'Statue', icon: '🗿', how: 'Lay your phone flat on your open palm, arm out. Whoever moves least wins.', go: 'DON\'T MOVE', ready: 8000, time: 10000 },
   draw: { name: 'Quick Draw', icon: '🤠', how: 'Hold still. When the TV says GO, flick your phone. Flick early and you are out.', go: 'GO!', ready: 5000, time: 4000 },
-  waiter: { name: 'Waiter', icon: '🍸', how: 'Phone flat on your open palm: it is a tray of drinks. Follow the orders. Tip it and you drop the lot.', go: 'STEADY…', ready: 8000, time: 24000 },
+  waiter: { name: 'Waiter', icon: '🍸', how: 'Everybody stand up! Phone flat on your open palm: it is a tray of drinks. Follow the orders. Tip it and you drop the lot.', go: 'STEADY…', ready: 11000, time: 24000 },
   simon: { name: 'Simon Says', icon: '🫡', how: 'Strike the pose with your phone when Simon says so. If Simon did not say it, do not move!', go: 'LISTEN UP', ready: 6000, time: 7 * 3200 },
   exact: { name: 'Exactly…', icon: '🎯', how: 'Shake your phone exactly the number of times on the TV. No counter. Closest wins.', go: 'SHAKE!', ready: 6000, time: 9000 },
   maze: { name: 'Tilt Maze', icon: '🌀', how: 'Hold your phone flat and tilt it to roll the ball down through the maze. First out wins.', go: 'ROLL!', ready: 7000, time: 35000 },
@@ -77,7 +77,7 @@ function step(s, now) {
 export function standings(s) {
   const k = kind(s), ids = s.players.map(p => p.pid);
   let rows;
-  if (k === 'shake') rows = ids.map(pid => ({ pid, value: Math.round(s.amt[pid] || 0), in: (s.amt[pid] || 0) > 0 })).sort((a, b) => b.value - a.value);
+  if (k === 'shake') rows = ids.map(pid => ({ pid, value: Math.round(s.n[pid] ?? s.amt[pid] ?? 0), in: (s.n[pid] ?? s.amt[pid] ?? 0) > 0 })).sort((a, b) => b.value - a.value);
   else if (k === 'still') rows = ids.map(pid => ({ pid, value: (s.msgs[pid] || 0) >= 8 ? Math.round(100 * s.amt[pid] / s.msgs[pid]) / 100 : null, in: (s.msgs[pid] || 0) >= 8 })).sort((a, b) => (a.in ? a.value : 1e9) - (b.in ? b.value : 1e9));
   else if (k === 'draw') rows = ids.map(pid => ({ pid, value: s.early[pid] ? null : s.hit[pid] ?? null, early: !!s.early[pid], in: !s.early[pid] && s.hit[pid] !== undefined })).sort((a, b) => (a.in ? a.value : 1e9) - (b.in ? b.value : 1e9));
   // Waiter: everyone still holding the tray beats everyone who dropped it (least wobble first); the droppers by how long they lasted.
@@ -112,6 +112,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (a.type !== 'tap') return s;
   if (s.phase === 'go' && k === 'waiter' && a.drop) { if (s.drop[pid] === undefined) s.drop[pid] = Math.max(0, now - s.goAt); return s; }
   if (s.phase === 'go' && k === 'exact') { const n = Math.max(0, Math.min(99, Math.round(+a.n || 0))); s.n[pid] = n; return s; }
+  if (s.phase === 'go' && k === 'shake' && a.n !== undefined) { const cap = Math.ceil((now - s.goAt) / 1000 * 12) + 3; s.n[pid] = Math.max(s.n[pid] || 0, Math.min(cap, Math.round(+a.n || 0))); s.msgs[pid] = (s.msgs[pid] || 0) + 1; return s; }   // at most 12 shakes a second
   if (s.phase === 'go' && k === 'maze') {
     if (s.fin[pid] !== undefined) return s;
     s.prog[pid] = Math.max(s.prog[pid] || 0, Math.min(1, Math.max(0, +a.prog || 0)));
@@ -149,7 +150,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 export function narration(s) {
   if (s.phase === 'setup') return 'Welcome to Shake It! Your phone is the controller. Hold on to it tightly.';
   if (s.phase === 'ready') { const k = kind(s); return k === 'shake' ? say(['Shake race! Shake your phone as hard as you can.', 'Shake race again. Hold on tight!'], s.i) : k === 'draw' ? say(['Quick draw! Hold still. When the TV says GO, flick your phone, and not before.', 'Quick draw again. Steady… wait for it.'], s.i) : k === 'still' ? say(['Statue! Phone flat on your open palm, arm out. Whoever moves least wins.', 'Statue again. Nobody move.'], s.i)
-    : k === 'waiter' ? 'Waiter! Your phone is a tray of drinks, flat on your palm. Follow my orders. Tip it, and you drop the lot.'
+    : k === 'waiter' ? 'Waiter! Everybody up on your feet. Your phone is a tray of drinks, flat on your palm. Follow my orders. Tip it, and you drop the lot.'
     : k === 'simon' ? 'Simon says! Strike the pose with your phone, but only when Simon says so.'
     : k === 'exact' ? `Shake your phone exactly ${s.target} times. No counting out loud.`
     : 'Tilt maze! Hold your phone flat and tilt it to roll the ball down and out of the maze.'; }
@@ -177,8 +178,8 @@ export function cue(s) {
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'setup' && !v.ok) return { type: 'ready' };
   if (v.phase === 'ready' && v.kind === 'draw' && !v.early && rnd() < 0.03) return { type: 'tap', early: 1 };
-  if (v.phase === 'go' && v.kind === 'shake') return { type: 'tap', e: 6 + rnd() * 22 };
-  if (v.phase === 'go' && v.kind === 'still') return { type: 'tap', e: 0.05 + rnd() * 0.6 };
+  if (v.phase === 'go' && v.kind === 'shake') return { type: 'tap', n: (v.mine || 0) + 1 + Math.floor(rnd() * 4) };
+  if (v.phase === 'go' && v.kind === 'still') return { type: 'tap', e: 0.3 + rnd() * 3 };
   if (v.phase === 'go' && v.kind === 'draw' && !v.early && !v.hit && rnd() < 0.6) return { type: 'tap' };
   if (v.phase === 'go' && v.kind === 'waiter') return rnd() < 0.015 ? { type: 'tap', drop: 1 } : { type: 'tap', e: 0.05 + rnd() * 0.5 };
   if (v.phase === 'go' && v.kind === 'simon' && v.call && rnd() < 0.35) return { type: 'pose', ci: v.call.i, p: rnd() < (v.call.simon ? 0.8 : 0.2) ? v.call.pose : 'up' };
@@ -199,7 +200,7 @@ export function tvView(s, now = Date.now()) {
     else if (k === 'maze') v.bars = s.players.map(p => ({ name: p.name, pct: Math.round(100 * (s.prog[p.pid] || 0)), on: !!s.prog[p.pid], fin: s.fin[p.pid] !== undefined }));
     else {
       if (k === 'waiter') { v.order = ORDERS[s.oi]; v.dropped = s.players.filter(p => s.drop[p.pid] !== undefined).map(p => p.name); }
-      const val = pid => (k === 'shake' ? s.amt[pid] || 0 : s.msgs[pid] ? s.amt[pid] / s.msgs[pid] : 0), top = Math.max(k === 'shake' ? 60 : 1.2, ...s.players.map(p => val(p.pid)));
+      const val = pid => (k === 'shake' ? s.n[pid] ?? s.amt[pid] ?? 0 : s.msgs[pid] ? s.amt[pid] / s.msgs[pid] : 0), top = Math.max(k === 'shake' ? 30 : k === 'still' ? 4 : 1.2, ...s.players.map(p => val(p.pid)));
       v.bars = s.players.map(p => ({ name: p.name, pct: Math.round(100 * val(p.pid) / top), on: !!s.msgs[p.pid], drop: s.drop[p.pid] !== undefined }));
     }
   }
@@ -217,6 +218,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'ready' || s.phase === 'go') {
     v.early = !!s.early[pid]; v.hit = s.hit[pid] !== undefined;
     if (k === 'exact') { v.target = s.target; if (s.n[pid] !== undefined) v.mine = s.n[pid]; }
+    if (k === 'shake' && s.n[pid] !== undefined) v.mine = s.n[pid];
     if (k === 'maze') { v.seed = s.seed; v.mine = s.prog[pid] || 0; v.done = s.fin[pid] !== undefined; }
     if (k === 'waiter') { v.dropped = s.drop[pid] !== undefined; if (s.phase === 'go') v.order = ORDERS[s.oi]; }
     if (k === 'simon' && s.phase === 'go' && s.calls[s.ci]) v.call = { i: s.ci, ...s.calls[s.ci], line: callLine(s.calls[s.ci]) };
@@ -227,10 +229,10 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
-const unit = (k, r, v) => (r.early ? 'too early!' : k === 'waiter' ? (r.drop !== null ? `dropped it at ${(r.drop / 1000).toFixed(1)} s` : r.value === null ? 'no reading' : `held it · wobble ${r.value.toFixed(2)}`)
+const unit = (k, r, v) => (r.early ? 'too early!' : k === 'waiter' ? (r.drop !== null ? `dropped it at ${(r.drop / 1000).toFixed(1)} s` : r.value === null ? 'no reading' : `held it · wobble ${Math.round(r.value * 10)}`)
   : k === 'simon' ? `${r.value} points` : k === 'exact' ? (r.value === null ? 'no shakes' : `${r.value} shakes · ${r.off === 0 ? 'spot on!' : r.off + ' off'}`)
   : k === 'maze' ? (r.value !== null ? `out in ${(r.value / 1000).toFixed(1)} s` : `${r.prog || 0}% of the way`)
-  : r.value === null ? (k === 'still' ? 'no reading' : 'missed it') : k === 'shake' ? r.value + ' shakes' : k === 'still' ? 'wobble ' + r.value.toFixed(2) : (r.value / 1000).toFixed(2) + ' s');
+  : r.value === null ? (k === 'still' ? 'no reading' : 'missed it') : k === 'shake' ? r.value + ' shakes' : k === 'still' ? 'wobble ' + Math.round(r.value * 10) : (r.value / 1000).toFixed(2) + ' s');
 let resKey = '', resAt = 0;   // the list's timing runs from the first draw, so the clock's redraws don't restart it
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
@@ -271,12 +273,15 @@ function onMotion(e) {
   M.live = true;
   const now = performance.now(), dt = Math.min(0.1, M.last ? (now - M.last) / 1000 : 0.016); M.last = now;
   const c = M.cur; if (!c) return;
-  if (c.phase === 'go' && ['shake', 'still', 'waiter'].includes(c.kind)) M.sum += lin * dt;
+  // Statue: how much the phone turns (the gyroscope feels the smallest tremor), or movement where there is no gyroscope.
+  const rr = e.rotationRate, rot = rr && rr.alpha !== null && rr.alpha !== undefined ? Math.hypot(rr.alpha || 0, rr.beta || 0, rr.gamma || 0) : null;
+  if (c.phase === 'go' && c.kind === 'still') M.sum += rot !== null ? rot * dt : lin * dt * 20;
+  if (c.phase === 'go' && c.kind === 'waiter') M.sum += lin * dt;
   if (c.kind === 'draw' && lin > FLICK && M.fired !== c.key && !c.early && !c.hit) {
     if (c.phase === 'ready') { M.fired = c.key; c.send({ type: 'tap', early: 1 }); } else if (c.phase === 'go') { M.fired = c.key; c.send({ type: 'tap' }); }
   }
   // Exactly…: one shake is a clear jolt, then a calm moment before the next can count (so one shake isn't three).
-  if (c.kind === 'exact' && c.phase === 'go') { if (lin > 13 && M.armed && now - M.lastPeak > 140) { M.count++; M.armed = false; M.lastPeak = now; } else if (lin < 5) M.armed = true; }
+  if ((c.kind === 'exact' || c.kind === 'shake') && c.phase === 'go') { if (lin > 13 && M.armed && now - M.lastPeak > 110) { M.count++; M.armed = false; M.lastPeak = now; } else if (lin < 5) M.armed = true; }
   // Waiter: the tilt from flat, from gravity (the same on every phone, whichever way its axes point).
   if (c.kind === 'waiter' && c.phase === 'go' && !c.dropped && g && g.z !== null) {
     const tilt = Math.acos(Math.min(1, Math.abs(g.z || 0) / (Math.hypot(g.x || 0, g.y || 0, g.z || 0) || 1))) * 180 / Math.PI;
@@ -301,11 +306,19 @@ function onOrient(e) {
   const p = poseOf(e.beta, e.gamma), now = performance.now();
   if (p !== M.pose) { M.pose = p; M.poseAt = now; return; }
   const key = c.call.i + ':' + p;   // a pose held a moment counts, once per call
-  if (p && now - M.poseAt > 150 && M.sentPose !== key) { M.sentPose = key; c.send({ type: 'pose', ci: c.call.i, p }); const y = document.getElementById('shyou'); if (y) y.textContent = POSES[p]; }
+  if (p && now - M.poseAt > 150 && M.sentPose !== key) { M.sentPose = key; c.send({ type: 'pose', ci: c.call.i, p }); const y = document.getElementById('shyou'); if (y) y.textContent = POSES[p]; caught(c.call, p); }
+}
+// Simon didn't say! The phone buzzes and says so (Tom, 1 Dec).
+function caught(call, p) {
+  if (!call || call.simon || p !== call.pose) return;
+  try { navigator.vibrate?.([220, 90, 220]); } catch {}
+  const y = document.getElementById('shcaught'); if (y) { y.hidden = false; y.textContent = "✕ Simon didn't say! −" + TRAP; }
 }
 function flush() {
   const c = M.cur; if (!c || c.phase !== 'go' || c.kind === 'draw' || c.kind === 'simon') return;
   if (c.kind === 'exact') { if (M.count !== M.sentN) { M.sentN = M.count; c.send({ type: 'tap', n: M.count }); } return; }
+  // Shake Race counts real shakes now (Tom, 1 Dec: the old number didn't match anything you could count).
+  if (c.kind === 'shake') { const n = M.live ? M.count : M.taps; if (n !== M.sentN) { M.sentN = n; c.send({ type: 'tap', n }); } return; }
   if (c.kind === 'maze') { if (MZ.key === c.key && !MZ.sentFin) { if (MZ.fin) MZ.sentFin = true; c.send({ type: 'tap', prog: Math.round(MZ.prog * 1000) / 1000, ...(MZ.fin ? { fin: 1 } : {}) }); } return; }
   // Shake Race without a movement sensor: fast taps count instead. Statue and Waiter have no fair stand-in, so those phones sit out.
   if (M.live) c.send({ type: 'tap', e: Math.round(M.sum * 100) / 100 }); else if (c.kind === 'shake' && M.taps) c.send({ type: 'tap', e: M.taps * 1.5 });
@@ -325,11 +338,18 @@ async function startMotion() {
 const MW = 300, MH = 440, BR = 11, GAP = 66, WT = 10;
 const MZ = { key: '', walls: [], x: 0, y: 0, vx: 0, vy: 0, prog: 0, fin: false, sentFin: false, raf: 0, b0: null, touch: null, last: 0 };
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// Four kinds of maze (Tom, 1 Dec: "different maze ones"), picked by the seed: zigzag gaps, a snake, a field of pegs,
+// and rooms with two doors and pockets to get stuck in.
+export const MAZE_KINDS = ['zigzag', 'snake', 'pegs', 'rooms'];
+export const mazeKind = seed => MAZE_KINDS[seed % MAZE_KINDS.length];
 export function mazeWalls(seed) {
-  const r = mulberry(seed), walls = [];
+  const r = mulberry(seed), walls = [], kind = mazeKind(seed);
   for (let i = 0; i < 6; i++) {
-    const y = 62 + i * 62, half = i % 2 ? [MW / 2, MW - GAP - 16] : [16, MW / 2 - GAP], gx = half[0] + r() * (half[1] - half[0]);
-    walls.push([0, y, gx, WT], [gx + GAP, y, MW - gx - GAP, WT]);
+    const y = 62 + i * 62;
+    if (kind === 'zigzag') { const half = i % 2 ? [MW / 2, MW - GAP - 16] : [16, MW / 2 - GAP], gx = half[0] + r() * (half[1] - half[0]); walls.push([0, y, gx, WT], [gx + GAP, y, MW - gx - GAP, WT]); }
+    else if (kind === 'snake') { if (i % 2) walls.push([GAP, y, MW - GAP, WT]); else walls.push([0, y, MW - GAP, WT]); }
+    else if (kind === 'pegs') { const off = i % 2 ? 25 : 0; for (let x = 18 + off; x < MW - 18; x += 50) walls.push([x - 7, y - 7, 14, 14]); if (r() < 0.6) { const bx = 30 + r() * (MW - 120); walls.push([bx, y + 24, 60, WT]); } }
+    else { const a = 20 + r() * 70, b = MW - 20 - GAP * 0.8 - r() * 70; walls.push([0, y, a, WT], [a + GAP * 0.8, y, b - a - GAP * 0.8, WT], [b + GAP * 0.8, y, MW - b - GAP * 0.8, WT]); if (i < 5) walls.push([MW / 2 - 5 + (r() - 0.5) * 80, y + WT, WT, 34]); }
   }
   return walls;
 }
@@ -368,7 +388,7 @@ function mazeStart(el, v) {
 
 export function renderPhone(v, el, send) {
   M.cur = v.phase === 'ready' || v.phase === 'go' ? { phase: v.phase, kind: v.kind, key: 'e' + v.n, early: v.early, hit: v.hit, dropped: v.dropped, call: v.call, send } : null;
-  if (M.cur && M.cur.key !== M.lastKey) { M.lastKey = M.cur.key; M.count = 0; M.sentN = -1; M.tiltAt = 0; M.sentPose = ''; }
+  if (M.cur && M.cur.key !== M.lastKey) { M.lastKey = M.cur.key; M.count = 0; M.taps = 0; M.sentN = -1; M.tiltAt = 0; M.sentPose = ''; }
   if (!M.timer && typeof window !== 'undefined') M.timer = setInterval(flush, 400);
   // The maze keeps its own picture running: an update from the TV must not rebuild it.
   if (v.phase === 'go' && v.kind === 'maze' && el.querySelector('#mzc') && MZ.key === 'e' + v.n) return;
@@ -388,16 +408,16 @@ export function renderPhone(v, el, send) {
     if (v.early) h += '<h2 class="lose">Too early! 🙈</h2><p class="say">You are out of this one.</p>';
     else if (v.hit) h += '<h2 class="win">Bang! 🤠</h2><p class="say">Watch the TV.</p>';
     else h += v.phase === 'ready' ? `<h2>Hold still…</h2><p class="say">Wait for GO on the TV.</p>${sensor ? '' : '<button class="btn shbtn wait" id="shtap">WAIT…</button>'}` : `<h2 class="win">GO! ${sensor ? 'Flick it!' : ''}</h2>${sensor ? '' : '<button class="btn shbtn" id="shtap">TAP!</button>'}`;
-  } else if (v.phase === 'ready') h += `<h2>Get ready</h2><p class="say">${esc(ev.how)}</p>`;
+  } else if (v.phase === 'ready') h += `<h2>${v.kind === 'waiter' ? 'Stand up! 🧍' : 'Get ready'}</h2><p class="say">${esc(ev.how)}</p>`;
   else if (v.kind === 'shake') h += `<h2 class="win">SHAKE! 📳</h2>${sensor ? '<p class="say">As hard as you can. Hold on tight!</p>' : '<button class="btn shbtn" id="shtap">TAP FAST!</button>'}`;
   else if (v.kind === 'still') h += sensor ? '<h2>Don\'t move 🗿</h2><p class="say">Flat on your palm. Breathe slowly.</p>' : '<h2>Sit this one out</h2><p class="say">This phone cannot feel movement here.</p>';
   else if (v.kind === 'waiter') h += !sensor ? '<h2>Sit this one out</h2><p class="say">This phone cannot feel movement here.</p>' : v.dropped ? '<h2 class="lose">💥 Crash!</h2><p class="say">You dropped the tray. Watch the others wobble.</p>' : `<h2 class="shorder">${esc(v.order || 'Steady…')}</h2><p class="say">🍸 Keep it flat on your palm.</p>`;
-  else if (v.kind === 'simon') h += `<h2 class="shorder ${v.call?.simon ? '' : 'trap'}">${esc(v.call?.line || 'Listen…')}</h2>` + (M.ori ? '<p class="say">You: <b id="shyou">…</b></p>' : `<div class="shposes">${Object.entries(POSES).map(([k, n]) => `<button class="btn ghost" data-pose="${k}">${n}</button>`).join('')}</div>`);
+  else if (v.kind === 'simon') h += `<h2 class="shorder ${v.call?.simon ? '' : 'trap'}">${esc(v.call?.line || 'Listen…')}</h2>` + '<p class="lose" id="shcaught" hidden></p>' + (M.ori ? '<p class="say">You: <b id="shyou">…</b></p>' : `<div class="shposes">${Object.entries(POSES).map(([k, n]) => `<button class="btn ghost" data-pose="${k}">${n}</button>`).join('')}</div>`);
   else if (v.kind === 'exact') h += `<h2 class="win">Exactly ${v.target} 📳</h2>${sensor ? '<p class="say">Shake, count in your head, then stop.</p>' : '<button class="btn shbtn" id="shtap">TAP</button><p class="say">Tap exactly that many times. No counter.</p>'}`;
   else if (v.kind === 'maze') h += v.done ? '<h2 class="win">🏁 Out!</h2><p class="say">Watch the others.</p>' : `<canvas id="mzc" class="mzc"></canvas><p class="muted small">${M.ori ? 'Tilt to roll the ball to the exit.' : 'Drag the ball to the exit.'}</p>`;
   el.innerHTML = h;
   if (v.kind === 'maze' && v.phase === 'go' && !v.done) mazeStart(el, v);
-  el.querySelectorAll('[data-pose]').forEach(b => (b.onclick = () => v.call && send({ type: 'pose', ci: v.call.i, p: b.dataset.pose })));
+  el.querySelectorAll('[data-pose]').forEach(b => (b.onclick = () => { if (!v.call) return; send({ type: 'pose', ci: v.call.i, p: b.dataset.pose }); caught(v.call, b.dataset.pose); }));
   const t = el.querySelector('#shtap');
   if (t) t.onpointerdown = e => { e.preventDefault(); if (v.kind === 'draw') send(v.phase === 'ready' ? { type: 'tap', early: 1 } : { type: 'tap' }); else if (v.kind === 'exact') M.count++; else M.taps++; };
 }

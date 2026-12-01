@@ -18,7 +18,7 @@ const COLS = 4;
 export const SPOTS = 1;
 // The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
 export const TIMESUP = ['buzz', 'answer', 'finalAnswer', 'finalWager'];
-export const REV = '2026-11-30-spot';
+export const REV = '2026-12-01-numpad';
 export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 4500, wager: 20000, finalWager: 30000, finalAnswer: 35000, finalStep: 4500 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -85,6 +85,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const clue = s => s.cur && CATEGORIES[s.cats[s.cur.c]].clues[s.cur.r];
+// A number answer opens the phone's number pad (Tom, 1 Dec).
+const isNum = a => (Array.isArray(a) ? a : [a]).some(x => /^\d[\d,.]*$/.test(String(x).trim()));
 const value = s => (s.cur ? VALUES[s.cur.r] : 0);
 const isWager = (s, c, r) => s.wager.c === c && s.wager.r === r;
 const isBonus = s => !!s.cur && !!s.bonus && s.bonus.c === s.cur.c && s.bonus.r === s.cur.r;
@@ -329,7 +331,7 @@ export function phoneView(s, pid) {
     v.tiles = s.tiles; v.values = VALUES;
     v.open = []; s.tiles.forEach((col, c) => col.forEach((on, r) => on && v.open.push({ c, r })));
   }
-  if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = s.bet || value(s); v.row = s.cur.r; v.bonus = isBonus(s); if (s.phase !== 'wager') v.q = clue(s).q; }
+  if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = s.bet || value(s); v.row = s.cur.r; v.bonus = isBonus(s); if (s.phase !== 'wager') { v.q = clue(s).q; v.num = isNum(clue(s).a); } }
   if (s.phase === 'buzz' || s.phase === 'read') { v.locked = s.locked.includes(pid); v.spots = SPOTS - (s.spotsUsed?.[pid] || 0); if (v.spots > 0 && !v.locked) v.targets = s.players.filter(p => p.pid !== pid && !s.locked.includes(p.pid)).map(p => ({ pid: p.pid, name: p.name })); }
   if (s.phase === 'answer') { v.isBuzzer = s.buzzer === pid; v.buzzer = nameOf(s, s.buzzer); if (s.spot) { v.spotBy = nameOf(s, s.spot.by); v.mySpot = s.spot.by === pid; } }
   if (s.phase === 'wager') v.maxBet = Math.max(s.scores[pid], VALUES[VALUES.length - 1]);
@@ -339,7 +341,7 @@ export function phoneView(s, pid) {
     v.maxBet = maxBet(s, pid);
     v.bet = s.finalBets[pid];
     v.answered = s.finalAnswers[pid];
-    if (s.phase !== 'finalWager') v.q = final(s).q;
+    if (s.phase !== 'finalWager') { v.q = final(s).q; v.num = isNum(final(s).a); }
   }
   if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; }
   // Bots only (the TV strips nothing here, but phones never show it): the answer, so bots can sometimes be right.
@@ -390,7 +392,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'read' || v.phase === 'buzz') {
     const ready = v.phase === 'buzz' && !v.locked;
     h = `${top}<p class="tq small">${esc(v.q)}</p><button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length ? `<details class="spotpick" ${spotOpen ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(once a game)</span></summary><p class="muted small">They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : ''}`;
-  } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.value && v.isPicker && v.phase === 'answer' ? 'Your answer' : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" required><button class="btn" type="submit">Answer</button></form>`;
+  } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.value && v.isPicker && v.phase === 'answer' ? 'Your answer' : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Answer</button></form>`;
   else if (v.phase === 'answer' && v.spotBy) h = `${top}<h2>🎯 ${esc(v.buzzer)} is on the spot</h2><p class="say">${v.mySpot ? 'Your call! Half the points to you if they miss.' : `${esc(v.spotBy)} picked them.`}</p>`;
   else if (v.phase === 'answer') h = `${top}<h2>${esc(v.buzzer)} buzzed in</h2><p class="say">Fingers crossed they're wrong…</p>`;
   else if (v.phase === 'wager' && v.isPicker) h = `<h2>Wager Tile!</h2><p class="say">Category: <b>${esc(v.cat)}</b></p><form id="wf"><label for="bet">Bet 5 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="5" max="${v.maxBet}" step="5" value="${Math.min(v.maxBet, Math.max(100, Math.round(v.score / 2 / 100) * 100))}" required><button class="btn" type="submit">Lock in bet</button></form>`;
@@ -398,7 +400,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'reveal') h = `${top}<h2>${v.last ? (v.last.right ? '<span class="win">Correct!</span>' : '<span class="lose">Not quite</span>') : 'Answer'}</h2><p class="say">${esc(v.answer)}</p><p class="muted">Your score: ${pts(v.score)}</p>`;
   else if (v.phase === 'finalWager' && v.bet === undefined) h = `<h2>Final Bet</h2><p class="say">Category: <b>${esc(v.fcat)}</b></p><form id="fw"><label for="bet">Bet 0 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="5" value="${Math.floor(v.maxBet / 2)}" required><button class="btn" type="submit">Lock in bet</button></form>`;
   else if (v.phase === 'finalWager') h = `<h2>Bet locked: ${pts(v.bet)}</h2><p class="say">Waiting for everyone…</p>`;
-  else if (v.phase === 'finalAnswer' && v.answered === undefined) h = `<p class="muted">Final Bet · ${esc(v.fcat)} · you bet ${pts(v.bet)}</p><p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Your answer</label><input id="ans" maxlength="40" autocomplete="off" required><button class="btn" type="submit">Lock it in</button></form>`;
+  else if (v.phase === 'finalAnswer' && v.answered === undefined) h = `<p class="muted">Final Bet · ${esc(v.fcat)} · you bet ${pts(v.bet)}</p><p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Your answer</label><input id="ans" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Lock it in</button></form>`;
   else if (v.phase === 'finalAnswer') h = `<h2>Answer locked</h2><p class="say">“${esc(v.answered)}”</p>`;
   else if (v.phase === 'finalReveal') h = '<h2>Watch the TV!</h2>';
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;

@@ -1426,3 +1426,18 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   send, so the phone redrew (and the answer box flickered) all turn. The view is steady for the turn now; the
   countdown runs on the phone from when it saw the turn. REV bumped.
 - Checked: launcher screenshot, tests. Phone fix not seen on a real phone.
+
+## 2026-12-01 · Tom's 11:25–11:31 notes
+- Shake It · Waiter: the host and screens now say "Everybody stand up!" first (11 s to get ready; line recorded).
+- Shake It · Tilt Maze: four maze kinds picked at random (zigzag gaps, a snake, a field of pegs, rooms with two doors
+  and pockets).
+- Shake It · Simon Says: the phone buzzes and says "Simon didn't say! −3" when you fall for a trap.
+- Shake It · counts and wobble (Tom wasn't sure they were right): Shake Race now counts real shakes (a jolt, then a
+  calm moment, max 12 a second; taps where there's no sensor), so "23 shakes" means 23. Statue now measures how much
+  the phone turns, from the gyroscope, which feels a hand tremor far better than movement did; wobble shows as a whole
+  number. Waiter keeps movement (its orders make you turn around).
+- Trivia Board: a number answer opens the phone's number pad (19 of 196 clues, and finals with number answers).
+- Lobby ring (Tom's photo, giant-heads night): seats now sit in two arcs, left and right, clear of the game's name and
+  "Everybody's in!"; the ring no longer cuts off the button; giant heads stay modest in the lobby.
+- REV bumped for Shake It and Trivia. Checked: rules tests, the four mazes drawn, lobby screenshots at 1280 and 1600
+  wide. Not on real phones: shake counting, gyroscope wobble, the buzz, the number pad.

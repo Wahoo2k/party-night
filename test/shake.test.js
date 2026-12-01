@@ -56,7 +56,7 @@ const s3 = G.setup(ps, Math.random, null, { events: ['shake', 'draw'] }); G.host
 { const w = G.setup(ps, Math.random, null, { events: ['maze'] }); let t = 4e6; G.hostAct(w, 'next', t); G.hostAct(w, 'next', t);
   G.act(w, 'c', { type: 'tap', prog: 0.4 }, t + 100); G.act(w, 'a', { type: 'tap', prog: 1, fin: 1 }, t + 9000); G.act(w, 'b', { type: 'tap', prog: 0.7 }, t + 9100);
   G.hostAct(w, 'next', t + 35000); assert.deepEqual(w.result.rows.map(r => r.pid), ['a', 'b', 'c']);
-  assert.equal(G.mazeWalls(5).length, 12); assert.deepEqual(G.mazeWalls(5), G.mazeWalls(5)); }
+  for (let k = 0; k < 8; k++) { assert.ok(G.mazeWalls(k).length >= 6); assert.deepEqual(G.mazeWalls(k), G.mazeWalls(k)); } }
 assert.equal(G.poseOf(0, 0), 'up'); assert.equal(G.poseOf(178, 3), 'down'); assert.equal(G.poseOf(90, 0), 'upright'); assert.equal(G.poseOf(5, -70), 'left'); assert.equal(G.poseOf(5, 70), 'right');
 console.log('fails', fails);
 if (fails) process.exit(1);
