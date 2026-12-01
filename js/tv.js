@@ -21,7 +21,8 @@ import { quip } from './quips.js';
 import { TW_ICON } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
-import { coinBurst, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES } from './fx.js';
+import { coinBurst, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
+const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 // Werewolf's two lengths share one card: the join screen switches between them.
@@ -979,7 +980,7 @@ function announce() {
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); stretchedFor += 2600; }
-  if (c?.fx === 'confetti') setTimeout(confetti, 900);
+  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, ['confetti', 'streamers', 'balloons', 'confetti'])), 900);
   if (c?.flash) setTimeout(() => flash(c.flash), c.flashAt || 0);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.
@@ -1076,7 +1077,7 @@ function onMessage(m) {
     bump(host.stats, who.name, 'reacts'); if (m.e === '🍅') bump(host.stats, who.name, 'tomatoes');
     // A burst from the whole room gets a word from the host, at most once every few minutes.
     reactTimes.push(now); while (reactTimes[0] < now - 6000) reactTimes.shift();
-    if (host.state) hypeAdd(9, () => { confetti(); if (sfx.on) { play('cheer'); play('fanfare'); } if (now - reactSaid > 60000) { reactSaid = now; banter('crowd'); } });
+    if (host.state) hypeAdd(9, () => { discoBall(fxPlay); if (sfx.on) play('cheer'); if (now - reactSaid > 60000) { reactSaid = now; banter('crowd'); } });
     if (reactTimes.length >= 8 && now - reactSaid > 240000 && host.state) { reactSaid = now; banter(reactTimes.tomato >= 4 ? 'tomato' : 'crowd'); }
     reactTimes.tomato = m.e === '🍅' ? (reactTimes.tomato || 0) + 1 : Math.max(0, (reactTimes.tomato || 0) - 0.5);
     if (!(moods[who.name]?.until > now && moods[who.name].how === 'avpop')) feel(who.name, REACT_MOOD[m.e] || 'happy', 1500);
@@ -1248,7 +1249,7 @@ function ceremony() {
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
-  setTimeout(() => { el.classList.add('first'); confetti(); }, 3300 + PF);
+  setTimeout(() => { el.classList.add('first'); confetti(); setTimeout(() => { if (el.isConnected) { fireworks(fxPlay, 5); spotlight(el.querySelector('.cpod.c1'), 3200); } }, 700); }, 3300 + PF);
   setTimeout(close, (LONG ? 5000 + LONG : 11000) + PF);
   return true;
 }
@@ -2101,7 +2102,7 @@ function crank(p) {
   (host.prize ||= {})[p.name] = k;
   if (sfx.on) { play('crank'); setTimeout(() => play('capsule'), 1300); setTimeout(() => play('cheer'), 1500); }
   drawPrizes(); prizeOpen.querySelector('.pmachine')?.classList.add('spin');
-  setTimeout(() => { drawPrizes({ name: p.name, k }); confetti(); feel(p.name, 'happy', 3000, 'avpop'); }, 1300);
+  setTimeout(() => { drawPrizes({ name: p.name, k }); balloons(fxPlay); feel(p.name, 'happy', 3000, 'avpop'); }, 1300);
   clearTimeout(prizeOpen._idle); prizeOpen._idle = setTimeout(closePrizes, 90000);
   save(); lastSent = {}; sendViews();
 }

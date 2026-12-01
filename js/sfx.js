@@ -106,6 +106,10 @@ function coin(k) { tone({ type: 'square', f0: COIN[k] / 2, dur: 0.05, vol: 0.05 
 const SOUNDS = {
   // Coins landing in a score, each a step higher (coin1..coin6): the "collect" run after points.
   coin1() { coin(0); }, coin2() { coin(1); }, coin3() { coin(2); }, coin4() { coin(3); }, coin5() { coin(4); }, coin6() { coin(5); },
+  // A firework bursting: a thump and a crackle.
+  boom() { tone({ type: 'sine', f0: 120, f1: 40, dur: 0.5, vol: 0.4 }); for (let i = 0; i < 8; i++) noise({ t: 0.08 + i * 0.05, dur: 0.05, vol: 0.12, freq: 3000 + Math.random() * 3000, q: 1 }); },
+  // Four bars of a disco groove: kick on every beat, open hats between, a bass walk.
+  disco() { for (let b = 0; b < 16; b++) { const t = b * 0.27; tone({ type: 'sine', f0: 110, f1: 45, t, dur: 0.18, vol: 0.35 }); noise({ t: t + 0.135, dur: 0.08, vol: 0.09, freq: 8000, q: 0.7 }); tone({ type: 'square', f0: [110, 110, 165, 147][b % 4], t: t + 0.135, dur: 0.12, vol: 0.06 }); } [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 2.16 + i * 0.27, dur: 0.25, vol: 0.1 })); },
   // A slot machine crank and a prize capsule popping open.
   crank() { for (let i = 0; i < 8; i++) tone({ type: 'square', f0: 220 + i * 30, t: i * 0.06, dur: 0.04, vol: 0.08 }); },
   capsule() { tone({ type: 'sine', f0: 400, f1: 1600, dur: 0.18, vol: 0.2 }); [1047, 1319, 1568, 2093].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 0.2 + i * 0.08, dur: 0.4, vol: 0.14 })); },

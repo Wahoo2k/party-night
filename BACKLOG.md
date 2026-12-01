@@ -1224,3 +1224,11 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   All-rounder (won 3 different games), Crowd favorite (a best moment), Good sport (last 3 times). New badges are
   announced on the TV after a game and toasted on that player's phone; listed on the trophy shelf.
 - Checked: shelf with a seeded log (rivalries, badges), all tests. The live announcements not seen.
+
+## 2026-11-30 · More celebrations than confetti (Tom: fireworks, disco ball…)
+- js/fx.js: fireworks (rockets, bursts, a boom each), disco ball (drops, spins, colored light spots, a synth disco
+  groove), balloons, streamers, spotlight. Our own drawing and synth sounds.
+- Where: the podium winner gets fireworks + a spotlight after the confetti; a full hype meter drops the disco ball; a
+  prize capsule releases balloons; in-game big moments that used confetti now rotate confetti / streamers / balloons
+  (game over keeps confetti so it doesn't stack with the podium's fireworks).
+- Checked: each effect in a browser over the launcher; all tests. Not seen over a real ceremony.

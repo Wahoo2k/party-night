@@ -3651,3 +3651,20 @@ body.holiday:not(.phone)::before{content:'';position:fixed;inset:-20px 0 0;z-ind
 .bperson b{display:block;margin-bottom:4px}
 .bperson i{display:inline-block;font-style:normal;font-size:.85em;padding:2px 8px;margin:2px;border-radius:999px;background:#ffc83d22;border:1px solid #ffc83d55}
 .trow{text-align:left}
+/* Bigger celebrations (js/fx.js) */
+.fxl{position:fixed;inset:0;z-index:66;pointer-events:none;overflow:hidden;transition:opacity .5s}
+.fxl.out{opacity:0}
+.disco .dball{position:absolute;left:50%;top:-140px;width:120px;height:120px;margin-left:-60px;border-radius:50%;background:repeating-conic-gradient(#d9dbe8 0 10deg,#8d93b8 10deg 20deg),radial-gradient(circle at 35% 30%,#fff,#888);background-blend-mode:multiply;box-shadow:0 0 40px #fff8,inset -10px -14px 30px #0006;animation:ddrop .7s cubic-bezier(.3,1.4,.5,1) forwards,dspin 1.2s linear infinite}
+.disco .dball::before{content:'';position:absolute;left:50%;top:-400px;height:400px;width:2px;background:#fff8}
+@keyframes ddrop{to{top:40px}}
+@keyframes dspin{to{filter:hue-rotate(360deg)}}
+.disco b{position:absolute;left:50%;top:100px;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle,var(--c),transparent 70%);opacity:.8;mix-blend-mode:screen;animation:dspot 2.4s linear var(--d) infinite}
+@keyframes dspot{from{transform:rotate(var(--a)) translateX(30vw) scale(1.4)}to{transform:rotate(calc(var(--a) + 360deg)) translateX(30vw) scale(1.4)}}
+.disco::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 15%,transparent 20%,#0007 70%);animation:ddim 5s ease both}
+@keyframes ddim{0%,100%{opacity:0}15%,85%{opacity:1}}
+.balloons i{position:absolute;bottom:-160px;width:calc(70px * var(--s));height:calc(88px * var(--s));border-radius:50% 50% 48% 48%/55% 55% 45% 45%;background:radial-gradient(circle at 32% 28%,#fff9,var(--c) 35%);animation:bfloat 5.5s ease-in var(--d) forwards}
+.balloons i::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:70px;background:#fff6}
+@keyframes bfloat{to{transform:translate(var(--w),-130vh) rotate(8deg)}}
+.spot{background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--r) * .9),#000a calc(var(--r) * 1.4));animation:spotin .6s ease both}
+@keyframes spotin{from{opacity:0;background-size:300% 300%}to{opacity:1}}
+canvas.fx.fxtop{z-index:67}
