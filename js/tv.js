@@ -1253,7 +1253,7 @@ function ceremony() {
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
-  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true);  focusAfter(); };
+  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true);  focusAfter(); if ((host.tally?.games.length || 0) >= 2) setTimeout(nightBoard, 600); };
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
@@ -1270,6 +1270,7 @@ function countNight() {
   const v = game().tvView(s, Date.now());
   const t = (host.tally = host.tally || { games: [], by: {} });
   const row = n => (t.by[n] = t.by[n] || { wins: 0, podiums: 0, games: 0, last: 0 });
+  t.prev = Object.fromEntries(Object.entries(t.by).map(([n, r]) => [n, r.pts || 0]));   // for the night board's hops
   host.players.forEach(p => row(p.name).games++);
   let winners = [];
   const list = (Array.isArray(v.scores) && v.scores[0]?.name ? v.scores : null) || (!game().meta.teams ? sortedStand() : null);
@@ -2159,6 +2160,29 @@ function newBadges(before) {
   const fresh = Object.entries(after).flatMap(([n, ks]) => ks.filter(k => !(before[n] || []).includes(k)).map(k => [n, k])).filter(([n]) => host.players.some(p => p.name === n));
   fresh.forEach(([n, k], i) => setTimeout(() => { flag(`${BADGES[k][0]} <b>${esc(n)}</b> earned a badge: ${esc(BADGES[k][1])}!`); if (sfx.on) play('capsule'); }, 14000 + i * 4200));
   for (const [n, k] of fresh) { const p = host.players.find(x => x.name === n); if (p) badgeNews[p.pid] = { id: Date.now() + Math.random(), t: `${BADGES[k][0]} New badge: ${BADGES[k][1]}` }; }
+}
+
+// The night board (Tom, 30 Nov; in the spirit of party board games): after the podium, from the second game on, every
+// player's character hops along a winding path to tonight's points. First to the flag at the end wins the night's
+// bragging rights; the path grows as the night goes on.
+function nightBoard() {
+  const t = host.tally; if (!t || document.querySelector('.nboard') || document.querySelector('.ceremony')) return;
+  const ppl = host.players.filter(p => !p.bot || DEMO || tq.has('local')).map(p => ({ p, now: t.by[p.name]?.pts || 0, was: t.prev?.[p.name] ?? (t.by[p.name]?.pts || 0) }));
+  if (!ppl.length) return;
+  const goal = Math.max(15, Math.ceil((Math.max(...ppl.map(x => x.now)) + 4) / 5) * 5), N = goal + 1;
+  // A snake path: rows of 8 spaces, alternating direction.
+  const rows = N > 24 ? 4 : 3, COLS = Math.ceil(N / rows), pos = i => { const r = Math.floor(i / COLS), c = r % 2 ? COLS - 1 - (i % COLS) : i % COLS; return [6 + (c * 88) / Math.max(1, COLS - 1), 16 + (r * 68) / Math.max(1, rows - 1)]; };
+  const line = Array.from({ length: N }, (_, i) => pos(i).join(',')).join(' ');
+  const spaces = Array.from({ length: N }, (_, i) => { const [x, y] = pos(i); return `<i class="nsp ${i === goal ? 'goal' : i % 5 === 0 ? 'five' : ''}" style="left:${x}%;top:${y}%">${i === goal ? '🏁' : i % 5 === 0 && i ? i : ''}</i>`; }).join('');
+  const el = document.createElement('div'); el.className = 'nboard';
+  el.innerHTML = `<div class="nbin"><h2>Tonight's board <small>first to ${goal} takes the night</small></h2><div class="nbpath"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${line}" fill="none" stroke="#ffc83d55" stroke-width="1.2" vector-effect="non-scaling-stroke" style="stroke-width:10px" stroke-linejoin="round"/></svg>${spaces}${ppl.map((x, k) => { const [px, py] = pos(Math.min(goal, x.was)); return `<b class="ntok" data-n="${esc(x.p.name)}" style="left:${px}%;top:${py}%;--k:${k};--pc:${x.p.face?.[1] || '#232a5c'}"><i class="${hatOf(x.p.name)}">${faceHtml(x.p.face)}</i><small>${esc(x.p.name)}</small></b>`; }).join('')}</div><p class="muted">Press any button to continue</p></div>`;
+  document.body.append(el);
+  const toks = [...el.querySelectorAll('.ntok')];
+  ppl.forEach((x, k) => { let at = Math.min(goal, x.was); const to = Math.min(goal, x.now); const hop = () => { if (!el.isConnected || at >= to) return; at++; const [px, py] = pos(at); toks[k].style.left = px + '%'; toks[k].style.top = py + '%'; toks[k].classList.remove('hop'); void toks[k].offsetWidth; toks[k].classList.add('hop'); if (sfx.on && k === 0) play('pop'); setTimeout(hop, 260); if (at === goal && sfx.on) { play('fanfare'); fireworks(fxPlay, 4); } }; setTimeout(hop, 900 + k * 120); });
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 400); removeEventListener('keydown', key, true); };
+  const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+  setTimeout(() => addEventListener('keydown', key, true), 500); el.onclick = close;
+  setTimeout(close, 9000);
 }
 
 // Tonight's recap on the TV: the same reel the phones can save (js/clip.js nightScene), played full height.

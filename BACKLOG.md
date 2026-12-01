@@ -1248,3 +1248,9 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Phones: "🎬 Save tonight's recap video" in the lobby once 2+ games are done; recorded on the phone (same recorder
   as the moment clips; phones that can't record are told to use the picture).
 - Checked: the reel's frames rendered in a browser; all tests. The phone recording not tried on a real phone.
+
+## 2026-11-30 · Tonight's board
+- From the second game of the night, after the podium closes: a winding board path (15 spaces, growing in 5s past the
+  leader); each player's character hops from last game's night points to now, a pop per hop; reaching the 🏁 sets
+  off fireworks. 9 s or any button. Night points as before (3/2/1 + bonus awards).
+- Checked: browser run of two games (board appears, tokens move), all tests.
