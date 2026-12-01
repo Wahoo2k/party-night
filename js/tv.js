@@ -275,7 +275,7 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = host.gameId !== 'imposter' && !game().meta.teams ? sortedStand() : null, top = sl && sl.length >= 2 && sl[0].score > 0 ? sl.slice(0, 3) : [];
+  const sl = host.gameId !== 'imposter' && !game().meta.teams ? sortedStand() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const pod = top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
   const cards = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;

@@ -1084,3 +1084,11 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests (new: 6 facts, two picks, triple, hearts paying, no heart for your own lie); spelling suggestions
   in Node (flamingoe→flamingo, recieve→receive, wierd→weird; made-up words left alone); the Tall Tales browser test.
   Not checked: the "Did you mean" box on a real phone.
+
+## 2026-11-30 · Sketch Telephone: tap to continue, podium
+- Reveal no longer races: each step shows at least 3 s (5 s for a drawing), then waits for the chain's owner to tap
+  **Next** on their phone (or Next on the TV remote); moves on by itself after 20 s if nobody taps. TV says who taps.
+- Scores now carry `score` (= hearts), so the shared ceremony, podium and tonight's standings appear after Sketch.
+  End screen podium shows even when everyone ends on 0.
+- Checked: unit run (early tap ignored, non-owner ignored, owner advances, safety timeout ends the game); all tests.
+  Not checked on a real TV/phone.

@@ -27,7 +27,10 @@ export const PROMPTS = [
 ];
 export const COLORS = ['#fffdf6', '#1d1f2e', '#e2473b', '#f2a81d', '#3fa34d', '#2f6fd8', '#8a4fd1', '#8b5a2b'];
 export const WIDTHS = [3, 7, 16];
-export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 6500, pic: 9000, gap: 3000, vote: 9000 };
+export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 3000, pic: 5000, gap: 2000, vote: 6000, wait: 20000 };
+// The reveal waits for a tap (Tom, 30 Nov: it went too fast to laugh at the drawings): the chain's owner (or the TV
+// remote) taps Next; each step shows at least TIMES.text/pic first, and moves on by itself after TIMES.wait.
+export const REV = '2026-11-30-next';
 const MAX_POINTS = 6000;
 const MAX_STROKES = 400;
 
@@ -113,7 +116,7 @@ function advance(s, now, rnd = Math.random) {
   if (s.step >= s.steps) {
     s.phase = 'reveal';
     s.show = { c: 0, k: 0 };
-    s.showAt = now + TIMES.text;
+    s.minAt = now + TIMES.text; s.showAt = now + TIMES.wait;
     s.deadline = 0;
     s.eventId++;
     return;
@@ -129,7 +132,8 @@ function nextShow(s, now) {
   else { s.phase = 'over'; s.show = null; s.round++; return; }
   if (s.show.k === 0) s.round++;
   const e = s.chains[s.show.c][s.show.k];
-  s.showAt = now + (e.kind === 'draw' ? TIMES.pic : TIMES.text) + (s.show.k === 0 ? TIMES.gap : 0) + (s.show.k === s.steps - 1 ? TIMES.vote : 0);
+  s.minAt = now + (e.kind === 'draw' ? TIMES.pic : TIMES.text) + (s.show.k === 0 ? TIMES.gap : 0) + (s.show.k === s.steps - 1 ? TIMES.vote : 0);
+  s.showAt = s.minAt + TIMES.wait;
   s.eventId++;
 }
 
@@ -142,6 +146,10 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'draw' && !done(s, pid)) {
     if (a.type === 'draw') submit(s, pid, { strokes: cleanStrokes(a.strokes) });
     if (a.type === 'draft') s.drafts[pid] = { strokes: cleanStrokes(a.strokes) };
+  }
+  if (s.phase === 'reveal' && a.type === 'next') {
+    if ((pid === s.chains[s.show.c][0].by || a.remote) && now >= (s.minAt || 0)) nextShow(s, now);
+    return s;
   }
   if (s.phase === 'reveal' && a.type === 'heart') {
     const { c, k } = a;
@@ -159,7 +167,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (['write', 'draw', 'guess'].includes(s.phase)) advance(s, now, rnd);
-  else if (s.phase === 'reveal') nextShow(s, now);
+  else if (s.phase === 'reveal' && now >= (s.minAt || 0)) nextShow(s, now);
   return s;
 }
 
@@ -176,7 +184,7 @@ function scores(s) {
     const by = s.chains[c]?.[k]?.by;
     if (by in pts) pts[by] += list.length;
   }
-  return s.players.map(p => ({ pid: p.pid, name: p.name, hearts: pts[p.pid] })).sort((a, b) => b.hearts - a.hearts);
+  return s.players.map(p => ({ pid: p.pid, name: p.name, hearts: pts[p.pid], score: pts[p.pid] })).sort((a, b) => b.hearts - a.hearts);   // score: for the podium and tonight's standings
 }
 
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every time
@@ -280,6 +288,7 @@ export function phoneView(s, pid) {
     v.c = s.show.c;
     v.owner = nameOf(s, s.chains[s.show.c][0].by);
     v.last = s.show.k === s.steps - 1;
+    v.myChain = s.chains[s.show.c][0].by === pid;   // this phone taps Next
     v.entries = showList(s).map(e => ({ k: e.k, kind: e.kind, name: e.name, text: e.text, mine: e.by === pid, hearted: (s.hearts[s.show.c + '.' + e.k] || []).includes(pid) }));
   }
   if (s.phase === 'over') { const sc = scores(s); v.place = sc.findIndex(x => x.pid === pid) + 1; v.hearts = sc.find(x => x.pid === pid).hearts; v.mine = s.chains.flat().find(e => e && e.kind === 'draw' && e.by === pid)?.strokes || null; v.chain = (s.chains.find(c => c[0]?.by === pid) || []).filter(Boolean).map(e => ({ kind: e.kind, text: e.text || '', strokes: e.strokes || null, name: nameOf(s, e.by) })); }
@@ -320,7 +329,7 @@ export function renderTV(v, el) {
     h += `<div class="how"><h3>How it works</h3><ol><li>Everyone picks something and draws it.</li><li>The next person guesses what the drawing is.</li><li>The next person draws that guess… and so on.</li><li>At the end, the TV replays how each one fell apart. Tap ❤️ for your favorites.</li></ol></div>`;
   }
   if (v.phase === 'reveal') {
-    h = `<p class="cat">Chain ${v.c + 1} of ${v.chains} · started by ${esc(v.owner)}</p><div class="chainrow">${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts ? ` · ❤️ ${e.hearts}` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last ? 'now' : ''}">${v.last ? `❤️ Vote now! Tap the hearts on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has voted</small>'}` : '❤️ Tap the hearts on your phone for your favorites. Most hearts wins.'}</p><button class="btn ghost" data-host="next">Next</button>`;
+    h = `<p class="cat">Chain ${v.c + 1} of ${v.chains} · started by ${esc(v.owner)}</p><div class="chainrow">${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts ? ` · ❤️ ${e.hearts}` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last ? 'now' : ''}">${v.last ? `❤️ Vote now! Tap the hearts on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has voted</small>'}` : '❤️ Tap the hearts on your phone for your favorites. Most hearts wins.'}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ ${esc(v.owner)} taps <b>Next</b> on their phone when everyone's done laughing</p>`;
   }
   if (v.phase === 'over') {
     h = `<h2 class="win">${v.scores[0].hearts ? `🏆 ${esc(v.scores[0].name)} wins with ❤️ ${v.scores[0].hearts}!` : 'Nobody voted, so nobody wins. What a masterpiece of chaos!'}</h2><p class="muted center">The winner is whoever got the most hearts from the other players.</p>${v.best ? `<div class="skbest">${svgFor(v.best.strokes)}<div><p class="cat">Most loved drawing</p><p class="say">${v.best.from ? `“${esc(v.best.from)}”` : ''}</p><p>by <b>${esc(v.best.name)}</b> · ❤️ ${v.best.hearts}</p></div></div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -368,6 +377,7 @@ export function renderPhone(v, el, send) {
   }
   if (v.phase === 'reveal') {
     el.innerHTML = `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p><h2>${v.last ? '❤️ Vote now!' : 'Watch the TV!'}</h2><p class="${v.entries.some(e => e.hearted) ? 'muted' : 'say'}">${v.entries.some(e => e.hearted) ? 'Voted. Tap more if you love more.' : 'Tap ❤️ for the ones you love. Hearts decide who wins.'}</p><div class="opts">${v.entries.map(e => `<button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `🎨 ${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>`).join('')}</div>`;
+    if (v.myChain) { el.insertAdjacentHTML('afterbegin', '<button class="btn solvebig" id="sknext">Next ▶</button><p class="muted small center">Your chain! Tap when everyone has had a good look.</p>'); el.querySelector('#sknext').onclick = e => { e.currentTarget.disabled = true; send({ type: 'next' }); setTimeout(() => { const b = el.querySelector('#sknext'); if (b) b.disabled = false; }, 1500); }; }
     el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'heart', c: v.c, k: Number(b.dataset.k) })));
     return;
   }
