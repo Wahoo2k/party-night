@@ -45,6 +45,6 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
   twAct(s, 'p0', T('freeze', 'p1')); twAct(s, 'p2', T('freeze', 'p1')); twAct(s, 'p0', T('down'));
   assert.equal(s.tw.freeze.p0, 0); assert.equal(s.tw.freeze.p2, 1); assert.ok(!s.tw.use.p2); assert.equal(s.tw.use.p0.kind, 'freeze'); assert.ok(!twFrozen(s, 'p1', 1500));
   twRound(s, 2, 10000); assert.ok(twFrozen(s, 'p1', 10000 + TW.freezeMs - 1)); assert.ok(!twFrozen(s, 'p1', 10000 + TW.freezeMs)); assert.ok(!twFrozen(s, 'p0', 10001));
-  assert.equal(twPhone(s, 'p1', 12000).frozenMs, 3000); assert.equal(twTv(s, 12000).frozen[0].name, 'P1');
+  assert.equal(twPhone(s, 'p1', 12000).frozenMs, 5000, 'steady while frozen'); assert.equal(twPhone(s, 'p1', 99000).frozenMs, 0); assert.equal(twTv(s, 12000).frozen[0].name, 'P1');
   twRound(s, 3, 20000); assert.ok(!twFrozen(s, 'p1', 20001)); }
 console.log('ok twists');

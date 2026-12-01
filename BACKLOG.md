@@ -1480,3 +1480,20 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Pin Drop phone (Tom: the first pinch often took a few tries): every update from the TV during a turn (other
   players pinning) rebuilt the map and dropped the gesture in progress. The map now stays put unless the place or a
   twist on that phone changes (checked: 10 updates in 3 s, built once). REV bumped.
+
+## 2026-12-01 · Quality sweep, part 1 (Tom: "Do all eight")
+- New check `test/steady.test.js`: every game played by bots with one idle person; a phone view that keeps changing
+  with time alone fails (that's what made A to Boom blink). Found one more: a frozen player's view (twists) carried a
+  ticking time-left, so a frozen phone redrew every send in every game with twists. It's steady now.
+- Pin Drop: the phone shell rebuilds a game's screen on any view change (standings, others pinning), so the earlier
+  "keep the map" fix didn't reach real phones. Pin Drop now uses `patchPhone` to keep the map while you place.
+- Phone shell: one-line "Your move" / "Watch the TV" bar, and none while "Listen to the host" shows (two stacked bars
+  pushed buttons a screen down); the game's name moves aside for the ⋯ menu; room at the bottom for the floating
+  buttons. Points lost now show "−N" and buzz twice; points won keep their happy buzz.
+- Number pad: Crowd Says guesses and lobby survey answers that ask "How many / how much / how old / how long / what
+  year". (Trivia done earlier; bets and Estimate already used it.)
+- Bets before reveals: checked every game with bets or wagers; only Spin & Solve's final was wrong (fixed earlier).
+- Test players: Word Turf clues were "Beep/Zap"; Two Truths facts were robot jokes. Both read like people now.
+- `tools/sweep.mjs`: plays every game at the TV app's size with a small phone (which plays along with ?autoplay) and
+  reports text off screen / cut short / overlapping, phone screens that scroll, phones redrawn over and over, and
+  whether the end screen appears.

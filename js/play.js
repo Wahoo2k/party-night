@@ -27,7 +27,7 @@ let code = cleanCode(params.get('code') || store.get('pg-code'));
 let name = store.get('pg-name') || '';
 let pid = null;
 let room = null;
-let lastView = '';
+let lastView = '', autoV = null, autoG = null, autoT = 0;   // autoV/G/T: ?autoplay test phones
 // Phones pick up a new version by themselves too, between games: on the join screen, in the lobby or after a game,
 // never while someone is typing. Checked every few minutes and when the phone comes back to the app. A reloaded
 // phone rejoins its room by itself.
@@ -220,6 +220,8 @@ function render(v) {
   app.replaceChildren(wrap);
   const G = loaded(v.game);
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
+  // Tests only (?local&autoplay): this phone plays like a bot, so whole games can be run with a real phone in them.
+  if (params.has('local') && params.has('autoplay')) { autoV = v; autoG = G; if (!autoT) autoT = setInterval(() => { try { const a = autoG?.botAct?.(autoV, Math.random); if (a) send(a); } catch {} }, 1500); }
   polish(v, wrap, isNew);
   // A funny moment on the TV can be sent to friends as a picture.
   if (v._next) nextPanel(v, wrap);
@@ -365,10 +367,12 @@ function polish(v, wrap, isNew) {
   const help = (loaded(v.game) || {}).phoneHelp?.(v) || null;
   const go = help ? !help.wait && canAct : canAct;
   if (go && !couldAct && !v._paused) { buzz([60, 40, 60]); chime(); }
-  if (v.phase !== 'over' && v.phase !== 'spectate') {
-    const bar = document.createElement('div');
+  // One line, and none at all while the host is still talking (the "Listen to the host" bar says it): two stacked
+  // bars pushed every game's buttons down a screen (sweep, 1 Dec).
+  if (v.phase !== 'over' && v.phase !== 'spectate' && !v._listen) {
+    const bar = document.createElement('div'), now = help?.now && help.now !== 'Do the step below.' ? help.now : '';
     bar.className = 'actbar ' + (go ? 'go' : 'wait');
-    bar.innerHTML = `<b>${go ? '👉 Your move' : '📺 Watch the TV'}</b><span>${esc(help?.now || (go ? 'Do the step below.' : 'Nothing to do on your phone right now.'))}</span>`;
+    bar.innerHTML = `<b>${go ? '👉 Your move' : '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
     wrap.prepend(bar);
     // Nothing to tap: show where you stand and let you cheer, instead of an empty screen.
     if (!go) {
@@ -385,7 +389,8 @@ function polish(v, wrap, isNew) {
   helpButton(v, help, isNew);
   couldAct = canAct;
   if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
-  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); }
+  // Points won: a happy buzz. Points lost: two firm buzzes (sweep, 1 Dec: right and wrong should feel different).
+  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); buzz([160, 90, 160]); } }
   if (v._place && v.phase === 'over') {
     const key = v._place.n + '/' + v._place.of;
     const nth = ['', '1st', '2nd', '3rd'][v._place.n] || v._place.n + 'th';
@@ -434,7 +439,7 @@ function surveyCard(v) {
   const put = () => { const r = panel.querySelector('.roster'); if (r) r.after(box); else panel.append(box); };   // right under the players, where it's seen
   if (sv.done) { box.innerHTML = '<p class="muted small">📋 Thanks! Your survey answers are in. Watch for them in Crowd Says.</p>'; put(); return; }
   if (surveyText.i !== sv.i) surveyText = { i: sv.i, t: '' };
-  box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Says.</p></form>`;
+  box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" ${/^(how many|how much|how old|how long|what year|what age)/i.test(sv.q) ? 'inputmode="decimal"' : ''} value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Says.</p></form>`;
   put();
   const inp = box.querySelector('#svt'), sub = box.querySelector('[type=submit]'), had = surveyText.focus;
   inp.oninput = () => { surveyText.t = inp.value; sub.disabled = !inp.value.trim(); };

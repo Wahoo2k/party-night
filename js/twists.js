@@ -126,7 +126,7 @@ export function twPhone(s, pid, now = Date.now(), answered = false) {
   return {
     n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
     used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '' } : null,
-    frozenMs: t.frozen[pid] ? Math.max(0, t.at + TW.freezeMs - now) : 0, frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '',
+    frozenMs: t.frozen[pid] ? (now - t.at < TW.freezeMs ? TW.freezeMs : 0) : 0,   // steady for the whole freeze (a ticking number redrew the phone every send); the phone counts it down itself frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '',
     targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid], grudge: !!t.grudge[pid]?.[p.pid] })),
     mine: t.events.filter(e => e.pid === pid || (e.target === pid && e.kind !== 'bet')).map(e => e.kind === 'bet' ? (e.ok ? `🎲 Your bet on ${nm(s, e.target)} paid: +${e.n}` : (e.n ? `🎲 Your bet on ${nm(s, e.target)} lost ${e.n}` : `🎲 Your bet on ${nm(s, e.target)} missed (nothing was riding on it)`)) : e.kind === 'down' ? (e.ok ? `⚡ Double down paid: +${e.n}` : `⚡ Double down lost ${e.n}`)
       : e.pid === pid ? (e.ok ? `🎯 You stole ${e.n} from ${nm(s, e.target)}` : `🎯 Your steal on ${nm(s, e.target)} missed`) : e.ok ? `🎯 ${nm(s, e.pid)} stole ${e.n} from you!` : `🎯 ${nm(s, e.pid)} tried to steal from you and missed`),

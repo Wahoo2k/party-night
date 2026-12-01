@@ -180,7 +180,7 @@ export function cueEvent(s) {
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'clue' && v.isSpy && v.myTurn) {
     const open = v.board.filter(b => !b.revealed).map(b => b.w);
-    const word = ['Beep', 'Zap', 'Gizmo', 'Whirr', 'Clank'].find(w => cleanClue(w, open).ok) || 'Hmm';
+    const word = ['Kitchen', 'Outdoors', 'Travel', 'Music', 'Weather', 'Party', 'Animal', 'Sports', 'Summer', 'Money'].sort(() => rnd() - 0.5).find(w => cleanClue(w, open).ok) || 'Thing';   // ordinary clue words, so a demo reads like people playing
     return { type: 'clue', word, n: 1 + Math.floor(rnd() * 2) };
   }
   if (v.phase === 'guess' && v.myTurn && !v.isSpy) {

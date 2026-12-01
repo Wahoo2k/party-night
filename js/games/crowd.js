@@ -320,7 +320,7 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   let h = '';
   const head = `<p class="muted"><b class="tc${v.teamIdx}">${esc(v.team || '')}</b> · Sun ${v.scores?.[0] ?? 0} · Moon ${v.scores?.[1] ?? 0}</p><p class="tq small">${esc(v.q || '')}</p>`;
-  const form = label => `<form id="cf2"><label for="cg">${label}</label><input id="cg" maxlength="30" autocomplete="off" required><button class="btn" type="submit">Send</button></form>`;
+  const form = label => `<form id="cf2"><label for="cg">${label}</label><input id="cg" ${/^(how many|how much|how old|how long|what year|what age)/i.test(v.q || '') ? 'inputmode="decimal"' : ''} maxlength="30" autocomplete="off" required><button class="btn" type="submit">Send</button></form>`;
   const found = v.revealedText?.length ? `<p class="muted">On the board: ${v.revealedText.map(esc).join(', ')}</p>` : '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Your team won!' : v.scores[0] === v.scores[1] ? 'It\'s a tie!' : 'Your team lost'}</h2>`;

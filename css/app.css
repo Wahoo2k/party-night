@@ -3883,3 +3883,12 @@ body.bigheads .seat i{transform:scale(1.12)}
 #endscreen .after.full .aftin{max-width:94vw}
 .after.full .aftcards:has(> :nth-child(5)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .after.full .aftcards:has(> :nth-child(5)) .endcard{min-width:0}
+/* Phone shell (sweep, 1 Dec): the game's name moves aside for the ⋯ menu, and the page leaves room at the bottom for
+   the floating "How to play" and host buttons so they never sit on top of a game's buttons. */
+body.phone:has(#leavefab) .scene .title{padding-left:44px}
+body.phone #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.ptoast.loss{background:#ff8a80;color:#2a0606}
+/* The bar at the top of every phone screen, one line (sweep, 1 Dec) */
+.actbar{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;padding:8px 12px;margin-bottom:10px}
+.actbar b{font-size:17px}.actbar span{font-size:14px;opacity:.9}
+.listenbar{padding:8px 12px;font-size:15px}

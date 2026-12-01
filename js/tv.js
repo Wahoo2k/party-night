@@ -844,6 +844,7 @@ function trackScores() {
       const sc = host.state.scores;
       if (p.kid && !over && !game().meta.teams && sc && typeof sc[p.pid] === 'number' && sc[p.pid] === row.score) { const bonus = Math.round((row.score - lastScore[p.pid]) * 0.5 / 10) * 10; if (bonus > 0) { sc[p.pid] += bonus; row.score += bonus; gains[p.pid].n += bonus; kidBoosted = true; } }
     }
+    else if (lastScore[p.pid] !== undefined && row.score < lastScore[p.pid] && !over) gains[p.pid] = { n: row.score - lastScore[p.pid], id: ++gainId };   // a loss buzzes the phone twice (sweep, 1 Dec)
     // A score that lands on 67 (or 670, 6,700...): the six-seven moment, once per player per game (js/slang.js).
     if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven[p.pid]) { sixSeven[p.pid] = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;

@@ -4,7 +4,7 @@ import { esc } from '../ui.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec.
-export const REV = '2026-12-01-map3';
+export const REV = '2026-12-01-map4';
 export const meta = {
   id: 'pindrop',
   name: 'Pin Drop',
@@ -809,3 +809,11 @@ export function renderPhone(v, el, send) {
 }
 
 meta.options = [{ id: 'where', name: 'Map', choices: [['world', 'the whole world'], ['usa', 'United States only'], ['europe', 'Europe only']] }, { id: 'what', name: 'Places', choices: Object.entries(KINDS) }];
+
+// The phone shell rebuilds a game's screen whenever its view changes (standings, other players pinning). While you
+// are placing your pin, the map is kept as it is, so a pinch or drag in progress isn't lost (Tom, 1 Dec).
+export function patchPhone(v, el) {
+  if (v.phase !== 'place' || v.pinned) return false;
+  const pd = el.querySelector('#pdpad');
+  return !!pd && pd.dataset.key === 'p' + v.n + v.where0 && pd.dataset.tw === twPhoneHtml(v.tw);
+}
