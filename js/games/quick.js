@@ -1,6 +1,7 @@
 // Show of Hands (was Quick Games; the id is still `quick`): a mixed pack of fast opinion rounds.
-//   Hot Take:          pick your answer, then guess what most of the room picked.
-//   Would You Rather:  pick a side, then guess which side wins.
+//   Hot Take:          pick your answer, then guess how your friend for the round answered.
+//   Would You Rather:  pick a side, then guess your friend's side. (Read a friend, Tom 30 Nov: the friend changes
+//                      every round, and the TV shows who read who.)
 //   Most Likely To:    vote for the player most likely to... and score for reading the room.
 import { esc } from '../ui.js';
 import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
@@ -10,7 +11,7 @@ export const meta = {
   name: 'Show of Hands',
   min: 3,
   max: 20,
-  blurb: 'Hot takes, Would You Rather and Most Likely To. Guess how the room votes.',
+  blurb: 'Hot takes, Would You Rather and Most Likely To. Guess how your friends answered.',
 };
 
 export const HOT = [
@@ -187,6 +188,13 @@ export function setup(players, rnd = Math.random, prev = null) {
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const round = s => s.rounds[s.n];
+export const REV = '2026-11-30-friend';
+// Your friend this round: someone else, a different one each round (everyone is read by exactly one player).
+export function friendOf(s, pid) {
+  const L = s.players.length, i = s.players.findIndex(p => p.pid === pid);
+  if (L < 2 || i < 0) return null;
+  return s.players[(i + 1 + (s.n % (L - 1))) % L].pid;
+}
 function prompt(s) {
   const r = round(s);
   if (r.kind === 'hot') return { kind: r.kind, label: 'Hot Take', q: HOT[r.i].q, options: HOT[r.i].o };
@@ -209,7 +217,13 @@ function reveal(s, now) {
   const winners = c.map((x, i) => (x === top && top > 0 ? i : -1)).filter(i => i >= 0);
   const g = {};
   s.players.forEach(p => (g[p.pid] = 0));
-  if (needsGuess(s)) Object.entries(s.guesses).forEach(([pid, i]) => { if (winners.includes(i)) g[pid] += PTS; });
+  s.reads = [];
+  if (needsGuess(s)) s.players.forEach(p => {
+    const f = friendOf(s, p.pid), guess = s.guesses[p.pid], pick = s.picks[f];
+    const right = guess !== undefined && pick !== undefined && guess === pick;
+    if (right) g[p.pid] += PTS;
+    s.reads.push({ pid: p.pid, friend: f, guess, pick, right });
+  });
   else {
     Object.entries(s.picks).forEach(([pid, i]) => { if (winners.includes(i)) g[pid] += PTS; });
     const pr = prompt(s);
@@ -227,7 +241,7 @@ function reveal(s, now) {
 function next(s, now) {
   if (s.n + 1 >= s.rounds.length) { s.phase = 'over'; return; }
   s.n++;
-  s.picks = {}; s.guesses = {}; s.gained = {}; s.winners = [];
+  s.picks = {}; s.guesses = {}; s.gained = {}; s.winners = []; s.reads = [];
   s.phase = 'vote';
   s.deadline = now + TIMES.vote;
 }
@@ -294,7 +308,7 @@ export function tvView(s, now = Date.now()) {
   const pr = prompt(s);
   const v = { phase: s.phase, n: s.n + 1, total: s.rounds.length, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'vote') { v.done = s.players.filter(p => doneFor(s, p.pid)).length; v.need = s.players.length; }
-  if (s.phase === 'reveal') { v.counts = counts(s); v.winners = s.winners; v.voters = pr.options.map((_, i) => Object.entries(s.picks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); }
+  if (s.phase === 'reveal') { v.reads = (s.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.friend), guess: r.guess, pick: r.pick, right: r.right })); v.counts = counts(s); v.winners = s.winners; v.voters = pr.options.map((_, i) => Object.entries(s.picks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); }
   if (s.phase === 'over') v.titles = Object.entries(s.titles).map(([pid, t]) => ({ name: nameOf(s, pid), title: t[t.length - 1], count: t.length })).sort((a, b) => b.count - a.count).slice(0, 4);
   return v;
 }
@@ -304,6 +318,7 @@ export function phoneView(s, pid) {
   const pr = prompt(s);
   const v = { phase: s.phase, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, picked: s.picks[pid] ?? null, guessed: s.guesses[pid] ?? null, score: s.scores[pid] || 0 };
   if (pr.kind === 'mlt') v.self = pr.pids.indexOf(pid);
+  else { v.friend = nameOf(s, friendOf(s, pid)); if (s.phase === 'reveal') { const r = (s.reads || []).find(x => x.pid === pid); if (r) v.read = { pick: r.pick ?? null, right: r.right }; } }
   if (s.phase === 'reveal') { v.gained = s.gained[pid] || 0; v.winners = s.winners; }
   if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; v.titles = s.titles[pid] || []; }
   return v;
@@ -319,13 +334,14 @@ export function renderTV(v, el) {
     h += v.kind === 'wyr'
       ? `<div class="wyr"><div style="--c:${COLORS[0]}">${esc(v.options[0])}</div><b>or</b><div style="--c:${COLORS[1]}">${esc(v.options[1])}</div></div>`
       : `<div class="cq">${esc(v.q)}</div>${v.kind === 'hot' ? `<div class="answers">${v.options.map((o, i) => `<div class="ans" style="border-left:6px solid ${COLORS[i]}">${esc(o)}</div>`).join('')}</div>` : ''}`;
-    h += `<p class="say">${v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : 'Pick yours, then guess what most people picked.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
+    h += `<p class="say">${v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
   }
   if (v.phase === 'reveal') {
     const max = Math.max(1, ...v.counts);
     h += `<div class="cq">${esc(v.kind === 'wyr' ? 'Would you rather…' : v.q)}</div><div class="bars">${v.options.map((o, i) => v.kind === 'mlt' && !v.counts[i] ? '' : `<div class="barrow ${v.winners.includes(i) ? 'top' : ''}"><span class="bl">${esc(o)}</span><div class="bt"><span style="width:${(100 * v.counts[i]) / max}%;background:${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}"></span></div><b>${v.counts[i]}</b>${v.kind === 'mlt' ? '' : `<small class="muted">${v.voters[i].map(esc).join(', ')}</small>`}</div>`).join('')}</div><button class="btn" data-host="next">Next</button>`;
   }
   if (v.phase === 'reveal') { const top = [...v.counts].sort((a, b) => b - a); if (top[0] && top[0] === top[1]) h += '<p class="say splitroom">⚡ The room is split!</p>'; }
+  if (v.phase === 'reveal' && v.reads?.length) h += `<div class="reads">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} read the room best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div>${v.titles.length ? `<div class="awards">${v.titles.map(t => `<div><small>Most likely ${esc(t.title.replace(/^most likely /, ''))}</small><b>${esc(t.name)}</b></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -338,9 +354,9 @@ export function renderPhone(v, el, send) {
     h = `<p class="muted">${esc(v.label)}</p><p class="tq small">${esc(v.q)}</p>`;
     if (v.kind === 'mlt') h += v.picked === null ? opts('pick', null, v.options.length > 2 ? v.self : -1) : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
     else if (v.picked === null) h += `<h2>Your pick</h2>${opts('pick', null)}`;
-    else if (v.guessed === null) h += `<p class="muted">You picked <b>${esc(v.options[v.picked])}</b></p><h2>What did most people pick?</h2>${opts('guess', null)}`;
-    else h += `<h2>Locked in</h2><p class="muted">You: <b>${esc(v.options[v.picked])}</b> · Room: <b>${esc(v.options[v.guessed])}</b></p>`;
-  } else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'win' : ''}">${v.gained ? `+${v.gained}! You read the room.` : 'Not this time'}</h2><p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
+    else if (v.guessed === null) h += `<p class="muted">You picked <b>${esc(v.options[v.picked])}</b></p><h2>How did <span class="win">${esc(v.friend)}</span> answer?</h2>${opts('guess', null)}`;
+    else h += `<h2>Locked in</h2><p class="muted">You: <b>${esc(v.options[v.picked])}</b> · ${esc(v.friend)}: <b>${esc(v.options[v.guessed])}</b>?</p>`;
+  } else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'win' : ''}">${v.gained ? `+${v.gained}! ${v.friend && v.kind !== 'mlt' ? `You read ${esc(v.friend)}.` : 'You read the room.'}` : 'Not this time'}</h2>${v.read && v.kind !== 'mlt' ? `<p class="muted">${esc(v.friend)} picked <b>${v.read.pick === null ? 'nothing' : esc(v.options[v.read.pick])}</b></p>` : ''}<p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You read the room best!' : `You came ${v.rank} of ${v.of}`}</h2>${v.titles.length ? `<p class="say">The room says you're most likely ${esc(v.titles[v.titles.length - 1].replace(/^most likely /, ''))}.</p>` : ''}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', i: Number(b.dataset.pick) })));

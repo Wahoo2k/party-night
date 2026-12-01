@@ -1101,3 +1101,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   answer; right scores as usual, wrong costs them nothing and the caller gets half the clue. TV shows who called it.
   Overrule on a spot miss gives the points back properly. How-to-play updated.
 - Checked: unit run, browser run (phone picker, TV card), all tests. Not on a real TV. No new recorded lines.
+
+## 2026-11-30 · Show of Hands: Read a friend
+- Hot Take and Would You Rather: after your own pick, your phone names a friend for the round ("How did Ava
+  answer?"); 100 for reading them right (double on the last round). The friend rotates each round and everyone is
+  read by exactly one player. TV reveal shows "✓ Tom read Ava" chips; the phone says what the friend picked.
+  Most Likely To unchanged. How-to-play and blurb updated. REV bumped.
+- Checked: new unit test, browser run (phone question, TV chips), all tests. Not on a real TV.

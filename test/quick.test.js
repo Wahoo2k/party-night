@@ -18,5 +18,22 @@ for (let g = 0; g < 2000; g++) {
 const s = G.setup([0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i })));
 while (G.phoneView(s, 'p0').kind !== 'mlt') G.hostAct(s, 'next', 0), G.hostAct(s, 'next', 0);
 const self = G.phoneView(s, 'p0').self; G.act(s, 'p0', { type: 'pick', i: self }, 0); assert.equal(s.picks.p0, undefined);
+// Read a friend: each player guesses one other player's pick; everyone is read once; the friend changes each round.
+{
+  const q = await import('../js/games/quick.js');
+  const ps = ['a', 'b', 'c', 'd'].map(pid => ({ pid, name: pid.toUpperCase() }));
+  const s = q.setup(ps, () => 0.1);
+  while (s.rounds[s.n].kind === 'mlt') s.n++;
+  const f = ps.map(p => q.friendOf(s, p.pid));
+  if (new Set(f).size !== 4 || ps.some((p, i) => f[i] === p.pid)) throw new Error('friends should be a full rotation');
+  const f0 = q.friendOf(s, 'a'); s.n++; const f1 = q.friendOf(s, 'a'); s.n--;
+  if (f0 === f1) throw new Error('friend should change between rounds');
+  const t = Date.now();
+  ps.forEach((p, i) => q.act(s, p.pid, { type: 'pick', i: i % 2 }, t));
+  ps.forEach(p => { const fr = q.friendOf(s, p.pid); q.act(s, p.pid, { type: 'guess', i: p.pid === 'a' ? ps.findIndex(x => x.pid === fr) % 2 : 1 - ps.findIndex(x => x.pid === fr) % 2 }, t); });
+  if (s.phase !== 'reveal') throw new Error('should reveal when all done');
+  if (!s.reads.find(r => r.pid === 'a').right || s.reads.filter(r => r.right).length !== 1) throw new Error('only a read their friend');
+  console.log('quick read-a-friend ok');
+}
 console.log('fails', fails, 'titles sample', JSON.stringify(G.tvView(prev).titles));
 process.exit(fails ? 1 : 0);
