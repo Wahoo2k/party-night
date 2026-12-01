@@ -281,8 +281,8 @@ function showEnd(html) {
 function fitEnd() {
   const inn = document.querySelector('#endscreen .aftin'); if (!inn) return;
   inn.style.transform = 'none';
-  const k = Math.min(1, (innerHeight * 0.9) / inn.scrollHeight, (innerWidth * 0.94) / inn.scrollWidth);
-  inn.style.transform = k < 1 ? `scale(${k})` : '';
+  const k = Math.min(1.3, (innerHeight * 0.9) / inn.scrollHeight, (innerWidth * 0.94) / inn.scrollWidth);   // shrink to fit, or grow a little to fill
+  inn.style.transform = Math.abs(k - 1) > 0.02 ? `scale(${k})` : '';
 }
 addEventListener('resize', () => fitEnd());
 // The end cards, with the phones' votes on them (next-game vote, below).
@@ -308,7 +308,7 @@ function afterHtml() {
     countNight();
     const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
     const games = host.tally?.games.length || 0;
-    const board = tn.length ? `<div class="tonight"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pts</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length ? `<div class="tonight"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
     return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${moms}${line}<div class="aftcards">${cards}</div></div></div>`;
   }

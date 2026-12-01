@@ -1474,3 +1474,6 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Pin Drop phone (Tom had to scroll to lock in): one short question line, the hint inside the map (gone after the
   first pin), the map sized to the space left, and "Lock it in" floating on the map. Checked at 390×700 and 375×620:
   no scrolling.
+- End screen (Tom's photo: "really small standings and podium"): with six cards in one row the whole screen shrank to
+  fit the width. The cards now wrap (two per row with four, three per row with five or six), and the screen may grow up
+  to 1.3× to fill a big TV. "1 pt" not "1 pts". Checked at 960×540.

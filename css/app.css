@@ -3878,3 +3878,8 @@ body.bigheads .seat i{transform:scale(1.12)}
 .pdpad .pdhint{position:absolute;left:8px;right:56px;top:8px;margin:0;padding:6px 10px;border-radius:10px;background:#14123acc;color:#fff;font:600 12px/1.3 Outfit,sans-serif;pointer-events:none}
 .pdpad .pdlockbtn{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;min-width:60%;box-shadow:0 6px 18px #0008;z-index:4}
 .pdpad .pdlockbtn:disabled{opacity:.85;background:#2a2f5a}
+/* End screen (Tom's photo, 1 Dec: six cards in one row shrank everything): the cards wrap into rows of three, so the
+   podium and tonight's standings get the room, and the whole thing may grow to fill a big screen. */
+#endscreen .after.full .aftin{max-width:94vw}
+.after.full .aftcards:has(> :nth-child(5)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.after.full .aftcards:has(> :nth-child(5)) .endcard{min-width:0}
