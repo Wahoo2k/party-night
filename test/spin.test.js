@@ -66,16 +66,19 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
 // final round: own letters, bets, lowest money revealed first
 {
   const f = G.setup(ps); f.r = f.puzzles.length - 1; f.phase = 'roundEnd'; f.total = { tom: 3000, ann: 0, bob: 1000 };
-  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalPick'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));
-  G.act(f, 'tom', { type: 'finalBet', amount: 100 }, 0); assert.equal(f.final.bet.tom, undefined, 'letters first');
-  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'E'] }, 0); assert.equal(f.final.letters.tom, undefined, 'E is given');
-  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'A'] }, 0); assert.deepEqual(f.final.letters.tom, ['B', 'C', 'D', 'A']);
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalBet'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));
+  assert.ok(G.tvView(f).rows.flat().every(t => !t.c || t.blank), 'the board stays dark while bets go in');
+  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'A'] }, 0); assert.equal(f.final.letters.tom, undefined, 'bet first');
   G.act(f, 'tom', { type: 'finalBet', amount: 99999 }, 0); assert.equal(f.final.bet.tom, 3000, 'no more than you have');
   assert.equal(G.phoneView(f, 'ann').maxBet, 1000, 'house money when you have little');
-  G.act(f, 'ann', { type: 'finalLetters', letters: ['M', 'P', 'G', 'O'] }, 0); G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0);
+  G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0); G.act(f, 'bob', { type: 'finalBetDraft', amount: 400 }, 0);
+  assert.equal(f.phase, 'finalBet');
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalPick', 'the clock moves on'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
+  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'E'] }, 0); assert.equal(f.final.letters.tom, undefined, 'E is given');
+  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'A'] }, 0); assert.deepEqual(f.final.letters.tom, ['B', 'C', 'D', 'A']);
+  G.act(f, 'ann', { type: 'finalLetters', letters: ['M', 'P', 'G', 'O'] }, 0);
   assert.equal(f.phase, 'finalPick');
-  G.act(f, 'bob', { type: 'finalLetters', letters: ['D', 'M', 'C', 'A'] }, 0); G.act(f, 'bob', { type: 'finalBetDraft', amount: 400 }, 0);
-  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
+  G.act(f, 'bob', { type: 'finalLetters', letters: ['D', 'M', 'C', 'A'] }, 0); assert.equal(f.phase, 'finalSolve');
   const pv = G.phoneView(f, 'tom'); assert.ok(!pv.pattern.includes('_') || true);
   const A = G.PUZZLES[f.fz].a;
   G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, 0); G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, 0); G.act(f, 'bob', { type: 'finalAnswer', text: A }, 0);

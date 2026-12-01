@@ -1452,3 +1452,6 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   games" row this morning broke the next-game suggestions (they fell back on that row), so the end screen never
   appeared. The suggestions now draw from all the launcher's rows. Checked: Brain Teasers to its end screen in the
   browser.
+- Spin & Solve final round (Tom: "should have to wager for final round before the clue is given"): new first step
+  `finalBet`. Everyone bets with the board dark and no category; then the puzzle appears with R S T L N E and
+  everyone picks letters. A bet left in the box counts when the clock runs out. Two new host lines. REV bumped.
