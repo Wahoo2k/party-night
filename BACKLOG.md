@@ -1204,3 +1204,9 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Sketch Telephone / Doodle replays now redraw line by line at the drawer's pace (~7 s), not all within 4 s; the
   reveal waits at least 7.5 s on a drawing.
 - Checked: browser run (chip, reroll, announcement, giant heads in a game), all tests.
+
+## 2026-11-30 · Holiday season (1 Dec – 2 Jan)
+- js/season.js: `HOLIDAY` (forced with ?holiday=1/0). TV gets gentle snow. Winter sets mixed in a little per game:
+  20 Fill in the Funny prompts (with bot answers), 5 Hot Takes, 5 Would You Rather, 5 Most Likely To, 8 Hot Potato
+  categories. A couple per game come first in December. General winter/holiday, no single holiday's religious side.
+- Checked: all tests (incl. bot answers for every prompt). Snow not seen on the TV.

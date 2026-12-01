@@ -14,6 +14,7 @@ export const meta = {
   blurb: 'Type an answer with a letter nobody has used, toss the potato. Don\'t be holding it when it blows!',
 };
 
+import { WINTER_CATS, seasonFirst } from '../season.js';
 export const CATEGORIES = [
   'Name a fruit', 'Name an animal', 'Name a color', 'Name a sport', 'Name a cartoon character', 'Name something in a kitchen', 'Name a pizza topping',
   'Name a country', 'Name a vegetable', 'Name something you wear', 'Name a breakfast food', 'Name a song', 'Name an ocean animal', 'Name a superhero',
@@ -28,7 +29,7 @@ export const TIMES = { ready: 4000, boom: 6000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })), cats: shuffle([...CATEGORIES.keys()], rnd).slice(0, opts.short ? 5 : ROUNDS), r: 0, round: 0, burns: {}, holder: null, passes: 0, eventId: 0 };
+  const s = { game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })), cats: seasonFirst(shuffle([...CATEGORIES.keys()], rnd), WINTER_AT, 2, rnd).slice(0, opts.short ? 5 : ROUNDS), r: 0, round: 0, burns: {}, holder: null, passes: 0, eventId: 0 };
   s.players.forEach(p => (s.burns[p.pid] = 0));
   ready(s, Date.now(), rnd);
   return s;
@@ -135,3 +136,5 @@ export function renderPhone(v, el, send) {
 
 // A latecomer can take a seat mid-game.
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.burns[p.pid] = 0; }
+
+const WINTER_AT = CATEGORIES.length; CATEGORIES.push(...WINTER_CATS);   // in December, a couple per game (js/season.js)

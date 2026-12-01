@@ -5,6 +5,7 @@
 //   Most Likely To:    vote for the player most likely to... and score for reading the room.
 import { esc } from '../ui.js';
 import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
+import { HOLIDAY, WINTER_HOT, WINTER_WYR, WINTER_MLT } from '../season.js';
 
 export const meta = {
   id: 'quick',
@@ -165,7 +166,9 @@ export function setup(players, rnd = Math.random, prev = null) {
   const pick = (kind, n, list) => {
     let pool = list.map((_, i) => i).filter(i => !used.has(kind + i));
     if (pool.length < n) pool = list.map((_, i) => i);
-    return shuffle(pool, rnd).slice(0, n).map(i => ({ kind, i }));
+    const order = shuffle(pool, rnd), win = order.filter(i => i >= WINTER_AT[kind]);   // December: one seasonal of each kind
+    if (HOLIDAY && win.length) { order.splice(order.indexOf(win[0]), 1); order.splice(Math.floor(rnd() * Math.min(n, order.length)), 0, win[0]); }
+    return order.slice(0, n).map(i => ({ kind, i }));
   };
   const per = ROUNDS / 3;
   const hot = pick('hot', per, HOT), wyr = pick('wyr', per, WYR), mlt = pick('mlt', per, MLT);
@@ -366,3 +369,5 @@ export function renderPhone(v, el, send) {
 // A latecomer can take a seat mid-game, starting from zero.
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; }
 if (SLANG) { HOT.push(...SLANG_HOT); WYR.push(...SLANG_WYR); MLT.push(...SLANG_MLT); }
+const WINTER_AT = { hot: HOT.length, wyr: WYR.length, mlt: MLT.length };
+HOT.push(...WINTER_HOT); WYR.push(...WINTER_WYR); MLT.push(...WINTER_MLT);

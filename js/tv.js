@@ -8,6 +8,7 @@ import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, account
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
 import { setVoiceRate } from './ui.js';
+import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
@@ -1984,6 +1985,7 @@ function twistNow() {
   if (host.twist?.d !== d || !NIGHT_TWISTS[host.twist.k]) { const ks = Object.keys(NIGHT_TWISTS); host.twist = { d, k: ks[Math.floor(Math.random() * ks.length)] }; }
   return host.twist.k;
 }
+document.body.classList.toggle('holiday', HOLIDAY);   // December snow (js/season.js)
 function applyTwist() {
   const k = twistNow();
   document.body.classList.toggle('bigheads', k === 'bigheads');

@@ -1,6 +1,7 @@
 // Fill in the Funny (once called Funny Answers): everyone writes answers to silly prompts. Each prompt goes to two players,
 // then the room votes for the funnier answer. A final round where everyone answers one prompt.
 import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
+import { WINTER_PROMPTS, HOLIDAY, seasonFirst } from '../season.js';
 import { BOT_ANSWERS } from './funny-bots.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
@@ -95,7 +96,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'funny',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     custom: (opts.custom || []).slice(0, 24),
-    pool: [...shuffle(pool, rnd), ...shuffle((opts.custom || []).slice(0, 24).map((_, i) => PROMPTS.length + i), rnd)], round: 0, scores,
+    pool: [...seasonFirst(shuffle(pool, rnd), WINTER_AT, 2, rnd), ...shuffle((opts.custom || []).slice(0, 24).map((_, i) => PROMPTS.length + i), rnd)], round: 0, scores,
     finalPrompt: FINALS[Math.floor(rnd() * FINALS.length)],
     usedPrompts: [...used].slice(-30),
     eventId: 0,
@@ -371,3 +372,4 @@ export function audienceAct(s, pid, a) {
   if (a.pick === m.a || a.pick === m.b) (m.aud = m.aud || {})[pid] = a.pick;
 }
 PROMPTS.push(...MORE_PROMPTS, ...(SLANG ? SLANG_PROMPTS : []));
+const WINTER_AT = PROMPTS.length; PROMPTS.push(...WINTER_PROMPTS);   // in December, a couple per game come first (js/season.js)

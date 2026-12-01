@@ -150,3 +150,27 @@ export const BOT_ANSWERS = {
   'The headline if this group made the news': ['Local Family Banned from Game Night', 'Neighbors Report "Unusual Amount of Yelling"', 'Area Dad Refuses to Admit Defeat', 'Experts Baffled by How Loud One Couch Can Be', 'Snacks Missing, Suspects Everywhere', 'Group Agrees on Pizza; Scientists Stunned'],
   'A secret talent nobody here knows you have': ['Remembering every grudge', 'Sleeping with my eyes open at meetings', 'Speaking fluent dog', 'Finding the last cookie', 'Losing gracefully (never tested)', 'Parallel parking a shopping cart'],
 };
+
+// December prompts (js/season.js)
+Object.assign(BOT_ANSWERS, {
+  "The worst gift to get from a coworker": ["A mug that says World's Okayest Employee", "Their old stapler", "A gift card with two dollars left"],
+  "What the snowman is actually thinking": ["Why is my nose a vegetable", "It is getting warm in here", "Nobody gave me pants"],
+  "A terrible name for a reindeer": ["Kevin", "Mister Antlers McGee", "Sir Trips-a-Lot"],
+  "The real reason the holiday lights don't work": ["Dad tested them in July", "One bulb is on strike", "The cat has opinions"],
+  "What you should never put in a stocking": ["A live lobster", "Homework", "Yesterday's tuna sandwich"],
+  "A new rule for the family gift swap": ["No more fruitcake, ever", "Stealing is now a contact sport", "Uncle Rob must wrap his own"],
+  "The worst flavor of hot chocolate": ["Garlic marshmallow", "Pickle cocoa", "Broccoli bliss"],
+  "What the leftovers would say if they could talk": ["Eat me or let me go", "I have been here since Tuesday", "Please not the microwave again"],
+  "A bad excuse for regifting": ["It was always meant for you", "I wanted it to see the world", "The tag already had your name"],
+  "The worst thing to find under the couch after a party": ["Half a meatball", "Grandpa", "Someone's left shoe"],
+  "A New Year's resolution nobody will keep": ["Going to bed before ten", "Only one cookie a day", "Answering emails right away"],
+  "What the penguins do when nobody's watching": ["Slide races with bets", "Karaoke night", "Complain about the cold"],
+  "The worst song to play at a holiday party": ["Ten hours of a dial tone", "A kazoo cover of everything", "The dentist drill remix"],
+  "A terrible idea for a winter sport": ["Competitive shoveling", "Icicle sword fighting", "Synchronized snow angels"],
+  "The one thing missing from every family photo": ["The person taking the photo", "Everyone looking at once", "The dog sitting still"],
+  "What the dog really thinks of the holiday sweater": ["I will remember this", "This itches and so do I", "Revenge is coming"],
+  "The worst way to wake up on a snow day": ["A snowball through the window", "School is open after all", "The heat went out"],
+  "A text you should never send at midnight on New Year's": ["Who is this again", "I ate your cake", "New year, new phone, who dis"],
+  "The secret ingredient in Grandma's cookies": ["Pure love and extra butter", "Spite", "Three sticks of butter"],
+  "What goes wrong when the elves unionize": ["Toy production stops at five", "Snack breaks every hour", "They want dental"],
+});
