@@ -1548,3 +1548,7 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   "Know your people" games from the lobby survey; guest-of-honor/birthday night; selfie avatars with a cartoon filter
   (photo kept on the TV that night only, never stored; attorney to check wording for kids); host-typed inside-joke
   prompts; a year-in-review slideshow; "Give a game night" gift page and a New Year's Eve lineup page.
+- "On your TV" page (site/tv-setup.html) now covers Apple TV (AirPlay from iPhone/iPad/Mac), Roku (AirPlay or
+  mirroring, Windows + K), Android phones (Cast / Screen Cast / Smart View), Chromecast/Google TV from Chrome, the TV's
+  own browser, laptop and HDMI, plus a note that the mirroring device becomes the screen. The phone start screen links
+  to it (not inside the store apps, since the site links to pricing).

@@ -33,10 +33,12 @@
   <a class="choice main" href="play.html"><i>🎮</i><b>Join a game</b><span>Type the room code from the TV.</span></a>
   <a class="choice" href="tv.html"><i>📺</i><b>Be the screen</b><span>Prop this up where everyone can see it.</span></a>
   <a class="choice" href="play.html?host=1"><i>📱</i><b>No shared screen</b><span>Host from this phone. Everyone plays on theirs.</span></a>
-  <p style="margin:4px 0 0;font-size:14px;opacity:.75;text-align:center"><a href="site/privacy.html" style="color:inherit">Privacy</a></p>
+  <p style="margin:4px 0 0;font-size:14px;opacity:.75;text-align:center"><a id="tvhow" href="site/tv-setup.html" style="color:inherit">How to get it on your TV</a><span id="tvhowdot"> · </span><a href="site/privacy.html" style="color:inherit">Privacy</a></p>
 </main>
 <script>
 // Inside the iPhone/iPad or Android app, scanning the code on the TV is the quickest way in: the app opens the camera.
+// The website's setup page links to pricing, so it is not offered inside the store apps.
+if (window.ReactNativeWebView) { document.getElementById('tvhow').remove(); document.getElementById('tvhowdot').remove(); }
 if (window.ReactNativeWebView) { const b = document.getElementById('scanit'); b.hidden = false; b.onclick = e => { e.preventDefault(); window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'scan' })); }; }
 </script>
 </body>
