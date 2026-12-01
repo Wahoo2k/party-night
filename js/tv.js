@@ -7,6 +7,7 @@ import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
+import { setVoiceRate } from './ui.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
@@ -465,6 +466,7 @@ function holdScores() {
       if (hot) { const p = host.players.find(x => x.name === hot); if (p) roundWins[p.pid] = ++winId; }
     }
     if (any && sfx.on) play('points');
+    if (any && up && twistNow() === 'confetti') confetti();
     // The room reacts: a new leader gets a sting and a moment in the light; otherwise the crowd cheers when everyone
     // scored, sighs when points were only lost, and is impressed when one player alone scored.
     const leads = top(c => c.v), n = cur.length;
@@ -535,7 +537,7 @@ function shareSurvey() {
 }
 
 let doneSeen = { key: '', names: new Set() };
-const hatOf = name => (host.hats?.crown === name ? ' hat hcrown' : host.hats?.cap === name ? ' hat hcap' : host.prize?.[name] >= 0 ? ` hat hp${host.prize[name]}` : '');
+const hatOf = name => (host.hats?.crown === name ? ' hat hcrown' : host.hats?.cap === name ? ' hat hcap' : host.prize?.[name] >= 0 ? ` hat hp${host.prize[name]}` : twistNow() === 'hats' ? ` hat hp${[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % 16}` : '');
 const poseOf = name => { const p = host.players.find(x => x.name === name)?.pose; return POSES.some(x => x[0] === p) ? ` pose-${p}` : ''; };
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
@@ -819,9 +821,10 @@ function sendView(p, view) {
 let stretchedFor = 0;
 function stretch() {
   const s = host.state;
-  if (!host.settings.relaxed || !s?.deadline || s.deadline === stretchedFor) return;
+  const f = (host.settings.relaxed ? 1.5 : 1) * (twistNow() === 'speed' && timesUpFits(s?.phase) ? 0.7 : 1);
+  if (f === 1 || !s?.deadline || s.deadline === stretchedFor) return;
   const now = Date.now();
-  if (s.deadline > now) s.deadline = Math.round(now + (s.deadline - now) * 1.5);
+  if (s.deadline > now) s.deadline = Math.round(now + (s.deadline - now) * f);
   stretchedFor = s.deadline;
 }
 
@@ -833,6 +836,7 @@ function changed() {
   // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
   if (host.state && host.state.phase !== 'over') { const l = sortedStand(); if (l) preOver = Object.fromEntries(l.map(r => [r.name, r.score])); }
   ensureFaces();
+  applyTwist();
   stretch();
   save();
   if (host.state) {
@@ -1365,6 +1369,7 @@ function startGame(again) {
   runStarted(freeTry);
   introArt = true;
   host.comeback = null;
+  { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`), 1500); } }
   lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
@@ -1415,6 +1420,7 @@ function hostAction(a) {
   if (a === 'voice') { voice.on = !voice.on; return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
+  if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
   if (a === 'twists') { host.settings.twists = host.settings.twists === false; save(); return render(); }
   if (a === 'sharp') { host.settings.sharp = host.settings.sharp === false; save(); return render(); }
   if (a === 'howto') { host.settings.howto = !host.settings.howto; save(); return render(); }
@@ -1445,6 +1451,7 @@ function hostAction(a) {
   }
   if (a === 'cleartally') { host.tally = null; save(); return render(); }
   if (a === 'prizes') return openPrizes();
+  if (a === 'retwist') return rerollTwist();
   if (a === 'trophies') return openShelf();
   if (a === 'autonext') { host.settings.auto = host.settings.auto === false; save(); return render(); }
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
@@ -1628,7 +1635,7 @@ function renderLobby() {
     const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b></div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : '<span class="jwait">Waiting for the first player…</span>'}</div>
-        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button><button class="btn ghost small" data-host="trophies">🏆 Trophy shelf</button>${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${SHOP && !owned().linked ? `<button class="btn ghost small" data-host="linktv">🔗 ${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
+        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}<button class="btn ghost small" data-host="trophies">🏆 Trophy shelf</button>${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${SHOP && !owned().linked ? `<button class="btn ghost small" data-host="linktv">🔗 ${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
     const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div>`;
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="rail">${NIGHTS.map(x => `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg"><i>${x.icon}</i></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`).join('')}</div></div>`;
     // Ready-made nights sit right under "Start here"; the packs follow, and the held-back packs come last.
@@ -1701,6 +1708,7 @@ function renderLobby() {
         </div>
         <div class="setgroup"><h3>Pace</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
+          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
@@ -1966,6 +1974,23 @@ function timerBar() {
   if (wantsBed) startBed(tense || (barTotal >= 12000 && left <= 10000) ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
 }
 setInterval(timerBar, 1000);
+
+// ---------- Twist of the night (Tom, 30 Nov; in the spirit of party games' event modes) ----------
+// One per night (the TV's date), picked at random; the launcher shows it and can roll another, Settings can turn it off.
+const NIGHT_TWISTS = { speed: ['⚡', 'Speed round', 'Every clock runs 30% faster'], bigheads: ['🎈', 'Giant heads', 'Everyone\'s character is huge'], hats: ['🎩', 'Hat night', 'Everyone gets a hat'], confetti: ['🎊', 'Confetti cannon', 'Every point fires confetti'], helium: ['🎈', 'Helium host', 'The host had some balloons'] };
+function twistNow() {
+  if (host.settings.nightTwist === false || (tq.has('local') && !tq.has('twist')) || DEMO) return null;
+  const now = new Date(), d = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  if (host.twist?.d !== d || !NIGHT_TWISTS[host.twist.k]) { const ks = Object.keys(NIGHT_TWISTS); host.twist = { d, k: ks[Math.floor(Math.random() * ks.length)] }; }
+  return host.twist.k;
+}
+function applyTwist() {
+  const k = twistNow();
+  document.body.classList.toggle('bigheads', k === 'bigheads');
+  setVoiceRate(k === 'helium' ? 1.22 : 1);
+}
+function rerollTwist() { const ks = Object.keys(NIGHT_TWISTS).filter(k => k !== host.twist?.k); host.twist = { ...host.twist, k: ks[Math.floor(Math.random() * ks.length)] }; save(); applyTwist(); render(); if (sfx.on) play('twist'); }
+const twistChip = () => { const k = twistNow(); if (!k) return ''; const [e, n, d] = NIGHT_TWISTS[k]; return `<button class="btn ghost small twistchip" data-host="retwist" title="Roll another">${e} Tonight: <b>${n}</b> <small>${d}</small></button>`; };
 
 // ---------- Party extras (Tom, 30 Nov: "Do all of these") ----------
 // What each phone needs: a round win to celebrate, a streak, the comeback box, the prize machine, a victory pose.

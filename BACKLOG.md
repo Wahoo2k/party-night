@@ -1195,3 +1195,12 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   players only; not in demo.
 - Checked: browser runs (drawn face on launcher, coins flying, comeback box on phone and TV flag, end screen, prize
   capsule, trophy shelf, hype meter filling), all tests. Not seen: victory pose on a real win, photo finish, YOU! burst.
+
+## 2026-11-30 · Twist of the night; slower drawing replays
+- One twist per night (TV's date), random: ⚡ Speed round (input clocks ×0.7), 🎈 Giant heads, 🎩 Hat night (everyone
+  gets a prize hat), 🎊 Confetti cannon (every scoring update), 🎈 Helium host (host clips 1.22× faster/higher). A
+  launcher chip shows it (tap to roll another); announced when the first game starts; Settings → Twist of the night
+  to turn off. Off in ?local unless &twist=1, and in the demo. Stored as host.twist (host.night is the ready-made nights).
+- Sketch Telephone / Doodle replays now redraw line by line at the drawer's pace (~7 s), not all within 4 s; the
+  reveal waits at least 7.5 s on a drawing.
+- Checked: browser run (chip, reroll, announcement, giant heads in a game), all tests.

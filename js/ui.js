@@ -83,6 +83,7 @@ function pump() {
       if (current !== item) return;
       if (i >= item.clips.length) return done();
       const a = (item.audio = new Audio(item.clips[i++]));
+      if (voiceRate !== 1) { a.preservesPitch = false; a.playbackRate = voiceRate; }
       window.__voiceNow = a;   // so the page can pause the narrator when it is hidden (see hush in sfx.js)
       a.onended = () => setTimeout(next, i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = next;
       a.play().catch(next);
@@ -293,3 +294,7 @@ export function keepFitted(app) {
   app.addEventListener('load', go, true);   // pictures arriving late change the height
   return go;
 }
+
+// Helium night (js/tv.js twist of the night): the host's clips play faster and higher.
+let voiceRate = 1;
+export function setVoiceRate(r) { voiceRate = r > 0.5 && r < 2 ? r : 1; }

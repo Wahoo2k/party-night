@@ -3631,3 +3631,6 @@ svg.av.dface{width:100%;height:100%;display:block}
 .drawme canvas{width:min(300px,80vw);height:min(300px,80vw);border-radius:50%;background:#fff4e0;touch-action:none;margin:8px auto;display:block}
 .drawme .row{justify-content:center;gap:8px;margin-top:8px}
 .mp i.hat,.prow i.hat{position:relative;overflow:visible}
+body.bigheads .srow [data-who],body.bigheads .seat i,body.bigheads .cpod i,body.bigheads .mp i,body.bigheads .introchip i{transform:scale(1.6);transform-origin:50% 90%;z-index:2}
+.twistchip small{opacity:.7;margin-left:6px}
+body.bigheads .scores,body.bigheads .scores .srow{overflow:visible}
