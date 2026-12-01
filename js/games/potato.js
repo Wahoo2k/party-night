@@ -10,7 +10,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord } from './potato-bots.js';
-export const REV = '2026-12-01-ladder';
+export const REV = '2026-12-01-burn';
 
 export const meta = {
   id: 'potato',

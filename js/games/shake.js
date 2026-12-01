@@ -14,6 +14,8 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
+// Phones with an older copy fetch the TV's (js/games/lazy.js): new events and the pose message (1 Dec).
+export const REV = '2026-12-01-events';
 export const EVENTS = {
   shake: { name: 'Shake Race', icon: '📳', how: 'Shake your phone as hard as you can. Hold on tight!', go: 'SHAKE!', ready: 6000, time: 10000 },
   still: { name: 'Statue', icon: '🗿', how: 'Lay your phone flat on your open palm, arm out. Whoever moves least wins.', go: 'DON\'T MOVE', ready: 8000, time: 10000 },
