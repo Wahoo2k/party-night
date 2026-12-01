@@ -1232,3 +1232,10 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   prize capsule releases balloons; in-game big moments that used confetti now rotate confetti / streamers / balloons
   (game over keeps confetti so it doesn't stack with the podium's fireworks).
 - Checked: each effect in a browser over the launcher; all tests. Not seen over a real ceremony.
+
+## 2026-11-30 · Kid mode per player
+- Lobby phone: "🧒 Kid mode" toggle. A kid's points count half again as much (shell adds +50% of each gain, rounded
+  to 10s, in games that keep a per-player `scores` object; not team games), and no minus points in Trivia Board.
+  Games get `opts.kids` (pids) at setup for anything game-specific later.
+- Checked: browser (toggle sets the player, game runs, no errors), all tests. The bonus amount itself not confirmed
+  on screen.

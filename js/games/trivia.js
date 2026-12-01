@@ -48,7 +48,7 @@ export function isRight(text, accepted) {
 }
 
 // ---------- setup ----------
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedCats || []);
   let pool = CATEGORIES.map((c, i) => i).filter(i => !recent.has(i));
   if (pool.length < COLS) pool = CATEGORIES.map((c, i) => i);
@@ -77,6 +77,7 @@ export function setup(players, rnd = Math.random, prev = null) {
     scores,
     usedCats: [...recent, ...cats].slice(-8),
     deadline: Date.now() + TIMES.pick,
+    kids: Array.isArray(opts?.kids) ? opts.kids.slice(0, 20) : [],
     eventId: 0, lastEvent: null,
   };
 }
@@ -120,7 +121,7 @@ function judge(s, pid, text, now) {
   const spot = s.spot && s.spot.target === pid ? s.spot : null;
   s.spot = null;
   if (spot && !right) { const half = Math.round(value(s) / 2); s.scores[spot.by] += half; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: 0, spotBy: spot.by, half }; }
-  else { s.scores[pid] += right ? amt : -amt; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt, spotBy: spot?.by }; }
+  else { const kid = (s.kids || []).includes(pid); s.scores[pid] += right ? amt : kid ? 0 : -amt; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: !right && kid ? 0 : amt, spotBy: spot?.by }; }   // kid mode: no penalty
   s.attempts = [...(s.attempts || []), s.lastAnswer];
   event(s, right ? 'right' : 'wrong');
   if (right) { s.picker = pid; return reveal(s, now, true); }

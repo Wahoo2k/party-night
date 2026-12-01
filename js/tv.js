@@ -757,6 +757,7 @@ function dings() {
   dingKey = box.dataset.dingkey;
   box.querySelectorAll('[data-ding]').forEach(t => setTimeout(() => { if (sfx.on && !host.paused) play('ding'); }, +t.dataset.ding || 0));
 }
+let kidBoosted = false;
 function trackScores() {
   if (!host.state) return;
   const list = scoreList();
@@ -765,7 +766,12 @@ function trackScores() {
   list.forEach((row, i) => {
     const p = host.players.find(x => x.name === row.name);
     if (!p) return;
-    if (lastScore[p.pid] !== undefined && row.score > lastScore[p.pid]) gains[p.pid] = { n: row.score - lastScore[p.pid], id: ++gainId };
+    if (lastScore[p.pid] !== undefined && row.score > lastScore[p.pid]) {
+      gains[p.pid] = { n: row.score - lastScore[p.pid], id: ++gainId };
+      // Kid mode (Tom, 30 Nov; like a racing game's assist): a younger player's points count half again as much.
+      const sc = host.state.scores;
+      if (p.kid && !over && !game().meta.teams && sc && typeof sc[p.pid] === 'number' && sc[p.pid] === row.score) { const bonus = Math.round((row.score - lastScore[p.pid]) * 0.5 / 10) * 10; if (bonus > 0) { sc[p.pid] += bonus; row.score += bonus; gains[p.pid].n += bonus; kidBoosted = true; } }
+    }
     // A score that lands on 67 (or 670, 6,700...): the six-seven moment, once per player per game (js/slang.js).
     if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven[p.pid]) { sixSeven[p.pid] = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;
@@ -799,6 +805,7 @@ function sendViews(force) {
   if (!room) return;
   if (!force && phoneHold && Date.now() < phoneHold && !host.paused) return;   // a reveal is still playing on the TV: phones hear the outcome when it has finished
   trackScores();
+  if (kidBoosted) { kidBoosted = false; setTimeout(changed, 30); }   // the TV shows the kid bonus too
   for (const p of [...host.players, ...host.audience]) {
     if (p.bot) continue;
     const v = JSON.stringify(viewFor(p.pid));
@@ -1105,7 +1112,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
-  if (['_pose', '_drawface', '_comeback', '_crank'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
+  if (['_pose', '_drawface', '_comeback', '_crank', '_kid'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
   if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
@@ -1386,7 +1393,7 @@ function startGame(again) {
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
   // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
   for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
-  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
+  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text) });
   { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
@@ -2027,6 +2034,7 @@ function partyFor(pid) {
   if (host.comeback?.pid === pid && !host.comeback.done) out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);
   if (badgeNews[pid]) out._badge = badgeNews[pid];
+  if (!host.state) out._kid = !!p.kid;
   if (host.state) out._others = host.players.filter(x => x.pid !== pid).map(x => x.name).slice(0, 12);
   if (host.state?.phase === 'over' && places[pid]?.n === 1) out._pose = { poses: POSES, mine: p.pose || null };
   return out;
@@ -2036,6 +2044,7 @@ function partyAct(pid, a) {
   if (!p) return;
   if (a.type === '_pose' && POSES.some(x => x[0] === a.k)) { p.pose = a.k; lastSent[pid] = null; save(); feel(p.name, 'happy', 2000, 'avpop'); repaintPose(); changed(); }
   else if (a.type === '_drawface' && typeof a.d === 'string' && DRAW_OK.test(a.d) && !host.state) { p.face = ['✏️', p.face?.[1] || '#232a5c', a.d]; lastSent[pid] = null; if (sfx.on) play('pop'); feel(p.name, 'happy', 1500); save(); changed(); }
+  else if (a.type === '_kid' && !host.state) { p.kid = !p.kid; lastSent[pid] = null; save(); changed(); }
   else if (a.type === '_comeback') takeComeback(pid, a.i | 0);
   else if (a.type === '_crank') crank(p);
 }

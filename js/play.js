@@ -177,7 +177,7 @@ function render(v) {
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
-      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button><button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
+      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
@@ -196,6 +196,7 @@ function render(v) {
     const ks = app.querySelector('#keepsake'); if (ks) ks.onclick = () => keepsake(v._night, ks);
     const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); };
     const dm = app.querySelector('#drawme'); if (dm) dm.onclick = drawMe;
+    const km = app.querySelector('#kidme'); if (km) km.onclick = () => send({ type: '_kid' });
     partyBits(v, app.querySelector('.panel'));
     const wv = app.querySelector('#wave'); if (wv) wv.onclick = () => { room?.send({ t: 'react', pid, e: '👋' }); wv.classList.remove('hit'); void wv.offsetWidth; wv.classList.add('hit'); };
     app.querySelector('#pf')?.addEventListener('submit', e => { e.preventDefault(); const t = app.querySelector('#pt')?.value.trim(); if (t) room?.send({ t: 'suggest', pid, text: t }); });
