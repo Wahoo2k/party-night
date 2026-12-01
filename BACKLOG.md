@@ -1563,3 +1563,15 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   verify_jwt off). Smoke test from couchcommotion.com: an unknown screen gets 403 "Not a tester screen", a list without
   an admin sign-in gets 403. Three screens are linked to an admin account (the onn TV app, Chrome on a Mac, Chrome on
   Linux), so flags from those carry a picture. Not yet seen: a real flag with a picture from the onn.
+
+## 2026-12-01 · Even sound levels (Tom: yes, resume)
+- Measured every sound effect against the host voice (loudest 0.4 s, `tools/loudness.py`). Voice clips were already
+  even (most within 3 dB, around -19). Sound effects spread about 25 dB: crowd groans, fanfares, stings and some
+  character and Guess That Sound clips were up to 10 dB louder than the voice; stamps, lock-ins, ticks, thuds and
+  several game sounds were 15–40 dB quieter.
+- 183 files in `audio/sfx/` re-encoded with a gain (and a soft limiter where a boost would clip) toward a target per
+  kind: cues -16, characters -15, stings -12, Guess That Sound -14, Noise Complaint -16. Sharp clicks (stamps, page
+  turns) are raised only as far as their peaks allow. Themes, thinking music and loops untouched. Middle 80% of
+  effects now within about 10 dB (was 25). Looping music volume 0.5 → 0.42 to sit just under the voice.
+- Not heard by ear: Tom to say if anything now sounds too loud, too quiet or squashed (Guess That Sound and Noise
+  Complaint especially, since the sounds are the question).

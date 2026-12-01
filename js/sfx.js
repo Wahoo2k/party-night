@@ -316,7 +316,7 @@ export const themeOn = () => !!theme;
 // thinking bed and night ambience, which keep their synthesized versions until recorded ones exist.
 const loops = {};
 let ducked = false;
-const level = name => (name.startsWith('bed-') ? 0.35 : 0.5) * (ducked ? 0.35 : 1);
+const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1);
 export function startLoop(name) {
   if (!ready() || !rec.sfx.has(name) || loops[name]) return !!loops[name];
   // Music can have extra takes on file too (music-lobby-2, bed-think-3…): each time a loop starts it is a different one.
