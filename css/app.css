@@ -3695,3 +3695,10 @@ canvas.fx.fxtop{z-index:67}
 .coopend .coopnum{display:flex;flex-direction:column;align-items:center;margin:20px 0}
 .coopend .coopnum b{font:900 7rem/1 Rubik,system-ui;color:#ffc83d}
 .coopend .coopnum span{font-size:1.6rem;opacity:.85}
+/* A way out from any phone screen */
+#leavefab{position:fixed;left:10px;top:10px;z-index:70}
+#leavefab .lfbtn{width:38px;height:38px;border-radius:50%;border:2px solid #ffffff33;background:#14123acc;color:#fff4e0;font-size:22px;line-height:1;font-weight:900}
+#leavefab .lfmenu{display:none;margin-top:6px;padding:10px;border-radius:14px;background:#1b1f5e;border:2px solid #ffffff33;box-shadow:0 8px 24px #0008}
+#leavefab.open .lfmenu{display:block}
+#leavefab .btn.warn{border-color:#ff5a4e;color:#ff5a4e}
+body.bigheads .scores .srow *:has(> [data-who]),body.bigheads .scores .srow [data-who]{overflow:visible!important;clip-path:none}

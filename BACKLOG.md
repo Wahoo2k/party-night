@@ -1261,3 +1261,11 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   size, last 8 plays kept in `pg-coop`); the first time, the room sets the record. At the end: "You beat the TV!"
   (fireworks, +2 night points and 2 tickets each) or "The TV wins this time"; no podium; comeback box off.
 - Checked: browser run of Show of Hands in co-op (bar, end screen with the total), all tests.
+
+## 2026-12-01 · Leave from any phone screen; helium host dropped; giant heads not cut off
+- Phones: a small ⋯ button (top left) on every game and intro screen opens "🚪 Leave this party" (tap twice). Leaving
+  forgets the room code (also strips ?code= from the address) and shows the join form empty, so you can join another
+  TV. The lobby keeps its own Leave button. Checked in a browser mid-game.
+- Twist of the night: "Helium host" removed (Tom: the voice was "really weird"). A TV that rolled it re-rolls.
+- Giant heads twist: avatars on the score chips were clipped at the top (Tom's photo); the chip's inner wrapper now
+  lets them overflow. Checked in a browser.

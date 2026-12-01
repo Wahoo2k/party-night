@@ -2053,7 +2053,7 @@ setInterval(timerBar, 1000);
 
 // ---------- Twist of the night (Tom, 30 Nov; in the spirit of party games' event modes) ----------
 // One per night (the TV's date), picked at random; the launcher shows it and can roll another, Settings can turn it off.
-const NIGHT_TWISTS = { speed: ['⚡', 'Speed round', 'Every clock runs 30% faster'], bigheads: ['🎈', 'Giant heads', 'Everyone\'s character is huge'], hats: ['🎩', 'Hat night', 'Everyone gets a hat'], confetti: ['🎊', 'Confetti cannon', 'Every point fires confetti'], helium: ['🎈', 'Helium host', 'The host had some balloons'] };
+const NIGHT_TWISTS = { speed: ['⚡', 'Speed round', 'Every clock runs 30% faster'], bigheads: ['🎈', 'Giant heads', 'Everyone\'s character is huge'], hats: ['🎩', 'Hat night', 'Everyone gets a hat'], confetti: ['🎊', 'Confetti cannon', 'Every point fires confetti'] };   // a 'helium host' (faster, higher voice) was tried and dropped on 1 Dec: Tom found it too weird
 function twistNow() {
   if (host.settings.nightTwist === false || (tq.has('local') && !tq.has('twist')) || DEMO) return null;
   const now = new Date(), d = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;

@@ -162,6 +162,7 @@ function render(v) {
   if (v.phase === 'kicked') { clearInterval(hello); room?.close(); room = null; app.innerHTML = `<div class="panel"><h2>You were removed</h2><p class="say">The host removed you from this room.</p></div>`; return; }
   if (v.phase === 'full') { app.innerHTML = `<div class="panel"><h2>That room is full</h2><button class="btn" id="back">Try another code</button></div>`; app.querySelector('#back').onclick = leave; return; }
   if (v.phase === 'intro') {
+    leaveFab();
     // The game is being explained on the TV: the same steps here, and a Ready button.
     localStore.set('pg-seen-' + v.game, 1);
     app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._teamsOnly ? 'Pick your team' : 'How to play'}</p><h2>${esc(v._name)}</h2>${v._teamsOnly ? '' : `<ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}${teamPickHtml(v)}${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
@@ -172,6 +173,7 @@ function render(v) {
     return;
   }
   if (v.phase === 'lobby') {
+    document.getElementById('leavefab')?.remove();   // the lobby has its own Leave button
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
       ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${NO_TV.filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
@@ -225,6 +227,7 @@ function render(v) {
   if (v._listen) { wrap.classList.add('listening'); wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… your turn starts when he’s done.</p>'); wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true)); }
   if (v._holdNext) { const b = document.createElement('button'); b.className = 'btn solvebig holdnext'; b.textContent = 'Next ▶'; b.onclick = () => { b.disabled = true; send({ type: '_host', a: 'next' }); }; wrap.prepend(b); }
   if (v._moment) { const b = document.createElement('button'); b.className = 'btn ghost small sharebtn'; b.textContent = '📸 Share this moment'; b.onclick = () => shareSheet(v._moment); wrap.append(b); }
+  leaveFab();
   document.getElementById('hostfab')?.remove();
   if (v._remote) {
     // Host controls live in a corner button, away from the play buttons, so nobody skips a round by mistake.
@@ -505,12 +508,25 @@ addEventListener('message', e => {
   try { room?.close(); } catch {} room = null; lastView = ''; heard = 0; clearInterval(hello);
   code = e.data.code; store.set('pg-code', code); join();
 });
+// A way out from any screen (Tom, 1 Dec: stuck in his own TV's party, wanting to join another): a small ⋯ button,
+// top left, opens "Leave this party"; the second tap leaves and goes back to the join screen.
+function leaveFab() {
+  if (document.getElementById('leavefab')) return;
+  const f = document.createElement('div'); f.id = 'leavefab';
+  f.innerHTML = `<button class="lfbtn" aria-label="Menu">⋯</button><div class="lfmenu"><p class="muted small">Room <b>${esc(code || store.get('pg-code') || '')}</b></p><button class="btn ghost small" id="lfleave">🚪 Leave this party</button></div>`;
+  document.body.append(f);
+  f.querySelector('.lfbtn').onclick = () => f.classList.toggle('open');
+  const b = f.querySelector('#lfleave');
+  b.onclick = () => { if (b.dataset.sure) return leave(); b.dataset.sure = 1; b.textContent = 'Tap again to leave'; b.classList.add('warn'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '🚪 Leave this party'; b.classList.remove('warn'); } }, 4000); };
+}
 function leave() {
+  document.getElementById('leavefab')?.remove(); document.getElementById('hostfab')?.remove();
   document.getElementById('pghost')?.remove(); store.del('pg-phonehost');
   room?.send({ t: 'bye', pid });
   room?.close();
   clearInterval(hello);
-  store.del('pg-code');
+  store.del('pg-code'); code = '';
+  try { const u = new URL(location.href); if (u.searchParams.has('code')) { u.searchParams.delete('code'); history.replaceState(null, '', u); } } catch {}
   room = null;
   lastView = '';
   joinForm();
