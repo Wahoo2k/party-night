@@ -513,7 +513,12 @@ function holdScores() {
       roll = hot && hot === roll.name ? { name: hot, n: roll.n + 1 } : { name: hot, n: hot ? 1 : 0 };
       if (roll.n === 3 && cur.length >= 3) setTimeout(() => banter('streak', 0.8), 3000);
       // Streaks: scoring in three updates running sets a player on fire (until they miss one).
-      for (const c of cur) { const g = ss.gains[c.name], hit = g?.at === now && g.d > 0; fire[c.name] = hit ? (fire[c.name] || 0) + 1 : 0; if (hit && fire[c.name] === 3 && cur.length >= 3) setTimeout(() => onFire(c.name), 1600); }
+      // In games where everyone scores every round (Pin Drop, Hue Knew?), scoring isn't enough: you have to be in the
+      // top half of the round (Tom, 1 Dec: in Pin Drop everybody caught fire). One announcement at a time.
+      const ds = cur.map(c => (ss.gains[c.name]?.at === now ? ss.gains[c.name].d : 0)), allScored = cur.length >= 3 && ds.every(d => d > 0), mid = [...ds].sort((x, y) => y - x)[Math.ceil(ds.length / 2) - 1];
+      let lit = null;
+      cur.forEach((c, i) => { const d = ds[i], hit = d > 0 && (!allScored || d >= mid); fire[c.name] = hit ? (fire[c.name] || 0) + 1 : 0; if (hit && fire[c.name] === 3 && cur.length >= 3 && (!lit || d > lit.d)) lit = { name: c.name, d }; });
+      if (lit) setTimeout(() => onFire(lit.name), 1600);
       // The biggest score of the update: that phone celebrates.
       if (hot) { const p = host.players.find(x => x.name === hot); if (p) roundWins[p.pid] = ++winId; setTimeout(() => twirl(hot), 900); }
     }

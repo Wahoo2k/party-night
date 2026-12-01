@@ -4,7 +4,7 @@ import { esc } from '../ui.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec.
-export const REV = '2026-12-01-map';
+export const REV = '2026-12-01-map2';
 export const meta = {
   id: 'pindrop',
   name: 'Pin Drop',
@@ -747,16 +747,17 @@ export function renderPhone(v, el, send) {
   const viewAt = (w, cx, cy) => { const keep = [...pad.box]; setView(w, cx, cy); const to = [...pad.box]; pad.box = keep; return to; };
   const CHIPS = v.where0 === 'world' ? [['🌎 N. America', -130, -60, 10, 70], ['🌎 S. America', -85, -32, -56, 13], ['🌍 Europe', -12, 42, 35, 70], ['🌍 Africa', -20, 52, -36, 38], ['🌏 Asia', 40, 150, -10, 60], ['🌏 Oceania', 110, 180, -48, 0], ['🗺️ World']] : [['🗺️ Whole map']];
   const draw = () => {
-    el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of} · tap the map to drop your pin</p><p class="tq small pdask">${v.icon} Where is <b>${esc(v.what)}</b>?</p>${twPhoneHtml(v.tw)}
+    // Everything fits on one screen (Tom, 1 Dec: he had to scroll to lock in): one line for the question, the map
+    // sized to the space left, and Lock it in floating on the map itself.
+    el.innerHTML = `<p class="tq small pdask"><small>${v.n}/${v.of}</small> ${v.icon} Where is <b>${esc(v.what)}</b>?</p>${twPhoneHtml(v.tw)}
       <div class="pdchips">${CHIPS.map((c, i) => `<button type="button" class="chip" data-jump="${i}">${c[0]}</button>`).join('')}</div>
-      <div class="pdpad" id="pdpad">${mapSvg(pad.box, '<g id="pdlbl" class="pdlbl"></g><g id="pdpin"></g>', 'phone' + (v.where0 !== 'world' ? ' region' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div><div class="pdloupe" id="pdloupe" hidden>${mapSvg([0, 0, 10, 10], '<g class="pdlbl"></g>', 'loupe' + (v.where0 !== 'world' ? ' region' : ''))}<i></i></div></div>
-      <p class="muted small">Pinch or double-tap to zoom. Hold your finger down for a close-up.</p><button class="btn" id="pdlock" disabled>Tap the map first</button>`;
+      <div class="pdpad" id="pdpad">${mapSvg(pad.box, '<g id="pdlbl" class="pdlbl"></g><g id="pdpin"></g>', 'phone' + (v.where0 !== 'world' ? ' region' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div><div class="pdloupe" id="pdloupe" hidden>${mapSvg([0, 0, 10, 10], '<g class="pdlbl"></g>', 'loupe' + (v.where0 !== 'world' ? ' region' : ''))}<i></i></div><p class="pdhint">Tap to drop your pin · hold for a close-up · pinch or double-tap to zoom</p><button class="btn pdlockbtn" id="pdlock" disabled>Tap the map first</button></div>`;
     const svg = el.querySelector('#pdpad svg'), loupe = el.querySelector('#pdloupe'), lsvg = loupe.querySelector('svg');
     // Screen point -> map point, and the scale (screen px per map unit).
     const toMap = (x, y) => { const r = svg.getBoundingClientRect(), sc = Math.min(r.width / pad.box[2], r.height / pad.box[3]), ox = r.left + (r.width - pad.box[2] * sc) / 2, oy = r.top + (r.height - pad.box[3] * sc) / 2; return [pad.box[0] + (x - ox) / sc, pad.box[1] + (y - oy) / sc, sc, (x - ox) / (pad.box[2] * sc), (y - oy) / (pad.box[3] * sc)]; };
     const fingers = new Map(); let drag = null, pinch = null, busy = false, hold = 0, holding = false, lastTap = null;
     const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-    const dropAt = (x, y) => { const [mx, my] = toMap(x, y); pad.pin = [Math.max(-180, Math.min(180, LON(mx))), Math.max(-90, Math.min(90, LAT(my)))]; update(); };
+    const dropAt = (x, y) => { el.querySelector('.pdhint')?.remove(); const [mx, my] = toMap(x, y); pad.pin = [Math.max(-180, Math.min(180, LON(mx))), Math.max(-90, Math.min(90, LAT(my)))]; update(); };
     // The close-up: a bubble above the finger showing the map four times closer, with cross-hairs on the spot.
     const showLoupe = (x, y) => {
       const r = el.querySelector('#pdpad').getBoundingClientRect(), [mx, my] = toMap(x, y), w = pad.box[2] / 4;

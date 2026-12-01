@@ -1468,3 +1468,9 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   "Whole map" on the US and Europe maps); a small buzz when the pin drops. REV added.
 - Checked: phone view in a browser (labels at world, Europe and US zoom; chips; double-tap; hold-and-drag close-up;
   lock sends the pin), tests. Not on a real phone: pinch feel and the buzz.
+- On fire (Tom: "isn't really working right" in Pin Drop): in games where everyone scores every round, everyone
+  caught fire after three rounds. Now, when all players scored, a streak needs a top-half round; and only one player
+  is announced at a time (the best that round).
+- Pin Drop phone (Tom had to scroll to lock in): one short question line, the hint inside the map (gone after the
+  first pin), the map sized to the space left, and "Lock it in" floating on the map. Checked at 390×700 and 375×620:
+  no scrolling.
