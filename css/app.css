@@ -3812,3 +3812,10 @@ body:not(.phone) [data-who].avspin::after{animation:av3dshadowspin 1s ease both}
 /* Score chips: the character may pop and twirl past the chip; only the name is cut short (1 Dec). */
 body.onstage .stage.railed>.scores .srow>span:first-child{overflow:visible!important}
 .srow>span:first-child>.sname{font-style:normal;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Score row (Tom's photo, 1 Dec): it sits above the game panel, the +points badge sits at the chip's top corner above
+   the character, and a scoring character grows up out of the chip instead of doubling over its name. */
+body:not(.phone) .stage>.scores{position:relative;z-index:3}
+.scores .srow .sgain{left:auto;right:-12px;top:-14px;z-index:9;animation-name:sgaincorner}
+@keyframes sgaincorner{0%{opacity:0;transform:translateY(10px) scale(.5)}10%{opacity:1;transform:translateY(-8px) scale(1.25)}20%,75%{opacity:1;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-30px) scale(.9)}}
+.scores .srow .avpop{animation-name:avpopchip;transform-origin:50% 100%}
+@keyframes avpopchip{0%{transform:scale(1)}12%{transform:scale(1.5) rotate(-8deg)}24%{transform:scale(1.35) rotate(6deg)}80%{transform:scale(1.35)}100%{transform:scale(1)}}

@@ -1349,3 +1349,9 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   names), which now includes the character popping and turning. Only the name is cut short now (`.sname`).
 - Checked: browser (words big on the TV, a character popping past its chip), a clip check over the lobby and six
   games, all tests. Not seen on the real TV.
+
+## 2026-12-01 · Score row in front (Tom's photo, Hot Potato)
+- The score row sat under the game panel, so the +100 badge was dimmed and cut by the panel's edge, and a scoring
+  character (scaled 2×) covered both the badge and its name. Now the row is above the panel, the badge sits at the
+  chip's top-right corner in front of the character, and a scoring character grows 1.35× up out of its chip.
+- Checked: browser at 1920×1080 during a Hot Potato pass, all tests. Not seen on the real TV.
