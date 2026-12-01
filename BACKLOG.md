@@ -1254,3 +1254,10 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   leader); each player's character hops from last game's night points to now, a pop per hop; reaching the 🏁 sets
   off fireworks. 9 s or any button. Night points as before (3/2/1 + bonus awards).
 - Checked: browser run of two games (board appears, tokens move), all tests.
+
+## 2026-11-30 · Everyone vs. the TV (co-op)
+- Launcher switch "🤝 Everyone vs. the TV". In games with per-player scores (not team, secret or Imposter): a bar at
+  the top shows the team total against the TV's target (10% above this TV's average total for this game and table
+  size, last 8 plays kept in `pg-coop`); the first time, the room sets the record. At the end: "You beat the TV!"
+  (fireworks, +2 night points and 2 tickets each) or "The TV wins this time"; no podium; comeback box off.
+- Checked: browser run of Show of Hands in co-op (bar, end screen with the total), all tests.

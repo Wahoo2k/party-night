@@ -283,7 +283,7 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = host.gameId !== 'imposter' && !game().meta.teams ? sortedStand() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
+  const sl = host.gameId !== 'imposter' && !game().meta.teams && !coopOn() ? sortedStand() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const pod = top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
@@ -777,7 +777,7 @@ function trackScores() {
     if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven[p.pid]) { sixSeven[p.pid] = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length, score: row.score };   // shown on the idle phone
-    if (over && host.gameId !== 'imposter' && list.some(x => x.score !== list[0].score)) places[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length };
+    if (over && !coopOn() && host.gameId !== 'imposter' && list.some(x => x.score !== list[0].score)) places[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length };
   });
 }
 // Which round is the last one, for the games that count rounds on screen.
@@ -1222,7 +1222,47 @@ try { menuAt = JSON.parse(sessionStorage.getItem('pg-menu-at')); } catch {}   //
 let introArt = false;   // the first title card of each game carries its cover art
 let ceremonyOff = null;
 // The winners' ceremony, shared by every game that ends with a score table: third, second, then a drumroll and first.
+// ---------- Everyone vs. the TV (Tom, 30 Nov; co-op like Jackbox's team games) ----------
+// A launcher switch. The whole room's points add up to one team total, racing a target the TV sets from this TV's
+// past totals for the game at this table size (10% above the average); the first time, the room sets the record.
+// No podium: the room wins or the TV does. A win is +2 night points for everyone.
+const COOP_KEY = 'pg-coop';
+const coopOn = () => !!host.settings.coop && !game().meta.teams && !['imposter'].includes(host.gameId) && !SECRET.includes(host.gameId);
+function coopTarget() {
+  const rec = (store.get(COOP_KEY) || {})[host.gameId]?.[host.players.length] || [];
+  return rec.length ? Math.max(10, Math.round((rec.reduce((a, b) => a + b, 0) / rec.length) * 1.1 / 10) * 10) : 0;
+}
+function coopTotal() { const sc = host.state?.scores; if (sc && typeof sc === 'object' && !Array.isArray(sc)) { const v = host.players.map(p => sc[p.pid]).filter(x => typeof x === 'number'); if (v.length) return v.reduce((a, b) => a + b, 0); } const l = scoreList() || sortedStand(); return l ? l.reduce((a, r) => a + (typeof r.score === 'number' ? r.score : 0), 0) : 0; }
+function coopRecord(total) { try { const all = store.get(COOP_KEY) || {}, g = (all[host.gameId] ||= {}), r = (g[host.players.length] ||= []); r.push(total); g[host.players.length] = r.slice(-8); store.set(COOP_KEY, all); } catch {} }
+function coopBar() {
+  let b = document.getElementById('coopbar');
+  if (!host.state || !coopOn() || host.state.phase === 'over') { b?.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'coopbar'; document.body.append(b); }
+  const total = coopTotal(), tgt = host.coop?.target || 0, pct = tgt ? Math.min(100, (100 * total) / tgt) : 0;
+  b.innerHTML = `<span>🤝 Team</span><div><i style="width:${tgt ? pct : 0}%"></i></div><b>${total.toLocaleString()}</b><small>${tgt ? `/ ${tgt.toLocaleString()} to beat the TV 📺` : 'Set the record!'}</small>`;
+  b.classList.toggle('beat', tgt > 0 && total > tgt);
+}
+setInterval(coopBar, 1000);
+function coopCeremony() {
+  const total = coopTotal(), tgt = host.coop?.target || 0, win = !tgt || total > tgt;
+  host.counted = true;
+  const t = (host.tally = host.tally || { games: [], by: {} });
+  t.prev = Object.fromEntries(Object.entries(t.by).map(([n, r]) => [n, r.pts || 0]));
+  host.players.forEach(p => { const r = (t.by[p.name] ||= { wins: 0, podiums: 0, games: 0, last: 0 }); r.games++; if (win) { r.pts = (r.pts || 0) + 2; r.tickets = (r.tickets || 0) + 2; } });
+  t.games.push({ game: game().meta.name + ' (team)', winners: [win ? 'Everyone' : 'The TV'] });
+  coopRecord(total); save();
+  const el = document.createElement('div'); el.className = 'ceremony coopend';
+  el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
+  document.body.append(el);
+  if (win) { setTimeout(() => { fireworks(fxPlay, 6); if (sfx.on) { play('fanfare'); play('cheer'); } }, 400); } else if (sfx.on) play('lose');
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+  setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 9000);
+  return true;
+}
+
 function ceremony() {
+  if (coopOn()) return coopCeremony();
   const v = tvView();
   let list = Array.isArray(v.scores) && v.scores.length >= 2 && v.scores[0]?.name ? v.scores : null;
   // Games that don't list scores (GOAT Toss, Tom 30 Nov) use the score chips along the bottom of their screen.
@@ -1401,6 +1441,7 @@ function startGame(again) {
   runStarted(freeTry);
   introArt = true;
   host.comeback = null;
+  host.coop = coopOn() ? { target: coopTarget() } : null;
   announceRivalry();
   { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`), 1500); } }
   lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
@@ -1487,6 +1528,7 @@ function hostAction(a) {
   if (a === 'retwist') return rerollTwist();
   if (a === 'trophies') return openShelf();
   if (a === 'recap') return playRecap();
+  if (a === 'coop') { host.settings.coop = !host.settings.coop; save(); if (sfx.on) play('lockin'); return render(); }
   if (a === 'autonext') { host.settings.auto = host.settings.auto === false; save(); return render(); }
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
   if (a === 'banter') { host.settings.banter = host.settings.banter === false; save(); return render(); }
@@ -1669,7 +1711,7 @@ function renderLobby() {
     const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b></div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : '<span class="jwait">Waiting for the first player…</span>'}</div>
-        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}<button class="btn ghost small" data-host="trophies">🏆 Trophy shelf</button>${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${SHOP && !owned().linked ? `<button class="btn ghost small" data-host="linktv">🔗 ${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
+        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}<button class="btn ghost small ${host.settings.coop ? 'on' : ''}" data-host="coop">🤝 Everyone vs. the TV: ${host.settings.coop ? 'On' : 'Off'}</button><button class="btn ghost small" data-host="trophies">🏆 Trophy shelf</button>${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise me</button>${SHOP && !owned().linked ? `<button class="btn ghost small" data-host="linktv">🔗 ${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}${tq.has('local') || host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}${host.tally?.games.length ? '<button class="btn ghost small" data-host="awards">🏆 Awards</button>' : ''}</div>`;
     const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div>`;
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="rail">${NIGHTS.map(x => `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg"><i>${x.icon}</i></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`).join('')}</div></div>`;
     // Ready-made nights sit right under "Start here"; the packs follow, and the held-back packs come last.
@@ -2058,7 +2100,7 @@ function repaintPose() { document.querySelectorAll('[data-pose-of]').forEach(el 
 const COMEBACK_PCT = [10, 20, 30];
 function offerComeback() {
   const s = host.state;
-  if (!s || host.comeback || s.phase === 'over' || game().meta.teams || ['imposter'].includes(host.gameId) || SECRET.includes(host.gameId)) return;
+  if (!s || host.comeback || coopOn() || s.phase === 'over' || game().meta.teams || ['imposter'].includes(host.gameId) || SECRET.includes(host.gameId)) return;
   const sc = s.scores;
   if (!sc || typeof sc !== 'object' || Array.isArray(sc)) return;
   const rows = host.players.filter(p => typeof sc[p.pid] === 'number').map(p => ({ p, v: sc[p.pid] })).sort((a, b) => a.v - b.v);
