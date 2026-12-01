@@ -28,7 +28,7 @@ export const PROMPTS = [
 ];
 export const COLORS = ['#fffdf6', '#1d1f2e', '#e2473b', '#f2a81d', '#3fa34d', '#2f6fd8', '#8a4fd1', '#8b5a2b'];
 export const WIDTHS = [3, 7, 16];
-export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 3000, pic: 5000, gap: 2000, vote: 6000, wait: 20000 };
+export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 3000, pic: 7500, gap: 2000, vote: 6000, wait: 20000 };
 // The reveal waits for a tap (Tom, 30 Nov: it went too fast to laugh at the drawings): the chain's owner (or the TV
 // remote) taps Next; each step shows at least TIMES.text/pic first, and moves on by itself after TIMES.wait.
 export const REV = '2026-11-30-next';
@@ -312,13 +312,17 @@ export function phoneView(s, pid) {
 // animate = true redraws the picture stroke by stroke, in the order it was drawn (about 4 seconds at most).
 export function svgFor(strokes, cls = '', animate = false) {
   const list = strokes || [];
+  // Replays redraw line by line like the player drew them (Tom, 30 Nov): longer lines take longer; about 7 s in all.
+  const len = st => Math.max(1, (st.p.length / 2) | 0), total = list.reduce((a, st) => a + len(st), 0) || 1, SPAN = Math.min(7, 1.5 + total / 40);
+  let at = 0;
   const per = Math.min(0.4, 4 / Math.max(1, list.length));
   const paths = list.map((st, i) => {
+    const dur = (SPAN * len(st)) / total, delay = at; at += dur + 0.05;
     const p = st.p;
     let d = `M${p[0]} ${p[1]}`;
     for (let i = 2; i < p.length; i += 2) d += `L${p[i]} ${p[i + 1]}`;
     if (p.length === 2) d += `L${p[0] + 0.1} ${p[1]}`;
-    return `<path d="${d}" stroke="${COLORS[st.c] || COLORS[1]}" stroke-width="${WIDTHS[st.w] || 7}"${animate ? ` pathLength="1" style="animation-duration:${per.toFixed(2)}s;animation-delay:${(i * per).toFixed(2)}s"` : ''}/>`;
+    return `<path d="${d}" stroke="${COLORS[st.c] || COLORS[1]}" stroke-width="${WIDTHS[st.w] || 7}"${animate ? ` pathLength="1" style="animation-duration:${Math.max(0.08, dur).toFixed(2)}s;animation-delay:${delay.toFixed(2)}s"` : ''}/>`;
   }).join('');
   return `<svg class="sk ${cls} ${animate ? 'anim' : ''}" viewBox="0 0 256 256" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect width="256" height="256" fill="${COLORS[0]}"/>${paths}</svg>`;
 }
