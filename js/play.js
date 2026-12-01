@@ -178,7 +178,7 @@ function render(v) {
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
       ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
-      ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>` : ''}
+      ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
       <button class="btn ghost" id="leave">Leave room</button>
@@ -194,6 +194,13 @@ function render(v) {
     app.querySelectorAll('[data-face]').forEach(b => (b.onclick = () => room?.send({ t: 'face', pid, i: +b.dataset.face })));
     wireTeams();
     const ks = app.querySelector('#keepsake'); if (ks) ks.onclick = () => keepsake(v._night, ks);
+    const rv = app.querySelector('#recapvid'); if (rv) rv.onclick = async () => {
+      // The night as a short video, made on this phone (js/clip.js nightScene). Phones that can't record get the picture.
+      try { const clip = await import('./clip.js'); if (!clip.clipFormat()) { rv.textContent = 'This phone can\'t make videos. Try the picture.'; return; }
+        rv.disabled = true; const made = await clip.makeClip({ ...v._night, kind: 'night' }, { onProgress: p => (rv.textContent = `Making the video… ${Math.round(p * 100)}%`) });
+        rv.textContent = '🎬 Share the video'; rv.disabled = false; rv.onclick = () => clip.shareClip(made).catch(() => {}); await clip.shareClip(made).catch(() => {});
+      } catch { rv.textContent = 'Could not make the video'; rv.disabled = false; }
+    };
     const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); };
     const dm = app.querySelector('#drawme'); if (dm) dm.onclick = drawMe;
     const km = app.querySelector('#kidme'); if (km) km.onclick = () => send({ type: '_kid' });

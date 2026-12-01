@@ -287,7 +287,8 @@ function afterHtml() {
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const pod = top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
-  const cards = `${ids.map(card).join('')}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+  const recapBtn = (host.tally?.games.length || 0) >= 2 ? '<button class="endcard" data-host="recap"><span class="aart all">🎬</span><span class="atext"><small>The night so far</small><b>Recap</b></span></button>' : '';
+  const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
   // With a podium, the end screen covers the game board after the ceremony (Tom, 30 Nov: the podium is the last thing
   // shown): this game's top three, tonight's standings for everyone, and what's next.
   if (pod) {
@@ -1484,6 +1485,7 @@ function hostAction(a) {
   if (a === 'prizes') return openPrizes();
   if (a === 'retwist') return rerollTwist();
   if (a === 'trophies') return openShelf();
+  if (a === 'recap') return playRecap();
   if (a === 'autonext') { host.settings.auto = host.settings.auto === false; save(); return render(); }
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
   if (a === 'banter') { host.settings.banter = host.settings.banter === false; save(); return render(); }
@@ -2157,6 +2159,21 @@ function newBadges(before) {
   const fresh = Object.entries(after).flatMap(([n, ks]) => ks.filter(k => !(before[n] || []).includes(k)).map(k => [n, k])).filter(([n]) => host.players.some(p => p.name === n));
   fresh.forEach(([n, k], i) => setTimeout(() => { flag(`${BADGES[k][0]} <b>${esc(n)}</b> earned a badge: ${esc(BADGES[k][1])}!`); if (sfx.on) play('capsule'); }, 14000 + i * 4200));
   for (const [n, k] of fresh) { const p = host.players.find(x => x.name === n); if (p) badgeNews[p.pid] = { id: Date.now() + Math.random(), t: `${BADGES[k][0]} New badge: ${BADGES[k][1]}` }; }
+}
+
+// Tonight's recap on the TV: the same reel the phones can save (js/clip.js nightScene), played full height.
+async function playRecap() {
+  if (!host.tally?.games.length || document.querySelector('.recap')) return;
+  const { nightScene } = await import('./clip.js');
+  const sc = nightScene({ ...nightCard(), kind: 'night' }, true), el = document.createElement('div'); el.className = 'recap';
+  const c = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 }); el.append(c); document.body.append(el);
+  const x = c.getContext('2d'), t0 = performance.now(), said = new Set();
+  if (sfx.on && host.settings.music) play('music-win');
+  const close = () => { el.remove(); removeEventListener('keydown', key, true); };
+  const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+  setTimeout(() => addEventListener('keydown', key, true), 400); el.onclick = close;
+  const step = () => { if (!el.isConnected) return; const t = (performance.now() - t0) / 1000; sc.sounds.forEach(([at, n], i) => { if (t >= at && !said.has(i)) { said.add(i); if (sfx.on) play(n); } }); sc.draw(x, Math.min(t, sc.len)); if (t < sc.len + 2) requestAnimationFrame(step); else close(); };
+  requestAnimationFrame(step);
 }
 
 // The trophy shelf: kept on this TV across nights (not per room). Every finished game adds a line.

@@ -42,7 +42,41 @@ function quoteScene(m, names) {
     if (end > 0) { x.save(); x.globalAlpha = end; const k = 0.9 + 0.1 * outBack(end); x.translate(W / 2, 700); x.scale(k, k); x.fillStyle = CORAL; x.beginPath(); x.roundRect(-300, -210, 600, 420, 40); x.fill(); x.fillStyle = '#2A0906'; x.font = T(800, 36); wrap(x, 'Party games for your TV. Phones are the controllers.', 500, 3).forEach((l, i) => x.fillText(l, 0, -110 + i * 46)); x.fillStyle = '#fff'; x.font = F(900, 48); x.fillText(SHOWN, 0, 80); x.fillStyle = '#2A0906'; x.font = T(700, 30); x.fillText('Dignity optional.', 0, 140); x.restore(); }
   } };
 }
-const SCENES = { quote: quoteScene };
+
+// Tonight's recap (Tom, 30 Nov): the night as a ~25-second reel. m = the TV's night card (js/tv.js nightCard):
+// { date, top: [[name, pts, face]], games: [[game, winners]], moments: [[label, text, by]], count }.
+function nightScene(m, names) {
+  const games = (m.games || []).slice(-6), moms = (m.moments || []).slice(-2), top = (m.top || []).slice(0, 5);
+  const T0 = 3.2, GS = 2.1, MS = 3.4, t1 = T0 + games.length * GS, t2 = t1 + moms.length * MS, LEN = t2 + 5.2;
+  const who = n => (names ? n : 'A player');
+  const sounds = [[0.1, 'whoosh'], ...games.map((_, i) => [T0 + i * GS + 0.1, 'stamp']), ...moms.map((_, i) => [t1 + i * MS + 0.2, 'whoosh']), [t2 + 0.2, 'drumroll'], [t2 + 1.9, 'fanfare'], [t2 + 2.0, 'cheer']];
+  const bits = Array.from({ length: 80 }, (_, i) => ({ a: (i * 2.399) % 6.283, v: 380 + (i * 53) % 420, col: [CORAL, MUSTARD, MINT, POP][i % 4], s: 8 + (i % 4) * 4, r: i * 0.7 }));
+  return { len: LEN, sounds, draw(x, t) {
+    x.fillStyle = NAVY; x.fillRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.globalAlpha = 0.35; for (let i = 0; i < 24; i++) { x.fillStyle = [CORAL, MUSTARD, MINT][i % 3]; x.beginPath(); x.arc((i * 211) % W, ((i * 389) % H + t * 40 * (1 + (i % 3))) % H, 4 + (i % 4) * 3, 0, 7); x.fill(); } x.globalAlpha = 1;
+    // title
+    if (t < T0 + 0.4) { const a = outBack(span(t, 0, 0.7)); x.save(); x.translate(W / 2, 560); x.scale(a, a); x.fillStyle = MUSTARD; x.font = F(900, 84); x.fillText('GAME NIGHT', 0, 0); x.fillStyle = POP; x.font = T(700, 40); x.fillText(m.date || '', 0, 70); x.font = T(600, 34); x.fillStyle = MINT; x.fillText(`${m.count} game${m.count === 1 ? '' : 's'} played`, 0, 130); x.restore(); return; }
+    // games, one card each
+    if (t < t1) { const i = Math.min(games.length - 1, Math.floor((t - T0) / GS)), lt = t - T0 - i * GS, a = outBack(span(lt, 0, 0.5)), [g, w] = games[i];
+      x.save(); x.translate(W / 2, 640); x.scale(a, a); x.fillStyle = '#ffffff14'; x.beginPath(); x.roundRect(-300, -220, 600, 440, 36); x.fill();
+      x.fillStyle = MINT; x.font = T(800, 30); x.fillText(`GAME ${i + 1}`, 0, -150); x.fillStyle = POP; fitText(x, g, 900, 64, 36, 540, 2); wrap(x, g, 540, 2).forEach((l, k) => x.fillText(l, 0, -70 + k * 64));
+      x.fillStyle = MUSTARD; x.font = T(800, 44); x.fillText('🏆 ' + (w ? (names ? w : 'Winner') : 'A tie!'), 0, 130); x.restore(); return; }
+    // best moments
+    if (t < t2) { const i = Math.min(moms.length - 1, Math.floor((t - t1) / MS)), lt = t - t1 - i * MS, a = outCubic(span(lt, 0, 0.6)), [lab, txt, by] = moms[i];
+      x.save(); x.globalAlpha = a; x.fillStyle = MUSTARD; x.font = T(800, 36); x.fillText(lab.toUpperCase(), W / 2, 420);
+      x.fillStyle = POP; fitText(x, `“${txt}”`, 800, 60, 34, 600, 5, T); wrap(x, `“${txt}”`, 600, 5).forEach((l, k) => x.fillText(l, W / 2, 540 + k * 66));
+      x.fillStyle = MINT; x.font = T(700, 38); x.fillText('— ' + who(by), W / 2, 960); x.restore(); return; }
+    // the champion and the standings
+    const lt = t - t2, d = span(lt, 1.8, 2.4), a = outBack(d);
+    x.fillStyle = POP; x.font = T(800, 40); x.fillText('CHAMPION OF THE NIGHT', W / 2, 300);
+    if (d > 0 && top[0]) { x.save(); x.translate(W / 2, 470); x.scale(a, a); x.fillStyle = MUSTARD; x.font = F(900, 90); x.fillText(names ? top[0][0] : 'The winner', 0, 0); x.fillStyle = POP; x.font = T(700, 40); x.fillText(`${top[0][1]} night points`, 0, 70); x.restore(); }
+    top.slice(1).forEach(([n, p], k) => { const r = span(lt, 2.6 + k * 0.25, 3.0 + k * 0.25); x.globalAlpha = r; x.fillStyle = '#ffffff1a'; x.beginPath(); x.roundRect(110, 640 + k * 90, W - 220, 70, 20); x.fill(); x.fillStyle = POP; x.font = T(700, 36); x.textAlign = 'left'; x.fillText(`${k + 2}.  ${names ? n : 'Player'}`, 140, 688 + k * 90); x.textAlign = 'right'; x.fillStyle = MUSTARD; x.fillText(`${p}`, W - 140, 688 + k * 90); x.textAlign = 'center'; x.globalAlpha = 1; });
+    const c = lt - 1.9; if (c > 0 && c < 2.4) for (const bt of bits) { const px = W / 2 + Math.cos(bt.a) * bt.v * c, py = 470 + Math.sin(bt.a) * bt.v * c + 520 * c * c; x.save(); x.translate(px, py); x.rotate(bt.r + c * 6); x.globalAlpha = clamp(2.4 - c); x.fillStyle = bt.col; x.fillRect(-bt.s / 2, -bt.s / 4, bt.s, bt.s / 2); x.restore(); }
+    x.fillStyle = '#8a91c4'; x.font = T(600, 30); x.fillText(SHOWN, W / 2, H - 70);
+  } };
+}
+export { nightScene };
+const SCENES = { quote: quoteScene, night: nightScene };
 export const canClip = m => !!SCENES[m?.kind];
 
 // Records the scene. onProgress(0..1) is called as it goes. Resolves { blob, type, ext, seconds }.

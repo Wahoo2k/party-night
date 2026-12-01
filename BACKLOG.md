@@ -1239,3 +1239,12 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   Games get `opts.kids` (pids) at setup for anything game-specific later.
 - Checked: browser (toggle sets the player, game runs, no errors), all tests. The bonus amount itself not confirmed
   on screen.
+
+## 2026-11-30 · Tonight's recap reel
+- js/clip.js `nightScene`: a ~18–30 s vertical reel: title (date, games played), a card per game with its winner (last
+  6), the night's best moments (last 2), then the champion with confetti and the standings. Sounds: whoosh, stamps,
+  drumroll, fanfare, cheer.
+- TV: "🎬 Recap" card on the end screen once 2+ games are done (plays full height, any button closes).
+- Phones: "🎬 Save tonight's recap video" in the lobby once 2+ games are done; recorded on the phone (same recorder
+  as the moment clips; phones that can't record are told to use the picture).
+- Checked: the reel's frames rendered in a browser; all tests. The phone recording not tried on a real phone.

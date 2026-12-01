@@ -3668,3 +3668,6 @@ body.holiday:not(.phone)::before{content:'';position:fixed;inset:-20px 0 0;z-ind
 .spot{background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--r) * .9),#000a calc(var(--r) * 1.4));animation:spotin .6s ease both}
 @keyframes spotin{from{opacity:0;background-size:300% 300%}to{opacity:1}}
 canvas.fx.fxtop{z-index:67}
+.recap{position:fixed;inset:0;z-index:85;background:#0b0a24;display:grid;place-items:center}
+.recap canvas{height:100vh;width:auto;aspect-ratio:9/16;box-shadow:0 0 80px #000}
+.aftcards{flex-wrap:wrap}
