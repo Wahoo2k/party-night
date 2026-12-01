@@ -196,12 +196,21 @@ if (cmd === 'estimate') {
   fs.mkdirSync('audio/sfx', { recursive: true });
   const local = { intro: g => ['the main motif introduced', 'short pickup'], calm: g => g.calm, build: g => ['build-up', 'drum fill', 'rising'], intense: g => g.intense };
   const r = await pool(jobs, 2, async j => {
-    const plan = {
-      positive_global_styles: [...j.g.global, ...(j.k > 1 ? ['a different arrangement and a different melody from the first take'] : [])],
-      negative_global_styles: ['vocals', 'singing', 'lyrics', 'spoken word', 'famous theme tunes', 'imitation of any TV show theme'],
+    const model = process.env.ELEVEN_MUSIC_MODEL || 'music_v2_5';
+    const global = [...j.g.global, ...(j.k > 1 ? ['a different arrangement and a different melody from the first take'] : [])];
+    const neg = ['vocals', 'singing', 'lyrics', 'spoken word', 'famous theme tunes', 'imitation of any TV show theme'];
+    // music_v1 takes sections with global styles; music_v2 and later take chunks, each carrying its own styles.
+    const plan = model === 'music_v1' ? {
+      positive_global_styles: global, negative_global_styles: neg,
       sections: T.sections.map(([name, ms]) => ({ section_name: name, duration_ms: ms, lines: [], positive_local_styles: local[name](j.g), negative_local_styles: name === 'calm' ? ['loud', 'busy'] : [] })),
+    } : {
+      chunks: T.sections.map(([name, ms], i) => ({
+        text: `[Instrumental ${name}]`, duration_ms: ms, context_adherence: 'high',
+        positive_styles: [...global, ...local[name](j.g), ...(i ? ['same theme and key as before'] : [])],
+        negative_styles: [...neg, ...(name === 'calm' ? ['loud', 'busy'] : [])],
+      })),
     };
-    fs.writeFileSync(`audio/sfx/${j.name}.mp3`, await api('/v1/music?output_format=mp3_44100_128', { model_id: process.env.ELEVEN_MUSIC_MODEL || 'music_v2_5', composition_plan: plan }));
+    fs.writeFileSync(`audio/sfx/${j.name}.mp3`, await api('/v1/music?output_format=mp3_44100_128', { model_id: model, composition_plan: plan }));
   });
   const m = manifest();
   console.log(JSON.stringify({ ...r, soundsOnDisk: m.sfx.length, after: await credits() }));
