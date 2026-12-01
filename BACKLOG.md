@@ -1129,3 +1129,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   The TV's corner ribbon says "FINAL · DOUBLE" and phones toast "Final round! ×2 points". Crowd Says already doubled
   its last round; Million Ladder already builds to the top rung; Spin & Solve, Trivia and Tall Tales have their own.
 - Checked: all tests. Not seen in a browser run to the last round.
+
+## 2026-11-30 · House Divided: Read a friend
+- After voting yes/no, each voter guesses how one other voter voted (rotates each question; needs 3+ voters).
+  +200 for a right read. TV result shows "✓ Tom read Ava" chips; phones say who fooled you. REV bumped.
+- Not added to Room Meter (its answers are meant to stay anonymous; a right read would give a friend's answer away),
+  Crowd Says (team faceoff) or Two Truths (already guessing a person). Would You Rather / Hot Take have it.
+- Checked: unit run (reads wait for both taps, all right reads paid), all tests.

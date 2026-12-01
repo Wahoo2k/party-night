@@ -24,6 +24,16 @@ export const PROMPTS = [
   'You get a personal chef, but ____. Do you hire them?', 'You can pause time whenever you like, but ____. Do you take it?', 'You never get stuck in traffic again, but ____. Deal?', 'You get a free house, but ____. Do you move in?', 'You can eat dessert for every meal, but ____. Deal?', 'You win front-row concert tickets for life, but ____. Do you take them?', 'You never have to do chores again, but ____. Do you accept?', 'You get a robot that does your work, but ____. Do you keep it?', 'You can teleport anywhere, but ____. Do you want it?', 'You always find a parking spot, but ____. Deal?', 'You get to be on your favorite TV show, but ____. Do you go?', 'You can breathe underwater, but ____. Yes or no?', 'You get an extra hour every day, but ____. Do you take it?', 'You never lose your keys or phone again, but ____. Deal?', 'You get free flights forever, but ____. Do you sign up?', 'You can remember everything you read, but ____. Do you want it?', 'You get to be the boss tomorrow, but ____. Do you accept?', 'You win a year off work, paid, but ____. Do you take it?', 'You get a puppy that never grows up, but ____. Do you keep it?', 'You can always tell when someone is lying, but ____. Do you want it?', 'You get the perfect singing voice, but ____. Deal?', 'You never feel cold again, but ____. Yes or no?', 'You get a treehouse mansion, but ____. Do you move in?',
 ];
 const FILL = ['you have to wear a clown nose every day', 'you can only eat soup', 'you must sing everything you say', 'a goose follows you everywhere', 'you lose your sense of taste', 'you have to move to Antarctica', 'your phone only plays polka music', 'you sneeze glitter', 'you have to wear socks on your hands', 'every Tuesday you turn into a frog', 'you can never use the internet again', 'your hair turns bright green'];
+// Read a friend (Tom, 30 Nov): after voting, guess how one other voter voted (a different one each question). Right: +READ.
+export const READ = 200;
+export const REV = '2026-11-30-read';
+const voters = s => s.players.filter(p => p.pid !== item(s).pid).map(p => p.pid);
+export function friendOf(s, pid) {
+  const v = voters(s), i = v.indexOf(pid);
+  if (v.length < 3 || i < 0) return null;
+  return v[(i + 1 + (s.round % (v.length - 1))) % v.length];
+}
+const doneFor = (s, pid) => s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined);
 export const TIMES = { write: 70000, vote: 20000, result: 6500 };
 const ROUNDS = 2;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -55,12 +65,14 @@ function toVote(s, now, rnd) {
   s.items = shuffle(s.items, rnd); s.k = 0;
   vote(s, now);
 }
-function vote(s, now) { s.votes = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
+function vote(s, now) { s.votes = {}; s.reads = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
 function result(s, now) {
   const yes = Object.values(s.votes).filter(Boolean).length, no = Object.values(s.votes).filter(v => v === false).length;
   const pts = splitScore(yes, no);
   s.scores[item(s).pid] += pts;
-  s.result = { yes, no, pts };
+  const reads = voters(s).map(pid => { const f = friendOf(s, pid); return f && s.reads?.[pid] !== undefined && s.votes[f] !== undefined ? { pid, f, right: s.reads[pid] === s.votes[f] } : null; }).filter(Boolean);
+  reads.forEach(r => { if (r.right) s.scores[r.pid] += READ; });
+  s.result = { yes, no, pts, reads };
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 function next(s, now, rnd) {
@@ -79,9 +91,12 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (!it || it.fill || !r.ok) return s;
     it.fill = r.text;
     if (s.items.every(x => x.fill)) toVote(s, now, rnd);
-  } else if (s.phase === 'vote' && pid !== item(s).pid && typeof a.yes === 'boolean') {
+  } else if (s.phase === 'vote' && a.type !== 'read' && pid !== item(s).pid && typeof a.yes === 'boolean') {
     s.votes[pid] = a.yes;
-    if (s.players.every(p => p.pid === item(s).pid || s.votes[p.pid] !== undefined)) result(s, now);
+    if (s.players.every(p => p.pid === item(s).pid || doneFor(s, p.pid))) result(s, now);
+  } else if (s.phase === 'vote' && a.type === 'read' && friendOf(s, pid) && s.votes[pid] !== undefined && typeof a.yes === 'boolean') {
+    (s.reads ||= {})[pid] = a.yes;
+    if (s.players.every(p => p.pid === item(s).pid || doneFor(s, p.pid))) result(s, now);
   }
   return s;
 }
@@ -112,6 +127,7 @@ export function cue(s) {
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.sent) return { type: 'fill', text: FILL[Math.floor(rnd() * FILL.length)] };
   if (v.phase === 'vote' && !v.mine && v.voted === null) return { type: 'vote', yes: rnd() < 0.5 };
+  if (v.phase === 'vote' && !v.mine && v.friend && v.read === null) return { type: 'read', yes: rnd() < 0.5 };
   return null;
 }
 
@@ -119,15 +135,15 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'write') { v.done = s.items.filter(i => i.fill).map(i => nameOf(s, i.pid)); v.waiting = s.items.filter(i => !i.fill).map(i => nameOf(s, i.pid)); }
   if (s.phase === 'vote' || s.phase === 'result') { const it = item(s); v.parts = PROMPTS[it.prompt].split('____'); v.fill = it.fill; v.by = nameOf(s, it.pid); v.k = s.k + 1; v.of = s.items.length; v.n = Object.keys(s.votes).length; v.total = s.players.length - 1; }
-  if (s.phase === 'result') v.result = s.result;
+  if (s.phase === 'result') { v.result = s.result; v.reads = (s.result.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.f), right: r.right })); }
   return v;
 }
 export function phoneView(s, pid) {
   if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, score: s.scores[pid] };
   if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; }
-  if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; }
-  if (s.phase === 'result') { v.mine = item(s).pid === pid; v.result = s.result; }
+  if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; const f = friendOf(s, pid); if (f) { v.friend = nameOf(s, f); v.read = s.reads?.[pid] ?? null; } }
+  if (s.phase === 'result') { v.mine = item(s).pid === pid; v.result = s.result; const r = (s.result.reads || []).find(x => x.pid === pid); if (r) v.myRead = { friend: nameOf(s, r.f), right: r.right }; }
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
   return v;
 }
@@ -142,6 +158,7 @@ export function renderTV(v, el) {
     if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
     else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.yes === v.result.no && v.result.yes ? ' · Perfect split!' : ''}</h2><p class="muted center">${Math.round((100 * v.result.yes) / t)}% yes</p><button class="btn" data-host="next">Next</button>`; }
   }
+  if (v.phase === 'result' && v.reads?.length) h += `<div class="reads">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} splits the room best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -157,11 +174,12 @@ export function renderPhone(v, el, send) {
       h += `<h2>Make it a tough call</h2><p class="tq small">${esc(v.parts[0])}<b>______</b>${esc(v.parts[1] || '')}</p><form id="spf"><input id="spt" maxlength="70" autocomplete="off" placeholder="…the catch" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">🛟 Stuck? Give me one</button><p class="muted small">Aim for half the room saying yes and half saying no.</p>`;
     }
   }
-  if (v.phase === 'vote') h += v.mine ? '<h2>That\'s yours!</h2><p class="say">Fingers crossed for 50/50.</p>' : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>`;
-  if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${v.result.pts.toLocaleString()}</p>` : ''}`;
+  if (v.phase === 'vote') h += v.mine ? '<h2>That\'s yours!</h2><p class="say">Fingers crossed for 50/50.</p>' : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
+  if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${v.result.pts.toLocaleString()}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
   if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#spf');
   if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { inp.value = FILL[Math.floor(Math.random() * FILL.length)]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'fill', text: r.text }); }; }
   el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1' })));
+  el.querySelectorAll('[data-r]').forEach(b => (b.onclick = () => send({ type: 'read', yes: b.dataset.r === '1' })));
 }
