@@ -106,6 +106,17 @@ const avNum = f => (typeof f?.[0] === 'string' && f[0][0] === '~' ? +f[0].slice(
 // How a character feels right now, by player name: { m: mood, until, at, how: 'avpop' (swells large) or 'avhop' (a small jump) }.
 const moods = {}, feelT = {};
 // A character shows a feeling for a moment: points won or lost, a turn starting, an answer locked in, a wave.
+// A character twirls all the way round (wins, streaks, the podium, and now and then for no reason at all).
+function twirl(name) {
+  document.querySelectorAll('[data-who]').forEach(i => { if (i.dataset.who !== name) return; i.classList.remove('avspin'); void i.offsetWidth; i.classList.add('avspin'); setTimeout(() => i.classList.remove('avspin'), 1100); });
+}
+// Every few seconds someone on screen does a little turn, so the room never looks frozen; each character sways out of
+// step with the others (--k3).
+setInterval(() => {
+  const all = [...document.querySelectorAll('[data-who]')].filter(i => i.offsetParent);
+  all.forEach((i, k) => { if (!i.style.getPropertyValue('--k3')) i.style.setProperty('--k3', String(k % 5)); });
+  if (all.length && Math.random() < 0.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches) twirl(all[Math.floor(Math.random() * all.length)].dataset.who);
+}, 7000);
 function feel(name, m, ms = 2000, how = 'avhop') {
   const now = Date.now(), f = [...host.players, ...host.audience].find(p => p.name === name)?.face;
   moods[name] = { m, until: now + ms, at: now, how };
@@ -466,7 +477,7 @@ function holdScores() {
       // Streaks: scoring in three updates running sets a player on fire (until they miss one).
       for (const c of cur) { const g = ss.gains[c.name], hit = g?.at === now && g.d > 0; fire[c.name] = hit ? (fire[c.name] || 0) + 1 : 0; if (hit && fire[c.name] === 3 && cur.length >= 3) setTimeout(() => onFire(c.name), 1600); }
       // The biggest score of the update: that phone celebrates.
-      if (hot) { const p = host.players.find(x => x.name === hot); if (p) roundWins[p.pid] = ++winId; }
+      if (hot) { const p = host.players.find(x => x.name === hot); if (p) roundWins[p.pid] = ++winId; setTimeout(() => twirl(hot), 900); }
     }
     if (any && sfx.on) play('points');
     if (any && up && twistNow() === 'confetti') confetti();
@@ -491,6 +502,7 @@ function holdScores() {
 const gainSeen = {}; let roll = { name: '', n: 0 };
 const fire = {}, roundWins = {}; let winId = 0;
 function onFire(name) {
+  twirl(name);
   feel(name, 'wow', 3000, 'avpop'); if (sfx.on) play('whoosh');
   document.querySelector('.leadflag')?.remove();
   const el = document.createElement('div'); el.className = 'leadflag fireflag'; el.innerHTML = '🔥 <b></b> is on fire!'; el.querySelector('b').textContent = name;
@@ -1291,7 +1303,7 @@ function ceremony() {
   const photo = !tie && a0 > 0 && a1 !== null && a1 > 0 && (a0 - a1) / a0 <= 0.05, PF = photo ? 2200 : 0;
   countNight();
   const aw = (host.awards || []).filter(a => host.players.some(p => p.name === a[1])), LONG = aw.length ? 9500 + aw.length * 1100 : 0;
-  el.innerHTML = `<h2>${flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div><em class="awpt">+1 tonight</em></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
+  el.innerHTML = `<h2>${flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div><em class="awpt">+1 tonight</em></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
   document.body.append(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
   if (aw.length) { el.classList.add('hasawards'); setTimeout(() => { if (el.isConnected) { banter('awards'); if (sfx.on) play('rise'); } }, 5600 + PF); aw.forEach((a, i) => setTimeout(() => { if (el.isConnected) { if (sfx.on) play('stamp'); charSound(a[1], 200); } }, 6300 + PF + i * 1100)); }
@@ -1304,7 +1316,7 @@ function ceremony() {
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
-  setTimeout(() => { el.classList.add('first'); confetti(); setTimeout(() => { if (el.isConnected) { fireworks(fxPlay, 5); spotlight(el.querySelector('.cpod.c1'), 3200); } }, 700); }, 3300 + PF);
+  setTimeout(() => { el.classList.add('first'); confetti(); setTimeout(() => { if (el.isConnected) { fireworks(fxPlay, 5); spotlight(el.querySelector('.cpod.c1'), 3200); } }, 700); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
   setTimeout(close, (LONG ? 5000 + LONG : 11000) + PF);
   return true;
 }

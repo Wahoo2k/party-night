@@ -1322,3 +1322,10 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   that has earned under $500k since release (and a developer under $1M last year) counts as an Indie Game, which the
   exclusion doesn't name. If Couch Commotion ever passes that, ElevenLabs gives 60 days to move to a plan that allows
   Studio Games (only Enterprise Music does). Not legal advice; an attorney should confirm.
+
+## 2026-12-01 · Characters with depth (Tom chose "make the current characters feel 3D")
+- TV: every character ([data-who]) sways in 3D (turning about ±14°, a small bob, out of step with each other) on a soft
+  shadow that breathes with it; `twirl(name)` spins one all the way round with the back half darkened. Twirls: the
+  round's top scorer, a player going on fire, the podium winner (three times), and a random character every ~7 s
+  (half the time). Transform-only animations; off with reduced motion. Phones unchanged.
+- Checked: browser (sway frames, a twirl mid-turn), all tests. Not seen on the onn TV box (watch for stutter).
