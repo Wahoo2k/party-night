@@ -1146,3 +1146,15 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   team makes no call. Shown on the turn-end screen. Yes, No, Maybe left as is (everyone already asks questions).
 - Checked: new test/watch.test.js, bowl invariant adjusted for call points, browser run on Salad Bowl (call buttons,
   typed guess on phone and TV ticker), all tests. Not on a real TV/phone.
+
+## 2026-11-30 · Typing polish and no repeats in every game
+- "Did you mean…?" spelling check (tap to use, or keep yours) now also in Caption This, Sketch Telephone (titles and
+  guesses), House Divided and Doodle fakes. Not in Mad-Libs style word blanks (silly words are the point) or
+  multi-line forms (Two Truths, Who Said It).
+- Fill in the Funny and Caption This: SHOUTED answers are lowered and the first letter capitalized so nobody's
+  answer stands out (`tidyCase` in js/tidy.js).
+- No repeats across reloads now covers every game: the TV keeps `used`, `seen`, `seenIdx` lists (merged) and a game's
+  remaining `deck`/`kdeck`/`decks` (brought back only on a fresh load), not just keys named usedX. That adds Show of
+  Hands, Room Meter, Deep Cut, Bracket, Faker, Rebus, Caption, Hue Knew?, Gold, Fib, Dash, Survive and the card-deck
+  games (House Divided, Charades, Dares, Estimate).
+- Checked: all tests. Not checked on a phone.

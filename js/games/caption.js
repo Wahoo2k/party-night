@@ -1,6 +1,7 @@
 // Caption This: a silly picture goes up on the TV. Everyone writes a caption for it, then everyone votes for the
 // best one that is not their own. A vote is worth 100 to the writer, and the round's favorite gets a bonus.
 import { audPick, audMine, audFav, audCount } from './aud.js';
+import { askSpelling, tidyCase } from '../tidy.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
@@ -71,7 +72,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'write' && a.type === 'caption' && !s.caps[pid]) {
     const r = cleanCaption(a.text); if (!r.ok) return s;
-    s.caps[pid] = r.text; if (s.players.every(p => s.caps[p.pid])) toVote(s, now, rnd);
+    s.caps[pid] = tidyCase(r.text); if (s.players.every(p => s.caps[p.pid])) toVote(s, now, rnd);
   } else if (s.phase === 'vote' && a.type === 'vote' && s.votes[pid] === undefined) {
     const k = Number(a.k), who = s.order[k]; if (!who || who === pid) return s;
     s.votes[pid] = who; if (s.players.every(p => s.votes[p.pid] !== undefined)) result(s, now);
@@ -167,7 +168,7 @@ export function renderPhone(v, el, send) {
   el.dataset.cp = key;
   el.innerHTML = `${pic}<h2>Write a caption</h2><form id="cpf"><textarea id="cpt" maxlength="80" rows="3" placeholder="What is going on here?">${esc(typed.text)}</textarea><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form>`;
   const f = el.querySelector('#cpf'), t = f.querySelector('#cpt'); t.oninput = () => { typed.text = t.value; };
-  f.onsubmit = e => { e.preventDefault(); const r = cleanCaption(t.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; delete el.dataset.cp; send({ type: 'caption', text: r.text }); };
+  f.onsubmit = e => { e.preventDefault(); const r = cleanCaption(t.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; delete el.dataset.cp; send({ type: 'caption', text: t }); }); };
 }
 
 // The audience votes too; their favorite counts as one more vote.

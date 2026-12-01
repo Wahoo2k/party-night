@@ -1319,9 +1319,10 @@ function startGame(again) {
   // What this TV has shown before in this game (questions, facts, puzzles…), kept apart from the room so it survives
   // new rooms and resets (Tom, 30 Nov: a Tall Tales fact came back a few games later).
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
-  for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep());
+  // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
+  for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
   host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
-  { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (/^used[A-Z]/.test(k) && Array.isArray(arr)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
+  { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
   introArt = true;
@@ -1350,6 +1351,8 @@ setInterval(() => {
 // How many past questions the TV remembers per game: about 60% of each game's list, so there's always fresh material
 // (measured 30 Nov; games not listed keep 30).
 const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 26, oneword: 120, story: 18, imposter: 70, bluff: 49, whosaid: 43, trivia: 29, spin: 80, crowd: 47, funny: 87 };
+// Which parts of a game's state say what this TV has already shown (Tom, 30 Nov: no repeat questions in any game).
+const SEEN_UNION = /^(used([A-Z]\w*)?|seen|seenIdx)$/, SEEN_LAST = /^(deck|kdeck|decks)$/;
 const seenKeep = () => SEEN_CAP[host.gameId] || 30;
 let standPass = false;
 function hostAction(a) {

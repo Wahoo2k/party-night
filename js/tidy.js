@@ -64,3 +64,11 @@ export function askSpelling(form, text, go) {
     box.querySelector('[data-keep]').onclick = () => { box.remove(); go(text); };
   });
 }
+
+// One look for answers shown side by side: SHOUTING becomes normal case, and the first letter is a capital.
+export function tidyCase(text) {
+  let t = String(text || '').trim();
+  const letters = t.replace(/[^a-z]/gi, '');
+  if (letters.length > 3 && letters === letters.toUpperCase()) t = t.toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}

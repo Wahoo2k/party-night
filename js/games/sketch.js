@@ -1,5 +1,6 @@
 // Sketch Telephone: everyone writes something weird, the next person draws it, the next guesses the drawing,
 // the next draws that guess... Then the TV replays every chain so you can see how it fell apart.
+import { askSpelling } from '../tidy.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { botArt } from './bot-art.js';
@@ -361,7 +362,7 @@ export function renderPhone(v, el, send) {
     const wire = () => el.querySelectorAll('[data-idea]').forEach(b => (b.onclick = () => { clearTimeout(draftTimer); el.querySelectorAll('[data-idea]').forEach(x => (x.disabled = true)); send({ type: 'text', text: b.dataset.idea }); }));
     wire();
     if (help) help.onclick = () => { ideas = { key: '', list: [] }; const box = el.querySelector('#ideas'); if (box) { box.innerHTML = ideasFor(key).map(t => `<button class="opt" type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join(''); wire(); } };
-    f.onsubmit = e => { e.preventDefault(); const r = cleanText(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } clearTimeout(draftTimer); f.querySelector('[type=submit]').disabled = true; send({ type: 'text', text: r.text }); };
+    f.onsubmit = e => { e.preventDefault(); const r = cleanText(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { clearTimeout(draftTimer); f.querySelector('[type=submit]').disabled = true; send({ type: 'text', text: t }); }); };
     return;
   }
   if (v.phase === 'draw') {

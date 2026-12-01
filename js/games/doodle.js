@@ -1,5 +1,6 @@
 // Doodle Bluff: everyone secretly draws a weird title. Then for each drawing, the others write fake titles,
 // and everyone tries to pick the real one. Fool people with your fake to score. (Drawful-style.)
+import { askSpelling } from '../tidy.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
@@ -239,6 +240,6 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#dbf');
-  if (f) { const inp = f.querySelector('#dbt'); inp.oninput = () => (draft.text = inp.value); f.onsubmit = e => { e.preventDefault(); const r = cleanTitle(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'fake', text: r.text }); }; }
+  if (f) { const inp = f.querySelector('#dbt'); inp.oninput = () => (draft.text = inp.value); f.onsubmit = e => { e.preventDefault(); const r = cleanTitle(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fake', text: t }); }); }; }
   el.querySelectorAll('[data-o]').forEach(b => (b.onclick = () => send({ type: 'pick', id: +b.dataset.o })));
 }

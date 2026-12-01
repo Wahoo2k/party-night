@@ -4,7 +4,7 @@ import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { BOT_ANSWERS } from './funny-bots.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
-import { askSpelling } from '../tidy.js';
+import { askSpelling, tidyCase } from '../tidy.js';
 
 export const meta = {
   how: ['Your phone gives you two silly prompts. Type the funniest answer you can for each.', 'Two answers to the same prompt go head to head on the TV.', 'Everyone else votes for their favorite on their phone.', 'Votes are points. Later rounds are worth more, and the last round is everyone against everyone.'],
@@ -183,7 +183,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (!m || (m.a !== pid && m.b !== pid)) return s;
     const c = cleanAnswer(a.text);
     if (!c.ok) return s;
-    m.answers[pid] = c.text;
+    m.answers[pid] = tidyCase(c.text);
     if (allWritten(s)) startVote(s, now);
   } else if (s.phase === 'vote' && a.type === 'vote') {
     const m = s.matchups[s.m];
@@ -193,7 +193,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   } else if (s.phase === 'finalWrite' && a.type === 'answer') {
     const c = cleanAnswer(a.text);
     if (!c.ok) return s;
-    s.final.answers[pid] = c.text;
+    s.final.answers[pid] = tidyCase(c.text);
     if (s.players.every(p => s.final.answers[p.pid] !== undefined)) { s.phase = 'finalVote'; s.deadline = now + TIMES.finalVote; }
   } else if (s.phase === 'finalVote' && a.type === 'vote' && a.pick !== pid && s.final.answers[a.pick]) {
     s.final.votes[pid] = a.pick;
