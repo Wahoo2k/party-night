@@ -172,6 +172,7 @@ export function tvView(s, now = Date.now()) {
     v.settled = !!s.settled;
     v.tiles = q.a.map((a, i) => ({ text: a[0], pct: a[1], pay: payFor(m, q, i), hits: s.result.rows.filter(r => r.idx === i).map(r => nameOf(s, r.pid)) }));
     v.misses = s.result.rows.filter(r => r.idx < 0).map(r => ({ name: nameOf(s, r.pid), text: r.text }));
+    v.picks = s.result.rows.map(r => ({ name: nameOf(s, r.pid), text: r.text, idx: r.idx, pts: r.pts }));
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
   }
   if (s.phase === 'sweep' || s.phase === 'sweepEnd') {
@@ -273,4 +274,10 @@ export function renderPhone(v, el, send) {
     typed.text = ''; if (sweep) { inp.value = ''; inp.focus(); } else f.querySelector('button').disabled = true;
     send({ type: 'guess', text: r.text });
   };
+}
+
+// Answers one at a time on the TV (js/callouts.js): each guess, then the spot it hit on the board (or a miss).
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.picks) return null;
+  return v.picks.map(r => ({ who: r.name, text: r.text || 'No guess', ok: r.idx >= 0 ? true : r.text ? false : null, res: r.idx >= 0 ? `✓ #${r.idx + 1} on the board · +${r.pts}` : r.text ? '✕ Not on the board' : '', pts: r.pts }));
 }

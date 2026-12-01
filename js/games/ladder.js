@@ -228,3 +228,15 @@ export function renderPhone(v, el, send) {
 export function audienceView(s, pid) { return s.q && ['question', 'lock', 'result'].includes(s.phase) ? audQuiz(s, 'q' + s.n, pid, s.q.q, s.q.options, s.phase === 'question') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && s.q.options[Number(a.pick)] !== undefined) audPick(s, 'q' + s.n, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'result' ? audQuizLine(s, 'q' + s.n) : s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'q' + s.n) ? ` (${audCount(s, 'q' + s.n)} in)` : ''}` : ''; }
+
+// Answers one at a time on the TV (js/callouts.js): each climber's pick, then up, held, saved or fell.
+export function callouts(v) {
+  if (v.phase !== 'result' || !v.moves) return null;
+  const L = 'ABCD';
+  return v.moves.map(m => {
+    const pick = typeof m.pick === 'number' ? `${L[m.pick]}: ${v.options[m.pick]}` : 'Holds';
+    const pts = Math.max(0, (m.to ? RUNGS[m.to - 1] : 0) - (m.from ? RUNGS[m.from - 1] : 0)) + (m.how === 'up' || m.how === 'top' ? BONUS : 0);
+    const res = m.how === 'up' ? `✓ Climbs to ${RUNGS[m.to - 1].toLocaleString()}` : m.how === 'top' ? '✓ Still on top' : m.how === 'held' ? 'Stays put' : m.how === 'saved' ? '✕ Safety net!' : m.how === 'fell' ? `✕ Falls to ${m.to ? RUNGS[m.to - 1].toLocaleString() : 'the bottom'}` : '✕ Wrong';
+    return { who: m.name, text: pick, ok: m.how === 'up' || m.how === 'top' ? true : m.how === 'held' ? null : false, res, pts };
+  });
+}

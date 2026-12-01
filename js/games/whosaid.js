@@ -337,3 +337,9 @@ export function renderPhone(v, el, send) {
     };
   }
 }
+
+// Answers one at a time on the TV (js/callouts.js): each player's pick for who wrote it, then right or wrong.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.guesses) return null;
+  return v.guesses.map(g => ({ who: g.name, text: g.guess, ok: g.right, res: g.right ? '✓ Got it!' : '✕ Nope' }));
+}

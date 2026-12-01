@@ -287,16 +287,16 @@ export function phoneView(s, pid) {
 // ---------- renderers ----------
 // The guess hangs on screen this long, then the board answers it: a slot flips, or a giant red X slams down.
 export const SHOUT_MS = 1600;
-let shoutSeen = 0, shoutAt = 0, shoutFlips = [];
+let shoutSeen = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const half = Math.ceil(v.board.length / 2);
   const fresh = v.shout && v.shout.id !== shoutSeen ? v.shout : null;
-  if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx); }
+  if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
   // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment.
   const wait = Math.max(0, SHOUT_MS - (Date.now() - shoutAt)), flips = Date.now() - shoutAt < SHOUT_MS + 700 ? shoutFlips : [];
-  const slot = b => `<div class="cslot ${b.hidden ? 'hid' : 'on'} ${b.shown === false ? 'missed' : ''} ${flips.includes(b.i) ? 'cflipin' : ''}" style="--cd:${wait}ms"><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`;
-  const boardHtml = `<div class="cboard"><div>${v.board.slice(0, half).map(slot).join('')}</div><div>${v.board.slice(half).map(slot).join('')}</div></div>`;
+  const slot = b => `<div class="cslot ${b.hidden ? 'hid' : 'on'} ${b.shown === false ? 'missed' : ''} ${flips.includes(b.i) ? 'cflipin' : ''}" style="--cd:${wait}ms"${flips.includes(b.i) && shoutBy[b.i] ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${wait + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`;
+  const boardHtml = `<div class="cboard" data-dingkey="shout-${shoutAt}"><div>${v.board.slice(0, half).map(slot).join('')}</div><div>${v.board.slice(half).map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes">${[0, 1, 2].map(i => `<span class="${i < v.strikes ? 'on' : ''}">✕</span>`).join('')}</div>`;
   const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
   let status = '';

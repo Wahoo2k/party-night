@@ -233,3 +233,10 @@ export function renderPhone(v, el, send) {
   };
   draw();
 }
+
+// Answers one at a time on the TV (js/callouts.js): how many of each player's pairs were in the right order.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.rows) return null;
+  return [...v.rows].reverse().map(r => ({ who: r.name, text: r.perfect ? 'Perfect line!' : `${r.pairs} of 10 pairs right`, ok: r.perfect ? true : r.pairs >= 6 ? null : false, res: r.pts ? `+${r.pts}` : '✕ No points', pts: r.pts }))
+    .concat((v.missed || []).map(n => ({ who: n, text: 'No line-up', ok: false, res: '✕ Out of time' })));
+}

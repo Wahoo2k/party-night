@@ -167,3 +167,10 @@ export function renderPhone(v, el, send) {
   el.innerHTML = `${head}<button class="btn shbtn ckstop" id="ckstop">STOP</button><p class="muted">Count in your head. One tap only.</p>`;
   el.querySelector('#ckstop').onpointerdown = e => { e.preventDefault(); e.currentTarget.disabled = true; send({ type: 'stop' }); };
 }
+
+// Answers one at a time on the TV (js/callouts.js): when each player stopped, then how far off, from the furthest in.
+export function callouts(v) {
+  if (v.phase !== 'result' || !v.rows) return null;
+  const sec = ms => (ms / 1000).toFixed(2) + ' s';
+  return [...v.rows].reverse().map(x => ({ who: x.name, text: x.ms === null ? 'Never stopped' : sec(x.ms), ok: x.ms === null ? false : x.spot ? true : x.pts > 0 ? null : false, res: x.ms === null ? '✕' : `${x.spot ? '✓ Spot on! ' : (x.off > 0 ? '+' : '−') + sec(Math.abs(x.off)) + ' '}${x.pts ? '· +' + x.pts : ''}`, pts: x.pts || 0 }));
+}

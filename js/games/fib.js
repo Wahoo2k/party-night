@@ -164,3 +164,10 @@ export function renderPhone(v, el, send) {
 export function audienceView(s, pid) { return s.phase === 'ask' || s.phase === 'reveal' ? audQuiz(s, 'f' + s.n, pid, STATEMENTS[s.q][0], ['Fact', 'Fib'], s.phase === 'ask') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'f' + s.n, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'f' + s.n) : s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'f' + s.n) ? ` (${audCount(s, 'f' + s.n)} in)` : ''}` : ''; }
+
+// Answers one at a time on the TV (js/callouts.js): each player's call, true or false, then right or wrong.
+export function callouts(v) {
+  if (v.phase !== 'reveal') return null;
+  const all = [...(v.yes || []).map(p => ({ ...p, said: 'True' })), ...(v.no || []).map(p => ({ ...p, said: 'False' }))];
+  return all.map(p => ({ who: p.name, text: p.said, ok: p.got > 0, res: p.got > 0 ? `✓ +${p.got}` : '✕ Fooled', pts: p.got > 0 ? p.got : 0 }));
+}

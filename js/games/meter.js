@@ -106,7 +106,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'poll') { v.n = Object.keys(s.yes).length; v.total = s.players.length; }
   if (s.phase === 'guess') v.guess = s.guess;
   if (s.phase === 'bet' || s.phase === 'reveal') { v.guess = s.guess; v.n = Object.keys(s.bets).length; v.total = s.players.length - 1; }
-  if (s.phase === 'reveal') { v.result = { truth: s.result.truth, diff: s.result.diff, yes: s.result.yes, of: s.result.of }; v.bets = Object.entries(s.bets).map(([pid, b]) => ({ name: nameOf(s, pid), bet: b, won: s.result.gained[pid] > 0 })); v.spotGain = s.result.gained[spotter(s)]; v.said = s.players.filter(p => s.yes[p.pid] !== undefined).map(p => ({ name: p.name, yes: s.yes[p.pid] })); }
+  if (s.phase === 'reveal') { v.result = { truth: s.result.truth, diff: s.result.diff, yes: s.result.yes, of: s.result.of }; v.bets = Object.entries(s.bets).map(([pid, b]) => ({ name: nameOf(s, pid), bet: b, won: s.result.gained[pid] > 0, pts: s.result.gained[pid] || 0 })); v.spotGain = s.result.gained[spotter(s)]; v.said = s.players.filter(p => s.yes[p.pid] !== undefined).map(p => ({ name: p.name, yes: s.yes[p.pid] })); }
   return v;
 }
 export function phoneView(s, pid) {
@@ -146,4 +146,11 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-bet]').forEach(b => (b.onclick = () => send({ type: 'bet', bet: b.dataset.bet })));
   const rs = el.querySelector('#rs');
   if (rs) { rs.oninput = () => { el.querySelector('#rv').textContent = rs.value; }; rs.onchange = () => send({ type: 'set', v: rs.value }); el.querySelector('#rl').onclick = () => send({ type: 'lock', v: rs.value }); }
+}
+
+// Answers one at a time on the TV (js/callouts.js): each bet, then whether the room's real number backed it.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.bets) return null;
+  const say = { 'much-higher': 'Much higher', 'much-lower': 'Much lower', higher: 'Higher', lower: 'Lower' };
+  return v.bets.map(b => ({ who: b.name, text: say[b.bet] || b.bet, ok: !!b.won, res: b.won ? `✓ +${(b.pts || 0).toLocaleString()}` : '✕ Wrong way', pts: b.pts || 0 }));
 }

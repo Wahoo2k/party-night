@@ -1355,3 +1355,17 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   character (scaled 2×) covered both the badge and its name. Now the row is above the panel, the badge sits at the
   chip's top-right corner in front of the character, and a scoring character grows 1.35× up out of its chip.
 - Checked: browser at 1920×1080 during a Hot Potato pass, all tests. Not seen on the real TV.
+
+## 2026-12-01 · Answers one at a time, coins from the source, scores that count up (portfolio, Tom: "Do 1-6 across the full portfolio")
+- Shared kit `js/callouts.js` + `runCallouts` in tv.js: a game exports `callouts(v)` for its reveal; the TV shows each
+  player's answer in a big card, then the verdict (hit dings, miss shakes red with the buzzer), and points fly from
+  the card into that player's chip, which counts up as they land. The game's clock, any held "settle" moment, reveal
+  beats and the self-advance all wait for the cards; the game's own result is blurred underneath while they play.
+- Added to Million Ladder, Estimate & Bet, Room Meter, Mind Meld, Who Said That?, Top Spot, Line Up, Last One
+  Standing, Inner Clock, Fact or Fib, One Word, Gold Rush (Crowd Says and Spin & Solve already had their own).
+  Not added where the reveal already goes one player at a time: Deep Cut, Hue Knew?, Pin Drop, Trivia's final.
+- Crowd Says: coins fly from the slot that flips to whoever guessed it.
+- Every game: a chip's new score counts up after the coins arrive instead of jumping (skipped where the cards
+  already counted it).
+- Checked: browser screenshots of the cards in all 12 games, chips counting (Spin & Solve), all tests. Not on the
+  real TV.

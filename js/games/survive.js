@@ -136,7 +136,7 @@ export function tvView(s, now = Date.now()) {
     const r = s.result;
     v.answer = s.q.answer; v.settled = !!s.settled; v.mercy = r.mercy; v.last = !!s.last;
     v.counts = [0, 1, 2, 3].map(i => Object.values(r.picks).filter(x => x === i).length);
-    v.players = s.players.map(p => ({ name: p.name, lives: r.livesBefore[p.pid], now: s.lives[p.pid], right: r.picks[p.pid] === s.q.answer, lost: r.lost.includes(p.pid), out: r.out.includes(p.pid), ghost: r.livesBefore[p.pid] === 0 }));
+    v.players = s.players.map(p => ({ name: p.name, lives: r.livesBefore[p.pid], now: s.lives[p.pid], right: r.picks[p.pid] === s.q.answer, pick: r.picks[p.pid], lost: r.lost.includes(p.pid), out: r.out.includes(p.pid), ghost: r.livesBefore[p.pid] === 0 }));
     if (s.last && s.settled) v.bonus = { names: s.bonus.winners.map(p => nameOf(s, p)), each: s.bonus.each };
   }
   if (s.phase === 'over') v.winners = (s.bonus?.winners || []).map(p => nameOf(s, p));
@@ -210,3 +210,10 @@ export function renderPhone(v, el, send) {
 export function audienceView(s, pid) { return s.q && (s.phase === 'question' || s.phase === 'reveal') ? audQuiz(s, 'q' + s.n, pid, s.q.q, s.q.options, s.phase === 'question') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && s.q.options[Number(a.pick)] !== undefined) audPick(s, 'q' + s.n, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'q' + s.n) : s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'q' + s.n) ? ` (${audCount(s, 'q' + s.n)} in)` : ''}` : ''; }
+
+// Answers one at a time on the TV (js/callouts.js): each pick, then safe, a life lost, or out.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.players) return null;
+  const L = 'ABCD';
+  return v.players.filter(p => !p.ghost).map(p => ({ who: p.name, text: typeof p.pick === 'number' ? `${L[p.pick]}: ${v.options[p.pick]}` : 'No answer', ok: p.right, res: p.right ? '✓ Safe' : p.out ? '✕ Out!' : p.lost ? '✕ Loses a life' : '✕ Wrong' }));
+}

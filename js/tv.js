@@ -21,6 +21,7 @@ import { quip } from './quips.js';
 import { TW_ICON } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
+import { calloutPlan, calloutBox } from './callouts.js';
 import { coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
@@ -405,7 +406,7 @@ function runBeats() {
   const els = host.state ? [...app.querySelectorAll('[data-beat]')] : [];
   if (!els.length) { beats.last = 0; return; }
   const s = host.state, key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.i, s.k].join('|');
-  if (key !== beats.key) { beats.timers.forEach(clearTimeout); beats = { key, start: Date.now(), timers: [], last: 0 }; }
+  if (key !== beats.key) { beats.timers.forEach(clearTimeout); beats = { key, start: Date.now() + coLeft(), timers: [], last: 0 }; }   // after any answer cards
   beats.timers.forEach(clearTimeout); beats.timers = [];
   const top = Math.max(...els.map(e => +e.dataset.beat || 1));
   beats.last = beats.start + BEAT_FIRST + (top - 1) * BEAT_GAP;
@@ -431,12 +432,47 @@ function autoNext() {
   if (hold) { auto.quiet = 0; if (btn) delete btn.dataset.count; return; }
   const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q].join('|');
   if (key !== auto.key) { const words = app.querySelector('.stage .panel')?.textContent.length || 0; auto = { key, quiet: 0, at: Date.now() + Math.min(14000, 6500 + Math.max(0, words - 120) * 30) * (host.settings.relaxed ? 1.5 : 1) }; }
-  if (beats.last) auto.at = Math.max(auto.at, beats.last + 3500);   // never move on before the reveal has finished
+  if (beats.last) auto.at = Math.max(auto.at, beats.last + 3500);
+  if (co.box) auto.at = Math.max(auto.at, co.start + co.total + 2500);   // nor before the answer cards have played   // never move on before the reveal has finished
   const left = Math.ceil((auto.at - Date.now()) / 1000);
   btn.dataset.count = Math.max(0, left);
   if (left <= 0 && ++auto.quiet >= 2) { auto.key = ''; hostAction('next'); }   // two checks in a row, so one slow phone isn't cut off
 }
 setInterval(() => { if (host.state && !host.paused && !openHold) autoNext(); }, 500);
+
+// Answers one at a time (js/callouts.js). The first time a reveal with callouts is drawn, the game's clock (and any
+// held "settle" moment) moves later by the time the cards take, the scores wait for them, and each card's points fly
+// into that player's chip and count up there.
+let co = { key: '', box: null, start: 0, total: 0, early: {}, timers: [], tick: 0 };
+function endCallouts() { co.timers.forEach(clearTimeout); clearInterval(co.tick); co.box?.remove(); document.body.classList.remove('calling'); co = { key: '', box: null, start: 0, total: 0, early: {}, timers: [], tick: 0 }; }
+const coLeft = () => (co.box ? Math.max(0, co.start + co.total - Date.now()) : 0);
+function runCallouts(v) {
+  const G = game(), s = host.state;
+  let items = null;
+  try { items = s && !host.intro && G.callouts ? G.callouts(v) : null; } catch { items = null; }
+  const key = s ? scoreKeyOf(s) : '';
+  if (!items?.length) { if (co.key && co.key !== key) endCallouts(); return; }
+  if (co.key === key) return;
+  endCallouts();
+  const plan = calloutPlan(items), now = Date.now();
+  co.key = key; co.start = now; co.total = plan.total;
+  if (s.deadline) s.deadline += plan.total;
+  if (typeof s.settleAt === 'number' && !s.settled) s.settleAt += plan.total;
+  const face = name => { const p = host.players.find(x => x.name === name); return p?.face ? `<i class="coface">${faceHtml(p.face, '', 'happy')}</i>` : ''; };
+  co.box = calloutBox(plan, face); document.body.append(co.box); document.body.classList.add('calling');
+  plan.items.forEach((it, i) => {
+    co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));
+    co.timers.push(setTimeout(() => {
+      if (sfx.on && !host.paused) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
+      if (it.ok !== false) feel(it.who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(it.who, 'sad', 1800);
+      const card = co.box?.querySelector(`[data-i="${i}"]`), row = [...app.querySelectorAll('.stage > .scores .srow')].find(r => r.querySelector(`[data-who="${CSS.escape(it.who)}"]`));
+      if (it.pts > 0 && card && row) { coinsFrom(card, row, Math.min(8, 3 + Math.round(it.pts / 300)), fxPlay); co.early[it.who] = { pts: it.pts, at: Date.now() + 650 }; }
+    }, it.x));
+  });
+  co.timers.push(setTimeout(() => { co.box?.remove(); co.box = null; document.body.classList.remove('calling'); }, plan.total + 200));
+  co.tick = setInterval(() => { holdScores(); if (!co.box) clearInterval(co.tick); }, 60);   // the chips count up as coins land
+  sendViews();
+}
 
 // Design rules 2 and 3 (see DESIGN.md), for every game at once.
 // Nothing gives the result away early: when a reveal starts, the score chips keep showing what everyone had until
@@ -454,18 +490,19 @@ function holdScores() {
   const cur = rows.map(read).filter(Boolean);
   if (!cur.length) return;
   const now = Date.now(), key = scoreKeyOf(host.state), ss = scoreShow;
-  if (ss.game !== host.gameId || !Object.keys(ss.vals).length || cur.every(c => c.v === 0)) { clearTimeout(ss.timer); if (ss.game !== host.gameId) for (const k in fire) delete fire[k]; scoreShow = { game: host.gameId, key, vals: Object.fromEntries(cur.map(c => [c.name, c.v])), until: 0, gains: {}, timer: 0 }; return; }
+  if (ss.game !== host.gameId || !Object.keys(ss.vals).length || (cur.every(c => c.v === 0) && !Object.keys(co.early).length)) { clearTimeout(ss.timer); if (ss.game !== host.gameId) for (const k in fire) delete fire[k]; scoreShow = { game: host.gameId, key, vals: Object.fromEntries(cur.map(c => [c.name, c.v])), until: 0, gains: {}, timer: 0 }; return; }
   const changed = cur.filter(c => ss.vals[c.name] !== undefined && c.v !== ss.vals[c.name]);
   if (changed.length && !ss.until) {
     const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
-    ss.until = now + wait;
-    if (wait) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, wait + 30); }
+    ss.until = now + Math.max(wait, coLeft() ? coLeft() + 900 : 0);
+    if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, wait + 30); }
   }
   ss.key = key;
   if (ss.until && now >= ss.until) {
+    const coined = new Set(Object.keys(co.early)); co.early = {};
     let any = false, up = 0, down = 0;
     const top = get => { const l = [...cur].sort((x, y) => get(y) - get(x)); return l.length > 1 && get(l[0]) > get(l[1]) ? l[0].name : ''; }, led = top(c => ss.vals[c.name] ?? 0), hadPoints = cur.some(c => ss.vals[c.name]);
-    for (const c of cur) { const was = ss.vals[c.name]; if (was !== undefined && was !== c.v) { ss.gains[c.name] = { d: c.v - was, at: now }; any = true; if (c.v > was) up++; else down++; } ss.vals[c.name] = c.v; }
+    for (const c of cur) { const was = ss.vals[c.name]; if (was !== undefined && was !== c.v) { ss.gains[c.name] = { d: c.v - was, at: now, burst: coined.has(c.name) ? 1 : 0, burst0: coined.has(c.name) }; any = true; if (c.v > was) up++; else down++; } ss.vals[c.name] = c.v; }
     ss.until = 0;
     if (any) {
       noteRound(host.stats, cur.map(c => ({ name: c.name, score: c.v })), Object.fromEntries(Object.entries(ss.gains).filter(([, g]) => g.at === now).map(([k, g]) => [k, g.d])));
@@ -479,6 +516,7 @@ function holdScores() {
       // The biggest score of the update: that phone celebrates.
       if (hot) { const p = host.players.find(x => x.name === hot); if (p) roundWins[p.pid] = ++winId; setTimeout(() => twirl(hot), 900); }
     }
+    if (any) { let n = 0; const t = setInterval(() => { holdScores(); if (++n > 24) clearInterval(t); }, 50); }   // run the count-up
     if (any && sfx.on) play('points');
     if (any && up && twistNow() === 'confetti') confetti();
     // The room reacts: a new leader gets a sting and a moment in the light; otherwise the crowd cheers when everyone
@@ -488,8 +526,10 @@ function holdScores() {
     else if (any && sfx.on && n >= 3) { const snd = up === n ? 'cheer' : !up && down ? 'crowd-aww' : up === 1 && n >= 4 ? 'crowd-ooh' : ''; if (snd && Math.random() < 0.6) setTimeout(() => play(snd), 500); }
   }
   for (const c of cur) {
-    const held = ss.vals[c.name];
-    const show = held === undefined ? c.v : held, txt = (show < 0 ? c.b.dataset.minus : '') + (c.b.dataset.fmt || Math.abs(show) >= 1000 ? Math.abs(show).toLocaleString() : String(Math.abs(show)));
+    const held = ss.vals[c.name], e = co.early[c.name], k = e ? Math.min(1, Math.max(0, (now - e.at) / 700)) : 0;
+    // Landed points count up on the chip as the coins arrive (Tom, 1 Dec), unless the answer cards already did it.
+    const lg = ss.gains[c.name], lel = lg ? now - lg.at : 9e9, lk = Math.min(1, Math.max(0, (lel - 300) / 800)), rolling = lg && !lg.burst0 && lel < 1200 && held === c.v ? Math.round(lg.d * (1 - lk) ** 3) : 0;
+    const show = (held === undefined ? c.v : held) - rolling + (e ? Math.round(e.pts * (1 - (1 - k) ** 3)) : 0), txt = (show < 0 ? c.b.dataset.minus : '') + (c.b.dataset.fmt || Math.abs(show) >= 1000 ? Math.abs(show).toLocaleString() : String(Math.abs(show)));
     if (txt !== c.raw) c.t.nodeValue = c.t.nodeValue.replace(c.raw, txt);
     c.b.dataset.shown = show;
     const g = ss.gains[c.name], el = g ? now - g.at : 9e9;
@@ -516,6 +556,7 @@ function flashLead(name) {
   document.body.append(el); setTimeout(() => el.remove(), 2600);
 }
 let phoneHold = 0; window.__ss = () => ({ ...scoreShow, now: Date.now(), phoneHold });
+window.__st = () => host.state;   // tests and screenshots read the phase
 
 // Design rule 6: when play passes to someone else, say so. Any game whose heading reads "Name's turn" gets a banner
 // sweeping across the screen and a sound when the name changes. (GOAT Toss draws its own over the table.)
@@ -1959,7 +2000,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); game().renderTV(v, app); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); game().renderTV(v, app); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

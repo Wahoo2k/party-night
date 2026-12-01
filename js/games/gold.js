@@ -129,6 +129,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'ask') v.players = s.players.map(p => ({ name: p.name, done: s.picks[p.pid] !== undefined }));
   else {
     v.answer = s.q.answer; v.right = winners(s).map(p => nameOf(s, p));
+    if (s.phase === 'chest') v.picks = s.players.map(p => ({ name: p.name, i: s.picks[p.pid] }));
     if (s.phase === 'chest') v.players = winners(s).map(pid => ({ name: nameOf(s, pid), done: !!s.chests[pid] && !needsTarget(s.chests[pid]), opened: !!s.chests[pid] }));
     if (s.phase === 'reveal') { v.settled = !!s.settled; v.events = s.events.map(e => ({ name: nameOf(s, e.pid), kind: e.kind, amount: e.amount || 0, target: e.target ? nameOf(s, e.target) : null })); }
   }
@@ -196,4 +197,11 @@ export function renderPhone(v, el, send) {
   }
   if (!v.settled) { el.innerHTML = `${purse}<h2>Watch the TV…</h2>`; return; }
   el.innerHTML = `${purse}<h2 class="${v.delta > 0 ? 'win' : v.delta < 0 ? 'lose' : ''}">${v.delta > 0 ? '+' + v.delta.toLocaleString() : v.delta < 0 ? '−' + Math.abs(v.delta).toLocaleString() : 'No change'}</h2>${v.robbed.length ? `<p class="say">${v.robbed.map(r => `${esc(r.by)} ${r.kind === 'steal' ? 'robbed you' : 'swapped with you'}`).join('. ')}!</p>` : ''}<p class="muted">The answer was ${esc(v.answer)}.</p>`;
+}
+
+// Answers one at a time on the TV (js/callouts.js): each pick, then right (a chest to open) or wrong.
+export function callouts(v) {
+  if (v.phase !== 'chest' || !v.picks) return null;
+  const L = 'ABCD';
+  return v.picks.map(p => ({ who: p.name, text: typeof p.i === 'number' ? `${L[p.i]}: ${v.options[p.i]}` : 'No answer', ok: p.i === v.answer, res: p.i === v.answer ? '✓ Opens a chest' : '✕ Wrong' }));
 }

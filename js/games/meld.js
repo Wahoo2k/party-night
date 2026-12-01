@@ -203,3 +203,9 @@ export function renderPhone(v, el, send) {
 export function guide(s) {
   return { clue: 'Only the mind reader sees the secret spot. Their clue should be something that sits exactly there on the scale.', guess: 'Talk it over out loud! Then everyone slides their own dial to where they think the spot is and locks in.', reveal: 'The closer your dial, the more points. The mind reader scores when the room gets close, so good clues matter.' }[s.phase] || '';
 }
+
+// Answers one at a time on the TV (js/callouts.js): where each dial landed, then how close it was.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.result?.list) return null;
+  return v.result.list.map(x => ({ who: x.name, text: x.g === undefined ? 'No guess' : x.g < 42 ? `${Math.round(100 - x.g)}% ${v.scale[0]}` : x.g > 58 ? `${Math.round(x.g)}% ${v.scale[1]}` : 'Right in the middle', ok: x.pts >= 3 ? true : x.pts ? null : false, res: x.pts ? `${x.pts >= 3 ? '✓ ' : ''}+${x.pts}` : '✕ Way off', pts: x.pts }));
+}

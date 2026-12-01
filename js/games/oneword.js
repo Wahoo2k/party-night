@@ -211,3 +211,9 @@ export function renderPhone(v, el, send) {
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t.length < 2) { f.querySelector('#err').textContent = 'Type a guess.'; return; } f.querySelector('button').disabled = true; send({ type: 'guess', text: t }); };
   el.querySelector('#owpass').onclick = () => send({ type: 'pass' });
 }
+
+// The guess, big, then right or wrong (js/callouts.js).
+export function callouts(v) {
+  if (v.phase !== 'result') return null;
+  return [{ who: v.guesser, text: v.guess || 'No guess', ok: !!v.right, res: v.right ? '✓ Got it!' : `✕ It was ${v.word}` }];
+}

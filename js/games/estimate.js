@@ -199,3 +199,12 @@ export function renderPhone(v, el, send) {
 export function guide(s) {
   return { answer: 'Nobody is expected to know the number. Just type your best guess.', bet: 'All the guesses are lined up from low to high. Bet your chips on the guess you think is closest WITHOUT going over. You can bet on someone else\'s guess.', reveal: 'The closest guess without going over wins. Bets on it pay out; long shots at the edges pay more.' }[s.phase] || '';
 }
+
+// Answers one at a time on the TV (js/callouts.js): each guess, then whether it was closest and what the bet paid.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.result?.list) return null;
+  return v.result.list.filter(x => x.guess !== undefined || x.bet).map(x => ({
+    who: x.name, text: x.guess === undefined ? 'No guess' : fmt(x.guess), ok: x.pts > 0 ? true : x.guess === undefined ? null : false,
+    res: x.closest ? `✓ Closest! +${x.pts}` : x.pts ? `Bet pays +${x.pts}` : +x.guess > v.result.answer ? '✕ Too high' : '✕ Not closest', pts: x.pts,
+  }));
+}
