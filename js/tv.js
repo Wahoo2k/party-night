@@ -705,7 +705,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
+  return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...(moment() ? { _moment: moment() } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -1921,6 +1921,26 @@ function timerBar() {
   if (wantsBed) startBed(tense || (barTotal >= 12000 && left <= 10000) ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
 }
 setInterval(timerBar, 1000);
+// Reveals the room should get to laugh at (Tom, 30 Nov): once a HOLD screen's clock runs out, the TV waits for the
+// remote player to tap Next on their phone (or Next on the TV), and moves on by itself after HOLD_MS.
+const HOLD_MS = 20000;
+let holdKey = '', holdUntil = 0;
+function holding() {
+  const s = host.state, rp = remotePid();
+  if (!s || !rp || !game().HOLD?.includes(s.phase) || (tq.has('local') && !tq.has('hold'))) return false;
+  const key = [host.gameId, s.phase, s.round, s.n, s.deadline].join('|');
+  if (key !== holdKey) { holdKey = key; holdUntil = Date.now() + HOLD_MS; lastSent = {}; sendViews(); holdBar(); }
+  return Date.now() < holdUntil;
+}
+const holdOn = () => !!host.state && holdKey.startsWith(host.gameId + '|' + host.state.phase + '|') && Date.now() < holdUntil && host.state.deadline && Date.now() >= host.state.deadline;
+function holdBar() {
+  let b = document.getElementById('holdbar');
+  if (!holdOn()) { b?.remove(); return; }
+  const who = host.players.find(p => p.pid === remotePid())?.name || 'The remote';
+  if (!b) { b = document.createElement('div'); b.id = 'holdbar'; document.body.append(b); }
+  b.innerHTML = `▶ <b>${esc(who)}</b> taps <b>Next</b> on their phone when you're done laughing <span>${Math.max(0, Math.ceil((holdUntil - Date.now()) / 1000))}</span>`;
+}
+setInterval(holdBar, 1000);
 // "Time's up" only when players were racing a clock: a game can list those phases (TIMESUP); otherwise skip phases
 // that only show something (a reveal, reading a clue, scores), where the clock running out is just the show moving on.
 const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
@@ -1931,6 +1951,7 @@ setInterval(() => {
   const before = JSON.stringify(host.state), expired = host.state.deadline && Date.now() >= host.state.deadline && !SECRET.includes(host.gameId), wasPhase = host.state.phase;
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
+  if (expired && holding()) return;   // a reveal waits for the remote's Next (or HOLD_MS)
   game().tick(host.state, Date.now());
   if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) banter('timesup', 0.5); return changed(); }
   stretch();

@@ -15,6 +15,8 @@ export const meta = {
   blurb: 'Write a fake answer to a strange true fact, then sniff out the real one.',
 };
 
+// After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
+export const HOLD = ['scores'];
 export const TIMES = { write: 60000, pick: 30000, step: 6000, scores: 10000 };
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is the Final Tale: triple points, pick two
 const LIKE_PTS = 100;               // each heart on your lie (best lie bonus), times the fact's multiplier

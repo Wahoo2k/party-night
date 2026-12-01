@@ -15,6 +15,8 @@ export const meta = {
   blurb: 'Answer the prompt with two silly sounds. The room votes for the funniest.',
 };
 
+// After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
+export const HOLD = ['reveal'];
 export const TIMES = { pick: 50000, intro: 3500, each: 8200, second: 3600, vote: 25000, reveal: 11000 };
 export const HAND = 6, VOTE_PTS = 100, WIN_PTS = 100;
 const L = 'ABCDEFGHIJKL';

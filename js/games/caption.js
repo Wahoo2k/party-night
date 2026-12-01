@@ -29,6 +29,8 @@ export const PICS = [
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
 export const PLANNED = [];
 export const EACH = 100, FAVORITE = 100;
+// After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
+export const HOLD = ['result'];
 export const TIMES = { write: 60000, vote: 25000, settle: 3400, after: 7000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function cleanCaption(t) { const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x.length < 2) return { ok: false, why: 'Write a few words.' }; if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' }; return { ok: true, text: x }; }

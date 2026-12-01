@@ -69,6 +69,8 @@ export const BOT_LINES = [
 
 const ROUNDS = 2;              // matchup rounds; then the final
 const PTS = 100;
+// After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
+export const HOLD = ['result', 'finalResult'];
 export const TIMES = { write: 90000, vote: 20000, result: 8500, finalWrite: 60000, finalVote: 30000, finalResult: 9000 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

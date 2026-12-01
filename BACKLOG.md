@@ -1116,3 +1116,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   the 75 s fallback) starts it; Play again keeps teams and skips the step.
 - Each side needs 2+: the TV and phones warn, and uneven sides are evened out at start (latest-listed players move).
 - Checked: browser run (phone picker in the intro, TV team boxes, teams carried into the game), bowl e2e, all tests.
+
+## 2026-11-30 · Reveals wait for a tap (shell HOLD)
+- A game can list screens in `HOLD`. When such a screen's clock runs out, the TV waits for the remote player's phone
+  (big Next ▶ button) or the TV's Next, up to 20 s, with a bar on the TV saying who taps. Off in `?local` unless
+  `&hold=1`. On: Fill in the Funny (results, final result), Caption, Doodle, Noise Complaint and Two Truths reveals,
+  Tall Tales scores. Sketch Telephone has its own.
+- Checked: browser run (Fill in the Funny final result held, phone Next advanced it), all tests.
