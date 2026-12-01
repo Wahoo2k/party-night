@@ -591,6 +591,20 @@ function rulesFor(id) {
   return howCache[id] || [GAMES[id].meta.blurb];
 }
 // The intro: before the first game of a title, the TV explains it and waits for every phone to tap Ready.
+// Team games stop before every start so players can pick sides on their phones (Tom, 30 Nov: Salad Bowl went
+// straight in from the next-game vote with random teams). A first play gets the rules too; later plays only the teams.
+const teamsStep = () => !!game().meta.teams && host.players.length >= 4 && host.players.filter(p => !p.bot).length >= 2 && (!tq.has('local') || tq.has('intro'));
+function teamsFor(pid) {
+  if (!game().meta.teams) return {};
+  const t = teamPick();
+  return { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => t[p.pid] === k).map(p => p.name) })), _team: t[pid], _teamName: teamName(t[pid]), _teamShort: [0, 1].some(k => host.players.filter(p => t[p.pid] === k).length < 2) && host.players.length >= 4 };
+}
+// Each side needs two or more: before the game starts, move the last-listed players off a crowded side.
+function balanceTeams() {
+  if (!game().meta.teams || host.players.length < 4) return;
+  const t = teamPick();
+  for (let k = 0; k < 2; k++) while (host.players.filter(p => t[p.pid] === k).length < 2) { const from = [...host.players].reverse().find(p => t[p.pid] === 1 - k); if (!from) break; t[from.pid] = k; }
+}
 const wantsIntro = () => host.settings.howto && !host.played?.[host.gameId] && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
 const introReady = () => host.players.filter(p => !p.bot && !p.away).every(p => host.intro?.ready[p.pid]);
 // A walkthrough for the games that are hard to explain in words (Werewolf and friends). It shows a sample round on
@@ -646,6 +660,10 @@ function renderWalk() {
   bar.querySelector('p').textContent = b.text;
   const sk = bar.querySelector('button'); sk.onclick = () => hostAction('skipwalk'); sk.focus?.();
 }
+function introTeams() {
+  const t = teamPick(), short = host.players.length >= 4 && [0, 1].some(k => host.players.filter(p => t[p.pid] === k).length < 2);
+  return `<div class="introteams">${TEAM_NAMES.map((name, k) => `<div class="itm tb${k}"><b>${esc(name)}</b><span>${host.players.filter(p => t[p.pid] === k).map(p => esc(p.name)).join(' · ') || 'Nobody yet'}</span></div>`).join('')}</div>${short ? '<p class="introhint warn">Each team needs at least 2. Uneven teams get evened out when the game starts.</p>' : ''}`;
+}
 function renderIntro() {
   if (game().meta.walk && !host.intro.walked && !walk.on) { if (walkStart()) return; host.intro.walked = true; }
   if (walk.on) return renderWalk();
@@ -654,9 +672,9 @@ function renderIntro() {
   const humans = host.players.filter(p => !p.bot);
   app.innerHTML = `<div class="intro ${first ? 'enter' : ''}">
     <div class="introart">${art(id, ICONS[id])}</div>
-    <div class="introtext"><p class="introkick">How to play</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p><ol class="introsteps">${rules.map((r, i) => `<li style="--i:${i}">${esc(r)}</li>`).join('')}</ol></div>
+    <div class="introtext"><p class="introkick">${host.intro.teamsOnly ? 'Pick your teams' : 'How to play'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p>${host.intro.teamsOnly ? '' : `<ol class="introsteps">${rules.map((r, i) => `<li style="--i:${i}">${esc(r)}</li>`).join('')}</ol>`}</div>
     <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
-      <p class="introhint">Read the steps, then tap <b>✅ Ready</b> on your phone. The game starts when everyone is ready.</p>
+      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `Read the steps${game().meta.teams ? ', pick your side' : ''}, then tap <b>✅ Ready</b> on your phone.`} The game starts when everyone is ready.</p>
       <div class="row"><button class="btn" data-host="start">Start now</button><button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
 }
@@ -681,11 +699,11 @@ function viewFor(pid) {
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { phase: 'intro', game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...(pid === remotePid() ? { _remote: true } : {}) };
+    return { phase: 'intro', game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.teamsOnly ? { _teamsOnly: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { ...surveyFor(pid), phase: 'lobby', ...(game().meta.teams ? { _teams: TEAM_NAMES.map((name, k) => ({ name, members: host.players.filter(p => teamPick()[p.pid] === k).map(p => p.name) })), _team: teamPick()[pid], _teamName: teamName(teamPick()[pid]) } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
+    return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
   return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face, ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}), ...(moment() ? { _moment: moment() } : {}) };
 }
@@ -1286,8 +1304,9 @@ function startGame(again) {
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
   // First time this room plays the game: explain it and wait for everyone before anything starts.
-  if (!host.intro && !again && wantsIntro()) { host.intro = { id: host.gameId, ready: {}, at: Date.now() }; if (sfx.on) play('whoosh'); return changed(); }   // the game's own theme sting plays when it actually starts
+  if (!host.intro && !again && (wantsIntro() || teamsStep())) { host.intro = { id: host.gameId, ready: {}, at: Date.now(), ...(wantsIntro() ? {} : { teamsOnly: true, walked: true }) }; if (sfx.on) play('whoosh'); return changed(); }   // the game's own theme sting plays when it actually starts
   host.intro = null;
+  balanceTeams();
   host.paused = 0;
   const freeTry = canTry(host.gameId);
   // A game that isn't bought gets one free play on this TV. It counts once the game is finished or has run three

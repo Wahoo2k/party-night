@@ -1108,3 +1108,11 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   read by exactly one player. TV reveal shows "✓ Tom read Ava" chips; the phone says what the friend picked.
   Most Likely To unchanged. How-to-play and blurb updated. REV bumped.
 - Checked: new unit test, browser run (phone question, TV chips), all tests. Not on a real TV.
+
+## 2026-11-30 · Team games: pick your side before every start
+- Salad Bowl (and every `meta.teams` game: Taboo, Crew, Meld, One Word…) now stops before each start (not only the
+  first) so phones can pick a side and name their team. First play: rules + team picker; later plays (e.g. from the
+  next-game vote) a short "Pick your teams" screen. TV shows both teams live. Ready on every phone (or Start now, or
+  the 75 s fallback) starts it; Play again keeps teams and skips the step.
+- Each side needs 2+: the TV and phones warn, and uneven sides are evened out at start (latest-listed players move).
+- Checked: browser run (phone picker in the intro, TV team boxes, teams carried into the game), bowl e2e, all tests.

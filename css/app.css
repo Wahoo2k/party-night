@@ -3509,3 +3509,8 @@ body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 .reads{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;margin-top:10px}
 .read{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:800;font-size:1.2em}
 .read.miss{opacity:.6}
+.introteams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 6px}
+.introteams .itm{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);text-align:center}
+.introteams .itm.tb0{border-color:#e2483d}.introteams .itm.tb1{border-color:#5aa8ff}
+.introteams .itm b{display:block;font-size:1.2em}.introteams .itm span{opacity:.85}
+.introhint.warn{color:#ffcf6b}

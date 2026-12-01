@@ -164,7 +164,8 @@ function render(v) {
   if (v.phase === 'intro') {
     // The game is being explained on the TV: the same steps here, and a Ready button.
     localStore.set('pg-seen-' + v.game, 1);
-    app.innerHTML = `<div class="panel pintro"><p class="introkick">How to play</p><h2>${esc(v._name)}</h2><ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
+    app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._teamsOnly ? 'Pick your team' : 'How to play'}</p><h2>${esc(v._name)}</h2>${v._teamsOnly ? '' : `<ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}${teamPickHtml(v)}${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
+    wireTeams();
     const r = app.querySelector('#rdy'); if (r) r.onclick = () => { r.disabled = true; send({ type: '_ready' }); };
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));
     document.getElementById('helpbtn')?.remove();
@@ -175,7 +176,7 @@ function render(v) {
       ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${NO_TV.filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
-      ${v._teams ? `<div class="teampick"><p class="muted">Pick your team. You can switch until the game starts.</p><div class="teams2">${v._teams.map((t, k) => `<button class="teambtn tb${k} ${v._team === k ? 'on' : ''}" data-team="${k}"><b>${esc(t.name)}</b><small>${t.members.map(esc).join(', ') || 'Nobody yet'}</small></button>`).join('')}</div><form id="tnf" class="row teamname"><input id="tn" maxlength="16" autocomplete="off" placeholder="Name your team" value=""><button class="btn ghost small" type="submit">Rename</button></form></div>` : ''}
+      ${teamPickHtml(v)}
       ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
@@ -191,8 +192,7 @@ function render(v) {
     if (v._noTv && !noTvSeen) { noTvSeen = true; tvOn = true; }
    // no TV in the room: show its picture on every phone
     app.querySelectorAll('[data-face]').forEach(b => (b.onclick = () => room?.send({ t: 'face', pid, i: +b.dataset.face })));
-    app.querySelectorAll('[data-team]').forEach(b => (b.onclick = () => room?.send({ t: 'team', pid, team: +b.dataset.team })));
-    const tnf = app.querySelector('#tnf'); if (tnf) tnf.onsubmit = e => { e.preventDefault(); const n = tnf.querySelector('#tn').value.trim(); if (n.length >= 2) room?.send({ t: 'teamname', pid, name: n }); };
+    wireTeams();
     const ks = app.querySelector('#keepsake'); if (ks) ks.onclick = () => keepsake(v._night, ks);
     const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); };
     const wv = app.querySelector('#wave'); if (wv) wv.onclick = () => { room?.send({ t: 'react', pid, e: '👋' }); wv.classList.remove('hit'); void wv.offsetWidth; wv.classList.add('hit'); };
@@ -524,3 +524,10 @@ async function join() {
 if (store.get('pg-phonehost') && name) startHost(false);
 else if (params.has('host') && !code) joinForm('', true);   // came from "No shared screen": just a name is needed
 else code && name ? join() : joinForm();
+
+// The team picker: the join screen and the step before a team game starts.
+const teamPickHtml = v => (v._teams ? `<div class="teampick"><p class="muted">Pick your team. You can switch until the game starts.</p><div class="teams2">${v._teams.map((t, k) => `<button class="teambtn tb${k} ${v._team === k ? 'on' : ''}" data-team="${k}"><b>${esc(t.name)}</b><small>${t.members.map(esc).join(', ') || 'Nobody yet'}</small></button>`).join('')}</div><form id="tnf" class="row teamname"><input id="tn" maxlength="16" autocomplete="off" placeholder="Name your team" value=""><button class="btn ghost small" type="submit">Rename</button></form></div>` : '') + (v._teamShort ? '<p class="note">Each team needs at least 2.</p>' : '');
+function wireTeams() {
+    app.querySelectorAll('[data-team]').forEach(b => (b.onclick = () => room?.send({ t: 'team', pid, team: +b.dataset.team })));
+    const tnf = app.querySelector('#tnf'); if (tnf) tnf.onsubmit = e => { e.preventDefault(); const n = tnf.querySelector('#tn').value.trim(); if (n.length >= 2) room?.send({ t: 'teamname', pid, name: n }); };
+}
