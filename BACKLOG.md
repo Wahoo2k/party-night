@@ -1386,3 +1386,17 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   One Standing (one red heart between two dark ones). The old paintings stay as files (charades-art and shade-art
   are still those games' backgrounds).
 - Checked: every box image looked at. Not seen on the TV.
+
+## 2026-12-01 · A to Boom (was Hot Potato), letters called, points burn down; Crowd Says card fades first
+- Tom chose the new name **A to Boom** (game id stays `potato`): game name, box ("A TO / BOOM!", "Climb the alphabet.
+  Don't hold it at boom."), pricing page, store notes. The Play listing text still says Hot Potato until the next
+  listing update. Attorney check of the name still to come, like the others.
+- The host calls each letter ("Letter C.", and "Still on F." after a boom): 52 clips via the game's EXTRA_LINES, which
+  the narration list now always includes.
+- Points burn down with the fuse (Tom: "less points as time runs out… show points counting down"): an answer is worth
+  its letter's full points at the start of the turn, down to 40% at the last moment; the TV's "+N" and the holder's
+  phone count down live. How-to text updated.
+- Crowd Says: on a right guess the guess card fades away before the slot turns over (Tom: it sometimes sat over the
+  answer); misses keep the card and the big red X.
+- GOAT Toss theme: the first wording was refused by ElevenLabs; reworded.
+- Checked: browser (Crowd Says card then a clear board), all tests. Letter clips and the new themes not heard.

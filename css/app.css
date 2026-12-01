@@ -3836,3 +3836,9 @@ body.phone .callouts{display:none}
 /* While the answer cards play, the game's own result underneath is blurred so nothing is given away early. */
 body.calling:not(.phone) .stage>.panel,body.calling:not(.phone) .stage>.ladrail{filter:blur(7px) brightness(.55);transition:filter .3s}
 body:not(.phone) .stage>.panel{transition:filter .5s}
+/* A to Boom: the points on offer burn down with the fuse (phone) */
+.pptsline{margin:10px 0 2px;font:800 1.1rem/1.2 Outfit,system-ui}.pptsline b{font:900 1.8rem/1 Rubik,system-ui;color:#ffc83d;font-variant-numeric:tabular-nums}
+/* Crowd Says: a right guess's card fades out before the board turns the answer over (1 Dec) */
+.cshout.hit{animation:csfadehit calc(var(--cd) + 450ms) ease both}
+@keyframes csfadehit{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
+.cshout.hit .cs1.hit{animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both}

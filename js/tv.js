@@ -927,7 +927,7 @@ function changed() {
     const ce = game().cueEvent?.(host.state);
     if (ce && ce.id !== lastEventId) {
       lastEventId = ce.id;
-      setTimeout(() => { if (sfx.on) { play(ce.sound); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
+      setTimeout(() => { if (sfx.on) { if (ce.sound) play(ce.sound); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
     }
   }
   twWatch();

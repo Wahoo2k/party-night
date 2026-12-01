@@ -76,7 +76,7 @@ images. No Google services are used, so nothing needs changing.
   • Drawing, bluffing, trivia, voting and quick-reaction games for 2 to 10 players
   • A host voice that keeps the night moving
   • Family-friendly choices and a kids setting
-  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, Hot Potato and card classics
+  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, A to Boom and card classics
   • Works on Google TV and Android TV, and on phones and tablets as a second screen or a player's controller
 
   Players need a phone with a web browser and the same game code. An internet connection is required.

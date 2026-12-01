@@ -14,7 +14,7 @@ export const REV = '2026-12-01-ladder';
 
 export const meta = {
   id: 'potato',
-  name: 'Hot Potato',
+  name: 'A to Boom',
   min: 3,
   max: 12,
   blurb: 'The alphabet ladder: name something for the next letter before the fuse burns out. Q, X and Z are brutal.',
@@ -33,7 +33,9 @@ export const HARD = 'QXZJKVYU';
 // The fuse for a turn: 16 s at A, a little less every letter, never under 6 s; the hard letters get 3 s of mercy.
 export const fuse = i => Math.max(6000, 16000 - i * 450) + (HARD.includes(LETTERS[i % 26]) ? 3000 : 0);
 export const TIMES = { ready: 6000, boom: 3800, roundEnd: 7000 };
-export const pointsFor = i => 100 + 20 * i;   // an answer at A is 100, at Z 600
+export const pointsFor = i => 100 + 20 * i;   // an answer at A is worth up to 100, at Z up to 600
+// Faster is worth more (Tom, 1 Dec): the points burn down with the fuse, from full to 40% at the last moment.
+export const worth = (i, left) => Math.round(pointsFor(i) * (0.4 + 0.6 * Math.min(1, Math.max(0, left) / fuse(i))) / 10) * 10;
 export const SURVIVE = 500;
 const firstLetter = t => (String(t).toUpperCase().match(/[A-Z]/) || [''])[0];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -83,8 +85,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (isRude(text)) return no('Keep it clean-ish.');
   }
   delete s.reject[pid];
-  s.words.push({ name: nameOf(s, pid), text: bot && firstLetter(text) !== L ? `${L}…` : text, L, pts: pointsFor(s.li) });
-  s.scores[pid] += pointsFor(s.li);
+  const pts = worth(s.li, s.deadline - now);
+  s.words.push({ name: nameOf(s, pid), text: bot && firstLetter(text) !== L ? `${L}…` : text, L, pts });
+  s.scores[pid] += pts;
   s.li++; s.turn = (s.turn + 1) % s.alive.length; s.lastEvent = 'pass'; s.eventId++;
   if (s.li >= LETTERS.length) return endRound(s, now), s;   // all the way to Z: everyone still in survives
   startTurn(s, now);
@@ -92,9 +95,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'ready') startTurn(s, now);
+  if (s.phase === 'ready') { startTurn(s, now); s.lastEvent = 'start'; s.eventId++; }
   else if (s.phase === 'live') boom(s, now);
-  else if (s.phase === 'boom') { if (s.alive.length <= 1) endRound(s, now); else startTurn(s, now); }
+  else if (s.phase === 'boom') { if (s.alive.length <= 1) endRound(s, now); else { startTurn(s, now); s.lastEvent = 'again'; s.eventId++; } }
   else if (s.phase === 'roundEnd') { s.r++; if (s.r >= s.cats.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now, rnd); }
   return s;
 }
@@ -118,8 +121,14 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
+const letterLine = L => `Letter ${L}.`;
+// Every line the letters can call, for the recording list (test/narration-script.mjs reads EXTRA_LINES).
+export const EXTRA_LINES = LETTERS.flatMap(L => [letterLine(L), `Still on ${L}.`]);
 export function cueEvent(s) {
-  if (s.lastEvent === 'pass') return { id: s.eventId, sound: 'ding', say: '' };
+  // The host calls each letter (Tom, 1 Dec): recorded clips, one per letter (LETTER_LINES).
+  const L = LETTERS[s.li % 26], live = s.phase === 'live';
+  if (s.lastEvent === 'pass') return { id: s.eventId, sound: 'ding', say: live ? letterLine(L) : '' };
+  if (s.lastEvent === 'start' || s.lastEvent === 'again') return { id: s.eventId, say: live ? (s.lastEvent === 'again' ? `Still on ${L}.` : letterLine(L)) : '' };
   if (s.lastEvent === 'boom') return { id: s.eventId, sound: 'boom', say: '' };
   return null;
 }
@@ -148,7 +157,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const v = {
     phase: s.phase, round: s.round, cat: cat(s), letter: LETTERS[s.li % 26], li: s.li, holder: h ? nameOf(s, h) : '', holding: s.phase === 'live' && h === pid,
     alive: s.alive.includes(pid), last: s.words.slice(-1)[0] || null, used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
-    deadline: s.deadline, score: s.scores[pid], pts: pointsFor(s.li),
+    deadline: s.deadline, leftMs: s.deadline - now, score: s.scores[pid], pts: pointsFor(s.li),
     next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
     out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,
   };
@@ -182,7 +191,7 @@ export function renderTV(v, el) {
   const words = v.words.length ? `<div class="plast" key="${v.words.length}"><b>${esc(lastW.text)}</b><small>${esc(lastW.name)}</small></div>${v.words.length > 1 ? `<div class="pwords">${v.words.slice(0, -1).reverse().slice(0, 5).map(w => `<span><b>${esc(w.L)}</b>${esc(w.text.replace(/^./, ''))}<small>${esc(w.name)}</small></span>`).join('')}</div>` : ''}` : '';
   let h = '';
   if (v.phase === 'ready') h = `<p class="pkick">Round ${v.r} of ${v.of}</p><h1 class="pcat">${esc(v.cat)}</h1><p class="say">From A to Z. Name something that starts with the next letter before the fuse burns out. Miss it and you're out; the next player takes the same letter.</p>${bombSvg(1, false)}${seats}<button class="btn ghost" data-host="next">Light it</button>`;
-  if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${v.pts}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
+  if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${worth(v.li, v.deadline - Date.now())}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
   if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><h2>${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2></div>${ladder}${seats}`;
   if (v.phase === 'roundEnd') h = `<p class="pkick">${esc(v.cat)}</p><h1 class="win">${v.survivor ? `${esc(v.survivor)} is the last one standing` : 'All the way to Z!'}</h1>${v.survivor ? `<p class="say">+${SURVIVE} for surviving</p>` : ''}${ladder}${words}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h1 class="win">${esc(v.scores[0].name)} wins</h1>${ladder}`;
@@ -197,12 +206,14 @@ export function renderTV(v, el) {
     f.setAttribute('stroke-dasharray', `${frac.toFixed(3)} 1`);
     const sp = el.querySelector('.pspark'); if (sp && f.getTotalLength) { const pt = f.getPointAtLength(f.getTotalLength() * frac); sp.setAttribute('cx', pt.x); sp.setAttribute('cy', pt.y); }
     if (c) { c.textContent = Math.ceil(left / 1000); c.classList.toggle('red', left < 4000); }
+    const pe = el.querySelector('.pwho em'); if (pe) pe.textContent = '+' + worth(v.li, left);   // the points burn down with the fuse
     el.querySelector('.pbomb')?.classList.toggle('shake', left < 4000);
   }, 120);
 }
 
 // ---------- phone ----------
 let typed = '', typedFor = -1;
+let phoneTimer = 0;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score} points</p>`;
@@ -211,13 +222,16 @@ export function renderPhone(v, el, send) {
     if (typedFor !== v.round) { typedFor = v.round; typed = ''; }
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
       <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Pass it on ▶</button></form>
-      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="muted small">+${v.pts} if you make it. Next up: ${esc(v.next)}</p>`;
+      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.leftMs)}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="say">${v.next === v.holder ? '' : 'Get your next one ready…'}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
+  clearInterval(phoneTimer);
+  const pp = el.querySelector('#ppts'), got = Date.now();
+  if (pp) phoneTimer = setInterval(() => { if (!pp.isConnected) return clearInterval(phoneTimer); pp.textContent = '+' + worth(v.li, v.leftMs - (Date.now() - got)); }, 200);
   if (v.holding) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
   const inp = el.querySelector('#pt'), f = el.querySelector('#pf');
   if (inp) {

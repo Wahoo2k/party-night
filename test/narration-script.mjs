@@ -45,6 +45,8 @@ for (const [id, G] of Object.entries(GAMES)) {
   // "Core" sentences turn up in most games; the rest are the game's bank of questions, words and answers.
   perGame[id] = { name: G.meta.name, voice, core: good.filter(s => seen.get(s) >= RUNS / 3), bank: good.filter(s => seen.get(s) < RUNS / 3), named: named.length, typed: typed.length, typedSample: typed.slice(0, 2), namedSample: named.slice(0, 3) };
 }
+// Fixed lines a game can say that bots may not reach in a run (Hot Potato's letters).
+for (const [id, G] of Object.entries(GAMES)) for (const line of G.EXTRA_LINES || []) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
 // The walkthroughs' captions, read by each game's own narrator.
 for (const [id, G] of Object.entries(GAMES)) for (const b of G.meta.walk || []) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
 // Host banter and the platform's own lines.

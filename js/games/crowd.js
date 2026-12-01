@@ -225,7 +225,7 @@ export function cue(s) {
 
 export function cueEvent(s) {
   if (!s.eventId) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: '', delay: SHOUT_MS };
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: '', delay: FLIP_MS };
   if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', react: 'death', say: s.phase === 'play' || s.phase === 'steal' ? `Strike ${s.strikes}!` : '', delay: SHOUT_MS };
   return null;
 }
@@ -287,6 +287,9 @@ export function phoneView(s, pid) {
 // ---------- renderers ----------
 // The guess hangs on screen this long, then the board answers it: a slot flips, or a giant red X slams down.
 export const SHOUT_MS = 1600;
+// A right guess: the card fades away first, then the slot turns over on a clear board (Tom, 1 Dec: the card sometimes
+// sat over the answer as it appeared).
+export const FLIP_MS = SHOUT_MS + 450;
 let shoutSeen = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
@@ -294,7 +297,7 @@ export function renderTV(v, el) {
   const fresh = v.shout && v.shout.id !== shoutSeen ? v.shout : null;
   if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
   // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment.
-  const wait = Math.max(0, SHOUT_MS - (Date.now() - shoutAt)), flips = Date.now() - shoutAt < SHOUT_MS + 700 ? shoutFlips : [];
+  const wait = Math.max(0, FLIP_MS - (Date.now() - shoutAt)), flips = Date.now() - shoutAt < FLIP_MS + 700 ? shoutFlips : [];
   const slot = b => `<div class="cslot ${b.hidden ? 'hid' : 'on'} ${b.shown === false ? 'missed' : ''} ${flips.includes(b.i) ? 'cflipin' : ''}" style="--cd:${wait}ms"${flips.includes(b.i) && shoutBy[b.i] ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${wait + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`;
   const boardHtml = `<div class="cboard" data-dingkey="shout-${shoutAt}"><div>${v.board.slice(0, half).map(slot).join('')}</div><div>${v.board.slice(half).map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes">${[0, 1, 2].map(i => `<span class="${i < v.strikes ? 'on' : ''}">✕</span>`).join('')}</div>`;
@@ -311,7 +314,7 @@ export function renderTV(v, el) {
   const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}${fresh.steal ? ' · steal' : ''}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? `<div class="cbigx">${'✕'.repeat(Math.max(1, fresh.list.length > 1 ? 1 : Math.min(3, fresh.strikes || 1)))}</div>` : ''}</div>` : '';
   if (fresh) shoutSeen = fresh.id;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
-  if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); setTimeout(() => box?.remove(), SHOUT_MS + 1400); }
+  if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
 }
 
 export function renderPhone(v, el, send) {

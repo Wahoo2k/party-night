@@ -468,10 +468,10 @@
   },
   "ducks": {
    "global": [
-    "original backyard sports score",
+    "original backyard games score",
     "banjo",
-    "whistling-style synth lead",
-    "stomps and claps",
+    "acoustic guitar",
+    "light percussion",
     "cheeky and upbeat",
     "instrumental",
     "122 bpm",
@@ -479,14 +479,13 @@
    ],
    "calm": [
     "banjo picking",
-    "light stomps",
+    "soft hand percussion",
     "seamless loop"
    ],
    "intense": [
     "same main motif",
     "fast banjo",
-    "heavy stomps",
-    "crowd-rousing",
+    "driving drums",
     "seamless loop"
    ]
   },
