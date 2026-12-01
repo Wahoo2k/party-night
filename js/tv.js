@@ -1947,7 +1947,14 @@ function holdBar() {
 setInterval(holdBar, 1000);
 // "Time's up" only when players were racing a clock: a game can list those phases (TIMESUP); otherwise skip phases
 // that only show something (a reveal, reading a clue, scores), where the clock running out is just the show moving on.
-const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
+// Screens that only show something even though their names don't say so (checked game by game, 30 Nov).
+const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
+  haunted: ['basement'], hearts: ['trick'], potato: ['boom', 'live'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
+  topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
+  mystery: ['act'], crowd: ['faceoff', 'play', 'steal'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
+// "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
+const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
+const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET_PHASES[host.gameId] || []).includes(ph) && !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
 
 setInterval(() => {
   if (!host.state || host.paused || stand.el || openHold) return;   // paused, the standings are up, or the host is still explaining
@@ -1971,8 +1978,8 @@ setInterval(() => {
       if ((left <= 10 || game().tense?.(host.state)) && left > 0) play('tick');   // a tense moment ticks all the way down
       if (left === 30) say(hostLine('thirty'));
       if (left === 5) app.querySelectorAll('.stage > .scores .srow.swait [data-who]').forEach(i => feel(i.dataset.who, 'wow', 4500));   // still not in with five seconds to go: panic
-      if (left === 14 && barTotal >= 40000) banter('waiting', 0.35);
-      if (left === 50 && barTotal >= 80000) banter('waiting', 0.5);   // a long writing time gets a nudge in the middle too
+      if (left === 14 && nudgeFits() && barTotal >= 40000) banter('waiting', 0.35);
+      if (left === 50 && nudgeFits() && barTotal >= 80000) banter('waiting', 0.5);   // a long writing time gets a nudge in the middle too
     }
   }
 }, 1000);

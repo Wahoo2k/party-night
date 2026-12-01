@@ -1158,3 +1158,11 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   Hands, Room Meter, Deep Cut, Bracket, Faker, Rebus, Caption, Hue Knew?, Gold, Fib, Dash, Survive and the card-deck
   games (House Divided, Charades, Dares, Estimate).
 - Checked: all tests. Not checked on a phone.
+
+## 2026-11-30 · Host line audit across games
+- "Time's up" now skips screens that only show something even though their names don't say so, checked game by game
+  (`QUIET_PHASES` in js/tv.js: auction sold/inspect, bingo calling, blackjack dealer, cases, freeze dance, potato, spin
+  spinning, Noise Complaint playback, werewolf/midnight narration, crowd's buzzer rounds, and others).
+- "Still waiting on a few of you" nudges only while people are answering: not during an acting or clue-giving turn,
+  and not on those show-only screens.
+- Checked: all tests. By ear on the TV: not checked.
