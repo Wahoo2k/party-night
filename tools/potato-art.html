@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Hot Potato's box picture (1 Dec, the late-night game show look). Rendered to art/potato-art.jpg by Playwright. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../css/app.css"><style>
+html,body{margin:0!important;padding:0!important;width:1280px;height:965px;overflow:hidden;background:#050508}
+.s{position:absolute;inset:0;background:radial-gradient(ellipse 52% 50% at 50% 18%,#4a3622 0%,#1c140e 45%,#050508 100%)}
+.beam{position:absolute;left:50%;top:-60px;width:900px;height:1000px;transform:translateX(-50%);background:conic-gradient(from 180deg at 50% 0%,#0000 160deg,#ffe2a833 172deg,#ffe8b855 180deg,#ffe2a833 188deg,#0000 200deg);filter:blur(6px)}
+.floor{position:absolute;left:50%;top:420px;width:760px;height:120px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#ffd99a55 0%,#ffd99a10 55%,#0000 72%)}
+.bomb{position:absolute;left:450px;top:20px;width:380px}
+.spark{position:absolute;left:679px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#fff 0 8%,#fff3b0 14%,#ffb547aa 30%,#ff7a1f33 52%,#0000 70%)}
+.tiles{position:absolute;left:0;right:0;top:830px;display:flex;justify-content:center;gap:16px}
+.tiles i{font:900 56px/1 Rubik,system-ui,sans-serif;font-style:normal;width:84px;height:84px;display:grid;place-items:center;border-radius:14px;background:#ffffff10;color:#c8a37a99;border:2px solid #c8a37a44}
+.tiles i.on{background:#ffc83d;color:#1a1208;border-color:#ffc83d;box-shadow:0 0 40px #ffc83d88}
+.tiles i.done{color:#fff4e0cc;background:#ffffff1c}
+.dust{position:absolute;inset:0;background-image:radial-gradient(#ffe8b833 1px,#0000 1.5px);background-size:46px 46px;mask:radial-gradient(ellipse 40% 60% at 50% 30%,#000,#0000)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse 70% 75% at 50% 45%,#0000 55%,#000c 100%)}
+</style></head><body>
+<div class="s"></div><div class="beam"></div><div class="dust"></div><div class="floor"></div>
+<svg class="bomb" viewBox="0 0 200 220">
+  <defs><radialGradient id="g" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#6a6f86"/><stop offset=".35" stop-color="#262833"/><stop offset="1" stop-color="#07080b"/></radialGradient>
+  <linearGradient id="rim" x1="0" x2="1"><stop offset="0" stop-color="#ffd99a00"/><stop offset=".8" stop-color="#ffd99a66"/><stop offset="1" stop-color="#ffd99a00"/></linearGradient></defs>
+  <circle cx="100" cy="135" r="72" fill="url(#g)"/>
+  <circle cx="100" cy="135" r="71" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <ellipse cx="74" cy="104" rx="20" ry="12" fill="#ffffff2a" transform="rotate(-30 74 104)"/>
+  <rect x="84" y="52" width="32" height="20" rx="4" fill="#3a3d4a" stroke="#191b22" stroke-width="3"/>
+  <path d="M100 58 C 118 30, 150 30, 160 8" fill="none" stroke="#3a2a1a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M100 58 C 118 30, 150 30, 160 8" pathLength="1" fill="none" stroke="#c8a37a" stroke-width="5" stroke-linecap="round" stroke-dasharray=".72 1"/>
+</svg>
+<div class="spark"></div>
+
+<div class="vig"></div>
+<script>document.fonts.ready.then(() => { document.title = 'ok'; });</script>
+</body></html>

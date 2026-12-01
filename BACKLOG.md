@@ -1369,3 +1369,11 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   already counted it).
 - Checked: browser screenshots of the cards in all 12 games, chips counting (Spin & Solve), all tests. Not on the
   real TV.
+- Hot Potato box: new picture in the late-night look (`tools/potato-art.html` → art/potato-art.jpg: dark stage,
+  spotlight, the game's own bomb with a lit fuse), brown spine and top instead of bright blue. Other boxes that may
+  read young (painted, so not redrawn in code): Blackjack, Picture Charades, Color Hunt, Imposter, Don't Say It,
+  Caption This, Liar's Deck, Hue Knew?, Last One Standing.
+- Themes written for 14 more games (Sketch Telephone, Act Natural, Fact or Fib, Salad Bowl, Doodle Bluff, Picture
+  Charades, Color Clash, Hue Knew?, Who Said That?, Bracket Battle, Brain Teasers, Pin Drop, GOAT Toss, Show of
+  Hands) in audio/THEMES.json; recorded when ElevenLabs credits renew (job `themes`, about 1,300 credits a take,
+  2 takes each ≈ 37k). Until then those games keep their current music.
