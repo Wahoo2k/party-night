@@ -1302,3 +1302,10 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   called the same letter share a card). Solve attempts get a card too. Reveal time grows to fit. The list below
   stays as the summary. Generic `data-sfx`/`data-sfxat` sounds on TV screens (js/tv.js).
 - Checked: browser runs of both (cards, flips, red X, tile timing), all tests.
+
+## 2026-12-01 · Hot Potato: steady clock, answers in big letters (Tom's video)
+- The clock flickered between "7" and "0:07": the shell rewrites every `.clock` each second while the game updated
+  its own. The game's clock is now `.pclock` (only the game writes it); a hidden `.clock` stays so the shell still
+  ticks and runs the bar.
+- Answers: the latest one in big letters under the ladder with who said it, the ones before it as large chips.
+- Checked: browser run (clock steady, big answer), all tests.

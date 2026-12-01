@@ -3783,3 +3783,16 @@ body[data-game=potato]:not(.phone) .potatostage .pblast h2{font-size:2.6rem;colo
 @keyframes scres{to{opacity:1}}
 @keyframes scmiss{0%{transform:translate(-50%,-50%) scale(1)}30%{transform:translate(calc(-50% - 14px),-50%) rotate(-3deg)}60%{transform:translate(calc(-50% + 14px),-50%) rotate(3deg)}100%{transform:translate(-50%,-50%) rotate(0);opacity:1;border-color:#e0261b;background:#ffe1de}}
 #app.redraw .scall{animation:none!important;opacity:0}
+/* Hot Potato: the clock is the game's own (the shell's .clock stays hidden), answers big */
+.potatostage .pwho .pclock{display:inline-block;font:900 3.4rem/1 Rubik,system-ui;color:#fff4e0;min-width:1.7em;text-align:center;padding:6px 14px;border-radius:14px;background:#ffffff12;margin-top:6px;font-variant-numeric:tabular-nums}
+.potatostage .pwho .pclock.red{color:#ff5a4e;background:#ff5a4e22;animation:pclock .5s ease-in-out infinite alternate}
+.potatostage .plast{margin:4px 0 6px;animation:pop .35s both}
+.potatostage .plast b{display:block;font:900 4rem/1.05 Rubik,system-ui;color:#fff4e0;text-shadow:0 4px 0 #000a}
+.potatostage .plast small{display:block;color:#c8a37a;font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:1rem}
+.potatostage .pwords span{font:800 1.6rem/1.1 Rubik,system-ui;padding:8px 18px}
+.potatostage .pwords span b{font-size:1em;color:#ffc83d;margin:0}
+.potatostage .pwords span small{display:block;font:600 .75rem/1 Outfit,system-ui;opacity:.6;margin:3px 0 0;letter-spacing:.08em;text-transform:uppercase}
+.potatostage .clock[hidden]{display:none!important}
+body[data-game=potato]:not(.phone) .potatostage .plast b{font:900 4.4rem/1.05 Rubik,system-ui!important;color:#fff4e0}
+body[data-game=potato]:not(.phone) .potatostage .pwords span b{font-size:1em!important}
+body[data-game=potato]:not(.phone) .potatostage .pwho .pclock{font:900 3.4rem/1 Rubik,system-ui!important}

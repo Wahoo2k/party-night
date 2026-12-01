@@ -134,7 +134,7 @@ export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, r: s.r + 1, of: s.cats.length, cat: cat(s), li: s.li, letter: LETTERS[s.li % 26], holder: h ? nameOf(s, h) : '',
     order: s.order.map(pid => ({ name: nameOf(s, pid), out: !s.alive.includes(pid), on: pid === h && s.phase === 'live' })),
-    words: s.words.slice(-6), since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
+    words: s.words.slice(-7), since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
     out: s.out ? { name: nameOf(s, s.out.pid), letter: s.out.letter } : null, survivor: s.survivor ? nameOf(s, s.survivor) : null,
     scores: ranking(s).map(r => ({ name: r.name, score: r.score })), eventId: s.eventId, pts: pointsFor(s.li),
   };
@@ -174,10 +174,12 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const ladder = `<div class="pladder">${LETTERS.map((l, i) => `<i class="${i < v.li ? 'done' : i === v.li && v.phase !== 'roundEnd' && v.phase !== 'over' ? 'now' : ''} ${HARD.includes(l) ? 'hard' : ''}">${l}</i>`).join('')}</div>`;
   const seats = `<div class="pseats">${v.order.map(p => `<span class="${p.out ? 'out' : ''} ${p.on ? 'on' : ''}">${esc(p.name)}</span>`).join('')}</div>`;
-  const words = v.words.length ? `<div class="pwords">${v.words.map((w, k) => `<span class="${k === v.words.length - 1 ? 'new' : ''}"><b>${esc(w.L)}</b> ${esc(w.text)} <small>${esc(w.name)}</small></span>`).join('')}</div>` : '';
+  // Every answer in big letters (Tom, 1 Dec): the latest one large, the ones before it under it.
+  const lastW = v.words[v.words.length - 1];
+  const words = v.words.length ? `<div class="plast" key="${v.words.length}"><b>${esc(lastW.text)}</b><small>${esc(lastW.name)}</small></div>${v.words.length > 1 ? `<div class="pwords">${v.words.slice(0, -1).reverse().slice(0, 5).map(w => `<span><b>${esc(w.L)}</b>${esc(w.text.replace(/^./, ''))}<small>${esc(w.name)}</small></span>`).join('')}</div>` : ''}` : '';
   let h = '';
   if (v.phase === 'ready') h = `<p class="pkick">Round ${v.r} of ${v.of}</p><h1 class="pcat">${esc(v.cat)}</h1><p class="say">From A to Z. Name something that starts with the next letter before the fuse burns out. Miss it and you're out; the next player takes the same letter.</p>${bombSvg(1, false)}${seats}<button class="btn ghost" data-host="next">Light it</button>`;
-  if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="clock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><em>+${v.pts}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
+  if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${v.pts}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
   if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><h2>${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2></div>${ladder}${seats}`;
   if (v.phase === 'roundEnd') h = `<p class="pkick">${esc(v.cat)}</p><h1 class="win">${v.survivor ? `${esc(v.survivor)} is the last one standing` : 'All the way to Z!'}</h1>${v.survivor ? `<p class="say">+${SURVIVE} for surviving</p>` : ''}${ladder}${words}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h1 class="win">${esc(v.scores[0].name)} wins</h1>${ladder}`;
@@ -186,7 +188,7 @@ export function renderTV(v, el) {
   // Keep the fuse and the clock moving between redraws.
   clearInterval(fuseTimer);
   if (v.phase === 'live') fuseTimer = setInterval(() => {
-    const f = el.querySelector('.pfuse'), c = el.querySelector('.pwho .clock');
+    const f = el.querySelector('.pfuse'), c = el.querySelector('.pwho .pclock');
     if (!f) return clearInterval(fuseTimer);
     const left = Math.max(0, v.deadline - Date.now()), frac = Math.max(0.04, left / v.fuse);
     f.setAttribute('stroke-dasharray', `${frac.toFixed(3)} 1`);
