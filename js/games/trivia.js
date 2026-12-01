@@ -13,6 +13,12 @@ export const meta = {
 
 export const VALUES = [100, 200, 300, 400];
 const COLS = 4;
+// Put on the spot (Tom, 30 Nov): once a game each player can skip the buzzers and make someone else answer.
+// Right: they get the points as usual. Wrong: they lose nothing, and the caller gets half the clue's value.
+export const SPOTS = 1;
+// The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
+export const TIMESUP = ['buzz', 'answer', 'finalAnswer', 'finalWager'];
+export const REV = '2026-11-30-spot';
 export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 4500, wager: 20000, finalWager: 30000, finalAnswer: 35000, finalStep: 4500 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -111,8 +117,10 @@ function reveal(s, now, right) {
 function judge(s, pid, text, now) {
   const right = isRight(text, clue(s).a);
   const amt = s.bet || value(s) * (right && isBonus(s) ? 2 : 1);
-  s.scores[pid] += right ? amt : -amt;
-  s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt };
+  const spot = s.spot && s.spot.target === pid ? s.spot : null;
+  s.spot = null;
+  if (spot && !right) { const half = Math.round(value(s) / 2); s.scores[spot.by] += half; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: 0, spotBy: spot.by, half }; }
+  else { s.scores[pid] += right ? amt : -amt; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt, spotBy: spot?.by }; }
   s.attempts = [...(s.attempts || []), s.lastAnswer];
   event(s, right ? 'right' : 'wrong');
   if (right) { s.picker = pid; return reveal(s, now, true); }
@@ -170,6 +178,16 @@ export function act(s, pid, a, now = Date.now()) {
     s.phase = 'answer';
     s.deadline = now + TIMES.answer;
     event(s, 'buzz');
+  } else if ((s.phase === 'buzz' || s.phase === 'read') && a.type === 'spot') {
+    s.spotsUsed ??= {};
+    const t = a.target;
+    if ((s.spotsUsed[pid] || 0) >= SPOTS || s.buzzer || t === pid || !P(s, t) || s.locked.includes(t) || s.locked.includes(pid)) return s;
+    s.spotsUsed[pid] = (s.spotsUsed[pid] || 0) + 1;
+    s.spot = { by: pid, target: t };
+    s.buzzer = t;
+    s.deadline = now + (s.phase === 'read' ? readTime(clue(s).q) : 0) + TIMES.answer + 3000;   // still reading: they get the rest of it
+    s.phase = 'answer';
+    event(s, 'spot');
   } else if (s.phase === 'answer' && a.type === 'answer' && pid === s.buzzer) judge(s, pid, a.text, now);
   else if (s.phase === 'wager' && a.type === 'bet' && pid === s.picker) {
     const max = Math.max(s.scores[pid], VALUES[VALUES.length - 1]);
@@ -190,8 +208,9 @@ export function act(s, pid, a, now = Date.now()) {
 export function hostAct(s, a, now = Date.now()) {
   if (a === 'overrule' && s.phase === 'reveal' && s.lastAnswer && !s.lastAnswer.right) {
     // The room says the answer should count: undo the penalty and award it.
-    const { pid, amt } = s.lastAnswer;
-    s.scores[pid] += amt * 2;
+    const { pid, amt, half, spotBy } = s.lastAnswer;
+    if (half) { s.scores[spotBy] -= half; s.scores[pid] += value(s); s.lastAnswer.amt = value(s); s.lastAnswer.half = 0; }   // on the spot: the caller's half goes back
+    else s.scores[pid] += amt * 2;
     s.lastAnswer.right = true; s.lastAnswer.overruled = true;
     s.picker = pid;
     s.revealRight = true;
@@ -254,6 +273,7 @@ export function cue(s) {
 export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'buzz') return { id: s.eventId, sound: 'join', say: nameOf(s, s.buzzer) };
+  if (s.lastEvent === 'spot') return { id: s.eventId, sound: 'twist', say: '' };
   if (s.lastEvent === 'right') return { id: s.eventId, sound: 'safe', say: s.phase === 'finalReveal' ? '' : 'Correct!' };
   if (s.lastEvent === 'bonusTile') return { id: s.eventId, sound: 'twist', say: 'Double value!' };
   if (s.lastEvent === 'wrong') return { id: s.eventId, sound: 'death', say: '' };
@@ -286,8 +306,8 @@ export function tvView(s, now = Date.now()) {
   };
   if (s.cur) Object.assign(v, { cur: s.cur, cat: CATEGORIES[s.cats[s.cur.c]].name, value: s.bet || value(s), q: s.phase === 'wager' ? null : clue(s).q, wagerTile: isWager(s, s.cur.c, s.cur.r), bonus: isBonus(s) });
   if (s.phase === 'buzz' || s.phase === 'answer') v.lockedNames = s.locked.map(p => nameOf(s, p));
-  if (s.phase === 'answer') v.buzzer = nameOf(s, s.buzzer);
-  if (s.phase === 'reveal') Object.assign(v, { attempts: (s.attempts || []).slice(0, -1).map(a => ({ ...a, name: nameOf(s, a.pid) })), answer: clue(s).a[0], last: s.lastAnswer ? { ...s.lastAnswer, name: nameOf(s, s.lastAnswer.pid) } : null, right: s.revealRight });
+  if (s.phase === 'answer') { v.buzzer = nameOf(s, s.buzzer); if (s.spot) v.spotBy = nameOf(s, s.spot.by); }
+  if (s.phase === 'reveal') Object.assign(v, { attempts: (s.attempts || []).slice(0, -1).map(a => ({ ...a, name: nameOf(s, a.pid), byName: a.spotBy ? nameOf(s, a.spotBy) : '' })), answer: clue(s).a[0], last: s.lastAnswer ? { ...s.lastAnswer, name: nameOf(s, s.lastAnswer.pid), byName: s.lastAnswer.spotBy ? nameOf(s, s.lastAnswer.spotBy) : '' } : null, right: s.revealRight });
   if (s.phase.startsWith('final') || s.phase === 'over') {
     const f = final(s);
     v.final = { cat: f.cat, q: s.phase === 'finalWager' ? null : f.q, answer: s.phase === 'finalReveal' || s.phase === 'over' ? f.a[0] : null };
@@ -309,8 +329,8 @@ export function phoneView(s, pid) {
     v.open = []; s.tiles.forEach((col, c) => col.forEach((on, r) => on && v.open.push({ c, r })));
   }
   if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = s.bet || value(s); v.row = s.cur.r; v.bonus = isBonus(s); if (s.phase !== 'wager') v.q = clue(s).q; }
-  if (s.phase === 'buzz' || s.phase === 'read') v.locked = s.locked.includes(pid);
-  if (s.phase === 'answer') { v.isBuzzer = s.buzzer === pid; v.buzzer = nameOf(s, s.buzzer); }
+  if (s.phase === 'buzz' || s.phase === 'read') { v.locked = s.locked.includes(pid); v.spots = SPOTS - (s.spotsUsed?.[pid] || 0); if (v.spots > 0 && !v.locked) v.targets = s.players.filter(p => p.pid !== pid && !s.locked.includes(p.pid)).map(p => ({ pid: p.pid, name: p.name })); }
+  if (s.phase === 'answer') { v.isBuzzer = s.buzzer === pid; v.buzzer = nameOf(s, s.buzzer); if (s.spot) { v.spotBy = nameOf(s, s.spot.by); v.mySpot = s.spot.by === pid; } }
   if (s.phase === 'wager') v.maxBet = Math.max(s.scores[pid], VALUES[VALUES.length - 1]);
   if (s.phase === 'reveal') { v.answer = clue(s).a[0]; v.last = s.lastAnswer && s.lastAnswer.pid === pid ? s.lastAnswer : null; }
   if (s.phase.startsWith('final')) {
@@ -346,9 +366,9 @@ export function renderTV(v, el) {
   if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone.</p>${boardHtml(v)}`;
   if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div><p class="muted">Get ready to buzz…</p>`, 'zoom');
   if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div><p class="say buzzopen">Buzz in now! <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
-  if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div><div class="buzzed">${esc(v.buzzer)}</div><p class="say">is answering… <span class="clock">${v.left}</span></p>`);
+  if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div>${v.spotBy ? `<p class="spotby">🎯 ${esc(v.spotBy)} put</p>` : ''}<div class="buzzed">${esc(v.buzzer)}</div><p class="say">${v.spotBy ? 'on the spot! Wrong costs them nothing; ' + esc(v.spotBy) + ' gets half.' : 'is answering…'} <span class="clock">${v.left}</span></p>`);
   if (v.phase === 'wager') h = `<div class="tclue zoom wagercard"><h2>Wager Tile!</h2><p class="say">${esc(v.picker)} is placing a bet on <b>${esc(v.cat)}</b>.</p><p class="clock">${mmss(v.left)}</p></div>`;
-  if (v.phase === 'reveal') h = card(`<div class="tq">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ✗ −${pts(a.amt)}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : `✗ −${pts(v.last.amt)}`}</div>` : '<div class="judge">Nobody got it.</div>'}<div class="tanswer">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
+  if (v.phase === 'reveal') h = card(`<div class="tq">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ${a.half ? `✗ on the spot · ${esc(a.byName || '')} +${pts(a.half)}` : `✗ −${pts(a.amt)}`}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : v.last.half ? `✗ on the spot · ${esc(v.last.byName || '')} +${pts(v.last.half)}` : `✗ −${pts(v.last.amt)}`}</div>` : '<div class="judge">Nobody got it.</div>'}<div class="tanswer">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
   if (v.phase === 'finalWager') h = `<div class="tclue zoom"><p class="tcl-cat">Final Bet</p><div class="tq">${esc(v.final.cat)}</div><p class="say">Everyone bet on your phone, from 0 up to your score.</p><div class="meter"><span style="width:${(100 * v.betsIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
   if (v.phase === 'finalAnswer') h = `<div class="tclue"><p class="tcl-cat">Final Bet · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone.</p><div class="meter"><span style="width:${(100 * v.answersIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
   if (v.phase === 'finalReveal' || v.phase === 'over') {
@@ -359,6 +379,7 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
+let spotOpen = false;   // the on-the-spot list stays open across redraws while the clue is up
 export function renderPhone(v, el, send) {
   let h = '';
   const top = v.cat ? `<p class="muted">${esc(v.cat)} · ${pts(v.value)}</p>` : '';
@@ -367,8 +388,9 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'pick') h = `<h2>${esc(v.picker)} is picking</h2><p class="say">Get your buzzer finger ready.</p><p class="muted">Your score: ${pts(v.score)}</p>`;
   else if (v.phase === 'read' || v.phase === 'buzz') {
     const ready = v.phase === 'buzz' && !v.locked;
-    h = `${top}<p class="tq small">${esc(v.q)}</p><button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>`;
+    h = `${top}<p class="tq small">${esc(v.q)}</p><button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length ? `<details class="spotpick" ${spotOpen ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(once a game)</span></summary><p class="muted small">They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : ''}`;
   } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.value && v.isPicker && v.phase === 'answer' ? 'Your answer' : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" required><button class="btn" type="submit">Answer</button></form>`;
+  else if (v.phase === 'answer' && v.spotBy) h = `${top}<h2>🎯 ${esc(v.buzzer)} is on the spot</h2><p class="say">${v.mySpot ? 'Your call! Half the points to you if they miss.' : `${esc(v.spotBy)} picked them.`}</p>`;
   else if (v.phase === 'answer') h = `${top}<h2>${esc(v.buzzer)} buzzed in</h2><p class="say">Fingers crossed they're wrong…</p>`;
   else if (v.phase === 'wager' && v.isPicker) h = `<h2>Wager Tile!</h2><p class="say">Category: <b>${esc(v.cat)}</b></p><form id="wf"><label for="bet">Bet 5 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="5" max="${v.maxBet}" step="5" value="${Math.min(v.maxBet, Math.max(100, Math.round(v.score / 2 / 100) * 100))}" required><button class="btn" type="submit">Lock in bet</button></form>`;
   else if (v.phase === 'wager') h = `<h2>Wager Tile!</h2><p class="say">${esc(v.picker)} is betting.</p>`;
@@ -383,6 +405,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-tile]').forEach(b => (b.onclick = () => { const [c, r] = b.dataset.tile.split(',').map(Number); send({ type: 'pick', c, r }); }));
   const bz = el.querySelector('[data-buzz]');
   if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.classList.add('hit'); try { navigator.vibrate?.(60); } catch {} send({ type: 'buzz' }); });
+  const sp = el.querySelector('.spotpick'); if (sp) sp.ontoggle = () => (spotOpen = sp.open); else if (v.phase !== 'read' && v.phase !== 'buzz') spotOpen = false;
+  el.querySelectorAll('[data-spot]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-spot]').forEach(x => (x.disabled = true)); send({ type: 'spot', target: b.dataset.spot }); }));
   const tf = el.querySelector('#tf');
   if (tf) { tf.querySelector('input').focus(); tf.onsubmit = e => { e.preventDefault(); tf.querySelector('button').disabled = true; send({ type: 'answer', text: tf.querySelector('input').value.trim() }); }; }
   const wf = el.querySelector('#wf') || el.querySelector('#fw');

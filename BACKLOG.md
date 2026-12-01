@@ -1092,3 +1092,12 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   End screen podium shows even when everyone ends on 0.
 - Checked: unit run (early tap ignored, non-owner ignored, owner advances, safety timeout ends the game); all tests.
   Not checked on a real TV/phone.
+
+## 2026-11-30 · Trivia Board: fewer "Time's up", Put someone on the spot
+- "Time's up" was said whenever any clock ran out, including when a clue finished reading (buzzers opening) and when a
+  reveal moved on. Now a game can list the phases where it fits (`TIMESUP`); Trivia uses buzz, answer and the final.
+  Games without a list skip reveal/read/score-type phases.
+- New: once a game each player can skip the buzzers and put someone on the spot from their phone. That player must
+  answer; right scores as usual, wrong costs them nothing and the caller gets half the clue. TV shows who called it.
+  Overrule on a spot miss gives the points back properly. How-to-play updated.
+- Checked: unit run, browser run (phone picker, TV card), all tests. Not on a real TV. No new recorded lines.

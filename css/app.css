@@ -3503,3 +3503,6 @@ body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 .sug{margin:10px 0;padding:10px 12px;border-radius:14px;background:#FFC83D22;border:2px solid #FFC83D88}
 .sug p{margin:0 0 8px;font-weight:700}.sug .row{display:flex;gap:8px}
 .sknext{margin:10px 0 0;text-align:center;font-weight:700;opacity:.85}
+.spotby{margin:6px 0 0;font-weight:800;color:var(--gold,#ffc94a)}
+.spotpick{margin-top:14px;text-align:center}.spotpick summary{cursor:pointer;font-weight:700;padding:10px;border-radius:12px;background:rgba(255,255,255,.08)}
+.spotpick .row{justify-content:center;gap:8px;margin-top:8px}

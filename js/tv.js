@@ -1902,6 +1902,9 @@ function timerBar() {
   if (wantsBed) startBed(tense || (barTotal >= 12000 && left <= 10000) ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
 }
 setInterval(timerBar, 1000);
+// "Time's up" only when players were racing a clock: a game can list those phases (TIMESUP); otherwise skip phases
+// that only show something (a reveal, reading a clue, scores), where the clock running out is just the show moving on.
+const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
 
 setInterval(() => {
   if (!host.state || host.paused || stand.el || openHold) return;   // paused, the standings are up, or the host is still explaining
@@ -1910,7 +1913,7 @@ setInterval(() => {
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
   game().tick(host.state, Date.now());
-  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over') banter('timesup', 0.5); return changed(); }
+  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) banter('timesup', 0.5); return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKey(tvView()) !== lastViewKey) render();
