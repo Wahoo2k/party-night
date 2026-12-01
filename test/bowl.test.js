@@ -11,7 +11,7 @@ for (let g = 0; g < 1200; g++) {
   }
   if (s.phase !== 'over') { if (!fails) console.log('stuck', s.phase, s.round); fails++; }
   // every name got guessed once per round
-  else assert.equal(s.teamScore[0] + s.teamScore[1], s.names.length * 3);
+  else assert.equal(s.teamScore[0] + s.teamScore[1] - (s.callPts?.[0] || 0) - (s.callPts?.[1] || 0), s.names.length * 3);   // plus points for calling it right
   prev = s;
 }
 // guessers never see the card; stale taps are ignored

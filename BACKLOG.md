@@ -1136,3 +1136,13 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Not added to Room Meter (its answers are meant to stay anonymous; a right read would give a friend's answer away),
   Crowd Says (team faceoff) or Two Truths (already guessing a person). Would You Rather / Hot Take have it.
 - Checked: unit run (reads wait for both taps, all right reads paid), all tests.
+
+## 2026-11-30 · Clue games: type your guess, call it (js/games/watch.js)
+- Don't Say It, Salad Bowl, Picture Charades: guessers can type on their phones as well as shout; a typed guess that
+  matches the card (a typo allowed from 5 letters, two from 9, "the" ignored) counts as got by itself, credited to
+  the typist. Remote players can play. The TV and clue-giver's phone show the last few typed guesses.
+- Don't Say It, Salad Bowl: while a team gets ready, the other team calls Over/Under on how many they'll get (line =
+  their average so far, ½ past it, at least 1½). Majority of the calling team right → +1 for their team; a split
+  team makes no call. Shown on the turn-end screen. Yes, No, Maybe left as is (everyone already asks questions).
+- Checked: new test/watch.test.js, bowl invariant adjusted for call points, browser run on Salad Bowl (call buttons,
+  typed guess on phone and TV ticker), all tests. Not on a real TV/phone.
