@@ -1030,3 +1030,18 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   room by itself (saved code and name).
 - The check also watches `js/play.js` and `js/games/list.js`.
 - Not checked: the reload itself (the checker is off in local mode); watch for a phone or TV reloading at a bad moment.
+
+## 2026-11-30 (evening): GOAT Toss podium, final count-up, looser word filter, no flashing redraws
+- **GOAT Toss had no podium or end screen** (Tom's photo): it shows scores as chips, not a score list, so the
+  ceremony, the end screen and tonight's points found nothing. They now fall back to the score chips along the
+  bottom, like the standings do (`sortedStand()`), for every game without a list (not team games, not Imposter).
+  Checked: a bot game of GOAT Toss to the end shows the ceremony and then the end screen.
+- **Final scores count-up** (Tom: his big last roll jumped straight to the winner): when the game's last move changed
+  the scores, a "Final scores" screen counts everyone up from before that move to the end (+N badges, drumroll, a
+  ding) for ~3.8 s, then the ceremony. Scores before each update are kept in `changed()`. Not seen in a browser (the
+  test games didn't end on a scoring move).
+- **Word filter** (Tom: "cat poop" was refused): poop, butt, crap and damn are allowed in names and answers; swearing,
+  slurs and sexual words still blocked. Kids' games still swap the silly ones out.
+- **Flashing on the TV** (Tom: would-you-rather answers kept flashing): a TV redraw that's only an update (a vote came
+  in) no longer replays entrance animations on question and answer content (`#app.redraw`); new screens still
+  animate.

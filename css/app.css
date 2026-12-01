@@ -3472,3 +3472,17 @@ body.onstage[data-game=spin] .stage .solvebox .solvetext{font-size:32px;height:5
 body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 .smartbet{display:block;width:100%;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#2ED3B7;color:#14123A;font:800 17px Outfit,sans-serif;text-align:left}
 .smartbet small{display:block;font:600 13px Outfit,sans-serif;opacity:.85;margin-top:2px}
+/* "Final scores" count-up before the podium (finalCount in js/tv.js) */
+.finalcount{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 35%,#2a2370ee,#14123Af2 70%);animation:endin .3s both}
+.finalcount h2{margin:0;font:900 clamp(34px,calc(3.6*var(--vw,1vw)),64px) Rubik,Outfit,sans-serif;color:#FFC83D}
+.fcrows{display:grid;gap:10px;min-width:min(90vw,640px)}
+.fcrow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:16px;padding:10px 18px;border-radius:18px;background:#ffffff10;font:800 clamp(20px,calc(2*var(--vw,1vw)),36px) Outfit,sans-serif}
+.fcrow.moved{background:#FFC83D22;box-shadow:0 0 0 2px #FFC83D66}
+.fcrow i{width:1.8em;height:1.8em;border-radius:50%;background:var(--pc);display:grid;place-items:center;overflow:hidden;font-style:normal}
+.fcrow i img{width:100%;height:100%;object-fit:cover}
+.fcrow span{font:900 1.3em Rubik,Outfit,sans-serif;color:#FFC83D;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.fcrow em{font-style:normal;font-weight:900;padding:2px 12px;border-radius:99px;animation:ssin .4s .3s both}
+.fcrow em.up{background:#2ED3B7;color:#14123A}.fcrow em.down{background:#FF5A4E;color:#fff}
+/* A TV redraw that only updates a screen (a vote came in) doesn't replay the entrance animations (Tom, 30 Nov: the
+   would-you-rather answers kept flashing). New screens still animate in. */
+#app.redraw :is(.ans,.wyr div,.quote,.author,.hqopt,.dbopt,.tcard p,.roster .chip,.panel),#app.redraw.enter>*,#app.redraw .stage.enter .panel{animation:none!important}

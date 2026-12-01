@@ -169,6 +169,27 @@ function ensureFaces() {
 // (?standgap=<seconds> sets the wait; the ?local=1 test mode shows none unless it is given, so tests run undisturbed.)
 const sq = new URLSearchParams(location.search), STAND_GAP = (+sq.get('standgap') || (sq.has('local') ? 1e9 : 70)) * 1000, STAND_MS = 5000;
 let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
+const sortedStand = () => { const l = standList(); return l ? [...l].sort((a, b) => b.score - a.score) : null; };
+let preOver = {};
+// "Final scores": everyone's score counts up from where it stood before the last move to where it ended. Returns how
+// long it runs (0 when nothing changed at the very end).
+function finalCount() {
+  const list = sortedStand(); if (!list || list.length < 2) return 0;
+  const rows = list.map(r => ({ ...r, from: preOver[r.name] ?? r.score }));
+  if (rows.every(r => r.from === r.score)) return 0;
+  const faceOf = n => host.players.find(p => p.name === n)?.face;
+  const el = document.createElement('div'); el.className = 'finalcount';
+  el.innerHTML = `<h2>Final scores</h2><div class="fcrows">${rows.map(r => { const f = faceOf(r.name), d = r.score - r.from; return `<div class="fcrow ${d ? 'moved' : ''}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', d > 0 ? 'wow' : 'happy')}</i><b>${esc(r.name)}</b><span data-from="${r.from}" data-to="${r.score}">${r.from.toLocaleString()}</span>${d ? `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()}</em>` : ''}</div>`; }).join('')}</div>`;
+  document.body.append(el);
+  const t0 = performance.now() + 500, dur = 1600;
+  const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+    el.querySelectorAll('[data-to]').forEach(n => { const a = +n.dataset.from, b = +n.dataset.to; n.textContent = Math.round(a + (b - a) * e).toLocaleString(); });
+    if (k < 1 && el.isConnected) requestAnimationFrame(step); else if (sfx.on) play('ding'); };
+  requestAnimationFrame(step);
+  if (sfx.on) play('drumroll');
+  setTimeout(() => el.remove(), 3900);
+  return 3800;
+}
 function standList() {
   const l = scoreList(); if (l) return l;
   const vals = scoreShow.game === host.gameId ? Object.entries(scoreShow.vals) : [];   // the score chips along the bottom
@@ -252,7 +273,7 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = scoreList() && [...scoreList()].sort((a, b) => b.score - a.score), top = sl && sl.length >= 2 && sl[0].score > 0 ? sl.slice(0, 3) : [];
+  const sl = host.gameId !== 'imposter' && !game().meta.teams ? sortedStand() : null, top = sl && sl.length >= 2 && sl[0].score > 0 ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const pod = top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
   const cards = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
@@ -765,6 +786,8 @@ let lastEventId = 0;
 let lastViewKey = '';
 const viewKey = v => JSON.stringify({ ...v, left: 0 });
 function changed() {
+  // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
+  if (host.state && host.state.phase !== 'over') { const l = sortedStand(); if (l) preOver = Object.fromEntries(l.map(r => [r.name, r.score])); }
   ensureFaces();
   stretch();
   save();
@@ -890,9 +913,15 @@ function announce() {
   const line = g.narration(s);
   if (openHold?.pending) { if (line) { openHold.pending = false; openHold.at = Date.now(); openHold.min = Date.now() + ((c && sfx.on ? c.wait : 0) || 0) + 1500; } else openHold = null; }
   // Game over with a score table: the shared winners' ceremony replaces the game's own title card.
-  if (s.phase === 'over' && host.gameId !== 'imposter' && ceremony()) {
-    sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
-    const l = scoreList(); setTimeout(() => { if (host.state?.phase === 'over') banter(l && l[0].score === l[1]?.score ? 'tie' : 'winner'); }, 8000);
+  // First the last points land: a short "Final scores" count-up (Tom, 30 Nov: a big last roll jumped straight to the
+  // winner), then the ceremony.
+  const ending = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (sortedStand() || game().meta.teams);
+  if (ending) {
+    const wait = finalCount();
+    const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
+      sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
+      const l = scoreList(); setTimeout(() => { if (host.state?.phase === 'over') banter(l && l[0].score === l[1]?.score ? 'tie' : 'winner'); }, 8000); };
+    if (wait) setTimeout(go, wait); else go();
     return;
   }
   if (s.phase === 'over') setTimeout(() => { if (host.state?.phase === 'over') banter('gameover'); }, 4500);
@@ -1119,6 +1148,8 @@ let ceremonyOff = null;
 function ceremony() {
   const v = tvView();
   let list = Array.isArray(v.scores) && v.scores.length >= 2 && v.scores[0]?.name ? v.scores : null;
+  // Games that don't list scores (GOAT Toss, Tom 30 Nov) use the score chips along the bottom of their screen.
+  if (!list && !game().meta.teams) list = sortedStand();
   if (!list && Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') list = [...v.teams].sort((a, b) => b.score - a.score);
   if (!list || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   ceremonyOff?.();
@@ -1160,7 +1191,7 @@ function countNight() {
   const row = n => (t.by[n] = t.by[n] || { wins: 0, podiums: 0, games: 0, last: 0 });
   host.players.forEach(p => row(p.name).games++);
   let winners = [];
-  const list = Array.isArray(v.scores) && v.scores[0]?.name ? v.scores : null;
+  const list = (Array.isArray(v.scores) && v.scores[0]?.name ? v.scores : null) || (!game().meta.teams ? sortedStand() : null);
   if (list && host.gameId !== 'imposter') {
     const key = ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
     winners = key ? list.filter(p => p[key] === list[0][key]).map(p => p.name) : [list[0].name];
@@ -1746,7 +1777,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; game().renderTV(v, app); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); game().renderTV(v, app); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.
