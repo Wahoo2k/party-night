@@ -28,6 +28,10 @@ let name = store.get('pg-name') || '';
 let pid = null;
 let room = null;
 let lastView = '';
+// Phones pick up a new version by themselves too, between games: on the join screen, in the lobby or after a game,
+// never while someone is typing. Checked every few minutes and when the phone comes back to the app. A reloaded
+// phone rejoins its room by itself.
+import('./fresh.js').then(m => m.watchFresh(() => { const ph = (() => { try { return JSON.parse(lastView || '{}').phase; } catch { return ''; } })(); return !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && (!lastView || ph === 'lobby' || ph === 'over'); })).catch(() => {});
 let heard = 0;
 let hello = null;
 let myFace = null;

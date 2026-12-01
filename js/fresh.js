@@ -1,7 +1,7 @@
 // Picks up a new version by itself. A TV app can sit open on the menu for days, so the page it loaded goes stale.
-// Every few minutes, while the menu is showing, this asks the server whether the page's own files have changed.
+// Every few minutes, while no game is running, this asks the server whether the page's own files have changed.
 // If so it refreshes the browser's copies of every file the page uses and reloads. Never during a game.
-const KEYS = ['css/app.css', 'js/tv.js', 'js/ui.js', 'js/games/index.js'];
+const KEYS = ['css/app.css', 'js/tv.js', 'js/ui.js', 'js/play.js', 'js/games/index.js', 'js/games/list.js'];
 const tag = async u => { const r = await fetch(u, { method: 'HEAD', cache: 'no-store' }); return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : ''; };
 export function watchFresh(idle, every = 180000) {
   if (new URLSearchParams(location.search).has('local')) return;

@@ -71,7 +71,9 @@ const lastActN = {};
 let viewSeq = Date.now();
 let lastPhase = '';
 
-import('./fresh.js').then(m => m.watchFresh(() => !!document.querySelector('.hub'))).catch(() => {});
+// New versions arrive by themselves whenever no game is running (the menu, choosing a game, waiting for players), not
+// only on the menu (Tom, 30 Nov: he had to quit the TV app to get changes). Never mid-game or during the podium.
+import('./fresh.js').then(m => m.watchFresh(() => !!document.querySelector('.hub') || (!host.state && !host.intro && !walk.on && !document.querySelector('.ceremony')))).catch(() => {});
 const game = () => GAMES[host.gameId];
 // A host line for a moment, in the right voice for the game on screen (kids' games get the gentle set).
 const hostLine = m => quip(m, { game: host.gameId, kids: !!host.settings.kids || !!game()?.meta.kids });

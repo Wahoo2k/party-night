@@ -1019,3 +1019,14 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   bet box takes any dollar amount (step 1).
 - Checked: all tests; local browser runs of Solve it, the final round with a bet, the end screen and the vote. Not
   checked: the real TV.
+
+## 2026-11-30 (evening): New versions arrive by themselves (TV and phones)
+- Tom had to quit the TV app or phone app to get changes. The TV already checked for a new release every 3 minutes
+  (`js/fresh.js`) but reloaded only while the menu (`.hub`) was showing, and phones never checked.
+- TV: now also reloads whenever no game is running (choosing a game, waiting for players), never mid-game, during an
+  intro or walkthrough, or while the podium is up.
+- Phones: the same check (every 3 minutes and when the phone comes back to the app), reloading only on the join
+  screen, in the lobby or after a game, and never while something is focused for typing. A reloaded phone rejoins its
+  room by itself (saved code and name).
+- The check also watches `js/play.js` and `js/games/list.js`.
+- Not checked: the reload itself (the checker is off in local mode); watch for a phone or TV reloading at a bad moment.
