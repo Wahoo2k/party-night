@@ -1477,3 +1477,6 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - End screen (Tom's photo: "really small standings and podium"): with six cards in one row the whole screen shrank to
   fit the width. The cards now wrap (two per row with four, three per row with five or six), and the screen may grow up
   to 1.3× to fill a big TV. "1 pt" not "1 pts". Checked at 960×540.
+- Pin Drop phone (Tom: the first pinch often took a few tries): every update from the TV during a turn (other
+  players pinning) rebuilt the map and dropped the gesture in progress. The map now stays put unless the place or a
+  twist on that phone changes (checked: 10 updates in 3 s, built once). REV bumped.
