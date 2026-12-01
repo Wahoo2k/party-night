@@ -1059,3 +1059,12 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checked: all tests (potato test updated for typed rules); in a local browser: a taken letter keeps the toss off, a
   free one turns it on, the toss lands, the TV board and answers update; a phone joining a new room got its
   character back. Not checked: real phones, by ear.
+
+## 2026-11-30 (evening): Questions remembered per TV, not per room
+- Tom: a Tall Tales fact came back a few games later. Games already skip their recent questions, but only via the
+  last game's saved state (room data), which a new room, a reset or another browser/app loses. Now the TV keeps its
+  own list of what each game has shown (`pg-seen`, every `used…` list a game's state carries), merged into the game's
+  "recent" before setup and saved after. Each game remembers about 60% of its list (`SEEN_CAP`, measured: Tall Tales
+  49 of 82 facts, Spin & Solve 80 of 134 puzzles, Crowd Says 47 of 79, Fill in the Funny 87 of 146, …), so there is
+  always fresh material and the game's own fallback never kicks in.
+- Checked: all tests; a local game starts normally. Not checked: across many real games.

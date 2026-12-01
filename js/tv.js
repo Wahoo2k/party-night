@@ -1295,8 +1295,13 @@ function startGame(again) {
   if (freeTry) { const id = host.gameId; clearTimeout(tryTimer); tryTimer = setTimeout(() => { if (host.state && host.gameId === id) markTried(id); }, 3 * 60000); }
   // The audience gets promoted into open seats for the next game.
   while (host.audience.length && host.players.length < game().meta.max) host.players.push(host.audience.shift());
-  const prev = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
-  host.state = game().setup(host.players, Math.random, prev, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
+  const prev0 = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
+  // What this TV has shown before in this game (questions, facts, puzzles…), kept apart from the room so it survives
+  // new rooms and resets (Tom, 30 Nov: a Tall Tales fact came back a few games later).
+  const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
+  for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep());
+  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), custom: (host.custom || []).map(c => c.text) });
+  { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (/^used[A-Z]/.test(k) && Array.isArray(arr)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
   introArt = true;
@@ -1322,6 +1327,10 @@ setInterval(() => {
   openHold = null; lastSent = {}; save(); changed();
 }, 300);
 
+// How many past questions the TV remembers per game: about 60% of each game's list, so there's always fresh material
+// (measured 30 Nov; games not listed keep 30).
+const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 26, oneword: 120, story: 18, imposter: 70, bluff: 49, whosaid: 43, trivia: 29, spin: 80, crowd: 47, funny: 87 };
+const seenKeep = () => SEEN_CAP[host.gameId] || 30;
 let standPass = false;
 function hostAction(a) {
   if (a.startsWith('mode:') && GAME_MODES[host.gameId]?.to === a.slice(5)) { host.gameId = a.slice(5); return changed(); }
