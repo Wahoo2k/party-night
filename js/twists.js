@@ -181,8 +181,11 @@ export function twPhoneHtml(tw) {
     : open === 'bet' && tw.bet ? list('bet', `Back someone to top this round: +${tw.unit} if they do, −${tw.half} if not. Who?`) : '';
   if (tw.locked) return dbl + (betBtn && tw.bet ? `<div class="twbar after">${betBtn}</div>${lists}<p class="muted small center">While you wait: bet on who tops the round.</p>` : '');
   const any = tw.down || tw.steal || tw.freeze || tw.bet;
-  return `${dbl}${boost}<div class="twbar">${btn('down', 'Double', tw.down)}${tw.sharp ? btn('steal', 'Steal', tw.steal) : ''}${tw.canFreeze ? btn('freeze', 'Freeze', tw.freeze) : ''}${betBtn}</div>${lists}
-  <p class="muted small center">${any ? 'Optional: one twist a round. The TV announces it.' : 'You have used all your twists.'}</p>`;
+  // Compact (sweep, 1 Dec: the twist row and its note took a third of the phone): spent twists drop out, the row is
+  // slimmer, and the note shows on the first round only.
+  if (!any) return dbl + boost;
+  const b2 = (kind, label, n) => (n ? btn(kind, label, n) : '');
+  return `${dbl}${boost}<div class="twbar slim">${b2('down', 'Double', tw.down)}${tw.sharp ? b2('steal', 'Steal', tw.steal) : ''}${tw.canFreeze ? b2('freeze', 'Freeze', tw.freeze) : ''}${tw.targets.length > 1 ? b2('bet', 'Side bet', tw.bet) : ''}</div>${lists}${tw.n <= 1 ? '<p class="muted small center twnote">Optional: one twist a round. The TV announces it.</p>' : ''}`;
 }
 // Wire the bar up. redraw() is called when only the open list changes; the game redraws itself for everything else.
 export function twBind(el, send, redraw) {

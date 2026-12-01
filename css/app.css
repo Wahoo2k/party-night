@@ -3892,3 +3892,9 @@ body.phone #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .actbar{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;padding:8px 12px;margin-bottom:10px}
 .actbar b{font-size:17px}.actbar span{font-size:14px;opacity:.9}
 .listenbar{padding:8px 12px;font-size:15px}
+.twbar.slim{gap:6px;margin:0 0 6px}.twbar.slim .twb{padding:6px 4px;font-size:13px;border-radius:12px}
+.twnote{margin:0 0 6px!important;font-size:12px!important}
+/* Sweep fixes (1 Dec): Million Ladder hides names when three or more share a rung (they piled on top of each other);
+   Picture Charades cards let a long answer take two lines instead of "Watering …". */
+.rung em:has(> .lwho:nth-child(3)) .lwho small{display:none}
+.chcard b{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.1}

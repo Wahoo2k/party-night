@@ -635,7 +635,7 @@ function decorate() {
       else if (host.state && turnSeen.game === host.gameId && turnSeen.who === p.name && turnShown) i.classList.add('avturn');
     }
     // Score chips cut long names short; only the name is clipped, never the character (Tom, 1 Dec: tops cut off).
-    if (el.matches('.srow > span:first-child')) { const n = document.createElement('em'); n.className = 'sname'; n.append(...el.childNodes); el.append(n); }
+    if (el.matches('.srow > span:first-child')) { const n = document.createElement('em'); n.className = 'sname'; n.append(...[...el.childNodes].filter(x => x.nodeType === 3)); el.prepend(n); }   // only the name: a game's own small note under it stays on its own line
     el.prepend(i);
   });
   markFire();

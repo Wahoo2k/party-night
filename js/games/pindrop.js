@@ -4,7 +4,7 @@ import { esc } from '../ui.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec.
-export const REV = '2026-12-01-map4';
+export const REV = '2026-12-01-map5';
 export const meta = {
   id: 'pindrop',
   name: 'Pin Drop',
@@ -757,6 +757,8 @@ export function renderPhone(v, el, send) {
     el.innerHTML = `<p class="tq small pdask"><small>${v.n}/${v.of}</small> ${v.icon} Where is <b>${esc(v.what)}</b>?</p>${twPhoneHtml(v.tw)}
       <div class="pdchips">${CHIPS.map((c, i) => `<button type="button" class="chip" data-jump="${i}">${c[0]}</button>`).join('')}</div>
       <div class="pdpad" id="pdpad" data-key="${esc(key)}" data-tw="${esc(twPhoneHtml(v.tw))}">${mapSvg(pad.box, '<g id="pdlbl" class="pdlbl"></g><g id="pdpin"></g>', 'phone' + (v.where0 !== 'world' ? ' region' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div><div class="pdloupe" id="pdloupe" hidden>${mapSvg([0, 0, 10, 10], '<g class="pdlbl"></g>', 'loupe' + (v.where0 !== 'world' ? ' region' : ''))}<i></i></div><p class="pdhint">Tap to drop your pin · hold for a close-up · pinch or double-tap to zoom</p><button class="btn pdlockbtn" id="pdlock" disabled>Tap the map first</button></div>`;
+    // The map takes exactly the room left above the floating buttons, whatever sits above it (twists, the question).
+    { const pd = el.querySelector('#pdpad'), top = pd.getBoundingClientRect().top + (scrollY || 0); pd.style.height = Math.max(230, Math.min(pd.clientWidth * 1.15, innerHeight - top - 66)) + 'px'; }
     const svg = el.querySelector('#pdpad svg'), loupe = el.querySelector('#pdloupe'), lsvg = loupe.querySelector('svg');
     // Screen point -> map point, and the scale (screen px per map unit).
     const toMap = (x, y) => { const r = svg.getBoundingClientRect(), sc = Math.min(r.width / pad.box[2], r.height / pad.box[3]), ox = r.left + (r.width - pad.box[2] * sc) / 2, oy = r.top + (r.height - pad.box[3] * sc) / 2; return [pad.box[0] + (x - ox) / sc, pad.box[1] + (y - oy) / sc, sc, (x - ox) / (pad.box[2] * sc), (y - oy) / (pad.box[3] * sc)]; };

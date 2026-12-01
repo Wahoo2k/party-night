@@ -1497,3 +1497,20 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - `tools/sweep.mjs`: plays every game at the TV app's size with a small phone (which plays along with ?autoplay) and
   reports text off screen / cut short / overlapping, phone screens that scroll, phones redrawn over and over, and
   whether the end screen appears.
+
+## 2026-12-01 · Quality sweep, part 2: what the full run found
+- Ran `tools/sweep.mjs` over all 65 games (TV app size 960×540, phone 375×667, the phone playing along). No script
+  errors in any game; no phone redrawn over and over; every game that finished showed its end screen (team and
+  secret-role games end on their own result screen with the next-game cards, as designed).
+- Fixed from it:
+  - Twist row on phones: spent twists drop out, the row is slimmer, the "Optional: one twist a round" note shows on
+    the first round only (it took a third of the screen in every game with twists).
+  - Pin Drop: the map takes exactly the room left above the floating buttons, so Lock it in is always on screen.
+  - Score chips: a game's small note under a name (Going Once's "nothing yet") stays on its own line instead of
+    being squeezed into the name and cut short.
+  - Million Ladder: names hide when three or more share a rung (they overlapped).
+  - Picture Charades: long answers wrap instead of "Watering …".
+- Flagged but fine on inspection: playing-card corners and inline story words "overlapping" (by design), a podium
+  mid-animation, callout cards over the blurred result.
+- Still scrolls a little on a small phone (content runs under the floating buttons until you scroll): long idle
+  screens with cheers, Word Turf's captain screen, Going Once's "I'm out". Left as is.
