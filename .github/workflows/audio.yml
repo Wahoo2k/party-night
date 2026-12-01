@@ -8,7 +8,7 @@ on:
         description: What to do
         type: choice
         default: estimate
-        options: [estimate, voices, library, audition, voice, sfx, music]
+        options: [estimate, voices, library, audition, voice, sfx, music, themes]
       voices:
         description: 'audition only: voice names to try, separated by commas'
         default: ''

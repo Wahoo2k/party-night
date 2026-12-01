@@ -1309,3 +1309,16 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   ticks and runs the bar.
 - Answers: the latest one in big letters under the ladder with who said it, the ones before it as large chips.
 - Checked: browser run (clock steady, big answer), all tests.
+
+## 2026-12-01 · Signature themes for six flagship games (Tom: go with the recommendation)
+- audio/THEMES.json: Spin & Solve, Crowd Says, Trivia Board, Hot Potato, Tall Tales, Fill in the Funny each get one
+  original composition in four fixed parts (intro 6 s, calm 56 s, build 6 s, intense 28 s), 2 takes each, made with
+  the ElevenLabs music composition plan (`node tools/eleven.mjs themes`, workflow job `themes`). Negative styles keep
+  out vocals and any imitation of TV show themes.
+- js/sfx.js `startTheme`: Web Audio with exact loop points; the calm part loops while people think, and near the end of
+  a timer (or a `tense` moment) it crossfades into the intense part of the same tune. Ducks under the host like the
+  other music. Games without a theme keep the family beds.
+- Licensing (Tom is on the ElevenLabs Creator plan): Creator allows commercial use except "Studio Games"; a game
+  that has earned under $500k since release (and a developer under $1M last year) counts as an Indie Game, which the
+  exclusion doesn't name. If Couch Commotion ever passes that, ElevenLabs gives 60 days to move to a plan that allows
+  Studio Games (only Enterprise Music does). Not legal advice; an attorney should confirm.

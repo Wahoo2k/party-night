@@ -1,0 +1,36 @@
+{
+  "_about": "Signature music for the flagship games (Tom, 1 Dec). Each file is one composition in four parts so the calm and intense loops share the same tune: intro, calm (looped while people think), build, intense (looped for the last seconds or a tense moment). Times are fixed by the plan; js/sfx.js startTheme loops them exactly. Original music: no imitation of any show's or game's theme. Made by: node tools/eleven.mjs themes",
+  "sections": [["intro", 6000], ["calm", 56000], ["build", 6000], ["intense", 28000]],
+  "games": {
+    "spin": {
+      "global": ["original prime-time game show score", "big band brass hits", "funky clavinet", "slap bass", "tight drums", "bright and optimistic", "instrumental", "120 bpm", "key of B flat major"],
+      "calm": ["relaxed groove", "light brushed drums", "vibraphone melody carrying the main motif", "seamless loop"],
+      "intense": ["same main motif", "full drums with driving hi-hats", "brass stabs", "rising tension", "faster feeling", "seamless loop"]
+    },
+    "crowd": {
+      "global": ["original family TV game show score", "warm horn section", "Hammond organ", "walking bass", "hand claps", "cheerful audience energy", "instrumental", "112 bpm", "key of F major"],
+      "calm": ["bouncy mid-tempo groove", "organ and guitar comping", "the horn motif stated softly", "seamless loop"],
+      "intense": ["same horn motif louder", "snare rolls", "trumpet runs", "suspense before a reveal", "seamless loop"]
+    },
+    "trivia": {
+      "global": ["original modern quiz show score", "pulsing synth bass", "plucked synth arpeggios", "electronic drums", "clever and focused", "instrumental", "124 bpm", "key of D minor"],
+      "calm": ["light thinking groove", "sparse kick and hats", "arpeggio motif", "seamless loop"],
+      "intense": ["same arpeggio motif", "driving four-on-the-floor", "rising filter", "ticking percussion", "countdown tension", "seamless loop"]
+    },
+    "potato": {
+      "global": ["original late-night game show suspense score", "dark jazz trio", "upright bass", "brushed snare", "smoky muted trumpet", "low piano", "grown-up and cool", "instrumental", "96 bpm", "key of C minor"],
+      "calm": ["slow-burning tension", "walking bass", "trumpet motif with space", "seamless loop"],
+      "intense": ["same trumpet motif", "double-time drums", "piano cluster stabs", "racing heartbeat feel", "bomb about to go off", "seamless loop"]
+    },
+    "bluff": {
+      "global": ["original mischievous storyteller score", "pizzicato strings", "bassoon and clarinet", "sneaky tiptoe rhythm", "fireside tall-tale feeling", "instrumental", "104 bpm", "key of G minor"],
+      "calm": ["playful sneaking groove", "pizzicato motif", "light woodblock", "seamless loop"],
+      "intense": ["same motif on full strings", "galloping rhythm", "accordion and fiddle", "the lie is about to be caught", "seamless loop"]
+    },
+    "funny": {
+      "global": ["original comedy panel show score", "quirky indie pop", "ukulele", "whistling melody", "hand claps", "glockenspiel", "cheeky and warm", "instrumental", "116 bpm", "key of A major"],
+      "calm": ["easygoing bounce", "ukulele and claps", "whistled motif", "seamless loop"],
+      "intense": ["same whistled motif", "full drums", "brass section joins", "deadline energy", "seamless loop"]
+    }
+  }
+}

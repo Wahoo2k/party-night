@@ -248,7 +248,53 @@ export function startBed(kind = 'think', theme = '') {
     i++;
   }, b.ms);
 }
-export function stopBed() { clearInterval(bed); bed = null; bedKind = ''; if (bedLoop) stopLoop(bedLoop); bedLoop = ''; stopLoop('bed-think'); stopLoop('bed-hurry'); }
+export function stopBedOnly() { clearInterval(bed); bed = null; bedKind = ''; if (bedLoop) stopLoop(bedLoop); bedLoop = ''; stopLoop('bed-think'); stopLoop('bed-hurry'); }
+export function stopBed() { stopTheme(); stopBedOnly(); }
+
+// A flagship game's own theme (audio/THEMES.json, made by tools/eleven.mjs themes): one recording in four parts.
+// The calm part loops while people think; near the end of a timer (or in a tense moment) it crossfades into the
+// intense part of the same tune, which loops too. Exact loop points, so no jumps.
+export const THEME_PARTS = { intro: [0, 6], calm: [6, 62], build: [62, 68], intense: [68, 96] };
+let theme = null;   // { id, take, buf, src, gain, mode }
+const themeBufs = {};
+export function hasTheme(id) { return rec.sfx.has('theme-' + id); }
+export async function startTheme(id, mode = 'calm') {
+  if (!ready() || quiet.on || !hasTheme(id)) return false;
+  if (theme && theme.id === id && theme.mode === mode) return true;
+  if (theme && theme.id === id && theme.buf) return themeSwitch(mode), true;
+  stopTheme();
+  const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`);
+  const take = takes[Math.floor(Math.random() * takes.length)];
+  const t = (theme = { id, take, mode, buf: null, src: null, gain: null });
+  try {
+    const buf = themeBufs[take] || (themeBufs[take] = await ctx.decodeAudioData(await (await fetch(`audio/sfx/${take}.mp3`)).arrayBuffer()));
+    if (theme !== t) return false;   // stopped while loading
+    t.buf = buf; themePlay(t, mode, 0.8);
+    return true;
+  } catch { if (theme === t) theme = null; return false; }
+}
+function themePlay(t, mode, fade) {
+  const [a, b] = THEME_PARTS[mode] || THEME_PARTS.calm, end = Math.min(b, t.buf.duration);
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = t.buf; src.loop = true; src.loopStart = a; src.loopEnd = end;
+  g.gain.value = 0; g.connect(master); src.connect(g);
+  const lvl = 0.32 * (ducked ? 0.35 : 1);
+  g.gain.linearRampToValueAtTime(lvl, ctx.currentTime + fade);
+  // Calm starts from the top (the intro plays once first); intense starts at its own part.
+  src.start(0, mode === 'calm' ? 0 : a);
+  t.src = src; t.gain = g; t.mode = mode;
+}
+function themeSwitch(mode) {
+  const t = theme; if (!t?.buf || t.mode === mode) return;
+  const old = t.gain, oldSrc = t.src;
+  try { old.gain.cancelScheduledValues(ctx.currentTime); old.gain.setValueAtTime(old.gain.value, ctx.currentTime); old.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2); oldSrc.stop(ctx.currentTime + 1.3); } catch {}
+  themePlay(t, mode, 1.2);
+}
+export function stopTheme() {
+  const t = theme; theme = null;
+  if (t?.src) { try { t.gain.gain.cancelScheduledValues(ctx.currentTime); t.gain.gain.setValueAtTime(t.gain.gain.value, ctx.currentTime); t.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6); t.src.stop(ctx.currentTime + 0.7); } catch {} }
+}
+export const themeOn = () => !!theme;
 
 // Recorded music. Each loop is a file in audio/sfx/ (listed in the manifest); with no file, nothing plays, except the
 // thinking bed and night ambience, which keep their synthesized versions until recorded ones exist.
@@ -270,7 +316,7 @@ export function startLoop(name) {
 }
 export function stopLoop(name) { const a = loops[name]; if (a) { try { a.pause(); } catch {} delete loops[name]; } }
 // Music drops under the narrator while a line is spoken.
-export function duck(on) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); }
+export function duck(on) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(0.32 * (ducked ? 0.35 : 1), ctx.currentTime, 0.15); } catch {} } }
 tap.duck = duck;
 
 // When the TV app goes to the background (another app is opened) or the page is hidden, everything goes silent:

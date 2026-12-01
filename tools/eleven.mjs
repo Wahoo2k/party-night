@@ -7,6 +7,7 @@
 //   node tools/eleven.mjs voice [--game funny] [--limit 50]   narration clips into audio/voice/
 //   node tools/eleven.mjs sfx [--only join,win] [--redo]      sound effects and short stings into audio/sfx/
 //   node tools/eleven.mjs music [--only music-lobby] [--redo] the longer music pieces into audio/sfx/
+//   node tools/eleven.mjs themes [--only spin,crowd] [--takes 2] [--redo]  each flagship game's theme (audio/THEMES.json)
 //
 // The API key is read from the ELEVENLABS_API_KEY environment variable and is never written anywhere.
 // Which voice reads what is set in audio/voices.json. Every command skips files that already exist, so a run that
@@ -182,6 +183,25 @@ if (cmd === 'estimate') {
           catch (e) { if (/credit|quota/i.test(String(e.message))) throw e; console.log(`${s.name}: ${model} failed (${String(e.message).slice(0, 120)}), using eleven_text_to_sound_v2`); return api('/v1/sound-generation?output_format=mp3_44100_128', { ...body, model_id: 'eleven_text_to_sound_v2' }); }
         })();
     fs.writeFileSync(`audio/sfx/${s.name}.mp3`, buf);
+  });
+  const m = manifest();
+  console.log(JSON.stringify({ ...r, soundsOnDisk: m.sfx.length, after: await credits() }));
+  if (r.stopped) process.exitCode = 2;
+} else if (cmd === 'themes') {
+  // One composition per game in fixed parts (intro, calm, build, intense), so the calm and intense loops share a tune.
+  const T = JSON.parse(fs.readFileSync('audio/THEMES.json', 'utf8')), only = flag('only') ? String(flag('only')).split(',') : null, takes = +flag('takes') || 2;
+  const jobs = [];
+  for (const [id, g] of Object.entries(T.games)) if (!only || only.includes(id)) for (let k = 1; k <= takes; k++) { const name = `theme-${id}${k > 1 ? '-' + k : ''}`; if (flag('redo') || !have('sfx', name)) jobs.push({ id, g, name, k }); }
+  console.log(`Making ${jobs.length}: ${jobs.map(j => j.name).join(', ')}`);
+  fs.mkdirSync('audio/sfx', { recursive: true });
+  const local = { intro: g => ['the main motif introduced', 'short pickup'], calm: g => g.calm, build: g => ['build-up', 'drum fill', 'rising'], intense: g => g.intense };
+  const r = await pool(jobs, 2, async j => {
+    const plan = {
+      positive_global_styles: [...j.g.global, ...(j.k > 1 ? ['a different arrangement and a different melody from the first take'] : [])],
+      negative_global_styles: ['vocals', 'singing', 'lyrics', 'spoken word', 'famous theme tunes', 'imitation of any TV show theme'],
+      sections: T.sections.map(([name, ms]) => ({ section_name: name, duration_ms: ms, lines: [], positive_local_styles: local[name](j.g), negative_local_styles: name === 'calm' ? ['loud', 'busy'] : [] })),
+    };
+    fs.writeFileSync(`audio/sfx/${j.name}.mp3`, await api('/v1/music?output_format=mp3_44100_128', { model_id: process.env.ELEVEN_MUSIC_MODEL || 'music_v2_5', composition_plan: plan }));
   });
   const m = manifest();
   console.log(JSON.stringify({ ...r, soundsOnDisk: m.sfx.length, after: await credits() }));

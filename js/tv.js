@@ -11,7 +11,7 @@ import { setVoiceRate } from './ui.js';
 import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
-import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
+import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -2054,7 +2054,10 @@ function timerBar() {
   tbar.classList.toggle('hurry', left <= 10000);
   // A game can ask for the tense music for a moment of its own (Spin & Solve while someone is solving).
   const tense = !!game().tense?.(s);
-  if (wantsBed) startBed(tense || (barTotal >= 12000 && left <= 10000) ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); else stopBed();
+  // A flagship game with its own theme plays that (calm → intense of the same tune); the others use the family beds.
+  const hurryNow = tense || (barTotal >= 12000 && left <= 10000);
+  if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, hurryNow ? 'intense' : 'calm'); }
+  else if (wantsBed) { stopTheme(); startBed(hurryNow ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); } else stopBed();
 }
 setInterval(timerBar, 1000);
 
