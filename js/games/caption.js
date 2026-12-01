@@ -55,6 +55,8 @@ function toVote(s, now, rnd) {
   if (s.order.length < 2) return result(s, now);
   s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote;
 }
+// Tonight's highlights (Tom, 30 Nov): the game's best moment so far, for the end-of-night recap (js/tv.js countNight).
+const topMoment = (s, text, by, n, label) => { if (text && n > 0 && (!s.top || n > s.top.n)) s.top = { text: String(text).slice(0, 90), by, n, label }; };
 function result(s, now) {
   const before = { ...s.scores }, tally = Object.fromEntries(s.order.map(p => [p, 0]));
   Object.values(s.votes).forEach(p => (tally[p] = (tally[p] || 0) + 1));
@@ -65,6 +67,7 @@ function result(s, now) {
   s.order.forEach(p => (s.scores[p] += x * (tally[p] * EACH + (fav2.includes(p) ? FAVORITE : 0))));
   s.mult = x;
   s.result = { before, tally, fav: fav2, crowd };
+  fav2.forEach(p => topMoment(s, s.caps[p], nameOf(s, p), tally[p] * (s.mult || 1), 'Best caption'));
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }

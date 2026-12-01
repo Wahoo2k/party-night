@@ -3524,3 +3524,8 @@ body.finaldouble:not(.phone)::after{content:'FINAL · DOUBLE'}
 .callit{margin-top:16px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center}
 .callit .row{justify-content:center;gap:10px}
 .callres{margin:8px 0}
+.moments{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:12px 0 4px}
+.moments .mom{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.08);text-align:left}
+.moments .mom small{display:block;color:#ffc83d;font-weight:700;opacity:.9}
+.moments .mom b{display:block;font-size:1.15em;font-style:italic;margin:2px 0}
+.moments .mom span{opacity:.75}

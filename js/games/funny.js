@@ -147,7 +147,8 @@ function score(s) {
   const g = { [m.a]: count[m.a] * PTS * mult(s), [m.b]: count[m.b] * PTS * mult(s) };
   // A sweep (every vote) earns a bonus; a blank answer forfeits to the other player.
   [m.a, m.b].forEach(pid => { if (total > 0 && count[pid] === total) g[pid] += 100 * mult(s); });
-  [m.a, m.b].forEach(pid => { if (!m.answers[pid]) g[pid] = 0; });   // the house's answer earns its player nothing
+  [m.a, m.b].forEach(pid => { if (!m.answers[pid]) g[pid] = 0; });
+  [m.a, m.b].forEach(pid => topMoment(s, m.answers[pid], P(s, pid)?.name, count[pid] * mult(s), 'Funniest answer'));   // the house's answer earns its player nothing
   if (!m.answers[m.a] && m.answers[m.b]) g[m.b] += 100 * mult(s);
   if (!m.answers[m.b] && m.answers[m.a]) g[m.a] += 100 * mult(s);
   // The audience's favorite earns a small bonus.
@@ -167,11 +168,14 @@ function nextMatchup(s, now, rnd) {
   s.deadline = now + TIMES.finalWrite;
 }
 
+// Tonight's highlights (Tom, 30 Nov): the game's best moment so far, for the end-of-night recap (js/tv.js countNight).
+const topMoment = (s, text, by, n, label) => { if (text && n > 0 && (!s.top || n > s.top.n)) s.top = { text: String(text).slice(0, 90), by, n, label }; };
 function finalScore(s, now) {
   const count = {};
   Object.values(s.final.votes).forEach(v => (count[v] = (count[v] || 0) + 1));
   Object.entries(count).forEach(([pid, n]) => (s.scores[pid] += n * PTS * 3));
   s.final.count = count;
+  for (const [pid, n] of Object.entries(count)) topMoment(s, s.final.answers[pid], P(s, pid)?.name, n * 3, 'Funniest answer');
   s.phase = 'finalResult';
   s.deadline = now + TIMES.finalResult;
 }

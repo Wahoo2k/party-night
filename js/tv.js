@@ -286,7 +286,8 @@ function afterHtml() {
     const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
     const games = host.tally?.games.length || 0;
     const board = tn.length ? `<div class="tonight"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pts</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
-    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards">${cards}</div></div></div>`;
+    const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
+    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${moms}${line}<div class="aftcards">${cards}</div></div></div>`;
   }
   return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
@@ -1228,6 +1229,8 @@ function countNight() {
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (list && host.gameId !== 'imposter') list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
   t.games.push({ game: game().meta.name, winners });
+  // The game's best moment (a lie, a drawing, an answer the room loved) for tonight's recap.
+  const top = s.top; if (top?.text && host.players.some(p => p.name && String(top.by || '').includes(p.name))) t.moments = [...(t.moments || []), { game: game().meta.name, label: top.label, text: top.text, by: top.by }].slice(-8);
   // The crown and the dunce cap go to this game's winner and its last place, and stay on into the next game.
   const hk = list && ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
   host.hats = host.gameId === 'imposter' || (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && list.map(p => ({ name: p.name, val: p[hk] })), winners);
@@ -1243,7 +1246,7 @@ function countNight() {
 function nightCard() {
   const t = host.tally, face = n => { const f = host.players.find(p => p.name === n)?.face; return avNum(f) === null ? f?.[0] || '' : ''; };
   const top = Object.entries(t.by).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).map(([n, r]) => [n, r.pts || 0, face(n)]);
-  return { date: new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), top, games: t.games.map(g => [g.game, g.winners.join(' & ')]), titles: (t.titles || []).slice(-5), count: t.games.length };
+  return { date: new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), top, games: t.games.map(g => [g.game, g.winners.join(' & ')]), titles: (t.titles || []).slice(-5), moments: (t.moments || []).slice(-3).map(m => [m.label, m.text, m.by]), count: t.games.length };
 }
 function nightAwards() {
   const t = host.tally;

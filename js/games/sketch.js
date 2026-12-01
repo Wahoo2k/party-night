@@ -126,11 +126,23 @@ function advance(s, now, rnd = Math.random) {
   s.deadline = now + TIMES[s.phase];
 }
 
+// Tonight's highlights: the most-loved step of any chain (a drawing is described by what it was meant to be).
+function topOf(s) {
+  let top = null;
+  for (const [key, list] of Object.entries(s.hearts || {})) {
+    const [c, k] = key.split('.').map(Number), e = s.chains[c]?.[k];
+    if (!e || !list.length || (top && list.length <= top.n)) continue;
+    const text = e.kind === 'draw' ? `🎨 a drawing of “${s.chains[c][k - 1]?.text || '?'}”` : e.text;
+    top = { text: String(text || '').slice(0, 90), by: nameOf(s, e.by), n: list.length, label: e.kind === 'draw' ? 'Most-loved drawing' : 'Most-loved line' };
+  }
+  return top;
+}
+
 function nextShow(s, now) {
   const { c, k } = s.show;
   if (k + 1 < s.steps) s.show = { c, k: k + 1 };
   else if (c + 1 < n(s)) s.show = { c: c + 1, k: 0 };
-  else { s.phase = 'over'; s.show = null; s.round++; return; }
+  else { s.phase = 'over'; s.show = null; s.round++; s.top = topOf(s); return; }
   if (s.show.k === 0) s.round++;
   const e = s.chains[s.show.c][s.show.k];
   s.minAt = now + (e.kind === 'draw' ? TIMES.pic : TIMES.text) + (s.show.k === 0 ? TIMES.gap : 0) + (s.show.k === s.steps - 1 ? TIMES.vote : 0);

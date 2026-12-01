@@ -110,6 +110,8 @@ function startReveal(s, now) {
   s.deadline = now + TIMES.step;
 }
 
+// Tonight's highlights (Tom, 30 Nov): the game's best moment so far, for the end-of-night recap (js/tv.js countNight).
+const topMoment = (s, text, by, n, label) => { if (text && n > 0 && (!s.top || n > s.top.n)) s.top = { text: String(text).slice(0, 90), by, n, label }; };
 // Best lie: hearts given during the reveal pay each lie's writer, when the game moves on.
 function payLikes(s) {
   const m = mult(s), count = {};
@@ -117,6 +119,7 @@ function payLikes(s) {
   let best = null;
   for (const [id, n] of Object.entries(count)) { const o = s.options.find(x => x.id === id); if (!o || o.truth || o.house) continue; o.authors.forEach(a => (s.scores[a] = (s.scores[a] || 0) + n * LIKE_PTS * m)); if (!best || n > best.n) best = { text: o.text, by: o.authors.map(a => nameOf(s, a)), n, pts: n * LIKE_PTS * m }; }
   s.bestLie = best; s.likes = {};
+  if (best) topMoment(s, best.text, best.by.join(' & '), best.n, 'Best lie');
 }
 function nextPrompt(s, now) {
   payLikes(s);

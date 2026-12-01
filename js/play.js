@@ -252,12 +252,20 @@ function keepsakeCanvas(n) {
     x.textAlign = 'right'; x.fillStyle = '#ffd166'; x.fillText(`${pts} pts`, W - 150, y); x.textAlign = 'left'; y += 76;
   });
   y += 30; x.fillStyle = '#b9bfe6'; x.font = '800 30px system-ui,sans-serif'; x.fillText('WHO WON WHAT', 120, y); y += 56;
+  const moments = (n.moments || []).slice(-2), mRoom = moments.length ? 70 + moments.length * 96 : 0;
   const titles = (n.titles || []).slice(-3), tRoom = titles.length ? 70 + titles.length * 48 : 0;
-  const room = Math.max(1, Math.floor((H - 90 - tRoom - y) / 52)), games = n.games.slice(-room);
+  const room = Math.max(1, Math.floor((H - 90 - tRoom - mRoom - y) / 52)), games = n.games.slice(-room);
   games.forEach(([game, who]) => {
     x.fillStyle = '#fff'; x.font = '700 34px system-ui,sans-serif'; const gt = fit(game, 420); x.fillText(gt, 120, y);
     x.fillStyle = '#b9bfe6'; x.font = '500 34px system-ui,sans-serif'; x.textAlign = 'right'; x.fillText(fit(who || '—', W - 300 - x.measureText(gt).width), W - 120, y); x.textAlign = 'left'; y += 52;
   });
+  if (moments.length) {
+    y += 22; x.fillStyle = '#b9bfe6'; x.font = '800 30px system-ui,sans-serif'; x.fillText('BEST OF TONIGHT', 120, y); y += 50;
+    moments.forEach(([label, text, who]) => {
+      x.fillStyle = '#ffd166'; x.font = '700 28px system-ui,sans-serif'; x.fillText(fit(`${label} · ${who}`, W - 240), 120, y); y += 42;
+      x.fillStyle = '#fff'; x.font = 'italic 600 34px system-ui,sans-serif'; x.fillText(fit(`“${text}”`, W - 240), 120, y); y += 54;
+    });
+  }
   if (titles.length) {
     y += 22; x.fillStyle = '#b9bfe6'; x.font = '800 30px system-ui,sans-serif'; x.fillText('ALSO NOTED', 120, y); y += 50;
     titles.forEach(([title, who]) => { x.fillStyle = '#ffd166'; x.font = '700 32px system-ui,sans-serif'; const tt = fit(title, 560); x.fillText(tt, 120, y); x.fillStyle = '#fff'; x.textAlign = 'right'; x.fillText(fit(who, W - 300 - x.measureText(tt).width), W - 120, y); x.textAlign = 'left'; y += 48; });

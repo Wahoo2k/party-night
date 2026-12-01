@@ -1166,3 +1166,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - "Still waiting on a few of you" nudges only while people are answering: not during an acting or clue-giving turn,
   and not on those show-only screens.
 - Checked: all tests. By ear on the TV: not checked.
+
+## 2026-11-30 · Best of tonight
+- Games keep their best moment (`s.top`): Tall Tales' most-hearted lie, Fill in the Funny's most-voted answer,
+  Caption This's favorite caption, Sketch Telephone's most-loved line or drawing. When a game ends it joins tonight's
+  tally (last 8); the end screen shows the latest two under the podium, and the phones' "Save tonight's results"
+  picture gets a BEST OF TONIGHT section (two moments). Only moments by players in the room.
+- Checked: browser run of Fill in the Funny (moment on the end screen), all tests. The keepsake picture not opened.
