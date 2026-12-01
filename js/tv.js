@@ -588,6 +588,8 @@ function decorate() {
       else if (live) { i.classList.add(moods[p.name].how || 'avpop'); i.style.animationDelay = `-${Date.now() - moods[p.name].at}ms`; }
       else if (host.state && turnSeen.game === host.gameId && turnSeen.who === p.name && turnShown) i.classList.add('avturn');
     }
+    // Score chips cut long names short; only the name is clipped, never the character (Tom, 1 Dec: tops cut off).
+    if (el.matches('.srow > span:first-child')) { const n = document.createElement('em'); n.className = 'sname'; n.append(...el.childNodes); el.append(n); }
     el.prepend(i);
   });
 }

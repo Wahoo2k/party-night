@@ -1339,3 +1339,13 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   `job=themes` (it only makes what is missing).
 - Checked: a Spin & Solve game in the browser fetches and plays a theme take; levels per part. Not heard by anyone
   yet: Tom should judge the takes and whether calm and intense sound different enough.
+
+## 2026-12-01 · Hot Potato answers, score-chip characters
+- Tom: "still not seeing what words people are guessing". Test and demo players only sent "A…", so a game with them
+  showed no words. They now give real answers per category (`js/games/potato-bots.js`, 23 categories; a letter with
+  nothing listed is a miss) and answer a little sooner. Real players' typed answers already showed big; a TV still
+  running the pre-8:06 copy would not have the new layout.
+- Tom: "avatars are being clipped by the box". The score chip's name box cut off anything past its edge (for long
+  names), which now includes the character popping and turning. Only the name is cut short now (`.sname`).
+- Checked: browser (words big on the TV, a character popping past its chip), a clip check over the lobby and six
+  games, all tests. Not seen on the real TV.

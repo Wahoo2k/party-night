@@ -9,6 +9,7 @@
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
+import { botWord } from './potato-bots.js';
 export const REV = '2026-12-01-ladder';
 
 export const meta = {
@@ -82,7 +83,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (isRude(text)) return no('Keep it clean-ish.');
   }
   delete s.reject[pid];
-  s.words.push({ name: nameOf(s, pid), text: bot ? `${L}…` : text, L, pts: pointsFor(s.li) });
+  s.words.push({ name: nameOf(s, pid), text: bot && firstLetter(text) !== L ? `${L}…` : text, L, pts: pointsFor(s.li) });
   s.scores[pid] += pointsFor(s.li);
   s.li++; s.turn = (s.turn + 1) % s.alive.length; s.lastEvent = 'pass'; s.eventId++;
   if (s.li >= LETTERS.length) return endRound(s, now), s;   // all the way to Z: everyone still in survives
@@ -124,9 +125,11 @@ export function cueEvent(s) {
 }
 // Bots: fine early on, shakier further down the alphabet, mostly stumped by the hard letters.
 export function botAct(v, rnd = Math.random) {
-  if (!(v.phase === 'live' && v.holding && v.held > 2 + rnd() * 3)) return null;
-  const miss = HARD.includes(v.letter) ? 0.55 : 0.03 + v.li * 0.012, roll = ((v.round * 9301 + 49297) % 233280) / 233280;   // one roll per turn
-  return roll < miss ? null : { type: 'answer', text: v.letter + 'x' };
+  if (!(v.phase === 'live' && v.holding && v.held > 1 + rnd() * 2)) return null;
+  const miss = HARD.includes(v.letter) ? 0.55 : 0.03 + v.li * 0.012, roll = (((v.round * 31 + v.li) * 9301 + 49297) % 233280) / 233280;   // one roll per turn
+  if (roll < miss) return null;
+  const w = botWord(v.cat, v.letter, v.used || [], rnd);   // a real answer (js/games/potato-bots.js); none listed = a miss
+  return w ? { type: 'answer', text: w } : null;
 }
 
 export function tvView(s, now = Date.now()) {
@@ -144,7 +147,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const h = holder(s);
   const v = {
     phase: s.phase, round: s.round, cat: cat(s), letter: LETTERS[s.li % 26], li: s.li, holder: h ? nameOf(s, h) : '', holding: s.phase === 'live' && h === pid,
-    alive: s.alive.includes(pid), last: s.words.slice(-1)[0] || null, reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
+    alive: s.alive.includes(pid), last: s.words.slice(-1)[0] || null, used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
     deadline: s.deadline, score: s.scores[pid], pts: pointsFor(s.li),
     next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
     out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,

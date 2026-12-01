@@ -3808,3 +3808,7 @@ body:not(.phone) [data-who].avspin>img.av{animation:av3dspin 1s cubic-bezier(.45
 body:not(.phone) [data-who].avspin::after{animation:av3dshadowspin 1s ease both}
 @keyframes av3dshadowspin{30%,60%{transform:scaleX(.6);opacity:.4}}
 @media (prefers-reduced-motion:reduce){body:not(.phone) [data-who]>img.av,body:not(.phone) [data-who]::after{animation:none!important}}
+
+/* Score chips: the character may pop and twirl past the chip; only the name is cut short (1 Dec). */
+body.onstage .stage.railed>.scores .srow>span:first-child{overflow:visible!important}
+.srow>span:first-child>.sname{font-style:normal;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
