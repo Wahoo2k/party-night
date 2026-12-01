@@ -3640,3 +3640,9 @@ body.holiday:not(.phone)::before{content:'';position:fixed;inset:-20px 0 0;z-ind
   background-size:320px 220px;animation:snowfall 14s linear infinite}
 @keyframes snowfall{from{background-position:0 0}to{background-position:60px 440px}}
 @media (prefers-reduced-motion:reduce){body.holiday::before{animation:none}}
+.aimrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:8px}
+.aimchip{padding:4px 10px;border-radius:999px;border:2px solid #ffffff33;background:transparent;color:inherit;font-weight:600}
+.aimchip.on{border-color:#ffc83d;background:#ffc83d33}
+.aimreact{position:fixed;z-index:65;pointer-events:none;text-align:center}
+.aimreact span{font-size:56px;display:block;filter:drop-shadow(0 4px 6px #0008)}
+.aimreact small{display:block;font-weight:800;background:#14123acc;border-radius:999px;padding:2px 8px;white-space:nowrap}

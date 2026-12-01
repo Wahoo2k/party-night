@@ -1071,7 +1071,8 @@ function onMessage(m) {
     const now = Date.now();
     if (!who || now - (lastReact[m.pid] || 0) < 700) return;
     lastReact[m.pid] = now;
-    floatReaction(m.e, who.name, isAudience(m.pid) ? host.fans?.[m.pid] : '');
+    const to = typeof m.to === 'string' && m.to !== who.name && host.players.find(x => x.name === m.to);
+    if (to && host.state) aimReaction(m.e, who.name, to.name); else floatReaction(m.e, who.name, isAudience(m.pid) ? host.fans?.[m.pid] : '');
     bump(host.stats, who.name, 'reacts'); if (m.e === '🍅') bump(host.stats, who.name, 'tomatoes');
     // A burst from the whole room gets a word from the host, at most once every few minutes.
     reactTimes.push(now); while (reactTimes[0] < now - 6000) reactTimes.shift();
@@ -1120,6 +1121,19 @@ let lastLock = 0;
 const lastReact = {}, reactTimes = []; let reactSaid = 0;
 // A reaction rises from the sender's own character when it is on the screen (so the room sees who is cheering or
 // booing), and from somewhere along the bottom when it is not.
+// A reaction aimed at someone (Tom, 30 Nov; like emotes in online games): it flies from the sender's character to
+// theirs and lands with a bump.
+function aimReaction(e, from, to) {
+  const find = n => [...document.querySelectorAll(`.stage [data-who="${CSS.escape(n)}"]`)].find(x => x.offsetParent)?.getBoundingClientRect();
+  const a = find(from), b = find(to);
+  if (!a || !b || matchMedia('(prefers-reduced-motion: reduce)').matches) return floatReaction(e, from + ' → ' + to, to);
+  const el = document.createElement('div'); el.className = 'aimreact'; el.innerHTML = `<span>${e}</span><small>${esc(from)} → ${esc(to)}</small>`;
+  el.style.left = a.left + a.width / 2 + 'px'; el.style.top = a.top + 'px';
+  document.body.append(el);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top - a.top;
+  el.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 120}px)) scale(1.4)`, offset: 0.5 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' })
+    .onfinish = () => { feel(to, REACT_MOOD[e] || 'wow', 1800, 'avpop'); if (sfx.on) play(e === '🍅' ? 'stamp' : 'pop'); setTimeout(() => el.remove(), 900); };
+}
 function floatReaction(e, name, at = '') {
   tap.fn?.('react', [e, name]);
   const el = document.createElement('div');
@@ -2003,6 +2017,7 @@ function partyFor(pid) {
   if ((fire[p.name] || 0) >= 3) out._fire = fire[p.name];
   if (host.comeback?.pid === pid && !host.comeback.done) out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);
+  if (host.state) out._others = host.players.filter(x => x.pid !== pid).map(x => x.name).slice(0, 12);
   if (host.state?.phase === 'over' && places[pid]?.n === 1) out._pose = { poses: POSES, mine: p.pose || null };
   return out;
 }

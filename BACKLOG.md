@@ -1210,3 +1210,8 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   20 Fill in the Funny prompts (with bot answers), 5 Hot Takes, 5 Would You Rather, 5 Most Likely To, 8 Hot Potato
   categories. A couple per game come first in December. General winter/holiday, no single holiday's religious side.
 - Checked: all tests (incl. bot answers for every prompt). Snow not seen on the TV.
+
+## 2026-11-30 · Aimed reactions
+- On a waiting phone, under the reaction buttons: "Aim at: Everyone / Ava / Ben…". An aimed reaction flies on the TV
+  from the sender's character to the target's (with "Tom → Ava") and the target's character reacts. Not seen in a
+  browser yet; all tests pass.

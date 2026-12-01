@@ -344,6 +344,7 @@ function chime() {
 
 // Phone polish shared by every game: a buzz and a banner when it becomes your turn to do something, a nudge to
 // watch the TV when there's nothing to tap, your points the moment you score, and your place at the end.
+let aimAt = '';   // a reaction aimed at one player (js/tv.js aimReaction)
 let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false, lastWin = 0, lastFire = 0;
 function polish(v, wrap, isNew) {
   typingCheck();
@@ -362,7 +363,12 @@ function polish(v, wrap, isNew) {
     if (!go) {
       const st = v._stand, nth = st && (['', '1st', '2nd', '3rd'][st.n] || st.n + 'th');
       wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} pts</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div></div>`);
-      wrap.querySelectorAll('.idle [data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e }); }));
+      if (v._others?.length) {
+        if (!v._others.includes(aimAt)) aimAt = '';
+        wrap.querySelector('.idle')?.insertAdjacentHTML('beforeend', `<div class="aimrow"><small>Aim at:</small>${['', ...v._others].map(n => `<button class="aimchip ${aimAt === n ? 'on' : ''}" data-aim="${esc(n)}">${n ? esc(n) : 'Everyone'}</button>`).join('')}</div>`);
+        wrap.querySelectorAll('[data-aim]').forEach(b => (b.onclick = () => { aimAt = b.dataset.aim; wrap.querySelectorAll('[data-aim]').forEach(x => x.classList.toggle('on', x === b)); }));
+      }
+      wrap.querySelectorAll('.idle [data-e]').forEach(b => (b.onclick = () => { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); room?.send({ t: 'react', pid, e: b.dataset.e, ...(aimAt ? { to: aimAt } : {}) }); }));
     }
   }
   helpButton(v, help, isNew);
