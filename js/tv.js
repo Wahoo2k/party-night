@@ -647,6 +647,9 @@ function markFire() { app.querySelectorAll('.stage > .scores .srow').forEach(r =
 // Phones say hello every few seconds while their page is open. A player who goes quiet is marked away after half a
 // minute; in the lobby they lose their seat after two minutes (they get it back the moment their phone returns).
 const tq = new URLSearchParams(location.search);
+// Testers only: phones get a 🚩 button when this TV is linked to an admin account, or with ?flag on the TV page.
+const FLAG_ON = () => !!owned().admin || !!host?.settings?.flags || tq.has('flag');
+const flagLog = (() => { try { return store.get('pg-flags') || []; } catch { return []; } })();
 // No-TV play: this page is running unseen inside a player's phone, which hosts the game for a small group.
 const PHONE_HOST = tq.has('phonehost') && parent !== window;   // ?away= and ?gone= (seconds) shorten the waits for tests
 const lastSeen = {}, AWAY_MS = (+tq.get('away') || 30) * 1000, GONE_MS = (+tq.get('gone') || 120) * 1000, bootAt = Date.now();
@@ -796,7 +799,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}) };
+  return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -1185,7 +1188,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
-  if (['_pose', '_drawface', '_comeback', '_crank', '_kid'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
+  if (['_pose', '_drawface', '_comeback', '_crank', '_kid', '_flag'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
   if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
@@ -1566,6 +1569,7 @@ function hostAction(a) {
   if (a === 'voice') { voice.on = !voice.on; return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
+  if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
   if (a === 'twists') { host.settings.twists = host.settings.twists === false; save(); return render(); }
   if (a === 'sharp') { host.settings.sharp = host.settings.sharp === false; save(); return render(); }
@@ -1858,7 +1862,7 @@ function renderLobby() {
         </div>
         <div class="setgroup"><h3>Pace</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button><button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
@@ -2167,6 +2171,17 @@ function partyFor(pid) {
 function partyAct(pid, a) {
   const p = host.players.find(x => x.pid === pid);
   if (!p) return;
+  // 🚩 Flag this (Tom, 1 Dec): a tester marks a moment. The TV adds where the game was and saves it with the player
+  // reports (admin page); no names are sent, only what they typed and the game's step.
+  if (a.type === '_flag' && FLAG_ON()) {
+    const st = host.state, tags = Array.isArray(a.tags) ? a.tags.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 20)) : [];
+    const text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 380);
+    const where = st ? `${st.phase}${st.round != null ? ' r' + st.round : ''}${st.n != null ? ' n' + st.n : st.i != null ? ' i' + st.i : ''}` : host.screen || 'menu';
+    track('report', { label: `🚩 ${tags.length ? '[' + tags.join(', ') + '] ' : ''}${text}`.slice(0, 480), g: st ? host.gameId : undefined, page: ('flag ' + where).slice(0, 40) });
+    flagLog.push({ at: new Date().toISOString(), game: host.gameId, where, tags, text }); try { store.set('pg-flags', flagLog.slice(-40)); } catch {}
+    const t = document.createElement('div'); t.className = 'flagtoast'; t.textContent = '🚩 Flag saved'; document.body.append(t); setTimeout(() => t.remove(), 2200);
+    return;
+  }
   if (a.type === '_pose' && POSES.some(x => x[0] === a.k)) { p.pose = a.k; lastSent[pid] = null; save(); feel(p.name, 'happy', 2000, 'avpop'); repaintPose(); changed(); }
   else if (a.type === '_drawface' && typeof a.d === 'string' && DRAW_OK.test(a.d) && !host.state) { p.face = ['✏️', p.face?.[1] || '#232a5c', a.d]; lastSent[pid] = null; if (sfx.on) play('pop'); feel(p.name, 'happy', 1500); save(); changed(); }
   else if (a.type === '_kid' && !host.state) { p.kid = !p.kid; lastSent[pid] = null; save(); changed(); }

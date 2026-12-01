@@ -21,6 +21,11 @@ Add an entry there for anything you ship.
 - Tests: `for t in test/*.test.js; do timeout 200 node $t; done` (all must pass before a push).
 - Local run: `python3 -m http.server 8765`, then `tv.html?local=1` and `play.html?local=1` in the same browser.
   `&plainbots=1` names bots without "Bot" (for screenshots).
+- Quality sweep before a big release: `node tools/sweep.mjs /tmp/sweep [ids]` (local server; ~1 h for all games): text off
+  screen/overlapping at TV-app size, phone screens that scroll, phones redrawn over and over, end screens.
+  `test/steady.test.js` (in the normal tests) fails any phone view that changes with time alone.
+- Tester flags (🚩 on phones; Settings switch, admin-linked TVs, or `?flag`): saved as `report` events with
+  `page` = 'flag <phase> r<round>'; read them on the admin page or `party.events where kind='report'`.
 - After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a
   time from `js/games/list.js`; a test fails if it is stale).
 - Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server.

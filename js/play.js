@@ -387,6 +387,7 @@ function polish(v, wrap, isNew) {
     }
   }
   helpButton(v, help, isNew);
+  flagButton(v);
   couldAct = canAct;
   if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
   // Points won: a happy buzz. Points lost: two firm buzzes (sweep, 1 Dec: right and wrong should feel different).
@@ -474,6 +475,33 @@ function showInvite(into, before = null) {
   if (before) into.insertBefore(c, before); else into.append(c);
 }
 
+// 🚩 Flag this (Tom, 1 Dec): on a tester's TV, every phone gets a small flag button. Tap it the moment something
+// feels off: pick a quick tag or two, say or type what happened (the keyboard's microphone works), send. The TV saves
+// it with the game and the exact step, for Claude to read on the admin page.
+const FLAG_TAGS = ['🐞 Bug', '😕 Confusing', '🐢 Too slow', '⚡ Too fast', '😐 Not fun', '🎨 Looks off', '❤️ Love this'];
+function flagButton(v) {
+  let btn = document.getElementById('flagbtn');
+  if (!v._flag || !v.game) { btn?.remove(); return; }
+  if (!btn) { btn = Object.assign(document.createElement('button'), { id: 'flagbtn', textContent: '🚩', title: 'Flag this moment' }); btn.setAttribute('aria-label', 'Flag this moment'); document.body.append(btn); }
+  btn.onclick = () => {
+    if (document.getElementById('flagsheet')) return;
+    const sh = document.createElement('div'); sh.id = 'flagsheet';
+    sh.innerHTML = `<div class="hs"><h2>🚩 Flag this moment</h2><p class="muted small">The TV notes the game and the exact step. Add anything that helps.</p>
+      <div class="flagtags">${FLAG_TAGS.map(t => `<button type="button" class="chip" data-tag="${esc(t)}">${t}</button>`).join('')}</div>
+      <textarea id="flagt" maxlength="380" rows="3" placeholder="What happened? Tap the 🎤 on your keyboard to say it."></textarea>
+      <div class="row"><button class="btn" id="flagsend">Send</button><button class="btn ghost" id="flagno">Cancel</button></div></div>`;
+    document.body.append(sh);
+    const tags = new Set();
+    sh.querySelectorAll('[data-tag]').forEach(b => (b.onclick = () => { const t = b.dataset.tag; if (tags.has(t)) tags.delete(t); else tags.add(t); b.classList.toggle('on', tags.has(t)); }));
+    sh.querySelector('#flagno').onclick = () => sh.remove();
+    sh.onclick = e => { if (e.target === sh) sh.remove(); };
+    sh.querySelector('#flagsend').onclick = () => {
+      const text = sh.querySelector('#flagt').value.trim();
+      if (!text && !tags.size) { sh.querySelector('#flagt').focus(); return; }
+      send({ type: '_flag', tags: [...tags], text }); sh.remove(); toast('🚩 Sent. Thanks!', 'gain'); buzz(40);
+    };
+  };
+}
 // "How to play" is one tap away on every screen, and opens by itself the first time someone plays a game.
 function helpButton(v, help, isNew) {
   let btn = document.getElementById('helpbtn');

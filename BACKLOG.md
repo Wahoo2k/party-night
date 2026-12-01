@@ -1514,3 +1514,11 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   mid-animation, callout cards over the blurred result.
 - Still scrolls a little on a small phone (content runs under the floating buttons until you scroll): long idle
   screens with cheers, Word Turf's captain screen, Going Once's "I'm out". Left as is.
+
+## 2026-12-01 · 🚩 Flag this (Tom: "Flag this button would be great - can I caption it")
+- Phones show a small 🚩 button (bottom middle) when the TV has the new Settings switch "🚩 Flag button on phones" on,
+  is linked to an admin account, or has ?flag. Tap it: pick quick tags (Bug, Confusing, Too slow, Too fast, Not fun,
+  Looks off, Love this), type or dictate a note, Send. The TV adds the game and exact step (phase, round, question)
+  and saves it as a player report (admin page, `kind='report'`, page 'flag …'), plus the last 40 on the TV itself
+  (`pg-flags`). No names are sent.
+- Checked: browser, phone flag saved on the TV with game and step. Not on Tom's TV.

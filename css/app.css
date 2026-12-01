@@ -3898,3 +3898,15 @@ body.phone #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
    Picture Charades cards let a long answer take two lines instead of "Watering …". */
 .rung em:has(> .lwho:nth-child(3)) .lwho small{display:none}
 .chcard b{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.1}
+/* 🚩 Flag this (testers' phones, 1 Dec) */
+#flagbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:31;width:44px;height:44px;border-radius:50%;border:2px solid #ff5a4e;background:#0e1230ee;font-size:20px;box-shadow:0 6px 16px #0008}
+body.phone.typing #flagbtn{display:none}
+#flagsheet{position:fixed;inset:0;z-index:80;display:grid;place-items:end center;background:#0009;padding:12px}
+#flagsheet .hs{width:min(520px,100%);padding:16px;border-radius:18px;background:#1b1f5e;border:2px solid #ffffff33;box-sizing:border-box}
+#flagsheet h2{margin:0 0 4px}
+.flagtags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.flagtags .chip{padding:8px 12px;border-radius:99px;border:1px solid #ffffff44;background:#ffffff12;color:#fff;font:700 14px/1 Outfit,sans-serif}
+.flagtags .chip.on{background:#ffc83d;color:#14123a;border-color:#ffc83d}
+#flagsheet textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font:600 16px Outfit,sans-serif}
+#flagsheet .row{gap:8px;margin-top:10px}
+.flagtoast{position:fixed;right:20px;bottom:20px;z-index:90;padding:10px 16px;border-radius:12px;background:#14123acc;color:#fff;font:800 18px Outfit,sans-serif;border:2px solid #ff5a4e}
