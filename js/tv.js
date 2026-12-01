@@ -158,6 +158,8 @@ function ensureFaces() {
   for (const p of everyone) {
     if (p.face) continue;
     const used = new Set(everyone.map(x => x.face?.[0]));
+    const want = FACES.find(f => f[0] === host.wantFace?.[p.pid] && !used.has(f[0]));
+    if (want) { p.face = want; continue; }
     p.face = FACES.slice(0, PLAIN).find(f => !used.has(f[0])) || FACES.find(f => !used.has(f[0])) || FACES[Math.floor(Math.random() * FACES.length)];
   }
 }
@@ -947,6 +949,8 @@ function onMessage(m) {
   lastHuman = Date.now();   // a real phone spoke (bots never send messages)
   const raw = String(m.name || '').slice(0, 60);
   if (m.t === 'hello') {
+    // The character this phone had last time (Tom, 30 Nov): it gets it back if nobody here has it.
+    if (m.face && FACES.some(f => f[0] === m.face)) (host.wantFace ||= {})[m.pid] = m.face;
     if (kicked.has(m.pid)) return room.send({ t: 'view', to: m.pid, view: { phase: 'kicked' } });
     let p = host.players.find(x => x.pid === m.pid);
     const aud = host.audience.find(x => x.pid === m.pid);

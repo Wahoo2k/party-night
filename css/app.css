@@ -3486,3 +3486,12 @@ body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 /* A TV redraw that only updates a screen (a vote came in) doesn't replay the entrance animations (Tom, 30 Nov: the
    would-you-rather answers kept flashing). New screens still animate in. */
 #app.redraw :is(.ans,.wyr div,.quote,.author,.hqopt,.dbopt,.tcard p,.roster .chip,.panel),#app.redraw.enter>*,#app.redraw .stage.enter .panel{animation:none!important}
+/* Hot Potato typed (A–Z board on the TV, answer box on the phone) */
+.abc{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px auto;max-width:900px}
+.abc i{width:clamp(30px,calc(2.8*var(--vw,1vw)),48px);height:clamp(36px,calc(3.4*var(--vw,1vw)),56px);display:grid;place-items:center;border-radius:8px;background:#fff4e0;color:#14123A;font:900 clamp(18px,calc(1.8*var(--vw,1vw)),30px) Rubik,Outfit,sans-serif;font-style:normal}
+.abc i.used{background:#ffffff1a;color:#ffffff40;text-decoration:line-through}
+.pwords{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}
+.pwords span{padding:4px 12px;border-radius:99px;background:#ffffff14;font-size:clamp(16px,calc(1.4*var(--vw,1vw)),24px)}
+.pwords span.new{background:#FFC83D;color:#14123A;animation:ssin .35s both}
+.pform input{width:100%;box-sizing:border-box;font:800 22px Outfit,sans-serif;padding:12px;border-radius:12px;margin:6px 0}
+.pused{font-size:15px;margin:4px 0}.pused b{display:inline-block;padding:0 6px;border-radius:6px;background:#ffffff22;margin:0 1px}

@@ -131,7 +131,7 @@ function render(v) {
   if (!joinTracked && v && !['kicked', 'full'].includes(v.phase)) { joinTracked = true; track('join'); }
   document.body.classList.toggle('paused', !!v._paused);
   document.body.classList.toggle('nodraw', !!v._nodraw);
-  if (v._me) { myFace = v._me; document.body.style.setProperty('--me', v._me[1]); if (statusEl.dataset.s === 'live') statusEl.textContent = `${v._me[0][0] === '~' ? '' : v._me[0] + ' '}${v._as || (v.phase === 'lobby' && v.me) || name} · ${code}`; }
+  if (v._me) { if (v._me[0] !== store.get('pg-face')) store.set('pg-face', v._me[0]); myFace = v._me; document.body.style.setProperty('--me', v._me[1]); if (statusEl.dataset.s === 'live') statusEl.textContent = `${v._me[0][0] === '~' ? '' : v._me[0] + ' '}${v._as || (v.phase === 'lobby' && v.me) || name} · ${code}`; }
   // In a game the header shrinks to one line with the game's name and art, and the phone takes the game's colors.
   const inGame = !!v.game && !['lobby', 'audience', 'kicked', 'full'].includes(v.phase) && known(v.game);
   document.body.classList.toggle('ingame', inGame);
@@ -508,7 +508,7 @@ async function join() {
     statusEl.dataset.s = s;
   });
   if (!keys) { try { keys = await newKeys(); if (keys) store.set('pg-keys', keys); } catch { keys = null; } }
-  const ping = () => room?.send({ t: 'hello', pid, name, pub: keys?.pub });
+  const ping = () => room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined });
   ping();
   clearInterval(hello);
   // Keep saying hello: it re-syncs after either side refreshes. Fast until the TV answers.

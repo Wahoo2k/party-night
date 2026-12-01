@@ -1045,3 +1045,17 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - **Flashing on the TV** (Tom: would-you-rather answers kept flashing): a TV redraw that's only an update (a vote came
   in) no longer replays entrance animations on question and answer content (`#app.redraw`); new screens still
   animate.
+
+## 2026-11-30 (evening): Hot Potato typed with used letters; phones remember their character
+- **Hot Potato** (Tom chose typed + letters): the holder types an answer and taps who to toss to. Every answer must
+  start with a letter nobody has used this round; the TV shows an A–Z board (used letters crossed out) and the last
+  four answers with names; the phone shows taken letters, keeps the toss buttons off until the answer starts with a
+  free letter, and explains a refusal ("A is taken…"). Rude words refused. If all 26 go, the board starts over.
+  Longer fuse (24–46 s, shrinking 5% a round, was 12–30 s). The old "hold it 1.2 s" guard is gone (typing takes
+  time; it silently swallowed a quick toss and left the phone stuck). Bots answer with a free letter shown as "G…"
+  (no made-up words). `REV` added. How-to-play and the opening line updated (the line needs recording).
+- **Characters remembered** (Tom asked): a phone saves the character it last had and asks for it when it joins; the
+  TV gives it back unless someone in the room already has it (`wantFace`).
+- Checked: all tests (potato test updated for typed rules); in a local browser: a taken letter keeps the toss off, a
+  free one turns it on, the toss lands, the TV board and answers update; a phone joining a new room got its
+  character back. Not checked: real phones, by ear.
