@@ -3646,3 +3646,8 @@ body.holiday:not(.phone)::before{content:'';position:fixed;inset:-20px 0 0;z-ind
 .aimreact{position:fixed;z-index:65;pointer-events:none;text-align:center}
 .aimreact span{font-size:56px;display:block;filter:drop-shadow(0 4px 6px #0008)}
 .aimreact small{display:block;font-weight:800;background:#14123acc;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.badgegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.bperson{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.bperson b{display:block;margin-bottom:4px}
+.bperson i{display:inline-block;font-style:normal;font-size:.85em;padding:2px 8px;margin:2px;border-radius:999px;background:#ffc83d22;border:1px solid #ffc83d55}
+.trow{text-align:left}

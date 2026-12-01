@@ -344,7 +344,7 @@ function chime() {
 
 // Phone polish shared by every game: a buzz and a banner when it becomes your turn to do something, a nudge to
 // watch the TV when there's nothing to tap, your points the moment you score, and your place at the end.
-let aimAt = '';   // a reaction aimed at one player (js/tv.js aimReaction)
+let aimAt = '', lastBadge = null;   // a reaction aimed at one player (js/tv.js aimReaction)
 let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false, lastWin = 0, lastFire = 0;
 function polish(v, wrap, isNew) {
   typingCheck();
@@ -390,6 +390,7 @@ function polish(v, wrap, isNew) {
 function partyBits(v, wrap) {
   if (v._win && v._win !== lastWin) { const first = !lastWin; lastWin = v._win; if (!first) youWon(); }
   if (v._fire && v._fire !== lastFire) { lastFire = v._fire; if (v._fire >= 3) toast(`🔥 On fire! ${v._fire} in a row`, 'gold'); } else if (!v._fire) lastFire = 0;
+  if (v._badge && v._badge.id !== lastBadge) { const first = lastBadge === null; lastBadge = v._badge.id; if (!first || v.phase === 'over') { toast(v._badge.t, 'gold'); buzz([40, 40, 40, 40, 160]); } }
   if (v._comeback) {
     wrap.insertAdjacentHTML('afterbegin', `<div class="comeback"><h2>🎁 Comeback chance!</h2><p class="say">Pick a box. One holds 10%, one 20%, one 30% of ${esc(v._comeback.leader)}'s score.</p><div class="cbboxes">${[0, 1, 2].map(i => `<button class="cbbox" data-cb="${i}">🎁</button>`).join('')}</div></div>`);
     wrap.querySelectorAll('[data-cb]').forEach(b => (b.onclick = () => { wrap.querySelectorAll('[data-cb]').forEach(x => (x.disabled = true)); b.classList.add('open'); buzz([40, 40, 120]); send({ type: '_comeback', i: +b.dataset.cb }); }));

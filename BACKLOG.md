@@ -1215,3 +1215,12 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - On a waiting phone, under the reaction buttons: "Aim at: Everyone / Ava / Ben…". An aimed reaction flies on the TV
   from the sender's character to the target's (with "Tom → Ava") and the target's character reacts. Not seen in a
   browser yet; all tests pass.
+
+## 2026-11-30 · Rivalries and badges
+- The trophy log now keeps each game's finishing order (real players). Rivalries: pairs with 3+ games together and
+  who finished higher; the best one in the room is announced when a game starts ("⚔️ Rematch! Liam leads Tom 3–1"),
+  once a night per pair. Trophy shelf lists the top rivalries.
+- Badges from the log: First win, 5 wins, Hat trick (3 wins in a night), 10 games, 50 games, Regular (3 nights),
+  All-rounder (won 3 different games), Crowd favorite (a best moment), Good sport (last 3 times). New badges are
+  announced on the TV after a game and toasted on that player's phone; listed on the trophy shelf.
+- Checked: shelf with a seeded log (rivalries, badges), all tests. The live announcements not seen.

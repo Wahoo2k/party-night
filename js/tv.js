@@ -1293,7 +1293,14 @@ function countNight() {
   }
   // Prize-machine tickets: 1 for playing, 1 more for a podium, 2 more for a win.
   host.players.filter(p => !p.bot).forEach(p => { const r = row(p.name); r.tickets = (r.tickets || 0) + 1 + (winners.includes(p.name) ? 2 : 0) + (list && list.slice(0, 3).some(x => x.name === p.name) ? 1 : 0); });
-  if (realPlayers() && !DEMO) addTrophy(game().meta.name, winners.filter(n => host.players.some(p => p.name === n && !p.bot)), s.top?.text ? { label: s.top.label, text: s.top.text, by: s.top.by } : null);
+  if (realPlayers() && !DEMO) {
+    const real = n => host.players.some(p => p.name === n && !p.bot);
+    // The finishing order (best first) for rivalries; team games and no-table games keep just winners first.
+    const order = (list && !game().meta.teams ? list.map(p => p.name) : [...winners, ...host.players.map(p => p.name).filter(n => !winners.includes(n))]).filter(real);
+    const before = badgesOf();
+    addTrophy(game().meta.name, winners.filter(real), s.top?.text ? { label: s.top.label, text: s.top.text, by: s.top.by } : null, order, last => list && !game().meta.teams && list.length >= 3 ? list[list.length - 1].name : null);
+    newBadges(before);
+  }
   save();
 }
 // What a phone needs to draw tonight's results as a picture to keep.
@@ -1384,6 +1391,7 @@ function startGame(again) {
   runStarted(freeTry);
   introArt = true;
   host.comeback = null;
+  announceRivalry();
   { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`), 1500); } }
   lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
@@ -2017,6 +2025,7 @@ function partyFor(pid) {
   if ((fire[p.name] || 0) >= 3) out._fire = fire[p.name];
   if (host.comeback?.pid === pid && !host.comeback.done) out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);
+  if (badgeNews[pid]) out._badge = badgeNews[pid];
   if (host.state) out._others = host.players.filter(x => x.pid !== pid).map(x => x.name).slice(0, 12);
   if (host.state?.phase === 'over' && places[pid]?.n === 1) out._pose = { poses: POSES, mine: p.pose || null };
   return out;
@@ -2097,14 +2106,57 @@ function crank(p) {
   save(); lastSent = {}; sendViews();
 }
 
+// Rivalries (sports games' rivals): every pair of players who have finished 3+ games together, with who finished
+// higher how often. Closest records first among the most-played.
+function rivalries(t = store.get(TROPHY_KEY) || []) {
+  const pairs = {};
+  for (const x of t) { const r = x.r || []; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const [a, b] = [r[i], r[j]].sort(), k = a + '\u0000' + b, p = (pairs[k] ||= { a, b, wa: 0, wb: 0, n: 0 }); p.n++; if (r[i] === a) p.wa++; else p.wb++; } }
+  return Object.values(pairs).filter(p => p.n >= 3).sort((x, y) => y.n - x.n || Math.abs(x.wa - x.wb) - Math.abs(y.wa - y.wb));
+}
+// At the start of a game: the best rivalry in the room gets announced (once a night per pair).
+function announceRivalry() {
+  const here = new Set(host.players.filter(p => !p.bot).map(p => p.name));
+  const day = new Date().toDateString(); if (host.rivalSaid?.d !== day) host.rivalSaid = { d: day, list: [] };
+  const r = rivalries().find(p => here.has(p.a) && here.has(p.b) && !host.rivalSaid.list.includes(p.a + '|' + p.b));
+  if (!r) return;
+  host.rivalSaid.list.push(r.a + '|' + r.b);
+  const [lead, wl, trail, wt] = r.wa >= r.wb ? [r.a, r.wa, r.b, r.wb] : [r.b, r.wb, r.a, r.wa];
+  setTimeout(() => flag(wl === wt ? `⚔️ Rivalry! <b>${esc(r.a)}</b> and <b>${esc(r.b)}</b> are tied ${wl}–${wt}` : `⚔️ Rematch! <b>${esc(lead)}</b> leads <b>${esc(trail)}</b> ${wl}–${wt}`), 5200);
+}
+
+// Badges (achievements), worked out from this TV's trophy log. New ones are announced when a game ends.
+const BADGES = {
+  first: ['🥇', 'First win'], hat: ['🎩', 'Hat trick'], ten: ['🔟', '10 games'], fifty: ['🏅', '50 games'], regular: ['📅', 'Regular'],
+  allround: ['🎯', 'All-rounder'], moment: ['😂', 'Crowd favorite'], sport: ['💛', 'Good sport'], five: ['🏆', '5 wins'],
+};
+function badgesOf(t = store.get(TROPHY_KEY) || []) {
+  const by = {}, get = n => (by[n] ||= { games: 0, wins: 0, nights: new Set(), gamesWon: new Set(), perNight: {}, moments: 0, lasts: 0 });
+  for (const x of t) {
+    for (const n of x.r || x.w) { const b = get(n); b.games++; b.nights.add(x.d); }
+    for (const n of x.w) { const b = get(n); b.wins++; b.gamesWon.add(x.g); b.perNight[x.d] = (b.perNight[x.d] || 0) + 1; }
+    if (x.m?.by) for (const n of String(x.m.by).split(' & ')) get(n).moments++;
+    if (x.l) get(x.l).lasts++;
+  }
+  const out = {};
+  for (const [n, b] of Object.entries(by)) out[n] = [b.wins >= 1 && 'first', b.wins >= 5 && 'five', Object.values(b.perNight).some(k => k >= 3) && 'hat', b.games >= 10 && 'ten', b.games >= 50 && 'fifty', b.nights.size >= 3 && 'regular', b.gamesWon.size >= 3 && 'allround', b.moments >= 1 && 'moment', b.lasts >= 3 && 'sport'].filter(Boolean);
+  return out;
+}
+let badgeNews = {};
+function newBadges(before) {
+  const after = badgesOf();
+  const fresh = Object.entries(after).flatMap(([n, ks]) => ks.filter(k => !(before[n] || []).includes(k)).map(k => [n, k])).filter(([n]) => host.players.some(p => p.name === n));
+  fresh.forEach(([n, k], i) => setTimeout(() => { flag(`${BADGES[k][0]} <b>${esc(n)}</b> earned a badge: ${esc(BADGES[k][1])}!`); if (sfx.on) play('capsule'); }, 14000 + i * 4200));
+  for (const [n, k] of fresh) { const p = host.players.find(x => x.name === n); if (p) badgeNews[p.pid] = { id: Date.now() + Math.random(), t: `${BADGES[k][0]} New badge: ${BADGES[k][1]}` }; }
+}
+
 // The trophy shelf: kept on this TV across nights (not per room). Every finished game adds a line.
 const TROPHY_KEY = 'pg-trophies';
-function addTrophy(game, winners, moment) {
+function addTrophy(game, winners, moment, order = [], lastOf = () => null) {
   try {
     const t = store.get(TROPHY_KEY) || [];
-    if (!winners.length && !moment) return;
+    if (!winners.length && !moment && order.length < 2) return;
     const now = new Date(), day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;   // the TV's own date, not UTC
-    t.push({ d: day, g: game, w: winners.slice(0, 4), ...(moment ? { m: moment } : {}) });
+    const last = lastOf(); t.push({ d: day, g: game, w: winners.slice(0, 4), ...(order.length >= 2 ? { r: order.slice(0, 12) } : {}), ...(last ? { l: last } : {}), ...(moment ? { m: moment } : {}) });
     store.set(TROPHY_KEY, t.slice(-400));
   } catch {}
 }
@@ -2115,9 +2167,10 @@ function openShelf() {
   const nights = {}; t.forEach(x => { const n = (nights[x.d] ||= {}); x.w.forEach(w => (n[w] = (n[w] || 0) + 1)); });
   const champs = Object.entries(nights).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 6).map(([d, by]) => { const b = Object.entries(by).sort((x, y) => y[1] - x[1])[0]; return b ? [d, b[0], b[1]] : null; }).filter(Boolean);
   const moms = t.filter(x => x.m).slice(-6).reverse();
+  const rivals = rivalries(t).slice(0, 4), bad = badgesOf(t), people = Object.keys(bad).filter(n => bad[n].length).sort((a, b) => bad[b].length - bad[a].length).slice(0, 8);
   const fmt = d => { try { return new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); } catch { return d; } };
   const el = document.createElement('div'); el.className = 'shelf';
-  el.innerHTML = `<div class="sbox"><h2>🏆 Trophy shelf</h2>${t.length ? `<div class="scols"><div><h3>Most wins, all time</h3>${top.map(([n, k], i) => `<div class="trow"><em>${['🥇', '🥈', '🥉'][i] || i + 1}</em><b>${esc(n)}</b><span>${k} win${k === 1 ? '' : 's'}</span></div>`).join('')}</div><div><h3>Champions by night</h3>${champs.map(([d, n, k]) => `<div class="trow"><em>🏆</em><b>${esc(n)}</b><span>${fmt(d)} · ${k} win${k === 1 ? '' : 's'}</span></div>`).join('')}</div></div>${moms.length ? `<h3>Best moments</h3><div class="moments">${moms.map(x => `<div class="mom"><small>${esc(x.m.label)} · ${esc(x.g)} · ${fmt(x.d)}</small><b>${esc(x.m.text)}</b><span>${esc(x.m.by)}</span></div>`).join('')}</div>` : ''}` : '<p class="say">Nothing on the shelf yet. Finish a game and the winners land here.</p>'}<p class="muted">Kept on this TV. Press any button to close.</p></div>`;
+  el.innerHTML = `<div class="sbox"><h2>🏆 Trophy shelf</h2>${t.length ? `<div class="scols"><div><h3>Most wins, all time</h3>${top.map(([n, k], i) => `<div class="trow"><em>${['🥇', '🥈', '🥉'][i] || i + 1}</em><b>${esc(n)}</b><span>${k} win${k === 1 ? '' : 's'}</span></div>`).join('')}</div><div><h3>Champions by night</h3>${champs.map(([d, n, k]) => `<div class="trow"><em>🏆</em><b>${esc(n)}</b><span>${fmt(d)} · ${k} win${k === 1 ? '' : 's'}</span></div>`).join('')}</div></div>${rivals.length ? `<h3>Rivalries</h3>${rivals.map(r => `<div class="trow"><em>⚔️</em><b>${esc(r.a)} vs ${esc(r.b)}</b><span>${r.wa}–${r.wb} in ${r.n} games</span></div>`).join('')}` : ''}${people.length ? `<h3>Badges</h3><div class="badgegrid">${people.map(n => `<div class="bperson"><b>${esc(n)}</b><span>${bad[n].map(k => `<i title="${esc(BADGES[k][1])}">${BADGES[k][0]} ${esc(BADGES[k][1])}</i>`).join('')}</span></div>`).join('')}</div>` : ''}${moms.length ? `<h3>Best moments</h3><div class="moments">${moms.map(x => `<div class="mom"><small>${esc(x.m.label)} · ${esc(x.g)} · ${fmt(x.d)}</small><b>${esc(x.m.text)}</b><span>${esc(x.m.by)}</span></div>`).join('')}</div>` : ''}` : '<p class="say">Nothing on the shelf yet. Finish a game and the winners land here.</p>'}<p class="muted">Kept on this TV. Press any button to close.</p></div>`;
   document.body.append(el);
   const close = () => { el.remove(); removeEventListener('keydown', key, true); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
