@@ -1441,3 +1441,7 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   "Everybody's in!"; the ring no longer cuts off the button; giant heads stay modest in the lobby.
 - REV bumped for Shake It and Trivia. Checked: rules tests, the four mazes drawn, lobby screenshots at 1280 and 1600
   wide. Not on real phones: shake counting, gyroscope wobble, the buzz, the number pad.
+- Launcher (Tom's photo, 11:38): on the TV app's small layout the hero's buttons were forced onto one line, so with
+  the twist chip and Awards they piled on top of each other and pushed the page sideways. They wrap onto a second
+  line now, with shorter labels (Vs. the TV, Trophies, Surprise), and the page can't scroll sideways. The "Tonight"
+  ticker at the top stops before the room pill. Checked at 960×540 with seven buttons.

@@ -3860,3 +3860,7 @@ canvas.mzc{display:block;width:100%;max-width:420px;aspect-ratio:300/440;margin:
 .ring{overflow:visible}.ring .fireflies{overflow:hidden;border-radius:24px}
 .ringmid{width:40%}
 body.bigheads .seat i{transform:scale(1.12)}
+/* The hero's buttons wrap onto a second line instead of piling on top of each other (Tom's photo, 1 Dec) */
+.herobtns,.hub .herobar .herobtns{flex-wrap:wrap!important;row-gap:6px;min-width:0}
+.herobtns .btn{flex:0 0 auto}
+.hub{overflow-x:hidden}
