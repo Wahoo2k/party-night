@@ -1400,3 +1400,21 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   answer); misses keep the card and the big red X.
 - GOAT Toss theme: the first wording was refused by ElevenLabs; reworded.
 - Checked: browser (Crowd Says card then a clear board), all tests. Letter clips and the new themes not heard.
+
+## 2026-12-01 · Shake It: four new events (Tom chose all four)
+- **Waiter**: phone flat on your palm is a tray of drinks; every 4 s the host gives an order (arm's length, one leg,
+  switch hands, turn around, crouch, eyes closed). Tipping past 35° from flat (from gravity, so any phone) for a
+  quarter second drops the tray. Still holding beats dropped (least wobble first), droppers by how long they lasted.
+- **Simon Says**: 7 calls, 3.2 s each, spoken and on the TV and phones; poses from the phone's tilt (face up, face
+  down, stand it up, tip left, tip right); first right 5 points, then 4, 3…; about a third are traps (−3).
+  Phones without a tilt sensor get pose buttons.
+- **Exactly…**: shake exactly 7/10/12/13/15 times with no counter; closest wins. No sensor: tap with no counter.
+- **Tilt Maze**: the same maze for everyone (from a seed) on each phone; tilt to roll the ball to the exit; the TV
+  races everyone's progress. No tilt sensor: drag the ball.
+- A game is now Shake Race plus a shuffled mix (Statue or Waiter, Quick Draw, Simon Says, Exactly…, Tilt Maze); short
+  games take two of them. iPhones are asked for motion and orientation in the same tap.
+- Fixed: the results list restarted its slide-in on every clock redraw, so only one row showed for a while.
+- Host lines for the new events recorded with the rest (job voice).
+- Checked: rules tests for each event, a 4-bot game through all six events (TV screenshots), phone views in a
+  browser with pretend tilt (maze ball rolls and reports progress). Not tried on a real phone: the tilt directions,
+  the 35° tray limit and the shake counting need a real hand.

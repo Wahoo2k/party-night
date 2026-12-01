@@ -3842,3 +3842,12 @@ body:not(.phone) .stage>.panel{transition:filter .5s}
 .cshout.hit{animation:csfadehit calc(var(--cd) + 450ms) ease both}
 @keyframes csfadehit{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
 .cshout.hit .cs1.hit{animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both}
+/* Shake It's new events (1 Dec): Waiter orders, Simon's calls, Exactly…, Tilt Maze */
+.panel.sh h2.shq.simon.trap{color:#ffd0cb}.panel.sh h2.shq.simon{animation:slam .45s both}
+.shgot{text-align:center;font:800 clamp(18px,calc(2*var(--vw,1vw)),32px)/1.2 Outfit,sans-serif;color:#2ed3b7;margin:4px 0 8px}
+.shroll{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px auto 12px;max-width:1000px}.shroll span{padding:8px 16px;border-radius:99px;background:#ffffff14;color:#fff;font:800 clamp(18px,calc(2*var(--vw,1vw)),30px)/1 Outfit,sans-serif;opacity:.55}.shroll span.on{opacity:1;background:#2ed3b733;animation:shwob .25s infinite}
+.shgo.exact{color:#ffc83d}
+.shbar.drop{opacity:.5}.shbar.drop i{background:#ff5a4e!important}.shbar.fin i{background:#2ed3b7!important}
+h2.shorder{font:900 2rem/1.15 Rubik,system-ui;margin:10px 0}h2.shorder.trap{color:#ffd0cb}
+.shposes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.shposes .btn{min-height:70px}
+canvas.mzc{display:block;width:100%;max-width:420px;aspect-ratio:300/440;margin:8px auto;border-radius:16px;touch-action:none;box-shadow:0 0 0 3px #c8a37a55}
