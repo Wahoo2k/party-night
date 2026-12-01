@@ -1329,3 +1329,13 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   round's top scorer, a player going on fire, the podium winner (three times), and a random character every ~7 s
   (half the time). Transform-only animations; off with reduced motion. Phones unchanged.
 - Checked: browser (sway frames, a twirl mid-turn), all tests. Not seen on the onn TV box (watch for stutter).
+
+## 2026-12-01 · Game themes recorded (10 of 12)
+- First themes run failed: music_v2_5 wants `composition_plan.chunks` (text, duration_ms, positive_styles,
+  negative_styles, context_adherence), not the music_v1 sections. `tools/eleven.mjs themes` now sends chunks
+  (sections kept for `ELEVEN_MUSIC_MODEL=music_v1`).
+- Recorded two takes each for Spin & Solve, Crowd Says, Trivia, Hot Potato and Bluff (96 s each; every part has
+  sound). The account then hit 0 credits, so Funny has no theme yet and keeps its old bed music. When credits renew:
+  `job=themes` (it only makes what is missing).
+- Checked: a Spin & Solve game in the browser fetches and plays a theme take; levels per part. Not heard by anyone
+  yet: Tom should judge the takes and whether calm and intense sound different enough.
