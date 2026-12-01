@@ -253,8 +253,9 @@ const joinHost = () => { try { const u = new URL(joinUrl()); return (u.host + u.
 function suggestNext() {
   if (host.queue?.length) return host.queue[0];
   const n = host.players.length, ok = id => id !== host.gameId && GAMES[id] && !hiddenHere(id) && n >= GAMES[id].meta.min && n <= GAMES[id].meta.max && !(host.settings.kids && GAMES[id].meta.kids === false);
-  const shelf = SHELVES.find(s => s.games?.includes(host.gameId) && s.id !== 'featured') || SHELVES[0];
-  const pool = [...(shelf.games || []), ...SHELVES[0].games].filter(ok);
+  // The game's own row first, then every other row (the "Good first games" row it used to fall back on is gone, 1 Dec).
+  const shelf = SHELVES.find(s => s.games?.includes(host.gameId)) || {};
+  const pool = [...new Set([...(shelf.games || []), ...SHELVES.filter(s => s.games && !s.later).flatMap(s => s.games)])].filter(ok);
   return pool.find(id => !host.played?.[id]) || pool[0] || null;
 }
 function afterParty() {

@@ -1448,3 +1448,7 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - On fire (Tom: the "on fire" banner showed but not on his character): the flame mark was set before the characters
   were put on the score chips, so every redraw dropped it. It's set after now (and right when the banner shows).
   Not seen on the TV.
+- **Fix, end of every game** (Tom's photo, Brain Teasers ended on a bare "wins!" box): removing the "Good first
+  games" row this morning broke the next-game suggestions (they fell back on that row), so the end screen never
+  appeared. The suggestions now draw from all the launcher's rows. Checked: Brain Teasers to its end screen in the
+  browser.
