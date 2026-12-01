@@ -3,6 +3,8 @@
 import { esc } from '../ui.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
+// Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec.
+export const REV = '2026-12-01-map';
 export const meta = {
   id: 'pindrop',
   name: 'Pin Drop',
@@ -628,10 +630,11 @@ export function phoneView(s, pid, now = Date.now()) {
 // ---------- the map ----------
 // The map data is large, so it is fetched the first time a map is drawn; whoever asked gets redrawn when it lands.
 let MAP = null, waiting = [];
-function needMap(redraw) { if (MAP) return true; if (redraw) waiting.push(redraw); if (waiting.loading) return false; waiting.loading = true; import('./worldmap.js').then(m => { MAP = m; const w = waiting; waiting = []; w.forEach(f => { try { f(); } catch {} }); }).catch(() => { waiting.loading = false; }); return false; }
+function needMap(redraw) { if (MAP) return true; if (redraw) waiting.push(redraw); if (waiting.loading) return false; waiting.loading = true; Promise.all([import('./worldmap.js'), import('./maplabels.js').catch(() => null)]).then(([m, lb]) => { MAP = m; LBL = lb?.LABELS || null; const w = waiting; waiting = []; w.forEach(f => { try { f(); } catch {} }); }).catch(() => { waiting.loading = false; }); return false; }
 // K narrows the map sideways so shapes look right at a region's latitude (1 for the whole world). It is set from the
 // view at the top of each draw, and every x on the map goes through X().
-let K = 1;
+const norm = t => String(t || '').toLowerCase().replace(/[^a-z]/g, '');
+let K = 1, LBL = null;   // LBL: place names for the phone's map (js/games/maplabels.js)
 const X = lon => ((lon + 180) / 360) * 1000 * K, Y = lat => ((90 - lat) / 180) * 500;
 const LON = x => (x / K / 1000) * 360 - 180, LAT = y => 90 - (y / 500) * 180;
 const useRegion = w => { K = (REGIONS[w] || REGIONS.world).k; return w; };
@@ -713,42 +716,88 @@ export function renderPhone(v, el, send) {
     if (w >= home[2] * 0.98) { pad.box = [...home]; return; }
     const h = Math.min(home[3], w * RATIO); pad.box = [cx - w * fx, cy - h * fy, w, h]; clamp();
   };
+  // The phone's map (Tom, 1 Dec: smoother, more detail as you zoom, a magnifier under the finger, shortcuts). The page is
+  // built once per place; taps, drags and zooms only move the view, the pin and the labels, so it stays fluid.
+  const hide = norm(v.what);
+  const labelsFor = () => {
+    if (!LBL) return '';
+    const degW = pad.box[2] / K / 1000 * 360, lvl = 1.7 + 1.5 * Math.log2(360 / Math.max(1, degW)), sv = el.querySelector('#pdpad svg');
+    const px = sv?.getBoundingClientRect().width || 340, u = pad.box[2] / px, [bx, by, bw, bh] = pad.box;
+    // Most important names first; a name that would overlap one already placed is left out, so the map never clutters.
+    const placed = [];
+    return LBL.filter(l => l[3] <= lvl && !hide.includes(norm(l[0])) && !norm(l[0]).includes(hide)).sort((p, q) => p[3] - q[3]).map(l => [l[0], X(l[1]), Y(l[2]), l[3] >= 5.5]).filter(([, x, y]) => x > bx && x < bx + bw && y > by && y < by + bh)
+      .filter(([n, x, y, st]) => { const f = (st ? 10 : 11.5) * u, w = n.length * f * 0.58 + 4 * u, h = f * 1.3; if (placed.some(b => Math.abs(b[0] - x) * 2 < b[2] + w && Math.abs(b[1] - y) * 2 < b[3] + h)) return false; placed.push([x, y, w, h]); return true; })
+      .map(([n, x, y, st]) => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${((st ? 10 : 11.5) * u).toFixed(3)}" stroke-width="${(3 * u).toFixed(3)}" class="${st ? 'st' : ''}">${esc(n)}</text>`).join('');
+  };
+  const pinHtml = () => { if (!pad.pin) return ''; const sv = el.querySelector('#pdpad svg'), u = pad.box[2] / (sv?.getBoundingClientRect().width || 340); return `<circle cx="${X(pad.pin[0])}" cy="${Y(pad.pin[1])}" r="${14 * u}" fill="#ff3b5c55"/><circle cx="${X(pad.pin[0])}" cy="${Y(pad.pin[1])}" r="${6.5 * u}" fill="#ff3b5c" stroke="#fff" stroke-width="${2.5 * u}"/>`; };
+  // Redraw only what moves.
+  const update = () => {
+    const sv = el.querySelector('#pdpad svg'); if (!sv) return;
+    sv.setAttribute('viewBox', fmt()); sv.classList.toggle('near', pad.box[2] < home[2] * 0.5);
+    sv.querySelector('#pdlbl').innerHTML = labelsFor(); sv.querySelector('#pdpin').innerHTML = pinHtml();
+    const lock = el.querySelector('#pdlock'), frozen = twFrozenLeft(v.tw) > 0;
+    if (lock && !lock.dataset.sent) { lock.disabled = !pad.pin || frozen; lock.textContent = frozen ? 'Frozen…' : pad.pin ? 'Lock it in' : 'Tap the map first'; }
+  };
+  let anim = 0;
+  const glide = to => {   // zoom and jump smoothly to a new view
+    cancelAnimationFrame(anim); const from = [...pad.box], t0 = performance.now(), ms = 240;
+    const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; pad.box = from.map((f, i) => f + (to[i] - f) * e); update(); if (k < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  };
+  const viewAt = (w, cx, cy) => { const keep = [...pad.box]; setView(w, cx, cy); const to = [...pad.box]; pad.box = keep; return to; };
+  const CHIPS = v.where0 === 'world' ? [['🌎 N. America', -130, -60, 10, 70], ['🌎 S. America', -85, -32, -56, 13], ['🌍 Europe', -12, 42, 35, 70], ['🌍 Africa', -20, 52, -36, 38], ['🌏 Asia', 40, 150, -10, 60], ['🌏 Oceania', 110, 180, -48, 0], ['🗺️ World']] : [['🗺️ Whole map']];
   const draw = () => {
-    const u = pad.box[2] / 1000, pin = pad.pin ? `<g><circle cx="${X(pad.pin[0])}" cy="${Y(pad.pin[1])}" r="${16 * u}" fill="#ff3b5c55"/><circle cx="${X(pad.pin[0])}" cy="${Y(pad.pin[1])}" r="${7 * u}" fill="#ff3b5c" stroke="#fff" stroke-width="${2.5 * u}"/></g>` : '';
     el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of} · tap the map to drop your pin</p><p class="tq small pdask">${v.icon} Where is <b>${esc(v.what)}</b>?</p>${twPhoneHtml(v.tw)}
-      <div class="pdpad" id="pdpad">${mapSvg(pad.box, pin, 'phone' + (v.where0 !== 'world' ? ' region' : '') + (pad.box[2] < home[2] * 0.5 ? ' near' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div></div>
-      <p class="muted small">Pinch to zoom, drag to move. Zoom in to be exact.</p><button class="btn" id="pdlock" ${pad.pin && !(twFrozenLeft(v.tw) > 0) ? '' : 'disabled'}>${twFrozenLeft(v.tw) > 0 ? 'Frozen…' : pad.pin ? 'Lock it in' : 'Tap the map first'}</button>`;
-    const svg = el.querySelector('#pdpad svg');
+      <div class="pdchips">${CHIPS.map((c, i) => `<button type="button" class="chip" data-jump="${i}">${c[0]}</button>`).join('')}</div>
+      <div class="pdpad" id="pdpad">${mapSvg(pad.box, '<g id="pdlbl" class="pdlbl"></g><g id="pdpin"></g>', 'phone' + (v.where0 !== 'world' ? ' region' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div><div class="pdloupe" id="pdloupe" hidden>${mapSvg([0, 0, 10, 10], '<g class="pdlbl"></g>', 'loupe' + (v.where0 !== 'world' ? ' region' : ''))}<i></i></div></div>
+      <p class="muted small">Pinch or double-tap to zoom. Hold your finger down for a close-up.</p><button class="btn" id="pdlock" disabled>Tap the map first</button>`;
+    const svg = el.querySelector('#pdpad svg'), loupe = el.querySelector('#pdloupe'), lsvg = loupe.querySelector('svg');
     // Screen point -> map point, and the scale (screen px per map unit).
     const toMap = (x, y) => { const r = svg.getBoundingClientRect(), sc = Math.min(r.width / pad.box[2], r.height / pad.box[3]), ox = r.left + (r.width - pad.box[2] * sc) / 2, oy = r.top + (r.height - pad.box[3] * sc) / 2; return [pad.box[0] + (x - ox) / sc, pad.box[1] + (y - oy) / sc, sc, (x - ox) / (pad.box[2] * sc), (y - oy) / (pad.box[3] * sc)]; };
-    const fingers = new Map(); let drag = null, pinch = null, busy = false;
+    const fingers = new Map(); let drag = null, pinch = null, busy = false, hold = 0, holding = false, lastTap = null;
     const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    const dropAt = (x, y) => { const [mx, my] = toMap(x, y); pad.pin = [Math.max(-180, Math.min(180, LON(mx))), Math.max(-90, Math.min(90, LAT(my)))]; update(); };
+    // The close-up: a bubble above the finger showing the map four times closer, with cross-hairs on the spot.
+    const showLoupe = (x, y) => {
+      const r = el.querySelector('#pdpad').getBoundingClientRect(), [mx, my] = toMap(x, y), w = pad.box[2] / 4;
+      lsvg.setAttribute('viewBox', [mx - w / 2, my - w / 2, w, w].map(n => +n.toFixed(3)).join(' '));
+      loupe.style.left = (x - r.left) + 'px'; loupe.style.top = Math.max(60, y - r.top - 90) + 'px'; loupe.hidden = false;
+    };
     svg.onpointerdown = e => {
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { svg.setPointerCapture(e.pointerId); } catch {}
-      if (fingers.size === 1) drag = { x: e.clientX, y: e.clientY, box: [...pad.box], moved: false };
-      else if (fingers.size === 2) { const sp = spread(), m = toMap(sp.x, sp.y); pinch = { d: Math.max(10, sp.d), w: pad.box[2], mx: m[0], my: m[1] }; busy = true; }
+      cancelAnimationFrame(anim);
+      if (fingers.size === 1) { drag = { x: e.clientX, y: e.clientY, box: [...pad.box], moved: false }; clearTimeout(hold); hold = setTimeout(() => { if (drag && !drag.moved && fingers.size === 1) { holding = true; showLoupe(drag.x, drag.y); dropAt(drag.x, drag.y); try { navigator.vibrate?.(10); } catch {} } }, 260); }
+      else if (fingers.size === 2) { clearTimeout(hold); holding = false; loupe.hidden = true; const sp = spread(), m = toMap(sp.x, sp.y); pinch = { d: Math.max(10, sp.d), w: pad.box[2], mx: m[0], my: m[1] }; busy = true; }
     };
     svg.onpointermove = e => {
       if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (fingers.size >= 2 && pinch) { const sp = spread(), m = toMap(sp.x, sp.y); setView(pinch.w * (pinch.d / Math.max(10, sp.d)), pinch.mx, pinch.my, m[3], m[4]); svg.setAttribute('viewBox', fmt()); return; }
+      if (fingers.size >= 2 && pinch) { const sp = spread(), m = toMap(sp.x, sp.y); setView(pinch.w * (pinch.d / Math.max(10, sp.d)), pinch.mx, pinch.my, m[3], m[4]); update(); return; }
       if (!drag || busy) return;
+      if (holding) { showLoupe(e.clientX, e.clientY); dropAt(e.clientX, e.clientY); return; }   // holding: the pin follows the finger
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 9) return;
-      drag.moved = true; const sc = toMap(0, 0)[2]; pad.box[0] = drag.box[0] - dx / sc; pad.box[1] = drag.box[1] - dy / sc; clamp(); svg.setAttribute('viewBox', fmt());
+      drag.moved = true; clearTimeout(hold); const sc = toMap(0, 0)[2]; pad.box[0] = drag.box[0] - dx / sc; pad.box[1] = drag.box[1] - dy / sc; clamp(); update();
     };
     const lift = e => {
-      const had = fingers.size; fingers.delete(e.pointerId);
-      if (had >= 2) { pinch = null; if (!fingers.size) { busy = false; drag = null; draw(); } return; }   // the end of a pinch is not a tap; redraw so strokes and the pin fit the new zoom
-      const d = drag; drag = null; if (!d || busy || e.type === 'pointercancel') { if (!fingers.size) busy = false; return; }
+      const had = fingers.size; fingers.delete(e.pointerId); clearTimeout(hold);
+      if (had >= 2) { pinch = null; if (!fingers.size) { busy = false; drag = null; } return; }
+      const d = drag; drag = null;
+      if (holding) { holding = false; loupe.hidden = true; try { navigator.vibrate?.(15); } catch {} return; }
+      if (!d || busy || e.type === 'pointercancel') { if (!fingers.size) busy = false; return; }
       if (d.moved) return;
-      const [mx, my] = toMap(e.clientX, e.clientY); pad.pin = [Math.max(-180, Math.min(180, LON(mx))), Math.max(-90, Math.min(90, LAT(my)))]; draw();
+      const now = performance.now();
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { const m = toMap(e.clientX, e.clientY); glide(viewAt(pad.box[2] / 2, m[0], m[1])); lastTap = null; return; }   // double tap: zoom in there
+      lastTap = { t: now, x: e.clientX, y: e.clientY };
+      dropAt(e.clientX, e.clientY); try { navigator.vibrate?.(12); } catch {}
     };
     svg.onpointerup = lift; svg.onpointercancel = lift;
-    svg.onwheel = e => { e.preventDefault(); const m = toMap(e.clientX, e.clientY); setView(pad.box[2] * (e.deltaY > 0 ? 1.25 : 0.8), m[0], m[1], m[3], m[4]); draw(); };
-    const zoom = f => { const c = pad.pin && f < 1 ? [X(pad.pin[0]), Y(pad.pin[1])] : [pad.box[0] + pad.box[2] / 2, pad.box[1] + pad.box[3] / 2]; setView(pad.box[2] * f, c[0], c[1]); draw(); };
+    svg.onwheel = e => { e.preventDefault(); const m = toMap(e.clientX, e.clientY); setView(pad.box[2] * (e.deltaY > 0 ? 1.25 : 0.8), m[0], m[1], m[3], m[4]); update(); };
+    const zoom = f => { const c = pad.pin && f < 1 ? [X(pad.pin[0]), Y(pad.pin[1])] : [pad.box[0] + pad.box[2] / 2, pad.box[1] + pad.box[3] / 2]; glide(viewAt(pad.box[2] * f, c[0], c[1])); };
     el.querySelector('#zin').onclick = () => zoom(0.5);
     el.querySelector('#zout').onclick = () => zoom(2);
+    el.querySelectorAll('[data-jump]').forEach(b => (b.onclick = () => { const c = CHIPS[+b.dataset.jump]; if (c.length < 5) return glide([...home]); const x0 = X(c[1]), x1 = X(c[2]), y0 = Y(c[4]), y1 = Y(c[3]); glide(viewAt(Math.max(x1 - x0, (y1 - y0)), (x0 + x1) / 2, (y0 + y1) / 2)); }));
     twBind(el, send, draw);
-    el.querySelector('#pdlock').onclick = () => { if (pad.pin) { el.querySelector('#pdlock').disabled = true; send({ type: 'pin', lon: pad.pin[0], lat: pad.pin[1] }); } };
+    el.querySelector('#pdlock').onclick = () => { if (pad.pin) { const b = el.querySelector('#pdlock'); b.disabled = true; b.dataset.sent = 1; send({ type: 'pin', lon: pad.pin[0], lat: pad.pin[1] }); } };
+    update();
   };
   draw();
 }

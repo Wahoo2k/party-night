@@ -1455,3 +1455,16 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
 - Spin & Solve final round (Tom: "should have to wager for final round before the clue is given"): new first step
   `finalBet`. Everyone bets with the board dark and no category; then the puzzle appears with R S T L N E and
   everyone picks letters. A bet left in the box counts when the clock runs out. Two new host lines. REV bumped.
+
+## 2026-12-01 · Pin Drop phone map (Tom chose ideas 1–4)
+- Smoother: the map is built once per place; taps, drags and pinches only move the view, the pin and the labels.
+  The zoom buttons, double-tap and shortcuts glide (240 ms).
+- Detail as you zoom: country names, then states and provinces (US, Canada, Australia, Brazil, India, China), most
+  important first and never overlapping (`js/games/maplabels.js`, made by `tools/maplabels.mjs` from Natural Earth).
+  No city names (they'd give answers away), and any name inside the question is left off.
+- Close-up: hold a finger on the map for a quarter second and a magnifier bubble shows the spot four times closer;
+  slide to fine-tune the pin, let go to drop it. A quick tap still drops the pin.
+- Shortcuts: double-tap zooms in there; continent chips (N. America, S. America, Europe, Africa, Asia, Oceania, World;
+  "Whole map" on the US and Europe maps); a small buzz when the pin drops. REV added.
+- Checked: phone view in a browser (labels at world, Europe and US zoom; chips; double-tap; hold-and-drag close-up;
+  lock sends the pin), tests. Not on a real phone: pinch feel and the buzz.
