@@ -7,11 +7,11 @@ import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
-import { setVoiceRate } from './ui.js';
+import { setVoiceRate, captions } from './ui.js';
 import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
-import { play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
+import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -1567,6 +1567,7 @@ function hostAction(a) {
     save(); return setTimeout(connect, 400);
   }
   if (a === 'voice') { voice.on = !voice.on; return render(); }
+  if (a === 'captions') { captions.on = !captions.on; return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
   if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
@@ -1856,6 +1857,7 @@ function renderLobby() {
       <div class="setgrid">
         <div class="setgroup"><h3>Sound</h3>
           <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${voice.on ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${captions.on ? 'on' : ''}" data-host="captions"><span><b>Captions</b><small>The host's words on screen, for noisy rooms</small></span><em>${captions.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${host.settings.music ? 'On' : 'Off'}</em></button>
           <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${sfx.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
@@ -2013,7 +2015,28 @@ const watchUrl = () => { const u = new URL('watch.html', location.href); u.searc
 // Games that only work when everyone is in the same room.
 const SAME_ROOM = ['charades', 'faker', 'freeze', 'hunt', 'dares'];
 
+// Load-ahead (Tom, 1 Dec): once a game is chosen and the room is gathering (or the next game of a night is known), get
+// what it will need first onto this screen: its picture, its opening sting and thinking music, its theme (chosen,
+// downloaded and unpacked) and anything large the game keeps in a file of its own (the map, the word list). The fonts
+// the game looks use come along too. Nothing plays; the start of the game just doesn't wait.
+const warmedGames = new Set();
+let warmTimer = null, warmFor = '';
+function warmGame(id) {
+  if (!id || !GAMES[id] || warmedGames.has(id) || warmFor === id) return;
+  clearTimeout(warmTimer); warmFor = id;
+  warmTimer = setTimeout(() => {
+    warmFor = '';
+    warmedGames.add(id);
+    const th = THEME_OF[id] || 'night';
+    try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`; } catch {}
+    warmSounds(['sting-' + th, 'bed-think-' + th, 'bed-think', 'bed-hurry']);
+    warmTheme(id);
+    try { GAMES[id].warm?.(); } catch {}
+    try { ['Pirata One', 'Bangers', 'Special Elite', 'Righteous', 'Anton', 'Fredoka'].forEach(f => document.fonts?.load?.(`700 40px "${f}"`).catch(() => {})); } catch {}
+  }, 700);
+}
 function render() {
+  try { if (!host.state && host.screen !== 'menu') warmGame(host.gameId); else if (host.state && host.queue?.[0]) warmGame(host.queue[0]); } catch {}
   if (host.state?.phase !== 'over') document.getElementById('endscreen')?.remove();
   voiceContext(host.players.map(p => p.name), host.state ? host.gameId : '');
   if (host.intro && host.state) host.intro = null;

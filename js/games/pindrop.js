@@ -630,6 +630,8 @@ export function phoneView(s, pid, now = Date.now()) {
 // ---------- the map ----------
 // The map data is large, so it is fetched the first time a map is drawn; whoever asked gets redrawn when it lands.
 let MAP = null, waiting = [];
+// Load-ahead: the TV fetches the map while the room is still in the lobby.
+export const warm = () => { needMap(); };
 function needMap(redraw) { if (MAP) return true; if (redraw) waiting.push(redraw); if (waiting.loading) return false; waiting.loading = true; Promise.all([import('./worldmap.js'), import('./maplabels.js').catch(() => null)]).then(([m, lb]) => { MAP = m; LBL = lb?.LABELS || null; const w = waiting; waiting = []; w.forEach(f => { try { f(); } catch {} }); }).catch(() => { waiting.loading = false; }); return false; }
 // K narrows the map sideways so shapes look right at a region's latitude (1 for the whole world). It is set from the
 // view at the top of each draw, and every x on the map goes through X().

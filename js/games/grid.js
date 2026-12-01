@@ -19,6 +19,7 @@ const BAG = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooouuuunnnnnnrrrrrrttttttllllssss
 export const pointsFor = len => (len <= 4 ? 100 : len === 5 ? 200 : len === 6 ? 300 : len === 7 ? 500 : 1100);
 let DICT = null, loading = null;
 // The word list arrives a moment after the game starts; everything that needs it waits for this.
+export const warm = () => ready().catch(() => {});   // load-ahead: the dictionary, fetched in the lobby
 export function ready() { return (loading = loading || import('./grid-dict.js').then(m => { DICT = new Set(m.default.split(' ')); return DICT; })); }
 
 const near = (a, b) => a !== b && Math.abs((a % SIZE) - (b % SIZE)) <= 1 && Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) <= 1;

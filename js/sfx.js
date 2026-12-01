@@ -257,17 +257,33 @@ export function stopBed() { stopTheme(); stopBedOnly(); }
 export const THEME_PARTS = { intro: [0, 6], calm: [6, 62], build: [62, 68], intense: [68, 96] };
 let theme = null;   // { id, take, buf, src, gain, mode }
 const themeBufs = {};
+// Load-ahead (1 Dec): while the room is still in the lobby, the take this game will play is chosen, downloaded and,
+// once sound is on, unpacked, so the music starts the moment the game does instead of after a pause on a slow TV.
+const nextTake = {}, rawTheme = {};
+const pickTake = id => { const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`); return takes[Math.floor(Math.random() * takes.length)]; };
+const fetchTheme = take => fetch(`audio/sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+export async function warmTheme(id) {
+  if (!hasTheme(id)) return;
+  const take = (nextTake[id] = nextTake[id] || pickTake(id));
+  if (themeBufs[take]) return;
+  try {
+    const raw = rawTheme[take] || (rawTheme[take] = fetchTheme(take));
+    if (ctx) { const buf = await ctx.decodeAudioData((await raw).slice(0)); themeBufs[take] = themeBufs[take] || buf; }
+  } catch { delete rawTheme[take]; }
+}
+// Other recordings a game is about to use (its sting, its thinking music): fetched once so they are on the device.
+const warmed = new Set();
+export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); fetch(`audio/sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
 export function hasTheme(id) { return rec.sfx.has('theme-' + id); }
 export async function startTheme(id, mode = 'calm') {
   if (!ready() || quiet.on || !hasTheme(id)) return false;
   if (theme && theme.id === id && theme.mode === mode) return true;
   if (theme && theme.id === id && theme.buf) return themeSwitch(mode), true;
   stopTheme();
-  const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`);
-  const take = takes[Math.floor(Math.random() * takes.length)];
+  const take = nextTake[id] || pickTake(id); delete nextTake[id];
   const t = (theme = { id, take, mode, buf: null, src: null, gain: null });
   try {
-    const buf = themeBufs[take] || (themeBufs[take] = await ctx.decodeAudioData(await (await fetch(`audio/sfx/${take}.mp3`)).arrayBuffer()));
+    const buf = themeBufs[take] || (themeBufs[take] = await ctx.decodeAudioData((await (rawTheme[take] || fetchTheme(take))).slice(0)));
     if (theme !== t) return false;   // stopped while loading
     t.buf = buf; themePlay(t, mode, 0.8);
     return true;

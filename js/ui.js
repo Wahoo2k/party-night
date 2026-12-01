@@ -1,5 +1,5 @@
 import { tap } from './tap.js';
-import { rec, clipsFor, voiceFor } from './recorded.js';
+import { rec, clipLines, voiceFor } from './recorded.js';
 // Shared helpers for the TV and phone pages.
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -23,6 +23,19 @@ export const cleanCode = c => String(c || '').toUpperCase().replace(/[^A-Z]/g, '
 // Uses the device's built-in voices. Quality varies a lot by device, so rank them and
 // pick the most natural English one, and let the host choose another.
 let voiceOn = store.get('pg-voice') ?? true;
+// Captions (Tom, 1 Dec): what the host is saying, on the TV, a sentence at a time, for noisy rooms and anyone hard of
+// hearing. TV screens only. With the narrator off they still show, so a quiet room can read along.
+let captionsOn = store.get('pg-captions') ?? true;
+export const captions = { get on() { return captionsOn; }, set on(v) { captionsOn = !!v; store.set('pg-captions', captionsOn); if (!v) caption(''); } };
+let capEl = null, capTimer = null;
+export function caption(text, ms) {
+  if (typeof document === 'undefined' || !document.body?.classList.contains('tv')) return;
+  clearTimeout(capTimer);
+  if (!text || !captionsOn) { capEl?.classList.remove('on'); return; }
+  if (!capEl || !capEl.isConnected) { capEl = document.createElement('div'); capEl.id = 'caption'; capEl.setAttribute('aria-live', 'polite'); document.body.append(capEl); }
+  capEl.textContent = text; capEl.classList.add('on');
+  if (ms) capTimer = setTimeout(() => capEl.classList.remove('on'), ms);
+}
 let chosen = store.get('pg-voice-name') || '';
 const synth = () => (typeof speechSynthesis !== 'undefined' ? speechSynthesis : null);
 
@@ -64,6 +77,7 @@ let current = null;
 const SENTENCE_GAP = 320, LINE_GAP = 900;   // LINE_GAP was 550 (Tom, 30 Nov: lines followed each other too closely)   // milliseconds of quiet
 function stopCurrent() {
   if (!current) return;
+  caption('');
   try { current.audio?.pause(); } catch {}
   current = null; tap.duck?.(false);
 }
@@ -81,8 +95,9 @@ function pump() {
     let i = 0;
     const next = () => {
       if (current !== item) return;
-      if (i >= item.clips.length) return done();
-      const a = (item.audio = new Audio(item.clips[i++]));
+      if (i >= item.clips.length) { caption(''); return done(); }
+      const c = item.clips[i++]; caption(c.text);
+      const a = (item.audio = new Audio(c.src));
       if (voiceRate !== 1) { a.preservesPitch = false; a.playbackRate = voiceRate; }
       window.__voiceNow = a;   // so the page can pause the narrator when it is hidden (see hush in sfx.js)
       a.onended = () => setTimeout(next, i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = next;
@@ -97,9 +112,13 @@ export const voiceBusy = () => !!current || queue.some(q => !q.low);
 export function say(text, force, low) {
   if (text) tap.fn?.('say', [String(text), !!low]);
   if (DEMO) return;
-  if ((!voiceOn && !force) || !text) return;
+  if (!text) return;
+  if (!voiceOn && !force) {   // narrator off: the line is still captioned (low lines only when nothing else shows)
+    if (captionsOn && (!low || !capEl?.classList.contains('on'))) { const t = String(text).replace(/\s+/g, ' ').trim(); caption(t, Math.min(9000, 1800 + t.length * 55)); }
+    return;
+  }
   // Recorded clips only: a line with no recording is not spoken. The browser's own voice is never used.
-  const clips = clipsFor(text);
+  const clips = clipLines(text);
   if (!clips.length) return;
   const item = { text: String(text), clips, low: !!low, at: Date.now() };
   if (low) { if (queue.length < 2) queue.push(item); }

@@ -21,6 +21,10 @@ export function sentences(line, names = rec.names) {
     return s;
   }).filter(s => s.length > 1);
 }
+// Each recorded sentence of a line with its clip, for captions: the words shown are the ones heard.
+export function clipLines(line) {
+  return sentences(line).filter(s => !s.includes('{name}')).map(s => ({ text: s, id: clipId(rec.voice, s) })).filter(x => rec.have.has(x.id)).map(x => ({ text: x.text, src: `audio/voice/${x.id}.mp3` }));
+}
 // The clip files to play, in order, for one spoken line.
 export function clipsFor(line) {
   return sentences(line).filter(s => !s.includes('{name}')).map(s => clipId(rec.voice, s)).filter(id => rec.have.has(id)).map(id => `audio/voice/${id}.mp3`);

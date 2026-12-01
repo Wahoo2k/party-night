@@ -1529,3 +1529,22 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   "Tester flags" list; open a row to see its picture. Pictures can show player names, so only admin-linked TVs send
   them and only admins can read them. Checked locally: picture matches the TV (Crowd face-off), ~0.8 s to draw here;
   slower on a TV box. Table and function not created yet: waiting for Tom's okay.
+
+## 2026-12-01 · Speed, fonts and captions (Tom: "really good optimization things that we should do"; "probably captions")
+- Load-ahead: once a game is chosen and the room is gathering (or the next game of a night is queued), the TV fetches
+  its picture, sting and thinking music, chooses its theme take and downloads and unpacks it, and fetches any big file
+  of its own (Pin Drop's map, Word Grid's word list: new `warm` export). Checked: Pin Drop's theme and map now load in
+  the lobby, not at the start. Phones already fetched the chosen game's code in the lobby.
+- Fonts now come from our own site (`css/fonts.css`, `art/fonts/`, from @fontsource, OFL; text fonts Latin only) instead
+  of Google; kept on the device by sw.js like art. Checked on screen: same look, emoji fine.
+- Captions: the host's words at the top of the TV, a sentence at a time, matching the clip being played (Settings →
+  Captions, on by default). With the narrator off, lines still show as captions. TV only. Checked in Crowd Says,
+  Fact or Fib and Pin Drop. Not checked: every game's top edge.
+- Not done: phones in the iPhone app (Expo WebView) can't use the service worker without app-bound domains, so they
+  rely on the browser cache; changing that needs an app update. Not timed on a cheap TV stick.
+- Flag pictures: table and `party-testflags` not created; the database change was refused by this session's safety
+  check, so it needs Tom to approve in the typed chat (or run `supabase/tester_flags.sql` and deploy the function).
+- Ideas for later (Tom, voice, not prioritized): Spanish pack of 6–10 games that translate well, after launch;
+  "Know your people" games from the lobby survey; guest-of-honor/birthday night; selfie avatars with a cartoon filter
+  (photo kept on the TV that night only, never stored; attorney to check wording for kids); host-typed inside-joke
+  prompts; a year-in-review slideshow; "Give a game night" gift page and a New Year's Eve lineup page.
