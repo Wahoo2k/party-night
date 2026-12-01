@@ -1559,3 +1559,7 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   after a TV reload the player gets an animal back. Settings → "Selfie characters" (on by default) turns it off and
   clears them. Privacy page updated (attorney still to review, esp. children's photos). Checked: browser, photo and
   cartoon on the phone, picture on the TV lobby. Not on a real phone camera.
+- Flag pictures live (Tom typed the okay, 16:05): `party.tester_flags` created, `party-testflags` v1 deployed (own auth,
+  verify_jwt off). Smoke test from couchcommotion.com: an unknown screen gets 403 "Not a tester screen", a list without
+  an admin sign-in gets 403. Three screens are linked to an admin account (the onn TV app, Chrome on a Mac, Chrome on
+  Linux), so flags from those carry a picture. Not yet seen: a real flag with a picture from the onn.
