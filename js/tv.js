@@ -171,10 +171,15 @@ function charSound(name, delay = 0, force = false) {
 }
 const REACT_MOOD = { '👏': 'happy', '😂': 'happy', '🔥': 'happy', '❤️': 'happy', '👋': 'happy', '😱': 'wow', '👎': 'sad', '🍅': 'sad' };
 const moodOf = name => (moods[name] && moods[name].until > Date.now() ? moods[name].m : 'neutral');
-const faceHtml = (f, fallback = '🙂', mood = 'neutral') => { if (typeof f?.[2] === 'string' && f[2]) return drawnFace(f[2]); const n = avNum(f); return n === null ? f?.[0] || fallback : `<img class="av" alt="" src="${avatarUrl(n, mood)}">`; };
+// Selfie characters (Tom, 1 Dec): a player can use a photo (or a cartoon of it) as their character. The picture lives
+// only in this page's memory for tonight: never saved, never sent on to other phones, never in share pictures.
+const photos = {};
+const PHOTOS_ON = () => host.settings?.photos !== false;
+const faceHtml = (f, fallback = '🙂', mood = 'neutral') => { if (f?.[3]) return PHOTOS_ON() && photos[f[3]] ? `<img class="av photo" alt="" src="${photos[f[3]]}">` : fallback; if (typeof f?.[2] === 'string' && f[2]) return drawnFace(f[2]); const n = avNum(f); return n === null ? f?.[0] || fallback : `<img class="av" alt="" src="${avatarUrl(n, mood)}">`; };
 function ensureFaces() {
   const everyone = [...host.players, ...host.audience];
   for (const p of everyone) {
+    if (p.face?.[3] && !(PHOTOS_ON() && photos[p.face[3]])) p.face = null;   // a selfie from before a reload, or photos switched off
     if (p.face) continue;
     const used = new Set(everyone.map(x => x.face?.[0]));
     const want = FACES.find(f => f[0] === host.wantFace?.[p.pid] && !used.has(f[0]));
@@ -797,7 +802,7 @@ function viewFor(pid) {
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
+    return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
   return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
 }
@@ -1188,7 +1193,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
-  if (['_pose', '_drawface', '_comeback', '_crank', '_kid', '_flag'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
+  if (['_pose', '_drawface', '_photo', '_comeback', '_crank', '_kid', '_flag'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
   if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
@@ -1567,6 +1572,7 @@ function hostAction(a) {
     save(); return setTimeout(connect, 400);
   }
   if (a === 'voice') { voice.on = !voice.on; return render(); }
+  if (a === 'photos') { host.settings.photos = !PHOTOS_ON(); if (!PHOTOS_ON()) for (const k in photos) delete photos[k]; save(); lastSent = {}; sendViews(true); return render(); }
   if (a === 'captions') { captions.on = !captions.on; return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
@@ -1858,6 +1864,7 @@ function renderLobby() {
         <div class="setgroup"><h3>Sound</h3>
           <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${voice.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${captions.on ? 'on' : ''}" data-host="captions"><span><b>Captions</b><small>The host's words on screen, for noisy rooms</small></span><em>${captions.on ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${PHOTOS_ON() ? 'on' : ''}" data-host="photos"><span><b>Selfie characters</b><small>Players can use a photo of themselves tonight. Never saved or shared.</small></span><em>${PHOTOS_ON() ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${host.settings.music ? 'On' : 'Off'}</em></button>
           <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${sfx.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
@@ -2223,6 +2230,7 @@ function partyAct(pid, a) {
   }
   if (a.type === '_pose' && POSES.some(x => x[0] === a.k)) { p.pose = a.k; lastSent[pid] = null; save(); feel(p.name, 'happy', 2000, 'avpop'); repaintPose(); changed(); }
   else if (a.type === '_drawface' && typeof a.d === 'string' && DRAW_OK.test(a.d) && !host.state) { p.face = ['✏️', p.face?.[1] || '#232a5c', a.d]; lastSent[pid] = null; if (sfx.on) play('pop'); feel(p.name, 'happy', 1500); save(); changed(); }
+  else if (a.type === '_photo' && PHOTOS_ON() && !host.state && typeof a.img === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a.img) && a.img.length < 40000) { photos[pid] = a.img; p.face = ['📷', p.face?.[1] || '#232a5c', '', pid]; lastSent[pid] = null; if (sfx.on) play('pop'); feel(p.name, 'happy', 1500); save(); changed(); }
   else if (a.type === '_kid' && !host.state) { p.kid = !p.kid; lastSent[pid] = null; save(); changed(); }
   else if (a.type === '_comeback') takeComeback(pid, a.i | 0);
   else if (a.type === '_crank') crank(p);

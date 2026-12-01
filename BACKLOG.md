@@ -1552,3 +1552,10 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   mirroring, Windows + K), Android phones (Cast / Screen Cast / Smart View), Chromecast/Google TV from Chrome, the TV's
   own browser, laptop and HDMI, plus a note that the mirroring device becomes the screen. The phone start screen links
   to it (not inside the store apps, since the site links to pricing).
+- Selfie characters (Tom: "use their own picture as their avatar… add the cartoon thing as an option"): lobby button
+  "📸 Use my photo" opens the camera (or photo library), drag and pinch/slide to fit the circle, optional 🎨 Cartoon
+  (flatter colors with dark outlines, drawn on the phone), sends a 128 px JPEG (~6–10 KB) once. The TV keeps it in
+  memory only (`photos`, not in the saved room), shows it wherever characters appear, never sends it to other phones;
+  after a TV reload the player gets an animal back. Settings → "Selfie characters" (on by default) turns it off and
+  clears them. Privacy page updated (attorney still to review, esp. children's photos). Checked: browser, photo and
+  cartoon on the phone, picture on the TV lobby. Not on a real phone camera.

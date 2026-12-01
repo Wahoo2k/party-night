@@ -179,7 +179,7 @@ function render(v) {
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
-      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
+      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
@@ -205,6 +205,7 @@ function render(v) {
     };
     const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); };
     const dm = app.querySelector('#drawme'); if (dm) dm.onclick = drawMe;
+    const pm = app.querySelector('#photome'); if (pm) pm.onclick = photoMe;
     const km = app.querySelector('#kidme'); if (km) km.onclick = () => send({ type: '_kid' });
     partyBits(v, app.querySelector('.panel'));
     const wv = app.querySelector('#wave'); if (wv) wv.onclick = () => { room?.send({ t: 'react', pid, e: '👋' }); wv.classList.remove('hit'); void wv.offsetWidth; wv.classList.add('hit'); };
@@ -637,6 +638,77 @@ function wireTeams() {
 }
 
 // Draw your own character (Tom, 30 Nov): a finger drawing in a circle, sent to the TV as one simple path (100×100).
+// 📸 A selfie as your character (Tom, 1 Dec): take or pick a photo, drag and zoom it into the circle, optionally turn it
+// into a cartoon, and send a small copy (128 px) to the TV. Nothing is kept on this phone or on our server; the TV
+// forgets it when the night ends.
+function cartoon(c) {
+  const x = c.getContext('2d'), W = c.width, H = c.height, im = x.getImageData(0, 0, W, H), d = im.data, L = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+  const out = x.createImageData(W, H), o = out.data, q = v => Math.round(v / 51) * 51;
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+    const i = y * W + xx, k = i * 4;
+    const gx = xx > 0 && xx < W - 1 && y > 0 && y < H - 1 ? -L[i - W - 1] - 2 * L[i - 1] - L[i + W - 1] + L[i - W + 1] + 2 * L[i + 1] + L[i + W + 1] : 0;
+    const gy = xx > 0 && xx < W - 1 && y > 0 && y < H - 1 ? -L[i - W - 1] - 2 * L[i - W] - L[i - W + 1] + L[i + W - 1] + 2 * L[i + W] + L[i + W + 1] : 0;
+    const edge = Math.hypot(gx, gy) > 150;
+    // brighter, flatter colors, with a dark outline where the picture changes sharply
+    for (let ch = 0; ch < 3; ch++) o[k + ch] = edge ? 30 : Math.min(255, q(d[k + ch] * 1.08 + 12));
+    o[k + 3] = 255;
+  }
+  x.putImageData(out, 0, 0);
+}
+function photoMe() {
+  document.querySelector('.drawme')?.remove();
+  const box = document.createElement('div'); box.className = 'drawme photome';
+  box.innerHTML = `<div class="dmin"><h2>📸 Use my photo</h2><p class="muted">Drag to move, pinch or slide to zoom. Only the TV sees it, and only tonight.</p>
+    <canvas width="300" height="300"></canvas><input type="range" min="1" max="3" step="0.01" value="1.2" aria-label="Zoom">
+    <div class="row"><button class="btn ghost" data-pm="take">📷 Take a photo</button><button class="btn ghost" data-pm="toon">🎨 Cartoon: off</button></div>
+    <div class="row"><button class="btn" data-pm="use" disabled>Use it</button><button class="btn ghost" data-pm="cancel">Cancel</button></div>
+    <input type="file" accept="image/*" capture="user" hidden></div>`;
+  document.body.append(box);
+  const cv = box.querySelector('canvas'), x = cv.getContext('2d'), zoom = box.querySelector('[type=range]'), file = box.querySelector('[type=file]');
+  let img = null, ox = 0, oy = 0, toon = false, drag = null;
+  const draw = (c, size) => {
+    const g = c.getContext('2d'); g.clearRect(0, 0, size, size);
+    if (!img) return;
+    const z = +zoom.value, s = (size / Math.min(img.width, img.height)) * z, k = size / 300;
+    g.save(); g.beginPath(); g.arc(size / 2, size / 2, size / 2, 0, 7); g.clip();
+    g.drawImage(img, size / 2 - (img.width * s) / 2 + ox * k, size / 2 - (img.height * s) / 2 + oy * k, img.width * s, img.height * s);
+    g.restore();
+  };
+  const paint = () => { draw(cv, 300); if (toon && img) cartoon(cv); if (!img) { x.fillStyle = '#ffffff14'; x.beginPath(); x.arc(150, 150, 148, 0, 7); x.fill(); x.fillStyle = '#fff8'; x.font = '700 20px Outfit, sans-serif'; x.textAlign = 'center'; x.fillText('No photo yet', 150, 156); } };
+  file.onchange = () => {
+    const f = file.files?.[0]; if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { img = im; ox = oy = 0; box.querySelector('[data-pm=use]').disabled = false; paint(); URL.revokeObjectURL(url); };
+    im.src = url;
+  };
+  const pts = new Map(); let pinch0 = 0, zoom0 = 1;
+  cv.style.touchAction = 'none';
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = +zoom.value; } drag = [e.clientX, e.clientY, ox, oy]; };
+  cv.onpointermove = e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2 && pinch0) { const [a, b] = [...pts.values()]; zoom.value = Math.max(1, Math.min(3, zoom0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch0)); return paint(); }
+    if (drag && pts.size === 1) { const r = 300 / cv.getBoundingClientRect().width; ox = drag[2] + (e.clientX - drag[0]) * r; oy = drag[3] + (e.clientY - drag[1]) * r; paint(); }
+  };
+  cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (!pts.size) drag = null; };
+  zoom.oninput = paint;
+  box.querySelectorAll('[data-pm]').forEach(b => (b.onclick = () => {
+    const k = b.dataset.pm;
+    if (k === 'take') file.click();
+    if (k === 'toon') { toon = !toon; b.textContent = '🎨 Cartoon: ' + (toon ? 'on' : 'off'); b.classList.toggle('on', toon); paint(); }
+    if (k === 'cancel') box.remove();
+    if (k === 'use' && img) {
+      const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+      draw(c, 256); if (toon) cartoon(c);
+      const out = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = out.getContext('2d');
+      g.fillStyle = '#232a5c'; g.fillRect(0, 0, 128, 128); g.drawImage(c, 0, 0, 128, 128);
+      let q = 0.75, data = out.toDataURL('image/jpeg', q);
+      while (data.length > 36000 && q > 0.3) data = out.toDataURL('image/jpeg', (q -= 0.15));
+      send({ type: '_photo', img: data }); box.remove();
+    }
+  }));
+  paint(); file.click();
+}
 function drawMe() {
   document.querySelector('.drawme')?.remove();
   const box = document.createElement('div'); box.className = 'drawme';
