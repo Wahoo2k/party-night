@@ -1522,3 +1522,10 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   and saves it as a player report (admin page, `kind='report'`, page 'flag …'), plus the last 40 on the TV itself
   (`pg-flags`). No names are sent.
 - Checked: browser, phone flag saved on the TV with game and step. Not on Tom's TV.
+- Follow-up (Tom: "that's where you would capture it"): on a TV linked to an admin account, each flag also takes a
+  picture of the TV (drawn from the page at half size with `js/vendor/html2canvas-pro.min.js`, MIT, loaded on the
+  first flag; animations shown settled) and sends it to a new function `party-testflags`, which accepts only screens
+  linked to an admin and keeps the last 300 in `party.tester_flags` (`supabase/tester_flags.sql`). Admin page: new
+  "Tester flags" list; open a row to see its picture. Pictures can show player names, so only admin-linked TVs send
+  them and only admins can read them. Checked locally: picture matches the TV (Crowd face-off), ~0.8 s to draw here;
+  slower on a TV box. Table and function not created yet: waiting for Tom's okay.

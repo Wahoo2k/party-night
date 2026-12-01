@@ -5,6 +5,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
 import { INFO } from '../js/games/list.js';
 import { PACKS as ALL_PACKS, FREE } from '../js/packs.js';
 
+const TFLAGS = SUPABASE_URL + '/functions/v1/party-testflags';
 const OPS = SUPABASE_URL + '/functions/v1/party-ops', FN = SUPABASE_URL + '/functions/v1/party';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'party-night-account' } });
 const box = document.querySelector('#adm'), title = document.querySelector('#admtitle');
@@ -123,6 +124,9 @@ function draw() {
     ${table([['Last seen'], ['Where'], ['Game'], ['Device'], ['Error'], ['Times', 'n'], ['Screens', 'n']], d.errors.map(r => [esc(when(r.last)), esc(r.place), esc(r.game ? gname(r.game) : ''), esc(`${r.os} · ${APP[r.app] || r.app}`), `<code>${esc(r.message)}</code>`, num(r.n), num(r.screens)]), 'No errors reported.')}
     ${table([['When'], ['Report'], ['Game'], ['Device']], d.reports.map(r => [esc(when(r.at)), esc(r.text), esc(r.game ? gname(r.game) : ''), esc(`${r.os || ''} · ${APP[r.app] || r.app || ''}`)]), 'No reports from players.')}
 
+    <h2>Tester flags <small>🚩 from phones on your linked TVs, with a picture of the TV</small></h2>
+    <div id="tflags"><p class="dim">Loading…</p></div>
+
     <h2>Switches</h2>
     <form class="card" id="banner"><label for="bt">Message on the TV menu and the website</label>
       <div class="ctl"><input id="bt" maxlength="140" placeholder="Leave empty for no message" value="${esc(d.flags.banner?.text || '')}" style="flex:1;min-width:260px"><button class="btn small" type="submit">Save message</button></div></form>
@@ -144,6 +148,7 @@ function draw() {
 
     <h2>Running costs</h2>
     <p class="fine">${num(d.totals?.events).toLocaleString()} counts stored${d.totals?.first ? ' since ' + esc(dayOf(d.totals.first)) : ''}; counts older than a year are deleted. Data transfer against the plan limit is on <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">Supabase's usage page</a> (it cannot be read from here).</p>`;
+  testerFlags();
   msg = '';
 
   box.querySelector('#out').onclick = e => { e.preventDefault(); sb.auth.signOut(); };
@@ -171,3 +176,16 @@ async function codes() {
 
 sb.auth.onAuthStateChange((_e, session) => { if (session) load(); else { data = null; signedOut(); } });
 sb.auth.getSession().then(({ data: s }) => { if (!s.session) signedOut(); });
+
+// Tester flags (🚩): newest first; each picture loads when its row is opened.
+async function testerFlags() {
+  const el = document.getElementById('tflags'); if (!el) return;
+  let d; try { d = await call(TFLAGS, 'list'); } catch { el.innerHTML = '<p class="dim">Tester flags are not available yet.</p>'; return; }
+  if (!d.flags?.length) { el.innerHTML = '<p class="dim">No flags yet.</p>'; return; }
+  el.innerHTML = d.flags.map(f => `<details class="tile" data-id="${f.id}" style="margin-bottom:8px"><summary style="cursor:pointer"><b style="display:inline;font-size:16px">${esc(when(f.at))}</b> · ${esc(f.game ? gname(f.game) : 'menu')} · <span class="dim">${esc(f.step || '')}</span> ${(f.tags || []).map(t => `<span class="pill">${esc(t)}</span>`).join('')}<div>${esc(f.note || '')}</div></summary>${f.pic ? '<p class="dim">Loading picture…</p>' : '<p class="dim">No picture.</p>'}</details>`).join('');
+  el.querySelectorAll('details').forEach(dt => dt.addEventListener('toggle', async () => {
+    if (!dt.open || dt.dataset.done) return; dt.dataset.done = 1;
+    const p = dt.querySelector('p'); if (!p || p.textContent === 'No picture.') return;
+    try { const r = await call(TFLAGS, 'img', { id: +dt.dataset.id }); p.outerHTML = r.img ? `<img src="${r.img}" alt="The TV when this was flagged" style="width:100%;border-radius:10px;margin-top:8px">` : '<p class="dim">No picture.</p>'; } catch { p.textContent = 'Could not load the picture.'; }
+  }));
+}

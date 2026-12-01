@@ -4,7 +4,7 @@ import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
 import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
-import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY } from './own.js';
+import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
 import { setVoiceRate } from './ui.js';
@@ -2168,6 +2168,21 @@ function partyFor(pid) {
   if (host.state?.phase === 'over' && places[pid]?.n === 1) out._pose = { poses: POSES, mine: p.pose || null };
   return out;
 }
+// A picture of the TV goes with each flag from a tester's screen (linked to an admin account), so Claude can see what
+// the room saw. Drawn at half size from the page itself; the drawing library loads only on the first flag.
+const needShot = () => (window.html2canvas ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/vendor/html2canvas-pro.min.js'; s.onload = res; s.onerror = rej; document.head.append(s); }));
+async function flagShot(f) {
+  try {
+    await needShot();
+    const k = Math.min(1, 960 / innerWidth);
+    const c = await window.html2canvas(document.body, { scale: k, backgroundColor: '#14123a', logging: false, useCORS: true, ignoreElements: el => el.classList?.contains('flagtoast'),
+      // the drawing can't play animations: show everything in its settled state
+      onclone: d => d.head.append(Object.assign(d.createElement('style'), { textContent: '*,*::before,*::after{animation:none!important;transition:none!important}' })) });
+    let img = c.toDataURL('image/jpeg', 0.7);
+    if (img.length > 690000) img = c.toDataURL('image/jpeg', 0.45);
+    await fetch(PARTY_FN + '-testflags', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PARTY_KEY }, body: JSON.stringify({ action: 'add', tv: tvId(), ...f, img }) });
+  } catch (e) { console.warn('flag picture', e); }
+}
 function partyAct(pid, a) {
   const p = host.players.find(x => x.pid === pid);
   if (!p) return;
@@ -2178,6 +2193,7 @@ function partyAct(pid, a) {
     const text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 380);
     const where = st ? `${st.phase}${st.round != null ? ' r' + st.round : ''}${st.n != null ? ' n' + st.n : st.i != null ? ' i' + st.i : ''}` : host.screen || 'menu';
     track('report', { label: `🚩 ${tags.length ? '[' + tags.join(', ') + '] ' : ''}${text}`.slice(0, 480), g: st ? host.gameId : undefined, page: ('flag ' + where).slice(0, 40) });
+    if (owned().admin) flagShot({ game: st ? host.gameId : null, step: where, tags, note: text });
     flagLog.push({ at: new Date().toISOString(), game: host.gameId, where, tags, text }); try { store.set('pg-flags', flagLog.slice(-40)); } catch {}
     const t = document.createElement('div'); t.className = 'flagtoast'; t.textContent = '🚩 Flag saved'; document.body.append(t); setTimeout(() => t.remove(), 2200);
     return;
