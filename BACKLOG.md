@@ -1068,3 +1068,19 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
   49 of 82 facts, Spin & Solve 80 of 134 puzzles, Crowd Says 47 of 79, Fill in the Funny 87 of 146, …), so there is
   always fresh material and the game's own fallback never kicks in.
 - Checked: all tests; a local game starts normally. Not checked: across many real games.
+
+## 2026-11-30 (evening): Tall Tales final round and best lie; tidy typed answers
+- Tom chose: **6 facts + the Final Tale** (was 4; short games 4): the last fact is worth triple and everyone picks
+  **two** answers (either being the truth scores; each lie picked pays its writer). Picks are now a list per player.
+- **Best lie bonus** (Tom chose): during the reveal and scores, each phone can give one heart to another player's lie
+  (not house lies, not your own; tap again to take it back). Hearts show on the reveal cards; when the game moves on,
+  each heart pays the writer 100 × the fact's multiplier, and the next fact's write screen shows "❤ Best lie last
+  time". Scores screen 10 s (was 8). Bots give an occasional heart.
+- **Tidy answers** (Tom chose case + spelling suggestions), new `js/tidy.js`: in Tall Tales every lie takes the
+  truth's capitalization style on the TV (`matchCase`), so none stands out; on the phone, a word that looks misspelled
+  (one edit from a word in the 44,000-word list, which loads only when needed) gets "Did you mean …?" with Use it /
+  Keep mine (`askSpelling`) in Tall Tales and Fill in the Funny. Nothing changes without a tap.
+- New host lines (Final Tale) need recording.
+- Checked: all tests (new: 6 facts, two picks, triple, hearts paying, no heart for your own lie); spelling suggestions
+  in Node (flamingoe→flamingo, recieve→receive, wierd→weird; made-up words left alone); the Tall Tales browser test.
+  Not checked: the "Did you mean" box on a real phone.

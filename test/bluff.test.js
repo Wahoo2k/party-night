@@ -26,4 +26,27 @@ const s = G.setup([0,1,2].map(i => ({ pid: 'p'+i, name: 'P'+i })));
 assert.ok(!JSON.stringify(G.tvView(s)).includes('"answer"'));
 assert.ok(!JSON.stringify(G.phoneView(s, 'p0')).includes(FACTS[s.facts[0]].a) || FACTS[s.facts[0]].q.includes(FACTS[s.facts[0]].a));
 console.log('facts', FACTS.length, 'fails', fails, 'sample scores', prev.scores);
+// Final Tale (30 Nov): 6 facts, the last is triple and you pick two; hearts pay the best lie.
+{
+  const G = await import('../js/games/bluff.js');
+  const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
+  const s = G.setup(ps, Math.random, null, {}); assert.equal(s.facts.length, 6);
+  assert.equal(G.setup(ps, Math.random, null, { short: true }).facts.length, 4);
+  s.n = 5; G.hostAct(s, 'next', 0);   // write → pick (no lies: house lies only)
+  s.phase = 'write'; s.lies = { a: 'zebra stripes', b: 'moon dust', c: 'old socks' }; G.hostAct(s, 'next', 0);
+  assert.equal(s.phase, 'pick');
+  const T = s.options.find(o => o.truth).id, liesNotMine = pid => s.options.filter(o => !o.truth && !o.authors.includes(pid));
+  G.act(s, 'a', { type: 'pick', id: T }, 0); assert.equal(s.phase, 'pick', 'one pick is not enough in the final');
+  G.act(s, 'a', { type: 'pick', id: liesNotMine('a')[0].id }, 0);
+  G.act(s, 'b', { type: 'pick', id: liesNotMine('b')[0].id }, 0); G.act(s, 'b', { type: 'pick', id: liesNotMine('b')[1].id }, 0);
+  G.act(s, 'c', { type: 'pick', id: T }, 0); G.act(s, 'c', { type: 'pick', id: liesNotMine('c')[0].id }, 0);
+  assert.equal(s.phase, 'reveal');
+  assert.equal(s.gained.a >= 3000, true, 'the truth pays triple');
+  const before = s.scores.b, bLie = s.options.find(o => o.authors.includes('b')).id;
+  G.act(s, 'a', { type: 'like', id: bLie }, 0); G.act(s, 'c', { type: 'like', id: bLie }, 0);
+  G.act(s, 'b', { type: 'like', id: bLie }, 0); assert.equal(s.likes.b, undefined, 'no heart for your own lie');
+  s.phase = 'scores'; G.hostAct(s, 'next', 0);
+  assert.equal(s.phase, 'over'); assert.equal(s.scores.b - before, 2 * 100 * 3, 'two hearts, triple');
+}
+console.log('ok final tale');
 process.exit(fails ? 1 : 0);
