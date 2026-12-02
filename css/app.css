@@ -4047,3 +4047,47 @@ body.phone .posebtn{padding:6px 4px}
 .sfshow > div{display:grid;justify-items:center}.sfshow > div > b:first-child{font:800 clamp(24px,calc(2.6*var(--vw,1vw)),44px)/1 Outfit,sans-serif}
 .sfshow span{opacity:.75}.sfnum.big{font-size:clamp(70px,calc(9*var(--vw,1vw)),150px)!important;line-height:1}
 .sfbadge{font-style:normal;font-size:.9em}
+/* Liar's Deck as a card table (1 Dec) */
+.bctablewrap{padding:clamp(10px,1.4vw,22px)!important}
+.bctable{position:relative;width:100%;height:clamp(420px,calc(62*var(--vh,1vh)),760px);margin:0 auto}
+.bctable::before{content:'';position:absolute;inset:9% 7%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#2a8a58,#0d3b25 72%);box-shadow:inset 0 0 0 12px #5a3418,inset 0 0 0 16px #2c1a0c,0 26px 60px #000b}
+.bcseat{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;z-index:2;padding:6px 12px;border-radius:16px;background:#0b0d26cc;min-width:120px;transition:box-shadow .3s}
+.bcseat.on{box-shadow:0 0 0 4px #ffd166,0 0 30px #ffd16688}
+.bcseat.low span{color:#ff8a80;font-weight:800}
+.bcface{width:clamp(44px,calc(4.2*var(--vw,1vw)),72px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--pc,#232a5c)}
+.bcface img{width:100%;height:100%;object-fit:cover}
+.bcseat b{font-size:clamp(15px,calc(1.3*var(--vw,1vw)),22px)}.bcseat span{font-size:13px;opacity:.8}
+.bcseat .ccfan{transform:scale(.8);margin:-4px 0}
+.bccenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;width:46%;text-align:center;z-index:1}
+.bcpile2{position:relative;width:110px;height:120px}
+.bcpile2 .pc{position:absolute;left:50%;top:50%;width:70px}
+.bccount{position:absolute;right:-26px;bottom:-6px;padding:2px 10px;border-radius:99px;background:#ffd166;color:#14123a;font-weight:900}
+.bcmid2{display:grid;justify-items:center;gap:6px;margin-top:6px}
+.bcrank{font:900 clamp(34px,calc(4.4*var(--vw,1vw)),76px)/1 var(--hfont,Outfit);color:#fff;text-shadow:0 4px 0 #0008}
+.bcsub{margin:0;font-size:clamp(15px,calc(1.4*var(--vw,1vw)),24px)}
+.bcclaim{font:900 clamp(30px,calc(3.8*var(--vw,1vw)),64px)/1 var(--hfont,Outfit);color:#ffd166;padding:6px 18px;border-radius:18px;background:#0b0d26dd;animation:pop .4s both}
+.bcflip{display:flex;gap:10px;justify-content:center;perspective:800px;margin-top:-60px}
+.bcturn{position:relative;width:clamp(80px,calc(7*var(--vw,1vw)),110px);aspect-ratio:5/7;transform-style:preserve-3d;animation:bcturn .6s calc(.3s + var(--k) * .25s) both}
+.bcturn > .pc{position:absolute;inset:0;width:100%;backface-visibility:hidden}
+.bcturn > .pc:last-child{transform:rotateY(180deg)}
+@keyframes bcturn{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.bcstamp{font:900 clamp(40px,calc(5*var(--vw,1vw)),90px)/1 Outfit,sans-serif;text-transform:uppercase;padding:2px 18px;border:6px solid currentColor;border-radius:14px;transform:rotate(-8deg);animation:ipstamp2 .35s 1.4s cubic-bezier(.3,1.6,.5,1) both;background:#fffe}
+.bcstamp.lie{color:#d33a2c}.bcstamp.true{color:#1f8f4e}
+@keyframes ipstamp2{from{opacity:0;transform:rotate(-8deg) scale(2.2)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.pc.joker{background:linear-gradient(135deg,#fffdf6,#ffe9a8);color:#7a3cff}
+.pc.joker .mid{font:900 13px/1 Outfit,sans-serif;letter-spacing:.04em}.pc.big.joker .mid{font-size:18px}
+.bchow{max-width:900px;margin:8px auto 0}
+.bclayer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bclayer .pc{position:absolute;width:70px;margin:-49px 0 0 -35px}
+.bclayer .pc.fly{animation:bcfly2 .7s calc(var(--k) * .12s + var(--d,0s)) cubic-bezier(.3,.7,.3,1) both}
+@keyframes bcfly2{from{left:var(--sx);top:var(--sy);transform:rotate(-40deg) scale(1.1);opacity:1}85%{opacity:1}to{left:50%;top:30%;transform:rotate(calc(var(--k) * 9deg - 10deg));opacity:0}}
+.bclayer .pc.take{animation:bctake2 .8s calc(2.4s + var(--k) * .06s) cubic-bezier(.5,0,.3,1) both}
+@keyframes bctake2{from{left:50%;top:30%;transform:rotate(calc(var(--k) * 23deg));opacity:0}10%{opacity:1}to{left:var(--sx);top:var(--sy);transform:rotate(20deg) scale(.6);opacity:0}}
+.bctable{height:clamp(440px,calc(66*var(--vh,1vh)),800px)}
+.bccenter{top:44%}
+.bcflip{margin-top:-30px;gap:8px}
+.bcturn{width:clamp(60px,calc(5*var(--vw,1vw)),92px)}
+.bcturn > .pc,.bcturn > .pc.big{width:100%!important;min-width:0}
+.bcturn > .pc.big .mid{font-size:clamp(24px,calc(2.4*var(--vw,1vw)),40px)}
+.bcstamp{font-size:clamp(28px,calc(3.4*var(--vw,1vw)),60px);margin:-26px 0 4px;position:relative;z-index:4}
+.bcseat{z-index:4}

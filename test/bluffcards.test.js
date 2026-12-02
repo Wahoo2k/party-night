@@ -9,7 +9,7 @@ for (let g = 0; g < 1000; g++) {
     for (const p of players) if (Math.random() < 0.9) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
     if (s.phase === 'reveal') { calls++; if (s.reveal.lied) lies++; }
     t += 2000; G.tick(s, t);
-    assert.equal(s.pile.length + Object.values(s.hands).reduce((a, h) => a + h.length, 0), 52);
+    assert.equal(s.pile.length + Object.values(s.hands).reduce((a, h) => a + h.length, 0), 54);   // 52 cards and two jokers (1 Dec)
   }
   if (s.phase !== 'over') fails++;
 }
@@ -23,3 +23,13 @@ for (const p of ps) if (p.pid !== p0) assert.ok(!JSON.stringify(G.phoneView(s, p
 assert.ok(!JSON.stringify(G.tvView(s).claim).includes('"r"'));
 console.log('fails', fails, 'calls', calls, 'lies caught', lies);
 process.exit(fails ? 1 : 0);
+// A joker always counts as the rank you claim.
+{
+  const G = await import('../js/games/bluffcards.js');
+  const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p }));
+  const s = G.setup(ps); const who = s.players[0].pid;
+  s.hands[who] = [{ id: 900, s: 9, r: 99, joker: true }, { id: 5, s: 0, r: (s.rank + 3) % 13 }]; s.turn = 0;
+  G.act(s, who, { type: 'play', ids: [900] }, 0); const other = s.players[1].pid; G.act(s, other, { type: 'bluff' }, 0);
+  if (s.reveal.lied || s.reveal.loser !== other) throw new Error('a joker is never a lie');
+  console.log('ok joker');
+}

@@ -1621,3 +1621,11 @@ Checked in the browser: GOAT hold logic, RPS fight, Imposter reveal, flag pictur
 - Tall Tales: the Final Tale is one pick at triple points (no more two picks).
 - The night board ("board game map") after the podium is off.
 Not checked on Tom's TV.
+
+## 2026-12-01 night · Liar's Deck feels like a card game (Tom: "go with your rec", vs. Straight Face being similar)
+- Kept both. Straight Face stays the fast everyone-at-once bluffing game; Liar's Deck leans into being a card game:
+  the TV is a felt table with everyone seated round it (character, fanned hand, card count); played cards fly face
+  down from the player to the pile with the claim in big letters; a bluff call flips the cards face up one by one,
+  stamps LIAR! or TRUTH!, and the pile slides over to whoever takes it. Two jokers in the deck, wild (a joker is never
+  a lie); they glow on the phone like real matches. Reveal 4.5 → 5.5 s; the title card no longer covers the reveal.
+- Tests: card count 54, joker test. Checked in the browser (window and reveal). Not on Tom's TV.

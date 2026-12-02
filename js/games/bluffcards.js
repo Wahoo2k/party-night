@@ -9,15 +9,18 @@ export const meta = {
   name: 'Liar\'s Deck',
   min: 3,
   max: 8,
-  blurb: 'Play cards face down, claim anything. Call out the liars.',
+  blurb: 'A card game of bluffing: play cards face down, claim anything, call out the liars. Jokers are wild.',
 };
 
+export const REV = '2026-12-01-table';
 export const WORDS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings'];
-export const TIMES = { turn: 35000, window: 9000, reveal: 4500 };
+export const TIMES = { turn: 35000, window: 9000, reveal: 5500 };
 
 export function setup(players, rnd = Math.random) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
-  const deck = makeStd(rnd);
+  // Two jokers (1 Dec, to set it apart from Straight Face as a real card game): a joker is wild and always counts as
+  // the rank you claim, so playing one is never a lie.
+  const deck = shuffle([...makeStd(rnd), { id: 900, s: 9, r: 99, joker: true }, { id: 901, s: 9, r: 99, joker: true }], rnd);
   const hands = Object.fromEntries(order.map(p => [p.pid, []]));
   deck.forEach((c, i) => hands[order[i % order.length].pid].push(c));
   return { game: 'bluffcards', players: order, hands, pile: [], rank: 0, turn: 0, phase: 'play', round: 0, moves: 0, claim: null, passes: {}, reveal: null, winner: null, eventId: 0, deadline: Date.now() + TIMES.turn };
@@ -49,10 +52,10 @@ function playCards(s, pid, ids, now) {
 
 function challenge(s, by, now) {
   const { pid, cards, rank } = s.claim;
-  const lied = cards.some(c => c.r !== rank);
+  const lied = cards.some(c => !c.joker && c.r !== rank);
   const loser = lied ? pid : by;
   s.hands[loser].push(...s.pile);
-  s.reveal = { by, liar: pid, lied, cards, loser, size: s.pile.length };
+  s.reveal = { by, liar: pid, lied, cards, loser, size: s.pile.length, n: s.eventId };
   s.pile = [];
   s.phase = 'reveal'; s.round++;
   s.deadline = now + TIMES.reveal;
@@ -72,7 +75,7 @@ export function act(s, pid, a, now = Date.now()) {
 
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'play') { const h = s.hands[cur(s)]; const match = h.filter(c => c.r === s.rank); playCards(s, cur(s), (match.length ? match : [h[Math.floor(rnd() * h.length)]]).slice(0, 4).map(c => c.id), now); }
+  if (s.phase === 'play') { const h = s.hands[cur(s)]; const match = h.filter(c => c.r === s.rank || c.joker); playCards(s, cur(s), (match.length ? match : [h[Math.floor(rnd() * h.length)]]).slice(0, 4).map(c => c.id), now); }
   else if (s.phase === 'window' || s.phase === 'reveal') nextTurn(s, now);
   return s;
 }
@@ -94,14 +97,14 @@ export function narration(s) {
 export function cue(s) {
   if (s.phase === 'play' && s.moves === 0) return { sound: 'join', wait: 700, title: 'Liar\'s Deck', sub: `Start with ${WORDS[s.rank]}` };
   if (s.phase === 'window') return { sound: 'vote', wait: 300 };
-  if (s.phase === 'reveal') return { sound: s.reveal.lied ? 'death' : 'lose', wait: 600, title: s.reveal.lied ? 'BLUFF!' : 'TRUTH!', sub: `${nameOf(s, s.reveal.loser)} takes ${s.reveal.size} cards`, tone: s.reveal.lied ? 'blood' : 'dawn' };
+  if (s.phase === 'reveal') return { sound: 'page', after: s.reveal.lied ? 'death' : 'lose', wait: 1900 };   // the cards flip on the table, then the stamp lands
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: `${nameOf(s, s.winner)} Wins!`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'play' && v.myTurn) {
-    const match = v.hand.filter(c => c.r === v.rank);
+    const match = v.hand.filter(c => c.r === v.rank || c.joker);
     if (match.length && rnd() < 0.85) return { type: 'play', ids: match.slice(0, 4).map(c => c.id) };
     const junk = shuffle([...v.hand], rnd).slice(0, 1 + Math.floor(rnd() * 2));
     return { type: 'play', ids: [...match.slice(0, 1), ...junk].slice(0, 4).map(c => c.id) };
@@ -114,12 +117,14 @@ export function botAct(v, rnd = Math.random) {
   return null;
 }
 
+// A card face, jokers included (drawn with type, so it looks the same on every TV and phone).
+const cardFace = (c, extra = '', attrs = '') => c?.joker ? `<div class="pc joker ${extra}" ${attrs}><b class="tl">★</b><span class="mid">JOKER</span><b class="br">★</b></div>` : face(c, extra, attrs);
 export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, rank: WORDS[s.rank], pile: s.pile.length, current: nameOf(s, cur(s)), first: s.moves === 0,
     claim: s.claim ? { text: claimText(s, s.claim), n: s.claim.n, rank: WORDS[s.claim.rank] } : null,
     reveal: s.reveal ? { ...s.reveal, by: nameOf(s, s.reveal.by), liar: nameOf(s, s.reveal.liar), loser: nameOf(s, s.reveal.loser) } : null,
-    seats: s.players.map((p, i) => ({ name: p.name, count: s.hands[p.pid].length, turn: i === s.turn && s.phase !== 'over' })),
+    seats: s.players.map((p, i) => ({ name: p.name, count: s.hands[p.pid].length, turn: i === s.turn && s.phase !== 'over', claimer: s.claim?.pid === p.pid, loser: s.reveal?.loser === p.pid })),
     winner: s.winner ? nameOf(s, s.winner) : null, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
   };
 }
@@ -135,16 +140,33 @@ export function phoneView(s, pid) {
   return v;
 }
 
+// The TV is a card table (1 Dec): everyone sits round a felt oval with their hand fanned in front of them. Played cards
+// fly face down from the player to the pile; a bluff call flips them face up with a stamp, and the pile slides over to
+// whoever has to take it.
+const seatPos = (i, n) => { const a = Math.PI / 2 + (i / n) * Math.PI * 2; return [50 + 44 * Math.cos(a), 49 + 36 * Math.sin(a)]; };
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'over');
-  const seats = `<div class="ccseats">${v.seats.map(p => `<div class="ccseat ${p.turn ? 'on' : ''} ${p.count <= 2 ? 'one' : ''}"><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 14) }, () => '<i></i>').join('')}</div><span>${p.count} card${p.count === 1 ? '' : 's'}</span></div>`).join('')}</div>`;
-  const pile = `<div class="bcpile">${Array.from({ length: Math.min(v.pile, 10) }, (_, i) => `<div class="pc back" style="transform:rotate(${(i * 37) % 30 - 15}deg)"><span>✦</span></div>`).join('')}<b>${v.pile}</b></div>`;
-  let h = '';
-  if (v.phase === 'play') h = `${seats}<div class="bcmid">${pile}<div><p class="cat">Next up</p><div class="cq">${esc(v.rank)}</div></div></div><p class="say center"><b>${esc(v.current)}</b> is choosing cards… <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Hurry them up</button>${v.first ? '<div class="how"><h3>How to play</h3><ol><li>On your turn, play 1 to 4 cards face down. Say they are the rank shown.</li><li>No cards of that rank? Bluff!</li><li>Anyone can call "Bluff!" on their phone. If it was a lie, the liar takes the whole pile. If it was the truth, the caller takes it.</li><li>First to get rid of every card wins.</li></ol></div>' : ''}`;
-  if (v.phase === 'window') h = `${seats}<div class="bcmid">${pile}<div><div class="cq">${esc(v.claim.text)}</div><p class="say">Is it true? Call <b class="lose">Bluff!</b> on your phone <span class="clock">${v.left}</span></p></div></div><button class="btn ghost" data-host="next">Nobody calls</button>`;
-  if (v.phase === 'reveal') h = `${seats}<h2 class="${v.reveal.lied ? 'lose' : 'win'}">${v.reveal.lied ? `Bluff! ${esc(v.reveal.liar)} was lying` : `${esc(v.reveal.liar)} told the truth!`}</h2><div class="pcrow center">${v.reveal.cards.map(c => face(c, 'big')).join('')}</div><p class="say center">${esc(v.reveal.loser)} picks up ${v.reveal.size} cards.</p><button class="btn" data-host="next">Next</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.winner)} wins!</h2>${seats}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div></div>`;
+  const n = v.seats.length, seatOf = name => v.seats.findIndex(p => p.name === name);
+  const seats = v.seats.map((p, i) => { const [x, y] = seatPos(i, n); return `<div class="bcseat ${p.turn ? 'on' : ''} ${p.count <= 2 ? 'low' : ''}" style="left:${x}%;top:${y}%"><i class="bcface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 12) }, () => '<i></i>').join('')}</div><span>${p.count} card${p.count === 1 ? '' : 's'}</span></div>`; }).join('');
+  const pileN = v.phase === 'reveal' ? 0 : v.pile;
+  const pile = `<div class="bcpile2">${Array.from({ length: Math.min(pileN, 12) }, (_, i) => `<div class="pc back" style="transform:translate(-50%,-50%) rotate(${(i * 37) % 40 - 20}deg)"><span>✦</span></div>`).join('')}${pileN ? `<b class="bccount">${pileN}</b>` : ''}</div>`;
+  let mid = '', foot = '', layer = '';
+  if (v.phase === 'play') { mid = `<p class="cat">Next up</p><div class="bcrank">${esc(v.rank)}</div><p class="bcsub"><b>${esc(v.current)}</b> is choosing… <span class="clock">${v.left}</span></p>`; foot = `<button class="btn ghost" data-host="next">Hurry them up</button>`; }
+  if (v.phase === 'window') {
+    const i = seatOf(v.claim.text.split(' played ')[0]), [x, y] = seatPos(Math.max(0, i), n), ago = Math.max(0, 9 - v.left);
+    layer = `<div class="bclayer" style="--sx:${x}%;--sy:${y}%;--d:-${ago}s">${Array.from({ length: v.claim.n }, (_, k) => `<div class="pc back fly" style="--k:${k}"><span>✦</span></div>`).join('')}</div>`;
+    mid = `<div class="bcclaim">“${v.claim.n} ${esc(v.claim.n === 1 ? v.claim.rank.replace(/es$|s$/, '').replace(/Sixe/, 'Six') : v.claim.rank)}”</div><p class="bcsub">Call <b class="lose">Bluff!</b> on your phone <span class="clock">${v.left}</span></p>`;
+    foot = `<button class="btn ghost" data-host="next">Nobody calls</button>`;
+  }
+  if (v.phase === 'reveal') {
+    const li = seatOf(v.reveal.loser), [x, y] = seatPos(Math.max(0, li), n);
+    mid = `<div class="bcflip">${v.reveal.cards.map((c, k) => `<div class="bcturn" style="--k:${k}"><div class="pc back"><span>✦</span></div>${cardFace(c, 'big')}</div>`).join('')}</div><div class="bcstamp ${v.reveal.lied ? 'lie' : 'true'}">${v.reveal.lied ? 'Liar!' : 'Truth!'}</div><p class="bcsub">${v.reveal.lied ? `${esc(v.reveal.liar)} was bluffing` : `${esc(v.reveal.liar)} told the truth`}. <b>${esc(v.reveal.loser)}</b> takes ${v.reveal.size} cards.</p>`;
+    layer = `<div class="bclayer" style="--sx:${x}%;--sy:${y}%">${Array.from({ length: Math.min(v.reveal.size, 8) }, (_, k) => `<div class="pc back take" style="--k:${k}"><span>✦</span></div>`).join('')}</div>`;
+    foot = `<button class="btn" data-host="next">Next</button>`;
+  }
+  if (v.phase === 'over') mid = `<h2 class="win">${esc(v.winner)} wins!</h2><p class="bcsub">Out of cards.</p>`;
+  const how = v.phase === 'play' && v.first ? '<div class="how bchow"><h3>How to play</h3><ol><li>On your turn, play 1 to 4 cards face down and say they are the rank shown.</li><li>No cards of that rank? Bluff! Jokers are wild.</li><li>Anyone can call "Bluff!" on their phone. A liar takes the whole pile; a wrong call takes it instead.</li><li>First to get rid of every card wins.</li></ol></div>' : '';
+  el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel bctablewrap"><div class="bctable">${seats}${layer}<div class="bccenter">${pile}<div class="bcmid2">${mid}</div></div></div>${how}<div class="row center">${foot}${v.phase === 'over' ? '<button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button>' : ''}</div></div></div>`;
 }
 
 let sel = { round: -1, ids: [] };
@@ -152,9 +174,9 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'You won!' : `${esc(v.winner)} wins`}</h2>`; return; }
   if (sel.round !== v.round) sel = { round: v.round, ids: [] };
-  const hand = clickable => `<div class="pcrow bchand">${v.hand.map(c => face(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${c.r === v.rank && v.myTurn ? 'match' : ''}`, clickable ? `data-id="${c.id}"` : '')).join('')}</div>`;
+  const hand = clickable => `<div class="pcrow bchand">${v.hand.map(c => cardFace(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${(c.r === v.rank || c.joker) && v.myTurn ? 'match' : ''}`, clickable ? `data-id="${c.id}"` : '')).join('')}</div>`;
   let h = `<p class="muted">${v.hand.length} cards</p>`;
-  if (v.myTurn) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1–4 cards. ${v.hand.some(c => c.r === v.rank) ? 'Your real ones are glowing.' : "You don't have any. Time to bluff!"}</p>${hand(true)}<button class="btn bcgo" id="go" ${sel.ids.length ? '' : 'disabled'}>Play ${sel.ids.length || ''} as ${esc(v.rankWord)}</button>`;
+  if (v.myTurn) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1–4 cards. ${v.hand.some(c => c.r === v.rank || c.joker) ? 'Your real ones (and jokers) are glowing.' : "You don't have any. Time to bluff!"}</p>${hand(true)}<button class="btn bcgo" id="go" ${sel.ids.length ? '' : 'disabled'}>Play ${sel.ids.length || ''} as ${esc(v.rankWord)}</button>`;
   else if (v.phase === 'play') h += `<h2>${esc(v.current)} is playing ${esc(v.rankWord)}</h2>${hand(false)}`;
   else if (v.phase === 'window') h += v.canCall ? `<div class="cq small">${esc(v.claim.text)}</div>${v.passed ? '<p class="say">You let it go.</p>' : '<button class="buzz live" data-bluff>BLUFF!</button><button class="btn ghost" data-pass>Let it go</button>'}${hand(false)}` : `<h2>Poker face…</h2><p class="say">Will anyone call your bluff?</p>${hand(false)}`;
   else if (v.phase === 'reveal') h += `<h2 class="${v.reveal.mine ? 'lose' : ''}">${v.reveal.mine ? 'You take the pile!' : v.reveal.lied ? 'Caught a liar!' : 'It was the truth!'}</h2>${hand(false)}`;
