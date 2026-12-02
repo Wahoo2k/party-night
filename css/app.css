@@ -4091,3 +4091,7 @@ body.phone .posebtn{padding:6px 4px}
 .bcturn > .pc.big .mid{font-size:clamp(24px,calc(2.4*var(--vw,1vw)),40px)}
 .bcstamp{font-size:clamp(28px,calc(3.4*var(--vw,1vw)),60px);margin:-26px 0 4px;position:relative;z-index:4}
 .bcseat{z-index:4}
+/* Time left on phones (shared) */
+#phclock{position:fixed;left:50%;translate:-50% 0;top:calc(56px + env(safe-area-inset-top,0px));z-index:30;min-width:110px;padding:4px 12px 6px;border-radius:0 0 12px 12px;background:#0b0d26e6;color:#fff;font:800 15px/1.1 Outfit,sans-serif;text-align:center;overflow:hidden;box-shadow:0 4px 12px #0007}
+#phclock i{position:absolute;left:0;bottom:0;height:3px;background:#2ed3b7;transition:width .25s linear}
+#phclock.hurry{color:#ff6b5e;animation:pulse .6s ease-in-out infinite alternate}#phclock.hurry i{background:#ff5a4e}

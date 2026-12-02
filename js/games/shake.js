@@ -21,7 +21,7 @@ export const EVENTS = {
   still: { name: 'Statue', icon: '🗿', how: 'Lay your phone flat on your open palm, arm out. Whoever moves least wins.', go: 'DON\'T MOVE', ready: 8000, time: 10000 },
   draw: { name: 'Quick Draw', icon: '🤠', how: 'Hold still. When the TV says GO, flick your phone. Flick early and you are out.', go: 'GO!', ready: 5000, time: 4000 },
   waiter: { name: 'Waiter', icon: '🍸', how: 'Everybody stand up! Phone flat on your open palm: it is a tray of drinks. Follow the orders. Tip it and you drop the lot.', go: 'STEADY…', ready: 11000, time: 24000 },
-  simon: { name: 'Simon Says', icon: '🫡', how: 'Strike the pose with your phone when Simon says so. If Simon did not say it, do not move!', go: 'LISTEN UP', ready: 6000, time: 7 * 3200 },
+  simon: { name: 'Simon Says', icon: '🙋', how: 'Strike the pose with your phone when Simon says so. If Simon did not say it, do not move!', go: 'LISTEN UP', ready: 6000, time: 7 * 3200 },
   exact: { name: 'Exactly…', icon: '🎯', how: 'Shake your phone exactly the number of times on the TV. No counter. Closest wins.', go: 'SHAKE!', ready: 6000, time: 9000 },
   maze: { name: 'Tilt Maze', icon: '🌀', how: 'Hold your phone flat and tilt it to roll the ball down through the maze. First out wins.', go: 'ROLL!', ready: 7000, time: 35000 },
 };

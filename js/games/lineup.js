@@ -224,7 +224,7 @@ export function renderPhone(v, el, send) {
     const iced = twFrozenLeft(v.tw) > 0;
     el.innerHTML = `${top}${twPhoneHtml(v.tw)}<div class="ahelp"><p><b>Put these in order, top to bottom.</b> Use the arrows to move one up or down.</p></div>
       <div class="lulist">${pad.line.map((id, i) => `<div class="luitem"><i>${i + 1}</i><b>${esc(name(id))}</b><span><button type="button" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">▲</button><button type="button" data-down="${i}" ${i === pad.line.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button></span></div>`).join('')}</div>
-      <button class="btn" id="lulock" ${iced ? 'disabled' : ''}>${iced ? 'Frozen…' : 'Lock it in'}</button>`;
+      <button class="btn" id="lulock" data-autolock ${iced ? 'disabled' : ''}>${iced ? 'Frozen…' : 'Lock it in'}</button>`;
     const swap = (a, b) => { [pad.line[a], pad.line[b]] = [pad.line[b], pad.line[a]]; draw(); };
     el.querySelectorAll('[data-up]').forEach(b => (b.onclick = () => swap(+b.dataset.up, +b.dataset.up - 1)));
     el.querySelectorAll('[data-down]').forEach(b => (b.onclick = () => swap(+b.dataset.down, +b.dataset.down + 1)));

@@ -812,7 +812,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...(openHold ? { _listen: true } : {}), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
+  return { ...(openHold ? { _listen: true } : {}), ...clockFor(), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -2499,6 +2499,18 @@ const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling'], blackja
   mystery: ['act'], crowd: ['faceoff', 'play', 'steal'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
 const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
+// The time left on the phones too (Tom, 1 Dec: carried over from Hue Knew? to every game where people are answering
+// against a clock). Sent once per screen as a fixed number, so the phone's view doesn't change every second; each phone
+// counts down from when it got it. Games that show their own clock on the phone are left alone.
+const OWN_PHONE_CLOCK = ['shade', 'potato', 'straight', 'spin', 'freeze', 'shake', 'clock', 'copycat'];
+const clockSeen = {};
+function clockFor() {
+  const s = host.state;
+  if (!s?.deadline || openHold || host.paused || OWN_PHONE_CLOCK.includes(host.gameId) || SECRET.includes(host.gameId) || !timesUpFits(s.phase)) return {};
+  const k = [host.gameId, s.phase, s.round ?? '', s.n ?? '', s.deadline].join('|');
+  if (!(k in clockSeen)) { for (const x in clockSeen) delete clockSeen[x]; clockSeen[k] = Math.max(0, s.deadline - Date.now()); }
+  return clockSeen[k] > 3000 ? { _tl: { k, ms: clockSeen[k] } } : {};
+}
 const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET_PHASES[host.gameId] || []).includes(ph) && !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
 
 setInterval(() => {

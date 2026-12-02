@@ -36,7 +36,7 @@ export const CARDS = [
 const EASY_N = CARDS.length;
 CARDS.push(
   ['🧟', 'Zombie at a buffet'], ['🧗', 'Rock climbing'], ['🎤', 'Karaoke gone wrong'], ['🧘', 'Yoga class'], ['🚿', 'Cold shower'], ['🛗', 'Stuck in an elevator'],
-  ['🪩', 'Disco dancing'], ['🧑‍🚀', 'Walking on the moon'], ['🎢', 'Front seat of a roller coaster'], ['🦷', 'At the dentist'], ['🧵', 'Threading a needle'], ['🪤', 'Walking through spider webs'],
+  ['🕺', 'Disco dancing'], ['🧑‍🚀', 'Walking on the moon'], ['🎢', 'Front seat of a roller coaster'], ['🦷', 'At the dentist'], ['🧵', 'Threading a needle'], ['🪤', 'Walking through spider webs'],
   ['📦', 'Building flat-pack furniture'], ['🛒', 'Shopping cart with a bad wheel'], ['🧊', 'Brain freeze'], ['🕺', 'Dad at a wedding'], ['🪰', 'Chasing a fly'], ['🧳', 'Late for a flight'],
   ['🪜', 'Changing a lightbulb'], ['🎣', 'Catching a huge fish'], ['🧽', 'Washing a car'], ['🐕', 'Walking a dog that pulls'], ['📱', 'Phone with no signal'], ['🧹', 'Sweeping up glitter'],
   ['🥶', 'Stepping on a cold floor'], ['🍝', 'Eating spaghetti'], ['🧗', 'Crossing a rope bridge'], ['🎭', 'Mime in a box'], ['🪂', 'Skydiving'], ['🧑‍🍳', 'Flipping a pancake'],

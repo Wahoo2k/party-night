@@ -215,7 +215,7 @@ function render(v) {
     return;
   }
   // A game can keep its screen as it is (Spin & Solve keeps the solver's typing box, so the keyboard stays up).
-  { const G0 = loaded(v.game); if (G0?.patchPhone && app.firstElementChild?.classList.contains('panel') && G0.patchPhone(v, app.firstElementChild, send)) return; }
+  { const G0 = loaded(v.game); if (G0?.patchPhone && app.firstElementChild?.classList.contains('panel') && G0.patchPhone(v, app.firstElementChild, send)) { phoneClock(v); return; } }
   const wrap = document.createElement('div');
   wrap.className = 'panel';
   app.replaceChildren(wrap);
@@ -388,6 +388,7 @@ function polish(v, wrap, isNew) {
     }
   }
   helpButton(v, help, isNew);
+  phoneClock(v);
   flagButton(v);
   couldAct = canAct;
   if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
@@ -474,6 +475,34 @@ function showInvite(into, before = null) {
   if (!into || store.get('pg-phonehost') || params.has('local') && !params.has('invite')) return;   // automated tests skip it unless they ask
   const c = inviteCard(); if (!c) return;
   if (before) into.insertBefore(c, before); else into.append(c);
+}
+
+// Time left, on every phone (Tom, 1 Dec): a slim bar at the top while people are answering against a clock. The last
+// five seconds go red and buzz; just before the end, an answer you've started is sent for you (a game marks its send
+// button with data-autolock and keeps it disabled while there's nothing to send).
+let tlSeen = { k: '', at: 0, ms: 0, locked: false }, tlTimer = 0;
+function phoneClock(v) {
+  let bar = document.getElementById('phclock');
+  if (!v._tl) { bar?.remove(); clearInterval(tlTimer); tlSeen.k = ''; return; }
+  if (tlSeen.k !== v._tl.k) tlSeen = { k: v._tl.k, at: Date.now(), ms: v._tl.ms, locked: false };
+  if (!bar) { bar = document.createElement('div'); bar.id = 'phclock'; bar.innerHTML = '<i></i><b></b>'; document.body.append(bar); }
+  clearInterval(tlTimer);
+  const tick = () => {
+    const left = tlSeen.ms - (Date.now() - tlSeen.at), sec = Math.max(0, Math.ceil(left / 1000));
+    bar.querySelector('b').textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    bar.querySelector('i').style.width = Math.max(0, Math.min(100, (100 * left) / tlSeen.ms)) + '%';
+    bar.classList.toggle('hurry', sec <= 5);
+    if (sec <= 5 && sec >= 1 && bar.dataset.b !== String(sec)) { bar.dataset.b = sec; buzz(25); }
+    if (left < 1300 && !tlSeen.locked) {
+      tlSeen.locked = true;
+      // A form with something typed in it is sent as it stands; otherwise a game's own lock-in button, if it is ready.
+      const f = [...document.querySelectorAll('#app form')].find(f => [...f.querySelectorAll('input:not([type]),input[type=text],input[type=number],input[type=search],textarea')].some(i => i.value.trim()));
+      const b = !f && document.querySelector('#app [data-autolock]:not([disabled])');
+      if (f) { f.requestSubmit(); toast('⏱ Sent for you', 'gain'); } else if (b) { b.click(); toast('⏱ Sent for you', 'gain'); }
+    }
+    if (left <= 0) clearInterval(tlTimer);
+  };
+  tick(); tlTimer = setInterval(tick, 250);
 }
 
 // 🚩 Flag this (Tom, 1 Dec): on a tester's TV, every phone gets a small flag button. Tap it the moment something
