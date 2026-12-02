@@ -943,7 +943,11 @@ let fresh = false;
 let lastEventId = 0;
 let lastViewKey = '';
 const viewKey = v => JSON.stringify({ ...v, left: 0 });
+// Games that talk to our server from the TV (A to Boom's word bank): they get a way to call it. Never from test pages.
+const LOCAL_TV = /[?&](local|demo)\b/.test(location.search) || /^(localhost|127\.)/.test(location.hostname);
+const wordsFn = body => fetch(PARTY_FN + '-words', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PARTY_KEY }, body: JSON.stringify({ ...body, ...(body.action === 'add' ? { tv: tvId() } : {}) }) }).then(r => (r.ok ? r.json() : null));
 function changed() {
+  try { if (host.state) game()?.onTv?.(host.state, { wordsFn, local: LOCAL_TV }); } catch {}
   // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
   if (host.state && host.state.phase !== 'over') { const l = sortedStand(); if (l) preOver = Object.fromEntries(l.map(r => [r.name, r.score])); }
   ensureFaces();

@@ -15,6 +15,11 @@ ps.forEach(p => G.act(s, p.pid, { type: 'pick', cards: s.hands[p.pid].slice(0, 2
 G.tick(s, s.deadline + 1); assert.equal(s.phase, 'vote');
 G.act(s, 'a', { type: 'vote', for: 'a' }, t); assert.ok(!s.votes.a);                                         // no voting for yourself
 G.act(s, 'a', { type: 'vote', for: 'b' }, t); G.act(s, 'b', { type: 'vote', for: 'c' }, t); G.act(s, 'c', { type: 'vote', for: 'b' }, t);
-assert.equal(s.phase, 'reveal'); assert.equal(s.scores.b, 2 * G.VOTE_PTS + G.WIN_PTS); assert.equal(s.scores.c, G.VOTE_PTS); assert.equal(s.scores.a, 0);
+assert.equal(s.phase, 'vote');                                                                                // tomatoes still to throw
+G.act(s, 'a', { type: 'boo', for: 'a' }, t); assert.ok(!s.boos.a);                                          // not at yourself
+G.act(s, 'a', { type: 'boo', for: 'c' }, t); G.act(s, 'b', { type: 'boo', for: 'a' }, t); G.act(s, 'c', { type: 'boo', for: 'a' }, t);
+assert.equal(s.phase, 'reveal'); assert.equal(s.scores.b, 2 * G.VOTE_PTS + G.WIN_PTS); assert.equal(s.scores.c, G.VOTE_PTS - G.BOO_PTS); assert.equal(s.scores.a, 0);
+// the last prompt is the Mash-up: three sounds, double points
+{ const s2 = G.setup(ps); s2.n = s2.max; assert.equal(G.need(s2), 3); }
 assert.ok(ps.every(p => s.hands[p.pid].length === G.HAND - 2));
 console.log('ok sound');

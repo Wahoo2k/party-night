@@ -9,7 +9,20 @@
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
-import { botWord } from './potato-bots.js';
+import { botWord, knownWords } from './potato-bots.js';
+
+// The word bank (Tom, 2 Dec: answers like "Jupiter" for a job went through). Words the room let stand are sent to
+// our server after each round (no names); words that two or more TVs have used come back as known. An answer the
+// game has never seen gets a 🤔 on the TV and phones, so the room knows to look at it. The room still decides:
+// nothing is turned down for being new. The TV fills BANK (onTv below); tests and bots leave it empty.
+const BANK = new Map();
+const normW = t => String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 '&.-]/g, '').replace(/\s+/g, ' ').trim();
+export function newToUs(c, text) {
+  const bank = BANK.get(c); if (!bank) return false;   // no bank loaded (tests, offline): never mark
+  const seeds = knownWords(c).map(normW), t = normW(text), singular = t.replace(/(es|s)$/, '');
+  if (bank.size < 40) return false;   // until the room-tested list for this category is big enough, nothing is marked (too many false alarms)
+  return !(bank.has(t) || bank.has(singular) || seeds.includes(t) || seeds.some(w => w.replace(/(es|s)$/, '') === singular));
+}
 export const REV = '2026-12-02-until';
 
 export const meta = {
@@ -115,7 +128,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   }
   delete s.reject[pid];
   const pts = worth(s.li, s.deadline - now);
-  s.words.push({ name: nameOf(s, pid), pid, i: s.words.length, text: bot && firstLetter(text) !== L ? `${L}…` : text, L, pts });
+  s.words.push({ name: nameOf(s, pid), pid, i: s.words.length, text: bot && firstLetter(text) !== L ? `${L}…` : text, L, pts, ...(!bot && newToUs(cat(s), text) ? { odd: true } : {}) });
   s.scores[pid] += pts;
   s.li++; s.turn = (s.turn + 1) % s.alive.length; s.lastEvent = 'pass'; s.eventId++;
   if (s.li >= LETTERS.length) return endRound(s, now), s;   // all the way to Z: everyone still in survives
@@ -176,7 +189,7 @@ export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, r: s.r + 1, of: s.cats.length, cat: cat(s), li: s.li, letter: LETTERS[s.li % 26], holder: h ? nameOf(s, h) : '',
     order: s.order.map(pid => ({ name: nameOf(s, pid), out: !s.alive.includes(pid), on: pid === h && s.phase === 'live' })),
-    words: s.words.slice(-7).map(w => ({ name: w.name, text: w.text, L: w.L, pts: w.pts, struck: !!w.struck, n: (w.nopes || []).length })), since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
+    words: s.words.slice(-7).map(w => ({ name: w.name, text: w.text, L: w.L, odd: !!w.odd, pts: w.pts, struck: !!w.struck, n: (w.nopes || []).length })), since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
     out: s.out ? { name: nameOf(s, s.out.pid), letter: s.out.letter } : null, survivor: s.survivor ? nameOf(s, s.survivor) : null,
     scores: ranking(s).map(r => ({ name: r.name, score: r.score })), eventId: s.eventId, pts: pointsFor(s.li),
   };
@@ -186,7 +199,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const h = holder(s);
   const v = {
     phase: s.phase, round: s.round, cat: cat(s), letter: LETTERS[s.li % 26], li: s.li, holder: h ? nameOf(s, h) : '', holding: s.phase === 'live' && h === pid,
-    alive: s.alive.includes(pid), last: (w => w && { i: w.i, text: w.text, name: w.name, struck: !!w.struck, mine: w.pid === pid, noped: (w.nopes || []).includes(pid) })(s.words.slice(-1)[0]), used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
+    alive: s.alive.includes(pid), last: (w => w && { i: w.i, text: w.text, name: w.name, struck: !!w.struck, odd: !!w.odd, mine: w.pid === pid, noped: (w.nopes || []).includes(pid) })(s.words.slice(-1)[0]), used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
     deadline: s.deadline, fuseMs: fuse(s.li), score: s.scores[pid], pts: pointsFor(s.li),
     next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
     out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,
@@ -220,7 +233,7 @@ export function renderTV(v, el) {
   const seats = `<div class="pseats">${v.order.map(p => `<span class="${p.out ? 'out' : ''} ${p.on ? 'on' : ''}">${esc(p.name)}</span>`).join('')}</div>`;
   // Every answer in big letters (Tom, 1 Dec): the latest one large, the ones before it under it.
   const lastW = v.words[v.words.length - 1];
-  const words = v.words.length ? `<div class="plast ${lastW.struck ? 'struck' : ''}" key="${v.words.length}"><b>${esc(lastW.text)}</b><small>${lastW.struck ? `Doesn't fit! −${lastW.pts} for ${esc(lastW.name)}` : esc(lastW.name)}${!lastW.struck && lastW.n ? ` · ${'❌'.repeat(lastW.n)}` : ''}</small></div>${v.words.length > 1 ? `<div class="pwords">${v.words.slice(0, -1).reverse().slice(0, 5).map(w => `<span class="${w.struck ? 'struck' : ''}"><b>${esc(w.L)}</b>${esc(w.text.replace(/^./, ''))}<small>${esc(w.name)}</small></span>`).join('')}</div>` : ''}` : '';
+  const words = v.words.length ? `<div class="plast ${lastW.struck ? 'struck' : ''}" key="${v.words.length}"><b>${esc(lastW.text)}</b><small>${lastW.struck ? `Doesn't fit! −${lastW.pts} for ${esc(lastW.name)}` : `${esc(lastW.name)}${lastW.odd ? ' · <em class="podd">🤔 new one on us: does it fit?</em>' : ''}`}${!lastW.struck && lastW.n ? ` · ${'❌'.repeat(lastW.n)}` : ''}</small></div>${v.words.length > 1 ? `<div class="pwords">${v.words.slice(0, -1).reverse().slice(0, 5).map(w => `<span class="${w.struck ? 'struck' : ''}"><b>${esc(w.L)}</b>${esc(w.text.replace(/^./, ''))}<small>${esc(w.name)}</small></span>`).join('')}</div>` : ''}` : '';
   let h = '';
   if (v.phase === 'ready') h = `<p class="pkick">Round ${v.r} of ${v.of}</p><h1 class="pcat">${esc(v.cat)}</h1><p class="say">From A to Z. Name something that starts with the next letter before the fuse burns out. Miss it and you're out; the next player takes the same letter.</p>${bombSvg(1, false)}${seats}<button class="btn ghost" data-host="next">Light it</button>`;
   if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${worth(v.li, v.deadline - Date.now())}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
@@ -259,7 +272,7 @@ export function renderPhone(v, el, send) {
       ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.fuseMs - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
-    if (v.last && !v.last.mine) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope"><span>“${esc(v.last.text)}”</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div><p class="pnopehow">Doesn't belong in the category? Call it out. If half the room agrees, it's crossed out and they lose those points.</p>`;
+    if (v.last && !v.last.mine) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope ${v.last.odd ? 'odd' : ''}"><span>“${esc(v.last.text)}”${v.last.odd ? ' <small>🤔 never seen this one</small>' : ''}</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div><p class="pnopehow">Doesn't belong in the category? Call it out. If half the room agrees, it's crossed out and they lose those points.</p>`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
@@ -279,3 +292,20 @@ export function renderPhone(v, el, send) {
 
 // A latecomer can take a seat mid-game (they join the next round).
 export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) return; s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.outs[p.pid] = 0; }
+
+// On the TV only (js/tv.js calls it after every change): fetch the bank for the round's category, and when a round
+// ends send the words that stood (typed by people, not struck). Not from test pages or localhost.
+const sentRounds = new Set(), asked = new Set();
+export function onTv(s, ctx) {
+  if (!ctx?.wordsFn || ctx.local) return;
+  const c = cat(s);
+  if (c && !asked.has(c)) { asked.add(c); ctx.wordsFn({ action: 'list', cat: c }).then(r => { if (Array.isArray(r?.words)) BANK.set(c, new Set(r.words.map(normW))); }).catch(() => asked.delete(c)); }
+  if (s.phase === 'roundEnd' && s.words?.length) {
+    const key = `${s.cats.join(',')}|${s.r}`, doneCat = c;
+    if (doneCat && !sentRounds.has(key)) {
+      sentRounds.add(key);
+      const words = s.words.filter(w => !w.struck && !String(w.pid).startsWith('bot-') && !/…$/.test(w.text)).map(w => w.text);
+      if (words.length) ctx.wordsFn({ action: 'add', cat: doneCat, words }).catch(() => {});
+    }
+  }
+}

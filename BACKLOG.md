@@ -1708,3 +1708,15 @@ Not checked on Tom's TV.
 - Noise Complaint: your own pair isn't on your phone when voting (60).
 - Flags: a phone picture that comes out unstyled (nearly all background) is taken again once.
 Not checked on Tom's TV. Noise Complaint "how to make it more fun" (61) and keeping players' answers: asked Tom.
+
+## 2026-12-02 afternoon · Tom's picks: Noise Complaint "shorter and punchier", A to Boom word bank
+- Noise Complaint: three prompts, then the Mash-up (three sounds, double points). Voting has two steps: 😂 the
+  funniest, then 🍅 one tomato at the pair you liked least (−50 each). Your own pair is never on your phone.
+  REV 2026-12-02-mash. Checked the scores screen in the browser; not on Tom's TV.
+- A to Boom word bank (Tom chose "A to Boom words" over all answers or none): after each round the TV sends the words
+  the room let stand (people only, not struck) to the new function `party-words`; table `party.word_seen` keeps the
+  category, the word and a scrambled 16-character TV code (no names, no room). Words used on 2+ TVs come back as
+  known; an answer the game has never seen gets "🤔 new one on us" on the TV and phones. Nothing is refused for being
+  new. Marks start only once a category has 40 known words, so it learns over time. Off on test pages and localhost.
+  Migration and function deployed 2 Dec with Tom's choice in chat. Privacy page updated (attorney still to review).
+- New host line to record: the Mash-up announcement and the tomato vote lines.

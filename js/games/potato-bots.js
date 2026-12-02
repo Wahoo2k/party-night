@@ -53,6 +53,7 @@ for (const [cat, list] of Object.entries(W)) {
   });
   byCat[cat] = words;
 }
+export const knownWords = cat => byCat[cat] || [];
 export function botWord(cat, letter, used, rnd = Math.random) {
   const pool = (byCat[cat] || []).filter(w => w[0].toUpperCase() === letter && !used.includes(w.toLowerCase()));
   return pool.length ? pool[Math.floor(rnd() * pool.length)] : null;
