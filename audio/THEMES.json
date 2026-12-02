@@ -100,29 +100,28 @@
   },
   "potato": {
    "global": [
-    "original late-night game show suspense score",
-    "dark jazz trio",
-    "upright bass",
-    "brushed snare",
-    "smoky muted trumpet",
-    "low piano",
+    "original ticking-bomb suspense score for a late-night game show",
+    "ticking clock percussion",
+    "pulsing synth bass",
+    "tight staccato strings",
+    "punchy modern drums",
+    "uptempo and urgent but fun, not scary",
     "grown-up and cool",
     "instrumental",
-    "96 bpm",
-    "key of C minor"
+    "124 bpm",
+    "key of D minor"
    ],
    "calm": [
-    "slow-burning tension",
-    "walking bass",
-    "trumpet motif with space",
+    "steady tick-tock pulse",
+    "driving bass ostinato",
+    "short string stabs with space",
     "seamless loop"
    ],
    "intense": [
-    "same trumpet motif",
-    "double-time drums",
-    "piano cluster stabs",
-    "racing heartbeat feel",
-    "bomb about to go off",
+    "same string motif",
+    "double-time hi-hats",
+    "ticking gets faster and louder",
+    "rising tension, fuse about to blow",
     "seamless loop"
    ]
   },

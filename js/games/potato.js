@@ -138,7 +138,7 @@ export const TIMESUP = [];   // the bomb says it; no "Time's up" on top
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid], outs: s.outs[p.pid] })).sort((a, b) => b.score - a.score);
 const cat = s => (s.cats[s.r] !== undefined ? CATEGORIES[s.cats[s.r]] : '');
 export function narration(s) {
-  if (s.phase === 'ready') return s.r === 0 ? 'The alphabet ladder. Name something in the category, starting with the next letter. Miss the fuse and you are out. Last one standing takes the round.' : 'New round. Back to A.';
+  if (s.phase === 'ready') return s.r === 0 ? 'The alphabet ladder. Name something in the category, starting with the next letter. Miss the fuse and you are out. Last one standing takes the round. And if an answer does not fit, call it out on your phone.' : 'New round. Back to A.';
   if (s.phase === 'boom') return '';
   if (s.phase === 'roundEnd') return s.survivor ? 'Last one standing!' : 'All the way to Z. Respect.';
   return '';
@@ -259,7 +259,7 @@ export function renderPhone(v, el, send) {
       ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.fuseMs - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
-    if (v.last && !v.last.mine) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope"><span>“${esc(v.last.text)}”</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div>`;
+    if (v.last && !v.last.mine) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope"><span>“${esc(v.last.text)}”</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div><p class="pnopehow">Doesn't belong in the category? Call it out. If half the room agrees, it's crossed out and they lose those points.</p>`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;

@@ -523,8 +523,12 @@ function flagButton(v) {
     let shot = null;
     try {
       if (!window.html2canvas) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/vendor/html2canvas-pro.min.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
-      const c = await Promise.race([window.html2canvas(document.body, { scale: Math.min(1, 360 / innerWidth), logging: false, backgroundColor: '#14123a', x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight, ignoreElements: el => el.id === 'flagbtn',
+      const snap = () => Promise.race([window.html2canvas(document.body, { scale: Math.min(1, 360 / innerWidth), logging: false, backgroundColor: '#14123a', x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight, ignoreElements: el => el.id === 'flagbtn',
         onclone: d => d.head.append(Object.assign(d.createElement('style'), { textContent: [...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(r => r.cssText).join('\n'); } catch { return ''; } }).join('\n') + '\n*,*::before,*::after{animation:none!important;transition:none!important}' })) }), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]);   // the page's styles copied in, so a slow stylesheet can't leave the picture unstyled
+      // Some pictures still came out unstyled (2 Dec, two of Tom's flags): an unstyled picture is nearly all one
+      // background colour, so it is taken again once.
+      const bare = cv => { try { const g = cv.getContext('2d'), { width: w, height: h } = cv, d = g.getImageData(0, 0, w, h).data; let same = 0, n = 0; for (let y = 0; y < h; y += 6) for (let x = 0; x < w; x += 6) { const i = (y * w + x) * 4; n++; if (Math.abs(d[i] - 20) < 6 && Math.abs(d[i + 1] - 18) < 6 && Math.abs(d[i + 2] - 58) < 6) same++; } return same / n > 0.85; } catch { return false; } };
+      let c = await snap(); if (bare(c)) { await new Promise(r => setTimeout(r, 250)); c = await snap(); }
       shot = c.toDataURL('image/jpeg', 0.6); if (shot.length > 110000) shot = c.toDataURL('image/jpeg', 0.4); if (shot.length > 110000) shot = null;
     } catch {}
     const sh = document.createElement('div'); sh.id = 'flagsheet';

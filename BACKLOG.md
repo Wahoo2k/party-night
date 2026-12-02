@@ -1694,3 +1694,17 @@ Not checked on Tom's TV; the flying callers not seen (bots didn't call in the te
   Always / Off by hand. Not tested on a real slow TV.
 - TV app (next build, not live): the web view no longer draws into an extra full-screen hardware layer.
 Not checked on Tom's TV.
+
+## 2026-12-02 midday · Flags 51–61
+- GOAT Toss: numbers keep their width and the result line under each pen stays one line, so the screen doesn't shift
+  a few pixels when text changes (51); banking sends coins from the pen down into that player's score (52).
+- Straight Face: the player you call lights up on your phone at once with "✓ your call" (54).
+- End screen with many players: tonight's standings in two columns so the screen doesn't shrink; it re-fits once the
+  pictures load (55). Menu: tonight's bar no longer sits on top of the logo.
+- A to Boom: phones explain "Doesn't fit" under the button, and the host's opening line mentions it (56, 58). Answers
+  are not checked by the game; the room judges. New theme asked for (57): uptempo ticking-bomb instead of dark jazz.
+- Hue Knew?: gentler scoring curve (a light blue against a dark blue was 0%), and the phone says what was off
+  ("Yours was too light") (59).
+- Noise Complaint: your own pair isn't on your phone when voting (60).
+- Flags: a phone picture that comes out unstyled (nearly all background) is taken again once.
+Not checked on Tom's TV. Noise Complaint "how to make it more fun" (61) and keeping players' answers: asked Tom.

@@ -215,7 +215,7 @@ export function renderPhone(v, el, send) {
     const odds = () => { el.querySelector('#sfodds').textContent = `Catch a liar: +${CATCH * sfChips.n}. Call an honest player: −${WRONG * sfChips.n}.`; };
     el.querySelectorAll('[data-chips]').forEach(b => (b.onclick = () => { sfChips.n = +b.dataset.chips; el.querySelectorAll('[data-chips]').forEach(x => x.classList.toggle('on', x === b)); odds(); }));
     odds();
-    el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-w]').forEach(x => (x.disabled = true)); send({ type: 'call', who: b.dataset.w, chips: sfChips.n }); }));
+    el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-w]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); b.insertAdjacentHTML('beforeend', ' <i class="sfmark">✓ your call</i>'); send({ type: 'call', who: b.dataset.w, chips: sfChips.n }); }));   // the pick lights up at once (2 Dec, Tom)
     return;
   }
   if (v.phase === 'reveal') {

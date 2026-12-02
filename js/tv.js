@@ -282,7 +282,7 @@ function showEnd(html) {
   d.dataset.html = html;
   d.innerHTML = html;
   d.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
-  fitEnd();
+  fitEnd(); setTimeout(fitEnd, 400); setTimeout(fitEnd, 1500);   // again once pictures have loaded and changed the height
 }
 // Everything on the end screen fits the TV: the content shrinks to the screen's height (the cards were below the edge).
 function fitEnd() {
@@ -316,7 +316,7 @@ function afterHtml() {
     countNight();
     const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
     const games = host.tally?.games.length || 0;
-    const board = tn.length ? `<div class="tonight"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length ? `<div class="tonight ${tn.length > 5 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
     return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${moms}${line}<div class="aftcards">${cards}</div></div></div>`;
   }
@@ -827,6 +827,7 @@ function viewFor(pid) {
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
+const coinDone = new Set();
 let sixSeven = {};   // who has had the six-seven moment this game
 let gains = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
 function scoreList() {
@@ -853,6 +854,7 @@ function dings() {
   // Money flying from a tile to whoever earned it (Tom, 1 Dec: Spin & Solve): data-coin="<name>|<name>" with data-coinat.
   box.querySelectorAll('[data-coin]').forEach(t => setTimeout(() => {
     if (!t.isConnected) return;
+    if (t.dataset.ck) { const k = t.dataset.coin + '|' + t.dataset.ck; if (coinDone.has(k)) return; coinDone.add(k); }   // each payout flies once (GOAT Toss banks)
     t.dataset.coin.split('|').filter(Boolean).forEach(n => { const row = [...app.querySelectorAll('.srow')].find(r => r.querySelector(`[data-who="${CSS.escape(n)}"]`) || r.textContent.trim().startsWith(n)); if (row) coinsFrom(t, row, 4, fxPlay); });
   }, +t.dataset.coinat || 0));
 }
@@ -2692,7 +2694,8 @@ addEventListener('resize', () => nightLine());
 function nightLine() {
   const el = document.getElementById('nightline'); if (!el) return;
   // Start just after the logo, whatever its width (it overlapped "Commotion" on some screens).
-  const logo = document.querySelector('.scene .title'); if (logo) el.style.left = Math.round(logo.getBoundingClientRect().right + 16) + 'px';
+  const place = () => { const logo = document.querySelector('.scene .title'), r = logo?.getBoundingClientRect(); if (r?.width) el.style.left = Math.round(r.right + 16) + 'px'; };
+  place(); requestAnimationFrame(place); setTimeout(place, 600);   // the logo may not be laid out yet (2 Dec: the bar sat on top of it)
   // ...and stop short of the room pill on the right (Tom, 1 Dec: it ran under "Room · connected").
   if (statusEl?.isConnected) { const r = statusEl.getBoundingClientRect(); if (r.width) el.style.right = Math.round(innerWidth - r.left + 12) + 'px'; }
   const t = host.tally, rows = t?.games.length ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts || b[1].wins - a[1].wins) : [];

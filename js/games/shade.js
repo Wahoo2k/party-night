@@ -20,6 +20,16 @@ export const TIMES = { look: 7000, match: 30000, reveal: 11000 };
 export const CLOSE = 85, BEST_BONUS = 25;   // a match of 85% or better counts as "right" for the twists
 
 // ---------- color ----------
+// What was off, in words: "Yours was too light", "a bit too green"...
+const HSL = c => (m => m ? { h: +m[1], s: +m[2], l: +m[3] } : null)(String(c).match(/hsl\((\d+)\s+(\d+)%\s+(\d+)%/));
+export function offBy(t, p) {
+  const a = HSL(t), b = HSL(p); if (!a || !b) return '';
+  const dl = b.l - a.l, ds = b.s - a.s, dh = ((b.h - a.h + 540) % 360) - 180, out = [];
+  if (Math.abs(dl) >= 12) out.push(dl > 0 ? 'too light' : 'too dark');
+  if (Math.abs(dh) >= 18 && a.s > 15) out.push('a different shade');
+  if (Math.abs(ds) >= 25) out.push(ds > 0 ? 'too bright' : 'too dull');
+  return out.length ? `Yours was ${out.join(' and ')}.` : 'Close, but not quite.';
+}
 export const css = c => `hsl(${Math.round(c.h)} ${Math.round(c.s)}% ${Math.round(c.l)}%)`;
 export function rgb({ h, s, l }) {
   s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
@@ -30,7 +40,9 @@ export function distance(a, b) {
   const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), rm = (r1 + r2) / 2, dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
   return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
 }
-export const matchOf = (a, b) => Math.max(0, Math.round(100 * (1 - distance(a, b) / 260)));
+// 2 Dec (Tom: a light blue against a dark blue scored 0%, which read as "it didn't take my color"): a gentler
+// curve, so being in the right family still scores something; a near miss still needs to be close.
+export const matchOf = (a, b) => Math.max(0, Math.min(100, Math.round(100 * Math.exp(-((distance(a, b) / 200) ** 1.4)))));
 const cleanPick = a => { const h = Number(a.h), s = Number(a.s), l = Number(a.l); return [h, s, l].every(Number.isFinite) ? { h: ((Math.round(h) % 360) + 360) % 360, s: Math.max(0, Math.min(100, Math.round(s))), l: Math.max(0, Math.min(100, Math.round(l))) } : null; };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -215,7 +227,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'look') { el.innerHTML = `<h2>👀 Memory round</h2><p class="say">Look at the TV and remember the colors of the ${esc(v.what)}.</p>`; return; }
   if (v.phase === 'reveal') {
-    el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>${v.kind === 'known' ? esc(v.part) : `The ${esc(v.part)}`}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
+    el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>${v.kind === 'known' ? esc(v.part) : `The ${esc(v.part)}`}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${v.pick && v.match < CLOSE ? `<p class="say">${offBy(v.target, v.pick)}</p>` : ''}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
     return;
   }
   if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }

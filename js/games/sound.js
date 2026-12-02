@@ -188,7 +188,7 @@ export function renderPhone(v, el, send) {
   }
   if (v.phase === 'play') { el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>🔊 Listen to the TV</h2><p class="say">${v.mineNow ? 'This one is yours. Act natural.' : `Pair ${v.at + 1} of ${v.count}. Voting comes next.`}</p>`; return; }
   if (v.phase === 'vote') {
-    el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>${v.voted ? 'Vote in ✓' : '🗳️ Which was funniest?'}</h2><div class="opts">${v.combos.map(c => `<button class="opt ncopt ${c.on ? 'on' : ''}" data-k="${esc(c.key)}" ${c.mine || v.voted ? 'disabled' : ''}><b>${c.letter}</b> ${c.cards.map(x => `${x.icon} ${esc(x.label)}`).join(' <b>+</b> ')}${c.mine ? ' <small class="muted">(yours)</small>' : ''}</button>`).join('')}</div>`;
+    el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>${v.voted ? 'Vote in ✓' : '🗳️ Which was funniest?'}</h2><div class="opts">${v.combos.filter(c => !c.mine).map(c => `<button class="opt ncopt ${c.on ? 'on' : ''}" data-k="${esc(c.key)}" ${c.mine || v.voted ? 'disabled' : ''}><b>${c.letter}</b> ${c.cards.map(x => `${x.icon} ${esc(x.label)}`).join(' <b>+</b> ')}${c.mine ? ' <small class="muted">(yours)</small>' : ''}</button>`).join('')}</div>`;
     el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'vote', for: b.dataset.k })));
     return;
   }
