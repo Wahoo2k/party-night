@@ -1661,3 +1661,9 @@ Tests pass. Not checked on Tom's TV.
 New host lines to record: overachiever teases, "Honest all along!", "Last call!", "Fewest cards wins."
 Checked in the browser: Straight Face reveal, GOAT legend, frame rates. Not on Tom's TV. Not fixed: two of today's
 phone pictures in flags came out unstyled (Liar's Deck, while picking cards); cause not found yet.
+
+## 2026-12-02 · Remote: Up and Down move one game row at a time (Tom)
+- On the launcher, Up from a few rows down sometimes jumped to the menu buttons at the top (the card right above could
+  be scrolled sideways, so the remote judged the menu closer). Up and Down now go to the next game row in the list,
+  to the card nearest the one you're on; the menu is reached from the top row. Checked with the arrow keys in the
+  browser; not on Tom's remote.

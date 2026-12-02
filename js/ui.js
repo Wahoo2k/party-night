@@ -145,6 +145,19 @@ export function enableDpad(root = document) {
     if (!items.length) return;
     const cur = document.activeElement;
     if (!items.includes(cur)) { items[0].focus(); e.preventDefault(); return; }
+    // Game rows on the launcher (2 Dec, Tom: Up from a few rows down jumped to the menu): Up and Down go to the next
+    // row in the list, to the card nearest the one you're on, before anything else on the screen.
+    const row = dir[1] && cur.closest?.('.grow');
+    if (row) {
+      const rows = [...document.querySelectorAll('.grow')].filter(r => r.offsetParent && r.querySelector('button:not([disabled])'));
+      const next = rows[rows.indexOf(row) + dir[1]];
+      if (next) {
+        const cx = cur.getBoundingClientRect().left + cur.getBoundingClientRect().width / 2;
+        const cards = [...next.querySelectorAll('button:not([disabled])')].filter(el => items.includes(el));
+        const pick = cards.reduce((b, el) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - cx); return !b || d < b.d ? { el, d } : b; }, null)?.el;
+        if (pick) { pick.focus({ preventScroll: true }); pick.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); e.preventDefault(); return; }
+      }
+    }
     const a = cur.getBoundingClientRect();
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;
