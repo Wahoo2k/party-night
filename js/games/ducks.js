@@ -294,7 +294,7 @@ export function tvView(s, now = Date.now()) {
     const g = s.tg;
     return {
       phase: s.phase, target: TARGET, mode: 'together', twist: s.twist || null, eventId: s.eventId,
-      round: g.round, wave: g.wave, step: g.step, animating: now < s.busyUntil, animLeft: Math.max(0, s.busyUntil - now),
+      round: g.round, wave: g.wave, step: g.step, animating: now < s.busyUntil, busyUntil: s.busyUntil,
       left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
       pens: s.order.map(pid => { const p = g.pens[pid]; return { name: nameOf(s, pid), pts: p.pts, state: p.state, chosen: !!p.choice, tossed: p.tossed, got: p.got, lost: p.lost, kept: p.kept, last: p.last && { a: p.last.a, b: p.last.b, name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile, double: !!p.last.double } }; }),
       board: board(s), winner: s.winner ? nameOf(s, s.winner) : null,
@@ -307,7 +307,7 @@ export function tvView(s, now = Date.now()) {
     tosses: s.tosses.map(r => ({ name: r.name, pts: r.pts, bust: !!r.bust, pile: !!r.pile })),
     last: s.last, eventId: s.eventId, lastEvent: s.lastEvent,
     animating: now < s.busyUntil,
-    animLeft: Math.max(0, s.busyUntil - now),
+    busyUntil: s.busyUntil,   // the TV works out the time left in the toss, so the view stays the same while it flies
     ending: !!s.ending, endReason: s.endReason, lost: s.lost, banked: s.banked,
     board: board(s),
     winner: s.winner ? nameOf(s, s.winner) : null,
@@ -451,6 +451,7 @@ function tossScene(v) {
 // ---------- renderers ----------
 const shown = { land: '', landAt: 0, turn: '', turnAt: 0 }; let turnCount = 0, tgSeen = 0;
 export function renderTV(v, el) {
+  if (v.busyUntil !== undefined) v.animLeft = Math.max(0, v.busyUntil - Date.now());
   document.body.classList.toggle('day', true);
   // While a toss is in the air, the screen is left alone: redrawing it (the clock does, every second) would rebuild
   // the scene mid-flight and cost frames. The same toss keeps animating; the full redraw comes when it lands.

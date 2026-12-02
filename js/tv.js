@@ -8,6 +8,7 @@ import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, account
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags } from './track.js';
 import { setVoiceRate, captions } from './ui.js';
+import { smooth, watchFrames, nextMode } from './smooth.js';
 import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
@@ -608,10 +609,19 @@ function shareSurvey() {
 let doneSeen = { key: '', names: new Set() };
 const hatOf = name => (host.hats?.crown === name ? ' hat hcrown' : host.hats?.cap === name ? ' hat hcap' : host.prize?.[name] >= 0 ? ` hat hp${host.prize[name]}` : twistNow() === 'hats' ? ` hat hp${[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % 16}` : '');
 const poseOf = name => { const p = host.players.find(x => x.name === name)?.pose; return POSES.some(x => x[0] === p) ? ` pose-${p}` : ''; };
+// Only the biggest few characters on screen sway (2 Dec, smoothness pass): each swaying character costs the TV a
+// little every frame, and a screen full of them (a vote, a lineup) was among the slowest in the sweep. The rest
+// stand still and still twirl now and then.
+const SWAY_MAX = 4;
+function pickSwayers() {
+  const all = [...app.querySelectorAll('[data-who]')].filter(e => e.offsetParent && !e.closest('.scores'));
+  const big = all.map(e => [e, e.offsetWidth * e.offsetHeight]).sort((a, b) => b[1] - a[1]).slice(0, SWAY_MAX).map(x => x[0]);
+  all.forEach(e => e.classList.toggle('sway', big.includes(e)));
+}
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
-  holdScores(); turnBanner(); shareSurvey();
+  holdScores(); turnBanner(); shareSurvey(); pickSwayers();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
@@ -1614,6 +1624,7 @@ function hostAction(a) {
   if (a === 'voice') { voice.on = !voice.on; return render(); }
   if (a === 'photos') { host.settings.photos = !PHOTOS_ON(); if (!PHOTOS_ON()) for (const k in photos) delete photos[k]; save(); lastSent = {}; sendViews(true); return render(); }
   if (a === 'captions') { captions.on = !captions.on; return render(); }
+  if (a === 'smooth') { nextMode(); return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
   if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
@@ -1908,6 +1919,9 @@ function renderLobby() {
           <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${host.settings.music ? 'On' : 'Off'}</em></button>
           <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${sfx.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
+        </div>
+        <div class="setgroup"><h3>Screen</h3>
+          <button class="setrow ${smooth.on ? 'on' : ''}" data-host="smooth"><span><b>Smooth mode</b><small>${smooth.mode === 'auto' ? `Auto: turns on by itself if this TV can't keep up${smooth.on ? ' (it has)' : ''}` : smooth.mode === 'on' ? 'Always: less decoration, smoother play' : 'Off: every effect, even on a slow TV'}</small></span><em>${{ auto: 'Auto', on: 'Always', off: 'Off' }[smooth.mode]}</em></button>
         </div>
         <div class="setgroup"><h3>Pace</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
@@ -2222,6 +2236,7 @@ function twistNow() {
   return host.twist.k;
 }
 document.body.classList.toggle('holiday', HOLIDAY);   // December snow (js/season.js)
+watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
 function applyTwist() {
   const k = twistNow();
   document.body.classList.toggle('bigheads', k === 'bigheads');
@@ -2527,6 +2542,8 @@ setInterval(() => {
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKey(tvView()) !== lastViewKey) render();
   sendViews();
+  // Small countdowns inside a screen (data-until = when they end) tick in place, so the screen isn't redrawn for them.
+  app.querySelectorAll('[data-until]').forEach(e => { const t = String(Math.max(0, Math.ceil((+e.dataset.until - Date.now()) / 1000))); if (e.textContent !== t) e.textContent = t; });
   if (host.state.deadline) {
     const clock = app.querySelector('.clock');
     const left = Math.max(0, Math.ceil((host.state.deadline - Date.now()) / 1000));

@@ -4154,3 +4154,33 @@ body.crowd:not(.phone) [data-who]:not(.avspin)>img.av,body.crowd:not(.phone) [da
 .sfseq .sfcallers{animation-duration:.01s}
 @keyframes sffly{0%{opacity:0;transform:translate(var(--fx),55vh) scale(2.4) rotate(-25deg)}60%{opacity:1}100%{opacity:1;transform:none}}
 .sfseq .sftile.seq.liar,.sfseq .sftile.seq.honest{background:#1f2553}.sfseq .sftile.seq.caught{border-color:var(--line);box-shadow:none}   /* no colour until its verdict lands */
+/* Smooth mode (js/smooth.js): on a TV that can't keep up, or when chosen in Settings. Only decoration goes: the
+   characters stand still between twirls, no drifting shapes, fireflies or snow, no twinkling stars, no glow
+   filters. Clocks, reveals and anything that tells you something stay as they are. */
+body.lite:not(.phone) [data-who]:not(.avspin)>img.av,body.lite:not(.phone) [data-who]:not(.avspin)::after{animation:none!important;will-change:auto!important}
+body.lite:not(.phone) #backdrop,body.lite:not(.phone).holiday::before{display:none!important}
+body.lite .stars .tw,body.lite .confet{animation:none!important}
+body.lite:not(.phone) .gspr,body.lite:not(.phone) .g3d .g3 .gspr,body.lite:not(.phone) .gpgoats .gspr{filter:none!important}
+body.lite:not(.phone) .panel,body.lite:not(.phone) .scores{box-shadow:none!important}
+/* While the answer cards play, the result underneath stays blurred but still: anything moving inside a blurred
+   panel made the TV redo the blur every frame (Fact or Fib's reveal was the slowest screen in the 2 Dec sweep). */
+body.calling:not(.phone) .stage>.panel *,body.calling:not(.phone) .stage>.panel *::after,body.calling:not(.phone) .stage>.ladrail *{animation-play-state:paused!important}
+body.lite .wheel.spinning svg{animation:none!important}   /* motion blur on the spinning wheel */
+/* Smoothness pass (2 Dec), measured with the frame-rate sweep (tools/perf.mjs):
+   - While answer cards play, the result underneath is dimmed instead of blurred: a 7px blur over the whole panel
+     was redone every frame. It is still hidden until the cards finish.
+   - Answer cards move on their own layer, so their big shadow isn't redrawn as they grow and slide.
+   - Characters in the score row hold still between twirls; the big characters in the game itself still sway.
+     Eight swaying chips along the bottom cost more than everything else on many screens. */
+body.calling:not(.phone) .stage>.panel,body.calling:not(.phone) .stage>.ladrail{filter:none!important;opacity:.14;transition:opacity .3s}
+.scall,.co{will-change:transform,opacity}
+body:not(.phone) .scores [data-who]:not(.avspin)>img.av,body:not(.phone) .scores [data-who]:not(.avspin)::after{animation:none;will-change:auto}
+body:not(.phone) [data-who]:not(.sway):not(.avspin)>img.av,body:not(.phone) [data-who]:not(.sway):not(.avspin)::after{animation:none;will-change:auto}
+/* Snow falls on the menus, the lobby and between games, not over a game being played: a full-screen moving layer
+   over everything was the single biggest cost left in the 2 Dec sweep. */
+body.onstage.holiday:not(.phone)::before{display:none}
+/* Spin & Solve: the wheel's shadow is a soft disc under it, not a filter over the whole wheel (the filter was redone
+   every frame while the lights and the pointer moved: the reveal ran at half speed in the 2 Dec sweep). */
+.wheelwrap{filter:none}
+.wheelwrap::before{content:'';position:absolute;inset:6% 4% -6%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000);z-index:-1;pointer-events:none}
+.wheelwrap .pointer{filter:none}
