@@ -2,6 +2,7 @@
 // Each round a leader picks a team, everyone votes on it, and the team secretly plays Success or Fail.
 // Three successful missions win it for the crew; three failed missions win it for the traitors.
 // (The Resistance-style.)
+import { revealCard } from '../reveal.js';
 import { esc } from '../ui.js';
 
 export const meta = {
@@ -162,6 +163,7 @@ export function renderTV(v, el) {
   if (v.phase === 'voteShow') h += `<h2 class="${v.lastVote.approved ? 'win' : 'lose'}">${v.lastVote.approved ? 'Approved!' : 'Turned down!'}</h2><div class="msvotes">${v.lastVote.list.map(x => `<span class="${x.v ? 'yes' : 'no'}">${esc(x.name)} ${x.v ? '👍' : '👎'}</span>`).join('')}</div><button class="btn" data-host="next">Continue</button>`;
   if (v.phase === 'mission') h += `<h2>On the mission…</h2><div class="roster">${v.team.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div><p class="say center">${v.playsIn} of ${v.team.length} cards played</p>`;
   if (v.phase === 'result') h += `<h2 class="${v.lastMission.ok ? 'win' : 'lose'}">${v.lastMission.ok ? 'Mission success!' : 'Mission failed!'}</h2><div class="mscards">${Array.from({ length: v.lastMission.team.length }, (_, i) => `<div class="mscard ${i < v.lastMission.fails ? 'fail' : 'ok'}" style="animation-delay:${i * 0.4}s">${i < v.lastMission.fails ? 'FAIL' : 'SUCCESS'}</div>`).join('')}</div><p class="muted center">Team: ${v.lastMission.team.map(esc).join(', ')}</p><button class="btn" data-host="next">Next mission</button>`;
+  if (v.phase === 'over') h += `<div class="ipside">${revealCard(v.traitors, v.winner === 'crew' ? 'Caught' : 'Got away', v.winner === 'crew', undefined, v.traitors.length > 1 ? 'were the traitors' : 'was the traitor')}</div>`;
   if (v.phase === 'over') h += `<h2 class="${v.winner === 'crew' ? 'win' : 'lose'}">${v.winner === 'crew' ? 'The crew wins!' : 'The traitors win!'}</h2><p class="say">${esc(v.why)} The traitors were <b>${v.traitors.map(esc).join(', ')}</b>.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div></div>`;
 }

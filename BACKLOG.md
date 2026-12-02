@@ -1629,3 +1629,15 @@ Not checked on Tom's TV.
   stamps LIAR! or TRUTH!, and the pile slides over to whoever takes it. Two jokers in the deck, wild (a joker is never
   a lie); they glow on the phone like real matches. Reveal 4.5 → 5.5 s; the title card no longer covers the reveal.
 - Tests: card count 54, joker test. Checked in the browser (window and reveal). Not on Tom's TV.
+
+## 2026-12-01 night · Carrying fixes across games (Tom: "do all")
+- Time left on every answering phone, with auto send just before time runs out (earlier commit), and newer emoji swapped.
+- Characters next to names in Agents, Werewolf and Faker's vote count; Faker and Missions end on the same flip card as
+  Imposter (js/reveal.js).
+- Bots no longer flip a coin before a move they must make (Auction, Bracket, Meter, Faker) — they were stalling rounds.
+- Fill in the Funny: one "New prompt" swap per game, only before anyone has answered it.
+- Go Fish, Hearts and Blackjack sit on the same felt table look; the player whose turn it is stays readable.
+- Already there, not changed: Word Storm has a veto; Salad Bowl checks guesses. Caption This has no swap (pictures).
+- Hot Potato: 16 more categories (39 in all) and a category doesn't come back until most have been played.
+  Caption This already rotates through all 18 pictures before repeating.
+Tests pass. Not checked on Tom's TV.

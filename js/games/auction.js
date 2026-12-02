@@ -161,7 +161,7 @@ export function botAct(v, rnd = Math.random) {
     if (rnd() < (v.high ? 0.25 : 0.15)) return { type: 'bid', amount: Math.min(limit, v.floor + (rnd() < 0.3 ? 40 : 0)), _now: true };   // _now: a raise cannot wait for a bot's usual thinking pause
     return null;
   }
-  if (v.phase === 'duel' && v.canVote && !v.voted && rnd() < 0.4) return { type: 'vote', for: v.sides[rnd() < 0.5 ? 0 : 1].key };
+  if (v.phase === 'duel' && v.canVote && !v.voted) return { type: 'vote', for: v.sides[rnd() < 0.5 ? 0 : 1].key };
   return null;
 }
 

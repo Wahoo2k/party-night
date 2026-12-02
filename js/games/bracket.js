@@ -132,7 +132,7 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'write' && !v.mine) return rnd() < 0.4 ? { type: 'answer', text: FILL[Math.floor(rnd() * FILL.length)] } : null;
+  if (v.phase === 'write' && !v.mine) return { type: 'answer', text: FILL[Math.floor(rnd() * FILL.length)] };
   if (v.phase === 'predict' && !v.picked && v.options.length) return rnd() < 0.5 ? { type: 'pick', pick: v.options[Math.floor(rnd() * v.options.length)].id } : null;
   if (v.phase === 'vote' && v.canVote && !v.voted) return rnd() < 0.5 ? { type: 'vote', pick: rnd() < 0.5 ? v.a.id : v.b.id } : null;
   return null;

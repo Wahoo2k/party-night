@@ -25,6 +25,23 @@ export const CATEGORIES = [
   'Food & drink', 'Animals', 'Places in the world', 'Jobs', 'Things in a house', 'First names', 'Movies & TV shows', 'Things in a grocery store',
   'Sports & hobbies', 'Famous people', 'Things that are round', 'Words that describe a person', 'Things in an office', 'Brands', 'Things you take on a trip',
   'Things in a city', 'Songs & bands', 'Things in nature', 'Things you do on a weekend', 'Things with a motor',
+  // 1 Dec: sixteen more so a category doesn't come back for about ten games
+  'Things at the beach',
+  'Things in a kitchen',
+  'Things that fly',
+  'Things in a school',
+  'Desserts',
+  'Fruits & vegetables',
+  'Clothes & accessories',
+  'Things at a party',
+  'Things that are cold',
+  'Things in a backyard',
+  'Animals at a zoo',
+  'Toys & games',
+  'Things on a farm',
+  'Things you can open',
+  'Things that are yellow',
+  'Things you find in a bathroom',
 ];
 const WINTER_AT = CATEGORIES.length; CATEGORIES.push(...WINTER_CATS);   // in December, one per game comes first (js/season.js)
 export const ROUNDS = 4;
@@ -45,9 +62,10 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })),
-    cats: seasonFirst(shuffle([...CATEGORIES.keys()], rnd), WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS),
+    cats: (() => { const seen = new Set(prev?.usedCats || []), fresh = [...CATEGORIES.keys()].filter(i => !seen.has(i)); return seasonFirst(shuffle(fresh.length >= ROUNDS ? fresh : [...CATEGORIES.keys()], rnd), WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS); })(),
     r: 0, round: 0, scores: {}, outs: {}, eventId: 0, lastEvent: null,
   };
+  s.usedCats = [...(prev?.usedCats || []), ...s.cats].slice(-(CATEGORIES.length - ROUNDS));   // categories don't come back until most have been played (TV keeps this across games)
   s.players.forEach(p => { s.scores[p.pid] = 0; s.outs[p.pid] = 0; });
   ready(s, Date.now(), rnd);
   return s;

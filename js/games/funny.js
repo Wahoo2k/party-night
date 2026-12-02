@@ -183,6 +183,15 @@ function finalScore(s, now) {
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!P(s, pid) || !a) return s;
+  // A new prompt, once a game each (1 Dec, carried over from Noise Complaint's swap): only while nobody has answered it.
+  if (s.phase === 'write' && a.type === 'swap') {
+    const m = s.matchups[a.m];
+    if (!m || (m.a !== pid && m.b !== pid) || Object.keys(m.answers).length || (s.swapped ||= {})[pid]) return s;
+    s.swapped[pid] = true;
+    const fresh = s.pool.pop() ?? Math.floor(rnd() * PROMPTS.length);
+    m.prompt = fresh; s.usedPrompts.push(fresh); m.swappedBy = pid;
+    return s;
+  }
   if (s.phase === 'write' && a.type === 'answer') {
     const m = s.matchups[a.m];
     if (!m || (m.a !== pid && m.b !== pid)) return s;
@@ -301,7 +310,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const v = { me: pid, seat: s.players.findIndex(p => p.pid === pid), phase: s.phase, score: s.scores[pid], round: s.round + 1 };
-  if (s.phase === 'write') v.mine = myMatchups(s, pid).map(m => ({ i: m.i, side: m.a === pid ? 0 : 1, prompt: PT(s, m.prompt), answer: m.answers[pid] ?? null }));
+  if (s.phase === 'write') { v.mine = myMatchups(s, pid).map(m => ({ i: m.i, side: m.a === pid ? 0 : 1, prompt: PT(s, m.prompt), answer: m.answers[pid] ?? null, open: !Object.keys(m.answers).length })); v.canSwap = !(s.swapped || {})[pid]; }
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = s.matchups[s.m];
     v.prompt = PT(s, m.prompt);
@@ -346,8 +355,8 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'write') {
     const todo = v.mine.find(m => m.answer === null);
-    h = todo ? `<p class="muted">Prompt ${v.mine.indexOf(todo) + 1} of ${v.mine.length}</p><p class="tq small">${esc(todo.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required placeholder="Make it funny…"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>` : '<h2>All done!</h2><p class="say">Waiting for everyone else…</p>';
-    if (todo) { el.innerHTML = h; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]; }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', m: todo.i, text: t }); }); }; return; }
+    h = todo ? `<p class="muted">Prompt ${v.mine.indexOf(todo) + 1} of ${v.mine.length}</p><p class="tq small">${esc(todo.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required placeholder="Make it funny…"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>${v.canSwap && todo.open ? `<button class="btn ghost" id="swapp" type="button">🔄 New prompt (once a game)</button>` : ''}` : '<h2>All done!</h2><p class="say">Waiting for everyone else…</p>';
+    if (todo) { el.innerHTML = h; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#swapp')?.addEventListener('click', e => { e.currentTarget.disabled = true; send({ type: 'swap', m: todo.i }); }); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]; }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', m: todo.i, text: t }); }); }; return; }
   } else if (v.phase === 'vote') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? '<h2>That\'s yours!</h2><p class="say">Sit back while the room votes.</p>' : v.canVote ? `<h2>Which is funnier?</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}">${esc(o.text)}${o.house ? '<small class="ohouse">written by the house</small>' : ''}</button>`).join('')}</div>` : '<p class="say">Watch the TV!</p>'}`;
   else if (v.phase === 'result') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? `<h2 class="${v.gained ? 'win' : ''}">+${v.gained}</h2>` : ''}<p class="muted">${v.score.toLocaleString()} points</p>`;
   else if (v.phase === 'finalWrite') {

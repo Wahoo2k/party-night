@@ -1,5 +1,6 @@
 // Act Natural: every phone shows the same instruction except one. On "GO!" everyone does it at once, for real,
 // in the room: hands up, point at someone, hold up fingers. The faker has to guess and blend in. Then vote.
+import { revealCard } from '../reveal.js';
 import { esc } from '../ui.js';
 
 export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
@@ -85,7 +86,7 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function botAct(v, rnd = Math.random) { return v.phase === 'vote' && !v.voted && rnd() < 0.4 ? { type: 'vote', pick: v.others[Math.floor(rnd() * v.others.length)].pid } : null; }
+export function botAct(v, rnd = Math.random) { return v.phase === 'vote' && !v.voted ? { type: 'vote', pick: v.others[Math.floor(rnd() * v.others.length)].pid } : null; }
 
 export function tvView(s, now = Date.now()) {
   const T = TASKS[s.kind];
@@ -114,7 +115,8 @@ export function renderTV(v, el) {
   if (v.phase === 'go') h += `<div class="huntbig fkgo"><span>${v.icon}</span><b>${v.left > 2 ? 'Ready…' : 'GO! Hold it!'}</b></div>`;
   if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Keep holding! Look around. Who hesitated? Who copied?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
   if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the faker on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
-  if (v.phase === 'result') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${v.result.caught ? `Caught! It was ${esc(v.faker)}` : v.result.last ? `Got away! It was ${esc(v.faker)}` : 'The faker is still hiding…'}</h2><div class="tally">${v.result.counts.map(c => `<div><b>${c.n}</b> ${esc(c.name)}</div>`).join('') || '<div>No votes</div>'}</div>${v.result.right.length && v.result.last ? `<p class="say">Spotted by: <b class="win">${v.result.right.map(esc).join(', ')}</b></p>` : ''}<button class="btn" data-host="next">Next</button>`;
+  if (v.phase === 'result' && (v.result.caught || v.result.last)) h += `<div class="ipside">${revealCard(v.faker, v.result.caught ? 'Caught' : 'Got away', v.result.caught, undefined, 'was faking it')}</div>`;
+  if (v.phase === 'result') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${v.result.caught ? `Caught! It was ${esc(v.faker)}` : v.result.last ? `Got away! It was ${esc(v.faker)}` : 'The faker is still hiding…'}</h2><div class="tally">${v.result.counts.map(c => `<div><i class="lchip" data-face="${esc(c.name)}"></i><b>${c.n}</b> ${esc(c.name)}</div>`).join('') || '<div>No votes</div>'}</div>${v.result.right.length && v.result.last ? `<p class="say">Spotted by: <b class="win">${v.result.right.map(esc).join(', ')}</b></p>` : ''}<button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }

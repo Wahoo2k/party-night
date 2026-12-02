@@ -312,7 +312,7 @@ const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
-  const roster = `<div class="roster">${v.players.map(p => `<div class="chip ${p.alive ? '' : 'out'}" ${p.role ? `style="--rc:${ROLES[p.role].color}"` : ''}><span class="nm">${esc(p.name)}</span>${p.role ? `<small>${ROLES[p.role].name}</small>` : ''}</div>`).join('')}</div>`;
+  const roster = `<div class="roster">${v.players.map(p => `<div class="chip ${p.alive ? '' : 'out'}" ${p.role ? `style="--rc:${ROLES[p.role].color}"` : ''}><i class="lchip wwf" data-face="${esc(p.name)}"></i><span class="nm">${esc(p.name)}</span>${p.role ? `<small>${ROLES[p.role].name}</small>` : ''}</div>`).join('')}</div>`;
   const progress = `<div class="meter"><span style="width:${v.total ? (100 * v.done) / v.total : 0}%"></span></div><p class="muted">${v.done} of ${v.total}</p>`;
   let h = '';
   if (v.phase === 'roles') h = `<h2>Check your phone</h2><p class="say">Press and hold your card to see your secret role. Don't let anyone see it. Then tap <b>I've seen it</b>.</p>${progress}

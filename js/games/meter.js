@@ -96,7 +96,7 @@ export function cue(s) {
 }
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'poll' && v.mine === null) return rnd() < 0.5 ? { type: 'answer', yes: rnd() < 0.5 } : null;
-  if (v.phase === 'guess' && v.spotter) return rnd() < 0.4 ? { type: 'lock', v: 20 + Math.floor(rnd() * 60) } : null;
+  if (v.phase === 'guess' && v.spotter) return { type: 'lock', v: 20 + Math.floor(rnd() * 60) };
   if (v.phase === 'bet' && !v.spotter && !v.bet) return rnd() < 0.5 ? { type: 'bet', bet: ['higher', 'lower', 'much-higher', 'much-lower'][Math.floor(rnd() * 4)] } : null;
   return null;
 }

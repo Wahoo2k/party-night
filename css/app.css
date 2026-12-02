@@ -4095,3 +4095,14 @@ body.phone .posebtn{padding:6px 4px}
 #phclock{position:fixed;left:50%;translate:-50% 0;top:calc(56px + env(safe-area-inset-top,0px));z-index:30;min-width:110px;padding:4px 12px 6px;border-radius:0 0 12px 12px;background:#0b0d26e6;color:#fff;font:800 15px/1.1 Outfit,sans-serif;text-align:center;overflow:hidden;box-shadow:0 4px 12px #0007}
 #phclock i{position:absolute;left:0;bottom:0;height:3px;background:#2ed3b7;transition:width .25s linear}
 #phclock.hurry{color:#ff6b5e;animation:pulse .6s ease-in-out infinite alternate}#phclock.hurry i{background:#ff5a4e}
+/* Faces next to names (Agents teams, Werewolf seats, Act Natural votes) */
+.tmfaces{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0}
+.tmfaces .lchip{width:34px;height:34px}.tmfaces .lchip.spy{box-shadow:0 0 0 3px #ffd166}
+.wwf{width:30px;height:30px;margin-right:6px;vertical-align:middle}
+.ipside{float:right;margin:0 0 10px 20px}
+.ipfew{display:flex;gap:6px;justify-content:center;width:90%}.ipfew .ipbig{width:44%!important}
+/* Card games on a felt table (1 Dec, carried over from Liar's Deck) */
+body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) .stage > .panel{background:radial-gradient(ellipse at 50% 40%,#2a8a58,#0d3b25 75%)!important;box-shadow:inset 0 0 0 10px #5a3418,inset 0 0 0 14px #2c1a0c,0 26px 60px #000b!important;border-color:#2c1a0c!important;border-radius:48px!important}
+body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat){background:#0b0d26cc;border-radius:16px}
+body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat).on{background:#0b0d26ee!important;color:#fff!important;box-shadow:0 0 0 4px #ffd166,0 0 28px #ffd16688}
+body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat).on *{color:inherit}
