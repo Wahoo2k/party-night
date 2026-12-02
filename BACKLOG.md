@@ -1667,3 +1667,12 @@ phone pictures in flags came out unstyled (Liar's Deck, while picking cards); ca
   be scrolled sideways, so the remote judged the menu closer). Up and Down now go to the next game row in the list,
   to the card nearest the one you're on; the menu is reached from the top row. Checked with the arrow keys in the
   browser; not on Tom's remote.
+
+## 2026-12-02 · Flags 48–50
+- Straight Face reveal: the callers' characters fly up onto the card they called; tiles stay uncoloured until their
+  verdict lands (the caught one had a red edge from the start).
+- Six-seven: at most once a game, and only now and then (Straight Face's six-and-seven line, and the score landing
+  on 67/670/6,700, which used to fire once per player).
+- Liar's Deck still too long: 6 cards each, last call after 24 turns (was 36), 20 s to play (was 35), 6 s to call
+  bluff (was 9). Tom's flag showed yesterday's first change had reached his TV.
+Not checked on Tom's TV; the flying callers not seen (bots didn't call in the test run).

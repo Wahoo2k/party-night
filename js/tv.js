@@ -862,8 +862,8 @@ function trackScores() {
       if (p.kid && !over && !game().meta.teams && sc && typeof sc[p.pid] === 'number' && sc[p.pid] === row.score) { const bonus = Math.round((row.score - lastScore[p.pid]) * 0.5 / 10) * 10; if (bonus > 0) { sc[p.pid] += bonus; row.score += bonus; gains[p.pid].n += bonus; kidBoosted = true; } }
     }
     else if (lastScore[p.pid] !== undefined && row.score < lastScore[p.pid] && !over) gains[p.pid] = { n: row.score - lastScore[p.pid], id: ++gainId };   // a loss buzzes the phone twice (sweep, 1 Dec)
-    // A score that lands on 67 (or 670, 6,700...): the six-seven moment, once per player per game (js/slang.js).
-    if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven[p.pid]) { sixSeven[p.pid] = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
+    // A score that lands on 67 (or 670, 6,700...): the six-seven moment, now and then, at most once a game (2 Dec, Tom).
+    if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven.done && !host.state?.sixSevenDone && Math.random() < 0.4) { sixSeven.done = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length, score: row.score };   // shown on the idle phone
     if (over && !coopOn() && host.gameId !== 'imposter' && list.some(x => x.score !== list[0].score)) places[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length };

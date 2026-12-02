@@ -4149,3 +4149,8 @@ body.onstage[data-theme]:not([data-theme='']):not(.phone):not(:is([data-game=wer
 body.crowd:not(.phone) [data-who]:not(.avspin)>img.av,body.crowd:not(.phone) [data-who]:not(.avspin)::after{animation:none;will-change:auto}
 /* A to Boom: turns until the bomb reaches you (2 Dec) */
 .puntil{margin:.4em 0 0;font-size:18px;color:#cfd4ff}.puntil b{font-size:28px;color:#ffd166}.puntil.soon{color:#ffd166;font-weight:800;font-size:22px;animation:pulse 1s ease-in-out infinite alternate}
+/* Straight Face: the callers' characters fly onto the card they called (2 Dec, Tom) */
+.sfseq .sfcallers .sffly{animation:sffly .7s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--on, 0s) + .6s + var(--j) * .12s)}
+.sfseq .sfcallers{animation-duration:.01s}
+@keyframes sffly{0%{opacity:0;transform:translate(var(--fx),55vh) scale(2.4) rotate(-25deg)}60%{opacity:1}100%{opacity:1;transform:none}}
+.sfseq .sftile.seq.liar,.sfseq .sftile.seq.honest{background:#1f2553}.sfseq .sftile.seq.caught{border-color:var(--line);box-shadow:none}   /* no colour until its verdict lands */

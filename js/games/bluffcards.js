@@ -14,10 +14,10 @@ export const meta = {
 
 export const REV = '2026-12-01-table';
 export const WORDS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings'];
-export const TIMES = { turn: 35000, window: 9000, reveal: 5500 };
+export const TIMES = { turn: 20000, window: 6000, reveal: 5500 };   // 2 Dec: turn 35 → 20 s, call window 9 → 6 s
 // 2 Dec (Tom: "goes on forever"): 7 cards each, the rest set aside unseen, and a turn limit: after LAST_TURN turns
 // the fewest cards wins. The TV warns from LAST_WARN turns out.
-export const HAND = 7, LAST_TURN = 36, LAST_WARN = 6;
+export const HAND = 6, LAST_TURN = 24, LAST_WARN = 5;   // 2 Dec, still too long: 6 cards, last call after 24 turns
 export const ONE = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
 
 export function setup(players, rnd = Math.random) {
@@ -164,7 +164,7 @@ export function renderTV(v, el) {
   let mid = '', foot = '', layer = '';
   if (v.phase === 'play') { mid = `<p class="cat">Next up</p><div class="bcrank">${esc(v.rank)}</div><p class="bcsub"><b>${esc(v.current)}</b> is choosing… <span class="clock">${v.left}</span></p>${v.turnsLeft <= LAST_WARN ? `<p class="bclast">Last call: ${v.turnsLeft === 1 ? 'final turn' : `${v.turnsLeft} turns left`}. Fewest cards wins.</p>` : ''}`; foot = `<button class="btn ghost" data-host="next">Hurry them up</button>`; }
   if (v.phase === 'window') {
-    const i = seatOf(v.claim.text.split(' played ')[0]), [x, y] = seatPos(Math.max(0, i), n), ago = Math.max(0, 9 - v.left);
+    const i = seatOf(v.claim.text.split(' played ')[0]), [x, y] = seatPos(Math.max(0, i), n), ago = Math.max(0, TIMES.window / 1000 - v.left);
     layer = `<div class="bclayer" style="--sx:${x}%;--sy:${y}%;--d:-${ago}s">${Array.from({ length: v.claim.n }, (_, k) => `<div class="pc back fly" style="--k:${k}"><span>✦</span></div>`).join('')}</div>`;
     mid = `<div class="bcclaim">“${v.claim.n} ${esc(v.claim.n === 1 ? v.claim.one : v.claim.rank)}”</div><p class="bcsub">Call <b class="lose">Bluff!</b> on your phone <span class="clock">${v.left}</span></p>`;
     foot = `<button class="btn ghost" data-host="next">Nobody calls</button>`;
