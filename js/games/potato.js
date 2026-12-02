@@ -10,7 +10,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord } from './potato-bots.js';
-export const REV = '2026-12-01-nope';
+export const REV = '2026-12-02-until';
 
 export const meta = {
   id: 'potato',
@@ -190,6 +190,8 @@ export function phoneView(s, pid, now = Date.now()) {
     deadline: s.deadline, fuseMs: fuse(s.li), score: s.scores[pid], pts: pointsFor(s.li),
     next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
     out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,
+    // how many turns until the bomb reaches this phone (2 Dec, Tom); 0 = holding it now
+    until: s.alive.includes(pid) ? (s.alive.indexOf(pid) - s.turn + s.alive.length) % s.alive.length : -1,
   };
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
   if (String(pid).startsWith('bot-') && v.holding) v.held = (now - s.since) / 1000;
@@ -256,7 +258,7 @@ export function renderPhone(v, el, send) {
       <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Pass it on ▶</button></form>
       ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.fuseMs - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
-    h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="say">${v.next === v.holder ? '' : 'Get your next one ready…'}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
+    h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
     if (v.last && !v.last.mine) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope"><span>“${esc(v.last.text)}”</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div>`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;

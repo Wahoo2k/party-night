@@ -100,6 +100,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (isRight(P(s), a.text)) {
     const left = Math.max(0, s.deadline - now) / TIMES.solve;
     const pts = Math.round((400 + 600 * left) / 10) * 10 + (s.solved.length === 0 ? 200 : 0);
+    if (!s.solved.length) s.fastFirst = left > 0.82;   // solved in the first few seconds: the host teases them (2 Dec, Tom)
     s.solved.push(pid); s.gained[pid] = pts; s.scores[pid] += pts; s.eventId = (s.eventId || 0) + 1;
     if (s.solved.length === s.players.length) reveal(s, now);
   } else s.miss = { pid, n: (s.miss?.n || 0) + 1 };
@@ -130,7 +131,9 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function cueEvent(s) { return s.eventId && s.phase === 'solve' ? { id: s.eventId, sound: 'points', say: s.solved.length === 1 ? `${nameOf(s, s.solved[0])} has it!` : '' } : null; }
+export function cueEvent(s) { return s.eventId && s.phase === 'solve' ? { id: s.eventId, sound: 'points', say: s.solved.length === 1 ? (s.fastFirst ? FAST[(s.r + s.eventId) % FAST.length] : `${nameOf(s, s.solved[0])} has it!`) : '' } : null; }
+export const EXTRA_LINES = [];   // filled below
+const FAST = ['Look at the overachiever!', 'Already? Show-off.', 'Somebody had their coffee this morning.', 'That was fast. Suspiciously fast.', 'Teacher\'s pet, right there.'];
 export function botAct(v, rnd = Math.random) { const tw = v.phase === 'solve' && !v.solved ? twBot(v.tw, rnd) : null; if (tw) return tw; if (v.tw?.frozenMs > 0) return null; return v.phase === 'solve' && !v.solved && rnd() < 0.12 ? { type: 'guess', text: rnd() < 0.6 ? v._answer : 'banana' } : null; }
 
 export function tvView(s, now = Date.now()) {
@@ -174,3 +177,4 @@ export function renderPhone(v, el, send) {
   if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); const t = f.querySelector('input').value.trim(); if (t) { wrongAt = Date.now(); send({ type: 'guess', text: t }); f.querySelector('input').value = ''; } }; }
 }
 meta.options = [{ id: 'kind', name: 'Puzzles', choices: [['mix', 'a bit of everything'], ['pics', 'pictures only (kids)'], ['words', 'word pictures'], ['emoji', 'emoji phrases'], ['anagram', 'anagrams'], ['sound', 'say it out loud']] }];
+EXTRA_LINES.push(...FAST);

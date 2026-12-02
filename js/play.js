@@ -216,11 +216,15 @@ function render(v) {
   }
   // A game can keep its screen as it is (Spin & Solve keeps the solver's typing box, so the keyboard stays up).
   { const G0 = loaded(v.game); if (G0?.patchPhone && app.firstElementChild?.classList.contains('panel') && G0.patchPhone(v, app.firstElementChild, send)) { phoneClock(v); return; } }
+  // Typing survives a redraw (2 Dec, Tom: someone played Double down and his half-typed answer was wiped): text in a
+  // box is put back into the same box after the screen is drawn again, if it's still the same question.
+  const typed = keepTyping(v);
   const wrap = document.createElement('div');
   wrap.className = 'panel';
   app.replaceChildren(wrap);
   const G = loaded(v.game);
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
+  typed?.(wrap);
   // Tests only (?local&autoplay): this phone plays like a bot, so whole games can be run with a real phone in them.
   if (params.has('local') && params.has('autoplay')) { autoV = v; autoG = G; if (!autoT) autoT = setInterval(() => { try { const a = autoG?.botAct?.(autoV, Math.random); if (a) send(a); } catch {} }, 1500); }
   polish(v, wrap, isNew);
@@ -779,3 +783,24 @@ function drawMe() {
     }
   }));
 }
+
+// Remember what is typed in the current screen's text boxes; returns a function that puts it back after a redraw.
+let typedKey = '';
+function keepTyping(v) {
+  const key = [v.game, v.phase, v.n ?? '', v.round ?? '', v.i ?? '', v.k ?? ''].join('|'), same = key === typedKey; typedKey = key;
+  if (!same) return null;
+  const boxes = [...app.querySelectorAll('input[type=text], input:not([type]), input[type=search], input[type=number], textarea')].filter(b => b.value);
+  if (!boxes.length) return null;
+  const act = document.activeElement, saved = boxes.map((b, k) => ({ id: b.id, name: b.name, k, value: b.value, focus: b === act, sel: b === act ? [b.selectionStart, b.selectionEnd] : null }));
+  return wrap => {
+    const all = [...wrap.querySelectorAll('input[type=text], input:not([type]), input[type=search], input[type=number], textarea')];
+    for (const t of saved) {
+      const b = (t.id && wrap.querySelector('#' + CSS.escape(t.id))) || (t.name && wrap.querySelector(`[name="${CSS.escape(t.name)}"]`)) || (!t.id && !t.name ? all[t.k] : null);
+      if (!b || b.value || b.disabled) continue;
+      b.value = t.value; b.dispatchEvent(new Event('input', { bubbles: true }));
+      if (t.focus) { try { b.focus({ preventScroll: true }); if (t.sel) b.setSelectionRange(...t.sel); } catch {} }
+    }
+  };
+}
+// Sending something (a form or any button) starts afresh: an answer just sent must not come back into the box.
+for (const ev of ['submit', 'click', 'keydown']) document.addEventListener(ev, e => { if (ev === 'submit' || (ev === 'click' && e.target.closest?.('button')) || (ev === 'keydown' && e.key === 'Enter')) typedKey = ''; }, true);

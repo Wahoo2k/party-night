@@ -116,6 +116,7 @@ function twirl(name) {
 setInterval(() => {
   const all = [...document.querySelectorAll('[data-who]')].filter(i => i.offsetParent);
   all.forEach((i, k) => { if (!i.style.getPropertyValue('--k3')) i.style.setProperty('--k3', String(k % 5)); });
+  document.body.classList.toggle('crowd', all.length > 10);   // lots of characters on screen: they stand still between twirls (2 Dec, lag with many players)
   if (all.length && Math.random() < 0.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches) twirl(all[Math.floor(Math.random() * all.length)].dataset.who);
 }, 7000);
 function feel(name, m, ms = 2000, how = 'avhop') {

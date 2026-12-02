@@ -9,7 +9,8 @@ for (let g = 0; g < 1000; g++) {
     for (const p of players) if (Math.random() < 0.9) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
     if (s.phase === 'reveal') { calls++; if (s.reveal.lied) lies++; }
     t += 2000; G.tick(s, t);
-    assert.equal(s.pile.length + Object.values(s.hands).reduce((a, h) => a + h.length, 0), 54);   // 52 cards and two jokers (1 Dec)
+    assert.equal(s.aside + s.pile.length + Object.values(s.hands).reduce((a, h) => a + h.length, 0), 54);   // 52 cards and two jokers (1 Dec), some set aside (2 Dec)
+    assert.ok(s.moves <= G.LAST_TURN);
   }
   if (s.phase !== 'over') fails++;
 }
@@ -21,6 +22,8 @@ G.act(s, p0, { type: 'play', ids: [card.id] });
 assert.equal(s.phase, 'window');
 for (const p of ps) if (p.pid !== p0) assert.ok(!JSON.stringify(G.phoneView(s, p.pid)).includes(`"id":${card.id},`) || G.phoneView(s, p.pid).hand.some(c => c.id === card.id) === false && !JSON.stringify(G.phoneView(s, p.pid).claim).includes('cards'));
 assert.ok(!JSON.stringify(G.tvView(s).claim).includes('"r"'));
+// singular claims read properly ("1 Ace", not "1 Ac")
+{ const t = G.setup(ps); const w = t.players[0].pid; t.rank = 0; G.act(t, w, { type: 'play', ids: [t.hands[w][0].id] }); assert.ok(G.tvView(t).claim.text.endsWith('1 Ace')); }
 console.log('fails', fails, 'calls', calls, 'lies caught', lies);
 process.exit(fails ? 1 : 0);
 // A joker always counts as the rank you claim.

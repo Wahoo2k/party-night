@@ -1641,3 +1641,23 @@ Not checked on Tom's TV.
 - Hot Potato: 16 more categories (39 in all) and a category doesn't come back until most have been played.
   Caption This already rotates through all 18 pictures before repeating.
 Tests pass. Not checked on Tom's TV.
+
+## 2026-12-02 morning · Tom's flags 35–47
+- Smoother TV (flags 36, 41, 45: lag). On a computer slowed to TV speed, a GOAT Toss screen with 9 players went from
+  about 11 to 31 frames a second: game panels no longer blur what's behind them (slightly more solid instead), the
+  faint drifting shapes stay off during games (fireflies stay in night games), the December snow slides as one layer
+  instead of repainting the screen, and with more than 10 characters on screen they stand still between twirls.
+- Straight Face reveal one player at a time (flag 35): smallest claim first; the claim, then who called it (faces),
+  then the real card turns over, then CAUGHT / GOT AWAY / HONEST and the points. 2.8 s each.
+- Liar's Deck: "1 Ace" not "1 Ac" (also Fives, Threes) (flag 37); the host says "Honest all along!" instead of
+  "Nope, that was the truth" right after "Is that the truth?" (flag 38); shorter games (flag 39): 7 cards each with
+  the rest set aside unseen, and last call after 36 turns, fewest cards wins (the TV warns 6 turns out).
+- End screen: long game names wrap inside the card ("Fill in the Funny" ran out of it) (flag 36).
+- Pin Drop: place names on the phone map are off unless the player taps 🏷️ Names (remembered on that phone) (flag 40).
+- Brain Teasers: solving in the first 7 seconds gets a tease ("Look at the overachiever!") (flag 43). Typing on any
+  phone now survives a redraw of the same screen, e.g. when someone plays a twist (flag 44); sending clears it.
+- GOAT Toss: the small butt-heads pictures now show the goats head to head (they were drawn tail to tail) (flag 46).
+- A to Boom: phones show how many turns until the bomb reaches them, "You're next!" when it's one (flag 47). REV.
+New host lines to record: overachiever teases, "Honest all along!", "Last call!", "Fewest cards wins."
+Checked in the browser: Straight Face reveal, GOAT legend, frame rates. Not on Tom's TV. Not fixed: two of today's
+phone pictures in flags came out unstyled (Liar's Deck, while picking cards); cause not found yet.

@@ -15,6 +15,10 @@ export const meta = {
 export const REV = '2026-12-01-table';
 export const WORDS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings'];
 export const TIMES = { turn: 35000, window: 9000, reveal: 5500 };
+// 2 Dec (Tom: "goes on forever"): 7 cards each, the rest set aside unseen, and a turn limit: after LAST_TURN turns
+// the fewest cards wins. The TV warns from LAST_WARN turns out.
+export const HAND = 7, LAST_TURN = 36, LAST_WARN = 6;
+export const ONE = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
 
 export function setup(players, rnd = Math.random) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
@@ -22,8 +26,9 @@ export function setup(players, rnd = Math.random) {
   // the rank you claim, so playing one is never a lie.
   const deck = shuffle([...makeStd(rnd), { id: 900, s: 9, r: 99, joker: true }, { id: 901, s: 9, r: 99, joker: true }], rnd);
   const hands = Object.fromEntries(order.map(p => [p.pid, []]));
-  deck.forEach((c, i) => hands[order[i % order.length].pid].push(c));
-  return { game: 'bluffcards', players: order, hands, pile: [], rank: 0, turn: 0, phase: 'play', round: 0, moves: 0, claim: null, passes: {}, reveal: null, winner: null, eventId: 0, deadline: Date.now() + TIMES.turn };
+  const each = Math.min(HAND, Math.floor(deck.length / order.length));
+  deck.slice(0, each * order.length).forEach((c, i) => hands[order[i % order.length].pid].push(c));
+  return { game: 'bluffcards', players: order, hands, aside: deck.length - each * order.length, pile: [], rank: 0, turn: 0, phase: 'play', round: 0, moves: 0, claim: null, passes: {}, reveal: null, winner: null, eventId: 0, deadline: Date.now() + TIMES.turn };
 }
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
@@ -32,6 +37,11 @@ const cur = s => s.players[s.turn].pid;
 function nextTurn(s, now) {
   // A player who emptied their hand and survived the window wins.
   if (s.claim && !s.hands[s.claim.pid].length) { s.winner = s.claim.pid; s.phase = 'over'; s.round++; s.deadline = 0; return; }
+  if (s.moves + 1 >= LAST_TURN) {   // last call: fewest cards wins (a tie goes to whoever is next in turn order)
+    const n = s.players.length, by = [...Array(n).keys()].map(k => s.players[(s.turn + 1 + k) % n].pid);
+    s.winner = by.reduce((a, b) => (s.hands[b].length < s.hands[a].length ? b : a)); s.lastCall = true;
+    s.phase = 'over'; s.round++; s.deadline = 0; return;
+  }
   s.turn = (s.turn + 1) % s.players.length;
   s.rank = (s.rank + 1) % 13;
   s.claim = null; s.passes = {}; s.reveal = null;
@@ -85,13 +95,13 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
   return s;
 }
 
-const claimText = (s, c) => `${nameOf(s, c.pid)} played ${c.n} ${c.n === 1 ? WORDS[c.rank].replace(/es$|s$/, '').replace(/Sixe/, 'Six') : WORDS[c.rank]}`;
+const claimText = (s, c) => `${nameOf(s, c.pid)} played ${c.n} ${c.n === 1 ? ONE[c.rank] : WORDS[c.rank]}`;
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every time
 export function narration(s) {
   if (s.phase === 'play' && s.moves === 0) return `Welcome to Liar's Deck! Play cards face down and say they're ${WORDS[s.rank]}. Lie if you have to. Anyone can call bluff!`;
   if (s.phase === 'window') return `${claimText(s, s.claim)}. ${rot(['Is that the truth?', 'Anyone calling bluff?', 'Do you believe it?', 'Honest, or a bluff?', 'Call it, or let it go.'], s.moves)}`;
-  if (s.phase === 'reveal') return s.reveal.lied ? `Bluff! Caught lying. ${nameOf(s, s.reveal.liar)} takes the pile.` : `Nope, that was the truth! ${nameOf(s, s.reveal.by)} takes the pile.`;
-  if (s.phase === 'over') return `Out of cards! That is the game! ${nameOf(s, s.winner)} wins!`;
+  if (s.phase === 'reveal') return s.reveal.lied ? `Bluff! Caught lying. ${nameOf(s, s.reveal.liar)} takes the pile.` : `Honest all along! ${nameOf(s, s.reveal.by)} takes the pile.`;
+  if (s.phase === 'over') return s.lastCall ? `Last call! Fewest cards wins. ${nameOf(s, s.winner)} wins!` : `Out of cards! That is the game! ${nameOf(s, s.winner)} wins!`;
   return '';
 }
 export function cue(s) {
@@ -122,7 +132,8 @@ const cardFace = (c, extra = '', attrs = '') => c?.joker ? `<div class="pc joker
 export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, rank: WORDS[s.rank], pile: s.pile.length, current: nameOf(s, cur(s)), first: s.moves === 0,
-    claim: s.claim ? { text: claimText(s, s.claim), n: s.claim.n, rank: WORDS[s.claim.rank] } : null,
+    claim: s.claim ? { text: claimText(s, s.claim), n: s.claim.n, rank: WORDS[s.claim.rank], one: ONE[s.claim.rank] } : null,
+    turnsLeft: LAST_TURN - s.moves, lastCall: !!s.lastCall,
     reveal: s.reveal ? { ...s.reveal, by: nameOf(s, s.reveal.by), liar: nameOf(s, s.reveal.liar), loser: nameOf(s, s.reveal.loser) } : null,
     seats: s.players.map((p, i) => ({ name: p.name, count: s.hands[p.pid].length, turn: i === s.turn && s.phase !== 'over', claimer: s.claim?.pid === p.pid, loser: s.reveal?.loser === p.pid })),
     winner: s.winner ? nameOf(s, s.winner) : null, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
@@ -151,11 +162,11 @@ export function renderTV(v, el) {
   const pileN = v.phase === 'reveal' ? 0 : v.pile;
   const pile = `<div class="bcpile2">${Array.from({ length: Math.min(pileN, 12) }, (_, i) => `<div class="pc back" style="transform:translate(-50%,-50%) rotate(${(i * 37) % 40 - 20}deg)"><span>✦</span></div>`).join('')}${pileN ? `<b class="bccount">${pileN}</b>` : ''}</div>`;
   let mid = '', foot = '', layer = '';
-  if (v.phase === 'play') { mid = `<p class="cat">Next up</p><div class="bcrank">${esc(v.rank)}</div><p class="bcsub"><b>${esc(v.current)}</b> is choosing… <span class="clock">${v.left}</span></p>`; foot = `<button class="btn ghost" data-host="next">Hurry them up</button>`; }
+  if (v.phase === 'play') { mid = `<p class="cat">Next up</p><div class="bcrank">${esc(v.rank)}</div><p class="bcsub"><b>${esc(v.current)}</b> is choosing… <span class="clock">${v.left}</span></p>${v.turnsLeft <= LAST_WARN ? `<p class="bclast">Last call: ${v.turnsLeft === 1 ? 'final turn' : `${v.turnsLeft} turns left`}. Fewest cards wins.</p>` : ''}`; foot = `<button class="btn ghost" data-host="next">Hurry them up</button>`; }
   if (v.phase === 'window') {
     const i = seatOf(v.claim.text.split(' played ')[0]), [x, y] = seatPos(Math.max(0, i), n), ago = Math.max(0, 9 - v.left);
     layer = `<div class="bclayer" style="--sx:${x}%;--sy:${y}%;--d:-${ago}s">${Array.from({ length: v.claim.n }, (_, k) => `<div class="pc back fly" style="--k:${k}"><span>✦</span></div>`).join('')}</div>`;
-    mid = `<div class="bcclaim">“${v.claim.n} ${esc(v.claim.n === 1 ? v.claim.rank.replace(/es$|s$/, '').replace(/Sixe/, 'Six') : v.claim.rank)}”</div><p class="bcsub">Call <b class="lose">Bluff!</b> on your phone <span class="clock">${v.left}</span></p>`;
+    mid = `<div class="bcclaim">“${v.claim.n} ${esc(v.claim.n === 1 ? v.claim.one : v.claim.rank)}”</div><p class="bcsub">Call <b class="lose">Bluff!</b> on your phone <span class="clock">${v.left}</span></p>`;
     foot = `<button class="btn ghost" data-host="next">Nobody calls</button>`;
   }
   if (v.phase === 'reveal') {
@@ -164,7 +175,7 @@ export function renderTV(v, el) {
     layer = `<div class="bclayer" style="--sx:${x}%;--sy:${y}%">${Array.from({ length: Math.min(v.reveal.size, 8) }, (_, k) => `<div class="pc back take" style="--k:${k}"><span>✦</span></div>`).join('')}</div>`;
     foot = `<button class="btn" data-host="next">Next</button>`;
   }
-  if (v.phase === 'over') mid = `<h2 class="win">${esc(v.winner)} wins!</h2><p class="bcsub">Out of cards.</p>`;
+  if (v.phase === 'over') mid = `<h2 class="win">${esc(v.winner)} wins!</h2><p class="bcsub">${v.lastCall ? 'Fewest cards at last call.' : 'Out of cards.'}</p>`;
   const how = v.phase === 'play' && v.first ? '<div class="how bchow"><h3>How to play</h3><ol><li>On your turn, play 1 to 4 cards face down and say they are the rank shown.</li><li>No cards of that rank? Bluff! Jokers are wild.</li><li>Anyone can call "Bluff!" on their phone. A liar takes the whole pile; a wrong call takes it instead.</li><li>First to get rid of every card wins.</li></ol></div>' : '';
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel bctablewrap"><div class="bctable">${seats}${layer}<div class="bccenter">${pile}<div class="bcmid2">${mid}</div></div></div>${how}<div class="row center">${foot}${v.phase === 'over' ? '<button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button>' : ''}</div></div></div>`;
 }
@@ -190,3 +201,4 @@ export function renderPhone(v, el, send) {
   el.querySelector('[data-bluff]')?.addEventListener('pointerdown', e => { e.preventDefault(); try { navigator.vibrate?.(80); } catch {} send({ type: 'bluff' }); });
   el.querySelector('[data-pass]')?.addEventListener('click', () => send({ type: 'pass' }));
 }
+export const EXTRA_LINES = ['Honest all along!', 'Last call!', 'Fewest cards wins.'];
