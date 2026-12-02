@@ -94,17 +94,34 @@ export function phoneView(s, pid) {
 }
 
 let revKey = '', revAt = 0;
+
+// Drawn throws (Tom's flag, 1 Dec: only paper showed a picture; emoji differ from TV to TV). Rock, paper and scissors
+// as small flat paintings, the same on the TV and the phones.
+const ART = {
+  rock: `<svg viewBox="0 0 100 100" class="rpsvg rock" aria-hidden="true"><ellipse cx="50" cy="88" rx="36" ry="6" fill="#0004"/><path d="M18 70 L14 52 L26 30 L46 20 L68 24 L84 40 L88 62 L78 78 L52 84 L30 82 Z" fill="#8d93a3" stroke="#3b3f4c" stroke-width="4" stroke-linejoin="round"/><path d="M26 30 L46 20 L68 24 L60 40 L38 42 Z" fill="#b4b9c6"/><path d="M38 42 L60 40 L70 58 L50 66 L32 58 Z" fill="#9ba1b0"/><path d="M60 40 L84 40 L88 62 L70 58 Z" fill="#767c8c"/><path d="M32 58 L50 66 L52 84 L30 82 L18 70 Z" fill="#6f7585"/><path d="M44 50 l6 4 m6-12 l4 3" stroke="#3b3f4c" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  paper: `<svg viewBox="0 0 100 100" class="rpsvg paper" aria-hidden="true"><ellipse cx="50" cy="90" rx="30" ry="5" fill="#0004"/><g transform="rotate(-6 50 50)"><path d="M24 12 H66 L80 26 V86 H24 Z" fill="#fffaf0" stroke="#3b3f4c" stroke-width="4" stroke-linejoin="round"/><path d="M66 12 V26 H80" fill="#e8dcc4" stroke="#3b3f4c" stroke-width="4" stroke-linejoin="round"/><path d="M33 38 H70 M33 50 H70 M33 62 H70 M33 74 H58" stroke="#9bb7c4" stroke-width="3.5" stroke-linecap="round"/></g></svg>`,
+  scissors: `<svg viewBox="0 0 100 100" class="rpsvg scissors" aria-hidden="true"><ellipse cx="50" cy="90" rx="30" ry="5" fill="#0004"/><g class="bl a"><path d="M50 52 L84 12 L88 16 Z" fill="#dfe6ee" stroke="#3b3f4c" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="74" r="13" fill="none" stroke="#e2493b" stroke-width="7"/><path d="M50 52 L40 64" stroke="#e2493b" stroke-width="7" stroke-linecap="round"/></g><g class="bl b"><path d="M50 52 L16 12 L12 16 Z" fill="#c9d3de" stroke="#3b3f4c" stroke-width="3.5" stroke-linejoin="round"/><circle cx="68" cy="74" r="13" fill="none" stroke="#e2493b" stroke-width="7"/><path d="M50 52 L60 64" stroke="#e2493b" stroke-width="7" stroke-linecap="round"/></g><circle cx="50" cy="52" r="4" fill="#3b3f4c"/></svg>`,
+};
+const VERB = { rock: 'smashes', paper: 'covers', scissors: 'cut' };
+// The winning throw acts out the win on the TV: scissors snip the paper in two, rock drops on the scissors, paper
+// wraps the rock.
+function fight(v, ago = 0) {
+  const won = v.cols.find(c => c.each && c.names.length);
+  if (!won) return '';
+  const w = won.t, l = THROWS[w][2];
+  return `<div class="rpfight ${w}" style="--d:-${ago}ms"><div class="rpf l">${ART[l]}</div><div class="rpf w">${ART[w]}</div><p><b>${THROWS[w][1]}</b> ${VERB[w]} <b>${THROWS[l][1].toLowerCase()}</b></p></div>`;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'throw') h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''} <span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>
-    <div class="rpbig"><i>✊</i><i>✋</i><i>✌️</i></div><p class="tsrule"><b>Pick your throw on your phone.</b><span>${EACH * (v.double ? 2 : 1)} for every player you beat.${v.lastCount ? ` Last time: ✊ ${v.lastCount.rock} · ✋ ${v.lastCount.paper} · ✌️ ${v.lastCount.scissors}` : ''}</span></p>
+    <div class="rpbig"><i>${ART.rock}</i><i>${ART.paper}</i><i>${ART.scissors}</i></div><p class="tsrule"><b>Pick your throw on your phone.</b><span>${EACH * (v.double ? 2 : 1)} for every player you beat.${v.lastCount ? ` Last time: ${v.lastCount.rock} rock · ${v.lastCount.paper} paper · ${v.lastCount.scissors} scissors` : ''}</span></p>
     <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Throw now</button>`;
   if (v.phase === 'result') {
     const key = 'r' + v.n; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => { setTimeout(() => m.play('splat'), 300); setTimeout(() => m.play(v.cols.some(c => c.each && c.names.length) ? 'cheer' : 'laugh'), 2100); }).catch(() => {}); }
     const el0 = Date.now() - revAt;
-    h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p><div class="rpcols">${v.cols.map((c, i) => `<div class="rpcol ${c.each && c.names.length ? 'win' : ''}" style="animation-delay:${300 + i * 450 - el0}ms"><i>${THROWS[c.t][0]}</i><h3>${THROWS[c.t][1]} <small>× ${c.names.length}</small></h3><div class="rpnames">${c.names.map(esc).map(n => `<span>${n}</span>`).join('') || '<span class="none">nobody</span>'}</div>
+    h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p>${fight(v, el0)}<div class="rpcols">${v.cols.map((c, i) => `<div class="rpcol ${c.each && c.names.length ? 'win' : ''}" style="animation-delay:${300 + i * 450 - el0}ms"><i>${ART[c.t]}</i><h3>${THROWS[c.t][1]} <small>× ${c.names.length}</small></h3><div class="rpnames">${c.names.map(esc).map(n => `<span>${n}</span>`).join('') || '<span class="none">nobody</span>'}</div>
       <p class="rppay" style="animation-delay:${2100 - el0}ms">${c.names.length ? (c.each ? `beats ${v.count[c.beats]} ${THROWS[c.beats][1].toLowerCase()} · <b>+${c.each}</b> each` : `no ${THROWS[c.beats][1].toLowerCase()} to beat`) : ''}</p></div>`).join('')}</div>
       ${v.none.length ? `<p class="shearly">No throw: ${v.none.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.max ? 'Next throw' : 'Finish'}</button>`;
   }
@@ -115,10 +132,10 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'throw') {
-    el.innerHTML = v.pick ? `<h2>${THROWS[v.pick][0]} ${THROWS[v.pick][1]}!</h2><p class="say">Locked in. Watch the TV.</p>` : `<p class="muted">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p><h2>Pick your throw</h2><div class="rpbtns">${Object.keys(THROWS).map(t => `<button class="btn" data-t="${t}"><i>${THROWS[t][0]}</i>${THROWS[t][1]}</button>`).join('')}</div><p class="muted">You score for every player you beat.</p>`;
+    el.innerHTML = v.pick ? `<div class="rpmine">${ART[v.pick]}</div><h2>${THROWS[v.pick][1]}!</h2><p class="say">Locked in. Watch the TV.</p>` : `<p class="muted">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p><h2>Pick your throw</h2><div class="rpbtns">${Object.keys(THROWS).map(t => `<button class="btn" data-t="${t}"><i>${ART[t]}</i>${THROWS[t][1]}</button>`).join('')}</div><p class="muted">You score for every player you beat.</p>`;
     el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => send({ type: 'throw', t: b.dataset.t })));
     return;
   }
-  if (!v.settled) { el.innerHTML = `<h2>${v.pick ? THROWS[v.pick][0] : '⏰'} Watch the TV…</h2>`; return; }
-  el.innerHTML = `<h2 class="${v.got ? 'win' : 'lose'}">${!v.pick ? 'Too slow!' : v.got ? `You beat ${v.beat}! +${v.got}` : 'You beat nobody'}</h2><p class="say">${v.pick ? `${THROWS[v.pick][0]} ${v.lostTo ? `${v.lostTo} beat you.` : 'Nobody beat you.'}` : 'No throw, no points.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
+  if (!v.settled) { el.innerHTML = `${v.pick ? `<div class="rpmine">${ART[v.pick]}</div>` : ''}<h2>Watch the TV…</h2>`; return; }
+  el.innerHTML = `<h2 class="${v.got ? 'win' : 'lose'}">${!v.pick ? 'Too slow!' : v.got ? `You beat ${v.beat}! +${v.got}` : 'You beat nobody'}</h2><p class="say">${v.pick ? `${THROWS[v.pick][1]}. ${v.lostTo ? `${v.lostTo} beat you.` : 'Nobody beat you.'}` : 'No throw, no points.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
 }

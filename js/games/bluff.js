@@ -54,7 +54,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     step: 0,
     scores,
     gained: {},
-    usedFacts: [...recent, ...picks].slice(-30),
+    usedFacts: [...recent, ...picks].slice(-(FACTS.length - want - 4)),   // nothing comes back until most of the list has been used
     deadline: Date.now() + TIMES.write,
     started: false,
   };

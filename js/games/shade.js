@@ -108,7 +108,7 @@ export function narration(s) {
   }
   if (s.phase === 'reveal') {
     const top = s.result.top;
-    const line = top >= 97 ? rot(['Wow. That is almost perfect!', 'A near-perfect match!'], s.r) : top >= CLOSE ? rot(['Very close!', 'Good eye!', 'That is a close one.'], s.r) : top >= 60 ? rot(['Not bad. Not great.', 'Close enough to count. Barely.', 'Somebody was in the right neighborhood.'], s.r) : rot(['Oh dear. Nobody was close.', 'Were we looking at the same picture?', 'That was not anybody\'s color.'], s.r);
+    const line = top >= 97 ? rot(['Wow. That is almost perfect!', 'A near-perfect match!'], s.r) : top >= CLOSE ? rot(['Very close!', 'Good eye!', 'That is a close one.'], s.r) : top >= 60 ? rot(['Not bad. Not great.', 'Close enough to count. Barely.', 'Somebody was in the right neighborhood.'], s.r) : rot(['Nobody nailed it, but close still counts.', 'Not quite anybody\'s color. A few points for trying.', 'Way off, all of you. Some points anyway.'], s.r);
     return `${line} ${twSayReveal(s)}`.trim();
   }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
@@ -148,7 +148,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const v = { phase: s.phase, r: s.r, of: s.rounds, score: s.scores[pid] };
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
   v.part = part(s); v.what = what(s); v.memory = s.memory; v.kind = s.kind;
-  if (s.phase === 'match') { v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
+  if (s.phase === 'match') { v.matchMs = TIMES.match; v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
   if (s.phase === 'reveal') { v.tw = twPhone(s, pid, now, true); v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.target = css(s.colors[s.target]); v.match = s.result.match[pid]; v.got = s.result.got[pid]; v.best = s.result.best.includes(pid); }
   return v;
 }
@@ -209,6 +209,7 @@ function countUp(el, v) {
 
 // The phone's mixer keeps its sliders between redraws; a new round starts it fresh.
 let mix = { key: '', h: 0, s: 80, l: 55 };
+let shClock = 0;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
@@ -218,7 +219,7 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
-  const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55 };
+  const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55, seen: Date.now(), touched: false };
   const iced = twFrozenLeft(v.tw) > 0;
   el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
     <div class="shmix"><div class="shswatch" id="shsw"></div>
@@ -226,7 +227,7 @@ export function renderPhone(v, el, send) {
       <label>Strength<input type="range" id="shs" min="0" max="100" value="${mix.s}"></label>
       <label>Light<input type="range" id="shl" min="5" max="95" value="${mix.l}"></label>
     </div>
-    <button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
+    <p class="shclock" id="shclock"></p><button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
   const sw = el.querySelector('#shsw'), H = el.querySelector('#shh'), S = el.querySelector('#shs'), L = el.querySelector('#shl');
   const paint = () => {
     mix.h = +H.value; mix.s = +S.value; mix.l = +L.value;
@@ -235,7 +236,18 @@ export function renderPhone(v, el, send) {
     S.style.background = `linear-gradient(90deg,hsl(${mix.h} 0% ${mix.l}%),hsl(${mix.h} 100% ${mix.l}%))`;
     L.style.background = `linear-gradient(90deg,hsl(${mix.h} ${mix.s}% 5%),hsl(${mix.h} ${mix.s}% 50%),hsl(${mix.h} ${mix.s}% 95%))`;
   };
-  [H, S, L].forEach(x => (x.oninput = paint)); paint();
+  [H, S, L].forEach(x => (x.oninput = () => { mix.touched = true; paint(); })); paint();
   el.querySelector('#shgo').onclick = () => send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l });
+  // Time left on the phone too (Tom's flag, 1 Dec: he didn't notice time running out). The last five seconds turn red
+  // and buzz; a color you've started mixing is locked in for you just before time is up.
+  clearInterval(shClock);
+  const ck = el.querySelector('#shclock');
+  if (ck && v.matchMs) shClock = setInterval(() => {
+    if (!ck.isConnected) return clearInterval(shClock);
+    const left = v.matchMs - (Date.now() - mix.seen), sec = Math.max(0, Math.ceil(left / 1000));
+    ck.textContent = `⏱ ${sec}s left`; ck.classList.toggle('hurry', sec <= 5);
+    if (sec <= 5 && sec >= 1 && ck.dataset.b !== String(sec)) { ck.dataset.b = sec; try { navigator.vibrate?.(30); } catch {} }
+    if (left < 1200 && mix.touched && !mix.sent) { mix.sent = true; send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l }); }
+  }, 250);
   twBind(el, send, () => renderPhone(v, el, send));
 }

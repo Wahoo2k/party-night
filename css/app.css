@@ -3918,3 +3918,101 @@ body.phone.typing #flagbtn{display:none}
 .photome input[type=range]{width:100%;margin:10px 0}
 .photome canvas{border-radius:50%}
 .photome canvas{width:min(230px,58vw);height:auto;display:block;margin:6px auto}.photome .dmin{max-height:100dvh;overflow:auto}
+/* A to Boom: calling out a word that doesn't fit */
+.pnope{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.pnope span{font-weight:800;font-size:20px}
+.plast.struck b,.pwords .struck{text-decoration:line-through;text-decoration-color:#ff5a4e;text-decoration-thickness:4px;opacity:.75}
+.plast.struck small{color:#ff8a80}
+/* End screen: "Best of tonight" cards side by side under the podium, never a tall stack (Tom's flag, 1 Dec) */
+.after.full .moments{display:flex;flex-wrap:nowrap;justify-content:center;gap:12px;margin:10px auto 4px;width:100%}
+.after.full .moments .mom{flex:0 1 380px;min-width:0}
+.after.full .moments .mom b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the flame on a character that isn't in a score list */
+.stage [data-who].onfire{filter:drop-shadow(0 0 8px #ff7a1a);position:relative}
+.stage [data-who].onfire::before{content:'🔥';position:absolute;right:-.45em;bottom:-.25em;font-size:.6em;animation:firebob 1s ease-in-out infinite;z-index:3}
+.shclock{margin:6px 0 2px;font:800 18px Outfit,sans-serif;opacity:.85;text-align:center}
+.shclock.hurry{color:#ff6b5e;opacity:1;animation:pulse .6s ease-in-out infinite alternate}
+/* Phones: the light game looks (paper, sketch, comic, kids, teams) get a dark version of their pattern behind the
+   card, so yellow and cream never sit on cream (Tom's flags, 1 Dec: "yellow in cream", "don't like the paper"). */
+body.phone[data-theme=paper]{--pat:repeating-linear-gradient(#0000 0 34px,#ffffff0d 34px 36px),linear-gradient(#1c3440,#14262f)}
+body.phone[data-theme=sketch]{--pat:linear-gradient(#5a8fd822 2px,#0000 2px) 0 0/40px 40px,linear-gradient(90deg,#5a8fd822 2px,#0000 2px) 0 0/40px 40px,#101a33}
+body.phone[data-theme=comic]{--pat:radial-gradient(#ffffff10 18%,#0000 19%) 0 0/22px 22px,linear-gradient(160deg,#3a2408,#24160a)}
+body.phone[data-theme=kids]{--pat:radial-gradient(#ffffff14 12%,#0000 13%) 0 0/60px 60px,linear-gradient(#0f3a66,#0b2747)}
+body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 50% 100%)}
+/* Rock Paper Scissors: drawn throws and the winner acting it out */
+.rpsvg{width:1em;height:1em;display:block;overflow:visible}
+.rpbig i,.rpcol i{display:grid;place-items:center}
+.rpbig .rpsvg{width:clamp(70px,calc(9*var(--vw,1vw)),170px);height:auto}
+.rpcol > i .rpsvg{width:clamp(56px,calc(6*var(--vw,1vw)),120px);height:auto;margin:0 auto 4px}
+.rpbtns .btn i{display:inline-grid;vertical-align:middle;margin-right:10px}.rpbtns .rpsvg{width:44px;height:44px}
+.rpmine{display:grid;place-items:center;margin:8px auto}.rpmine .rpsvg{width:120px;height:120px}
+.rpfight{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;height:clamp(120px,calc(15*var(--vh,1vh)),220px);margin:-4px auto 8px;width:min(520px,60%)}
+.rpfight .rpf{grid-row:1;width:clamp(90px,calc(11*var(--vh,1vh)),170px)}
+.rpfight .rpf .rpsvg{width:100%;height:auto}
+.rpfight .l{grid-column:2}.rpfight .w{grid-column:1;z-index:2;animation:rpgo 1.1s calc(.25s + var(--d,0ms)) cubic-bezier(.5,0,.3,1.3) both}
+.rpfight p{grid-column:1/-1;margin:0;font:800 clamp(18px,calc(2.2*var(--vw,1vw)),38px)/1 var(--hfont,Outfit),sans-serif;text-align:center;animation:rpword .4s calc(1.25s + var(--d,0ms)) both}
+@keyframes rpgo{0%{transform:translateX(0)}70%{transform:translateX(70%)}100%{transform:translateX(62%)}}
+@keyframes rpword{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+/* scissors: the blades snip, the paper falls apart in two */
+.rpfight.scissors .w .bl{transform-origin:50px 52px;animation:rpsnip .22s calc(1s + var(--d,0ms)) 4 alternate both}
+.rpfight.scissors .w .bl.b{animation-name:rpsnip2}
+@keyframes rpsnip{to{transform:rotate(14deg)}}@keyframes rpsnip2{to{transform:rotate(-14deg)}}
+.rpfight.scissors .l{animation:rpsplit .7s calc(1.6s + var(--d,0ms)) both}
+@keyframes rpsplit{to{clip-path:polygon(0 0,46% 0,40% 100%,0 100%);transform:translateX(-14%) rotate(-12deg);opacity:.55}}
+/* rock: lands hard, the scissors crumple */
+.rpfight.rock .w{animation:rpdrop 1s calc(.25s + var(--d,0ms)) cubic-bezier(.6,0,.4,1) both}
+@keyframes rpdrop{0%{transform:translate(0,0)}55%{transform:translate(62%,-60%) rotate(20deg)}80%{transform:translate(62%,6%) rotate(8deg)}100%{transform:translate(62%,0) rotate(6deg)}}
+.rpfight.rock .l{animation:rpsquash .5s calc(1s + var(--d,0ms)) both}
+@keyframes rpsquash{40%{transform:scale(1.1,.8)}100%{transform:scale(1.3,.45) translateY(40%);opacity:.6}}
+/* paper: flies over and wraps the rock */
+.rpfight.paper .w{animation:rpwrap 1.2s calc(.25s + var(--d,0ms)) cubic-bezier(.4,0,.3,1) both}
+@keyframes rpwrap{0%{transform:none}60%{transform:translateX(80%) rotate(18deg) scale(1.1)}100%{transform:translateX(100%) rotate(4deg) scale(1.25)}}
+.rpfight.paper .l{animation:rphide .5s calc(1.1s + var(--d,0ms)) both}
+@keyframes rphide{to{transform:scale(.85);filter:brightness(.6)}}
+/* Team podium (Agents and the other team games) */
+.teamcer .tpods{display:flex;align-items:flex-end;justify-content:center;gap:calc(4*var(--vw,1vw))}
+.tpod{display:grid;justify-items:center;gap:8px;animation:cerin .7s both}
+.tpod.t1{animation-delay:1.2s}.tpod.t2{animation-delay:.5s}
+.tfaces{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:min(44vw,640px)}
+.tfaces i{width:clamp(56px,calc(6*var(--vw,1vw)),110px);aspect-ratio:1;border-radius:50%;background:var(--pc);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 16px #0007}
+.tpod.t1 .tfaces i{width:clamp(70px,calc(8*var(--vw,1vw)),140px)}
+.tfaces i img{width:100%;height:100%;object-fit:cover}
+.tpod b{font:var(--dw,800) clamp(24px,calc(3*var(--vw,1vw)),52px)/1 var(--display,Outfit);color:#fff}
+.tpod small{opacity:.75;font-size:clamp(14px,calc(1.3*var(--vw,1vw)),22px)}
+.tstep{display:grid;place-items:center;width:clamp(180px,calc(22*var(--vw,1vw)),380px);border-radius:16px 16px 0 0;font:900 clamp(30px,calc(4*var(--vw,1vw)),70px)/1 Outfit,sans-serif;color:#14123a}
+.tpod.t1 .tstep{height:clamp(110px,calc(18*var(--vh,1vh)),200px);background:linear-gradient(#ffd75e,#e0a91f)}
+.tpod.t2 .tstep{height:clamp(70px,calc(11*var(--vh,1vh)),130px);background:linear-gradient(#e6ecf5,#a9b6c8)}
+.minipod.teams .mp{width:auto;min-width:clamp(140px,calc(14*var(--vw,1vw)),240px)}
+.minipod.teams .tfaces i{width:clamp(36px,calc(3.2*var(--vw,1vw)),58px)}
+/* Liar's Deck: the play button stays in reach at the bottom of the phone */
+.bcgo{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;width:100%;min-height:64px;font-size:22px;margin-top:12px;box-shadow:0 8px 24px #0009}
+/* Imposter: the hooded figure, faces on the clue rows and the reveal card */
+.impart{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 20px #0009)}
+.walkcard .impart{width:clamp(160px,calc(22*var(--vh,1vh)),280px);margin:0 auto}
+.iproles{display:grid;grid-template-columns:minmax(120px,22%) 1fr;gap:24px;align-items:center}
+.cluerow .ipface{width:clamp(30px,calc(3*var(--vw,1vw)),48px);height:auto;aspect-ratio:1;flex:none;margin-right:8px}
+.cluerow{align-items:center}
+.ipover{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;text-align:left}
+.ipreveal{position:relative;width:clamp(150px,calc(17*var(--vw,1vw)),280px);aspect-ratio:3/4;perspective:900px}
+.ipcard{position:absolute;inset:0;transform-style:preserve-3d;animation:ipflip 1s 1s cubic-bezier(.5,0,.3,1.2) both}
+.ipfront,.ipback{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;display:grid;place-items:center;padding:10px;box-shadow:0 14px 34px #000a}
+.ipfront{background:linear-gradient(#2a2148,#120d24);border:3px solid #ffd166}
+.ipback{transform:rotateY(180deg);background:linear-gradient(#f7f1e3,#e6dcc5);color:#14123a;border:3px solid #14123a;align-content:center;gap:6px;text-align:center}
+.ipback .ipbig{width:62%;aspect-ratio:1;border-radius:50%;background:var(--pc,#232a5c);display:grid;place-items:center;overflow:hidden}
+.ipback .ipbig img{width:100%;height:100%;object-fit:cover}
+.ipback b{font:900 clamp(20px,calc(2.2*var(--vw,1vw)),40px)/1 Outfit,sans-serif}.ipback small{opacity:.7;font-weight:700}
+@keyframes ipflip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.ipstamp{position:absolute;left:50%;bottom:10%;transform:translateX(-50%) rotate(-12deg);padding:.15em .5em;border:5px solid currentColor;border-radius:10px;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),46px)/1 Outfit,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:#fffc;animation:ipstamp .35s 2.1s cubic-bezier(.3,1.6,.5,1) both;z-index:3}
+.ipreveal.caught .ipstamp{color:#1f8f4e}.ipreveal.escaped .ipstamp,.ipreveal.stole .ipstamp{color:#d33a2c}
+@keyframes ipstamp{from{opacity:0;transform:translateX(-50%) rotate(-12deg) scale(2.2)}to{opacity:1;transform:translateX(-50%) rotate(-12deg) scale(1)}}
+.cluerow:has(> .ipface){grid-template-columns:auto minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
+.cluerow .ipface{margin-right:0}
+.ipover > div:last-child .secret{margin-top:10px}
+/* Phone end screen on one screen (Tom's flag, 1 Dec: A to Boom's results scrolled): smaller place badge, the game's
+   own "X wins / you finished" lines hidden when the badge already says it, tighter vote rows and a one-row pose pick. */
+body.phone .myplace{padding:8px 12px;margin-bottom:8px}body.phone .myplace b{font-size:34px}
+body.phone .panel:has(.myplace) > h2:not(.ntitle),body.phone .panel:has(.myplace) > h2 + p.say{display:none}
+body.phone .nvopts{gap:6px;margin:6px 0}body.phone .nvopt{padding:9px 12px;font-size:16px}
+body.phone .comeback,body.phone .crankcard,body.phone .posecard{padding:10px;margin-bottom:8px}
+body.phone .poses{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);overflow-x:auto;gap:6px}
+body.phone .posebtn{padding:6px 4px}

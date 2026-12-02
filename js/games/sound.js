@@ -17,7 +17,7 @@ export const meta = {
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = ['reveal'];
-export const TIMES = { pick: 50000, intro: 3500, each: 8200, second: 3600, vote: 25000, reveal: 11000 };
+export const TIMES = { pick: 40000, intro: 3500, each: 8200, second: 3600, vote: 25000, reveal: 11000 };
 export const HAND = 6, VOTE_PTS = 100, WIN_PTS = 100;
 const L = 'ABCDEFGHIJKL';
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -67,6 +67,12 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (c.length !== 2 || c[0] === c[1] || !c.every(x => s.hands[pid].includes(x))) return s;
     s.picks[pid] = c;
     if (s.players.every(p => s.picks[p.pid])) toPlay(s, now, rnd);
+  } else if (s.phase === 'pick' && a.type === 'swap' && !s.picks[pid] && (s.swapped ||= {})[pid] !== s.n) {
+    // A new hand, once a round (Tom's flag, 1 Dec): the old sounds go back to the bottom of the pile.
+    s.swapped[pid] = s.n;
+    const old = s.hands[pid]; s.hands[pid] = [];
+    while (s.hands[pid].length < HAND) { const c = draw(s, rnd); if (c === undefined) break; s.hands[pid].push(c); }
+    s.deck.unshift(...old);
   } else if (s.phase === 'vote' && a.type === 'vote' && !s.votes[pid]) {
     if (a.for === pid || !s.order.includes(a.for)) return s;
     s.votes[pid] = a.for;
@@ -105,8 +111,8 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'pick' && !v.picked && rnd() < 0.35) { const h = shuffle(v.hand.map(c => c.id), rnd); return { type: 'pick', cards: h.slice(0, 2) }; }
-  if (v.phase === 'vote' && !v.voted && rnd() < 0.4) { const o = v.combos.filter(c => !c.mine); return o.length ? { type: 'vote', for: o[Math.floor(rnd() * o.length)].key } : null; }
+  if (v.phase === 'pick' && !v.picked) { const h = shuffle(v.hand.map(c => c.id), rnd); return { type: 'pick', cards: h.slice(0, 2) }; }
+  if (v.phase === 'vote' && !v.voted) { const o = v.combos.filter(c => !c.mine); return o.length ? { type: 'vote', for: o[Math.floor(rnd() * o.length)].key } : null; }
   return null;
 }
 
@@ -127,7 +133,7 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, n: s.n, max: s.max, score: s.scores[pid] };
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
   v.prompt = PROMPTS[s.prompt];
-  if (s.phase === 'pick') { v.hand = s.hands[pid].map(card).map(({ file, ...c }) => c); v.picked = s.picks[pid] ? s.picks[pid].map(i => CARDS[i][1]) : null; }
+  if (s.phase === 'pick') { v.canSwap = (s.swapped || {})[pid] !== s.n; v.hand = s.hands[pid].map(card).map(({ file, ...c }) => c); v.picked = s.picks[pid] ? s.picks[pid].map(i => CARDS[i][1]) : null; }
   if (s.phase === 'play') { v.at = s.at; v.count = s.order.length; v.mineNow = s.order[s.at] === pid; }
   if (s.phase === 'vote') { v.voted = !!s.votes[pid]; v.combos = s.order.map((p, i) => ({ key: p === pid ? '' : p, letter: L[i], mine: p === pid, on: s.votes[pid] === p, cards: s.picks[p].map(c => ({ label: CARDS[c][1], icon: CARDS[c][2] })) })); }
   if (s.phase === 'reveal') { v.votes = s.result.votes[pid]; v.got = s.result.got[pid]; v.win = s.result.winners.includes(pid); }
@@ -174,9 +180,10 @@ export function renderPhone(v, el, send) {
     if (v.picked) { el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>Locked in</h2><p class="say">${v.picked.map(esc).join(' <b>+</b> ')}</p><p class="muted">Watch the TV. The whole room is about to hear it.</p>`; return; }
     const key = 'n' + v.n; if (chosen.key !== key) chosen = { key, cards: [] };
     chosen.cards = chosen.cards.filter(c => v.hand.some(h => h.id === c));
-    el.innerHTML = `<p class="muted">Prompt ${v.n} of ${v.max} · pick two, in order</p><h2 class="ncpq">${esc(v.prompt)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === 2 ? '' : 'disabled'}>${chosen.cards.length === 2 ? 'Play these two' : chosen.cards.length ? 'Pick one more' : 'Pick two sounds'}</button>`;
+    el.innerHTML = `<p class="muted">Prompt ${v.n} of ${v.max} · pick two, in order</p><h2 class="ncpq">${esc(v.prompt)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === 2 ? '' : 'disabled'}>${chosen.cards.length === 2 ? 'Play these two' : chosen.cards.length ? 'Pick one more' : 'Pick two sounds'}</button>${v.canSwap ? '<button class="btn ghost small" id="ncswap">🔄 New sounds (once a round)</button>' : ''}`;
     el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => { const c = +b.dataset.c, i = chosen.cards.indexOf(c); if (i >= 0) chosen.cards.splice(i, 1); else if (chosen.cards.length < 2) chosen.cards.push(c); else chosen.cards[1] = c; renderPhone(v, el, send); }));
     el.querySelector('#ncgo').onclick = () => { if (chosen.cards.length === 2) send({ type: 'pick', cards: chosen.cards.slice() }); };
+    el.querySelector('#ncswap')?.addEventListener('click', e => { e.currentTarget.disabled = true; chosen.cards = []; send({ type: 'swap' }); });
     return;
   }
   if (v.phase === 'play') { el.innerHTML = `<p class="muted">${esc(v.prompt)}</p><h2>🔊 Listen to the TV</h2><p class="say">${v.mineNow ? 'This one is yours. Act natural.' : `Pair ${v.at + 1} of ${v.count}. Voting comes next.`}</p>`; return; }

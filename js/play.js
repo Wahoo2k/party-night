@@ -484,8 +484,16 @@ function flagButton(v) {
   let btn = document.getElementById('flagbtn');
   if (!v._flag || !v.game) { btn?.remove(); return; }
   if (!btn) { btn = Object.assign(document.createElement('button'), { id: 'flagbtn', textContent: '🚩', title: 'Flag this moment' }); btn.setAttribute('aria-label', 'Flag this moment'); document.body.append(btn); }
-  btn.onclick = () => {
+  btn.onclick = async () => {
     if (document.getElementById('flagsheet')) return;
+    // A picture of this phone's screen as it is now, before the flag sheet covers it; sent along with the note.
+    let shot = null;
+    try {
+      if (!window.html2canvas) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/vendor/html2canvas-pro.min.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
+      const c = await Promise.race([window.html2canvas(document.body, { scale: Math.min(1, 360 / innerWidth), logging: false, backgroundColor: '#14123a', x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight, ignoreElements: el => el.id === 'flagbtn',
+        onclone: d => d.head.append(Object.assign(d.createElement('style'), { textContent: [...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(r => r.cssText).join('\n'); } catch { return ''; } }).join('\n') + '\n*,*::before,*::after{animation:none!important;transition:none!important}' })) }), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]);   // the page's styles copied in, so a slow stylesheet can't leave the picture unstyled
+      shot = c.toDataURL('image/jpeg', 0.6); if (shot.length > 110000) shot = c.toDataURL('image/jpeg', 0.4); if (shot.length > 110000) shot = null;
+    } catch {}
     const sh = document.createElement('div'); sh.id = 'flagsheet';
     sh.innerHTML = `<div class="hs"><h2>🚩 Flag this moment</h2><p class="muted small">The TV notes the game and the exact step. Add anything that helps.</p>
       <div class="flagtags">${FLAG_TAGS.map(t => `<button type="button" class="chip" data-tag="${esc(t)}">${t}</button>`).join('')}</div>
@@ -499,7 +507,7 @@ function flagButton(v) {
     sh.querySelector('#flagsend').onclick = () => {
       const text = sh.querySelector('#flagt').value.trim();
       if (!text && !tags.size) { sh.querySelector('#flagt').focus(); return; }
-      send({ type: '_flag', tags: [...tags], text }); sh.remove(); toast('🚩 Sent. Thanks!', 'gain'); buzz(40);
+      send({ type: '_flag', tags: [...tags], text, ...(shot ? { shot } : {}) }); sh.remove(); toast('🚩 Sent. Thanks!', 'gain'); buzz(40);
     };
   };
 }

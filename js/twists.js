@@ -88,7 +88,7 @@ export function twSettle(s, res) {
       t.events.push({ kind, pid, target, ok, n });
     }
   }
-  t.rights = { right: s.players.filter(p => res[p.pid]?.right).length, of: s.players.length };
+  t.rights = { right: s.players.filter(p => res[p.pid]?.right).length, of: s.players.length, scored: s.players.filter(p => (res[p.pid]?.pts || 0) > 0).length };
   return extra;
 }
 

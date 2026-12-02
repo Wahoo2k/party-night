@@ -1575,3 +1575,36 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   effects now within about 10 dB (was 25). Looping music volume 0.5 → 0.42 to sit just under the voice.
 - Not heard by ear: Tom to say if anything now sounds too loud, too quiet or squashed (Guess That Sound and Noise
   Complaint especially, since the sounds are the question).
+
+## 2026-12-01 evening · Tom's first 34 tester flags (5:05–6:29 pm, all with TV pictures)
+Fixed:
+- GOAT Toss: phones keep the points, the last toss and "bust" until the goats land on the TV (`s.pre`). The whoosh on
+  release is gone (Tom disliked the roll sound); turn changes and Trivia's board no longer use the whoosh either.
+- A to Boom: "❌ Doesn't fit" on the other phones for the latest word; if half the others call it, the word is struck
+  on the TV and its points taken back (donut for "things with a motor"). Phone end screens are tighter (smaller place
+  badge, the game's own "X wins" line hidden when the badge says it, tighter vote rows, one-row pose pick).
+- Fill in the Funny (all games): at game over the game's own fanfare is skipped when the ceremony runs, and the
+  ceremony stops the theme, the standings music and the intro bed first.
+- Tall Tales: 42 more facts (124), facts don't come back until most are used; "boo-boo" no longer counts as rude
+  ('boob' is now a whole-word match). Phones in the light looks (paper, sketch, comic, kids, teams) get a dark
+  version of the pattern, so yellow and cream never sit on cream ("yellow in cream", "don't like the paper").
+- End screen: "Best of tonight" cards side by side instead of a tall stack.
+- Trivia: the flame shows on every game's score list (Trivia's wasn't found); the picker line varies and is skipped
+  a third of the time.
+- Noise Complaint: pick time 50→40 s and bots pick right away (Bot Ben held everyone up); 🔄 New sounds once a round;
+  15 new gross/silly sounds listed in audio/SFX.md (recording job started).
+- Emoji: our self-hosted emoji font is gone (it drew nothing on the onn TV: Noise Complaint icons, Rock Paper
+  Scissors); the device's own emoji are used again.
+- Hue Knew?: no "nobody was close / no points" lines when points are still paid; the phone shows the time left, turns
+  red and buzzes in the last five seconds, and locks in a color you've started mixing just before time is up.
+- Rock Paper Scissors: drawn rock, paper and scissors (TV and phones), and the winner acts it out (scissors snip the
+  paper in two, rock drops on scissors, paper wraps rock).
+- Team games (Agents, etc.): a team podium ceremony and a team podium on the end screen.
+- The rules walkthrough waits for the narrator to finish each step (up to 8 s more).
+- Straight Face (all games): clocks read m:ss from the first draw (it flipped between "28" and "0:28").
+- Liar's Deck: tapping a card only lifts that card; the Play button says what it will do and stays at the bottom.
+- Imposter: characters on the clue rows, a hooded imposter drawing on the rules screen and walkthrough, and a reveal
+  card that flips from the imposter to who it was, stamped CAUGHT / ESCAPED / STOLE IT.
+- Flags: the phone now sends a picture of its own screen too; the TV puts it beside the TV's picture. Pictures copy
+  the page's styles in first (four of Tom's pictures came out unstyled).
+Checked in the browser: GOAT hold logic, RPS fight, Imposter reveal, flag picture with phone. Not on Tom's TV.

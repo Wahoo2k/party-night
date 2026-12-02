@@ -116,6 +116,22 @@ export const CARDS = [
   ['noise-mosquito', 'A mosquito in your ear', '🦟'],
   ['noise-sword', 'A sword being drawn', '⚔️'],
   ['noise-spooky', 'A ghost going oooo', '👻'],
+  // Gross and silly ones (Tom's flag, 1 Dec: more like the funny ones people love)
+  ['noise-squelch', 'Stepping in something squishy', '🥾'],
+  ['noise-snort', 'A big pig-like snort laugh', '🐽'],
+  ['noise-sneezebig', 'A giant sneeze', '🤧'],
+  ['noise-tummy', 'A rumbling tummy', '🫃'],
+  ['noise-slurpbig', 'Slurping the last of a milkshake', '🥤'],
+  ['noise-nosehonk', 'Blowing your nose like a goose', '🤧'],
+  ['noise-toilet', 'A toilet flush', '🚽'],
+  ['noise-jelly', 'Jelly wobbling', '🍮'],
+  ['noise-zipperfail', 'Pants ripping', '👖'],
+  ['noise-goatscream', 'A goat screaming', '🐐'],
+  ['noise-burpabc', 'A long rumbly burp', '🫢'],
+  ['noise-squeakyshoe', 'Squeaky sneakers on a gym floor', '👟'],
+  ['noise-mouthpop', 'A finger-in-the-cheek pop', '😗'],
+  ['noise-wilhelm', 'A cartoon falling whistle and splat', '💫'],
+  ['noise-gargoyle', 'A monster gargling mouthwash', '🧌'],
 ];
 export const PROMPTS = [
   "The sound my knees make when I stand up",

@@ -142,7 +142,7 @@ function tgAct(s, pid, a, now, rnd) {
 function tgCue(s) {
   const g = s.tg, k = +s.eventId || 0, pick = (...a) => a[k % a.length];
   if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
-  if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'whoosh', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
+  if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'join', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
   if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Who is brave enough to toss again?', 'Bank it, or risk it?'), delay: 0 };
   if (s.lastEvent === 'tgRoundEnd') return { id: s.eventId, sound: 'points', say: pick('Round over. Check the scores!', 'Everybody is done. Look at that board.', 'That is the round!'), delay: 0 };
   if (s.lastEvent === 'tgLand') {
@@ -203,6 +203,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase !== 'turn' || !a || pid !== current(s) || s.ending || now < s.busyUntil) return s;
   if (a.type === 'toss') {
     const r = toss(rnd);
+    // What phones showed before this toss: they keep showing it until the goats land on the TV (Tom's flag, 1 Dec:
+    // points reached the phone before the screen).
+    s.pre = { turnPts: s.turnPts, score: s.scores[pid], last: s.last ? { name: s.last.name, pts: s.last.pts, bust: !!s.last.bust, pile: !!s.last.pile } : null, until: now + TIMES.anim };
     s.forced = null;
     s.last = r;
     s.tosses.push(r);
@@ -319,19 +322,20 @@ export function phoneView(s, pid, now = Date.now()) {
       tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, chosen: !!p.choice, choice: p.choice, pts: p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
       won: s.winner === pid, winner: s.winner ? nameOf(s, s.winner) : null };
   }
+  const hold = s.pre && now < s.pre.until;
   return {
     phase: s.phase,
     myTurn: current(s) === pid,
     who: nameOf(s, current(s)),
-    score: s.scores[pid],
-    turnPts: current(s) === pid ? s.turnPts : 0,
-    theirTurnPts: s.turnPts, twist: s.twist || null, forced: current(s) === pid && !!s.forced, forcedBy: s.forced ? nameOf(s, s.forced) : null,
+    score: hold && current(s) === pid ? s.pre.score : s.scores[pid],
+    turnPts: current(s) === pid ? (hold ? s.pre.turnPts : s.turnPts) : 0,
+    theirTurnPts: hold ? s.pre.turnPts : s.turnPts, twist: s.twist || null, forced: current(s) === pid && !!s.forced, forcedBy: s.forced ? nameOf(s, s.forced) : null,
     canDare: current(s) !== pid && s.dares?.[pid] > 0 && !s.forced && !s.ending && !s.pendingWin && s.turnPts > 0 && now >= s.busyUntil, daresLeft: s.dares?.[pid] || 0,
     target: TARGET,
     busy: now < s.busyUntil,
-    ending: !!s.ending,
-    endReason: s.endReason,
-    last: s.last ? { name: s.last.name, pts: s.last.pts, bust: !!s.last.bust, pile: !!s.last.pile } : null,
+    ending: hold ? false : !!s.ending,
+    endReason: hold ? null : s.endReason,
+    last: hold ? s.pre.last : s.last ? { name: s.last.name, pts: s.last.pts, bust: !!s.last.bust, pile: !!s.last.pile } : null,
     eventId: s.eventId,
     won: s.winner === pid,
     winner: s.winner ? nameOf(s, s.winner) : null,
@@ -420,7 +424,7 @@ function tossRun(root, v) {
   if (start !== null && tossHeard !== v.eventId) {
     tossHeard = v.eventId; tossTimers.forEach(clearTimeout); tossTimers = [];
     const since = performance.now() - start, at = (ms, name) => { if (ms >= since - 40) tossTimers.push(setTimeout(() => import('../sfx.js').then(m => m.play(name)).catch(() => {}), Math.max(0, ms - since))); };
-    at(0, 'cup-shake'); at(T_REL - 60, 'whoosh');
+    at(0, 'cup-shake');   // (the whoosh on release is gone: Tom didn't like it, 1 Dec)
     plan.goats.forEach((g, i) => { g.bounces.slice(0, 3).forEach((t, k) => at(T_REL + t * 1000 + i * 35, 'thud')); });
     const land = T_REL + Math.max(...plan.goats.map(g => g.end)) * 1000;
     if (last.bust || last.pile) { at(land - 150, 'bleat'); at(land + 180, 'bleat'); } else if ((v.eventId * 7) % 10 < 6) at(land - 80, 'bleat');
@@ -493,14 +497,14 @@ export function renderTV(v, el) {
     } else if (!v.animating && last && last.pts) {
       over = `<div class="gcall ${last.double ? 'win big' : last.pts >= 10 ? 'big' : ''} ${land()}"><small>${esc(last.name)}</small><b>+${last.pts}</b></div>`;
     } else if (!v.animating && !last) {
-      if (turnKey !== shown.turn) { shown.turn = turnKey; shown.turnAt = now; import('../sfx.js').then(m => m.play(['whoosh', 'join', 'lockin'][turnCount++ % 3])).catch(() => {}); }
+      if (turnKey !== shown.turn) { shown.turn = turnKey; shown.turnAt = now; import('../sfx.js').then(m => m.play(['join', 'lockin'][turnCount++ % 2])).catch(() => {}); }
       const el = now - shown.turnAt;
       if (el < 1900) over = `<div class="gturn in" style="animation-delay:-${el}ms"><small>Up next</small><b>${esc(v.who)}</b></div>`;
     }
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}${over ? `<div class="gover">${over}</div>` : ''}</div>${board}</div>`;
   const scene = el.querySelector('.g3d'); if (scene && v.last) tossRun(scene, v);
-  if (v.mode === 'together' && v.step === 'land' && v.animating && tgSeen !== v.eventId) { tgSeen = v.eventId; import('../sfx.js').then(m => { m.play('whoosh'); setTimeout(() => m.play('stampede'), TG.anim - 700); }).catch(() => {}); }
+  if (v.mode === 'together' && v.step === 'land' && v.animating && tgSeen !== v.eventId) { tgSeen = v.eventId; import('../sfx.js').then(m => { m.play('cup-shake'); setTimeout(() => m.play('stampede'), TG.anim - 700); }).catch(() => {}); }
 }
 
 export function renderPhone(v, el, send) {

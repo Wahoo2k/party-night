@@ -225,6 +225,21 @@ Funny sounds for the players' sound cards. Clean, punchy, comedic recordings wit
 | noise-mosquito | 1 | Noise Complaint card: a mosquito in your ear | A mosquito buzzing very close to the microphone, 2.5 seconds |
 | noise-sword | 1 | Noise Complaint card: a sword being drawn | A sword being drawn from a metal scabbard with a ring, 1.5 seconds |
 | noise-spooky | 1 | Noise Complaint card: a ghost going oooo | A cartoon ghost moaning ooooo, 2.5 seconds |
+| noise-squelch | 1 | Noise Complaint card: stepping in something squishy | A shoe squelching into thick wet mud, gross and comedic, 1.5 seconds |
+| noise-snort | 1 | Noise Complaint card: a snort laugh | A person laughing so hard they snort loudly like a pig, comedic, 2 seconds |
+| noise-sneezebig | 1 | Noise Complaint card: a giant sneeze | A huge exaggerated cartoon sneeze with a big wind-up, aaah-aaah-CHOO, 2.5 seconds |
+| noise-tummy | 1 | Noise Complaint card: a rumbling stomach | A loud gurgling, rumbling empty stomach, comedic, 2 seconds |
+| noise-slurpbig | 1 | Noise Complaint card: slurping an empty milkshake | Loud slurping through a straw at the bottom of an empty milkshake cup, 2 seconds |
+| noise-nosehonk | 1 | Noise Complaint card: a honking nose blow | Someone blowing their nose very loudly into a tissue so it honks like a goose, comedic, 2 seconds |
+| noise-toilet | 1 | Noise Complaint card: a toilet flushing | A loud toilet flush with gurgling refill, 3 seconds |
+| noise-jelly | 1 | Noise Complaint card: wobbling jelly | A wet comedic wobbling jelly squish sound, cartoon style, 1.5 seconds |
+| noise-zipperfail | 1 | Noise Complaint card: pants ripping | The loud comedic rip of trousers tearing at the seam, 1 second |
+| noise-goatscream | 1 | Noise Complaint card: a screaming goat | A goat letting out a loud almost human scream, comedic, 1.5 seconds |
+| noise-burpabc | 1 | Noise Complaint card: an epic burp | An extremely long, rumbly, comedic burp that goes on and on, 3 seconds |
+| noise-squeakyshoe | 1 | Noise Complaint card: squeaky sneakers | Sneakers squeaking repeatedly on a polished gym floor, 2 seconds |
+| noise-mouthpop | 1 | Noise Complaint card: a cheek pop | A single loud hollow pop made by pulling a finger out of a cheek, 1 second |
+| noise-wilhelm | 1 | Noise Complaint card: a falling whistle and splat | A cartoon slide whistle falling down followed by a wet splat, 2.5 seconds |
+| noise-gargoyle | 1 | Noise Complaint card: a monster gargling | A deep growly voice gargling mouthwash loudly and spitting, comedic, 3 seconds |
 
 ## Music and stings
 Nothing here is synthesized except the two thinking beds and the night ambience; the others are silent until a file exists. Loops must be seamless. The game already plays each one at the right moment and lowers music under the narrator.

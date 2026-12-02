@@ -154,12 +154,16 @@ export function renderPhone(v, el, send) {
   if (sel.round !== v.round) sel = { round: v.round, ids: [] };
   const hand = clickable => `<div class="pcrow bchand">${v.hand.map(c => face(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${c.r === v.rank && v.myTurn ? 'match' : ''}`, clickable ? `data-id="${c.id}"` : '')).join('')}</div>`;
   let h = `<p class="muted">${v.hand.length} cards</p>`;
-  if (v.myTurn) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1–4 cards. ${v.hand.some(c => c.r === v.rank) ? 'Your real ones are glowing.' : "You don't have any. Time to bluff!"}</p>${hand(true)}<button class="btn" id="go" ${sel.ids.length ? '' : 'disabled'}>Play ${sel.ids.length || ''} as ${esc(v.rankWord)}</button>`;
+  if (v.myTurn) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1–4 cards. ${v.hand.some(c => c.r === v.rank) ? 'Your real ones are glowing.' : "You don't have any. Time to bluff!"}</p>${hand(true)}<button class="btn bcgo" id="go" ${sel.ids.length ? '' : 'disabled'}>Play ${sel.ids.length || ''} as ${esc(v.rankWord)}</button>`;
   else if (v.phase === 'play') h += `<h2>${esc(v.current)} is playing ${esc(v.rankWord)}</h2>${hand(false)}`;
   else if (v.phase === 'window') h += v.canCall ? `<div class="cq small">${esc(v.claim.text)}</div>${v.passed ? '<p class="say">You let it go.</p>' : '<button class="buzz live" data-bluff>BLUFF!</button><button class="btn ghost" data-pass>Let it go</button>'}${hand(false)}` : `<h2>Poker face…</h2><p class="say">Will anyone call your bluff?</p>${hand(false)}`;
   else if (v.phase === 'reveal') h += `<h2 class="${v.reveal.mine ? 'lose' : ''}">${v.reveal.mine ? 'You take the pile!' : v.reveal.lied ? 'Caught a liar!' : 'It was the truth!'}</h2>${hand(false)}`;
   el.innerHTML = h;
-  el.querySelectorAll('[data-id]').forEach(b => (b.onclick = () => { const id = Number(b.dataset.id); sel.ids = sel.ids.includes(id) ? sel.ids.filter(x => x !== id) : sel.ids.length < 4 ? [...sel.ids, id] : sel.ids; renderPhone(v, el, send); }));
+  // Tapping a card only lifts that card and updates the button (Tom's flag, 1 Dec: every card redrew on each tap).
+  const go = el.querySelector('#go');
+  const syncGo = () => { if (!go) return; go.disabled = !sel.ids.length; go.textContent = sel.ids.length ? `Play ${sel.ids.length} as ${v.rankWord} ▶` : 'Tap cards to choose'; };
+  el.querySelectorAll('[data-id]').forEach(b => (b.onclick = () => { const id = Number(b.dataset.id); sel.ids = sel.ids.includes(id) ? sel.ids.filter(x => x !== id) : sel.ids.length < 4 ? [...sel.ids, id] : sel.ids; b.classList.toggle('sel', sel.ids.includes(id)); try { navigator.vibrate?.(15); } catch {} syncGo(); }));
+  syncGo();
   el.querySelector('#go')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'play', ids: sel.ids }); });
   el.querySelector('[data-bluff]')?.addEventListener('pointerdown', e => { e.preventDefault(); try { navigator.vibrate?.(80); } catch {} send({ type: 'bluff' }); });
   el.querySelector('[data-pass]')?.addEventListener('click', () => send({ type: 'pass' }));

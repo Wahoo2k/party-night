@@ -248,9 +248,10 @@ export function tick(s, now = Date.now()) {
 }
 
 // ---------- narration & sound ----------
+const PICK_LINES = ['pick the next one.', 'where to next?', 'your board. Choose a clue.', 'what will it be?', 'pick a category and a value.', 'the board is yours.', 'choose wisely.'];
 export function narration(s) {
   switch (s.phase) {
-    case 'pick': return left(s) === COLS * VALUES.length ? `Welcome to Trivia Board! ${nameOf(s, s.picker)}, pick a category on your phone.` : `${nameOf(s, s.picker)}, pick the next one.`;
+    case 'pick': return left(s) === COLS * VALUES.length ? `Welcome to Trivia Board! ${nameOf(s, s.picker)}, pick a category on your phone.` : (left(s) % 3 === 1 ? '' : `${nameOf(s, s.picker)}, ${PICK_LINES[left(s) % PICK_LINES.length]}`);   // varied, and not every time (Tom's flag, 1 Dec)
     case 'read': return clue(s).q;
     case 'wager': return `You found the Wager Tile! ${nameOf(s, s.picker)}, how much will you bet?`;
     case 'reveal': return s.revealRight ? '' : `The answer was ${clue(s).a[0]}.`;

@@ -471,13 +471,17 @@ export function phoneView(s, pid) {
 // ---------- renderers ----------
 const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 
+
+// The imposter (Tom's flag, 1 Dec): our own drawing of a hooded figure in a mask, for the rules, the reveal card and
+// the walkthrough.
+export const IMPOSTER_ART = `<svg class="impart" viewBox="0 0 200 220" aria-hidden="true"><defs><radialGradient id="ipg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#3b2f5e"/><stop offset="1" stop-color="#120d24"/></radialGradient></defs><ellipse cx="100" cy="210" rx="70" ry="8" fill="#0006"/><path d="M28 206 C30 150 46 112 64 92 C52 72 54 34 100 22 C146 34 148 72 136 92 C154 112 170 150 172 206 Z" fill="url(#ipg)" stroke="#0b0816" stroke-width="5"/><path d="M64 92 C72 60 128 60 136 92 C128 122 72 122 64 92 Z" fill="#07050f"/><path d="M70 86 C84 74 116 74 130 86 L126 100 C114 94 86 94 74 100 Z" fill="#f2efe6" stroke="#0b0816" stroke-width="3"/><ellipse cx="88" cy="90" rx="8" ry="4.5" fill="#07050f"/><ellipse cx="112" cy="90" rx="8" ry="4.5" fill="#07050f"/><circle cx="89" cy="90" r="2" fill="#ff4d6d"/><circle cx="113" cy="90" r="2" fill="#ff4d6d"/><text x="100" y="178" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="900" font-size="58" fill="#ffd166" stroke="#0b0816" stroke-width="3">?</text></svg>`;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['discuss', 'vote', 'guess', 'over'].includes(v.phase));
-  const board = `<div class="clueboard">${v.order.map((p, i) => `<div class="cluerow ${i === v.turnIndex ? 'now' : ''}"><b>${esc(p.name)}</b>${[0, 1].map(k => `<span class="clue ${p.clues[k] ? 'in' : ''}" ${p.clues[k] ? `data-pop="c${k}-${esc(p.name)}-${esc(p.clues[k])}" data-snd="stamp"` : ''}>${p.clues[k] ? esc(p.clues[k]) : ''}</span>`).join('')}</div>`).join('')}</div>`;
+  const board = `<div class="clueboard">${v.order.map((p, i) => `<div class="cluerow ${i === v.turnIndex ? 'now' : ''}"><i class="lchip ipface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b>${[0, 1].map(k => `<span class="clue ${p.clues[k] ? 'in' : ''}" ${p.clues[k] ? `data-pop="c${k}-${esc(p.name)}-${esc(p.clues[k])}" data-snd="stamp"` : ''}>${p.clues[k] ? esc(p.clues[k]) : ''}</span>`).join('')}</div>`).join('')}</div>`;
   const progress = v.total ? `<div class="meter"><span style="width:${(100 * v.done) / v.total}%"></span></div><p class="muted">${v.done} of ${v.total}</p>` : '';
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${p.gained && v.phase === 'over' ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'roles') h = `<h2>Check your phone</h2><p class="say">Hold your card to see the secret word. One player only sees the category. They're the <b class="lose">Imposter</b>.</p>${progress}
+  if (v.phase === 'roles') h = `<div class="iproles">${IMPOSTER_ART}<div><h2>Check your phone</h2><p class="say">Hold your card to see the secret word. One player only sees the category. They're the <b class="lose">Imposter</b>.</p>${progress}</div></div>
     <div class="how"><h3>How to play</h3><ol>
       <li><b>Clues:</b> take turns typing one word that hints at the secret word. Too obvious and the imposter figures it out. Too vague and you look like the imposter.</li>
       <li><b>Imposter:</b> you don't know the word. Bluff! Give a clue that fits the category and listen closely.</li>
@@ -492,7 +496,10 @@ export function renderTV(v, el) {
     const head = v.result === 'caught' ? `<h2 class="win">Imposter caught!</h2><p class="say">${esc(v.imposterName)} was the imposter${v.guess ? ` and guessed "${esc(v.guess)}"` : ''}.</p>`
       : v.result === 'stole' ? `<h2 class="lose">Stolen!</h2><p class="say">${esc(v.imposterName)} was caught but guessed the word!</p>`
       : `<h2 class="lose">The imposter got away!</h2><p class="say">It was ${esc(v.imposterName)}. ${v.accusedName ? `You voted out ${esc(v.accusedName)} instead.` : 'The vote was tied.'}</p>`;
-    h = `${head}<div class="secret">The word was <b>${esc(v.word)}</b></div>${board}<div class="row"><button class="btn" data-host="again">Next round</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+    // The reveal card: the imposter's mask comes off to show who it was, stamped CAUGHT, ESCAPED or STOLE IT.
+    const stamp = v.result === 'caught' ? 'Caught' : v.result === 'stole' ? 'Stole it' : 'Escaped';
+    const card = `<div class="ipreveal ${v.result}"><div class="ipcard"><div class="ipfront">${IMPOSTER_ART}</div><div class="ipback"><i class="ipbig" data-face="${esc(v.imposterName)}"></i><b>${esc(v.imposterName)}</b><small>was the imposter</small></div></div><div class="ipstamp">${stamp}</div></div>`;
+    h = `<div class="ipover">${card}<div>${head}<div class="secret">The word was <b>${esc(v.word)}</b></div></div></div>${board}<div class="row"><button class="btn" data-host="again">Next round</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   }
   const votes = v.phase === 'over' && v.ballots?.length ? `<div class="scores"><h3>Who voted for whom</h3>${v.ballots.map(b => `<div class="srow ${b.right ? 'win' : ''}"><span>${esc(b.name)}</span><b>→ ${esc(b.vote)} ${b.right ? '✓' : ''}</b></div>`).join('')}</div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div><div class="side">${scores}${votes}</div></div>`;
@@ -546,3 +553,4 @@ export function renderPhone(v, el, send) {
 }
 
 meta.options = [{ id: 'category', name: 'Category', choices: [['', 'Surprise me'], ...Object.keys(WORDS).map(c => [c, c])] }];
+export const WALK_ART = IMPOSTER_ART;
