@@ -1412,7 +1412,7 @@ function ceremony() {
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
-  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true);  focusAfter(); if ((host.tally?.games.length || 0) >= 2) setTimeout(nightBoard, 600); };
+  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true);  focusAfter(); };
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
@@ -2403,6 +2403,7 @@ function newBadges(before) {
   for (const [n, k] of fresh) { const p = host.players.find(x => x.name === n); if (p) badgeNews[p.pid] = { id: Date.now() + Math.random(), t: `${BADGES[k][0]} New badge: ${BADGES[k][1]}` }; }
 }
 
+// Off since 1 Dec (Tom: "I do not really like the board game map thing"). Kept here in case it comes back.
 // The night board (Tom, 30 Nov; in the spirit of party board games): after the podium, from the second game on, every
 // player's character hops along a winding path to tonight's points. First to the flag at the end wins the night's
 // bragging rights; the path grows as the night goes on.

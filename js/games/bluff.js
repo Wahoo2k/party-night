@@ -18,7 +18,7 @@ export const meta = {
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = ['scores'];
 export const TIMES = { write: 60000, pick: 30000, step: 6000, scores: 10000 };
-const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is the Final Tale: triple points, pick two
+const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is the Final Tale: triple points
 const LIKE_PTS = 100;               // each heart on your lie (best lie bonus), times the fact's multiplier
 const TRUTH_PTS = 1000, FOOL_PTS = 500;
 
@@ -66,7 +66,7 @@ const fact = s => FACTS[s.facts[s.n]];
 const isFinal = s => s.n === s.facts.length - 1;
 const mult = s => (isFinal(s) ? 3 : 1);
 const picksOf = (s, pid) => s.picks[pid] || [];
-const need = s => (isFinal(s) ? 2 : 1);   // the Final Tale: pick two answers
+const need = s => 1;   // one pick every round; the Final Tale is triple points (Tom, 1 Dec: no more two picks)
 const doneFor = (s, pid, opts = s.options) => picksOf(s, pid).length >= Math.min(need(s), opts.filter(o => !o.authors.includes(pid)).length);
 
 function startWrite(s, now) { s.phase = 'write'; s.lies = {}; s.picks = {}; s.likes = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; }
@@ -184,8 +184,8 @@ export function narration(s) {
   switch (s.phase) {
     case 'write': return s.n === 0
       ? `Here's a strange but true fact. ${spoken} Write a fake answer so convincing that everyone else picks it.`
-      : isFinal(s) ? `The Final Tale! Triple points, and you get to pick two answers. ${spoken}` : `Next fact. ${spoken}`;
-    case 'pick': return isFinal(s) ? 'Pick two. One of these is real.' : 'Now find the truth. One of these is real.';
+      : isFinal(s) ? `The Final Tale! Triple points. ${spoken}` : `Next fact. ${spoken}`;
+    case 'pick': return isFinal(s) ? 'Last one. Triple points. Find the truth.' : 'Now find the truth. One of these is real.';
     case 'reveal': return '';
     case 'scores': return '';
     case 'over': return 'That\'s the game! The master of lies is on the board.';
@@ -195,7 +195,7 @@ export function narration(s) {
 
 export function cue(s) {
   switch (s.phase) {
-    case 'write': return { sound: isFinal(s) ? 'fanfare' : 'join', wait: isFinal(s) ? 1400 : 700, title: isFinal(s) ? 'The Final Tale' : `Fact ${s.n + 1}`, sub: isFinal(s) ? 'Triple points · pick two answers' : 'Write a convincing lie' };
+    case 'write': return { sound: isFinal(s) ? 'fanfare' : 'join', wait: isFinal(s) ? 1400 : 700, title: isFinal(s) ? 'The Final Tale' : `Fact ${s.n + 1}`, sub: isFinal(s) ? 'Triple points' : 'Write a convincing lie' };
     case 'pick': return { sound: 'vote', wait: 500, title: 'Find the Truth', sub: 'One answer is real' };
     case 'reveal': return null;   // the reveal plays its own sounds, card by card
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'The master of lies', tone: 'dawn', fx: 'confetti' };
@@ -286,7 +286,7 @@ export function renderTV(v, el) {
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
   let h = '';
   if (v.phase === 'write') h = `${head}${v.best ? `<p class="bestlie">❤ Best lie last time: “${esc(v.best.text)}” by ${v.best.by.map(esc).join(' & ')} <b>+${pts(v.best.pts)}</b></p>` : ''}<p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop writing</button>`;
-  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? 'Pick <b>two</b> on your phone. If either is the truth, you score.' : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close picks</button>`;
+  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? 'The Final Tale: triple points. Which one is the truth?' : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close picks</button>`;
   if (v.phase === 'reveal' || v.phase === 'scores') {
     // Each card plays out in beats: the answer lands, the people who picked it pop in one by one, and only then
     // the stamp says whether they were fooled or right, with the points it paid. A redraw of the same step shows it finished.
@@ -320,7 +320,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'write' && !v.myLie) h = `${top}<form id="lf"><label for="lie">Your fake answer</label><input id="lie" maxlength="30" autocomplete="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Submit lie</button></form><button class="btn ghost" id="safety">🛟 Stuck? Give me one</button><p class="muted">Tip: match the style. A number for a number, a short word for a word.</p>`;
   else if (v.phase === 'write') h = `${top}<h2>Lie locked in</h2><p class="say">"${esc(v.myLie)}"</p><p class="muted">Waiting for everyone else…</p>`;
-  else if (v.phase === 'pick') h = `${top}<h2>${v.final ? 'Pick two' : 'Find the truth'}</h2>${v.final ? `<p class="muted">${v.picked.length} of ${v.need} picked. Tap again to change.</p>` : ''}<div class="opts">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${v.picked.length >= v.need ? '<p class="muted">Locked in. Waiting for everyone…</p>' : ''}`;
+  else if (v.phase === 'pick') h = `${top}<h2>${v.final ? 'Find the truth · triple points' : 'Find the truth'}</h2>${v.final ? `<p class="muted">${v.picked.length} of ${v.need} picked. Tap again to change.</p>` : ''}<div class="opts">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${v.picked.length >= v.need ? '<p class="muted">Locked in. Waiting for everyone…</p>' : ''}`;
   else if (v.phase === 'reveal' || v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'Watch the TV…'}</h2>${v.shown ? `<p class="say">The answer: <b>${esc(v.answer)}</b></p>` : '<p class="say">The lies come out first…</p>'}${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.</p>` : ''}${v.phase === 'scores' ? `<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>` : ''}`;
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
   // Best lie: a heart for the lie you liked most (not your own). It pays its writer when the game moves on.
