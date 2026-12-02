@@ -5,7 +5,7 @@ for (let g = 0; g < 2000; g++) {
   const n = 3 + (g % 18);
   const players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
   const s = G.setup(players, Math.random, prev);
-  assert.deepEqual(s.rounds.map(r => r.kind).slice(0, 3), ['hot', 'wyr', 'mlt']);
+  assert.deepEqual(s.rounds.map(r => r.kind).slice(0, 3), ['duel', 'hot', 'mlt']);
   let t = 0, guard = 0;
   while (s.phase !== 'over' && guard++ < 500) {
     for (const p of players) for (let k = 0; k < 2; k++) { const v = G.phoneView(s, p.pid); if (s.phase === 'vote' && v.kind === 'mlt' && n > 2) assert.ok(v.self >= 0); const a = G.botAct(v); if (a) G.act(s, p.pid, a, t); }
@@ -23,7 +23,7 @@ const self = G.phoneView(s, 'p0').self; G.act(s, 'p0', { type: 'pick', i: self }
   const q = await import('../js/games/quick.js');
   const ps = ['a', 'b', 'c', 'd'].map(pid => ({ pid, name: pid.toUpperCase() }));
   const s = q.setup(ps, () => 0.1);
-  while (s.rounds[s.n].kind === 'mlt') s.n++;
+  while (['mlt', 'duel'].includes(s.rounds[s.n].kind)) s.n++;
   const f = ps.map(p => q.friendOf(s, p.pid));
   if (new Set(f).size !== 4 || ps.some((p, i) => f[i] === p.pid)) throw new Error('friends should be a full rotation');
   const f0 = q.friendOf(s, 'a'); s.n++; const f1 = q.friendOf(s, 'a'); s.n--;

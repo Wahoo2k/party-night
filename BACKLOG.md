@@ -1608,3 +1608,16 @@ Fixed:
 - Flags: the phone now sends a picture of its own screen too; the TV puts it beside the TV's picture. Pictures copy
   the page's styles in first (four of Tom's pictures came out unstyled).
 Checked in the browser: GOAT hold logic, RPS fight, Imposter reveal, flag picture with phone. Not on Tom's TV.
+
+## 2026-12-01 late · Tom's design picks
+- Show of Hands, "about the room": every set of three now opens with a Face-off between two players in the room
+  ("Who is more likely to…: Ava or Tom?"; everyone votes, even the two in it), then a Hot Take or Would You Rather,
+  then Most Likely To. The reveal lines up each voter's character under the side they picked; Most Likely To shows
+  voters' characters too. Everyone gets a turn in a Face-off. REV 2026-12-01-duel.
+- Straight Face, all four: chips (back a call with 1–3: catch +300 each, wrong −100 each, the honest player +200
+  each); special cards most rounds (Wild: your claim can't be wrong; Double; Peek: see one real number); a final-round
+  Showdown where only the biggest claim can be called; poker face (+100 for claiming within 5 s unless caught).
+  Tests cover each. REV 2026-12-01-chips.
+- Tall Tales: the Final Tale is one pick at triple points (no more two picks).
+- The night board ("board game map") after the podium is off.
+Not checked on Tom's TV.

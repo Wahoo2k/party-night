@@ -4016,3 +4016,34 @@ body.phone .nvopts{gap:6px;margin:6px 0}body.phone .nvopt{padding:9px 12px;font-
 body.phone .comeback,body.phone .crankcard,body.phone .posecard{padding:10px;margin-bottom:8px}
 body.phone .poses{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);overflow-x:auto;gap:6px}
 body.phone .posebtn{padding:6px 4px}
+/* Show of Hands: Face-off between two players in the room */
+.qduel{display:flex;align-items:stretch;justify-content:center;gap:clamp(12px,calc(2*var(--vw,1vw)),36px);margin:12px 0}
+.qduel > em{align-self:center;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 var(--hfont,Outfit);opacity:.8;font-style:normal}
+.qd{flex:1 1 0;max-width:460px;display:grid;justify-items:center;gap:8px;padding:clamp(12px,calc(1.6*var(--vw,1vw)),26px);border-radius:22px;background:color-mix(in srgb,var(--c) 22%,#171c44);border:3px solid var(--c);transition:transform .5s,opacity .5s}
+.qdface{width:clamp(80px,calc(10*var(--vw,1vw)),170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--pc,#232a5c);box-shadow:0 8px 22px #0008}
+.qdface img{width:100%;height:100%;object-fit:cover}
+.qd b{font:800 clamp(22px,calc(2.6*var(--vw,1vw)),46px)/1 Outfit,sans-serif}
+.qduel.rev .qd.top{transform:scale(1.06);box-shadow:0 0 0 5px #ffd60a,0 18px 40px #0009}
+.qduel.rev .qd.lost{opacity:.6;transform:scale(.94)}
+.qdn{font:900 clamp(28px,calc(3.4*var(--vw,1vw)),60px)/1 Outfit,sans-serif;color:#ffd60a}
+.qdvoters{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:44px}
+.qdv{width:clamp(34px,calc(3.4*var(--vw,1vw)),56px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--pc,#232a5c);animation:qdin .45s cubic-bezier(.3,1.6,.5,1) both}
+.qdv img{width:100%;height:100%;object-fit:cover}
+.qdvoters.small{display:inline-flex;margin-left:8px;min-height:0}.qdvoters.small .qdv{width:clamp(24px,calc(2.2*var(--vw,1vw)),38px)}
+@keyframes qdin{from{opacity:0;transform:translateY(20px) scale(.5)}to{opacity:1;transform:none}}
+/* Straight Face extras: chips, special cards, poker-face timer, showdown */
+.sfquick{margin:4px 0;font-weight:800;color:#ffd166}
+.sfspecial{margin:8px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#7a4dff44,#ffd16633);border:2px solid #ffd166;text-align:center;display:grid;gap:2px}
+.sfspecial b{font-size:20px}.sfspecial small{opacity:.9}
+.sfqbar{position:relative;margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:#ffd16622;font-weight:800;color:#ffd166;overflow:hidden;text-align:center}
+.sfqbar i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#ffd166;transition:width .1s linear}
+.sfqbar.gone{opacity:.5;color:#fff}
+.sfchips{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.sfchips .chip{padding:8px 12px;border-radius:99px;border:2px solid #ffffff33;background:#ffffff10;font-size:18px}
+.sfchips .chip.on{border-color:#ffd166;background:#ffd16633}
+.sfshow{display:flex;align-items:center;justify-content:center;gap:24px;margin:10px 0}
+.sfsface{width:clamp(90px,calc(11*var(--vw,1vw)),180px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--pc,#232a5c);box-shadow:0 0 0 6px #ffd166,0 14px 40px #000a;animation:pulse 1.2s ease-in-out infinite alternate}
+.sfsface img{width:100%;height:100%;object-fit:cover}
+.sfshow > div{display:grid;justify-items:center}.sfshow > div > b:first-child{font:800 clamp(24px,calc(2.6*var(--vw,1vw)),44px)/1 Outfit,sans-serif}
+.sfshow span{opacity:.75}.sfnum.big{font-size:clamp(70px,calc(9*var(--vw,1vw)),150px)!important;line-height:1}
+.sfbadge{font-style:normal;font-size:.9em}

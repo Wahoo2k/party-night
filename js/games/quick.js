@@ -12,7 +12,7 @@ export const meta = {
   name: 'Show of Hands',
   min: 3,
   max: 20,
-  blurb: 'Hot takes, Would You Rather and Most Likely To. Guess how your friends answered.',
+  blurb: 'Face-offs about the people in the room, hot takes and Most Likely To. Side with the room to score.',
 };
 
 export const HOT = [
@@ -172,8 +172,12 @@ export function setup(players, rnd = Math.random, prev = null) {
   };
   const per = ROUNDS / 3;
   const hot = pick('hot', per, HOT), wyr = pick('wyr', per, WYR), mlt = pick('mlt', per, MLT);
+  // About the room (Tom, 1 Dec: the game felt weak): every set opens with a Face-off between two players in the room,
+  // then a Hot Take or Would You Rather, then Most Likely To. Everyone gets their turn in a Face-off.
+  const duel = pick('duel', per * 3, MLT).filter(d => !mlt.some(m => m.i === d.i)).slice(0, per), seats = shuffle(players.map(p => p.pid), rnd);
+  const pair = k => { const L = seats.length, a = seats[(2 * k) % L], b = seats[(2 * k + 1) % L]; return a === b ? [a, seats[(2 * k + 2) % L]] : [a, b]; };
   const rounds = [];
-  for (let k = 0; k < per; k++) rounds.push(hot[k], wyr[k], mlt[k]);
+  for (let k = 0; k < per; k++) rounds.push({ ...duel[k], pids: pair(k) }, k % 2 ? wyr[k] : hot[k], mlt[k]);
   const scores = {};
   players.forEach(p => (scores[p.pid] = prev?.scores?.[p.pid] || 0));
   return {
@@ -183,7 +187,7 @@ export function setup(players, rnd = Math.random, prev = null) {
     rounds, n: 0,
     picks: {}, guesses: {},
     scores, gained: {}, titles: {},
-    used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-40),
+    used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-60),
     deadline: Date.now() + TIMES.vote,
   };
 }
@@ -191,7 +195,7 @@ export function setup(players, rnd = Math.random, prev = null) {
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const round = s => s.rounds[s.n];
-export const REV = '2026-11-30-friend';
+export const REV = '2026-12-01-duel';
 // Your friend this round: someone else, a different one each round (everyone is read by exactly one player).
 export function friendOf(s, pid) {
   const L = s.players.length, i = s.players.findIndex(p => p.pid === pid);
@@ -202,9 +206,10 @@ function prompt(s) {
   const r = round(s);
   if (r.kind === 'hot') return { kind: r.kind, label: 'Hot Take', q: HOT[r.i].q, options: HOT[r.i].o };
   if (r.kind === 'wyr') return { kind: r.kind, label: 'Would You Rather', q: 'Would you rather…', options: WYR[r.i] };
+  if (r.kind === 'duel') { const ids = r.pids.filter(pid => P(s, pid)); const pids = ids.length === 2 ? ids : s.players.slice(0, 2).map(p => p.pid); return { kind: 'duel', label: 'Face-off', q: MLT[r.i].replace(/^Who is most likely to /, 'Who is more likely to '), options: pids.map(pid => nameOf(s, pid)), pids }; }
   return { kind: r.kind, label: 'Most Likely To', q: MLT[r.i], options: s.players.map(p => p.name), pids: s.players.map(p => p.pid) };
 }
-const needsGuess = s => round(s).kind !== 'mlt';
+const needsGuess = s => !['mlt', 'duel'].includes(round(s).kind);
 const doneFor = (s, pid) => s.picks[pid] !== undefined && (!needsGuess(s) || s.guesses[pid] !== undefined);
 
 function counts(s) {
@@ -276,11 +281,12 @@ export function tick(s, now = Date.now()) {
 
 export function narration(s) {
   const pr = prompt(s);
+  if (s.phase === 'vote' && pr.kind === 'duel') return `Face-off! ${pr.q}`;
   if (s.phase === 'vote') return pr.kind === 'wyr' ? `Would you rather ${pr.options[0].toLowerCase()}, or ${pr.options[1].toLowerCase()}?` : pr.q;
   if (s.phase === 'reveal') {
     const w = s.winners.map(i => pr.options[i]);
     if (!w.length) return 'Nobody voted!';
-    return pr.kind === 'mlt' ? `The room says: ${w.join(' and ')}!` : `Most of you picked ${w.join(' and ')}!`;
+    return pr.kind === 'duel' ? (w.length > 1 ? 'Dead even. The room can\'t decide!' : `The room has spoken: ${w[0]}!`) : pr.kind === 'mlt' ? `The room says: ${w.join(' and ')}!` : `Most of you picked ${w.join(' and ')}!`;
   }
   if (s.phase === 'over') return 'That\'s the pack! Here\'s who read the room best.';
   return '';
@@ -300,7 +306,7 @@ export function botAct(v, rnd = Math.random) {
   // Bots lean toward the first options, so there's usually a clear majority.
   const lean = () => choices[Math.min(choices.length - 1, Math.floor(rnd() * rnd() * choices.length))];
   if (v.picked === null) return { type: 'pick', i: lean() };
-  if (v.kind !== 'mlt' && v.guessed === null) return { type: 'guess', i: lean() };
+  if (!['mlt', 'duel'].includes(v.kind) && v.guessed === null) return { type: 'guess', i: lean() };
   return null;
 }
 
@@ -320,7 +326,7 @@ export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const pr = prompt(s);
   const v = { phase: s.phase, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, picked: s.picks[pid] ?? null, guessed: s.guesses[pid] ?? null, score: s.scores[pid] || 0 };
-  if (pr.kind === 'mlt') v.self = pr.pids.indexOf(pid);
+  if (pr.kind === 'mlt' || pr.kind === 'duel') v.self = pr.pids.indexOf(pid);
   else { v.friend = nameOf(s, friendOf(s, pid)); if (s.phase === 'reveal') { const r = (s.reads || []).find(x => x.pid === pid); if (r) v.read = { pick: r.pick ?? null, right: r.right }; } }
   if (s.phase === 'reveal') { v.gained = s.gained[pid] || 0; v.winners = s.winners; }
   if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; v.titles = s.titles[pid] || []; }
@@ -336,12 +342,14 @@ export function renderTV(v, el) {
   if (v.phase === 'vote') {
     h += v.kind === 'wyr'
       ? `<div class="wyr"><div style="--c:${COLORS[0]}">${esc(v.options[0])}</div><b>or</b><div style="--c:${COLORS[1]}">${esc(v.options[1])}</div></div>`
+      : v.kind === 'duel' ? `<div class="cq">${esc(v.q)}</div><div class="qduel">${v.options.map((o, i) => `<div class="qd" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b></div>`).join('<em>or</em>')}</div>`
       : `<div class="cq">${esc(v.q)}</div>${v.kind === 'hot' ? `<div class="answers">${v.options.map((o, i) => `<div class="ans" style="border-left:6px solid ${COLORS[i]}">${esc(o)}</div>`).join('')}</div>` : ''}`;
-    h += `<p class="say">${v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
+    h += `<p class="say">${v.kind === 'duel' ? 'Vote on your phone, even if it\'s you. Score if you side with the room!' : v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
   }
   if (v.phase === 'reveal') {
     const max = Math.max(1, ...v.counts);
-    h += `<div class="cq">${esc(v.kind === 'wyr' ? 'Would you rather…' : v.q)}</div><div class="bars">${v.options.map((o, i) => v.kind === 'mlt' && !v.counts[i] ? '' : `<div class="barrow ${v.winners.includes(i) ? 'top' : ''}"><span class="bl">${esc(o)}</span><div class="bt"><span style="width:${(100 * v.counts[i]) / max}%;background:${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}"></span></div><b>${v.counts[i]}</b>${v.kind === 'mlt' ? '' : `<small class="muted">${v.voters[i].map(esc).join(', ')}</small>`}</div>`).join('')}</div><button class="btn" data-host="next">Next</button>`;
+    if (v.kind === 'duel') h += `<div class="cq">${esc(v.q)}</div><div class="qduel rev">${v.options.map((o, i) => `<div class="qd ${v.winners.includes(i) ? 'top' : 'lost'}" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b><span class="qdn">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`).join('<em>vs</em>')}</div><button class="btn" data-host="next">Next</button>`;
+    else h += `<div class="cq">${esc(v.kind === 'wyr' ? 'Would you rather…' : v.q)}</div><div class="bars">${v.options.map((o, i) => v.kind === 'mlt' && !v.counts[i] ? '' : `<div class="barrow ${v.winners.includes(i) ? 'top' : ''}"><span class="bl">${esc(o)}</span><div class="bt"><span style="width:${(100 * v.counts[i]) / max}%;background:${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}"></span></div><b>${v.counts[i]}</b>${v.kind === 'mlt' ? `<span class="qdvoters small">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${400 + k * 200}ms"></i>`).join('')}</span>` : `<small class="muted">${v.voters[i].map(esc).join(', ')}</small>`}</div>`).join('')}</div><button class="btn" data-host="next">Next</button>`;
   }
   if (v.phase === 'reveal') { const top = [...v.counts].sort((a, b) => b - a); if (top[0] && top[0] === top[1]) h += '<p class="say splitroom">⚡ The room is split!</p>'; }
   if (v.phase === 'reveal' && v.reads?.length) h += `<div class="reads">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
@@ -355,7 +363,8 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'vote') {
     h = `<p class="muted">${esc(v.label)}</p><p class="tq small">${esc(v.q)}</p>`;
-    if (v.kind === 'mlt') h += v.picked === null ? opts('pick', null, v.options.length > 2 ? v.self : -1) : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
+    if (v.kind === 'duel') h += v.picked === null ? `${v.self >= 0 ? '<p class="say">You\'re in this one! Vote honestly…</p>' : ''}${opts('pick', null, -1)}` : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
+    else if (v.kind === 'mlt') h += v.picked === null ? opts('pick', null, v.options.length > 2 ? v.self : -1) : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
     else if (v.picked === null) h += `<h2>Your pick</h2>${opts('pick', null)}`;
     else if (v.guessed === null) h += `<p class="muted">You picked <b>${esc(v.options[v.picked])}</b></p><h2>How did <span class="win">${esc(v.friend)}</span> answer?</h2>${opts('guess', null)}`;
     else h += `<h2>Locked in</h2><p class="muted">You: <b>${esc(v.options[v.picked])}</b> · ${esc(v.friend)}: <b>${esc(v.options[v.guessed])}</b>?</p>`;

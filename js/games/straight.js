@@ -16,10 +16,20 @@ export const meta = {
     { phase: 'claim', text: 'Your phone shows your secret number, one to nine. Claim any number you like. A bigger claim scores more.' },
     { phase: 'call', text: 'Now every claim is on the TV. Think someone is lying? Call them. Or trust everyone.' },
     { phase: 'reveal', text: 'The real numbers flip over. A liar who gets called scores nothing, and the callers get paid. Call an honest player and you pay them.' },
+    { text: 'Watch for special cards, back your calls with chips, claim fast for a bonus, and in the final round, it is a showdown.' },
   ],
 };
 
-export const ROUNDS = 5, PTS = 100, CATCH = 300, WRONG = 100, HONEST_BONUS = 200;
+export const REV = '2026-12-01-chips';
+export const ROUNDS = 5, PTS = 100, CATCH = 300, WRONG = 100, HONEST_BONUS = 200, QUICK = 100;
+// Added 1 Dec (Tom: "this has potential, what else?"), all four of his picks:
+//  · Chips: a call is backed with 1, 2 or 3 chips. A caught liar pays the caller CATCH per chip; a wrong call pays the
+//    honest player HONEST_BONUS per chip and costs the caller WRONG per chip.
+//  · Special cards: most rounds one player secretly gets one. Wild (your claim can't be wrong), Double (your round
+//    counts twice, good or bad) or Peek (you see one other player's real number).
+//  · Showdown: in the final round only the biggest claim can be called, and the whole room decides on it.
+//  · Poker face: claim within 5 seconds and, unless you're caught, you get QUICK extra.
+export const SPECIALS = { wild: ['🃏', 'Wild card', 'Your claim can\'t be wrong this round'], double: ['✖️2', 'Double', 'Your round counts twice, good or bad'], peek: ['👀', 'Peek', 'You can see one other real number'] };
 export const TIMES = { claim: 25000, call: 25000, reveal: 9000 };
 const isBot = pid => String(pid).startsWith('bot-');
 
@@ -28,35 +38,46 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'straight', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds, i: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    cards: {}, claims: {}, calls: {}, result: null, phase: 'claim', deadline: 0, ev: 0,
+    cards: {}, claims: {}, calls: {}, chips: {}, quick: {}, special: null, showdown: null, result: null, phase: 'claim', deadline: 0, ev: 0,
   };
   deal(s, rnd, Date.now());
   return s;
 }
 function deal(s, rnd, now) {
   s.cards = Object.fromEntries(s.players.map(p => [p.pid, 1 + Math.floor(rnd() * 9)]));
-  s.claims = {}; s.calls = {}; s.result = null;
+  s.claims = {}; s.calls = {}; s.chips = {}; s.quick = {}; s.result = null; s.showdown = null;
+  s.special = null;
+  if (s.players.length >= 3 && rnd() < 0.65) {
+    const who = s.players[Math.floor(rnd() * s.players.length)].pid, kind = ['wild', 'double', 'peek'][Math.floor(rnd() * 3)];
+    const others = s.players.filter(p => p.pid !== who);
+    s.special = { pid: who, kind, ...(kind === 'peek' ? { peek: others[Math.floor(rnd() * others.length)].pid } : {}) };
+  }
   s.phase = 'claim'; s.round++; s.deadline = now + TIMES.claim;
 }
 const last = s => s.i === s.rounds - 1;
 const mult = s => (last(s) ? 2 : 1);
 function toCall(s, now) {
   s.players.forEach(p => { if (s.claims[p.pid] === undefined) s.claims[p.pid] = s.cards[p.pid]; });   // no claim in time: the truth
+  // Showdown: the final round's biggest claim is the only one that can be called.
+  if (last(s) && s.players.length >= 3) { const top = Math.max(...s.players.map(p => s.claims[p.pid])); s.showdown = s.players.find(p => s.claims[p.pid] === top).pid; s.calls[s.showdown] = 'none'; }
   s.phase = 'call'; s.round++; s.deadline = now + TIMES.call;
 }
 // The score for one round. Exported for tests.
 export function settle(s) {
-  const k = mult(s), gain = Object.fromEntries(s.players.map(p => [p.pid, 0])), rows = [];
+  const k = mult(s), gain = Object.fromEntries(s.players.map(p => [p.pid, 0])), rows = [], sp = s.special || {};
   for (const p of s.players) {
-    const card = s.cards[p.pid], claim = s.claims[p.pid], lied = claim !== card;
+    const card = s.cards[p.pid], claim = s.claims[p.pid], wild = sp.pid === p.pid && sp.kind === 'wild', lied = claim !== card && !wild;
     const callers = s.players.filter(q => s.calls[q.pid] === p.pid).map(q => q.pid);
     let pts = 0;
-    if (!callers.length) pts = claim * PTS;                                   // nobody called: the claim pays
-    else if (lied) callers.forEach(c => (gain[c] += CATCH));                   // caught: nothing for the liar, the callers are paid
-    else { pts = claim * PTS + HONEST_BONUS * callers.length; callers.forEach(c => (gain[c] -= WRONG)); }   // called wrongly
+    const ch = c => Math.max(1, Math.min(3, s.chips?.[c] || 1));
+    if (!callers.length) pts = claim * PTS;                                                     // nobody called: the claim pays
+    else if (lied) callers.forEach(c => (gain[c] += CATCH * ch(c)));                             // caught: nothing for the liar
+    else { pts = claim * PTS; callers.forEach(c => { pts += HONEST_BONUS * ch(c); gain[c] -= WRONG * ch(c); }); }   // called wrongly
+    if (s.quick?.[p.pid] && !(lied && callers.length)) pts += QUICK;                             // poker face
     gain[p.pid] += pts;
-    rows.push({ pid: p.pid, card, claim, lied, callers });
+    rows.push({ pid: p.pid, card, claim, lied, callers, wild, quick: !!s.quick?.[p.pid] });
   }
+  if (sp.kind === 'double' && gain[sp.pid] !== undefined) gain[sp.pid] *= 2;
   for (const pid of Object.keys(gain)) gain[pid] *= k;
   return { rows, gain };
 }
@@ -70,11 +91,12 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'claim' && a.type === 'claim' && s.claims[pid] === undefined) {
     const n = Math.round(Number(a.n)); if (!(n >= 1 && n <= 9)) return s;
-    s.claims[pid] = n; s.ev++;
+    s.claims[pid] = n; s.ev++; if (a.quick) s.quick[pid] = true;
     if (s.players.every(p => s.claims[p.pid] !== undefined)) toCall(s, now);
   } else if (s.phase === 'call' && a.type === 'call' && s.calls[pid] === undefined) {
     if (a.who !== 'none' && (a.who === pid || !s.players.some(p => p.pid === a.who))) return s;
-    s.calls[pid] = a.who; s.ev++;
+    if (s.showdown && a.who !== 'none' && a.who !== s.showdown) return s;
+    s.calls[pid] = a.who; s.chips[pid] = Math.max(1, Math.min(3, Math.round(Number(a.chips) || 1))); s.ev++;
     if (s.players.every(p => s.calls[p.pid] !== undefined)) reveal(s, now);
   }
   return s;
@@ -97,6 +119,7 @@ export function narration(s) {
     : last(s) ? 'Final round. Double points. Keep a straight face.' : pick(['New numbers. Claim away.', 'Fresh numbers on your phones.', 'Here we go again. Claim something believable.'], s.i);
   // A six and a seven on the board together: the host can't help himself (slang layer, js/slang.js).
   if (s.phase === 'call' && SLANG && Object.values(s.claims).includes(6) && Object.values(s.claims).includes(7)) return pick(['A six and a seven up there. I have to say it. Six, seven.', 'Six. Seven. Somebody did that on purpose.'], s.i);
+  if (s.phase === 'call' && s.showdown) return pick(['Showdown! Only the biggest claim is on trial. Believe it, or call it.', 'Showdown time. One claim, the whole room decides.'], s.i);
   if (s.phase === 'call') { const hi = Math.max(...Object.values(s.claims)); return hi >= 8 ? pick(['Some very confident claims up there. Anyone buying it?', 'Big numbers. Somebody is lying. Call them out.'], s.i) : pick(['Every claim is up. Who is bluffing? Call one, or trust them all.', 'Look them in the eye. Then call a bluff on your phone.'], s.i); }
   if (s.phase === 'reveal') { const caught = s.result.rows.filter(r => r.lied && r.callers.length).length, got = s.result.rows.filter(r => r.lied && !r.callers.length).length;
     return caught ? pick(['Caught red-handed!', 'Busted. That face gave it away.', 'The room saw right through that.'], s.i) : got ? pick(['Somebody got away with it.', 'Not a flicker. Impressive.', 'Bold. And nobody noticed.'], s.i) : pick(['All honest? How wholesome.', 'Nobody lied. Or nobody got caught.'], s.i); }
@@ -105,7 +128,7 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'claim') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Straight Face', sub: 'Check your secret number' } : { sound: 'join', wait: 900, title: last(s) ? 'Final Round' : `Round ${s.i + 1}`, sub: last(s) ? 'Double points' : 'New numbers' };
-  if (s.phase === 'call') return { sound: 'whoosh', wait: 600, title: 'Any bluffers?', sub: 'Call one on your phone' };
+  if (s.phase === 'call') return s.showdown ? { sound: 'drumroll', wait: 1400, title: 'Showdown', sub: `${nameOf(s, s.showdown)} claims ${s.claims[s.showdown]}` } : { sound: 'join', wait: 600, title: 'Any bluffers?', sub: 'Call one on your phone' };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1400 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
   return null;
@@ -114,8 +137,9 @@ export function cue(s) {
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'claim' && v.myClaim === null) return { type: 'claim', n: v.card >= 6 || rnd() < 0.5 ? v.card : 6 + Math.floor(rnd() * 4) };
   if (v.phase === 'call' && v.myCall === null) {
+    if (v.showdown && v.showdown.me) return null;
     const big = (v.others || []).filter(o => o.claim >= 7).sort((a, b) => b.claim - a.claim);
-    return { type: 'call', who: big.length && rnd() < 0.55 ? big[0].pid : 'none' };
+    return { type: 'call', who: big.length && rnd() < 0.55 ? big[0].pid : 'none', chips: 1 + Math.floor(rnd() * 3) };
   }
   return null;
 }
@@ -123,9 +147,9 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, n: s.i + 1, of: s.rounds, double: last(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'claim') v.players = s.players.map(p => ({ name: p.name, done: s.claims[p.pid] !== undefined }));
-  if (s.phase === 'call') v.players = s.players.map(p => ({ name: p.name, claim: s.claims[p.pid], done: s.calls[p.pid] !== undefined }));
+  if (s.phase === 'call') { v.players = s.players.map(p => ({ name: p.name, claim: s.claims[p.pid], done: s.calls[p.pid] !== undefined })); if (s.showdown) v.showdown = { name: nameOf(s, s.showdown), claim: s.claims[s.showdown] }; }
   if (s.phase === 'reveal') {
-    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), card: r.card, claim: r.claim, lied: r.lied, callers: r.callers.map(c => nameOf(s, c)), gain: s.result.gain[r.pid] }));
+    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), card: r.card, claim: r.claim, lied: r.lied, callers: r.callers.map(c => `${nameOf(s, c)}${(s.chips[c] || 1) > 1 ? ` ×${s.chips[c]}` : ''}`), gain: s.result.gain[r.pid], quick: r.quick, special: s.special?.pid === r.pid ? s.special.kind : null }));
     v.trusted = s.players.filter(p => s.calls[p.pid] === 'none').map(p => p.name);
   }
   return v;
@@ -133,7 +157,9 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, n: s.i + 1, of: s.rounds, double: last(s), score: s.scores[pid], card: s.cards[pid], myClaim: s.claims[pid] ?? null, myCall: s.calls[pid] ?? null };
-  if (s.phase === 'call') v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, claim: s.claims[p.pid] }));
+  if (s.special?.pid === pid && s.phase !== 'over') v.special = { kind: s.special.kind, ...(s.special.peek ? { peekName: nameOf(s, s.special.peek), peekCard: s.cards[s.special.peek] } : {}) };
+  v.claimMs = TIMES.claim;
+  if (s.phase === 'call') { v.others = s.players.filter(p => p.pid !== pid && (!s.showdown || p.pid === s.showdown)).map(p => ({ pid: p.pid, name: p.name, claim: s.claims[p.pid] })); if (s.showdown) v.showdown = { name: nameOf(s, s.showdown), claim: s.claims[s.showdown], me: s.showdown === pid }; }
   if (s.phase === 'reveal') { const r = s.result.rows.find(x => x.pid === pid); v.gain = s.result.gain[pid]; v.lied = r.lied; v.callers = r.callers.map(c => nameOf(s, c)); v.called = s.calls[pid]; v.calledName = s.calls[pid] && s.calls[pid] !== 'none' ? nameOf(s, s.calls[pid]) : null; v.calledLied = s.calls[pid] && s.calls[pid] !== 'none' ? s.result.rows.find(x => x.pid === s.calls[pid]).lied : null; }
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; v.winner = k[0].name; }
   return v;
@@ -145,26 +171,38 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   const head = `<p class="cat">Round ${v.n} of ${v.of}${v.double ? ' · double points' : ''}</p>`;
   let h = '';
-  if (v.phase === 'claim') h = `${head}<h2>Claim a number</h2><p class="say">Your secret number is on your phone. Claim anything from 1 to 9. Big claims score big, unless someone calls your bluff.</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="c${v.n}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close claims</button>`;
-  if (v.phase === 'call') h = `${head}<h2>Any bluffers?</h2><p class="say">Call one player's claim on your phone, or trust them all.</p><div class="sfgrid">${v.players.map(p => `<div class="sftile ${p.done ? 'in' : ''}"><b class="sfnum">${p.claim}</b><span>${esc(p.name)}</span>${p.done ? '<small>✓ decided</small>' : '<small>thinking…</small>'}</div>`).join('')}</div><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Reveal now</button>`;
-  if (v.phase === 'reveal') h = `${head}<h2>The real numbers</h2><div class="sfgrid">${v.rows.map((r, i) => `<div class="sftile flip ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="animation-delay:${400 + i * 350}ms"><b class="sfnum">${r.card}</b><span>${esc(r.name)}</span><small>said ${r.claim}${r.lied ? (r.callers.length ? ' · CAUGHT' : ' · got away with it') : ' · honest'}</small>${r.callers.length ? `<small class="sfcall">called by ${r.callers.map(esc).join(', ')}</small>` : ''}<em class="${r.gain < 0 ? 'neg' : ''}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+  if (v.phase === 'claim') h = `${head}<h2>Claim a number</h2><p class="say">Your secret number is on your phone. Claim anything from 1 to 9. Big claims score big, unless someone calls your bluff.</p><p class="sfquick">⚡ Poker face: claim within 5 seconds for +${QUICK}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="c${v.n}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close claims</button>`;
+  if (v.phase === 'call' && v.showdown) h = `${head}<h2>Showdown!</h2><div class="sfshow"><i class="sfsface" data-face="${esc(v.showdown.name)}"></i><div><b>${esc(v.showdown.name)}</b><span>claims</span><b class="sfnum big">${v.showdown.claim}</b></div></div><p class="say">Only the biggest claim can be called. Believe it, or call it and back your call with chips.</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.filter(p => p.name !== v.showdown.name).map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Reveal now</button>`;
+  else if (v.phase === 'call') h = `${head}<h2>Any bluffers?</h2><p class="say">Call one player's claim on your phone, or trust them all.</p><div class="sfgrid">${v.players.map(p => `<div class="sftile ${p.done ? 'in' : ''}"><b class="sfnum">${p.claim}</b><span>${esc(p.name)}</span>${p.done ? '<small>✓ decided</small>' : '<small>thinking…</small>'}</div>`).join('')}</div><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Reveal now</button>`;
+  if (v.phase === 'reveal') h = `${head}<h2>The real numbers</h2><div class="sfgrid">${v.rows.map((r, i) => `<div class="sftile flip ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="animation-delay:${400 + i * 350}ms"><b class="sfnum">${r.card}</b><span>${esc(r.name)}${r.special ? ` <i class="sfbadge" title="${SPECIALS[r.special][1]}">${SPECIALS[r.special][0]}</i>` : ''}${r.quick ? ' <i class="sfbadge">⚡</i>' : ''}</span><small>${r.special === 'wild' ? 'wild card · ' : ''}said ${r.claim}${r.lied ? (r.callers.length ? ' · CAUGHT' : ' · got away with it') : ' · honest'}</small>${r.callers.length ? `<small class="sfcall">called by ${r.callers.map(esc).join(', ')}</small>` : ''}<em class="${r.gain < 0 ? 'neg' : ''}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sf">${h}</div>${scores}</div>`;
 }
+let sfSeen = { key: '', at: 0 }, sfTimer = 0, sfChips = { key: '', n: 1 };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
-  const mine = `<div class="sfmine"><small>Your secret number</small><b>${v.card}</b><small>Keep a straight face.</small></div>`;
+  const sp = v.special ? `<div class="sfspecial"><b>${SPECIALS[v.special.kind][0]} ${SPECIALS[v.special.kind][1]}</b><small>${SPECIALS[v.special.kind][2]}${v.special.peekName ? `: <b>${esc(v.special.peekName)}</b> has a <b>${v.special.peekCard}</b>` : ''}. Secret!</small></div>` : '';
+  const mine = `<div class="sfmine"><small>Your secret number</small><b>${v.card}</b><small>Keep a straight face.</small></div>${sp}`;
   if (v.phase === 'claim') {
     if (v.myClaim !== null) { el.innerHTML = `${mine}<h2>You claimed ${v.myClaim}</h2><p class="say">${v.myClaim === v.card ? 'The honest truth.' : 'Bold. Now act natural.'}</p>`; return; }
-    el.innerHTML = `${mine}<h2>Claim a number</h2><div class="sfpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn ${n === v.card ? '' : 'ghost'}" data-n="${n}">${n}</button>`).join('')}</div><p class="muted">Your real number is highlighted. A claim of ${v.card} is the truth.</p>`;
-    el.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-n]').forEach(x => (x.disabled = true)); send({ type: 'claim', n: Number(b.dataset.n) }); }));
+    if (sfSeen.key !== 'c' + v.n) sfSeen = { key: 'c' + v.n, at: Date.now() };
+    el.innerHTML = `${mine}<h2>Claim a number</h2><p class="sfqbar"><span id="sfq">⚡ +${QUICK} if you claim in 5</span><i id="sfqi"></i></p><div class="sfpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn ${n === v.card ? '' : 'ghost'}" data-n="${n}">${n}</button>`).join('')}</div><p class="muted">Your real number is highlighted. A claim of ${v.card} is the truth.</p>`;
+    el.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-n]').forEach(x => (x.disabled = true)); send({ type: 'claim', n: Number(b.dataset.n), quick: Date.now() - sfSeen.at <= 5200 }); }));
+    clearInterval(sfTimer);
+    const q = el.querySelector('#sfq'), qi = el.querySelector('#sfqi');
+    sfTimer = setInterval(() => { if (!q?.isConnected) return clearInterval(sfTimer); const left = 5 - (Date.now() - sfSeen.at) / 1000; if (left <= 0) { q.textContent = 'Take your time now'; qi.style.width = '0'; q.parentElement.classList.add('gone'); return clearInterval(sfTimer); } q.textContent = `⚡ +${QUICK} if you claim in ${Math.ceil(left)}`; qi.style.width = (left / 5) * 100 + '%'; }, 100);
     return;
   }
   if (v.phase === 'call') {
     if (v.myCall !== null) { el.innerHTML = `${mine}<h2>${v.myCall === 'none' ? 'You trust everyone' : `You called ${esc((v.others.find(o => o.pid === v.myCall) || {}).name || '')}`}</h2><p class="say">Watch the TV for the reveal.</p>`; return; }
-    el.innerHTML = `<p class="tq small">You claimed <b>${v.myClaim}</b>. Who is bluffing?</p><div class="opts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}">${esc(o.name)} says <b>${o.claim}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone</button></div><p class="muted">Catch a liar: +${CATCH}. Call an honest player: −${WRONG}.</p>`;
-    el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-w]').forEach(x => (x.disabled = true)); send({ type: 'call', who: b.dataset.w }); }));
+    if (v.showdown?.me) { el.innerHTML = `${mine}<h2>Showdown: it's you!</h2><p class="say">You claimed ${v.myClaim}. The whole room is deciding whether to believe you. Keep that straight face.</p>`; return; }
+    if (sfChips.key !== 'k' + v.n) sfChips = { key: 'k' + v.n, n: 1 };
+    el.innerHTML = `${sp}<p class="tq small">${v.showdown ? `Showdown! <b>${esc(v.showdown.name)}</b> claims <b>${v.showdown.claim}</b>.` : `You claimed <b>${v.myClaim}</b>. Who is bluffing?`}</p><div class="sfchips"><small>Back your call with</small>${[1, 2, 3].map(n => `<button class="chip ${sfChips.n === n ? 'on' : ''}" data-chips="${n}">${'🪙'.repeat(n)}</button>`).join('')}</div><div class="opts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}">${v.showdown ? '🚨 Call the bluff' : `${esc(o.name)} says <b>${o.claim}</b>`}</button>`).join('')}<button class="opt" data-w="none">${v.showdown ? '🤝 I believe it' : '🤝 I believe everyone'}</button></div><p class="muted" id="sfodds"></p>`;
+    const odds = () => { el.querySelector('#sfodds').textContent = `Catch a liar: +${CATCH * sfChips.n}. Call an honest player: −${WRONG * sfChips.n}.`; };
+    el.querySelectorAll('[data-chips]').forEach(b => (b.onclick = () => { sfChips.n = +b.dataset.chips; el.querySelectorAll('[data-chips]').forEach(x => x.classList.toggle('on', x === b)); odds(); }));
+    odds();
+    el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-w]').forEach(x => (x.disabled = true)); send({ type: 'call', who: b.dataset.w, chips: sfChips.n }); }));
     return;
   }
   if (v.phase === 'reveal') {
