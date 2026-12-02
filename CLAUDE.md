@@ -24,6 +24,11 @@ Add an entry there for anything you ship.
 - Quality sweep before a big release: `node tools/sweep.mjs /tmp/sweep [ids]` (local server; ~1 h for all games): text off
   screen/overlapping at TV-app size, phone screens that scroll, phones redrawn over and over, end screens.
   `test/steady.test.js` (in the normal tests) fails any phone view that changes with time alone.
+- Smoothness comes first (Tom, 2 Dec). Frame-rate sweep: `node tools/perf.mjs /tmp/perf.json [ids]` (local server,
+  ~65 min for all; 8 players, computer slowed 6×). Compare before/after a visual change. `test/tvsteady.test.js` fails
+  a TV view that changes with time alone (a full redraw each tick). Avoid: blur filters or `backdrop-filter` over
+  anything that moves, full-screen moving layers during games, many infinitely animated elements. Settings → Smooth
+  mode (js/smooth.js) turns on by itself on a slow TV and hides decoration (`body.lite`).
 - Tester flags (🚩 on phones; Settings switch, admin-linked TVs, or `?flag`): saved as `report` events with
   `page` = 'flag <phase> r<round>'; read them on the admin page or `party.events where kind='report'`.
 - After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a

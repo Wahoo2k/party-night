@@ -77,7 +77,8 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(false);
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
-        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        // No extra hardware layer (2 Dec, smoothness pass): it made the web view draw every frame into an offscreen
+        // copy of the whole screen first, then draw that copy again. The web view is already GPU-drawn by itself.
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false);
 

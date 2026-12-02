@@ -1676,3 +1676,21 @@ phone pictures in flags came out unstyled (Liar's Deck, while picking cards); ca
 - Liar's Deck still too long: 6 cards each, last call after 24 turns (was 36), 20 s to play (was 35), 6 s to call
   bluff (was 9). Tom's flag showed yesterday's first change had reached his TV.
 Not checked on Tom's TV; the flying callers not seen (bots didn't call in the test run).
+
+## 2026-12-02 · Smoothness pass (Tom: "prioritize a smooth and lag free experience")
+- New frame-rate sweep `tools/perf.mjs`: every game's TV with 8 players on a computer slowed 6×, frames counted at
+  two moments. Before → after: median 46.5 → 54.6 frames a second; screens under 40: 35 → 7; under 30: 15 → 2.
+  (Software drawing exaggerates; numbers are for comparison, not the TV's real rate.)
+- What cost the most, and what changed:
+  - Snow over a game being played (a full-screen moving layer): snow now only on menus, lobby and between games.
+  - Frosted-glass blur behind panels, and the faint drifting shapes under them: gone during games (morning fix).
+  - Blur over the result while answer cards play (Fact or Fib, Who Said That?, Spin & Solve...): dimmed instead.
+  - Spin & Solve wheel shadow was a filter over the whole wheel: now a soft disc under it.
+  - Characters swaying: only the 4 biggest on screen sway; the score row holds still between twirls.
+  - TV screens that rebuilt themselves every tick (GOAT Toss during the toss, Pull It Off's claim timers, my own
+    Straight Face reveal from this morning): now steady; new test `test/tvsteady.test.js` keeps it that way.
+- Smooth mode (`js/smooth.js`, Settings → Screen): Auto by default: the TV counts its own frames and, after two slow
+  stretches (under 40 a second), drops decoration (all swaying, shapes, fireflies, snow, glows) and remembers it.
+  Always / Off by hand. Not tested on a real slow TV.
+- TV app (next build, not live): the web view no longer draws into an extra full-screen hardware layer.
+Not checked on Tom's TV.
