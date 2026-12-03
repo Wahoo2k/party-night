@@ -1746,3 +1746,6 @@ Not checked on Tom's TV. Noise Complaint "how to make it more fun" (61) and keep
 - Doodle Bluff / Tall Tales: the fooled sound no longer uses the slide-whistle sting (82).
 Not done: Picture Charades' look (78, needs new art), typing vs saying it out loud (71, 77: asked Tom), Salad Bowl
 boxes shifting (73) not reproduced. Not checked on Tom's TV.
+- Tom's picks (3 Dec): Salad Bowl and Picture Charades are out loud only (phones no longer take typed guesses; the
+  clue-giver taps who got it). Don't Say It still takes typed guesses. Picture Charades has the late-night stage look
+  (dark stage, warm spotlight, gold) instead of the painted family room.

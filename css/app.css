@@ -4267,3 +4267,8 @@ body.phone .luitem.dragging{position:relative;z-index:5;box-shadow:0 10px 24px #
 .ccmatch{margin:8px 0 0;font-size:clamp(14px,calc(1.3*var(--vw,1vw)),24px);color:#fff;max-width:16vw;text-align:center}
 .ipstage .ipreveal.big .ipstamp{bottom:-5%}
 .fa-voters .sfmini{width:clamp(34px,calc(3.4*var(--vw,1vw)),60px)}
+/* Picture Charades, grown up (Tom, 3 Dec: "less childish", chose the late-night stage): a dark stage under one warm
+   spotlight with gold edges, instead of the painted family room. */
+body[data-game=charades]:not(.phone),.pvbox[data-game=charades]{--panel:#140f24;--line:#ffcf6b;--dim:#e9dfc6;--pat:radial-gradient(ellipse 60% 55% at 50% -5%,#ffd99a55,#0000 70%),linear-gradient(#05040cd0,#0a0716f2),url(../art/bg-show.jpg) center/cover}
+body.onstage[data-game=charades] .tabooclock{border-color:#ffcf6b;box-shadow:0 0 40px #ffcf6b55}
+body.onstage[data-game=charades] .stage .panel h2{font-family:Rubik,Outfit,sans-serif;letter-spacing:.01em;color:#fff3d6}
