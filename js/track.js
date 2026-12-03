@@ -9,6 +9,15 @@ const OFF = !loc || q.has('local') || q.has('demo') || /^(localhost|127\.|\[::1\
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
+// Our own testing: events from this device are marked "team" so the admin page can leave them out. A device is team
+// for good once it hosts on a screen linked to an admin account, opens the admin page, or opens any page with ?team
+// (?team=off undoes it). A phone in a room hosted by such a screen is team only while it is in that room.
+if (q.has('team')) set('cc-team', q.get('team') === 'off' ? '' : '1');
+let roomTeam = false;
+export const isTeam = () => roomTeam || get('cc-team') === '1';
+export function markTeam(on = true) { const cur = get('cc-team'); if (cur === null || (cur === '1') !== !!on) set('cc-team', on ? '1' : ''); }
+export function teamRoom(on) { roomTeam = !!on; }
+
 function sid() {
   let id = get('cc-sid');
   if (!id) { const a = new Uint8Array(12); crypto.getRandomValues(a); id = [...a].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 20); set('cc-sid', id); }
@@ -41,7 +50,7 @@ function flush(leaving) {
 // k: the kind of event. f: g (game id), n (a number), page, label, d (a small object). Device fields ride along.
 export function track(k, f = {}) {
   if (OFF) return;
-  queue.push({ k, ...f, ...device() });
+  queue.push({ k, ...f, ...device(), ...(isTeam() ? { t: 1 } : {}) });
   if (queue.length >= 20) flush(); else if (!timer) timer = setTimeout(flush, 1500);
 }
 if (!OFF && typeof addEventListener === 'function') addEventListener('pagehide', () => flush(true));

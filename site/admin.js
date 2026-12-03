@@ -4,6 +4,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
 import { INFO } from '../js/games/list.js';
 import { PACKS as ALL_PACKS, FREE } from '../js/packs.js';
+import { isTeam, markTeam } from '../js/track.js';
 
 const TFLAGS = SUPABASE_URL + '/functions/v1/party-testflags';
 const OPS = SUPABASE_URL + '/functions/v1/party-ops', FN = SUPABASE_URL + '/functions/v1/party';
@@ -48,6 +49,11 @@ function signedOut(sentTo) {
   if (f2) f2.onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.verifyOtp({ email: sentTo, token: box.querySelector('#cd').value.trim(), type: 'email' }); if (error) { say('That code did not work.', true); signedOut(sentTo); } };
 }
 
+// Whose counts to show: customers (default), our own testing ("team"), or everyone. This browser is marked as team the
+// first time an admin opens this page; the button under the switch changes that.
+const WHO = { customers: 'Customers only', team: 'Us (testing)', all: 'Everyone' };
+let who = (() => { try { return localStorage.getItem('cc-admin-who') || 'customers'; } catch { return 'customers'; } })();
+const teamSet = () => { try { return localStorage.getItem('cc-team') !== null; } catch { return true; } };
 let days = 30, find = '', data = null;
 const table = (heads, rows, empty = 'Nothing yet.') => (rows.length ? `<div class="tw"><table class="t"><thead><tr>${heads.map(h => `<th class="${h[1] || ''}">${esc(h[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${heads[i][1] || ''}">${c ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="note">${esc(empty)}</p>`);
 const tile = (n, label, cls = '') => `<div class="tile"><b class="${cls}">${n}</b><span>${esc(label)}</span></div>`;
@@ -55,7 +61,7 @@ const tile = (n, label, cls = '') => `<div class="tile"><b class="${cls}">${n}</
 async function load() {
   title.textContent = 'Admin';
   if (!data) box.innerHTML = '<p class="note">Loading…</p>';
-  try { data = await call(OPS, 'overview', { days }); }
+  try { data = await call(OPS, 'overview', { days, who }); if (!teamSet()) markTeam(); }
   catch (e) {
     title.textContent = e.status === 403 ? 'Not allowed' : 'Admin';
     box.innerHTML = `<p class="note bad">${esc(e.status === 403 ? 'This email is not on the admin list.' : e.message)}</p><p><button class="btn ghost" id="out">Sign out</button></p>`;
@@ -85,7 +91,11 @@ function draw() {
 
   box.innerHTML = `${msg}
     <div class="ctl"><div class="tabs">${[1, 7, 30, 90].map(n => `<button data-days="${n}" aria-pressed="${days === n}">${n === 1 ? 'Today' : 'Last ' + n + ' days'}</button>`).join('')}</div>
+      <div class="tabs">${Object.entries(WHO).map(([k, t]) => `<button data-who="${k}" aria-pressed="${who === k}">${t}</button>`).join('')}</div>
       <button class="btn ghost small" id="reload">Refresh</button><span class="fine">Signed in as ${esc(d.email)} · Stripe: ${esc(d.stripe)} · <a href="#" id="out">Sign out</a></span></div>
+    <p class="fine">${who === 'customers' ? 'Leaving out our own testing' : who === 'team' ? 'Only our own testing' : 'Customers and our own testing together'}: screens linked to an admin account, phones that joined their games, devices marked as ours, and purchases by admin accounts. ${num(d.totals?.team).toLocaleString()} of ${num(d.totals?.events).toLocaleString()} counts are ours.
+      This device is ${isTeam() ? '<b>ours</b>' : '<b>counted as a customer</b>'} <button class="x" id="mark">${isTeam() ? 'Count it as a customer' : 'Mark it as ours'}</button>
+      <span class="dim">To mark a phone, tablet or private window, open any couchcommotion.com page on it with <code>?team</code> at the end of the address (<code>?team=off</code> undoes it).</span></p>
 
     <h2>Sales <small>website visitors to paying customers</small></h2>
     <div class="tiles">${tile(visitors, 'Site visitors')}${tile(signins, 'Signed in')}${tile(checkouts, 'Checkouts started')}${tile(paid, 'Purchases')}${tile(pct(paid, visitors), 'Visitor → purchase')}${tile(pct(paid, checkouts), 'Checkout → purchase')}${tile(money(cents), 'Sales (before fees)', 'good')}</div>
@@ -154,6 +164,8 @@ function draw() {
   box.querySelector('#out').onclick = e => { e.preventDefault(); sb.auth.signOut(); };
   box.querySelector('#reload').onclick = load;
   box.querySelectorAll('[data-days]').forEach(b => (b.onclick = () => { days = +b.dataset.days; load(); }));
+  box.querySelectorAll('[data-who]').forEach(b => (b.onclick = () => { who = b.dataset.who; try { localStorage.setItem('cc-admin-who', who); } catch { /* private window */ } load(); }));
+  box.querySelector('#mark').onclick = () => { markTeam(!isTeam()); draw(); };
   const fi = box.querySelector('#find'); fi.oninput = () => { find = fi.value; const at = fi.selectionStart; draw(); const n = box.querySelector('#find'); n.focus(); n.setSelectionRange(at, at); };
   const act = async (fn, ok) => { try { await fn(); say(ok); } catch (e) { say(e.message, true); } await load(); scrollTo({ top: 0, behavior: 'smooth' }); };
   box.querySelector('#grant').onsubmit = e => { e.preventDefault(); const em = box.querySelector('#ge').value.trim(), what = box.querySelector('#gw').value; act(() => call(OPS, 'grant', { email: em, what, days: +box.querySelector('#gd').value }), `Given to ${em}.`); };

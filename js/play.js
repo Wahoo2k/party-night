@@ -1,6 +1,6 @@
 // Phone controller page: joins a room, shows whatever the TV sends for this player.
 import { known, info, loaded, load } from './games/lazy.js';
-import { track, watchErrors } from './track.js';
+import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
 import { esc, store as localStore, uid, cleanCode, drawScene } from './ui.js';
@@ -128,6 +128,7 @@ let reportOpen = false, reportSent = false, joinTracked = false, gameNow = null;
 watchErrors('phone', () => gameNow);
 function render(v) {
   gameNow = v && typeof v.game === 'string' && known(v.game) ? v.game : gameNow;
+  if (v) teamRoom(!!v._team);
   if (!joinTracked && v && !['kicked', 'full'].includes(v.phase)) { joinTracked = true; track('join'); }
   document.body.classList.toggle('paused', !!v._paused);
   document.body.classList.toggle('nodraw', !!v._nodraw);

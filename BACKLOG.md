@@ -1785,3 +1785,16 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   as the same element across redraws (place phase 16 → ~45 fps), and reveal pins are drawn on a see-through layer.
 - Still the slowest moment: Pin Drop's reveal opening (map drawn at the new zoom + pins dropping), ~20–30 fps at 6×
   for about 4 seconds. Not checked on Tom's TV.
+
+## 2026-12-03 · Admin page: our own testing kept apart (Tom: "do all that")
+- Every count now carries a yes/no "team" mark (`party.events.team`, new column). Team = a screen linked to an admin
+  account (marks that device for good), any phone while it is in a room hosted by such a screen (`_team` in the
+  phone view; only for that room), a browser that opened the admin page while signed in as an admin, or any page
+  opened with `?team` (`?team=off` undoes it; use it for private windows and phones). No IP addresses, nothing new
+  stored about customers; privacy page has one added sentence.
+- Admin page: Customers only (default) / Us (testing) / Everyone switch over every table; purchases and accounts of
+  `party.admins` emails count as ours. "This device is ours / Count it as a customer" button. `party-ops` v3 deployed.
+- Old counts (29 Nov–3 Dec) re-tagged: every device that signed in, sent a 🚩 flag, joined or hosted a game, or ran
+  our apps = ours (12 devices, 544 of 574 counts). Left as customers: 25 one-off site visits and 4 single "TV opened"
+  from Windows/other browsers (not known to be us).
+- Tests pass. Not checked: the admin page drawn while signed in (checked by Tom's eye or Claude in Chrome next).

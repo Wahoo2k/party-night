@@ -6,7 +6,7 @@ import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
-import { track, watchErrors, flags } from './track.js';
+import { track, watchErrors, flags, markTeam } from './track.js';
 import { setVoiceRate, captions } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
 import { HOLIDAY } from './season.js';
@@ -825,7 +825,9 @@ function moment() {
   if (k !== momentAt) { momentAt = k; momentNow = (SHARE_GAMES.includes(host.gameId) || s.phase === 'over') ? momentOf(host.gameId, game().meta.name, tvView(), { awards: s.phase === 'over' ? host.awards : null }) : null; }
   return momentNow;
 }
-function viewFor(pid) {
+// Phones in a room hosted on an admin-linked screen are marked as our own testing in the admin page's counts.
+function viewFor(pid) { const v = viewFor0(pid); if (owned().admin && v && typeof v === 'object') { markTeam(); v._team = 1; } return v; }
+function viewFor0(pid) {
   if (isAudience(pid)) {
     const me = host.audience.find(a => a.pid === pid);
     return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, players: host.players.map(p => p.name), fan: host.fans?.[pid] || '', reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
@@ -2673,6 +2675,7 @@ logoIntro();
 // screen wants right then, without waiting for the next redraw.
 onAudioReady(() => render());
 // Counts and switches for the admin page (js/track.js): this screen opened, uncaught errors, games turned off.
+if (owned().admin) markTeam();
 track('tv_open'); watchErrors('tv', () => (host.state ? host.gameId : null)); flags(() => { if (!host.state) render(); });
 // While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are
 // playing at the same moment.

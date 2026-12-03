@@ -1,6 +1,8 @@
 // Couch Commotion operations: usage counts from the TV, phones and website; the switches the admin page controls
 // (games turned off, a banner message); and the admin page's own numbers. Counts hold no names and no email: an
-// event is a kind, a time, a random id for the screen it came from, and a few short labels.
+// event is a kind, a time, a random id for the screen it came from, and a few short labels. "team" marks our own
+// testing (screens linked to an admin account, phones in their rooms, devices marked from the admin page), so the
+// admin page can show customers only.
 import postgres from "npm:postgres@3.4.5";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
@@ -58,8 +60,8 @@ Deno.serve(async (req) => {
       for (const e of list) {
         if (!KINDS.includes(e?.k)) continue;
         const data = e.d && typeof e.d === "object" && JSON.stringify(e.d).length <= 600 ? e.d : null;
-        await sql`insert into party.events (kind, sid, game, n, dev, os, app, page, label, data)
-                  values (${e.k}, ${sid}, ${short(e.g, 24)}, ${Number.isFinite(+e.n) ? Math.round(+e.n) : null}, ${short(e.dev, 12)}, ${short(e.os, 16)}, ${short(e.app, 16)}, ${short(e.page, 40)}, ${short(e.label, e.k === "report" ? 500 : 160)}, ${data ? sql.json(data) : null})`.catch(() => {});
+        await sql`insert into party.events (kind, sid, game, n, dev, os, app, page, label, data, team)
+                  values (${e.k}, ${sid}, ${short(e.g, 24)}, ${Number.isFinite(+e.n) ? Math.round(+e.n) : null}, ${short(e.dev, 12)}, ${short(e.os, 16)}, ${short(e.app, 16)}, ${short(e.page, 40)}, ${short(e.label, e.k === "report" ? 500 : 160)}, ${data ? sql.json(data) : null}, ${e.t === 1})`.catch(() => {});
       }
       return json(req, { ok: true, flags: await flags() });
     }
@@ -79,42 +81,49 @@ Deno.serve(async (req) => {
       const days = Math.min(90, Math.max(1, Number(b.days) || 30));
       const since = sql`now() - make_interval(days => ${days})`;
       const day = sql`(at at time zone ${TZ})::date`;
+      // Whose counts: customers only (the default), our own testing only, or everyone. Purchases by admin accounts
+      // count as ours.
+      const who = ["all", "team"].includes(b.who) ? b.who : "customers";
+      const ev = who === "team" ? sql`and team` : who === "customers" ? sql`and not team` : sql``;
+      const mine = sql`(select u.id from auth.users u join party.admins a on lower(u.email) = a.email)`;
+      const pu = who === "team" ? sql`and user_id in ${mine}` : who === "customers" ? sql`and user_id not in ${mine}` : sql``;
+      const us = who === "team" ? sql`where m.user_id in ${mine}` : who === "customers" ? sql`where m.user_id not in ${mine}` : sql``;
       const [funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share, errors, reports, users, purchases, fl, totals] = await Promise.all([
         sql`select ${day} as day, count(distinct sid) filter (where kind = 'view') as visitors, count(distinct sid) filter (where kind = 'tv_open') as screens,
                    count(distinct sid) filter (where kind = 'signin') as signins, count(*) filter (where kind = 'checkout') as checkouts
-            from party.events where at > ${since} and kind in ('view','tv_open','signin','checkout') group by 1 order by 1 desc`,
+            from party.events where at > ${since} ${ev} and kind in ('view','tv_open','signin','checkout') group by 1 order by 1 desc`,
         sql`select (created_at at time zone ${TZ})::date as day, count(*) as paid, coalesce(sum(case when status = 'refunded' then 0 else case item when 'bundle' then 2499 when 'pass_night' then 499 when 'pass_year' then 1999 else 999 end end), 0) as cents
-            from party.purchases where livemode and stripe_session is not null and created_at > now() - make_interval(days => ${days}) group by 1 order by 1 desc`,
-        sql`select item, count(*) as n, count(*) filter (where status = 'refunded') as refunded from party.purchases where livemode and stripe_session is not null and created_at > now() - make_interval(days => ${days}) group by 1 order by 2 desc`,
+            from party.purchases where livemode and stripe_session is not null and created_at > now() - make_interval(days => ${days}) ${pu} group by 1 order by 1 desc`,
+        sql`select item, count(*) as n, count(*) filter (where status = 'refunded') as refunded from party.purchases where livemode and stripe_session is not null and created_at > now() - make_interval(days => ${days}) ${pu} group by 1 order by 2 desc`,
         sql`select game, count(*) filter (where kind = 'start') as starts, round(avg(n) filter (where kind = 'start'), 1) as players, count(*) filter (where kind = 'end') as finished,
                    count(*) filter (where kind = 'quit') as quit, count(*) filter (where kind = 'try') as tries, count(*) filter (where kind = 'lock') as locks,
                    count(distinct sid) filter (where kind = 'unlock') as unlocks, count(*) filter (where kind = 'error') as errors,
                    round(avg((data->>'secs')::numeric) filter (where kind = 'end') / 60, 1) as minutes
-            from party.events where at > ${since} and game is not null and kind in ('start','end','quit','try','lock','unlock','error') group by 1 order by 2 desc`,
+            from party.events where at > ${since} ${ev} and game is not null and kind in ('start','end','quit','try','lock','unlock','error') group by 1 order by 2 desc`,
         // Phones that scanned a locked game's code and then paid: which game sent them.
         sql`select u.game, count(distinct u.sid) as n from party.events u join party.events p on p.sid = u.sid and p.kind = 'bought' and p.at > u.at
-            where u.kind = 'unlock' and u.game is not null and u.at > ${since} group by 1`,
-        sql`select coalesce(dev,'?') as dev, coalesce(os,'?') as os, coalesce(app,'?') as app, count(distinct sid) as n from party.events where kind = 'tv_open' and at > ${since} group by 1,2,3 order by 4 desc`,
-        sql`select coalesce(dev,'?') as dev, coalesce(os,'?') as os, coalesce(app,'?') as app, count(distinct sid) as n from party.events where kind = 'join' and at > ${since} group by 1,2,3 order by 4 desc`,
-        sql`select coalesce(page,'?') as page, count(*) as views, count(distinct sid) as visitors from party.events where kind = 'view' and at > ${since} group by 1 order by 2 desc limit 30`,
-        sql`select coalesce(label,'?') as label, count(*) as n, count(distinct sid) as visitors from party.events where kind = 'click' and at > ${since} group by 1 order by 2 desc limit 40`,
-        sql`select count(distinct sid) as n from party.events where kind = 'view' and at > ${since} and data->>'from' = 'share'`,
+            where u.kind = 'unlock' and u.game is not null and u.at > ${since} ${who === "team" ? sql`and u.team` : who === "customers" ? sql`and not u.team` : sql``} group by 1`,
+        sql`select coalesce(dev,'?') as dev, coalesce(os,'?') as os, coalesce(app,'?') as app, count(distinct sid) as n from party.events where kind = 'tv_open' and at > ${since} ${ev} group by 1,2,3 order by 4 desc`,
+        sql`select coalesce(dev,'?') as dev, coalesce(os,'?') as os, coalesce(app,'?') as app, count(distinct sid) as n from party.events where kind = 'join' and at > ${since} ${ev} group by 1,2,3 order by 4 desc`,
+        sql`select coalesce(page,'?') as page, count(*) as views, count(distinct sid) as visitors from party.events where kind = 'view' and at > ${since} ${ev} group by 1 order by 2 desc limit 30`,
+        sql`select coalesce(label,'?') as label, count(*) as n, count(distinct sid) as visitors from party.events where kind = 'click' and at > ${since} ${ev} group by 1 order by 2 desc limit 40`,
+        sql`select count(distinct sid) as n from party.events where kind = 'view' and at > ${since} ${ev} and data->>'from' = 'share'`,
         sql`select coalesce(label,'?') as message, coalesce(page,'?') as place, game, coalesce(os,'?') as os, coalesce(app,'?') as app, count(*) as n, count(distinct sid) as screens, max(at) as last
-            from party.events where kind = 'error' and at > ${since} group by 1,2,3,4,5 order by max(at) desc limit 60`,
-        sql`select at, label as text, game, page as place, os, app from party.events where kind = 'report' and at > ${since} order by at desc limit 60`,
+            from party.events where kind = 'error' and at > ${since} ${ev} group by 1,2,3,4,5 order by max(at) desc limit 60`,
+        sql`select at, label as text, game, page as place, os, app from party.events where kind = 'report' and at > ${since} ${ev} order by at desc limit 60`,
         sql`select u.id, u.email, m.first_at as created_at, m.seen_at as last_sign_in_at,
                    (select coalesce(json_agg(json_build_object('id', p.id, 'item', p.item, 'status', p.status, 'at', p.created_at, 'ends', p.period_end, 'gift', p.gift_code is not null or p.stripe_session is null, 'live', p.livemode, 'stripe', p.stripe_payment_intent is not null) order by p.created_at), '[]'::json) from party.purchases p where p.user_id = u.id) as purchases,
                    (select count(*) from party.tvs t where t.user_id = u.id and t.removed_at is null) as screens,
                    (select max(t.playing_at) from party.tvs t where t.user_id = u.id) as last_played
-            from party.members m join auth.users u on u.id = m.user_id
+            from party.members m join auth.users u on u.id = m.user_id ${us}
             order by m.first_at desc limit 500`,
-        sql`select count(*) as n from party.purchases where livemode and stripe_session is not null`,
+        sql`select count(*) as n from party.purchases where livemode and stripe_session is not null ${pu}`,
         flags(),
-        sql`select count(*) as events, min(at) as first from party.events`,
+        sql`select count(*) as events, min(at) as first, count(*) filter (where team) as team from party.events`,
       ]);
       // Old counts are dropped after a year.
       sql`delete from party.events where at < now() - interval '365 days'`.catch(() => {});
-      return json(req, { days, email: admin.email, funnel: funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share: share[0]?.n || 0, errors, reports, users, allSales: purchases[0]?.n || 0, flags: fl, totals: totals[0], stripe: STRIPE ? (/_test_/.test(STRIPE) ? "test" : "live") : "off", packs: PACKS, cents: CENTS });
+      return json(req, { days, who, email: admin.email, funnel: funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share: share[0]?.n || 0, errors, reports, users, allSales: purchases[0]?.n || 0, flags: fl, totals: totals[0], stripe: STRIPE ? (/_test_/.test(STRIPE) ? "test" : "live") : "off", packs: PACKS, cents: CENTS });
     }
 
     if (b.action === "setflags") {
