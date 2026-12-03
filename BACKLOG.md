@@ -1769,3 +1769,9 @@ boxes shifting (73) not reproduced. Not checked on Tom's TV.
 7. Drag to reorder: no other game orders a list (Top Spot is typed answers), so nothing to add.
 8. The guessed word shows big: Don't Say It; Word Turf shows the card just turned (team card, bystander, the trap).
 Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. Not on Tom's TV.
+
+## 2026-12-03 · Hue Knew? pictures, Don't Say It out loud
+- Hue Knew?: ten more drawings to color (sailboat, teapot, owl, lighthouse, turtle, apple tree, snail, train engine,
+  mushroom, cat; 28 in all) and ten more "you know this color" things (banana, pumpkin, lime, traffic cone,
+  cherries, grapes, jeans, pine tree, fire truck, peach; 26 in all). Drawings checked as pictures.
+- Don't Say It is out loud only now too (Tom's yes), like Salad Bowl and Picture Charades.
