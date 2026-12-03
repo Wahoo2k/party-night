@@ -21,6 +21,7 @@
 import { drawScene } from './js/ui.js';
 drawScene(document.getElementById('sky'));
 const q = location.search;
+if (new URLSearchParams(q).has('team')) import('./js/track.js');   // ?team marks this device as ours (admin page)
 if (new URLSearchParams(q).has('code')) location.replace('play.html' + q);
 // A visitor on a computer with no room code is probably here to find out what this is: show them the website.
 // Phones and TVs stay on this page, where joining and hosting are one tap away.
