@@ -1,8 +1,10 @@
 // Werewolf: pure game engine (runs on the TV/host) plus TV and phone renderers.
 // The host owns the state. Phones only send actions and render the view they are sent.
+import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 
 export const meta = {
+  readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
   id: 'werewolf',
   name: 'Werewolf',
   min: 5,
@@ -327,8 +329,8 @@ export function renderTV(v, el) {
   if (v.phase === 'day') h = `<h2>Morning ${v.round}</h2><p class="say">${esc(v.morning)}</p><p class="clock">${mmss(v.left)}</p><p class="muted">Talk it over. Who's been too quiet? Who's pointing fingers? Your phone has tips for your role. Voting starts when the clock runs out.</p><button class="btn" data-host="next">Start the vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote</h2><p class="say">Vote on your phone for who leaves the village. Most votes is out. A tie means nobody leaves.</p>${progress}<button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'verdict') h = `<h2>The verdict</h2><p class="say">${esc(v.verdict.text)}</p><div class="tally">${v.verdict.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('') || '<div>No votes</div>'}</div><button class="btn" data-host="next">Continue</button>`;
-  if (v.phase === 'over') h = `<img class="endscene" src="art/werewolf-${v.winner === 'V' ? 'village' : 'wolves'}.jpg" alt="" onerror="this.remove()"><h2 class="${v.winner === 'V' ? 'win' : 'lose'}">${v.winner === 'V' ? 'The village wins' : 'The werewolves win'}</h2>${v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : ''}<div class="wwstory"><h3>How it happened</h3>${v.log.map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  const reveal = v.reveal ? `<div class="reveal-card ${v.fresh ? 'flip' : 'shown'}" style="--rc:${ROLES[v.reveal.role].color}"><div class="rc-inner"><div class="rc-back"></div><div class="rc-front"><svg viewBox="0 0 100 100">${roleIcon(v.reveal.role)}</svg><b>${esc(v.reveal.name)}</b><span>${ROLES[v.reveal.role].name}</span></div></div></div>` : '';
+  if (v.phase === 'over') h = `${revealStageQ(v.players.filter(p => p.role === 'W').map(p => p.name), v.winner === 'V' ? 'Caught' : 'Got away', v.winner === 'V', '<span class="ipemoji">🐺</span>', 'were the werewolves')}<img class="endscene" src="art/werewolf-${v.winner === 'V' ? 'village' : 'wolves'}.jpg" alt="" onerror="this.remove()"><h2 class="${v.winner === 'V' ? 'win' : 'lose'}">${v.winner === 'V' ? 'The village wins' : 'The werewolves win'}</h2>${v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : ''}<div class="wwstory"><h3>How it happened</h3>${v.log.map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  const reveal = v.reveal ? `<div class="reveal-card ${v.fresh ? 'flip' : 'shown'}" style="--rc:${ROLES[v.reveal.role].color}"><div class="rc-inner"><div class="rc-back"></div><div class="rc-front"><svg viewBox="0 0 100 100">${roleIcon(v.reveal.role)}</svg><b>${esc(v.reveal.name)}</b><span>${ROLES[v.reveal.role].name}</span></div></div><span class="kostamp rcko">Out</span></div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'night' ? 'dim' : ''}">${reveal}${h}</div>${roster}</div>`;
 }
 
@@ -383,3 +385,8 @@ export function phoneHelp(v) {
   const now = { roles: 'Press and HOLD the card to see your secret role. Hide your screen. Then tap “I’ve seen it”.', night: v.saw ? 'You have your answer. Remember it and wait for morning.' : { W: 'Tap who the wolves remove tonight. Agree with your pack.', S: 'Tap one player to find out if they are a werewolf.', D: 'Tap one player to protect tonight.', V: 'Tap who you suspect. Everyone taps, so your choice stays secret.' }[v.role], day: 'Talk out loud with everyone: who is lying? Nothing to tap yet.', vote: 'Tap the player you want voted out.', verdict: 'Watch the TV to see who was voted out.' }[v.phase];
   return { now, wait: v.phase === 'day' || v.phase === 'verdict' || (v.phase === 'night' && !!v.saw), goal, role, steps };
 }
+
+// Who has to be Ready before the day's talk ends: the living.
+export const readyWho = s => s.players.filter(p => p.alive).map(p => p.pid);
+
+const revealStageQ = (n, st, g, art, sub) => revealStage(n, st, g, art, sub, 'Who were the wolves?');

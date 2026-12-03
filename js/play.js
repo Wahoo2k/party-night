@@ -225,6 +225,9 @@ function render(v) {
   const G = loaded(v.game);
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
   typed?.(wrap);
+  // "Ready" for a talk-it-over step (the TV moves on once everyone still in has tapped it)
+  if (v._ready && !v._listen) wrap.insertAdjacentHTML('beforeend', v._ready.mine ? `<p class="readyline">✓ Ready · ${v._ready.n} of ${v._ready.of}</p>` : `<button class="btn readybtn" id="readybtn">🗳️ Ready to vote <small>${v._ready.n} of ${v._ready.of}</small></button>`);
+  wrap.querySelector('#readybtn')?.addEventListener('click', e => { e.currentTarget.disabled = true; e.currentTarget.classList.add('picked'); send({ type: '_talkready' }); });
   if (seenSig) settleRedraw(wrap, seenSig);
   // Tests only (?local&autoplay): this phone plays like a bot, so whole games can be run with a real phone in them.
   if (params.has('local') && params.has('autoplay')) { autoV = v; autoG = G; if (!autoT) autoT = setInterval(() => { try { const a = autoG?.botAct?.(autoV, Math.random); if (a) send(a); } catch {} }, 1500); }
@@ -820,3 +823,12 @@ function sigsOf(root) { const m = new Set(); for (const e of root.querySelectorA
 function settleRedraw(root, seen) {
   try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target, tm = a.effect?.getTiming?.(); if (t instanceof Element && tm && tm.iterations !== Infinity && (tm.delay || 0) <= 60 && seen.has(sigOf(t))) a.finish(); } } catch {}
 }
+
+// Every choice on a phone shows it took (3 Dec, Tom): the tapped answer lights up and the others in the same list go
+// dim until the screen moves on. A list where several can be tapped (hearts) is marked data-multi and left alone.
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('#app .opts > button, #app .opts > .opt');
+  if (!b || b.disabled) return;
+  const list = b.parentElement; if (!list || list.hasAttribute('data-multi')) return;
+  list.querySelectorAll(':scope > button, :scope > .opt').forEach(x => { x.classList.toggle('picked', x === b); x.classList.toggle('dimmed', x !== b); });
+}, true);

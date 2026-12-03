@@ -838,7 +838,7 @@ function viewFor(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...(openHold ? { _listen: true } : {}), ...clockFor(), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
+  return { ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -962,6 +962,26 @@ const viewKey = v => JSON.stringify({ ...v, left: 0 });
 // Games that talk to our server from the TV (A to Boom's word bank): they get a way to call it. Never from test pages.
 const LOCAL_TV = /[?&](local|demo)\b/.test(location.search) || /^(localhost|127\.)/.test(location.hostname);
 const wordsFn = body => fetch(PARTY_FN + '-words', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PARTY_KEY }, body: JSON.stringify({ ...body, ...(body.action === 'add' ? { tv: tvId() } : {}) }) }).then(r => (r.ok ? r.json() : null));
+// "Ready" on the phones for talk-it-over steps (Tom, 3 Dec, from Imposter to the other hidden-role games): a game lists
+// the steps in meta.readyPhases; once every player who is still in has tapped Ready, the game moves on as if the
+// remote's Next had been pressed. A game can say who counts with readyWho(s) (Werewolf: the living).
+let readyKey = '', readySet = new Set();
+function readyStep() { const s = host.state, G = s && game(); return s && G?.meta?.readyPhases?.includes(s.phase) ? `${host.gameId}|${s.phase}|${s.round ?? ''}|${s.day ?? ''}|${s.r ?? ''}|${s.t ?? ''}` : ''; }
+function readyWhoNow() { const s = host.state, G = game(); try { const w = G.readyWho?.(s); if (Array.isArray(w)) return w; } catch {} return host.players.map(p => p.pid); }
+function readyFor(pid) {
+  const k = readyStep(); if (!k) return {};
+  if (k !== readyKey) { readyKey = k; readySet = new Set(); }
+  const who = readyWhoNow(); if (!who.includes(pid)) return {};
+  return { _ready: { mine: readySet.has(pid), n: who.filter(x => readySet.has(x) || String(x).startsWith('bot-')).length, of: who.length } };
+}
+function readyTap(pid) {
+  const k = readyStep(); if (!k) return;
+  if (k !== readyKey) { readyKey = k; readySet = new Set(); }
+  readySet.add(pid);
+  const who = readyWhoNow();
+  if (who.length && who.every(x => readySet.has(x) || String(x).startsWith('bot-'))) { readyKey = ''; hostAction('next'); }
+  else sendViews();
+}
 function changed() {
   try { if (host.state) game()?.onTv?.(host.state, { wordsFn, local: LOCAL_TV }); } catch {}
   // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
@@ -1237,7 +1257,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
-  if (['_pose', '_drawface', '_photo', '_comeback', '_crank', '_kid', '_flag'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
+  if (['_pose', '_drawface', '_photo', '_comeback', '_crank', '_kid', '_flag', '_talkready'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
   if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
@@ -2328,6 +2348,7 @@ async function flagShot(f) {
 function partyAct(pid, a) {
   const p = host.players.find(x => x.pid === pid);
   if (!p) return;
+  if (a.type === '_talkready') return readyTap(pid);
   // 🚩 Flag this (Tom, 1 Dec): a tester marks a moment. The TV adds where the game was and saves it with the player
   // reports (admin page); no names are sent, only what they typed and the game's step.
   if (a.type === '_flag' && FLAG_ON()) {

@@ -1,6 +1,7 @@
 // Yes, No, Maybe: the Host knows a secret word and answers yes/no questions with taps on their phone.
 // Everyone else asks questions out loud to find it before time runs out. But one player, the Mole,
 // secretly knows the word too and steers the group. Find the word, then find the Mole. 
+import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { WORDS } from './imposter.js';
 
@@ -141,6 +142,7 @@ export function renderTV(v, el) {
   if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes, No, Maybe, So close, or Way off.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
   if (v.phase === 'ask') h += `<p class="cat">Category</p><div class="cq">${esc(v.cat)}</div><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say center">Ask <b>${esc(v.host)}</b> yes-or-no questions out loud!</p>${tokenRow(v.tokens, v.log)}<button class="btn ghost" data-host="next">Give up</button>`;
   if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
+  if (v.phase === 'end' && v.result.found) h += revealStageQ(v.mole, v.result.caught ? 'Caught' : 'Got away', v.result.caught, '<span class="ipemoji">🕵️</span>', 'was the Mole');
   if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
@@ -166,3 +168,5 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-by]').forEach(b => (b.onclick = () => { picking = false; send({ type: 'found', by: b.dataset.by }); }));
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', target: b.dataset.v })));
 }
+
+const revealStageQ = (n, st, g, art, sub) => revealStage(n, st, g, art, sub, 'Who was the Mole?');

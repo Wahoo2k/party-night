@@ -4272,3 +4272,33 @@ body.phone .luitem.dragging{position:relative;z-index:5;box-shadow:0 10px 24px #
 body[data-game=charades]:not(.phone),.pvbox[data-game=charades]{--panel:#140f24;--line:#ffcf6b;--dim:#e9dfc6;--pat:radial-gradient(ellipse 60% 55% at 50% -5%,#ffd99a55,#0000 70%),linear-gradient(#05040cd0,#0a0716f2),url(../art/bg-show.jpg) center/cover}
 body.onstage[data-game=charades] .tabooclock{border-color:#ffcf6b;box-shadow:0 0 40px #ffcf6b55}
 body.onstage[data-game=charades] .stage .panel h2{font-family:Rubik,Outfit,sans-serif;letter-spacing:.01em;color:#fff3d6}
+body.phone .opts > .dimmed:not(.picked){opacity:.45}
+.vslam{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:6px}
+.vslam .sfmini{width:clamp(28px,calc(2.8*var(--vw,1vw)),50px)}
+.vslam .fa-slam{animation:faslam .45s calc(var(--d,0s) + var(--j) * .14s) cubic-bezier(.3,1.6,.5,1) both}
+.dbpick .dbslam{animation:faslam .45s cubic-bezier(.3,1.6,.5,1) both}
+.rv-votes .dbslam{animation:faslam .45s cubic-bezier(.3,1.6,.5,1) both;vertical-align:middle;margin:0 2px}
+.spwho{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.suspects .chip .fa-voters{display:inline-flex;margin:0 0 0 6px;min-height:0;vertical-align:middle}
+.suspects .chip .fa-voters .sfmini{width:clamp(22px,calc(2.2*var(--vw,1vw)),38px)}
+body.phone .readybtn{margin-top:14px;width:100%}body.phone .readybtn small{opacity:.7;font-weight:600;margin-left:6px}
+body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weight:800}
+.ipfront .ipemoji{font-size:clamp(70px,calc(9*var(--vw,1vw)),170px);line-height:1}
+.ipstage.quick{animation-duration:3.3s}
+.ipstage.quick .ipq{animation-duration:1s;animation-delay:0s}
+.ipstage.quick .ipreveal.big{animation-delay:.1s}
+.ipstage.quick .ipreveal.big .ipcard{animation-delay:.8s}
+.ipstage.quick .ipreveal.big .ipstamp{animation-delay:1.6s}
+.ipback .ipmoney{font:900 clamp(30px,calc(4*var(--vw,1vw)),72px)/1 Rubik,Outfit,sans-serif;color:#1f8f4e}
+/* Knocked out (3 Dec, from Last One Standing to A to Boom, Werewolf and Million Ladder): the player's character
+   shakes, goes grey and gets a red stamp. */
+.kocard{position:relative;display:inline-grid;justify-items:center;gap:4px;margin:6px auto;animation:lodead .9s .2s both}
+.kocard .ipbig{width:clamp(70px,calc(8*var(--vw,1vw)),150px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--pc,#232a5c);display:grid;place-items:center}
+.kocard .ipbig img{width:100%;height:100%;object-fit:cover}
+.kocard b{font:900 clamp(18px,calc(2*var(--vw,1vw)),36px)/1 Rubik,Outfit,sans-serif;color:#fff}
+.kocard .kostamp{position:absolute;left:50%;top:42%;translate:-50% -50%;rotate:-12deg;padding:4px 14px;border:5px solid #ff3b30;border-radius:10px;color:#ff3b30;background:#1a0608e6;font:900 clamp(20px,calc(2.4*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;animation:lostamp .45s .6s cubic-bezier(.3,1.6,.5,1) both}
+.reveal-card{position:relative}
+.reveal-card .rcko{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-12deg;padding:4px 14px;border:5px solid #ff3b30;border-radius:10px;color:#ff3b30;background:#1a0608e6;font:900 clamp(20px,calc(2.4*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;animation:lostamp .45s 1.6s cubic-bezier(.3,1.6,.5,1) both;z-index:3}
+.reveal-card.shown .rcko{animation:none}
+.gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
+.gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}

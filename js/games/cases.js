@@ -2,6 +2,7 @@
 // and after each batch a mysterious buyer makes one offer to everyone still holding. Each player decides in secret:
 // deal, or keep going? At the end every player's own case is opened.
 // Our own name, look and phrasing (inspired by classic TV case-opening shows).
+import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 
 export const meta = {
@@ -239,6 +240,7 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') h += `<h2>Case ${v.lastOpened.i + 1}: <span class="${v.lastOpened.value >= 25000 ? 'lose' : 'win'}">${money(v.lastOpened.value)}</span></h2><p class="say">${v.lastOpened.value >= 25000 ? 'Ouch. That one is gone.' : 'Good one to lose.'}</p>${grid}`;
   if (v.phase === 'offer') h += `<div class="offercard"><p>☎ The buyer offers everyone still holding</p><b>${money(v.offer)}</b><small>points</small></div><p class="say center">${v.round >= v.rounds ? 'Last offer. Deal, or open your case?' : 'Deal, or keep going? Decide on your phone.'}</p>${chips(v.people.filter(p => p.holding).map(p => `${esc(p.name)}${p.chose ? ' ✓' : ' ✏️'}`))}${v.offers.length > 1 ? `<p class="muted center">Offers so far: ${v.offers.map(money).join(' → ')}</p>` : ''}`;
   if (v.phase === 'dealt') h += `<h2>${v.took.length ? 'Deal!' : 'No deal!'}</h2>${v.took.length ? `<p class="say">Sold for <b>${money(v.offer)}</b>:</p>${chips(v.took.map(esc), 'locked')}` : '<p class="say">Nobody sells. Everybody keeps going.</p>'}${v.stay.length && v.took.length ? `<p class="say" data-beat="1">Still holding:</p><div data-beat="1">${chips(v.stay.map(esc))}</div>` : ''}`;
+  if (v.phase === 'finale') h += momentStage(`${v.fin.name}'s case`, '<span class="ipemoji">💼</span>', `<i class="ipbig" data-face="${esc(v.fin.name)}"></i><b class="ipmoney">${money(v.fin.value)}</b>`, v.fin.deal === null ? 'Held on' : v.fin.deal >= v.fin.value ? 'Good deal' : 'Sold too soon', v.fin.deal === null || v.fin.deal >= v.fin.value, true);
   if (v.phase === 'finale') h += `<h2><b>${esc(v.fin.name)}</b>'s case: <span class="win">${money(v.fin.value)}</span></h2><p class="say">${v.fin.deal === null ? `${esc(v.fin.name)} held on and wins ${money(v.fin.value)}.` : v.fin.deal >= v.fin.value ? `Sold for ${money(v.fin.deal)}. Good deal!` : `Sold for ${money(v.fin.deal)}. Sold too soon!`}</p>${grid}`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${money(p.score)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const scores = `<div class="scores"><h3>Scores</h3>${v.people.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.deal !== null ? money(p.deal) : v.scores.find(x => x.name === p.name)?.score ? money(v.scores.find(x => x.name === p.name).score) : '💼'}</b></div>`).join('')}</div>`;

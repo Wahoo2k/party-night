@@ -1749,3 +1749,23 @@ boxes shifting (73) not reproduced. Not checked on Tom's TV.
 - Tom's picks (3 Dec): Salad Bowl and Picture Charades are out loud only (phones no longer take typed guesses; the
   clue-giver taps who got it). Don't Say It still takes typed guesses. Picture Charades has the late-night stage look
   (dark stage, warm spotlight, gold) instead of the painted family room.
+
+## 2026-12-03 · Today's principles carried to more games (Tom: "do 1-8")
+1. Full-screen reveal (js/reveal.js revealStage / momentStage): Werewolf and Quick Night end ("Who were the wolves?"),
+   Yes, No, Maybe's Mole, each case opened in Pick a Case's finale (a quicker version), Going Once's winner.
+   Spin & Solve's final and Million Ladder already have their own one-at-a-time reveals; left as they are.
+2. Voters' characters slam onto what they picked: Fill in the Funny, Caption This, Doodle Bluff, Tall Tales,
+   Noise Complaint, House Divided (under YES / NO), Who Said That? (on the suspect they guessed). Show of Hands
+   already had it.
+3. Every phone: a tapped answer in a list lights up and the others dim (lists where several can be tapped, like
+   Sketch Telephone's hearts, are left alone).
+4. "Ready to vote" on phones for talk steps: Werewolf and Quick Night (living players), Act Natural. Shared in
+   js/tv.js (meta.readyPhases, readyWho); the TV moves on when everyone still in is ready. Yes, No, Maybe has no
+   talk step.
+5. Speed bonus: Fact or Fib and Who Said That? (up to +50%), Hue Knew? (up to +25% for a 70%+ match). Million
+   Ladder left out: its rungs are fixed amounts.
+6. Knocked out: A to Boom's BOOM shows the player's character with an OUT stamp; Werewolf's role card gets an OUT
+   stamp. Million Ladder's falls already show in its answer cards.
+7. Drag to reorder: no other game orders a list (Top Spot is typed answers), so nothing to add.
+8. The guessed word shows big: Don't Say It; Word Turf shows the card just turned (team card, bystander, the trap).
+Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. Not on Tom's TV.

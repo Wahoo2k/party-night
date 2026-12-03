@@ -2,6 +2,7 @@
 // cards and answers with two of them, in order. The TV plays each pair out loud, then everyone votes for the
 // funniest one. (A pick-two-sounds party game, with our own name, prompts, sounds and look.)
 import { audPick, audMine, audFav, audCount } from './aud.js';
+import { voterFaces } from '../reveal.js';
 import { esc } from '../ui.js';
 import { rec } from '../recorded.js';
 import { CARDS, PROMPTS } from './sound-bank.js';
@@ -137,7 +138,7 @@ export function tvView(s, now = Date.now()) {
   const combos = () => s.order.map((pid, i) => ({ letter: L[i], cards: s.picks[pid].map(card) }));
   if (s.phase === 'play') { v.at = s.at; v.playAt = s.playAt + s.at * eachMs(s); v.count = s.order.length; v.combo = combos()[s.at]; }
   if (s.phase === 'vote') { v.combos = combos(); v.players = s.players.map(p => ({ name: p.name, done: !!s.votes[p.pid] })); }
-  if (s.phase === 'reveal') v.combos = combos().map((c, i) => ({ ...c, name: nameOf(s, s.order[i]), votes: s.result.votes[s.order[i]], boos: s.result.boos?.[s.order[i]] || 0, got: s.result.got[s.order[i]], win: s.result.winners.includes(s.order[i]) })).sort((a, b) => b.votes - a.votes);
+  if (s.phase === 'reveal') v.combos = combos().map((c, i) => ({ ...c, name: nameOf(s, s.order[i]), votes: s.result.votes[s.order[i]], voters: s.players.filter(p => s.votes[p.pid] === s.order[i]).map(p => p.name), boos: s.result.boos?.[s.order[i]] || 0, got: s.result.got[s.order[i]], win: s.result.winners.includes(s.order[i]) })).sort((a, b) => b.votes - a.votes);
   return v;
 }
 export function phoneView(s, pid) {
@@ -177,7 +178,7 @@ export function renderTV(v, el) {
     if (v.phase === 'vote') { playPair('', []); h = `${head}<p class="skvote now">🗳️ Vote for the funniest on your phone, then throw a 🍅 at the worst</p><div class="ncgrid">${v.combos.map(c => `<div class="nctile"><em>${c.letter}</em>${pairHtml(c)}</div>`).join('')}</div>${roster}<button class="btn ghost" data-host="next">Show the votes</button>`; }
     if (v.phase === 'reveal') {
       const w = v.combos.find(c => c.win);
-      h = `${head}<div class="ncgrid rev">${v.combos.map((c, i) => `<div class="nctile ${c.win ? 'win' : ''}" style="animation-delay:${(v.combos.length - 1 - i) * 500}ms"><em>${c.letter}</em>${pairHtml(c)}<p><b>${esc(c.name)}</b> · ${c.votes} vote${c.votes === 1 ? '' : 's'}${c.boos ? ` · ${'🍅'.repeat(Math.min(c.boos, 5))}` : ''}${c.got ? ` <span class="${c.got < 0 ? 'neg' : ''}">${c.got > 0 ? '+' : ''}${c.got}</span>` : ''}</p></div>`).join('')}</div><button class="btn ghost" data-host="next">${v.n >= v.max ? 'Finish' : 'Next prompt'}</button>`;
+      h = `${head}<div class="ncgrid rev">${v.combos.map((c, i) => `<div class="nctile ${c.win ? 'win' : ''}" style="animation-delay:${(v.combos.length - 1 - i) * 500}ms"><em>${c.letter}</em>${pairHtml(c)}<p><b>${esc(c.name)}</b> · ${c.votes} vote${c.votes === 1 ? '' : 's'}${c.boos ? ` · ${'🍅'.repeat(Math.min(c.boos, 5))}` : ''}${c.got ? ` <span class="${c.got < 0 ? 'neg' : ''}">${c.got > 0 ? '+' : ''}${c.got}</span>` : ''}</p>${voterFaces(c.voters, `${((v.combos.length - 1 - i) * 500 + 450) / 1000}s`)}</div>`).join('')}</div><button class="btn ghost" data-host="next">${v.n >= v.max ? 'Finish' : 'Next prompt'}</button>`;
       if (w) setTimeout(() => playPair(`r${v.n}`, w.cards.map(c => c.file), v.combos.length * 500 + 1200), 0); else playPair('', []);
     }
   }

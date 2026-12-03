@@ -144,7 +144,7 @@ function startGuessing(s, now, rnd) {
   s.i = 0;
   if (!s.items.length) { s.phase = 'over'; return; }
   s.phase = 'guess';
-  s.guesses = {};
+  s.guesses = {}; s.guessLeft = {};
   s.gained = {};
   s.deadline = now + TIMES.guess;
 }
@@ -154,7 +154,8 @@ function reveal(s, now) {
   const right = [], wrong = [];
   for (const [pid, g] of Object.entries(s.guesses)) (g === it.pid ? right : wrong).push(pid);
   const g = {};
-  right.forEach(pid => (g[pid] = (g[pid] || 0) + GUESS_PTS));
+  // Speed bonus (3 Dec): a right guess earns up to half again, more the sooner it came in.
+  right.forEach(pid => (g[pid] = (g[pid] || 0) + GUESS_PTS + Math.round((GUESS_PTS * 0.5 * ((s.guessLeft || {})[pid] || 0)) / 10) * 10));
   if (wrong.length) g[it.pid] = (g[it.pid] || 0) + FOOL_PTS * wrong.length;
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
   s.gained = g;
@@ -167,7 +168,7 @@ function next(s, now) {
   if (s.i + 1 >= s.items.length) { s.phase = 'over'; return; }
   s.i++;
   s.phase = 'guess';
-  s.guesses = {};
+  s.guesses = {}; s.guessLeft = {};
   s.gained = {};
   s.deadline = now + TIMES.guess;
 }
@@ -180,7 +181,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     s.answers[pid] = list.map(r => r.text);
     if (s.players.every(p => s.answers[p.pid])) startGuessing(s, now, rnd);
   } else if (s.phase === 'guess' && a.type === 'guess' && pid !== item(s).pid && P(s, a.who)) {
-    s.guesses[pid] = a.who;
+    s.guesses[pid] = a.who; (s.guessLeft ||= {})[pid] = Math.max(0, (s.deadline || now) - now) / TIMES.guess;   // for the speed bonus
     if (s.players.every(p => p.pid === item(s).pid || s.guesses[p.pid])) reveal(s, now);
   }
   return s;
@@ -305,7 +306,7 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'answer') h = `<h2>Answer on your phone</h2><p class="say">Everyone answers the same ${v.questions.length} questions about themselves. Then we guess who said what.</p><ol class="qlist">${v.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop answering</button>`;
   if (v.phase === 'guess' || v.phase === 'reveal') {
-    h = `<p class="cat">Answer ${v.i + 1} of ${v.total}</p><p class="muted qline">${esc(v.q)}</p><div class="quote">“${esc(v.text)}”</div><div class="roster suspects">${v.scores.map(p => `<div class="chip" ${v.phase === 'reveal' && p.name === v.author ? 'data-beat="2" data-beat-class="it"' : ''}>${esc(p.name)}</div>`).join('')}</div>`;
+    h = `<p class="cat">Answer ${v.i + 1} of ${v.total}</p><p class="muted qline">${esc(v.q)}</p><div class="quote">“${esc(v.text)}”</div><div class="roster suspects">${v.scores.map(p => `<div class="chip" ${v.phase === 'reveal' && p.name === v.author ? 'data-beat="2" data-beat-class="it"' : ''}>${esc(p.name)}${v.phase === 'reveal' ? `<span class="fa-voters" data-beat="1">${(v.guesses || []).filter(g => g.guess === p.name).map((g, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(g.name)}" title="${esc(g.name)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
     if (v.phase === 'guess') h += `<p class="say">Who said that? Guess on your phone.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
     else h += `<div class="author" data-beat="2">It was <b>${esc(v.author)}</b>!</div><div class="tally" data-beat="1">${v.guesses.map(g => `<div class="${g.right ? 'win' : ''}">${esc(g.name)} → ${esc(g.guess)} ${g.right ? '✓' : ''}</div>`).join('') || '<div>No guesses</div>'}</div><button class="btn" data-host="next">Next answer</button>`;
   }

@@ -246,7 +246,10 @@ export function renderTV(v, el) {
   if (v.phase === 'guess') status = `<div class="clueline"><span class="tc${v.turn}">${esc(v.teams[v.turn].name)}</span><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i><small>${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left${v.endVotes ? ` · ${v.endVotes} want to stop` : ''}</small></div><p class="muted center">${esc(v.teams[v.turn].name)}: on your phones, tap the ${v.clue.n} word${v.clue.n === 1 ? '' : 's'} you think go${v.clue.n === 1 ? 'es' : ''} with “${esc(v.clue.word)}”.</p>`;
   if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : 'All words found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const ctl = v.phase === 'over' ? '' : `<button class="btn ghost" data-host="next">End ${esc(v.teams[v.turn].name)}'s turn</button>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${status}${grid}${ctl}</div>${side}</div>`;
+  // The card just turned shows big for a moment (3 Dec, like Salad Bowl's guessed name)
+  const lk = v.last ? `${v.last.i}` : ''; if (lk && lk !== bigSeen.k) bigSeen = { k: lk, at: Date.now() };
+  const lastBig = v.last && v.phase !== 'over' && Date.now() - bigSeen.at < 2600 ? `<div class="gotfly ${KEY_CLASS(v.last.key)}" data-k="${v.last.i}"><small>${v.last.key === 'x' ? 'The trap!' : v.last.key === 'n' ? 'Bystander' : 'A team card'}</small><b>${esc(v.last.word)}</b></div>` : '';
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${status}${grid}${ctl}</div>${side}</div>${lastBig}`;
 }
 
 export function renderPhone(v, el, send) {
@@ -270,3 +273,5 @@ export function renderPhone(v, el, send) {
     send({ type: 'clue', word: r.word, n: Number(f.querySelector('#cn').value) });
   };
 }
+
+let bigSeen = { k: '', at: 0 };   // the last turned card shows big only right after it turns

@@ -17,7 +17,7 @@ assert.ok(KNOWN.length >= 14);
 const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p })); const s = G.setup(ps, Math.random, null, { twists: false }); let t = Date.now() + 5000;
 assert.equal(s.phase, 'match'); assert.ok(!s.memory); assert.equal(G.tvView(s, t).hide, -1);
 const tgt = () => s.colors[s.target];
-G.act(s, 'a', { type: 'pick', ...tgt() }, t); G.act(s, 'a', { type: 'pick', h: 0, s: 0, l: 0 }, t);
+G.act(s, 'a', { type: 'pick', ...tgt() }, s.deadline - 1); G.act(s, 'a', { type: 'pick', h: 0, s: 0, l: 0 }, t);   // at the buzzer: no speed bonus
 G.act(s, 'b', { type: 'pick', h: (tgt().h + 180) % 360, s: 100, l: tgt().l > 50 ? 10 : 90 }, t); G.act(s, 'c', { type: 'pick', h: 'x' }, t);
 assert.equal(s.phase, 'match'); G.hostAct(s, 'next', t);
 assert.equal(s.phase, 'reveal'); assert.equal(s.scores.a, 100 + G.BEST_BONUS); assert.ok(s.scores.b < 40); assert.equal(s.scores.c, 0);

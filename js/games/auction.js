@@ -4,6 +4,7 @@
 // build (stars for quality and for giving them what they asked for, stars off for junk and for missing the one thing
 // the build cannot do without), and then the builds go head to head, two at a time, with the room voting.
 import { audPick, audMine, audFav, audCount } from './aud.js';
+import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
 
@@ -221,7 +222,7 @@ export function renderTV(v, el) {
     const R = v.res, sideHtml = (b, i) => `<div class="goduel ${R ? (R.win === i ? 'win' : R.win >= 0 ? 'lose' : '') : ''}"><h3>${esc(b.name)}</h3><div class="goduelitems">${b.items.length ? b.items.map(x => `<span class="${x.core ? 'core' : ''}"><i>${x.icon}</i>${esc(x.name)}</span>`).join('') : '<span>Nothing at all</span>'}</div><p class="goduelstars">${b.stars} ★ from the client</p>${R ? `<p class="goduelvotes" data-beat="1">+ <b>${R.votes[i]}</b> vote${R.votes[i] === 1 ? '' : 's'} × ${VOTE_STARS}${R.who[i].length ? `<small>${R.who[i].map(esc).join(', ')}</small>` : ''}</p><p class="godueltotal" data-beat="2">${R.totals[i]}</p>` : ''}</div>`;
     h = `<p class="cat">Head to head ${v.d} of ${v.duels} ${R ? '' : `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>`}</p><h2 class="gotitle">${R ? (R.win >= 0 ? `${esc(v.sides[R.win].name)} takes it!` : 'A dead heat') : `Which ${esc(v.brief.build.replace(/^(an?|the) /, ''))} would you rather have?`}</h2><div class="goduels">${sideHtml(v.sides[0], 0)}<b class="govs">VS</b>${sideHtml(v.sides[1], 1)}</div>${R ? '' : `<p class="skvote now">${v.voters ? `🗳️ Everyone else: vote on your phone. Each vote adds ${VOTE_STARS} ★` : 'Nobody is free to vote, so the client\'s stars decide'}</p>`}<button class="btn ghost" data-host="next">${R ? 'Next' : 'Count the votes'}</button>`;
   }
-  else if (v.phase === 'final') h = `<p class="cat">The client has decided</p><h2 class="gotitle">The final bill</h2>${table(v.rows)}<button class="btn ghost" data-host="next">Finish</button>`;
+  else if (v.phase === 'final') h = `${v.rows[0] ? momentStage('The client picks…', '<span class="ipemoji">🏆</span>', `<i class="ipbig" data-face="${esc(v.rows[0].name)}"></i><b>${esc(v.rows[0].name)}</b><small>${v.rows[0].total.toLocaleString()} points</small>`, 'Winner', true) : ''}<p class="cat">The client has decided</p><h2 class="gotitle">The final bill</h2>${table(v.rows)}<button class="btn ghost" data-host="next">Finish</button>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel au go">${h}</div>${side}</div>`;
 }
 export function renderPhone(v, el, send) {

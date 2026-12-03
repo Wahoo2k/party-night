@@ -75,13 +75,15 @@ function ask(s, now, rnd) {
   s.picks = {}; s.result = null; s.round++;
   if (s.memory) { s.phase = 'look'; s.deadline = now + TIMES.look; } else open(s, now);
 }
-function open(s, now) { s.phase = 'match'; s.round++; s.deadline = now + TIMES.match; twRound(s, s.r, now); }
+function open(s, now) { s.pickLeft = {}; s.phase = 'match'; s.round++; s.deadline = now + TIMES.match; twRound(s, s.r, now); }
 function reveal(s, now) {
   const before = { ...s.scores }, t = s.colors[s.target], match = {}, got = {};
   const m = c => (s.kind === 'known' ? Math.max(0, Math.round(100 * (1 - distance(c, t) / 340))) : matchOf(c, t));   // which red is a stop sign? Be kinder there
   s.players.forEach(({ pid }) => { match[pid] = s.picks[pid] ? m(s.picks[pid]) : 0; got[pid] = match[pid]; });
   const top = Math.max(0, ...Object.values(match)), best = top >= 50 ? s.players.filter(p => match[p.pid] === top).map(p => p.pid) : [];
   best.forEach(pid => (got[pid] += BEST_BONUS));
+  // Speed bonus (3 Dec): a good match (70%+) locked in early earns up to a quarter again.
+  s.players.forEach(({ pid }) => { if (match[pid] >= 70) got[pid] += Math.round(match[pid] * 0.25 * ((s.pickLeft || {})[pid] || 0)); });
   if (s.r >= s.rounds) s.players.forEach(({ pid }) => (got[pid] *= FINAL));   // last color: double
   s.players.forEach(({ pid }) => (s.scores[pid] += got[pid]));
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: match[pid] >= CLOSE, pts: got[pid] }])));
@@ -94,7 +96,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'match' && twAct(s, pid, a, !!s.picks[pid])) return s;
   if (!a || s.phase !== 'match' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] || twFrozen(s, pid, now)) return s;
   const c = cleanPick(a); if (!c) return s;
-  s.picks[pid] = c;
+  s.picks[pid] = c; (s.pickLeft ||= {})[pid] = Math.max(0, (s.deadline || now) - now) / TIMES.match;   // for the speed bonus
   if (s.players.every(p => s.picks[p.pid])) reveal(s, now);
   return s;
 }

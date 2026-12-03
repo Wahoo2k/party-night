@@ -16,9 +16,10 @@ const truth = () => STATEMENTS[s.q][1];
 assert.equal(G.phoneView(s, 'a').hint, undefined);
 // a is right three times running: 100, 200, 300. b is right, wrong, right: 100, 0, 100.
 [[true, true], [true, false], [true, true]].forEach(([ra, rb], k) => {
-  G.act(s, 'a', { type: 'pick', v: ra ? truth() : !truth() }, now); G.act(s, 'a', { type: 'pick', v: !truth() }, now); G.act(s, 'b', { type: 'pick', v: rb ? truth() : !truth() }, now);
+  const late = s.deadline - 1;   // answered at the buzzer: no speed bonus
+  G.act(s, 'a', { type: 'pick', v: ra ? truth() : !truth() }, late); G.act(s, 'a', { type: 'pick', v: !truth() }, late); G.act(s, 'b', { type: 'pick', v: rb ? truth() : !truth() }, late);
   assert.equal(s.phase, 'reveal');
-  if (k === 0) { assert.equal(G.tvView(s, now).scores.find(x => x.pid === 'a').score, 0); assert.equal(G.phoneView(s, 'a').got, undefined); G.tick(s, now + 4000); assert.equal(G.phoneView(s, 'a').got, 100); }
+  if (k === 0) { assert.equal(G.tvView(s, now).scores.find(x => x.pid === 'a').score, 0); assert.equal(G.phoneView(s, 'a').got, undefined); G.tick(s, late + 4000); assert.equal(G.phoneView(s, 'a').got, 100); }
   G.hostAct(s, 'next', now);
 });
 assert.equal(s.scores.a, 600); assert.equal(s.scores.b, 200); assert.equal(s.streak.a, 3); assert.equal(s.streak.b, 1);
@@ -27,10 +28,10 @@ G.act(s, 'b', { type: 'pick', v: truth() }, now); G.hostAct(s, 'next', now); ass
 // twists come from the shared kit (test/twists.test.js); here: a double round doubles, a failed double down costs 100
 {
   const s2 = G.setup(ps); s2.tw.doubles = [2]; let t2 = Date.now(); const tr = () => STATEMENTS[s2.q][1];
-  G.act(s2, 'a', { type: 'twist', kind: 'down' }, t2); G.act(s2, 'a', { type: 'pick', v: tr() }, t2); G.act(s2, 'b', { type: 'pick', v: !tr() }, t2);
+  G.act(s2, 'a', { type: 'twist', kind: 'down' }, t2); t2 = s2.deadline - 1; G.act(s2, 'a', { type: 'pick', v: tr() }, t2); G.act(s2, 'b', { type: 'pick', v: !tr() }, t2);
   assert.equal(s2.phase, 'reveal'); assert.equal(s2.scores.a, 200); assert.equal(s2.scores.b, 0); assert.equal(s2.tw.down.a, 1);
   G.hostAct(s2, 'next', t2); assert.ok(s2.tw.double); assert.ok(G.tvView(s2, t2).tw.double);
-  G.act(s2, 'a', { type: 'twist', kind: 'down' }, t2); G.act(s2, 'a', { type: 'pick', v: !tr() }, t2); G.act(s2, 'b', { type: 'pick', v: tr() }, t2);
+  G.act(s2, 'a', { type: 'twist', kind: 'down' }, t2); t2 = s2.deadline - 1; G.act(s2, 'a', { type: 'pick', v: !tr() }, t2); G.act(s2, 'b', { type: 'pick', v: tr() }, t2);
   assert.equal(s2.scores.a, 100); assert.equal(s2.scores.b, 200); assert.equal(s2.tw.down.a, 0);
   const off = G.setup(ps, Math.random, null, { twists: false }); assert.equal(off.tw, undefined); assert.equal(G.phoneView(off, 'a').tw, null);
 }

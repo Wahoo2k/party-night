@@ -1,9 +1,11 @@
 // Werewolf: Quick Night (was Midnight Wolves; a mode inside Werewolf's card since 29 Nov 2026): a ten-minute werewolf game with one night and one vote. Three extra role cards sit in
 // the middle. At night some roles peek at or swap cards, so you may not be what you started as!
 // Then everyone talks and votes once. Village wins if a wolf is voted out.
+import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 
 export const meta = {
+  readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
   id: 'midnight',
   name: 'Werewolf: Quick Night',
   short: 'Quick Night',
@@ -190,7 +192,7 @@ export function renderTV(v, el) {
   if (v.phase === 'morning') h = `<h2>☀️ Morning</h2><p class="say">Read what you learned. Then the talking starts.</p><button class="btn" data-host="next">Start talking</button>`;
   if (v.phase === 'day') h = `<h2>Who is the wolf?</h2><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say">Claim a role, ask questions, catch the liars. Remember: your card may have changed!</p>${inPlay}<button class="btn" data-host="next">Vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote!</h2><p class="say center">Tap who you think is a wolf. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.count}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
-  if (v.phase === 'over') h = `<h2 class="${v.result.village ? 'win' : 'lose'}">${v.result.village ? 'The village wins!' : 'The werewolves win!'}</h2><p class="say">${v.result.out.length ? `Voted out: <b>${v.result.out.map(esc).join(' and ')}</b>.` : 'Nobody got enough votes.'} ${v.result.wolvesNow.length ? `Wolves at dawn: ${v.result.wolvesNow.map(esc).join(', ')}.` : 'There were no wolves among the players!'}</p>${v.winners.length ? `<div class="mwwin"><small>Winners</small><div class="roster">${v.winners.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div></div>` : ''}<div class="mwtable">${v.table.map(t => `<div class="mwrow ${t.start !== t.final ? 'swapped' : ''}"><b>${esc(t.name)}</b>${card(t.start)}<span>→</span>${card(t.final)}<small>${t.votes} vote${t.votes === 1 ? '' : 's'}</small></div>`).join('')}</div><p class="muted">Middle: ${v.center.map(r => `${ROLES[r].icon} ${esc(ROLES[r].name)}`).join(' · ')}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `${v.result.wolvesNow.length ? revealStageQ(v.result.wolvesNow, v.result.village ? 'Caught' : 'Got away', v.result.village, '<span class="ipemoji">🐺</span>', v.result.wolvesNow.length > 1 ? 'were the werewolves' : 'was the werewolf') : ''}<h2 class="${v.result.village ? 'win' : 'lose'}">${v.result.village ? 'The village wins!' : 'The werewolves win!'}</h2><p class="say">${v.result.out.length ? `Voted out: <b>${v.result.out.map(esc).join(' and ')}</b>.` : 'Nobody got enough votes.'} ${v.result.wolvesNow.length ? `Wolves at dawn: ${v.result.wolvesNow.map(esc).join(', ')}.` : 'There were no wolves among the players!'}</p>${v.winners.length ? `<div class="mwwin"><small>Winners</small><div class="roster">${v.winners.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div></div>` : ''}<div class="mwtable">${v.table.map(t => `<div class="mwrow ${t.start !== t.final ? 'swapped' : ''}"><b>${esc(t.name)}</b>${card(t.start)}<span>→</span>${card(t.final)}<small>${t.votes} vote${t.votes === 1 ? '' : 's'}</small></div>`).join('')}</div><p class="muted">Middle: ${v.center.map(r => `${ROLES[r].icon} ${esc(ROLES[r].name)}`).join(' · ')}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div></div>`;
 }
 
@@ -240,3 +242,5 @@ export function renderPhone(v, el, send) {
 export function guide(s) {
   return { look: 'There is only ONE night. Remember your card, but it may get swapped before morning.', night: 'Powers happen in order: wolves see each other, the Seer peeks, the Pickpocket lifts a card, the Meddler swaps two other players. Everyone taps something so nobody stands out.', morning: 'Your phone says what you did or saw. It does not say if someone moved your card afterwards!', day: 'Say what you were and what you did. Stories that do not fit together are your clues. Wolves: claim to be someone else.', vote: 'Everyone votes at once. The village wins if a wolf gets the most votes. The wolves win if they all escape.' }[s.phase] || '';
 }
+
+const revealStageQ = (n, st, g, art, sub) => revealStage(n, st, g, art, sub, 'Who were the wolves?');

@@ -3,7 +3,7 @@
 import { revealCard } from '../reveal.js';
 import { esc } from '../ui.js';
 
-export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
+export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
 
 // kind, what the TV calls it, what the faker is told, and the real instructions.
 export const TASKS = {

@@ -32,7 +32,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return s;
 }
 function ask(s, now) {
-  s.n++; s.q = s.deck.shift(); s.picks = {}; s.result = null; s.settled = false;
+  s.n++; s.q = s.deck.shift(); s.picks = {}; s.pickLeft = {}; s.result = null; s.settled = false;
   s.phase = 'ask'; s.round++; s.deadline = now + TIMES.ask;
   twRound(s, s.n, now);
 }
@@ -40,7 +40,8 @@ function reveal(s, now) {
   audMark(s, 'f' + s.n, STATEMENTS[s.q][1] ? 0 : 1);
   const truth = STATEMENTS[s.q][1], before = { ...s.scores }, was = { ...s.streak }, got = {};
   s.players.forEach(({ pid }) => {
-    if (s.picks[pid] === truth) { s.streak[pid]++; got[pid] = 100 * multOf(s.streak[pid]); s.scores[pid] += got[pid]; } else { s.streak[pid] = 0; got[pid] = 0; }
+    // Speed bonus (3 Dec, from Last One Standing): a right answer earns up to half again, more the sooner it came in.
+    if (s.picks[pid] === truth) { s.streak[pid]++; const base = 100 * multOf(s.streak[pid]); got[pid] = base + Math.round((base * 0.5 * ((s.pickLeft || {})[pid] || 0)) / 10) * 10; s.scores[pid] += got[pid]; } else { s.streak[pid] = 0; got[pid] = 0; }
   });
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: got[pid] > 0, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
@@ -52,7 +53,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'ask' && twAct(s, pid, a, s.picks[pid] !== undefined)) return s;
   if (twFrozen(s, pid, now)) return s;
   if (!a || s.phase !== 'ask' || a.type !== 'pick' || typeof a.v !== 'boolean' || !s.players.some(p => p.pid === pid) || s.picks[pid] !== undefined) return s;
-  s.picks[pid] = a.v;
+  s.picks[pid] = a.v; (s.pickLeft ||= {})[pid] = Math.max(0, (s.deadline || now) - now) / TIMES.ask;   // for the speed bonus
   if (s.players.every(p => s.picks[p.pid] !== undefined)) reveal(s, now);
   return s;
 }

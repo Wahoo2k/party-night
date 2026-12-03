@@ -2,6 +2,7 @@
 // best one that is not their own. A vote is worth 100 to the writer, and the round's favorite gets a bonus.
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { askSpelling, tidyCase } from '../tidy.js';
+import { voterFaces } from '../reveal.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
@@ -123,7 +124,7 @@ export function tvView(s, now = Date.now()) {
   v.pic = PICS[s.pics[s.n]][0];
   if (s.phase === 'write') v.players = s.players.map(p => ({ name: p.name, done: !!s.caps[p.pid] }));
   if (s.phase === 'vote') { v.caps = s.order.map(p => s.caps[p]); v.voted = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'result') { v.settled = !!s.settled; v.rows = s.order.map(p => ({ text: s.caps[p], by: nameOf(s, p), votes: s.result.tally[p], fav: s.result.fav.includes(p), pts: (s.mult || 1) * (s.result.tally[p] * EACH + (s.result.fav.includes(p) ? FAVORITE : 0)) })).sort((a, b) => b.votes - a.votes); }
+  if (s.phase === 'result') { v.settled = !!s.settled; v.rows = s.order.map(p => ({ text: s.caps[p], by: nameOf(s, p), voters: Object.entries(s.votes).filter(([, x]) => x === p).map(([q]) => nameOf(s, q)), votes: s.result.tally[p], fav: s.result.fav.includes(p), pts: (s.mult || 1) * (s.result.tally[p] * EACH + (s.result.fav.includes(p) ? FAVORITE : 0)) })).sort((a, b) => b.votes - a.votes); }
   return v;
 }
 export function phoneView(s, pid) {
@@ -149,7 +150,7 @@ export function renderTV(v, el) {
   if (v.phase === 'result') {
     const key = 'r' + v.n, n = v.rows.length; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => { v.rows.forEach((r, i) => setTimeout(() => m.play(i === 0 && r.votes ? 'win' : r.votes ? 'points' : 'pop'), 500 + (n - 1 - i) * 450)); if (v.rows[0]?.votes) setTimeout(() => m.play('laugh'), 800 + n * 450); }).catch(() => {}); }
     const el0 = Date.now() - revAt;   // the list fills from the bottom, so the favorite lands last
-    h = `<p class="cat">Picture ${v.n} of ${v.of}</p><div class="cprow">${picHtml(v.pic)}<div class="cpside"><div class="cpcaps res">${v.rows.map((r, i) => `<div class="${r.fav ? 'fav' : ''}" style="animation-delay:${500 + (n - 1 - i) * 450 - el0}ms"><span>“${esc(r.text)}”</span><small>${esc(r.by)} · ❤️ ${r.votes}${r.fav ? ' · favorite' : ''}</small><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('') || '<div><span>Nobody wrote a caption!</span></div>'}</div></div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`;
+    h = `<p class="cat">Picture ${v.n} of ${v.of}</p><div class="cprow">${picHtml(v.pic)}<div class="cpside"><div class="cpcaps res">${v.rows.map((r, i) => `<div class="${r.fav ? 'fav' : ''}" style="animation-delay:${500 + (n - 1 - i) * 450 - el0}ms"><span>“${esc(r.text)}”</span><small>${esc(r.by)} · ❤️ ${r.votes}${r.fav ? ' · favorite' : ''}</small>${voterFaces(r.voters, `${(500 + (n - 1 - i) * 450 - el0 + 350) / 1000}s`)}<em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('') || '<div><span>Nobody wrote a caption!</span></div>'}</div></div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cp">${h}</div>${scores}</div>`;
