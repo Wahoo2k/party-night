@@ -1351,13 +1351,17 @@ function cardPops(isFresh) {
 // Scoreboards re-sort with a slide: rows glide to their new places instead of jumping.
 let rowAt = {};
 function slideScores() {
-  const next = {};
+  const next = {}, list = app.querySelector('.scores'), shape = list ? `${list.offsetWidth}x${list.querySelectorAll('.srow').length}x${list.parentElement?.className}` : '';
+  const same = rowAt.__shape === shape; next.__shape = shape;
   app.querySelectorAll('.scores .srow').forEach(el => {
     // Position inside the score list itself, so moving or rescaling the whole stage doesn't count as a rank change.
     const k = el.firstElementChild?.textContent || '', x = el.offsetLeft, y = el.offsetTop;
     next[k] = [x, y];
     const was = rowAt[k], dx = was ? was[0] - x : 0, dy = was ? was[1] - y : 0;
-    if ((Math.abs(dy) > 4 || Math.abs(dx) > 4) && el.animate) { el.animate([{ transform: `translate(${dx}px,${dy}px)`, boxShadow: '0 0 0 3px #8fe0c4' }, { transform: 'none', boxShadow: '0 0 0 0 #8fe0c400' }], { duration: 800, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+    // Only a real change of rank slides, and only the position moves (an animated glow repainted every card each
+    // frame). When the list itself changed shape (another layout, a player joined) the rows just take their places:
+    // that was cards flying across the whole screen at the start of a reveal (3 Dec smoothness check).
+    if (same && (Math.abs(dy) > 4 || Math.abs(dx) > 4) && el.animate) { el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)' }); el.classList.remove('slid'); void el.offsetWidth; el.classList.add('slid'); }
   });
   rowAt = next;
 }
@@ -2155,6 +2159,10 @@ function settleRedraw(seen) {
     }
   } catch {}
 }
+// A heavy drawing marked data-keep (the Pin Drop world map) that comes out of a redraw exactly the same is put back
+// as the same element, so the TV does not draw it all over again each time someone locks in (3 Dec smoothness check).
+function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
+function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
   try { if (!host.state && host.screen !== 'menu') warmGame(host.gameId); else if (host.state && host.queue?.[0]) warmGame(host.queue[0]); } catch {}
   if (host.state?.phase !== 'over') document.getElementById('endscreen')?.remove();
@@ -2162,7 +2170,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app); game().renderTV(v, app); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

@@ -1775,3 +1775,13 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   mushroom, cat; 28 in all) and ten more "you know this color" things (banana, pumpkin, lime, traffic cone,
   cherries, grapes, jeans, pine tree, fire truck, peach; 26 in all). Drawings checked as pictures.
 - Don't Say It is out loud only now too (Tom's yes), like Salad Bowl and Picture Charades.
+
+## 2026-12-03 · Smoothness check (after the 1–8 batch)
+- Full frame-rate sweep (`tools/perf.mjs`, 6× slowed, 8 players): median 54.6 → 56.8 fps, screens under 40 fps 7 → 2.
+- Fixed what it found: the join-code badge in the corner had a background blur on every game screen (removed);
+  Rebus picture un-blur now steps instead of redrawing every frame (38 → 59 fps); night-game fireflies 16 → 8;
+  scoreboard rows only slide on a real rank change and no longer animate a glow (cards were flying across the
+  screen at the start of a reveal when the layout changed); Pin Drop's world map sits on its own layer and is kept
+  as the same element across redraws (place phase 16 → ~45 fps), and reveal pins are drawn on a see-through layer.
+- Still the slowest moment: Pin Drop's reveal opening (map drawn at the new zoom + pins dropping), ~20–30 fps at 6×
+  for about 4 seconds. Not checked on Tom's TV.
