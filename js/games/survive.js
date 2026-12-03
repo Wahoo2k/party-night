@@ -41,7 +41,7 @@ function ask(s, now, rnd) {
   const [q, right, ...wrong] = BANK[lv][s.decks[lv].shift()];
   const options = shuffle([right, ...wrong.slice(0, 3)], rnd);
   s.q = { q, options, answer: options.indexOf(right) };
-  s.picks = {}; s.result = null; s.settled = false;
+  s.picks = {}; s.pickLeft = {}; s.result = null; s.settled = false;
   s.phase = 'question'; s.round++; s.deadline = now + TIMES.question;
 }
 function reveal(s, now) {
@@ -49,13 +49,14 @@ function reveal(s, now) {
   const before = { ...s.scores }, livesBefore = { ...s.lives }, up = alive(s);
   const right = pid => s.picks[pid] === s.q.answer;
   const mercy = up.length > 0 && !up.some(right);   // nobody standing got it: nobody is hurt
-  const lost = [], out = [];
+  const lost = [], out = [], speed = {};
   s.players.forEach(({ pid }) => {
     const was = livesBefore[pid] > 0;
-    if (right(pid)) s.scores[pid] += pointsFor(s.n, was);
+    // Speed bonus (Tom, 3 Dec): a right answer earns up to half again, more the sooner it came in.
+    if (right(pid)) { const base = pointsFor(s.n, was), fast = Math.round((base * 0.5 * ((s.pickLeft || {})[pid] || 0)) / 10) * 10; s.scores[pid] += base + fast; (speed[pid] = fast); }
     else if (was && !mercy) { s.lives[pid]--; lost.push(pid); if (!s.lives[pid]) out.push(pid); }
   });
-  s.result = { before, livesBefore, lost, out, mercy, picks: { ...s.picks } };
+  s.result = { before, livesBefore, lost, out, mercy, speed, picks: { ...s.picks } };
   const left = alive(s);
   s.last = left.length <= 1 || s.n >= s.max;
   if (s.last) {
@@ -73,7 +74,7 @@ function reveal(s, now) {
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'question' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] !== undefined) return s;
   const i = Number(a.i); if (!Number.isInteger(i) || i < 0 || i > 3) return s;
-  s.picks[pid] = i;
+  s.picks[pid] = i; (s.pickLeft ||= {})[pid] = Math.max(0, s.deadline - now) / TIMES.question;   // how much time was left, for the speed bonus
   if (s.players.every(p => s.picks[p.pid] !== undefined)) reveal(s, now);
   return s;
 }
@@ -136,7 +137,7 @@ export function tvView(s, now = Date.now()) {
     const r = s.result;
     v.answer = s.q.answer; v.settled = !!s.settled; v.mercy = r.mercy; v.last = !!s.last;
     v.counts = [0, 1, 2, 3].map(i => Object.values(r.picks).filter(x => x === i).length);
-    v.players = s.players.map(p => ({ name: p.name, lives: r.livesBefore[p.pid], now: s.lives[p.pid], right: r.picks[p.pid] === s.q.answer, pick: r.picks[p.pid], lost: r.lost.includes(p.pid), out: r.out.includes(p.pid), ghost: r.livesBefore[p.pid] === 0 }));
+    v.players = s.players.map(p => ({ name: p.name, lives: r.livesBefore[p.pid], now: s.lives[p.pid], right: r.picks[p.pid] === s.q.answer, pick: r.picks[p.pid], lost: r.lost.includes(p.pid), out: r.out.includes(p.pid), ghost: r.livesBefore[p.pid] === 0, fast: r.speed?.[p.pid] || 0 }));
     if (s.last && s.settled) v.bonus = { names: s.bonus.winners.map(p => nameOf(s, p)), each: s.bonus.each };
   }
   if (s.phase === 'over') v.winners = (s.bonus?.winners || []).map(p => nameOf(s, p));
@@ -215,5 +216,5 @@ export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'q'
 export function callouts(v) {
   if (v.phase !== 'reveal' || !v.players) return null;
   const L = 'ABCD';
-  return v.players.filter(p => !p.ghost).map(p => ({ who: p.name, text: typeof p.pick === 'number' ? `${L[p.pick]}: ${v.options[p.pick]}` : 'No answer', ok: p.right, res: p.right ? '✓ Safe' : p.out ? '✕ Out!' : p.lost ? '✕ Loses a life' : '✕ Wrong' }));
+  return v.players.filter(p => !p.ghost).map(p => ({ who: p.name, text: typeof p.pick === 'number' ? `${L[p.pick]}: ${v.options[p.pick]}` : 'No answer', ok: p.right, res: p.right ? (p.fast ? `✓ Safe · ⚡ +${p.fast}` : '✓ Safe') : p.out ? '✕ Out!' : p.lost ? '✕ Loses a life' : '✕ Wrong' }));
 }

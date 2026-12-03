@@ -154,7 +154,7 @@ export function cueEvent(s) {
   const one = s.players.find(p => s.hands[p.pid].length === 1);
   const lastCard = one && s.last.kind !== 'draw' && s.last.text.startsWith(one.name);
   const say = s.last.kind === 'swap' ? 'Hands swapped!' : lastCard ? `One card left! ${one.name}!` : s.last.kind === 'action' && NAMES[s.last.v] ? `${NAMES[s.last.v]}!` : '';
-  return { id: s.eventId, sound: s.last.kind === 'action' || s.last.kind === 'swap' ? 'death' : s.last.kind === 'draw' ? 'tick' : 'whoosh', fx: s.last.kind === 'action' || s.last.kind === 'swap' ? 'shake' : lastCard ? 'gold' : null, react: lastCard ? 'gasp' : null, say };
+  return { id: s.eventId, sound: s.last.kind === 'action' || s.last.kind === 'swap' ? 'death' : s.last.kind === 'draw' ? 'tick' : 'pop', fx: s.last.kind === 'action' || s.last.kind === 'swap' ? 'shake' : lastCard ? 'gold' : null, react: lastCard ? 'gasp' : null, say };
 }
 
 export function botAct(v, rnd = Math.random) {
@@ -202,8 +202,8 @@ export function renderTV(v, el) {
   const ring = `<div class="ccseats">${v.players.map(p => `<div class="ccseat ${p.turn ? 'on' : ''} ${p.count === 1 ? 'one' : ''}"><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 12) }, () => '<i></i>').join('')}</div><span>${p.count} card${p.count === 1 ? '' : 's'}${p.count === 1 ? ' · LAST CARD!' : ''}</span></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'play') {
-    h = `${ring}<div class="cctable"><div class="ccpile"><div class="cc back"><span class="cc-mid">✦</span></div><small>${v.deck} left</small></div>${cardHTML(v.top, 'big topcard', `key="${v.top.id}"`)}<div class="ccnow"><div class="ccswatch" style="--cc:${COLORS[v.color].hex}">${esc(COLORS[v.color].name)}</div><div class="ccdir">${v.dir > 0 ? '↻' : '↺'}</div></div></div>
-      <p class="say center"><b>${esc(v.current)}</b>'s turn <span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>${v.last ? `<p class="muted center">${esc(v.last.text)}</p>` : ''}<button class="btn ghost" data-host="next">Skip ${esc(v.current)} (draws a card)</button>`;
+    h = `${ring}<div class="cctable"><div class="ccpile"><div class="cc back"><span class="cc-mid">✦</span></div><small>${v.deck} left</small></div>${cardHTML(v.top, 'big topcard', `key="${v.top.id}"`)}${v.last ? `<div class="cclast ${v.last.kind}" key="${esc(v.last.text)}">${esc(v.last.text)}</div>` : ''}<div class="ccnow"><div class="ccswatch" style="--cc:${COLORS[v.color].hex}">${esc(COLORS[v.color].name)}</div><div class="ccdir">${v.dir > 0 ? '↻' : '↺'}</div><p class="ccmatch">Play a <b>${esc(COLORS[v.color].name)}</b> card${isWild(v.top) ? '' : ` or a <b>${esc(NAMES[v.top.v] || String(v.top.v))}</b>`}</p></div></div>
+      <p class="say center"><b>${esc(v.current)}</b>'s turn <span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Skip ${esc(v.current)} (draws a card)</button>`;
     if (v.first) h += `<div class="how"><h3>How to play</h3><ol><li>Play a card that matches the top card's color or symbol.</li><li>★ Wild picks any color. +4 picks a color and the next player draws four.</li><li>⊘ skips the next player, ⇄ reverses direction, +2 makes the next player draw two.</li><li>⇋ Swap Hands trades your whole hand with anyone!</li><li>Can't play? Draw one. First to empty their hand wins.</li></ol></div>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.winner)} wins!</h2>${ring}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;

@@ -188,7 +188,7 @@ export function phoneView(s, pid) {
 }
 
 let shownKey = '', revealKey = '', revealAt = 0, revealTimers = [], fooledTurn = 0;
-const FOOLED_SOUNDS = ['laugh', 'gasp', 'groan', 'sting-comic'];
+const FOOLED_SOUNDS = ['laugh', 'gasp', 'laugh', 'groan'];   // no slide-whistle sting (Tom, 3 Dec: he liked the laugh, not the whistle)
 export function renderTV(v, el) {
   const key = ['fake', 'pick', 'reveal'].includes(v.phase) ? 'd' + v.k : '';
   const replay = v.phase === 'fake' && key !== shownKey;

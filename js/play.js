@@ -218,13 +218,14 @@ function render(v) {
   { const G0 = loaded(v.game); if (G0?.patchPhone && app.firstElementChild?.classList.contains('panel') && G0.patchPhone(v, app.firstElementChild, send)) { phoneClock(v); return; } }
   // Typing survives a redraw (2 Dec, Tom: someone played Double down and his half-typed answer was wiped): text in a
   // box is put back into the same box after the screen is drawn again, if it's still the same question.
-  const typed = keepTyping(v);
+  const typed = keepTyping(v), seenSig = sameStepAs(v) ? sigsOf(app) : null;
   const wrap = document.createElement('div');
   wrap.className = 'panel';
   app.replaceChildren(wrap);
   const G = loaded(v.game);
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
   typed?.(wrap);
+  if (seenSig) settleRedraw(wrap, seenSig);
   // Tests only (?local&autoplay): this phone plays like a bot, so whole games can be run with a real phone in them.
   if (params.has('local') && params.has('autoplay')) { autoV = v; autoG = G; if (!autoT) autoT = setInterval(() => { try { const a = autoG?.botAct?.(autoV, Math.random); if (a) send(a); } catch {} }, 1500); }
   polish(v, wrap, isNew);
@@ -487,6 +488,7 @@ function showInvite(into, before = null) {
 let tlSeen = { k: '', at: 0, ms: 0, locked: false }, tlTimer = 0;
 function phoneClock(v) {
   let bar = document.getElementById('phclock');
+  document.body.classList.toggle('hasclock', !!v._tl);   // the page moves down to make room for it (3 Dec: it sat on top of text)
   if (!v._tl) { bar?.remove(); clearInterval(tlTimer); tlSeen.k = ''; return; }
   if (tlSeen.k !== v._tl.k) tlSeen = { k: v._tl.k, at: Date.now(), ms: v._tl.ms, locked: false };
   if (!bar) { bar = document.createElement('div'); bar.id = 'phclock'; bar.innerHTML = '<i></i><b></b>'; document.body.append(bar); }
@@ -808,3 +810,13 @@ function keepTyping(v) {
 }
 // Sending something (a form or any button) starts afresh: an answer just sent must not come back into the box.
 for (const ev of ['submit', 'click', 'keydown']) document.addEventListener(ev, e => { if (ev === 'submit' || (ev === 'click' && e.target.closest?.('button')) || (ev === 'keydown' && e.key === 'Enter')) typedKey = ''; }, true);
+
+// A redraw of the same step (a guess came in, a count went up) keeps what was already showing still: anything that
+// was on screen before skips its entrance animation (Tom, 3 Dec: the phone "looks like it is blinking").
+let stepKey = '';
+function sameStepAs(v) { const k = [v.game, v.phase, v.n ?? '', v.round ?? '', v.i ?? '', v.k ?? '', v.turn ?? ''].join('|'), same = k === stepKey; stepKey = k; return same; }
+const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textContent || '').slice(0, 48)}`;
+function sigsOf(root) { const m = new Set(); for (const e of root.querySelectorAll('*')) m.add(sigOf(e)); return m; }
+function settleRedraw(root, seen) {
+  try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target, tm = a.effect?.getTiming?.(); if (t instanceof Element && tm && tm.iterations !== Infinity && (tm.delay || 0) <= 60 && seen.has(sigOf(t))) a.finish(); } } catch {}
+}

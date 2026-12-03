@@ -318,7 +318,7 @@ function afterHtml() {
     const games = host.tally?.games.length || 0;
     const board = tn.length ? `<div class="tonight ${tn.length > 5 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
-    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${moms}${line}<div class="aftcards">${cards}</div></div></div>`;
+    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}${moms}</div>${line}<div class="aftcards">${cards}</div></div></div>`;
   }
   return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
@@ -618,10 +618,25 @@ function pickSwayers() {
   const big = all.map(e => [e, e.offsetWidth * e.offsetHeight]).sort((a, b) => b[1] - a[1]).slice(0, SWAY_MAX).map(x => x[0]);
   all.forEach(e => e.classList.toggle('sway', big.includes(e)));
 }
+// Full-screen reveals (.ipstage, js/reveal.js) are lifted out of the game panel so they really cover the screen, and
+// each one plays once: a redraw of the same result doesn't start it again.
+let stageKey = '';
+function hoistStages() {
+  for (const st of app.querySelectorAll('.ipstage')) {
+    const key = host.gameId + '|' + (host.state?.round ?? '') + '|' + st.textContent;
+    st.remove();
+    if (key === stageKey) continue;
+    stageKey = key;
+    document.getElementById('bigreveal')?.remove();
+    const box = document.createElement('div'); box.id = 'bigreveal'; box.append(st); document.body.append(box);
+    if (sfx.on) { setTimeout(() => play('drumroll'), 300); setTimeout(() => play('stamp'), 2800); }
+    setTimeout(() => box.remove(), 6000);
+  }
+}
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
-  holdScores(); turnBanner(); shareSurvey(); pickSwayers();
+  holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
@@ -828,6 +843,7 @@ function viewFor(pid) {
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
 const coinDone = new Set();
+let thirtySaid = 0;
 let sixSeven = {};   // who has had the six-seven moment this game
 let gains = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
 function scoreList() {
@@ -2102,6 +2118,23 @@ function warmGame(id) {
     try { ['Pirata One', 'Bangers', 'Special Elite', 'Righteous', 'Anton', 'Fredoka'].forEach(f => document.fonts?.load?.(`700 40px "${f}"`).catch(() => {})); } catch {}
   }, 700);
 }
+// A redraw inside the same step (a vote came in, a count went up) rebuilds the screen, which used to replay every
+// card's entrance: cards blinked, drawings snapped down again (Tom, 3 Dec: Bracket, Line Up, Sketch Telephone).
+// Anything that was already on screen before the redraw skips straight to the end of its entrance; only what is new
+// animates in. Sequenced reveals (a delay set on purpose) and looping animations are left alone.
+const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textContent || '').slice(0, 48)}`;
+function sigsOf(root) { const m = new Map(); for (const e of root.querySelectorAll('*')) { const k = sigOf(e); m.set(k, (m.get(k) || 0) + 1); } return m; }
+function settleRedraw(seen) {
+  try {
+    const left = new Map(seen);
+    for (const a of app.getAnimations({ subtree: true })) {
+      const t = a.effect?.target, tm = a.effect?.getTiming?.();
+      if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity || (tm.delay || 0) > 60) continue;
+      const k = sigOf(t), n = left.get(k) || 0;
+      if (n > 0) { a.finish(); }
+    }
+  } catch {}
+}
 function render() {
   try { if (!host.state && host.screen !== 'menu') warmGame(host.gameId); else if (host.state && host.queue?.[0]) warmGame(host.queue[0]); } catch {}
   if (host.state?.phase !== 'over') document.getElementById('endscreen')?.remove();
@@ -2109,7 +2142,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); game().renderTV(v, app); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app); game().renderTV(v, app); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.
@@ -2557,7 +2590,8 @@ setInterval(() => {
       clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       clock.classList.toggle('hurry', left <= 10);
       if ((left <= 10 || game().tense?.(host.state)) && left > 0) play('tick');   // a tense moment ticks all the way down
-      if (left === 30) say(hostLine('thirty'));
+      // "Thirty seconds" once per clock, and only for a long clock (Tom, 3 Dec: Color Clash's turns kept getting it).
+      if (left === 30 && barTotal >= 60000 && thirtySaid !== host.state.deadline) { thirtySaid = host.state.deadline; say(hostLine('thirty')); }
       if (left === 5) app.querySelectorAll('.stage > .scores .srow.swait [data-who]').forEach(i => feel(i.dataset.who, 'wow', 4500));   // still not in with five seconds to go: panic
       if (left === 14 && nudgeFits() && barTotal >= 40000) banter('waiting', 0.35);
       if (left === 50 && nudgeFits() && barTotal >= 80000) banter('waiting', 0.5);   // a long writing time gets a nudge in the middle too

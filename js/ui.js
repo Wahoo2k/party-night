@@ -100,8 +100,11 @@ function pump() {
       const a = (item.audio = new Audio(c.src));
       if (voiceRate !== 1) { a.preservesPitch = false; a.playbackRate = voiceRate; }
       window.__voiceNow = a;   // so the page can pause the narrator when it is hidden (see hush in sfx.js)
-      a.onended = () => setTimeout(next, i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = next;
-      a.play().catch(next);
+      // One way on from each clip: a clip that both errors and fails to play used to move on twice, starting two
+      // sentences at once (Tom, 3 Dec: "the announcer talked over himself").
+      let moved = false; const on = gap => { if (moved) return; moved = true; setTimeout(next, gap); };
+      a.onended = () => on(i < item.clips.length ? SENTENCE_GAP : 0); a.onerror = () => on(0);
+      a.play().catch(() => on(0));
     };
     return next();
   }

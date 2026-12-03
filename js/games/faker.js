@@ -23,6 +23,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   newRound(s, Date.now(), rnd);
   return s;
 }
+// With four or fewer players, one wrong vote already narrows it down too much, so each faker gets a single task
+// (Tom, 3 Dec: "the same faker with only 4 people probably isn't good").
+const tasksFor = s => (s.players.length <= 4 ? 1 : MAX_TASKS);
 function newRound(s, now, rnd) { s.faker = s.fakers[s.r % s.fakers.length]; s.t = 0; s.caught = false; task(s, now, rnd); }
 function task(s, now, rnd) {
   const kind = KINDS[Math.floor(rnd() * KINDS.length)], list = TASKS[kind].list;
@@ -37,9 +40,9 @@ function tally(s, now) {
   const right = Object.entries(s.votes).filter(([, v]) => v === s.faker).map(([p]) => p);
   right.forEach(p => (s.scores[p] += 1));
   if (caught) right.forEach(p => (s.scores[p] += 1));
-  else s.scores[s.faker] += 2 + (s.t === MAX_TASKS - 1 ? 3 : 0);
+  else s.scores[s.faker] += 2 + (s.t >= tasksFor(s) - 1 ? 3 : 0);
   s.caught = caught;
-  s.result = { caught, counts: s.players.map(p => ({ name: p.name, n: n[p.pid] || 0 })).filter(x => x.n).sort((a, b) => b.n - a.n), right: right.map(p => nameOf(s, p)), last: caught || s.t === MAX_TASKS - 1 };
+  s.result = { caught, counts: s.players.map(p => ({ name: p.name, n: n[p.pid] || 0 })).filter(x => x.n).sort((a, b) => b.n - a.n), right: right.map(p => nameOf(s, p)), last: caught || s.t >= tasksFor(s) - 1 };
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 
@@ -90,7 +93,7 @@ export function botAct(v, rnd = Math.random) { return v.phase === 'vote' && !v.v
 
 export function tvView(s, now = Date.now()) {
   const T = TASKS[s.kind];
-  const v = { phase: s.phase, r: s.r + 1, of: s.rounds, t: s.t + 1, tasks: MAX_TASKS, kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, r: s.r + 1, of: s.rounds, t: s.t + 1, tasks: tasksFor(s), kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (['talk', 'vote', 'result'].includes(s.phase)) v.text = s.text;
   if (s.phase === 'vote') { v.n = Object.keys(s.votes).length; v.total = s.players.length; }
   if (s.phase === 'result') { v.result = s.result; if (s.result.last) v.faker = nameOf(s, s.faker); }
@@ -111,7 +114,7 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${v.r} of ${v.of} · try ${v.t} of ${v.tasks}</p>`;
   if (v.phase === 'read') h += `<div class="huntbig ready"><span>${v.icon}</span><b>${esc(v.kind)}</b></div><p class="say center">Read your phone. Keep it hidden. Do NOT do it yet!</p><p class="center"><span class="clock">${v.left}</span></p>
-    <div class="how"><h3>How to play</h3><ol><li>Every phone shows the same instruction, except the faker's.</li><li>On GO, everyone does it at the same time, out in the open.</li><li>The faker has to guess what to do and blend in.</li><li>Then the TV shows the instruction. Talk it over and vote. The faker gets up to three tries to stay hidden.</li></ol></div>`;
+    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction, except the faker's.</li><li>On GO, everyone does it at the same time, out in the open.</li><li>The faker has to guess what to do and blend in.</li><li>Then the TV shows the instruction. Talk it over and vote. The faker gets up to three tries to stay hidden.</li></ol></div>`;
   if (v.phase === 'go') h += `<div class="huntbig fkgo"><span>${v.icon}</span><b>${v.left > 2 ? 'Ready…' : 'GO! Hold it!'}</b></div>`;
   if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Keep holding! Look around. Who hesitated? Who copied?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
   if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the faker on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;

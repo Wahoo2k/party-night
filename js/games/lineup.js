@@ -222,12 +222,28 @@ export function renderPhone(v, el, send) {
   const draw = () => {
     const name = id => v.items.find(x => x.id === id).t;
     const iced = twFrozenLeft(v.tw) > 0;
-    el.innerHTML = `${top}${twPhoneHtml(v.tw)}<div class="ahelp"><p><b>Put these in order, top to bottom.</b> Use the arrows to move one up or down.</p></div>
-      <div class="lulist">${pad.line.map((id, i) => `<div class="luitem"><i>${i + 1}</i><b>${esc(name(id))}</b><span><button type="button" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">▲</button><button type="button" data-down="${i}" ${i === pad.line.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button></span></div>`).join('')}</div>
+    el.innerHTML = `${top}${twPhoneHtml(v.tw)}<div class="ahelp"><p><b>Put these in order, top to bottom.</b> Drag one by its name, or use the arrows.</p></div>
+      <div class="lulist">${pad.line.map((id, i) => `<div class="luitem" data-row="${i}"><i>${i + 1}</i><b class="ludrag">${esc(name(id))}</b><span><button type="button" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">▲</button><button type="button" data-down="${i}" ${i === pad.line.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button></span></div>`).join('')}</div>
       <button class="btn" id="lulock" data-autolock ${iced ? 'disabled' : ''}>${iced ? 'Frozen…' : 'Lock it in'}</button>`;
     const swap = (a, b) => { [pad.line[a], pad.line[b]] = [pad.line[b], pad.line[a]]; draw(); };
     el.querySelectorAll('[data-up]').forEach(b => (b.onclick = () => swap(+b.dataset.up, +b.dataset.up - 1)));
     el.querySelectorAll('[data-down]').forEach(b => (b.onclick = () => swap(+b.dataset.down, +b.dataset.down + 1)));
+    // Drag to reorder (Tom, 3 Dec): press a name and slide it up or down; it trades places as it passes a neighbour.
+    el.querySelectorAll('.luitem').forEach(row => {
+      const grip = row.querySelector('.ludrag'); if (!grip) return;
+      grip.onpointerdown = e => {
+        e.preventDefault(); grip.setPointerCapture?.(e.pointerId);
+        let at = +row.dataset.row, startY = e.clientY, cur = row; const h = row.getBoundingClientRect().height + 6;
+        row.classList.add('dragging');
+        const move = ev => {
+          const dy = ev.clientY - startY; cur.style.transform = `translateY(${dy}px)`;
+          const step = dy > h / 2 ? 1 : dy < -h / 2 ? -1 : 0, to = at + step;
+          if (step && to >= 0 && to < pad.line.length) { [pad.line[at], pad.line[to]] = [pad.line[to], pad.line[at]]; at = to; startY += step * h; try { navigator.vibrate?.(8); } catch {} draw(); const nr = el.querySelector(`.luitem[data-row="${at}"]`); if (nr) { cur = nr; nr.classList.add('dragging'); nr.style.transform = `translateY(${ev.clientY - startY}px)`; } }
+        };
+        const up = () => { grip.onpointermove = null; grip.onpointerup = grip.onpointercancel = null; document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); el.querySelectorAll('.luitem').forEach(r => { r.classList.remove('dragging'); r.style.transform = ''; }); };
+        document.addEventListener('pointermove', move); document.addEventListener('pointerup', up, { once: true });
+      };
+    });
     el.querySelector('#lulock').onclick = () => { el.querySelector('#lulock').disabled = true; send({ type: 'line', line: pad.line }); };
     twBind(el, send, draw);
   };
@@ -235,7 +251,9 @@ export function renderPhone(v, el, send) {
 }
 
 // Answers one at a time on the TV (js/callouts.js): how many of each player's pairs were in the right order.
-export function callouts(v) {
+// No answer cards for Line Up (Tom, 3 Dec): its own reveal already turns the right order over one place at a time,
+// then each player's score, so the cards before it only got in the way.
+function callouts_unused(v) {
   if (v.phase !== 'reveal' || !v.rows) return null;
   return [...v.rows].reverse().map(r => ({ who: r.name, text: r.perfect ? 'Perfect line!' : `${r.pairs} of 10 pairs right`, ok: r.perfect ? true : r.pairs >= 6 ? null : false, res: r.pts ? `+${r.pts}` : '✕ No points', pts: r.pts }))
     .concat((v.missed || []).map(n => ({ who: n, text: 'No line-up', ok: false, res: '✕ Out of time' })));

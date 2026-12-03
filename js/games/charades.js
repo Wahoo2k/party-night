@@ -147,7 +147,8 @@ export function botAct(v, rnd = Math.random) {
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, turn: s.turn + 1, turns: s.turns, actor: nameOf(s, actor(s)), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), got: s.log.filter(l => l.by).length, typed: s.phase === 'turn' ? s.typed || [] : [] };
+  const v = { phase: s.phase, turn: s.turn + 1, turns: s.turns, actor: nameOf(s, actor(s)), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), got: s.log.filter(l => l.by).length, typed: s.phase === 'turn' ? s.typed || [] : [],
+    lastGot: s.phase === 'turn' ? (l => (l && l.by ? { word: l.word, emoji: l.emoji, by: l.by, n: s.log.length } : null))(s.log[s.log.length - 1]) : null };   // shown big when guessed (Tom, 3 Dec)
   if (s.phase === 'turnEnd') v.lastTurn = s.lastTurn;
   return v;
 }
@@ -171,7 +172,7 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p>`;
   if (v.phase === 'ready') h += `<h2>${esc(v.actor)} is up!</h2><p class="say">${esc(v.actor)} acts out the picture on their phone. <b>No talking, no sounds, no pointing at things!</b> Shout out your guesses. When you get it, ${esc(v.actor)} taps your name and you both get a point.</p><button class="btn ghost" data-host="next">Start now</button>`;
-  if (v.phase === 'turn') h += `<h2>🎭 ${esc(v.actor)} is acting…</h2><div class="tabooclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div><p class="say center">Guessed so far: <b class="win">${v.got}</b></p><p class="muted center">No talking! Guess out loud or type it on your phone.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
+  if (v.phase === 'turn') h += `<h2>🎭 ${esc(v.actor)} is acting…</h2><div class="tabooclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>${esc(v.lastGot.by)} got it!</small><b>${v.lastGot.emoji} ${esc(v.lastGot.word)}</b></div>` : ''}<p class="say center">Guessed so far: <b class="win">${v.got}</b></p><p class="muted center">No talking! Guess out loud or type it on your phone.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
   if (v.phase === 'turnEnd') h += `<h2>${esc(v.lastTurn.actor)}: ${v.lastTurn.log.filter(l => l.by).length} guessed</h2><div class="chcards">${v.lastTurn.log.map(l => `<div class="chcard ${l.by ? '' : 'skipped'}"><span>${l.emoji}</span><b>${esc(l.word)}</b><small>${l.by ? `got it: ${esc(l.by)}` : 'skipped'}</small></div>`).join('') || '<p class="muted">No cards this turn</p>'}</div><button class="btn" data-host="next">Next actor</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;

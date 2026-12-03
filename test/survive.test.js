@@ -20,7 +20,7 @@ for (let g = 0; g < 300; g++) {
 const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() })); const s = G.setup(ps); let t = Date.now();
 const R = () => s.q.answer, W = () => (s.q.answer + 1) % 4;
 // a right, b wrong, c silent: b and c lose a life; scores and lives wait for the reveal
-G.act(s, 'a', { type: 'pick', i: R() }, t); G.act(s, 'a', { type: 'pick', i: W() }, t); G.act(s, 'b', { type: 'pick', i: W() }, t); G.hostAct(s, 'next', t);
+G.act(s, 'a', { type: 'pick', i: R() }, s.deadline - 1); G.act(s, 'a', { type: 'pick', i: W() }, t); G.act(s, 'b', { type: 'pick', i: W() }, t); G.hostAct(s, 'next', t);   // a answers at the buzzer: no speed bonus
 assert.equal(s.phase, 'reveal'); assert.deepEqual([s.lives.a, s.lives.b, s.lives.c], [3, 2, 2]); assert.equal(s.scores.a, 100);
 let v = G.tvView(s, t); assert.equal(v.scores.find(x => x.pid === 'a').score, 0); assert.equal(G.phoneView(s, 'b').lives, 3); assert.equal(G.phoneView(s, 'b').answer, undefined);
 G.tick(s, t + 4000); assert.equal(G.tvView(s, t + 4000).scores.find(x => x.pid === 'a').score, 100); assert.equal(G.phoneView(s, 'b').lost, true);
@@ -31,6 +31,8 @@ for (let k = 0; k < 2; k++) { G.hostAct(s, 'next', t); G.act(s, 'a', { type: 'pi
 assert.deepEqual([s.lives.b, s.lives.c], [0, 0]); assert.equal(s.last, true); assert.deepEqual(s.bonus, { winners: ['a'], each: G.SURVIVOR });
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'over'); assert.equal(G.phoneView(s, 'a').winner, true);
 // a ghost still scores half
-const s2 = G.setup(ps.concat([{ pid: 'd', name: 'D' }])); s2.lives.d = 0; G.act(s2, 'd', { type: 'pick', i: s2.q.answer }, t); ['a', 'b', 'c'].forEach(p => G.act(s2, p, { type: 'pick', i: s2.q.answer }, t)); assert.equal(s2.scores.d, 50); assert.equal(s2.scores.a, 100);
+const s2 = G.setup(ps.concat([{ pid: 'd', name: 'D' }])); s2.lives.d = 0; G.act(s2, 'd', { type: 'pick', i: s2.q.answer }, s2.deadline - 1); ['a', 'b', 'c'].forEach(p => G.act(s2, p, { type: 'pick', i: s2.q.answer }, s2.deadline - 1)); assert.equal(s2.scores.d, 50); assert.equal(s2.scores.a, 100);
+// speed bonus: an instant right answer earns half again
+{ const s3 = G.setup(ps), t3 = s3.deadline - G.TIMES.question; ps.forEach(p => G.act(s3, p.pid, { type: 'pick', i: s3.q.answer }, t3)); assert.equal(s3.scores.a, 150); }
 console.log('fails', fails);
 if (fails) process.exit(1);

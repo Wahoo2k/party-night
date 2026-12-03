@@ -1720,3 +1720,29 @@ Not checked on Tom's TV. Noise Complaint "how to make it more fun" (61) and keep
   new. Marks start only once a category has 40 known words, so it learns over time. Off on test pages and localhost.
   Migration and function deployed 2 Dec with Tom's choice in chat. Privacy page updated (attorney still to review).
 - New host line to record: the Mash-up announcement and the tomato vote lines.
+
+## 2026-12-03 morning · Tom's flags 62–96 (35 flags)
+- End screen "small again" (64, 75): the best-moment cards sit beside the podium and tonight's standings and the
+  next-game cards are shorter, so it fills the TV instead of shrinking. Checked at TV-app size with 8 players.
+- Blinking and redrawing (62, 74, 85, 96): when a screen is redrawn within the same step (a vote or guess came in),
+  anything already showing skips straight to the end of its entrance, on the TV and phones; only new things animate.
+  Line Up's answer cards before its own reveal are gone (its order already turns over one by one, then the scores).
+- Announcer over himself (65): a clip that failed to play could move the narrator on twice; now once.
+- "Thirty seconds" (79): only for clocks of a minute or more, once per clock.
+- Phones: the time-left bar no longer covers text (83); a tapped choice lights up and the rest dim (84, Bracket);
+  while the host is still talking the answer buttons are hidden, not greyed (91).
+- Sketch Telephone: no hearts on the starting prompt (63); long words wrap in the cards.
+- Salad Bowl: the guessed name shows big and drops into the bowl (70); names nobody got are turned over at the end
+  (72); the name card and Got it button look different (69). Picture Charades: the guessed word shows big (76).
+- Bracket Battle: entrants as big cards while predicting (87); voters' characters slam onto the answer they picked
+  (86); bots draw from a bigger list of answers (88).
+- Imposter: "Ready to vote" on phones; voting starts when everyone taps it (89, REV). The reveal plays full screen
+  first, "Who was the imposter?", the card turns over, the stamp lands, then settles into place (90); same for Act
+  Natural and Pull It Off (js/reveal.js).
+- Last One Standing: speed bonus up to +50% for a quick right answer (92); KNOCKED OUT stamp and shake (93).
+- Line Up: drag names to reorder on the phone (94).
+- Act Natural: "same room only" in the how-to (66); with 4 or fewer players each faker gets one task (67).
+- Color Clash: what just happened is a big banner by the pile, and "Play a Sun card or a 5" spells out the rule (80).
+- Doodle Bluff / Tall Tales: the fooled sound no longer uses the slide-whistle sting (82).
+Not done: Picture Charades' look (78, needs new art), typing vs saying it out loud (71, 77: asked Tom), Salad Bowl
+boxes shifting (73) not reproduced. Not checked on Tom's TV.

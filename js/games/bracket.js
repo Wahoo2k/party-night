@@ -26,7 +26,14 @@ export const TIMES = { write: 60000, predict: 30000, vote: 22000, result: 8000, 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const clean = t => String(t || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>{}\[\]\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-const FILL = ['A very confused goose', 'Glitter', 'My uncle', 'Soup', 'The moon', 'A tiny hat', 'Regret', 'Seventeen bees'];
+// What bots type (test games and the website demo). 3 Dec (Tom: bots gave the same answers): a much bigger list.
+const FILL = ['A very confused goose', 'Glitter', 'My uncle', 'Soup', 'The moon', 'A tiny hat', 'Regret', 'Seventeen bees',
+  'A suspicious casserole', 'Group chat drama', 'Socks with sandals', 'A haunted printer', 'Taxes', 'A raccoon with a plan',
+  'Wet socks', 'The neighbor\'s leaf blower', 'Reply all', 'A participation trophy', 'Cold pizza', 'A dramatic llama',
+  'Monday', 'An unskippable ad', 'Grandma\'s fruitcake', 'The last slice', 'A sneeze in church', 'Low battery',
+  'A treadmill used as a coat rack', 'Stepping on a toy brick', 'Small talk', 'A motivational poster', 'The self checkout',
+  'An inflatable dinosaur', 'A whole wheel of cheese', 'Dad jokes', 'Pineapple on pizza', 'A loud chewer', 'Buffering',
+  'A golf cart', 'Burnt toast', 'The wrong meeting link'];
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.used || []);
@@ -149,7 +156,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'predict') { v.n = Object.keys(s.picks).length; v.total = s.players.length; }
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = cur(s), done = s.phase === 'result';
-    v.match = [m.a, m.b].map(p => ({ text: s.answers[p], name: done ? nameOf(s, p) : null, votes: done ? m.count[p] : null, won: done && m.win === p }));
+    v.match = [m.a, m.b].map(p => ({ text: s.answers[p], name: done ? nameOf(s, p) : null, votes: done ? m.count[p] : null, won: done && m.win === p, voters: done ? Object.entries(m.votes).filter(([, x]) => x === p).map(([q]) => nameOf(s, q)) : [] }));   // who voted which way (Tom, 3 Dec)
     v.tie = done && m.tie; v.n = Object.keys(m.votes).length; v.total = voters(s, m).length; v.mi = s.m + 1; v.mof = s.queue.length;
   }
   if (s.phase === 'champ' || s.phase === 'over') { v.champ = s.champ ? { text: s.answers[s.champ], name: nameOf(s, s.champ) } : null; v.right = (s.right || []).map(p => nameOf(s, p)); }
@@ -168,12 +175,12 @@ export function phoneView(s, pid) {
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'champ', 'over'].includes(v.phase));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
-  const tree = v.tree ? `<div class="bktree">${v.tree.entrants.map((e, i) => `<span class="${e.out ? 'out' : ''} ${e.champ ? 'champ' : ''}" data-pop="bk${v.r}-${i}">${esc(e.text)}</span>`).join('')}</div>` : '';
+  const tree = v.tree ? `<div class="bktree ${v.phase === 'predict' ? 'big' : ''}">${v.tree.entrants.map((e, i) => `<span class="${e.out ? 'out' : ''} ${e.champ ? 'champ' : ''}" data-pop="bk${v.r}-${i}">${esc(e.text)}</span>`).join('')}</div>` : '';
   let h = `<p class="cat">Bracket ${v.r} of ${v.of}${v.stage && v.phase !== 'write' ? ` · ${esc(v.stage)}` : ''}</p><div class="cq">${esc(v.prompt)}</div>`;
   if (v.phase === 'write') h += `<p class="say">Type your answer on your phone. It goes into the bracket.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.done.map(n => `<div class="chip skdone" data-pop="in-${v.r}-${esc(n)}">✓ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Build the bracket</button>
     <div class="how"><h3>How to play</h3><ol><li>Everyone answers the same prompt.</li><li>Predict which answer will win the whole bracket (not your own).</li><li>Answers face off two at a time and the room votes. Winners move on.</li><li>Points for every vote your answer gets, a bonus for the champion, and a big bonus for predicting it.</li></ol></div>`;
   if (v.phase === 'predict') h += `<p class="say">Which answer wins it all? Predict on your phone.</p>${tree}<p class="clock">${v.left}</p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Start the matches</button>`;
-  if (v.phase === 'vote' || v.phase === 'result') h += `<div class="faceoff ${v.phase}">${v.match.map((a, i) => `<div class="fa" ${v.phase === 'result' ? `data-beat="3" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}><div class="fa-text">${esc(a.text)}</div>${v.phase === 'result' ? `<div class="fa-by" data-beat="1">${esc(a.name)}</div><div class="fa-votes" data-beat="2"><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</div>${a.won ? '<div class="fa-adv" data-beat="3"><b class="win">ADVANCES</b></div>' : ''}` : ''}</div>${i === 0 ? '<div class="vs">vs</div>' : ''}`).join('')}</div>${v.phase === 'vote' ? `<p class="say center">Match ${v.mi} of ${v.mof}: vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div>` : v.tie ? '<p class="say center">A tie! Settled by a coin flip.</p>' : ''}${tree}<button class="btn ghost" data-host="next">${v.phase === 'vote' ? 'Close voting' : 'Next'}</button>`;
+  if (v.phase === 'vote' || v.phase === 'result') h += `<div class="faceoff ${v.phase}">${v.match.map((a, i) => `<div class="fa" ${v.phase === 'result' ? `data-beat="3" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}><div class="fa-text">${esc(a.text)}</div>${v.phase === 'result' ? `<div class="fa-by" data-beat="1">${esc(a.name)}</div><div class="fa-votes" data-beat="2"><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</div><div class="fa-voters" data-beat="2">${(a.voters || []).map((n, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div>${a.won ? '<div class="fa-adv" data-beat="3"><b class="win">ADVANCES</b></div>' : ''}` : ''}</div>${i === 0 ? '<div class="vs">vs</div>' : ''}`).join('')}</div>${v.phase === 'vote' ? `<p class="say center">Match ${v.mi} of ${v.mof}: vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div>` : v.tie ? '<p class="say center">A tie! Settled by a coin flip.</p>' : ''}${tree}<button class="btn ghost" data-host="next">${v.phase === 'vote' ? 'Close voting' : 'Next'}</button>`;
   if (v.phase === 'champ') h += `<div class="bkchamp"><small>Champion</small><b>${esc(v.champ.text)}</b><span>by ${esc(v.champ.name)}</span></div><p class="say center">${v.right.length ? `🔮 Called it: <b class="win">${v.right.map(esc).join(', ')}</b> (+1,000)` : 'Nobody predicted that one!'}</p><button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
@@ -189,6 +196,7 @@ export function renderPhone(v, el, send) {
   else h += '<h2>Watch the TV</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score.toLocaleString()}</p>`;
   el.querySelector('#bf')?.addEventListener('submit', e => { e.preventDefault(); const t = el.querySelector('#ba').value.trim(); if (t) send({ type: 'answer', text: t }); });
-  el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', pick: b.dataset.pick })));
-  el.querySelectorAll('[data-vote]').forEach(b => (b.onclick = () => send({ type: 'vote', pick: b.dataset.vote })));
+  // The choice lights up and the others go dim at once, so one tap is clearly enough (Tom, 3 Dec).
+  const choose = (sel, type, key) => el.querySelectorAll(sel).forEach(b => (b.onclick = () => { el.querySelectorAll(sel).forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type, pick: b.dataset[key] }); }));
+  choose('[data-pick]', 'pick', 'pick'); choose('[data-vote]', 'vote', 'vote');
 }

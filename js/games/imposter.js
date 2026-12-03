@@ -252,7 +252,7 @@ function startClues(s, now) { s.phase = 'clues'; s.turn = 0; s.deadline = now + 
 function addClue(s, pid, text, now) {
   s.clues.push({ pid, text, lap: lap(s) });
   s.turn++;
-  if (s.turn >= s.order.length * CLUE_ROUNDS) { s.phase = 'discuss'; s.deadline = now + TIMES.discuss; }
+  if (s.turn >= s.order.length * CLUE_ROUNDS) { s.phase = 'discuss'; s.readyVote = {}; s.deadline = now + TIMES.discuss; }
   else s.deadline = now + TIMES.clue;
 }
 
@@ -262,7 +262,7 @@ function flushLap(s, now) {
   s.order.forEach(pid => s.clues.push({ pid, text: s.pending[pid] || '(no clue)', lap: l }));
   s.pending = {};
   s.turn += s.order.length;
-  if (s.turn >= s.order.length * CLUE_ROUNDS) { s.phase = 'discuss'; s.deadline = now + TIMES.discuss; }
+  if (s.turn >= s.order.length * CLUE_ROUNDS) { s.phase = 'discuss'; s.readyVote = {}; s.deadline = now + TIMES.discuss; }
   else s.deadline = now + TIMES.clue;
 }
 
@@ -321,6 +321,10 @@ export function act(s, pid, a, now = Date.now()) {
     const c = cleanClue(a.text, pid === s.imposter ? null : s.word);
     // The imposter doesn't know the word, so they can't be blocked for "using" it; a lucky hit still counts.
     if (c.ok) addClue(s, pid, c.text, now);
+  } else if (s.phase === 'discuss' && a.type === 'readyVote') {
+    // Ready to vote from the phones (Tom, 3 Dec): once everyone has tapped it, voting starts without the remote.
+    (s.readyVote ||= {})[pid] = true;
+    if (s.players.every(p => s.readyVote[p.pid])) { s.phase = 'vote'; s.votes = {}; }
   } else if (s.phase === 'vote' && a.type === 'vote' && a.target !== pid && P(s, a.target)) {
     s.votes[pid] = a.target;
     if (s.players.every(p => s.votes[p.pid])) resolveVote(s, now);
@@ -375,6 +379,7 @@ export function cue(s) {
 
 const VAGUE = ['classic', 'popular', 'everyday', 'famous', 'fun', 'loud', 'colorful', 'old-school', 'modern', 'childhood', 'weekend', 'family', 'iconic', 'common', 'big', 'small', 'noisy', 'cozy', 'messy', 'fancy', 'cheap', 'expensive', 'seasonal', 'nostalgic', 'trendy', 'simple', 'tricky', 'relaxing', 'exciting', 'familiar'];
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'discuss' && v.readyVote === false && rnd() < 0.2) return { type: 'readyVote' };
   const words = WORDS[v.category] || {};
   const any = a => a[Math.floor(rnd() * a.length)];
   const used = new Set((v.allClues || []).map(c => norm(c)));
@@ -438,6 +443,7 @@ export function tvView(s, now = Date.now()) {
   return v;
 }
 
+export const REV = '2026-12-03-ready';   // phones send Ready to vote
 export function phoneView(s, pid) {
   const me = P(s, pid);
   if (!me) return { phase: 'spectate' };
@@ -453,6 +459,7 @@ export function phoneView(s, pid) {
     v.recent = s.clues.slice(-4).map(c => ({ name: nameOf(s, c.pid), text: c.text }));
     v.allClues = s.clues.map(c => c.text);
   }
+  if (s.phase === 'discuss') { v.readyVote = !!(s.readyVote || {})[pid]; v.readyN = Object.keys(s.readyVote || {}).length; v.of = s.players.length; }
   if (s.phase === 'discuss') v.all = s.order.map(p => ({ name: nameOf(s, p), clues: s.clues.filter(c => c.pid === p).map(c => c.text) }));
   if (s.phase === 'vote') {
     v.options = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name }));
@@ -489,7 +496,7 @@ export function renderTV(v, el) {
       <li><b>Last chance:</b> if the imposter is caught, they can still win by guessing the word.</li>
     </ol></div><button class="btn" data-host="next">Everyone's ready, start clues</button>`;
   if (v.phase === 'clues') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>${v.fast ? 'Everyone, type your clue!' : `${esc(v.turnName)}'s turn`}</h2><p class="say">${v.fast ? `All clues appear together. Round ${v.lap} of 2.${v.waiting.length && v.waiting.length <= 4 ? ` Waiting for ${v.waiting.map(esc).join(', ')}.` : ''}` : `Type one clue on your phone. Round ${v.lap} of 2.`}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<button class="btn ghost" data-host="next">${v.fast ? 'Show the clues' : 'Skip this player'}</button>`;
-  if (v.phase === 'discuss') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>Who's faking it?</h2><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<p class="muted">Whose clues don't quite fit? Voting starts when the clock runs out.</p><button class="btn" data-host="next">Start the vote now</button>`;
+  if (v.phase === 'discuss') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>Who's faking it?</h2><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<p class="muted">Whose clues don't quite fit? Voting starts when the clock runs out, or when everyone taps Ready on their phone.</p><button class="btn" data-host="next">Start the vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote</h2><p class="say">Vote on your phone for the imposter. A tie means the imposter escapes!</p>${progress}${board}<button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'guess') h = `<h2>Caught: ${esc(v.imposterName)}!</h2><p class="say">But it's not over. If they guess the secret word, they steal the win.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="tally">${v.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('')}</div>`;
   if (v.phase === 'over') {
@@ -499,7 +506,8 @@ export function renderTV(v, el) {
     // The reveal card: the imposter's mask comes off to show who it was, stamped CAUGHT, ESCAPED or STOLE IT.
     const stamp = v.result === 'caught' ? 'Caught' : v.result === 'stole' ? 'Stole it' : 'Escaped';
     const card = `<div class="ipreveal ${v.result}"><div class="ipcard"><div class="ipfront">${IMPOSTER_ART}</div><div class="ipback"><i class="ipbig" data-face="${esc(v.imposterName)}"></i><b>${esc(v.imposterName)}</b><small>was the imposter</small></div></div><div class="ipstamp">${stamp}</div></div>`;
-    h = `<div class="ipover">${card}<div>${head}<div class="secret">The word was <b>${esc(v.word)}</b></div></div></div>${board}<div class="row"><button class="btn" data-host="again">Next round</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+    const stage = `<div class="ipstage"><p class="ipq">Who was the imposter?</p>${card.replace('class="ipreveal', 'class="ipreveal big')}</div>`;   // plays big first (Tom, 3 Dec)
+    h = `${stage}<div class="ipover">${card}<div>${head}<div class="secret">The word was <b>${esc(v.word)}</b></div></div></div>${board}<div class="row"><button class="btn" data-host="again">Next round</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   }
   const votes = v.phase === 'over' && v.ballots?.length ? `<div class="scores"><h3>Who voted for whom</h3>${v.ballots.map(b => `<div class="srow ${b.right ? 'win' : ''}"><span>${esc(b.name)}</span><b>→ ${esc(b.vote)} ${b.right ? '✓' : ''}</b></div>`).join('')}</div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div><div class="side">${scores}${votes}</div></div>`;
@@ -514,7 +522,7 @@ export function renderPhone(v, el, send) {
     <form id="cf"><label for="clue">One-word clue</label><input id="clue" maxlength="20" autocomplete="off" autocapitalize="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>
     ${v.recent.length ? `<p class="muted">Clues so far: ${v.recent.map(c => `${esc(c.name)}: <b>${esc(c.text)}</b>`).join(' · ')}</p>` : ''}`;
   else if (v.phase === 'clues') h = `<h2>${v.fast ? 'Clue sent!' : `${esc(v.turnName)} is thinking…`}</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">You\'re the imposter</span>' : `Word: <b>${esc(v.word)}</b>`}</p>${v.myClues.length ? `<p>Your clue${v.myClues.length > 1 ? 's' : ''}: <b>${v.myClues.map(esc).join(', ')}</b></p>` : '<p>Get your clue ready. Not too obvious!</p>'}${v.recent.length ? `<div class="recent">${v.recent.map(c => `<div><span>${esc(c.name)}</span><b>${esc(c.text)}</b></div>`).join('')}</div>` : ''}`;
-  else if (v.phase === 'discuss') h = `<h2>Discuss</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">Act natural. Listen for the word!</span>' : `Word: <b>${esc(v.word)}</b>`}</p><div class="recent">${v.all.map(p => `<div><span>${esc(p.name)}</span><b>${p.clues.map(esc).join(', ')}</b></div>`).join('')}</div>`;
+  else if (v.phase === 'discuss') h = `<h2>Discuss</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">Act natural. Listen for the word!</span>' : `Word: <b>${esc(v.word)}</b>`}</p><div class="recent">${v.all.map(p => `<div><span>${esc(p.name)}</span><b>${p.clues.map(esc).join(', ')}</b></div>`).join('')}</div>${v.readyVote ? `<p class="say">✓ Ready. Waiting for the others (${v.readyN} of ${v.of}).</p>` : '<button class="btn" data-readyvote>🗳️ Ready to vote</button>'}`;
   else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2>${v.isImposter ? '<p class="muted">Vote for someone else to blend in.</p>' : ''}<div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
   else if (v.phase === 'guess' && v.isImposter) h = `<h2>You've been caught!</h2><p class="say">Guess the secret word to steal the win.</p><p class="muted">Category: <b>${esc(v.category)}</b></p><form id="gf"><label for="guess">Your guess</label><input id="guess" maxlength="30" autocomplete="off" required><button class="btn" type="submit">Guess</button></form>`;
   else if (v.phase === 'guess') h = `<h2>${esc(v.imposterName)} was caught!</h2><p class="say">They're guessing the word now. Fingers crossed…</p>`;
@@ -534,6 +542,7 @@ export function renderPhone(v, el, send) {
   }
   el.querySelectorAll('[data-ready]').forEach(b => (b.onclick = () => send({ type: 'ready' })));
   el.querySelectorAll('[data-vote]').forEach(b => (b.onclick = () => send({ type: 'vote', target: b.dataset.vote })));
+  const rv = el.querySelector('[data-readyvote]'); if (rv) rv.onclick = () => { rv.disabled = true; rv.classList.add('picked'); send({ type: 'readyVote' }); };
   const cf = el.querySelector('#cf');
   if (cf) {
     cf.querySelector('#clue').focus();
