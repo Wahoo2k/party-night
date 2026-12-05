@@ -4689,3 +4689,10 @@ body.onstage[data-game=bluffcards] .stage{--stage-w:1260}
 .ncoption.right{border-color:#5fd39d;background:#173a2c;box-shadow:0 0 0 4px #5fd39d55;animation:slam .45s both}
 .ncoption.dim{opacity:.5}
 .ncoption .vslam{position:absolute;right:8px;bottom:-14px}
+/* (5 Dec) The face-down stack sits small at the seat's top-right corner and never covers the character. */
+body .stage .ldseats{margin-top:26px;gap:26px}
+body .stage .ldstack{top:-22px;right:-22px}
+body .stage .ldstack .pc{width:28px!important;min-width:0;margin-left:-20px}
+body .stage .ldstack .pc:first-child{margin-left:0}
+body .stage .ldstack .pc span{font-size:12px}
+body .stage .ldseat{padding-top:14px}
