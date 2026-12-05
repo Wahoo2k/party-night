@@ -285,11 +285,7 @@ export function fitScreen(app) {
 // and the one that ends up largest on screen wins (tall boards prefer a wider layout).
 let stageH = -1, stageRO = null;
 let stageLast = null;
-// The design width is chosen once per screen (a game's phase), not on every redraw: each width tried costs a full style
-// and layout pass, and on the onn TV box three tries every second were most of the stutter (measured on the TV, 5 Dec).
-let fitKey = '';
-export function stageFit(app, on, key) {
-  if (key !== undefined) fitKey = key;
+export function stageFit(app, on) {
   const st = app.style;
   // Content that grows or shrinks after it is drawn (a tip fading out, a list filling in) triggers a fresh fit.
   if (!stageRO && typeof ResizeObserver === 'function') { stageRO = new ResizeObserver(() => { if (document.body.classList.contains('onstage') && app.offsetHeight !== stageH) stageFit(app, true); }); stageRO.observe(app); }
@@ -302,8 +298,7 @@ export function stageFit(app, on, key) {
   let best = null;
   // A game can ask for one design width (a wide table, say) with --stage-w on its .stage.
   const want = +getComputedStyle(app.firstElementChild || app).getPropertyValue('--stage-w') || 0;
-  const same = stageLast && stageLast.key === fitKey && stageLast.iw === innerWidth && stageLast.ih === innerHeight;
-  for (const w of want ? [want] : same ? [stageLast.w] : [1040, 1260, 1500]) {
+  for (const w of want ? [want] : [1040, 1260, 1500]) {
     setUnits(w); st.width = w + 'px';
     // Layout height, not scroll height: something flying or popping in (a scaled-up stamp, a score chip changing places)
     // sticks out for a moment and must not make the whole stage shrink and jump for a frame.
@@ -324,7 +319,7 @@ export function stageFit(app, on, key) {
   st.top = Math.round(top + Math.max(0, availH - best.h * best.z) * 0.42) + 'px';
   st.transform = `translateX(-50%) scale(${best.z.toFixed(3)})`;
   stageH = app.offsetHeight;
-  stageLast = { w: best.w, z: best.z, iw: innerWidth, ih: innerHeight, key: fitKey };
+  stageLast = { w: best.w, z: best.z, iw: innerWidth, ih: innerHeight };
   return best.z;
 }
 export function keepFitted(app) {
