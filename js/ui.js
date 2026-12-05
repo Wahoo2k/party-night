@@ -286,7 +286,7 @@ export function fitScreen(app) {
 let stageH = -1, stageRO = null;
 let stageLast = null;
 // The design width is chosen once per screen (a game's phase), not on every redraw: each width tried costs a full style
-// and layout pass, and on the onn TV box three tries every second were most of the stutter (measured on the TV, 5 Dec).
+// and layout pass; on the onn TV box each refit of Pin Drop's map screen took 80-250 ms (measured on the TV, 5 Dec).
 let fitKey = '';
 export function stageFit(app, on, key) {
   if (key !== undefined) fitKey = key;
