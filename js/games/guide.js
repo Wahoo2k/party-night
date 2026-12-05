@@ -2,6 +2,8 @@
 // HOW: three or four short steps for the intro screen, with a real example where one helps. A game that sets its own
 // `meta.how` keeps it. FACTS: [best player count, rough minutes, mood]. Minutes are estimates until playtested.
 export const HOW = {
+  tower: ["Every round is a top-ten list, like the ten biggest moons in the solar system.", "Type every answer you can think of on your phone, all at the same time. A right answer lights its floor of the tower, but nobody sees what it was yet.", "Three wrong guesses and you are out for that list.", "Then the tower lights up from the tenth floor. Lower floors pay more, and an answer only you found pays double. The last list counts double."],
+  trapdoor: ["Every question has four answers, and each one stands on a trapdoor.", "Spread your ten coins across the answers on your phone. Sure? Put them all on one. Not sure? Hedge.", "You must leave at least one door empty.", "The wrong doors drop one at a time and their coins fall through. Every coin left on the right answer scores 100. The last question counts double."],
   agents: ['Two teams. Each team has a captain who can see which words on the board belong to their team.', 'The captain gives a one-word clue and a number. "Ocean, 2" means two of our words have to do with the ocean.', 'Teammates talk it over and tap the words they think it means.', 'First team to find all its words wins. Tap the trap word and your team loses on the spot.'],
   bingo: ['Everyone gets a card on their phone.', 'The TV calls one square at a time. Tap it on your card if you have it.', 'The TV shows the pattern to make, such as any full line or all four corners.', 'Tap BINGO the moment you have it. The TV checks your card, so a wrong call just means keep playing.'],
   blackjack: ['Everyone plays their own hand against the TV dealer, for points and never for money.', 'Place a bet, then get as close to 21 as you can without going over.', 'Hit takes another card. Stand keeps what you have. Double down doubles your bet for exactly one more card.', 'Beat the dealer to win your bet. Most points after six hands wins.'],
@@ -66,6 +68,8 @@ export const HOW = {
 };
 
 export const FACTS = {
+  tower: ["2 to 12", 15, "Brainy"],
+  trapdoor: ["2 to 12", 15, "Game show"],
   funny: ['4 to 8', 15, 'Silly'], bluff: ['4 to 8', 15, 'Sneaky'], whosaid: ['5 to 10', 15, 'Personal'], ducks: ['3 to 6', 15, 'Push your luck'],
   faker: ['5 to 10', 15, 'Silly'], sketch: ['4 to 8', 20, 'Creative'], doodle: ['4 to 8', 20, 'Creative'], werewolf: ['7 to 12', 25, 'Sneaky'],
   deepcut: ['3 to 10', 8, 'Brainy'],
@@ -85,6 +89,8 @@ export const FACTS = {
 // regulars get a nudge without sitting through the rules (Tom, 5 Dec). Recorded clips, so a line is changed only when
 // that game's rules change. Launch and free games only for now; later packs get theirs once each game is polished.
 export const REMIND = {
+  tower: "Type all ten you can think of. Three wrong guesses and you are out.",
+  trapdoor: "Spread your coins, leave one door empty, and watch the wrong doors drop.",
   funny: 'Write the funniest answers you can, then vote for your favorites.',
   ducks: 'Swipe to toss your goats. Horn stands score big, and doubles count four times.',
   quick: 'Pick your answer, then guess how your friend picked.',

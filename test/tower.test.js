@@ -1,0 +1,40 @@
+// Ten Tower: loose matching, one floor per answer per player, strikes, double for a solo find, the reveal from the
+// tenth floor, and many bot games that always finish.
+import assert from 'node:assert';
+import * as G from '../js/games/tower.js';
+import { LISTS } from '../js/games/tower-bank.js';
+for (const l of LISTS) { assert.equal(l.items.length, 10, l.id); for (const it of l.items) assert.ok(G.floorFor(l, it[0]) >= 0, l.id + ' ' + it[0]); }
+const pres = LISTS.find(l => l.id === 'presidents');
+assert.equal(G.floorFor(pres, 'adams'), 1); assert.equal(G.floorFor(pres, 'Adams', [1]), 5); assert.equal(G.floorFor(pres, 'adams', [1, 5]), -2);
+assert.equal(G.floorFor(pres, 'Jeferson'), 2);     // one slip
+assert.equal(G.floorFor(LISTS.find(l => l.id === 'primes'), 'seventeen'), 6);
+assert.equal(G.floorFor(LISTS.find(l => l.id === 'moons'), 'the moon'), 4);
+assert.equal(G.floorFor(pres, 'Lincoln'), -1);
+const players = ['a', 'b'].map(p => ({ pid: p, name: p }));
+const s = G.setup(players); let t = Date.now();
+const l = LISTS[s.lists[0]];
+G.act(s, 'a', { type: 'guess', text: l.items[9][0] }, t);
+G.act(s, 'b', { type: 'guess', text: l.items[9][0] }, t);
+G.act(s, 'a', { type: 'guess', text: l.items[0][0] }, t);
+assert.deepEqual(s.found.a, [9, 0]);
+for (let i = 0; i < 3; i++) G.act(s, 'b', { type: 'guess', text: 'zzzzz' + i }, t);
+assert.equal(s.misses.b, 3);
+G.act(s, 'b', { type: 'guess', text: l.items[5][0] }, t); assert.deepEqual(s.found.b, [9], 'out after three strikes');
+assert.ok(!JSON.stringify(G.tvView(s, t)).includes(l.items[9][0]), 'answers stay hidden on the TV while typing');
+assert.ok(!JSON.stringify(G.phoneView(s, 'b')).includes(l.items[0][0]), 'a phone sees only its own answers');
+G.act(s, 'a', { type: 'done' }, t); assert.equal(s.phase, 'reveal');
+for (let i = 0; i < 20 && s.phase === 'reveal'; i++) { t += 1500; G.tick(s, t); }
+assert.equal(s.phase, 'result');
+assert.equal(s.scores.a, G.worth(9) + G.worth(0) * 2); assert.equal(s.scores.b, G.worth(9));
+let fails = 0;
+for (let g = 0; g < 250; g++) {
+  const n = 1 + (g % 12), ps = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  const st = G.setup(ps, Math.random, null, { short: g % 3 === 0, long: g % 3 === 1 }); let tt = Date.now(), guard = 0;
+  while (st.phase !== 'over' && guard++ < 4000) {
+    for (const p of ps) { const v = G.phoneView(st, p.pid); const a = G.botAct(v); if (a) G.act(st, p.pid, a, tt); }
+    JSON.stringify(G.tvView(st, tt)); G.narration(st); G.cue(st); G.cueEvent(st);
+    tt += 1000; G.tick(st, tt);
+  }
+  if (st.phase !== 'over') fails++;
+}
+console.log('tower fails', fails); process.exit(fails ? 1 : 0);

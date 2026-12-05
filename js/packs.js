@@ -18,6 +18,7 @@ export const PACKS = [
   { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['memory', 'copycat', 'hunt', 'freeze', 'shake', 'dash'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'oneword', 'crew', 'letters', 'grid', 'wordhunt'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
+  { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['trapdoor', 'tower'] },
   { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['meter', 'split', 'story', 'dares', 'topspot', 'clock'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October

@@ -1947,3 +1947,17 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   cards. Bot games: about 0.8 comebacks a game, game length unchanged when nobody is out.
 - A to Boom: three more explosion takes started (Audio workflow, `--takes boom:4`).
 - Checked: all tests. Not checked on screen or on the TV.
+## 2026-12-05 · New games: Trapdoor and Ten Tower (new held-back pack "Wild Night")
+- New pack **Wild Night** (`wild` in js/packs.js, not a launch pack, so only admin-linked screens show it). Not in the
+  server's pack list yet (`supabase/functions/party`), so gift codes for "every pack" don't cover it until that
+  function is updated (needs Tom's okay to deploy).
+- **Trapdoor**: a question, four answers on trapdoors. Everyone spreads 10 coins on their phone at once and must leave
+  one door empty; the wrong doors drop one at a time (fewest coins first), the coins fall through, coins on the right
+  answer score 100 each; last question double. Questions borrowed from Million Ladder levels 1–3. Audience answers along.
+- **Ten Tower**: a top-ten list; everyone types answers at once; a right answer lights its floor without showing what it
+  was; three wrong guesses and you're out for that list. The tower lights from floor 10 up with the answers and who found
+  them; lower floors pay more (100–550), an answer only you found pays double, last list double. 11 lists; the four that
+  can change were checked against a second source on 5 Dec (states by area, 2020 census states and cities, moons).
+- Long game setting is read already (`opts.long`): 12 questions / 7 lists; short 5 / 3.
+- Checked: all tests (new trapdoor and tower tests: scoring, hidden answers, bots finish 250+ games); screenshots at
+  TV size and on a small phone. Not checked: on the real TV and phones; no host lines recorded yet (silent); no box art.

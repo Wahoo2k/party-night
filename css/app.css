@@ -4376,6 +4376,83 @@ body.onstage[data-game=doodle] .dbopt .dbslam{width:clamp(40px,calc(4*var(--vw,1
 .lltabs{flex-wrap:nowrap}
 .llopts .opt{padding:8px 12px;min-height:0}
 .lltabs .chip{min-width:0;flex:1;padding:6px 4px;font-size:15px}
+/* Trapdoor (5 Dec): four answers standing on trapdoors; coins stack on each, the wrong doors drop one at a time. */
+.tdq{font-size:clamp(20px,calc(2.3*var(--vw,1vw)),36px)}
+.tddoors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0}
+.tddoor{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tdlabel{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff14;min-height:3.2em}
+.tdlabel b{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:#FFC83D;color:#14123A;font-weight:900}
+.tdlabel span{font-weight:700;line-height:1.15;font-size:clamp(14px,calc(1.45*var(--vw,1vw)),24px)}
+.tdpit{position:relative;height:clamp(110px,calc(21*var(--vh,1vh)),230px);border-radius:12px;background:#0a0c1e;overflow:hidden;box-shadow:inset 0 6px 18px #000a}
+.tdflap{position:absolute;bottom:0;height:16px;width:50%;background:repeating-linear-gradient(90deg,#8a5a2b 0 14px,#6e4520 14px 16px);transition:transform .5s cubic-bezier(.5,0,.8,.4)}
+.tdflap.l{left:0;transform-origin:left center}.tdflap.r{right:0;transform-origin:right center}
+.tdstack{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:4px;animation:tdland .5s cubic-bezier(.3,1.4,.5,1) both;transition:transform .6s cubic-bezier(.6,0,1,.6),opacity .6s}
+.tdstack>b{font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;color:#FFC83D}
+.tdcoins{display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:2px;max-width:90%}
+.tdcoins i{width:clamp(12px,calc(1.4*var(--vw,1vw)),22px);height:clamp(12px,calc(1.4*var(--vw,1vw)),22px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#FFC83D 45%,#b8860b);box-shadow:0 1px 0 #6b4a00}
+.tdwho{display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
+.tdwho .sfmini{width:clamp(20px,calc(2*var(--vw,1vw)),32px)}
+.tdempty{position:absolute;inset:0;display:grid;place-items:center;font:900 42px Rubik,sans-serif;color:#ffffff22}
+.tddoor.open .tdflap.l{transform:rotate(80deg)}.tddoor.open .tdflap.r{transform:rotate(-80deg)}
+.tddoor.open .tdstack{transform:translateY(160%);opacity:0}
+.tddoor.open .tdlabel{opacity:.45;text-decoration:line-through}
+.tddoor.open.now .tdpit{animation:tdshake .35s}
+.tddoor.right .tdlabel{background:#2ED3B7;color:#14123A}
+.tddoor.right .tdpit{box-shadow:inset 0 0 0 3px #2ED3B7,0 0 24px #2ED3B766}
+@keyframes tdland{from{transform:translateY(-120%);opacity:0}}
+@keyframes tdshake{30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+.tdres{display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:6px;margin:6px 0}
+.tdres div{display:flex;gap:8px;align-items:center;padding:4px 10px;border-radius:10px;background:#ffffff10;animation:rise .4s both}
+.tdres div b{margin-left:auto}.tdres .lost{opacity:.55}.tdres .kept b{color:#2ED3B7}
+.tdbank{display:flex;align-items:center;gap:10px;margin:4px 0}.tdbank span{display:flex;flex-direction:column;font-weight:700}.tdbank small{font-weight:400;color:var(--dim);font-size:13px}.tdbank>b{font:900 28px Rubik,sans-serif;color:#FFC83D}
+.tdpicks{display:grid;gap:6px;margin:6px 0}
+.tdpick{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center}
+.tdpick .tdadd{text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:inherit;font:inherit;font-weight:700}
+.tdpick .tdadd b{color:#FFC83D;margin-right:4px}
+.tdpick.has .tdadd{border-color:#FFC83D;background:#FFC83D22}
+.tdpick .tdn{min-width:2.6em;text-align:right;font-weight:800}
+.tdminus,.tdall{border:0;border-radius:10px;padding:10px;font:700 15px Outfit,sans-serif;background:#ffffff1a;color:inherit}
+.tdminus:disabled,.tdall:disabled,.tdadd:disabled{opacity:.4}
+.tdpick.fell{opacity:.4}.tdpick.fell .tdadd{text-decoration:line-through}
+.tdpick.right .tdadd{border-color:#2ED3B7;background:#2ED3B733}
+body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
+/* Ten Tower (5 Dec): a tower of ten floors; floors light as they're found (answers hidden), then light up from the
+   tenth floor with the answer and who found it. */
+.twq{font-size:clamp(20px,calc(2.2*var(--vw,1vw)),34px)}
+.twrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start;margin:6px 0}
+.twtower{display:grid;gap:4px}
+.twfloor{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:clamp(24px,calc(4.6*var(--vh,1vh)),44px);padding:0 10px;border-radius:8px;background:#ffffff0d;border:1px solid #ffffff14;transition:background .3s}
+.twfloor b{font:900 1.05em Rubik,Outfit,sans-serif;color:var(--dim)}
+.twfloor span{font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.twfloor.lit{background:linear-gradient(90deg,#FFC83D44,#FFC83D11);border-color:#FFC83D88}
+.twfloor.lit span{font-weight:600;color:#FFC83D;font-size:.85em}
+.twfloor.lit[data-pop]{animation:twlit .5s both}
+.twfloor.open{animation:twopen .45s both}
+.twfloor.open.got{background:linear-gradient(90deg,#2ED3B7,#2ED3B755);color:#14123A;border-color:#2ED3B7}
+.twfloor.open.got b{color:#14123A}
+.twfloor.open.solo{background:linear-gradient(90deg,#FFC83D,#FFC83D66);border-color:#FFC83D}
+.twfloor.open.miss{background:#ff5a4e1a;border-color:#ff5a4e55}
+.twfloor.open.miss span{opacity:.75}
+.twfloor.open.now{box-shadow:0 0 0 3px #fff8,0 0 30px #2ED3B766}
+.twfloor em{font-style:normal;font-weight:900;font-size:.85em}
+.twfloor.dark{opacity:.55}
+.twwho{display:flex;gap:2px}.twwho .sfmini{width:clamp(16px,calc(1.6*var(--vw,1vw)),26px)}
+@keyframes twlit{from{transform:scale(1.05);background:#FFC83D}}
+@keyframes twopen{from{transform:rotateX(90deg);opacity:0}}
+.twside{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.twside .clock{margin:0;text-align:center}
+.twplayers{display:grid;gap:4px;font-size:clamp(13px,calc(1.3*var(--vw,1vw)),20px)}
+.twplayers div{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:3px 8px;border-radius:8px;background:#ffffff10}
+.twplayers div.out{opacity:.5}
+.twplayers span{overflow:hidden;white-space:nowrap}
+.twplayers b{color:#2ED3B7}.twplayers em{font-style:normal;color:#FF5A4E;letter-spacing:.1em}
+.twplayers.res em{color:#2ED3B7;letter-spacing:0;font-weight:800}
+.twform{display:flex;gap:8px}.twform input{flex:1;min-width:0}
+.twlast{margin:6px 0;font-weight:700;min-height:1.4em}.twlast.ok{color:#2ED3B7}.twlast.no{color:#FF5A4E}
+.twstrikes{margin:2px 0 6px;display:flex;gap:6px}.twstrikes i{font-style:normal;font-weight:900;color:#ffffff33}.twstrikes i.x{color:#FF5A4E}
+.twmine{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.twmine div{display:flex;gap:6px;padding:4px 8px;border-radius:8px;background:#ffffff0d;font-size:14px;min-height:1.9em;align-items:center}
+.twmine div b{color:var(--dim)}.twmine div.got{background:#2ED3B733}.twmine div.got span{font-weight:700}
 /* LOOKS:START generated by tools/looks.py; do not edit by hand */
 body[data-game=funny]:not(.phone),.pvbox[data-game=funny]{--panel:#330f1e;--line:#e9498c;--moon:#faeb89;--dim:#ebcbd9;--pat:linear-gradient(#290a17b8,#310c1c5c 38%,#210812e6),url(../art/funny-art.jpg) center/cover}
 .pvstage[data-game=funny],body.phone[data-g=funny]{--panel:#330f1e;--line:#e9498c;--moon:#faeb89;--dim:#ebcbd9}

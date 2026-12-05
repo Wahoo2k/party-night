@@ -60,6 +60,8 @@ export const INFO = {
   survive: ["Last One Standing", 2, 12],
   taboo: ["Don't Say It", 4, 16],
   topspot: ["Top Spot", 2, 20],
+  tower: ["Ten Tower", 1, 16],
+  trapdoor: ["Trapdoor", 1, 16],
   trivia: ["Trivia Board", 2, 10],
   truths: ["Two Truths & a Lie", 3, 12],
   werewolf: ["Werewolf", 5, 16],
