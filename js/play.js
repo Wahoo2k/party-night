@@ -271,7 +271,7 @@ function render(v) {
 // A short two-note chime when it becomes your move. Phones only allow sound after a tap, so the first tap anywhere
 // (joining counts) unlocks it.
 let actx = null;
-addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume?.(); } catch {} }, { passive: true });
+addEventListener('pointerdown', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume?.()?.catch?.(() => {}); } catch {} }, { passive: true });   // iPhone can refuse ("Failed to start the audio device"): no chime then, and no error report
 // Tonight's results as a picture to keep or send: drawn on the phone, then handed to the share sheet (or saved).
 // It holds only what was on the TV: who won each game and the night's standings.
 function keepsakeCanvas(n) {

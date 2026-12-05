@@ -2156,3 +2156,25 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   Doodle Bluff at 12, Spin & Solve at 10 all fit the TV. Not checked: Sketch Telephone and Story at 12.
 - Checked: all tests. Not checked: on the real TV; new host lines by ear.
 - Recorded the same day: 28 clips (Game Show Night lines and lines from the longer games), 760 credits, none failed.
+
+## 2026-12-05 · Polish review: fixes from playing every game in the browser (Tom: "run that prompt")
+Every game played twice with bots and one phone that plays along (smallest room to the end, then a full room of up to
+12 for the first rounds), 1280×720 TV and a 360×740 phone, a picture of each step, host clips timed. No code errors and
+no missing files in any game. The full review is the project doc `claude/09-polish-review-2026-12-05.md`.
+- **Werewolf's night and 13 title cards**: the old ready-made-nights rule `.night{…}` in app.css also matched
+  `<body class="night">` (Werewolf and Quick Night's night phase: a border, padding, a gradient and a pointer on the
+  whole TV page and on phones, where the header got squeezed out) and every title card with the `night` tone (Pick a
+  Case "The Offer", Mystery Manor's acts, "Night 1": flush left and small). The rule now only matches the launcher's
+  night cards (`:where(.gcard).night`, same weight as before, so those cards are unchanged).
+- **Face-off slam**: a long line under the VS (a Point Taken topic) sat flush left and ran under the names; centered now.
+- **Small playing cards** (Blackjack seats, Hearts trick on phones): the corner pips ran into the middle pip; small cards
+  show the rank in the corners and one pip.
+- **How-to text** for Salad Bowl, Don't Say It and Picture Charades still said guesses can be typed (out loud only since
+  3 Dec); those sentences are gone. No new clips needed.
+- **Going Once**: "The mayor, hiding wants…", "The in-laws… wants…": the brief now reads "The client: … The job: …".
+- **Account page**: an Android visitor on 2 Dec got "Loading…" forever (the sign-in library hadn't loaded). After 9 s
+  the page now says it didn't load, with Try again and the support address.
+- **iPhone app error reports** ("Failed to start the audio device", 11 of them): the refused sound start is caught.
+- Checked: all tests; Werewolf night (TV and phone), the Offer card, the slam and Blackjack's cards seen in the browser
+  on the fixed copy; launcher night cards measured the same before and after. Not checked: a real TV, real phones, sound
+  by ear. Game Show Night was only played through its first round.

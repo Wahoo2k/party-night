@@ -200,7 +200,7 @@ export function phoneView(s, pid) {
 
 const $ = n => '$' + n.toLocaleString();
 const stars = n => (n < 0 ? '−' + Math.abs(n) : '+' + n) + ' ★';
-const briefHtml = b => `<div class="gobrief"><small>${esc(b.client)} wants ${esc(b.build)} that is</small><div>${b.wants.map(w => `<span>${w.icon} ${esc(w.text)}</span>`).join('')}</div></div>`;
+const briefHtml = b => `<div class="gobrief"><small>The client: ${esc(b.client)}. The job: ${esc(b.build)} that is</small><div>${b.wants.map(w => `<span>${w.icon} ${esc(w.text)}</span>`).join('')}</div></div>`;
 const lotHtml = l => `<div class="golot ${l.core ? 'core' : ''}"><i>${l.icon}</i><div><h2>${esc(l.name)}</h2><p>${l.core ? '<b class="gomust">MUST-HAVE</b>' : ''}${l.tags.map(t => `<span class="${t.want ? 'want' : ''}">${t.icon} ${esc(t.text)}${t.want ? ' ✓' : ''}</span>`).join('')}</p></div></div>`;
 const haulHtml = items => items.map(i => `<i class="${i.core ? 'core' : ''}" title="${esc(i.name)}">${i.icon}</i>`).join('') || '<small>nothing yet</small>';
 let said = '';
@@ -229,7 +229,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over' || v.phase === 'final') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'The client loves it! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}: ${v.stars} ★, ${v.wins} matchup${v.wins === 1 ? '' : 's'} won, ${v.total.toLocaleString()} points.</p>`; return; }
   const purse = `<p class="muted">💵 ${$(v.cash)} left · your build: <span class="gohaul">${haulHtml(v.mine)}</span></p>`, want = `<p class="gowant">${v.brief.wants.map(w => `${w.icon} ${esc(w.text)}`).join(' · ')}</p>`;
-  if (v.phase === 'brief') { el.innerHTML = `<h2>Build ${esc(v.brief.build)}</h2><p class="say">${esc(v.brief.client)} wants it:</p>${want}<p class="muted">You have ${$(v.cash)}. Bidding starts in a moment.</p>`; return; }
+  if (v.phase === 'brief') { el.innerHTML = `<h2>Build ${esc(v.brief.build)}</h2><p class="say">The client: ${esc(v.brief.client)}. It should be:</p>${want}<p class="muted">You have ${$(v.cash)}. Bidding starts in a moment.</p>`; return; }
   if (v.phase === 'sold') { el.innerHTML = `${purse}<h2 class="${v.won ? 'win' : ''}">${v.won ? `Yours for ${$(v.paid)}!` : v.to ? `${esc(v.to)} got it for ${$(v.paid)}` : 'Nobody wanted it'}</h2><p class="say">${v.lot.icon} ${esc(v.lot.name)}</p>`; return; }
   if (v.phase === 'inspect') { el.innerHTML = `${purse}<h2>${v.me ? 'Your turn. Deep breath.' : 'Watch the TV'}</h2><p class="say">${v.me ? 'The client is looking at yours.' : `The client is inspecting ${esc(v.who)}'s build.`}</p>`; return; }
   if (v.phase === 'duel' || v.phase === 'duelEnd') {

@@ -666,6 +666,8 @@ svg.sk.phone{max-width:340px;margin:8px auto}
 .pc.big{width:clamp(80px,calc(7*var(--vw,1vw)),110px)}.pc.big .mid{font-size:clamp(38px,calc(3.4*var(--vw,1vw)),54px)}.pc.big b{font-size:20px}.pc.big b i{font-size:16px}
 .pcrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .pcrow.small .pc{width:42px}.pcrow.small .pc .mid{font-size:20px}
+/* Small cards: the corner pips ran into the middle one (5 Dec review). Rank in the corners, one pip in the middle. */
+.pcrow.small .pc b i{display:none}
 /* blackjack */
 .bjtable{background:radial-gradient(ellipse at 50% 0,#1f6b4a,#123d2c 70%);border-color:#2c7b58}
 .bjdealer{display:grid;justify-items:center;margin-bottom:16px}
@@ -918,10 +920,11 @@ body:not(.phone) #status{font-size:clamp(14px,calc(1*var(--vw,1vw)),20px);right:
 body:not(.phone) .title{left:calc(5*var(--vw,1vw))}
 /* game nights */
 .nights{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:8px}
-.night{display:grid;gap:4px;justify-items:start;text-align:left;padding:16px 18px;border-radius:16px;border:2px solid var(--line);background:linear-gradient(135deg,#232a5c,#2f2a6b);color:var(--ink);cursor:pointer}
-.night span{font-size:clamp(30px,calc(2.6*var(--vw,1vw)),48px);line-height:1}.night b{font:var(--dw) clamp(24px,calc(2.2*var(--vw,1vw)),38px)/1.1 var(--display)}
-.night small{color:var(--dim)}
-.night:focus-visible,.night:hover{border-color:var(--moon)}
+/* Only the launcher's ready-made night cards. Bare `.night` also hit <body class="night"> (Werewolf's night: padding, border, a gradient and a pointer on the whole page) and night-toned title cards (flush left, small). 5 Dec review. */
+:where(.gcard).night{display:grid;gap:4px;justify-items:start;text-align:left;padding:16px 18px;border-radius:16px;border:2px solid var(--line);background:linear-gradient(135deg,#232a5c,#2f2a6b);color:var(--ink);cursor:pointer}
+:where(.gcard).night span{font-size:clamp(30px,calc(2.6*var(--vw,1vw)),48px);line-height:1}:where(.gcard).night b{font:var(--dw) clamp(24px,calc(2.2*var(--vw,1vw)),38px)/1.1 var(--display)}
+:where(.gcard).night small{color:var(--dim)}
+:where(.gcard).night:focus-visible,:where(.gcard).night:hover{border-color:var(--moon)}
 .nightbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:#2f2a6b;margin:14px 0}
 .nightbar span{flex:1}
 body:not(.phone) .shelf{font-size:clamp(15px,calc(1.1*var(--vw,1vw)),22px)}
@@ -4625,6 +4628,8 @@ body .stage .ldseat{padding-top:14px}
 @keyframes holdfill{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
 .holdbtn i{background:#FF5A4E;clip-path:circle(0% at 50% 50%)}
 /* Face-off slam (5 Dec): two characters slam in from the sides, VS lands. Transform and opacity only. */
+/* A long line under a slam or a big reveal (a Point Taken topic) sat flush left and ran under the names (5 Dec review). */
+.ipstage .ipq{text-align:center;max-width:88%;text-wrap:balance}
 .ipstage.vsslam{gap:10px;animation-delay:1.3s}.ipstage.vsslam .ipq{animation-delay:1.5s}   /* after the round's title card */
 .vsrow{display:flex;align-items:center;gap:clamp(20px,calc(4*var(--vw,1vw)),80px)}
 .vsside{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:clamp(22px,calc(2.8*var(--vw,1vw)),46px);color:#FFF4E0}

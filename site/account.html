@@ -18,6 +18,10 @@
 </div></section>
 </main>
 <footer id="foot"></footer>
+<script>
+// If the page's code never arrives or can't run (a dropped download, a very old browser), say so instead of "Loading…" forever.
+setTimeout(function () { var b = document.getElementById('acct'); if (b && b.children.length === 1 && /Loading/.test(b.textContent)) b.innerHTML = '<p class="note">This page did not finish loading. <a href="">Try again</a>, or open it in Chrome or Safari. Still stuck? Email <a href="mailto:support@toolshedapps.com">support@toolshedapps.com</a>.</p>'; }, 9000);
+</script>
 <script src="../js/vendor/supabase.js"></script>
 <script type="module" src="site.js"></script>
 <script type="module" src="account.js"></script>

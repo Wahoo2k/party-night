@@ -341,7 +341,7 @@ tap.duck = duck;
 let hushed = false;
 export function hush(on) {
   if (!!on === hushed) return; hushed = !!on;
-  try { if (ctx) on ? ctx.suspend() : ctx.resume(); } catch {}
+  try { if (ctx) (on ? ctx.suspend() : ctx.resume())?.catch?.(() => {}); } catch {}
   for (const a of Object.values(loops)) { try { on ? a.pause() : a.play().catch(() => {}); } catch {} }
   const v = window.__voiceNow; try { if (v && !v.ended) on ? v.pause() : v.play().catch(() => {}); } catch {}
 }
