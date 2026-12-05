@@ -34,7 +34,6 @@ import * as bluffcards from './bluffcards.js';
 import * as hearts from './hearts.js';
 import * as shade from './shade.js';
 import * as estimate from './estimate.js';
-import * as truths from './truths.js';
 import * as wordhunt from './wordhunt.js';
 import * as midnight from './midnight.js';
 import * as missions from './missions.js';
@@ -76,7 +75,7 @@ import * as debate from './debate.js';
 import * as tower from './tower.js';
 import * as trapdoor from './trapdoor.js';
 
-export const GAMES = { deepcut, pindrop, topspot, lineup, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+export const GAMES = { deepcut, pindrop, topspot, lineup, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
 
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {
@@ -86,7 +85,7 @@ for (const [id, G] of Object.entries(GAMES)) {
 
 // Lobby shelves. A game can sit on more than one.
 // The 24 games out front at launch. Everything else sits on the "More games" row at the bottom.
-export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'taboo', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'truths', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
+export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'taboo', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export { NO_TV } from './notv.js';

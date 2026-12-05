@@ -19,7 +19,7 @@ export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'truths', 'survive'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'survive'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
   { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['shake', 'dash'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt'] },

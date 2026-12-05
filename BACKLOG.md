@@ -2288,3 +2288,15 @@ games being merged were not touched.
   holding the old copy fetch the new pictures.
 - Checked: all tests; every new picture drawn in a headless browser with colors and with each kind of hidden part
   (contact sheet looked over). Not checked: on the real TV and phones; whether the "known" colors feel fair to a room.
+
+## 2026-12-05 · Two Truths & a Lie is the last round of Who Said That? (Tom's 15:30 pick, step 2)
+- Phones answer the two questions as before, plus one more question answered with a **lie**. After the who-said-it
+  answers, the game ends on **Two Truths & a Lie**: up to five players in turn, their two real answers and their lie
+  side by side (question above each), everyone else picks the lie on their phone. Spot it +100; the liar +50 for each
+  person fooled. TRUE / LIE stamps with the pickers' characters on each card.
+- Lines: "Which one is the lie?" and the other three openers were already recorded; the reveal says "Here it comes."
+  (recorded). The title card says "Two Truths & a Lie". No new clips.
+- An older phone that sends only two answers just sits out the last round. `REV` bumped.
+- The Two Truths game itself is gone. Mystery Night is down to 4 (Imposter, Word Turf, Liar's Deck, Last One Standing).
+- Checked: all tests; 200 bot games to the end; the lie round and its reveal on the TV at 1280×720 and the pick on a
+  360×740 phone. Not checked: a real TV.

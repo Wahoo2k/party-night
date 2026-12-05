@@ -64,7 +64,6 @@ export const INFO = {
   tower: ["Ten Tower", 1, 16],
   trapdoor: ["Trapdoor", 1, 16],
   trivia: ["Trivia Board", 2, 12],
-  truths: ["Two Truths & a Lie", 3, 12],
   werewolf: ["Werewolf", 5, 16],
   whosaid: ["Who Said That?", 3, 12],
   wordhunt: ["Yes, No, Maybe", 4, 12],
