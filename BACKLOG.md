@@ -1872,3 +1872,15 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Ideas logged in the project's open items (5 Dec): Game Show Night mode, more dramatic reveals, a joining/rejoin test
   pass, and new game concepts (Draw What I Say, Trapdoor, Control Room, Mix-Up Monster, Hot Takes). Game City's
   Scattergories-style grid (whole board at once, a bonus column, play to a target) noted for Letter Lists.
+
+## 2026-12-05 · Real-TV sweep of the launch and free games (onn 4K Pro, Smooth mode on, website demo with bots)
+- Sweep 1 (before), fps over 40 s: Fill in the Funny 49.5, Barnyard 56, Quick Draw 37.9, **A to Boom 22.2**, Bingo 59.8,
+  Go Fish 57.6, Blackjack 59.8, Hearts 54.9, Rock Paper 49, Bluff 46.2, Trivia 51.7, Sketch 52.7, Faker 47.1, Fact or Fib
+  50.5, Salad Bowl 57.9, Doodle 52.3, Crowd Says 55.3, Charades 43.3, Color Clash 55.8, Noise Complaint 56.4, Hue Knew
+  54.8, Who Said That 41.6, Spin & Solve 50.7, Bracket 50, Werewolf 51.7, Rebus 56.5, **Pin Drop 30.5**.
+- Fixed: A to Boom's blurred glows off in Smooth mode (bomb shadow, spark, fuse; potato heat filter); the stage width
+  chosen once per screen again (re-applied: every refit after a redraw, a picture loading, or the 0.7 s / 3.6 s timers
+  measured the screen 3–4 times; on Pin Drop's map 80–250 ms each).
+- Sweep 2 (after): Pin Drop 43.1, A to Boom 49.6, Quick Draw 45.6, Who Said That 47.2, Charades 47.4, Spin & Solve 52.1.
+- Not swept yet: the six later packs (hidden from the public). Remaining hitches are mostly the 1 s host tick and
+  redraws (100–250 ms on the onn); patching the screen in place instead of rebuilding is the next step if needed.
