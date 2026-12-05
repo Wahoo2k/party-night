@@ -177,6 +177,173 @@ export const ART = [
     <path d="M115 60 L150 120 L250 120 L285 60 L300 160 Q300 230 200 230 Q100 230 100 160 Z" fill="${f(0)}" ${o}/>
     ${eye(165, 160, 14)}${eye(235, 160, 14)}<path d="M190 190 L200 200 L210 190" ${o} fill="none" stroke-width="5"/>
     <path d="M150 195 H90 M150 205 L95 220 M250 195 H310 M250 205 L305 220" ${o} stroke-width="4"/>` },
+  // 5 Dec: 30 more drawings (Tom: "More Hue Knew").
+  { id: 'tulip', name: 'tulip', parts: ['flower', 'leaves', 'pot'], draw: f => `
+    <path d="M200 160 V300" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="M200 160 V300" stroke="#4caf50" stroke-width="7" stroke-linecap="round"/>
+    <path d="M200 290 Q120 260 110 180 Q170 200 200 270 Z M200 290 Q280 260 290 180 Q230 200 200 270 Z" fill="${f(1)}" ${o}/>
+    <path d="M130 70 L165 110 L200 55 L235 110 L270 70 Q285 170 200 185 Q115 170 130 70 Z" fill="${f(0)}" ${o}/>
+    <path d="M125 290 H275 L255 380 H145 Z" fill="${f(2)}" ${o}/><path d="M115 285 H285 V312 H115 Z" fill="${f(2)}" ${o}/>` },
+  { id: 'lollipop', name: 'lollipop', parts: ['candy', 'swirl', 'stick'], draw: f => `
+    <rect x="186" y="230" width="28" height="160" rx="12" fill="${f(2)}" ${o}/>
+    <circle cx="200" cy="150" r="120" fill="${f(0)}" ${o}/>
+    <path d="M200 150 m0 -10 a10 10 0 1 1 -10 10 a25 25 0 0 1 25 -25 a40 40 0 0 1 40 40 a55 55 0 0 1 -55 55 a70 70 0 0 1 -70 -70 a85 85 0 0 1 85 -85" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M200 150 m0 -10 a10 10 0 1 1 -10 10 a25 25 0 0 1 25 -25 a40 40 0 0 1 40 40 a55 55 0 0 1 -55 55 a70 70 0 0 1 -70 -70 a85 85 0 0 1 85 -85" fill="none" stroke="${f(1)}" stroke-width="13" stroke-linecap="round"/>` },
+  { id: 'backpack', name: 'backpack', parts: ['bag', 'pocket', 'straps'], draw: f => `
+    <path d="M150 80 Q150 40 200 40 Q250 40 250 80" fill="none" stroke="${INK}" stroke-width="28"/><path d="M150 80 Q150 40 200 40 Q250 40 250 80" fill="none" stroke="${f(2)}" stroke-width="14"/>
+    <rect x="95" y="70" width="210" height="300" rx="60" fill="${f(0)}" ${o}/>
+    <rect x="70" y="170" width="30" height="150" rx="14" fill="${f(2)}" ${o}/><rect x="300" y="170" width="30" height="150" rx="14" fill="${f(2)}" ${o}/>
+    <rect x="130" y="230" width="140" height="110" rx="26" fill="${f(1)}" ${o}/><path d="M145 262 H255" ${o} stroke-width="5"/><circle cx="235" cy="262" r="7" fill="#c9cde0" ${o} stroke-width="4"/>` },
+  { id: 'crayon', name: 'crayon', parts: ['wrapper', 'tip', 'stripes'], draw: f => `
+    <g transform="rotate(-35 200 200)">
+    <path d="M95 160 L40 200 L95 240 Z" fill="${f(1)}" ${o}/>
+    <rect x="95" y="160" width="250" height="80" rx="8" fill="${f(0)}" ${o}/>
+    <rect x="130" y="160" width="22" height="80" fill="${f(2)}" ${o} stroke-width="5"/><rect x="288" y="160" width="22" height="80" fill="${f(2)}" ${o} stroke-width="5"/>
+    <path d="M175 200 H265" ${o} stroke-width="5"/></g>` },
+  { id: 'bicycle', name: 'bicycle', parts: ['frame', 'tires', 'seat'], draw: f => `
+    <circle cx="105" cy="270" r="75" fill="none" stroke="${INK}" stroke-width="26"/><circle cx="105" cy="270" r="75" fill="none" stroke="${f(1)}" stroke-width="13"/>
+    <circle cx="295" cy="270" r="75" fill="none" stroke="${INK}" stroke-width="26"/><circle cx="295" cy="270" r="75" fill="none" stroke="${f(1)}" stroke-width="13"/>
+    <path d="M105 270 L175 160 L280 160 L295 270 M175 160 L200 270 L105 270 M200 270 L280 160 M280 160 L265 110" fill="none" stroke="${INK}" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M105 270 L175 160 L280 160 L295 270 M175 160 L200 270 L105 270 M200 270 L280 160 M280 160 L265 110" fill="none" stroke="${f(0)}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M240 105 H300" ${o} stroke-width="12"/><path d="M140 140 Q175 125 210 140 Q175 158 140 140 Z" fill="${f(2)}" ${o}/>
+    <circle cx="200" cy="270" r="14" fill="#c9cde0" ${o} stroke-width="5"/>` },
+  { id: 'dog', name: 'dog', parts: ['head', 'ears', 'body'], draw: f => `
+    <ellipse cx="220" cy="300" rx="120" ry="70" fill="${f(2)}" ${o}/><path d="M330 280 Q375 250 360 210" fill="none" ${o} stroke-width="16"/>
+    <circle cx="160" cy="165" r="95" fill="${f(0)}" ${o}/>
+    <path d="M85 110 Q40 120 45 210 Q75 230 95 180 Z M235 110 Q280 120 275 210 Q245 230 225 180 Z" fill="${f(1)}" ${o}/>
+    ${eye(130, 155, 13)}${eye(195, 155, 13)}<ellipse cx="162" cy="200" rx="22" ry="15" fill="${INK}"/><path d="M140 225 Q162 245 184 225" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'truck', name: 'truck', parts: ['cab', 'cargo box', 'hubcaps'], draw: f => `
+    <rect x="30" y="100" width="220" height="180" rx="10" fill="${f(1)}" ${o}/>
+    <path d="M250 160 H320 L365 220 V280 H250 Z" fill="${f(0)}" ${o}/><path d="M265 175 H312 L340 215 H265 Z" fill="#bfe6ff" ${o} stroke-width="5"/>
+    <circle cx="100" cy="295" r="40" fill="${INK}"/><circle cx="100" cy="295" r="19" fill="${f(2)}" ${o} stroke-width="4"/>
+    <circle cx="305" cy="295" r="40" fill="${INK}"/><circle cx="305" cy="295" r="19" fill="${f(2)}" ${o} stroke-width="4"/>` },
+  { id: 'tent', name: 'tent', parts: ['tent', 'door flap', 'flag'], draw: f => `
+    <path d="M200 70 V30" ${o}/><path d="M200 32 L255 48 L200 64 Z" fill="${f(2)}" ${o} stroke-width="5"/>
+    <path d="M200 70 L360 340 H40 Z" fill="${f(0)}" ${o}/>
+    <path d="M200 120 L270 340 H200 Z" fill="${f(1)}" ${o}/><path d="M200 120 L150 340 H200 Z" fill="${INK}" opacity=".85"/>
+    <path d="M20 345 H380" ${o}/>` },
+  { id: 'castle', name: 'castle', parts: ['towers', 'wall', 'flags'], draw: f => `
+    <path d="M85 80 V40 M315 80 V40" ${o}/><path d="M85 42 L130 56 L85 70 Z M315 42 L360 56 L315 70 Z" fill="${f(2)}" ${o} stroke-width="5"/>
+    <rect x="125" y="170" width="150" height="190" fill="${f(1)}" ${o}/><path d="M125 170 v-25 h25 v25 h25 v-25 h25 v25 h25 v-25 h25 v25 h25 v-25" fill="${f(1)}" ${o}/>
+    <path d="M45 360 V105 H70 V80 H100 V105 H125 V360 Z M275 360 V105 H300 V80 H330 V105 H355 V360 Z" fill="${f(0)}" ${o}/>
+    <path d="M170 360 V285 Q200 250 230 285 V360 Z" fill="${INK}"/><rect x="72" y="160" width="24" height="40" rx="12" fill="${INK}"/><rect x="304" y="160" width="24" height="40" rx="12" fill="${INK}"/>` },
+  { id: 'butterfly', name: 'butterfly', parts: ['top wings', 'bottom wings', 'body'], draw: f => `
+    <path d="M195 190 Q120 270 120 330 Q160 360 195 260 Z M205 190 Q280 270 280 330 Q240 360 205 260 Z" fill="${f(1)}" ${o}/>
+    <path d="M195 180 Q120 50 50 80 Q40 200 195 220 Z M205 180 Q280 50 350 80 Q360 200 205 220 Z" fill="${f(0)}" ${o}/>
+    <circle cx="110" cy="140" r="20" fill="#fff8" ${o} stroke-width="4"/><circle cx="290" cy="140" r="20" fill="#fff8" ${o} stroke-width="4"/>
+    <ellipse cx="200" cy="215" rx="18" ry="95" fill="${f(2)}" ${o}/><path d="M192 125 Q170 70 150 65 M208 125 Q230 70 250 65" fill="none" ${o} stroke-width="5"/>` },
+  { id: 'gift', name: 'present', parts: ['box', 'ribbon', 'bow'], draw: f => `
+    <rect x="70" y="160" width="260" height="200" rx="8" fill="${f(0)}" ${o}/><rect x="55" y="125" width="290" height="55" rx="8" fill="${f(0)}" ${o}/>
+    <rect x="180" y="125" width="40" height="235" fill="${f(1)}" ${o}/>
+    <path d="M200 125 Q120 40 100 90 Q100 125 200 125 Z M200 125 Q280 40 300 90 Q300 125 200 125 Z" fill="${f(2)}" ${o}/><circle cx="200" cy="120" r="16" fill="${f(2)}" ${o}/>` },
+  { id: 'mitten', name: 'mitten', parts: ['mitten', 'cuff', 'heart'], draw: f => `
+    <path d="M120 290 V140 Q120 50 205 50 Q290 50 290 140 V290 Z" fill="${f(0)}" ${o}/>
+    <path d="M120 200 Q60 190 60 140 Q65 100 110 120 L120 150" fill="${f(0)}" ${o}/>
+    <rect x="105" y="280" width="200" height="85" rx="14" fill="${f(1)}" ${o}/><path d="M135 290 V355 M165 290 V355 M195 290 V355 M225 290 V355 M255 290 V355" ${o} stroke-width="5"/>
+    <path d="M205 230 Q150 190 170 155 Q190 135 205 160 Q220 135 240 155 Q260 190 205 230 Z" fill="${f(2)}" ${o} stroke-width="5"/>` },
+  { id: 'bucket', name: 'paint can', parts: ['can', 'paint', 'handle'], draw: f => `
+    <path d="M95 160 Q200 20 305 160" fill="none" stroke="${INK}" stroke-width="22"/><path d="M95 160 Q200 20 305 160" fill="none" stroke="${f(2)}" stroke-width="10"/>
+    <path d="M90 150 H310 L290 370 H110 Z" fill="${f(0)}" ${o}/>
+    <path d="M90 150 H310 V190 Q290 230 270 195 Q255 260 230 200 Q200 240 175 195 Q150 250 130 195 Q110 225 90 190 Z" fill="${f(1)}" ${o}/>
+    <ellipse cx="200" cy="150" rx="110" ry="18" fill="${f(1)}" ${o}/>` },
+  { id: 'couch', name: 'couch', parts: ['frame', 'cushions', 'legs'], draw: f => `
+    <rect x="80" y="320" width="26" height="45" rx="6" fill="${f(2)}" ${o}/><rect x="294" y="320" width="26" height="45" rx="6" fill="${f(2)}" ${o}/>
+    <rect x="70" y="110" width="260" height="140" rx="30" fill="${f(0)}" ${o}/>
+    <rect x="40" y="190" width="320" height="140" rx="26" fill="${f(0)}" ${o}/>
+    <rect x="90" y="205" width="105" height="65" rx="16" fill="${f(1)}" ${o}/><rect x="205" y="205" width="105" height="65" rx="16" fill="${f(1)}" ${o}/>
+    <rect x="30" y="170" width="55" height="160" rx="24" fill="${f(0)}" ${o}/><rect x="315" y="170" width="55" height="160" rx="24" fill="${f(0)}" ${o}/>` },
+  { id: 'lamp', name: 'lamp', parts: ['shade', 'stand', 'base'], draw: f => `
+    <rect x="186" y="190" width="28" height="150" fill="${f(1)}" ${o}/>
+    <ellipse cx="200" cy="350" rx="95" ry="28" fill="${f(2)}" ${o}/>
+    <path d="M130 60 H270 L320 200 H80 Z" fill="${f(0)}" ${o}/>
+    <path d="M150 230 Q200 250 250 230" fill="none" stroke="#ffd60a" stroke-width="8" stroke-linecap="round" opacity=".7"/>` },
+  { id: 'clock', name: 'alarm clock', parts: ['clock', 'bells', 'face'], draw: f => `
+    <circle cx="110" cy="95" r="50" fill="${f(1)}" ${o}/><circle cx="290" cy="95" r="50" fill="${f(1)}" ${o}/>
+    <path d="M130 330 L100 375 M270 330 L300 375" ${o} stroke-width="12"/>
+    <circle cx="200" cy="215" r="140" fill="${f(0)}" ${o}/><circle cx="200" cy="215" r="108" fill="${f(2)}" ${o} stroke-width="5"/>
+    <path d="M200 215 V145 M200 215 L250 240" ${o} stroke-width="9"/><circle cx="200" cy="215" r="9" fill="${INK}"/>
+    <path d="M200 115 v14 M300 215 h-14 M200 315 v-14 M100 215 h14" ${o} stroke-width="6"/>` },
+  { id: 'octopus', name: 'octopus', parts: ['head', 'tentacles', 'spots'], draw: f => `
+    <path d="M90 230 Q40 300 70 360 Q100 320 120 270 M140 250 Q110 330 150 380 Q170 320 170 270 M230 270 Q230 320 250 380 Q290 330 260 250 M280 270 Q300 320 330 360 Q360 300 310 230" fill="${f(1)}" ${o}/>
+    <path d="M200 40 Q330 40 330 190 Q330 280 200 280 Q70 280 70 190 Q70 40 200 40 Z" fill="${f(0)}" ${o}/>
+    <circle cx="140" cy="105" r="16" fill="${f(2)}" ${o} stroke-width="4"/><circle cx="260" cy="95" r="12" fill="${f(2)}" ${o} stroke-width="4"/><circle cx="225" cy="70" r="9" fill="${f(2)}" ${o} stroke-width="4"/>
+    ${eye(160, 185, 18)}${eye(240, 185, 18)}<path d="M180 235 Q200 250 220 235" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'whale', name: 'whale', parts: ['back', 'belly', 'water spout'], draw: f => `
+    <path d="M150 140 Q140 70 110 50 M150 140 Q170 70 200 50 M150 140 Q150 60 155 35" fill="none" stroke="${INK}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M150 140 Q140 70 110 50 M150 140 Q170 70 200 50 M150 140 Q150 60 155 35" fill="none" stroke="${f(2)}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M40 230 Q40 140 160 140 Q290 140 320 220 L370 160 Q385 230 360 300 L320 260 Q290 320 160 320 Q40 320 40 230 Z" fill="${f(0)}" ${o}/>
+    <path d="M45 245 Q80 315 175 315 Q260 315 300 270 Q220 290 45 245 Z" fill="${f(1)}" ${o} stroke-width="5"/>
+    ${eye(110, 210, 13)}<path d="M60 250 Q100 262 140 250" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'crab', name: 'crab', parts: ['shell', 'claws', 'legs'], draw: f => `
+    <path d="M110 230 L40 270 M110 255 L45 310 M290 230 L360 270 M290 255 L355 310" stroke="${INK}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M110 230 L40 270 M110 255 L45 310 M290 230 L360 270 M290 255 L355 310" stroke="${f(2)}" stroke-width="12" stroke-linecap="round"/>
+    <path d="M120 190 L90 130 M280 190 L310 130" ${o} stroke-width="14"/>
+    <path d="M90 140 Q30 120 45 70 Q70 40 100 60 L85 85 Q110 90 115 75 Q140 110 90 140 Z M310 140 Q370 120 355 70 Q330 40 300 60 L315 85 Q290 90 285 75 Q260 110 310 140 Z" fill="${f(1)}" ${o}/>
+    <ellipse cx="200" cy="240" rx="115" ry="80" fill="${f(0)}" ${o}/>
+    <path d="M175 175 V135 M225 175 V135" ${o}/>${eye(175, 130, 14)}${eye(225, 130, 14)}<path d="M175 265 Q200 285 225 265" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'jellyfish', name: 'jellyfish', parts: ['bell', 'tentacles', 'spots'], draw: f => `
+    <path d="M110 200 Q90 260 120 300 Q150 340 120 380 M160 200 Q150 280 175 330 M200 200 Q215 280 195 380 M240 200 Q255 270 230 330 M290 200 Q320 270 285 300 Q260 330 290 375" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/>
+    <path d="M110 200 Q90 260 120 300 Q150 340 120 380 M160 200 Q150 280 175 330 M200 200 Q215 280 195 380 M240 200 Q255 270 230 330 M290 200 Q320 270 285 300 Q260 330 290 375" fill="none" stroke="${f(1)}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M70 210 Q70 50 200 50 Q330 50 330 210 Q300 190 270 210 Q235 190 200 210 Q165 190 130 210 Q100 190 70 210 Z" fill="${f(0)}" ${o}/>
+    <circle cx="150" cy="110" r="14" fill="${f(2)}" ${o} stroke-width="4"/><circle cx="255" cy="120" r="18" fill="${f(2)}" ${o} stroke-width="4"/><circle cx="210" cy="85" r="10" fill="${f(2)}" ${o} stroke-width="4"/>
+    ${eye(165, 160, 11)}${eye(235, 160, 11)}` },
+  { id: 'plane', name: 'airplane', parts: ['body', 'wings', 'tail'], draw: f => `
+    <path d="M300 150 L340 60 L370 60 L350 175 Z" fill="${f(2)}" ${o}/>
+    <path d="M30 210 Q40 160 110 160 H340 Q370 160 370 190 Q370 220 340 220 H90 Q40 220 30 210 Z" fill="${f(0)}" ${o}/>
+    <path d="M150 200 L260 330 H300 L240 200 Z" fill="${f(1)}" ${o}/><path d="M160 170 L250 80 H285 L235 170 Z" fill="${f(1)}" ${o}/>
+    <circle cx="140" cy="188" r="10" fill="#bfe6ff" ${o} stroke-width="4"/><circle cx="180" cy="188" r="10" fill="#bfe6ff" ${o} stroke-width="4"/><circle cx="220" cy="188" r="10" fill="#bfe6ff" ${o} stroke-width="4"/>
+    <path d="M45 190 Q60 172 85 170 V195 Z" fill="#bfe6ff" ${o} stroke-width="4"/>` },
+  { id: 'hotdog', name: 'hot dog', parts: ['bun', 'sausage', 'sauce'], draw: f => `
+    <rect x="30" y="160" width="340" height="70" rx="35" fill="${f(1)}" ${o}/>
+    <path d="M40 200 Q40 290 120 290 H280 Q360 290 360 200 Q340 240 280 240 H120 Q60 240 40 200 Z" fill="${f(0)}" ${o}/>
+    <path d="M60 190 Q90 170 120 190 T180 190 T240 190 T300 190 T345 190" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/>
+    <path d="M60 190 Q90 170 120 190 T180 190 T240 190 T300 190 T345 190" fill="none" stroke="${f(2)}" stroke-width="9" stroke-linecap="round"/>` },
+  { id: 'burger', name: 'burger', parts: ['bun', 'patty', 'lettuce'], draw: f => `
+    <path d="M60 175 Q60 60 200 60 Q340 60 340 175 Z" fill="${f(0)}" ${o}/>
+    <path d="M150 105 l10 -6 M200 90 l10 -6 M250 105 l10 -6 M120 140 l10 -6 M280 140 l10 -6" stroke="#fff6" stroke-width="7" stroke-linecap="round"/>
+    <path d="M50 185 Q80 160 110 185 Q140 160 170 185 Q200 160 230 185 Q260 160 290 185 Q320 160 350 185 L345 205 H55 Z" fill="${f(2)}" ${o}/>
+    <rect x="55" y="200" width="290" height="55" rx="24" fill="${f(1)}" ${o}/>
+    <path d="M60 265 H340 Q340 330 200 330 Q60 330 60 265 Z" fill="${f(0)}" ${o}/>` },
+  { id: 'popsicle', name: 'ice pop', parts: ['top', 'bottom', 'stick'], draw: f => `
+    <rect x="178" y="290" width="44" height="95" rx="18" fill="${f(2)}" ${o}/>
+    <path d="M110 190 H290 V280 Q290 305 265 305 H135 Q110 305 110 280 Z" fill="${f(1)}" ${o}/>
+    <path d="M110 190 V110 Q110 30 200 30 Q290 30 290 110 V190 Z" fill="${f(0)}" ${o}/>
+    <path d="M150 70 V160" stroke="#fff7" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'headphones', name: 'headphones', parts: ['band', 'ear cups', 'cushions'], draw: f => `
+    <path d="M80 240 V200 Q80 60 200 60 Q320 60 320 200 V240" fill="none" stroke="${INK}" stroke-width="40" stroke-linecap="round"/><path d="M80 240 V200 Q80 60 200 60 Q320 60 320 200 V240" fill="none" stroke="${f(0)}" stroke-width="26" stroke-linecap="round"/>
+    <rect x="45" y="200" width="70" height="140" rx="30" fill="${f(1)}" ${o}/><rect x="285" y="200" width="70" height="140" rx="30" fill="${f(1)}" ${o}/>
+    <rect x="105" y="215" width="35" height="110" rx="16" fill="${f(2)}" ${o}/><rect x="260" y="215" width="35" height="110" rx="16" fill="${f(2)}" ${o}/>` },
+  { id: 'sock', name: 'sock', parts: ['sock', 'heel and toe', 'stripes'], draw: f => `
+    <path d="M140 40 H270 V230 L330 290 Q370 340 320 375 Q290 390 250 360 L150 270 Q130 250 140 220 Z" fill="${f(0)}" ${o}/>
+    <path d="M270 300 L330 290 Q370 340 320 375 Q290 390 250 360 Z" fill="${f(1)}" ${o}/><path d="M140 205 Q175 245 225 235 L220 275 L150 270 Q130 250 140 220 Z" fill="${f(1)}" ${o}/>
+    <rect x="140" y="40" width="130" height="30" fill="${f(2)}" ${o} stroke-width="5"/><rect x="140" y="95" width="130" height="24" fill="${f(2)}" ${o} stroke-width="5"/><rect x="140" y="140" width="130" height="24" fill="${f(2)}" ${o} stroke-width="5"/>` },
+  { id: 'tractor', name: 'tractor', parts: ['body', 'big wheel', 'small wheel'], draw: f => `
+    <path d="M110 110 H210 V230 H110 Z" fill="${f(0)}" ${o}/><path d="M125 125 H195 V190 H125 Z" fill="#bfe6ff" ${o} stroke-width="5"/>
+    <path d="M90 230 H340 V290 H90 Z M210 170 H320 V230 H210 Z" fill="${f(0)}" ${o}/><path d="M290 170 V120" ${o} stroke-width="14"/>
+    <circle cx="140" cy="290" r="78" fill="${INK}"/><circle cx="140" cy="290" r="45" fill="${f(1)}" ${o}/>
+    <circle cx="310" cy="315" r="48" fill="${INK}"/><circle cx="310" cy="315" r="25" fill="${f(2)}" ${o}/>` },
+  { id: 'dino', name: 'dinosaur', parts: ['body', 'spikes', 'belly'], draw: f => `
+    <path d="M150 120 L170 80 L190 115 L215 75 L235 120 L262 90 L275 140 L305 120 L310 175" fill="${f(1)}" ${o}/>
+    <path d="M60 140 Q60 90 110 90 Q160 90 160 140 L170 160 Q280 120 320 200 Q350 250 390 230 Q370 300 300 300 L290 360 H250 L245 310 H180 L175 360 H135 L135 290 Q110 260 115 200 Q60 200 60 140 Z" fill="${f(0)}" ${o}/>
+    <path d="M150 210 Q200 300 280 280 Q230 230 150 210 Z" fill="${f(2)}" ${o} stroke-width="5"/>
+    ${eye(105, 125, 12)}<path d="M65 160 Q90 170 115 160" ${o} fill="none" stroke-width="5"/>` },
+  { id: 'snake', name: 'snake', parts: ['body', 'stripes', 'tongue'], draw: f => `
+    <path d="M330 120 L375 110 M375 110 L390 95 M375 110 L392 122" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="M330 120 L375 110 M375 110 L390 95 M375 110 L392 122" fill="none" stroke="${f(2)}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M60 330 Q60 260 140 270 Q220 280 220 220 Q220 160 280 150" fill="none" stroke="${INK}" stroke-width="66" stroke-linecap="round"/>
+    <path d="M60 330 Q60 260 140 270 Q220 280 220 220 Q220 160 280 150" fill="none" stroke="${f(0)}" stroke-width="52" stroke-linecap="round"/>
+    <path d="M60 330 Q60 260 140 270 Q220 280 220 220 Q220 160 280 150" fill="none" stroke="${f(1)}" stroke-width="52" stroke-dasharray="14 36"/>
+    <ellipse cx="300" cy="135" rx="55" ry="40" fill="${f(0)}" ${o}/>${eye(305, 120, 11)}` },
+  { id: 'toucan', name: 'toucan', parts: ['body', 'beak', 'chest'], draw: f => `
+    <path d="M150 320 L130 380 M200 320 L210 380" ${o}/>
+    <path d="M110 140 Q110 60 180 60 Q230 60 235 120 Q250 220 210 300 Q180 350 140 320 Q90 280 110 140 Z" fill="${f(0)}" ${o}/>
+    <path d="M135 120 Q120 210 165 250 Q205 210 205 130 Q170 100 135 120 Z" fill="${f(2)}" ${o} stroke-width="5"/>
+    <path d="M220 90 Q330 70 380 120 Q330 160 225 140 Z" fill="${f(1)}" ${o}/>${eye(190, 100, 13)}` },
+  { id: 'teddy', name: 'teddy bear', parts: ['fur', 'tummy', 'bow tie'], draw: f => `
+    <circle cx="120" cy="80" r="40" fill="${f(0)}" ${o}/><circle cx="280" cy="80" r="40" fill="${f(0)}" ${o}/>
+    <ellipse cx="200" cy="290" rx="115" ry="95" fill="${f(0)}" ${o}/><circle cx="200" cy="140" r="95" fill="${f(0)}" ${o}/>
+    <ellipse cx="200" cy="300" rx="65" ry="55" fill="${f(1)}" ${o} stroke-width="5"/>
+    <ellipse cx="200" cy="175" rx="40" ry="30" fill="#fff6" ${o} stroke-width="5"/><ellipse cx="200" cy="165" rx="13" ry="9" fill="${INK}"/>
+    ${eye(165, 125, 11)}${eye(235, 125, 11)}
+    <path d="M200 235 L155 210 V260 Z M200 235 L245 210 V260 Z" fill="${f(2)}" ${o} stroke-width="5"/><circle cx="200" cy="235" r="12" fill="${f(2)}" ${o} stroke-width="5"/>` },
 ];
 
 // The drawing as an SVG. colors: three css colors; hide: index of the part to grey out (or -1).
@@ -297,6 +464,86 @@ export const KNOWN = [
     <path d="M200 80 Q195 50 210 35" fill="none" stroke="#6b4a2b" stroke-width="12" stroke-linecap="round"/><path d="M210 60 Q260 30 290 70 Q250 90 210 60 Z" fill="#4caf50" ${o} stroke-width="5"/>
     <path d="M200 95 Q340 80 340 220 Q330 360 200 360 Q70 360 60 220 Q60 80 200 95 Z" fill="${f}" ${o}/>
     <path d="M200 100 Q230 220 205 355" fill="none" ${o} stroke-width="5"/>` },
+  // 5 Dec: more things everybody knows the color of (Tom: "More Hue Knew").
+  { id: 'lemon', q: 'a lemon', color: { h: 54, s: 95, l: 55 }, draw: f => `
+    <path d="M60 210 Q45 200 40 210 Q45 220 60 210 Z M340 190 Q355 180 362 190 Q355 200 340 190 Z" fill="${f}" ${o} stroke-width="5"/>
+    <ellipse cx="200" cy="200" rx="145" ry="110" fill="${f}" ${o} transform="rotate(-8 200 200)"/>
+    <path d="M110 165 Q130 120 180 105" fill="none" stroke="#fff7" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'tomato', q: 'a ripe tomato', color: { h: 4, s: 85, l: 50 }, draw: f => `
+    <path d="M200 105 Q90 85 60 190 Q50 330 200 345 Q350 330 340 190 Q310 85 200 105 Z" fill="${f}" ${o}/>
+    <path d="M200 115 L170 70 L195 95 L200 55 L210 95 L240 70 L225 115 Q260 120 270 135 Q230 140 200 125 Q170 140 130 135 Q140 120 175 115 Z" fill="#4caf50" ${o} stroke-width="5"/>
+    <path d="M105 200 Q110 160 140 145" fill="none" stroke="#fff6" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'broccoli', q: 'broccoli', color: { h: 115, s: 45, l: 33 }, draw: f => `
+    <path d="M170 220 L150 380 H250 L230 220 Z" fill="#9bd36b" ${o}/>
+    <circle cx="130" cy="180" r="70" fill="${f}" ${o}/><circle cx="270" cy="180" r="70" fill="${f}" ${o}/><circle cx="200" cy="120" r="80" fill="${f}" ${o}/><circle cx="200" cy="205" r="55" fill="${f}" ${o}/>` },
+  { id: 'sun', q: 'the sun in a child\'s drawing', color: { h: 48, s: 100, l: 55 }, draw: f => `
+    <rect x="0" y="0" width="400" height="400" fill="#9ccff0"/>
+    <path d="M200 30 V75 M200 325 V370 M30 200 H75 M325 200 H370 M80 80 L112 112 M288 288 L320 320 M320 80 L288 112 M112 288 L80 320" stroke="${INK}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M200 30 V75 M200 325 V370 M30 200 H75 M325 200 H370 M80 80 L112 112 M288 288 L320 320 M320 80 L288 112 M112 288 L80 320" stroke="${f}" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="200" cy="200" r="105" fill="${f}" ${o}/>${eye(165, 180, 12)}${eye(235, 180, 12)}<path d="M160 235 Q200 265 240 235" ${o} fill="none" stroke-width="6"/>` },
+  { id: 'watermelon', q: 'the inside of a watermelon', color: { h: 355, s: 78, l: 60 }, draw: f => `
+    <path d="M30 140 H370 Q370 360 200 360 Q30 360 30 140 Z" fill="#2e8b57" ${o}/>
+    <path d="M50 140 H350 Q350 330 200 335 Q50 330 50 140 Z" fill="#e9f5d0"/>
+    <path d="M65 140 H335 Q330 310 200 315 Q70 310 65 140 Z" fill="${f}" ${o} stroke-width="5"/>
+    <path d="M140 185 l8 16 M200 200 l0 18 M260 185 l-8 16 M170 250 l5 16 M230 250 l-5 16" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>` },
+  { id: 'cucumber', q: 'a cucumber', color: { h: 110, s: 45, l: 32 }, draw: f => `
+    <g transform="rotate(-30 200 200)"><rect x="40" y="140" width="320" height="120" rx="60" fill="${f}" ${o}/>
+    <path d="M90 175 l6 0 M150 220 l6 0 M210 170 l6 0 M270 215 l6 0 M310 180 l6 0" stroke="#fff8" stroke-width="9" stroke-linecap="round"/></g>` },
+  { id: 'ladybug', q: 'a ladybug', color: { h: 2, s: 85, l: 48 }, draw: f => `
+    <path d="M120 230 L60 210 M120 270 L55 290 M280 230 L340 210 M280 270 L345 290" ${o}/>
+    <circle cx="200" cy="115" r="60" fill="${INK}"/><path d="M175 65 Q160 25 140 30 M225 65 Q240 25 260 30" fill="none" ${o}/>
+    <ellipse cx="200" cy="245" rx="130" ry="125" fill="${f}" ${o}/><path d="M200 125 V370" ${o}/>
+    <circle cx="145" cy="200" r="22" fill="${INK}"/><circle cx="255" cy="200" r="22" fill="${INK}"/><circle cx="135" cy="290" r="20" fill="${INK}"/><circle cx="265" cy="290" r="20" fill="${INK}"/>
+    ${eye(178, 105, 10)}${eye(222, 105, 10)}` },
+  { id: 'goldfish', q: 'a goldfish', color: { h: 30, s: 95, l: 55 }, draw: f => `
+    <rect x="0" y="0" width="400" height="400" fill="#bfe6ff"/>
+    <path d="M285 200 L370 120 Q350 200 370 280 Z" fill="${f}" ${o}/><path d="M170 130 Q220 70 250 150 Z" fill="${f}" ${o}/>
+    <ellipse cx="180" cy="210" rx="120" ry="80" fill="${f}" ${o}/>${eye(110, 195, 15)}
+    <circle cx="70" cy="110" r="12" fill="none" stroke="#fff" stroke-width="5"/><circle cx="50" cy="65" r="8" fill="none" stroke="#fff" stroke-width="5"/>` },
+  { id: 'yolk', q: 'the yolk of a fried egg', color: { h: 42, s: 100, l: 52 }, draw: f => `
+    <path d="M90 120 Q150 50 230 80 Q330 60 345 160 Q380 260 290 320 Q200 380 120 320 Q30 280 60 190 Q55 150 90 120 Z" fill="#fff" ${o}/>
+    <circle cx="200" cy="200" r="70" fill="${f}" ${o}/><path d="M165 175 Q175 155 195 150" fill="none" stroke="#fff8" stroke-width="10" stroke-linecap="round"/>` },
+  { id: 'apple', q: 'a red apple', color: { h: 358, s: 80, l: 45 }, draw: f => `
+    <path d="M200 105 Q205 60 230 40" fill="none" stroke="#6b4a2b" stroke-width="14" stroke-linecap="round"/><path d="M215 75 Q265 45 290 85 Q250 105 215 75 Z" fill="#4caf50" ${o} stroke-width="5"/>
+    <path d="M200 110 Q140 70 85 120 Q40 180 70 270 Q110 370 200 345 Q290 370 330 270 Q360 180 315 120 Q260 70 200 110 Z" fill="${f}" ${o}/>
+    <path d="M105 180 Q115 140 150 125" fill="none" stroke="#fff6" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'hydrant', q: 'a red fire hydrant', color: { h: 2, s: 80, l: 46 }, draw: f => `
+    <rect x="110" y="340" width="180" height="35" rx="8" fill="${f}" ${o}/>
+    <path d="M135 150 H265 V345 H135 Z" fill="${f}" ${o}/><path d="M130 150 Q130 70 200 70 Q270 70 270 150 Z" fill="${f}" ${o}/>
+    <rect x="80" y="200" width="60" height="55" rx="10" fill="${f}" ${o}/><rect x="260" y="200" width="60" height="55" rx="10" fill="${f}" ${o}/>
+    <rect x="185" y="45" width="30" height="30" rx="6" fill="${f}" ${o}/><circle cx="200" cy="245" r="28" fill="#c9cde0" ${o} stroke-width="5"/>` },
+  { id: 'gold', q: 'a bar of gold', color: { h: 46, s: 85, l: 52 }, draw: f => `
+    <path d="M60 300 L110 170 H290 L340 300 Z" fill="${f}" ${o}/><path d="M110 170 L130 120 H270 L290 170" fill="${f}" ${o}/>
+    <path d="M140 140 H200" stroke="#fff8" stroke-width="10" stroke-linecap="round"/><path d="M60 300 H340" ${o}/>
+    <path d="M320 70 l8 20 l20 8 l-20 8 l-8 20 l-8 -20 l-20 -8 l20 -8 Z" fill="#fff" ${o} stroke-width="4"/>` },
+  { id: 'ketchup', q: 'ketchup', color: { h: 2, s: 80, l: 38 }, draw: f => `
+    <path d="M150 60 H250 V100 H150 Z" fill="#f0f0f0" ${o}/><path d="M185 30 H215 V60 H185 Z" fill="#f0f0f0" ${o}/>
+    <path d="M140 100 H260 Q300 140 300 220 V350 Q300 375 275 375 H125 Q100 375 100 350 V220 Q100 140 140 100 Z" fill="${f}" ${o}/>
+    <rect x="125" y="210" width="150" height="90" rx="12" fill="#fff" ${o} stroke-width="5"/><path d="M150 255 Q200 225 250 255" fill="none" stroke="#4caf50" stroke-width="10" stroke-linecap="round"/>` },
+  { id: 'sunflower', q: 'a sunflower\'s petals', color: { h: 46, s: 95, l: 55 }, draw: f => `
+    <path d="M200 250 V390" stroke="#4caf50" stroke-width="16" stroke-linecap="round"/>
+    ${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => `<ellipse cx="200" cy="80" rx="28" ry="60" fill="${f}" ${o} stroke-width="5" transform="rotate(${a} 200 170)"/>`).join('')}
+    <circle cx="200" cy="170" r="65" fill="#5a3a1e" ${o}/>` },
+  { id: 'tiger', q: 'a tiger\'s orange fur', color: { h: 28, s: 90, l: 50 }, draw: f => `
+    <path d="M90 70 L80 140 L140 110 Z M310 70 L320 140 L260 110 Z" fill="${f}" ${o}/>
+    <path d="M200 60 Q340 60 340 200 Q340 340 200 350 Q60 340 60 200 Q60 60 200 60 Z" fill="${f}" ${o}/>
+    <path d="M200 60 V120 M70 170 H120 M70 220 H115 M330 170 H280 M330 220 H285 M170 70 L180 115 M230 70 L220 115" ${o} stroke-width="12"/>
+    <ellipse cx="200" cy="265" rx="70" ry="55" fill="#fff" ${o} stroke-width="5"/><path d="M180 240 H220 L200 260 Z" fill="${INK}"/>
+    ${eye(155, 185, 15)}${eye(245, 185, 15)}` },
+  { id: 'pool', q: 'the water in a swimming pool', color: { h: 190, s: 70, l: 60 }, draw: f => `
+    <rect x="30" y="80" width="340" height="260" rx="20" fill="#f0e6d2" ${o}/>
+    <rect x="60" y="110" width="280" height="200" rx="10" fill="${f}" ${o}/>
+    <path d="M90 170 q20 -12 40 0 t40 0 M200 230 q20 -12 40 0 t40 0 M110 270 q20 -12 40 0" fill="none" stroke="#fff9" stroke-width="7" stroke-linecap="round"/>
+    <path d="M300 60 V140 M330 60 V140 M300 85 H330 M300 115 H330" ${o} stroke="#c9cde0" stroke-width="10"/>` },
+  { id: 'corn', q: 'an ear of corn', color: { h: 48, s: 90, l: 55 }, draw: f => `
+    <path d="M200 380 Q120 300 140 160 Q100 260 150 360 Z M200 380 Q280 300 260 160 Q300 260 250 360 Z" fill="#6cbf4a" ${o}/>
+    <path d="M200 30 Q280 40 270 200 Q260 330 200 350 Q140 330 130 200 Q120 40 200 30 Z" fill="${f}" ${o}/>
+    <path d="M160 80 H240 M150 130 H250 M148 180 H252 M150 230 H250 M160 280 H240 M200 35 V345 M170 40 Q155 200 172 340 M230 40 Q245 200 228 340" fill="none" stroke="${INK}" stroke-width="3" opacity=".5"/>
+    <path d="M200 380 Q190 330 175 300 Q200 330 225 300 Q210 330 200 380 Z" fill="#6cbf4a" ${o}/>` },
+  { id: 'rose', q: 'a red rose', color: { h: 350, s: 80, l: 38 }, draw: f => `
+    <path d="M200 220 Q190 300 205 390" fill="none" stroke="#3f8f3a" stroke-width="12" stroke-linecap="round"/><path d="M200 300 Q140 270 120 300 Q160 330 200 310 Z" fill="#4caf50" ${o} stroke-width="5"/>
+    <path d="M200 230 Q100 225 105 140 Q110 80 160 70 Q200 50 240 70 Q295 85 295 145 Q295 225 200 230 Z" fill="${f}" ${o}/>
+    <path d="M160 120 Q200 90 240 120 Q245 165 200 180 Q160 170 160 120 Z M185 120 Q200 105 215 125" fill="none" ${o} stroke-width="5"/>` },
 ];
 export function knownDrawing(i, color) {
   const a = KNOWN[i]; if (!a) return '';

@@ -2276,3 +2276,15 @@ games being merged were not touched.
 - Room Meter's own game is gone (its 90 questions live in `js/games/meter-bank.js`). Hot Takes is down to 5.
 - Checked: all tests (a new Room Meter round test: 75% yes, the right band and half points, no names in the view);
   the vote and reveal screens on the TV at 1280×720 and the guess screen on a 360×740 phone. Not checked: a real TV.
+## 2026-12-05 · Hue Knew?: 49 more pictures (Tom: "More Hue Knew")
+- **31 new drawings** (59 in all) for the mix-the-color rounds, our own flat cartoon art with three named parts each:
+  tulip, lollipop, backpack, crayon, bicycle, dog, truck, tent, castle, butterfly, present, mitten, paint can, couch,
+  lamp, alarm clock, octopus, whale, crab, jellyfish, airplane, hot dog, burger, ice pop, headphones, sock, tractor,
+  dinosaur, snake, toucan, teddy bear.
+- **18 new "you know this one" pictures** (44 in all): lemon, ripe tomato, broccoli, the sun in a child's drawing, the
+  inside of a watermelon, cucumber, ladybug, goldfish, fried-egg yolk, red apple, red fire hydrant, bar of gold, ketchup,
+  sunflower petals, tiger's fur, swimming-pool water, ear of corn, red rose.
+- A full 6-round game now goes about 10 games before a drawing repeats (was about 5). `REV` added to shade.js so phones
+  holding the old copy fetch the new pictures.
+- Checked: all tests; every new picture drawn in a headless browser with colors and with each kind of hidden part
+  (contact sheet looked over). Not checked: on the real TV and phones; whether the "known" colors feel fair to a room.
