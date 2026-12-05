@@ -8,7 +8,7 @@ import { botArt } from './bot-art.js';
 export const meta = {
   id: 'sketch',
   name: 'Sketch Telephone',
-  min: 3,
+  min: 4,   // Tom, 5 Dec: better with at least 4
   max: 10,
   blurb: 'Draw, guess, redraw. Watch the message fall apart.',
 };

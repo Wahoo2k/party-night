@@ -1,6 +1,8 @@
 // Last One Standing: trivia survival. Everyone starts with three lives. A wrong answer (or none) costs a life; at
 // zero you are out, but you keep answering as a ghost for half points. Questions get harder. If nobody still standing
 // gets one right, nobody loses a life. The last one standing takes a big bonus.
+// Comeback (Tom, 5 Dec: the game ended too fast): a player who is out comes back with one life after three right
+// answers in a row.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { EASY, MEDIUM, HARD } from './ladder-bank.js';
@@ -14,7 +16,7 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
-export const LIVES = 3, SURVIVOR = 1000, SHARED = 400;
+export const LIVES = 3, SURVIVOR = 1000, SHARED = 400, COMEBACK = 3;
 export const TIMES = { question: 20000, settle: 3400, after: 6000 };
 const BANK = [EASY, MEDIUM, HARD], LEVELS = ['Warm-up', 'Getting harder', 'Sudden trouble'], L = ['A', 'B', 'C', 'D'];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -26,7 +28,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'survive', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    lives: Object.fromEntries(players.map(p => [p.pid, LIVES])),
+    lives: Object.fromEntries(players.map(p => [p.pid, LIVES])), streak: {},
     decks: prev?.decks || BANK.map(b => shuffle(b.map((_, i) => i), rnd)),
     max: opts.short ? 8 : 12, n: 0, q: null, picks: {}, result: null, settled: false, settleAt: 0, bonus: null,
     phase: 'question', deadline: 0,
@@ -56,7 +58,14 @@ function reveal(s, now) {
     if (right(pid)) { const base = pointsFor(s.n, was), fast = Math.round((base * 0.5 * ((s.pickLeft || {})[pid] || 0)) / 10) * 10; s.scores[pid] += base + fast; (speed[pid] = fast); }
     else if (was && !mercy) { s.lives[pid]--; lost.push(pid); if (!s.lives[pid]) out.push(pid); }
   });
-  s.result = { before, livesBefore, lost, out, mercy, speed, picks: { ...s.picks } };
+  // Players who were out: three right in a row brings them back with one life.
+  const back = [];
+  s.players.forEach(({ pid }) => {
+    if (livesBefore[pid] > 0) return;
+    s.streak[pid] = right(pid) ? (s.streak[pid] || 0) + 1 : 0;
+    if (s.streak[pid] >= COMEBACK) { s.lives[pid] = 1; s.streak[pid] = 0; back.push(pid); }
+  });
+  s.result = { before, livesBefore, lost, out, mercy, speed, back, picks: { ...s.picks } };
   const left = alive(s);
   s.last = left.length <= 1 || s.n >= s.max;
   if (s.last) {
@@ -129,7 +138,7 @@ export function tvView(s, now = Date.now()) {
   const v = {
     phase: s.phase, n: s.n, max: s.max, level: levelOf(s.n), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     scores: s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score),
-    players: s.players.map(p => ({ name: p.name, lives: lives[p.pid], done: s.picks[p.pid] !== undefined })),
+    players: s.players.map(p => ({ name: p.name, lives: lives[p.pid], done: s.picks[p.pid] !== undefined, streak: (s.streak || {})[p.pid] || 0 })),
     standing: s.players.filter(p => lives[p.pid] > 0).length,
   };
   if (s.phase !== 'over') { v.q = s.q.q; v.options = s.q.options; v.worth = pointsFor(s.n, true); }
@@ -137,7 +146,7 @@ export function tvView(s, now = Date.now()) {
     const r = s.result;
     v.answer = s.q.answer; v.settled = !!s.settled; v.mercy = r.mercy; v.last = !!s.last;
     v.counts = [0, 1, 2, 3].map(i => Object.values(r.picks).filter(x => x === i).length);
-    v.players = s.players.map(p => ({ name: p.name, lives: r.livesBefore[p.pid], now: s.lives[p.pid], right: r.picks[p.pid] === s.q.answer, pick: r.picks[p.pid], lost: r.lost.includes(p.pid), out: r.out.includes(p.pid), ghost: r.livesBefore[p.pid] === 0, fast: r.speed?.[p.pid] || 0 }));
+    v.players = s.players.map(p => ({ name: p.name, lives: r.livesBefore[p.pid], now: s.lives[p.pid], right: r.picks[p.pid] === s.q.answer, pick: r.picks[p.pid], lost: r.lost.includes(p.pid), out: r.out.includes(p.pid), ghost: r.livesBefore[p.pid] === 0, back: (r.back || []).includes(p.pid), fast: r.speed?.[p.pid] || 0 }));
     if (s.last && s.settled) v.bonus = { names: s.bonus.winners.map(p => nameOf(s, p)), each: s.bonus.each };
   }
   if (s.phase === 'over') v.winners = (s.bonus?.winners || []).map(p => nameOf(s, p));
@@ -145,12 +154,12 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, n: s.n, level: levelOf(s.n), score: s.scores[pid], lives: s.lives[pid] };
+  const v = { phase: s.phase, n: s.n, level: levelOf(s.n), score: s.scores[pid], lives: s.lives[pid], streak: (s.streak || {})[pid] || 0 };
   if (s.phase === 'question') { v.q = s.q.q; v.options = s.q.options; v.pick = s.picks[pid] ?? null; v.worth = pointsFor(s.n, s.lives[pid] > 0); if (String(pid).startsWith('bot-')) v.hint = s.q.answer; }
   if (s.phase === 'reveal') {
     v.settled = !!s.settled; v.q = s.q.q; v.options = s.q.options; v.pick = s.result.picks[pid] ?? null;
     if (!s.settled) { v.lives = s.result.livesBefore[pid]; v.score = s.result.before[pid]; }
-    else { v.answer = s.q.answer; v.right = v.pick === s.q.answer; v.lost = s.result.lost.includes(pid); v.out = s.result.out.includes(pid); v.mercy = s.result.mercy; v.got = s.scores[pid] - s.result.before[pid]; }
+    else { v.answer = s.q.answer; v.right = v.pick === s.q.answer; v.lost = s.result.lost.includes(pid); v.out = s.result.out.includes(pid); v.mercy = s.result.mercy; v.back = (s.result.back || []).includes(pid); v.got = s.scores[pid] - s.result.before[pid]; }
   }
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = (s.bonus?.winners || []).includes(pid); v.winners = (s.bonus?.winners || []).map(p => nameOf(s, p)); }
   return v;
@@ -181,7 +190,7 @@ export function renderTV(v, el) {
     const opt = i => `<div class="loopt ${rev && i === v.answer ? 'right' : ''} ${rev && i !== v.answer ? 'dim' : ''}" style="animation-delay:${900 - el0}ms"><b>${L[i]}</b><span>${esc(v.options[i])}</span>${rev ? `<small style="animation-delay:${400 - el0}ms">${v.counts[i]} 👥</small>` : ''}</div>`;
     const card = (p, i) => {
       const at = 2000 + i * 350 - el0, st = !rev ? (p.lives ? '' : 'ghost') : p.ghost ? 'ghost' : p.lost ? (p.out ? 'hit dead' : 'hit') : p.right ? 'safe' : '';
-      return `<div class="locard ${st} ${!rev && p.done ? 'done' : ''}" style="--at:${at}ms"><b>${esc(p.name)}</b>${(rev ? p.ghost : !p.lives) ? '<span class="loghost">👻 out</span>' : hearts(p.lives, rev && p.lost)}${rev && p.out ? '<em class="loout">OUT</em>' : ''}${rev && p.right ? '<em class="loyes">✓</em>' : ''}</div>`;
+      return `<div class="locard ${st} ${!rev && p.done ? 'done' : ''}" style="--at:${at}ms"><b>${esc(p.name)}</b>${rev && p.back ? '<span class="loghost">❤️ back in!</span>' : (rev ? p.ghost : !p.lives) ? `<span class="loghost">👻 out${!rev && p.streak ? ` · ${p.streak}/${COMEBACK}` : ''}</span>` : hearts(p.lives, rev && p.lost)}${rev && p.out ? '<em class="loout">OUT</em>' : ''}${rev && p.right ? '<em class="loyes">✓</em>' : ''}</div>`;
     };
     const line = !rev ? `<p class="tsrule"><b>Answer on your phone.</b><span>${v.standing} still standing · worth ${v.worth}</span></p>`
       : v.bonus ? `<p class="lobonus">${v.bonus.names.map(esc).join(' & ')} ${v.bonus.names.length === 1 ? 'is the last one standing' : 'survived to the end'}! <b>+${v.bonus.each}</b></p>`
@@ -197,14 +206,14 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.winner ? 'win' : ''}">${v.winner ? (v.winners.length === 1 ? 'Last one standing! 🏆' : 'You survived! 🏆') : `${v.winners.map(esc).join(' & ')} survived`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
-  const status = v.lives ? `<p class="lomine">${hearts(v.lives, false)} <span>${v.lives} ${v.lives === 1 ? 'life' : 'lives'} left</span></p>` : '<p class="lomine"><span>👻 You are out, but right answers still score half.</span></p>';
+  const status = v.lives ? `<p class="lomine">${hearts(v.lives, false)} <span>${v.lives} ${v.lives === 1 ? 'life' : 'lives'} left</span></p>` : `<p class="lomine"><span>👻 You are out. Get ${COMEBACK} right in a row to come back${v.streak ? ` (${v.streak} of ${COMEBACK} so far)` : ''}. Right answers still score half.</span></p>`;
   if (v.phase === 'question') {
     el.innerHTML = `${status}<p class="tq small">${esc(v.q)}</p><div class="opts">${v.options.map((o, i) => `<button class="opt ${v.pick === i ? 'on' : ''}" data-i="${i}" ${v.pick !== null ? 'disabled' : ''}><b>${L[i]}</b> ${esc(o)}</button>`).join('')}</div>${v.pick !== null ? '<p class="say center">Locked in. Watch the TV.</p>' : `<p class="muted">Worth ${v.worth}. One tap, no changing.</p>`}`;
     el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => send({ type: 'pick', i: +b.dataset.i })));
     return;
   }
   if (!v.settled) { el.innerHTML = `${status}<h2>Watch the TV…</h2><p class="say">${v.pick === null ? 'You did not answer in time.' : `You said ${L[v.pick]}: ${esc(v.options[v.pick])}`}</p>`; return; }
-  const head = v.right ? `<h2 class="win">Correct! +${v.got}</h2>` : v.out ? '<h2 class="lose">Out! 👻</h2>' : v.lost ? '<h2 class="lose">Wrong. You lose a life.</h2>' : v.mercy ? '<h2>Wrong, but nobody got it. Phew.</h2>' : '<h2>Wrong</h2>';
+  const head = v.back ? `<h2 class="win">You're back in! ❤️ +${v.got}</h2>` : v.right ? `<h2 class="win">Correct! +${v.got}</h2>` : v.out ? '<h2 class="lose">Out! 👻</h2>' : v.lost ? '<h2 class="lose">Wrong. You lose a life.</h2>' : v.mercy ? '<h2>Wrong, but nobody got it. Phew.</h2>' : '<h2>Wrong</h2>';
   el.innerHTML = `${status}${head}<p class="say">The answer was ${L[v.answer]}: ${esc(v.options[v.answer])}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
 }
 
@@ -226,7 +235,7 @@ export function callouts(v) {
       : v.mercy ? '✕ Wrong · nobody got it, no lives lost'
         : outs ? (outs === ps.length ? (ps.length === 1 ? '✕ Out!' : '✕ All out!') : `✕ Lose a life · ${outs} out!`) : ps.length === 1 ? '✕ Loses a life' : '✕ Each loses a life';
     return { who: ps.map(p => p.name), text: k >= 0 ? `${L[k]}: ${v.options[k]}` : 'No answer', ok: right, res, pts: right ? Object.fromEntries(ps.map(p => [p.name, 0])) : 0 };
-  });
+  }).concat(v.players.filter(p => p.back).map(p => ({ who: p.name, text: 'Back in the game!', ok: true, res: `❤️ ${COMEBACK} right in a row` })));
 }
 
 // When a life is lost it is its own moment, after the answer cards: everyone who lost one comes up big in the middle

@@ -1937,3 +1937,13 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - `tools/shots.mjs <outdir> <id> [bots] [secs]`: screenshots of a game phase by phase, TV and phone.
 - Checked: all tests; screenshots of Letter Lists with 5, 8 and 10 players, Estimate's new look. Not checked: on the
   real TV; the later packs only show on admin-linked screens.
+
+## 2026-12-05 · Tom's picks after flags 99–120
+- **Line Up scoring** (Tom: yes): 200 for each thing in exactly the right spot, +500 for a perfect line (max 1,500).
+  Was 100 a pair + 250, which left everyone within a few hundred. TV, phone, callouts and how-to text updated.
+- **Sketch Telephone** needs 4 players (was 3); how-to says 4 to 8. Game list rebuilt.
+- **Last One Standing comeback**: a player who is out comes back with one life after three right answers in a row.
+  Their card shows "👻 out · 2/3", the phone says how many to go, and a "Back in the game!" card plays with the answer
+  cards. Bot games: about 0.8 comebacks a game, game length unchanged when nobody is out.
+- A to Boom: three more explosion takes started (Audio workflow, `--takes boom:4`).
+- Checked: all tests. Not checked on screen or on the TV.

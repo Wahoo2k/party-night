@@ -1,5 +1,6 @@
 // Line Up: the TV shows five things and a rule ("oldest to newest"). Everyone puts them in order on their phone.
-// Every pair you get the right way round scores; a perfect line scores a bonus.
+// Each thing in exactly the right spot scores 200; a perfect line adds 500 (Tom, 5 Dec: the old 100-a-pair scoring left
+// everyone on nearly the same points).
 import { esc } from '../ui.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
@@ -67,7 +68,9 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 const set = s => SETS[s.order[s.i]];
 // How many of the ten pairs are the right way round in a player's line (line = item numbers, 0 is first in truth).
 export const pairsRight = line => { let n = 0; for (let a = 0; a < line.length; a++) for (let b = a + 1; b < line.length; b++) if (line[a] < line[b]) n++; return n; };
-export const pointsFor = line => { const p = pairsRight(line); return p * 100 + (p === (N * (N - 1)) / 2 ? 250 : 0); };
+export const spotsRight = line => line.filter((x, i) => x === i).length;
+export const SPOT = 200, PERFECT = 500;
+export const pointsFor = line => { const k = spotsRight(line); return k * SPOT + (k === N ? PERFECT : 0); };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedSets || []);
@@ -82,7 +85,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     phase: 'order', deadline: Date.now() + TIMES.order,
   };
   deal(s, rnd);
-  twInit(s, opts, rnd, n, 150, { bar: '8 of the 10 pairs in the right order' }); twRound(s, 1, Date.now());
+  twInit(s, opts, rnd, n, 150, { bar: '3 of the 5 in the right spot' }); twRound(s, 1, Date.now());
   return s;
 }
 // The order the five things are shown in (never already correct).
@@ -91,9 +94,9 @@ function deal(s, rnd) { let o; do { o = shuffle([0, 1, 2, 3, 4], rnd); } while (
 export const revealMs = () => 900 + N * 850 + 1300;
 function reveal(s, now) {
   const before = { ...s.scores };
-  const rows = s.players.map(p => { const line = s.lines[p.pid] || null; return { pid: p.pid, line, pairs: line ? pairsRight(line) : 0, pts: line ? pointsFor(line) : 0 }; });
+  const rows = s.players.map(p => { const line = s.lines[p.pid] || null; return { pid: p.pid, line, pairs: line ? pairsRight(line) : 0, spots: line ? spotsRight(line) : 0, pts: line ? pointsFor(line) : 0 }; });
   rows.forEach(r => (s.scores[r.pid] += r.pts));
-  const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.pairs >= 8, pts: r.pts }])));   // eight of ten pairs counts as right for the twists
+  const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.spots >= 3, pts: r.pts }])));   // three of five in place counts as right for the twists
   rows.forEach(r => (r.pts += extra[r.pid]));
   s.result = { rows, before };
   s.settled = false; s.settleAt = now + revealMs();
@@ -130,7 +133,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   if (s.phase === 'order') return `${s.i === 0 ? 'Welcome to Line Up! Put the five things in order on your phone.' : twSayAsk(s) || say(['Next line-up.', 'Five more to sort.', 'Line them up.', 'Another one.'], s.i)} ${set(s)[0]}.`;
-  if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.pairs === 10).length; return !rows.length ? 'Nobody lined them up in time!' : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
+  if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.spots === N).length; return !rows.length ? 'Nobody lined them up in time!' : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
   if (s.phase === 'over') return 'Everything is in its place. Thanks for playing!';
   return '';
 }
@@ -158,7 +161,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'order') { v.items = s.shown.map(i => items[i][0]); v.players = s.players.map(p => ({ name: p.name, done: !!s.lines[p.pid] })); }
   if (s.phase === 'reveal') {
     v.settled = !!s.settled; v.items = items.map(([t, note]) => ({ t, note }));
-    v.rows = s.result.rows.filter(r => r.line).sort((a, b) => b.pts - a.pts).map(r => ({ name: nameOf(s, r.pid), pairs: r.pairs, pts: r.pts, perfect: r.pairs === 10 }));
+    v.rows = s.result.rows.filter(r => r.line).sort((a, b) => b.pts - a.pts).map(r => ({ name: nameOf(s, r.pid), spots: r.spots, pts: r.pts, perfect: r.spots === N }));
     v.missed = s.result.rows.filter(r => !r.line).map(r => nameOf(s, r.pid));
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
   }
@@ -171,7 +174,7 @@ export function phoneView(s, pid, now = Date.now()) {
   // Each thing is numbered by where it sits in the shuffled deal, which says nothing about where it belongs.
   if (s.phase === 'order' || (s.phase === 'reveal' && s.settled)) v.tw = twPhone(s, pid, now, !!s.lines[pid] || s.phase === 'reveal');
   if (s.phase === 'order') { v.sent = !!s.lines[pid]; v.items = s.shown.map((i, k) => ({ id: k, t: items[i][0] })); if (String(pid).startsWith('bot-')) v._truth = [...s.shown]; }
-  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pairs = r?.pairs || 0; v.pts = r?.pts || 0; v.answered = !!r?.line; v.truth = items.map(x => x[0]); v.mine = r?.line ? r.line.map(i => items[i][0]) : null; } }
+  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.spots = r?.spots || 0; v.pts = r?.pts || 0; v.answered = !!r?.line; v.truth = items.map(x => x[0]); v.mine = r?.line ? r.line.map(i => items[i][0]) : null; } }
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
   return v;
 }
@@ -186,18 +189,18 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'order') {
     h = `<p class="cat">Round ${v.n} of ${v.of}</p>${head}<div class="lupile">${v.items.map((t, i) => `<div class="lucard" style="--r:${[-3, 2, -1, 3, -2][i]}deg;animation-delay:${i * 0.1}s"><b>${esc(t)}</b></div>`).join('')}</div>
-      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><p class="tsrule"><b>Put them in order on your phone.</b><span>Every pair the right way round scores.</span></p><button class="btn ghost" data-host="next">Show the order</button>`;
+      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><p class="tsrule"><b>Put them in order on your phone.</b><span>200 for each one in the right spot, +500 for a perfect line.</span></p><button class="btn ghost" data-host="next">Show the order</button>`;
   }
   if (v.phase === 'reveal') {
     const key = 'r' + v.n, first = key !== revealKey;
     if (first) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el0 = Date.now() - revealAt, at = i => 900 + i * 850, end = 900 + N * 850;   // a redraw part-way through carries on from where the reveal is
     h = `<p class="cat">Round ${v.n} of ${v.of}</p>${head}<div class="lureveal"><div class="luline">${v.items.map((it, i) => `<div class="tstile flip" style="--c:${SLOT[i]};--d:${at(i) - el0}ms"><i>${i + 1}</i><b>${esc(it.t)}</b><em>${esc(it.note)}</em></div>`).join('')}</div>
-      <div class="pdboard">${v.rows.slice(0, 6).map((r, k) => `<div class="pdrow ${r.perfect ? 'best' : ''}" style="animation-delay:${end + 300 + k * 150 - el0}ms"><b>${esc(r.name)}</b><span>${r.perfect ? 'Perfect line!' : `${r.pairs} of 10 pairs`}</span><em>+${r.pts.toLocaleString()}</em></div>`).join('')}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${end + 900 - el0}ms">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">Next</button>`;
+      <div class="pdboard">${v.rows.slice(0, 6).map((r, k) => `<div class="pdrow ${r.perfect ? 'best' : ''}" style="animation-delay:${end + 300 + k * 150 - el0}ms"><b>${esc(r.name)}</b><span>${r.perfect ? 'Perfect line!' : `${r.spots} of 5 in the right spot`}</span><em>+${r.pts.toLocaleString()}</em></div>`).join('')}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${end + 900 - el0}ms">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">Next</button>`;
     if (first) import('../sfx.js').then(m => {
       const later = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
       v.items.forEach((_, i) => later(at(i), () => m.play(['pop', 'stamp', 'lockin', 'pop', 'stamp'][i])));
-      later(end + 300, () => m.play(v.rows.some(r => r.perfect) ? 'win' : v.rows.some(r => r.pairs >= 8) ? 'safe' : 'groan'));
+      later(end + 300, () => m.play(v.rows.some(r => r.perfect) ? 'win' : v.rows.some(r => r.spots >= 3) ? 'safe' : 'groan'));
       if (v.rows.some(r => r.perfect)) later(end + 750, () => m.play('cheer'));
     }).catch(() => {});
   }
@@ -213,7 +216,7 @@ export function renderPhone(v, el, send) {
   const top = `<p class="muted">Round ${v.n} of ${v.of}</p><p class="tq small">${esc(v.rule)}</p>`;
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2><p class="say">Here comes the right order.</p>`
-      : `${top}<h2 class="${v.pairs === 10 ? 'win' : ''}">${!v.answered ? 'No answer' : v.pairs === 10 ? 'Perfect line! +' + v.pts.toLocaleString() : (v.pts >= 0 ? '+' : '') + v.pts.toLocaleString()}</h2>${v.answered ? `<p class="say">${v.pairs} of 10 pairs the right way round.</p>` : ''}<ol class="lutruth">${v.truth.map(t => `<li>${esc(t)}</li>`).join('')}</ol>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
+      : `${top}<h2 class="${v.spots === 5 ? 'win' : ''}">${!v.answered ? 'No answer' : v.spots === 5 ? 'Perfect line! +' + v.pts.toLocaleString() : (v.pts >= 0 ? '+' : '') + v.pts.toLocaleString()}</h2>${v.answered ? `<p class="say">${v.spots} of 5 in the right spot.</p>` : ''}<ol class="lutruth">${v.truth.map(t => `<li>${esc(t)}</li>`).join('')}</ol>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
   if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2>${twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
@@ -255,6 +258,6 @@ export function renderPhone(v, el, send) {
 // then each player's score, so the cards before it only got in the way.
 function callouts_unused(v) {
   if (v.phase !== 'reveal' || !v.rows) return null;
-  return [...v.rows].reverse().map(r => ({ who: r.name, text: r.perfect ? 'Perfect line!' : `${r.pairs} of 10 pairs right`, ok: r.perfect ? true : r.pairs >= 6 ? null : false, res: r.pts ? `+${r.pts}` : '✕ No points', pts: r.pts }))
+  return [...v.rows].reverse().map(r => ({ who: r.name, text: r.perfect ? 'Perfect line!' : `${r.spots} of 5 in place`, ok: r.perfect ? true : r.spots >= 3 ? null : false, res: r.pts ? `+${r.pts}` : '✕ No points', pts: r.pts }))
     .concat((v.missed || []).map(n => ({ who: n, text: 'No line-up', ok: false, res: '✕ Out of time' })));
 }
