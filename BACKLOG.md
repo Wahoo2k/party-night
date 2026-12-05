@@ -1832,3 +1832,14 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   spin and the clock screens on the TV (needs a test build with WebView debugging), and calibrate the sweep against
   these numbers.
 - TV store app hides "Add a bot" except in the seat screen; adding a bot moves focus into its rename panel each time.
+
+## 2026-12-05 · Profiling on the real TV (test app with page inspection)
+- Test builds (debuggable only) now allow page inspection; the Mac helper (v2) installs the test build from the
+  `tv-test` release, runs scripts in its page and records Chrome traces. Store builds unchanged.
+- Spin & Solve demo on the onn: 33–41 fps, p90 frame 50–85 ms, 30–55 frames a minute over 100 ms.
+- Cause found: the 1-second host tick (tv.js `setInterval` ~line 2604). On a state change it rebuilds the whole TV screen
+  with innerHTML (~250 elements) and the next measurement forces style + layout: 90–145 ms per tick on the onn
+  (style ~0.2 ms per element). Test players act nearly every second, so this lands almost every second.
+- Tried and measured, no gain: choosing the stage width once per screen (reverted); removing the page-wide `:has()`
+  rules (tried in the page only). Rule matching is ~8 ms/s, not the cause. 25–55 animations run at once on game screens.
+- Next: patch the screen in place (only changed parts) instead of rebuilding it; then fewer always-running animations.
