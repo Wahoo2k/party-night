@@ -2084,3 +2084,18 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Same day (Tom: "Let's remove it"): the scrolling "Tonight" standings strip in the top bar of the menu is off
   (`nightLine()` hides it). Tonight's standings still show after every game and in Settings → Tonight's awards.
   Checked: tests; with a night tally on the menu the strip stays hidden; no page errors.
+
+## 2026-12-05 · Audience in more games, bigger rooms, and a joining test pass
+- **Audience** (people beyond a game's player limit) now plays along in Tall Tales and Doodle Bluff (find the real
+  answer/title, own count), Who Said That (guess who, own count), Bracket Battle (their favorite in each matchup counts
+  as one more vote) and Pick a Case (advice on each offer, shown on the TV, no points). Plus the new Trapdoor and Point
+  Taken.
+- **Bigger caps**: Trivia, Tall Tales, Doodle Bluff, Straight Face, Sketch Telephone, Story 10 → 12; Spin & Solve 8 → 10.
+  Checked Trivia and Tall Tales full rooms in the browser (10 seats: test bots stop at the menu game's cap). Not checked at
+  12 on the real TV.
+- **Joining test pass** (`test/joining-e2e.mjs`, run by hand with the local server): two phones and two bots in Fact or
+  Fib; a phone dropping and coming back gets the same seat with no code to type; a phone reloading mid-question is back on
+  the game; a late joiner goes to the audience and is told so; the TV reloading mid-game keeps the game, its players and
+  the phones; no duplicate names. One fix from it: people who joined mid-game now get their seats as soon as the room is
+  back in the lobby (they used to wait for the next game to start). Not checked: real phones locking, switching apps or
+  losing wifi (the test drops the page, not the network).

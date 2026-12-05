@@ -4,6 +4,7 @@
 // Our own name, look and phrasing (inspired by classic TV case-opening shows).
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
+import { audPick, audMine, audTally } from './aud.js';
 
 export const meta = {
   id: 'cases',
@@ -268,3 +269,8 @@ export function renderPhone(v, el, send) {
   el.querySelector('[data-deal]')?.addEventListener('click', () => send({ type: 'deal' }));
   el.querySelector('[data-nodeal]')?.addEventListener('click', () => send({ type: 'nodeal' }));
 }
+
+// The audience (5 Dec): people beyond the player limit shout their advice on each offer (no points; the TV shows it).
+export function audienceView(s, pid) { return s.phase === 'offer' ? { q: `The offer is ${Number(s.offer).toLocaleString()}. Your advice?`, options: [{ v: 'deal', label: '🤝 Take the deal' }, { v: 'keep', label: '💼 Keep going' }], picked: audMine(s, 'o' + s.offers.length, pid) } : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'offer' && a?.type === 'aud' && (a.pick === 'deal' || a.pick === 'keep')) audPick(s, 'o' + s.offers.length, pid, a.pick); }
+export function audienceTv(s) { if (s.phase !== 'offer') return ''; const t = audTally(s, 'o' + s.offers.length); return (t.deal || t.keep) ? `Audience says: deal ${t.deal || 0} · keep going ${t.keep || 0}` : 'Audience: give your advice on your phones'; }

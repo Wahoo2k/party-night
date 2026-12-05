@@ -2,6 +2,7 @@
 // and everyone tries to pick the real one. Fool people with your fake to score. (Drawful-style.)
 import { askSpelling } from '../tidy.js';
 import { esc } from '../ui.js';
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
 import { botArt } from './bot-art.js';
@@ -11,7 +12,7 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
   name: 'Doodle Bluff',
   min: 3,
-  max: 10,
+  max: 12,
   blurb: 'Draw a weird title, everyone fakes one. Find the real one.',
 };
 
@@ -84,6 +85,7 @@ function reveal(s, now) {
   const fooled = {};
   Object.entries(s.picks).forEach(([pid, id]) => { if (id !== 'real') { const o = s.options.find(x => x.id === id); [o.by, ...(o.also || [])].forEach(f => { s.scores[f] += 500; fooled[f] = (fooled[f] || 0) + 1; }); } });
   s.result = { right: right.map(p => nameOf(s, p)), fooled, picks: { ...s.picks }, before };
+  audMark(s, 'd' + s.k, s.options.findIndex(o => o.id === 'real'));
   // The TV plays the reveal in beats (see beats()); scores and phones only show the outcome once it has finished.
   s.settled = false; s.settleAt = now + beats(revealOptions(s)).total;
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.reveal;
@@ -243,3 +245,8 @@ export function renderPhone(v, el, send) {
   if (f) { const inp = f.querySelector('#dbt'); inp.oninput = () => (draft.text = inp.value); f.onsubmit = e => { e.preventDefault(); const r = cleanTitle(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fake', text: t }); }); }; }
   el.querySelectorAll('[data-o]').forEach(b => (b.onclick = () => send({ type: 'pick', id: +b.dataset.o })));
 }
+
+// The audience (5 Dec): people beyond the player limit pick the real title too and keep their own count.
+export function audienceView(s, pid) { return (s.phase === 'pick' || (s.phase === 'reveal' && s.settled !== false)) && s.options?.length ? audQuiz(s, 'd' + s.k, pid, 'What is the real title?', s.options.map(o => o.text), s.phase === 'pick') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'pick' && a?.type === 'aud' && s.options[Number(a.pick)]) audPick(s, 'd' + s.k, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'd' + s.k) : s.phase === 'pick' ? `Audience: pick the real title on your phones${audCount(s, 'd' + s.k) ? ` (${audCount(s, 'd' + s.k)} in)` : ''}` : ''; }

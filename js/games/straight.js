@@ -9,7 +9,7 @@ export const meta = {
   id: 'straight',
   name: 'Straight Face',
   min: 3,
-  max: 10,
+  max: 12,
   blurb: 'Everyone gets a secret number. Claim anything. Catch the bluffers before they cash in.',
   walk: [
     { text: 'Straight Face takes a minute to learn. Everyone plays every round, all at once.' },

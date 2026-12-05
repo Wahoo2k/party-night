@@ -1571,6 +1571,9 @@ function ceremony() {
 // isn't available on this screen, the third round is the final and the bank decides.
 const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'estimate', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'topspot', 'lineup', 'ladder', 'meter', 'describe'];
 const SHOW_PAY = [3000, 2000, 1000];
+// Back in the lobby, people who joined during the game get their seats straight away (5 Dec, joining test pass: they
+// used to wait in the audience until the next game started).
+function seatAudience() { let n = 0; while (host.audience.length && host.players.length < game().meta.max) { host.players.push(host.audience.shift()); n++; } if (n) { lastSent = {}; save(); } }
 function startShow() {
   const n = host.players.length, ok = id => GAMES[id] && !hiddenHere(id) && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max));
   const pool = SHOW_POOL.filter(ok).sort(() => Math.random() - 0.5), list = pool.slice(0, 3);
@@ -1802,7 +1805,7 @@ function hostAction(a) {
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
   if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
-  if (a === 'lobby') { runLeft(); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
+  if (a === 'lobby') { runLeft(); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); seatAudience(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };

@@ -2,6 +2,7 @@
 // match until one answer is champion. Before the first match, everyone predicts the winner.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
+import { audPick, audMine, audFav, audCount } from './aud.js';
 
 export const meta = { id: 'bracket', name: 'Bracket Battle', min: 3, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
 
@@ -70,7 +71,8 @@ function openVote(s, now) { s.phase = 'vote'; s.round++; s.deadline = now + TIME
 function closeVote(s, now, rnd) {
   const m = cur(s), n = { [m.a]: 0, [m.b]: 0 };
   Object.values(m.votes).forEach(v => n[v]++);
-  m.count = n;
+  const af = audFav(s, `m${s.round}`); if (af === 'a') n[m.a]++; else if (af === 'b') n[m.b]++;   // the audience's favorite counts as one more vote
+  m.count = n; m.crowd = af;
   m.win = n[m.a] === n[m.b] ? (rnd() < 0.5 ? m.a : m.b) : n[m.a] > n[m.b] ? m.a : m.b;
   m.tie = n[m.a] === n[m.b];
   s.scores[m.a] += n[m.a] * 100; s.scores[m.b] += n[m.b] * 100;
@@ -200,3 +202,8 @@ export function renderPhone(v, el, send) {
   const choose = (sel, type, key) => el.querySelectorAll(sel).forEach(b => (b.onclick = () => { el.querySelectorAll(sel).forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type, pick: b.dataset[key] }); }));
   choose('[data-pick]', 'pick', 'pick'); choose('[data-vote]', 'vote', 'vote');
 }
+
+// The audience (5 Dec): people beyond the player limit vote in each matchup; their favorite counts as one more vote.
+export function audienceView(s, pid) { const m = cur(s); if (s.phase !== 'vote' || !m) return null; return { q: 'Which answer wins this matchup?', options: [{ v: 'a', label: s.answers[m.a] }, { v: 'b', label: s.answers[m.b] }], picked: audMine(s, `m${s.round}`, pid) }; }
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (a.pick === 'a' || a.pick === 'b')) audPick(s, `m${s.round}`, pid, a.pick); }
+export function audienceTv(s) { const n = audCount(s, `m${s.round}`); return s.phase === 'vote' ? (n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones') : ''; }

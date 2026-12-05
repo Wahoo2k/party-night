@@ -9,7 +9,7 @@ export const meta = {
   id: 'sketch',
   name: 'Sketch Telephone',
   min: 4,   // Tom, 5 Dec: better with at least 4
-  max: 10,
+  max: 12,
   blurb: 'Draw, guess, redraw. Watch the message fall apart.',
 };
 

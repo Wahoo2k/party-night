@@ -7,7 +7,7 @@ export const meta = {
   id: 'trivia',
   name: 'Trivia Board',
   min: 2,
-  max: 10,
+  max: 12,
   blurb: 'Pick a category and point value, then race to buzz in on your phone.',
 };
 

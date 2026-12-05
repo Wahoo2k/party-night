@@ -10,7 +10,7 @@ export const meta = {
   id: 'spin',
   name: 'Spin & Solve',
   min: 2,
-  max: 8,
+  max: 10,
   blurb: 'One spin, everybody plays: call letters, buy vowels and solve the puzzle first.',
 };
 

@@ -1,6 +1,7 @@
 // Tall Tales (was Bluff; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
 // then everyone tries to pick the truth from the lies. Points for finding the truth and for fooling others.
 import { esc } from '../ui.js';
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
 import { matchCase, askSpelling } from '../tidy.js';
@@ -11,7 +12,7 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
   name: 'Tall Tales',
   min: 3,
-  max: 10,
+  max: 12,
   blurb: 'Write a fake answer to a strange true fact, then sniff out the real one.',
 };
 
@@ -102,6 +103,7 @@ function startReveal(s, now) {
   }
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
   s.gained = g;
+  audMark(s, 'b' + s.n, s.options.findIndex(o => o.truth));
   // Reveal only options someone picked (lies first, most-picked last), then the truth.
   const pickedBy = id => Object.values(s.picks).filter(x => x.includes(id)).length;
   s.reveal = s.options.filter(o => !o.truth && pickedBy(o.id) > 0).sort((a, b) => pickedBy(a.id) - pickedBy(b.id)).map(o => o.id).concat('T');
@@ -347,3 +349,8 @@ export function renderPhone(v, el, send) {
   }
   el.querySelector('#safety')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'safety' }); });
 }
+
+// The audience (5 Dec): people beyond the player limit hunt for the real answer too and keep their own count.
+export function audienceView(s, pid) { return s.phase === 'pick' || s.phase === 'reveal' ? audQuiz(s, 'b' + s.n, pid, fact(s).q, s.options.map(o => o.text), s.phase === 'pick') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'pick' && a?.type === 'aud' && s.options[Number(a.pick)]) audPick(s, 'b' + s.n, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'b' + s.n) : s.phase === 'pick' ? `Audience: find the real answer on your phones${audCount(s, 'b' + s.n) ? ` (${audCount(s, 'b' + s.n)} in)` : ''}` : ''; }

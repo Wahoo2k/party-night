@@ -1,6 +1,7 @@
 // Who Said That?: everyone privately answers a few questions about themselves,
 // then the TV shows each answer and everyone guesses who wrote it.
 import { esc } from '../ui.js';
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 
 export const meta = {
@@ -160,6 +161,7 @@ function reveal(s, now) {
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
   s.gained = g;
   s.history.push({ pid: it.pid, right, wrong });
+  audMark(s, 'w' + s.i, s.players.findIndex(p => p.pid === it.pid));
   s.phase = 'reveal';
   s.deadline = now + TIMES.reveal;
 }
@@ -344,3 +346,8 @@ export function callouts(v) {
   if (v.phase !== 'reveal' || !v.guesses) return null;
   return v.guesses.map(g => ({ who: g.name, text: g.guess, ok: g.right, res: g.right ? '✓ Got it!' : '✕ Nope' }));
 }
+
+// The audience (5 Dec): people beyond the player limit guess who said it too, with their own count.
+export function audienceView(s, pid) { return (s.phase === 'guess' || s.phase === 'reveal') && item(s) ? audQuiz(s, 'w' + s.i, pid, `Who said “${item(s).text}”?`, s.players.map(p => p.name), s.phase === 'guess') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'guess' && a?.type === 'aud' && s.players[Number(a.pick)]) audPick(s, 'w' + s.i, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'w' + s.i) : s.phase === 'guess' ? `Audience: guess on your phones${audCount(s, 'w' + s.i) ? ` (${audCount(s, 'w' + s.i)} in)` : ''}` : ''; }
