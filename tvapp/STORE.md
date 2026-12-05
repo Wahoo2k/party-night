@@ -73,10 +73,11 @@ images. No Google services are used, so nothing needs changing.
   Couch Commotion turns the TV into game night. Put a game on the big screen, and everyone joins from their own
   phone by scanning a code. No controllers, and nothing for players to install.
 
-  • Drawing, bluffing, trivia, voting and quick-reaction games for 2 to 10 players
+  • Drawing, bluffing, trivia, voting and quick-reaction games, most for 3 to 12 players
   • A host voice that keeps the night moving
-  • Family-friendly choices and a kids setting
-  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, A to Boom and card classics
+  • Family-friendly choices, a kids setting, and settings for volume, less motion and no timers
+  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Fact or Fib, card
+    classics, quick games and a Kids' corner
   • Works on Google TV and Android TV, and on phones and tablets as a second screen or a player's controller
 
   Players need a phone with a web browser and the same game code. An internet connection is required.
@@ -84,6 +85,10 @@ images. No Google services are used, so nothing needs changing.
 - **Contact:** support@toolshedapps.com, https://couchcommotion.com
 
 Do not use other companies' game names in the listing or keywords.
+
+Updated 5 Dec 2026 for the merges and renames (Top Floor, Crack the Safe, Light It Up; Color Clash removed). The live
+Play listing still has the 30 Nov text (with "Hot Potato"): paste this draft at the next listing update, after 1.0.12 is
+approved. The four TV screenshots show the launcher before the 5 Dec "calmer launcher"; retake them then too.
 
 ## Data safety answers (match the privacy page)
 - Collected: app activity (which games start and end, page opens, button presses), diagnostics (error messages),
