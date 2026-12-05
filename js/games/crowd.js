@@ -3,6 +3,7 @@
 import { esc } from '../ui.js';
 import { versusStage } from '../reveal.js';
 import { QUESTIONS } from './crowd-bank.js';
+import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = {
   id: 'crowd',
@@ -51,10 +52,11 @@ export function match(guess, answers) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedQs || []);
   let pool = QUESTIONS.map((q, i) => i).filter(i => !recent.has(i));
-  if (pool.length < ROUNDS) pool = QUESTIONS.map((q, i) => i);
+  const nQ = opts.long ? 6 : ROUNDS;   // Long game (5 Dec): six rounds, the last still double
+  if (pool.length < nQ) pool = QUESTIONS.map((q, i) => i);
   // Questions the room answered on their phones while waiting (js/tv.js survey) come first.
   const room = opts.room || {}, answered = shuffle(pool.filter(i => (room[i] || []).length >= 2), rnd);
-  const qs = [...answered, ...shuffle(pool.filter(i => !answered.includes(i)), rnd)].slice(0, ROUNDS);
+  const qs = [...answered, ...shuffle(pool.filter(i => !answered.includes(i)), rnd)].slice(0, nQ);
   // Split into two teams; keep last game's teams if the same people are playing.
   const sameCrowd = prev?.teamOf && players.every(p => prev.teamOf[p.pid] !== undefined) && Math.abs(players.filter(p => prev.teamOf[p.pid] === 0).length * 2 - players.length) <= 1;
   const order = shuffle(players.map(p => p.pid), rnd);
@@ -166,6 +168,7 @@ function steal(s, pid, text, now) {
 
 function endRound(s, now, winner) {
   if (winner !== null) s.teamScore[winner] += s.pot;
+  audMark(s, 'c' + s.r, winner === null ? '-' : String(winner));
   s.roundWinner = winner;
   s.won = winner !== null ? s.pot : 0;
   s.revealedBeforeEnd = [...s.revealed];
@@ -343,3 +346,8 @@ export function renderPhone(v, el, send) {
   const f = el.querySelector('#cf2');
   if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); f.querySelector('button').disabled = true; send({ type: 'answer', text: f.querySelector('input').value.trim() }); }; }
 }
+
+// The audience (5 Dec): which team takes this round? Their own count of good calls.
+export function audienceView(s, pid) { return ['faceoff', 'play', 'steal', 'roundEnd'].includes(s.phase) ? audQuiz(s, 'c' + s.r, pid, `${question(s).q} Which team takes this round?`, TEAMS, s.phase !== 'roundEnd') : null; }
+export function audienceAct(s, pid, a) { if (['faceoff', 'play'].includes(s.phase) && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'c' + s.r, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'roundEnd' ? audQuizLine(s, 'c' + s.r) : ['faceoff', 'play'].includes(s.phase) ? 'Audience: pick the team that takes this round' : ''; }

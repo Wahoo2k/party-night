@@ -4,6 +4,7 @@
 // Every phase is played by everyone at once (nobody waits for a turn).
 import { esc } from '../ui.js';
 import { SLANG } from '../slang.js';
+import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = {
   id: 'straight',
@@ -89,6 +90,7 @@ function reveal(s, now) {
   const r = settle(s), before = { ...s.scores };
   for (const [pid, g] of Object.entries(r.gain)) s.scores[pid] = Math.max(0, s.scores[pid] + g);
   s.result = { ...r, before };
+  { const liars = r.rows.filter(x => x.lied).map(x => x.pid); const fav = s.aud?.key === 'sf' + s.i ? Object.entries(s.aud.picks) : []; s.audRight = s.audRight || {}; for (const [ap, v] of fav) if (v === 'none' ? !liars.length : liars.includes(v)) s.audRight[ap] = (s.audRight[ap] || 0) + 1; if (s.aud?.key === 'sf' + s.i) s.aud.done = true; }
   // 2 Dec (Tom): one player at a time: the claim, who called it, the real card turning over, then LIAR or HONEST.
   // Smallest claim first so the boldest one comes last.
   s.result.rows.sort((a, b) => a.claim - b.claim);
@@ -249,3 +251,13 @@ export function renderPhone(v, el, send) {
 
 // The TV dims to a spotlight on whoever is on the spot (5 Dec): the Showdown's claimant.
 export const spotlight = s => (s.phase === 'call' && s.showdown ? nameOf(s, s.showdown) : null);
+
+// The audience (5 Dec): who's bluffing? One call each, with their own count of good calls.
+export function audienceView(s, pid) {
+  if (s.phase !== 'call' && s.phase !== 'reveal') return null;
+  const mine = s.aud?.key === 'sf' + s.i ? s.aud.picks[pid] ?? null : null, done = s.phase === 'reveal';
+  return { q: 'Who is bluffing?', options: [...s.players.map(p => ({ v: p.pid, label: `${p.name} says ${s.claims[p.pid]}` })), { v: 'none', label: 'Nobody' }], picked: mine, closed: done,
+    note: done ? (mine === null ? 'You sat that one out.' : `Your good calls: ${s.audRight?.[pid] || 0}`) : 'Make your call.' };
+}
+export function audienceAct(s, pid, a) { if (s.phase === 'call' && a?.type === 'aud' && (a.pick === 'none' || s.players.some(p => p.pid === a.pick))) audPick(s, 'sf' + s.i, pid, a.pick); }
+export function audienceTv(s) { const n = audCount(s, 'sf' + s.i); return s.phase === 'call' ? `Audience: call a bluff on your phones${n ? ` (${n} in)` : ''}` : ''; }

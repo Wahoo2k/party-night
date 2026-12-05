@@ -115,11 +115,12 @@ const letters = a => [...new Set(a.replace(/[^A-Z]/g, '').split(''))];
 const cleanSolve = t => String(t || '').toUpperCase().replace(/[^A-Z]/g, '');
 const valueOf = w => (w === 'wipe' ? WIPE_VALUE : w === 'bonus' ? BONUS_VALUE : w);
 
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedPuzzles || []);
   let pool = PUZZLES.map((p, i) => i).filter(i => !recent.has(i));
-  if (pool.length < ROUNDS) pool = PUZZLES.map((p, i) => i);
-  const picks = shuffle(pool, rnd).slice(0, ROUNDS);
+  const nP = opts.long ? 5 : ROUNDS;   // Long game (5 Dec): five puzzles before the final
+  if (pool.length < nP) pool = PUZZLES.map((p, i) => i);
+  const picks = shuffle(pool, rnd).slice(0, nP);
   const cash = {}, total = {};
   players.forEach(p => { cash[p.pid] = 0; total[p.pid] = 0; });
   const s = {

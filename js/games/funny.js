@@ -89,7 +89,8 @@ const PT = (s, i) => (i >= PROMPTS.length ? s.custom?.[i - PROMPTS.length] : PRO
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedPrompts || []);
   let pool = PROMPTS.map((_, i) => i).filter(i => !used.has(i));
-  if (pool.length < players.length * ROUNDS) pool = PROMPTS.map((_, i) => i);
+  const nR = opts.long ? 3 : ROUNDS;   // Long game (5 Dec): three matchup rounds (×1, ×2, ×3), then the final
+  if (pool.length < players.length * nR) pool = PROMPTS.map((_, i) => i);
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   const s = {
@@ -97,7 +98,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     custom: (opts.custom || []).slice(0, 24),
     pool: [...seasonFirst(shuffle(pool, rnd), WINTER_AT, 2, rnd), ...shuffle((opts.custom || []).slice(0, 24).map((_, i) => PROMPTS.length + i), rnd)], round: 0, scores,
-    finalPrompt: FINALS[Math.floor(rnd() * FINALS.length)],
+    finalPrompt: FINALS[Math.floor(rnd() * FINALS.length)], rounds: nR,
     usedPrompts: [...used].slice(-30),
     eventId: 0,
   };
@@ -162,8 +163,8 @@ function score(s) {
 
 function nextMatchup(s, now, rnd) {
   if (s.m + 1 < s.matchups.length) { s.m++; s.phase = 'vote'; s.deadline = now + TIMES.vote; return; }
-  if (s.round + 1 < ROUNDS) { s.round++; startRound(s, now, rnd); return; }
-  s.round = ROUNDS;
+  if (s.round + 1 < (s.rounds || ROUNDS)) { s.round++; startRound(s, now, rnd); return; }
+  s.round = s.rounds || ROUNDS;
   s.final = { answers: {}, votes: {} };
   s.phase = 'finalWrite';
   s.deadline = now + TIMES.finalWrite;

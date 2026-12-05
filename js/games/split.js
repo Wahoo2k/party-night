@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
 import { freshOrder } from './cards.js';
+import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 export const meta = {
   id: 'split',
   name: 'House Divided',
@@ -69,7 +70,8 @@ function toVote(s, now, rnd) {
 }
 function vote(s, now) { s.votes = {}; s.reads = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
 function result(s, now) {
-  const yes = Object.values(s.votes).filter(Boolean).length, no = Object.values(s.votes).filter(v => v === false).length;
+  const af = audFav(s, 'h' + s.round);   // the audience's side counts as one more vote
+  const yes = Object.values(s.votes).filter(Boolean).length + (af === 'y' ? 1 : 0), no = Object.values(s.votes).filter(v => v === false).length + (af === 'n' ? 1 : 0);
   const pts = splitScore(yes, no);
   s.scores[item(s).pid] += pts;
   const reads = voters(s).map(pid => { const f = friendOf(s, pid); return f && s.reads?.[pid] !== undefined && s.votes[f] !== undefined ? { pid, f, right: s.reads[pid] === s.votes[f] } : null; }).filter(Boolean);
@@ -185,3 +187,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1' })));
   el.querySelectorAll('[data-r]').forEach(b => (b.onclick = () => send({ type: 'read', yes: b.dataset.r === '1' })));
 }
+
+// The audience (5 Dec): they vote yes or no too; their majority counts as one more vote.
+export function audienceView(s, pid) { return s.phase === 'vote' && item(s) ? { q: 'Would you take it?', options: [{ v: 'y', label: 'Yes' }, { v: 'n', label: 'No' }], picked: audMine(s, 'h' + s.round, pid) } : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) audPick(s, 'h' + s.round, pid, a.pick); }
+export function audienceTv(s) { const n = audCount(s, 'h' + s.round); return s.phase === 'vote' ? (n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones') : ''; }

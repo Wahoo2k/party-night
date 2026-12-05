@@ -2139,3 +2139,19 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 ## 2026-12-05 · Host lines for the new games recorded (Tom: "Sure you can record those new lines")
 - Voice run: 126 clips, 3,455 ElevenLabs credits, none failed (Wild Night games, Letter Lists, the Trapdoor Big Final).
   Live now. Not heard by ear. (The run could not read the account balance: the key lacks user_read; harmless.)
+
+## 2026-12-05 · Finishing the list (Tom: "you can finish the rest of these")
+- **Game Show Night host lines**: the host opens the show, announces round two (×2), round three (×3) and the Big Final
+  on the way back to the lobby, and closes the show (15 lines in js/quips.js `show*`).
+- **Long game for the big five**: Trivia a six-category board (checked on screen: it fits), Crowd Says 6 rounds (last
+  still double), Spin & Solve 5 puzzles before the final, Fill in the Funny 3 matchup rounds (×1, ×2, ×3) before the
+  final. Million Ladder stays at 10 questions: its ten rungs are the game.
+- **Audience in five more games**: Straight Face (call the bluffer, own count), Room Meter (higher or lower, own count),
+  House Divided (their majority is one more vote), Trivia (will the buzzer get it right, own count), Crowd Says (which
+  team takes the round, own count). Not added: Spin & Solve, Story, One Word (no natural audience pick).
+  `test/audience-more.test.js` plays 12 audience games with bots and three audience members.
+- **Letter Lists bots** type real words for 12 common categories (fruit, animal, country, state, city, names, color,
+  food, sport, vegetable, instrument) and leave other categories blank; every word checked to start with its letter.
+- **12-player check** in the browser (bots added after picking the game): Tall Tales with 13 answers, Straight Face,
+  Doodle Bluff at 12, Spin & Solve at 10 all fit the TV. Not checked: Sketch Telephone and Story at 12.
+- Checked: all tests. Not checked: on the real TV; new host lines by ear.

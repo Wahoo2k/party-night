@@ -1583,7 +1583,7 @@ function startShow() {
   if (finale) list.push('trapdoor');
   host.queue = list.slice(1); host.night = 'show'; host.gameId = list[0]; host.screen = 'gather'; save();
   if (sfx.on) play('fanfare');
-  setTimeout(() => flag(`🎤 <b>Game Show Night!</b> ${host.show.rounds} rounds, rising stakes${finale ? ', then the Big Final' : ''}.`), 400);
+  setTimeout(() => { flag(`🎤 <b>Game Show Night!</b> ${host.show.rounds} rounds, rising stakes${finale ? ', then the Big Final' : ''}.`); say(quip('showStart')); }, 400);
   return changed();
 }
 const showFinal = () => host.night === 'show' && host.show?.finale && host.gameId === 'trapdoor' && host.show.round >= host.show.rounds;
@@ -1607,7 +1607,8 @@ function showBank(list) {
     if (!sh.finale && sh.round >= sh.rounds) sh.done = true;
   } else sh.round++;
   const top = Object.entries(bank).sort((a, b) => b[1] - a[1]);
-  if (sh.done && top.length) setTimeout(() => { flag(`🏆 <b>${esc(top[0][0])}</b> wins Game Show Night with $${top[0][1].toLocaleString()}!`); flash('gold'); if (sfx.on) play('applause'); }, 6000);
+  if (sh.done && top.length) setTimeout(() => { flag(`🏆 <b>${esc(top[0][0])}</b> wins Game Show Night with $${top[0][1].toLocaleString()}!`); flash('gold'); if (sfx.on) play('applause'); sayLow(quip('showWin')); }, 6000);
+  else if (!sh.done) setTimeout(() => { if (host.night !== 'show') return; const k = sh.round; say(quip(showFinal() || (sh.finale && k >= sh.rounds) ? 'showFinal' : k === 1 ? 'showRound2' : 'showRound3')); }, 9000);   // the next round announced on the way back to the lobby
   save();
 }
 function showBar() {

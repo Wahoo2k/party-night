@@ -1,6 +1,7 @@
 // Room Meter: everyone secretly answers a yes-or-no question about themselves. One player guesses what percent of
 // the room said yes; everyone else bets whether the truth is higher or lower. The survey is the people in the room.
 import { esc } from '../ui.js';
+import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = { id: 'meter', name: 'Room Meter', min: 3, max: 16, blurb: 'What percent of this room has…? One guesses, the rest bet higher or lower.' };
 
@@ -49,6 +50,7 @@ function reveal(s, now) {
   }
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   s.result = { truth, diff, yes: ans.filter(Boolean).length, of: ans.length, gained: g };
+  audMark(s, 'm' + s.q, truth > s.guess ? '0' : truth < s.guess ? '1' : '2');
   s.phase = 'reveal'; s.round++; s.deadline = now + TIMES.reveal;
 }
 
@@ -154,3 +156,8 @@ export function callouts(v) {
   const say = { 'much-higher': 'Much higher', 'much-lower': 'Much lower', higher: 'Higher', lower: 'Lower' };
   return v.bets.map(b => ({ who: b.name, text: say[b.bet] || b.bet, ok: !!b.won, res: b.won ? `✓ +${(b.pts || 0).toLocaleString()}` : '✕ Wrong way', pts: b.pts || 0 }));
 }
+
+// The audience (5 Dec): higher or lower than the guess, with their own count of right calls.
+export function audienceView(s, pid) { return (s.phase === 'bet' || s.phase === 'reveal') && s.guess !== null ? audQuiz(s, 'm' + s.q, pid, `The guess is ${s.guess}%. The real number is…`, ['Higher', 'Lower'], s.phase === 'bet') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'bet' && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'm' + s.q, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'm' + s.q) : s.phase === 'bet' ? `Audience: higher or lower? Call it on your phones${audCount(s, 'm' + s.q) ? ` (${audCount(s, 'm' + s.q)} in)` : ''}` : ''; }

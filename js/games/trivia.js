@@ -2,6 +2,7 @@
 // One hidden Wager Tile, then a Final Bet round for everyone. Our own name, look and phrasing.
 import { esc } from '../ui.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
+import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = {
   id: 'trivia',
@@ -51,13 +52,14 @@ export function isRight(text, accepted) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedCats || []);
   let pool = CATEGORIES.map((c, i) => i).filter(i => !recent.has(i));
-  if (pool.length < COLS) pool = CATEGORIES.map((c, i) => i);
-  const cats = shuffle(pool, rnd).slice(0, COLS);
+  const cols = opts.long ? 6 : COLS;   // Long game (5 Dec): a six-category board
+  if (pool.length < cols) pool = CATEGORIES.map((c, i) => i);
+  const cats = shuffle(pool, rnd).slice(0, cols);
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
   // The wager tile hides somewhere outside the cheapest row.
-  const wager = { c: Math.floor(rnd() * COLS), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
+  const wager = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
   // Twist: one more hidden tile pays double for a right answer (a miss still costs only the face value).
-  let bonus = wager; while (bonus.c === wager.c && bonus.r === wager.r) bonus = { c: Math.floor(rnd() * COLS), r: Math.floor(rnd() * VALUES.length) };
+  let bonus = wager; while (bonus.c === wager.c && bonus.r === wager.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
   const finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx);
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
@@ -118,12 +120,14 @@ function reveal(s, now, right) {
 }
 
 function judge(s, pid, text, now) {
+  const ak = s.cur ? `t${s.cur.c}.${s.cur.r}.${pid}` : '';
   const right = isRight(text, clue(s).a);
   const amt = s.bet || value(s) * (right && isBonus(s) ? 2 : 1);
   const spot = s.spot && s.spot.target === pid ? s.spot : null;
   s.spot = null;
   if (spot && !right) { const half = Math.round(value(s) / 2); s.scores[spot.by] += half; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: 0, spotBy: spot.by, half }; }
   else { const kid = (s.kids || []).includes(pid); s.scores[pid] += right ? amt : kid ? 0 : -amt; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: !right && kid ? 0 : amt, spotBy: spot?.by }; }   // kid mode: no penalty
+  if (ak) audMark(s, ak, right ? 'y' : 'n');
   s.attempts = [...(s.attempts || []), s.lastAnswer];
   event(s, right ? 'right' : 'wrong');
   if (right) { s.picker = pid; return reveal(s, now, true); }
@@ -251,7 +255,7 @@ export function tick(s, now = Date.now()) {
 const PICK_LINES = ['pick the next one.', 'where to next?', 'your board. Choose a clue.', 'what will it be?', 'pick a category and a value.', 'the board is yours.', 'choose wisely.'];
 export function narration(s) {
   switch (s.phase) {
-    case 'pick': return left(s) === COLS * VALUES.length ? `Welcome to Trivia Board! ${nameOf(s, s.picker)}, pick a category on your phone.` : (left(s) % 3 === 1 ? '' : `${nameOf(s, s.picker)}, ${PICK_LINES[left(s) % PICK_LINES.length]}`);   // varied, and not every time (Tom's flag, 1 Dec)
+    case 'pick': return left(s) === s.cats.length * VALUES.length ? `Welcome to Trivia Board! ${nameOf(s, s.picker)}, pick a category on your phone.` : (left(s) % 3 === 1 ? '' : `${nameOf(s, s.picker)}, ${PICK_LINES[left(s) % PICK_LINES.length]}`);   // varied, and not every time (Tom's flag, 1 Dec)
     case 'read': return clue(s).q;
     case 'wager': return `You found the Wager Tile! ${nameOf(s, s.picker)}, how much will you bet?`;
     case 'reveal': return s.revealRight ? '' : `The answer was ${clue(s).a[0]}.`;
@@ -264,7 +268,7 @@ export function narration(s) {
 
 export function cue(s) {
   switch (s.phase) {
-    case 'pick': return left(s) === COLS * VALUES.length ? { sound: 'join', wait: 800, title: 'Trivia Board', sub: 'Buzz in on your phone' } : null;
+    case 'pick': return left(s) === s.cats.length * VALUES.length ? { sound: 'join', wait: 800, title: 'Trivia Board', sub: 'Buzz in on your phone' } : null;
     case 'read': return { sound: 'vote', wait: 300 };
     case 'wager': return { sound: 'win', wait: 1200, title: 'Wager Tile!', sub: 'Bet it all?', tone: 'dawn' };
     case 'finalWager': return { sound: 'drumroll', wait: 2000, title: 'Final Bet', sub: final(s).cat, tone: 'night' };
@@ -419,3 +423,9 @@ export function renderPhone(v, el, send) {
 
 // The TV dims to a spotlight on whoever is on the spot (5 Dec): the player put on the spot, while they answer.
 export const spotlight = s => (s.phase === 'answer' && s.spot && s.buzzer ? nameOf(s, s.buzzer) : null);
+
+// The audience (5 Dec): will the player who buzzed get it right? Their own count of good calls.
+const audKey = s => (s.cur && s.buzzer ? `t${s.cur.c}.${s.cur.r}.${s.buzzer}` : '');
+export function audienceView(s, pid) { if (s.phase !== 'answer' || !audKey(s)) return s.aud?.done && s.audLast ? audQuiz(s, s.aud.key, pid, 'Did they get it?', ['Right', 'Wrong'], false) : null; const v = audQuiz(s, audKey(s), pid, `Will ${nameOf(s, s.buzzer)} get it right?`, ['Right', 'Wrong'], true); v.options = [{ v: 'y', label: 'Right' }, { v: 'n', label: 'Wrong' }]; return v; }
+export function audienceAct(s, pid, a) { if (s.phase === 'answer' && audKey(s) && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) audPick(s, audKey(s), pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'answer' && audKey(s) ? `Audience: right or wrong? Call it on your phones${audCount(s, audKey(s)) ? ` (${audCount(s, audKey(s))} in)` : ''}` : ''; }

@@ -24,14 +24,25 @@ const PER_ROUND = 6;
 export const TARGET = 15, MAX_ROUNDS = 5;
 export const TIMES = { write: 90000, review: 30000, scores: 8000 };
 
-// A few common words per letter, only so bots have something to type.
-const BOT_WORDS = {
-  A: ['Apple', 'Alligator', 'Arizona', 'Anna'], B: ['Banana', 'Bear', 'Boston', 'Ben'], C: ['Carrot', 'Cat', 'Canada', 'Chloe'], D: ['Dog', 'Denver', 'Donut', 'Drum'],
-  E: ['Eagle', 'Egypt', 'Eggplant', 'Emma'], F: ['Fox', 'France', 'Fig', 'Flute'], G: ['Grape', 'Goat', 'Georgia', 'Guitar'], H: ['Horse', 'Hawaii', 'Hat', 'Harp'],
-  I: ['Iguana', 'Idaho', 'Ice cream', 'Iris'], J: ['Jaguar', 'Japan', 'Jam', 'Jack'], K: ['Kiwi', 'Kangaroo', 'Kansas', 'Kite'], L: ['Lemon', 'Lion', 'London', 'Lily'],
-  M: ['Mango', 'Moose', 'Mexico', 'Max'], N: ['Nectarine', 'Newt', 'Nevada', 'Noah'], O: ['Orange', 'Owl', 'Ohio', 'Oboe'], P: ['Peach', 'Panda', 'Peru', 'Piano'],
-  R: ['Radish', 'Rabbit', 'Rome', 'Ruby'], S: ['Strawberry', 'Snake', 'Spain', 'Sam'], T: ['Tomato', 'Tiger', 'Texas', 'Tuba'], W: ['Watermelon', 'Wolf', 'Wyoming', 'Will'],
+// What bots type (5 Dec: their answers should fit the category, for the website demo): a word per letter for the
+// commonest categories, in the order of LETTERS. A bot leaves the other categories blank.
+const L20 = 'ABCDEFGHIJKLMNOPRSTW';
+const BANK = {
+  'A fruit': 'Apple Banana Cherry Date Elderberry Fig Grape Honeydew - Jackfruit Kiwi Lemon Mango Nectarine Orange Peach Raspberry Strawberry Tangerine Watermelon',
+  'An animal': 'Alligator Bear Cat Dog Eagle Fox Goat Horse Iguana Jaguar Kangaroo Lion Moose Newt Owl Panda Rabbit Snake Tiger Wolf',
+  'A country': 'Argentina Brazil Canada Denmark Egypt France Germany Haiti India Japan Kenya Lebanon Mexico Norway Oman Peru Russia Spain Thailand Wales',
+  'A U.S. state': 'Alabama - Colorado Delaware - Florida Georgia Hawaii Idaho - Kansas Louisiana Maine Nevada Ohio Pennsylvania - South_Carolina Texas Wyoming',
+  'A city': 'Atlanta Boston Chicago Denver Edinburgh Florence Glasgow Houston Istanbul Jakarta Kyoto London Miami Nashville Oslo Paris Rome Seattle Tokyo Warsaw',
+  'A boy\'s name': 'Adam Ben Carl David Eric Frank George Henry Ian Jack Kevin Liam Max Noah Oscar Paul Ryan Sam Tom Will',
+  'A girl\'s name': 'Anna Bella Chloe Daisy Emma Fiona Grace Hannah Iris Julia Kate Lily Mia Nora Olivia Paige Rose Sophie Tara Wendy',
+  'A color': 'Amber Blue Crimson - Emerald Fuchsia Green - Indigo Jade Khaki Lavender Magenta Navy Orange Pink Red Silver Teal White',
+  'A food': 'Apple pie Bread Cheese Donut Eggs Fries Granola Hamburger Ice_cream Jam Kebab Lasagna Muffin Nachos Omelet Pizza Rice Sandwich Taco Waffle',
+  'A sport': 'Archery Baseball Cricket Diving - Fencing Golf Hockey - Judo Karate Lacrosse - Netball - Polo Rugby Soccer Tennis Wrestling',
+  'A vegetable': 'Asparagus Broccoli Carrot - Eggplant Fennel Garlic - - - Kale Lettuce Mushroom - Onion Potato Radish Spinach Tomato -',
+  'A musical instrument': 'Accordion Banjo Cello Drum - Flute Guitar Harp - - Keyboard Lute Mandolin - Oboe Piano Recorder Saxophone Trumpet Whistle',
 };
+const botWord = (cat, L) => { const w = (BANK[cat] || '').replace('Apple pie', 'Apple_pie').split(' ')[L20.indexOf(L)]; return w && w !== '-' ? w.replace(/_/g, ' ') : ''; };
+
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '').replace(/ies$/, 'y').replace(/s$/, '').replace(/e$/, '');
@@ -142,8 +153,7 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.done) {
-    const words = shuffle([...(BOT_WORDS[v.letter] || ['?'])], rnd);
-    return { type: 'answers', final: true, list: v.categories.map((_, i) => (rnd() < 0.8 ? words[i % words.length] : '')) };
+    return { type: 'answers', final: true, list: v.categories.map(c => (rnd() < 0.85 ? botWord(c, v.letter) : '')) };
   }
   if (v.phase === 'review' && !v.vetoed) {
     const odd = (v.grid || []).flatMap((col, c) => col.filter(o => o.status === 'ok' && o.text.length <= 2).map(o => ({ c, who: o.pid })));
