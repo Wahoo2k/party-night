@@ -1888,3 +1888,7 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   host lines with numbers of 100+ the new way (Tom took Claude's recommendation): 34 Estimate answers, 8 Pick a Case
   amounts, 85 team totals of 100+, 10 Salad Bowl team counts. The speech check afterwards flags 5 of the 137, all the
   transcriber writing the number differently ("3600" for "3,600"). Not heard by Tom yet except a 15-line sample.
+- 5 Dec (Tom: "yes for both"): 40 loud short host shouts ("Again!", "Bluff!"…) turned down to about 1 dB above the
+  usual line (files re-encoded, measured); effects that start while the host talks play at 0.4 instead of 0.8 (js/sfx.js).
+  Sound trace, Fill in the Funny: host lines with effects as loud as him 6 → 4 (the rest are stings started just before
+  he speaks). Not heard by ear.

@@ -155,7 +155,8 @@ export function play(name) {
     lastTake[name] = pick;
     // Short effects also shift a little in pitch and speed each time, so a pop heard twenty times is never quite
     // the same pop. Longer, musical pieces (fanfares, stings, crowd sounds) are left as recorded.
-    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
+    // While the host talks, effects come in under him (5 Dec, Tom: drumrolls and pops were as loud as his lines).
+    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = ducked ? 0.4 : 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
   }
   // A plain clay character with no recording yet gets a little voice of its own, made here: three quick notes whose
   // pitch, shape and rhythm come from its number, so all twenty are different.
