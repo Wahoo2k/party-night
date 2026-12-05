@@ -2203,3 +2203,42 @@ no missing files in any game. The full review is the project doc `claude/09-poli
   rows plus Twist of the night and Odd Sock) | Room. Seen at 960×540 and 1280×720: three equal columns.
 - Checked: all tests (a new Doodle Bluff paging test); the three paged reveals drawn at 1280×720 with 12/12/10 players;
   Settings with and without `?flag`. Not checked: a real TV, real phones (the sweep's phone is Chrome at 360×740), sound.
+
+## 2026-12-05 · Content: Ten Tower, Deep Cut, Fill in the Funny, Trivia levels, quiz fact-check (Tom's list from the polish review)
+Done in a separate session from the merges and settings work; js/tv.js, js/play.js, css/app.css, js/packs.js and the
+games being merged were not touched.
+- **Ten Tower: 61 lists** (was 17; 44 new). Measured rankings (highest mountains, biggest lakes, smallest countries,
+  biggest countries in Africa and South America, Canada's provinces by 2021 population and by area) were checked against
+  two sources (Wikipedia's list pages plus Britannica, WorldAtlas, Statistics Canada or National Geographic). Dropped
+  because sources disagreed: biggest islands (8th and 9th swap), EU countries by area, Canadian cities. Fixed sequences
+  (elements 11–30, Greek and radio alphabets, number series, metric prefixes, Mohs scale, geological periods, Roman
+  emperors, the Bible's first books, Olympic and World Cup hosts, UK and Canadian prime ministers from 1979, U.S.
+  presidents) were checked against one reference page each. Lists only someone who grew up in the U.S. would know carry
+  `us: true` (9), and `setup(..., { noUS: true })` leaves them out. Matching quirk: "George W. Bush" typed first is
+  credited to the H. W. Bush floor (one letter apart); typing it again finds the right one.
+- **Deep Cut: 82 prompts** (was 26; 56 new, ~11,000 accepted answers). The tiers are our own judgement of what comes
+  to mind first, as before. The answers were written from knowledge and pruned for anything doubtful; they were NOT
+  each checked against a source (too many). Worth a skim of the deepest tier by a person.
+- **Fill in the Funny: 407 prompts** (was 162; 245 new, each with three bot answers). Repeats in the old list (4) are
+  now dropped at load. Note: the prompts were pushed a few minutes before their bot answers, so for that window one test
+  (extras: bot answers) failed on the live code; nothing a player sees depended on it.
+- **Trivia Board levels.** Every clue now carries `lv` ('easy' | 'standard' | 'hard') and `us` (true/false). The 49 old
+  categories are the Easy set; 14 U.S.-only clues in mixed categories were swapped for international ones (Celsius, the
+  Swiss and Irish flags, Colosseum, Amundsen, tennis and golf, Christmas and Easter, candy floss…), leaving four
+  U.S. categories marked (U.S. Geography, U.S. Presidents, U.S. States, Money) plus Body of Water. New: **20 Standard
+  and 16 Hard categories** for adults (capitals, elements, literature, painting, composers, history, science, money,
+  myths…), every clue checked against a second source (Wikipedia, one page per fact). Lobby option "Questions:
+  Standard / Easy · family / Hard / Mixed"; **the default is now Standard** (was the family board). Setup also takes
+  `opts.level`, `opts.noUS` (drops any category or final holding a `us` clue) and `opts.kidsMode` (easy). Finals marked too.
+- **For the settings work (other session):** pass the US-content filter into game setup as `noUS: true` — Trivia and
+  Ten Tower read it now; `js/games/ladder-bank.js` exports `US_ONLY` (16 questions) for Million Ladder / Gold Rush /
+  Trapdoor to skip; Kids mode could pass `kidsMode: true` to Trivia.
+- **Fact-check of the unchecked quiz items.** All 84 Million Ladder Hard and Expert questions (L4, L5) and the 42
+  newer Tall Tales facts, one source page per fact. Reworded: Sweden's islands (now "its own 2013 count", the "most
+  islands" claim is disputed), Angel Falls (tallest *uninterrupted*), starfish (no brain; they do have a blood-like
+  fluid), Mpemba ("seems to"), berries (bananas first; avocados are berry or drupe by source), hummingbirds (not "the
+  only" backward flyers; Trivia's final reworded too), M&M's (sold only to the military in WWII), lobster (colonial
+  New England; the prison-law story is a myth), snails (dormant, not asleep). Kangaroo joey also accepts "lima bean".
+- Checked: all 80 tests (new ones for Trivia levels/US marks and Ten Tower's filter); each new Ten Tower list finds every
+  floor from its own answer; Deep Cut's own test over all 82 prompts. Not checked: on the real TV, the lobby option drawn
+  on screen, how hard the Standard board feels to a real room, Deep Cut's deep tiers by a person.
