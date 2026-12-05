@@ -2119,3 +2119,19 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   including a redraw 4 s in (it carried on); the phone pop-ups on a 5×5. Not checked: the full TV page with real
   characters (a local web server wasn't allowed in this session, so `grid-e2e` and the frame-rate sweep didn't run),
   sounds by ear, the real TV and phones.
+
+## 2026-12-05 · Word Storm fixes from Tom's flags 124–126 and "goes really fast"
+- **124, repeated rule**: the first grid's host line is now only "Welcome to Word Storm!" (the How-to already explains
+  tracing; the old second sentence repeated it). Both clips were already recorded.
+- **125, bad board** (a row of four E's): every grid now passes `fair()`: no letter more than twice on a 4×4 (three times
+  on a 5×5), never three of the same letter side by side in a row or column, at most one hard letter (j k v w x y z;
+  two on a 5×5). Boards still average about 62 words on a 4×4.
+- **126, who found it**: one or two finders show their names next to their characters (bigger now); a word everyone
+  found says "Everyone"; three or more show characters and "+N". The finders' name tags beside the grid light up mint
+  as each card lands.
+- **Too fast** (Tom, 12:03): the wall had been squeezed into about 16 s. Now every card gets its own beat (8+ letters
+  1.3 s, 7: 1 s, 6: 0.7 s, 5: 0.55 s, gold short words 0.5 s, others 0.35 s) when the haul fits in about 30 s; a bigger
+  haul lands cards of the same length (gold with gold) a few at a time, never many more than 40 beats. About 18 s for 25
+  words, 30 s for 45, 28 s for anything bigger. Phones wait for it (`wallMs`).
+- Checked: all tests (fair boards, batching rules, length cap); the wall in a headless browser with 6 players. Not
+  checked: the real TV with characters and sound, the full page (no local server in this session).

@@ -19,8 +19,11 @@ assert.ok(G.tvView(s, t).scores.every(x => x.score === 0)); G.tick(s, t + 2000);
 const tw = G.tvView(s, t); assert.deepEqual(tw.wall.map(c => [c.w, c.who.join('+'), c.only, c.pts]), [['cats', 'b', true, 200], ['cat', 'a+b', false, 100]], 'wall: longest first, finders, double for only one');
 assert.ok(s.settleAt - t >= G.wallMs(s.result.wall) - 1 && G.wallMs(s.result.wall, s.result.gone) < 30000);
 G.tick(s, s.settleAt + 1); assert.equal(G.phoneView(s, 'b').only, 1); assert.ok(s.result.missed && !['cat', 'cats'].includes(s.result.missed));
-// The wall stays short with a huge haul: about 16 s of cards at most.
-assert.ok(G.wallMs(Array.from({ length: 300 }, (_, i) => ({ w: 'abcdefg'.slice(0, 3 + (i % 5)), only: i % 2 }))) < 20000);
+// The wall stays readable and bounded: long and gold words on their own beat, short shared ones batched; ~30 s of cards at most.
+const huge = Array.from({ length: 300 }, (_, i) => ({ w: 'abcdefg'.slice(0, 3 + (i % 5)), only: i % 3 === 0 })).sort((a, b) => b.w.length - a.w.length || (b.only ? 1 : 0) - (a.only ? 1 : 0));
+assert.ok(G.wallMs(huge) < 40000, G.wallMs(huge)); assert.equal(G.wallPlan(huge).flatMap(x => x.cards).length, 300);
+assert.ok(G.wallPlan(huge).every(x => x.cards.every(c => c.w.length === x.cards[0].w.length && !!c.only === !!x.cards[0].only)), 'batches hold one length, gold with gold');
+const small = [{ w: 'abcdef', only: false }, { w: 'abc', only: false }]; assert.deepEqual(G.wallPlan(small).map(x => x.cards.length), [1, 1]);
 // Levels: Big is a 5x5 grid with 4+ letter words and a longer clock; Quick a shorter clock.
 const big = G.setup(ps, Math.random, null, { level: 'big' }); assert.equal(big.grid.length, 25); assert.equal(big.min, 4); assert.equal(big.playMs, 90000);
 G.hostAct(big, 'next', t); assert.equal(big.phase, 'play'); assert.ok(big.all.length && big.all.every(w => w.length >= 4), 'big: only 4+ letter words count');
@@ -29,4 +32,7 @@ assert.equal(G.phoneView(big, 'a').side, 5); assert.ok(G.trace([...'abcdefghijkl
 assert.ok(!G.trace([...'abcdefghijklmnopqrstuvwxy'], 'ef'), 'e and f are not neighbours on a 5x5');
 const q = G.setup(ps, Math.random, null, { level: 'quick' }); G.hostAct(q, 'next', t); assert.equal(q.deadline - t, 60000); assert.equal(q.grid.length, 16);
 const c0 = G.setup(ps, Math.random, null, {}); assert.equal(c0.level, 'classic'); G.hostAct(c0, 'next', t); assert.equal(c0.deadline - t, 75000);
+// Fair boards (flag 125): no letter more than twice on a 4x4, never three in a row, one hard letter at most.
+assert.equal(G.fair([...'eeeetapslornigdu']), false); assert.equal(G.fair([...'eetapslornigducm']), true);
+for (let k = 0; k < 200; k++) { const x = G.makeGrid(Math.random); assert.ok(G.fair(x), x.join('')); const y = G.makeGrid(Math.random, 5); assert.ok(G.fair(y, 5), y.join('')); }
 console.log('ok grid');

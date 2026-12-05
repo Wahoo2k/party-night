@@ -35,11 +35,20 @@ export function trace(grid, word) {
   return null;
 }
 export function allWords(grid, min = 3) { if (!DICT) return []; const have = new Set(grid); return [...DICT].filter(w => w.length >= min && w.length <= grid.length && [...w].every(ch => have.has(ch)) && trace(grid, w)); }
+// A fair board (Tom's flag 125: a row of four E's): no letter more than twice on a 4x4 (three times on a 5x5), never
+// three of the same letter side by side in a row or column, and at most one of the hard letters (j k v w x y z).
+export function fair(g, n = sideOf(g)) {
+  const count = {}; for (const ch of g) count[ch] = (count[ch] || 0) + 1;
+  if (Object.values(count).some(c => c > (n === 5 ? 3 : 2))) return false;
+  if (g.filter(ch => 'jkvwxyz'.includes(ch)).length > (n === 5 ? 2 : 1)) return false;
+  for (let r = 0; r < n; r++) for (let c = 0; c + 2 < n; c++) { const a = g[r * n + c]; if (a === g[r * n + c + 1] && a === g[r * n + c + 2]) return false; const b = g[c * n + r]; if (b === g[(c + 1) * n + r] && b === g[(c + 2) * n + r]) return false; }
+  return true;
+}
 export function makeGrid(rnd, n = SIZE) {
   const lo = Math.round(n * n * 0.31), hi = Math.round(n * n * 0.5);   // 5 to 8 vowels on a 4x4, 8 to 12 on a 5x5
-  for (let tries = 0; tries < 200; tries++) {
+  for (let tries = 0; tries < 2000; tries++) {
     const g = Array.from({ length: n * n }, () => BAG[Math.floor(rnd() * BAG.length)]), vowels = g.filter(ch => 'aeiou'.includes(ch)).length;
-    if (vowels >= lo && vowels <= hi) return g;
+    if (vowels >= lo && vowels <= hi && fair(g, n)) return g;
   }
   return n === 5 ? [...'tapeslornigeducmhatersiale'] : [...'tapeslornigeducm'];
 }
@@ -84,9 +93,23 @@ function result(s, now) {
 }
 
 // How long the Word Wall takes on the TV, so the phones show their own results as it ends. The same numbers drive the TV.
-const DELAY = c => (c.w.length >= 7 ? 900 : c.w.length >= 5 ? 480 : c.only ? 380 : 260);
-export function wallPace(wall) { const sum = wall.reduce((a, c) => a + DELAY(c), 0); return Math.min(1, 16000 / Math.max(1, sum)); }   // the cards never take more than about 16 s
-export function wallMs(wall, gone = []) { const k = wallPace(wall); return 1400 + wall.reduce((a, c) => a + DELAY(c) * k, 0) + 600 + gone.length * 170 + (gone.length ? 2800 : 0) + 400; }
+// Readable pace (Tom, 5 Dec: "goes really fast so can barely see the words"): every word of 5+ letters and every gold
+// word lands on its own beat; short words that several players found land in small batches when the haul is big,
+// so the cards take about 30 s at most.
+const DELAY = c => (c.w.length >= 8 ? 1300 : c.w.length === 7 ? 1000 : c.w.length === 6 ? 700 : c.w.length === 5 ? 550 : c.only ? 500 : 350);
+const CAP = 30000;
+export function wallPlan(wall) {
+  // A normal haul: one card per beat. A big one: cards of the same length (and gold with gold) land a few at a time,
+  // so there are never many more than 40 beats.
+  const t = wall.reduce((a, c) => a + DELAY(c), 0), size = t <= CAP ? 1 : Math.ceil(wall.length / 40), steps = [];
+  for (let i = 0; i < wall.length;) {
+    const c = wall[i], g = [c]; i++;
+    while (g.length < size && i < wall.length && !!wall[i].only === !!c.only && wall[i].w.length === c.w.length) g.push(wall[i++]);
+    steps.push({ cards: g, d: g.length > 1 ? 650 : DELAY(c) });
+  }
+  return steps;
+}
+export function wallMs(wall, gone = []) { return 1400 + wallPlan(wall).reduce((a, x) => a + x.d, 0) + 600 + gone.length * 170 + (gone.length ? 2800 : 0) + 400; }
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'play' || a.type !== 'word' || !s.players.some(p => p.pid === pid)) return s;
@@ -114,7 +137,7 @@ const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'ready') return s.n === 1 ? 'Welcome to Word Storm! Find words by tracing through letters that touch.' : say(['A new grid. Same rules.', 'Fresh letters.', 'One more storm.'], s.n);
+  if (s.phase === 'ready') return s.n === 1 ? 'Welcome to Word Storm!' : say(['A new grid. Same rules.', 'Fresh letters.', 'One more storm.'], s.n);
   if (s.phase === 'play') return say(['Go!', 'Find them!', 'Start tracing!'], s.n);
   if (s.phase === 'result') { const r = s.result; return `${say(['Time!', 'Pencils down.', 'And stop.'], s.n)} ${!r.found ? 'Nobody found a single word!' : r.found * 3 < r.total ? 'Plenty of words got away.' : 'A good haul.'}`; }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
@@ -165,10 +188,12 @@ const COLS = [['8+', l => l >= 8, 1100], ['7', l => l === 7, 500], ['6', l => l 
 let wall = null;   // { key, el, timers }
 const colOf = (w, cols) => cols.findIndex(c => c[1](w.length));
 function stopWall() { if (wall) wall.timers.forEach(clearTimeout); wall = null; }
-function wallCard(c, miss) {
-  const d = document.createElement('div'), faces = (c.who || []).slice(0, (c.who || []).length > 4 ? 3 : 4);
+function wallCard(c, miss, room = 0) {
+  const d = document.createElement('div'), who = c.who || [], all = room > 1 && who.length === room;
+  const faces = all ? [] : who.slice(0, who.length > 3 ? 2 : 3), named = !all && who.length <= 2;   // one or two finders: their names; everyone: "Everyone"
+  const finders = miss ? '' : all ? '<b class="wwall-who">Everyone</b>' : faces.map(n => `<i class="sfmini" data-face="${esc(n)}" title="${esc(n)}"></i>${named ? `<b class="wwall-who">${esc(n)}</b>` : ''}`).join('') + (who.length > faces.length ? `<em>+${who.length - faces.length}</em>` : '');
   d.className = 'wwc' + (c.w.length >= 8 ? ' wwlong' : '') + (miss ? ' wwms' : c.only ? ' wwonly' : '') + (!miss && c.w.length >= 7 ? ' wwbig' : '');
-  d.innerHTML = `<span class="w">${esc(c.w.toUpperCase())}</span><span class="f">${miss ? '' : faces.map(n => `<i class="sfmini" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('') + (c.who.length > faces.length ? `<em>+${c.who.length - faces.length}</em>` : '')}<span class="p">${miss ? 'missed' : '+' + c.pts.toLocaleString()}</span></span>`;
+  d.innerHTML = `<span class="w">${esc(c.w.toUpperCase())}</span><span class="f">${finders}<span class="p">${miss ? 'missed' : '+' + c.pts.toLocaleString()}</span></span>`;
   d.addEventListener('animationend', () => d.classList.add('set'), { once: true });   // landed: stays still if the TV redraws
   return d;
 }
@@ -184,20 +209,25 @@ function buildWall(v, key) {
   const light = (path, cls = 'lit') => { const ts = tiles(); ts.forEach(t => t.classList.remove('lit', 'miss')); (path || []).forEach(i => ts[i]?.classList.add(cls)); };
   const follow = st => { const over = st.scrollHeight - st.parentElement.clientHeight; st.style.transform = over > 0 ? `translateY(${-over - 6}px)` : ''; };
   const bump = (name, add) => { const c = chips.find(x => x.dataset.n === name); if (!c) return; score[name] += add; c.querySelector('b').textContent = score[name].toLocaleString(); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); };
+  const hit = names => chips.forEach(c => c.classList.toggle('hit', names.includes(c.dataset.n)));
   const lite = document.body.classList.contains('lite');
   let sfx = null, lastSound = 0; import('../sfx.js').then(m => (sfx = m)).catch(() => {});
   const sound = (n, force) => { const t = performance.now(); if (sfx && (force || t - lastSound > 140)) { lastSound = t; sfx.play(n); } };
   const me = { key, el, n: 0, timers: [] };
   const at = (ms, fn) => me.timers.push(setTimeout(() => { if (wall === me) fn(); }, ms));
   const nf = () => document.getElementById('wsnf');
-  const k = wallPace(v.wall); let t = 1400;
+  let t = 1400;
   at(150, () => el.classList.add('on'));
-  for (const c of v.wall) {
-    at(t, () => { const st = el.querySelectorAll('.wwstack')[colOf(c.w, cols)]; if (!st) return; const d = wallCard(c); st.appendChild(d); document.dispatchEvent(new CustomEvent('cc-faces', { detail: d })); follow(st); light(c.path); c.who.forEach(nm => bump(nm, c.pts)); me.n++; if (nf()) nf().textContent = me.n;
-      sound(c.w.length >= 7 ? 'board-ding' : c.only ? 'coins' : 'pop', c.w.length >= 7); });
-    t += DELAY(c) * k;
+  for (const step of wallPlan(v.wall)) {
+    at(t, () => {
+      const cs = step.cards, who = [...new Set(cs.flatMap(c => c.who))];
+      cs.forEach(c => { const st = el.querySelectorAll('.wwstack')[colOf(c.w, cols)]; if (!st) return; const d = wallCard(c, false, v.people.length); st.appendChild(d); document.dispatchEvent(new CustomEvent('cc-faces', { detail: d })); follow(st); c.who.forEach(nm => bump(nm, c.pts)); me.n++; });
+      light(cs.length === 1 ? cs[0].path : null); hit(who); if (nf()) nf().textContent = me.n;
+      const c = cs[0]; sound(c.w.length >= 7 ? 'board-ding' : c.only ? 'coins' : 'pop', c.w.length >= 7);
+    });
+    t += step.d;
   }
-  at(t, () => light(null)); t += 600;
+  at(t, () => { light(null); hit([]); }); t += 600;
   for (const g of v.gone.slice().reverse()) { at(t, () => { const st = el.querySelectorAll('.wwstack')[colOf(g.w, cols)]; if (!st) return; st.appendChild(wallCard({ w: g.w }, true)); follow(st); }); t += 170; }
   if (v.gone.length) {
     const g = v.gone[0];
