@@ -2932,6 +2932,8 @@ stayAwake(); document.addEventListener('visibilitychange', stayAwake); addEventL
 addEventListener('resize', () => nightLine());
 function nightLine() {
   const el = document.getElementById('nightline'); if (!el) return;
+  // Off (Tom, 5 Dec: the launcher was busy; tonight's standings already show after every game and in Settings → Tonight's awards).
+  el.hidden = true; el.dataset.key = ''; return;
   // Start just after the logo, whatever its width (it overlapped "Commotion" on some screens).
   const place = () => { const logo = document.querySelector('.scene .title'), r = logo?.getBoundingClientRect(); if (r?.width) el.style.left = Math.round(r.right + 16) + 'px'; };
   place(); requestAnimationFrame(place); setTimeout(place, 600);   // the logo may not be laid out yet (2 Dec: the bar sat on top of it)

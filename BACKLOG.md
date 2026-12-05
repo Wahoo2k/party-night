@@ -2081,3 +2081,6 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   description is its tooltip); **Add a bot** only on `?local` test pages (Settings → Testing tools otherwise);
   **Tonight's awards** moved to a Settings → Room row (shown once a game has been played tonight). Bar is now
   Settings, the twist chip if any, Surprise. Checked: tests; 960×540 with two bots and a night tally; the Awards row opens.
+- Same day (Tom: "Let's remove it"): the scrolling "Tonight" standings strip in the top bar of the menu is off
+  (`nightLine()` hides it). Tonight's standings still show after every game and in Settings → Tonight's awards.
+  Checked: tests; with a night tally on the menu the strip stays hidden; no page errors.
