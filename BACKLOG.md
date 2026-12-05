@@ -1884,3 +1884,7 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Sweep 2 (after): Pin Drop 43.1, A to Boom 49.6, Quick Draw 45.6, Who Said That 47.2, Charades 47.4, Spin & Solve 52.1.
 - Not swept yet: the six later packs (hidden from the public). Remaining hitches are mostly the 1 s host tick and
   redraws (100–250 ms on the onn); patching the screen in place instead of rebuilding is the next step if needed.
+- 5 Dec (later): Tom: "in general the voices are good, just a few weird ones", so no bulk redo. Re-recorded the 137
+  host lines with numbers of 100+ the new way (Tom took Claude's recommendation): 34 Estimate answers, 8 Pick a Case
+  amounts, 85 team totals of 100+, 10 Salad Bowl team counts. The speech check afterwards flags 5 of the 137, all the
+  transcriber writing the number differently ("3600" for "3,600"). Not heard by Tom yet except a 15-line sample.
