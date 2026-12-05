@@ -2034,3 +2034,16 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Checked: all tests; screenshots at 1920×1080 (empty, 4 players, 8 players) and 960×540 with 8 players (six faces,
   then +2); Settings toggles Vs. the TV; the link opens the link sheet; no page errors. Not checked: the real TV, the
   remote moving focus to the new link.
+
+## 2026-12-05 · The once-a-second host tick on the onn TV (Tom: "let's do your recommendation")
+- Measured on Pin Drop (demo, test app, page instrumented): the tick blocks 10 times in 40 s, 0.1–0.3 s each, ~80%
+  forced style + layout.
+- Fixed: score rows are measured only when their order changes (`slideScores` read every row's position after every
+  redraw: 20–50 ms each); animations are replayed without forcing a layout (`replayClass` in fx.js: coins landing,
+  twirls, twist hits, screen shakes; was remove + offsetWidth + add).
+- Result: those two costs are gone; the tick itself barely moved (worst 0.29 → 0.22 s; Pin Drop 45.9 → 46.1 fps).
+- Tried in the TV page only, no gain: patching the screen in place instead of rebuilding; also measured as cheap (< 6 ms):
+  re-setting body markers, changing the map, text or stage width in isolation. The remaining ~0.1 s per update only
+  shows inside the real update; left for later.
+- Helper: a 3-minute limit on page scripts, and reload detection. Lesson: the onn sleeps after a while without input
+  and pauses the app; wake it (`key WAKEUP`) before measuring.
