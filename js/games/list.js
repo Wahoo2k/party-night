@@ -52,7 +52,7 @@ export const INFO = {
   shade: ["Hue Knew?", 2, 20],
   shake: ["Shake It", 2, 10],
   sketch: ["Sketch Telephone", 4, 10],
-  sound: ["Noise Complaint", 3, 12],
+  sound: ["Noise Complaint", 3, 10],
   spin: ["Spin & Solve", 2, 8],
   split: ["House Divided", 3, 16],
   story: ["Silly Story", 2, 10],

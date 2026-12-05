@@ -1971,3 +1971,18 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   re-fit; the waiting text holds still (Smooth).
 - Result: presses followed by a freeze over 0.15 s 6 → 3 of 20; frames over 100 ms 15 → 10; 52.7 → 54.8 fps.
   Still ~0.1 s on a typical move (restyling the cards when the highlight moves). Not seen on Tom's TV by eye.
+
+## 2026-12-05 · Liar's Deck and Noise Complaint rebuilt (Tom: "your recs for both")
+- **Liar's Deck, everyone at once.** Each round the TV names a rank; every player at the same time puts 1–3 cards face
+  down claiming that rank (jokers wild); then everyone calls one player or trusts them all. Called players are revealed
+  one at a time as a full-screen moment (`#ldbust`): character, "said 3 Sevens", the cards turn over, LIAR!/TRUTH!, the
+  callers' characters. Caught liar takes the cards back plus one per caller (max 2); a wrong call costs the caller a
+  card; uncalled stacks turn over together with "Got away!"/"Honest". Points: 100 per card got rid of, 200 per liar
+  caught, 500 for emptying your hand (ends the game). 8 rounds (short: 6), 7 cards each (fewer with 8 players).
+  New look: rank card in the middle, players in a row with face-down stacks (no felt table). Bot games ~5 rounds.
+- **Noise Complaint, guessing version.** Everyone gets a secret situation (the old prompts) and makes it from two of
+  their sounds at once; the TV plays each player's sounds and everyone else picks which of four situations it was
+  (decoys are other players' secrets first). 100 per right guess, 100 to the maker per right guesser; the second round
+  is the Mash-up (three sounds, double). Tomatoes, funniest votes and the audience vote are gone. 3–10 players.
+- How-to text, list and taglines updated. Box tagline image not rebuilt (needs the local server).
+- New host lines need recording (narration list run after this). Checked: all tests. Not checked: on screen, on the TV.

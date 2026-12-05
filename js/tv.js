@@ -155,7 +155,7 @@ const MOMENTS = {
   werewolf: v => (v.phase === 'day' || v.phase === 'verdict') && v.reveal?.name && [[v.reveal.name, 'sad', 1]],
   midnight: v => v.phase === 'over' && v.result?.out?.map(n => [n, 'sad', 1]),
   imposter: v => v.phase === 'guess' && v.imposterName && [[v.imposterName, 'wow', 1]],
-  bluffcards: v => v.reveal && [[v.reveal.loser, 'sad', 1], ...[v.reveal.by, v.reveal.liar].filter(n => n !== v.reveal.loser).map(n => [n, 'happy', 0])],
+  bluffcards: v => v.settled && v.steps?.length && v.steps.flatMap(st => st.lied ? [[st.name, 'sad', 1], ...st.by.map(n => [n, 'happy', 0])] : [[st.name, 'happy', 0], ...st.by.map(n => [n, 'sad', 1])]),
   blackjack: v => v.seats.flatMap(x => (x.done === 'bust' ? [[x.name, 'sad', 1]] : x.done === 'bj' ? [[x.name, 'wow', 1]] : [])),
 };
 let momentSeen = { key: '', rows: new Set() };

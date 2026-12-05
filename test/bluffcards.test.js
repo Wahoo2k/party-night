@@ -1,38 +1,44 @@
+// Liar's Deck, everyone at once (5 Dec): every card accounted for, whole games by bots, the rules of a call.
 import * as G from '../js/games/bluffcards.js';
 import assert from 'node:assert';
-let fails = 0, lies = 0, calls = 0;
-for (let g = 0; g < 1000; g++) {
-  const n = 3 + (g % 6);
-  const players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
-  const s = G.setup(players); let t = Date.now(), guard = 0;
-  while (s.phase !== 'over' && guard++ < 15000) {
-    for (const p of players) if (Math.random() < 0.9) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
-    if (s.phase === 'reveal') { calls++; if (s.reveal.lied) lies++; }
-    t += 2000; G.tick(s, t);
-    assert.equal(s.aside + s.pile.length + Object.values(s.hands).reduce((a, h) => a + h.length, 0), 54);   // 52 cards and two jokers (1 Dec), some set aside (2 Dec)
-    assert.ok(s.moves <= G.LAST_TURN);
+const total = s => s.stock.length + s.discard.length + Object.values(s.table).reduce((a, c) => a + c.length, 0) + Object.values(s.hands).reduce((a, h) => a + h.length, 0);
+let fails = 0, caught = 0, wrong = 0, outs = 0, rounds = 0;
+for (let g = 0; g < 600; g++) {
+  const n = 3 + (g % 6), players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  const s = G.setup(players, Math.random, null, { short: g % 2 === 0 }); let t = Date.now(), guard = 0, seen = '';
+  while (s.phase !== 'over' && guard++ < 5000) {
+    for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
+    if (s.phase === 'reveal' && seen !== s.n) { seen = s.n; rounds++; caught += s.result.steps.filter(x => x.lied).length; wrong += s.result.steps.filter(x => !x.lied).length; outs += s.result.out.length; }
+    assert.equal(total(s), 54);
+    JSON.stringify(G.tvView(s, t));
+    t += 1500; G.tick(s, t);
   }
   if (s.phase !== 'over') fails++;
+  assert.ok(s.n <= s.max);
 }
-// other players never see the played cards before a challenge
-const ps = [0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }));
-const s = G.setup(ps); const p0 = s.players[0].pid;
-const card = s.hands[p0][0];
-G.act(s, p0, { type: 'play', ids: [card.id] });
-assert.equal(s.phase, 'window');
-for (const p of ps) if (p.pid !== p0) assert.ok(!JSON.stringify(G.phoneView(s, p.pid)).includes(`"id":${card.id},`) || G.phoneView(s, p.pid).hand.some(c => c.id === card.id) === false && !JSON.stringify(G.phoneView(s, p.pid).claim).includes('cards'));
-assert.ok(!JSON.stringify(G.tvView(s).claim).includes('"r"'));
-// singular claims read properly ("1 Ace", not "1 Ac")
-{ const t = G.setup(ps); const w = t.players[0].pid; t.rank = 0; G.act(t, w, { type: 'play', ids: [t.hands[w][0].id] }); assert.ok(G.tvView(t).claim.text.endsWith('1 Ace')); }
-console.log('fails', fails, 'calls', calls, 'lies caught', lies);
-process.exit(fails ? 1 : 0);
-// A joker always counts as the rank you claim.
+// Nobody sees anyone's played cards before the reveal (only how many).
+const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
 {
-  const G = await import('../js/games/bluffcards.js');
-  const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p }));
-  const s = G.setup(ps); const who = s.players[0].pid;
-  s.hands[who] = [{ id: 900, s: 9, r: 99, joker: true }, { id: 5, s: 0, r: (s.rank + 3) % 13 }]; s.turn = 0;
-  G.act(s, who, { type: 'play', ids: [900] }, 0); const other = s.players[1].pid; G.act(s, other, { type: 'bluff' }, 0);
-  if (s.reveal.lied || s.reveal.loser !== other) throw new Error('a joker is never a lie');
-  console.log('ok joker');
+  const s = G.setup(ps), t = Date.now();
+  const card = s.hands.a[0];
+  G.act(s, 'a', { type: 'play', ids: [card.id] }, t); assert.equal(s.phase, 'play');
+  G.act(s, 'b', { type: 'play', ids: [s.hands.b[0].id, s.hands.b[1].id, s.hands.b[2].id, s.hands.b[3].id] }, t); assert.equal(s.table.b.length, 3);   // at most 3
+  G.act(s, 'c', { type: 'play', ids: [s.hands.c[0].id] }, t); assert.equal(s.phase, 'call');
+  for (const p of ['b', 'c']) assert.ok(!JSON.stringify(G.phoneView(s, p)).includes(`"id":${card.id},`));
+  assert.ok(!JSON.stringify(G.tvView(s, t)).includes('"r":'));
+  G.act(s, 'a', { type: 'call', who: 'a' }, t); assert.equal(s.calls.a, undefined);   // not yourself
 }
+// A caught liar takes the cards back plus one per caller (up to 2); a wrong caller takes a card.
+{
+  const s = G.setup(ps), t = Date.now(); s.rank = 6;
+  s.hands.a = [{ id: 1, s: 0, r: 2 }, { id: 2, s: 0, r: 3 }]; s.hands.b = [{ id: 3, s: 1, r: 6 }, { id: 4, s: 1, r: 8 }]; s.hands.c = [{ id: 900, s: 9, r: 99, joker: true }, { id: 5, s: 2, r: 9 }];
+  G.act(s, 'a', { type: 'play', ids: [1] }, t); G.act(s, 'b', { type: 'play', ids: [3] }, t); G.act(s, 'c', { type: 'play', ids: [900] }, t);
+  G.act(s, 'a', { type: 'call', who: 'c' }, t); G.act(s, 'b', { type: 'call', who: 'a' }, t); G.act(s, 'c', { type: 'call', who: 'a' }, t);
+  assert.equal(s.phase, 'reveal');
+  assert.equal(s.hands.a.length, 1 + 1 + 2 + 1);        // kept one, took back one, two for the callers, one for a's wrong call on c
+  assert.equal(s.scores.b, G.CATCH_PTS + G.CARD_PTS);   // caught a, and b's own card got away
+  assert.equal(s.hands.b.length + s.hands.c.length, 1 + 1);
+  assert.equal(s.result.steps.find(x => x.pid === 'c').lied, false);   // a joker is never a lie
+}
+console.log('fails', fails, 'rounds', rounds, 'liars caught', caught, 'wrong calls', wrong, 'emptied hands', outs);
+process.exit(fails ? 1 : 0);
