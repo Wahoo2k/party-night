@@ -2099,3 +2099,23 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   the phones; no duplicate names. One fix from it: people who joined mid-game now get their seats as soon as the room is
   back in the lobby (they used to wait for the next game to start). Not checked: real phones locking, switching apps or
   losing wifi (the test drops the page, not the network).
+
+## 2026-12-05 · Word Storm: Word Wall, word pop-ups, Classic / Quick / Big (Tom's flags 121–123)
+- **Word Wall** after every grid (flag 121; Tom approved the preview at 11:37): the TV goes full width; columns by word
+  length (only lengths that get a card), every word the room found lands as a card, longest first, with its finders'
+  characters and points; its path lights on the grid and the finders' scores tick up beside it. Gold ×2 cards for words
+  only one player found; 7+ letters land big with a ding. Then the longest few words nobody found (5+ letters) drop in
+  dashed, and the longest gets a spotlight ("Everyone missed…"). Round winner's chip gets the crown; long columns keep
+  rolling slowly until Next (not in Smooth mode). The cards take at most about 16 s however many words were found;
+  phones wait for the wall (`wallMs`) before showing their own result. The wall is one element carried across TV
+  redraws, so a redraw mid-reveal doesn't replay it. Replaces the per-player rows.
+- **Word pop-up on phones** (flag 122): every word entered shows a big pop-up at the top: green with the points and a
+  pop/ding and a short buzz, or a red shake with the reason. The small line under the buttons stays.
+- **Difficulty** (flag 123; Tom: "yes for options"): Word Storm options in the lobby, "Grid": Classic · 4×4 (as before,
+  75 s), Quick · 4×4, 60 s, Big · 5×5, 4+ letters, 90 s. 5×5 grids have 8–12 vowels and at least 40 words of 4+.
+  `REV` added so phones fetch the new copy.
+- Checked: all tests (new ones for the wall order, finders and double points, the wall's length cap, the three levels,
+  5×5 neighbours, "Four letters or more"); the TV wall drawn in a headless browser with 6 players on Classic and Big,
+  including a redraw 4 s in (it carried on); the phone pop-ups on a 5×5. Not checked: the full TV page with real
+  characters (a local web server wasn't allowed in this session, so `grid-e2e` and the frame-rate sweep didn't run),
+  sounds by ear, the real TV and phones.

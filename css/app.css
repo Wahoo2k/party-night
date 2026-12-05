@@ -2751,8 +2751,8 @@ body:not(.hubmode) #nightline,body.phone #nightline{display:none}
 .aubid{display:grid;gap:10px;margin:12px 0;text-align:center}.aubid>b{font-size:44px}.aubid input{width:100%;height:40px}.aubid .row{justify-content:center}
 /* Word Storm */
 .wsrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start;margin:6px 0 12px}
-.wsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(calc(56*var(--vh,1vh)),calc(40*var(--vw,1vw)));aspect-ratio:1}
-.wsgrid i{display:grid;place-items:center;border-radius:14px;background:#fffbe6;color:#1b1147;font:800 clamp(28px,calc(5*var(--vw,1vw)),96px)/1 Outfit,sans-serif;font-style:normal;box-shadow:0 5px 0 #c9b98a;user-select:none}
+.wsgrid{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:8px;width:min(calc(56*var(--vh,1vh)),calc(40*var(--vw,1vw)));aspect-ratio:1}
+.wsgrid i{display:grid;place-items:center;border-radius:14px;background:#fffbe6;color:#1b1147;font:800 clamp(22px,calc(20*var(--vw,1vw)/var(--n,4)),96px)/1 Outfit,sans-serif;font-style:normal;box-shadow:0 5px 0 #c9b98a;user-select:none}
 .wsgrid.hide i{background:#3b4a7a;color:#8ea0d6;box-shadow:0 5px 0 #263157}
 .wsgrid i.lit{animation:wslit .5s both}@keyframes wslit{to{background:#ffd60a;transform:scale(1.06)}}
 .wsside{display:grid;gap:10px;align-content:start;min-width:0;text-align:left}
@@ -2760,7 +2760,7 @@ body:not(.hubmode) #nightline,body.phone #nightline{display:none}
 .wsrule{margin:0;font-weight:700;font-size:clamp(16px,calc(1.9*var(--vw,1vw)),30px);color:#fff;text-shadow:0 2px 0 #1b1147}.wsrule b{color:#ffd60a}
 .wscount{display:grid;gap:6px}.wscount div{display:flex;justify-content:space-between;gap:12px;padding:6px 16px;border-radius:12px;background:#12203cd9;color:#fff;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif}.wscount b{color:#ffd60a}
 .wsrows{display:grid;gap:6px}.wsrows .pdrow span{white-space:normal}u.only{text-decoration:none;color:#ffd60a;font-weight:800}
-.wsgrid.phone{width:100%;max-width:360px;margin:8px auto;gap:7px;touch-action:none}.wsgrid.phone i{font-size:34px;border-radius:12px}.wsgrid.phone i.on{background:#ffd60a;transform:scale(.94)}
+.wsgrid.phone{width:100%;max-width:360px;margin:8px auto;gap:7px;touch-action:none}.wsgrid.phone i{font-size:calc(136px/var(--n,4));border-radius:12px}.wsgrid.phone i.on{background:#ffd60a;transform:scale(.94)}
 .wsword{min-height:44px;text-align:center;font:800 32px/44px Outfit,sans-serif;letter-spacing:.08em}
 /* Game covers carry their own name: a wash of the game's color along the bottom, the name set big over it */
 .gcard .gimg{position:relative}
@@ -4871,3 +4871,47 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control]{--panel:#0f1233;--
 .pvstage[data-game=control],body.phone[data-g=control]{--panel:#0f1233;--line:#4957e9;--moon:#fa8989;--dim:#cbceeb}
 .tcard.tg-control h2{color:#fa8989}.ceremony[data-game=control] h2,.standings[data-game=control] h2{color:#fa8989}
 /* LOOKS:END */
+
+/* Word Storm: the Word Wall after each grid (5 Dec, Tom's flag 121). Only moves and fades; columns roll only outside Smooth mode. */
+.panel.wsw{padding-bottom:14px}.panel.wsw .cat b{color:#ffd60a}
+.wwall{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,calc(1.8*var(--vw,1vw)),28px);height:calc(62*var(--vh,1vh));margin:4px 0 12px}
+.wwside{display:grid;gap:10px;align-content:start;width:min(calc(22*var(--vw,1vw)),calc(36*var(--vh,1vh)))}
+.wwgrid{width:100%;gap:6px}.wwgrid i{font-size:calc(10.8*var(--vw,1vw)/var(--n,4));border-radius:10px;box-shadow:0 4px 0 #c9b98a;transition:background .15s,transform .15s}
+.wwgrid i.lit{animation:none;background:#ffd60a;transform:scale(1.06)}.wwgrid i.miss{animation:none;background:#ff8a7a;transform:scale(1.06)}
+.wwchips{display:grid;gap:5px;max-height:calc(24*var(--vh,1vh));overflow:hidden}.wwall.many .wwchips{grid-template-columns:1fr 1fr}.wwall.many .wwchip{font-size:clamp(12px,calc(1.2*var(--vw,1vw)),22px);padding:3px 8px 3px 4px;gap:5px}.wwall.many .wwchip .sfmini{display:none}
+.wwchip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:12px;background:#12203cd9;color:#fff;font:700 clamp(15px,calc(1.6*var(--vw,1vw)),28px)/1.2 Outfit,sans-serif}
+.wwchip .sfmini{width:clamp(22px,calc(2.1*var(--vw,1vw)),36px)}.wwchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wwchip b{color:#ffd60a;font-variant-numeric:tabular-nums}.wwchip.bump{animation:wwbump .25s ease}@keyframes wwbump{50%{transform:scale(1.05)}}
+.wwchip.top{box-shadow:0 0 0 3px #ffd60a}.wwchip.top span::after{content:" \1F451"}
+.wwcols{display:grid;gap:clamp(6px,calc(.8*var(--vw,1vw)),12px);min-height:0;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .4s}
+.wwall.on .wwcols{opacity:1;transform:none}
+.wwcol{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0}
+.wwcol h3{margin:0;text-align:center;font:900 clamp(16px,calc(1.8*var(--vw,1vw)),30px)/1.1 Rubik,Outfit,sans-serif;color:#fff;text-shadow:0 3px 0 #1b1147;padding:5px 0;border-radius:10px;background:#1b114755}
+.wwcol h3 small{display:block;font:700 clamp(10px,calc(1*var(--vw,1vw)),17px)/1 Outfit,sans-serif;color:#ffd60a;text-shadow:none}
+.wwvp{position:relative;overflow:hidden;border-radius:12px;background:#12203c40;-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}
+.wwstack{display:grid;gap:6px;padding:10px 7px 6px 6px;transition:transform .5s ease}
+.wwstack.roll{transition:none;animation:wwroll var(--t) ease-in-out 1s infinite alternate}@keyframes wwroll{from{transform:translateY(0)}to{transform:translateY(var(--d))}}
+.wwc{position:relative;padding:5px 9px 6px;border-radius:10px;background:#fffbe6;color:#1b1147;box-shadow:0 4px 0 #c9b98a;animation:wwland .42s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes wwland{from{opacity:0;transform:translateY(-60px) scale(.55) rotate(-6deg)}to{opacity:1;transform:none}}
+.wwc.wwbig{animation:wwbig .6s cubic-bezier(.2,1.6,.4,1) both}@keyframes wwbig{0%{opacity:0;transform:scale(2.2) rotate(-4deg)}60%{opacity:1}100%{transform:none}}
+.wwc.set{animation:none}
+.wwc .w{display:block;font:800 clamp(13px,calc(1.6*var(--vw,1vw)),28px)/1.1 Outfit,sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wwc.wwlong .w{font-size:clamp(12px,calc(1.45*var(--vw,1vw)),25px)}
+.wwc .f{display:flex;align-items:center;gap:3px;margin-top:3px;min-height:clamp(16px,calc(1.4*var(--vw,1vw)),24px)}
+.wwc .f .sfmini{width:clamp(16px,calc(1.4*var(--vw,1vw)),24px)}.wwc .f em{font:800 12px Outfit,sans-serif;font-style:normal;color:#5b4f8c}
+.wwc .p{margin-left:auto;font:800 clamp(10px,calc(1*var(--vw,1vw)),17px)/1 Outfit,sans-serif;color:#5b4f8c;white-space:nowrap}
+.wwc.wwonly{background:linear-gradient(#ffe46b,#ffd60a);box-shadow:0 4px 0 #b8960a,0 0 16px #ffd60a88}.wwc.wwonly .p{color:#1b1147}
+.wwc.wwonly::after{content:"\00D7 2";position:absolute;right:-5px;top:-7px;padding:1px 6px;border-radius:8px;background:#FF5A4E;color:#fff;font:900 clamp(10px,calc(.9*var(--vw,1vw)),15px)/1.4 Rubik,Outfit,sans-serif;transform:rotate(8deg)}
+.wwc.wwms{background:transparent;color:#fff;box-shadow:none;border:2px dashed #fff9;animation:fadein .35s both}.wwc.wwms.set{animation:none}.wwc.wwms .p{color:#fffc}
+.wwspot{position:absolute;inset:-8px;z-index:3;display:grid;place-items:center;border-radius:16px;background:radial-gradient(ellipse at 62% 50%,#14123Acc,#14123Aee 70%);opacity:0;pointer-events:none;transition:opacity .35s}
+.wwall.spotting .wwspot{opacity:1}.wwall.spotting .wwside{position:relative;z-index:4}.wwall.spotting .wwchips{opacity:.25}
+.wwspot>div{text-align:center;margin-left:min(calc(22*var(--vw,1vw)),calc(36*var(--vh,1vh)));transform:scale(.85);transition:transform .5s cubic-bezier(.2,1.5,.4,1)}.wwall.spotting .wwspot>div{transform:none}
+.wwspot p{margin:0;font:700 clamp(18px,calc(2.2*var(--vw,1vw)),38px)/1.2 Outfit,sans-serif;color:#fff}
+.wwspot strong{display:block;margin:10px 0;padding:.2em .5em;border-radius:18px;border:3px dashed #fff;font:900 clamp(36px,calc(6*var(--vw,1vw)),110px)/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;color:#fff}
+.wwspot em{font:700 clamp(15px,calc(1.8*var(--vw,1vw)),30px)/1 Outfit,sans-serif;font-style:normal;color:#ffd60a}
+body.lite .wwc,body.lite .wwc.wwbig{animation:fadein .2s both}
+/* Word Storm phone: the pop-up for each word entered (flag 122). */
+.wspop{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));z-index:60;display:grid;justify-items:center;gap:2px;min-width:62vw;padding:14px 22px;border-radius:20px;color:#fff;text-align:center;pointer-events:none;transform:translateX(-50%);box-shadow:0 10px 30px #0008}
+.wspop b{font:800 30px/1.1 Outfit,sans-serif;letter-spacing:.06em}.wspop span{font:700 20px/1.2 Outfit,sans-serif}
+.wspop.ok{background:#1f9e6e;animation:wspopok 1.1s ease both}.wspop.no{background:#d8453a;animation:wspopno 1.3s ease both}
+@keyframes wspopok{0%{opacity:0;transform:translateX(-50%) scale(.6)}15%{opacity:1;transform:translateX(-50%) scale(1.08)}25%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+@keyframes wspopno{0%{opacity:0;transform:translateX(-50%)}10%{opacity:1;transform:translateX(calc(-50% - 12px))}20%{transform:translateX(calc(-50% + 12px))}30%{transform:translateX(calc(-50% - 8px))}40%{transform:translateX(-50%)}80%{opacity:1}100%{opacity:0}}
