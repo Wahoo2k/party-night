@@ -80,7 +80,12 @@ let lastPhase = '';
 
 // New versions arrive by themselves whenever no game is running (the menu, choosing a game, waiting for players), not
 // only on the menu (Tom, 30 Nov: he had to quit the TV app to get changes). Never mid-game or during the podium.
-import('./fresh.js').then(m => m.watchFresh(() => !!document.querySelector('.hub') || (!host.state && !host.intro && !walk.on && !document.querySelector('.ceremony')))).catch(() => {});
+// Not while someone is using the menu (Tom, 5 Dec: the menu sometimes reloaded, music starting over): the remote has
+// to have been left alone for 10 minutes.
+let lastTouch = Date.now();
+['keydown', 'pointerdown', 'wheel'].forEach(t => addEventListener(t, () => (lastTouch = Date.now()), { passive: true, capture: true }));
+const restful = () => Date.now() - lastTouch > 600000;
+import('./fresh.js').then(m => m.watchFresh(() => restful() && (!!document.querySelector('.hub') || (!host.state && !host.intro && !walk.on && !document.querySelector('.ceremony'))))).catch(() => {});
 const game = () => GAMES[host.gameId];
 // A host line for a moment, in the right voice for the game on screen (kids' games get the gentle set).
 const hostLine = m => quip(m, { game: host.gameId, kids: !!host.settings.kids || !!game()?.meta.kids });
@@ -317,9 +322,14 @@ function afterHtml() {
     countNight();
     const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
     const games = host.tally?.games.length || 0;
-    const board = tn.length ? `<div class="tonight ${tn.length > 5 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}</span><small>${r.wins ? `🏆 ${r.wins}` : ''}</small></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length ? `<div class="tonight ${tn.length > 5 ? 'many' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
-    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}${moms}</div>${line}<div class="aftcards">${cards}</div></div></div>`;
+    // Kept calm (Tom, 5 Dec: "this screen really busy"): podium and tonight's table, the next-game choices, and the
+    // recap and prizes as two small buttons underneath. Tonight's best moments live in the Recap.
+    void moms;
+    const extra = `${recapBtn ? '<button class="btn ghost small" data-host="recap">🎬 Recap of the night</button>' : ''}${canCrank ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}`;
+    const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
+    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
   }
   return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
@@ -469,14 +479,18 @@ function runCallouts(v) {
   if (s.deadline) s.deadline += plan.total;
   if (typeof s.settleAt === 'number' && !s.settled) s.settleAt += plan.total;
   const face = name => { const p = host.players.find(x => x.name === name); return p?.face ? `<i class="coface">${faceHtml(p.face, '', 'happy')}</i>` : ''; };
+  // A card can carry several players who gave the same answer (who: [names], pts: { name: points }).
+  const whoOf = it => (Array.isArray(it.who) ? it.who : [it.who]), ptsOf = (it, n) => (typeof it.pts === 'object' && it.pts ? it.pts[n] || 0 : it.pts || 0);
   co.box = calloutBox(plan, face); document.body.append(co.box); document.body.classList.add('calling');
   plan.items.forEach((it, i) => {
     co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));
     co.timers.push(setTimeout(() => {
       if (sfx.on && !host.paused) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
-      if (it.ok !== false) feel(it.who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(it.who, 'sad', 1800);
-      const card = co.box?.querySelector(`[data-i="${i}"]`), row = [...app.querySelectorAll('.stage > .scores .srow')].find(r => r.querySelector(`[data-who="${CSS.escape(it.who)}"]`));
-      if (it.pts > 0 && card && row) { coinsFrom(card, row, Math.min(8, 3 + Math.round(it.pts / 300)), fxPlay); co.early[it.who] = { pts: it.pts, at: Date.now() + 650 }; }
+      for (const who of whoOf(it)) {
+        if (it.ok !== false) feel(who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(who, 'sad', 1800);
+        const pts = ptsOf(it, who), card = co.box?.querySelector(`[data-i="${i}"]`), row = [...app.querySelectorAll('.stage > .scores .srow')].find(r => r.querySelector(`[data-who="${CSS.escape(who)}"]`));
+        if (pts > 0 && card && row) { coinsFrom(card, row, Math.min(8, 3 + Math.round(pts / 300)), fxPlay); co.early[who] = { pts, at: Date.now() + 650 }; }
+      }
     }, it.x));
   });
   co.timers.push(setTimeout(() => { co.box?.remove(); co.box = null; document.body.classList.remove('calling'); }, plan.total + 200));
@@ -634,6 +648,8 @@ function hoistStages() {
     setTimeout(() => box.remove(), 6000);
   }
 }
+// A game's own overlay outside the game screen asks for its characters with this event (Last One Standing's lost lives).
+document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', 'sad'); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
@@ -1012,7 +1028,7 @@ function changed() {
     const ce = game().cueEvent?.(host.state);
     if (ce && ce.id !== lastEventId) {
       lastEventId = ce.id;
-      setTimeout(() => { if (sfx.on) { if (ce.sound) play(ce.sound); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
+      setTimeout(() => { if (sfx.on) { if (ce.sound) play(ce.sound, { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
     }
   }
   twWatch();
@@ -1668,7 +1684,7 @@ function hostAction(a) {
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
   if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
-  if (a === 'lobby') { runLeft(); menuAt = null; host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
+  if (a === 'lobby') { runLeft(); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };
@@ -2157,15 +2173,29 @@ function warmGame(id) {
 // Anything that was already on screen before the redraw skips straight to the end of its entrance; only what is new
 // animates in. Sequenced reveals (a delay set on purpose) and looping animations are left alone.
 const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textContent || '').slice(0, 48)}`;
-function sigsOf(root) { const m = new Map(); for (const e of root.querySelectorAll('*')) { const k = sigOf(e); m.set(k, (m.get(k) || 0) + 1); } return m; }
+// Each element's place in its entrance is noted before the redraw and carried over to its twin afterwards: one that
+// had finished skips to the end, one part-way through (a card waiting its turn in a staggered row) carries on from
+// the same moment instead of starting again (Tom, 5 Dec: Line Up's cards kept redrawing; the 4 later cards of a row
+// have a delay and used to replay). Reveals that work out their own delay from the time already passed are left alone.
+function sigsOf(root) {
+  const m = new Map();
+  for (const e of root.querySelectorAll('*')) {
+    const k = sigOf(e); let st = null;
+    try { const a = e.getAnimations().find(x => x.effect?.getTiming?.()?.iterations !== Infinity); if (a) st = { t: a.currentTime, d: a.effect.getTiming().delay || 0, name: a.animationName || '' }; } catch {}
+    if (!m.has(k)) m.set(k, []); m.get(k).push(st);
+  }
+  return m;
+}
 function settleRedraw(seen) {
   try {
-    const left = new Map(seen);
+    const left = new Map([...seen].map(([k, v]) => [k, [...v]]));
     for (const a of app.getAnimations({ subtree: true })) {
       const t = a.effect?.target, tm = a.effect?.getTiming?.();
-      if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity || (tm.delay || 0) > 60) continue;
-      const k = sigOf(t), n = left.get(k) || 0;
-      if (n > 0) { a.finish(); }
+      if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity) continue;
+      const list = left.get(sigOf(t)); if (!list || !list.length) continue;
+      const old = list.shift(), d = tm.delay || 0;
+      if (!old) { a.finish(); continue; }   // its entrance had already finished (a waiting one still shows up as running)
+      if (old.d === d && old.t != null) a.currentTime = old.t;   // same entrance, part-way through: carry on
     }
   } catch {}
 }

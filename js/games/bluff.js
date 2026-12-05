@@ -16,7 +16,7 @@ export const meta = {
 };
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
-export const HOLD = ['scores'];
+export const HOLD = [];   // Tom, 5 Dec: Tall Tales moves on to the next fact by itself (was: waits for the remote's Next)
 export const TIMES = { write: 60000, pick: 30000, step: 6000, scores: 10000 };
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is the Final Tale: triple points
 const LIKE_PTS = 100;               // each heart on your lie (best lie bonus), times the fact's multiplier
@@ -285,8 +285,8 @@ export function renderTV(v, el) {
   const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>The Final Tale: triple points</b>' : ''}</p><div class="fact">${blank(v.q)}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
   let h = '';
-  if (v.phase === 'write') h = `${head}${v.best ? `<p class="bestlie">❤ Best lie last time: “${esc(v.best.text)}” by ${v.best.by.map(esc).join(' & ')} <b>+${pts(v.best.pts)}</b></p>` : ''}<p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop writing</button>`;
-  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? 'The Final Tale: triple points. Which one is the truth?' : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close picks</button>`;
+  if (v.phase === 'write') h = `${head}${v.best ? `<p class="bestlie">❤ Best lie last time: “${esc(v.best.text)}” by ${v.best.by.map(esc).join(' & ')} <b>+${pts(v.best.pts)}</b></p>` : ''}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop writing</button>`;
+  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? 'The Final Tale: triple points. Which one is the truth?' : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close picks</button>`;
   if (v.phase === 'reveal' || v.phase === 'scores') {
     // Each card plays out in beats: the answer lands, the people who picked it pop in one by one, and only then
     // the stamp says whether they were fooled or right, with the points it paid. A redraw of the same step shows it finished.

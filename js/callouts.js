@@ -17,10 +17,12 @@ export function calloutPlan(items) {
   return { items: list, total: t };
 }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Several names on one card (players who gave the same answer): "Ana, Ben & Cy".
+const names = w => { const l = Array.isArray(w) ? w : [w]; return l.length < 2 ? l[0] || '' : l.slice(0, -1).join(', ') + ' & ' + l[l.length - 1]; };
 // One card element per item, all timed by CSS from the moment the box is added (so a redraw can't restart them).
 export function calloutBox(plan, face) {
   const box = document.createElement('div');
   box.className = 'callouts';
-  box.innerHTML = plan.items.map((it, i) => `<div class="co ${it.ok === true ? 'hit' : it.ok === false ? 'miss' : 'meh'}" data-i="${i}" style="--t:${it.start}ms;--x:${it.x}ms;--e:${it.end}ms"><small>${face(it.who)}<span>${esc(it.who)}</span></small><b>${esc(it.text || '—')}</b>${it.res ? `<span class="cores">${esc(it.res)}</span>` : ''}</div>`).join('');
+  box.innerHTML = plan.items.map((it, i) => `<div class="co ${it.ok === true ? 'hit' : it.ok === false ? 'miss' : 'meh'}" data-i="${i}" style="--t:${it.start}ms;--x:${it.x}ms;--e:${it.end}ms"><small>${(Array.isArray(it.who) ? it.who : [it.who]).map(face).join('')}<span>${esc(names(it.who))}</span></small><b>${esc(it.text || '—')}</b>${it.res ? `<span class="cores">${esc(it.res)}</span>` : ''}</div>`).join('');
   return box;
 }

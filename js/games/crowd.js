@@ -225,7 +225,7 @@ export function cue(s) {
 
 export function cueEvent(s) {
   if (!s.eventId) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: '', delay: FLIP_MS };
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'board-ding', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
   if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', react: 'death', say: s.phase === 'play' || s.phase === 'steal' ? `Strike ${s.strikes}!` : '', delay: SHOUT_MS };
   return null;
 }
@@ -290,15 +290,25 @@ export const SHOUT_MS = 1600;
 // A right guess: the card fades away first, then the slot turns over on a clear board (Tom, 1 Dec: the card sometimes
 // sat over the answer as it appeared).
 export const FLIP_MS = SHOUT_MS + 450;
-let shoutSeen = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
+let flipGap = {}, shoutSeen = 0, shoutRound = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const half = Math.ceil(v.board.length / 2);
   const fresh = v.shout && v.shout.id !== shoutSeen ? v.shout : null;
-  if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
-  // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment.
-  const wait = Math.max(0, FLIP_MS - (Date.now() - shoutAt)), flips = Date.now() - shoutAt < FLIP_MS + 700 ? shoutFlips : [];
-  const slot = b => `<div class="cslot ${b.hidden ? 'hid' : 'on'} ${b.shown === false ? 'missed' : ''} ${flips.includes(b.i) ? 'cflipin' : ''}" style="--cd:${wait}ms"${flips.includes(b.i) && shoutBy[b.i] ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${wait + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`;
+  if (v.r !== shoutRound) { shoutRound = v.r; shoutFlips = []; shoutBy = {}; }
+  // Face-off: both answers turn over one at a time, the lower one first, then the one that wins control (Tom, 5 Dec).
+  if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx).sort((a, b) => b - a); flipGap = Object.fromEntries(shoutFlips.map((i, k) => [i, k * 1300]));
+    if (v.lastEvent === 'control') import('../sfx.js').then(m => shoutFlips.forEach(i => setTimeout(() => m.sfx.on && m.play('board-ding', { loud: true }), FLIP_MS + flipGap[i]))).catch(() => {}); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
+  // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment. The timing is worked
+  // out from when the guess came in, so a redraw afterwards never turns a slot over a second time (Tom, 5 Dec: "a
+  // second animation a few seconds later"): slots turned over by earlier guesses stand still, and the leftover answers
+  // at the end of a round turn over one by one after the last guess has landed.
+  const since = shoutAt ? Date.now() - shoutAt : 1e7, wait = FLIP_MS - since, flips = shoutFlips;
+  let missedK = 0;
+  const slot = b => { const flip = !b.hidden && b.shown !== false && flips.includes(b.i), miss = b.shown === false;
+    const cls = b.hidden ? 'hid' : `on ${miss ? 'missed' : flip ? 'cflipin' : 'still'}`;
+    const st = flip ? `--cd:${wait + (flipGap[b.i] || 0)}ms` : miss ? `animation-delay:${wait + 700 + (missedK++) * 350}ms` : '';
+    return `<div class="cslot ${cls}" style="${st}"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
   const boardHtml = `<div class="cboard" data-dingkey="shout-${shoutAt}"><div>${v.board.slice(0, half).map(slot).join('')}</div><div>${v.board.slice(half).map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes">${[0, 1, 2].map(i => `<span class="${i < v.strikes ? 'on' : ''}">✕</span>`).join('')}</div>`;
   const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;

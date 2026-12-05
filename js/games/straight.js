@@ -186,10 +186,32 @@ export function renderTV(v, el) {
   else if (v.phase === 'call') h = `${head}<h2>Any bluffers?</h2><p class="say">Call one player's claim on your phone, or trust them all.</p><div class="sfgrid">${v.players.map(p => `<div class="sftile ${p.done ? 'in' : ''}"><b class="sfnum">${p.claim}</b><span>${esc(p.name)}</span>${p.done ? '<small>✓ decided</small>' : '<small>thinking…</small>'}</div>`).join('')}</div><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Reveal now</button>`;
   if (v.phase === 'reveal') {
     const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = 1.5 - ago, d = (i, k) => `animation-delay:${(t0 + i * STEP + k).toFixed(2)}s`;
+    bustMoments(v, t0);
     h = `${head}<h2>The real numbers</h2><div class="sfgrid sfseq">${v.rows.map((r, i) => `<div class="sftile seq ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="--on:${(t0 + i * STEP).toFixed(2)}s;--dur:${STEP}s"><span class="sfwho"><i class="sfmini" data-face="${esc(r.name)}"></i>${esc(r.name)}${r.special ? ` <i class="sfbadge" title="${SPECIALS[r.special][1]}">${SPECIALS[r.special][0]}</i>` : ''}${r.quick ? ' <i class="sfbadge">⚡</i>' : ''}</span><small class="sfsaid">said <b>${r.claim}</b></small><div class="sfcallers" style="${d(i, .6)}">${r.callerNames.length ? `${r.callerNames.map((n, j) => `<i class="sfmini sffly" style="--j:${j};--fx:${((j % 2 ? 1 : -1) * (40 + j * 25))}px" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}<small>${r.callers.length === 1 ? `${esc(r.callers[0])} called it` : `${r.callers.length} called it`}</small>` : '<small>nobody called</small>'}</div><div class="sfcard" style="${d(i, 1.3)}"><b class="back">?</b><b class="sfnum front">${r.card}</b></div><div class="sfverdict" style="${d(i, 1.9)}">${r.lied ? (r.callers.length ? 'Caught!' : 'Got away!') : 'Honest'}${r.special === 'wild' ? ' <small>(wild)</small>' : ''}</div><em class="${r.gain < 0 ? 'neg' : ''}" style="${d(i, 2.2)}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sf">${h}</div>${scores}</div>`;
+}
+// Caught! (Tom, 5 Dec: "need a better reveal, especially for the busted ones"): when a liar's turn comes up and someone
+// called them, the moment takes over the TV: their character big, what they said, the card turning over to the real
+// number, BUSTED slamming down and the callers' characters piling in. Someone honest who was wrongly called gets a
+// shorter TRUTH stamp. Booked once per round; the tile reveal underneath carries on as before.
+let bustKey = '', bustTimers = [];
+function bustMoments(v, t0) {
+  const key = 'b' + v.n + ':' + (v.revealAt || 0); if (bustKey === key) return; bustKey = key;
+  bustTimers.forEach(clearTimeout); bustTimers = [];
+  v.rows.forEach((r, i) => {
+    if (!r.callerNames.length) return;
+    const at = (t0 + i * STEP + 0.85) * 1000; if (at < -300) return;
+    bustTimers.push(setTimeout(() => {
+      document.getElementById('sfbust')?.remove();
+      const caught = r.lied, box = document.createElement('div'); box.id = 'sfbust'; box.className = caught ? 'caught' : 'truth';
+      box.innerHTML = `<div class="sfbcard"><i class="sfbface" data-face="${esc(r.name)}"></i><b class="sfbname">${esc(r.name)}</b><span class="sfbsaid">said <b>${r.claim}</b></span><div class="sfbnum"><b class="back">${r.claim}</b><b class="front">${r.card}</b></div><div class="sfbstamp">${caught ? 'BUSTED!' : 'TRUTH!'}</div><div class="sfbcallers">${r.callerNames.map((n, j) => `<i class="sfmini" style="--j:${j}" data-face="${esc(n)}"></i>`).join('')}</div></div>`;
+      document.body.append(box); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
+      import('../sfx.js').then(m => { if (!m.sfx.on) return; setTimeout(() => m.play('whoosh'), 0); setTimeout(() => m.play('stamp'), 650); setTimeout(() => m.play(caught ? 'gasp' : 'groan'), 850); }).catch(() => {});
+      setTimeout(() => box.remove(), 2100);
+    }, Math.max(0, at)));
+  });
 }
 let sfSeen = { key: '', at: 0 }, sfTimer = 0, sfChips = { key: '', n: 1 };
 export function renderPhone(v, el, send) {

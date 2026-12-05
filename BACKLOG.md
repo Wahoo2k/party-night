@@ -1892,3 +1892,28 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   usual line (files re-encoded, measured); effects that start while the host talks play at 0.4 instead of 0.8 (js/sfx.js).
   Sound trace, Fill in the Funny: host lines with effects as loud as him 6 → 4 (the rest are stings started just before
   he speaks). Not heard by ear.
+
+## 2026-12-05 · Tom's flags 99–120 (morning playtest)
+- **Redraws no longer replay entrances** (Line Up cards "redrawing", Crowd Says "second animation", Bracket/Sketch
+  before): js/tv.js `settleRedraw` now carries each element's place in its entrance over to its twin after a redraw
+  (finished ones skip to the end, staggered ones part-way through carry on); before, anything with a delay over 60 ms
+  replayed. Crowd Says: slots turned over earlier stand still (`.cslot.still`), the leftover answers at round end turn
+  over one by one after the last guess, face-off answers turn over one at a time, lower one first, each with a loud
+  `board-ding` (new sound row; falls back to the synth ding until recorded). `play(name, { loud })` in js/sfx.js.
+- **Last One Standing**: answer cards grouped, one per answer with everyone on it, wrong answers first, the right one
+  last (callouts accept `who: [names]`, `pts: { name: n }`). A lost life is its own moment after the cards
+  (`#lolost`): characters big, a heart cracks and falls, KNOCKED OUT stamp for anyone out. Tonight's table on the end
+  screen is one column (two columns jumbled the points).
+- **Straight Face**: a called player's turn becomes a full-screen moment (`#sfbust`): character, "said 8", the card
+  turns over to the real number, BUSTED! (or TRUTH! for an honest player wrongly called), callers pile in.
+- **Doodle Bluff reveal**: titles wait dimmed, the one being revealed comes forward big, voters' characters bigger.
+- **End screen calmer**: podium + tonight, four choices in a row; recap and prizes as small buttons; moments box off.
+- **Tall Tales**: no wait for the remote after the scores (HOLD off); the clock sits as a fixed chip next to the line.
+  124 facts (6 a game).
+- **Who Said That?**: no speech-bubble tail (it pointed at whoever stood in the middle); a "?" badge instead.
+- **Phone between games**: your character as one row with "Change character" (opens the picker as a sheet) and Wave.
+- **Menu**: back from a game, the menu returns to the row and card last in focus. Self-update reloads (js/fresh.js)
+  now need the remote untouched for 10 minutes and the same new version seen twice in a row (Tom: "the screen
+  refreshes, music starts over" on the menu; our pushes this morning were the likely trigger).
+- A to Boom: `boom` added to audio/SFX.md for recorded explosions (4 takes).
+- Checked: all tests. Not checked: any of it on screen (no local browser run in this session), on the TV, or by ear.

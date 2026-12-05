@@ -124,6 +124,9 @@ function show(v) {
 
 let lastPhaseSeen = '';
 // Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
+let faceOpen = false;
+// Your character, small, on the screen between games: a picture, a drawing, or an emoji.
+const meFaceHtml = v => { const f = v._me?.[0]; if (!f) return '<span class="meface">🙂</span>'; const src = f[0] === '~' ? avatarUrl(+f.slice(1)) : v._me[2] && /^data:image|^https?:/.test(v._me[2]) ? v._me[2] : ''; return `<span class="meface" style="--pc:${esc(v._me[1] || '#232a5c')}">${src ? `<img alt="" src="${esc(src)}">` : esc(f)}</span>`; };
 let reportOpen = false, reportSent = false, joinTracked = false, gameNow = null;
 watchErrors('phone', () => gameNow);
 function render(v) {
@@ -180,7 +183,8 @@ function render(v) {
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
-      ${v.faces ? `<div class="facepick"><p class="muted">Pick your character</p><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button><button class="btn ghost" id="wave">👋 Wave at the TV</button></div>` : ''}
+      ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">👋 Wave</button></div>` : ''}
+      ${v.faces && faceOpen ? `<div class="facesheet"><div class="facepick"><div class="fshead"><b>Pick your character</b><button class="btn small" id="facedone" type="button">Done</button></div><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button></div></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
@@ -194,7 +198,10 @@ function render(v) {
     if (v._night) showInvite(app.querySelector('.panel'), app.querySelector('#leave'));   // after a game tonight, back in the lobby
     if (v._noTv && !noTvSeen) { noTvSeen = true; tvOn = true; }
    // no TV in the room: show its picture on every phone
-    app.querySelectorAll('[data-face]').forEach(b => (b.onclick = () => room?.send({ t: 'face', pid, i: +b.dataset.face })));
+    // The character is chosen in a sheet that opens from a button, so the screen between games stays short (Tom, 5 Dec).
+    app.querySelectorAll('[data-face]').forEach(b => (b.onclick = () => { room?.send({ t: 'face', pid, i: +b.dataset.face }); faceOpen = false; }));
+    const fc = app.querySelector('#facechange'); if (fc) fc.onclick = () => { faceOpen = true; render(v); app.querySelector('.facesheet')?.scrollIntoView({ block: 'start' }); };
+    const fd = app.querySelector('#facedone'); if (fd) fd.onclick = () => { faceOpen = false; render(v); };
     wireTeams();
     const ks = app.querySelector('#keepsake'); if (ks) ks.onclick = () => keepsake(v._night, ks);
     const rv = app.querySelector('#recapvid'); if (rv) rv.onclick = async () => {
@@ -204,7 +211,7 @@ function render(v) {
         rv.textContent = '🎬 Share the video'; rv.disabled = false; rv.onclick = () => clip.shareClip(made).catch(() => {}); await clip.shareClip(made).catch(() => {});
       } catch { rv.textContent = 'Could not make the video'; rv.disabled = false; }
     };
-    const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); };
+    const sh = app.querySelector('#shuffle'); if (sh) sh.onclick = () => { const free = [...app.querySelectorAll('[data-face]:not([disabled]):not(.on)')]; if (free.length) room?.send({ t: 'face', pid, i: +free[Math.floor(Math.random() * free.length)].dataset.face }); faceOpen = false; };
     const dm = app.querySelector('#drawme'); if (dm) dm.onclick = drawMe;
     const pm = app.querySelector('#photome'); if (pm) pm.onclick = photoMe;
     const km = app.querySelector('#kidme'); if (km) km.onclick = () => send({ type: '_kid' });

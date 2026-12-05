@@ -173,8 +173,9 @@ export function renderTV(v, el) {
       import('../sfx.js').then(m => {
         setTimeout(() => m.play('safe'), 900);
         if (v.mercy) setTimeout(() => m.play('laugh'), 2000);
-        else { v.players.filter(p => p.lost).forEach((p, i) => setTimeout(() => m.play(p.out ? 'death' : 'heartbreak'), 2000 + i * 350)); if (!v.players.some(p => p.lost)) setTimeout(() => m.play('cheer'), 2000); }
+        else if (!v.players.some(p => p.lost)) setTimeout(() => m.play('cheer'), 2000);
       }).catch(() => {});
+      lifeLoss(v, key + ':' + v.players.map(p => p.name).join());
     }
     const el0 = rev ? Date.now() - revAt : 0;   // a redraw part-way through carries on where it was
     const opt = i => `<div class="loopt ${rev && i === v.answer ? 'right' : ''} ${rev && i !== v.answer ? 'dim' : ''}" style="animation-delay:${900 - el0}ms"><b>${L[i]}</b><span>${esc(v.options[i])}</span>${rev ? `<small style="animation-delay:${400 - el0}ms">${v.counts[i]} 👥</small>` : ''}</div>`;
@@ -212,9 +213,38 @@ export function audienceView(s, pid) { return s.q && (s.phase === 'question' || 
 export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && s.q.options[Number(a.pick)] !== undefined) audPick(s, 'q' + s.n, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'q' + s.n) : s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'q' + s.n) ? ` (${audCount(s, 'q' + s.n)} in)` : ''}` : ''; }
 
-// Answers one at a time on the TV (js/callouts.js): each pick, then safe, a life lost, or out.
+// Answers on the TV (js/callouts.js), one card per answer with everyone who picked it (Tom, 5 Dec): the wrong
+// answers first, then the right one last. Players out of lives are left off.
 export function callouts(v) {
   if (v.phase !== 'reveal' || !v.players) return null;
-  const L = 'ABCD';
-  return v.players.filter(p => !p.ghost).map(p => ({ who: p.name, text: typeof p.pick === 'number' ? `${L[p.pick]}: ${v.options[p.pick]}` : 'No answer', ok: p.right, res: p.right ? (p.fast ? `✓ Safe · ⚡ +${p.fast}` : '✓ Safe') : p.out ? '✕ Out!' : p.lost ? '✕ Loses a life' : '✕ Wrong' }));
+  const L = 'ABCD', groups = new Map();
+  for (const p of v.players.filter(p => !p.ghost)) { const k = typeof p.pick === 'number' ? p.pick : -1; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  const order = [...groups.keys()].sort((a, b) => (a === v.answer) - (b === v.answer) || (a === -1) - (b === -1) || groups.get(a).length - groups.get(b).length);
+  return order.map(k => {
+    const ps = groups.get(k), right = k === v.answer, outs = ps.filter(p => p.out).length;
+    const res = right ? (ps.length === 1 ? '✓ Safe' : '✓ All safe') + (ps.some(p => p.fast) ? ' · ⚡ speed bonus' : '')
+      : v.mercy ? '✕ Wrong · nobody got it, no lives lost'
+        : outs ? (outs === ps.length ? (ps.length === 1 ? '✕ Out!' : '✕ All out!') : `✕ Lose a life · ${outs} out!`) : ps.length === 1 ? '✕ Loses a life' : '✕ Each loses a life';
+    return { who: ps.map(p => p.name), text: k >= 0 ? `${L[k]}: ${v.options[k]}` : 'No answer', ok: right, res, pts: right ? Object.fromEntries(ps.map(p => [p.name, 0])) : 0 };
+  });
+}
+
+// When a life is lost it is its own moment, after the answer cards: everyone who lost one comes up big in the middle
+// of the TV, a heart cracks and falls off, the screen flashes red; anyone out of lives gets KNOCKED OUT stamped on
+// (Tom, 5 Dec: "make a bigger deal with animations when someone loses a life").
+let lossKey = '';
+function lifeLoss(v, key) {
+  if (lossKey === key) return; lossKey = key;
+  const lost = v.players.filter(p => p.lost); if (!lost.length || v.mercy) return;
+  const t0 = Date.now(), go = () => {
+    if (lossKey !== key) return;
+    if (document.body.classList.contains('calling') && Date.now() - t0 < 20000) return void setTimeout(go, 120);
+    document.getElementById('lolost')?.remove();
+    const box = document.createElement('div'); box.id = 'lolost'; box.className = lost.length > 4 ? 'many' : '';
+    box.innerHTML = `<div class="lolostrow">${lost.map((p, i) => `<div class="lolostcard ${p.out ? 'dead' : ''}" style="--i:${i}"><i class="lolostface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><span class="lolosth">${[0, 1, 2].map(k => `<i class="${k < p.now ? '' : k === p.now ? 'crack' : 'gone'}">❤️</i>`).join('')}</span>${p.out ? '<em class="lolostko">KNOCKED OUT</em>' : `<em class="lolostleft">${p.now} ${p.now === 1 ? 'life' : 'lives'} left</em>`}</div>`).join('')}</div>`;
+    document.body.append(box); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
+    import('../sfx.js').then(m => { if (!m.sfx.on) return; lost.forEach((p, i) => setTimeout(() => m.play(p.out ? 'death' : 'heartbreak'), 450 + i * 260)); if (lost.some(p => p.out)) setTimeout(() => m.play('gasp'), 900 + lost.length * 260); }).catch(() => {});
+    setTimeout(() => box.remove(), 2900 + lost.length * 260);
+  };
+  setTimeout(go, 300);
 }

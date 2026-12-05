@@ -143,7 +143,7 @@ const SOUNDS = {
 
 const lastTake = {};
 const VARY = new Set(['pop', 'stamp', 'tick', 'lockin', 'points', 'vote', 'join', 'safe', 'whoosh', 'lose', 'death', 'thud', 'bleat', 'cup-shake']);
-export function play(name) {
+export function play(name, opt = {}) {
   if (!quiet.on) tap.fn?.('play', [name]);
   if (!ready()) return;
   // A recorded effect, when one has been made for this name; the synthesized one otherwise.
@@ -156,7 +156,7 @@ export function play(name) {
     // Short effects also shift a little in pitch and speed each time, so a pop heard twenty times is never quite
     // the same pop. Longer, musical pieces (fanfares, stings, crowd sounds) are left as recorded.
     // While the host talks, effects come in under him (5 Dec, Tom: drumrolls and pops were as loud as his lines).
-    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = ducked ? 0.4 : 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
+    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = opt.loud ? 1 : ducked ? 0.4 : 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
   }
   // A plain clay character with no recording yet gets a little voice of its own, made here: three quick notes whose
   // pitch, shape and rhythm come from its number, so all twenty are different.
@@ -168,7 +168,7 @@ export function play(name) {
     return;
   }
   // New sounds fall back to a close relative until their own recording exists.
-  const kin = { twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh' }[name];
+  const kin = { 'board-ding': 'ding', twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh' }[name];
   if (kin) return play(kin);
   if (!SOUNDS[name]) return;
   try { SOUNDS[name](); } catch {}
