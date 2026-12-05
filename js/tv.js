@@ -920,7 +920,7 @@ function trackScores() {
   });
 }
 // Which round is the last one, for the games that count rounds on screen.
-const ROUNDS_OF = { tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], taboo: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, meter: v => [v.q, v.of], faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
+const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], taboo: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, meter: v => [v.q, v.of], faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
 function checkFinal() {
   const f = host.state && ROUNDS_OF[host.gameId], r = f ? f(game().tvView(host.state, Date.now())) : null;
   finalRound = !!(r && r[1] > 2 && r[0] === r[1] && host.state.phase !== 'over');
@@ -1831,8 +1831,8 @@ const ICONS = { trapdoor: '🚪', straight: '😐', deepcut: '🤿', sound: '�
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
 const THEME_OF = {};
 Object.entries({
-  comic: ['funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['sketch', 'doodle', 'shade', 'dash'],
-  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['tower', 'trapdoor', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
+  comic: ['debate', 'funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['monster', 'describe', 'sketch', 'doodle', 'shade', 'dash'],
+  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['control', 'tower', 'trapdoor', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
   noir: ['potato', 'straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['taboo', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.

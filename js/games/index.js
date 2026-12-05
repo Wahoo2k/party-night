@@ -72,10 +72,14 @@ import * as sound from './sound.js';
 import * as caption from './caption.js';
 import * as rebus from './rebus.js';
 import * as straight from './straight.js';
+import * as control from './control.js';
+import * as monster from './monster.js';
+import * as describe from './describe.js';
+import * as debate from './debate.js';
 import * as tower from './tower.js';
 import * as trapdoor from './trapdoor.js';
 
-export const GAMES = { deepcut, pindrop, topspot, lineup, oneword, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, clash, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, meter, rebus, straight, trapdoor, tower};
+export const GAMES = { deepcut, pindrop, topspot, lineup, oneword, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, clash, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, meter, rebus, straight, trapdoor, tower, debate, describe, monster, control};
 
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {

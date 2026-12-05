@@ -7,7 +7,7 @@ from PIL import Image
 GAMES = 'funny ducks quick potato bluff trivia sketch faker fib bowl doodle crowd charades clash sound shade whosaid spin bracket rebus pindrop'.split()
 # 5 Dec (Tom: "per game looks"): the later packs too, so no two games in one pack share a color. Left out on purpose:
 # the felt card tables (Blackjack, Hearts, Go Fish, Liar's Deck) and Werewolf/Quick Night, which have looks of their own.
-LATER = 'imposter agents straight truths survive ladder deepcut caption taboo mystery lineup memory copycat hunt freeze shake dash meld oneword crew letters grid wordhunt cases gold auction estimate missions bomb meter split story dares topspot clock haunted bingo rps'.split()
+LATER = 'imposter agents straight truths survive ladder deepcut caption taboo mystery lineup memory copycat hunt freeze shake dash meld oneword crew letters grid wordhunt cases gold auction estimate missions bomb meter split story dares topspot clock haunted bingo rps trapdoor tower debate describe monster control'.split()
 GAMES += LATER
 # Hand-picked so no two launch games share a color: (main hue, headline hue) in degrees. A game not listed here
 # takes both from its cover painting (most covers are warm, so the picked ones are spread around the wheel).
@@ -20,7 +20,9 @@ FIX = {'clash': (0, 48), 'whosaid': (15, 175), 'potato': (30, 190), 'charades': 
        'freeze': (214, 69), 'shake': (274, 129), 'dash': (334, 189), 'meld': (51, 266), 'oneword': (111, 326), 'crew': (171, 26), 'letters': (231, 86),
        'grid': (291, 146), 'wordhunt': (351, 206), 'cases': (68, 283), 'gold': (128, 343), 'auction': (188, 43), 'estimate': (248, 103), 'missions': (308, 163),
        'bomb': (8, 223), 'meter': (85, 300), 'split': (145, 0), 'story': (205, 60), 'dares': (265, 120), 'topspot': (325, 180), 'clock': (25, 240),
-       'haunted': (102, 317), 'bingo': (222, 77), 'rps': (342, 197)}
+       'haunted': (102, 317), 'bingo': (222, 77), 'rps': (342, 197),
+       # Wild Night (5 Dec)
+       'trapdoor': (265, 45), 'tower': (215, 175), 'debate': (15, 45), 'describe': (175, 10), 'monster': (100, 45), 'control': (235, 0)}
 def hues(path):
     im = Image.open(path).convert('RGB').resize((90, 60))
     bins = [0.0] * 36

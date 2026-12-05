@@ -1986,3 +1986,20 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   is the Mash-up (three sounds, double). Tomatoes, funniest votes and the audience vote are gone. 3–10 players.
 - How-to text, list and taglines updated. Box tagline image not rebuilt (needs the local server).
 - New host lines need recording (narration list run after this). Checked: all tests. Not checked: on screen, on the TV.
+## 2026-12-05 · Wild Night pack complete: Point Taken, Draw What I Say, Mix-Up Monster, Control Room, and six boxes
+- **Point Taken** (the "Hot Takes" idea; renamed because Hot Takes is a pack): two players argue a silly topic (40
+  topics), both typing a line at once; then everyone else taps for the line they liked and the rope moves; three lines,
+  the rope decides (+500), +200 a line, +100 for pulling for the line that won. Phones count taps and send about once a
+  second. The audience picks a side (5 taps). Everyone debates once (cap 5 debates; 2 short, 8 long).
+- **Draw What I Say**: one player gets a picture of 3–5 shapes (made fresh every round from 13 shapes on a 3×3 grid)
+  and describes it out loud; everyone else draws on their phone; the original goes up beside every copy; vote for the
+  closest (+100 a vote; the describer +100 per vote of the best copy).
+- **Mix-Up Monster**: everyone draws a head, then a body, then legs (marks show where the neck and waist join); each
+  monster is three different players' parts; everyone names one they had no hand in; the parade walks in; votes pay the
+  namer +100 and each artist +50.
+- **Control Room**: each phone is a panel of silly controls (switch, button, lever, dial; 50 names); orders on your
+  phone are for someone else's panel, so the room shouts; done in time +100 each, missed costs hull; three shifts with
+  4/5/6 controls and 15/12.5/10.5 s orders; the hull running out ends a shift early.
+- Six grown-up boxes (tools/boxart.html emblems) and looks for the six games; their boxes double as the backdrop.
+- Checked: all tests (a new test per game: rules, hidden information, bots finish 150–250 games); screenshots of each
+  game at TV size and on a small phone. Not checked: real TV and phones; host lines not recorded yet (silent).

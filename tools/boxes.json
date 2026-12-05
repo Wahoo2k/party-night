@@ -650,5 +650,65 @@
 "accent": "#FFC83D",
 "motif": "",
 "style": "funny"
+},
+"trapdoor": {
+"small": "",
+"big": "TRAPDOOR",
+"tag": "Spread your coins. Mind the drop.",
+"art": "../art/trapdoor-box.jpg",
+"spine": "#2a1f45",
+"top": "#4d3a80",
+"accent": "#FFC83D",
+"motif": ""
+},
+"tower": {
+"small": "TEN",
+"big": "TOWER",
+"tag": "Name the top ten. Rare answers pay most.",
+"art": "../art/tower-box.jpg",
+"spine": "#14214a",
+"top": "#2a3f80",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"debate": {
+"small": "POINT",
+"big": "TAKEN",
+"tag": "Argue anything. The room pulls the rope.",
+"art": "../art/debate-box.jpg",
+"spine": "#4a2014",
+"top": "#803a26",
+"accent": "#FFC83D",
+"motif": ""
+},
+"describe": {
+"small": "DRAW WHAT",
+"big": "I SAY",
+"tag": "Describe it. They draw it. Close enough?",
+"art": "../art/describe-box.jpg",
+"spine": "#143a3a",
+"top": "#266a6a",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"monster": {
+"small": "MIX-UP",
+"big": "MONSTER",
+"tag": "Head, body, legs. Nobody sees the rest.",
+"art": "../art/monster-box.jpg",
+"spine": "#1f3a14",
+"top": "#3a6a26",
+"accent": "#FFC83D",
+"motif": ""
+},
+"control": {
+"small": "CONTROL",
+"big": "ROOM",
+"tag": "Your orders are on their phone. Shout!",
+"art": "../art/control-box.jpg",
+"spine": "#141a3a",
+"top": "#26306a",
+"accent": "#FF5A4E",
+"motif": ""
 }
 }

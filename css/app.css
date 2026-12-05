@@ -4453,6 +4453,90 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .twmine{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .twmine div{display:flex;gap:6px;padding:4px 8px;border-radius:8px;background:#ffffff0d;font-size:14px;min-height:1.9em;align-items:center}
 .twmine div b{color:var(--dim)}.twmine div.got{background:#2ED3B733}.twmine div.got span{font-weight:700}
+/* Point Taken (5 Dec): two debaters side by side, a tug-of-war rope between them that the room pulls. */
+.ptq{font-size:clamp(22px,calc(2.5*var(--vw,1vw)),40px)}.ptq.big{font-size:clamp(28px,calc(3.6*var(--vw,1vw)),58px);margin:10px 0 18px}
+.ptvs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
+.ptvsx{font:900 clamp(28px,calc(3.4*var(--vw,1vw)),56px) Rubik,sans-serif;color:#FFC83D;animation:pop .5s .4s both}
+.ptpair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}
+.ptside{padding:12px 14px;border-radius:16px;background:#ffffff10;border:2px solid #ffffff1a;transition:transform .3s,opacity .3s}
+.ptside.s0{border-color:#FF5A4E66}.ptside.s1{border-color:#2ED3B766}
+.ptside.s0 small{color:#FF8A7E}.ptside.s1 small{color:#5FE6CF}
+.ptside.ready{box-shadow:0 0 0 2px #FFC83D}
+.ptside.say{animation:llin .4s both}.ptside.s1.say{animation-delay:.35s}
+.ptside.won{transform:scale(1.04);border-color:#FFC83D;background:#FFC83D22}.ptside.lost{opacity:.55}
+.ptwho{display:flex;align-items:center;gap:8px}.ptwho b{font-size:1.1em}.ptwho small{margin-left:auto;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.ptwho .sfmini{width:clamp(30px,calc(3.2*var(--vw,1vw)),52px)}
+.ptsay{margin:8px 0 0;font:700 clamp(17px,calc(1.9*var(--vw,1vw)),30px)/1.25 Outfit,sans-serif}
+.ptrope{position:relative;height:34px;margin:10px 4%;border-radius:17px;overflow:hidden}
+.ptzone{position:absolute;top:0;bottom:0;width:50%}.ptzone.l{left:0;background:linear-gradient(90deg,#FF5A4E66,#FF5A4E11)}.ptzone.r{right:0;background:linear-gradient(270deg,#2ED3B766,#2ED3B711)}
+.ptline{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(45deg,#c9a46a 0 6px,#8b6a3a 6px 12px);border-radius:3px}
+.ptknot{position:absolute;top:2px;left:calc(50% - 15px);width:30px;height:30px;border-radius:50%;background:#FFC83D;box-shadow:0 0 0 4px #14123A,0 0 18px #FFC83D;transform:translateX(calc(var(--x) * 9));transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+.ptpull{text-align:center;font:900 clamp(26px,calc(3*var(--vw,1vw)),48px) Rubik,sans-serif;color:#FFC83D;margin:6px 0}.ptpull small{font:700 .45em Outfit,sans-serif;color:var(--dim)}
+.pthist{display:grid;gap:4px;font-size:.9em;color:var(--dim)}.pthist div{display:grid;grid-template-columns:1.5em 1fr 1fr;gap:10px}
+.ptbtns{display:grid;gap:12px;margin-top:8px}
+.ptbtn{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px;border-radius:18px;border:3px solid;color:inherit;font:inherit;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ptbtn.l{background:#FF5A4E22;border-color:#FF5A4E}.ptbtn.r{background:#2ED3B722;border-color:#2ED3B7}
+.ptbtn span{font-weight:700;font-size:17px}.ptbtn b{align-self:flex-end;font:900 30px Rubik,sans-serif}
+.ptbtn.hit{animation:pthit .12s}
+@keyframes pthit{50%{transform:scale(.96)}}
+/* Draw What I Say (5 Dec): the real picture beside every copy. */
+.dwhead{display:flex;align-items:center;gap:18px;margin:10px 0}.dwhead h2{margin:0}
+.dwbig{width:clamp(60px,calc(7*var(--vw,1vw)),110px)!important}
+.dwsecret{margin-left:auto;display:grid;place-items:center;width:clamp(90px,calc(11*var(--vw,1vw)),170px);aspect-ratio:1;border-radius:16px;background:repeating-linear-gradient(45deg,#fff4e0 0 10px,#f1e4c8 10px 20px);color:#14123A;font:900 clamp(40px,calc(5*var(--vw,1vw)),80px) Rubik,sans-serif;box-shadow:0 10px 30px #0006;transform:rotate(4deg)}
+.dwgal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:14px;align-items:start;margin:6px 0}
+.dworig{display:flex;flex-direction:column;gap:6px;align-items:center}.dworig b{color:#FFC83D}
+.dworig svg.sk,.dwcopy svg.sk{width:100%;height:auto;border-radius:12px;box-shadow:0 6px 20px #0006}
+.dworig svg.sk{outline:4px solid #FFC83D}
+.dwcopies{display:grid;grid-template-columns:repeat(min(var(--n),5),minmax(0,1fr));gap:8px}
+.dwcopy{position:relative;display:flex;flex-direction:column;gap:2px;align-items:center;animation:llin .4s calc(var(--k) * .12s) both}
+.dwcopy small{font-size:.8em;color:var(--dim);white-space:nowrap;overflow:hidden;max-width:100%}
+.dwcopy.best svg.sk{outline:4px solid #2ED3B7}
+.dwnum{position:absolute;top:-6px;left:-6px;z-index:1;width:1.7em;height:1.7em;display:grid;place-items:center;border-radius:50%;background:#FFC83D;color:#14123A;font-weight:900}
+.dwvote{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dwvote .btn{font-size:24px;padding:18px 0}
+/* Mix-Up Monster (5 Dec): three drawings stacked into one monster; the parade walks in one at a time. */
+.mmsteps{display:flex;gap:14px;margin:8px 0}.mmsteps div{display:flex;flex-direction:column;align-items:center;font-size:clamp(28px,calc(3.4*var(--vw,1vw)),54px);padding:8px 16px;border-radius:14px;background:#ffffff0d;opacity:.45}
+.mmsteps div.on{opacity:1;background:#FFC83D33;box-shadow:0 0 0 2px #FFC83D}.mmsteps div.done{opacity:.8}.mmsteps small{font-size:14px;text-transform:uppercase;font-weight:800}
+.mmon{display:flex;flex-direction:column;background:#fffdf6;border-radius:12px;padding:4px;box-shadow:0 6px 20px #0006}
+.mmon .mpart{margin-top:-3%}.mmon .mpart:first-child{margin-top:0}
+.mmon svg.sk{display:block;width:100%;height:auto;box-shadow:none!important;border-radius:0!important;outline:0!important;border:0!important}.mmon svg.sk>rect{fill:none}
+.mmon.phone{width:42%;margin:6px auto}
+.mmparade{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;align-items:end;margin:6px 0}
+.mmparade .mmon{width:min(100%,calc(17*var(--vh,1vh)))}
+.mmslot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;animation:mmwalk .8s calc(var(--i) * .55s) cubic-bezier(.3,1.2,.5,1) both}
+.mmslot b{font-size:clamp(13px,calc(1.4*var(--vw,1vw)),22px);text-align:center;line-height:1.1}
+.mmslot small{font-size:.75em;color:var(--dim);text-align:center}
+.mmslot.best .mmon{outline:4px solid #2ED3B7}
+@keyframes mmwalk{from{opacity:0;transform:translateX(60px) rotate(6deg)}60%{transform:translateX(-6px) rotate(-3deg)}}
+.mmstitch{display:flex;gap:10px;justify-content:center;margin:20px 0}.mmstitch i{width:20px;height:6px;border-radius:3px;background:#FFC83D;animation:mmst 1s calc(var(--n,0) * .1s) ease-in-out 3 both}
+.mmstitch i:nth-child(2){--n:1}.mmstitch i:nth-child(3){--n:2}.mmstitch i:nth-child(4){--n:3}.mmstitch i:nth-child(5){--n:4}
+@keyframes mmst{50%{transform:rotate(45deg) scaleX(1.4)}}
+/* Control Room (5 Dec): chunky panel controls on the phone; the TV shows the ship, the crew's order clocks and a count. */
+.crtop{display:flex;align-items:center;gap:18px;margin:6px 0}.crtop .clock{margin:0 0 0 auto}.crtop.big{justify-content:center;gap:40px;margin:16px 0}
+.crhull{display:flex;flex-direction:column;gap:4px}.crhull span{font-size:.8em;font-weight:800;text-transform:uppercase;color:var(--dim)}
+.crhull div{display:flex;gap:4px}.crhull i{width:18px;height:26px;border-radius:5px;background:#ff5a4e33;transition:background .3s}.crhull i.ok{background:linear-gradient(#5FE6CF,#2ED3B7)}
+.crcount{display:flex;flex-direction:column;align-items:center}.crcount b{font:900 clamp(30px,calc(3.6*var(--vw,1vw)),58px)/1 Rubik,sans-serif;color:#2ED3B7}.crcount.bad b{color:#FF5A4E}.crcount small{font-weight:700;color:var(--dim)}
+.crcrew{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:8px;margin:8px 0}
+.crmate{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:8px;padding:6px 10px;border-radius:12px;background:#ffffff10}
+.crmate .sfmini{grid-row:1/3}.crmate small{color:var(--dim);font-size:.8em}.crmate .crbar{grid-column:1/3;margin-top:4px}
+.crbar{height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden}.crbar i{display:block;height:100%;background:linear-gradient(90deg,#FF5A4E,#FFC83D 40%,#2ED3B7);transform-origin:left;animation:crrun linear both}
+@keyframes crrun{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.crshout{text-align:center;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),42px) Rubik,sans-serif;color:#FFC83D;letter-spacing:.04em}
+.crlights{display:flex;gap:8px;justify-content:center;margin:12px 0}.crlights i{width:16px;height:16px;border-radius:50%;background:#2ED3B7;animation:crblink 1.2s calc(var(--k,0) * .1s) 3 both}.crlights i:nth-child(3n){background:#FFC83D}.crlights i:nth-child(4n){background:#FF5A4E}
+@keyframes crblink{50%{opacity:.25}}
+.crorder{padding:12px 14px;border-radius:14px;background:#FFC83D;color:#14123A;margin-bottom:10px}.crorder small{font-weight:700}.crorder b{display:block;font:900 22px/1.15 Rubik,Outfit,sans-serif;margin:2px 0 8px}
+.crorder .crbar{background:#14123A33}.crorder .crbar i{background:#14123A}
+.crpanel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.crctl{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:14px;background:#0a0c1e;border:2px solid #ffffff1a}
+.crctl small{font-weight:800;font-size:13px;line-height:1.1;color:#FFF4E0;text-transform:uppercase;letter-spacing:.02em}
+.crctl.lever,.crctl.dial{grid-column:1/3}
+.crbtn{align-self:center;width:56px;height:56px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ff9a8e,#FF5A4E 55%,#a32a20);box-shadow:0 6px 0 #6b1810,0 8px 14px #0008;touch-action:manipulation}
+.crbtn.hit{animation:crpress .18s}@keyframes crpress{50%{transform:translateY(5px);box-shadow:0 1px 0 #6b1810}}
+.crsw{align-self:center;width:80px;height:42px;border-radius:21px;border:0;background:#3a3f5c;position:relative;font:800 13px Outfit,sans-serif;color:#fff;touch-action:manipulation;transition:background .15s}
+.crsw span{position:absolute;inset:4px auto 4px 4px;width:46px;border-radius:17px;background:#fff4e0;color:#14123A;display:grid;place-items:center;transition:transform .15s}
+.crsw.on{background:#2ED3B7}.crsw.on span{transform:translateX(26px)}
+.crsteps{display:flex;gap:6px}.crsteps button{flex:1;min-height:38px;border-radius:10px;border:2px solid #ffffff33;background:#1d2148;color:#fff;font:900 18px Rubik,sans-serif;touch-action:manipulation}
+.crsteps button.on{background:#FFC83D;color:#14123A;border-color:#FFC83D}
+.crsteps.lever button{border-radius:20px}
 /* LOOKS:START generated by tools/looks.py; do not edit by hand */
 body[data-game=funny]:not(.phone),.pvbox[data-game=funny]{--panel:#330f1e;--line:#e9498c;--moon:#faeb89;--dim:#ebcbd9;--pat:linear-gradient(#290a17b8,#310c1c5c 38%,#210812e6),url(../art/funny-art.jpg) center/cover}
 .pvstage[data-game=funny],body.phone[data-g=funny]{--panel:#330f1e;--line:#e9498c;--moon:#faeb89;--dim:#ebcbd9}
@@ -4631,6 +4715,24 @@ body[data-game=bingo]:not(.phone),.pvbox[data-game=bingo]{--panel:#0f1a33;--line
 body[data-game=rps]:not(.phone),.pvbox[data-game=rps]{--panel:#330f1a;--line:#e94979;--moon:#89dafa;--dim:#ebcbd5;--pat:linear-gradient(#290a13b8,#310c175c 38%,#210810e6),url(../art/rps-art.jpg) center/cover}
 .pvstage[data-game=rps],body.phone[data-g=rps]{--panel:#330f1a;--line:#e94979;--moon:#89dafa;--dim:#ebcbd5}
 .tcard.tg-rps h2{color:#89dafa}.ceremony[data-game=rps] h2,.standings[data-game=rps] h2{color:#89dafa}
+body[data-game=trapdoor]:not(.phone),.pvbox[data-game=trapdoor]{--panel:#1e0f33;--line:#8c49e9;--moon:#fade89;--dim:#d9cbeb;--pat:linear-gradient(#170a29b8,#1c0c315c 38%,#120821e6),url(../art/trapdoor-art.jpg) center/cover}
+.pvstage[data-game=trapdoor],body.phone[data-g=trapdoor]{--panel:#1e0f33;--line:#8c49e9;--moon:#fade89;--dim:#d9cbeb}
+.tcard.tg-trapdoor h2{color:#fade89}.ceremony[data-game=trapdoor] h2,.standings[data-game=trapdoor] h2{color:#fade89}
+body[data-game=tower]:not(.phone),.pvbox[data-game=tower]{--panel:#0f1e33;--line:#498ce9;--moon:#89faf1;--dim:#cbd9eb;--pat:linear-gradient(#0a1729b8,#0c1c315c 38%,#081221e6),url(../art/tower-art.jpg) center/cover}
+.pvstage[data-game=tower],body.phone[data-g=tower]{--panel:#0f1e33;--line:#498ce9;--moon:#89faf1;--dim:#cbd9eb}
+.tcard.tg-tower h2{color:#89faf1}.ceremony[data-game=tower] h2,.standings[data-game=tower] h2{color:#89faf1}
+body[data-game=debate]:not(.phone),.pvbox[data-game=debate]{--panel:#33180f;--line:#e97149;--moon:#fade89;--dim:#ebd3cb;--pat:linear-gradient(#29120ab8,#31150c5c 38%,#210e08e6),url(../art/debate-art.jpg) center/cover}
+.pvstage[data-game=debate],body.phone[data-g=debate]{--panel:#33180f;--line:#e97149;--moon:#fade89;--dim:#ebd3cb}
+.tcard.tg-debate h2{color:#fade89}.ceremony[data-game=debate] h2,.standings[data-game=debate] h2{color:#fade89}
+body[data-game=describe]:not(.phone),.pvbox[data-game=describe]{--panel:#0f3330;--line:#49e9db;--moon:#fa9c89;--dim:#cbebe9;--pat:linear-gradient(#0a2926b8,#0c312e5c 38%,#08211fe6),url(../art/describe-art.jpg) center/cover}
+.pvstage[data-game=describe],body.phone[data-g=describe]{--panel:#0f3330;--line:#49e9db;--moon:#fa9c89;--dim:#cbebe9}
+.tcard.tg-describe h2{color:#fa9c89}.ceremony[data-game=describe] h2,.standings[data-game=describe] h2{color:#fa9c89}
+body[data-game=monster]:not(.phone),.pvbox[data-game=monster]{--panel:#1b330f;--line:#7ee949;--moon:#fade89;--dim:#d6ebcb;--pat:linear-gradient(#14290ab8,#18310c5c 38%,#102108e6),url(../art/monster-art.jpg) center/cover}
+.pvstage[data-game=monster],body.phone[data-g=monster]{--panel:#1b330f;--line:#7ee949;--moon:#fade89;--dim:#d6ebcb}
+.tcard.tg-monster h2{color:#fade89}.ceremony[data-game=monster] h2,.standings[data-game=monster] h2{color:#fade89}
+body[data-game=control]:not(.phone),.pvbox[data-game=control]{--panel:#0f1233;--line:#4957e9;--moon:#fa8989;--dim:#cbceeb;--pat:linear-gradient(#0a0d29b8,#0c0f315c 38%,#080a21e6),url(../art/control-art.jpg) center/cover}
+.pvstage[data-game=control],body.phone[data-g=control]{--panel:#0f1233;--line:#4957e9;--moon:#fa8989;--dim:#cbceeb}
+.tcard.tg-control h2{color:#fa8989}.ceremony[data-game=control] h2,.standings[data-game=control] h2{color:#fa8989}
 /* LOOKS:END */
 /* The chooser's "Waiting for the first player…" pulse made the onn TV restyle the whole menu every frame (8 s idle:
    479 restyles, main thread 31% busy; without it 8 restyles, 13%). It holds still in Smooth mode (5 Dec). */
