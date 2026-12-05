@@ -2323,3 +2323,15 @@ games being merged were not touched.
   What a memory!" (all recorded). It is in the free Kids' corner.
 - Checked: all tests (two phones flipping at once on their own boards, the first-to-clear bonus, no pictures leaking);
   a browser run with bots through look, play and result at 360×740, no scrolling. Not checked: real phones with kids.
+
+## 2026-12-05 · Pull It Off runs all night behind the other games (Tom's 15:30 pick, step 2)
+- Starting Pull It Off from its card no longer opens a 15-minute screen: it switches secret missions **on for the
+  night** and goes back to the launcher ("🕵️ Secret missions are on for the night"). Every phone, in the lobby and in
+  any game, gets a 🕵️ button (above How to play) with its three missions (Done / Swap) and a badge when someone claims
+  one; the sheet has "Foul! I saw that" for open claims. The TV shows claims and results in a small box in the corner
+  for a few seconds. Latecomers get missions when they join. The launcher shows "🕵️ Missions on · End them"; ending (or
+  tapping the card again) names the top agent. Points stay in the side game (not in each game's scores).
+- No voice for the side game yet (it plays a pop, a ding or a groan); its lines would need recording.
+- Checked: all tests; in the browser with three phones: missions on, a claim from one phone shows on the TV and pings
+  the others, the button stays during a Show of Hands game, points counted, no errors. Not checked: a real TV/phones
+  over a whole evening.

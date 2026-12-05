@@ -1,4 +1,6 @@
-// Pull It Off: a game that runs in the background of your party. Each phone holds three secret missions
+// Pull It Off: a game that runs in the background of your party. Since 5 Dec (Tom) it is an all-night side game: the TV
+// starts it from the launcher and it keeps running behind whatever else is played (js/tv.js, "side game"); phones
+// reach their missions from a 🕵️ button. Each phone holds three secret missions
 // ("Get someone to say 'pineapple'"). Pull one off, tap Done, and the TV announces it. Everyone else has a
 // few seconds to cry foul. Most points when the clock runs out wins.
 import { esc } from '../ui.js';
@@ -9,7 +11,8 @@ export const meta = {
   name: 'Pull It Off',
   min: 3,
   max: 20,
-  blurb: 'Your phone gives you secret dares during the party. Pull them off!',
+  blurb: 'Secret missions on your phone, all night long, behind every other game. Pull them off without getting caught!',
+  side: true,   // runs behind other games instead of on its own
 };
 
 export const MISSIONS = [
@@ -43,6 +46,9 @@ function draw(s, pid, rnd = Math.random) {
     if (!s.hands[pid].includes(s.deck[i])) { s.hands[pid].push(s.deck.splice(i, 1)[0]); return; }
   }
 }
+// Someone who joins the party later gets a hand too.
+export function addPlayer(s, p, rnd = Math.random) { if (s.hands[p.pid]) return; s.players.push({ pid: p.pid, name: p.name }); s.hands[p.pid] = []; s.swaps[p.pid] = SWAPS; s.scores[p.pid] = 0; for (let i = 0; i < HAND; i++) draw(s, p.pid, rnd); }
+export const ranking0 = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const isP = (s, pid) => s.players.some(p => p.pid === pid);
 

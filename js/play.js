@@ -132,6 +132,7 @@ watchErrors('phone', () => gameNow);
 function render(v) {
   gameNow = v && typeof v.game === 'string' && known(v.game) ? v.game : gameNow;
   if (v) teamRoom(!!v._team);
+  sideButton(v);
   if (!joinTracked && v && !['kicked', 'full'].includes(v.phase)) { joinTracked = true; track('join'); }
   document.body.classList.toggle('paused', !!v._paused);
   document.body.classList.toggle('nodraw', !!v._nodraw);
@@ -562,6 +563,32 @@ function phoneClock(v) {
 // feels off: pick a quick tag or two, say or type what happened (the keyboard's microphone works), send. The TV saves
 // it with the game and the exact step, for Claude to read on the admin page.
 const FLAG_TAGS = ['🐞 Bug', '😕 Confusing', '🐢 Too slow', '⚡ Too fast', '😐 Not fun', '🎨 Looks off', '❤️ Love this'];
+// Pull It Off, the all-night side game (5 Dec): a 🕵️ button on every screen while it runs. It opens your three
+// secret missions (Done / Swap) and any claim you can cry foul on; it pulses when someone claims one.
+let sideV = null, sideClaims = '';
+function sideButton(v) {
+  sideV = v?._side && v._side.phase === 'play' ? v._side : null;
+  let btn = document.getElementById('sidebtn');
+  if (!sideV) { btn?.remove(); document.getElementById('sidesheet')?.remove(); return; }
+  const open = sideV.claims.filter(c => !c.mine && !c.fouled);
+  if (!btn) { btn = Object.assign(document.createElement('button'), { id: 'sidebtn', title: 'Secret missions' }); btn.setAttribute('aria-label', 'Secret missions'); document.body.append(btn); btn.onclick = () => sideSheet(true); }
+  btn.innerHTML = `🕵️${open.length ? `<i>${open.length}</i>` : ''}`;
+  const key = open.map(c => c.id).join(',');
+  if (key && key !== sideClaims) { btn.classList.remove('ping'); void btn.offsetWidth; btn.classList.add('ping'); buzz(30); }
+  sideClaims = key;
+  if (document.getElementById('sidesheet')) sideSheet(false);
+}
+function sideSheet(fresh) {
+  let sh = document.getElementById('sidesheet');
+  if (!sideV) { sh?.remove(); return; }
+  if (!sh) { if (!fresh) return; sh = document.createElement('div'); sh.id = 'sidesheet'; document.body.append(sh); sh.onclick = e => { if (e.target === sh) sh.remove(); }; }
+  const v = sideV, claims = v.claims.filter(c => !c.mine);
+  sh.innerHTML = `<div class="sidebox"><h3>🕵️ Secret missions</h3><p class="muted">${v.score} point${v.score === 1 ? '' : 's'} · pull one off without anyone noticing, then tap Done.</p>${claims.length ? `<div class="sidefoul">${claims.map(c => `<div><b>${esc(c.name)}</b> says they did it: <i>${esc(c.text)}</i>${c.fouled ? '<em>Foul called</em>' : `<button class="btn ghost small" data-foul="${c.id}">Foul! I saw that</button>`}</div>`).join('')}</div>` : ''}${v.missions.map(m => `<div class="sidem"><span><b>${'★'.repeat(m.pts)}</b> ${esc(m.text)}</span><div class="row"><button class="btn small" data-done="${m.m}">Done</button>${v.swaps ? `<button class="btn ghost small" data-swap="${m.m}">Swap (${v.swaps})</button>` : ''}</div></div>`).join('')}<button class="btn ghost" id="sideclose">Close</button></div>`;
+  sh.querySelector('#sideclose').onclick = () => sh.remove();
+  sh.querySelectorAll('[data-done]').forEach(b => (b.onclick = () => { send({ type: '_side', a: { type: 'done', m: Number(b.dataset.done) } }); toast('🕵️ Claimed! Others have a few seconds to cry foul.', 'gain'); sh.remove(); }));
+  sh.querySelectorAll('[data-swap]').forEach(b => (b.onclick = () => send({ type: '_side', a: { type: 'swap', m: Number(b.dataset.swap) } })));
+  sh.querySelectorAll('[data-foul]').forEach(b => (b.onclick = () => { send({ type: '_side', a: { type: 'foul', id: Number(b.dataset.foul) } }); b.disabled = true; }));
+}
 function flagButton(v) {
   let btn = document.getElementById('flagbtn');
   if (!v._flag || !v.game) { btn?.remove(); return; }

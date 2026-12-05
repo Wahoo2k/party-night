@@ -920,9 +920,9 @@ function viewFor0(pid) {
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
+    return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
+  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -1347,6 +1347,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
+  if (rawAct?.type === '_side') { if (host.side && host.players.some(p => p.pid === pidFrom) && rawAct.a && typeof rawAct.a === 'object') { SIDE().act(host.side, pidFrom, { type: String(rawAct.a.type), m: Number(rawAct.a.m), id: Number(rawAct.a.id) }, Date.now()); save(); lastSent[pidFrom] = null; changed(); } return; }
   if (['_pose', '_drawface', '_photo', '_comeback', '_crank', '_kid', '_flag', '_talkready', '_reveal'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
   if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
@@ -1742,11 +1743,55 @@ let tryTimer = 0;
 function runEnded() { if (run) markTried(run.g); else if (host.gameId) markTried(host.gameId); if (!run) return; track('end', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000) } }); run = null; }
 function runLeft() { if (!run || !host.state || host.state.phase === 'over') { run = null; return; } track('quit', { g: run.g, n: realPlayers(), d: { secs: Math.round((Date.now() - run.at) / 1000), phase: String(host.state.phase).slice(0, 20) } }); run = null; }
 const GAME_IDS_HIDDEN = () => Object.keys(GAMES).filter(hiddenHere);
+// ---------- Pull It Off, the all-night side game (5 Dec, Tom) ----------
+// Started from its launcher card, it runs behind every other game until the host ends it: phones keep their three
+// secret missions behind a 🕵️ button, claims show in a small corner box on the TV for a few seconds to cry foul.
+let sideEv = 0;
+const SIDE = () => GAMES.dares;
+function sideToast(text) { const t = document.createElement('div'); t.className = 'sidetoast'; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 5200); }
+function startSide() {
+  host.side = SIDE().setup(host.players.filter(p => !p.bot || tq.has('local')), Math.random, host.sidePrev || null, {});
+  host.side.deadline = Date.now() + 12 * 3600e3; sideEv = host.side.eventId;
+  host.screen = 'menu'; save(); if (sfx.on) play('fanfare');
+  sideToast('🕵️ Secret missions are on for the night. Check your phones!'); lastSent = {}; changed();
+}
+function endSide() {
+  if (!host.side) return;
+  SIDE().hostAct(host.side, 'next', Date.now());
+  const top = SIDE().ranking0(host.side)[0];
+  host.sidePrev = { seenIdx: host.side.seenIdx }; host.side = null; save();
+  sideToast(top && top.score ? `🕵️ Missions over. Top agent: ${top.name}, ${top.score} point${top.score === 1 ? '' : 's'}!` : '🕵️ Secret missions are over.');
+  if (sfx.on) play('win'); document.getElementById('sidebox')?.remove(); lastSent = {}; changed();
+}
+const sideFor = pid => (host.side?.hands?.[pid] ? { _side: SIDE().phoneView(host.side, pid) } : {});
+function sideTick() {
+  if (!host.side) return;
+  const now = Date.now();
+  host.players.forEach(p => { if (!p.bot && !host.side.hands[p.pid]) SIDE().addPlayer(host.side, p); });
+  SIDE().tick(host.side, now);
+  if (host.side.eventId !== sideEv) {
+    sideEv = host.side.eventId;
+    const ce = SIDE().cueEvent(host.side);
+    if (ce) { if (sfx.on) play(host.side.lastOk === null ? 'pop' : host.side.lastOk ? 'ding' : 'groan'); }
+    save(); changed();
+  }
+  // The corner box: claims still open to a foul, and the last result for a few seconds.
+  let box = document.getElementById('sidebox');
+  const claims = host.side.claims.map(c => ({ name: host.side.players.find(p => p.pid === c.pid)?.name || '', text: SIDE().MISSIONS[c.m][1], left: Math.max(0, Math.ceil((c.until - now) / 1000)), fouls: c.foul.length }));
+  const last = host.side.feed[0], fresh = last && host.side.lastAt && now - host.side.lastAt < 6000;
+  if (host.side.feed[0] && host.side.feed[0] !== host.side._lastFeed) { host.side._lastFeed = host.side.feed[0]; host.side.lastAt = now; }
+  if (!claims.length && !fresh) { box?.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'sidebox'; document.body.append(box); }
+  box.innerHTML = `<b>🕵️ Secret missions</b>${claims.map(c => `<div class="sbclaim"><b>${esc(c.name)}</b> says they did it: <i>${esc(c.text)}</i><small>Cry foul on your phone · ${c.left}s${c.fouls ? ` · ${c.fouls} foul${c.fouls === 1 ? '' : 's'}` : ''}</small></div>`).join('')}${!claims.length && fresh ? `<div class="sbres ${last.ok ? 'ok' : 'no'}">${last.ok ? '✓' : '✕'} <b>${esc(last.name)}</b> ${last.ok ? `pulled it off! +${last.pts}` : 'got called out!'}</div>` : ''}`;
+}
+setInterval(sideTick, 1000);
+
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
+  if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
   // First time this room plays the game: explain it and wait for everyone before anything starts.
   if (!host.intro && !again && (wantsIntro() || teamsStep())) { host.intro = { id: host.gameId, ready: {}, at: Date.now(), ...(wantsIntro() ? {} : { teamsOnly: true, walked: true }) }; if (sfx.on) play('whoosh'); return changed(); }   // the game's own theme sting plays when it actually starts
   // A room that skips the How-to (it has played this game before) gets one sentence of reminder instead.
@@ -1867,6 +1912,7 @@ function hostAction(a) {
   if (a === 'retwist') return rerollTwist();
   if (a === 'trophies') return openShelf();
   if (a === 'recap') return playRecap();
+  if (a === 'sideoff') return endSide();
   if (a === 'coop') { host.settings.coop = !host.settings.coop; save(); if (sfx.on) play('lockin'); return render(); }
   if (a === 'autonext') { host.settings.auto = host.settings.auto === false; save(); return render(); }
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
@@ -2050,7 +2096,7 @@ function renderLobby() {
     const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
-        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
+        <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff">🕵️ Missions on · End them</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
     const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div>`;
     // A ready-made night's card shows the boxes of the games it plays, fanned out (Tom, 1 Dec: new icons, and the row
     // moved below the packs).
