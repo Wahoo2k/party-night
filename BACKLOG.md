@@ -2387,3 +2387,8 @@ games being merged were not touched.
 - **Mind Meld**: scores by distance (10 for dead on, one less for every 2 off, nothing past 20) instead of 4-3-2
   bands; the reveal shows one glow fading from the target instead of numbered bands. A mind meld is everyone on 6+.
 - Checked: all tests (updated for the new numbers). Not checked: a real TV.
+
+### 5 Dec, evening: sweep after the merges and look-alike changes
+- Re-swept the changed games at TV size and on a 360×740 phone. Fixed: Pick a Case owner names cut short on the safes (dial moved to the corner, names shortened with "…"); a sold safe now wears a red "Sold" tag instead of " · sold" after the name; Top Floor's phone no longer scrolls (shorter header line "Q1 · Warm-up · Floor 0 · 0 pts", lifelines on one row, tighter answers on short phones) and a wrong pick now shows ✗ in red instead of a ✓.
+- Left as is: Don't Say It "Got it!" card and Mind Meld's reveal card sit over the board on purpose; Agents' 5×5 grid still scrolls a little on a small phone at guess/over (as before).
+- Checked: all tests; sweep clean on Top Floor and Pick a Case. Not seen on a real TV or phone.

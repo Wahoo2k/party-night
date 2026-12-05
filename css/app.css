@@ -5044,8 +5044,8 @@ body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:cente
 /* Pick a Case with safes and an appraiser (5 Dec, Tom): steel safes with a dial; the offer is a written note that
    slides across from the appraiser. */
 .casegrid .case{aspect-ratio:1.05;border-radius:8px;background:linear-gradient(145deg,#8b93a3,#4d5464 60%,#3a404c);color:#f1f3f7;box-shadow:inset 0 0 0 3px #2a2f38,inset 0 0 0 6px #9aa2b155,0 4px 0 #1e2229}
-.casegrid .case::before{top:50%;right:10%;left:auto;width:18%;height:auto;aspect-ratio:1;border-radius:50%;border:3px solid #c9ced8;background:radial-gradient(circle,#2a2f38 30%,#59606e 32%);transform:translateY(-50%)}
-.casegrid .case b{margin-right:16%}
+.casegrid .case::before{top:7%;right:7%;left:auto;width:16%;height:auto;aspect-ratio:1;border-radius:50%;border:2px solid #c9ced8;background:radial-gradient(circle,#2a2f38 30%,#59606e 32%)}
+.casegrid .case small{font-size:.45em;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .casegrid .case span{color:#ffcf6b}
 .casegrid .case.own{background:linear-gradient(145deg,#ffe08a,#c98f1a 60%,#a0700f);color:#2a1d05}
 .casegrid .case.open{background:#1b2052;color:#ffffff40;box-shadow:inset 0 0 0 3px #2a2f6a}
@@ -5073,3 +5073,10 @@ body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:cente
 /* Mind Meld scores by distance (5 Dec): a glow that fades away from the target instead of point bands. */
 .mglow{position:absolute;top:0;bottom:0;background:radial-gradient(ellipse 50% 140% at 50% 50%,#ffcf6bee 0,#ffcf6b88 35%,#ffcf6b00 100%);pointer-events:none}
 .stage.enter .mglow{animation:bandopen .7s 1.5s cubic-bezier(.2,.8,.2,1) both}
+
+/* Top Floor phone fits a short phone (5 Dec sweep) */
+.lifebtns{flex-wrap:nowrap;gap:6px}.lifebtns .btn{white-space:nowrap;padding:8px 10px;font-size:.82em;flex:1 1 0;min-width:0}
+@media (max-height:820px){.lhead{margin:0 0 4px}.lifebtns{margin:6px 0}.lifebtns+.muted,.lused{margin:4px 0}}
+.casegrid .case{position:relative}.casegrid .soldtag{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%) rotate(-6deg);font-style:normal;font-weight:800;font-size:.38em;letter-spacing:.06em;text-transform:uppercase;background:#c0392b;color:#fff;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.opt.wrongopt{border-color:var(--red)}.opt.wrongopt::after{content:' ✗';color:var(--red)}
+@media (max-height:820px){body.phone .opts.lpopts{gap:6px;margin:6px 0}body.phone .opts.lpopts>.opt{min-height:46px;padding:6px 14px;font-size:18px}}

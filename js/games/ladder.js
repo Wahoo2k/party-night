@@ -210,10 +210,10 @@ function climb_renderPhone(v, el, send) {
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${money(v.score)} points</p>`;
   else {
     const Q = v.phase === 'question', open = Q && v.pick === null;
-    const top = `<p class="muted">Question ${v.n} · ${v.levelName} · floor ${v.pos} · ${money(v.worth)} points</p><p class="tq small">${esc(v.q)}</p>`;
+    const top = `<p class="muted lhead">Q${v.n} · ${v.levelName} · Floor ${v.pos} · ${money(v.worth)} pts</p><p class="tq small">${esc(v.q)}</p>`;
     const mine = typeof v.pick === 'number' ? v.pick : sel.i;
-    const btns = v.options.map((o, i) => (v.hidden.includes(i) ? '' : `<button class="opt ${mine === i ? 'on' : ''} ${v.phase === 'result' && i === v.answer ? 'rightopt' : ''}" data-i="${i}" ${open ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button>`)).join('');
-    h = `${top}<div class="opts">${btns}</div>`;
+    const btns = v.options.map((o, i) => (v.hidden.includes(i) ? '' : `<button class="opt ${mine === i ? 'on' : ''} ${v.phase === 'result' && i === v.answer ? 'rightopt' : ''} ${v.phase === 'result' && mine === i && i !== v.answer ? 'wrongopt' : ''}" data-i="${i}" ${open ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button>`)).join('');
+    h = `${top}<div class="opts lpopts">${btns}</div>`;
     if (v.use && v.phase !== 'result') h += `<p class="say center lused">${v.use === 'fifty' ? 'Crossed out: one wrong answer is gone.' : v.use === 'net' ? 'Safety net is on: a wrong answer won\'t drop you.' : 'Double climb is on: right goes up two rungs.'}</p>`;
     if (open && sel.i !== null) h += `<button class="btn" data-lock>Lock in ${L[sel.i]}</button>`;
     if (open) {
