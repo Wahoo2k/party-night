@@ -31,7 +31,10 @@ jobs:
           restore-keys: soundcheck-${{ matrix.i }}-
       - run: python3 tools/audiocheck.py --stt --shard ${{ matrix.i }}/4 --out out
       - uses: actions/upload-artifact@v4
-        with: { name: shard-${{ matrix.i }}, path: out/cache.json, retention-days: 3 }
+        with:
+          name: shard-${{ matrix.i }}
+          path: out/cache.json
+          retention-days: 3
   report:
     needs: shard
     runs-on: ubuntu-latest
