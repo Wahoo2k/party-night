@@ -141,7 +141,8 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
-  if (s.phase === 'topic') return s.i === 0 ? `Welcome to Point Taken! Two debaters, one silly topic: ${T(s)[0]}.` : last(s) ? `Final debate: ${T(s)[0]}.` : `Next debate: ${T(s)[0]}.`;
+  // The topic is on the screen; the host doesn't read it (one recorded line per topic would be 60+ clips).
+  if (s.phase === 'topic') return s.i === 0 ? 'Welcome to Point Taken! Two debaters, one silly topic. Here it is.' : last(s) ? 'Final debate. Here\'s the topic.' : pick(['Next debate. New topic, new victims.', 'Fresh debaters. Fresh topic.'], s.i);
   if (s.phase === 'write') return s.line === 0 ? 'Debaters, your opening line. Everyone else, get ready to pull.' : s.line === LINES - 1 ? 'Closing arguments. Make it count.' : pick(['Next line. Fight back.', 'Your rebuttal, please.'], s.line + s.i);
   if (s.phase === 'pull') return pick(['Pull!', 'Pick a side and pull!', 'Tap, tap, tap!'], s.line + s.i);
   if (s.phase === 'verdict') return s.result.side < 0 ? 'Dead even. The rope refuses to choose.' : pick(['Point taken!', 'And the rope has spoken.', 'The room has decided.'], s.i);
