@@ -1925,3 +1925,15 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - **One-line reminder** when a game starts without its How-to: `REMIND` in js/games/guide.js, 27 launch/free games;
   said only when How-to screens are on. Later packs get theirs once each game is polished. Recorded with the other
   94 new lines (3,306 chars; includes Room Meter "past midnight" and new Hue Knew? lines). Not heard by ear.
+## 2026-12-05 · Letter Lists grid, and per-game looks for the later packs (Tom: "do all the newer ones… per game looks")
+- **Letter Lists** (from Game City's grid): after writing, the whole board goes up at once, one player's row landing at a
+  time with their character; each answer gets an icon (✓ point, = match, ✗ wrong letter, 👎 thumbs down). One
+  starred category per round counts double. Play to a target (15; 10 short, 25 long) instead of three rounds, at most
+  5 letters; bars toward the target on the scores screen. Phones judge every category at once (tabs 1–6), 30 s.
+- **Per-game looks for the later packs**: `tools/looks.py` now colors 38 more games (every later pack plus Haunted Quiz,
+  Bingo, Rock Paper), hues spread so no two games in a pack share one. Left out on purpose: the felt card tables and
+  Werewolf/Quick Night. Games with only a lettered box (Straight Face, Deep Cut) take the colors and keep their family
+  backdrop.
+- `tools/shots.mjs <outdir> <id> [bots] [secs]`: screenshots of a game phase by phase, TV and phone.
+- Checked: all tests; screenshots of Letter Lists with 5, 8 and 10 players, Estimate's new look. Not checked: on the
+  real TV; the later packs only show on admin-linked screens.

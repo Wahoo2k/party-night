@@ -19,8 +19,10 @@ export const CATEGORIES = [
   'Something with wheels', 'A bird', 'A sea creature', 'A holiday', 'A hobby', 'Something in a toolbox', 'A snack', 'Something at the beach', 'Something in a bathroom', 'Something in a garage', 'A flower', 'A tree', 'An insect', 'A zoo animal', 'A farm animal', 'A pizza topping', 'An ice cream flavor', 'A candy', 'Something in the sky', 'Something at a wedding', 'Something at a birthday party', 'Something in a classroom', 'Something in an office', 'A superhero', 'A book title', 'A song title', 'A band or singer', 'A video game', 'A toy', 'A kind of car', 'Something in a suitcase', 'Something that flies', 'Something round', 'Something green', 'Something that makes noise', 'A reason to be late', 'Something you plug in', 'A thing in a backpack', 'Something at a campsite', 'A restaurant or cafe', 'Something in a hospital', 'A kind of weather', 'A spice or herb', 'Something you can ride'];
 const LETTERS = 'ABCDEFGHIJKLMNOPRSTW';
 const PER_ROUND = 6;
-const ROUNDS = 3;
-export const TIMES = { write: 90000, review: 14000, scores: 7000 };
+// 5 Dec (Tom, from Game City's grid): the whole board of everyone's answers shows at once, matches and rejects marked
+// with an icon; one starred category per round counts double; play to a target score instead of a fixed three rounds.
+export const TARGET = 15, MAX_ROUNDS = 5;
+export const TIMES = { write: 90000, review: 30000, scores: 8000 };
 
 // A few common words per letter, only so bots have something to type.
 const BOT_WORDS = {
@@ -35,15 +37,17 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 export const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '').replace(/ies$/, 'y').replace(/s$/, '').replace(/e$/, '');
 const startsWith = (t, L) => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^\s*(a|an|the)\s+/, '').trim().startsWith(L.toLowerCase());
 
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
+  const long = !!opts.long, short = !!opts.short && !long;
   const s = {
     game: 'letters',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    letters: shuffle(LETTERS.split(''), rnd).slice(0, ROUNDS),
+    target: short ? 10 : long ? 25 : TARGET, maxRounds: short ? 3 : long ? 8 : MAX_ROUNDS,
     round: 0, scores, gained: {},
   };
+  s.letters = shuffle(LETTERS.split(''), rnd).slice(0, s.maxRounds);
   startRound(s, Date.now(), rnd);
   return s;
 }
@@ -54,9 +58,9 @@ const letter = s => s.letters[s.round];
 
 function startRound(s, now, rnd) {
   s.cats = shuffle(CATEGORIES.map((_, i) => i), rnd).slice(0, PER_ROUND);
+  s.star = Math.floor(rnd() * PER_ROUND);   // the starred category: double points
   s.answers = {};          // pid -> [text x6]
   s.vetoes = {};           // `${c}|${pid}` -> [voter pids]
-  s.c = 0;
   s.done = {};
   s.phase = 'write';
   s.deadline = now + TIMES.write;
@@ -76,9 +80,12 @@ export function judge(s, c, pid) {
   return 'ok';
 }
 
+export const worth = (s, c) => (c === s.star ? 2 : 1);
+const reached = s => s.players.some(p => s.scores[p.pid] >= s.target);
 function scoreRound(s, now) {
   const g = {};
-  s.players.forEach(p => { g[p.pid] = 0; s.cats.forEach((_, c) => { if (judge(s, c, p.pid) === 'ok') g[p.pid]++; }); });
+  s.players.forEach(p => { g[p.pid] = 0; s.cats.forEach((_, c) => { if (judge(s, c, p.pid) === 'ok') g[p.pid] += worth(s, c); }); });
+  s.before = { ...s.scores };
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   s.gained = g;
   s.phase = 'scores';
@@ -93,20 +100,22 @@ export function act(s, pid, a, now = Date.now()) {
       return isRude(t) ? '' : t;
     });
     if (a.final) s.done[pid] = true;
-    if (s.players.every(p => s.done[p.pid])) { s.phase = 'review'; s.c = 0; s.deadline = now + TIMES.review; }
+    if (s.players.every(p => s.done[p.pid])) toReview(s, now);
   } else if (s.phase === 'review' && a.type === 'veto' && a.who !== pid && P(s, a.who)) {
-    const k = `${s.c}|${a.who}`;
+    const c = Math.round(Number(a.c)); if (!(c >= 0 && c < s.cats.length) || !((s.answers[a.who] || [])[c] || '').trim()) return s;
+    const k = `${c}|${a.who}`;
     const list = s.vetoes[k] || [];
     s.vetoes[k] = list.includes(pid) ? list.filter(x => x !== pid) : [...list, pid];
   }
   return s;
 }
 
+function toReview(s, now) { s.phase = 'review'; s.revealAt = now; s.deadline = now + TIMES.review + s.players.length * 350; }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'write') { s.phase = 'review'; s.c = 0; s.deadline = now + TIMES.review; }
-  else if (s.phase === 'review') { if (s.c + 1 < s.cats.length) { s.c++; s.deadline = now + TIMES.review; } else scoreRound(s, now); }
-  else if (s.phase === 'scores') { if (s.round + 1 < s.letters.length) { s.round++; startRound(s, now, rnd); } else s.phase = 'over'; }
+  if (s.phase === 'write') toReview(s, now);
+  else if (s.phase === 'review') scoreRound(s, now);
+  else if (s.phase === 'scores') { if (!reached(s) && s.round + 1 < s.letters.length) { s.round++; startRound(s, now, rnd); } else s.phase = 'over'; }
   return s;
 }
 
@@ -116,15 +125,16 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 export function narration(s) {
-  if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! ' : ''}Your letter is ${letter(s)}. Six categories, ninety seconds. Go!`;
-  if (s.phase === 'review') return `${CATEGORIES[s.cats[s.c]]}.`;
+  if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! First to the target wins. ' : ''}Your letter is ${letter(s)}. Six categories, ninety seconds. The starred one counts double. Go!`;
+  if (s.phase === 'review') return ['Here is the whole board. Anything that doesn\'t fit? Thumbs down on your phone.', 'Pencils down. Check the board for anything fishy.', 'All the answers are up. Matches cancel out. Judge the rest.'][s.round % 3];
+  if (s.phase === 'scores') return reached(s) ? 'We have reached the target!' : '';
   if (s.phase === 'over') return 'That\'s the game!';
   return '';
 }
 
 export function cue(s) {
-  if (s.phase === 'write') return { sound: 'join', wait: 800, title: `Letter ${letter(s)}`, sub: `Round ${s.round + 1} of ${s.letters.length}` };
-  if (s.phase === 'review') return { sound: 'vote', wait: 300 };
+  if (s.phase === 'write') return { sound: 'join', wait: 800, title: `Letter ${letter(s)}`, sub: `First to ${s.target} points wins` };
+  if (s.phase === 'review') return { sound: 'drumroll', wait: 900, title: 'The board', sub: 'Matches cancel out' };
   if (s.phase === 'scores') return { sound: 'safe', wait: 300 };
   if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Quickest thinker wins', tone: 'dawn', fx: 'confetti' };
   return null;
@@ -135,32 +145,37 @@ export function botAct(v, rnd = Math.random) {
     const words = shuffle([...(BOT_WORDS[v.letter] || ['?'])], rnd);
     return { type: 'answers', final: true, list: v.categories.map((_, i) => (rnd() < 0.8 ? words[i % words.length] : '')) };
   }
-  if (v.phase === 'review' && v.others?.length && rnd() < 0.15 && !v.vetoed) return { type: 'veto', who: v.others[Math.floor(rnd() * v.others.length)].pid };
+  if (v.phase === 'review' && !v.vetoed) {
+    const odd = (v.grid || []).flatMap((col, c) => col.filter(o => o.status === 'ok' && o.text.length <= 2).map(o => ({ c, who: o.pid })));
+    if (odd.length) return { type: 'veto', ...odd[0] };
+    if (rnd() < 0.05) { const all = (v.grid || []).flatMap((col, c) => col.filter(o => o.status === 'ok').map(o => ({ c, who: o.pid }))); if (all.length) return { type: 'veto', ...all[Math.floor(rnd() * all.length)] }; }
+  }
   return null;
 }
 
 // ---------- views ----------
-const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid], gained: s.gained[p.pid] || 0 })).sort((a, b) => b.score - a.score);
-const STATUS = { ok: '', blank: 'blank', letter: 'wrong letter', dupe: 'match', veto: 'vetoed' };
+const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid], gained: s.gained[p.pid] || 0, before: s.before?.[p.pid] ?? s.scores[p.pid] })).sort((a, b) => b.score - a.score);
+export const ICON = { ok: '✓', blank: '', letter: '✗', dupe: '=', veto: '👎' };
+const STATUS = { ok: '', blank: 'blank', letter: 'wrong letter', dupe: 'match', veto: 'thumbs down' };
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, letter: letter(s), round: s.round + 1, rounds: s.letters.length, categories: s.cats.map(i => CATEGORIES[i]), scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, letter: letter(s), round: s.round + 1, target: s.target, categories: s.cats.map(i => CATEGORIES[i]), star: s.star, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'write') { v.doneCount = Object.keys(s.done).length; v.total = s.players.length; }
-  if (s.phase === 'review') {
-    v.c = s.c; v.cat = CATEGORIES[s.cats[s.c]];
-    v.rows = s.players.map(p => ({ name: p.name, text: (s.answers[p.pid] || [])[s.c] || '', status: judge(s, s.c, p.pid), vetoes: (s.vetoes[`${s.c}|${p.pid}`] || []).length }));
+  if (s.phase === 'review' || s.phase === 'scores') {
+    v.rows = s.players.map(p => ({ name: p.name, cells: s.cats.map((_, c) => ({ text: (s.answers[p.pid] || [])[c] || '', st: judge(s, c, p.pid), down: (s.vetoes[`${c}|${p.pid}`] || []).length })) }));
+    v.revealAt = s.revealAt || 0;
   }
+  if (s.phase === 'scores') v.last = !(s.round + 1 < s.letters.length) || reached(s);
   return v;
 }
 
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, letter: letter(s), categories: s.cats.map(i => CATEGORIES[i]), score: s.scores[pid], done: !!s.done[pid], mine: s.phase === 'write' ? [] : s.answers[pid] || [] };
+  const v = { phase: s.phase, letter: letter(s), categories: s.cats.map(i => CATEGORIES[i]), star: s.star, target: s.target, score: s.scores[pid], done: !!s.done[pid], mine: s.phase === 'write' ? [] : s.answers[pid] || [] };
   if (s.phase === 'review') {
-    v.cat = CATEGORIES[s.cats[s.c]];
-    v.myStatus = judge(s, s.c, pid);
-    v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, text: (s.answers[p.pid] || [])[s.c] || '', status: judge(s, s.c, p.pid), vetoed: (s.vetoes[`${s.c}|${p.pid}`] || []).includes(pid) })).filter(o => o.text);
-    v.vetoed = v.others.some(o => o.vetoed);
+    v.myStatus = s.cats.map((_, c) => judge(s, c, pid));
+    v.grid = s.cats.map((_, c) => s.players.filter(p => p.pid !== pid && ((s.answers[p.pid] || [])[c] || '').trim()).map(p => ({ pid: p.pid, name: p.name, text: s.answers[p.pid][c], status: judge(s, c, p.pid), mine: (s.vetoes[`${c}|${p.pid}`] || []).includes(pid) })));
+    v.vetoed = v.grid.some(col => col.some(o => o.mine));
   }
   if (s.phase === 'scores') v.gained = s.gained[pid] || 0;
   if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; }
@@ -168,26 +183,38 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
+const STEP = 0.32;   // seconds between rows landing on the board
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'write');
-  const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${v.phase === 'scores' && p.gained ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
+  const scores = `<div class="scores"><h3>To ${v.target}</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${v.phase === 'scores' && p.gained ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
+  const star = i => (i === v.star ? '<i class="llstar" title="Double points">★</i>' : '');
   let h = '';
-  if (v.phase === 'write') h = `<p class="cat">Round ${v.round} of ${v.rounds}</p><div class="bigletter">${esc(v.letter)}</div><ol class="catlist">${v.categories.map(c => `<li>${esc(c)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="muted">${v.doneCount} of ${v.total} finished · Answers that match someone else's don't count!</p><button class="btn ghost" data-host="next">Pencils down</button>`;
-  if (v.phase === 'review') h = `<p class="cat">Letter <b>${esc(v.letter)}</b> · category ${v.c + 1} of ${v.categories.length}</p><div class="cq">${esc(v.cat)}</div><div class="lrows">${v.rows.map(r => `<div class="lrow ${r.status}"><span>${esc(r.name)}</span><b>${esc(r.text || '—')}</b><small>${STATUS[r.status]}${r.vetoes && r.status !== 'veto' ? ` · ${r.vetoes} 👎` : ''}</small></div>`).join('')}</div><p class="muted">Doesn't fit? Tap 👎 on your phone.</p><button class="btn" data-host="next">Next category</button>`;
-  if (v.phase === 'scores') h = `<h2>Round ${v.round} scores</h2><p class="say">One point for every answer nobody else had.</p><button class="btn" data-host="next">${v.round >= v.rounds ? 'Finish' : 'Next letter'}</button>`;
+  if (v.phase === 'write') h = `<p class="cat">Round ${v.round} · first to ${v.target} wins</p><div class="bigletter">${esc(v.letter)}</div><ol class="catlist">${v.categories.map((c, i) => `<li class="${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="muted">${v.doneCount} of ${v.total} finished · ★ counts double · matching answers don't count</p><button class="btn ghost" data-host="next">Pencils down</button>`;
+  if (v.phase === 'review' || v.phase === 'scores') {
+    const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = v.phase === 'review' ? 0.6 - ago : -99;
+    const totals = v.phase === 'scores' ? Object.fromEntries(v.scores.map(p => [p.name, p.gained])) : null;
+    h = `<p class="cat">Letter <b>${esc(v.letter)}</b> · ✓ point · <b>=</b> match · ✗ wrong letter · 👎 thumbs down · ★ double</p>
+      <div class="llgrid ${totals ? 'tot' : ''}" style="--cols:${v.categories.length};--rows:${v.rows.length}">
+        <div class="llh"></div>${v.categories.map((c, i) => `<div class="llh ${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</div>`).join('')}${totals ? '<div class="llh">Round</div>' : ''}
+        ${v.rows.map((r, j) => `<div class="llname" style="--on:${(t0 + j * STEP).toFixed(2)}s"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map((c, i) => `<div class="llcell ${c.st} ${i === v.star ? 'starred' : ''}" style="--on:${(t0 + j * STEP + 0.05 * i).toFixed(2)}s"><span>${esc(c.text || '—')}</span>${ICON[c.st] ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`).join('')}${totals ? `<div class="lltot">+${totals[r.name] || 0}</div>` : ''}`).join('')}
+      </div>
+      ${v.phase === 'review' ? `<p class="muted">Anything that doesn't fit? Thumbs down on your phone. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn" data-host="next">Score the round</button>`
+        : `<div class="lltarget">${v.scores.slice(0, 4).map(p => `<div><span>${esc(p.name)}</span><i style="--w:${Math.min(100, (p.score / v.target) * 100).toFixed(0)}%;--w0:${Math.min(100, (p.before / v.target) * 100).toFixed(0)}%"></i><b>${p.score}/${v.target}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.last ? 'Finish' : 'Next letter'}</button>`}`;
+  }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'review' || v.phase === 'scores' ? 'llwide' : ''}">${h}</div>${scores}</div>`;
 }
 
-// Keep what the player has typed if the screen redraws mid-round.
-let draft = { key: '', list: [] };
+// Keep what the player has typed if the screen redraws mid-round, and which category they are judging.
+let draft = { key: '', list: [] }, judging = { key: '', c: 0 };
 export function renderPhone(v, el, send) {
   let h = '';
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
+  const star = i => (i === v.star ? ' <i class="llstar">★ ×2</i>' : '');
   if (v.phase === 'write' && !v.done) {
     const key = v.letter + v.categories.join('|');
     if (draft.key !== key) draft = { key, list: v.mine.length ? [...v.mine] : v.categories.map(() => '') };
-    el.innerHTML = `<div class="phoneletter">${esc(v.letter)}</div><form id="lf2">${v.categories.map((c, i) => `<label for="c${i}">${esc(c)}</label><input id="c${i}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(draft.list[i] || '')}" placeholder="${esc(v.letter)}…">`).join('')}<button class="btn" type="submit">I'm done</button></form>`;
+    el.innerHTML = `<div class="phoneletter">${esc(v.letter)}</div><form id="lf2">${v.categories.map((c, i) => `<label for="c${i}">${esc(c)}${star(i)}</label><input id="c${i}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(draft.list[i] || '')}" placeholder="${esc(v.letter)}…">`).join('')}<button class="btn" type="submit">I'm done</button></form>`;
     const f = el.querySelector('#lf2');
     const list = () => [...f.querySelectorAll('input')].map(i => i.value);
     f.querySelectorAll('input').forEach((inp, i) => (inp.oninput = () => { draft.list[i] = inp.value; }));
@@ -197,9 +224,21 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.phase === 'write') h = `<div class="phoneletter">${esc(v.letter)}</div><h2>Done!</h2><p class="say">Waiting for everyone…</p>`;
-  else if (v.phase === 'review') h = `<p class="muted">Letter ${esc(v.letter)}</p><p class="tq small">${esc(v.cat)}</p><p>Yours: <b>${esc(v.mine[v.categories.indexOf(v.cat)] || '—')}</b> <span class="muted">${STATUS[v.myStatus]}</span></p><p class="muted">Tap 👎 if an answer doesn't fit:</p><div class="opts">${v.others.map(o => `<button class="opt ${o.vetoed ? 'on' : ''}" data-veto="${esc(o.pid)}">${esc(o.name)}: <b>${esc(o.text)}</b> ${o.vetoed ? '👎' : ''} <small class="muted">${STATUS[o.status]}</small></button>`).join('') || '<p class="muted">No other answers.</p>'}</div>`;
-  else if (v.phase === 'scores') h = `<h2 class="win">+${v.gained}</h2><p class="say">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
+  else if (v.phase === 'review') {
+    const key = v.letter + v.categories.join('|');
+    if (judging.key !== key) judging = { key, c: 0 };
+    const c = judging.c, col = v.grid[c] || [];
+    h = `<p class="muted">Letter ${esc(v.letter)} · judge every category</p>
+      <div class="lltabs">${v.categories.map((x, i) => `<button class="chip ${i === c ? 'on' : ''}" data-tab="${i}">${i + 1}${i === v.star ? '★' : ''}${v.grid[i].some(o => o.mine) ? '👎' : ''}</button>`).join('')}</div>
+      <p class="tq small">${esc(v.categories[c])}${star(c)}</p>
+      <p>Yours: <b>${esc(v.mine[c] || '—')}</b> <span class="muted">${ICON[v.myStatus[c]] || ''} ${STATUS[v.myStatus[c]]}</span></p>
+      <div class="opts llopts">${col.map(o => `<button class="opt ${o.mine ? 'on' : ''}" data-veto="${esc(o.pid)}"><b>${esc(o.text)}</b> <small class="muted">${esc(o.name)}${o.status !== 'ok' ? ' · ' + STATUS[o.status] : ''}</small> ${o.mine ? '👎' : ''}</button>`).join('') || '<p class="muted">No other answers here.</p>'}</div>
+      <p class="muted">Tap an answer that doesn't fit. ${c + 1 < v.categories.length ? '' : 'That\'s the last one.'}</p>
+      ${c + 1 < v.categories.length ? `<button class="btn ghost" data-tab="${c + 1}">Next category ›</button>` : ''}`;
+  }
+  else if (v.phase === 'scores') h = `<h2 class="win">+${v.gained}</h2><p class="say">${v.score} of ${v.target} points</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
   el.innerHTML = h;
-  el.querySelectorAll('[data-veto]').forEach(b => (b.onclick = () => send({ type: 'veto', who: b.dataset.veto })));
+  el.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => { judging.c = +b.dataset.tab; renderPhone(v, el, send); }));
+  el.querySelectorAll('[data-veto]').forEach(b => (b.onclick = () => { b.classList.toggle('on'); send({ type: 'veto', c: judging.c, who: b.dataset.veto }); }));
 }

@@ -15,10 +15,17 @@ assert.equal(G.judge(s, 1, 'p0'), 'ok');
 assert.equal(G.judge(s, 2, 'p0'), L === 'Z' ? 'ok' : 'letter');
 assert.equal(G.judge(s, 3, 'p0'), 'blank');
 assert.equal(G.judge(s, 5, 'p0'), 'dupe');      // "the Xog" vs "Xog"
-// veto: majority of the 3 other players
-s.c = 1; G.act(s, 'p1', { type: 'veto', who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'ok');
-G.act(s, 'p2', { type: 'veto', who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'veto');
-G.act(s, 'p2', { type: 'veto', who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'ok');   // toggles off
+// veto: majority of the 3 other players, any category while the whole board is up
+G.act(s, 'p1', { type: 'veto', c: 1, who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'ok');
+G.act(s, 'p2', { type: 'veto', c: 1, who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'veto');
+G.act(s, 'p2', { type: 'veto', c: 1, who: 'p0' }); assert.equal(G.judge(s, 1, 'p0'), 'ok');   // toggles off
+G.act(s, 'p2', { type: 'veto', c: 3, who: 'p0' }); assert.equal((s.vetoes['3|p0'] || []).length, 0);   // a blank can't be vetoed
+// the starred category counts double; the round's score lands once
+s.star = 1; G.hostAct(s, 'next'); assert.equal(s.phase, 'scores'); assert.equal(s.gained.p0, 2 + (G.judge(s, 4, 'p0') === 'ok' ? 1 : 0) + (G.judge(s, 2, 'p0') === 'ok' ? 1 : 0));
+// play to the target: someone at the target ends the game after the scores
+s.scores.p3 = s.target; G.hostAct(s, 'next'); assert.equal(s.phase, 'over');
+// the board shows every player's row and every category at once
+{ const t = G.setup(players); t.phase = 'review'; const v = G.tvView(t); assert.equal(v.rows.length, 4); assert.equal(v.rows[0].cells.length, 6); assert.ok(v.star >= 0 && v.star < 6); }
 let fails = 0;
 for (let g = 0; g < 1500; g++) {
   const n = 2 + (g % 11);
