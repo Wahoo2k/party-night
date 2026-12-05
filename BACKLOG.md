@@ -2020,3 +2020,17 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   games and Letter Lists. Trivia, Crowd Says, Spin & Solve, Fill in the Funny and Million Ladder keep their own length.
 - Checked: all tests; a whole Game Show Night with 4 bots and an autoplay phone in the browser (Rebus, Estimate, Bracket,
   then the final; banks added up as designed, no page errors). Not checked: on the real TV.
+
+## 2026-12-05 · Calmer launcher (Tom: "is the launcher too busy?", picked 1, 3, 4)
+- **Two buttons in the bar**: Settings and Surprise. Vs. the TV and Trophies moved into Settings → Room (Vs. the TV
+  still shows in the bar while it is on). "Already bought? / Have an account? Link this screen" is now a small link
+  under the room code. Twist, Prize capsules and Awards chips still appear only when they apply; Add a bot only on
+  `?local` test pages or with bots in the room.
+- **Players are the star**: bigger faces and names; only a player who just joined pops in (no re-pop of everyone when
+  the bar redraws). Empty room: "📱 Grab your phones and join in" in large type.
+- **Less decoration**: no drifting shapes behind the menu (`body.hubmode #backdrop`); the coloured dots taken off all
+  71 game boxes (`tools/boxcover.html`, redrawn with `node tools/boxes.mjs`).
+- Not changed (Tom wants to see it on the TV first): the live preview in the hero.
+- Checked: all tests; screenshots at 1920×1080 (empty, 4 players, 8 players) and 960×540 with 8 players (six faces,
+  then +2); Settings toggles Vs. the TV; the link opens the link sheet; no page errors. Not checked: the real TV, the
+  remote moving focus to the new link.

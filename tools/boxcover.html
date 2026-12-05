@@ -39,7 +39,7 @@ html,body{margin:0}body{width:1280px;height:965px;overflow:hidden;background:rad
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,#0004,#0000 40%)}.top .shade{background:linear-gradient(#fff3,#0000)}
 </style>
 <body><div class="floor"></div>
-<i class="dot" style="left:90px;top:120px;width:44px;height:44px;background:#FF5A4E"></i><i class="dot" style="right:120px;top:190px;width:30px;height:30px;background:#2ED3B7"></i><i class="dot" style="right:70px;bottom:210px;width:54px;height:54px;background:#FFC83D"></i><i class="dot" style="left:140px;bottom:150px;width:26px;height:26px;background:#2ED3B7"></i>
+<!-- dots removed 5 Dec: the launcher was busy -->
 <div class="scene"><div class="shadow"></div><div class="box" id="box"></div></div>
 <script type="module">
 const q = new URLSearchParams(location.search), id = q.get('id') || 'funny', all = await (await fetch('boxes.json')).json(), c = all[id];

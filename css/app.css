@@ -4802,3 +4802,23 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control]{--panel:#0f1233;--
 .pvstage[data-game=control],body.phone[data-g=control]{--panel:#0f1233;--line:#4957e9;--moon:#fa8989;--dim:#cbceeb}
 .tcard.tg-control h2{color:#fa8989}.ceremony[data-game=control] h2,.standings[data-game=control] h2{color:#fa8989}
 /* LOOKS:END */
+
+/* Launcher, calmer (5 Dec, Tom picked 1, 3, 4): two buttons in the bar, the players are the star, no drifting shapes.
+   Faces are bigger and only a player who just joined pops in. "Link this screen" is a small link under the code. */
+.hub .herobar .jface{animation:none;padding:6px 18px 6px 6px;gap:10px}
+.hub .herobar .jface.jnew{animation:jjoin .6s cubic-bezier(.2,1.6,.4,1)}
+.hub .herobar .jface i{width:clamp(40px,calc(4.4*var(--vw,1vw)),76px);font-size:clamp(24px,calc(2.6*var(--vw,1vw)),44px)}
+.hub .herobar .jface em{font-size:clamp(16px,calc(1.6*var(--vw,1vw)),28px)}
+.hub .jwait{font:700 clamp(16px,calc(1.7*var(--vw,1vw)),30px) Outfit,sans-serif;color:#fff4e0;animation:pulse 2.4s infinite}
+@keyframes jjoin{0%{transform:scale(.3) translateY(20px);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:none}}
+.jtext .jlink{justify-self:start;margin-top:4px;padding:2px 0;background:none;border:0;border-radius:6px;color:var(--dim);font:600 clamp(11px,calc(.9*var(--vw,1vw)),15px) Outfit,sans-serif;text-decoration:underline;cursor:pointer}
+.jtext .jlink:focus-visible,.jtext .jlink:hover{color:#fff;outline:2px solid #ffd166;outline-offset:2px}
+body.hubmode #backdrop{display:none}
+@media (max-height:700px){
+  .hub .herobar .jface{padding:3px 10px 3px 3px;gap:6px}
+  .hub .herobar .jface i{width:32px;font-size:19px}
+  .hub .herobar .jface em{font-size:14px}
+  .hub .jwait{font-size:15px}
+  .jtext .jlink{font-size:10.5px;margin-top:2px}
+}
+@media (prefers-reduced-motion:reduce){.hub .herobar .jface.jnew{animation:none}}
