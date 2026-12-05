@@ -12,6 +12,7 @@ import { smooth, watchFrames, nextMode } from './smooth.js';
 import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
+import { REMIND } from './games/guide.js';
 import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
@@ -735,7 +736,10 @@ function balanceTeams() {
   const t = teamPick();
   for (let k = 0; k < 2; k++) while (host.players.filter(p => t[p.pid] === k).length < 2) { const from = [...host.players].reverse().find(p => t[p.pid] === 1 - k); if (!from) break; t[from.pid] = k; }
 }
-const wantsIntro = () => host.settings.howto && !host.played?.[host.gameId] && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
+// "Explain it" on the join screen (Tom, 5 Dec): the How-to and the sample round again for a game this room has
+// played before, for new guests or a game not played in a while. It works even with How-to screens turned off.
+let explainFor = '';
+const wantsIntro = () => (explainFor === host.gameId || (host.settings.howto && !host.played?.[host.gameId])) && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
 const introReady = () => host.players.filter(p => !p.bot && !p.away).every(p => host.intro?.ready[p.pid]);
 // A walkthrough for the games that are hard to explain in words (Werewolf and friends). It shows a sample round on
 // the real game screens: a made-up group of players is run through the real rules by the bots, and the TV stops at
@@ -1598,6 +1602,9 @@ function startGame(again) {
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
   // First time this room plays the game: explain it and wait for everyone before anything starts.
   if (!host.intro && !again && (wantsIntro() || teamsStep())) { host.intro = { id: host.gameId, ready: {}, at: Date.now(), ...(wantsIntro() ? {} : { teamsOnly: true, walked: true }) }; if (sfx.on) play('whoosh'); return changed(); }   // the game's own theme sting plays when it actually starts
+  // A room that skips the How-to (it has played this game before) gets one sentence of reminder instead.
+  const explained = !!host.intro && !host.intro.teamsOnly; explainFor = '';
+  if (!explained && !again && REMIND[host.gameId] && host.settings.howto !== false && host.players.some(p => !p.bot)) say(REMIND[host.gameId]);
   host.intro = null;
   balanceTeams();
   host.paused = 0;
@@ -1679,6 +1686,7 @@ function hostAction(a) {
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
   if (a === 'twists') { host.settings.twists = host.settings.twists === false; save(); return render(); }
   if (a === 'sharp') { host.settings.sharp = host.settings.sharp === false; save(); return render(); }
+  if (a === 'explain') { explainFor = explainFor === host.gameId ? '' : host.gameId; if (sfx.on) play('lockin'); return render(); }
   if (a === 'howto') { host.settings.howto = !host.settings.howto; save(); return render(); }
   if (a === 'pause' && host.state) {
     if (!host.paused) { host.paused = Date.now(); stopAmbient(); say(hostLine('pause')); }
@@ -2071,7 +2079,7 @@ function renderLobby() {
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
-      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button><button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
+      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${host.played?.[host.gameId] ? `<button class="btn ghost small ${explainFor === host.gameId ? 'on' : ''}" data-host="explain">📖 Explain it${explainFor === host.gameId ? ': on' : ''}</button>` : ''}<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
       ${GAME_MODES[host.gameId] ? `<div class="row gameopts"><span class="muted">${esc(GAME_MODES[host.gameId].say)}</span><button class="btn ghost" data-host="mode:${GAME_MODES[host.gameId].to}">${esc(GAME_MODES[host.gameId].label)}</button></div>` : ''}
       ${g.meta.options?.length ? `<div class="row gameopts"><span class="muted">${esc(g.meta.name)} options</span>${g.meta.options.map(o => { const cur = host.opts?.[host.gameId]?.[o.id] ?? o.choices[0][0]; return `<button class="btn ghost" data-host="opt:${o.id}">${esc(o.name)}: ${esc((o.choices.find(c => c[0] === cur) || o.choices[0])[1])}</button>`; }).join('')}</div>` : ''}
       ${host.gameId === 'funny' ? `<p class="muted">✍️ Players can add their own prompts from their phones: <b>${(host.custom || []).length}</b> added.${(host.custom || []).length ? ' <button class="btn ghost small" data-host="clearprompts">Clear</button>' : ''}</p>` : ''}

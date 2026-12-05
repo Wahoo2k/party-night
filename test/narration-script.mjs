@@ -4,6 +4,7 @@
 // Outputs: audio/record-list.csv (id, voice, game, text), audio/SCRIPT.md (readable), audio/manifest.json (clips that exist).
 import { GAMES } from '../js/games/index.js';
 import { QUIPS } from '../js/quips.js';
+import { REMIND } from '../js/games/guide.js';
 import { sentences, clipId, voiceFor } from '../js/recorded.js';
 import fs from 'node:fs';
 const NAMES = ['Zorb', 'Quix', 'Vlux', 'Mirp', 'Jexx', 'Wynq', 'Olux', 'Pazk'];   // made-up names that are not part of any real word: 'Vlad' used to hide every line about Vladivostok, 'Jeff' every Jefferson
@@ -47,6 +48,8 @@ for (const [id, G] of Object.entries(GAMES)) {
 }
 // Fixed lines a game can say that bots may not reach in a run (Hot Potato's letters).
 for (const [id, G] of Object.entries(GAMES)) for (const line of G.EXTRA_LINES || []) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
+// The one-sentence reminders said when a game starts without its How-to (js/games/guide.js REMIND).
+for (const [id, line] of Object.entries(REMIND)) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
 // The walkthroughs' captions, read by each game's own narrator.
 for (const [id, G] of Object.entries(GAMES)) for (const b of G.meta.walk || []) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
 // Host banter and the platform's own lines.

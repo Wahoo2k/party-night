@@ -80,3 +80,36 @@ export const FACTS = {
   letters: ['3 to 8', 15, 'Brainy'], midnight: ['5 to 8', 10, 'Sneaky'], missions: ['6 to 9', 30, 'Sneaky'], mystery: ['5 to 8', 30, 'Sneaky'],
   straight: ['4 to 8', 10, 'Sneaky'], shade: ['2 to 10', 10, 'Quick'], split: ['5 to 10', 15, 'Silly'], wordhunt: ['5 to 8', 10, 'Sneaky'],
 };
+
+// REMIND: one sentence the host says when a game starts without its How-to (the room has played it before), so
+// regulars get a nudge without sitting through the rules (Tom, 5 Dec). Recorded clips, so a line is changed only when
+// that game's rules change. Launch and free games only for now; later packs get theirs once each game is polished.
+export const REMIND = {
+  funny: 'Write the funniest answers you can, then vote for your favorites.',
+  ducks: 'Swipe to toss your goats. Horn stands score big, and doubles count four times.',
+  quick: 'Pick your answer, then guess how your friend picked.',
+  potato: 'Name something for the next letter, then pass the bomb before it blows.',
+  bingo: 'Tap your squares as they are called, and hit Bingo when the pattern is done.',
+  gofish: 'Ask for an animal you hold. Four of a kind makes a set.',
+  blackjack: 'Get close to twenty-one without going over, and beat the dealer.',
+  hearts: 'Follow suit if you can. Hearts are bad, and the Queen of Spades is worse.',
+  rps: 'Throw what beats the whole room, not just one player.',
+  bluff: 'Write a fake that sounds true, then find the real answer.',
+  trivia: 'Buzz in fast, but a wrong answer costs you.',
+  sketch: 'Draw what you are given, guess what you see, and watch it fall apart.',
+  faker: 'Do what your phone says, out in the open, and catch the faker.',
+  fib: 'True or false, one tap, and streaks pay more.',
+  bowl: 'Same names every round: describe them, then one word, then act them out.',
+  doodle: 'Draw your title, write fake titles for the others, then find the real one.',
+  crowd: 'Guess the most popular answers. Three misses and the other team can steal.',
+  charades: 'Act it out with no talking and no pointing. Everyone else, shout your guesses.',
+  clash: 'Match the color or the symbol. First to empty their hand wins.',
+  sound: 'Pick two sounds that answer the prompt, then vote for the funniest pair.',
+  shade: 'Mix the color as close as you can. Closest wins.',
+  whosaid: 'Guess who said it, and keep them guessing about yours.',
+  spin: 'Call letters on your phone. Know the answer? Hit Solve it.',
+  bracket: 'Vote in every matchup, and call the champion early for a big bonus.',
+  werewolf: 'Villagers, find the wolves. Wolves, act natural.',
+  rebus: 'Type what the puzzle says. Faster answers score more.',
+  pindrop: 'Drop your pin as close as you can. A bullseye is worth a thousand.',
+};
