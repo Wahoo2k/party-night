@@ -61,6 +61,7 @@ export const SETS = [
   ['Smallest coin value to largest', [['Penny', '1 cent'], ['Nickel', '5 cents'], ['Dime', '10 cents'], ['Quarter', '25 cents'], ['Half dollar', '50 cents']]],
 ];
 
+export const REV = '2026-12-05';   // phones holding an older copy fetch this one (new scoring / comeback text)
 export const TIMES = { order: 40000, after: 7000 };
 const ROUNDS = 5, N = 5;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

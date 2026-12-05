@@ -16,6 +16,7 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
+export const REV = '2026-12-05';   // phones holding an older copy fetch this one (new scoring / comeback text)
 export const LIVES = 3, SURVIVOR = 1000, SHARED = 400, COMEBACK = 3;
 export const TIMES = { question: 20000, settle: 3400, after: 6000 };
 const BANK = [EASY, MEDIUM, HARD], LEVELS = ['Warm-up', 'Getting harder', 'Sudden trouble'], L = ['A', 'B', 'C', 'D'];
