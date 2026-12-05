@@ -4993,3 +4993,9 @@ label.wslie{color:#ffb4a8}
 .ladder.tower .rung.has .twin{background:#ffcf6b;box-shadow:24px 0 0 #ffcf6b,0 0 12px #ffcf6b99}
 .ladder.tower .rung.safe{border-left:4px solid #7fc8a9}
 .ladder.tower .rung.ground{background:#00000030}
+/* Memory Match race (5 Dec, everyone at once). */
+.mmrace{display:grid;gap:8px;max-width:900px;margin:10px auto}
+.mmrow{display:grid;grid-template-columns:auto 9ch 1fr 5ch;align-items:center;gap:12px;font:800 clamp(18px,calc(1.8*var(--vw,1vw)),30px) Outfit,sans-serif}
+.mmrow .mmface{width:clamp(36px,calc(3.6*var(--vw,1vw)),58px);aspect-ratio:1;display:block}
+.mmbar{height:22px;border-radius:99px;background:#0002;overflow:hidden}.mmbar span{display:block;height:100%;border-radius:99px;background:#7fc8a9;transition:width .4s}
+.mmrow.done .mmbar span{background:#ffcf6b}.mmrow em{font-style:normal;text-align:right}

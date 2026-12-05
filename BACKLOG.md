@@ -2313,3 +2313,13 @@ games being merged were not touched.
   spot." (recorded); the end says "That's the game." **New intro lines for Top Floor need a recording run (Tom's okay).**
 - Checked: all tests (Cross one out twice, the floor scores, 40 bot games of the Last one standing mode to the end);
   the tower drawn at 1280×720; the box. Not checked: a real TV.
+
+## 2026-12-05 · Memory Match rebuilt so everyone plays at once (Tom's 15:30 pick, step 2)
+- The TV shows the animal cards face up for 6 seconds ("Look closely!"), then every phone gets the same cards face
+  down and everyone finds pairs on their own phone at the same time (75 s). The TV shows the race: each player's
+  character and a bar of pairs found; 🏆 for the first to clear. Two rounds (6 pairs, then 8; Short: one round). A pair
+  is a point, clearing first is two more. Nobody waits for a turn any more.
+- Host: "Let's play Memory Match! Find two animals that are the same.", "Go!", "Time's up!", "Every pair is found!
+  What a memory!" (all recorded). It is in the free Kids' corner.
+- Checked: all tests (two phones flipping at once on their own boards, the first-to-clear bonus, no pictures leaking);
+  a browser run with bots through look, play and result at 360×740, no scrolling. Not checked: real phones with kids.
