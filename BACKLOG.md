@@ -2335,3 +2335,11 @@ games being merged were not touched.
 - Checked: all tests; in the browser with three phones: missions on, a claim from one phone shows on the TV and pings
   the others, the button stays during a Show of Hands game, points counted, no errors. Not checked: a real TV/phones
   over a whole evening.
+
+## 2026-12-05 · Crowd Says moved away from the TV show (Tom's 16:03/16:10 picks: poll bars, Nope stamp, two misses)
+- **Two misses**, then the other team may steal (was three strikes). The host no longer says "Strike one"; the steal
+  line is "Team Moon, put your heads together. One guess to steal the points." (recorded).
+- **Poll bars**: the board is one column of bars, each as long as its share of the top answer. Hidden bars show their
+  length (dashed, numbered, "?"), so the length is a hint; a found answer fills its bar in gold with its points.
+- **NOPE stamp**: a miss stamps NOPE across the guess card (no red X); the two miss marks under the board say NOPE.
+- How-to text updated. Checked: all tests; the board and the stamp drawn at 1280×720. Not checked: a real TV.

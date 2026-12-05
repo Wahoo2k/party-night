@@ -5013,3 +5013,16 @@ body.phone.typing #sidebtn{display:none}
 #sidesheet .sidebox{max-height:86svh;overflow:auto;padding:16px;border-radius:20px 20px 0 0;background:#1f2553;display:grid;gap:10px}
 #sidesheet h3{margin:0}.sidem{padding:10px;border-radius:12px;background:#ffffff10}.sidem span b{color:#ffc83d}.sidem .row{margin-top:8px;gap:8px}
 .sidefoul>div{padding:10px;border-radius:12px;background:#3a1030;margin-bottom:6px}.sidefoul em{display:block;opacity:.7;font-style:normal}
+/* Crowd Says poll bars and the NOPE stamp (5 Dec, Tom's picks from the design canvas). Each answer is a bar as long as
+   its share of the top answer; hidden bars show their length, dashed, with their number. */
+.cboard.cbars{grid-template-columns:1fr}
+.cboard.cbars .cslot{width:var(--len,100%);min-width:0;box-sizing:border-box;justify-content:space-between}
+.cboard.cbars .cslot.hid{justify-content:flex-start;background:#1a1f52;border:2px dashed #4b56b0;color:#c9c6f0}
+.cboard.cbars .cslot.hid .cnum{background:none;width:auto;height:auto;color:#c9c6f0}
+.cboard.cbars .cslot.hid::after{content:'?';margin-left:auto;font-weight:900;opacity:.6}
+.cboard.cbars .cslot.on{width:fit-content;min-width:var(--len,100%);max-width:100%;gap:16px}.cboard.cbars .cslot.on .ctext{flex:1}
+body.onstage[data-game=crowd] .cboard.cbars .cslot{min-height:56px;font-size:26px}
+.strikes.nopes span{width:auto;padding:0 12px;height:40px;font:900 20px/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;color:#3a4290;transform:rotate(-6deg)}
+.strikes.nopes span.on{color:var(--red);border-color:var(--red)}
+.cnope{position:absolute;padding:6px 30px;border:12px solid #ff5a4e;border-radius:22px;color:#ff5a4e;font:900 10rem/1 Rubik,system-ui;letter-spacing:.02em;transform:rotate(-14deg);opacity:0;text-shadow:0 6px 0 #6b0000;animation:cnope .45s cubic-bezier(.2,1.6,.4,1) var(--cd) both}
+@keyframes cnope{from{transform:rotate(-14deg) scale(2.6);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:1}}

@@ -1,5 +1,7 @@
 // Crowd Says: two teams try to name the most popular answers. A face-off decides who plays,
-// three strikes hands the other team one chance to steal. Our own name, look and phrasing.
+// two misses hand the other team one chance to steal. Our own name, look and phrasing. 5 Dec (Tom, to move it away
+// from the TV show it resembled): two misses instead of three, the board is a set of poll bars (a hidden bar's length
+// hints how popular it is), and a miss is a NOPE stamp on the guess card, no red X.
 import { esc } from '../ui.js';
 import { versusStage } from '../reveal.js';
 import { QUESTIONS } from './crowd-bank.js';
@@ -10,12 +12,14 @@ export const meta = {
   name: 'Crowd Says',
   min: 2,
   max: 16,
-  blurb: 'Two teams guess the most popular answers. Three strikes and you\'re out.',
+  blurb: 'Two teams guess the most popular answers. Two misses and the other team can steal.',
 };
 
 const ROUNDS = 4;            // last round is worth double
 export const TIMES = { faceoff: 20000, guess: 25000, steal: 25000, roundEnd: 7000, flash: 1800 };
 export const TEAMS = ['Team Sun', 'Team Moon'];
+export const MISSES = 2;   // misses before the other team may steal
+export const REV = '2026-12-05-bars';
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(a|an|the|my|some|your|their)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -150,7 +154,7 @@ function guess(s, pid, text, now) {
   } else {
     s.strikes++;
     event(s, 'strike');
-    if (s.strikes >= 3) { s.phase = 'steal'; s.deadline = now + TIMES.steal; }
+    if (s.strikes >= MISSES) { s.phase = 'steal'; s.deadline = now + TIMES.steal; }
     else s.deadline = now + TIMES.guess;
   }
 }
@@ -209,7 +213,7 @@ export function tick(s, now = Date.now()) {
 export function narration(s) {
   switch (s.phase) {
     case 'faceoff': return s.faceoffPair === 0 ? `${s.r === 0 ? 'Welcome to Crowd Says! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Face-off: ${s.facers.map(p => nameOf(s, p)).join(' versus ')}.` : `Nobody matched. Next face-off: ${s.facers.map(p => nameOf(s, p)).join(' versus ')}.`;
-    case 'steal': return `Three strikes! ${TEAMS[1 - s.control]}, put your heads together. One guess to steal the points.`;
+    case 'steal': return `${TEAMS[1 - s.control]}, put your heads together. One guess to steal the points.`;
     case 'roundEnd': return s.roundWinner === null ? 'Nobody takes the points this round.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`;
     case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Crowd Says!`;
   }
@@ -230,7 +234,7 @@ export function cue(s) {
 export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'board-ding', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
-  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', react: 'death', say: s.phase === 'play' || s.phase === 'steal' ? `Strike ${s.strikes}!` : '', delay: SHOUT_MS };
+  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', react: 'death', say: '', delay: SHOUT_MS };
   return null;
 }
 
@@ -245,7 +249,9 @@ export function botAct(v, rnd = Math.random) {
 
 // ---------- views ----------
 function boardOf(s, all) {
-  return question(s).a.map((a, i) => (all || s.revealed.includes(i) ? { text: a[0], pts: a[1] * mult(s), i, shown: s.revealed.includes(i) } : { i, hidden: true }));
+  const q = question(s).a, top = Math.max(1, ...q.map(a => a[1]));
+  // Every bar shows its length, the share of the top answer, even while hidden: the hint is part of the game.
+  return q.map((a, i) => ({ ...(all || s.revealed.includes(i) ? { text: a[0], pts: a[1] * mult(s), shown: s.revealed.includes(i) } : { hidden: true }), i, len: Math.round((100 * a[1]) / top) }));
 }
 
 // What real players typed this round, for the survey counts (see party-survey.sql). Bots are left out.
@@ -312,9 +318,9 @@ export function renderTV(v, el) {
   const slot = b => { const flip = !b.hidden && b.shown !== false && flips.includes(b.i), miss = b.shown === false;
     const cls = b.hidden ? 'hid' : `on ${miss ? 'missed' : flip ? 'cflipin' : 'still'}`;
     const st = flip ? `--cd:${wait + (flipGap[b.i] || 0)}ms` : miss ? `animation-delay:${wait + 700 + (missedK++) * 350}ms` : '';
-    return `<div class="cslot ${cls}" style="${st}"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
-  const boardHtml = `<div class="cboard" data-dingkey="shout-${shoutAt}"><div>${v.board.slice(0, half).map(slot).join('')}</div><div>${v.board.slice(half).map(slot).join('')}</div></div>`;
-  const strikes = `<div class="strikes">${[0, 1, 2].map(i => `<span class="${i < v.strikes ? 'on' : ''}">✕</span>`).join('')}</div>`;
+    return `<div class="cslot cbar ${cls}" style="${st}${st ? ';' : ''}--len:${Math.max(28, b.len || 0)}%"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
+  const boardHtml = `<div class="cboard cbars" data-dingkey="shout-${shoutAt}"><div>${v.board.map(slot).join('')}</div></div>`;
+  const strikes = `<div class="strikes nopes">${Array.from({ length: MISSES }, (_, i) => `<span class="${i < v.strikes ? 'on' : ''}">NOPE</span>`).join('')}</div>`;
   const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
   let status = '';
   if (v.phase === 'faceoff') status = `${v.facers.length === 2 ? versusStage(v.facers[0].name, v.facers[1].name, 'Face-off!') : ''}<p class="say">Face-off: ${v.facers.map(f => `<b class="tc${f.team}">${esc(f.name)}</b>${f.done ? ' ✓' : ''}`).join(' vs ')}</p><p class="muted">Type your answer on your phone. The higher answer wins control.</p>`;
@@ -325,7 +331,7 @@ export function renderTV(v, el) {
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
   const timer = ['faceoff', 'play', 'steal'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
   const h = `<p class="cat">Round ${v.r} of ${v.rounds}${v.double ? ' · <b>Double points</b>' : ''} · Pot <b>${v.pot}</b> ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${status}${log}${['faceoff', 'play', 'steal'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
-  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}${fresh.steal ? ' · steal' : ''}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? `<div class="cbigx">${'✕'.repeat(Math.max(1, fresh.list.length > 1 ? 1 : Math.min(3, fresh.strikes || 1)))}</div>` : ''}</div>` : '';
+  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}${fresh.steal ? ' · steal' : ''}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
   if (fresh) shoutSeen = fresh.id;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
   if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
@@ -339,7 +345,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Your team won!' : v.scores[0] === v.scores[1] ? 'It\'s a tie!' : 'Your team lost'}</h2>`;
   else if (v.phase === 'faceoff') h = head + (v.canAnswer ? form('Face-off! Name the most popular answer') : v.facing ? '<h2>Answer locked</h2>' : `<h2>Face-off</h2><p class="say">${v.facers.map(esc).join(' vs ')}</p>`);
-  else if (v.phase === 'play') h = head + found + (v.canAnswer ? form(`Your guess (${v.strikes} strike${v.strikes === 1 ? '' : 's'})`) : v.onControl ? `<h2>${esc(v.guesser)}'s guess</h2><p class="say">Help them out! You're up soon.</p>` : `<h2>${esc(v.guesser)} is guessing</h2><p class="say">Start thinking of a steal answer…</p>`);
+  else if (v.phase === 'play') h = head + found + (v.canAnswer ? form(`Your guess (${v.strikes} miss${v.strikes === 1 ? '' : 'es'} of ${MISSES})`) : v.onControl ? `<h2>${esc(v.guesser)}'s guess</h2><p class="say">Help them out! You're up soon.</p>` : `<h2>${esc(v.guesser)} is guessing</h2><p class="say">Start thinking of a steal answer…</p>`);
   else if (v.phase === 'steal') h = head + found + (v.canAnswer ? form('Steal! One guess for your whole team') : '<h2>The other team is stealing…</h2>');
   else if (v.phase === 'roundEnd') h = `${head}<h2>Round over</h2>`;
   el.innerHTML = h;
