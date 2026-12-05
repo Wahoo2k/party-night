@@ -1961,3 +1961,13 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Long game setting is read already (`opts.long`): 12 questions / 7 lists; short 5 / 3.
 - Checked: all tests (new trapdoor and tower tests: scoring, hidden answers, bots finish 250+ games); screenshots at
   TV size and on a small phone. Not checked: on the real TV and phones; no host lines recorded yet (silent); no box art.
+
+## 2026-12-05 · Game chooser on the onn TV (Tom: "did you review the landing page / game chooser?")
+- Measured with the test app, remote presses simulated (20 moves along and between rows), 45 s.
+- Found: (1) after each move the live preview was drawn 0.25 s later (0.2–0.3 s on the onn) while the remote was still
+  moving; (2) every picture loading in a card set off a full-screen re-fit; (3) the "Waiting for the first player…"
+  pulse made the TV restyle the whole menu every frame (idle 8 s: 479 restyles, main thread 31% busy; without: 8, 13%).
+- Fixed (Smooth mode where noted): preview waits until the highlight rests 1 s (Smooth); card/preview pictures no longer
+  re-fit; the waiting text holds still (Smooth).
+- Result: presses followed by a freeze over 0.15 s 6 → 3 of 20; frames over 100 ms 15 → 10; 52.7 → 54.8 fps.
+  Still ~0.1 s on a typical move (restyling the cards when the highlight moves). Not seen on Tom's TV by eye.
