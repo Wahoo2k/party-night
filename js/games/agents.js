@@ -1,16 +1,18 @@
 // Word Turf: two teams, a 5x5 board of words. Each team's captain sees which words are their team's
-// and gives a one-word clue plus a number. Teammates vote on their phones to pick words. Avoid the trap!
+// and gives a one-word clue plus a number. Teammates vote on their phones to pick words. Avoid the trap: it costs
+// your team its next turn (5 Dec, Tom; it used to lose the game).
 // (Codenames-style word association, with our own name and look.)
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
+export const REV = '2026-12-05-trap';
 export const meta = {
   walk: [
     { text: 'Here is how Word Turf works. It takes one minute.' },
     { phase: 'clue', text: 'There are two teams. Each team has a captain, who can see on their phone which words belong to their team.' },
     { phase: 'clue', text: 'The captain gives one word and a number. Ocean, two, means two of our words have to do with the ocean.' },
     { phase: 'guess', text: 'Teammates talk it over and tap the words they think the clue means. A right word keeps your turn going.' },
-    { text: 'The first team to find all its words wins. But tap the trap word, and your team loses on the spot.' },
+    { text: 'The first team to find all its words wins. Tap the trap word, and your team loses its next turn.' },
   ],
   id: 'agents',
   teams: true,   // players choose their side on the join screen
@@ -79,6 +81,7 @@ const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function endTurn(s, now) {
   s.turn = 1 - s.turn;
+  if (s.skip === s.turn && s.turnSkipped !== s.history.length) { s.turnSkipped = s.history.length; s.skip = null; s.turn = 1 - s.turn; s.skipped = true; } else s.skipped = false;   // the team that hit the trap sits out one turn
   s.clue = null;
   s.votes = {};
   s.phase = 'clue';
@@ -94,7 +97,7 @@ function reveal(s, i, now) {
   s.last = { i, word: s.words[i], key: k };
   s.history.push({ team: s.turn, word: s.words[i], key: k });
   event(s, k === s.turn ? 'hit' : k === 'x' ? 'trap' : 'miss');
-  if (k === 'x') return win(s, 1 - s.turn, 'trap');
+  if (k === 'x') { s.skip = s.turn; return endTurn(s, now); }   // 5 Dec (Tom): the trap costs a turn, not the game
   if (left(s, 0) === 0) return win(s, 0, 'found');
   if (left(s, 1) === 0) return win(s, 1, 'found');
   if (k !== s.turn) return endTurn(s, now);
@@ -156,7 +159,7 @@ export function tick(s, now = Date.now()) {
 
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every time
 export function narration(s) {
-  if (s.phase === 'clue') return s.history.length === 0 && !s.clue ? `Welcome to Word Turf! ${T(s)[s.turn]} goes first. Captains, check your phones for the secret key.` : `${T(s)[s.turn]}, your captain is thinking.`;
+  if (s.phase === 'clue') return s.history.length === 0 && !s.clue ? `Welcome to Word Turf! ${T(s)[s.turn]} goes first. Captains, check your phones for the secret key.` : `${s.lastEvent === 'trap' ? 'Oh no, the trap! ' : ''}${T(s)[s.turn]}, your captain is thinking.`;
   if (s.phase === 'guess' && s.lastEvent === 'clue') return `${s.clue.word}, ${s.clue.n}.`;
   if (s.phase === 'over') return s.why === 'trap' ? `Oh no, the trap! ${T(s)[s.winner]} wins!` : `${T(s)[s.winner]} found all their words and wins!`;
   return '';
@@ -214,7 +217,7 @@ export function tvView(s, now = Date.now()) {
     teams: T(s).map((name, t) => ({ name, left: left(s, t), spy: nameOf(s, s.spy[t]), members: s.players.filter(p => s.teamOf[p.pid] === t && p.pid !== s.spy[t]).map(p => p.name) })),
     endVotes: Object.values(s.votes).filter(v => v === 'end').length,
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
-    winner: s.winner, why: s.why, last: s.last,
+    winner: s.winner, why: s.why, last: s.last, skipped: !!s.skipped && s.lastEvent === 'trap' ? T(s)[1 - s.turn] : null,
   };
 }
 
@@ -239,10 +242,11 @@ export function phoneView(s, pid) {
 const KEY_CLASS = k => (k === 0 ? 'k0' : k === 1 ? 'k1' : k === 'x' ? 'kx' : k === 'n' ? 'kn' : '');
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'over' || v.why !== 'trap');
-  const side = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.turn === i && v.phase !== 'over' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.left}</div><p class="muted small">words left</p><div class="tmfaces">${[t.spy, ...(t.members || [])].map((n, k) => `<i class="lchip tmf ${k === 0 ? 'spy' : ''}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div><p class="small">Spymaster: <b>${esc(t.spy)}</b></p><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
+  const side = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.turn === i && v.phase !== 'over' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.left}</div><p class="muted small">words left</p><div class="tmfaces">${[t.spy, ...(t.members || [])].map((n, k) => `<i class="lchip tmf ${k === 0 ? 'spy' : ''}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div><p class="small">Captain: <b>${esc(t.spy)}</b></p><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
   const grid = `<div class="agrid">${v.board.map(b => `<div class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : ''} ${v.phase === 'over' && !b.revealed ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.last && v.last.i === b.i ? 'flipnow' : ''}"><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.map(esc).join(', ')}</small>` : ''}</div>`).join('')}</div>`;
   let status = '';
-  if (v.phase === 'clue') status = `<p class="say"><b class="tc${v.turn}">${esc(v.teams[v.turn].name)}</b>: ${esc(v.teams[v.turn].spy)} is thinking of a clue…</p><p class="muted center">The captain sees which words belong to the team and types one word that links some of them.</p>`;
+  if (v.phase === 'clue' && v.skipped) status = `<p class="say trapnote">🕳️ The trap! <b>${esc(v.skipped)}</b> loses a turn.</p>`;
+  if (v.phase === 'clue') status += `<p class="say"><b class="tc${v.turn}">${esc(v.teams[v.turn].name)}</b>: ${esc(v.teams[v.turn].spy)} is thinking of a clue…</p><p class="muted center">The captain sees which words belong to the team and types one word that links some of them.</p>`;
   if (v.phase === 'guess') status = `<div class="clueline"><span class="tc${v.turn}">${esc(v.teams[v.turn].name)}</span><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i><small>${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left${v.endVotes ? ` · ${v.endVotes} want to stop` : ''}</small></div><p class="muted center">${esc(v.teams[v.turn].name)}: on your phones, tap the ${v.clue.n} word${v.clue.n === 1 ? '' : 's'} you think go${v.clue.n === 1 ? 'es' : ''} with “${esc(v.clue.word)}”.</p>`;
   if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : 'All words found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const ctl = v.phase === 'over' ? '' : `<button class="btn ghost" data-host="next">End ${esc(v.teams[v.turn].name)}'s turn</button>`;

@@ -2367,3 +2367,11 @@ games being merged were not touched.
   lines play. **Lines about safes and the appraiser need a recording run.** The game's name still says "Case": a rename
   is Tom's call (and the attorney's).
 - Checked: all tests; the offer screen at 1280×720. Not checked: a real TV.
+
+## 2026-12-05 · Word Turf light changes (Tom's 16:10 pick)
+- The TV's team cards said "Spymaster": now "Captain" everywhere. **The trap word costs a turn** instead of the game:
+  the turn ends and that team sits out its next turn ("🕳️ The trap! … loses a turn"; host: "Oh no, the trap!",
+  recorded). How-to and walkthrough text updated (the walkthrough sentence about the trap would need a new clip).
+- Own colours: Sun cards gold, Moon cards violet (no red/blue), the trap a dark teal pit with 🕳️ (no skull). Moon's
+  team colour is a lighter violet everywhere.
+- Checked: all tests. Not checked: a real TV.
