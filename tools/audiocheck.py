@@ -140,11 +140,16 @@ def run(args):
         from faster_whisper import WhisperModel
         model = WhisperModel(args.model, device='cpu', compute_type='int8')
         todo = [(fid, p) for kind, fid, p in files if kind == 'voice' and fid in script
-                and cache[fid].get('stt_hash') != cache[fid]['hash']]
+                and (cache[fid].get('stt_hash') != cache[fid]['hash'] or str(cache[fid].get('heard', '')).startswith('[error'))]
         print(f'transcribing {len(todo)} host lines', file=sys.stderr)
         for k, (fid, p) in enumerate(todo):
             try:
-                segs, _ = model.transcribe(p, language='en', beam_size=1, vad_filter=False,
+                # Decoded here with ffmpeg (16 kHz mono) rather than by the library's own decoder, which breaks
+                # when its audio package updates (5 Dec: every line failed on GitHub's machines).
+                import numpy as np
+                pcm = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', p, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'],
+                                     capture_output=True).stdout
+                segs, _ = model.transcribe(np.frombuffer(pcm, dtype=np.float32), language='en', beam_size=1, vad_filter=False,
                                            initial_prompt=None, condition_on_previous_text=False)
                 heard = ' '.join(s.text.strip() for s in segs).strip()
             except Exception as e:  # noqa
@@ -152,7 +157,8 @@ def run(args):
                 if k < 3:
                     print('speech-to-text failed on', fid, repr(e), file=sys.stderr)
             cache[fid]['heard'] = heard
-            cache[fid]['stt_hash'] = cache[fid]['hash']
+            if not heard.startswith('[error'):
+                cache[fid]['stt_hash'] = cache[fid]['hash']
             if k % 200 == 0:
                 print(f'  {k}/{len(todo)}', file=sys.stderr)
                 json.dump(cache, open(cache_p, 'w'))
