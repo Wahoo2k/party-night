@@ -2375,3 +2375,15 @@ games being merged were not touched.
 - Own colours: Sun cards gold, Moon cards violet (no red/blue), the trap a dark teal pit with 🕳️ (no skull). Moon's
   team colour is a lighter violet everywhere.
 - Checked: all tests. Not checked: a real TV.
+
+## 2026-12-05 · The smaller look-alike changes (accepted as proposed, Tom 16:10)
+- **Trivia Board**: our own point steps, 150 / 300 / 450 / 600 (was 100–400), and our own names: the hidden bet tile
+  is the **Hot Tile** and the final is **Last Call** (TV, phones, how-to). The two host lines that named them are
+  silent until a recording run.
+- **Trapdoor**: already keeps coins and four doors on every question; nothing to change (comment updated).
+- **Don't Say It**: cards show three forbidden words; before each turn the other team **bans one word of their own**
+  for the whole turn (typed on their phones while the turn gets ready; first one in counts), shown on the clue-giver's
+  card as "(their ban)" and on the TV. Four in all, never five. A slip plays a stamp, no buzzer.
+- **Mind Meld**: scores by distance (10 for dead on, one less for every 2 off, nothing past 20) instead of 4-3-2
+  bands; the reveal shows one glow fading from the target instead of numbered bands. A mind meld is everyone on 6+.
+- Checked: all tests (updated for the new numbers). Not checked: a real TV.

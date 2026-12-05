@@ -1,5 +1,6 @@
 // Trivia Board: pick a category and point value, race to buzz in on your phone, type your answer.
-// One hidden Wager Tile, then a Final Bet round for everyone. Our own name, look and phrasing.
+// One hidden Hot Tile, then a Last Call round for everyone. Our own name, look and phrasing. 5 Dec (Tom): our own
+// point steps (150 to 600) and our own names for the bet tile (Hot Tile) and the final (Last Call).
 import { esc } from '../ui.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
@@ -15,14 +16,14 @@ export const meta = {
 // Lobby choice (5 Dec): how hard the board is. Standard and Hard are written for adults; Easy is the old family board.
 meta.options = [{ id: 'level', name: 'Questions', choices: [['standard', 'Standard'], ['easy', 'Easy · family'], ['hard', 'Hard'], ['mixed', 'Mixed']] }];
 
-export const VALUES = [100, 200, 300, 400];
+export const VALUES = [150, 300, 450, 600];
 const COLS = 4;
 // Put on the spot (Tom, 30 Nov): once a game each player can skip the buzzers and make someone else answer.
 // Right: they get the points as usual. Wrong: they lose nothing, and the caller gets half the clue's value.
 export const SPOTS = 1;
 // The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
 export const TIMESUP = ['buzz', 'answer', 'finalAnswer', 'finalWager'];
-export const REV = '2026-12-01-numpad';
+export const REV = '2026-12-05-hottile';
 export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 4500, wager: 20000, finalWager: 30000, finalAnswer: 35000, finalStep: 4500 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -66,7 +67,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   if (pool.length < cols) pool = all;
   const cats = shuffle(pool, rnd).slice(0, cols);
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
-  // The wager tile hides somewhere outside the cheapest row.
+  // The Hot Tile hides somewhere outside the cheapest row.
   const wager = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
   // Twist: one more hidden tile pays double for a right answer (a miss still costs only the face value).
   let bonus = wager; while (bonus.c === wager.c && bonus.r === wager.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
@@ -268,9 +269,9 @@ export function narration(s) {
   switch (s.phase) {
     case 'pick': return left(s) === s.cats.length * VALUES.length ? `Welcome to Trivia Board! ${nameOf(s, s.picker)}, pick a category on your phone.` : (left(s) % 3 === 1 ? '' : `${nameOf(s, s.picker)}, ${PICK_LINES[left(s) % PICK_LINES.length]}`);   // varied, and not every time (Tom's flag, 1 Dec)
     case 'read': return clue(s).q;
-    case 'wager': return `You found the Wager Tile! ${nameOf(s, s.picker)}, how much will you bet?`;
+    case 'wager': return `You found the Hot Tile! ${nameOf(s, s.picker)}, how much will you bet?`;
     case 'reveal': return s.revealRight ? '' : `The answer was ${clue(s).a[0]}.`;
-    case 'finalWager': return `Time for the Final Bet. The category is ${final(s).cat}. Everyone, place your bet on your phone.`;
+    case 'finalWager': return `Time for the Last Call. The category is ${final(s).cat}. Everyone, place your bet on your phone.`;
     case 'finalAnswer': return final(s).q;
     case 'over': { const w = [...s.players].sort((a, b) => s.scores[b.pid] - s.scores[a.pid])[0]; return `${w.name} wins Trivia Board!`; }
   }
@@ -281,8 +282,8 @@ export function cue(s) {
   switch (s.phase) {
     case 'pick': return left(s) === s.cats.length * VALUES.length ? { sound: 'join', wait: 800, title: 'Trivia Board', sub: 'Buzz in on your phone' } : null;
     case 'read': return { sound: 'vote', wait: 300 };
-    case 'wager': return { sound: 'win', wait: 1200, title: 'Wager Tile!', sub: 'Bet it all?', tone: 'dawn' };
-    case 'finalWager': return { sound: 'drumroll', wait: 2000, title: 'Final Bet', sub: final(s).cat, tone: 'night' };
+    case 'wager': return { sound: 'win', wait: 1200, title: 'Hot Tile!', sub: 'Bet it all?', tone: 'dawn' };
+    case 'finalWager': return { sound: 'drumroll', wait: 2000, title: 'Last Call', sub: final(s).cat, tone: 'night' };
     case 'finalAnswer': return { sound: 'vote', wait: 400 };
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Trivia champion', tone: 'dawn', fx: 'confetti' };
   }
@@ -386,12 +387,12 @@ export function renderTV(v, el) {
   if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div><p class="muted">Get ready to buzz…</p>`, 'zoom');
   if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div><p class="say buzzopen">Buzz in now! <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
   if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div>${v.spotBy ? `<p class="spotby">🎯 ${esc(v.spotBy)} put</p>` : ''}<div class="buzzed">${esc(v.buzzer)}</div><p class="say">${v.spotBy ? 'on the spot! Wrong costs them nothing; ' + esc(v.spotBy) + ' gets half.' : 'is answering…'} <span class="clock">${v.left}</span></p>`);
-  if (v.phase === 'wager') h = `<div class="tclue zoom wagercard"><h2>Wager Tile!</h2><p class="say">${esc(v.picker)} is placing a bet on <b>${esc(v.cat)}</b>.</p><p class="clock">${mmss(v.left)}</p></div>`;
+  if (v.phase === 'wager') h = `<div class="tclue zoom wagercard"><h2>Hot Tile!</h2><p class="say">${esc(v.picker)} is placing a bet on <b>${esc(v.cat)}</b>.</p><p class="clock">${mmss(v.left)}</p></div>`;
   if (v.phase === 'reveal') h = card(`<div class="tq">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ${a.half ? `✗ on the spot · ${esc(a.byName || '')} +${pts(a.half)}` : `✗ −${pts(a.amt)}`}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : v.last.half ? `✗ on the spot · ${esc(v.last.byName || '')} +${pts(v.last.half)}` : `✗ −${pts(v.last.amt)}`}</div>` : '<div class="judge">Nobody got it.</div>'}<div class="tanswer">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
-  if (v.phase === 'finalWager') h = `<div class="tclue zoom"><p class="tcl-cat">Final Bet</p><div class="tq">${esc(v.final.cat)}</div><p class="say">Everyone bet on your phone, from 0 up to your score.</p><div class="meter"><span style="width:${(100 * v.betsIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
-  if (v.phase === 'finalAnswer') h = `<div class="tclue"><p class="tcl-cat">Final Bet · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone.</p><div class="meter"><span style="width:${(100 * v.answersIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
+  if (v.phase === 'finalWager') h = `<div class="tclue zoom"><p class="tcl-cat">Last Call</p><div class="tq">${esc(v.final.cat)}</div><p class="say">Everyone bet on your phone, from 0 up to your score.</p><div class="meter"><span style="width:${(100 * v.betsIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
+  if (v.phase === 'finalAnswer') h = `<div class="tclue"><p class="tcl-cat">Last Call · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone.</p><div class="meter"><span style="width:${(100 * v.answersIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
   if (v.phase === 'finalReveal' || v.phase === 'over') {
-    h = `<div class="tclue"><p class="tcl-cat">Final Bet · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="tanswer">Answer: <b>${esc(v.final.answer)}</b></div><div class="reveals">${(v.finalShown || []).map(f => `<div class="rv ${f.right ? 'truth' : 'lie'}"><div class="rv-text">${esc(f.name)}: “${esc(f.text)}”</div><div class="rv-tag">${f.right ? '+' : '−'}${pts(f.bet)}</div></div>`).join('')}</div></div>`;
+    h = `<div class="tclue"><p class="tcl-cat">Last Call · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="tanswer">Answer: <b>${esc(v.final.answer)}</b></div><div class="reveals">${(v.finalShown || []).map(f => `<div class="rv ${f.right ? 'truth' : 'lie'}"><div class="rv-text">${esc(f.name)}: “${esc(f.text)}”</div><div class="rv-tag">${f.right ? '+' : '−'}${pts(f.bet)}</div></div>`).join('')}</div></div>`;
     if (v.phase === 'over') h += `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
     else h += '<button class="btn ghost" data-host="next">Next</button>';
   }
@@ -411,12 +412,12 @@ export function renderPhone(v, el, send) {
   } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.value && v.isPicker && v.phase === 'answer' ? 'Your answer' : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Answer</button></form>`;
   else if (v.phase === 'answer' && v.spotBy) h = `${top}<h2>🎯 ${esc(v.buzzer)} is on the spot</h2><p class="say">${v.mySpot ? 'Your call! Half the points to you if they miss.' : `${esc(v.spotBy)} picked them.`}</p>`;
   else if (v.phase === 'answer') h = `${top}<h2>${esc(v.buzzer)} buzzed in</h2><p class="say">Fingers crossed they're wrong…</p>`;
-  else if (v.phase === 'wager' && v.isPicker) h = `<h2>Wager Tile!</h2><p class="say">Category: <b>${esc(v.cat)}</b></p><form id="wf"><label for="bet">Bet 5 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="5" max="${v.maxBet}" step="5" value="${Math.min(v.maxBet, Math.max(100, Math.round(v.score / 2 / 100) * 100))}" required><button class="btn" type="submit">Lock in bet</button></form>`;
-  else if (v.phase === 'wager') h = `<h2>Wager Tile!</h2><p class="say">${esc(v.picker)} is betting.</p>`;
+  else if (v.phase === 'wager' && v.isPicker) h = `<h2>Hot Tile!</h2><p class="say">Category: <b>${esc(v.cat)}</b></p><form id="wf"><label for="bet">Bet 5 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="5" max="${v.maxBet}" step="5" value="${Math.min(v.maxBet, Math.max(100, Math.round(v.score / 2 / 100) * 100))}" required><button class="btn" type="submit">Lock in bet</button></form>`;
+  else if (v.phase === 'wager') h = `<h2>Hot Tile!</h2><p class="say">${esc(v.picker)} is betting.</p>`;
   else if (v.phase === 'reveal') h = `${top}<h2>${v.last ? (v.last.right ? '<span class="win">Correct!</span>' : '<span class="lose">Not quite</span>') : 'Answer'}</h2><p class="say">${esc(v.answer)}</p><p class="muted">Your score: ${pts(v.score)}</p>`;
-  else if (v.phase === 'finalWager' && v.bet === undefined) h = `<h2>Final Bet</h2><p class="say">Category: <b>${esc(v.fcat)}</b></p><form id="fw"><label for="bet">Bet 0 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="5" value="${Math.floor(v.maxBet / 2)}" required><button class="btn" type="submit">Lock in bet</button></form>`;
+  else if (v.phase === 'finalWager' && v.bet === undefined) h = `<h2>Last Call</h2><p class="say">Category: <b>${esc(v.fcat)}</b></p><form id="fw"><label for="bet">Bet 0 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="5" value="${Math.floor(v.maxBet / 2)}" required><button class="btn" type="submit">Lock in bet</button></form>`;
   else if (v.phase === 'finalWager') h = `<h2>Bet locked: ${pts(v.bet)}</h2><p class="say">Waiting for everyone…</p>`;
-  else if (v.phase === 'finalAnswer' && v.answered === undefined) h = `<p class="muted">Final Bet · ${esc(v.fcat)} · you bet ${pts(v.bet)}</p><p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Your answer</label><input id="ans" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Lock it in</button></form>`;
+  else if (v.phase === 'finalAnswer' && v.answered === undefined) h = `<p class="muted">Last Call · ${esc(v.fcat)} · you bet ${pts(v.bet)}</p><p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Your answer</label><input id="ans" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Lock it in</button></form>`;
   else if (v.phase === 'finalAnswer') h = `<h2>Answer locked</h2><p class="say">“${esc(v.answered)}”</p>`;
   else if (v.phase === 'finalReveal') h = '<h2>Watch the TV!</h2>';
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;

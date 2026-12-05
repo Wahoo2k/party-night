@@ -21,7 +21,7 @@ export const meta = {
 export const REV = '2026-12-05';
 export const COINS = 10, PER_COIN = 100, FINAL = 2;
 export const TIMES = { place: 30000, step: 1700, land: 2200, after: 4500 };
-// The questions: [question, right answer, three wrong]. Borrowed from the Million Ladder bank, easier levels only.
+// The questions: [question, right answer, three wrong]. Borrowed from the Top Floor bank, easier levels only.
 const POOL = [...L1.map(q => [q, 1]), ...L2.map(q => [q, 2]), ...L3.map(q => [q, 3])];
 const LEVEL_PLAN = [1, 1, 2, 2, 2, 3, 3, 3];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

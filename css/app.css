@@ -5067,3 +5067,9 @@ body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:cente
 .gotfly.k0{background:#ffc83d;color:#2a1d05}.gotfly.k1{background:#9b6bff;color:#fff}.gotfly.kx{background:#0f3a3a;color:#7fe0d0}
 .team.t1 h3,.tc1{color:#c4a8ff}
 .trapnote{color:#7fe0d0}
+/* Don't Say It: the other team's banned word for the turn (5 Dec). */
+.tban span.teamban{background:#ffe1dc;color:#a8261c}.tban span.teamban small{font-size:.55em;font-weight:700;opacity:.7}
+.banform{display:grid;gap:6px;margin:10px 0;padding:10px;border-radius:12px;background:#ffffff0d}.banline b{color:#ff8a7a}
+/* Mind Meld scores by distance (5 Dec): a glow that fades away from the target instead of point bands. */
+.mglow{position:absolute;top:0;bottom:0;background:radial-gradient(ellipse 50% 140% at 50% 50%,#ffcf6bee 0,#ffcf6b88 35%,#ffcf6b00 100%);pointer-events:none}
+.stage.enter .mglow{animation:bandopen .7s 1.5s cubic-bezier(.2,.8,.2,1) both}

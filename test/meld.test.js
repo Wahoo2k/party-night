@@ -1,6 +1,6 @@
 import * as G from '../js/games/meld.js';
 import assert from 'node:assert';
-assert.equal(G.pointsFor(50, 50), 4); assert.equal(G.pointsFor(59, 50), 3); assert.equal(G.pointsFor(35, 50), 2); assert.equal(G.pointsFor(30, 50), 0);
+assert.equal(G.pointsFor(50, 50), 10); assert.equal(G.pointsFor(59, 50), 5); assert.equal(G.pointsFor(35, 50), 2); assert.equal(G.pointsFor(30, 50), 0); assert.equal(G.pointsFor(71, 50), 0);   // by distance (5 Dec)
 assert.ok(!G.cleanClue('about 40').ok); assert.ok(G.cleanClue('A warm bath').ok);
 let fails = 0;
 for (let g = 0; g < 800; g++) {
@@ -23,6 +23,6 @@ G.act(s, s.psychic, { type: 'clue', text: 'A warm bath' });
 const others = ps.filter(p => p.pid !== s.psychic);
 G.act(s, others[0].pid, { type: 'lock', v: s.target }); assert.equal(s.phase, 'guess');
 G.act(s, others[1].pid, { type: 'dial', v: 0 }); G.act(s, others[1].pid, { type: 'lock', v: 0 }); assert.equal(s.phase, 'reveal');
-assert.equal(s.scores[others[0].pid], 4);
+assert.equal(s.scores[others[0].pid], 10);
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);

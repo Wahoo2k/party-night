@@ -4,6 +4,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
 
+export const REV = '2026-12-05-distance';
 export const meta = {
   id: 'meld',
   name: 'Mind Meld',
@@ -24,10 +25,11 @@ export const SCALES = [
   ['Fake', 'Real'], ['Bad sport to watch', 'Great sport to watch'], ['Least fun at a party', 'Most fun at a party'], ['Bad superhero name', 'Great superhero name'],
 ];
 export const TIMES = { clue: 75000, guess: 45000, reveal: 9000 };
-const BANDS = [[4, 4], [9, 3], [15, 2]];   // within N points of the target -> points
+// Scoring by distance (5 Dec, Tom: no 2-3-4 bands): 10 for dead on, one point less for every 2 off, nothing past 20.
+export const MAXPTS = 10, REACH = 20;
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const pointsFor = (g, t) => { const d = Math.abs(g - t); const b = BANDS.find(([n]) => d <= n); return b ? b[1] : 0; };
+export const pointsFor = (g, t) => Math.max(0, MAXPTS - Math.round(Math.abs(g - t) / 2));
 
 export function cleanClue(t) {
   const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -68,7 +70,7 @@ function reveal(s, now) {
   const avg = list.length ? list.reduce((a, x) => a + x.pts, 0) / list.length : 0;
   const psy = Math.round(avg);
   s.scores[s.psychic] += psy;
-  const meld = list.length > 0 && list.every(x => x.pts >= 3);
+  const meld = list.length > 0 && list.every(x => x.pts >= 6);
   s.result = { list, psy, meld };
   s.phase = 'reveal'; s.round++;
   s.deadline = now + TIMES.reveal;
@@ -117,7 +119,7 @@ export function narration(s) {
   const [L, R] = scale(s) || [];
   if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Mind Meld! ${nameOf(s, s.psychic)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.psychic)}, you're the mind reader. ${L} to ${R}.`;
   if (s.phase === 'guess') return `The clue is: ${s.clue}. Set your dials!`;
-  if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts === 4) ? `Bullseye for ${s.result.list.filter(x => x.pts === 4).map(x => x.name).join(' and ')}!` : '');
+  if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? `Bullseye for ${s.result.list.filter(x => x.pts >= 9).map(x => x.name).join(' and ')}!` : '');
   if (s.phase === 'over') return `${ranking(s)[0].name} reads minds best!`;
   return '';
 }
@@ -157,7 +159,8 @@ export function phoneView(s, pid) {
 
 // ---------- the scale bar ----------
 function bar(scaleLR, { target, marks = [], big = false } = {}) {
-  const bands = target === undefined ? '' : BANDS.slice().reverse().map(([n, p]) => `<div class="mband b${p}" style="left:${Math.max(0, target - n)}%;width:${Math.min(100, target + n) - Math.max(0, target - n)}%"><span>${p}</span></div>`).join('') + `<div class="mtarget" style="left:${target}%"></div>`;
+  // One glow that fades with distance from the target (our own look, no bands).
+  const bands = target === undefined ? '' : `<div class="mglow" style="left:${target - REACH}%;width:${2 * REACH}%"></div><div class="mtarget" style="left:${target}%"></div>`;
   const pins = [...marks].sort((x, y) => x.g - y.g).map((m, i) => `<div class="mpin ${m.cls || ''}" style="left:${m.g}%;--d:${i * 0.12}s;margin-top:${(i % 3) * 34}px"><b>${esc(m.label)}</b></div>`).join('');
   return `<div class="mscale ${big ? 'mbig' : ''}"><div class="mlabels"><span>${esc(scaleLR[0])}</span><span>${esc(scaleLR[1])}</span></div><div class="mbar">${bands}${pins}</div></div>`;
 }
