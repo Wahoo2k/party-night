@@ -38,3 +38,5 @@ for (let g = 0; g < 250; g++) {
   if (st.phase !== 'over') fails++;
 }
 console.log('tower fails', fails); process.exit(fails ? 1 : 0);
+// US-content filter: no U.S.-only lists when opts.noUS
+for (let g = 0; g < 50; g++) { const s2 = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random, null, { noUS: true, long: true }); assert.ok(s2.lists.every(i => !LISTS[i].us)); assert.equal(s2.lists.length, 7); }

@@ -41,11 +41,12 @@ export function floorFor(list, guess, have = []) {
   return fresh ?? (hits.length ? -2 : -1);   // -2: right, but already found
 }
 
+// opts.noUS (the US-content filter) leaves out lists marked us.
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const n = opts.short ? 3 : opts.long ? 7 : 5;
   const f = freshOrder(LISTS.length, prev, n, rnd);
   const s = {
-    game: 'tower', players: players.map(p => ({ pid: p.pid, name: p.name })), lists: f.order.slice(0, n), seenIdx: f.seenIdx, i: 0, round: 0,
+    game: 'tower', players: players.map(p => ({ pid: p.pid, name: p.name })), lists: f.order.filter(i => !(opts.noUS && LISTS[i].us)).slice(0, n), seenIdx: f.seenIdx, i: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
   };
   begin(s, Date.now());
