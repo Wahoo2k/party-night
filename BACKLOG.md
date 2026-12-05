@@ -1917,3 +1917,11 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   refreshes, music starts over" on the menu; our pushes this morning were the likely trigger).
 - A to Boom: `boom` added to audio/SFX.md for recorded explosions (4 takes).
 - Checked: all tests. Not checked: any of it on screen (no local browser run in this session), on the TV, or by ear.
+
+## 2026-12-05 · Explaining games again (Tom chose option 1; button now, reminders for launch and free games only)
+- **📖 Explain it** on the join screen of any game the room has played before: the How-to (and the sample round for
+  the 9 walkthrough games) plays at the next start, even with How-to screens off. Checked in a browser: button shows,
+  toggles, the How-to plays.
+- **One-line reminder** when a game starts without its How-to: `REMIND` in js/games/guide.js, 27 launch/free games;
+  said only when How-to screens are on. Later packs get theirs once each game is polished. Recorded with the other
+  94 new lines (3,306 chars; includes Room Meter "past midnight" and new Hue Knew? lines). Not heard by ear.
