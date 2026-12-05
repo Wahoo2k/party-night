@@ -169,7 +169,8 @@ export const L3 = [
   ['Which planet is the hottest in our solar system?', 'Venus', 'Mercury', 'Mars', 'Jupiter'],
   ['What is the capital of Canada\'s largest province by area, Quebec?', 'Quebec City', 'Montreal', 'Ottawa', 'Toronto'],
 ];
-// L4: hard
+// L4: hard. L4 and L5 were checked 5 Dec 2026 against a second source (Wikipedia, one page per fact); two reworded:
+// the islands question now names Sweden's own 2013 count, and Angel Falls is the tallest uninterrupted waterfall.
 export const L4 = [
   ['What is the capital of New Zealand?', 'Wellington', 'Auckland', 'Christchurch', 'Sydney'],
   ['Who was the second President of the United States?', 'John Adams', 'Thomas Jefferson', 'James Madison', 'Benjamin Franklin'],
@@ -215,7 +216,7 @@ export const L4 = [
   ['Which Roman city was buried by Mount Vesuvius in 79 AD?', 'Pompeii', 'Ostia', 'Carthage', 'Ravenna'],
   ['Who composed "The Four Seasons"?', 'Antonio Vivaldi', 'Johann Sebastian Bach', 'George Frideric Handel', 'Wolfgang Amadeus Mozart'],
   ['How many moons does Mars have?', '2', '0', '1', '4'],
-  ['What is the tallest waterfall in the world?', 'Angel Falls', 'Victoria Falls', 'Niagara Falls', 'Iguazu Falls'],
+  ['What is the world\'s tallest uninterrupted waterfall?', 'Angel Falls', 'Victoria Falls', 'Niagara Falls', 'Iguazu Falls'],
   ['Which country was once called Ceylon?', 'Sri Lanka', 'Thailand', 'Myanmar', 'Bangladesh'],
   ['At which battle was Napoleon finally defeated in 1815?', 'Waterloo', 'Austerlitz', 'Trafalgar', 'Leipzig'],
   ['What is the unit of electrical resistance?', 'Ohm', 'Volt', 'Ampere', 'Watt'],
@@ -228,7 +229,7 @@ export const L5 = [
   ['Who wrote "One Hundred Years of Solitude"?', 'Gabriel García Márquez', 'Jorge Luis Borges', 'Isabel Allende', 'Pablo Neruda'],
   ['Which is the only U.S. state with a one-syllable name?', 'Maine', 'Utah', 'Ohio', 'Texas'],
   ['What is the largest moon in the solar system?', 'Ganymede', 'Titan', 'Callisto', 'Io'],
-  ['Which country has the most islands?', 'Sweden', 'Indonesia', 'Norway', 'Philippines'],
+  ['Which country counted about 267,000 islands in its official 2013 survey?', 'Sweden', 'Indonesia', 'Norway', 'Philippines'],
   ['What is the capital of Myanmar?', 'Naypyidaw', 'Yangon', 'Mandalay', 'Bagan'],
   ['In what year did the Western Roman Empire fall?', '476', '410', '395', '527'],
   ['Who worked out the three laws of planetary motion?', 'Johannes Kepler', 'Galileo Galilei', 'Nicolaus Copernicus', 'Tycho Brahe'],
@@ -262,3 +263,14 @@ export const L5 = [
 export const LEVELS = [L1, L2, L3, L4, L5];
 // Older names, used by other games that want three levels.
 export const EASY = L1, MEDIUM = [...L2, ...L3], HARD = [...L4, ...L5];
+
+// Questions only someone who grew up in the U.S. is likely to know. For the US-content filter (5 Dec decision).
+export const US_ONLY = new Set([
+  'How many stripes are on the U.S. flag?', 'Who was the second President of the United States?',
+  'What is the smallest U.S. state by area?', 'Which was the first U.S. state to ratify the Constitution?',
+  'Whose face is on the U.S. twenty-dollar bill?', 'Which is the only U.S. state with a one-syllable name?',
+  'Which letter does not appear in any U.S. state name?', 'What color is a school bus in the U.S.?',
+  'In what year did the U.S. declare independence?', 'The Grand Canyon is in which U.S. state?', 'Which U.S. state is the largest by area?',
+  'Whose face is on the U.S. five-dollar bill?', 'Whose face is on the U.S. one-hundred-dollar bill?', 'Which ship carried the Pilgrims to America in 1620?',
+  'At sea level, water boils at what temperature in Fahrenheit?', 'What is the freezing point of water in Fahrenheit?',
+]);
