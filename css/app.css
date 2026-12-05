@@ -4306,3 +4306,11 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 .reveal-card.shown .rcko{animation:none}
 .gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
 .gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}
+/* Smooth mode (slow TVs): loops that repaint every frame stand still. Measured on the onn 4K Pro, 5 Dec: the Spin &
+   Solve bulbs alone (32 circles changing fill and glow) took the wheel screen from 52 to 35 frames a second. */
+body.lite .wheelwrap .bulb.b0,body.lite .wheelwrap .bulb.b1{animation:none!important;filter:none}
+body.lite .wheelwrap .bulb.b1{fill:#c9a24a}
+body.lite .wheelwrap.landed .bulb{animation:bulbwin .35s steps(2) 6!important}
+body.lite .ceremony.first .cpod.c1 i{animation:none!important;box-shadow:0 0 0 8px #ffd166,0 0 40px #ffd166aa}
+body.lite .a-glow,body.lite .a-lit,body.lite .a-draw{animation:none!important}
+body.lite .disco .dball{animation:ddrop .7s cubic-bezier(.3,1.4,.5,1) forwards!important}
