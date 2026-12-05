@@ -4314,3 +4314,8 @@ body.lite .wheelwrap.landed .bulb{animation:bulbwin .35s steps(2) 6!important}
 body.lite .ceremony.first .cpod.c1 i{animation:none!important;box-shadow:0 0 0 8px #ffd166,0 0 40px #ffd166aa}
 body.lite .a-glow,body.lite .a-lit,body.lite .a-draw{animation:none!important}
 body.lite .disco .dball{animation:ddrop .7s cubic-bezier(.3,1.4,.5,1) forwards!important}
+/* A to Boom in Smooth mode: the bomb and its spark lose their blurred glows (each spark flicker re-blurred the whole
+   bomb's shadow); the potato keeps its wobble without the heat filter. onn TV, 5 Dec: 22 → 46 fps. */
+body.lite .pbomb,body.lite .pspark,body.lite .pbomb.lit .pfuse{filter:none!important}
+body.lite .potato.live{animation:wobble var(--w,.35s) ease-in-out infinite alternate!important}
+body.lite[data-game=potato] .potato{filter:none!important}
