@@ -38,4 +38,17 @@ if (s.phase === 'read') { G.act(s, 'abc', { type: 'buzz' }, 10); assert.equal(s.
   G.act(b, 'y', { type: 'buzz' }, 100002); G.act(b, 'y', { type: 'answer', text: CATEGORIES[b.cats[1]].clues[2].a[0] }, 100003); assert.equal(b.scores.y, 600);
 }
 console.log('fails', fails, 'avg game minutes (bot pace)', (total / 1500 / 60000).toFixed(1));
+// Levels and the US-content filter (5 Dec): every clue marked; boards stay in their level; noUS leaves out U.S.-only categories
+for (const c of CATEGORIES) for (const q of c.clues) { assert.ok(['easy', 'standard', 'hard'].includes(q.lv), q.q); assert.equal(typeof q.us, 'boolean', q.q); }
+for (const f of FINALS) { assert.ok(['easy', 'standard', 'hard'].includes(f.lv)); assert.equal(typeof f.us, 'boolean'); }
+const lv = l => CATEGORIES.filter(c => c.lv === l).length;
+assert.ok(lv('standard') >= 18 && lv('hard') >= 14, 'enough adult categories');
+const two = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }];
+for (let g = 0; g < 200; g++) {
+  const st = G.setup(two, Math.random, null, {}); assert.ok(st.cats.every(i => CATEGORIES[i].lv === 'standard'), 'default is standard');
+  const ea = G.setup(two, Math.random, null, { level: 'easy', noUS: true }); assert.ok(ea.cats.every(i => CATEGORIES[i].lv === 'easy' && !CATEGORIES[i].us));
+  const hd = G.setup(two, Math.random, null, { level: 'hard', long: true }); assert.ok(hd.cats.every(i => CATEGORIES[i].lv === 'hard')); assert.equal(hd.cats.length, 6);
+  const nf = G.setup(two, Math.random, null, { noUS: true, level: 'mixed' }); assert.ok(!FINALS[nf.finalIdx].us && nf.cats.every(i => !CATEGORIES[i].us));
+}
+console.log('trivia levels ok');
 process.exit(fails ? 1 : 0);

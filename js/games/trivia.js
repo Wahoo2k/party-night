@@ -12,6 +12,9 @@ export const meta = {
   blurb: 'Pick a category and point value, then race to buzz in on your phone.',
 };
 
+// Lobby choice (5 Dec): how hard the board is. Standard and Hard are written for adults; Easy is the old family board.
+meta.options = [{ id: 'level', name: 'Questions', choices: [['standard', 'Standard'], ['easy', 'Easy · family'], ['hard', 'Hard'], ['mixed', 'Mixed']] }];
+
 export const VALUES = [100, 200, 300, 400];
 const COLS = 4;
 // Put on the spot (Tom, 30 Nov): once a game each player can skip the buzzers and make someone else answer.
@@ -51,16 +54,24 @@ export function isRight(text, accepted) {
 // ---------- setup ----------
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedCats || []);
-  let pool = CATEGORIES.map((c, i) => i).filter(i => !recent.has(i));
   const cols = opts.long ? 6 : COLS;   // Long game (5 Dec): a six-category board
-  if (pool.length < cols) pool = CATEGORIES.map((c, i) => i);
+  // Level (5 Dec): opts.level 'easy' | 'standard' | 'hard' | 'mixed'. Kids mode plays easy; otherwise standard unless set.
+  // opts.noUS (the US-content filter) leaves out categories with a U.S.-only clue.
+  const level = opts.level || (opts.kidsMode ? 'easy' : 'standard');
+  const fits = c => (!opts.noUS || !c.us) && (level === 'mixed' || c.lv === level || (level === 'hard' && c.lv === 'standard'));
+  let all = CATEGORIES.map((c, i) => i).filter(i => fits(CATEGORIES[i]));
+  if (all.length < cols) all = CATEGORIES.map((c, i) => i).filter(i => !opts.noUS || !CATEGORIES[i].us);
+  if (level === 'hard') { const hard = all.filter(i => CATEGORIES[i].lv === 'hard' && !recent.has(i)); if (hard.length >= cols) all = hard; }
+  let pool = all.filter(i => !recent.has(i));
+  if (pool.length < cols) pool = all;
   const cats = shuffle(pool, rnd).slice(0, cols);
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
   // The wager tile hides somewhere outside the cheapest row.
   const wager = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
   // Twist: one more hidden tile pays double for a right answer (a miss still costs only the face value).
   let bonus = wager; while (bonus.c === wager.c && bonus.r === wager.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
-  const finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx);
+  let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
+  if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i);
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   return {
