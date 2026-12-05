@@ -2135,3 +2135,7 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   words, 30 s for 45, 28 s for anything bigger. Phones wait for it (`wallMs`).
 - Checked: all tests (fair boards, batching rules, length cap); the wall in a headless browser with 6 players. Not
   checked: the real TV with characters and sound, the full page (no local server in this session).
+
+## 2026-12-05 · Host lines for the new games recorded (Tom: "Sure you can record those new lines")
+- Voice run: 126 clips, 3,455 ElevenLabs credits, none failed (Wild Night games, Letter Lists, the Trapdoor Big Final).
+  Live now. Not heard by ear. (The run could not read the account balance: the key lacks user_read; harmless.)
