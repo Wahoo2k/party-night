@@ -1789,7 +1789,7 @@ const BOT_NAMES = ['Bot Ava', 'Bot Ben', 'Bot Cleo', 'Bot Dax', 'Bot Eli', 'Bot 
 
 // Bots act a few seconds after a phase starts, at a human-ish pace.
 let botWait = {};
-let pickTimer = 0;
+let pickTimer = 0, pvTimer = 0;
 function runBots() {
   const g = game();
   if (!host.state || !g.botAct) return;
@@ -1964,10 +1964,13 @@ function renderLobby() {
       rail.scrollTo({ left: first > 0 ? Math.max(0, cards[first].offsetLeft - 12) : 0, behavior });
       cards.forEach((x, j) => { x.classList.toggle('atleft', j === first); x.classList.toggle('atright', j === first + fit - 1); });
     };
-    const pickNow = id => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; previewGame(id); } };
+    const pickNow = (id, now0) => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
+      // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
+      // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
+      if (document.body.classList.contains('lite') && !now0) pvTimer = setTimeout(() => { if (app.contains(hero) && host.gameId === id) previewGame(id); }, 1000); else previewGame(id); } };
     // Moving along a row: the highlight and a click sound answer at once; the big picture and the live preview wait
     // until the highlight rests, so holding an arrow key never queues up a dozen picture loads.
-    const pick = (id, now, quiet) => { clearTimeout(pickTimer); if (now) return pickNow(id); if (!quiet && pv && pv.id !== id && sfx.on) play('pop');   // a mouse gliding over the cards stays silent; the remote still ticks
+    const pick = (id, now, quiet) => { clearTimeout(pickTimer); if (now) return pickNow(id, true); if (!quiet && pv && pv.id !== id && sfx.on) play('pop');   // a mouse gliding over the cards stays silent; the remote still ticks
        pickTimer = setTimeout(() => { if (app.contains(hero)) pickNow(id); }, 240); };
     app.querySelectorAll('.gcard[data-game]').forEach(c => {
       c.onfocus = () => { menuAt = { row: c.dataset.row, game: c.dataset.game }; try { sessionStorage.setItem('pg-menu-at', JSON.stringify(menuAt)); } catch {} app.querySelectorAll('.gcard.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); show(c, true); pick(c.dataset.game); };

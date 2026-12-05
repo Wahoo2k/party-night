@@ -331,7 +331,9 @@ export function keepFitted(app) {
   let t = 0;
   const go = () => { clearTimeout(t); t = setTimeout(() => (document.body.classList.contains('onstage') ? stageFit(app, true) : fitScreen(app)), 30); };
   addEventListener('resize', go);
-  app.addEventListener('load', go, true);   // pictures arriving late change the height
+  // Pictures arriving late change the height. Not those inside fixed-size boxes (game cards, the chooser's big
+  // picture, the preview): on the menu each card's picture used to set off a full re-fit (5 Dec, onn TV).
+  app.addEventListener('load', e => { if (!document.body.classList.contains('onstage') && e.target?.closest?.('.gcard, .gimg, .hero, .pvstage')) return; go(); }, true);
   return go;
 }
 
