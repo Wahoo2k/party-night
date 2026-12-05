@@ -1,17 +1,20 @@
 // Spin & Solve: a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player spins, and the
-// wheel's value is for everybody; then everyone at once calls a consonant, buys a vowel, or solves. Our own wheel, names and look (inspired by classic TV word-puzzle shows).
+// value is for everybody; then everyone at once calls a consonant, calls a vowel, or solves. Our own names and look.
+// 5 Dec (Tom, to move it away from the TV show it resembled): no wheel, a LIGHT CHASE (a row of value tiles, a light
+// runs along it, slows and stops; the spinner swipes sideways); vowels are free and pay half the tile's value; the
+// final deals each player five random letters of their own (no R S T L N E).
 import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
-export const REV = '2026-12-01-betfirst';
+export const REV = '2026-12-05-chase';
 
 export const meta = {
   id: 'spin',
   name: 'Spin & Solve',
   min: 2,
   max: 10,
-  blurb: 'One spin, everybody plays: call letters, buy vowels and solve the puzzle first.',
+  blurb: 'One light chase, everybody plays: call letters, call vowels and solve the puzzle first.',
 };
 
 export const PUZZLES = [
@@ -71,12 +74,14 @@ export const VOWEL_COST = 250, SOLVE_BONUS = 2000, WRONG_SOLVE = 500, WIPE_VALUE
 const ROUNDS = 3;
 // Everyone plays every turn (30 Nov rebuild): one player spins, the wheel's value is for everybody, then everyone at
 // once calls a consonant, buys a vowel or solves. Nobody waits for someone else's turn.
-export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 20000, finalBet: 25000, finalPick: 35000, finalSolve: 25000, finalStep: 5000 };
+export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 20000, finalBet: 25000, finalPick: 12000, finalSolve: 25000, finalStep: 5000 };
 // Final round (30 Nov, Tom chose): one last puzzle for everyone at once. R S T L N E are shown; each player secretly
 // picks 3 more consonants and a vowel, which fill in on their own phone only, and bets any part of their money
 // (up to $1,000 of house money if they have less). Then 25 seconds or more (by length) to solve. Right adds the bet, wrong loses it.
 // The TV reveals everyone's letters, answer and bet, lowest money first.
-export const FINAL_GIVEN = ['R', 'S', 'T', 'L', 'N', 'E'], FINAL_CONS = 3, FINAL_VOWELS = 1, HOUSE_MONEY = 1000;
+export const FINAL_GIVEN = [], FINAL_CONS = 4, FINAL_VOWELS = 1, HOUSE_MONEY = 1000;   // 5 Dec: five dealt letters each, nothing given
+const DEAL_CONS = 'BCDFGHKLMNPRSTVWY', DEAL_VOWELS = 'AEIOU';
+export const halfPay = val => (val ? Math.round(val / 2 / 25) * 25 : 125);   // a vowel pays half the tile (125 with no tile)
 const isFinal = s => /^final/.test(s.phase) || (s.phase === 'over' && s.fz != null);
 export const maxBet = (s, pid) => Math.max(s.total[pid], HOUSE_MONEY);
 // Solve it (30 Nov, Tom): anyone can hit Solve it at any time during a turn. Everything stops, the room sees what they
@@ -154,10 +159,11 @@ function startTurn(s, now) {
   if (consonantsLeft(s)) { s.phase = 'spin'; s.wedge = null; s.deadline = now + TIMES.spinWait; }
   else { s.phase = 'call'; s.wedge = null; s.deadline = now + TIMES.call; }   // only vowels and solving are left
 }
-function spin(s, now, rnd) {
+function spin(s, now, rnd, power = 0.5) {
   const i = Math.floor(rnd() * WEDGES.length);
-  const offset = SLICE * (0.15 + rnd() * 0.7);
-  s.angle = s.angle - (s.angle % 360) + 360 * 5 + (360 - (i * SLICE + offset));
+  // The light starts where it stopped last time and runs two to three times along the row (a harder swipe, further).
+  s.lightFrom = s.stop ?? 0; s.laps = 2 + Math.round(Math.max(0, Math.min(1, +power || 0)));
+  s.stop = i; s.angle = (s.angle || 0) + 1;
   s.wedge = WEDGES[i]; s.spinId++; event(s, 'spin');
   s.phase = 'spinning'; s.round++; s.deadline = now + TIMES.spinning;
 }
@@ -171,7 +177,7 @@ export function settle(s, now = Date.now()) {
   for (const p of s.players) {
     const c = s.picks[p.pid] || { type: 'pass' }, row = { pid: p.pid, type: c.type, letter: c.letter || '', n: 0, gain: 0 };
     if (c.type === 'letter') { row.n = count(s, c.letter); row.gain = row.n * val; if (!row.n && s.wedge === 'wipe') { row.wiped = s.cash[p.pid]; s.cash[p.pid] = 0; } }
-    else if (c.type === 'vowel') { row.n = count(s, c.letter); row.gain = -VOWEL_COST; }
+    else if (c.type === 'vowel') { row.n = count(s, c.letter); row.gain = row.n * halfPay(val); }
     else if (c.type === 'solve') { row.right = cleanSolve(c.text) === cleanSolve(pz.a); row.text = String(c.text || '').slice(0, 40); if (row.right) solvers.push(p.pid); else row.gain = -WRONG_SOLVE; }
     s.cash[p.pid] = Math.max(0, s.cash[p.pid] + row.gain);
     rows.push(row);
@@ -206,7 +212,13 @@ function startFinal(s, now, rnd = Math.random) {
   s.phase = 'finalBet'; s.round++; s.deadline = now + TIMES.finalBet;
   s.guessed = letters(puzzle(s).a).filter(l => FINAL_GIVEN.includes(l));
 }
-function toFinalPick(s, now) { const f = s.final; for (const p of s.players) if (f.bet[p.pid] == null && f.draft?.[p.pid] != null) f.bet[p.pid] = f.draft[p.pid]; s.phase = 'finalPick'; s.round++; s.deadline = now + TIMES.finalPick; }
+function toFinalPick(s, now, rnd = Math.random) {
+  const f = s.final; for (const p of s.players) if (f.bet[p.pid] == null && f.draft?.[p.pid] != null) f.bet[p.pid] = f.draft[p.pid];
+  // Five letters each, dealt at random: four consonants and a vowel, only on that player's phone (5 Dec).
+  const draw = (pool, n) => shuffle(pool.split(''), rnd).slice(0, n);
+  for (const p of s.players) if (!f.letters[p.pid]) f.letters[p.pid] = [...draw(DEAL_CONS, FINAL_CONS), ...draw(DEAL_VOWELS, FINAL_VOWELS)];
+  s.phase = 'finalPick'; s.round++; s.deadline = now + TIMES.finalPick;
+}
 function toFinalSolve(s, now) {
   s.phase = 'finalSolve'; s.round++; s.deadline = now + solveTime(puzzle(s).a, TIMES.finalSolve);
 }
@@ -280,23 +292,18 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     const f = s.final;
     if (a.type === 'finalBetDraft' && f.bet[pid] == null) { (f.draft ||= {})[pid] = Math.max(0, Math.min(maxBet(s, pid), Math.floor(+a.amount || 0))); return s; }
     if (a.type === 'finalBet' && f.bet[pid] == null) f.bet[pid] = Math.max(0, Math.min(maxBet(s, pid), Math.floor(+a.amount || 0))); else return s;
-    if (s.players.every(p => f.bet[p.pid] != null)) toFinalPick(s, now);
+    if (s.players.every(p => f.bet[p.pid] != null)) toFinalPick(s, now, rnd);
     return s;
   }
   if (s.phase === 'finalPick') {
     const f = s.final;
-    if (a.type === 'finalLetters' && !f.letters[pid] && Array.isArray(a.letters)) {
-      const ls = [...new Set(a.letters.map(l => String(l).toUpperCase()))].filter(l => /^[A-Z]$/.test(l) && !FINAL_GIVEN.includes(l));
-      const c = ls.filter(l => !VOWELS.includes(l)), v = ls.filter(l => VOWELS.includes(l));
-      if (c.length !== FINAL_CONS || v.length !== FINAL_VOWELS) return s;
-      f.letters[pid] = [...c, ...v];
-    } else if (a.type === 'finalBetDraft' && f.letters[pid] && f.bet[pid] == null) {
+    if (a.type === 'finalOk') { (f.seen ||= {})[pid] = 1; if (s.players.every(p => f.seen[p.pid])) toFinalSolve(s, now); return s; }   // seen my letters
+    if (a.type === 'finalBetDraft' && f.letters[pid] && f.bet[pid] == null) {
       // What's in the bet box so far: it counts if the clock runs out before Lock in (Tom's all-in bet scored $0, 30 Nov).
       (f.draft ||= {})[pid] = Math.max(0, Math.min(maxBet(s, pid), Math.floor(+a.amount || 0))); return s;
     } else if (a.type === 'finalBet' && f.letters[pid] && f.bet[pid] == null) {
       f.bet[pid] = Math.max(0, Math.min(maxBet(s, pid), Math.floor(+a.amount || 0)));
     } else return s;
-    if (s.players.every(p => f.letters[p.pid])) toFinalSolve(s, now);
     return s;
   }
   if (s.phase === 'finalSolve') {
@@ -315,11 +322,11 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   }
   // An answer sent in one go (older phones): start and finish the solve at once.
   if (a.type === 'solve') { if (cleanSolve(a.text) && startSolve(s, pid, now)) finishSolve(s, a.text, now); return s; }
-  if (s.phase === 'spin' && a.type === 'spin' && pid === spinner(s)) { spin(s, now, rnd); return s; }
+  if (s.phase === 'spin' && a.type === 'spin' && pid === spinner(s)) { spin(s, now, rnd, a.power); return s; }
   if (s.phase !== 'call' || s.picks[pid]) return s;
   const L = String(a.letter || '').toUpperCase();
   if (a.type === 'letter') { if (s.wedge === null || !/^[A-Z]$/.test(L) || VOWELS.includes(L) || s.guessed.includes(L)) return s; s.picks[pid] = { type: 'letter', letter: L }; }
-  else if (a.type === 'vowel') { if (!VOWELS.includes(L) || s.guessed.includes(L) || s.cash[pid] < VOWEL_COST) return s; s.picks[pid] = { type: 'vowel', letter: L }; }
+  else if (a.type === 'vowel') { if (!VOWELS.includes(L) || s.guessed.includes(L)) return s; s.picks[pid] = { type: 'vowel', letter: L }; }
   else if (a.type === 'pass') s.picks[pid] = { type: 'pass' };
   else return s;
   if (s.players.every(p => s.picks[p.pid])) settle(s, now);
@@ -334,7 +341,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   else if (s.phase === 'reveal') afterReveal(s, now);
   else if (s.phase === 'roundEnd') nextRound(s, now);
   else if (s.phase === 'solving') finishSolve(s, s.solveText, now, true);   // time's up: whatever they typed is their answer
-  else if (s.phase === 'finalBet') toFinalPick(s, now);   // a bet still in the box counts; no bet means nothing at stake
+  else if (s.phase === 'finalBet') toFinalPick(s, now, rnd);   // a bet still in the box counts; no bet means nothing at stake
   else if (s.phase === 'finalPick') toFinalSolve(s, now);   // no letters means R S T L N E only   // a bet still in the box counts; no letters means R S T L N E only, no bet means nothing
   else if (s.phase === 'finalSolve') toFinalReveal(s, now);
   else if (s.phase === 'finalReveal') finalStep(s, now);
@@ -353,23 +360,23 @@ const pick = (pool, s) => pool[roll(s, pool.length) % pool.length];
 const CALL_LINES = ['Call a letter on your phone.', 'Everybody, pick a letter.', 'Letters, please.', 'Pick a consonant. Any consonant.', 'What letter are we feeling?', 'Phones up. Pick your letter.', 'Go on, call one.'];
 const HIT_LINES = ['There they are.', 'Some hits on the board.', 'Nice letters.', 'Look at that board fill up.', "Now we're getting somewhere.", 'Oh, that helps.', 'The puzzle is starting to talk.', 'Good calls, everybody.'];
 const MISS_LINES = ['Ooh. Nothing. Tough turn.', 'Not a single one.', 'The board says no.', 'Nope. Nothing there.', 'Swing and a miss.'];
-const WIPE_LINES = ['Wipeout! A thousand a letter. Miss, and you lose your round cash.', 'Wipeout wedge! Big money, big risk. A miss costs your round cash.'];
+const WIPE_LINES = ['Wipeout! A thousand a letter. Miss, and you lose your round cash.'];
 const BONUS_LINES = ['Bonus wedge! A thousand a letter.', 'Bonus! Every letter is worth a thousand.'];
 const RIGHT_LINES = ['Got it!', 'Nailed it!', 'That is right!', 'Yes! Right on.'], WRONG_LINES = ['Not this time.', 'Ooh. No.', 'So close.', 'Afraid not.'];
 export function narration(s) {
   if (s.phase === 'solving') return pick(SOLVING_LINES, s);
   if (s.phase === 'finalBet') return 'The final round! First, make your bet, before you see the puzzle.';
-  if (s.phase === 'finalPick') return 'Here is the puzzle. Everyone gets R, S, T, L, N and E. Pick three more consonants and a vowel on your phone.';
+  if (s.phase === 'finalPick') return 'Here is the puzzle.';   // a line about the five dealt letters waits for a recording run
   if (s.phase === 'finalSolve') return 'Your letters are on your phone. Solve it!';
   if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = pick(d.right ? RIGHT_LINES : WRONG_LINES, s); return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return s.missed.out ? "Time's up! It's still anyone's puzzle." : "Not quite! It's still anyone's puzzle.";
-  if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Spin and Solve! Everyone plays every turn. The category is ${puzzle(s).cat}. One of you spins, and the wheel pays everybody.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
+  if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Spin and Solve! Everyone plays every turn. The category is ${puzzle(s).cat}.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
   // The host talks less and mixes it up (Tom, 30 Nov: lines came too close together and repeated): the letter prompt
   // on a puzzle's first turn and about one turn in four, reveal lines for a miss or a big turn and now and then
   // otherwise, each picked from a bigger pool.
   if (s.phase === 'call') {
     if (s.wedge === 'wipe') return pick(WIPE_LINES, s); if (s.wedge === 'bonus') return pick(BONUS_LINES, s);
-    if (s.wedge === null) return 'Every consonant is up. Buy a vowel, or solve it.';
+    if (s.wedge === null) return 'Every consonant is up.';
     return s.turn === 0 || roll(s, 1) % 4 === 0 ? pick(CALL_LINES, s) : '';
   }
   if (s.phase === 'reveal') {
@@ -411,11 +418,7 @@ export function cueEvent(s) {
 const FREQ = 'TNSRHLDCMGPBFYWKVXJQZ';
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'finalBet') return v.myBet == null ? { type: 'finalBet', amount: Math.floor(v.maxBet * [0, 0.25, 0.5, 1][Math.floor(rnd() * 4)]) } : null;
-  if (v.phase === 'finalPick') {
-    if (!v.myLetters) { const c = 'DMCPGHBK'.split('').sort(() => rnd() - 0.5).slice(0, FINAL_CONS); return { type: 'finalLetters', letters: [...c, rnd() < 0.5 ? 'A' : 'O'] }; }
-    if (v.myBet == null) return { type: 'finalBet', amount: Math.floor(v.maxBet * [0, 0.25, 0.5, 1][Math.floor(rnd() * 4)]) };
-    return null;
-  }
+  if (v.phase === 'finalPick') return v.seen ? null : { type: 'finalOk' };
   if (v.phase === 'finalSolve') return v.myAnswer == null ? { type: 'finalAnswer', text: rnd() < 0.3 + v.shown / 2 ? v._a : 'NO IDEA' } : null;
   if (v.phase === 'spin' && v.mySpin) return { type: 'spin' };
   if (v.phase === 'solving') {
@@ -427,7 +430,7 @@ export function botAct(v, rnd = Math.random) {
   if (SOLVE_FROM.includes(v.phase) && !v.noSolve && !v.missed && v.shown >= 0.6 && rnd() < 0.2 + v.shown / 3) return { type: 'solveStart' };
   if (v.phase !== 'call' || v.picked) return null;
   const vowel = 'EAOIU'.split('').find(l => !v.guessed.includes(l));
-  if (vowel && v.cash >= VOWEL_COST && (rnd() < 0.2 || v.wedge === null)) return { type: 'vowel', letter: vowel };
+  if (vowel && (rnd() < 0.2 || v.wedge === null)) return { type: 'vowel', letter: vowel };
   if (v.wedge !== null) { const open = FREQ.split('').filter(l => !v.guessed.includes(l)); if (open.length) return { type: 'letter', letter: open[Math.min(open.length - 1, Math.floor(rnd() * 4))] }; }
   return v.shown >= 0.4 && !v.noSolve && !v.missed ? { type: 'solveStart' } : { type: 'pass' };
 }
@@ -450,7 +453,7 @@ export function tvView(s, now = Date.now()) {
   const v = {
     phase: s.phase, round: s.r + 1, rounds: s.puzzles.length, cat: s.phase === 'finalBet' ? 'Final round' : pz.cat, turn: s.turn,
     rows: rows(pz.a).map(line => line.split('').map(c => ({ c: show(c) ? c : '', blank: c === ' ', hidden: !show(c), fresh: fresh.includes(c) }))),
-    guessed: s.guessed, spinner: nameOf(s, spinner(s)), wedge: s.wedge, angle: s.angle, spinId: s.spinId,
+    guessed: s.guessed, spinner: nameOf(s, spinner(s)), wedge: s.wedge, angle: s.angle, spinId: s.spinId, stop: s.stop ?? null, lightFrom: s.lightFrom ?? 0, laps: s.laps || 2,
     spinning: s.phase === 'spinning', left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     board: [...s.players].sort((a, b) => (s.total[b.pid] + s.cash[b.pid]) - (s.total[a.pid] + s.cash[a.pid])).map(p => { const banked = s.phase === 'roundEnd' || s.phase === 'over'; return { name: p.name, cash: banked ? 0 : s.cash[p.pid], total: s.total[p.pid] + (banked ? 0 : s.cash[p.pid]) }; }),   // total = banked + this puzzle, so a score never seems to drop to zero between puzzles
     locked: s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })),
@@ -458,7 +461,7 @@ export function tvView(s, now = Date.now()) {
     answer: s.phase === 'roundEnd' || s.phase === 'over' ? pz.a : null,
     winner: s.phase === 'over' ? nameOf(s, winner(s)) : null,
     final: s.final && isFinal(s) ? {
-      locked: s.players.map(p => ({ name: p.name, done: s.phase === 'finalBet' ? s.final.bet[p.pid] != null : s.phase === 'finalPick' ? !!s.final.letters[p.pid] : s.final.ans[p.pid] != null })),
+      locked: s.players.map(p => ({ name: p.name, done: s.phase === 'finalBet' ? s.final.bet[p.pid] != null : s.phase === 'finalPick' ? !!s.final.seen?.[p.pid] : s.final.ans[p.pid] != null })),
       shown: s.phase === 'finalReveal' || s.phase === 'over' ? s.final.order.slice(0, s.final.i + 1).map(pid => ({ name: nameOf(s, pid), letters: s.final.letters[pid] || [], ans: s.final.ans[pid] || '', ...s.final.done[pid], total: s.total[pid] })) : [],
     } : null,
     // Money so far (banked plus this puzzle's), for the shared standings screen and the podium.
@@ -485,11 +488,11 @@ export function phoneView(s, pid, now = Date.now()) {
   // While someone solves, the solver's own view stays still (so their typing box isn't redrawn under them); everyone
   // else's view carries the letters as they're typed.
   if (isFinal(s) && s.final) {
-    const f = s.final, mine = [...FINAL_GIVEN, ...(f.letters[pid] || [])];
+    const f = s.final, mine = [...FINAL_GIVEN, ...(f.letters[pid] || [])]; v.seen = !!f.seen?.[pid];
     v.myLetters = f.letters[pid] || null; v.myBet = f.bet[pid] ?? null; v.maxBet = maxBet(s, pid); v.myAnswer = f.ans[pid] ?? null;
     v.topOther = Math.max(0, ...s.players.filter(p => p.pid !== pid).map(p => s.total[p.pid]));   // for the cover / pass bet buttons
     if (s.phase === 'finalSolve' || s.phase === 'finalPick') {
-      v.pattern = pz.a.split('').map(c => (/[A-Z]/.test(c) && !(s.phase === 'finalSolve' ? mine : FINAL_GIVEN).includes(c) ? '_' : c)).join('');
+      v.pattern = pz.a.split('').map(c => (/[A-Z]/.test(c) && !mine.includes(c) ? '_' : c)).join('');
       v.shown = all.length ? all.split('').filter(c => mine.includes(c)).length / all.length : 0;
     }
     if (s.phase === 'finalReveal' || s.phase === 'over') { const at = f.order.indexOf(pid); if (at >= 0 && at <= f.i) v.myResult = f.done[pid]; }
@@ -559,6 +562,31 @@ function wheelHtml(v, mini = false) {
     <svg class="pointer" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 L5 14 A16 16 0 1 1 35 14 Z" fill="#e2483d" stroke="#fff4e0" stroke-width="3"/><circle cx="20" cy="16" r="6" fill="#fff4e0"/></svg></div>`;
 }
 
+// ---------- the light chase (5 Dec, replaces the wheel) ----------
+// Sixteen value tiles in a loop (down the left column, up the right). The light starts where it last stopped, runs
+// round `laps` times and slows to a stop. Only one tile is lit at a time (smooth on a slow TV).
+const CHASE_MS = 3300;
+export function chaseSteps(from, stop, laps, n = WEDGES.length, ms = CHASE_MS) {
+  const total = laps * n + ((stop - from + n) % n), out = [];
+  for (let k = 1; k <= total; k++) out.push({ i: (from + k) % n, t: Math.round(ms * (1 - Math.pow(1 - k / total, 1 / 2.6))) });
+  return out;
+}
+let chasedSpin = -1, chaseAt = null, chaseTimers = [];
+const tileLabel = w => (w === 'wipe' ? 'WIPEOUT' : w === 'bonus' ? 'BONUS' : `$${w}`);
+function chaseHtml(v, mini = false) {
+  const lit = v.spinning ? chaseAt : v.stop, landed = !v.spinning && v.stop !== null && v.stop !== undefined && v.wedge !== null;
+  return `<div class="chase ${mini ? 'mini' : ''} ${landed ? 'landed' : ''}">${WEDGES.map((w, i) => `<div class="ct ${w === 'wipe' ? 'wipe' : w === 'bonus' ? 'bonus' : ''} ${i === lit ? 'lit' : ''}" data-i="${i}" style="grid-column:${i < 8 ? 1 : 2};grid-row:${i < 8 ? i + 1 : 16 - i}"><span>${tileLabel(w)}</span></div>`).join('')}<div class="chub" data-k="${landed ? v.spinId : 'idle'}">${landed ? hubText(v.wedge) : '<b>READY</b>'}</div></div>`;
+}
+function runChase(v) {
+  if (!v.spinning) { if (chaseTimers.length) { chaseTimers.forEach(clearTimeout); chaseTimers = []; } chaseAt = null; return; }
+  if (v.spinId === chasedSpin || v.stop === null) return;
+  chasedSpin = v.spinId; chaseTimers.forEach(clearTimeout); chaseTimers = [];
+  const steps = chaseSteps(v.lightFrom || 0, v.stop, v.laps || 2), n = steps.length;
+  const light = i => { chaseAt = i; document.querySelectorAll('.chase .ct.lit').forEach(t => t.classList.remove('lit')); document.querySelector(`.chase .ct[data-i="${i}"]`)?.classList.add('lit'); };
+  steps.forEach((st, k) => chaseTimers.push(setTimeout(() => light(st.i), st.t)));
+  import('../sfx.js').then(m => { if (!m.sfx?.on && m.sfx) return; let lastT = -99; steps.forEach((st, k) => { if (st.t - lastT < 45) return; lastT = st.t; const late = k / n; m.note(1500 - late * 400, 0.03, st.t / 1000, 'square', 0.04 + late * 0.08); }); }).catch(() => {});
+}
+
 // ---------- renderers ----------
 const money = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString();
 const clockTxt = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
@@ -583,22 +611,22 @@ export function renderTV(v, el) {
   const boardHtml = `<div class="pboard" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}">${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   const scores = `<div class="scores"><h3>${v.final ? 'Final round' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.total)}${!v.final && p.cash ? `<small class="muted"> +${money(p.cash)} this puzzle</small>` : ''}</b></div>`).join('')}<p class="muted small">Total money</p></div>`;
-  const wheel = wheelHtml(v); tickPegs(v);
+  const wheel = chaseHtml(v); runChase(v);
   const chips = `<div class="roster">${v.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="s${v.round}-${v.turn}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   let side = '';
   const miss = v.missed ? missLine(v.missed).replace('is not it', `is not it. ${esc(v.missed.name)} pays $500`) : '';
-  if (v.phase === 'spin') side = `${miss}<h2>${esc(v.spinner)} spins ${tvClock(v)}</h2><p class="say">Swipe the wheel on your phone. Whatever it lands on, everybody plays for it. Know it already? Hit Solve it!</p><button class="btn ghost" data-host="next">Spin for them</button>`;
+  if (v.phase === 'spin') side = `${miss}<h2>${esc(v.spinner)} spins ${tvClock(v)}</h2><p class="say">Swipe sideways on your phone to send the light. Wherever it stops, everybody plays for it. Know it already? Hit Solve it!</p><button class="btn ghost" data-host="next">Send it for them</button>`;
   if (v.phase === 'spinning') side = `<h2>${esc(v.spinner)} spins…</h2>`;
-  if (v.phase === 'call') side = `${v.wedge !== null ? `<p class="spinval">${wedgeLabel(v.wedge)}${v.wedge === 'wipe' ? '<small>a miss loses your round cash</small>' : '<small>per letter</small>'}</p>` : '<p class="spinval">Vowels or solve</p>'}${miss}<p class="say">Everyone: call a consonant, buy a vowel, or hit Solve it, on your phone. ${tvClock(v)}</p>${chips}<button class="btn ghost" data-host="next">Reveal now</button>`;
-  if (v.phase === 'reveal') side = `<div class="spinres">${v.rows2.map(r => `<div class="spr ${r.gain > 0 || r.right ? 'good' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'bad' : ''}"><b>${esc(r.name)}</b><span>${r.type === 'letter' ? `${r.letter} · ${r.n ? `${r.n} found` : 'none'}` : r.type === 'vowel' ? `bought ${r.letter} · ${r.n} found` : r.type === 'solve' ? (r.right ? 'SOLVED IT!' : `“${esc(r.text)}” · no`) : 'passed'}</span><em>${r.right ? '+$2,000' : r.wiped ? 'wiped out' : r.gain ? money(r.gain) : ''}</em></div>`).join('')}</div><button class="btn ghost" data-host="next">Next</button>`;
+  if (v.phase === 'call') side = `${v.wedge !== null ? `<p class="spinval">${wedgeLabel(v.wedge)}${v.wedge === 'wipe' ? '<small>a miss loses your round cash</small>' : '<small>per letter</small>'}</p>` : '<p class="spinval">Vowels or solve</p>'}${miss}<p class="say">Everyone: call a consonant or a vowel (free, half pay), or hit Solve it, on your phone. ${tvClock(v)}</p>${chips}<button class="btn ghost" data-host="next">Reveal now</button>`;
+  if (v.phase === 'reveal') side = `<div class="spinres">${v.rows2.map(r => `<div class="spr ${r.gain > 0 || r.right ? 'good' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'bad' : ''}"><b>${esc(r.name)}</b><span>${r.type === 'letter' ? `${r.letter} · ${r.n ? `${r.n} found` : 'none'}` : r.type === 'vowel' ? `${r.letter} · ${r.n ? `${r.n} found` : 'none'}` : r.type === 'solve' ? (r.right ? 'SOLVED IT!' : `“${esc(r.text)}” · no`) : 'passed'}</span><em>${r.right ? '+$2,000' : r.wiped ? 'wiped out' : r.gain ? money(r.gain) : ''}</em></div>`).join('')}</div><button class="btn ghost" data-host="next">Next</button>`;
   if (v.phase === 'roundEnd') side = `<h2 class="win">${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="say">Everybody banks what they won.</p><button class="btn" data-host="next">Next puzzle</button>`;
   let h = `<p class="cat">${esc(v.cat)}</p>${boardHtml}`;
-  if (plan) h += `<div class="scalls" data-dingkey2="${v.round}">${plan.groups.map(g => `<div class="scall ${g.kind === 'solve' ? (g.right ? 'hit' : 'miss') : g.n ? 'hit' : 'miss'}" style="--t:${g.start}ms;--e:${g.end}ms;--x:${g.light}ms" ${g.kind === 'solve' || !g.n ? `data-sfx="buzzer" data-sfxat="${g.light}"` : ''} data-sfx2="whoosh" data-sfxat2="${g.start}"><small>${esc(g.names.join(' & '))}</small><b>${g.kind === 'solve' ? `“${esc(g.text || '…')}”` : `${g.kind === 'vowel' ? 'buys' : 'calls'} <em>${g.letter}</em>`}</b><span class="scres">${g.kind === 'solve' ? (g.right ? 'SOLVED!' : '✕') : g.n ? `${g.n} found!` : `✕ No ${g.letter}`}</span></div>`).join('')}</div>`;
+  if (plan) h += `<div class="scalls" data-dingkey2="${v.round}">${plan.groups.map(g => `<div class="scall ${g.kind === 'solve' ? (g.right ? 'hit' : 'miss') : g.n ? 'hit' : 'miss'}" style="--t:${g.start}ms;--e:${g.end}ms;--x:${g.light}ms" ${g.kind === 'solve' || !g.n ? `data-sfx="buzzer" data-sfxat="${g.light}"` : ''} data-sfx2="whoosh" data-sfxat2="${g.start}"><small>${esc(g.names.join(' & '))}</small><b>${g.kind === 'solve' ? `“${esc(g.text || '…')}”` : `calls <em>${g.letter}</em>`}</b><span class="scres">${g.kind === 'solve' ? (g.right ? 'SOLVED!' : '✕') : g.n ? `${g.n} found!` : `✕ No ${g.letter}`}</span></div>`).join('')}</div>`;
   // Someone hit Solve it: everything stops and the room watches them type.
   const fchips = v.final ? `<div class="roster">${v.final.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>` : '';
   const fl = ls => `<span class="fletters">${FINAL_GIVEN.map(l => `<i class="given">${l}</i>`).join('')}${ls.map(l => `<i>${l}</i>`).join('')}</span>`;
   if (v.phase === 'finalBet') h = `<div class="finalbox"><h2>The final round</h2><p class="say">Bet first, before you see the puzzle. On your phone: any part of your money, or up to $1,000 of house money. Right wins the bet; wrong loses it. ${tvClock(v)}</p>${fchips}<button class="btn ghost" data-host="next">Start now</button></div>`;
-  else if (v.phase === 'finalPick') h += `<div class="finalbox"><h2>Here's the puzzle</h2><p class="say">Everyone has ${fl([])}<br>On your phone: pick 3 more consonants and a vowel. ${tvClock(v)}</p>${fchips}<button class="btn ghost" data-host="next">Start now</button></div>`;
+  else if (v.phase === 'finalPick') h += `<div class="finalbox"><h2>Here's the puzzle</h2><p class="say">Everyone gets five random letters of their own, on their phone only. ${tvClock(v)}</p>${fchips}<button class="btn ghost" data-host="next">Start now</button></div>`;
   else if (v.phase === 'finalSolve') h += `<div class="finalbox"><h2>Solve it on your phone!</h2><p class="say">Everyone has their own letters. Right wins your bet; wrong loses it. ${tvClock(v)}</p>${fchips}<button class="btn ghost" data-host="next">Time's up</button></div>`;
   else if (v.phase === 'finalReveal') {
     const cur = v.final.shown[v.final.shown.length - 1], past = v.final.shown.slice(0, -1);
@@ -635,7 +663,7 @@ export function patchPhone(v, el) {
 }
 export function phoneHelp(v) {
   if (v.phase === 'finalBet') return v.myBet != null ? { wait: true, now: 'Bet locked. Waiting for everyone.' } : { now: 'Make your bet, before the puzzle.' };
-  if (v.phase === 'finalPick') return v.myLetters ? { wait: true, now: 'Locked in. Waiting for everyone.' } : { now: 'Pick 3 consonants and a vowel.' };
+  if (v.phase === 'finalPick') return v.seen ? { wait: true, now: 'Waiting for everyone.' } : { now: 'These are your five letters.' };
   if (v.phase === 'finalSolve') return v.myAnswer != null ? { wait: true, now: 'Answer locked. Watch the TV.' } : { now: 'Solve it before time runs out.' };
   if (v.phase === 'finalReveal') return { wait: true, now: 'Watch the TV.' };
   if (v.phase === 'solving') return v.mySolve ? { now: 'Type the answer before time runs out.' } : { wait: true, now: `${v.solver} is solving. Watch the TV.` };
@@ -651,18 +679,14 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'You won!' : `${esc(v.winner)} wins!`}</h2><p class="say">You banked ${money(v.total)}.</p>`;
   else if (v.phase === 'roundEnd') h = `<h2>${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="pattern">${esc(v.answer)}</p><p class="muted">You banked it. Total: ${money(v.total)}</p>`;
-  else if (v.phase === 'finalPick' && !v.myLetters) {
-    if (fsel.r !== v.r) fsel = { r: v.r, c: [], v: [] };
-    const pick = (l, on) => `<button class="key ${on ? 'on' : ''}" data-f="${l}">${l}</button>`;
-    h = `<p class="muted">${esc(v.cat)} ${phClock(v)}</p><h2>Final round</h2>${pat}<p class="say">You have R S T L N E. Pick 3 more consonants…</p><div class="keys">${'BCDFGHJKMPQVWXYZ'.split('').map(l => pick(l, fsel.c.includes(l))).join('')}</div><p class="say">…and 1 vowel</p><div class="keys vowels">${'AIOU'.split('').map(l => pick(l, fsel.v.includes(l))).join('')}</div><button class="btn solvebig" data-flock ${fsel.c.length === FINAL_CONS && fsel.v.length === FINAL_VOWELS ? '' : 'disabled'}>Lock in ${fsel.c.length + fsel.v.length}/4 letters</button>`;
-  }
+  else if (v.phase === 'finalPick' && !v.seen) h = `<p class="muted">${esc(v.cat)} ${phClock(v)}</p><h2>Your five letters</h2><p class="fletters big">${(v.myLetters || []).map(l => `<i>${l}</i>`).join('')}</p>${pat}<p class="say">Only you can see them. They're filled in above.</p><button class="btn solvebig" data-fok>Got it</button>`;
   else if (v.phase === 'finalBet' && v.myBet == null) {
     const house = v.total < v.maxBet;
     h = `<p class="muted">Final round ${phClock(v)}</p><h2>Make your bet</h2><p class="say">${house ? `You have ${money(v.total)}, so you can bet up to ${money(v.maxBet)} of house money.` : `You have ${money(v.total)}. Bet any part of it.`} Right: you win the bet. Wrong: you lose it.</p>
       <form id="bf" class="betform"><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="1" value="" placeholder="Your bet"><div class="row"><button type="button" class="btn ghost small" data-b="0">Nothing</button><button type="button" class="btn ghost small" data-b="${Math.floor(v.maxBet / 2)}">Half</button><button type="button" class="btn ghost small" data-b="${v.maxBet}">All in</button></div>${smartBet(v)}<button class="btn solvebig" type="submit" disabled>Lock in my bet</button></form>`;
   }
   else if (v.phase === 'finalBet') h = `<h2>Bet locked: ${money(v.myBet)}</h2><p class="say">The puzzle comes next. Watch the TV.</p><p class="muted">Waiting for everyone… ${phClock(v)}</p>`;
-  else if (v.phase === 'finalPick') h = `<h2>Locked in!</h2><p class="say">Your letters: <b>${(v.myLetters || []).join(' ')}</b><br>Your bet: <b>${money(v.myBet)}</b></p><p class="muted">Waiting for everyone… ${phClock(v)}</p>`;
+  else if (v.phase === 'finalPick') h = `<h2>Ready!</h2><p class="say">Your letters: <b>${(v.myLetters || []).join(' ')}</b><br>Your bet: <b>${money(v.myBet ?? 0)}</b></p>${pat}<p class="muted">Waiting for everyone… ${phClock(v)}</p>`;
   else if (v.phase === 'finalSolve' && v.myAnswer == null) {
     if (typed.sid !== 'f' + v.r) typed = { sid: 'f' + v.r, text: '' };
     h = `<p class="muted">${esc(v.cat)} · your letters: ${[...FINAL_GIVEN, ...(v.myLetters || [])].join(' ')}</p>${pat}<form id="ff" class="solveform"><label for="fsol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="fsol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the whole puzzle"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">${v.myBet == null ? 'No bet locked in.' : `Your bet: ${money(v.myBet)}.`} Nobody else sees what you type.</p></form>`;
@@ -674,13 +698,13 @@ export function renderPhone(v, el, send) {
     h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf" class="solveform" data-sid="${v.sid}"><label for="sol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="sol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the whole puzzle"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">Everyone can see what you type. Right: +$2,000. Wrong: −$500.</p></form>`;
   }
   else if (v.phase === 'solving') h = `<p class="muted">${esc(v.cat)}</p><h2>💡 ${esc(v.solver)} is solving!</h2><div class="solvetext ph">${esc(v.text || '')}<i class="caret"></i></div><p class="say">Hands off. <span class="pclock" data-ends="${v.ends}"></span></p>${pat}`;
-  else if (v.phase === 'spin') h = v.mySpin ? `${top}<h2>You spin!</h2><div class="spinpad" id="spinpad" data-pad><div class="miniwheel">${wheelSvg(170, 'm')}</div><b>Swipe to spin</b><small>or tap</small></div>${solveBtn(v)}` : `${top}${solveBtn(v)}<h2>${esc(v.spinner)} is spinning</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
-  else if (v.phase === 'spinning') h = `<p class="muted">${esc(v.cat)}</p>${pat}${solveBtn(v)}<h2>Spinning…</h2><p class="say">Watch the wheel!</p>`;
-  else if (v.phase === 'call' && v.picked) h = `${top}${solveBtn(v)}<h2>${v.picked.type === 'letter' ? `You called ${v.picked.letter}` : v.picked.type === 'vowel' ? `You bought ${v.picked.letter}` : 'You passed'}</h2><p class="say">Watch the board.</p>${money2}`;
-  else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2>${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s cash.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Buy a vowel, or solve it</h2>'}
-      ${v.vowelsLeft ? `<p class="muted">Or buy a vowel (${money(VOWEL_COST)})</p><div class="keys vowels">${VOWELS.map(l => `<button class="key" data-v="${l}" ${v.guessed.includes(l) || v.cash < VOWEL_COST ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}
+  else if (v.phase === 'spin') h = v.mySpin ? `${top}<h2>Your turn to send the light!</h2><div class="spinpad chasepad" id="spinpad" data-pad><div class="minichase">${WEDGES.slice(0, 9).map((w, i) => `<i class="${i === 4 ? 'lit' : ''}"></i>`).join('')}</div><b>Swipe sideways to send the light</b><small>harder goes further · or tap</small></div>${solveBtn(v)}` : `${top}${solveBtn(v)}<h2>${esc(v.spinner)} sends the light</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
+  else if (v.phase === 'spinning') h = `<p class="muted">${esc(v.cat)}</p>${pat}${solveBtn(v)}<h2>The light is running…</h2><p class="say">Watch the TV!</p>`;
+  else if (v.phase === 'call' && v.picked) h = `${top}${solveBtn(v)}<h2>${v.picked.type === 'letter' ? `You called ${v.picked.letter}` : v.picked.type === 'vowel' ? `You called ${v.picked.letter}` : 'You passed'}</h2><p class="say">Watch the board.</p>${money2}`;
+  else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2>${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s cash.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Call a vowel, or solve it</h2>'}
+      ${v.vowelsLeft ? `<p class="muted">Or call a vowel: free, pays ${money(halfPay(typeof v.wedge === 'number' ? v.wedge : v.wedge ? 1000 : 0))} a letter</p><div class="keys vowels">${VOWELS.map(l => `<button class="key" data-v="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}
       <div class="row"><button class="btn ghost" data-pass>Pass</button></div>${money2}`;
-  else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +$2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"} (−${money(VOWEL_COST)})` : r.type === 'solve' ? 'Not quite (−$500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${money2}`; }
+  else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +$2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? (r.n ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"}! +${money(r.gain)}` : `No ${r.letter}`) : r.type === 'solve' ? 'Not quite (−$500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${money2}`; }
   el.innerHTML = h;
   runClocks(el);
   const go = a => { el.querySelectorAll('button').forEach(b => (b.disabled = true)); send(a); };
@@ -698,12 +722,7 @@ export function renderPhone(v, el, send) {
     if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
     sf.onsubmit = e => { e.preventDefault(); if (inp.value.replace(/[^a-z]/gi, '').length < 2) return; clearTimeout(typeTimer); typeTimer = 0; sub.disabled = true; send({ type: 'solveSubmit', text: inp.value }); };
   }
-  el.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => {
-    const l = b.dataset.f, list = VOWELS.includes(l) ? fsel.v : fsel.c, cap = VOWELS.includes(l) ? FINAL_VOWELS : FINAL_CONS;
-    if (list.includes(l)) list.splice(list.indexOf(l), 1); else { if (list.length >= cap) list.shift(); list.push(l); }
-    renderPhone(v, el, send);
-  }));
-  el.querySelector('[data-flock]')?.addEventListener('click', e => { e.currentTarget.disabled = true; send({ type: 'finalLetters', letters: [...fsel.c, ...fsel.v] }); });
+  el.querySelector('[data-fok]')?.addEventListener('click', e => { e.currentTarget.disabled = true; send({ type: 'finalOk' }); });
   const bf = el.querySelector('#bf');
   if (bf) {
     const inp = bf.querySelector('input');
@@ -724,9 +743,9 @@ export function renderPhone(v, el, send) {
   const pad = el.querySelector('#spinpad');
   if (pad) {
     let x0 = null, y0 = null, fired = false;
-    const fire = () => { if (fired) return; fired = true; pad.classList.add('go'); try { navigator.vibrate?.(40); } catch {} send({ type: 'spin' }); };
-    pad.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; pad.setPointerCapture?.(e.pointerId); });
-    pad.addEventListener('pointermove', e => { if (x0 !== null && Math.hypot(e.clientX - x0, e.clientY - y0) > 50) fire(); });
+    let t0 = 0; const fire = (power = 0.4) => { if (fired) return; fired = true; pad.classList.add('go'); try { navigator.vibrate?.(40); } catch {} send({ type: 'spin', power }); };
+    pad.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); pad.setPointerCapture?.(e.pointerId); });
+    pad.addEventListener('pointermove', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) fire(Math.min(1, Math.abs(e.clientX - x0) / Math.max(40, performance.now() - t0) / 3)); });   // a faster swipe, more laps
     pad.addEventListener('pointerup', () => { if (x0 !== null) fire(); x0 = null; });
   }
 }

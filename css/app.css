@@ -4775,7 +4775,7 @@ body[data-game=shade]:not(.phone),.pvbox[data-game=shade]{--panel:#1b0f33;--line
 body[data-game=whosaid]:not(.phone),.pvbox[data-game=whosaid]{--panel:#33180f;--line:#e97149;--moon:#89faf1;--dim:#ebd3cb;--pat:linear-gradient(#29120ab8,#31150c5c 38%,#210e08e6),url(../art/whosaid-art.jpg) center/cover}
 .pvstage[data-game=whosaid],body.phone[data-g=whosaid]{--panel:#33180f;--line:#e97149;--moon:#89faf1;--dim:#ebd3cb}
 .tcard.tg-whosaid h2{color:#89faf1}.ceremony[data-game=whosaid] h2,.standings[data-game=whosaid] h2{color:#89faf1}
-body[data-game=spin]:not(.phone),.pvbox[data-game=spin]{--panel:#240f33;--line:#a649e9;--moon:#fade89;--dim:#decbeb;--pat:linear-gradient(#1c0a29b8,#220c315c 38%,#160821e6),url(../art/spin-art.jpg) center/cover}
+body[data-game=spin]:not(.phone),.pvbox[data-game=spin]{--panel:#240f33;--line:#a649e9;--moon:#fade89;--dim:#decbeb;--pat:linear-gradient(#1c0a29b8,#220c315c 38%,#160821e6),url(../art/spin-box.jpg) center/cover}
 .pvstage[data-game=spin],body.phone[data-g=spin]{--panel:#240f33;--line:#a649e9;--moon:#fade89;--dim:#decbeb}
 .tcard.tg-spin h2{color:#fade89}.ceremony[data-game=spin] h2,.standings[data-game=spin] h2{color:#fade89}
 body[data-game=bracket]:not(.phone),.pvbox[data-game=bracket]{--panel:#330f30;--line:#e949db;--moon:#fad589;--dim:#ebcbe9;--pat:linear-gradient(#290a26b8,#310c2e5c 38%,#21081fe6),url(../art/bracket-art.jpg) center/cover}
@@ -5026,3 +5026,18 @@ body.onstage[data-game=crowd] .cboard.cbars .cslot{min-height:56px;font-size:26p
 .strikes.nopes span.on{color:var(--red);border-color:var(--red)}
 .cnope{position:absolute;padding:6px 30px;border:12px solid #ff5a4e;border-radius:22px;color:#ff5a4e;font:900 10rem/1 Rubik,system-ui;letter-spacing:.02em;transform:rotate(-14deg);opacity:0;text-shadow:0 6px 0 #6b0000;animation:cnope .45s cubic-bezier(.2,1.6,.4,1) var(--cd) both}
 @keyframes cnope{from{transform:rotate(-14deg) scale(2.6);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:1}}
+/* Spin & Solve light chase (5 Dec, replaces the wheel): 16 value tiles in a loop, one lit at a time. */
+.chase{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,minmax(0,1fr));gap:6px 70px;width:min(400px,100%);padding:12px;border-radius:20px;background:#14123a;box-shadow:inset 0 0 0 3px #3b3890}
+.chase .ct{display:grid;place-items:center;min-height:38px;border-radius:10px;background:#211f57;border:2px solid #3b3890;color:#c9c6f0;font:900 clamp(16px,calc(1.5*var(--vw,1vw)),24px)/1 Rubik,Outfit,sans-serif;transition:none}
+.chase .ct.bonus{color:#2ed3b7}.chase .ct.wipe{color:#ff8a7a;background:#2a1230}
+.chase .ct.lit{background:#ffc83d;border-color:#ffc83d;color:#14123a;box-shadow:0 0 26px #ffc83d;transform:scale(1.06)}
+.chase.landed .ct.lit{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.chase .chub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;display:grid;place-items:center;text-align:center;font:900 15px/1.1 Rubik,Outfit,sans-serif;color:#ffc83d;writing-mode:vertical-rl;text-orientation:mixed}
+.chase .chub small{font-size:.8em}
+body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:center;height:min(600px,calc(100*var(--vh,1vh) - 160px))}
+.chasepad .minichase{display:flex;gap:4px;justify-content:center;margin:6px 0 10px}
+.chasepad .minichase i{width:18px;height:46px;border-radius:6px;background:#211f57;border:2px solid #3b3890}
+.chasepad .minichase i.lit{background:#ffc83d;border-color:#ffc83d;box-shadow:0 0 14px #ffc83d}
+.chasepad.go .minichase i{animation:chasepad .5s steps(1) infinite}
+@keyframes chasepad{50%{background:#ffc83d}}
+.fletters.big{display:flex;gap:8px;justify-content:center}.fletters.big i{width:46px;height:56px;display:grid;place-items:center;border-radius:8px;background:#fff4e0;color:#14123a;font:900 30px Rubik,Outfit,sans-serif;font-style:normal}

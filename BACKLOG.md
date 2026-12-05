@@ -2343,3 +2343,17 @@ games being merged were not touched.
   length (dashed, numbered, "?"), so the length is a hint; a found answer fills its bar in gold with its points.
 - **NOPE stamp**: a miss stamps NOPE across the guess card (no red X); the two miss marks under the board say NOPE.
 - How-to text updated. Checked: all tests; the board and the stamp drawn at 1280×720. Not checked: a real TV.
+
+## 2026-12-05 · Spin & Solve: light chase, free half-pay vowels, five dealt final letters (Tom's picks)
+- **Light chase replaces the wheel**: 16 value tiles in a loop beside the board (down one column, up the other); the
+  spinner swipes sideways on the phone, the light starts where it last stopped, runs round two or three times (a harder
+  swipe, one more lap), slows and stops; the tile it stops on is for everybody. One tile lit at a time; a soft click per
+  step. The phone's pad shows a little row of tiles. New box (a row of tiles with one lit, no wheel) and the game's
+  background uses it. No wheel words left on the TV, phones or how-to.
+- **Vowels**: free, pay half the tile for each one (125 each when only vowels are left). No more buying.
+- **Final round**: after the bets, each player is dealt five random letters of their own (four consonants and a
+  vowel), shown only on their phone; nothing is given to everyone (no R S T L N E). A "Got it" moves on.
+- Host: lines that named the wheel or R S T L N E now stop before that sentence ("Here is the puzzle.", "Every
+  consonant is up."). **A line about the five dealt letters and the light chase would need a recording run.**
+- Checked: all tests (the light lands on the tile it pays, half-pay vowels, the deal); the chase, the call screen and
+  the spinner's phone drawn in the browser. Not checked: a real TV, the click sound by ear, the swipe on real phones.

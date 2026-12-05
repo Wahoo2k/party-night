@@ -533,8 +533,8 @@
 "spin": {
 "small": "SPIN &",
 "big": "SOLVE",
-"tag": "Spin, call a letter, crack it.",
-"art": "../art/spin-art.jpg",
+"tag": "Send the light, call a letter, crack it.",
+"art": "../art/spin-box.jpg",
 "spine": "#b84e1d",
 "top": "#e68355",
 "accent": "#FFC83D",

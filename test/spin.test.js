@@ -1,16 +1,16 @@
-// Spin & Solve (everyone at once, rebuilt 30 Nov): wheel lands where it says, everyone's picks settle together,
+// Spin & Solve (everyone at once, rebuilt 30 Nov; light chase 5 Dec): the light stops where it says, everyone's picks settle together,
 // wipeout and solving rules, bots finish whole games.
 import * as G from '../js/games/spin.js';
 import assert from 'node:assert';
 for (const p of G.PUZZLES) { assert.ok(/^[A-Z' &]+$/.test(p.a), p.a); assert.ok(p.a.split(' ').every(w => w.length <= 13), p.a); }
-// wedge under the pointer matches the landed wedge
+// the light chase (5 Dec) stops on the tile it pays, starting from where it stopped before
 const s0 = G.setup([{ pid: 'bot-a', name: 'A' }, { pid: 'bot-b', name: 'B' }]);
 for (let k = 0; k < 500; k++) {
-  s0.phase = 'spin';
+  s0.phase = 'spin'; const from = s0.stop ?? 0;
   G.hostAct(s0, 'next', 0);
-  const R = ((s0.angle % 360) + 360) % 360;
-  const under = Math.floor(((360 - R) % 360) / (360 / G.WEDGES.length));
-  assert.equal(G.WEDGES[under], s0.wedge, `angle ${R}`);
+  assert.equal(G.WEDGES[s0.stop], s0.wedge); assert.equal(s0.lightFrom, from);
+  const st = G.chaseSteps(s0.lightFrom, s0.stop, s0.laps);
+  assert.equal(st.at(-1).i, s0.stop); assert.ok(st.length >= 2 * G.WEDGES.length); assert.ok(st.every((x, j) => !j || x.t >= st[j - 1].t));
 }
 // everyone's picks land together
 const ps = ['tom', 'ann', 'bob'].map(p => ({ pid: p, name: p }));
@@ -22,13 +22,13 @@ G.act(s, spinnerPid, { type: 'spin' }, 0); assert.equal(s.phase, 'spinning');
 G.hostAct(s, 'next', 0); assert.equal(s.phase, 'call');
 s.wedge = 500;
 G.act(s, 'tom', { type: 'letter', letter: 'E' }, 0); assert.equal(s.picks.tom, undefined, 'a vowel is not a consonant');
-G.act(s, 'tom', { type: 'vowel', letter: 'E' }, 0); assert.equal(s.picks.tom, undefined, 'no cash, no vowel');
 G.act(s, 'tom', { type: 'letter', letter: 'C' }, 0); G.act(s, 'ann', { type: 'letter', letter: 'C' }, 0); G.act(s, 'tom', { type: 'letter', letter: 'P' }, 0);
 assert.equal(s.picks.tom.letter, 'C', 'one pick a turn');
-G.act(s, 'bob', { type: 'letter', letter: 'Z' }, 0);
+G.act(s, 'bob', { type: 'vowel', letter: 'E' }, 0);   // vowels are free and pay half (5 Dec)
 assert.equal(s.phase, 'reveal');
-assert.deepEqual([s.cash.tom, s.cash.ann, s.cash.bob], [1000, 1000, 0], 'two Cs at 500 each, for both callers');
-assert.ok(s.guessed.includes('C') && s.guessed.includes('Z'));
+assert.deepEqual([s.cash.tom, s.cash.ann, s.cash.bob], [1000, 1000, 750], 'two Cs at 500 each; three Es at half pay');
+s.guessed = s.guessed.filter(l => l !== 'E');
+assert.ok(s.guessed.includes('C'));
 // wipeout: a miss loses the puzzle's cash
 G.hostAct(s, 'next', 0); if (s.phase === 'spin') { G.hostAct(s, 'next', 0); G.hostAct(s, 'next', 0); }
 s.wedge = 'wipe';
@@ -54,7 +54,7 @@ G.act(s, 'tom', { type: 'solveStart' }, 3000); G.act(s, 'tom', { type: 'solveTyp
 G.tick(s, 3000 + G.solveTime(G.PUZZLES[s.puzzles[s.r]].a)); assert.equal(s.phase, 'call'); assert.equal(s.cash.tom, 0, 'never below zero'); assert.ok(s.missed.out); assert.ok(G.narration(s).startsWith("Time's up"));
 G.act(s, 'bob', { type: 'solveStart' }, 20000); G.act(s, 'bob', { type: 'solveType', text: 'piece of cake' }, 21000);
 G.tick(s, 20000 + G.solveTime(G.PUZZLES[s.puzzles[s.r]].a));
-assert.equal(s.phase, 'roundEnd', 'typed right when time ran out still counts'); assert.equal(s.cash.bob, 2000); assert.equal(s.total.ann, 1500, 'everyone banks');
+assert.equal(s.phase, 'roundEnd', 'typed right when time ran out still counts'); assert.equal(s.cash.bob, 2750); assert.equal(s.total.ann, 1500, 'everyone banks');
 assert.deepEqual(s.solvedBy, ['bob']);
 // solve can start during the spin too, and goes back to it
 const s2 = G.setup(ps); const sp2 = s2.order[0];
@@ -68,17 +68,16 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   const f = G.setup(ps); f.r = f.puzzles.length - 1; f.phase = 'roundEnd'; f.total = { tom: 3000, ann: 0, bob: 1000 };
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalBet'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));
   assert.ok(G.tvView(f).rows.flat().every(t => !t.c || t.blank), 'the board stays dark while bets go in');
-  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'A'] }, 0); assert.equal(f.final.letters.tom, undefined, 'bet first');
   G.act(f, 'tom', { type: 'finalBet', amount: 99999 }, 0); assert.equal(f.final.bet.tom, 3000, 'no more than you have');
   assert.equal(G.phoneView(f, 'ann').maxBet, 1000, 'house money when you have little');
   G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0); G.act(f, 'bob', { type: 'finalBetDraft', amount: 400 }, 0);
   assert.equal(f.phase, 'finalBet');
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalPick', 'the clock moves on'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
-  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'E'] }, 0); assert.equal(f.final.letters.tom, undefined, 'E is given');
-  G.act(f, 'tom', { type: 'finalLetters', letters: ['B', 'C', 'D', 'A'] }, 0); assert.deepEqual(f.final.letters.tom, ['B', 'C', 'D', 'A']);
-  G.act(f, 'ann', { type: 'finalLetters', letters: ['M', 'P', 'G', 'O'] }, 0);
-  assert.equal(f.phase, 'finalPick');
-  G.act(f, 'bob', { type: 'finalLetters', letters: ['D', 'M', 'C', 'A'] }, 0); assert.equal(f.phase, 'finalSolve');
+  // five dealt letters each: four consonants and a vowel, nothing given to everyone, only on your own phone
+  for (const p of ps) { const L = f.final.letters[p.pid]; assert.equal(L.length, 5); assert.equal(L.filter(l => 'AEIOU'.includes(l)).length, 1); }
+  assert.equal(G.tvView(f).rows.flat().filter(t => t.c && !t.blank).length, 0, 'nothing shows on the TV board');
+  G.act(f, 'tom', { type: 'finalOk' }, 0); G.act(f, 'ann', { type: 'finalOk' }, 0); assert.equal(f.phase, 'finalPick');
+  G.act(f, 'bob', { type: 'finalOk' }, 0); assert.equal(f.phase, 'finalSolve');
   const pv = G.phoneView(f, 'tom'); assert.ok(!pv.pattern.includes('_') || true);
   const A = G.PUZZLES[f.fz].a;
   G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, 0); G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, 0); G.act(f, 'bob', { type: 'finalAnswer', text: A }, 0);
