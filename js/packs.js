@@ -4,19 +4,25 @@
 // The plan Tom agreed on 28 Nov 2026: packs of six, each named for a kind of night and mixed inside (a headline game
 // or two, something to write or draw, something to guess, something quick, and at least one that works with three).
 // Three packs go out first; the other six are finished games held for later releases.
+// 5 Dec (Tom, polish review): Word Storm into Game Night for Fact or Fib (now free), Straight Face into Family Night for
+// Color Clash (removed from the product). Held packs are short until Tom re-deals them.
 // Prices agreed by Tom on 29 Nov 2026 for packs of six: a pack 9.99, the launch bundle (the three launch packs)
 // 24.99, the Party Pass 19.99 a year at launch, and a weekend pass 4.99 (every game for three days, one payment,
 // no renewal). Keep supabase/functions/party and party-stripe in step with these.
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts', 'rps'];   // card and playground classics: free, on their own shelf
-export const FREE = ['funny', 'ducks', 'quick', 'potato', ...CLASSICS];      // one headline game (Fill in the Funny), three light ones, and the classics
+// Kids' corner (5 Dec, Tom): four short no-reading games for little ones, free, on their own shelf. The paid Kids' Table
+// is held until it has two more real kids' games.
+export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory'];
+// One headline game (Fill in the Funny), light ones (Fact or Fib joined 5 Dec), the classics and the Kids' corner.
+export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...KIDS_CORNER];
 export const PACKS = [
-  { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'fib', 'bowl'] },
-  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'clash', 'sound', 'shade'] },
+  { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
+  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'straight', 'bluffcards', 'truths', 'survive'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'truths', 'survive'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
-  { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['memory', 'copycat', 'hunt', 'freeze', 'shake', 'dash'] },
-  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'oneword', 'crew', 'letters', 'grid', 'wordhunt'] },
+  { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['shake', 'dash'] },
+  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'oneword', 'crew', 'letters', 'wordhunt'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
   { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['meter', 'split', 'story', 'dares', 'topspot', 'clock'] },

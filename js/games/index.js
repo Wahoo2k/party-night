@@ -1,4 +1,4 @@
-import { FREE, CLASSICS, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
+import { FREE, CLASSICS, KIDS_CORNER, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
 // Game registry. Every game module exports:
 //   meta {id, name, min, max, blurb}
 //   setup(players) -> state          act(state, pid, action) -> state
@@ -28,7 +28,6 @@ import * as meld from './meld.js';
 import * as bowl from './bowl.js';
 import * as crew from './crew.js';
 import * as charades from './charades.js';
-import * as clash from './clash.js';
 import * as blackjack from './blackjack.js';
 import * as gofish from './gofish.js';
 import * as bluffcards from './bluffcards.js';
@@ -79,7 +78,7 @@ import * as debate from './debate.js';
 import * as tower from './tower.js';
 import * as trapdoor from './trapdoor.js';
 
-export const GAMES = { deepcut, pindrop, topspot, lineup, oneword, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, clash, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, meter, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+export const GAMES = { deepcut, pindrop, topspot, lineup, oneword, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, meter, rebus, straight, trapdoor, tower, debate, describe, monster, control};
 
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {
@@ -89,7 +88,7 @@ for (const [id, G] of Object.entries(GAMES)) {
 
 // Lobby shelves. A game can sit on more than one.
 // The 24 games out front at launch. Everything else sits on the "More games" row at the bottom.
-export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'taboo', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'truths', 'meld', 'meter', 'crowd', 'rebus', 'clash', 'bowl', 'imposter', 'memory'];
+export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'taboo', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'truths', 'meld', 'meter', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export { NO_TV } from './notv.js';
@@ -98,9 +97,10 @@ export { NO_TV } from './notv.js';
 const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥', wild: '🌪️' };
 export const SHELVES = [
   { id: 'all', name: 'All games' },
-  { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id)) },
+  { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id) && !KIDS_CORNER.includes(id)) },
   ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),
   { id: 'classics', name: '🃏 Classics (free)', games: CLASSICS },
+  { id: 'kidscorner', name: "🧸 Kids' corner (free)", sub: 'Short games for little ones, no reading', games: KIDS_CORNER },
   ...(SHOW_LATER ? LATER_ROWS() : []),
 ];
 // The held-back packs as launcher rows: on every screen while SHOW_LATER is on, otherwise only on a screen linked to

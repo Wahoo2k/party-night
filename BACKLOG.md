@@ -2242,3 +2242,15 @@ games being merged were not touched.
 - Checked: all 80 tests (new ones for Trivia levels/US marks and Ten Tower's filter); each new Ten Tower list finds every
   floor from its own answer; Deep Cut's own test over all 82 prompts. Not checked: on the real TV, the lobby option drawn
   on screen, how hard the Standard board feels to a real room, Deep Cut's deep tiers by a person.
+
+## 2026-12-05 · Pack swaps, Color Clash removed, free Kids' corner (Tom's 15:30 picks, step 2 part 1)
+- **Game Night**: Word Storm in, Fact or Fib out (now free). **Family Night**: Straight Face in, Color Clash out.
+- **Color Clash removed from the product**: game file and its tests deleted, gone from the launcher, the game list,
+  how-to text and the no-TV list. Its box, theme music and recorded lines are still in `art/` and `audio/` (unused).
+- **Kids' corner (free)**: Freeze Dance, Color Hunt, Copy Cat, Memory Match on their own launcher row
+  (`KIDS_CORNER` in packs.js). The paid Kids' Table now holds only Shake It and Doodle Dash and stays held back.
+- Held packs after the moves: Mystery Night 5 (Two Truths and Last One Standing will merge away), Quiet Night 5, Kids'
+  Table 2. Re-dealing them is Tom's call.
+- Website: free count 14, games out today 32 (the page works these out; the plain-text fallbacks updated too).
+- The server's pack list is unchanged (pack ids only), so no redeploy was needed.
+- Checked: all tests; the launcher rows in the browser as a customer. Not checked: a real TV.

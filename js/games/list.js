@@ -12,7 +12,6 @@ export const INFO = {
   caption: ["Caption This", 3, 10],
   cases: ["Pick a Case", 2, 12],
   charades: ["Picture Charades", 3, 20],
-  clash: ["Color Clash", 2, 10],
   clock: ["Inner Clock", 1, 20],
   control: ["Control Room", 2, 8],
   copycat: ["Copy Cat", 1, 20],
