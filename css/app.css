@@ -4319,3 +4319,12 @@ body.lite .disco .dball{animation:ddrop .7s cubic-bezier(.3,1.4,.5,1) forwards!i
 body.lite .pbomb,body.lite .pspark,body.lite .pbomb.lit .pfuse{filter:none!important}
 body.lite .potato.live{animation:wobble var(--w,.35s) ease-in-out infinite alternate!important}
 body.lite[data-game=potato] .potato{filter:none!important}
+
+/* Room glow on phones (js/play.js roomGlow): a full-screen wash of colour when points land. */
+.roomglow{position:fixed;inset:0;pointer-events:none;z-index:900;opacity:0;animation:rglow 1.2s ease-out forwards}
+.roomglow.up{background:radial-gradient(circle at 50% 45%,#ffe58acc,#ffb30066 55%,#ff8a0033)}
+.roomglow.best{background:radial-gradient(circle at 50% 45%,#fff3b0ee,#ffc400aa 55%,#ff6a0055)}
+.roomglow.down{background:radial-gradient(circle at 50% 45%,#ff4d4d55,#a0000033 60%,transparent);animation-duration:1s}
+.roomglow.win{background:radial-gradient(circle at 50% 45%,#fff3b0,#ffc400cc 50%,#ff6a0088);animation:rglowwin 3.3s ease-in-out forwards}
+@keyframes rglow{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+@keyframes rglowwin{0%,100%{opacity:0}15%,45%,75%{opacity:1}30%,60%{opacity:.45}}

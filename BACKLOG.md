@@ -1862,3 +1862,13 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   "Nope, it was…", "Name a chore kids hate.", "16 for Team Moon." Tom kept "You caught the Mole!" as is.
 - The speech-to-text check (all 7,837 lines): no line cut off; 261 flags, nearly all transcriber quirks. Short lines
   and numbers are where the voice goes wrong; if Tom prefers the new takes, redo all short host lines the same way.
+
+## 2026-12-05 · Room glow on phones (from looking at Game City, Netflix party games, AirConsole)
+- When the TV lands a player's points, their phone's whole screen washes with colour for about a second: warm gold for
+  points, brighter gold for best of the round, a faint red for a loss, and a long gold pulse on the winner's phone at
+  game over. In a dim room the phones light up faces. `roomGlow()` in js/play.js, `.roomglow` in css/app.css. Opacity
+  only; off with reduced motion. Rides on the existing `_gain`, `_win` and `_place` signals, so it works in every game.
+- Checked: all tests. Not checked: on a real phone, or how it feels in a dark room.
+- Ideas logged in the project's open items (5 Dec): Game Show Night mode, more dramatic reveals, a joining/rejoin test
+  pass, and new game concepts (Draw What I Say, Trapdoor, Control Room, Mix-Up Monster, Hot Takes). Game City's
+  Scattergories-style grid (whole board at once, a bonus column, play to a target) noted for Letter Lists.

@@ -402,12 +402,12 @@ function polish(v, wrap, isNew) {
   couldAct = canAct;
   if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
   // Points won: a happy buzz. Points lost: two firm buzzes (sweep, 1 Dec: right and wrong should feel different).
-  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); buzz([160, 90, 160]); } }
+  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); roomGlow('up'); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); buzz([160, 90, 160]); roomGlow('down'); } }
   if (v._place && v.phase === 'over') {
     const key = v._place.n + '/' + v._place.of;
     const nth = ['', '1st', '2nd', '3rd'][v._place.n] || v._place.n + 'th';
     wrap.insertAdjacentHTML('afterbegin', `<div class="myplace p${Math.min(v._place.n, 4)}"><b>${v._place.n === 1 ? '🏆 ' : ''}${nth}</b><span>of ${v._place.of}</span></div>`);
-    if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) buzz([80, 60, 80, 60, 200]); }
+    if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) { buzz([80, 60, 80, 60, 200]); roomGlow('win'); } }
   } else lastPlace = '';
   if (v.phase === 'over') showInvite(wrap);
   partyBits(v, wrap);
@@ -433,11 +433,20 @@ function partyBits(v, wrap) {
   }
 }
 // Your round: fireworks on your phone, a buzz and a big YOU!
+// Room glow (Tom, 5 Dec, from looking at other TV party games): the phone's whole screen washes with colour the moment
+// the TV lands the points, so in a dim room the phones light up the players' faces: warm gold for points, a faint red
+// for a loss, a long gold pulse for the night's winner. Opacity only (cheap on any phone); off with reduced motion.
+function roomGlow(kind) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.roomglow')?.remove();
+  const el = document.createElement('div'); el.className = 'roomglow ' + kind; el.setAttribute('aria-hidden', 'true');
+  document.body.append(el); setTimeout(() => el.remove(), kind === 'win' ? 3400 : 1300);
+}
 function youWon() {
   document.querySelector('.youwon')?.remove();
   const el = document.createElement('div'); el.className = 'youwon';
   el.innerHTML = '<b>YOU!</b><small>Best of the round</small>' + Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 360) / 14}deg;--d:${(i % 3) * 0.12}s"></i>`).join('');
-  document.body.append(el); buzz([60, 40, 60, 40, 200]);
+  document.body.append(el); buzz([60, 40, 60, 40, 200]); roomGlow('best');
   try { chime(); } catch {}
   setTimeout(() => el.remove(), 1900);
 }
