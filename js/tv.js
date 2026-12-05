@@ -1500,6 +1500,55 @@ function ceremony() {
   return true;
 }
 
+// ---------- Game Show Night (5 Dec, from looking at TV game shows; our own format) ----------
+// A ready-made night of three short rounds from different games, then the Big Final. Each round pays into everyone's
+// bank by finishing place, and the stakes rise every round (×1, ×2, ×3). The Big Final is one Trapdoor question with
+// your bank as your coins: coins on the right door double, the rest fall. Biggest bank wins the show. If Trapdoor
+// isn't available on this screen, the third round is the final and the bank decides.
+const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'estimate', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'topspot', 'lineup', 'ladder', 'meter', 'describe'];
+const SHOW_PAY = [3000, 2000, 1000];
+function startShow() {
+  const n = host.players.length, ok = id => GAMES[id] && !hiddenHere(id) && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max));
+  const pool = SHOW_POOL.filter(ok).sort(() => Math.random() - 0.5), list = pool.slice(0, 3);
+  if (list.length < 2) { flag('🎤 Game Show Night needs a few more games unlocked on this screen.'); return; }
+  const finale = ok('trapdoor') || (!n && GAMES.trapdoor && !hiddenHere('trapdoor') && !locked('trapdoor'));
+  host.show = { round: 0, rounds: list.length, games: [...list], finale, bank: {}, done: false };
+  if (finale) list.push('trapdoor');
+  host.queue = list.slice(1); host.night = 'show'; host.gameId = list[0]; host.screen = 'gather'; save();
+  if (sfx.on) play('fanfare');
+  setTimeout(() => flag(`🎤 <b>Game Show Night!</b> ${host.show.rounds} rounds, rising stakes${finale ? ', then the Big Final' : ''}.`), 400);
+  return changed();
+}
+const showFinal = () => host.night === 'show' && host.show?.finale && host.gameId === 'trapdoor' && host.show.round >= host.show.rounds;
+// What the next game is told: rounds are short; the final gets everyone's bank as coins.
+function showOpts() {
+  if (host.night !== 'show' || !host.show) return {};
+  if (showFinal()) return { finale: { coins: Object.fromEntries(host.players.map(p => [p.pid, Math.round((host.show.bank[p.name] || 0) / 1000)])) } };
+  return { short: true, long: false };
+}
+function showBank(list) {
+  const sh = host.show; if (host.night !== 'show' || !sh || sh.done) return;
+  const bank = sh.bank;
+  if (showFinal()) {
+    // The final replaces each bank with what survived.
+    const s = host.state; for (const p of host.players) bank[p.name] = s.scores?.[p.pid] || 0;
+    sh.done = true;
+  } else if (list) {
+    const k = sh.round + 1;
+    list.forEach((p, i) => { bank[p.name] = (bank[p.name] || 0) + (SHOW_PAY[i] || 500) * k; });
+    sh.round++;
+    if (!sh.finale && sh.round >= sh.rounds) sh.done = true;
+  } else sh.round++;
+  const top = Object.entries(bank).sort((a, b) => b[1] - a[1]);
+  if (sh.done && top.length) setTimeout(() => { flag(`🏆 <b>${esc(top[0][0])}</b> wins Game Show Night with $${top[0][1].toLocaleString()}!`); flash('gold'); if (sfx.on) play('applause'); }, 6000);
+  save();
+}
+function showBar() {
+  const sh = host.show, top = Object.entries(sh.bank).sort((a, b) => b[1] - a[1]), fin = showFinal();
+  const stage = sh.done ? 'Show over' : fin ? 'The Big Final' : `Round ${sh.round + 1} of ${sh.rounds} · stakes ×${sh.round + 1}`;
+  return `<div class="nightbar showbar"><b>🎤 Game Show Night</b><span><b>${stage}</b>${!sh.done ? ` · ${esc(game().meta.name)}` : ''}${host.queue?.length ? ` · then ${host.queue.map(id => esc(GAMES[id].meta.name)).join(' → ')}` : ''}</span>${top.length ? `<span class="showbank">${top.slice(0, 4).map(([n, b], i) => `<i class="${i === 0 ? 'lead' : ''}">${esc(n)} <b>$${b.toLocaleString()}</b></i>`).join('')}</span>` : ''}${fin ? '<small>Your bank is your coins: one per $1,000 (three at least). Right answer doubles.</small>' : ''}</div>`;
+}
+
 // Tonight's tally: who won what, for the awards at the end of the night.
 function countNight() {
   const s = host.state;
@@ -1525,6 +1574,7 @@ function countNight() {
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (list && host.gameId !== 'imposter') list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
   t.games.push({ game: game().meta.name, winners });
+  showBank(list);
   // The game's best moment (a lie, a drawing, an answer the room loved) for tonight's recap.
   const top = s.top; if (top?.text && host.players.some(p => p.name && String(top.by || '').includes(p.name))) t.moments = [...(t.moments || []), { game: game().meta.name, label: top.label, text: top.text, by: top.by }].slice(-8);
   // The crown and the dunce cap go to this game's winner and its last place, and stay on into the next game.
@@ -1636,7 +1686,7 @@ function startGame(again) {
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
   // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
   for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
-  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text) });
+  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
   { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
@@ -1680,6 +1730,7 @@ function hostAction(a) {
   if (walk.on && (a === 'next' || a === 'start')) return walkEnd();   // any go-ahead button skips the walkthrough
   if (a === 'start') return startGame();
   if (a === 'again') return startGame(true);
+  if (a === 'night:show') return startShow();
   if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
@@ -1739,7 +1790,7 @@ function hostAction(a) {
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
   if (a === 'banter') { host.settings.banter = host.settings.banter === false; save(); return render(); }
   if (a === 'music') { host.settings.music = !host.settings.music; if (!host.settings.music) stopBed(); save(); return render(); }
-  if (a === 'short') { host.settings.short = !host.settings.short; save(); return render(); }
+  if (a === 'short') { const was = host.settings.short ? 'short' : host.settings.long ? 'long' : 'full', next = { full: 'short', short: 'long', long: 'full' }[was]; host.settings.short = next === 'short'; host.settings.long = next === 'long'; save(); return render(); }   // Full → Short → Long (5 Dec, Tom: games end too fast)
   if (a === 'kids') { host.settings.kids = !host.settings.kids; save(); return render(); }
   if (a === 'veto') { vetoOpen = !vetoOpen; return render(); }
   if (a.startsWith('hide:')) {
@@ -1902,7 +1953,7 @@ function renderLobby() {
   const need = Math.max(0, g.meta.min - n);
   const url = joinUrl();
   const screen = host.screen || 'menu';
-  const nightbar = (() => { const nt = NIGHTS.find(x => x.id === host.night); return nt ? `<div class="nightbar"><b>${nt.icon} ${esc(nt.name)}</b><span>Now: <b>${esc(g.meta.name)}</b>${host.queue?.length ? ` · Then: ${host.queue.map(id => esc(GAMES[id].meta.name)).join(' → ')}` : ' · last game'}</span></div>` : ''; })();
+  const nightbar = host.night === 'show' && host.show ? showBar() : (() => { const nt = NIGHTS.find(x => x.id === host.night); return nt ? `<div class="nightbar"><b>${nt.icon} ${esc(nt.name)}</b><span>Now: <b>${esc(g.meta.name)}</b>${host.queue?.length ? ` · Then: ${host.queue.map(id => esc(GAMES[id].meta.name)).join(' → ')}` : ' · last game'}</span></div>` : ''; })();
   if (screen === 'menu') {
     // The hub: a big hero for the game in focus (its painted cover behind, a live preview beside), and rows of cover
     // cards underneath, one row per kind of game. The remote moves through the cards; rows slide, nothing scrolls by hand.
@@ -2004,7 +2055,7 @@ function renderLobby() {
           <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow" data-host="short"><span><b>Game length</b><small>Short games for a quick night</small></span><em>${host.settings.short ? 'Short' : 'Full'}</em></button>
+          <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
           <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>How-to screens</b><small>Explain each game the first time</small></span><em>${host.settings.howto ? 'First time' : 'Off'}</em></button>
         </div>
         <div class="setgroup"><h3>Room</h3>

@@ -27,7 +27,7 @@ const MUCH = 20;   // "much higher / much lower" means at least this many points
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.used || []);
   let pool = QUESTIONS.map((_, i) => i).filter(i => !used.has(i));
-  const rounds = Math.min(Math.max(players.length, 5), opts.short ? 5 : 8);
+  const rounds = Math.min(Math.max(players.length, 5), opts.short ? 5 : opts.long ? 12 : 8);
   if (pool.length < rounds) pool = QUESTIONS.map((_, i) => i);
   const s = { game: 'meter', players: shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd), qs: shuffle(pool, rnd).slice(0, rounds), q: 0, round: 0, scores: {}, used: [...used].slice(-20) };
   s.players.forEach(p => (s.scores[p.pid] = 0));

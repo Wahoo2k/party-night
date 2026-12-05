@@ -18,7 +18,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 3 : 4), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-40), fakers: shuffle(players.map(p => p.pid), rnd) };
+  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 3 : opts.long ? 6 : 4), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-40), fakers: shuffle(players.map(p => p.pid), rnd) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   newRound(s, Date.now(), rnd);
   return s;

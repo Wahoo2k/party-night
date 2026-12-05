@@ -45,7 +45,7 @@ export function cleanTitle(t) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const titles = shuffle([...TITLES.keys()], rnd);
   return {
-    game: 'doodle', maxShows: opts.short ? 4 : 10, players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
+    game: 'doodle', maxShows: opts.short ? 4 : opts.long ? 14 : 10, players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     art: Object.fromEntries(players.map((p, i) => [p.pid, { title: TITLES[titles[i % titles.length]], strokes: null }])), drafts: {},
     order: [], k: 0, fakes: {}, picks: {}, options: [], result: null, phase: 'draw', deadline: Date.now() + TIMES.draw,

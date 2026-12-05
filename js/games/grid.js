@@ -43,7 +43,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return {
     game: 'grid', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    max: opts.short ? 1 : 2, n: 1, grid: makeGrid(rnd), checked: false, all: [], words: {}, last: {}, result: null, settled: false, settleAt: 0,
+    max: opts.short ? 1 : opts.long ? 3 : 2, n: 1, grid: makeGrid(rnd), checked: false, all: [], words: {}, last: {}, result: null, settled: false, settleAt: 0,
     phase: 'ready', deadline: Date.now() + TIMES.ready,
   };
 }

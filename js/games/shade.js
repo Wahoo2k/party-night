@@ -56,7 +56,7 @@ function palette(rnd) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const rounds = opts.short ? 4 : 6;
+  const rounds = opts.short ? 4 : opts.long ? 9 : 6;
   let deck = (prev?.deck || []).filter(i => i < ART.length); if (deck.length < rounds) deck = shuffle(ART.map((_, i) => i), rnd);
   let kdeck = (prev?.kdeck || []).filter(i => i < KNOWN.length); if (kdeck.length < 3) kdeck = shuffle(KNOWN.map((_, i) => i), rnd);
   const s = {

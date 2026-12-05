@@ -31,7 +31,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     lives: Object.fromEntries(players.map(p => [p.pid, LIVES])), streak: {},
     decks: prev?.decks || BANK.map(b => shuffle(b.map((_, i) => i), rnd)),
-    max: opts.short ? 8 : 12, n: 0, q: null, picks: {}, result: null, settled: false, settleAt: 0, bonus: null,
+    max: opts.short ? 8 : opts.long ? 18 : 12, n: 0, q: null, picks: {}, result: null, settled: false, settleAt: 0, bonus: null,
     phase: 'question', deadline: 0,
   };
   ask(s, Date.now(), rnd);

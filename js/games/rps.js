@@ -20,7 +20,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return {
     game: 'rps', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    max: opts.short ? 5 : 8, n: 1, picks: {}, result: null, settled: false, settleAt: 0, history: [],
+    max: opts.short ? 5 : opts.long ? 12 : 8, n: 1, picks: {}, result: null, settled: false, settleAt: 0, history: [],
     phase: 'throw', deadline: Date.now() + TIMES.throw + 3000,
   };
 }

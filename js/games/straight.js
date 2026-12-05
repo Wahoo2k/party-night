@@ -34,7 +34,7 @@ export const TIMES = { claim: 25000, call: 25000, reveal: 9000 };
 const isBot = pid => String(pid).startsWith('bot-');
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const rounds = opts.short ? 3 : ROUNDS;
+  const rounds = opts.short ? 3 : opts.long ? 8 : ROUNDS;
   const s = {
     game: 'straight', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds, i: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),

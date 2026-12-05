@@ -41,7 +41,7 @@ export function cleanCaption(t) { const x = String(t || '').replace(/\s+/g, ' ')
 const BOT_LINES = ['Monday again.', 'Nobody told me about this in the interview.', 'This is fine. Everything is fine.', 'And that is when I knew I had made a mistake.', 'We do not talk about last time.', 'Nailed it.', 'I was told there would be snacks.', 'Day 3. They still suspect nothing.'];
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const max = opts.short ? 3 : 4;
+  const max = opts.short ? 3 : opts.long ? 6 : 4;
   let deck = (prev?.deck || []).slice(); if (deck.length < max) deck = shuffle(PICS.map((_, i) => i), rnd);
   const s = {
     game: 'caption', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,

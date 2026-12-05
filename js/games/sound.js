@@ -32,7 +32,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const ps = players.map(p => ({ pid: p.pid, name: p.name }));
   const s = {
     game: 'sound', players: ps, round: 0, scores: Object.fromEntries(ps.map(p => [p.pid, 0])),
-    max: opts.short ? 1 : 2, n: 0, pool: shuffle(PROMPTS.map((_, i) => i), rnd), deck: [], hands: Object.fromEntries(ps.map(p => [p.pid, []])),
+    max: opts.short ? 1 : opts.long ? 3 : 2, n: 0, pool: shuffle(PROMPTS.map((_, i) => i), rnd), deck: [], hands: Object.fromEntries(ps.map(p => [p.pid, []])),
     secret: {}, picks: {}, order: [], at: 0, options: [], guesses: {}, result: null, phase: 'pick', deadline: 0, swapped: {},
   };
   ask(s, Date.now() + 3000, rnd);

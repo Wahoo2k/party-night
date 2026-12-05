@@ -20,7 +20,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 export function roll(rnd) { let x = rnd() * 100; for (const [k, w] of CHESTS) { if ((x -= w) < 0) return k; } return 'gold'; }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const max = opts.short ? 6 : 10;
+  const max = opts.short ? 6 : opts.long ? 14 : 10;
   let deck = (prev?.deck || []).slice(); if (deck.length < max) deck = shuffle([...EASY.map((_, i) => [0, i]), ...MEDIUM.map((_, i) => [1, i])], rnd);
   const s = {
     game: 'gold', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,

@@ -70,7 +70,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const seen = new Set(prev?.seen || []);
   const want = { pics: p => p.pic, words: p => p.k === 'rebus', anagram: p => p.k === 'anagram', sound: p => p.k === 'sound', emoji: p => p.k === 'emoji' }[opts.kind] || (() => true);
   let pool = PUZZLES.map((_, i) => i).filter(i => want(PUZZLES[i]));
-  const n = opts.short ? 5 : 8;
+  const n = opts.short ? 5 : opts.long ? 12 : 8;
   const fresh = pool.filter(i => !seen.has(i));
   pool = fresh.length >= n ? fresh : pool;
   // Deal one of each kind in turn, so a mixed game really is mixed.

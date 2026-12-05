@@ -39,7 +39,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.used || []);
   let pool = PROMPTS.map((_, i) => i).filter(i => !used.has(i));
   if (pool.length < 2) pool = PROMPTS.map((_, i) => i);
-  const s = { game: 'bracket', players: players.map(p => ({ pid: p.pid, name: p.name })), prompts: shuffle(pool, rnd).slice(0, opts.short ? 1 : 2), r: 0, round: 0, scores: {}, used: [...used].slice(-12) };
+  const s = { game: 'bracket', players: players.map(p => ({ pid: p.pid, name: p.name })), prompts: shuffle(pool, rnd).slice(0, opts.short ? 1 : opts.long ? 3 : 2), r: 0, round: 0, scores: {}, used: [...used].slice(-12) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   s.used.push(...s.prompts);
   startRound(s, Date.now());

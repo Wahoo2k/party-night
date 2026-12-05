@@ -84,7 +84,7 @@ export function cleanWord(t) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedStories || []);
   let pool = STORIES.map((_, i) => i).filter(i => !used.has(i));
-  const n = opts.short ? 1 : 2;
+  const n = opts.short ? 1 : opts.long ? 3 : 2;
   if (pool.length < n) { used.clear(); pool = STORIES.map((_, i) => i); }
   const order = shuffle(pool, rnd).slice(0, n);
   const s = {

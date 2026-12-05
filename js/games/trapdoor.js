@@ -26,9 +26,12 @@ const POOL = [...L1.map(q => [q, 1]), ...L2.map(q => [q, 2]), ...L3.map(q => [q,
 const LEVEL_PLAN = [1, 1, 2, 2, 2, 3, 3, 3];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// Game Show Night's big final (opts.finale): one hard question, and your coins are your bank from the night (one coin
+// per $1,000, at least three). Coins on the right door double; the rest fall. What's left is your final bank.
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const n = opts.short ? 5 : opts.long ? 12 : 8;
-  const plan = opts.short ? [1, 2, 2, 3, 3] : opts.long ? [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3] : LEVEL_PLAN;
+  const fin = opts.finale || null;
+  const n = fin ? 1 : opts.short ? 5 : opts.long ? 12 : 8;
+  const plan = fin ? [3] : opts.short ? [1, 2, 2, 3, 3] : opts.long ? [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3] : LEVEL_PLAN;
   const used = new Set(prev?.usedTrap || []);
   const qs = [];
   for (const lv of plan.slice(0, n)) {
@@ -41,18 +44,20 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'trapdoor', players: players.map(p => ({ pid: p.pid, name: p.name })), qs, n: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), usedTrap: [...used, ...qs.map(x => x.q)].slice(-400),
+    coins: Object.fromEntries(players.map(p => [p.pid, fin ? Math.max(3, Math.min(99, Math.round(Number(fin.coins?.[p.pid]) || 3))) : COINS])), finale: !!fin,
   };
   ask(s, Date.now());
   return s;
 }
 const last = s => s.n === s.qs.length - 1;
+const coinsOf = (s, pid) => s.coins?.[pid] ?? COINS;
 const Q = s => s.qs[s.n];
 function ask(s, now) { s.phase = 'place'; s.bets = {}; s.locked = {}; s.result = null; s.step = 0; s.round++; s.deadline = now + TIMES.place; }
 // A bet is four whole numbers adding to at most ten, with at least one door left empty.
-export function cleanBet(b) {
+export function cleanBet(b, total = COINS) {
   if (!Array.isArray(b) || b.length !== 4) return null;
-  const x = b.map(n => Math.max(0, Math.min(COINS, Math.round(Number(n) || 0))));
-  if (x.reduce((a, n) => a + n, 0) > COINS || x.every(n => n > 0)) return null;
+  const x = b.map(n => Math.max(0, Math.min(total, Math.round(Number(n) || 0))));
+  if (x.reduce((a, n) => a + n, 0) > total || x.every(n => n > 0)) return null;
   return x;
 }
 // The wrong doors in the order they drop: the one with the fewest coins first, so the big losses come last.
@@ -61,7 +66,7 @@ function dropOrder(s) {
   return [0, 1, 2, 3].filter(i => i !== q.right).sort((a, b) => tot[a] - tot[b] || a - b);
 }
 function toDrop(s, now) {
-  const q = Q(s), k = last(s) ? FINAL : 1, gain = {};
+  const q = Q(s), k = s.finale ? 20 : last(s) ? FINAL : 1, gain = {};   // in the finale a surviving coin doubles: $2,000
   for (const p of s.players) gain[p.pid] = (s.bets[p.pid]?.[q.right] || 0) * PER_COIN * k;
   s.result = { order: dropOrder(s), gain, before: { ...s.scores } };
   audMark(s, 't' + s.n, q.right);
@@ -76,7 +81,7 @@ function stepDrop(s, now) {
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'place' && a.type === 'bet' && !s.locked[pid]) {
-    const b = cleanBet(a.coins); if (!b) return s;
+    const b = cleanBet(a.coins, coinsOf(s, pid)); if (!b) return s;
     s.bets[pid] = b;
     if (a.final) s.locked[pid] = true;
     if (s.players.every(p => s.locked[p.pid])) toDrop(s, now);
@@ -98,6 +103,7 @@ export function tick(s, now = Date.now()) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
+  if (s.phase === 'place' && s.finale) return 'This is the big final. Your coins are your bank. One question. Leave one door empty. Coins on the right answer double. Everything else falls.';
   if (s.phase === 'place') return s.n === 0 ? 'Welcome to Trapdoor! Ten coins. Four answers. Spread your coins, but leave at least one door empty.'
     : last(s) ? 'Final question. Every coin counts double.' : pick(['Next question. Place your coins.', 'Here we go. Coins down.', 'New question, fresh coins.', 'Where are the coins going this time?'], s.n);
   if (s.phase === 'drop' && s.step === 0) return pick(['Coins are down. Let\'s open some doors.', 'No more changes. Brace yourselves.', 'Doors, please.'], s.n);
@@ -107,6 +113,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
+  if (s.phase === 'place' && s.finale) return { sound: 'drumroll', wait: 1600, title: 'The Big Final', sub: 'Bet your bank' };
   if (s.phase === 'place') return s.n === 0 ? { sound: 'fanfare', wait: 1400, title: 'Trapdoor', sub: 'Leave one door empty' } : last(s) ? { sound: 'drumroll', wait: 1200, title: 'Final question', sub: 'Double coins' } : { sound: 'join', wait: 500 };
   if (s.phase === 'drop') return { sound: 'coins', wait: 300 };
   if (s.phase === 'result') return { sound: 'safe', wait: 200 };
@@ -122,14 +129,14 @@ export function cueEvent(s) {
 // Bots: know the answer about half the time; otherwise they hedge across two or three doors.
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'place' || v.locked) return null;
-  const c = [0, 0, 0, 0];
-  if (v._r !== undefined && rnd() < 0.5) { c[v._r] = rnd() < 0.6 ? COINS : 7; if (c[v._r] < COINS) c[(v._r + 1) % 4] = 3; }
-  else { const doors = shuffle([0, 1, 2, 3], rnd).slice(0, 2 + Math.floor(rnd() * 2)); let left = COINS; doors.forEach((d, i) => { const n = i === doors.length - 1 ? left : Math.min(left, 1 + Math.floor(rnd() * (left - 1))); c[d] += n; left -= n; }); }
+  const c = [0, 0, 0, 0], T = v.total || COINS;
+  if (v._r !== undefined && rnd() < 0.5) { c[v._r] = rnd() < 0.6 ? T : Math.ceil(T * 0.7); if (c[v._r] < T) c[(v._r + 1) % 4] = T - c[v._r]; }
+  else { const doors = shuffle([0, 1, 2, 3], rnd).slice(0, 2 + Math.floor(rnd() * 2)); let left = T; doors.forEach((d, i) => { const n = i === doors.length - 1 ? left : Math.min(left, 1 + Math.floor(rnd() * (left - 1))); c[d] += n; left -= n; }); }
   return { type: 'bet', coins: c, final: true };
 }
 
 export function tvView(s, now = Date.now()) {
-  const q = Q(s), v = { phase: s.phase, n: s.n + 1, of: s.qs.length, double: last(s), q: q.q, options: q.options, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const q = Q(s), v = { phase: s.phase, n: s.n + 1, of: s.qs.length, double: last(s) && !s.finale, finale: s.finale, q: q.q, options: q.options, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'place') v.players = s.players.map(p => ({ name: p.name, done: !!s.locked[p.pid] }));
   if (s.phase === 'drop' || s.phase === 'result') {
     v.right = s.phase === 'result' || s.step >= 3 ? q.right : null;
@@ -142,7 +149,7 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const q = Q(s), v = { phase: s.phase, n: s.n + 1, of: s.qs.length, double: last(s), q: q.q, options: q.options, score: s.scores[pid], coins: s.bets[pid] || null, locked: !!s.locked[pid] };
+  const q = Q(s), v = { phase: s.phase, n: s.n + 1, of: s.qs.length, double: last(s) && !s.finale, finale: s.finale, total: coinsOf(s, pid), q: q.q, options: q.options, score: s.scores[pid], coins: s.bets[pid] || null, locked: !!s.locked[pid] };
   if (s.phase === 'place' && String(pid).startsWith('bot-')) v._r = q.right;   // bots only; real phones never get it
   if (s.phase === 'drop') { v.open = s.result.order.slice(0, s.step); v.right = s.step >= 3 ? q.right : null; }
   if (s.phase === 'result') { v.right = q.right; v.gain = s.result.gain[pid]; v.kept = s.bets[pid]?.[q.right] || 0; }
@@ -159,30 +166,30 @@ const L = ['A', 'B', 'C', 'D'];
 const coinRow = n => `<span class="tdcoins">${'<i></i>'.repeat(Math.min(n, 30))}</span>`;
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
-  const head = `<p class="cat">Question ${v.n} of ${v.of}${v.double ? ' · coins count double' : ''}</p><div class="cq tdq">${esc(v.q)}</div>`;
+  const head = `<p class="cat">${v.finale ? 'The Big Final · your coins are your bank · right answer doubles' : `Question ${v.n} of ${v.of}${v.double ? ' · coins count double' : ''}`}</p><div class="cq tdq">${esc(v.q)}</div>`;
   const doors = (inner, cls = () => '') => `<div class="tddoors">${v.options.map((o, i) => `<div class="tddoor ${cls(i)}"><div class="tdlabel"><b>${L[i]}</b><span>${esc(o)}</span></div><div class="tdpit">${inner(i)}<div class="tdflap l"></div><div class="tdflap r"></div></div></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'place') h = `${head}${doors(() => '<div class="tdempty">?</div>')}<p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="t${v.n}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' 🔒' : ''}</div>`).join('')}</div><p class="muted">Spread ten coins on your phone. Leave at least one door empty.</p><button class="btn ghost" data-host="next">Drop the doors</button>`;
+  if (v.phase === 'place') h = `${head}${doors(() => '<div class="tdempty">?</div>')}<p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="t${v.n}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' 🔒' : ''}</div>`).join('')}</div><p class="muted">${v.finale ? 'Spread your bank on your phone.' : 'Spread ten coins on your phone.'} Leave at least one door empty.</p><button class="btn ghost" data-host="next">Drop the doors</button>`;
   if (v.phase === 'drop' || v.phase === 'result') {
     const inner = i => `<div class="tdstack"><b>${v.doors[i].total}</b>${coinRow(v.doors[i].total)}<div class="tdwho">${v.doors[i].who.slice(0, 6).map((w, j) => `<i class="sfmini" style="--j:${j}" data-face="${esc(w.name)}" title="${esc(w.name)} · ${w.n}"></i>`).join('')}${v.doors[i].who.length > 6 ? `<small>+${v.doors[i].who.length - 6}</small>` : ''}</div></div>`;
     const cls = i => (v.open.includes(i) ? `open ${v.open[v.open.length - 1] === i && v.phase === 'drop' ? 'now' : ''}` : v.right === i ? 'right' : '');
     h = `${head}${doors(inner, cls)}`;
-    if (v.phase === 'result') h += `<div class="tdres">${v.rows.map(r => `<div class="${r.kept ? 'kept' : 'lost'}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.kept ? `${r.kept} 🪙 → +${r.gain.toLocaleString()}` : 'all fell'}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next question' : 'Finish'}</button>`;
+    if (v.phase === 'result') h += `<div class="tdres">${v.rows.map(r => `<div class="${r.kept ? 'kept' : 'lost'}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.kept ? `${r.kept} 🪙 → ${v.finale ? '$' : '+'}${r.gain.toLocaleString()}` : 'all fell'}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next question' : 'Finish'}</button>`;
     else h += `<p class="muted">${v.step === 0 ? 'Coins are down…' : v.step < 3 ? 'Wrong doors drop…' : 'That door holds!'}</p><button class="btn ghost" data-host="next">Skip ahead</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel td">${h}</div>${scores}</div>`;
 }
 // The coins on the phone survive a redraw while the question is the same.
-let mine = { key: '', c: [0, 0, 0, 0] };
+let mine = { key: '', c: [0, 0, 0, 0] };   // (the coins this phone has placed)
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
-  const key = v.n + v.q;
+  const key = v.n + v.q, T = v.total || COINS;
   if (mine.key !== key) mine = { key, c: v.coins ? [...v.coins] : [0, 0, 0, 0] };
-  const used = mine.c.reduce((a, n) => a + n, 0), left = COINS - used;
+  const used = mine.c.reduce((a, n) => a + n, 0), left = T - used;
   if (v.phase === 'place' && !v.locked) {
-    el.innerHTML = `<p class="muted">Question ${v.n} of ${v.of}${v.double ? ' · double' : ''}</p><p class="tq small">${esc(v.q)}</p>
+    el.innerHTML = `<p class="muted">${v.finale ? 'The Big Final · each coin is $1,000 · right answer doubles' : `Question ${v.n} of ${v.of}${v.double ? ' · double' : ''}`}</p><p class="tq small">${esc(v.q)}</p>
       <div class="tdbank"><b>${left}</b><span>coin${left === 1 ? '' : 's'} left<small>Tap an answer to add one. Leave one door empty.</small></span></div>
       <div class="tdpicks">${v.options.map((o, i) => `<div class="tdpick ${mine.c[i] ? 'has' : ''}"><button class="tdadd" data-add="${i}" ${left && !(mine.c[i] === 0 && mine.c.filter(n => n > 0).length >= 3) ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button><span class="tdn">${mine.c[i] ? mine.c[i] + ' 🪙' : ''}</span><button class="tdminus" data-min="${i}" ${mine.c[i] ? '' : 'disabled'} aria-label="take a coin back">−</button><button class="tdall" data-all="${i}" ${left ? '' : 'disabled'}>All</button></div>`).join('')}</div>
       <button class="btn" id="tdlock" ${used ? '' : 'disabled'}>${left ? `Lock in (${left} unplaced coin${left === 1 ? '' : 's'} fall)` : 'Lock in'}</button>`;

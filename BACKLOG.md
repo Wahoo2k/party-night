@@ -2003,3 +2003,20 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Six grown-up boxes (tools/boxart.html emblems) and looks for the six games; their boxes double as the backdrop.
 - Checked: all tests (a new test per game: rules, hidden information, bots finish 150–250 games); screenshots of each
   game at TV size and on a small phone. Not checked: real TV and phones; host lines not recorded yet (silent).
+
+## 2026-12-05 · Game Show Night, a Long game setting, and Trapdoor's Big Final
+- **Game Show Night** (ready-made nights row, first card): the TV picks three different games this screen can play and
+  that fit the room, from a show list (Trivia, Crowd Says, Spin & Solve, Fact or Fib, Estimate, Rebus, Show of Hands,
+  Fill in the Funny, Bracket, Who Said That, Pin Drop, Ten Tower, Point Taken, Top Spot, Line Up, Million Ladder, Room
+  Meter, Draw What I Say), each played short. Each round pays into a bank by finishing place ($3,000 / $2,000 / $1,000,
+  then $500) times the round (×1, ×2, ×3). Then **the Big Final**: one hard Trapdoor question where your bank is your
+  coins (one per $1,000, at least three); coins on the right door double, the rest fall; biggest bank wins the show.
+  Without Trapdoor (Wild Night not owned / hidden) the third round is the last and the bank decides. A purple bar on
+  the join screen shows the round, the stakes and the top banks. Champion banner + applause at the end. No host lines
+  of its own yet (text banners only).
+- **Game length: Full → Short → Long** (Settings). Long: more rounds in 17 games (Fact or Fib 15, Rebus 12, Hue Knew 9,
+  Caption 6, Gold Rush 14, Rock Paper 12, Last One Standing 18, Straight Face 8, Room Meter 12, Deep Cut 10, Act Natural
+  6, Mind Meld 12, Doodle Bluff 14, Tall Tales/Story 3, Noise Complaint 3, Word Grid 3, Bracket 3) and all Wild Night
+  games and Letter Lists. Trivia, Crowd Says, Spin & Solve, Fill in the Funny and Million Ladder keep their own length.
+- Checked: all tests; a whole Game Show Night with 4 bots and an autoplay phone in the browser (Rebus, Estimate, Bracket,
+  then the final; banks added up as designed, no page errors). Not checked: on the real TV.

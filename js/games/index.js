@@ -113,6 +113,9 @@ export const COMING_SOON = [
 
 // One-tap game nights: a short list of games played in order.
 export const NIGHTS = [
+  // Game Show Night (5 Dec): three short rounds picked from these at random, rising stakes, then the Big Final
+  // (Trapdoor with your bank as coins). The TV picks the actual games (js/tv.js startShow); these are for the card.
+  { id: 'show', name: 'Game Show Night', icon: '🎤', blurb: 'Three rounds, rising stakes, one big final', games: ['trivia', 'crowd', 'spin', 'trapdoor'] },
   { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'doodle', 'crowd'] },
   { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bluff', 'faker'] },
   { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'bingo', 'copycat'] },

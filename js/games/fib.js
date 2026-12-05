@@ -20,7 +20,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   let deck = (prev?.deck || []).slice();
-  const max = opts.short ? 6 : 10;
+  const max = opts.short ? 6 : opts.long ? 15 : 10;
   if (deck.length < max) deck = shuffle(STATEMENTS.map((_, i) => i), rnd);
   const s = {
     game: 'fib', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,

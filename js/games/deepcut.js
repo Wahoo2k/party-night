@@ -55,7 +55,7 @@ const show = n => n[0].toUpperCase() + n.slice(1);
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const rounds = opts.short ? 5 : 7, used = new Set(prev?.used || []);
+  const rounds = opts.short ? 5 : opts.long ? 10 : 7, used = new Set(prev?.used || []);
   let pool = PROMPTS.map((_, i) => i).filter(i => !used.has(i)); if (pool.length < rounds) { used.clear(); pool = PROMPTS.map((_, i) => i); }
   const order = shuffle(pool, rnd).slice(0, rounds);
   const s = {
