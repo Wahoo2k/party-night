@@ -1,7 +1,7 @@
 // Bracket Battle, Act Natural and Room Meter: bots play many full games; scores stay sane and every game ends.
 import assert from 'node:assert';
 let fails = 0;
-for (const nm of ['bracket', 'faker', 'meter', 'rebus']) {
+for (const nm of ['bracket', 'faker', 'rebus']) {
   const G = await import(`../js/games/${nm}.js`);
   const stats = {};
   for (let g = 0; g < 300; g++) {
@@ -22,19 +22,16 @@ for (const nm of ['bracket', 'faker', 'meter', 'rebus']) {
   }
   console.log(nm, 'ok, top score seen', stats.top);
 }
-// Room Meter: the truth is the real share of yes answers.
+// Room Meter (a round of Show of Hands since 5 Dec): the truth is the real share of yes answers; nobody's answer shown.
 {
-  const G = await import('../js/games/meter.js');
+  const G = await import('../js/games/quick.js');
   const players = Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
-  const s = G.setup(players, Math.random); const t = Date.now();
-  players.forEach((p, i) => G.act(s, p.pid, { type: 'answer', yes: i < 3 }, t));
-  assert.equal(s.phase, 'guess');
-  const sp = s.players[0].pid;
-  G.act(s, sp, { type: 'lock', v: 50 }, t);
-  players.filter(p => p.pid !== sp).forEach(p => G.act(s, p.pid, { type: 'bet', bet: 'much-higher' }, t));
-  assert.equal(s.phase, 'reveal'); assert.equal(s.result.truth, 75);
-  assert.equal(s.scores[sp], 2000 - 25 * 50);
-  assert.ok(players.filter(p => p.pid !== sp).every(p => s.scores[p.pid] === 2000));
+  const s = G.setup(players, Math.random); s.n = s.rounds.findIndex(r => r.kind === 'meter'); const t = Date.now();
+  players.forEach((p, i) => { G.act(s, p.pid, { type: 'pick', i: i < 3 ? 0 : 1 }, t); G.act(s, p.pid, { type: 'guess', i: i === 0 ? 3 : i === 1 ? 2 : 0 }, t); });
+  assert.equal(s.phase, 'reveal'); assert.equal(s.meter.truth, 75); assert.equal(s.meter.bucket, 3);
+  assert.equal(s.gained.p0, 100); assert.equal(s.gained.p1, 50); assert.equal(s.gained.p2, 0);
+  const tv = JSON.stringify(G.tvView(s)); assert.ok(!/P0|P1|P2|P3/.test(JSON.stringify(G.tvView(s).voters)), 'Room Meter answers stay secret');
+  assert.equal(G.oddOne(s), null);
 }
 {
   const G = await import('../js/games/rebus.js');

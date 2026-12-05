@@ -988,7 +988,7 @@ function trackScores() {
   });
 }
 // Which round is the last one, for the games that count rounds on screen.
-const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], taboo: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, meter: v => [v.q, v.of], faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
+const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], taboo: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
 function checkFinal() {
   const f = host.state && ROUNDS_OF[host.gameId], r = f ? f(game().tvView(host.state, Date.now())) : null;
   finalRound = !!(r && r[1] > 2 && r[0] === r[1] && host.state.phase !== 'over');
@@ -1579,7 +1579,7 @@ function ceremony() {
 // bank by finishing place, and the stakes rise every round (×1, ×2, ×3). The Big Final is one Trapdoor question with
 // your bank as your coins: coins on the right door double, the rest fall. Biggest bank wins the show. If Trapdoor
 // isn't available on this screen, the third round is the final and the bank decides.
-const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'estimate', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'topspot', 'lineup', 'ladder', 'meter', 'describe'];
+const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'estimate', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'topspot', 'lineup', 'ladder', 'describe'];
 const SHOW_PAY = [3000, 2000, 1000];
 // Back in the lobby, people who joined during the game get their seats straight away (5 Dec, joining test pass: they
 // used to wait in the audience until the next game started).

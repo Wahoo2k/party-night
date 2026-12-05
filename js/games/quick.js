@@ -3,17 +3,22 @@
 //   Would You Rather:  pick a side, then guess your friend's side. (Read a friend, Tom 30 Nov: the friend changes
 //                      every round, and the TV shows who read who.)
 //   Most Likely To:    vote for the player most likely to... and score for reading the room.
+//   Room Meter:        (5 Dec, merged in from its own game) answer yes or no about yourself, nobody sees it, then
+//                      guess what share of the room said yes.
 import { esc } from '../ui.js';
 import { versusStage } from '../reveal.js';
 import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
 import { HOLIDAY, WINTER_HOT, WINTER_WYR, WINTER_MLT } from '../season.js';
+import { QUESTIONS as METER } from './meter-bank.js';
+export const BUCKETS = ['0 to 20%', '21 to 40%', '41 to 60%', '61 to 80%', '81 to 100%'];
+export const bucketOf = p => (p <= 20 ? 0 : p <= 40 ? 1 : p <= 60 ? 2 : p <= 80 ? 3 : 4);
 
 export const meta = {
   id: 'quick',
   name: 'Show of Hands',
   min: 3,
   max: 20,
-  blurb: 'Face-offs about the people in the room, hot takes and Most Likely To. Side with the room to score.',
+  blurb: 'Face-offs about the people in the room, hot takes, Most Likely To and the Room Meter. Side with the room to score.',
 };
 
 export const HOT = [
@@ -167,18 +172,19 @@ export function setup(players, rnd = Math.random, prev = null) {
   const pick = (kind, n, list) => {
     let pool = list.map((_, i) => i).filter(i => !used.has(kind + i));
     if (pool.length < n) pool = list.map((_, i) => i);
-    const order = shuffle(pool, rnd), win = order.filter(i => i >= WINTER_AT[kind]);   // December: one seasonal of each kind
+    const order = shuffle(pool, rnd), win = order.filter(i => i >= (WINTER_AT[kind] ?? Infinity));   // December: one seasonal of each kind
     if (HOLIDAY && win.length) { order.splice(order.indexOf(win[0]), 1); order.splice(Math.floor(rnd() * Math.min(n, order.length)), 0, win[0]); }
     return order.slice(0, n).map(i => ({ kind, i }));
   };
   const per = ROUNDS / 3;
-  const hot = pick('hot', per, HOT), wyr = pick('wyr', per, WYR), mlt = pick('mlt', per, MLT);
+  const hot = pick('hot', per, HOT), wyr = pick('wyr', per, WYR), mlt = pick('mlt', per, MLT), meter = pick('meter', per, METER);
   // About the room (Tom, 1 Dec: the game felt weak): every set opens with a Face-off between two players in the room,
   // then a Hot Take or Would You Rather, then Most Likely To. Everyone gets their turn in a Face-off.
   const duel = pick('duel', per * 3, MLT).filter(d => !mlt.some(m => m.i === d.i)).slice(0, per), seats = shuffle(players.map(p => p.pid), rnd);
   const pair = k => { const L = seats.length, a = seats[(2 * k) % L], b = seats[(2 * k + 1) % L]; return a === b ? [a, seats[(2 * k + 2) % L]] : [a, b]; };
   const rounds = [];
-  for (let k = 0; k < per; k++) rounds.push({ ...duel[k], pids: pair(k) }, k % 2 ? wyr[k] : hot[k], mlt[k]);
+  // The middle round of each set: a Hot Take, then a Room Meter, then a Would You Rather (5 Dec).
+  for (let k = 0; k < per; k++) rounds.push({ ...duel[k], pids: pair(k) }, k % 3 === 1 ? meter[k] : k % 3 === 2 ? wyr[k] : hot[k], mlt[k]);
   const scores = {};
   players.forEach(p => (scores[p.pid] = prev?.scores?.[p.pid] || 0));
   return {
@@ -196,7 +202,7 @@ export function setup(players, rnd = Math.random, prev = null) {
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const round = s => s.rounds[s.n];
-export const REV = '2026-12-01-duel';
+export const REV = '2026-12-05-meter';
 // Your friend this round: someone else, a different one each round (everyone is read by exactly one player).
 export function friendOf(s, pid) {
   const L = s.players.length, i = s.players.findIndex(p => p.pid === pid);
@@ -207,6 +213,7 @@ function prompt(s) {
   const r = round(s);
   if (r.kind === 'hot') return { kind: r.kind, label: 'Hot Take', q: HOT[r.i].q, options: HOT[r.i].o };
   if (r.kind === 'wyr') return { kind: r.kind, label: 'Would You Rather', q: 'Would you rather…', options: WYR[r.i] };
+  if (r.kind === 'meter') return { kind: 'meter', label: 'Room Meter', q: `How many of us ${METER[r.i]}?`, options: ['Yes, me', 'Not me'], buckets: BUCKETS, line: METER[r.i] };
   if (r.kind === 'duel') { const ids = r.pids.filter(pid => P(s, pid)); const pids = ids.length === 2 ? ids : s.players.slice(0, 2).map(p => p.pid); return { kind: 'duel', label: 'Face-off', q: MLT[r.i].replace(/^Who is most likely to /, 'Who is more likely to '), options: pids.map(pid => nameOf(s, pid)), pids }; }
   return { kind: r.kind, label: 'Most Likely To', q: MLT[r.i], options: s.players.map(p => p.name), pids: s.players.map(p => p.pid) };
 }
@@ -226,8 +233,13 @@ function reveal(s, now) {
   const winners = c.map((x, i) => (x === top && top > 0 ? i : -1)).filter(i => i >= 0);
   const g = {};
   s.players.forEach(p => (g[p.pid] = 0));
-  s.reads = [];
-  if (needsGuess(s)) s.players.forEach(p => {
+  s.reads = []; s.meter = null;
+  if (round(s).kind === 'meter') {
+    // Room Meter: the share who said yes, never who. A guess in the right band scores, one band off scores half.
+    const ans = Object.values(s.picks), yes = ans.filter(i => i === 0).length, truth = ans.length ? Math.round((100 * yes) / ans.length) : 0, b = bucketOf(truth);
+    s.players.forEach(p => { const gu = s.guesses[p.pid]; if (gu === b) g[p.pid] += PTS; else if (gu !== undefined && Math.abs(gu - b) === 1) g[p.pid] += PTS / 2; });
+    s.meter = { truth, yes, of: ans.length, bucket: b, guesses: BUCKETS.map((_, i) => Object.values(s.guesses).filter(x => x === i).length) };
+  } else if (needsGuess(s)) s.players.forEach(p => {
     const f = friendOf(s, p.pid), guess = s.guesses[p.pid], pick = s.picks[f];
     const right = guess !== undefined && pick !== undefined && guess === pick;
     if (right) g[p.pid] += PTS;
@@ -242,7 +254,7 @@ function reveal(s, now) {
   if (s.n === s.rounds.length - 1) Object.keys(g).forEach(pid => (g[pid] *= 2));
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
   s.gained = g;
-  s.winners = winners;
+  s.winners = round(s).kind === 'meter' ? [] : winners;
   s.phase = 'reveal';
   s.deadline = now + TIMES.reveal;
 }
@@ -257,7 +269,7 @@ function next(s, now) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (s.phase !== 'vote' || !P(s, pid) || !a) return s;
-  const n = prompt(s).options.length;
+  const pr = prompt(s), n = (a.type === 'guess' && pr.buckets ? pr.buckets : pr.options).length;
   const i = Number(a.i);
   if (!(i >= 0 && i < n)) return s;
   if (a.type === 'pick') {
@@ -282,6 +294,8 @@ export function tick(s, now = Date.now()) {
 
 export function narration(s) {
   const pr = prompt(s);
+  if (s.phase === 'vote' && pr.kind === 'meter') return `${s.rounds.findIndex(r => r.kind === 'meter') === s.n ? 'Room Meter! Answer honestly. Nobody sees your answer. ' : ''}Is this you? People who ${pr.line}. Yes or no.`;
+  if (s.phase === 'reveal' && pr.kind === 'meter') return s.meter && s.meter.guesses[s.meter.bucket] ? 'So close!' : 'Way off!';
   if (s.phase === 'vote' && pr.kind === 'duel') return `Face-off! ${pr.q}`;
   if (s.phase === 'vote') return pr.kind === 'wyr' ? `Would you rather ${pr.options[0].toLowerCase()}, or ${pr.options[1].toLowerCase()}?` : pr.q;
   if (s.phase === 'reveal') {
@@ -307,6 +321,7 @@ export function botAct(v, rnd = Math.random) {
   // Bots lean toward the first options, so there's usually a clear majority.
   const lean = () => choices[Math.min(choices.length - 1, Math.floor(rnd() * rnd() * choices.length))];
   if (v.picked === null) return { type: 'pick', i: lean() };
+  if (v.kind === 'meter' && v.guessed === null) return { type: 'guess', i: Math.floor(rnd() * v.buckets.length) };
   if (!['mlt', 'duel'].includes(v.kind) && v.guessed === null) return { type: 'guess', i: lean() };
   return null;
 }
@@ -316,9 +331,9 @@ const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid] ||
 
 export function tvView(s, now = Date.now()) {
   const pr = prompt(s);
-  const v = { phase: s.phase, n: s.n + 1, total: s.rounds.length, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, n: s.n + 1, total: s.rounds.length, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, buckets: pr.buckets, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'vote') { v.done = s.players.filter(p => doneFor(s, p.pid)).length; v.need = s.players.length; }
-  if (s.phase === 'reveal') { v.reads = (s.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.friend), guess: r.guess, pick: r.pick, right: r.right })); v.counts = counts(s); v.winners = s.winners; v.voters = pr.options.map((_, i) => Object.entries(s.picks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); }
+  if (s.phase === 'reveal') { v.reads = (s.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.friend), guess: r.guess, pick: r.pick, right: r.right })); v.counts = counts(s); v.winners = s.winners; v.meter = s.meter; v.voters = pr.kind === 'meter' ? [] : pr.options.map((_, i) => Object.entries(s.picks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); }
   if (s.phase === 'over') v.titles = Object.entries(s.titles).map(([pid, t]) => ({ name: nameOf(s, pid), title: t[t.length - 1], count: t.length })).sort((a, b) => b.count - a.count).slice(0, 4);
   return v;
 }
@@ -326,10 +341,10 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const pr = prompt(s);
-  const v = { phase: s.phase, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, picked: s.picks[pid] ?? null, guessed: s.guesses[pid] ?? null, score: s.scores[pid] || 0 };
+  const v = { phase: s.phase, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, buckets: pr.buckets, picked: s.picks[pid] ?? null, guessed: s.guesses[pid] ?? null, score: s.scores[pid] || 0 };
   if (pr.kind === 'mlt' || pr.kind === 'duel') v.self = pr.pids.indexOf(pid);
   else { v.friend = nameOf(s, friendOf(s, pid)); if (s.phase === 'reveal') { const r = (s.reads || []).find(x => x.pid === pid); if (r) v.read = { pick: r.pick ?? null, right: r.right }; } }
-  if (s.phase === 'reveal') { v.gained = s.gained[pid] || 0; v.winners = s.winners; }
+  if (s.phase === 'reveal') { v.gained = s.gained[pid] || 0; v.winners = s.winners; if (s.meter) v.meter = { truth: s.meter.truth, bucket: s.meter.bucket }; }
   if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; v.titles = s.titles[pid] || []; }
   return v;
 }
@@ -344,15 +359,17 @@ export function renderTV(v, el) {
     h += v.kind === 'wyr'
       ? `<div class="wyr"><div style="--c:${COLORS[0]}">${esc(v.options[0])}</div><b>or</b><div style="--c:${COLORS[1]}">${esc(v.options[1])}</div></div>`
       : v.kind === 'duel' ? `${versusStage(v.options[0], v.options[1], 'Face-off!')}<div class="cq">${esc(v.q)}</div><div class="qduel">${v.options.map((o, i) => `<div class="qd" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b></div>`).join('<em>or</em>')}</div>`
+      : v.kind === 'meter' ? `<div class="cq">${esc(v.q)}</div><div class="qmscale">${v.buckets.map(b => `<span>${esc(b)}</span>`).join('')}</div>`
       : `<div class="cq">${esc(v.q)}</div>${v.kind === 'hot' ? `<div class="answers">${v.options.map((o, i) => `<div class="ans" style="border-left:6px solid ${COLORS[i]}">${esc(o)}</div>`).join('')}</div>` : ''}`;
-    h += `<p class="say">${v.kind === 'duel' ? 'Vote on your phone, even if it\'s you. Score if you side with the room!' : v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
+    h += `<p class="say">${v.kind === 'duel' ? 'Vote on your phone, even if it\'s you. Score if you side with the room!' : v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : v.kind === 'meter' ? 'Yes or no about you (nobody sees it), then guess what share of the room said yes.' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
   }
   if (v.phase === 'reveal') {
     const max = Math.max(1, ...v.counts);
-    if (v.kind === 'duel') h += `<div class="cq">${esc(v.q)}</div><div class="qduel rev">${v.options.map((o, i) => `<div class="qd ${v.winners.includes(i) ? 'top' : 'lost'}" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b><span class="qdn">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`).join('<em>vs</em>')}</div><button class="btn" data-host="next">Next</button>`;
+    if (v.kind === 'meter') { const m = v.meter || { truth: 0, bucket: 0, guesses: [] }, gmax = Math.max(1, ...m.guesses); h += `<div class="cq">${esc(v.q)}</div><div class="qmeter"><div class="qmbar"><span style="width:${m.truth}%"></span></div><p class="qmpct">${m.truth}% <small>said yes</small></p></div><div class="bars">${v.buckets.map((b, i) => `<div class="barrow ${i === m.bucket ? 'top' : ''}"><span class="bl">${esc(b)}${i === m.bucket ? ' ✓' : ''}</span><div class="bt"><span style="width:${(100 * (m.guesses[i] || 0)) / gmax}%;background:${i === m.bucket ? '#7fc8a9' : '#a9b8ff'}"></span></div><b>${m.guesses[i] || 0}</b></div>`).join('')}</div><button class="btn" data-host="next">Next</button>`; }
+    else if (v.kind === 'duel') h += `<div class="cq">${esc(v.q)}</div><div class="qduel rev">${v.options.map((o, i) => `<div class="qd ${v.winners.includes(i) ? 'top' : 'lost'}" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b><span class="qdn">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`).join('<em>vs</em>')}</div><button class="btn" data-host="next">Next</button>`;
     else h += `<div class="cq">${esc(v.kind === 'wyr' ? 'Would you rather…' : v.q)}</div><div class="bars">${v.options.map((o, i) => v.kind === 'mlt' && !v.counts[i] ? '' : `<div class="barrow ${v.winners.includes(i) ? 'top' : ''}"><span class="bl">${esc(o)}</span><div class="bt"><span style="width:${(100 * v.counts[i]) / max}%;background:${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}"></span></div><b>${v.counts[i]}</b>${v.kind === 'mlt' ? `<span class="qdvoters small">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${400 + k * 200}ms"></i>`).join('')}</span>` : `<small class="muted">${v.voters[i].map(esc).join(', ')}</small>`}</div>`).join('')}</div><button class="btn" data-host="next">Next</button>`;
   }
-  if (v.phase === 'reveal') { const top = [...v.counts].sort((a, b) => b - a); if (top[0] && top[0] === top[1]) h += '<p class="say splitroom">⚡ The room is split!</p>'; }
+  if (v.phase === 'reveal' && v.kind !== 'meter') { const top = [...v.counts].sort((a, b) => b - a); if (top[0] && top[0] === top[1]) h += '<p class="say splitroom">⚡ The room is split!</p>'; }
   if (v.phase === 'reveal' && v.reads?.length) h += `<div class="reads">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} read the room best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div>${v.titles.length ? `<div class="awards">${v.titles.map(t => `<div><small>Most likely ${esc(t.title.replace(/^most likely /, ''))}</small><b>${esc(t.name)}</b></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
@@ -366,10 +383,12 @@ export function renderPhone(v, el, send) {
     h = `<p class="muted">${esc(v.label)}</p><p class="tq small">${esc(v.q)}</p>`;
     if (v.kind === 'duel') h += v.picked === null ? `${v.self >= 0 ? '<p class="say">You\'re in this one! Vote honestly…</p>' : ''}${opts('pick', null, -1)}` : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
     else if (v.kind === 'mlt') h += v.picked === null ? opts('pick', null, v.options.length > 2 ? v.self : -1) : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
+    else if (v.kind === 'meter') h += v.picked === null ? `<h2>Is this you?</h2><p class="muted">Nobody sees your answer.</p>${opts('pick', null)}` : v.guessed === null ? `<h2>What share of the room said yes?</h2><div class="opts">${v.buckets.map((b, i) => `<button class="opt" data-guess="${i}">${esc(b)}</button>`).join('')}</div>` : `<h2>Locked in</h2><p class="muted">Your guess: <b>${esc(v.buckets[v.guessed])}</b></p>`;
     else if (v.picked === null) h += `<h2>Your pick</h2>${opts('pick', null)}`;
     else if (v.guessed === null) h += `<p class="muted">You picked <b>${esc(v.options[v.picked])}</b></p><h2>How did <span class="win">${esc(v.friend)}</span> answer?</h2>${opts('guess', null)}`;
     else h += `<h2>Locked in</h2><p class="muted">You: <b>${esc(v.options[v.picked])}</b> · ${esc(v.friend)}: <b>${esc(v.options[v.guessed])}</b>?</p>`;
-  } else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'win' : ''}">${v.gained ? `+${v.gained}! ${v.friend && v.kind !== 'mlt' ? `You read ${esc(v.friend)}.` : 'You read the room.'}` : 'Not this time'}</h2>${v.read && v.kind !== 'mlt' ? `<p class="muted">${esc(v.friend)} picked <b>${v.read.pick === null ? 'nothing' : esc(v.options[v.read.pick])}</b></p>` : ''}<p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
+  } else if (v.phase === 'reveal' && v.kind === 'meter') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'win' : ''}">${v.gained ? `+${v.gained}! You read the room.` : 'Not this time'}</h2><p class="say">${v.meter ? v.meter.truth : 0}% said yes</p><p class="muted">${v.score} point${v.score === 1 ? '' : 's'}</p>`;
+  else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'win' : ''}">${v.gained ? `+${v.gained}! ${v.friend && v.kind !== 'mlt' ? `You read ${esc(v.friend)}.` : 'You read the room.'}` : 'Not this time'}</h2>${v.read && v.kind !== 'mlt' ? `<p class="muted">${esc(v.friend)} picked <b>${v.read.pick === null ? 'nothing' : esc(v.options[v.read.pick])}</b></p>` : ''}<p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You read the room best!' : `You came ${v.rank} of ${v.of}`}</h2>${v.titles.length ? `<p class="say">The room says you're most likely ${esc(v.titles[v.titles.length - 1].replace(/^most likely /, ''))}.</p>` : ''}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', i: Number(b.dataset.pick) })));
@@ -384,7 +403,7 @@ HOT.push(...WINTER_HOT); WYR.push(...WINTER_WYR); MLT.push(...WINTER_MLT);
 
 // The Odd Sock (5 Dec): whoever stands alone in a Hot Take or Would You Rather (the only one to pick an answer).
 export function oddOne(s) {
-  if (s.phase !== 'reveal' || ['mlt', 'duel'].includes(round(s).kind) || s.players.length < 4) return null;
+  if (s.phase !== 'reveal' || ['mlt', 'duel', 'meter'].includes(round(s).kind) || s.players.length < 4) return null;   // Room Meter answers stay secret
   const by = {}; for (const [pid, i] of Object.entries(s.picks)) (by[i] = by[i] || []).push(pid);
   const alone = Object.values(by).filter(x => x.length === 1);
   return alone.length === 1 && Object.keys(by).length > 1 ? { key: 'q' + s.n + '.' + s.round, name: nameOf(s, alone[0][0]) } : null;

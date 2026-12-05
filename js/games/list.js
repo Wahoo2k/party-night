@@ -41,7 +41,6 @@ export const INFO = {
   lineup: ["Line Up", 2, 20],
   meld: ["Mind Meld", 2, 20],
   memory: ["Memory Match", 1, 8],
-  meter: ["Room Meter", 3, 16],
   midnight: ["Werewolf: Quick Night", 3, 10],
   missions: ["Inside Job", 5, 10],
   monster: ["Mix-Up Monster", 3, 10],

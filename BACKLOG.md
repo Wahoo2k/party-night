@@ -2264,3 +2264,15 @@ games being merged were not touched.
 - Quiet Night is down to 4: Mind Meld, Clue Crew, Letter Lists, Yes No Maybe.
 - Checked: all tests; Clue Crew played through clue, guess and result in the browser with bots. Not checked: a real TV.
   `test/crew-e2e.mjs` needs an admin-linked screen to see the held pack (it fails to find the card as a customer).
+
+## 2026-12-05 · Room Meter is a round in Show of Hands (Tom's 15:30 pick, step 2)
+- Each set of three in Show of Hands now runs Face-off, then the middle round (Hot Take, then **Room Meter**, then Would
+  You Rather), then Most Likely To; still 9 rounds. Room Meter round: every phone answers yes or no about themselves
+  ("Is this you?", nobody sees it), then guesses what share of the room said yes in five bands. Right band +100, one
+  band off +50 (last round doubles as before). The TV fills a bar to the real share and shows how many guessed each
+  band. Who said yes is never shown; the Odd Sock skips this round.
+- Lines: "Room Meter! Answer honestly. Nobody sees your answer. Is this you? People who … Yes or no." All 90 questions'
+  sentences were already recorded; the reveal says "So close!" or "Way off!" (recorded). No new clips.
+- Room Meter's own game is gone (its 90 questions live in `js/games/meter-bank.js`). Hot Takes is down to 5.
+- Checked: all tests (a new Room Meter round test: 75% yes, the right band and half points, no names in the view);
+  the vote and reveal screens on the TV at 1280×720 and the guess screen on a 360×740 phone. Not checked: a real TV.

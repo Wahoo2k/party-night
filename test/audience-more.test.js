@@ -1,7 +1,7 @@
 // Audience play-along in more games (5 Dec): bots play whole games while three audience members pick whatever is
 // offered; nothing crashes, games finish, audience picks never touch the players' scores directly.
 import assert from 'node:assert';
-const games = ['meter', 'split', 'straight', 'trivia', 'crowd', 'bluff', 'doodle', 'whosaid', 'bracket', 'cases', 'trapdoor', 'debate'];
+const games = ['split', 'straight', 'trivia', 'crowd', 'bluff', 'doodle', 'whosaid', 'bracket', 'cases', 'trapdoor', 'debate'];
 let fails = 0;
 for (const id of games) {
   const G = await import(`../js/games/${id}.js`);

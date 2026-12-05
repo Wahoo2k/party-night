@@ -25,7 +25,7 @@ export const PACKS = [
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
-  { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['meter', 'split', 'story', 'dares', 'topspot', 'clock'] },
+  { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['split', 'story', 'dares', 'topspot', 'clock'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the website offer today
