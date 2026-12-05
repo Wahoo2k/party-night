@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.UiModeManager;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.Intent;
@@ -59,6 +60,9 @@ public class MainActivity extends Activity {
         startUrl = tv ? TV_URL : PHONE_URL;
         setRequestedOrientation(tv ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // a party is not a reason to dim the TV
+        // Test builds only (debuggable): let the Mac helper inspect and time the page on a real TV. Store builds are
+        // not debuggable, so this never runs there.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(11, 15, 44));
         setContentView(web);
