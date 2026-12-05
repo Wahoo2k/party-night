@@ -2357,3 +2357,4 @@ games being merged were not touched.
   consonant is up."). **A line about the five dealt letters and the light chase would need a recording run.**
 - Checked: all tests (the light lands on the tile it pays, half-pay vowels, the deal); the chase, the call screen and
   the spinner's phone drawn in the browser. Not checked: a real TV, the click sound by ear, the swipe on real phones.
+- Crowd Says box redrawn (poll bars and the NOPE stamp; the studio host painting is gone); its game background uses it.

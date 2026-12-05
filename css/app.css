@@ -4757,7 +4757,7 @@ body[data-game=bowl]:not(.phone),.pvbox[data-game=bowl]{--panel:#32330f;--line:#
 body[data-game=doodle]:not(.phone),.pvbox[data-game=doodle]{--panel:#2d0f33;--line:#ce49e9;--moon:#89fade;--dim:#e6cbeb;--pat:linear-gradient(#240a29b8,#2b0c315c 38%,#1d0821e6),url(../art/doodle-art.jpg) center/cover}
 .pvstage[data-game=doodle],body.phone[data-g=doodle]{--panel:#2d0f33;--line:#ce49e9;--moon:#89fade;--dim:#e6cbeb}
 .tcard.tg-doodle h2{color:#89fade}.ceremony[data-game=doodle] h2,.standings[data-game=doodle] h2{color:#89fade}
-body[data-game=crowd]:not(.phone),.pvbox[data-game=crowd]{--panel:#0f1e33;--line:#498ce9;--moon:#fa89b8;--dim:#cbd9eb;--pat:linear-gradient(#0a1729b8,#0c1c315c 38%,#081221e6),url(../art/crowd-art.jpg) center/cover}
+body[data-game=crowd]:not(.phone),.pvbox[data-game=crowd]{--panel:#0f1e33;--line:#498ce9;--moon:#fa89b8;--dim:#cbd9eb;--pat:linear-gradient(#0a1729b8,#0c1c315c 38%,#081221e6),url(../art/crowd-box.jpg) center/cover}
 .pvstage[data-game=crowd],body.phone[data-g=crowd]{--panel:#0f1e33;--line:#498ce9;--moon:#fa89b8;--dim:#cbd9eb}
 .tcard.tg-crowd h2{color:#fa89b8}.ceremony[data-game=crowd] h2,.standings[data-game=crowd] h2{color:#fa89b8}
 body[data-game=charades]:not(.phone),.pvbox[data-game=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb;--pat:linear-gradient(#29210ab8,#31280c5c 38%,#211b08e6),url(../art/charades-art.jpg) center/cover}
