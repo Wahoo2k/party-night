@@ -1822,3 +1822,13 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   list of actions: screenshot, short recording, error log, frame stats, a few remote keys). Waiting on Tom to start it
   with pm2 and give the TV's address.
 - Checked: all tests; the trace on Fill in the Funny before and after the fix. Not checked: by ear; on the real TV.
+
+## 2026-12-05 · First measurements on Tom's real TV (onn 4K Pro, Play app 1.0.12)
+- Reached through the Mac helper (`.tvbridge`, adb over the home network, approved on the TV 5 Dec).
+- Spin & Solve, 2 bots, Smooth mode already on by itself: 90 s of play = 2,464 frames (~27 fps). Median frame 32 ms,
+  90th percentile 150 ms, 95th 200 ms; 633 missed frame deadlines. A 15 s screen recording: 47 hitches over 100 ms,
+  bunched around the wheel spin and the clock screens. Memory ~265 MB; no script errors in the log.
+- So the laptop frame-rate sweep (6× slowed, ~57 fps median) is far kinder than the onn box. Next: profile the wheel
+  spin and the clock screens on the TV (needs a test build with WebView debugging), and calibrate the sweep against
+  these numbers.
+- TV store app hides "Add a bot" except in the seat screen; adding a bot moves focus into its rename panel each time.
