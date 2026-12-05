@@ -2155,3 +2155,4 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - **12-player check** in the browser (bots added after picking the game): Tall Tales with 13 answers, Straight Face,
   Doodle Bluff at 12, Spin & Solve at 10 all fit the TV. Not checked: Sketch Telephone and Story at 12.
 - Checked: all tests. Not checked: on the real TV; new host lines by ear.
+- Recorded the same day: 28 clips (Game Show Night lines and lines from the longer games), 760 credits, none failed.
