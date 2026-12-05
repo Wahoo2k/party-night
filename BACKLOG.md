@@ -2300,3 +2300,16 @@ games being merged were not touched.
 - The Two Truths game itself is gone. Mystery Night is down to 4 (Imposter, Word Turf, Liar's Deck, Last One Standing).
 - Checked: all tests; 200 bot games to the end; the lie round and its reveal on the TV at 1280×720 and the pick on a
   360×740 phone. Not checked: a real TV.
+
+## 2026-12-05 · Million Ladder becomes Top Floor, with Last One Standing as a mode (Tom's picks, step 2)
+- **Top Floor** (id still `ladder`): a tower climbed floor by floor for points (100 … 5,000 on floor 10), safe floors 3
+  and 6, +10 per right answer to split ties. **Cross one out** replaces 50:50: removes one wrong answer, usable twice;
+  Safety net and Double climb once each. The side panel is a tower (roof, lit windows on occupied floors, safe floors
+  marked, "Lobby" at the foot). New box (TOP FLOOR, drawn tower emblem); the game's background uses it instead of the
+  ladder-and-coins painting. All wording says floors and points, no money. The name needs the attorney's check.
+- **Mode in the lobby**: "Climb the tower" or **"Last one standing"** (the old game's engine, `js/games/survive.js`,
+  now only a mode; its own card is gone). Mystery Night is down to 3 (Imposter, Word Turf, Liar's Deck).
+- Host: the old intro named Million Ladder and rungs, so it now says only "Everyone climbs at once. Not sure? Hold your
+  spot." (recorded); the end says "That's the game." **New intro lines for Top Floor need a recording run (Tom's okay).**
+- Checked: all tests (Cross one out twice, the floor scores, 40 bot games of the Last one standing mode to the end);
+  the tower drawn at 1280×720; the box. Not checked: a real TV.

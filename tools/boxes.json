@@ -341,10 +341,10 @@
 "motif": ""
 },
 "ladder": {
-"small": "MILLION",
-"big": "LADDER",
-"tag": "Climb as high as you dare.",
-"art": "../art/ladder-art.jpg",
+"small": "TOP",
+"big": "FLOOR",
+"tag": "Everyone climbs. Not everyone stays up.",
+"art": "../art/ladder-box.jpg",
 "spine": "#1d49b8",
 "top": "#557ee6",
 "accent": "#FF5A4E",

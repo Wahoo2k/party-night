@@ -4802,7 +4802,7 @@ body[data-game=truths]:not(.phone),.pvbox[data-game=truths]{--panel:#0f1e33;--li
 body[data-game=survive]:not(.phone),.pvbox[data-game=survive]{--panel:#2c0f33;--line:#c949e9;--moon:#89fab5;--dim:#e5cbeb;--pat:linear-gradient(#230a29b8,#2a0c315c 38%,#1c0821e6),url(../art/survive-art.jpg) center/cover}
 .pvstage[data-game=survive],body.phone[data-g=survive]{--panel:#2c0f33;--line:#c949e9;--moon:#89fab5;--dim:#e5cbeb}
 .tcard.tg-survive h2{color:#89fab5}.ceremony[data-game=survive] h2,.standings[data-game=survive] h2{color:#89fab5}
-body[data-game=ladder]:not(.phone),.pvbox[data-game=ladder]{--panel:#33190f;--line:#e97749;--moon:#8999fa;--dim:#ebd4cb;--pat:linear-gradient(#29130ab8,#31170c5c 38%,#210f08e6),url(../art/ladder-art.jpg) center/cover}
+body[data-game=ladder]:not(.phone),.pvbox[data-game=ladder]{--panel:#33190f;--line:#e97749;--moon:#8999fa;--dim:#ebd4cb;--pat:linear-gradient(#29130ab8,#31170c5c 38%,#210f08e6),url(../art/ladder-box.jpg) center/cover}
 .pvstage[data-game=ladder],body.phone[data-g=ladder]{--panel:#33190f;--line:#e97749;--moon:#8999fa;--dim:#ebd4cb}
 .tcard.tg-ladder h2{color:#8999fa}.ceremony[data-game=ladder] h2,.standings[data-game=ladder] h2{color:#8999fa}
 body[data-game=deepcut]:not(.phone),.pvbox[data-game=deepcut]{--panel:#29330f;--line:#bbe949;--moon:#eb89fa;--dim:#e2ebcb}
@@ -4984,3 +4984,12 @@ body.phone .opts.ghostopts>.opt{min-height:50px;padding:6px 12px;font-size:17px}
 .wsst.lie .wsstamp{color:#b3261e}
 .wsst .fa-voters{display:flex;gap:4px;margin-top:6px;min-height:0}
 label.wslie{color:#ffb4a8}
+/* Top Floor (5 Dec, was Million Ladder): the climb is drawn as a tower, a block of floors with lit windows, a roof
+   on top and the lobby at the foot. Static decoration only. */
+.ladder.tower{position:relative;border-radius:10px 10px 4px 4px;padding:8px 10px 6px;gap:4px;background:linear-gradient(90deg,#1c0d07,#2b150c 50%,#1c0d07);border:3px solid #5a2a17;margin-top:26px}
+.ladder.tower::before{content:'';position:absolute;left:12%;right:12%;top:-24px;height:22px;background:#5a2a17;clip-path:polygon(0 100%,50% 0,100% 100%)}
+.ladder.tower .rung{position:relative;border-radius:4px;background:#ffffff0a;border-bottom:2px solid #00000055}
+.ladder.tower .rung .twin{order:-1;width:18px;height:14px;border-radius:2px;background:#3a2a1a;box-shadow:24px 0 0 #3a2a1a;margin-right:22px;flex:0 0 auto}
+.ladder.tower .rung.has .twin{background:#ffcf6b;box-shadow:24px 0 0 #ffcf6b,0 0 12px #ffcf6b99}
+.ladder.tower .rung.safe{border-left:4px solid #7fc8a9}
+.ladder.tower .rung.ground{background:#00000030}
