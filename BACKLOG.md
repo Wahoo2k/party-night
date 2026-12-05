@@ -2062,3 +2062,6 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   Clock (within 0.12 s of each other): the two characters glide to a finish line, "X by 0.08s!". `slowmoHtml()`.
 - Checked: all tests; screenshots of the hold, the slam and the spotlight in the browser. Not checked: on the real TV
   and phones (hold on a real phone, the flash in a dark room, smoothness of the slam on the onn box).
+- Same day: sw.js media cache bumped to `cc-media-3` so TVs drop the old box pictures (with dots) at once instead of
+  showing them for another visit. Tom's TV photo at 11:16 still showed the old launcher: the code updates only after
+  10 minutes without the remote, or when the app is reopened.

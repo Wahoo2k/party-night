@@ -2,7 +2,7 @@
 // every visit. Code and pages are never kept: they always come fresh from the network, so an update shows up
 // straight away. A kept file is shown at once and checked against the server in the background once it
 // is an hour old (a cheap "has it changed?" request), so new art or a re-recorded line shows on the next visit.
-const CACHE = 'cc-media-2', HOUR = 60 * 60 * 1000;   // bump the number to throw away every kept file at once
+const CACHE = 'cc-media-3', HOUR = 60 * 60 * 1000;   // bump the number to throw away every kept file at once
 const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|woff2)$/i;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cc-media-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
