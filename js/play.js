@@ -420,10 +420,16 @@ function polish(v, wrap, isNew) {
   if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
   // Points won: a happy buzz. Points lost: two firm buzzes (sweep, 1 Dec: right and wrong should feel different).
   if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); roomGlow('up'); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); buzz([160, 90, 160]); roomGlow('down'); } }
-  if (v._place && v.phase === 'over') {
+  if (v._place?.even && v.phase === 'over') {
+    // Nobody pulled ahead: say so, over whatever the game's own end screen said about places.
+    const h = wrap.querySelector('h2'), say = wrap.querySelector('h2 ~ p.say, h2 ~ p.muted');
+    if (h) { h.className = ''; h.textContent = v._place.zero ? 'Nobody scored this time' : 'A dead heat!'; }
+    if (say) say.textContent = v._place.zero ? 'Everyone finished on zero.' : 'Everyone finished level.';
+    lastPlace = '';
+  } else if (v._place && v.phase === 'over') {
     const key = v._place.n + '/' + v._place.of;
     const nth = ['', '1st', '2nd', '3rd'][v._place.n] || v._place.n + 'th';
-    wrap.insertAdjacentHTML('afterbegin', `<div class="myplace p${Math.min(v._place.n, 4)}"><b>${v._place.n === 1 ? '🏆 ' : ''}${nth}</b><span>of ${v._place.of}</span></div>`);
+    wrap.insertAdjacentHTML('afterbegin', `<div class="myplace p${Math.min(v._place.n, 4)}"><b>${v._place.n === 1 ? '🏆 ' : ''}${v._place.tie ? 'Tied ' : ''}${nth}</b><span>of ${v._place.of}</span></div>`);
     if (key !== lastPlace) { lastPlace = key; if (v._place.n === 1) { buzz([80, 60, 80, 60, 200]); roomGlow('win'); } }
   } else lastPlace = '';
   if (v.phase === 'over') showInvite(wrap);

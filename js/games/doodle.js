@@ -155,9 +155,27 @@ export function botAct(v, rnd = Math.random) {
 // The reveal, option by option: fakes that fooled someone first (fewest picks first), the real title last.
 // For each: the people who picked it pop in one at a time, then the stamp. Times are ms from the start of the reveal.
 const revealOptions = s => s.options.map(o => ({ text: o.text, real: o.id === 'real', by: o.by ? [o.by, ...(o.also || [])].map(p => nameOf(s, p)) : [], pickers: Object.entries(s.result.picks).filter(([, id]) => id === o.id).map(([p]) => nameOf(s, p)) }));
+export const PAGE = 6;   // a full room shows the titles six at a time so each stays big enough to read from the couch
 export function beats(options) {
   const order = options.map((o, i) => i).filter(i => options[i].real || options[i].pickers.length).sort((a, b) => options[a].real - options[b].real || options[a].pickers.length - options[b].pickers.length);
   let t = 900; const at = {};
+  if (options.length > PAGE) {
+    // Pages: fakes nobody fell for go first (a quick stamp each), then the fakes that fooled people, the real title last.
+    const seq = [...options.map((o, i) => i).filter(i => !order.includes(i)), ...order];
+    const per = Math.ceil(seq.length / Math.ceil(seq.length / PAGE)), pages = [];
+    for (let k = 0; k < seq.length; k += per) pages.push(seq.slice(k, k + per));
+    const pin = [];
+    pages.forEach((pg, p) => {
+      if (p) t += 600;   // the page turns
+      pin.push(p ? t - 500 : 0);
+      for (const i of pg) {
+        const n = options[i].pickers.length;
+        if (!n && !options[i].real) { at[i] = { start: t, gap: 0, stamp: t + 350 }; t += 650; continue; }
+        const gap = Math.min(380, 2000 / Math.max(1, n)); at[i] = { start: t, gap, stamp: t + 500 + n * gap + 800 }; t = at[i].stamp + 1500;
+      }
+    });
+    return { at, order, total: t + 400, pages, pin };
+  }
   for (const i of order) { const n = options[i].pickers.length, gap = Math.min(380, 2000 / Math.max(1, n)); at[i] = { start: t, gap, stamp: t + 500 + n * gap + 800 }; t = at[i].stamp + 1500; }
   const last = at[order[order.length - 1]].stamp;
   options.forEach((o, i) => { if (!at[i]) at[i] = { start: last, gap: 0, stamp: last + 300 }; });
@@ -208,7 +226,9 @@ export function renderTV(v, el) {
       const rk = 'r' + v.k, first = rk !== revealKey;
       if (first) { revealKey = rk; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
       const el = Date.now() - revealAt, b = beats(v.options);   // a redraw part-way through picks up where the reveal is
-      side = `<p class="cat">by ${esc(v.artist)}</p><div class="dbopts">${v.options.map((o, i) => { const a = b.at[i], pts = o.real ? (o.pickers.length ? 1000 : 0) : 500 * o.pickers.length; return `<div class="dbopt beat ${o.real ? 'real' : ''}" style="--stamp:${a.stamp - el}ms;--on:${a.start - el}ms;--off:${a.stamp + 1300 - el}ms">${esc(o.text)}${o.pickers.length ? `<span class="dbpick">${o.pickers.map((n, k) => `<i class="sfmini fa-slam dbslam" style="animation-delay:${a.start + 500 + k * a.gap - el}ms" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</span>` : ''}<small class="dbtag">${o.real ? 'THE REAL TITLE' : `Fake by ${o.by.map(esc).join(' & ')}`}${pts ? `<b>+${pts.toLocaleString()}${o.real && o.pickers.length > 1 ? ' each' : ''}</b>` : ''}</small></div>`; }).join('')}</div>${v.artistGain ? `<p class="dbartist" style="animation-delay:${b.total - 900 - el}ms">${esc(v.artist)}'s drawing earns <b>+${v.artistGain.toLocaleString()}</b></p>` : ''}${v.lucky.length ? `<p class="win">${v.lucky.map(esc).join(', ')} guessed the exact title!</p>` : ''}<button class="btn" data-host="next">Next drawing</button>`;
+      const card = (o, i) => { const a = b.at[i], pts = o.real ? (o.pickers.length ? 1000 : 0) : 500 * o.pickers.length; return `<div class="dbopt beat ${o.real ? 'real' : ''}" style="--stamp:${a.stamp - el}ms;--on:${a.start - el}ms;--off:${a.stamp + 1300 - el}ms">${esc(o.text)}${o.pickers.length ? `<span class="dbpick">${o.pickers.map((n, k) => `<i class="sfmini fa-slam dbslam" style="animation-delay:${a.start + 500 + k * a.gap - el}ms" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</span>` : ''}<small class="dbtag">${o.real ? 'THE REAL TITLE' : `Fake by ${o.by.map(esc).join(' & ')}`}${pts ? `<b>+${pts.toLocaleString()}${o.real && o.pickers.length > 1 ? ' each' : ''}</b>` : ''}</small></div>`; };
+      const list = b.pages ? `<div class="dbpages">${b.pages.map((pg, p) => `<div class="dbopts dbpage" style="--pin:${b.pin[p] - el}ms;--pout:${p < b.pages.length - 1 ? b.pin[p + 1] - el + 'ms' : '9999s'}">${pg.map(i => card(v.options[i], i)).join('')}<p class="dbpgno">${p + 1} of ${b.pages.length}</p></div>`).join('')}</div>` : `<div class="dbopts">${v.options.map(card).join('')}</div>`;
+      side = `<p class="cat">by ${esc(v.artist)}</p>${list}${v.artistGain ? `<p class="dbartist" style="animation-delay:${b.total - 900 - el}ms">${esc(v.artist)}'s drawing earns <b>+${v.artistGain.toLocaleString()}</b></p>` : ''}${v.lucky.length ? `<p class="win">${v.lucky.map(esc).join(', ')} guessed the exact title!</p>` : ''}<button class="btn" data-host="next">Next drawing</button>`;
       if (first) import('../sfx.js').then(m => {
         const at = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
         b.order.forEach(i => { const o = v.options[i], a = b.at[i];

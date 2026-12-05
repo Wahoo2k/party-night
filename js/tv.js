@@ -761,7 +761,9 @@ function markFire() {
 // minute; in the lobby they lose their seat after two minutes (they get it back the moment their phone returns).
 const tq = new URLSearchParams(location.search);
 // Testers only: phones get a 🚩 button when this TV is linked to an admin account, or with ?flag on the TV page.
-const FLAG_ON = () => !!owned().admin || !!host?.settings?.flags || tq.has('flag');
+// The Settings row that turns flags on is for testers only (5 Dec, Tom): admin-linked screens or ?flag.
+const FLAG_ROW = () => !!owned().admin || tq.has('flag');
+const FLAG_ON = () => !!owned().admin || (!!host?.settings?.flags && FLAG_ROW()) || tq.has('flag');
 const flagLog = (() => { try { return store.get('pg-flags') || []; } catch { return []; } })();
 // No-TV play: this page is running unseen inside a player's phone, which hosts the game for a small group.
 const PHONE_HOST = tq.has('phonehost') && parent !== window;   // ?away= and ?gone= (seconds) shorten the waits for tests
@@ -920,13 +922,15 @@ function viewFor0(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...maskView(game().phoneView(host.state, pid), host.hidden), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
+  return { ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
 const coinDone = new Set();
 let thirtySaid = 0;
 let sixSeven = {};   // who has had the six-seven moment this game
+// A game's own "you came Nth" uses its list order; at the end, tied players get the same place as on the TV.
+const placeFix = (v, pid) => { if (v?.phase !== 'over' || !places[pid]?.n) return v; const o = { ...v }; if (typeof v.place === 'number') o.place = places[pid].n; if (typeof v.rank === 'number') o.rank = places[pid].n; return o; };
 let gains = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
 function scoreList() {
   const v = game().tvView(host.state, Date.now());
@@ -976,7 +980,11 @@ function trackScores() {
     if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven.done && !host.state?.sixSevenDone && Math.random() < 0.4) { sixSeven.done = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length, score: row.score };   // shown on the idle phone
-    if (over && !coopOn() && host.gameId !== 'imposter' && list.some(x => x.score !== list[0].score)) places[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length };
+    // Tied players share a place (review 5 Dec: the TV said "dead heat" while a phone said 2nd); a game where nobody
+    // pulled ahead tells every phone so instead of crowning each of them "1st with 0 points".
+    if (over && !coopOn() && host.gameId !== 'imposter') places[p.pid] = list.some(x => x.score !== list[0].score)
+      ? { n: list.filter(x => x.score > row.score).length + 1, of: list.length, ...(list.filter(x => x.score === row.score).length > 1 ? { tie: true } : {}) }
+      : { even: true, ...(list[0].score ? {} : { zero: true }) };
   });
 }
 // Which round is the last one, for the games that count rounds on screen.
@@ -1543,10 +1551,12 @@ function ceremony() {
   const top = list.slice(0, 3);
   // Photo finish: the top two within a whisker get a slow-motion zoom and a second drumroll first.
   const num = p => { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return k ? p[k] : null; }, a0 = num(list[0]), a1 = list[1] ? num(list[1]) : null;
+  const none = flat && a0 === 0;   // nobody scored at all: no gold podium and no "dead heat" (review, 5 Dec)
   const photo = !tie && a0 > 0 && a1 !== null && a1 > 0 && (a0 - a1) / a0 <= 0.05, PF = photo ? 2200 : 0;
   countNight();
   const aw = (host.awards || []).filter(a => host.players.some(p => p.name === a[1])), LONG = aw.length ? 9500 + aw.length * 1100 : 0;
-  el.innerHTML = `<h2>${flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div><em class="awpt">+1 tonight</em></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
+  el.innerHTML = `<h2>${none ? 'Nobody scored this time' : flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div><em class="awpt">+1 tonight</em></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
+  if (none) el.classList.add('none');
   document.body.append(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
   if (aw.length) { el.classList.add('hasawards'); setTimeout(() => { if (el.isConnected) { banter('awards'); if (sfx.on) play('rise'); } }, 5600 + PF); aw.forEach((a, i) => setTimeout(() => { if (el.isConnected) { if (sfx.on) play('stamp'); charSound(a[1], 200); } }, 6300 + PF + i * 1100)); }
@@ -2110,25 +2120,27 @@ function renderLobby() {
   if (screen === 'settings') {
     app.innerHTML = `<div class="lobby one"><section class="panel settings"><h2>Settings</h2>
       <div class="setgrid">
-        <div class="setgroup"><h3>Sound</h3>
+        <div class="setcol"><div class="setgroup"><h3>Sound</h3>
           <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${voice.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${captions.on ? 'on' : ''}" data-host="captions"><span><b>Captions</b><small>The host's words on screen, for noisy rooms</small></span><em>${captions.on ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${PHOTOS_ON() ? 'on' : ''}" data-host="photos"><span><b>Selfie characters</b><small>Players can use a photo of themselves tonight. Never saved or shared.</small></span><em>${PHOTOS_ON() ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${host.settings.music ? 'On' : 'Off'}</em></button>
           <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${sfx.on ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
         </div>
         <div class="setgroup"><h3>Screen</h3>
           <button class="setrow ${smooth.on ? 'on' : ''}" data-host="smooth"><span><b>Smooth mode</b><small>${smooth.mode === 'auto' ? `Auto: turns on by itself if this TV can't keep up${smooth.on ? ' (it has)' : ''}` : smooth.mode === 'on' ? 'Always: less decoration, smoother play' : 'Off: every effect, even on a slow TV'}</small></span><em>${{ auto: 'Auto', on: 'Always', off: 'Off' }[smooth.mode]}</em></button>
-        </div>
-        <div class="setgroup"><h3>Pace</h3>
+          <button class="setrow" data-host="streamer"><span><b>Room code</b><small>Hide it when sharing your screen</small></span><em>${host.settings.streamer ? 'Hidden' : 'Shown'}</em></button>
+          <button class="setrow ${PHOTOS_ON() ? 'on' : ''}" data-host="photos"><span><b>Selfie characters</b><small>Players can use a photo of themselves tonight. Never saved or shared.</small></span><em>${PHOTOS_ON() ? 'On' : 'Off'}</em></button>
+        </div></div>
+        <div class="setgroup"><h3>Games</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button><button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button><button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
           <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>How-to screens</b><small>Explain each game the first time</small></span><em>${host.settings.howto ? 'First time' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button>
         </div>
         <div class="setgroup"><h3>Room</h3>
           <button class="setrow ${host.settings.coop ? 'on' : ''}" data-host="coop"><span><b>Vs. the TV</b><small>The whole room plays as one team against this TV's past scores</small></span><em>${host.settings.coop ? 'On' : 'Off'}</em></button>
@@ -2137,8 +2149,8 @@ function renderLobby() {
           <button class="setrow ${host.settings.kids ? 'on' : ''}" data-host="kids"><span><b>Kids mode</b><small>Family-safe prompts only</small></span><em>${host.settings.kids ? 'On' : 'Off'}</em></button>
           <button class="setrow" data-host="remote"><span><b>Phone remote</b><small>Who can press Next and Pause from a phone</small></span><em>${remotePid() ? esc(host.players.find(p => p.pid === remotePid()).name) : host.settings.remote === false ? 'off' : 'first to join'}</em></button>
           <button class="setrow ${host.settings.share !== false ? 'on' : ''}" data-host="share"><span><b>Improve the surveys</b><small>Send the answers typed in survey games, with no names, to make the boards real</small></span><em>${host.settings.share === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow" data-host="streamer"><span><b>Room code</b><small>Hide it when sharing your screen</small></span><em>${host.settings.streamer ? 'Hidden' : 'Shown'}</em></button>
           <button class="setrow" data-host="newcode"><span><b>New room</b><small>Everyone has to join again</small></span><em>Change</em></button>
+          ${FLAG_ROW() ? `<button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>` : ''}
         </div>
       </div>
       <details class="settest" ${host.players.some(p => p.bot) ? 'open' : ''}><summary>Testing tools</summary><div class="row">
@@ -2498,7 +2510,7 @@ function partyFor(pid) {
   if (badgeNews[pid]) out._badge = badgeNews[pid];
   if (!host.state) out._kid = !!p.kid;
   if (host.state) out._others = host.players.filter(x => x.pid !== pid).map(x => x.name).slice(0, 12);
-  if (host.state?.phase === 'over' && places[pid]?.n === 1) out._pose = { poses: POSES, mine: p.pose || null };
+  if (host.state?.phase === 'over' && places[pid]?.n === 1 && !places[pid].tie) out._pose = { poses: POSES, mine: p.pose || null };
   return out;
 }
 // A picture of the TV goes with each flag from a tester's screen (linked to an admin account), so Claude can see what

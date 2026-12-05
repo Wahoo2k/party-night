@@ -1,6 +1,7 @@
 // Gold Rush: trivia where a right answer earns you a treasure chest. Chests hold gold, a jackpot, a hole in the bag,
 // or the chance to steal from or swap with another player. Being good at trivia helps; it does not make you safe.
 import { esc } from '../ui.js';
+import { pageOf } from '../reveal.js';
 import { EASY, MEDIUM } from './ladder-bank.js';
 
 export const meta = {
@@ -168,7 +169,11 @@ export function renderTV(v, el) {
     if (v.phase === 'reveal') {
       const key = 'q' + v.n; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => v.events.forEach((e, i) => setTimeout(() => m.play({ gold: 'coins', jackpot: 'win', hole: 'groan', steal: 'swoosh-steal', swap: 'gasp', keep: 'pop', none: 'pop' }[e.kind]), 1500 + i * 1500))).catch(() => {}); }
       const el0 = Date.now() - revAt;
-      body = v.events.length ? `<div class="grevents">${v.events.map((e, i) => `<div class="grev ${e.kind}" style="animation-delay:${1500 + i * 1500 - el0}ms"><i>${ICON[e.kind]}</i><span>${line(e)}</span></div>`).join('')}</div>` : '<p class="tsrule"><b>Nobody got it. No chests this time.</b></p>';
+      const ev = (e, i) => `<div class="grev ${e.kind}" style="animation-delay:${1500 + i * 1500 - el0}ms"><i>${ICON[e.kind]}</i><span>${line(e)}</span></div>`;
+      const pages = pageOf(v.events.length);   // a full room: six at a time, so each line stays big
+      body = !v.events.length ? '<p class="tsrule"><b>Nobody got it. No chests this time.</b></p>'
+        : pages.length < 2 ? `<div class="grevents">${v.events.map(ev).join('')}</div>`
+        : `<div class="rvpages">${pages.map(([a, b], p) => `<div class="grevents rvpage" style="--pin:${(p ? 1500 + a * 1500 - 500 : 0) - el0}ms;--pout:${p < pages.length - 1 ? 1500 + pages[p + 1][0] * 1500 - 500 - el0 + 'ms' : '9999s'}">${v.events.slice(a, b).map((e, k) => ev(e, a + k)).join('')}<p class="rvpgno">${p + 1} of ${pages.length}</p></div>`).join('')}</div>`;
     }
     h = `<p class="cat">Question ${v.n} of ${v.max} ${v.phase === 'ask' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="loq ${shown ? 'small' : ''}">${esc(v.q)}</div>${opts}${body}<button class="btn ghost" data-host="next">${v.phase === 'ask' ? 'Show the answer' : v.phase === 'chest' ? 'Open them up' : v.n >= v.max ? 'Finish' : 'Next question'}</button>`;
   }

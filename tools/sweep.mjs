@@ -45,7 +45,7 @@ async function run(id) {
     await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code');
     await tv.evaluate(o => { localStorage.clear(); localStorage.setItem('pg-own', o); }, OWN); await tv.reload(); await tv.waitForSelector('.code');
     const code = (await tv.textContent('.code')).trim();
-    const ph = await ctx.newPage(); await ph.setViewportSize({ width: 375, height: 667 }); ph.on('pageerror', e => r.errs.push('phone ' + e.message.slice(0, 140)));
+    const ph = await ctx.newPage(); await ph.setViewportSize({ width: +(process.env.PHONE || '375x667').split('x')[0], height: +(process.env.PHONE || '375x667').split('x')[1] }); ph.on('pageerror', e => r.errs.push('phone ' + e.message.slice(0, 140)));
     await ph.goto(`${base}play.html?local=1&autoplay=1&code=${code}`); await ph.fill('#name', 'Tom').catch(() => {}); await ph.click('#join').catch(() => {});
     // Count how often the phone's screen is rebuilt, per phase.
     await ph.evaluate(() => { window.__rb = 0; const app = document.getElementById('app') || document.body; new MutationObserver(ms => { if (ms.some(m => m.type === 'childList' && m.target === app)) window.__rb++; }).observe(app, { childList: true }); });

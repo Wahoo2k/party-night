@@ -4920,3 +4920,50 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control]{--panel:#0f1233;--
 .pvstage[data-game=control],body.phone[data-g=control]{--panel:#0f1233;--line:#4957e9;--moon:#fa8989;--dim:#cbceeb}
 .tcard.tg-control h2{color:#fa8989}.ceremony[data-game=control] h2,.standings[data-game=control] h2{color:#fa8989}
 /* LOOKS:END */
+
+/* Full-room reveals in pages (5 Dec, Tom chose pages of six): pages share one spot; each fades in at --pin and out
+   at --pout. Doodle Bluff, Gold Rush, Caption This. Opacity and transform only. */
+.dbpages,.rvpages{display:grid}
+.dbpages>.dbpage,.rvpages>.rvpage{grid-area:1/1;animation:pgin .35s var(--pin) both,pgout .3s var(--pout) forwards}
+.dbpgno,.rvpgno{margin:2px 0 0;text-align:right;font:700 14px Outfit,sans-serif;opacity:.6;letter-spacing:.04em}
+@keyframes pgin{from{opacity:0;transform:translateY(14px);visibility:hidden}to{opacity:1;transform:none;visibility:visible}}
+@keyframes pgout{from{opacity:1}to{opacity:0;transform:translateY(-14px);visibility:hidden}}
+/* Settings in three even columns (5 Dec): Sound and Screen share the first. */
+.setcol{display:grid;gap:18px;align-content:start}
+/* Nobody scored: plain podium steps, no gold (5 Dec review). */
+.ceremony.none .cpod{filter:grayscale(1) brightness(.85)}
+/* Drawing pad on a short phone (5 Dec review: Mix-Up Monster's pad made the page scroll under a dragging finger):
+   the canvas shrinks with the screen's height and the colours sit on one row. */
+#skc{max-width:min(420px,max(210px,calc(100svh - 510px)))}
+.skcolors{flex-wrap:nowrap}.skcolors .skc{flex:1 1 0;min-width:0;max-width:44px;height:auto;aspect-ratio:1}
+/* Short phones (5 Dec review: answer and buzzer screens scrolled on a 360×740 phone). Answers, the buzzer and the
+   cheer row get tighter so a screen you play on fits without scrolling. */
+@media (max-height:820px) and (max-width:560px){
+  body.phone .opts{gap:8px;margin:8px 0}
+  body.phone .opts>.opt{min-height:54px;padding:8px 16px;font-size:19px}
+  body.phone .buzz{max-width:min(320px,calc(100svh - 470px));margin:10px auto}
+  body.phone .idle{margin-top:8px;padding-top:8px}
+  body.phone .idle .reactbtn{font-size:21px;padding:5px 0}
+  body.phone .idle .aimrow{margin-top:4px}
+}
+/* "Aim at" stays on one line and slides sideways with many players, instead of wrapping into rows (5 Dec review). */
+.idle .aimrow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 2px 4px}
+.idle .aimrow::-webkit-scrollbar{display:none}
+.idle .aimrow>*{flex:0 0 auto}
+@media (max-height:820px) and (max-width:560px){ body.phone .idle>p.muted.small{margin:0 0 2px} body.phone .idlestand{margin:0 0 2px} }
+@media (max-height:820px) and (max-width:560px){
+  body.phone .buzz{max-width:min(320px,calc(100svh - 540px))}
+  body.phone .mmon.phone{width:min(42%,calc((100svh - 470px) / 2.8))}
+}
+@media (max-height:820px) and (max-width:560px){ body.phone .card{max-width:min(340px,calc((100svh - 400px) * .75))} }
+@media (max-height:820px) and (max-width:560px){
+  body.phone .tword{padding:12px}
+  body.phone .tban span{padding:6px}
+  body.phone .tbtns [data-got]{min-height:58px}
+}
+@media (max-height:820px) and (max-width:560px){ body.phone .hint{padding:10px 14px;margin:8px 0} body.phone .hint p{margin:4px 0 0;font-size:16px} }
+/* Werewolf ghosts (5 Dec review): names two to a row and a small role card, so the page fits a phone. */
+body.phone .opts.ghostopts{grid-template-columns:1fr 1fr}
+body.phone .opts.ghostopts>.opt{min-height:50px;padding:6px 12px;font-size:17px}
+.ghostcard .card{max-width:150px;padding:10px}
+.ghostcard .card .say{font-size:14px}

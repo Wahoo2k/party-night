@@ -2,7 +2,7 @@
 // best one that is not their own. A vote is worth 100 to the writer, and the round's favorite gets a bonus.
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { askSpelling, tidyCase } from '../tidy.js';
-import { voterFaces } from '../reveal.js';
+import { voterFaces, pageOf } from '../reveal.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
@@ -150,7 +150,14 @@ export function renderTV(v, el) {
   if (v.phase === 'result') {
     const key = 'r' + v.n, n = v.rows.length; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => { v.rows.forEach((r, i) => setTimeout(() => m.play(i === 0 && r.votes ? 'win' : r.votes ? 'points' : 'pop'), 500 + (n - 1 - i) * 450)); if (v.rows[0]?.votes) setTimeout(() => m.play('laugh'), 800 + n * 450); }).catch(() => {}); }
     const el0 = Date.now() - revAt;   // the list fills from the bottom, so the favorite lands last
-    h = `<p class="cat">Picture ${v.n} of ${v.of}</p><div class="cprow">${picHtml(v.pic)}<div class="cpside"><div class="cpcaps res">${v.rows.map((r, i) => `<div class="${r.fav ? 'fav' : ''}" style="animation-delay:${500 + (n - 1 - i) * 450 - el0}ms"><span>“${esc(r.text)}”</span><small>${esc(r.by)} · ❤️ ${r.votes}${r.fav ? ' · favorite' : ''}</small>${voterFaces(r.voters, `${(500 + (n - 1 - i) * 450 - el0 + 350) / 1000}s`)}<em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('') || '<div><span>Nobody wrote a caption!</span></div>'}</div></div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`;
+    const at = i => 500 + (n - 1 - i) * 450 - el0;
+    const row = (r, i) => `<div class="${r.fav ? 'fav' : ''}" style="animation-delay:${at(i)}ms"><span>“${esc(r.text)}”</span><small>${esc(r.by)} · ❤️ ${r.votes}${r.fav ? ' · favorite' : ''}</small>${voterFaces(r.voters, `${(at(i) + 350) / 1000}s`)}<em>${r.pts ? '+' + r.pts : ''}</em></div>`;
+    // A full room: six at a time, lowest votes first, so the favorite's page comes last and every line stays big.
+    const pages = pageOf(n).reverse();
+    const list = !n ? '<div class="cpcaps res"><div><span>Nobody wrote a caption!</span></div></div>'
+      : pages.length < 2 ? `<div class="cpcaps res">${v.rows.map(row).join('')}</div>`
+      : `<div class="rvpages">${pages.map(([a, b], p) => `<div class="cpcaps res rvpage" style="--pin:${p ? at(b - 1) - 300 : -el0}ms;--pout:${p < pages.length - 1 ? at(pages[p + 1][1] - 1) - 300 + 'ms' : '9999s'}">${v.rows.slice(a, b).map((r, k) => row(r, a + k)).join('')}<p class="rvpgno">${p + 1} of ${pages.length}</p></div>`).join('')}</div>`;
+    h = `<p class="cat">Picture ${v.n} of ${v.of}</p><div class="cprow">${picHtml(v.pic)}<div class="cpside">${list}</div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cp">${h}</div>${scores}</div>`;

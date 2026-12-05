@@ -2178,3 +2178,28 @@ no missing files in any game. The full review is the project doc `claude/09-poli
 - Checked: all tests; Werewolf night (TV and phone), the Offer card, the slam and Blackjack's cards seen in the browser
   on the fixed copy; launcher night cards measured the same before and after. Not checked: a real TV, real phones, sound
   by ear. Game Show Night was only played through its first round.
+
+## 2026-12-05 · Fixes from the polish review (Tom's 15:30 picks: "fixes first")
+- **Full rooms reveal in pages of six**: Doodle Bluff (more than 6 titles), Gold Rush (more than 6 chest results) and
+  Caption This (more than 6 captions) split the reveal into even pages (12 → 6+6, 8 → 4+4) in the same spot, "1 of 2"
+  in the corner. Doodle Bluff: fakes nobody fell for get a quick stamp on the first page, the real title is last on the
+  last page. Caption This: the lowest votes first, the favorite's page last. Gold Rush: in the order the chests opened.
+  Timing per item is unchanged; Doodle Bluff adds 0.6 s per page turn. The 12-player caps stay. `pageOf()` in reveal.js.
+- **Testing Flag row hidden from customers**: Settings shows "🚩 Flag button on phones" only on admin-linked screens or
+  with `?flag`; a customer TV that had it on no longer shows the flag button.
+- **Ties**: tied players get the same place on their phones (the game's own "You came #2" and the place badge, which now
+  says "Tied 1st"); no victory pose for a shared first. Nobody pulled ahead: phones say "A dead heat!" / "Everyone
+  finished level."; nobody scored at all: the TV says "Nobody scored this time" on grey steps and phones say so too.
+- **Phone screens that scrolled on a 360×740 phone**: on short phones (≤820 tall) answers, the buzzer, the hold-to-see
+  card, the drawing pad (colours on one row, canvas sized to the screen), Mix-Up Monster's naming picture, Don't Say It's
+  card and the cheer row are tighter; "Aim at" stays on one line and slides sideways. Werewolf ghosts: names two to a row
+  and a small role card. Sweep (`PHONE=360x740 node tools/sweep.mjs …`, new PHONE setting) before → after: Mix-Up
+  Monster 3 → 0, Million Ladder 3 → 0, Trivia 1 → 0, Hearts, Spin & Solve, Blackjack, Imposter, Noise Complaint,
+  Trapdoor, Don't Say It 1–2 → 0. Doodle Dash, Line Up and Bomb Squad showed none in this run either. Werewolf's day
+  screen for a ghost was re-checked after the change only by code, not by the sweep.
+- **Bingo**: Numbers or Pictures is a lobby option ("Cards"), like Word Storm's Grid; the game starts calling straight
+  after the how-to. (The old pick-on-the-TV screen stays only for tests that set up without options.)
+- **Settings in three even columns**: Sound + Screen (Room code and Selfie characters moved there) | Games (the old Pace
+  rows plus Twist of the night and Odd Sock) | Room. Seen at 960×540 and 1280×720: three equal columns.
+- Checked: all tests (a new Doodle Bluff paging test); the three paged reveals drawn at 1280×720 with 12/12/10 players;
+  Settings with and without `?flag`. Not checked: a real TV, real phones (the sweep's phone is Chrome at 360×740), sound.

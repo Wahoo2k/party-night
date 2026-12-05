@@ -47,3 +47,6 @@ export function slowmoHtml(rows, close = 150, d = '0.4s', what = 'by') {
   const max = Math.max(1, r[1].v), gap = ((r[1].v - r[0].v) / 1000).toFixed(2);
   return `<div class="slowmo" style="--d:${d}"><p><b>📼 Instant replay</b> · slow motion</p>${r.map((x, i) => `<div class="smlane"><div class="smgo" style="--t:${(1.6 + 2.4 * (x.v / max)).toFixed(2)}s"><i class="sfmini smrun" data-face="${esc(x.name)}"></i></div><span>${esc(x.name)}</span></div>`).join('')}<div class="smline"></div><p class="smwin"><b>${esc(r[0].name)}</b> ${what} ${gap}s!</p></div>`;
 }
+
+// Full-room reveals (5 Dec): split n items into even pages of at most six: [[start, end], …].
+export const pageOf = (n, max = 6) => { const per = Math.ceil(n / Math.max(1, Math.ceil(n / max))), out = []; for (let a = 0; a < n; a += per) out.push([a, Math.min(n, a + per)]); return out; };

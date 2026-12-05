@@ -64,10 +64,14 @@ export function winningCells(card, called, pattern) {
   return card.map((_, i) => i);
 }
 
-export function setup(players, rnd = Math.random, prev = null) {
+// Numbers or pictures is picked in the lobby like every other game's options (review, 5 Dec: the TV used to stop
+// and wait after the how-to until someone chose).
+meta.options = [{ id: 'mode', name: 'Cards', choices: [['numbers', 'Numbers'], ['pictures', 'Pictures (little ones)']] }];
+
+export function setup(players, rnd = Math.random, prev = null, opts = null) {
   const wins = {};
   players.forEach(p => (wins[p.pid] = prev?.wins?.[p.pid] || 0));
-  return {
+  const s = {
     game: 'bingo',
     phase: 'choose',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
@@ -80,6 +84,8 @@ export function setup(players, rnd = Math.random, prev = null) {
     deadline: Date.now() + 60000,
     eventId: 0, lastEvent: null,
   };
+  if (opts) { s.mode = opts.mode === 'pictures' ? 'pictures' : 'numbers'; startRound(s, Date.now(), rnd); }   // the TV always passes its options
+  return s;
 }
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);

@@ -339,7 +339,7 @@ export function renderPhone(v, el, send) {
   const opts = (list, picked, type) => `<div class="opts">${list.map(o => `<button class="opt ${picked === o.pid ? 'on' : ''}" data-${type}="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'spectate') h = `<h2>Game in progress</h2><p>You'll join the next round.</p>`;
-  else if (!v.alive && v.phase !== 'over') h = `<h2>You're out</h2><p class="say">You can still watch, but no hints, no faces, no gasps. Ghosts stay silent.</p>${v.ghostOptions ? `<h3>👻 Ghost guess: who's a wolf?</h3><p class="muted">Change it any time. Right guesses are shown at the end.</p><div class="opts">${v.ghostOptions.map(o => `<button class="opt ${v.ghostPick === o.pid ? 'on' : ''}" data-ghost="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>` : ''}${card(v.role)}`;
+  else if (!v.alive && v.phase !== 'over') h = `<h2>You're out</h2><p class="say">You can still watch, but no hints, no faces, no gasps. Ghosts stay silent.</p>${v.ghostOptions ? `<h3>👻 Ghost guess: who's a wolf?</h3><p class="muted">Change it any time. Right guesses are shown at the end.</p><div class="opts ghostopts">${v.ghostOptions.map(o => `<button class="opt ${v.ghostPick === o.pid ? 'on' : ''}" data-ghost="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>` : ''}<div class="ghostcard">${card(v.role)}</div>`;
   else if (v.phase === 'roles') h = `<h2>Your secret role</h2><p class="muted">Press and hold the card. Keep your screen hidden from others.</p>${card(v.role)}<button class="btn" data-ready ${v.ready ? 'disabled' : ''}>${v.ready ? 'Waiting for others' : "I've seen it"}</button>`;
   else if (v.phase === 'night') {
     h = `<h2>Night ${v.round}</h2><p>${esc(v.prompt)}</p>`;
