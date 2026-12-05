@@ -33,6 +33,7 @@ def measure(path):
     r = subprocess.run(cmd, capture_output=True, text=True)
     e = r.stderr
     if r.returncode != 0:
+        print('ffmpeg failed on', path, (e.strip().splitlines() or [''])[-1][:200], file=sys.stderr)
         return {'error': e.strip().splitlines()[-1][:200] if e.strip() else 'ffmpeg failed'}
     m = {}
     tail = e[e.rfind('Summary:'):] if 'Summary:' in e else ''
@@ -148,6 +149,8 @@ def run(args):
                 heard = ' '.join(s.text.strip() for s in segs).strip()
             except Exception as e:  # noqa
                 heard = f'[error {e}]'
+                if k < 3:
+                    print('speech-to-text failed on', fid, repr(e), file=sys.stderr)
             cache[fid]['heard'] = heard
             cache[fid]['stt_hash'] = cache[fid]['hash']
             if k % 200 == 0:
