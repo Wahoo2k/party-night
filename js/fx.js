@@ -3,6 +3,14 @@
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Plays a class's animation again without forcing a layout: the class comes off now and back on two frames later.
+// (The old way, remove + read offsetWidth + add, made the onn TV lay out the whole screen each time: 20-50 ms, 5 Dec.)
+export function replayClass(el, ...cls) {
+  if (!el) return;
+  el.classList.remove(...cls);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.isConnected && el.classList.add(...cls)));
+}
+
 // Coins burst out of a player's character and get pulled into their score, one rising "ding" each.
 export function coinBurst(row, d, play) {
   if (!row || !row.isConnected || reduce() || !(d > 0)) return;
@@ -20,7 +28,7 @@ export function coinBurst(row, d, play) {
       { transform: `translate(calc(-50% + ${mid[0]}px), calc(-50% + ${mid[1]}px)) scale(1)`, opacity: 1, offset: 0.35 },
       { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.5)`, opacity: 0.9 },
     ], { duration: 900 + i * 70, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
-    a.onfinish = () => { c.remove(); if (i < 6) play?.('coin' + (i + 1)); if (i === n - 1) { row.classList.remove('fxcatch'); void row.offsetWidth; row.classList.add('fxcatch'); } };
+    a.onfinish = () => { c.remove(); if (i < 6) play?.('coin' + (i + 1)); if (i === n - 1) { replayClass(row, 'fxcatch'); } };
   }
 }
 
@@ -33,7 +41,7 @@ export function coinsFrom(from, row, n = 4, play) {
     c.style.left = a.left + a.width / 2 + 'px'; c.style.top = a.top + a.height / 2 + 'px'; document.body.append(c);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), sx = (i - (n - 1) / 2) * 26;
     c.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${sx}px), calc(-50% - 40px)) scale(1.1)`, opacity: 1, offset: 0.25 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6)`, opacity: 0.9 }], { duration: 950 + i * 90, delay: i * 60, easing: 'cubic-bezier(.4,.1,.6,1)', fill: 'forwards' })
-      .onfinish = () => { c.remove(); if (i < 3) play?.('coin' + (i + 2)); if (i === n - 1) { row.classList.remove('fxcatch'); void row.offsetWidth; row.classList.add('fxcatch'); } };
+      .onfinish = () => { c.remove(); if (i < 3) play?.('coin' + (i + 2)); if (i === n - 1) { replayClass(row, 'fxcatch'); } };
   }
 }
 

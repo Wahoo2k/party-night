@@ -24,7 +24,7 @@ import { TW_ICON } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
-import { coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
+import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
@@ -116,7 +116,7 @@ const moods = {}, feelT = {};
 // A character shows a feeling for a moment: points won or lost, a turn starting, an answer locked in, a wave.
 // A character twirls all the way round (wins, streaks, the podium, and now and then for no reason at all).
 function twirl(name) {
-  document.querySelectorAll('[data-who]').forEach(i => { if (i.dataset.who !== name) return; i.classList.remove('avspin'); void i.offsetWidth; i.classList.add('avspin'); setTimeout(() => i.classList.remove('avspin'), 1100); });
+  document.querySelectorAll('[data-who]').forEach(i => { if (i.dataset.who !== name) return; replayClass(i, 'avspin'); setTimeout(() => i.classList.remove('avspin'), 1100); });
 }
 // Every few seconds someone on screen does a little turn, so the room never looks frozen; each character sways out of
 // step with the others (--k3).
@@ -136,7 +136,7 @@ function feel(name, m, ms = 2000, how = 'avhop') {
     const img = i.querySelector('img.av'), live = moods[name].until > Date.now(); if (!img) return;
     img.src = avatarUrl(avNum(f), live ? moods[name].m : 'neutral');
     i.classList.remove('avpop', 'avhop'); i.style.animationDelay = '';
-    if (live) { void i.offsetWidth; i.classList.add(moods[name].how); }
+    if (live) replayClass(i, moods[name].how);
   });
   paint(); clearTimeout(feelT[name]); feelT[name] = setTimeout(paint, ms + 20);
 }
@@ -1069,7 +1069,7 @@ function nextShot() {
   ], { duration: 1100, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
   anim.onfinish = () => {
     if (x.miss) fly.animate([{ opacity: 1, transform: getComputedStyle(fly).transform }, { opacity: 0, transform: `translate(calc(-50% + ${dx + 160}px), calc(-50% + ${dy - 200}px)) rotate(1400deg)` }], { duration: 500, fill: 'forwards' });
-    else { fly.classList.add('hit'); if (B) { B.classList.remove('twhit'); void B.offsetWidth; B.classList.add('twhit'); } if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
+    else { fly.classList.add('hit'); if (B) replayClass(B, 'twhit'); if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
     setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, x.call ? 1500 : x.miss ? 900 : 1300);
   };
 }
@@ -1335,7 +1335,7 @@ function shiftTimes(x, ms) {
 function flash(kind, inner) {
   if (!inner) tap.fn?.('flash', [kind]);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (kind === 'shake') { app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake'); return setTimeout(() => app.classList.remove('shake'), 700); }
+  if (kind === 'shake') { replayClass(app, 'shake'); return setTimeout(() => app.classList.remove('shake'), 700); }
   if (kind === 'boom') flash('shake', true);
   const el = Object.assign(document.createElement('div'), { className: 'fxflash ' + kind });
   document.body.append(el); setTimeout(() => el.remove(), 1000);
@@ -1373,6 +1373,9 @@ function cardPops(isFresh) {
 // Scoreboards re-sort with a slide: rows glide to their new places instead of jumping.
 let rowAt = {};
 function slideScores() {
+  // Measuring the rows forces a layout (20-50 ms on the onn TV, after every redraw): only when the order changed.
+  const rows0 = [...app.querySelectorAll('.scores .srow')], order = rows0.map(el => el.firstElementChild?.textContent || '').join('|') + '|' + (app.querySelector('.scores')?.parentElement?.className || '');
+  if (order === rowAt.__order) return;
   const next = {}, list = app.querySelector('.scores'), shape = list ? `${list.offsetWidth}x${list.querySelectorAll('.srow').length}x${list.parentElement?.className}` : '';
   const same = rowAt.__shape === shape; next.__shape = shape;
   app.querySelectorAll('.scores .srow').forEach(el => {
@@ -1385,6 +1388,7 @@ function slideScores() {
     // that was cards flying across the whole screen at the start of a reveal (3 Dec smoothness check).
     if (same && (Math.abs(dy) > 4 || Math.abs(dx) > 4) && el.animate) { el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)' }); el.classList.remove('slid'); void el.offsetWidth; el.classList.add('slid'); }
   });
+  next.__order = order;
   rowAt = next;
 }
 let menuAt = null;   // the card in focus on the hub: { row, game }
