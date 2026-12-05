@@ -4856,7 +4856,7 @@ body[data-game=grid]:not(.phone),.pvbox[data-game=grid]{--panel:#2e0f33;--line:#
 body[data-game=wordhunt]:not(.phone),.pvbox[data-game=wordhunt]{--panel:#330f14;--line:#e94961;--moon:#89c9fa;--dim:#ebcbd0;--pat:linear-gradient(#290a0fb8,#310c125c 38%,#21080ce6),url(../art/wordhunt-art.jpg) center/cover}
 .pvstage[data-game=wordhunt],body.phone[data-g=wordhunt]{--panel:#330f14;--line:#e94961;--moon:#89c9fa;--dim:#ebcbd0}
 .tcard.tg-wordhunt h2{color:#89c9fa}.ceremony[data-game=wordhunt] h2,.standings[data-game=wordhunt] h2{color:#89c9fa}
-body[data-game=cases]:not(.phone),.pvbox[data-game=cases]{--panel:#2f330f;--line:#d3e949;--moon:#da89fa;--dim:#e7ebcb;--pat:linear-gradient(#25290ab8,#2c310c5c 38%,#1d2108e6),url(../art/cases-art.jpg) center/cover}
+body[data-game=cases]:not(.phone),.pvbox[data-game=cases]{--panel:#2f330f;--line:#d3e949;--moon:#da89fa;--dim:#e7ebcb;--pat:linear-gradient(#25290ab8,#2c310c5c 38%,#1d2108e6),url(../art/cases-box.jpg) center/cover}
 .pvstage[data-game=cases],body.phone[data-g=cases]{--panel:#2f330f;--line:#d3e949;--moon:#da89fa;--dim:#e7ebcb}
 .tcard.tg-cases h2{color:#da89fa}.ceremony[data-game=cases] h2,.standings[data-game=cases] h2{color:#da89fa}
 body[data-game=gold]:not(.phone),.pvbox[data-game=gold]{--panel:#0f3314;--line:#49e95f;--moon:#fa89a9;--dim:#cbebd0;--pat:linear-gradient(#0a290eb8,#0c31115c 38%,#08210be6),url(../art/gold-art.jpg) center/cover}
@@ -5041,3 +5041,21 @@ body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:cente
 .chasepad.go .minichase i{animation:chasepad .5s steps(1) infinite}
 @keyframes chasepad{50%{background:#ffc83d}}
 .fletters.big{display:flex;gap:8px;justify-content:center}.fletters.big i{width:46px;height:56px;display:grid;place-items:center;border-radius:8px;background:#fff4e0;color:#14123a;font:900 30px Rubik,Outfit,sans-serif;font-style:normal}
+/* Pick a Case with safes and an appraiser (5 Dec, Tom): steel safes with a dial; the offer is a written note that
+   slides across from the appraiser. */
+.casegrid .case{aspect-ratio:1.05;border-radius:8px;background:linear-gradient(145deg,#8b93a3,#4d5464 60%,#3a404c);color:#f1f3f7;box-shadow:inset 0 0 0 3px #2a2f38,inset 0 0 0 6px #9aa2b155,0 4px 0 #1e2229}
+.casegrid .case::before{top:50%;right:10%;left:auto;width:18%;height:auto;aspect-ratio:1;border-radius:50%;border:3px solid #c9ced8;background:radial-gradient(circle,#2a2f38 30%,#59606e 32%);transform:translateY(-50%)}
+.casegrid .case b{margin-right:16%}
+.casegrid .case span{color:#ffcf6b}
+.casegrid .case.own{background:linear-gradient(145deg,#ffe08a,#c98f1a 60%,#a0700f);color:#2a1d05}
+.casegrid .case.open{background:#1b2052;color:#ffffff40;box-shadow:inset 0 0 0 3px #2a2f6a}
+.casegrid .case.open::before{display:none}
+.offercard.appraise{position:relative;background:#fff4e0;color:#2a1d05;border-radius:6px;box-shadow:0 18px 40px #0009;transform:rotate(-2deg);animation:apslide .7s cubic-bezier(.2,.9,.3,1.1) both}
+.offercard.appraise p{color:#5a4a30;font-style:italic}
+.offercard.appraise b{color:#14123a;font-family:Rubik,Outfit,sans-serif}
+.offercard.appraise small{color:#5a4a30}
+.offercard.appraise .apface{position:absolute;left:-46px;top:-30px;font-size:64px;font-style:normal;transform:rotate(2deg)}
+@keyframes apslide{from{transform:translateX(70vw) rotate(8deg);opacity:0}to{transform:rotate(-2deg);opacity:1}}
+.valboard span,.valboard span.hi{background:#ffffff10;color:#fff4e0;box-shadow:none;border:1px solid #ffffff22}
+.valboard span.hi{color:#ffd166}
+.valboard span.gone{background:transparent;color:#ffffff33;border-color:transparent}

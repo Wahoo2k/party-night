@@ -102,8 +102,8 @@
 "cases": {
 "small": "PICK A",
 "big": "CASE",
-"tag": "Take the deal, or keep going?",
-"art": "../art/cases-art.jpg",
+"tag": "Keep your safe, or take the offer?",
+"art": "../art/cases-box.jpg",
 "spine": "#b8501d",
 "top": "#e68555",
 "accent": "#FFC83D",

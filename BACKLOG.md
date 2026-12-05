@@ -2358,3 +2358,12 @@ games being merged were not touched.
 - Checked: all tests (the light lands on the tile it pays, half-pay vowels, the deal); the chase, the call screen and
   the spinner's phone drawn in the browser. Not checked: a real TV, the click sound by ear, the swipe on real phones.
 - Crowd Says box redrawn (poll bars and the NOPE stamp; the studio host painting is gone); its game background uses it.
+
+## 2026-12-05 · Pick a Case: safes and an appraiser (Tom's 16:10 pick)
+- Numbered **safes** instead of cases (steel safes with a dial; yours in gold), "safe" in every TV, phone and how-to
+  line. The offer is a **written note the appraiser slides across** (no phone ringing); the title card says "The
+  Appraisal". The value list is plain (no blue/gold columns). New box (three safes and a written offer).
+- Host: the lines about cases, the buyer and the phone are silent now; only "Welcome to Pick a Case!" and the deal
+  lines play. **Lines about safes and the appraiser need a recording run.** The game's name still says "Case": a rename
+  is Tom's call (and the attorney's).
+- Checked: all tests; the offer screen at 1280×720. Not checked: a real TV.
