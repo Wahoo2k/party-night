@@ -5,7 +5,7 @@
 // (js/games/survive.js), merged in 5 Dec.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
-import { LEVELS, usIdx } from './ladder-bank.js';
+import { LEVELS, usIdx, askedLast } from './ladder-bank.js';
 import * as LS from './survive.js';
 
 export const meta = {
@@ -33,7 +33,7 @@ function climb_setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'ladder',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    decks: LEVELS.map(b => shuffle(usIdx(b, opts.noUS), rnd)), noUS: !!opts.noUS,
+    decks: LEVELS.map(b => askedLast(shuffle(usIdx(b, opts.noUS), rnd), i => b[i][0], opts.asked)), noUS: !!opts.noUS,
     pos: {}, life: {}, scores: {}, rights: {}, n: -1, round: 0,
     phase: 'intro', deadline: Date.now() + TIMES.intro,
   };

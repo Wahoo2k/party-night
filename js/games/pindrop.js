@@ -509,10 +509,16 @@ export function km(lat1, lon1, lat2, lon2) {
 export const pointsFor = (d, far = 5000, bull = 100) => (d <= bull ? 1000 : Math.round((1000 * Math.max(0, 1 - (d - bull) / (far - bull)) ** 1.6) / 10) * 10);
 const miles = d => Math.round((d * MILES) / (d * MILES >= 100 ? 10 : 1)) * (d * MILES >= 100 ? 10 : 1);
 
+// With Settings → U.S. questions "Left out", the world map keeps only U.S. places known around the world (a third of
+// the world list is in the U.S.; 5 Dec, review #12). The U.S. map is left alone: choosing it asks for U.S. places.
+export const US_WORLD_FAMOUS = new Set(['the Statue of Liberty', 'the Golden Gate Bridge', 'the Grand Canyon', 'Niagara Falls', 'the Hollywood Sign', 'the White House', 'Walt Disney World', 'the Las Vegas Strip',
+  'the city of Chicago', 'the city of Miami', 'the city of Los Angeles', 'the city of Washington, D.C.', 'the city of Honolulu', 'the city of New Orleans', 'Kennedy Space Center', 'Yosemite National Park']);
+const usLocal = p => /USA$/.test(p[1] || '') && !US_WORLD_FAMOUS.has(p[0]);
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const where = REGIONS[opts.where] ? opts.where : 'world', R = REGIONS[where];
+  const skipUS = i => !!opts.noUS && where === 'world' && usLocal(ALL[i]);
   const what = KINDS[opts.what] && opts.what !== 'mix' ? opts.what : 'mix';
-  const inMap = i => !ALL[i][6] && (where === 'world' || inRegion(ALL[i], R));
+  const inMap = i => !ALL[i][6] && !skipUS(i) && (where === 'world' || inRegion(ALL[i], R));
   // One kind of place only, when the map has enough of them for a game; otherwise everything.
   const enough = what !== 'mix' && ALL.filter((p, i) => inMap(i) && kindOf(p) === what).length >= (opts.short ? 5 : ROUNDS);
   const fits = i => inMap(i) && (!enough || kindOf(ALL[i]) === what);

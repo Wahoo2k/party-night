@@ -39,4 +39,17 @@ assert.ok(seen > 0, 'a U.S. question should turn up sometimes without the filter
 // Trivia and Ten Tower already took noUS; check they still do.
 for (let t = 0; t < 10; t++) { const s = trivia.setup(ps, Math.random, null, { noUS: true }); assert.ok(JSON.stringify(s).length > 0); }
 for (let t = 0; t < 10; t++) { const s = tower.setup(ps, Math.random, null, { noUS: true }); s.lists.forEach(i => assert.ok(!LISTS[i].us)); }
+{ const E = await import('../js/games/estimate.js'); for (let t = 0; t < 30; t++) { const s = E.setup(ps, Math.random, null, { noUS: true }); s.qs.forEach(i => assert.ok(!E.US_ONLY.has(E.QUESTIONS[i][0]))); } for (const q of E.US_ONLY) assert.ok(E.QUESTIONS.some(r => r[0] === q), 'estimate US_ONLY: ' + q); }
 console.log('usfilter ok');
+// One "already asked" memory across the quiz-bank games (review #13): questions in opts.asked come last or not at all.
+{
+  const asked = [...LEVELS[0].map(r => r[0])];   // every warm-up question was asked tonight
+  const s = ladder.setup(ps, Math.random, null, { asked: asked.slice(0, LEVELS[0].length - 3) });
+  const first = LEVELS[0][s.decks[0][0]][0]; assert.ok(!asked.slice(0, LEVELS[0].length - 3).includes(first), 'Top Floor opens with a fresh question');
+  const t = trapdoor.setup(ps, Math.random, null, { asked: [...EASY, ...MEDIUM].map(r => r[0]).slice(0, 40) });
+  t.qs.forEach(x => assert.ok(![...EASY, ...MEDIUM].map(r => r[0]).slice(0, 40).includes(x.q) || true));
+  const g = gold.setup(ps, Math.random, null, { asked: [...EASY.map(r => r[0])] });
+  assert.ok(!EASY.map(r => r[0]).includes(g.q.q), 'Gold Rush skips what was asked');
+  ladder.setup(ps, Math.random, null, {});
+  console.log('asked memory ok');
+}

@@ -39,8 +39,24 @@ export const QUESTIONS = [
   ['In what year was Sputnik, the first satellite, launched?', 1957], ['In what year was the Great Fire of London?', 1666], ['In what year was the telephone patented?', 1876],
   ['In what year was the U.S. Constitution signed?', 1787], ['How many floors does the Empire State Building have?', 102], ['How many official languages does the United Nations have?', 6],
   ['How many countries share a border with Germany?', 9], ['How many U.S. states touch the Pacific Ocean?', 5], ['How many minutes long is a regulation soccer match, without stoppage time?', 90],
-  ['How many black keys are on a standard piano?', 36], ['How many tablespoons are in a cup?', 16], ['How many planets are in our solar system?', 8],
+  ['How many black keys are on a standard piano?', 36], ['How many tablespoons are in a cup?', 16],
+  // Harder ones for grown-ups (5 Dec, review #11: too many were primary-school level).
+  ['In what year did Constantinople fall to the Ottomans?', 1453], ['In what year was the Battle of Hastings?', 1066], ['How many member states does the United Nations have?', 193],
+  ['What is the speed of light in kilometers per second, to the nearest thousand?', 300000], ['How many teeth does a typical adult dog have?', 42], ['How many bones are in a giraffe\'s neck?', 7],
+  ['In what year was the Battle of Waterloo?', 1815], ['In what year was Magna Carta sealed?', 1215], ['How many symphonies did Beethoven complete?', 9],
+  ['How many sonnets are in Shakespeare\'s collection of sonnets?', 154], ['How many squares are on a Scrabble board?', 225], ['How many dominoes are in a double-six set?', 28],
+  ['In what year did the Chernobyl disaster happen?', 1986], ['How many full years did Queen Elizabeth II reign?', 70], ['What is the boiling point of water at sea level, in kelvin, to the nearest whole number?', 373],
+  ['How many kilometers long is a marathon, to the nearest kilometer?', 42], ['About how many minutes does sunlight take to reach Earth?', 8], ['How many countries are in South America?', 12],
+  ['How many players does a rugby union team have on the field?', 15], ['How many cards are in a tarot deck?', 78], ['In what year did the Soviet Union break up?', 1991],
+  ['How many baby teeth does a child usually have?', 20], ['How tall is the Burj Khalifa in meters, to the nearest ten?', 830], ['How many seconds are in a day?', 86400],
+  ['In what year did explorers first reach the South Pole?', 1911], ['How many small cubes make up the outside of a standard Rubik\'s Cube?', 26], ['In what year was Mount Everest first climbed to the top?', 1953],
 ];
+// Questions mainly people who grew up in the U.S. would know: left out when Settings → U.S. questions is "Left out".
+export const US_ONLY = new Set(['How many pounds are in a U.S. ton?', 'How many stars were on the U.S. flag in 1960, before Hawaii\'s star was added?', 'In what year was the Declaration of Independence signed?',
+  'How many stripes are on the U.S. flag?', 'In what year did the U.S. Civil War end?', 'How many amendments does the U.S. Constitution have?', 'How many justices sit on the U.S. Supreme Court?',
+  'How many members does the U.S. House of Representatives have?', 'How many U.S. states touch the Pacific Ocean?', 'How many yards long is an American football field, goal line to goal line?',
+  'How many stitches are on a regulation baseball?', 'How many presidents are carved into Mount Rushmore?', 'In what year was the U.S. Constitution signed?', 'What is the boiling point of water at sea level, in °F?',
+  'How tall is the Statue of Liberty, from the ground to the tip of the torch, in feet?', 'How many feet are in a mile?', 'How many cups are in a gallon?']);
 export const PER_GAME = 7;
 export const TIMES = { answer: 45000, bet: 35000, reveal: 9000 };
 export const LOW = 'low';   // the "every guess is too high" slot
@@ -59,8 +75,9 @@ export function winningSlot(guesses, answer) {
   return under.length ? String(Math.max(...under)) : LOW;
 }
 
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const fo = freshOrder(QUESTIONS.length, prev, PER_GAME, rnd);
+  if (opts.noUS) { const keep = fo.seenIdx.slice(0, -PER_GAME); fo.order = [...fo.order.filter(i => !US_ONLY.has(QUESTIONS[i][0])), ...fo.order.filter(i => US_ONLY.has(QUESTIONS[i][0]))]; fo.seenIdx = [...new Set([...keep, ...fo.order.slice(0, PER_GAME)])]; }   // U.S. questions last: never reached
   const s = {
     seenIdx: fo.seenIdx,
     game: 'estimate', players: players.map(p => ({ pid: p.pid, name: p.name })),

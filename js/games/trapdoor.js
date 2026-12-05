@@ -36,7 +36,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const qs = [];
   for (const lv of plan.slice(0, n)) {
     const pool = POOL.filter(([q]) => usOk(q, opts.noUS));   // the US-content filter
-    const fresh = pool.filter(([q, l]) => l === lv && !used.has(q[0]) && !qs.some(x => x.q === q[0]));
+    const asked = new Set(opts.asked || []);   // asked recently by another game on this bank
+    const fresh = pool.filter(([q, l]) => l === lv && !used.has(q[0]) && !asked.has(q[0]) && !qs.some(x => x.q === q[0]));
     const from = fresh.length ? fresh : pool.filter(([q, l]) => l === lv && !qs.some(x => x.q === q[0]));
     const [q] = from[Math.floor(rnd() * from.length)];
     const opts4 = shuffle([q[1], q[2], q[3], q[4]], rnd);

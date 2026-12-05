@@ -4965,7 +4965,7 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control]{--panel:#0f1233;--
 /* Werewolf ghosts (5 Dec review): names two to a row and a small role card, so the page fits a phone. */
 body.phone .opts.ghostopts{grid-template-columns:1fr 1fr}
 body.phone .opts.ghostopts>.opt{min-height:50px;padding:6px 12px;font-size:17px}
-.ghostcard .card{max-width:150px;padding:10px}
+body .ghostcard .card{max-width:none;width:100%;aspect-ratio:auto;min-height:72px;height:auto;padding:8px;border-radius:14px;margin-top:10px}
 .ghostcard .card .say{font-size:14px}
 /* Show of Hands' Room Meter round (5 Dec, merged in from Room Meter). */
 .qmscale{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}.qmscale span{padding:6px 12px;border-radius:99px;background:#ffffff14;font:700 clamp(14px,calc(1.3*var(--vw,1vw)),20px) Outfit,sans-serif}

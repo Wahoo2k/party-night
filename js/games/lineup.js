@@ -75,9 +75,10 @@ export const pointsFor = line => { const k = spotsRight(line); return k * SPOT +
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedSets || []);
-  let pool = SETS.map((_, i) => i).filter(i => !used.has(i));
+  const usOk = i => !opts.noUS || !/U\.S\./.test(SETS[i][0]);   // the U.S.-history set is left out with Settings → U.S. questions off
+  let pool = SETS.map((_, i) => i).filter(i => !used.has(i) && usOk(i));
   const n = opts.short ? 3 : ROUNDS;
-  if (pool.length < n) { used.clear(); pool = SETS.map((_, i) => i); }
+  if (pool.length < n) { used.clear(); pool = SETS.map((_, i) => i).filter(usOk); }
   const order = shuffle(pool, rnd).slice(0, n);
   const s = {
     game: 'lineup', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,

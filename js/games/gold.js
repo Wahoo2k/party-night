@@ -2,7 +2,7 @@
 // or the chance to steal from or swap with another player. Being good at trivia helps; it does not make you safe.
 import { esc } from '../ui.js';
 import { pageOf } from '../reveal.js';
-import { EASY, MEDIUM, usOk } from './ladder-bank.js';
+import { EASY, MEDIUM, usOk, askedLast } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 
 export const meta = {
@@ -25,6 +25,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const max = opts.short ? 6 : opts.long ? 14 : 10;
   const ok = ([lv, i]) => usOk([EASY, MEDIUM][lv][i], opts.noUS);   // the US-content filter
   let deck = (prev?.deck || []).filter(ok); if (deck.length < max) deck = shuffle([...EASY.map((_, i) => [0, i]), ...MEDIUM.map((_, i) => [1, i])].filter(ok), rnd);
+  deck = askedLast(deck, ([lv, i]) => [EASY, MEDIUM][lv][i][0], opts.asked);   // asked tonight by another game on this bank: last
   const s = {
     game: 'gold', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),

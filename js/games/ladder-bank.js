@@ -267,6 +267,9 @@ export const EASY = L1, MEDIUM = [...L2, ...L3], HARD = [...L4, ...L5];
 // Questions only someone who grew up in the U.S. is likely to know. For the US-content filter (5 Dec decision).
 // usOk(question row, noUS): false for a U.S.-only question when the filter is on. idxOk filters a bank's indexes.
 export const usOk = (row, noUS) => !noUS || !US_ONLY.has(row[0]);
+// One "already asked" memory for the four games on this bank (5 Dec, review #13): the TV keeps the last few hundred
+// questions asked by any of them and passes them as opts.asked; each game moves those to the back of its deck.
+export const askedLast = (deck, textOf, asked) => { if (!asked?.length) return deck; const a = new Set(asked); return [...deck.filter(x => !a.has(textOf(x))), ...deck.filter(x => a.has(textOf(x)))]; };
 export const usIdx = (bank, noUS) => bank.map((_, i) => i).filter(i => usOk(bank[i], noUS));
 export const US_ONLY = new Set([
   'How many stripes are on the U.S. flag?', 'Who was the second President of the United States?',

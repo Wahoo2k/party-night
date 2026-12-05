@@ -1089,7 +1089,18 @@ function readyTap(pid) {
   if (who.length && who.every(x => readySet.has(x) || String(x).startsWith('bot-'))) { readyKey = ''; hostAction('next'); }
   else sendViews();
 }
+// The shared quiz bank (Top Floor and its Last one standing mode, Gold Rush, Trapdoor): every question one of them asks is
+// remembered on this TV, so the next of the four doesn't ask it again soon (review #13).
+const QBANK = ['ladder', 'gold', 'trapdoor'];
+let lastAsked = '';
+function noteAsked() {
+  const s = host.state; if (!s || !QBANK.includes(host.gameId)) return;
+  const q = s.q?.q || (Array.isArray(s.qs) ? s.qs[s.n]?.q : '') || '';
+  if (!q || q === lastAsked) return; lastAsked = q;
+  const list = (store.get('pg-asked') || []).filter(x => x !== q); list.push(q); store.set('pg-asked', list.slice(-300));
+}
 function changed() {
+  noteAsked();
   try { if (host.state) game()?.onTv?.(host.state, { wordsFn, local: LOCAL_TV }); } catch {}
   // Scores as they stood before this update: if this update ends the game, the count-up starts from them.
   if (host.state && host.state.phase !== 'over') { const l = sortedStand(); if (l) preOver = Object.fromEntries(l.map(r => [r.name, r.score])); }
@@ -1829,7 +1840,7 @@ function startGame(again) {
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
   // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
   for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
-  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, noUS: !!host.settings.noUS, short: !!host.settings.short, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
+  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
   { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);

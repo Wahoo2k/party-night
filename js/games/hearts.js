@@ -39,7 +39,7 @@ function deal(s, now, rnd) {
   const deck = makeStd(rnd);
   s.hands = {}; s.taken = {}; s.passed = {};
   s.players.forEach((p, i) => { s.hands[p.pid] = sortHand(deck.slice(i * 13, i * 13 + 13)); s.taken[p.pid] = []; });
-  s.trick = []; s.broken = false; s.tricks = 0; s.lastTrick = null; s.handPts = null; s.received = {}; s.moon = null;
+  s.trick = []; s.broken = false; s.tricks = 0; s.lastTrick = null; s.handPts = null; s.received = {}; s.moon = null; s.brokeAt = -1;
   s.passDir = PASS[s.handNo % 4];
   if (s.passDir === 'none') startPlay(s, now);
   else { s.phase = 'pass'; s.round++; s.deadline = now + TIMES.pass; }
@@ -102,7 +102,7 @@ function endHand(s, now) {
 function playCard(s, pid, card, now) {
   s.hands[pid] = s.hands[pid].filter(c => c.id !== card.id);
   s.trick.push({ pid, card });
-  if (card.s === HEART) s.broken = true;
+  if (card.s === HEART) { if (!s.broken) s.brokeAt = s.tricks; s.broken = true; }   // brokeAt: the trick that broke hearts (for the host)
   if (s.trick.length === 4) finishTrick(s, now);
   else { s.turn = (s.turn + 1) % 4; s.deadline = now + TIMES.turn; }
 }
@@ -168,6 +168,15 @@ export function narration(s) {
   if (s.phase === 'pass') return s.handNo === 0 ? `Welcome to Hearts! Each heart you take is a point, and the Queen of Spades is thirteen. Lowest score wins. First, pick three cards to pass ${s.passDir}.` : `Pass three cards ${s.passDir}.`;
   if (s.phase === 'play' && s.tricks === 0 && !s.trick.length) return `The two of clubs leads. ${nameOf(s, cur(s))} has it.`;
   if (s.phase === 'trick' && s.lastTrick.cards.some(t => t.card.s === SPADE && t.card.r === 11)) return `Ouch! The Queen of Spades is taken! Thirteen points for ${nameOf(s, s.lastTrick.winner)}.`;
+  // A line most tricks (review #41: the host went quiet for two minutes). No names, so every line can be recorded.
+  if (s.phase === 'trick' && s.lastTrick) {
+    const p = s.lastTrick.points, k = s.tricks;
+    if (p && s.brokeAt === k - 1 && s.lastTrick.cards.some(t => t.card.s === HEART)) { return ['Hearts are broken!', 'And there go the hearts.', 'First blood. Hearts are in play.'][s.handNo % 3]; }
+    if (p >= 3) return ['That one hurts.', 'A pile of hearts. Ouch.', 'Somebody is collecting.', 'That trick was loaded.'][k % 4];
+    if (p) return ['A heart slips through.', 'Points on that one.', 'That stings a little.', 'Careful now.'][k % 4];
+    if (k % 3 === 0) return ['A clean trick.', 'No damage there.', 'Safe one.', 'Nothing to see here.'][(k / 3 | 0) % 4];
+    if (k === 12) return 'Last trick of the hand.';
+  }
   if (s.phase === 'handEnd' || s.phase === 'over') {
     const moon = s.moon ? `Somebody shot the moon! It was ${nameOf(s, s.moon)}. ` : '';
     return s.phase === 'over' ? `${moon}${ranking(s)[0].name} wins with the lowest score!` : `${moon}${['End of the hand.', 'That is the hand. Check the scores.', 'Hand over. Who took the hearts?'][s.handNo % 3]}`;

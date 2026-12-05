@@ -105,6 +105,9 @@ const rot = (list, n) => list[((n % list.length) + list.length) % list.length];
 export function narration(s) {
   if (s.phase === 'pick') return s.n === 1 ? 'Welcome to Noise Complaint! Everyone has a secret situation on their phone. Make it out of two sounds.' : 'The Mash-up! A new secret, three sounds, double points.';
   if (s.phase === 'guess' && s.at === 0) return rot(['Ears open. What is going on here?', 'Listen closely. What is this?', 'What are we hearing?'], s.n);
+  // More from the host (review #41: nine lines a game was too quiet). No names, so every line can be recorded.
+  if (s.phase === 'show' && s.result) { const h = s.result.hits.length, all = h && h >= s.players.length - 1;
+    return all ? rot(['Everybody heard it!', 'Crystal clear.', 'Too easy.'], s.n + s.at) : h ? rot(['Some of you have good ears.', 'A few of you got it.', 'Good ears over there.'], s.n + s.at) : rot(['Nobody got it. Strange noises.', 'Not one of you!', 'That one fooled the room.'], s.n + s.at); }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }

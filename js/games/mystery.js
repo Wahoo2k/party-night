@@ -104,16 +104,21 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'roles' || (s.phase === 'act' && s.act < ACTS.length - 1)) {
     if (s.phase === 'act') s.act++;
-    s.phase = 'act'; deal(s, rnd); s.round++; s.deadline = now + TIMES.act;
+    s.phase = 'act'; s.half = false; deal(s, rnd); s.round++; s.deadline = now + TIMES.act;
   } else if (s.phase === 'act') { s.phase = 'accuse'; s.round++; s.deadline = now + TIMES.accuse; }
   else if (s.phase === 'accuse') reveal(s, now);
   else if (s.phase === 'reveal') { s.phase = 'over'; s.round++; }
   return s;
 }
-export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
+export function tick(s, now = Date.now(), rnd = Math.random) {
+  // A nudge from the host a minute before each act ends (review #41: two silent minutes). A new round number brings the line.
+  if (s.phase === 'act' && !s.half && s.deadline - now < 60000 && s.deadline - now > 8000) { s.half = true; s.round++; return s; }
+  return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
+}
 
 export function narration(s) {
   if (s.phase === 'roles') return 'Welcome to Mystery Manor. During dinner, the lights went out, and when they came back on, the Moon Diamond was gone! One of you is the thief. Check your phone for your character. Keep it secret if you are the thief!';
+  if (s.phase === 'act' && s.half) return ['One minute left in this act. Compare your clues.', 'One minute to go. Who is acting suspicious?', 'Last minute of this act. Say what you know.'][s.act % 3];
   if (s.phase === 'act') return [`Act one. ${ACTS[0]}. Read your clues, then share what you know. Or what you want people to think you know.`, `Act two. ${ACTS[1]}. New clues are on your phones and on the TV.`, `Act three. ${ACTS[2]}. This is your last chance to question each other.`][s.act];
   if (s.phase === 'accuse') return 'Time to accuse! On your phone, choose who did it, where, and how.';
   if (s.phase === 'reveal') return `It happened in the ${ROOMS[s.room]}, with the ${ITEMS[s.item]}. The thief was ${who(s, s.thief)}! ${s.caught ? 'And you caught them!' : 'And they got away with it!'}`;   // the place and the tool are their own sentence, so the host can say them (a sentence with a player's name has no recording)
@@ -121,6 +126,7 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'roles') return { sound: 'night', wait: 1800, title: 'Mystery Manor', sub: 'The Moon Diamond is missing', tone: 'night', ambient: 'crickets' };
+  if (s.phase === 'act' && s.half) return { sound: 'tick', wait: 300 };
   if (s.phase === 'act') return { sound: 'drumroll', wait: 1200, title: `Act ${s.act + 1}`, sub: ACTS[s.act], tone: 'night' };
   if (s.phase === 'accuse') return { sound: 'vote', wait: 500, title: 'Accuse!', tone: 'blood' };
   if (s.phase === 'reveal') return { sound: s.caught ? 'win' : 'death', wait: 1500, title: s.caught ? 'Case closed!' : 'The thief escaped!', sub: nameOf(s, s.thief), tone: s.caught ? 'dawn' : 'blood', fx: s.caught ? 'confetti' : '' };   // claw marks belong to the werewolf games
