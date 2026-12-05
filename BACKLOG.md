@@ -2077,3 +2077,7 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   alphabet, Roman numerals, multiples of 7, cube numbers); Point Taken 60 topics (+20).
 - Checked: all tests; the sock forced onto a player in the browser (state, three characters marked). Not checked: how
   it looks on the real TV.
+- Same day (Tom's TV photo, 11:19): the bar wrapped to two lines. Twist chip now just its emoji and name (the
+  description is its tooltip); **Add a bot** only on `?local` test pages (Settings → Testing tools otherwise);
+  **Tonight's awards** moved to a Settings → Room row (shown once a game has been played tonight). Bar is now
+  Settings, the twist chip if any, Surprise. Checked: tests; 960×540 with two bots and a night tally; the Awards row opens.
