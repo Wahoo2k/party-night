@@ -650,6 +650,23 @@ function hoistStages() {
     setTimeout(() => box.remove(), 6000);
   }
 }
+// The Odd Sock (5 Dec, from Game City's "pink cow"; our own object): a silly giant sock that goes to whoever stands
+// alone (the only one to pick an answer, the only one whose coins all fell…) and stays on their character, game after
+// game, until someone else stands alone. A game says who with oddOne(state). Whoever has it when a game ends loses a
+// night point. Settings → Odd Sock turns it off.
+function oddSock() {
+  if (host.settings.sock === false) { app.querySelectorAll('.oddsock').forEach(e => e.classList.remove('oddsock')); return; }
+  const o = host.state && game().oddOne?.(host.state);
+  if (o && o.key !== host.sockKey && host.players.some(p => p.name === o.name)) {
+    host.sockKey = o.key;
+    if (o.name !== host.sock) {
+      const was = host.sock; host.sock = o.name; save();
+      setTimeout(() => { flag(`🧦 <b>${esc(o.name)}</b> ${was ? `takes the Odd Sock from ${esc(was)}` : 'gets the Odd Sock'}!`); if (sfx.on) play('noise-boing'); feel(o.name, 'sad', 2000); }, 1800);
+      lastSent = {};
+    }
+  }
+  app.querySelectorAll('[data-who]').forEach(e => e.classList.toggle('oddsock', !!host.sock && e.dataset.who === host.sock && !e.closest('.ipstage')));
+}
 // Spotlight (5 Dec): during a tense pick the TV dims and a soft spotlight falls on the player on the spot (a game says
 // who with spotlight(state)). One fade in and out; nothing moves while it's up.
 function spotDim() {
@@ -696,7 +713,7 @@ document.addEventListener('cc-faces', e => { try { (e.detail || document).queryS
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
-  holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages(); spotDim();
+  holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages(); spotDim(); oddSock();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
@@ -1621,6 +1638,7 @@ function countNight() {
   } else if (typeof v.winner === 'string' && host.players.some(p => p.name === v.winner)) winners = [v.winner];
   else if (Array.isArray(v.winners)) winners = v.winners.filter(n => host.players.some(p => p.name === n));
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
+  if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
   if (list && host.gameId !== 'imposter') list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
   t.games.push({ game: game().meta.name, winners });
   showBank(list);
@@ -1799,6 +1817,7 @@ function hostAction(a) {
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
   if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
   if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
+  if (a === 'sock') { host.settings.sock = host.settings.sock === false; save(); return render(); }
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
   if (a === 'twists') { host.settings.twists = host.settings.twists === false; save(); return render(); }
   if (a === 'sharp') { host.settings.sharp = host.settings.sharp === false; save(); return render(); }
@@ -2100,7 +2119,7 @@ function renderLobby() {
         </div>
         <div class="setgroup"><h3>Pace</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button><button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button><button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button><button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
@@ -2467,6 +2486,7 @@ function partyFor(pid) {
   if (roundWins[pid]) out._win = roundWins[pid];
   if (revealHold?.pid === pid) out._revealHold = revealHold.q;
   if (host.teamFlash && Date.now() - host.teamFlash.id < 8000) out._teamFlash = host.teamFlash;
+  if (host.sock === p.name && host.settings.sock !== false) out._sock = 1;
   if ((fire[p.name] || 0) >= 3) out._fire = fire[p.name];
   if (host.comeback?.pid === pid && !host.comeback.done) out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);

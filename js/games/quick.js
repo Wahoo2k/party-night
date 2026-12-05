@@ -381,3 +381,11 @@ export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) retu
 if (SLANG) { HOT.push(...SLANG_HOT); WYR.push(...SLANG_WYR); MLT.push(...SLANG_MLT); }
 const WINTER_AT = { hot: HOT.length, wyr: WYR.length, mlt: MLT.length };
 HOT.push(...WINTER_HOT); WYR.push(...WINTER_WYR); MLT.push(...WINTER_MLT);
+
+// The Odd Sock (5 Dec): whoever stands alone in a Hot Take or Would You Rather (the only one to pick an answer).
+export function oddOne(s) {
+  if (s.phase !== 'reveal' || ['mlt', 'duel'].includes(round(s).kind) || s.players.length < 4) return null;
+  const by = {}; for (const [pid, i] of Object.entries(s.picks)) (by[i] = by[i] || []).push(pid);
+  const alone = Object.values(by).filter(x => x.length === 1);
+  return alone.length === 1 && Object.keys(by).length > 1 ? { key: 'q' + s.n + '.' + s.round, name: nameOf(s, alone[0][0]) } : null;
+}

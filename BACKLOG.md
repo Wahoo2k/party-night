@@ -2065,3 +2065,15 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Same day: sw.js media cache bumped to `cc-media-3` so TVs drop the old box pictures (with dots) at once instead of
   showing them for another visit. Tom's TV photo at 11:16 still showed the old launcher: the code updates only after
   10 minutes without the remote, or when the app is reopened.
+
+## 2026-12-05 · The Odd Sock, and more lists and topics
+- **The Odd Sock** (our version of Game City's pink cow): a giant sock 🧦 sits on the character of whoever stands alone,
+  and stays on them game after game until someone else does. Who stands alone: the only one to pick an answer in a Show
+  of Hands Hot Take / Would You Rather (4+ players), the only one whose Trapdoor coins all fell, the only one who found
+  nothing on a Ten Tower list, the only one who scored nothing in a Letter Lists round (3+ players). A game opts in
+  with `oddOne(state)`. Banner + boing when it changes hands; the holder's phone gets a toast; it costs a night point
+  at the end of each game. Settings → 🧦 Odd Sock turns it off.
+- New content: Ten Tower 17 lists (+6 fixed-fact lists: Canadian provinces, first ten states A–Z, radio spelling
+  alphabet, Roman numerals, multiples of 7, cube numbers); Point Taken 60 topics (+20).
+- Checked: all tests; the sock forced onto a player in the browser (state, three characters marked). Not checked: how
+  it looks on the real TV.

@@ -45,6 +45,17 @@ export const TOPICS = [
   ['Socks are a gift you should be happy to get', 'Happy', 'Disappointed'], ['The car radio belongs to the driver', 'Driver', 'Passenger'],
   ['Penguins are just tuxedo ducks', 'Tuxedo ducks', 'Majestic birds'], ['Popcorn is a breakfast food', 'Breakfast', 'Movie only'],
   ['Brushing your teeth before breakfast', 'Before', 'After'], ['Thumb wars should be an Olympic sport', 'Olympic', 'Backyard only'],
+  // 5 Dec, second batch
+  ['Is cereal better with or without milk?', 'With milk', 'Dry'], ['Hot dogs: ketchup or mustard?', 'Ketchup', 'Mustard'],
+  ['A burrito is a wrap', 'It\'s a wrap', 'It\'s its own thing'], ['Snow days are the best days', 'Best days', 'Overrated'],
+  ['The best seat is the window seat', 'Window', 'Aisle'], ['Shower in the morning or at night?', 'Morning', 'Night'],
+  ['Pizza crusts should be eaten', 'Eat them', 'Leave them'], ['Should socks have a left and a right?', 'Yes', 'No'],
+  ['Would you rather have a pet dragon or a pet dinosaur?', 'Dragon', 'Dinosaur'], ['Jelly beans are the best candy', 'Best', 'Worst'],
+  ['Superpower: flying or invisibility?', 'Flying', 'Invisible'], ['Fruit counts as dessert', 'Dessert', 'Not dessert'],
+  ['Is a cheeseburger a sandwich?', 'Sandwich', 'Burger'], ['Ghosts would be fun roommates', 'Fun', 'No thanks'],
+  ['The ocean is scarier than space', 'Ocean', 'Space'], ['Puns are the highest form of humor', 'Highest', 'Lowest'],
+  ['Halloween beats birthdays', 'Halloween', 'Birthdays'], ['Bedtime should be optional', 'Optional', 'Rules are rules'],
+  ['Would you rather talk to animals or speak every language?', 'Animals', 'Every language'], ['Is a cookie just a flat cake?', 'Flat cake', 'Its own thing'],
 ];
 // Lines the bots type, by nothing in particular. Generic enough to fit any topic.
 const BOT_LINES = ['My opponent clearly hasn\'t thought this through.', 'I have done the research. It took four minutes.', 'Ask anyone. Literally anyone.', 'That is exactly what someone who is wrong would say.', 'Science agrees with me. Probably.', 'My grandma said so and she is never wrong.', 'I rest my case. Then I pick it back up.', 'Next you\'ll tell me the moon is cheese.', 'Facts don\'t care about your snacks.', 'This is the hill I am happy to stand on.', 'Bold words from someone on the wrong side.', 'The people have spoken. Mostly me.'];

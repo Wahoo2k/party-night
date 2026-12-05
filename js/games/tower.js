@@ -196,3 +196,10 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'reveal') { el.innerHTML = `<p class="tq small">${esc(v.title)}</p><p class="say">You found ${v.mine.length}. Watch the tower light up…</p>${mine}`; return; }
   if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">+${v.gain.toLocaleString()}</h2><p class="muted">The full list:</p><div class="twmine">${v.all.map((a, k) => `<div class="${v.mine.includes(k) ? 'got' : ''}"><b>${k + 1}</b><span>${esc(a)}</span></div>`).join('')}</div>`;
 }
+
+// The Odd Sock (5 Dec): the only player who found nothing on a list.
+export function oddOne(s) {
+  if (s.phase !== 'result' || s.players.length < 3) return null;
+  const none = s.players.filter(p => !(s.found[p.pid] || []).length);
+  return none.length === 1 ? { key: 'tw' + s.i, name: none[0].name } : null;
+}

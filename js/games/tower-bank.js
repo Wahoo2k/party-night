@@ -20,5 +20,12 @@ export const LISTS = [
   { id: 'moons', title: 'The ten biggest moons in the solar system', hint: 'Biggest first', items: [['Ganymede'], ['Titan'], ['Callisto'], ['Io'], ['The Moon', 'moon', 'earths moon', 'luna'], ['Europa'], ['Triton'], ['Titania'], ['Rhea'], ['Oberon']] },
   { id: 'statearea', title: 'The ten biggest U.S. states by area', hint: 'Biggest first', items: [['Alaska'], ['Texas'], ['California'], ['Montana'], ['New Mexico'], ['Arizona'], ['Nevada'], ['Colorado'], ['Oregon'], ['Wyoming']] },
   { id: 'statepop', title: 'The ten most populous U.S. states (2020 census)', hint: 'Most people first', items: [['California'], ['Texas'], ['Florida'], ['New York'], ['Pennsylvania'], ['Illinois'], ['Ohio'], ['Georgia'], ['North Carolina'], ['Michigan']] },
+  // 5 Dec, second batch (fixed facts only).
+  { id: 'provinces', title: 'The ten provinces of Canada', hint: 'In alphabetical order', items: [['Alberta'], ['British Columbia', 'bc'], ['Manitoba'], ['New Brunswick'], ['Newfoundland and Labrador', 'newfoundland', 'labrador'], ['Nova Scotia'], ['Ontario'], ['Prince Edward Island', 'pei'], ['Quebec'], ['Saskatchewan']] },
+  { id: 'abcstates', title: 'The first ten U.S. states in alphabetical order', hint: 'A to Z', items: [['Alabama'], ['Alaska'], ['Arizona'], ['Arkansas'], ['California'], ['Colorado'], ['Connecticut'], ['Delaware'], ['Florida'], ['Georgia']] },
+  { id: 'phonetic', title: 'The first ten words of the radio spelling alphabet (Alfa, Bravo…)', hint: 'A to J', items: [['Alfa', 'alpha'], ['Bravo'], ['Charlie'], ['Delta'], ['Echo'], ['Foxtrot'], ['Golf'], ['Hotel'], ['India'], ['Juliett', 'juliet']] },
+  { id: 'roman', title: 'Roman numerals from one to ten', hint: 'Smallest first', items: [['I', 'one'], ['II', 'two'], ['III', 'three'], ['IV', 'four'], ['V', 'five'], ['VI', 'six'], ['VII', 'seven'], ['VIII', 'eight'], ['IX', 'nine'], ['X', 'ten']] },
+  { id: 'sevens', title: 'The first ten multiples of 7', hint: 'Smallest first', items: nums([7, 14, 21, 28, 35, 42, 49, 56, 63, 70]) },
+  { id: 'cubes', title: 'The cube numbers from 1 to 1,000', hint: 'Smallest first', items: [...nums([1, 8, 27, 64, 125, 216, 343, 512, 729]), ['1000', 'one thousand', '1,000']] },
   { id: 'cities', title: 'The ten biggest U.S. cities (2020 census)', hint: 'Most people first', items: [['New York', 'new york city', 'nyc'], ['Los Angeles', 'la'], ['Chicago'], ['Houston'], ['Phoenix'], ['Philadelphia', 'philly'], ['San Antonio'], ['San Diego'], ['Dallas'], ['San Jose']] },
 ];

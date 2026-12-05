@@ -206,3 +206,10 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'drop') { el.innerHTML = `<p class="tq small">${esc(v.q)}</p>${rows}<p class="say">Hold on to something…</p>`; return; }
   if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : 'lose'}">${v.gain ? `+${v.gain.toLocaleString()}` : 'All gone!'}</h2><p class="say">${v.kept ? `${v.kept} coin${v.kept === 1 ? '' : 's'} survived.` : 'Every coin fell through.'}</p>${rows}<p class="muted">${v.score.toLocaleString()} points</p>`;
 }
+
+// The Odd Sock (5 Dec): the only player whose coins all fell.
+export function oddOne(s) {
+  if (s.phase !== 'result' || s.players.length < 3) return null;
+  const lost = s.players.filter(p => !s.result.gain[p.pid]);
+  return lost.length === 1 ? { key: 'td' + s.n, name: lost[0].name } : null;
+}

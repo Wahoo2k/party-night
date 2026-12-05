@@ -435,6 +435,7 @@ function polish(v, wrap, isNew) {
 function partyBits(v, wrap) {
   if (v._win && v._win !== lastWin) { const first = !lastWin; lastWin = v._win; if (!first) youWon(); }
   // Stadium moment (5 Dec): when a team game is won, every phone in the room flashes the winning team's color at once.
+  if (!!v._sock !== hadSock && v.game) { hadSock = !!v._sock; if (hadSock) toast('🧦 You have the Odd Sock! Stop standing alone to pass it on.', 'lose'); }
   if (v._teamFlash && v._teamFlash.id !== lastTeamFlash) { lastTeamFlash = v._teamFlash.id; teamFlash(v._teamFlash); }
   if (v._fire && v._fire !== lastFire) { lastFire = v._fire; if (v._fire >= 3) toast(`🔥 On fire! ${v._fire} in a row`, 'gold'); } else if (!v._fire) lastFire = 0;
   if (v._badge && v._badge.id !== lastBadge) { const first = lastBadge === null; lastBadge = v._badge.id; if (!first || v.phase === 'over') { toast(v._badge.t, 'gold'); buzz([40, 40, 40, 40, 160]); } }
@@ -455,7 +456,7 @@ function partyBits(v, wrap) {
 // Room glow (Tom, 5 Dec, from looking at other TV party games): the phone's whole screen washes with colour the moment
 // the TV lands the points, so in a dim room the phones light up the players' faces: warm gold for points, a faint red
 // for a loss, a long gold pulse for the night's winner. Opacity only (cheap on any phone); off with reduced motion.
-let lastTeamFlash = 0;
+let lastTeamFlash = 0, hadSock = false;
 function teamFlash(f) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('.teamflash')?.remove();

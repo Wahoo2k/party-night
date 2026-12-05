@@ -242,3 +242,10 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => { judging.c = +b.dataset.tab; renderPhone(v, el, send); }));
   el.querySelectorAll('[data-veto]').forEach(b => (b.onclick = () => { b.classList.toggle('on'); send({ type: 'veto', c: judging.c, who: b.dataset.veto }); }));
 }
+
+// The Odd Sock (5 Dec): the only player who scored nothing in a round.
+export function oddOne(s) {
+  if (s.phase !== 'scores' || s.players.length < 3) return null;
+  const none = s.players.filter(p => !s.gained[p.pid]);
+  return none.length === 1 ? { key: 'll' + s.round, name: none[0].name } : null;
+}
