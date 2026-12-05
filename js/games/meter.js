@@ -10,7 +10,7 @@ export const QUESTIONS = [
   'hit snooze at least twice this morning', 'have laughed so hard they snorted', 'check their phone before getting out of bed', 'have worn pajamas all day this month', 'have gotten lost using GPS',
   'can ride a bike with no hands', 'have named a car, plant or gadget', 'have waved at someone who was waving at somebody else', 'prefer the window seat', 'have eaten food off the floor this year',
   'are afraid of spiders', 'have walked into a glass door', 'like the smell of gasoline', 'have re-read the same book three times', 'would rather be too hot than too cold',
-  'have gone a whole day without their phone this year', 'put ketchup on eggs', 'have stayed up past 2 a.m. this week', 'have a food they refuse to share', 'believe a hot dog is a sandwich',
+  'have gone a whole day without their phone this year', 'put ketchup on eggs', 'have stayed up past midnight this week', 'have a food they refuse to share', 'believe a hot dog is a sandwich',
   'have eaten dessert before dinner', 'have locked themselves out of the house', 'still sleep with a stuffed animal or a special blanket', 'have dropped a phone in water', 'can whistle',
   'have pulled an all-nighter', 'have been on TV', 'have broken a bone', 'would go to space tomorrow if it were free', 'have forgotten someone\'s name right after hearing it',
   'have talked to a pet in a baby voice', 'have clapped when a plane landed', 'think pineapple belongs on pizza', 'have pretended to like a gift', 'can touch their toes right now',

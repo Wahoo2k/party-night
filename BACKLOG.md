@@ -1798,3 +1798,27 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   our apps = ours (12 devices, 544 of 574 counts). Left as customers: 25 one-off site visits and 4 single "TV opened"
   from Windows/other browsers (not known to be us).
 - Tests pass. Not checked: the admin page drawn while signed in (checked by Tom's eye or Claude in Chrome next).
+
+## 2026-12-05 · Sound checks: a stand-in for ears (Tom: "a better way to test end to end?")
+- `tools/audiocheck.py`: measures every clip (loudness, peaks, length, silence at start/end, gaps) and, with `--stt`,
+  transcribes host lines and compares them with `audio/record-list.csv`. GitHub workflow **Sound check** runs it with
+  speech-to-text (4 shards) after every Audio run, or by hand; report in the run summary and the `soundcheck` artifact.
+  Speech-to-text cannot run in the cloud container (model host blocked); it runs on GitHub.
+- `tools/soundtrace.mjs` + `tools/soundmix.py`: play a game on the TV page with sound on and bots, note every sound
+  started/stopped/turned down, rebuild the mix from the real files at the code's levels, and write `mix.mp3` (to
+  listen to), `timeline.png` and `check.md` (voice under music/effects, two music tracks at once, the narrator over
+  himself, dead air, overload, missing files). No game code changes; it watches the browser's audio calls.
+- **Fixed, found by the trace:** in the 20 games with their own theme, every screen without a clock (reveals, votes,
+  scores) also started the family thinking music on top of the theme, so two pieces played together for most of a
+  game (Fill in the Funny: 56 s of 2 min). Now the theme carries on alone (`timerBar` in js/tv.js).
+- **Fixed, found by the clip scan:** Room Meter "past 2 a.m." was split at "a." into two clips, the second silent.
+  Prompt now "past midnight" (not recorded yet: silent until the next voice run).
+- Clip scan (9,667 files): host lines clean (none cut short, padded or with gaps). 43 short shouts recorded 7–8 dB
+  louder than the usual line ("Again!", "Bluff!", "Nobody got it."); 22 Noise Complaint guess sounds 10–17 dB under the
+  other effects (clock, stapler, chewing…); 1,467 voice files (47 MB) no longer in the script. Left for Tom to decide.
+- Trace also shows drumrolls, stings and pops landing as loud as host lines (effects are not turned down while the
+  narrator speaks; music is). Not changed: Tom to listen to mix.mp3 first.
+- TV helper for the onn box: `~/couch-commotion/.tvbridge/tvbridge.sh` on Tom's Mac (outside git; runs adb for a fixed
+  list of actions: screenshot, short recording, error log, frame stats, a few remote keys). Waiting on Tom to start it
+  with pm2 and give the TV's address.
+- Checked: all tests; the trace on Fill in the Funny before and after the fix. Not checked: by ear; on the real TV.

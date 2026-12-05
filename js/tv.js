@@ -2272,7 +2272,9 @@ function timerBar() {
   // Music runs under the whole game, not only while a clock is counting: a turn-based game (GOAT Toss) or a screen
   // without a timer used to fall silent. Night scenes keep their own sounds; a few games make their own music.
   const wantsBed = s && !host.paused && s.phase !== 'over' && host.settings.music && sfx.on && !OWN_AUDIO.includes(host.gameId) && !document.body.classList.contains('night');
-  if (!live) { barFor = 0; if (wantsBed) startBed('think', THEME_OF[host.gameId] || 'night'); else stopBed(); return; }
+  // One piece of music at a time: a game with its own theme keeps it on screens without a clock too (the sound trace,
+  // 5 Dec, found the family bed starting on top of the theme on every reveal and vote screen).
+  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
   // The bar glides: one straight run from where it is now to empty at the deadline, instead of a hop every second.
   // A new screen starts it full; a clock that was only moved (a pause, a twist being announced) carries on from
   // where it stood rather than jumping back to full.

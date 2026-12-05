@@ -1,0 +1,47 @@
+# Sound check: measures every recorded clip and transcribes the host lines with speech-to-text, then compares them
+# with the script (tools/audiocheck.py). Runs by itself after each Audio recording run, or by hand from the Actions tab.
+# Results: the run's summary page and the "soundcheck" artifact (report.md, report.json).
+name: Sound check
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Audio]
+    types: [completed]
+permissions:
+  contents: read
+concurrency: soundcheck
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      matrix: { i: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+          pip install -q faster-whisper numpy
+      - uses: actions/cache@v4
+        with:
+          path: out
+          key: soundcheck-${{ matrix.i }}-${{ github.run_id }}
+          restore-keys: soundcheck-${{ matrix.i }}-
+      - run: python3 tools/audiocheck.py --stt --shard ${{ matrix.i }}/4 --out out
+      - uses: actions/upload-artifact@v4
+        with: { name: shard-${{ matrix.i }}, path: out/cache.json, retention-days: 3 }
+  report:
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        with: { path: shards }
+      - run: |
+          python3 tools/audiocheck.py --combine shards/shard-0 shards/shard-1 shards/shard-2 shards/shard-3 --out soundcheck
+          cat soundcheck/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: soundcheck, path: soundcheck/report.*, retention-days: 30 }
