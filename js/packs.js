@@ -22,7 +22,7 @@ export const PACKS = [
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'truths', 'survive'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
   { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['shake', 'dash'] },
-  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'oneword', 'crew', 'letters', 'wordhunt'] },
+  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
   { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['meter', 'split', 'story', 'dares', 'topspot', 'clock'] },

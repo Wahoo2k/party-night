@@ -55,7 +55,6 @@ import * as meter from './meter.js';
 import * as pindrop from './pindrop.js';
 import * as topspot from './topspot.js';
 import * as lineup from './lineup.js';
-import * as oneword from './oneword.js';
 import * as story from './story.js';
 import * as survive from './survive.js';
 import * as shake from './shake.js';
@@ -78,7 +77,7 @@ import * as debate from './debate.js';
 import * as tower from './tower.js';
 import * as trapdoor from './trapdoor.js';
 
-export const GAMES = { deepcut, pindrop, topspot, lineup, oneword, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, meter, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+export const GAMES = { deepcut, pindrop, topspot, lineup, story, survive, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, truths, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, meter, rebus, straight, trapdoor, tower, debate, describe, monster, control};
 
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {

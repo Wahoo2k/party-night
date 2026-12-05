@@ -46,7 +46,6 @@ export const INFO = {
   missions: ["Inside Job", 5, 10],
   monster: ["Mix-Up Monster", 3, 10],
   mystery: ["Mystery Manor", 4, 10],
-  oneword: ["One Word", 3, 12],
   pindrop: ["Pin Drop", 2, 20],
   potato: ["A to Boom", 3, 12],
   quick: ["Show of Hands", 3, 20],

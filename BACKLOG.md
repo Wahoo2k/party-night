@@ -2254,3 +2254,13 @@ games being merged were not touched.
 - Website: free count 14, games out today 32 (the page works these out; the plain-text fallbacks updated too).
 - The server's pack list is unchanged (pack ids only), so no redeploy was needed.
 - Checked: all tests; the launcher rows in the browser as a customer. Not checked: a real TV.
+
+## 2026-12-05 · Clue Crew and One Word merged (Tom's 15:30 pick, step 2)
+- One game, **Clue Crew** (id `crew`), built on One Word's engine (answer cards one at a time, held reveal, recorded
+  lines with no names) with both games' secret words (about 290 once). The old Clue Crew rules file and One Word's file
+  are gone; `test/crew.test.js` and `test/crew-e2e.mjs` are One Word's tests renamed. `REV = 2` so old phones refetch.
+- Opening line now "Welcome to Clue Crew! Everyone is on the same team. Give one-word clues, but matching clues cancel
+  out." Every sentence was already recorded; no new clips.
+- Quiet Night is down to 4: Mind Meld, Clue Crew, Letter Lists, Yes No Maybe.
+- Checked: all tests; Clue Crew played through clue, guess and result in the browser with bots. Not checked: a real TV.
+  `test/crew-e2e.mjs` needs an admin-linked screen to see the held pack (it fails to find the card as a customer).

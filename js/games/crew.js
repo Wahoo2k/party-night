@@ -1,214 +1,224 @@
-// Clue Crew: a co-op word game. One player guesses; everyone else secretly writes a one-word clue.
-// Matching clues cancel each other out, so be original! (Just One-style.)
+// Clue Crew (5 Dec, Tom: One Word and the old Clue Crew merged into one game, named Clue Crew; this is One Word's
+// engine with both games' word lists). Everyone is on the same side. One player has to guess a secret word. Everyone else sees the word and
+// types a single one-word clue, but any two clues that match cancel each other out and vanish. Obvious clues die;
+// clever ones get through. The whole room shares one score.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
-import { isRight } from './trivia.js';
-import { WORDS } from './imposter.js';
+import { WORDS as TURF_WORDS } from './agents.js';
+import { WORDS as CARD_WORDS } from './imposter.js';
+// Both old games' secret words, each once.
+const WORDS = [...new Set([...TURF_WORDS, ...Object.values(CARD_WORDS).flatMap(c => Object.keys(c))].map(w => String(w).trim()).filter(w => /^[A-Za-z' -]{3,16}$/.test(w)).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()))];
 
+export const REV = 2;   // 5 Dec: the old Clue Crew phones send different moves
 export const meta = {
   id: 'crew',
   name: 'Clue Crew',
   min: 3,
   max: 12,
-  blurb: 'Everyone gives one-word clues. Matching clues cancel out!',
+  blurb: 'All on one team. One-word clues for a secret word, but matching clues cancel out.',
+  ownReveal: true,   // this game holds its result back itself until its reveal has played
 };
 
-export const CARDS = 10;
-export const TIMES = { clue: 50000, guess: 45000, reveal: 8000 };
-const POOL = Object.entries(WORDS).flatMap(([cat, words]) => Object.entries(words).map(([word, hints]) => ({ cat, word, hints })));
-
+export const TIMES = { clue: 40000, guess: 40000, after: 7000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const stem = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z]/g, '').replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/s$/, '');
-
-export function cleanClue(text, word) {
-  const w = String(text || '').trim();
-  if (!w) return { ok: false, why: 'Type one word.' };
-  if (/\s/.test(w)) return { ok: false, why: 'Just ONE word.' };
-  if (!/^[A-Za-z'-]{1,20}$/.test(w)) return { ok: false, why: 'Letters only.' };
-  if (isRude(w)) return { ok: false, why: 'Keep it family-friendly.' };
-  const a = stem(w), b = stem(word);
-  if (a && b && (a.includes(b) || b.includes(a))) return { ok: false, why: 'Too close to the word itself!' };
-  return { ok: true, text: w };
+const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
+// Two clues are "the same" if they match once case, spaces, punctuation and a plural ending are ignored.
+export const stem = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z]/g, '').replace(/(es|s)$/, '');
+export function cleanClue(t, word) {
+  const x = String(t || '').trim();
+  if (x.length < 2) return { ok: false, why: 'Type one word.' };
+  if (/\s/.test(x) || x.length > 18) return { ok: false, why: 'One word only.' };
+  if (/\d/.test(x)) return { ok: false, why: 'A word, not a number.' };
+  if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' };
+  const a = stem(x), w = stem(word);
+  if (a === w || (a.length > 2 && (w.includes(a) || a.includes(w)))) return { ok: false, why: 'Too close to the secret word.' };
+  return { ok: true, text: x[0].toUpperCase() + x.slice(1).toLowerCase() };
 }
+export const rightGuess = (g, word) => stem(g) === stem(word);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
-  const s = {
-    game: 'crew', players: order,
-    deck: shuffle([...POOL.keys()], rnd).slice(0, opts.short ? 6 : CARDS),
-    easy: opts.level === 'easy',
-    card: 0, played: 0, score: 0, lost: 0, round: 0, best: Math.max(prev?.best || 0, prev?.phase === 'over' && prev.deck?.length === (opts.short ? 6 : CARDS) ? prev.score : 0),
-    guesser: null, clues: {}, guess: null, result: null, phase: 'clue', deadline: 0, history: [],
+  const order = shuffle(players.map(p => p.pid), rnd);
+  const rounds = opts.short ? Math.max(4, Math.min(6, players.length)) : Math.max(6, Math.min(10, players.length * 2));
+  const used = new Set(prev?.usedWords || []);
+  let pool = WORDS.filter(w => !used.has(w));
+  if (pool.length < rounds) { used.clear(); pool = [...WORDS]; }
+  const words = shuffle(pool, rnd).slice(0, rounds);
+  return {
+    game: 'crew', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
+    scores: Object.fromEntries(players.map(p => [p.pid, 0])),   // a soft tally of who helped; the room's score is `hits`
+    order, words, usedWords: [...used, ...words], i: 0, hits: 0,
+    clues: {}, guess: null, result: null, settled: false, settleAt: 0,
+    phase: 'clue', deadline: Date.now() + TIMES.clue,
   };
-  start(s, Date.now());
-  return s;
 }
-
-function start(s, now) {
-  s.guesser = s.players[s.played % s.players.length].pid;
-  s.clues = {}; s.guess = null; s.result = null;
-  s.phase = 'clue'; s.round++;
-  s.deadline = now + TIMES.clue;
-}
-
-const cur = s => POOL[s.deck[s.card]];
-const givers = s => s.players.filter(p => p.pid !== s.guesser).map(p => p.pid);
-const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
-
-// Clues that match another clue are cancelled.
+const guesser = s => s.order[s.i % s.order.length];
+const givers = s => s.players.map(p => p.pid).filter(p => p !== guesser(s));
+// Which clues survive: any clue whose stem was typed by two or more people is cancelled for all of them.
 export function survivors(clues) {
-  const count = {};
-  Object.values(clues).forEach(c => { const k = stem(c); count[k] = (count[k] || 0) + 1; });
+  const count = {}; Object.values(clues).forEach(c => (count[stem(c)] = (count[stem(c)] || 0) + 1));
   return Object.fromEntries(Object.entries(clues).map(([pid, c]) => [pid, count[stem(c)] === 1]));
 }
 
-function toGuess(s, now) {
-  s.alive = survivors(s.clues);
-  s.phase = 'guess'; s.round++;
-  s.deadline = now + TIMES.guess;
+function toGuess(s, now) { s.kept = survivors(s.clues); s.phase = 'guess'; s.round++; s.deadline = now + TIMES.guess; }
+function finish(s, now, text) {
+  const word = s.words[s.i], right = !!text && rightGuess(text, word);
+  if (right) { s.hits++; s.scores[guesser(s)] += 2; Object.entries(s.kept).forEach(([pid, ok]) => { if (ok) s.scores[pid] += 1; }); }
+  s.result = { guess: text || null, right, before: { ...s.scores } };
+  if (right) { s.result.before[guesser(s)] -= 2; Object.entries(s.kept).forEach(([pid, ok]) => { if (ok) s.result.before[pid] -= 1; }); }
+  s.settled = false; s.settleAt = now + 900 + Object.keys(s.clues).length * 420 + 2300;
+  s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
-
-function finish(s, kind, text, now) {
-  const c = cur(s);
-  s.guess = text || null;
-  if (kind === 'guess' && isRight(text, [c.word])) { s.result = 'right'; s.score++; }
-  else if (kind === 'guess') { s.result = 'wrong'; if (!s.easy) s.lost++; }   // a wrong guess also costs the next card
-  else s.result = 'pass';
-  s.history.push({ word: c.word, result: s.result });
-  s.phase = 'reveal'; s.round++;
-  s.deadline = now + TIMES.reveal;
-}
-
 function next(s, now) {
-  s.played++;
-  if (s.result === 'wrong' && s.card + 1 < s.deck.length) s.history.push({ word: POOL[s.deck[s.card + 1]].word, result: 'lost' });
-  s.card += s.result === 'wrong' ? 2 : 1;
-  if (s.card >= s.deck.length) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
-  start(s, now);
+  if (s.i + 1 >= s.words.length) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
+  s.i++; s.clues = {}; s.kept = null; s.guess = null; s.result = null; s.settled = false; s.phase = 'clue'; s.round++; s.deadline = now + TIMES.clue;
 }
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
-  if (s.phase === 'clue' && a.type === 'clue' && pid !== s.guesser && !s.clues[pid]) {
-    const r = cleanClue(a.text, cur(s).word);
+  if (s.phase === 'clue' && a.type === 'clue' && pid !== guesser(s) && !s.clues[pid]) {
+    const r = cleanClue(a.text, s.words[s.i]);
     if (!r.ok) return s;
     s.clues[pid] = r.text;
     if (givers(s).every(g => s.clues[g])) toGuess(s, now);
-  } else if (s.phase === 'guess' && pid === s.guesser) {
-    if (a.type === 'guess' && String(a.text || '').trim()) finish(s, 'guess', String(a.text).trim().slice(0, 30), now);
-    if (a.type === 'pass') finish(s, 'pass', null, now);
+  } else if (s.phase === 'guess' && pid === guesser(s) && (a.type === 'guess' || a.type === 'pass')) {
+    const t = a.type === 'pass' ? '' : String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (a.type === 'guess' && (t.length < 2 || isRude(t))) return s;
+    finish(s, now, t);
   }
   return s;
 }
-
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
   if (s.phase === 'clue') toGuess(s, now);
-  else if (s.phase === 'guess') finish(s, 'pass', null, now);
-  else if (s.phase === 'reveal') next(s, now);
+  else if (s.phase === 'guess') finish(s, now, '');
+  else if (s.phase === 'result') next(s, now);
   return s;
 }
-
 export function tick(s, now = Date.now()) {
-  if (!s.deadline || now < s.deadline) return s;
-  return hostAct(s, 'next', now);
+  if (s.phase === 'result' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }   // the reveal has played: phones catch up
+  return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s;
 }
 
-const RATING = [[10, 'Perfect! Mind readers, every one of you.'], [8, 'Amazing teamwork!'], [6, 'Solid crew!'], [4, 'Not bad. Try again?'], [0, 'Well… that happened.']];
-const rating = n => RATING.find(([k]) => n >= k)[1];
-const aliveList = s => Object.entries(s.clues).filter(([pid]) => s.alive?.[pid]).map(([pid, text]) => ({ text, name: nameOf(s, pid) }));
+const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
+export const verdict = (hits, of) => { const f = hits / of; return f >= 0.9 ? 'Mind readers!' : f >= 0.7 ? 'Great teamwork!' : f >= 0.5 ? 'Not bad at all.' : f >= 0.3 ? 'A bit rusty.' : 'Well… you had fun.'; };
+const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'clue') return s.played === 0 ? `Welcome to Clue Crew! We're all on the same team. The guesser must not look at the TV or anyone's phone! Everyone else, write a one-word clue. Matching clues cancel out. ${nameOf(s, s.guesser)} is guessing first.` : `${['New card. Write your clues!', 'Next word. Clues, please.', 'A new guesser. Everyone else, write a clue.'][s.played % 3]} ${nameOf(s, s.guesser)} is guessing.`;
-  if (s.phase === 'guess') { const n = aliveList(s).length; return n ? `${n} clue${n === 1 ? '' : 's'} made it. ${nameOf(s, s.guesser)}, what's the word?` : `Oh no, every clue cancelled out! ${nameOf(s, s.guesser)}, take a wild guess.`; }
-  if (s.phase === 'reveal') return s.result === 'right' ? `Yes! It was ${cur(s).word}!` : s.result === 'wrong' ? `Nope, it was ${cur(s).word}. That costs us an extra card.` : `Passed. It was ${cur(s).word}.`;
-  if (s.phase === 'over') return `You got ${s.score} out of ${s.deck.length}. ${rating(s.score)}`;
+  if (s.phase === 'clue') return s.i === 0 ? 'Welcome to Clue Crew! Everyone is on the same team. Give one-word clues, but matching clues cancel out.' : say(['Next word.', 'New word, same team.', 'Clues, please.', 'One word each. Make it count.'], s.i);
+  if (s.phase === 'guess') return s.kept && !s.kept.length ? 'Every clue cancelled out! Take a wild guess.' : say(['Here are your clues. What is the word?', 'Your team has spoken. One guess.', 'The clues are in. What is it?'], s.i);
+  if (s.phase === 'result') { const r = s.result; return `${r.right ? say(['Got it!', 'Yes! Nice work, team.', 'Correct!'], s.i) : r.guess ? say(['Not quite.', 'So close.', 'Not this time.'], s.i) : 'A pass.'} The word was ${s.words[s.i]}.`; }
+  if (s.phase === 'over') return 'That\'s the game. Nice work, team!';
   return '';
 }
-
 export function cue(s) {
-  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.played === 0 ? 'Clue Crew' : `Card ${s.card + 1}`, sub: `${nameOf(s, s.guesser)}, look away!` };
+  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Clue Crew' : `Word ${s.i + 1}`, sub: s.i === 0 ? 'All on one team' : `of ${s.words.length}` };
   if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
-  if (s.phase === 'reveal' && s.result === 'wrong') return { sound: 'lose', wait: 500, flash: 'buzz' };
-  if (s.phase === 'reveal') return { sound: s.result === 'right' ? 'win' : s.result === 'wrong' ? 'lose' : 'tick', wait: 500, fx: s.result === 'right' ? 'confetti' : null };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: `${s.score} / ${s.deck.length}`, sub: rating(s.score), tone: 'dawn', fx: s.score >= 6 ? 'confetti' : null };
+  if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: `${s.hits} of ${s.words.length}`, sub: verdict(s.hits, s.words.length), tone: 'dawn', fx: s.hits / s.words.length >= 0.5 ? 'confetti' : null };
   return null;
 }
 
-// Bots know the word (they're for testing). They use the built-in hints, so they sometimes collide.
+const BOT_CLUES = ['Thing', 'Stuff', 'Object', 'Item', 'Whatsit'];
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'clue' && !v.isGuesser && !v.sent && v._hints) return { type: 'clue', text: v._hints[Math.floor(rnd() * v._hints.length)] };
-  if (v.phase === 'guess' && v.isGuesser && v._word) { const r = rnd(); return r < 0.7 ? { type: 'guess', text: v._word } : r < 0.85 ? { type: 'pass' } : { type: 'guess', text: 'Banana' }; }
+  // Bots cannot think of a clue, so they type filler (which often cancels out). A bot guesser, for testing, knows the word.
+  if (v.phase === 'clue' && !v.guesser && !v.sent) return { type: 'clue', text: BOT_CLUES[Math.floor(rnd() * BOT_CLUES.length)] };
+  if (v.phase === 'guess' && v.guesser && v._w) return rnd() < 0.6 ? { type: 'guess', text: v._w } : { type: 'guess', text: 'Banana' };
   return null;
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, card: Math.min(s.card + 1, s.deck.length), cards: s.deck.length, score: s.score, lost: s.lost, played: s.played, guesser: nameOf(s, s.guesser), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), history: s.history };
-  if (s.phase === 'clue') { v.cat = cur(s).cat; v.sent = Object.keys(s.clues).length; v.total = givers(s).length; }
-  if (s.phase === 'guess') { v.cat = cur(s).cat; v.alive = aliveList(s); v.cancelled = Object.keys(s.clues).length - v.alive.length; }
-  if (s.phase === 'reveal') { v.word = cur(s).word; v.guess = s.guess; v.result = s.result; v.clues = Object.entries(s.clues).map(([pid, text]) => ({ text, name: nameOf(s, pid), alive: s.alive[pid] })); }
-  v.best = s.best || 0;
-  if (s.phase === 'over') v.rating = rating(s.score);
+  const g = guesser(s);
+  const v = { phase: s.phase, n: s.i + 1, of: s.words.length, hits: s.hits, guesser: nameOf(s, g), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  // The TV never shows the secret word until the result: the guesser is sitting in front of it.
+  if (s.phase === 'clue') v.players = givers(s).map(p => ({ name: nameOf(s, p), done: !!s.clues[p] }));
+  if (s.phase === 'guess') { v.clues = Object.entries(s.clues).filter(([pid]) => s.kept[pid]).map(([pid, c]) => ({ name: nameOf(s, pid), text: c })); v.cancelled = Object.values(s.kept).filter(k => !k).length; }
+  if (s.phase === 'result') {
+    v.settled = !!s.settled; v.word = s.words[s.i]; v.guess = s.result.guess; v.right = s.result.right;
+    v.clues = Object.entries(s.clues).map(([pid, c]) => ({ name: nameOf(s, pid), text: c, kept: !!s.kept[pid] }));
+    if (!s.settled) { v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score); v.hits = s.hits - (s.result.right ? 1 : 0); }
+  }
+  if (s.phase === 'over') v.verdict = verdict(s.hits, s.words.length);
   return v;
 }
-
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const bot = String(pid).startsWith('bot-');
-  const v = { phase: s.phase, round: s.round, isGuesser: pid === s.guesser, guesser: nameOf(s, s.guesser), score: s.score, card: s.card + 1, cards: s.deck.length };
-  if (s.phase === 'clue' && !v.isGuesser) { v.word = cur(s).word; v.cat = cur(s).cat; v.sent = !!s.clues[pid]; if (bot) v._hints = cur(s).hints; }
-  if (s.phase === 'clue' && v.isGuesser) v.cat = cur(s).cat;
-  if (s.phase === 'guess') {
-    v.cat = cur(s).cat;
-    v.alive = aliveList(s).map(c => c.text);
-    if (!v.isGuesser) { v.word = cur(s).word; v.mine = s.clues[pid] || null; v.mineAlive = !!s.alive[pid]; }
-    if (bot && v.isGuesser) v._word = cur(s).word;
-  }
-  if (s.phase === 'reveal') { v.word = cur(s).word; v.result = s.result; }
-  if (s.phase === 'over') v.rating = rating(s.score);
+  const g = guesser(s), me = pid === g, bot = String(pid).startsWith('bot-');
+  const v = { phase: s.phase, n: s.i + 1, of: s.words.length, hits: s.hits, guesser: me, guesserName: nameOf(s, g) };
+  if (s.phase === 'clue') { if (!me) { v.word = s.words[s.i]; v.sent = !!s.clues[pid]; v.mine = s.clues[pid] || null; } }
+  if (s.phase === 'guess') { v.clues = Object.entries(s.clues).filter(([p]) => s.kept[p]).map(([, c]) => c); v.cancelled = Object.values(s.kept).filter(k => !k).length; if (!me) { v.word = s.words[s.i]; v.mine = s.clues[pid] || null; v.mineKept = !!s.kept[pid]; } else if (bot) v._w = s.words[s.i]; }
+  if (s.phase === 'result') { v.settled = !!s.settled; if (!me || s.settled) v.word = s.words[s.i]; if (s.settled) { v.right = s.result.right; v.guess = s.result.guess; } else v.hits = s.hits - (s.result.right ? 1 : 0); }
+  if (s.phase === 'over') v.verdict = verdict(s.hits, s.words.length);
   return v;
 }
 
 // ---------- renderers ----------
-const track = v => `<div class="crewtrack">${Array.from({ length: v.cards }, (_, i) => { const h = v.history[i]; return `<span class="${h ? h.result : ''}">${h ? (h.result === 'right' ? '✓' : h.result === 'wrong' ? '✕' : h.result === 'lost' ? '🗑' : '–') : ''}</span>`; }).join('')}</div>`;
+let revealKey = '', revealAt = 0, revealTimers = [];
 export function renderTV(v, el) {
-  document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
-  const side = `<div class="scores"><h3>Team score</h3><div class="tscore">${v.score}<small> / ${v.cards}</small></div>${v.best ? `<p class="muted small">Score to beat: ${v.best}</p>` : ''}${track(v)}${v.lost ? `<p class="muted small">${v.lost} card${v.lost === 1 ? '' : 's'} lost to wrong guesses</p>` : ''}</div>`;
+  document.body.classList.toggle('day', true);
+  const scores = `<div class="scores"><h3>Helped most</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+  const tally = `<div class="owtally"><b>${v.hits}</b><span>of ${v.of} guessed</span></div>`;
   let h = '';
-  if (v.phase === 'clue') h = `<p class="cat">Card ${v.card} of ${v.cards} · ${esc(v.cat)}</p><h2><b>${esc(v.guesser)}</b>, look away from everyone's phones!</h2><p class="say">Everyone else: write a one-word clue for the secret word. If two of you write the same clue, both get cancelled. Be original!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.sent) / v.total : 0}%"></span></div><p class="muted center">${v.sent} of ${v.total} clues in</p><button class="btn ghost" data-host="next">Show the clues</button>
-    <div class="how"><h3>How to play</h3><ol><li>We're all one team. One person guesses each card.</li><li>Everyone else secretly writes ONE word to help.</li><li>Matching clues cancel out, so try something different from what others might write.</li><li>A wrong guess costs an extra card, so pass if you're stuck.</li></ol></div>`;
-  if (v.phase === 'guess') h = `<p class="cat">Card ${v.card} of ${v.cards} · ${esc(v.cat)}</p><h2>${esc(v.guesser)}, what's the word?</h2><div class="crewclues">${v.alive.map((c, i) => `<div class="cclue" style="animation-delay:${i * 0.12}s">${esc(c.text)}</div>`).join('') || '<p class="say">Every clue cancelled out!</p>'}</div>${v.cancelled ? `<p class="muted center">${v.cancelled} clue${v.cancelled === 1 ? '' : 's'} cancelled out</p>` : ''}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><button class="btn ghost" data-host="next">Pass</button>`;
-  if (v.phase === 'reveal') h = `<p class="cat">The word was</p><div class="cq ${v.result === 'right' ? 'win' : ''}">${esc(v.word)}</div><h2 class="${v.result === 'right' ? 'win' : 'lose'}">${v.result === 'right' ? 'Got it!' : v.result === 'wrong' ? `“${esc(v.guess)}”: nope! −1 extra card` : 'Passed'}</h2><div class="crewclues">${v.clues.map(c => `<div class="cclue ${c.alive ? '' : 'dead'}">${esc(c.text)}<small>${esc(c.name)}</small></div>`).join('')}</div><button class="btn" data-host="next">Next card</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${v.score} out of ${v.cards}</h2><p class="say">${esc(v.rating)}</p>${v.best ? `<p class="say ${v.score > v.best ? 'win' : ''}">${v.score > v.best ? `New best! You beat ${v.best}.` : `Score to beat: ${v.best}`}</p>` : ''}${track(v)}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${side}</div>`;
+  if (v.phase === 'clue') {
+    h = `<p class="cat">Word ${v.n} of ${v.of} · everyone is on the same team</p><div class="tshead"><span class="tsmode">Guesser</span><b>${esc(v.guesser)}, no peeking at phones!</b><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
+      <div class="owbig"><b>Everyone else: type ONE word to help ${esc(v.guesser)} guess the secret word.</b><span>If two of you type the same word, both clues vanish. Obvious is risky.</span></div>${tally}
+      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Show the clues</button>`;
+  }
+  if (v.phase === 'guess') {
+    h = `<p class="cat">Word ${v.n} of ${v.of}</p><div class="tshead"><span class="tsmode">Guesser</span><b>${esc(v.guesser)}: what is the word?</b><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
+      <div class="owclues">${v.clues.length ? v.clues.map((c, i) => `<div class="owclue" style="--r:${[-3, 2, -1, 3, -2, 1][i % 6]}deg;animation-delay:${i * 0.25}s"><b>${esc(c.text)}</b><small>${esc(c.name)}</small></div>`).join('') : '<div class="owclue none"><b>Every clue cancelled out!</b></div>'}</div>
+      ${v.cancelled ? `<p class="tsrule"><b>✂ ${v.cancelled} clue${v.cancelled === 1 ? '' : 's'} cancelled out</b><span>They matched each other.</span></p>` : ''}${tally}<button class="btn ghost" data-host="next">Skip this word</button>`;
+  }
+  if (v.phase === 'result') {
+    const key = 'r' + v.n, first = key !== revealKey;
+    if (first) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
+    const el0 = Date.now() - revealAt, n = v.clues.length, tGuess = 900 + n * 420, tWord = tGuess + 1300;   // a redraw part-way through carries on
+    h = `<p class="cat">Word ${v.n} of ${v.of}</p>
+      <div class="owclues small">${v.clues.map((c, i) => `<div class="owclue ${c.kept ? '' : 'cut'}" style="--r:${[-3, 2, -1, 3, -2, 1][i % 6]}deg;animation-delay:${900 + i * 420 - el0}ms"><b>${esc(c.text)}</b><small>${esc(c.name)}${c.kept ? '' : ' · cancelled'}</small></div>`).join('')}</div>
+      <div class="owresult"><div class="owguess" style="animation-delay:${tGuess - el0}ms"><small>${esc(v.guesser)} said</small><b>${v.guess ? esc(v.guess) : '(passed)'}</b></div>
+      <div class="owword ${v.right ? 'right' : 'wrong'}" style="animation-delay:${tWord - el0}ms"><small>The word was</small><b>${esc(v.word)}</b><em>${v.right ? '✓ Got it!' : '✗ Not this time'}</em></div></div>${tally}<button class="btn" data-host="next">Next word</button>`;
+    if (first) import('../sfx.js').then(m => {
+      const later = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
+      v.clues.forEach((c, i) => later(900 + i * 420, () => m.play(c.kept ? 'pop' : 'stamp')));
+      later(tGuess, () => m.play('lockin'));
+      later(tWord, () => m.play(v.right ? ['win', 'points', 'safe'][v.n % 3] : ['groan', 'lose', 'sting-comic'][v.n % 3]));
+      if (v.right) later(tWord + 450, () => m.play('cheer'));
+    }).catch(() => {});
+  }
+  if (v.phase === 'over') h = `<h2 class="win">${v.hits} of ${v.of} words guessed</h2><p class="say">${esc(v.verdict)}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
 }
 
-let draft = { round: -1, text: '' };
+let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
-  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  const head = `<p class="muted">Card ${Math.min(v.card, v.cards)} of ${v.cards} · team score ${v.score}</p>`;
-  if (v.phase === 'clue' && v.isGuesser) { el.innerHTML = `${head}<h2>You're guessing!</h2><p class="say">Don't look at the TV or anyone's phone until the clues are in. Category: <b>${esc(v.cat)}</b></p>`; return; }
-  if (v.phase === 'clue' && v.sent) { el.innerHTML = `${head}<h2>Clue sent!</h2><p class="say">Shh. Don't say it out loud.</p>`; return; }
+  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="win">${v.hits} of ${v.of}</h2><p class="say">${esc(v.verdict)}</p>`; return; }
+  const top = `<p class="muted">Word ${v.n} of ${v.of} · team score ${v.hits}</p>`;
+  const key = v.phase + v.n; if (typed.key !== key) typed = { key, text: '' };
+  const form = (ph, btn) => `<form id="owf"><input id="owi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="${ph}" value="${esc(typed.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">${btn}</button></form>`;
+  if (v.phase === 'result') {
+    el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2>${v.word ? `<p class="say">The word was <b>${esc(v.word)}</b>.</p>` : '<p class="say">Did you get it?</p>'}`
+      : `${top}<h2 class="${v.right ? 'win' : 'lose'}">${v.right ? '✓ Got it!' : '✗ Not this time'}</h2><p class="say">The word was <b>${esc(v.word)}</b>${v.guess ? `. The guess was “${esc(v.guess)}”.` : '.'}</p>`;
+    return;
+  }
+  if (v.phase === 'clue' && v.guesser) { el.innerHTML = `${top}<h2>You are the guesser</h2><div class="ahelp"><p>The others are each typing a one-word clue for a secret word. <b>Don't look at their phones.</b></p><p>In a moment the clues that survive appear here and on the TV, and you type your guess.</p></div>`; return; }
+  if (v.phase === 'clue' && v.sent) { el.innerHTML = `${top}<p class="tq small">Secret word: <b>${esc(v.word)}</b></p><h2>Clue sent 🤞</h2><p class="say">You said “${esc(v.mine)}”. If someone else said the same, both vanish.</p>`; return; }
   if (v.phase === 'clue') {
-    if (draft.round !== v.round) draft = { round: v.round, text: '' };
-    el.innerHTML = `${head}<p class="muted">The secret word (${esc(v.cat)}):</p><div class="tcard2"><div class="tword">${esc(v.word)}</div></div><form id="cf"><input id="cc" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="One-word clue" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form><p class="muted small">Matching clues cancel out. Be original!</p>`;
-    const f = el.querySelector('#cf'), inp = f.querySelector('#cc');
-    inp.oninput = () => (draft.text = inp.value);
+    el.innerHTML = `${top}<p class="muted">The secret word is</p><h2 class="owsecret">${esc(v.word)}</h2><div class="ahelp"><p>Type <b>ONE word</b> to help <b>${esc(v.guesserName)}</b> guess it. Keep your phone hidden from them.</p><p>If anyone else types the same word, <b>both clues vanish</b>. The obvious clue is risky.</p></div>${form('One word', 'Send clue')}`;
+    const f = el.querySelector('#owf'), inp = f.querySelector('#owi'); inp.oninput = () => { typed.text = inp.value; };
     f.onsubmit = e => { e.preventDefault(); const r = cleanClue(inp.value, v.word); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'clue', text: r.text }); };
     return;
   }
-  if (v.phase === 'guess' && v.isGuesser) {
-    if (draft.round !== v.round) draft = { round: v.round, text: '' };
-    el.innerHTML = `${head}<p class="muted">${esc(v.cat)}</p><div class="crewclues small">${v.alive.map(c => `<div class="cclue">${esc(c)}</div>`).join('') || '<p class="say">All the clues cancelled out!</p>'}</div><form id="gf"><input id="gg" maxlength="30" autocomplete="off" placeholder="Your guess" value="${esc(draft.text)}"><button class="btn" type="submit">Guess</button></form><button class="btn ghost" id="pass">Pass (no penalty)</button>`;
-    const f = el.querySelector('#gf'), inp = f.querySelector('#gg');
-    inp.oninput = () => (draft.text = inp.value);
-    f.onsubmit = e => { e.preventDefault(); if (!inp.value.trim()) return; f.querySelector('button').disabled = true; send({ type: 'guess', text: inp.value }); };
-    el.querySelector('#pass').onclick = () => send({ type: 'pass' });
-    return;
-  }
-  if (v.phase === 'guess') { el.innerHTML = `${head}<h2>${esc(v.guesser)} is guessing</h2><p class="say">The word: <b>${esc(v.word)}</b>. Your clue ${v.mine ? `“${esc(v.mine)}” ${v.mineAlive ? 'made it!' : 'got cancelled.'}` : "didn't get in."}</p><p class="muted">No hints now!</p>`; return; }
-  if (v.phase === 'reveal') { el.innerHTML = `${head}<h2 class="${v.result === 'right' ? 'win' : 'lose'}">${v.result === 'right' ? 'Got it!' : v.result === 'wrong' ? 'Nope!' : 'Passed'}</h2><p class="say">It was <b>${esc(v.word)}</b>.</p>`; return; }
-  if (v.phase === 'over') el.innerHTML = `<h2 class="win">${v.score} out of ${v.cards}</h2><p class="say">${esc(v.rating)}</p>`;
+  // guess
+  const list = v.clues.length ? `<div class="owlist">${v.clues.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : '<p class="say">Every clue cancelled out. Take a wild guess!</p>';
+  if (!v.guesser) { el.innerHTML = `${top}<p class="tq small">Secret word: <b>${esc(v.word)}</b></p><h2>${esc(v.guesserName)} is guessing…</h2><p class="say">${v.mineKept ? `Your clue “${esc(v.mine)}” got through.` : v.mine ? `Your clue “${esc(v.mine)}” was cancelled: someone else said it too.` : 'You did not send a clue.'}</p><p class="muted">No hints out loud!</p>`; return; }
+  el.innerHTML = `${top}<h2>What is the word?</h2><p class="muted">These clues got through${v.cancelled ? ` (${v.cancelled} cancelled out)` : ''}:</p>${list}${form('Your guess', 'Guess')}<button class="btn ghost" id="owpass" type="button">Pass</button>`;
+  const f = el.querySelector('#owf'), inp = f.querySelector('#owi'); inp.oninput = () => { typed.text = inp.value; };
+  f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t.length < 2) { f.querySelector('#err').textContent = 'Type a guess.'; return; } f.querySelector('button').disabled = true; send({ type: 'guess', text: t }); };
+  el.querySelector('#owpass').onclick = () => send({ type: 'pass' });
 }
 
-meta.options = [{ id: 'level', name: 'Wrong guesses', choices: [['normal', 'cost a card'], ['easy', 'are free']] }];
+// The guess, big, then right or wrong (js/callouts.js).
+export function callouts(v) {
+  if (v.phase !== 'result') return null;
+  return [{ who: v.guesser, text: v.guess || 'No guess', ok: !!v.right, res: v.right ? '✓ Got it!' : `✕ It was ${v.word}` }];
+}

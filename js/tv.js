@@ -1800,7 +1800,7 @@ setInterval(() => {
 
 // How many past questions the TV remembers per game: about 60% of each game's list, so there's always fresh material
 // (measured 30 Nov; games not listed keep 30).
-const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 26, oneword: 120, story: 18, imposter: 70, bluff: 49, whosaid: 43, trivia: 29, spin: 80, crowd: 47, funny: 87 };
+const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 26, crew: 120, story: 18, imposter: 70, bluff: 49, whosaid: 43, trivia: 29, spin: 80, crowd: 47, funny: 87 };
 // Which parts of a game's state say what this TV has already shown (Tom, 30 Nov: no repeat questions in any game).
 const SEEN_UNION = /^(used([A-Z]\w*)?|seen|seenIdx)$/, SEEN_LAST = /^(deck|kdeck|decks)$/;
 const seenKeep = () => SEEN_CAP[host.gameId] || 30;
