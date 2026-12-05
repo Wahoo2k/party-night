@@ -2047,3 +2047,18 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
   shows inside the real update; left for later.
 - Helper: a 3-minute limit on page scripts, and reload detection. Lesson: the onn sleeps after a while without input
   and pauses the app; wake it (`key WAKEUP`) before measuring.
+## 2026-12-05 · More dramatic reveals and effects
+- **Hold to reveal**: the big face-down card (Act Natural, Inside Job, Werewolf, Yes No Maybe, Going Once, the hidden-role
+  games) now waits, and one real player picked at random gets a big "Hold to reveal" button on their phone; holding it
+  about a second turns the card (9 s fallback). The waiting screen is fully dark so the result behind doesn't show.
+  Not for Pick a Case's quick back-to-back cases, the website demo or a table of bots; on `?local` only with `&hold`.
+- **Face-off slam**: two characters slam in from each side and VS lands (Crowd Says face-offs, Show of Hands Face-offs,
+  Point Taken debates), after the round's title card. `versusStage()` in js/reveal.js.
+- **Stadium flash**: when a team game is won, every phone flashes the winning team's color together (gentle, under two
+  pulses a second) with "<team> win!".
+- **Spotlight**: the TV dims around the player on the spot (Straight Face Showdown, Spin & Solve solver, Trivia's
+  player put on the spot, Imposter's last guess). A game opts in with `spotlight(state)`.
+- **Slow-motion replay** of a close finish: Freeze Dance (top two within 0.15 s; the round waits 6 s for it) and Inner
+  Clock (within 0.12 s of each other): the two characters glide to a finish line, "X by 0.08s!". `slowmoHtml()`.
+- Checked: all tests; screenshots of the hold, the slam and the spotlight in the browser. Not checked: on the real TV
+  and phones (hold on a real phone, the flash in a dark room, smoothness of the slam on the onn box).

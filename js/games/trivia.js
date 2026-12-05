@@ -416,3 +416,6 @@ export function renderPhone(v, el, send) {
   const wf = el.querySelector('#wf') || el.querySelector('#fw');
   if (wf) wf.onsubmit = e => { e.preventDefault(); wf.querySelector('button').disabled = true; send({ type: 'bet', amount: Number(wf.querySelector('input').value) }); };
 }
+
+// The TV dims to a spotlight on whoever is on the spot (5 Dec): the player put on the spot, while they answer.
+export const spotlight = s => (s.phase === 'answer' && s.spot && s.buzzer ? nameOf(s, s.buzzer) : null);

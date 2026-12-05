@@ -2,6 +2,7 @@
 // your head and tap STOP as close to the target as you can. Some rounds hide the clock from the start, and some
 // show a decoy clock that runs at the wrong speed. Stop times are measured on the TV, so every phone is judged alike.
 import { esc } from '../ui.js';
+import { slowmoHtml } from '../reveal.js';
 
 export const meta = {
   id: 'clock',
@@ -151,7 +152,7 @@ export function renderTV(v, el) {
     const key = 'r' + v.n, n = v.rows.length;
     if (resKey !== key) { resKey = key; import('../sfx.js').then(m => { v.rows.forEach((r, i) => setTimeout(() => m.play(r.spot ? 'win' : i === 0 && r.pts ? 'points' : r.pts ? 'pop' : 'groan'), 500 + (n - 1 - i) * 450)); if (v.rows[0]?.pts) setTimeout(() => m.play('cheer'), 700 + n * 450); }).catch(() => {}); }
     // the list fills from the bottom, so the closest lands last
-    h = `${head}<div class="shrows">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+    h = `${head}<div class="shrows">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * 450) / 1000}s`, 'closer')}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ck">${h}</div>${scores}</div>`;

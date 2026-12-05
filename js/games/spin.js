@@ -730,3 +730,6 @@ export function renderPhone(v, el, send) {
   }
 }
 if (SLANG) PUZZLES.push(...SLANG_PUZZLES);   // added at the end, so saved games keep their puzzle numbers
+
+// The TV dims to a spotlight on whoever is on the spot (5 Dec): the player solving.
+export const spotlight = s => (s.phase === 'solving' && s.solver ? nameOf(s, s.solver) : null);

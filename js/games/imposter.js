@@ -563,3 +563,6 @@ export function renderPhone(v, el, send) {
 
 meta.options = [{ id: 'category', name: 'Category', choices: [['', 'Surprise me'], ...Object.keys(WORDS).map(c => [c, c])] }];
 export const WALK_ART = IMPOSTER_ART;
+
+// The TV dims to a spotlight on whoever is on the spot (5 Dec): the caught imposter's one guess.
+export const spotlight = s => (s.phase === 'guess' && s.imposter ? nameOf(s, s.imposter) : null);

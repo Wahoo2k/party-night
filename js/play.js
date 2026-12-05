@@ -244,6 +244,16 @@ function render(v) {
   if (v._next) nextPanel(v, wrap);
   // The host is still explaining the rules on the TV: buttons wait until he's done (js/tv.js openHold).
   if (v._listen) { wrap.classList.add('listening'); wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… your turn starts when he’s done.</p>'); wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true)); }
+  // Hold to reveal (5 Dec): this phone was picked to turn over the big card on the TV.
+  if (v._revealHold) {
+    const h = document.createElement('div'); h.className = 'holdreveal';
+    h.innerHTML = `<p>${esc(v._revealHold)}</p><button class="holdbtn" aria-label="Hold to reveal"><i></i><span>Hold to reveal</span></button>`;
+    const b = h.querySelector('.holdbtn'); let t = 0;
+    const stop = () => { clearTimeout(t); b.classList.remove('down'); };
+    b.onpointerdown = e => { e.preventDefault(); b.classList.add('down'); buzz([10]); t = setTimeout(() => { b.disabled = true; b.classList.add('done'); buzz([30, 30, 120]); send({ type: '_reveal' }); }, 900); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+    wrap.prepend(h);
+  }
   if (v._holdNext) { const b = document.createElement('button'); b.className = 'btn solvebig holdnext'; b.textContent = 'Next ▶'; b.onclick = () => { b.disabled = true; send({ type: '_host', a: 'next' }); }; wrap.prepend(b); }
   if (v._moment) { const b = document.createElement('button'); b.className = 'btn ghost small sharebtn'; b.textContent = '📸 Share this moment'; b.onclick = () => shareSheet(v._moment); wrap.append(b); }
   leaveFab();
@@ -424,6 +434,8 @@ function polish(v, wrap, isNew) {
 // machine and your victory pose.
 function partyBits(v, wrap) {
   if (v._win && v._win !== lastWin) { const first = !lastWin; lastWin = v._win; if (!first) youWon(); }
+  // Stadium moment (5 Dec): when a team game is won, every phone in the room flashes the winning team's color at once.
+  if (v._teamFlash && v._teamFlash.id !== lastTeamFlash) { lastTeamFlash = v._teamFlash.id; teamFlash(v._teamFlash); }
   if (v._fire && v._fire !== lastFire) { lastFire = v._fire; if (v._fire >= 3) toast(`🔥 On fire! ${v._fire} in a row`, 'gold'); } else if (!v._fire) lastFire = 0;
   if (v._badge && v._badge.id !== lastBadge) { const first = lastBadge === null; lastBadge = v._badge.id; if (!first || v.phase === 'over') { toast(v._badge.t, 'gold'); buzz([40, 40, 40, 40, 160]); } }
   if (v._comeback) {
@@ -443,6 +455,14 @@ function partyBits(v, wrap) {
 // Room glow (Tom, 5 Dec, from looking at other TV party games): the phone's whole screen washes with colour the moment
 // the TV lands the points, so in a dim room the phones light up the players' faces: warm gold for points, a faint red
 // for a loss, a long gold pulse for the night's winner. Opacity only (cheap on any phone); off with reduced motion.
+let lastTeamFlash = 0;
+function teamFlash(f) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.teamflash')?.remove();
+  const el = document.createElement('div'); el.className = 'teamflash'; el.setAttribute('aria-hidden', 'true'); el.style.setProperty('--c', f.c);
+  el.innerHTML = `<b>${esc(f.label || '')}</b>`;
+  document.body.append(el); buzz([120, 80, 120, 80, 200]); setTimeout(() => el.remove(), 2800);
+}
 function roomGlow(kind) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('.roomglow')?.remove();

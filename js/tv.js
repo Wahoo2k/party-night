@@ -644,16 +644,59 @@ function hoistStages() {
     stageKey = key;
     document.getElementById('bigreveal')?.remove();
     const box = document.createElement('div'); box.id = 'bigreveal'; box.append(st); document.body.append(box);
+    if (st.classList.contains('vsslam')) { if (sfx.on) { setTimeout(() => play('whoosh'), 1300); setTimeout(() => play('thud'), 1950); } setTimeout(() => box.remove(), 4800); continue; }
+    if (holdReveal(box, st)) continue;
     if (sfx.on) { setTimeout(() => play('drumroll'), 300); setTimeout(() => play('stamp'), 2800); }
     setTimeout(() => box.remove(), 6000);
   }
+}
+// Spotlight (5 Dec): during a tense pick the TV dims and a soft spotlight falls on the player on the spot (a game says
+// who with spotlight(state)). One fade in and out; nothing moves while it's up.
+function spotDim() {
+  const name = host.state && game().spotlight?.(host.state), old = document.getElementById('spotdim');
+  if (!name) { if (old) { old.classList.add('off'); setTimeout(() => old.remove(), 500); } return; }
+  const sel = `[data-who="${CSS.escape(name)}"]`, el = [...app.querySelectorAll(`.panel ${sel}`), ...app.querySelectorAll(sel)].filter(e => e.offsetParent && !e.closest('.scores'))[0];
+  if (!el) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, rad = Math.max(r.width, r.height) * 1.2;
+  const d = old && !old.classList.contains('off') ? old : Object.assign(document.createElement('div'), { id: 'spotdim' });
+  d.style.background = `radial-gradient(circle ${Math.round(rad)}px at ${Math.round(x)}px ${Math.round(y)}px, #0000 70%, #000000b8 100%)`;
+  if (!d.isConnected) { old?.remove(); document.body.append(d); if (sfx.on) play('drumroll'); [700, 1600, 3000].forEach(t => setTimeout(spotDim, t)); }   // again once the screen has settled
+}
+// Hold to reveal (5 Dec, from looking at other TV party games): the big card waits face down while one player, picked at
+// random from the real phones in the room, holds a button on their phone for about a second to turn it. Nobody holds
+// within 9 s and it turns by itself. Not for the quick back-to-back reveals, the
+// website demo, or a table of bots.
+let revealHold = null;
+function holdReveal(box, st) {
+  const real = host.players.filter(p => !p.bot && !String(p.pid).startsWith('bot-'));
+  if (st.classList.contains('quick') || DEMO || !real.length || (tq.has('local') && !tq.has('autoplay') && !tq.has('hold'))) return false;
+  const p = real[Math.floor(Math.random() * real.length)];
+  revealHold = { pid: p.pid, name: p.name, box, q: (st.querySelector('.ipq')?.textContent || 'Reveal').slice(0, 40) };
+  box.classList.add('held');
+  st.insertAdjacentHTML('beforeend', `<p class="ipholdme"><i class="sfmini" data-face="${esc(p.name)}"></i><span><b>${esc(p.name)}</b>, hold the button on your phone!</span></p>`);
+  document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
+  if (sfx.on) play('drumroll');
+  lastSent = {}; sendViews(true);
+  revealHold.timer = setTimeout(releaseReveal, 9000);
+  return true;
+}
+function releaseReveal() {
+  const h = revealHold; if (!h) return;
+  revealHold = null; clearTimeout(h.timer);
+  const box = h.box; box.classList.remove('held'); box.classList.add('go');
+  const card = box.querySelector('.ipreveal.big .ipcard'), stamp = box.querySelector('.ipreveal.big .ipstamp');
+  if (card) card.style.animation = 'ipflip 1s .15s cubic-bezier(.5,0,.3,1.2) both';
+  if (stamp) { stamp.style.animationDelay = '1.25s'; stamp.style.animationPlayState = 'running'; }
+  if (sfx.on) { play('whoosh'); setTimeout(() => play('stamp'), 1250); }
+  setTimeout(() => box.remove(), 4200);
+  lastSent = {}; sendViews(true);
 }
 // A game's own overlay outside the game screen asks for its characters with this event (Last One Standing's lost lives).
 document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', 'sad'); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
-  holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages();
+  holdScores(); turnBanner(); shareSurvey(); pickSwayers(); hoistStages(); spotDim();
   const list = [...host.players].sort((a, b) => b.name.length - a.name.length);
   // A list of names that only says who has finished does not need the middle of the screen: on the stage, each
   // player's score chip at the bottom gets a tick (or a pencil while they are still busy) and the list is hidden.
@@ -1279,7 +1322,7 @@ function handleAct(pidFrom, rawAct) {
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
-  if (['_pose', '_drawface', '_photo', '_comeback', '_crank', '_kid', '_flag', '_talkready'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
+  if (['_pose', '_drawface', '_photo', '_comeback', '_crank', '_kid', '_flag', '_talkready', '_reveal'].includes(rawAct?.type)) return partyAct(pidFrom, rawAct);
   if (!host.state || host.paused || openHold) return;
   if (isAudience(pidFrom)) { if (game().audienceAct) { game().audienceAct(host.state, pidFrom, rawAct); changed(); } return; }
   {
@@ -1573,6 +1616,8 @@ function countNight() {
   } else if (Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') {
     const top = Math.max(...v.teams.map(x => x.score));
     winners = v.teams.filter(x => x.score === top).flatMap(x => x.members || []);
+    const w = v.teams.findIndex(x => x.score === top);
+    if (v.teams.filter(x => x.score === top).length === 1) { host.teamFlash = { id: Date.now(), c: ['#ffcf6b', '#a9b8ff'][w] || '#FFC83D', label: (v.teams[w].name || teamName(w)) + ' win!' }; setTimeout(() => { lastSent = {}; sendViews(true); }, 1200); }
   } else if (typeof v.winner === 'string' && host.players.some(p => p.name === v.winner)) winners = [v.winner];
   else if (Array.isArray(v.winners)) winners = v.winners.filter(n => host.players.some(p => p.name === n));
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
@@ -2420,6 +2465,8 @@ function partyFor(pid) {
   const p = host.players.find(x => x.pid === pid), out = {};
   if (!p) return out;
   if (roundWins[pid]) out._win = roundWins[pid];
+  if (revealHold?.pid === pid) out._revealHold = revealHold.q;
+  if (host.teamFlash && Date.now() - host.teamFlash.id < 8000) out._teamFlash = host.teamFlash;
   if ((fire[p.name] || 0) >= 3) out._fire = fire[p.name];
   if (host.comeback?.pid === pid && !host.comeback.done) out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);
@@ -2459,6 +2506,7 @@ function partyAct(pid, a) {
   const p = host.players.find(x => x.pid === pid);
   if (!p) return;
   if (a.type === '_talkready') return readyTap(pid);
+  if (a.type === '_reveal') { if (revealHold?.pid === pid) releaseReveal(); return; }
   // 🚩 Flag this (Tom, 1 Dec): a tester marks a moment. The TV adds where the game was and saves it with the player
   // reports (admin page); no names are sent, only what they typed and the game's step.
   if (a.type === '_flag' && FLAG_ON()) {

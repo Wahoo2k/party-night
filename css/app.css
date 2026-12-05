@@ -4605,6 +4605,52 @@ body .stage .ldseat{padding-top:14px}
 .showbar{flex-wrap:wrap;gap:4px 12px;padding:8px 14px;margin:8px 0;font-size:15px;background:linear-gradient(90deg,#4a1ba8ee,#7a2ad0cc);border:2px solid #FFC83D}
 .showbank{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;margin-left:auto}.showbank i{font-style:normal;padding:1px 8px;border-radius:10px;background:#0006;white-space:nowrap;font-size:14px}.showbank i.lead{background:#FFC83D;color:#14123A}
 .showbar small{flex-basis:100%;color:#FFF4E0cc;font-size:13px}
+/* Hold to reveal (5 Dec): the big card waits face down until the picked player holds their phone's button. */
+#bigreveal.held .ipstage,#bigreveal.go .ipstage{background:radial-gradient(circle at 50% 45%,#14123afa,#000)}
+#bigreveal.held .ipstage{animation:ipheld .4s ease both}
+#bigreveal.held .ipq,#bigreveal.go .ipq{animation:ipheld .5s both}
+#bigreveal.held .ipcard,#bigreveal.held .ipstamp{animation-play-state:paused!important}
+#bigreveal.go .ipstage{animation:ipgo 4.2s ease both}
+#bigreveal.go .ipholdme{opacity:0;transition:opacity .3s}
+@keyframes ipheld{from{opacity:0}}
+@keyframes ipgo{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+.ipholdme{display:flex;align-items:center;gap:12px;margin:0;color:#FFF4E0;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),34px) Outfit,sans-serif;animation:ipheld .5s .6s both}
+.ipholdme .sfmini{width:clamp(40px,calc(4.4*var(--vw,1vw)),70px)}
+.holdreveal{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:12px;padding:14px;border-radius:18px;background:#FFC83D;color:#14123A}
+.holdreveal p{margin:0;font:900 20px Rubik,sans-serif}
+.holdbtn{position:relative;width:150px;height:150px;border-radius:50%;border:0;background:#14123A;color:#FFF4E0;font:900 17px Outfit,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.holdbtn i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#FF5A4E var(--p,0%),#0000 0);transition:--p 0s}
+.holdbtn span{position:relative}
+.holdbtn.down i{animation:holdfill .9s linear both}.holdbtn.done i{background:#2ED3B7}
+@keyframes holdfill{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+.holdbtn i{background:#FF5A4E;clip-path:circle(0% at 50% 50%)}
+/* Face-off slam (5 Dec): two characters slam in from the sides, VS lands. Transform and opacity only. */
+.ipstage.vsslam{gap:10px;animation-delay:1.3s}.ipstage.vsslam .ipq{animation-delay:1.5s}   /* after the round's title card */
+.vsrow{display:flex;align-items:center;gap:clamp(20px,calc(4*var(--vw,1vw)),80px)}
+.vsside{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:clamp(22px,calc(2.8*var(--vw,1vw)),46px);color:#FFF4E0}
+.vsface{display:block;width:clamp(110px,calc(15*var(--vw,1vw)),250px);aspect-ratio:1}
+.vsside.l{animation:vsl .45s 1.45s cubic-bezier(.2,1.3,.4,1) both}.vsside.r{animation:vsr .45s 1.45s cubic-bezier(.2,1.3,.4,1) both}
+.vsx{font:900 clamp(60px,calc(9*var(--vw,1vw)),150px)/1 Rubik,sans-serif;color:#FFC83D;text-shadow:0 6px 0 #b8860b,0 0 40px #FFC83D88;animation:vsx .4s 1.9s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes vsl{from{transform:translateX(-60vw) rotate(-20deg)}}
+@keyframes vsr{from{transform:translateX(60vw) rotate(20deg)}}
+@keyframes vsx{from{transform:scale(3) rotate(-12deg);opacity:0}}
+/* Slow-motion replay of a close finish (5 Dec): two characters glide to the line, the winner by a hair. */
+.slowmo{position:relative;margin:10px auto;padding:10px 16px 8px;max-width:640px;border-radius:14px;background:#0008;border:2px solid #FFC83D88;animation:rise .4s var(--d) both}
+.slowmo>p{margin:0 0 6px;font-size:.9em}.slowmo .smwin{margin:6px 0 0;text-align:center;color:#FFC83D;opacity:0;animation:smfade .4s calc(var(--d) + 4.2s) both}
+.smlane{position:relative;height:clamp(34px,calc(5*var(--vh,1vh)),54px);border-bottom:2px dashed #ffffff22}
+.smlane span{position:absolute;left:4px;bottom:2px;font-size:.75em;color:var(--dim)}
+.smgo{position:absolute;inset:0;animation:smrun var(--t) calc(var(--d) + .3s) linear both}
+.smrun{position:absolute;left:0;top:2px;width:clamp(30px,calc(4.4*var(--vh,1vh)),48px)!important}
+.smline{position:absolute;right:16px;top:30px;bottom:30px;width:6px;background:repeating-linear-gradient(#fff 0 8px,#14123A 8px 16px)}
+@keyframes smrun{from{transform:translateX(0)}to{transform:translateX(calc(100% - 3.5em))}}
+@keyframes smfade{to{opacity:1}}
+/* Stadium flash (5 Dec): every phone flashes the winning team's color together. */
+.teamflash{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--c);pointer-events:none;animation:tflash 2.8s ease-in-out both}   /* under two pulses a second: gentle, not strobing */
+.teamflash b{font:900 44px Rubik,sans-serif;color:#14123A;text-align:center;padding:0 20px}
+@keyframes tflash{0%{opacity:1}15%{opacity:.15}30%{opacity:1}45%{opacity:.15}60%{opacity:1}85%{opacity:1}100%{opacity:0}}
+/* Spotlight (5 Dec): the TV dims around the player on the spot. One fade; pointer events pass through. */
+#spotdim{position:fixed;inset:0;z-index:30;pointer-events:none;animation:ipheld .5s ease both;transition:opacity .4s}
+#spotdim.off{opacity:0}
 /* LOOKS:START generated by tools/looks.py; do not edit by hand */
 body[data-game=funny]:not(.phone),.pvbox[data-game=funny]{--panel:#330f1e;--line:#e9498c;--moon:#faeb89;--dim:#ebcbd9;--pat:linear-gradient(#290a17b8,#310c1c5c 38%,#210812e6),url(../art/funny-art.jpg) center/cover}
 .pvstage[data-game=funny],body.phone[data-g=funny]{--panel:#330f1e;--line:#e9498c;--moon:#faeb89;--dim:#ebcbd9}

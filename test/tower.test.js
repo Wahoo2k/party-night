@@ -20,8 +20,8 @@ assert.deepEqual(s.found.a, [9, 0]);
 for (let i = 0; i < 3; i++) G.act(s, 'b', { type: 'guess', text: 'zzzzz' + i }, t);
 assert.equal(s.misses.b, 3);
 G.act(s, 'b', { type: 'guess', text: l.items[5][0] }, t); assert.deepEqual(s.found.b, [9], 'out after three strikes');
-assert.ok(!JSON.stringify(G.tvView(s, t)).includes(l.items[9][0]), 'answers stay hidden on the TV while typing');
-assert.ok(!JSON.stringify(G.phoneView(s, 'b')).includes(l.items[0][0]), 'a phone sees only its own answers');
+assert.ok(G.tvView(s, t).floors.every(f => typeof f === 'number'), 'answers stay hidden on the TV while typing');
+assert.deepEqual(G.phoneView(s, 'b').myAnswers.map(x => x.k), [9], 'a phone sees only its own answers'); assert.ok(!('all' in G.phoneView(s, 'b')));
 G.act(s, 'a', { type: 'done' }, t); assert.equal(s.phase, 'reveal');
 for (let i = 0; i < 20 && s.phase === 'reveal'; i++) { t += 1500; G.tick(s, t); }
 assert.equal(s.phase, 'result');

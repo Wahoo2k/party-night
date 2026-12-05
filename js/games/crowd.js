@@ -1,6 +1,7 @@
 // Crowd Says: two teams try to name the most popular answers. A face-off decides who plays,
 // three strikes hands the other team one chance to steal. Our own name, look and phrasing.
 import { esc } from '../ui.js';
+import { versusStage } from '../reveal.js';
 import { QUESTIONS } from './crowd-bank.js';
 
 export const meta = {
@@ -313,7 +314,7 @@ export function renderTV(v, el) {
   const strikes = `<div class="strikes">${[0, 1, 2].map(i => `<span class="${i < v.strikes ? 'on' : ''}">✕</span>`).join('')}</div>`;
   const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
   let status = '';
-  if (v.phase === 'faceoff') status = `<p class="say">Face-off: ${v.facers.map(f => `<b class="tc${f.team}">${esc(f.name)}</b>${f.done ? ' ✓' : ''}`).join(' vs ')}</p><p class="muted">Type your answer on your phone. The higher answer wins control.</p>`;
+  if (v.phase === 'faceoff') status = `${v.facers.length === 2 ? versusStage(v.facers[0].name, v.facers[1].name, 'Face-off!') : ''}<p class="say">Face-off: ${v.facers.map(f => `<b class="tc${f.team}">${esc(f.name)}</b>${f.done ? ' ✓' : ''}`).join(' vs ')}</p><p class="muted">Type your answer on your phone. The higher answer wins control.</p>`;
   if (v.phase === 'play') status = `<p class="say"><b class="tc${v.control}">${esc(v.teams[v.control].name)}</b> · <b>${esc(v.guesser)}</b>'s guess</p>${strikes}`;
   if (v.phase === 'steal') status = `<p class="say"><b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>, talk it over! Anyone on your team can type one steal guess.</p>${strikes}`;
   if (v.phase === 'roundEnd') status = `<p class="say">${v.stealBy ? `Steal guess from ${esc(v.stealBy)}: “${esc(v.stealText || '…')}”. ` : ''}${v.roundWinner === null ? 'No points this round.' : `<b class="tc${v.roundWinner}">${esc(v.teams[v.roundWinner].name)}</b> wins <b>${v.won}</b> points!`}</p>${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;

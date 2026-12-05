@@ -31,3 +31,19 @@ export function voterFaces(names, d = '0.4s') {
 export function momentStage(q, front, back, stamp, good, quick = false) {
   return `<div class="ipstage ${quick ? 'quick' : ''}"><p class="ipq">${esc(q)}</p><div class="ipreveal big ${good ? 'caught' : 'escaped'}"><div class="ipcard"><div class="ipfront">${front}</div><div class="ipback">${back}</div></div>${stamp ? `<div class="ipstamp">${esc(stamp)}</div>` : ''}</div></div>`;
 }
+
+// Face-off slam (5 Dec, from looking at other TV party games): two characters slam in from each side, VS lands between
+// them. Plays once, full screen, about three seconds (js/tv.js hoistStages), and never waits for a hold.
+export function versusStage(a, b, sub = '') {
+  return `<div class="ipstage quick vsslam"><div class="vsrow"><div class="vsside l"><i class="vsface" data-face="${esc(a)}"></i><b>${esc(a)}</b></div><b class="vsx">VS</b><div class="vsside r"><i class="vsface" data-face="${esc(b)}"></i><b>${esc(b)}</b></div></div>${sub ? `<p class="ipq">${esc(sub)}</p>` : ''}</div>`;
+}
+
+// Slow-motion replay of a close finish (5 Dec): the top two race to a finish line in slow motion, the winner by a
+// hair. rows: [{ name, v }] with v in ms, smaller is better (a reaction time, or how far off the target). Nothing when
+// the top two aren't within 'close' ms of each other. d: when the replay starts (CSS time).
+export function slowmoHtml(rows, close = 150, d = '0.4s', what = 'by') {
+  const r = (rows || []).filter(x => Number.isFinite(x.v)).sort((a, b) => a.v - b.v).slice(0, 2);
+  if (r.length < 2 || r[1].v - r[0].v > close) return '';
+  const max = Math.max(1, r[1].v), gap = ((r[1].v - r[0].v) / 1000).toFixed(2);
+  return `<div class="slowmo" style="--d:${d}"><p><b>📼 Instant replay</b> · slow motion</p>${r.map((x, i) => `<div class="smlane"><div class="smgo" style="--t:${(1.6 + 2.4 * (x.v / max)).toFixed(2)}s"><i class="sfmini smrun" data-face="${esc(x.name)}"></i></div><span>${esc(x.name)}</span></div>`).join('')}<div class="smline"></div><p class="smwin"><b>${esc(r[0].name)}</b> ${what} ${gap}s!</p></div>`;
+}

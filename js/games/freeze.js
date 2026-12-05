@@ -1,6 +1,7 @@
 // Freeze Dance: music plays on the TV and everyone dances. When it stops, FREEZE and tap your phone!
 // Fastest freezers score. Tap while the music is still playing and you miss the round.
 import { esc } from '../ui.js';
+import { slowmoHtml } from '../reveal.js';
 
 export const meta = {
   id: 'freeze',
@@ -21,23 +22,24 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   ready(s, Date.now());
   return s;
 }
-function ready(s, now) { s.taps = []; s.early = []; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
+function ready(s, now) { s.taps = []; s.early = []; s.tapMs = {}; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || a.type !== 'tap' || s.scores[pid] === undefined) return s;
   if (s.phase === 'dance' && !s.early.includes(pid)) { s.early.push(pid); s.eventId = (s.eventId || 0) + 1; }
   else if (s.phase === 'freeze' && !s.early.includes(pid) && !s.taps.includes(pid)) {
-    s.taps.push(pid);
+    s.taps.push(pid); s.tapMs = s.tapMs || {}; s.tapMs[pid] = Math.max(0, now - (s.freezeAt || now));
     s.scores[pid] += [3, 2, 1][s.taps.length - 1] || 1;
-    if (s.players.every(p => s.taps.includes(p.pid) || s.early.includes(p.pid))) s.deadline = Math.min(s.deadline, now + 1500);
+    const close = s.taps.length >= 2 && s.tapMs[s.taps[1]] - s.tapMs[s.taps[0]] <= 150;   // a photo finish gets its slow-motion replay
+    if (s.players.every(p => s.taps.includes(p.pid) || s.early.includes(p.pid))) s.deadline = Math.min(s.deadline, now + (close ? 6000 : 1500));
   }
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ready') { s.phase = 'dance'; s.round++; s.deadline = now + 5000 + Math.floor(rnd() * 9000); }
-  else if (s.phase === 'dance') { s.phase = 'freeze'; s.round++; s.deadline = now + TIMES.freeze; }
+  else if (s.phase === 'dance') { s.phase = 'freeze'; s.round++; s.freezeAt = now; s.deadline = now + TIMES.freeze; }
   else if (s.phase === 'freeze') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now); }
   return s;
 }
@@ -60,7 +62,7 @@ export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.
 export function botAct(v, rnd = Math.random) { if (v.phase === 'freeze' && !v.tapped && !v.early && rnd() < 0.4) return { type: 'tap' }; if (v.phase === 'dance' && !v.early && rnd() < 0.01) return { type: 'tap' }; return null; }
 
 export function tvView(s) {
-  return { phase: s.phase, r: s.r + 1, of: s.rounds, seed: s.seed + s.r, taps: s.taps.map(p => nameOf(s, p)), early: s.early.map(p => nameOf(s, p)), scores: ranking(s) };
+  return { phase: s.phase, r: s.r + 1, of: s.rounds, seed: s.seed + s.r, taps: s.taps.map(p => nameOf(s, p)), times: s.taps.map(p => s.tapMs?.[p] ?? null), early: s.early.map(p => nameOf(s, p)), scores: ranking(s) };
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
@@ -73,7 +75,7 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Round ${Math.min(v.r, v.of)} of ${v.of}</p>`;
   if (v.phase === 'ready') h += '<div class="huntbig ready">🎵<b>Get ready…</b></div>';
   if (v.phase === 'dance') h += `<div class="dancefloor">${DANCES.map((d, i) => `<span style="animation-delay:${i * 0.12}s">${d}</span>`).join('')}</div><h2 class="center">DANCE! 🎶</h2>${v.early.length ? `<p class="lose center">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
-  if (v.phase === 'freeze') h += `<div class="huntbig freezebig">🧊<b>FREEZE!</b></div><div class="huntfound">${v.taps.map((n, i) => `<span data-pop="t${v.r}-${i}">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(n)}</span>`).join('')}</div>`;
+  if (v.phase === 'freeze') h += `<div class="huntbig freezebig">🧊<b>FREEZE!</b></div><div class="huntfound">${v.taps.map((n, i) => `<span data-pop="t${v.r}-${i}">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(n)}</span>`).join('')}</div>${v.taps.length >= 2 ? slowmoHtml(v.taps.slice(0, 2).map((n, i) => ({ name: n, v: v.times?.[i] })), 150, '0.6s') : ''}`;
   if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
   import('../sfx.js').then(m => (v.phase === 'dance' ? m.startMusic(v.seed) : m.stopMusic())).catch(() => {});

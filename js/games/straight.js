@@ -246,3 +246,6 @@ export function renderPhone(v, el, send) {
     el.innerHTML = `<h2 class="${v.gain > 0 ? 'win' : v.gain < 0 ? 'lose' : ''}">${signed(v.gain)}</h2><p class="say">${me}${call}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
   }
 }
+
+// The TV dims to a spotlight on whoever is on the spot (5 Dec): the Showdown's claimant.
+export const spotlight = s => (s.phase === 'call' && s.showdown ? nameOf(s, s.showdown) : null);

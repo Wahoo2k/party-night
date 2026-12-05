@@ -4,6 +4,7 @@
 // Every player debates once; while two debate, everyone else is pulling, so nobody just watches.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
+import { versusStage } from '../reveal.js';
 
 export const meta = {
   id: 'debate',
@@ -182,7 +183,7 @@ export function renderTV(v, el) {
   const sideCard = (k, text, cls = '') => `<div class="ptside s${k} ${cls}"><div class="ptwho"><i class="sfmini" data-face="${esc(v.names[k])}"></i><b>${esc(v.names[k])}</b><small>${esc(v.sides[k])}</small></div>${text !== undefined ? `<p class="ptsay">${text ? `“${esc(text)}”` : '<span class="muted">writing…</span>'}</p>` : ''}</div>`;
   const head = `<p class="cat">Debate ${v.n} of ${v.of} · line ${v.line} of ${v.lines}</p><div class="cq ptq">${esc(v.topic)}</div>`;
   let h = '';
-  if (v.phase === 'topic') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq big">${esc(v.topic)}</div><div class="ptvs">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div><p class="muted">Debaters write on their phones. Everyone else pulls.</p>`;
+  if (v.phase === 'topic') h = `${versusStage(v.names[0], v.names[1], v.topic)}<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq big">${esc(v.topic)}</div><div class="ptvs">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div><p class="muted">Debaters write on their phones. Everyone else pulls.</p>`;
   if (v.phase === 'write') h = `${head}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, '', v.ready[0] ? 'ready' : '')}${sideCard(1, '', v.ready[1] ? 'ready' : '')}</div><p class="muted">${v.ready.map((r, k) => `${esc(v.names[k])} ${r ? '✓ ready' : 'is writing…'}`).join(' · ')} <span class="clock inline ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p>${v.said.length ? `<div class="pthist">${v.said.map((p, i) => `<div><small>${i + 1}</small><span>“${esc(p[0])}”</span><span>“${esc(p[1])}”</span></div>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Time's up</button>`;
   if (v.phase === 'pull') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v.rope, v.live)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="ptpull">PULL! <small>${v.live.l} ⟵ taps ⟶ ${v.live.r}</small> <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`; }
   if (v.phase === 'after') { const L2 = v.lastLine; h = `${head.replace(/line \d+/, `line ${v.line}`)}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, v.said[v.said.length - 1][0], L2.side === 0 ? 'won' : 'lost')}${sideCard(1, v.said[v.said.length - 1][1], L2.side === 1 ? 'won' : 'lost')}</div><p class="say center">${L2.side < 0 ? 'A dead heat!' : `${esc(v.names[L2.side])} takes that line (${L2.side ? L2.r : L2.l} taps to ${L2.side ? L2.l : L2.r})`}</p>`; }
