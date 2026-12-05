@@ -11,7 +11,11 @@
       "use_speaker_boost": true,
       "speed": 1.06
     },
-    "model": "eleven_v4"
+    "model": "eleven_v4",
+    "short": {
+      "stability": 0.6,
+      "style": 0.35
+    }
   },
   "night": {
     "voice": "Brian",
@@ -28,7 +32,7 @@
       "Phones out. Dignity optional.",
       "Two answers enter. One answer leaves. Vote for your favorite on your phone!",
       "Oh no, the trap! Team Moon wins!",
-      "And the winner is…",
+      "And the winner is\u2026",
       "Round two. The points are doubled, and so is the pressure."
     ],
     "night": [

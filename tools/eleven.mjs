@@ -77,10 +77,30 @@ async function voiceId(nameOrId) {
 // What is sent to the voice is not always what is written. A bare numeral or a single letter is read oddly
 // ("B." came out as "bay", "45." as "four-dee"), so those are spelled the way they should sound.
 const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-const numberWords = n => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
+const under100 = n => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
+const under1000 = n => (n >= 100 ? ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + under100(n % 100) : '') : under100(n));
+// Any whole number up to the millions, the way the host would say it (5 Dec: Tom heard odd accents on "500", "2,500",
+// "Team Sun takes 126 points!"). Years stay as years ("1998" → "nineteen ninety-eight") when written without a comma.
+const numberWords = n => {
+  if (n === 0) return 'zero';
+  const m = Math.floor(n / 1e6), k = Math.floor((n % 1e6) / 1000), r = n % 1000;
+  return [m ? under1000(m) + ' million' : '', k ? under1000(k) + ' thousand' : '', r ? under1000(r) : ''].filter(Boolean).join(' ');
+};
+const yearWords = n => (n % 100 === 0 ? under100(Math.floor(n / 100)) + ' hundred' : n >= 2000 && n < 2010 ? numberWords(n) : under100(Math.floor(n / 100)) + ' ' + (n % 100 < 10 ? 'oh-' + ONES[n % 100] : under100(n % 100)));
 const LETTER_SOUNDS = { B: 'Bee', I: 'Eye', N: 'En', G: 'Gee', O: 'Oh' };
-export const spoken = text => { const n = text.match(/^(\d{1,2})\.$/); if (n && +n[1] > 0) { const w = numberWords(+n[1]); return w[0].toUpperCase() + w.slice(1) + '.'; } const l = text.match(/^([BINGO])\.$/); return l ? LETTER_SOUNDS[l[1]] + '.' : text; };
-const speak = (id, text, c) => api(`/v1/text-to-speech/${id}?output_format=${CFG.format || 'mp3_44100_128'}`, { text: spoken(text), model_id: c.model || CFG.model, ...(c.settings ? { voice_settings: c.settings } : {}) });
+export const spoken = text => {
+  const l = text.match(/^([BINGO])\.$/); if (l) return LETTER_SOUNDS[l[1]] + '.';
+  let t = text.replace(/\b\d{1,3}(,\d{3})+\b|\b\d+\b/g, (x, _c, at, all) => {
+    if (/[.:]\d/.test(all.slice(at + x.length, at + x.length + 2)) || /\d[.:]$/.test(all.slice(0, at))) return x;   // decimals and times stay as written
+    const n = +x.replace(/,/g, '');
+    return !x.includes(',') && n >= 1100 && n <= 2099 ? yearWords(n) : numberWords(n);
+  });
+  return t ? t[0].toUpperCase() + t.slice(1) : t;
+};
+// Short lines (a few words) wander in a lively, low-stability voice: odd accents, swallowed words. They are recorded
+// with steadier settings (voices.json "short"), long lines keep the lively ones.
+const settingsFor = (c, text) => (c.short && text.trim().split(/\s+/).length <= 4 ? { ...c.settings, ...c.short } : c.settings);
+const speak = (id, text, c) => api(`/v1/text-to-speech/${id}?output_format=${CFG.format || 'mp3_44100_128'}`, { text: spoken(text), model_id: c.model || CFG.model, ...(c.settings ? { voice_settings: settingsFor(c, text) } : {}) });
 // Run jobs a few at a time; stop everything on an error that won't fix itself (bad key, out of credits).
 async function pool(jobs, n, fn) {
   let i = 0, done = 0, failed = 0, stop = null;
@@ -102,7 +122,8 @@ function manifest() {
 }
 
 // ---- commands ----
-const todo = () => { const g = flag('game'); return clips().filter(c => !have('voice', c.id) && (!g || c.games.includes(g))); };
+// --ids a,b,c picks lines by id; with --redo they are recorded again even if a file exists.
+const todo = () => { const g = flag('game'), ids = flag('ids') ? String(flag('ids')).split(',') : null; return clips().filter(c => (ids ? ids.includes(c.id) && (flag('redo') || !have('voice', c.id)) : !have('voice', c.id)) && (!g || c.games.includes(g))); };
 if (cmd === 'estimate') {
   const all = clips(), left = todo(), snd = sounds(), sLeft = snd.filter(s => !have('sfx', s.name));
   const chars = left.reduce((a, c) => a + c.text.length, 0), perChar = CFG.creditsPerChar ?? 1;
