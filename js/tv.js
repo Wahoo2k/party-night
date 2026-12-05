@@ -2216,7 +2216,7 @@ function render() {
   // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.
   const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
   if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
-  stageFit(app, !!onStage);
+  stageFit(app, !!onStage, `${host.gameId}|${host.state?.phase ?? host.screen}|${host.state?.round ?? ''}`);
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.
   clearTimeout(refitA); clearTimeout(refitB);
   if (onStage) { refitA = setTimeout(() => stageFit(app, true), 700); refitB = setTimeout(() => stageFit(app, true), 3600); }
