@@ -1843,3 +1843,22 @@ Checked in the browser: Fill in the Funny voters, Act Natural's Ready button. No
 - Tried and measured, no gain: choosing the stage width once per screen (reverted); removing the page-wide `:has()`
   rules (tried in the page only). Rule matching is ~8 ms/s, not the cause. 25–55 animations run at once on game screens.
 - Next: patch the screen in place (only changed parts) instead of rebuilding it; then fewer always-running animations.
+
+## 2026-12-05 · Real-TV smoothness: the fix that worked (measured on the onn 4K Pro)
+- The cost was not our code's redraws (only 14 full redraws a minute) but looping animations that repaint every frame.
+  Spin & Solve's 32 rim bulbs (fill + drop-shadow, forever) alone: switched off in the page, 35 → 52.5 fps.
+- **Shipped (Smooth mode / `body.lite`, which the onn turns on by itself):** the bulbs stand still (two shades), the
+  win blink stays; also stopped the first-place ceremony glow loop, the art glow/lit/draw loops, the disco ball's colour
+  loop (it still drops in). Measured live after deploy: **35 → 53 fps, p90 frame 68 → 18 ms, frames over 50 ms 305 → 45
+  a minute.** Full-size screens (not lite) unchanged.
+- Helper `sweep`: plays each game's website demo on the TV for 40 s and lists looping animations that change anything
+  but position/opacity. First sweep (launch + free games) running.
+
+## 2026-12-05 · Host voice: short lines and numbers (Tom: all 17 flagged lines "sound weird, other accents")
+- `tools/eleven.mjs`: every number is written out before it is sent to the voice ("2,500" → "two thousand five
+  hundred"; 4-digit numbers without a comma from 1100–2099 as years); short lines (≤ 4 words) use steadier settings
+  (`voices.json` host.short: stability 0.6, style 0.35); `voice --ids a,b --redo` re-records chosen lines.
+- Re-recorded 16 lines (239 credits): Pick a Case amounts, Crowd Says team totals, two Estimate answers, three
+  "Nope, it was…", "Name a chore kids hate.", "16 for Team Moon." Tom kept "You caught the Mole!" as is.
+- The speech-to-text check (all 7,837 lines): no line cut off; 261 flags, nearly all transcriber quirks. Short lines
+  and numbers are where the voice goes wrong; if Tom prefers the new takes, redo all short host lines the same way.
