@@ -65,6 +65,6 @@ console.log('ok extras');
 { const fs = await import('node:fs'), P = await import('../js/packs.js'), { GAMES } = await import('../js/games/index.js');
   const idx = fs.readFileSync(new URL('../site/index.html', import.meta.url), 'utf8'), pr = fs.readFileSync(new URL('../site/pricing.html', import.meta.url), 'utf8');
   const num = (html, re) => Number((html.match(re) || [])[1]);
-  assert.equal(num(pr, /data-p="free">(\d+)</), P.FREE.length, 'pricing.html free count');
-  assert.equal(num(idx, /data-n="free">(\d+)</), P.FREE.length, 'index.html free count');
+  assert.equal(num(pr, /data-p="free">(\d+)</), P.FREE.filter(P.COUNTED).length, 'pricing.html free count');
+  assert.equal(num(idx, /data-n="free">(\d+)</), P.FREE.filter(P.COUNTED).length, 'index.html free count');
   console.log('ok site numbers'); }

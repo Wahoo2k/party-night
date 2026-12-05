@@ -1,6 +1,7 @@
 // Haunted Quiz: answer trivia to stay alive. Get one wrong and you're dragged to the Basement for a spooky
 // mini-game. Lose there and you become a ghost. Ghosts keep playing for a few points; the living score big.
 // (A Trivia Murder Party-style game, with our own house, questions and basement games.)
+import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
 
 export const meta = {
@@ -72,6 +73,7 @@ const Q = s => QUESTIONS[s.qs[s.q]];
 
 function reveal(s, now) {
   s.wrong = [];
+  audMark(s, 'h' + s.q, s.order.indexOf(0));
   for (const p of s.players) {
     const a = s.answers[p.pid];
     const right = a !== undefined && s.order[a] === 0;
@@ -196,3 +198,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => send({ type: 'answer', i: Number(b.dataset.i) })));
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'pick', v: Number(b.dataset.v) })));
 }
+
+// The audience answers along (5 Dec, review item 31), safe from the basement.
+export function audienceView(s, pid) { return ['question', 'reveal'].includes(s.phase) && s.order ? audQuiz(s, 'h' + s.q, pid, Q(s)[0], s.order.map(i => Q(s)[1][i]), s.phase === 'question') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type === 'aud' && [0, 1, 2, 3].includes(Number(a.pick))) audPick(s, 'h' + s.q, pid, Number(a.pick)); }
+export function audienceTv(s) { return s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'h' + s.q) ? ` (${audCount(s, 'h' + s.q)} in)` : ''}` : s.phase === 'reveal' ? audQuizLine(s, 'h' + s.q) : ''; }

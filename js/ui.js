@@ -62,6 +62,13 @@ function pickVoice() {
 }
 try { synth()?.addEventListener?.('voiceschanged', () => {}); } catch {}
 
+// Volume levels (5 Dec, Tom's step 3): host, music and effects each Full, Medium or Low (Off is the on/off switch).
+// Full is how loud each was before. A level only turns sound down, so nothing clips.
+export const LEVELS = { full: 1, medium: 0.7, low: 0.4 };
+export const vol = { voice: 'full', music: 'full', fx: 'full', ...(store.get('pg-vol') || {}) };
+export const volOf = k => LEVELS[vol[k]] ?? 1;
+export function setVol(k, v) { vol[k] = LEVELS[v] ? v : 'full'; store.set('pg-vol', { voice: vol.voice, music: vol.music, fx: vol.fx }); if (k === 'voice' && window.__voiceNow) try { window.__voiceNow.volume = volOf('voice'); } catch {} }
+
 export const voice = {
   get on() { return voiceOn; },
   set on(v) { voiceOn = v; store.set('pg-voice', v); if (!v) try { synth()?.cancel(); } catch {} },
@@ -98,6 +105,7 @@ function pump() {
       if (i >= item.clips.length) { caption(''); return done(); }
       const c = item.clips[i++]; caption(c.text);
       const a = (item.audio = new Audio(c.src));
+      a.volume = volOf('voice');
       if (voiceRate !== 1) { a.preservesPitch = false; a.playbackRate = voiceRate; }
       window.__voiceNow = a;   // so the page can pause the narrator when it is hidden (see hush in sfx.js)
       // One way on from each clip: a clip that both errors and fails to play used to move on twice, starting two
@@ -211,7 +219,7 @@ export function drawScene(svg) {
 // Full-screen title card between phases.
 export function titleCard(title, sub = '', tone = '', picture = '') {
   tap.fn?.('titleCard', [title, sub, tone, picture]);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   document.querySelector('.tcard')?.remove();
   const el = document.createElement('div');
   // Each card arrives a different way (iris, sweep, curtain, diagonal), picked by its title so a game feels varied but not random.
@@ -226,7 +234,7 @@ export function titleCard(title, sub = '', tone = '', picture = '') {
 // Confetti burst over the whole screen.
 export function confetti(colors = ['#7fc8a9', '#f4e9c1', '#a9b8ff', '#ffcf6b', '#e2483d']) {
   tap.fn?.('confetti', []);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   const c = document.createElement('canvas');
   c.className = 'fx';
   document.body.append(c);
@@ -245,7 +253,7 @@ export function confetti(colors = ['#7fc8a9', '#f4e9c1', '#a9b8ff', '#ffcf6b', '
 // Three claw slashes across the screen.
 export function clawMarks() {
   tap.fn?.('clawMarks', []);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   const d = document.createElement('div');
   d.className = 'claws';
   d.innerHTML = `<svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">${[0, 1, 2].map(i => `<path d="M${260 + i * 150} 40 Q${330 + i * 150} 300 ${420 + i * 150} 560" style="animation-delay:${i * 0.12}s"/>`).join('')}</svg>`;

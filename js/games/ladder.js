@@ -5,7 +5,7 @@
 // (js/games/survive.js), merged in 5 Dec.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
-import { LEVELS } from './ladder-bank.js';
+import { LEVELS, usIdx } from './ladder-bank.js';
 import * as LS from './survive.js';
 
 export const meta = {
@@ -29,11 +29,11 @@ export const CROSS = 2;   // Cross one out can be used twice (one wrong answer g
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function climb_setup(players, rnd = Math.random, prev = null) {
+function climb_setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'ladder',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    decks: LEVELS.map(b => shuffle(b.map((_, i) => i), rnd)),
+    decks: LEVELS.map(b => shuffle(usIdx(b, opts.noUS), rnd)), noUS: !!opts.noUS,
     pos: {}, life: {}, scores: {}, rights: {}, n: -1, round: 0,
     phase: 'intro', deadline: Date.now() + TIMES.intro,
   };
@@ -51,7 +51,7 @@ const floorOf = pos => { let v = 0; SAFE.forEach(i => { if (pos > i) v = i + 1; 
 function draw(s, now, rnd) {
   s.n++; s.round = s.n + 1;
   const lv = LEVEL(s.n);
-  if (!s.decks[lv].length) s.decks[lv] = shuffle(LEVELS[lv].map((_, i) => i), rnd);
+  if (!s.decks[lv].length) s.decks[lv] = shuffle(usIdx(LEVELS[lv], s.noUS), rnd);
   const at = s.decks[lv].shift();
   s.used.push([lv, at]);
   const [q, right, ...wrong] = LEVELS[lv][at];
@@ -111,7 +111,7 @@ const money = n => n.toLocaleString();
 const NTH = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'The last question'];
 function climb_narration(s) {
   switch (s.phase) {
-    case 'intro': return 'Everyone climbs at once. Not sure? Hold your spot.';   // new intro lines for Top Floor wait for a recording run (Tom's okay)
+    case 'intro': return 'Welcome to Top Floor! Everyone climbs at once. Right goes up a floor. Wrong drops you to your last safe floor. Not sure? Hold your spot.';
     case 'question': return `${s.n === QUESTIONS - 1 ? 'The last question.' : `Question ${NTH[s.n].toLowerCase()}.`} ${s.q.q}`;
     case 'lock': return 'Answers are in. Let\'s see…';
     case 'result': { const r = Object.values(s.res), up = r.filter(x => x.how === 'up').length, fell = r.filter(x => x.how === 'fell').length; return `The answer was ${s.q.options[s.q.answer]}. ${fell && !up ? 'Ouch. Nobody climbs.' : fell ? 'Some climb, some fall.' : up ? 'Up you go.' : 'Nobody moves.'}`; }
@@ -255,7 +255,7 @@ const last = s => s?.mode === 'last';
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   mode = opts?.mode === 'last' ? 'last' : 'climb';
   if (mode === 'last') { const s = LS.setup(players, rnd, prev?.mode === 'last' ? { ...prev, game: 'survive' } : null, opts); s.game = 'ladder'; s.mode = 'last'; return s; }
-  return climb_setup(players, rnd, prev?.mode === 'last' ? null : prev);
+  return climb_setup(players, rnd, prev?.mode === 'last' ? null : prev, opts);
 }
 export function act(s, ...a) { return last(s) ? LS.act(s, ...a) : climb_act(s, ...a); }
 export function hostAct(s, ...a) { return last(s) ? LS.hostAct(s, ...a) : climb_hostAct(s, ...a); }

@@ -1,7 +1,7 @@
 import { tap } from './tap.js';
 import { rec } from './recorded.js';
 // Sound effects synthesized with Web Audio, so there are no audio files to load or license.
-import { store, DEMO } from './ui.js';
+import { store, DEMO, volOf } from './ui.js';
 
 let ctx = null;
 let master = null;
@@ -38,6 +38,7 @@ const ready = () => on && ctx && ctx.state === 'running';
 const now = () => ctx.currentTime;
 
 function tone({ type = 'sine', f0, f1 = f0, t = 0, dur = 0.3, vol = 0.4, attack = 0.01, curve = 'exp', dest = master }) {
+  vol *= volOf('fx');
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
@@ -156,7 +157,7 @@ export function play(name, opt = {}) {
     // Short effects also shift a little in pitch and speed each time, so a pop heard twenty times is never quite
     // the same pop. Longer, musical pieces (fanfares, stings, crowd sounds) are left as recorded.
     // While the host talks, effects come in under him (5 Dec, Tom: drumrolls and pops were as loud as his lines).
-    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = opt.loud ? 1 : ducked ? 0.4 : 0.8; if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
+    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = (opt.loud ? 1 : ducked ? 0.4 : 0.8) * volOf('fx'); if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
   }
   // A plain clay character with no recording yet gets a little voice of its own, made here: three quick notes whose
   // pitch, shape and rhythm come from its number, so all twenty are different.
@@ -295,7 +296,7 @@ function themePlay(t, mode, fade) {
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = t.buf; src.loop = true; src.loopStart = a; src.loopEnd = end;
   g.gain.value = 0; g.connect(master); src.connect(g);
-  const lvl = 0.32 * (ducked ? 0.35 : 1);
+  const lvl = 0.32 * (ducked ? 0.35 : 1) * volOf('music');
   g.gain.linearRampToValueAtTime(lvl, ctx.currentTime + fade);
   // Calm starts from the top (the intro plays once first); intense starts at its own part.
   src.start(0, mode === 'calm' ? 0 : a);
@@ -317,7 +318,7 @@ export const themeOn = () => !!theme;
 // thinking bed and night ambience, which keep their synthesized versions until recorded ones exist.
 const loops = {};
 let ducked = false;
-const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1);
+const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1) * volOf('music');
 export function startLoop(name) {
   if (!ready() || !rec.sfx.has(name) || loops[name]) return !!loops[name];
   // Music can have extra takes on file too (music-lobby-2, bed-think-3…): each time a loop starts it is a different one.
@@ -333,7 +334,9 @@ export function startLoop(name) {
 }
 export function stopLoop(name) { const a = loops[name]; if (a) { try { a.pause(); } catch {} delete loops[name]; } }
 // Music drops under the narrator while a line is spoken.
-export function duck(on) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(0.32 * (ducked ? 0.35 : 1), ctx.currentTime, 0.15); } catch {} } }
+// After a volume change in Settings: loops and the theme take the new level now.
+export const relevel = () => duck(ducked);
+export function duck(on) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(0.32 * (ducked ? 0.35 : 1) * volOf('music'), ctx.currentTime, 0.15); } catch {} } }
 tap.duck = duck;
 
 // When the TV app goes to the background (another app is opened) or the page is hidden, everything goes silent:

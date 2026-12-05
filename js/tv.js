@@ -7,13 +7,13 @@ import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
 import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
 import { track, watchErrors, flags, markTeam } from './track.js';
-import { setVoiceRate, captions } from './ui.js';
+import { setVoiceRate, captions, vol, setVol } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
 import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
-import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady } from './sfx.js';
+import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -124,7 +124,7 @@ setInterval(() => {
   const all = [...document.querySelectorAll('[data-who]')].filter(i => i.offsetParent);
   all.forEach((i, k) => { if (!i.style.getPropertyValue('--k3')) i.style.setProperty('--k3', String(k % 5)); });
   document.body.classList.toggle('crowd', all.length > 10);   // lots of characters on screen: they stand still between twirls (2 Dec, lag with many players)
-  if (all.length && Math.random() < 0.5 && !matchMedia('(prefers-reduced-motion: reduce)').matches) twirl(all[Math.floor(Math.random() * all.length)].dataset.who);
+  if (all.length && Math.random() < 0.5 && !(matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) twirl(all[Math.floor(Math.random() * all.length)].dataset.who);
 }, 7000);
 function feel(name, m, ms = 2000, how = 'avhop') {
   const now = Date.now(), f = [...host.players, ...host.audience].find(p => p.name === name)?.face;
@@ -922,7 +922,7 @@ function viewFor0(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}) };
+  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -1034,10 +1034,27 @@ function sendView(p, view) {
   }).catch(() => {});
 }
 
+// Volume rows in Settings: on and a level (Full, Medium, Low), stepping down to Off and round again.
+const LEVEL_NAME = { full: 'Full', medium: 'Medium', low: 'Low' };
+const stepLevel = (on, k) => (!on ? 'full' : { full: 'medium', medium: 'low', low: '' }[vol[k]] ?? '');
+const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
+
 // Relaxed timers: every new countdown gets 50% longer.
-let stretchedFor = 0;
+// No timers (5 Dec, Tom's step 3): while people are answering, the clock is held (pushed an hour out and hidden), so
+// the screen waits until everyone is in (the game moves on by itself then) or someone presses Next. Only the first
+// clock of each screen is held: when a game sets a short one because everyone has answered, that one runs.
+// Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
+const CLOCK_GAMES = ['potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'taboo', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
+const HELD = 3600e3;
+let heldKey = '', stretchedFor = 0;
+const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
+const clockHeld = () => !!(host.settings.notimers && host.state?.deadline && host.state.deadline - Date.now() > HELD / 2);
 function stretch() {
   const s = host.state;
+  if (s?.deadline && noTimersHere()) {
+    const k = [host.gameId, s.phase, s.round ?? '', s.n ?? '', s.t ?? '', s.day ?? '', s.q?.q ?? ''].join('|');
+    if (k !== heldKey) { heldKey = k; s.deadline = Date.now() + HELD; stretchedFor = s.deadline; return; }
+  }
   const f = (host.settings.relaxed ? 1.5 : 1) * (twistNow() === 'speed' && timesUpFits(s?.phase) ? 0.7 : 1);
   if (f === 1 || !s?.deadline || s.deadline === stretchedFor) return;
   const now = Date.now();
@@ -1134,7 +1151,7 @@ function nextShot() {
     { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', offset: 0 },
     { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 + lift}px)) scale(1.7) rotate(360deg)`, offset: 0.55 },
     { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${x.miss ? 0.9 : 1.15}) rotate(${x.spin === false ? 720 : 1080}deg)`, offset: 1 },
-  ], { duration: 1100, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+  ], { duration: document.body.classList.contains('calm') ? 1 : 1100, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
   anim.onfinish = () => {
     if (x.miss) fly.animate([{ opacity: 1, transform: getComputedStyle(fly).transform }, { opacity: 0, transform: `translate(calc(-50% + ${dx + 160}px), calc(-50% + ${dy - 200}px)) rotate(1400deg)` }], { duration: 500, fill: 'forwards' });
     else { fly.classList.add('hit'); if (B) replayClass(B, 'twhit'); if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
@@ -1176,7 +1193,7 @@ function twWatch() {
       noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
       if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : (e.n ? `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}` : `${nm(e.pid)} backed the wrong horse`), tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
       else if (e.revenge) shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
-      else if (e.kind === 'down') shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} doubled down and lost ${e.n}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+      else if (e.kind === 'down') shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
       else shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok && !e.n ? `${nm(e.pid)} beat ${nm(e.target)}, who had nothing to steal` : e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
     }
   }
@@ -1370,7 +1387,7 @@ const lastReact = {}, reactTimes = []; let reactSaid = 0;
 function aimReaction(e, from, to) {
   const find = n => [...document.querySelectorAll(`.stage [data-who="${CSS.escape(n)}"]`)].find(x => x.offsetParent)?.getBoundingClientRect();
   const a = find(from), b = find(to);
-  if (!a || !b || matchMedia('(prefers-reduced-motion: reduce)').matches) return floatReaction(e, from + ' → ' + to, to);
+  if (!a || !b || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return floatReaction(e, from + ' → ' + to, to);
   const el = document.createElement('div'); el.className = 'aimreact'; el.innerHTML = `<span>${e}</span><small>${esc(from)} → ${esc(to)}</small>`;
   el.style.left = a.left + a.width / 2 + 'px'; el.style.top = a.top + 'px';
   document.body.append(el);
@@ -1403,7 +1420,7 @@ function shiftTimes(x, ms) {
 // Full-screen punctuation for a moment: a red buzzer flash, a frost flash, a gold flash, or a screen shake.
 function flash(kind, inner) {
   if (!inner) tap.fn?.('flash', [kind]);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   if (kind === 'shake') { replayClass(app, 'shake'); return setTimeout(() => app.classList.remove('shake'), 700); }
   if (kind === 'boom') flash('shake', true);
   const el = Object.assign(document.createElement('div'), { className: 'fxflash ' + kind });
@@ -1455,7 +1472,7 @@ function slideScores() {
     // Only a real change of rank slides, and only the position moves (an animated glow repainted every card each
     // frame). When the list itself changed shape (another layout, a player joined) the rows just take their places:
     // that was cards flying across the whole screen at the start of a reveal (3 Dec smoothness check).
-    if (same && (Math.abs(dy) > 4 || Math.abs(dx) > 4) && el.animate) { el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)' }); el.classList.remove('slid'); void el.offsetWidth; el.classList.add('slid'); }
+    if (same && (Math.abs(dy) > 4 || Math.abs(dx) > 4) && el.animate && !document.body.classList.contains('calm')) { el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)' }); el.classList.remove('slid'); void el.offsetWidth; el.classList.add('slid'); }
   });
   next.__order = order;
   rowAt = next;
@@ -1537,7 +1554,7 @@ function ceremony() {
   // Games that don't list scores (GOAT Toss, Tom 30 Nov) use the score chips along the bottom of their screen.
   if (!list && !game().meta.teams) list = sortedStand();
   if (!list && Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') list = [...v.teams].sort((a, b) => b.score - a.score);
-  if (!list || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (!list || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return false;
   ceremonyOff?.();
   stopBed(); stopLoop('music-standings'); stopLoop('bed-intro');   // one piece of music at a time
   if (stand.el) stand.skip?.();
@@ -1812,7 +1829,7 @@ function startGame(again) {
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
   // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
   for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = [...new Set([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
-  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, short: !!host.settings.short, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
+  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, noUS: !!host.settings.noUS, short: !!host.settings.short, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
   { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = [...new Set([...(mine[k] || []), ...arr])].slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
@@ -1869,12 +1886,15 @@ function hostAction(a) {
     host = { ...keep, code: next, players: [], audience: [], gameId: host.gameId, state: null };
     save(); return setTimeout(connect, 400);
   }
-  if (a === 'voice') { voice.on = !voice.on; return render(); }
+  // Sound rows step down Full → Medium → Low → Off → Full (5 Dec: volume levels).
+  if (a === 'voice') { const l = stepLevel(voice.on, 'voice'); voice.on = !!l; if (l) setVol('voice', l); return render(); }
+  if (a === 'calm') { host.settings.calm = !host.settings.calm; document.body.classList.toggle('calm', host.settings.calm); save(); lastSent = {}; sendViews(true); return render(); }
+  if (a === 'noUS') { host.settings.noUS = !host.settings.noUS; save(); return render(); }
   if (a === 'photos') { host.settings.photos = !PHOTOS_ON(); if (!PHOTOS_ON()) for (const k in photos) delete photos[k]; save(); lastSent = {}; sendViews(true); return render(); }
   if (a === 'captions') { captions.on = !captions.on; return render(); }
   if (a === 'smooth') { nextMode(); return render(); }
   if (a === 'testvoice') return say('Night falls on the village. Somewhere in the dark, the wolves are hungry.', true);
-  if (a === 'relaxed') { host.settings.relaxed = !host.settings.relaxed; save(); return render(); }
+  if (a === 'relaxed') { const was = host.settings.notimers ? 'off' : host.settings.relaxed ? 'relaxed' : 'normal', next = { normal: 'relaxed', relaxed: 'off', off: 'normal' }[was]; host.settings.relaxed = next === 'relaxed'; host.settings.notimers = next === 'off'; heldKey = ''; save(); return render(); }   // Normal → Relaxed → Off
   if (a === 'flags') { host.settings.flags = !host.settings.flags; save(); sendViews(); return render(); }
   if (a === 'sock') { host.settings.sock = host.settings.sock === false; save(); return render(); }
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
@@ -1917,7 +1937,7 @@ function hostAction(a) {
   if (a === 'autonext') { host.settings.auto = host.settings.auto === false; save(); return render(); }
   if (a === 'share') { host.settings.share = host.settings.share === false; save(); return render(); }
   if (a === 'banter') { host.settings.banter = host.settings.banter === false; save(); return render(); }
-  if (a === 'music') { host.settings.music = !host.settings.music; if (!host.settings.music) stopBed(); save(); return render(); }
+  if (a === 'music') { const l = stepLevel(host.settings.music, 'music'); host.settings.music = !!l; if (l) { setVol('music', l); relevel(); } else stopBed(); save(); return render(); }
   if (a === 'short') { const was = host.settings.short ? 'short' : host.settings.long ? 'long' : 'full', next = { full: 'short', short: 'long', long: 'full' }[was]; host.settings.short = next === 'short'; host.settings.long = next === 'long'; save(); return render(); }   // Full → Short → Long (5 Dec, Tom: games end too fast)
   if (a === 'kids') { host.settings.kids = !host.settings.kids; save(); return render(); }
   if (a === 'veto') { vetoOpen = !vetoOpen; return render(); }
@@ -1926,7 +1946,7 @@ function hostAction(a) {
     if (t) host.hidden = host.hidden.some(h => h.toLowerCase() === t.toLowerCase()) ? host.hidden.filter(h => h.toLowerCase() !== t.toLowerCase()) : [...host.hidden, t];
     lastViewKey = ''; return changed();
   }
-  if (a === 'sfx') { sfx.on = !sfx.on; if (sfx.on) play('join'); return render(); }
+  if (a === 'sfx') { const l = stepLevel(sfx.on, 'fx'); sfx.on = !!l; if (l) { setVol('fx', l); play('join'); } return render(); }
   if (a === 'addbot' && !host.state && host.players.length < game().meta.max) {
     const plain = DEMO || new URLSearchParams(location.search).has('plainbots');   // demos and screenshots show first names only
     const used = new Set(host.players.map(p => (plain ? 'Bot ' : '') + p.name));
@@ -2167,20 +2187,22 @@ function renderLobby() {
     app.innerHTML = `<div class="lobby one"><section class="panel settings"><h2>Settings</h2>
       <div class="setgrid">
         <div class="setcol"><div class="setgroup"><h3>Sound</h3>
-          <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${voice.on ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${voice.on ? 'on' : ''}" data-host="voice"><span><b>Narrator</b><small>The host voice that runs the show</small></span><em>${levelText(voice.on, 'voice')}</em></button>
           <button class="setrow ${captions.on ? 'on' : ''}" data-host="captions"><span><b>Captions</b><small>The host's words on screen, for noisy rooms</small></span><em>${captions.on ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${host.settings.music ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${sfx.on ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.music ? 'on' : ''}" data-host="music"><span><b>Music</b><small>Background music in the lobby and games</small></span><em>${levelText(host.settings.music, 'music')}</em></button>
+          <button class="setrow ${sfx.on ? 'on' : ''}" data-host="sfx"><span><b>Sound effects</b><small>Buzzers, drumrolls and cheers</small></span><em>${levelText(sfx.on, 'fx')}</em></button>
           <button class="setrow ${host.settings.banter !== false ? 'on' : ''}" data-host="banter"><span><b>Host jokes</b><small>Extra one-liners between moments</small></span><em>${host.settings.banter === false ? 'Off' : 'On'}</em></button>
         </div>
         <div class="setgroup"><h3>Screen</h3>
           <button class="setrow ${smooth.on ? 'on' : ''}" data-host="smooth"><span><b>Smooth mode</b><small>${smooth.mode === 'auto' ? `Auto: turns on by itself if this TV can't keep up${smooth.on ? ' (it has)' : ''}` : smooth.mode === 'on' ? 'Always: less decoration, smoother play' : 'Off: every effect, even on a slow TV'}</small></span><em>${{ auto: 'Auto', on: 'Always', off: 'Off' }[smooth.mode]}</em></button>
+          <button class="setrow ${host.settings.calm ? 'on' : ''}" data-host="calm"><span><b>Less motion</b><small>No flying, shaking or spinning. Everything still shows up</small></span><em>${host.settings.calm ? 'On' : 'Off'}</em></button>
           <button class="setrow" data-host="streamer"><span><b>Room code</b><small>Hide it when sharing your screen</small></span><em>${host.settings.streamer ? 'Hidden' : 'Shown'}</em></button>
           <button class="setrow ${PHOTOS_ON() ? 'on' : ''}" data-host="photos"><span><b>Selfie characters</b><small>Players can use a photo of themselves tonight. Never saved or shared.</small></span><em>${PHOTOS_ON() ? 'On' : 'Off'}</em></button>
         </div></div>
         <div class="setgroup"><h3>Games</h3>
           <button class="setrow ${host.settings.auto !== false ? 'on' : ''}" data-host="autonext"><span><b>Rounds move on by themselves</b><small>Turn off to press Next yourself</small></span><em>${host.settings.auto === false ? 'Off' : 'On'}</em></button>
-          <button class="setrow ${host.settings.relaxed ? 'on' : ''}" data-host="relaxed"><span><b>Relaxed timers</b><small>Everyone gets 50% more time</small></span><em>${host.settings.relaxed ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.relaxed || host.settings.notimers ? 'on' : ''}" data-host="relaxed"><span><b>Timers</b><small>${host.settings.notimers ? 'Off: answer screens wait for everyone, or press Next. Fast games keep theirs' : host.settings.relaxed ? 'Relaxed: everyone gets 50% more time' : 'Normal: a clock on every answer'}</small></span><em>${host.settings.notimers ? 'Off' : host.settings.relaxed ? 'Relaxed' : 'Normal'}</em></button>
+          <button class="setrow" data-host="noUS"><span><b>U.S. questions</b><small>${host.settings.noUS ? 'Left out: no questions only Americans would know' : 'Included: some trivia only Americans would know'}</small></span><em>${host.settings.noUS ? 'Left out' : 'Included'}</em></button>
           <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
           <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>How-to screens</b><small>Explain each game the first time</small></span><em>${host.settings.howto ? 'First time' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
@@ -2532,6 +2554,9 @@ function twistNow() {
   return host.twist.k;
 }
 document.body.classList.toggle('holiday', HOLIDAY);   // December snow (js/season.js)
+document.body.classList.toggle('calm', !!host.settings.calm);   // Less motion (Settings → Screen)
+const noTimerTag = Object.assign(document.createElement('div'), { id: 'notimer', textContent: 'No timers · Next moves on' }); document.body.append(noTimerTag);
+setInterval(() => document.body.classList.toggle('noclock', !!host.state && clockHeld() && !host.paused), 500);
 watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
 function applyTwist() {
   const k = twistNow();
@@ -2823,7 +2848,7 @@ const OWN_PHONE_CLOCK = ['shade', 'potato', 'straight', 'spin', 'freeze', 'shake
 const clockSeen = {};
 function clockFor() {
   const s = host.state;
-  if (!s?.deadline || openHold || host.paused || OWN_PHONE_CLOCK.includes(host.gameId) || SECRET.includes(host.gameId) || !timesUpFits(s.phase)) return {};
+  if (!s?.deadline || clockHeld() || openHold || host.paused || OWN_PHONE_CLOCK.includes(host.gameId) || SECRET.includes(host.gameId) || !timesUpFits(s.phase)) return {};
   const k = [host.gameId, s.phase, s.round ?? '', s.n ?? '', s.deadline].join('|');
   if (!(k in clockSeen)) { for (const x in clockSeen) delete clockSeen[x]; clockSeen[k] = Math.max(0, s.deadline - Date.now()); }
   return clockSeen[k] > 3000 ? { _tl: { k, ms: clockSeen[k] } } : {};

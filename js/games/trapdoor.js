@@ -3,7 +3,7 @@
 // least one door empty. Then the wrong doors drop open one at a time and their coins fall through. Coins left on the
 // right answer score. Nobody waits: every player places coins on every question.
 import { esc } from '../ui.js';
-import { L1, L2, L3 } from './ladder-bank.js';
+import { L1, L2, L3, usOk } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 
 export const meta = {
@@ -35,8 +35,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedTrap || []);
   const qs = [];
   for (const lv of plan.slice(0, n)) {
-    const fresh = POOL.filter(([q, l]) => l === lv && !used.has(q[0]) && !qs.some(x => x.q === q[0]));
-    const from = fresh.length ? fresh : POOL.filter(([q, l]) => l === lv && !qs.some(x => x.q === q[0]));
+    const pool = POOL.filter(([q]) => usOk(q, opts.noUS));   // the US-content filter
+    const fresh = pool.filter(([q, l]) => l === lv && !used.has(q[0]) && !qs.some(x => x.q === q[0]));
+    const from = fresh.length ? fresh : pool.filter(([q, l]) => l === lv && !qs.some(x => x.q === q[0]));
     const [q] = from[Math.floor(rnd() * from.length)];
     const opts4 = shuffle([q[1], q[2], q[3], q[4]], rnd);
     qs.push({ q: q[0], options: opts4, right: opts4.indexOf(q[1]) });

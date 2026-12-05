@@ -265,6 +265,9 @@ export const LEVELS = [L1, L2, L3, L4, L5];
 export const EASY = L1, MEDIUM = [...L2, ...L3], HARD = [...L4, ...L5];
 
 // Questions only someone who grew up in the U.S. is likely to know. For the US-content filter (5 Dec decision).
+// usOk(question row, noUS): false for a U.S.-only question when the filter is on. idxOk filters a bank's indexes.
+export const usOk = (row, noUS) => !noUS || !US_ONLY.has(row[0]);
+export const usIdx = (bank, noUS) => bank.map((_, i) => i).filter(i => usOk(bank[i], noUS));
 export const US_ONLY = new Set([
   'How many stripes are on the U.S. flag?', 'Who was the second President of the United States?',
   'What is the smallest U.S. state by area?', 'Which was the first U.S. state to ratify the Constitution?',

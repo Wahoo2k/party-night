@@ -1,6 +1,7 @@
 // Silly Story: everyone is asked for a few words (an animal, a food, a describing word…) without knowing what they
 // are for. The TV then tells a story with those words dropped into the blanks. Afterwards everyone votes for the
 // funniest word, and its writer scores.
+import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 
@@ -116,8 +117,9 @@ function toVote(s, now) { s.phase = 'vote'; s.round++; s.deadline = now + TIMES.
 function result(s, now) {
   const before = { ...s.scores }, tally = s.words.map(() => 0);
   Object.values(s.votes).forEach(k => tally[k]++);
+  const ak = audFav(s, 'st' + s.i), crowd = ak !== null && s.words[Number(ak)] ? Number(ak) : null; if (crowd !== null) tally[crowd]++;   // the audience's favorite is one more vote
   tally.forEach((n, k) => { if (n && !s.words[k].auto) s.scores[s.owner[k]] += n * 100; });
-  s.result = { tally, before };
+  s.result = { tally, before, crowd };
   s.settled = false; s.settleAt = now + 3200;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -265,4 +267,15 @@ export function renderPhone(v, el, send) {
     <form id="swf"><input id="swi" maxlength="24" autocomplete="off" placeholder="${esc(v.ask.label)}" value="${esc(typed.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form>`;
   const f = el.querySelector('#swf'), inp = f.querySelector('#swi'); inp.oninput = () => { typed.text = inp.value; }; inp.focus();
   f.onsubmit = e => { e.preventDefault(); const r = cleanWord(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'word', blank: v.ask.blank, text: r.text }); };
+}
+
+// The audience votes too (5 Dec, review item 31); their favorite word counts as one more vote.
+export function audienceView(s, pid) {
+  if (s.phase !== 'vote') return null;
+  return { q: 'Which word made the story?', options: s.words.map((w, k) => ({ v: String(k), label: w?.text || '' })).filter(o => o.label), picked: audMine(s, 'st' + s.i, pid) };
+}
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && s.words[Number(a.pick)]) audPick(s, 'st' + s.i, pid, Number(a.pick)); }
+export function audienceTv(s) {
+  if (s.phase === 'vote') { const n = audCount(s, 'st' + s.i); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
+  return s.phase === 'result' && s.result?.crowd != null ? `The audience picked "${s.words[s.result.crowd]?.text}": one more vote` : '';
 }

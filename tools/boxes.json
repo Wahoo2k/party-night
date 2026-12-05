@@ -100,8 +100,8 @@
 "motif": ""
 },
 "cases": {
-"small": "PICK A",
-"big": "CASE",
+"small": "CRACK THE",
+"big": "SAFE",
 "tag": "Keep your safe, or take the offer?",
 "art": "../art/cases-box.jpg",
 "spine": "#b8501d",
@@ -531,8 +531,8 @@
 "motif": ""
 },
 "spin": {
-"small": "SPIN &",
-"big": "SOLVE",
+"small": "LIGHT",
+"big": "IT UP",
 "tag": "Send the light, call a letter, crack it.",
 "art": "../art/spin-box.jpg",
 "spine": "#b84e1d",

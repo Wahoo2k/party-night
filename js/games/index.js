@@ -1,4 +1,4 @@
-import { FREE, CLASSICS, KIDS_CORNER, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
+import { FREE, CLASSICS, KIDS_CORNER, QUICK, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
 // Game registry. Every game module exports:
 //   meta {id, name, min, max, blurb}
 //   setup(players) -> state          act(state, pid, action) -> state
@@ -93,9 +93,10 @@ export { NO_TV } from './notv.js';
 const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥', wild: '🌪️' };
 export const SHELVES = [
   { id: 'all', name: 'All games' },
-  { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id) && !KIDS_CORNER.includes(id)) },
+  { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id) && !KIDS_CORNER.includes(id) && !QUICK.includes(id)) },
   ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),
   { id: 'classics', name: '🃏 Classics (free)', games: CLASSICS },
+  { id: 'quickgames', name: '⚡ Quick games (free)', sub: 'A minute or two, between the big ones', games: QUICK },
   { id: 'kidscorner', name: "🧸 Kids' corner (free)", sub: 'Short games for little ones, no reading', games: KIDS_CORNER },
   ...(SHOW_LATER ? LATER_ROWS() : []),
 ];

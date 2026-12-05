@@ -2,7 +2,8 @@
 // or the chance to steal from or swap with another player. Being good at trivia helps; it does not make you safe.
 import { esc } from '../ui.js';
 import { pageOf } from '../reveal.js';
-import { EASY, MEDIUM } from './ladder-bank.js';
+import { EASY, MEDIUM, usOk } from './ladder-bank.js';
+import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 
 export const meta = {
   id: 'gold',
@@ -22,7 +23,8 @@ export function roll(rnd) { let x = rnd() * 100; for (const [k, w] of CHESTS) { 
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const max = opts.short ? 6 : opts.long ? 14 : 10;
-  let deck = (prev?.deck || []).slice(); if (deck.length < max) deck = shuffle([...EASY.map((_, i) => [0, i]), ...MEDIUM.map((_, i) => [1, i])], rnd);
+  const ok = ([lv, i]) => usOk([EASY, MEDIUM][lv][i], opts.noUS);   // the US-content filter
+  let deck = (prev?.deck || []).filter(ok); if (deck.length < max) deck = shuffle([...EASY.map((_, i) => [0, i]), ...MEDIUM.map((_, i) => [1, i])].filter(ok), rnd);
   const s = {
     game: 'gold', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
@@ -38,6 +40,7 @@ function ask(s, now, rnd) {
 }
 const winners = s => s.players.filter(p => s.picks[p.pid] === s.q.answer).map(p => p.pid);
 function toChest(s, now) {
+  audMark(s, 'g' + s.n, s.q.answer);
   if (!winners(s).length) return resolve(s, now, Math.random);
   s.phase = 'chest'; s.round++; s.deadline = now + TIMES.chest;
 }
@@ -210,3 +213,9 @@ export function callouts(v) {
   const L = 'ABCD';
   return v.picks.map(p => ({ who: p.name, text: typeof p.i === 'number' ? `${L[p.i]}: ${v.options[p.i]}` : 'No answer', ok: p.i === v.answer, res: p.i === v.answer ? '✓ Opens a chest' : '✕ Wrong' }));
 }
+
+// The audience answers along (5 Dec, review item 31) and keeps its own count of right answers. No chests for them.
+const L4 = ['A', 'B', 'C', 'D'];
+export function audienceView(s, pid) { return s.q && ['ask', 'chest', 'reveal'].includes(s.phase) ? audQuiz(s, 'g' + s.n, pid, s.q.q, s.q.options.map((o, i) => `${L4[i]} ${o}`), s.phase === 'ask') : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && s.q?.options[Number(a.pick)] !== undefined) audPick(s, 'g' + s.n, pid, Number(a.pick)); }
+export function audienceTv(s) { return s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'g' + s.n) ? ` (${audCount(s, 'g' + s.n)} in)` : ''}` : s.phase === 'chest' || s.phase === 'reveal' ? audQuizLine(s, 'g' + s.n) : ''; }

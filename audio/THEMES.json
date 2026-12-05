@@ -511,6 +511,1022 @@
     "countdown energy",
     "seamless loop"
    ]
+  },
+  "agents": {
+   "global": [
+    "cool spy-jazz caper",
+    "walking upright bass",
+    "muted trumpet",
+    "finger snaps",
+    "instrumental",
+    "110 bpm",
+    "key of D minor"
+   ],
+   "calm": [
+    "brushed drums",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "stabbing horns",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "auction": {
+   "global": [
+    "upbeat ragtime-swing auction house",
+    "honky-tonk piano",
+    "clarinet runs",
+    "tuba bass",
+    "instrumental",
+    "126 bpm",
+    "key of F major"
+   ],
+   "calm": [
+    "light stride piano",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "rapid piano runs",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "bingo": {
+   "global": [
+    "cheerful community-hall swing",
+    "warm organ",
+    "walking bass",
+    "soft brushes",
+    "instrumental",
+    "104 bpm",
+    "key of C major"
+   ],
+   "calm": [
+    "gentle organ chords",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "brighter organ and horns",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "blackjack": {
+   "global": [
+    "smooth lounge casino jazz",
+    "felt-table cool",
+    "vibraphone",
+    "upright bass",
+    "instrumental",
+    "96 bpm",
+    "key of A flat major"
+   ],
+   "calm": [
+    "soft vibraphone",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "tighter ride cymbal and piano stabs",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "bluffcards": {
+   "global": [
+    "sly tango-flavored card-table tune",
+    "pizzicato strings",
+    "accordion",
+    "castanets",
+    "instrumental",
+    "112 bpm",
+    "key of E minor"
+   ],
+   "calm": [
+    "plucked strings",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "full tango accents",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "bomb": {
+   "global": [
+    "ticking tension thriller",
+    "pulsing synth bass",
+    "ticking clock percussion",
+    "bright synth lead",
+    "instrumental",
+    "128 bpm",
+    "key of C minor"
+   ],
+   "calm": [
+    "sparse ticks",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "urgent arpeggios",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "caption": {
+   "global": [
+    "quirky indie-pop",
+    "ukulele",
+    "glockenspiel",
+    "handclaps",
+    "instrumental",
+    "118 bpm",
+    "key of G major"
+   ],
+   "calm": [
+    "light ukulele strums",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "bouncier claps and bass",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "cases": {
+   "global": [
+    "sleek late-night heist lounge",
+    "dark electric piano",
+    "soft synth pads",
+    "deep bass",
+    "instrumental",
+    "100 bpm",
+    "key of B flat minor"
+   ],
+   "calm": [
+    "slow electric piano",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "heartbeat kick and rising strings",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "clock": {
+   "global": [
+    "minimal playful clockwork",
+    "marimba",
+    "woodblock ticks",
+    "soft synth",
+    "instrumental",
+    "100 bpm",
+    "key of D major"
+   ],
+   "calm": [
+    "gentle marimba",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "quicker ticks",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "control": {
+   "global": [
+    "retro sci-fi mission control",
+    "bubbly analog synths",
+    "punchy drum machine",
+    "instrumental",
+    "124 bpm",
+    "key of E minor"
+   ],
+   "calm": [
+    "blinking synth arpeggio",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "alarm-like synth stabs",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "crew": {
+   "global": [
+    "warm cooperative indie-folk",
+    "acoustic guitar",
+    "whistled melody",
+    "stomps",
+    "instrumental",
+    "108 bpm",
+    "key of G major"
+   ],
+   "calm": [
+    "fingerpicked guitar",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "claps and stomps",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "dash": {
+   "global": [
+    "zippy cartoon chase",
+    "xylophone",
+    "slide whistle accents",
+    "snare rolls",
+    "instrumental",
+    "140 bpm",
+    "key of C major"
+   ],
+   "calm": [
+    "bouncy xylophone",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "racing snare",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "debate": {
+   "global": [
+    "confident talk-show funk",
+    "clavinet",
+    "brass punches",
+    "slap bass",
+    "instrumental",
+    "116 bpm",
+    "key of E flat major"
+   ],
+   "calm": [
+    "light funk guitar",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "brass hits",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "deepcut": {
+   "global": [
+    "mysterious deep-sea lounge",
+    "dubby bass",
+    "warm Rhodes",
+    "sonar-like pings",
+    "instrumental",
+    "92 bpm",
+    "key of A minor"
+   ],
+   "calm": [
+    "slow Rhodes",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "deeper bass and drums",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "describe": {
+   "global": [
+    "creative art-studio pop",
+    "pizzicato",
+    "toy piano",
+    "soft beats",
+    "instrumental",
+    "106 bpm",
+    "key of F major"
+   ],
+   "calm": [
+    "toy piano",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "fuller beat",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "estimate": {
+   "global": [
+    "sharp quiz-show funk",
+    "clean electric guitar",
+    "organ",
+    "tight drums",
+    "instrumental",
+    "118 bpm",
+    "key of B flat major"
+   ],
+   "calm": [
+    "muted guitar",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "driving hi-hats",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "gofish": {
+   "global": [
+    "easygoing seaside folk",
+    "banjo",
+    "accordion",
+    "light percussion",
+    "instrumental",
+    "100 bpm",
+    "key of D major"
+   ],
+   "calm": [
+    "gentle banjo",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "quicker banjo picking",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "gold": {
+   "global": [
+    "prospector western romp",
+    "twangy guitar",
+    "harmonica",
+    "clip-clop percussion",
+    "instrumental",
+    "120 bpm",
+    "key of E major"
+   ],
+   "calm": [
+    "twangy guitar",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "galloping rhythm",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "grid": {
+   "global": [
+    "bright word-puzzle electro-pop",
+    "plucky synths",
+    "clean beat",
+    "instrumental",
+    "122 bpm",
+    "key of A major"
+   ],
+   "calm": [
+    "plucky synth",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "snappier beat",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "haunted": {
+   "global": [
+    "spooky but fun haunted-house swing",
+    "theremin-like synth",
+    "harpsichord",
+    "pizzicato bass",
+    "instrumental",
+    "108 bpm",
+    "key of D minor"
+   ],
+   "calm": [
+    "creeping harpsichord",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "louder theremin and drums",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "hearts": {
+   "global": [
+    "gentle parlor waltz",
+    "piano",
+    "light strings",
+    "instrumental",
+    "96 bpm",
+    "key of E flat major"
+   ],
+   "calm": [
+    "soft piano",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "fuller strings",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "hunt": {
+   "global": [
+    "sunny kids' adventure",
+    "glockenspiel",
+    "ukulele",
+    "claps",
+    "instrumental",
+    "120 bpm",
+    "key of C major"
+   ],
+   "calm": [
+    "glockenspiel",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "quick claps",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "imposter": {
+   "global": [
+    "sneaky suspense groove",
+    "low pizzicato strings",
+    "muted brass",
+    "soft snare",
+    "instrumental",
+    "98 bpm",
+    "key of F minor"
+   ],
+   "calm": [
+    "tiptoe pizzicato",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "tense strings",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "ladder": {
+   "global": [
+    "soaring skyscraper-climb anthem",
+    "bright brass",
+    "driving piano",
+    "instrumental",
+    "120 bpm",
+    "key of D major"
+   ],
+   "calm": [
+    "steady piano",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "climbing brass",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "letters": {
+   "global": [
+    "breezy jazz-pop",
+    "electric piano",
+    "brushes",
+    "light bass",
+    "instrumental",
+    "112 bpm",
+    "key of G major"
+   ],
+   "calm": [
+    "electric piano comping",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "quicker swing",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "lineup": {
+   "global": [
+    "neat orderly synth-pop",
+    "sequenced synth",
+    "soft claps",
+    "instrumental",
+    "116 bpm",
+    "key of F major"
+   ],
+   "calm": [
+    "sequenced synth",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "busier sequence",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "meld": {
+   "global": [
+    "dreamy telepathic chill",
+    "warm pads",
+    "soft arpeggios",
+    "gentle beat",
+    "instrumental",
+    "90 bpm",
+    "key of E major"
+   ],
+   "calm": [
+    "floating pads",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "pulsing arpeggios",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "memory": {
+   "global": [
+    "light kids' puzzle tune",
+    "celesta",
+    "soft marimba",
+    "instrumental",
+    "110 bpm",
+    "key of C major"
+   ],
+   "calm": [
+    "celesta",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "faster marimba",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "missions": {
+   "global": [
+    "office-heist spy groove",
+    "muted guitar",
+    "bongos",
+    "flute",
+    "instrumental",
+    "108 bpm",
+    "key of C minor"
+   ],
+   "calm": [
+    "soft bongos",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "flute runs and bass",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "monster": {
+   "global": [
+    "goofy monster-mash rock",
+    "fuzzy bass",
+    "organ",
+    "tom drums",
+    "instrumental",
+    "126 bpm",
+    "key of E minor"
+   ],
+   "calm": [
+    "plodding fuzzy bass",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "full organ",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "mystery": {
+   "global": [
+    "classic whodunit parlor mystery",
+    "piano",
+    "clarinet",
+    "double bass",
+    "instrumental",
+    "94 bpm",
+    "key of G minor"
+   ],
+   "calm": [
+    "sneaking clarinet",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "dramatic piano",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "rps": {
+   "global": [
+    "quick arcade showdown",
+    "chiptune lead",
+    "punchy drums",
+    "instrumental",
+    "140 bpm",
+    "key of A minor"
+   ],
+   "calm": [
+    "short chiptune hook",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "fast drums",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "shake": {
+   "global": [
+    "energetic party dance pop",
+    "claps",
+    "synth bass",
+    "shakers",
+    "instrumental",
+    "128 bpm",
+    "key of G major"
+   ],
+   "calm": [
+    "shakers",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "full dance beat",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "split": {
+   "global": [
+    "playful debate bounce",
+    "piano",
+    "plucked bass",
+    "bongos",
+    "instrumental",
+    "112 bpm",
+    "key of D major"
+   ],
+   "calm": [
+    "bouncy piano",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "bigger drums",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "story": {
+   "global": [
+    "whimsical storybook",
+    "celesta",
+    "bassoon",
+    "pizzicato",
+    "instrumental",
+    "100 bpm",
+    "key of F major"
+   ],
+   "calm": [
+    "storybook celesta",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "bustling woodwinds",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "straight": {
+   "global": [
+    "cool poker-face jazz",
+    "walking bass",
+    "muted trumpet",
+    "ride cymbal",
+    "instrumental",
+    "104 bpm",
+    "key of B flat minor"
+   ],
+   "calm": [
+    "walking bass",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "hotter trumpet",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "taboo": {
+   "global": [
+    "upbeat buzzer-free party funk",
+    "wah guitar",
+    "horns",
+    "tight drums",
+    "instrumental",
+    "120 bpm",
+    "key of A major"
+   ],
+   "calm": [
+    "wah guitar",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "horn stabs",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "topspot": {
+   "global": [
+    "chart-countdown pop",
+    "bright synths",
+    "four-on-the-floor",
+    "instrumental",
+    "120 bpm",
+    "key of C major"
+   ],
+   "calm": [
+    "light synths",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "full countdown beat",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "tower": {
+   "global": [
+    "stacking-blocks synthwave",
+    "arpeggiated synths",
+    "big drums",
+    "instrumental",
+    "118 bpm",
+    "key of F sharp minor"
+   ],
+   "calm": [
+    "arpeggios",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "pounding drums",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "trapdoor": {
+   "global": [
+    "mischievous game-show cabaret",
+    "oom-pah tuba",
+    "piano",
+    "snare",
+    "instrumental",
+    "120 bpm",
+    "key of D minor"
+   ],
+   "calm": [
+    "oom-pah tuba",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "drum rolls",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
+  },
+  "wordhunt": {
+   "global": [
+    "curious detective lo-fi",
+    "warm keys",
+    "vinyl crackle",
+    "soft beat",
+    "instrumental",
+    "88 bpm",
+    "key of A minor"
+   ],
+   "calm": [
+    "warm keys",
+    "relaxed groove",
+    "main motif carried softly",
+    "seamless loop"
+   ],
+   "intense": [
+    "firmer beat",
+    "same main motif",
+    "fuller drums",
+    "rising tension",
+    "faster feeling",
+    "seamless loop"
+   ]
   }
  }
 }

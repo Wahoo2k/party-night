@@ -1,8 +1,8 @@
 // Couch Commotion website: the shared top bar and footer, plus the game catalog and pricing, all drawn from the
 // same game list and pack list the app uses, so the site never falls out of date.
 import { track, watchErrors, flags } from '../js/track.js';
-import { FREE, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, packOf as packOfAny } from '../js/packs.js';
-const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.length + PACKS.reduce((n, p) => n + p.games.length, 0);   // games out today: the free ones and the packs on sale
+import { FREE, COUNTED, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, packOf as packOfAny } from '../js/packs.js';
+const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.filter(COUNTED).length + PACKS.reduce((n, p) => n + p.games.length, 0);   // games out today: the free ones and the packs on sale
 // Games in packs that are not out yet are shown as coming later.
 const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || PACKS.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
 
@@ -43,8 +43,8 @@ if (page === 'home') {
     const name = id => list.find(g => g.id === id)?.name || id;
     document.querySelector('#homepacks').innerHTML = PACKS.map(p => packCard(p, name)).join('');
     document.querySelector('#homelater').innerHTML = LATER.map(p => `<div class="soon"><b>${esc(p.name)}</b><span>${esc(p.blurb)}</span></div>`).join('');
-    document.querySelectorAll('[data-n=free]').forEach(el => (el.textContent = FREE.length));
-    document.querySelector('#homefree').textContent = FREE.map(name).join(', ');
+    document.querySelectorAll('[data-n=free]').forEach(el => (el.textContent = FREE.filter(COUNTED).length));
+    document.querySelector('#homefree').textContent = FREE.filter(COUNTED).map(name).join(', ') + ', plus quick games and a Kids\' corner';
   }).catch(() => {});
 }
 
@@ -74,13 +74,13 @@ const packCard = (p, name, later) => `<div class="pack ${later ? 'later' : ''}">
 if (page === 'pricing') {
   const total = PACKS.length * PRICES.pack;
   const best = document.querySelector('.plan.best'); if (best) best.hidden = total <= PRICES.bundle;   // a bundle that saves nothing is not offered (the page starts with it hidden, so nothing flashes)
-  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), save: money(total - PRICES.bundle), packs: PACKS.length, free: FREE.length }))
+  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), save: money(total - PRICES.bundle), packs: PACKS.length, free: FREE.filter(COUNTED).length }))
     document.querySelectorAll(`[data-p=${k}]`).forEach(el => (el.textContent = v));
   games().then(({ list }) => {
     const name = id => list.find(g => g.id === id)?.name || id;
     document.querySelectorAll('[data-p=count]').forEach(el => (el.textContent = OUT_NOW));
     const later = document.querySelector('#later'); if (later) later.innerHTML = LATER.map(p => packCard(p, name, true)).join('');
-    document.querySelector('#freelist').textContent = FREE.map(name).join(', ');
+    document.querySelector('#freelist').textContent = FREE.filter(COUNTED).map(name).join(', ') + ', plus quick games and a Kids\' corner';
     document.querySelector('#packs').innerHTML = PACKS.map(p => packCard(p, name)).join('');
   }).catch(() => {});
 }

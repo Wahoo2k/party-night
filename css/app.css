@@ -5080,3 +5080,12 @@ body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:cente
 .casegrid .case{position:relative}.casegrid .soldtag{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%) rotate(-6deg);font-style:normal;font-weight:800;font-size:.38em;letter-spacing:.06em;text-transform:uppercase;background:#c0392b;color:#fff;padding:1px 6px;border-radius:4px;white-space:nowrap}
 .opt.wrongopt{border-color:var(--red)}.opt.wrongopt::after{content:' ✗';color:var(--red)}
 @media (max-height:820px){body.phone .opts.lpopts{gap:6px;margin:6px 0}body.phone .opts.lpopts>.opt{min-height:46px;padding:6px 14px;font-size:18px}}
+
+/* Less motion (Settings → Screen, 5 Dec, Tom's step 3). Every animation and transition finishes at once, so things
+   still appear and land where they belong, just without moving there. Delays stay: reveals keep their order. */
+body.calm *,body.calm *::before,body.calm *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+body.calm #backdrop,body.calm.holiday::before{display:none!important}
+/* No timers (Settings → Games): the clocks hide while a screen waits for everyone or for Next. */
+body.noclock .clock,body.noclock #tbar,body.noclock [data-until]{visibility:hidden!important}
+#notimer{position:fixed;top:12px;right:16px;z-index:40;padding:6px 14px;border-radius:999px;background:#0009;color:#fff;font:600 15px Outfit,sans-serif;display:none}
+body.noclock #notimer{display:block}

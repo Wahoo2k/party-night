@@ -24,7 +24,7 @@ document.body.append(tbar);
 let room = null, got = 0, lastNow = 0, offset = 0, deadline = 0, paused = false, barOn = false, barFor = 0, barTotal = 1, gameId = '', cer = null, beat = null;
 
 function flash(kind, inner) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   if (kind === 'shake') { app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake'); return setTimeout(() => app.classList.remove('shake'), 700); }
   if (kind === 'boom') flash('shake', true);
   const el = Object.assign(document.createElement('div'), { className: 'fxflash ' + String(kind).replace(/[^a-z]/g, '') });

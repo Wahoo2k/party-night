@@ -2,6 +2,7 @@
 // without seeing anyone else's. The TV stitches parts from three different players into one monster each. Everyone
 // names a monster they had no hand in, then the parade: every monster walks out with its name, and the room votes for a
 // favorite. Votes score for the namer and for each of the three artists.
+import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, mountPad, botDoodle } from './sketch.js';
@@ -60,13 +61,14 @@ function toVote(s, now) {
 function settle(s, now) {
   const ms = monsters(s), tally = Object.fromEntries(ms.map(m => [m.k, 0])), gain = {};
   for (const k of Object.values(s.votes)) tally[k]++;
+  const ak = audFav(s, 'mm' + s.voteAt), crowd = ak !== null && tally[Number(ak)] !== undefined ? Number(ak) : null; if (crowd !== null) tally[crowd]++;   // the audience's favorite is one more vote
   for (const m of ms) {
     const n = tally[m.k];
     if (!s.names[m.k].auto) gain[m.namer] = (gain[m.namer] || 0) + n * PTS.namer;
     for (const part of PARTS) gain[m[part]] = (gain[m[part]] || 0) + n * PTS.artist;
   }
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] += g;
-  s.result = { tally, gain };
+  s.result = { tally, gain, crowd };
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 const myVotable = (s, pid) => monsters(s).filter(m => m.namer !== pid && !PARTS.every(p => m[p] === pid));
@@ -195,4 +197,15 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">${v.gain ? `+${v.gain}` : 'No votes this time'}</h2><p class="muted">${v.score.toLocaleString()} points</p>`;
+}
+
+// The audience votes too (5 Dec, review item 31); their favorite monster counts as one more vote.
+export function audienceView(s, pid) {
+  if (s.phase !== 'vote') return null;
+  return { q: 'Which monster is best?', options: monsters(s).map(m => ({ v: String(m.k), label: s.names[m.k]?.text || `Monster ${m.k + 1}` })), picked: audMine(s, 'mm' + s.voteAt, pid) };
+}
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && monsters(s).some(m => m.k === Number(a.pick))) audPick(s, 'mm' + s.voteAt, pid, Number(a.pick)); }
+export function audienceTv(s) {
+  if (s.phase === 'vote') { const n = audCount(s, 'mm' + s.voteAt); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
+  return s.phase === 'result' && s.result?.crowd != null ? `The audience picked "${s.names[s.result.crowd]?.text}": one more vote` : '';
 }

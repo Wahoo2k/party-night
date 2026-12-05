@@ -27,7 +27,7 @@ export function voterFaces(names, d = '0.4s') {
 }
 
 // A big moment that isn't a hidden role (3 Dec): a card turns over full screen to show a result, then a stamp.
-// quick: a shorter version for moments that come one after another (each case in Pick a Case).
+// quick: a shorter version for moments that come one after another (each safe in Crack the Safe).
 export function momentStage(q, front, back, stamp, good, quick = false) {
   return `<div class="ipstage ${quick ? 'quick' : ''}"><p class="ipq">${esc(q)}</p><div class="ipreveal big ${good ? 'caught' : 'escaped'}"><div class="ipcard"><div class="ipfront">${front}</div><div class="ipback">${back}</div></div>${stamp ? `<div class="ipstamp">${esc(stamp)}</div>` : ''}</div></div>`;
 }

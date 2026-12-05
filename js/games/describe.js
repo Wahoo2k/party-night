@@ -1,6 +1,7 @@
 // Draw What I Say (5 Dec): one player sees a simple picture of shapes on their phone and describes it out loud; everyone
 // else draws it at the same time on their own phone. Then the original goes up next to every copy and the room votes
 // for the closest one. The describer takes turns, so everyone describes once (up to the round limit).
+import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
 import { svgFor, cleanStrokes, mountPad } from './sketch.js';
 import { voterFaces } from '../reveal.js';
@@ -73,11 +74,12 @@ function toVote(s, now, rnd = Math.random) {
 function settle(s) {
   const tally = Object.fromEntries((s.gallery || []).map(pid => [pid, 0])), gain = {};
   for (const [voter, pid] of Object.entries(s.votes)) if (tally[pid] !== undefined) tally[pid]++;
+  const ak = audFav(s, 'dw' + s.round), crowd = ak !== null && tally[ak] !== undefined ? ak : null; if (crowd) tally[crowd]++;   // the audience's favorite drawing is one more vote
   for (const [pid, n] of Object.entries(tally)) gain[pid] = n * PTS.vote;
   const best = Math.max(0, ...Object.values(tally));
   gain[describer(s)] = (gain[describer(s)] || 0) + best * PTS.describer;
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] += g;
-  s.result = { tally, gain, best };
+  s.result = { tally, gain, best, crowd };
 }
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
@@ -180,3 +182,9 @@ export function renderPhone(v, el, send) {
   }
   if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">${v.gain ? `+${v.gain}` : 'No points this time'}</h2><p class="say">${v.role === 'describe' ? 'For how close the best copy came.' : v.votes !== null ? `${v.votes} vote${v.votes === 1 ? '' : 's'} for your copy.` : ''}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
 }
+
+// The audience votes too (5 Dec, review item 31): their favorite drawing counts as one more vote.
+const dwName = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
+export function audienceView(s, pid) { return s.phase === 'vote' ? { q: 'Which drawing matches best?', options: (s.gallery || []).map(p => ({ v: p, label: `${dwName(s, p)}'s drawing` })), picked: audMine(s, 'dw' + s.round, pid) } : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (s.gallery || []).includes(a.pick)) audPick(s, 'dw' + s.round, pid, a.pick); }
+export function audienceTv(s) { if (s.phase === 'vote') { const n = audCount(s, 'dw' + s.round); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; } return ''; }

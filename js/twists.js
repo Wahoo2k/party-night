@@ -116,7 +116,7 @@ export function twTv(s, now = Date.now()) {
     plays: t.plays.map(x => ({ name: nm(s, x.pid), kind: x.kind, target: x.target ? nm(s, x.target) : '' })), underdog: t.underdog ? nm(s, t.underdog) : '',
     events: t.events.map(e => e.kind === 'bet' ? { cls: e.ok ? 'win' : 'lose', text: e.ok ? `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)}: +${e.n}` : (e.n ? `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)} and lost ${e.n}` : `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)}. Wrong horse, but nothing was riding on it`) }
       : e.revenge ? { cls: 'win', text: `🔥 Revenge! ${nm(s, e.pid)} took ${e.n} back from ${nm(s, e.target)}` }
-      : e.kind === 'down' ? { cls: e.ok ? 'win' : 'lose', text: e.ok ? `⚡ ${nm(s, e.pid)} doubled down: +${e.n}` : `⚡ ${nm(s, e.pid)} doubled down and lost ${e.n}` }
+      : e.kind === 'down' ? { cls: e.ok ? 'win' : 'lose', text: e.ok ? `⚡ ${nm(s, e.pid)} doubled down: +${e.n}` : `⚡ ${nm(s, e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}` }
       : { cls: e.ok ? 'win' : 'lose', text: e.ok && !e.n ? `🎯 ${nm(s, e.pid)} beat ${nm(s, e.target)}, who had nothing to steal` : e.ok ? `🎯 ${nm(s, e.pid)} stole ${e.n} from ${nm(s, e.target)}` : `🎯 ${nm(s, e.pid)}'s steal on ${nm(s, e.target)} missed` }),
   };
 }

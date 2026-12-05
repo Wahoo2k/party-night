@@ -1,4 +1,4 @@
-// Spin & Solve: a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player spins, and the
+// Light It Up (was Spin & Solve; renamed 5 Dec, Tom): a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player spins, and the
 // value is for everybody; then everyone at once calls a consonant, calls a vowel, or solves. Our own names and look.
 // 5 Dec (Tom, to move it away from the TV show it resembled): no wheel, a LIGHT CHASE (a row of value tiles, a light
 // runs along it, slows and stops; the spinner swipes sideways); vowels are free and pay half the tile's value; the
@@ -11,7 +11,7 @@ export const REV = '2026-12-05-chase';
 
 export const meta = {
   id: 'spin',
-  name: 'Spin & Solve',
+  name: 'Light It Up',
   min: 2,
   max: 10,
   blurb: 'One light chase, everybody plays: call letters, call vowels and solve the puzzle first.',
@@ -361,16 +361,16 @@ const CALL_LINES = ['Call a letter on your phone.', 'Everybody, pick a letter.',
 const HIT_LINES = ['There they are.', 'Some hits on the board.', 'Nice letters.', 'Look at that board fill up.', "Now we're getting somewhere.", 'Oh, that helps.', 'The puzzle is starting to talk.', 'Good calls, everybody.'];
 const MISS_LINES = ['Ooh. Nothing. Tough turn.', 'Not a single one.', 'The board says no.', 'Nope. Nothing there.', 'Swing and a miss.'];
 const WIPE_LINES = ['Wipeout! A thousand a letter. Miss, and you lose your round cash.'];
-const BONUS_LINES = ['Bonus wedge! A thousand a letter.', 'Bonus! Every letter is worth a thousand.'];
+const BONUS_LINES = ['Bonus tile! A thousand a letter.', 'Bonus! Every letter is worth a thousand.'];
 const RIGHT_LINES = ['Got it!', 'Nailed it!', 'That is right!', 'Yes! Right on.'], WRONG_LINES = ['Not this time.', 'Ooh. No.', 'So close.', 'Afraid not.'];
 export function narration(s) {
   if (s.phase === 'solving') return pick(SOLVING_LINES, s);
   if (s.phase === 'finalBet') return 'The final round! First, make your bet, before you see the puzzle.';
-  if (s.phase === 'finalPick') return 'Here is the puzzle.';   // a line about the five dealt letters waits for a recording run
+  if (s.phase === 'finalPick') return 'Here is the puzzle. Everyone gets five free letters: four consonants and a vowel.';
   if (s.phase === 'finalSolve') return 'Your letters are on your phone. Solve it!';
   if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = pick(d.right ? RIGHT_LINES : WRONG_LINES, s); return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return s.missed.out ? "Time's up! It's still anyone's puzzle." : "Not quite! It's still anyone's puzzle.";
-  if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Spin and Solve! Everyone plays every turn. The category is ${puzzle(s).cat}.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
+  if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Light It Up! Everyone plays every turn. The category is ${puzzle(s).cat}.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
   // The host talks less and mixes it up (Tom, 30 Nov: lines came too close together and repeated): the letter prompt
   // on a puzzle's first turn and about one turn in four, reveal lines for a miss or a big turn and now and then
   // otherwise, each picked from a bigger pool.
@@ -386,7 +386,7 @@ export function narration(s) {
     return hits >= 3 || roll(s, 3) % 10 < 4 ? pick(HIT_LINES, s) : '';
   }
   if (s.phase === 'roundEnd') return s.solvedBy.length ? pick(['Everybody banks what they won.', 'Cash it in, everybody.', 'And that money is yours to keep.'], s) : 'The board is full. Everybody banks.';
-  if (s.phase === 'over') return `${nameOf(s, winner(s))} wins Spin and Solve!`;
+  if (s.phase === 'over') return `${nameOf(s, winner(s))} wins Light It Up!`;
   return '';
 }
 const winner = s => [...s.players].sort((a, b) => s.total[b.pid] - s.total[a.pid])[0].pid;
@@ -399,7 +399,7 @@ export function cue(s) {
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return { sound: 'lose', wait: 500 };
   // The letter prompt can come while the host is still reading the category (a quick spin): it waits for him.
   if (s.phase === 'call') return { waitTurn: true };
-  if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Spin & Solve' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
+  if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Light It Up' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
   if (s.phase === 'reveal') return { sound: s.result.solved ? 'win' : s.result.rows.some(r => r.n > 0) ? 'safe' : 'lose', wait: 600, waitTurn: !s.result.solved };
   if (s.phase === 'roundEnd') return { sound: 'win', wait: 1200, fx: 'confetti' };
   if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: `${nameOf(s, winner(s))} wins!`, tone: 'dawn', fx: 'confetti' };

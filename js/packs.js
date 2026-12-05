@@ -9,12 +9,17 @@
 // Prices agreed by Tom on 29 Nov 2026 for packs of six: a pack 9.99, the launch bundle (the three launch packs)
 // 24.99, the Party Pass 19.99 a year at launch, and a weekend pass 4.99 (every game for three days, one payment,
 // no renewal). Keep supabase/functions/party and party-stripe in step with these.
-export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts', 'rps'];   // card and playground classics: free, on their own shelf
+export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'];   // card classics: free, on their own shelf
+// Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
+// on the website ("N party games" counts real games only). Inner Clock left Hot Takes for it.
+export const QUICK = ['rps', 'clock'];
 // Kids' corner (5 Dec, Tom): four short no-reading games for little ones, free, on their own shelf. The paid Kids' Table
 // is held until it has two more real kids' games.
 export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory'];
 // One headline game (Fill in the Funny), light ones (Fact or Fib joined 5 Dec), the classics and the Kids' corner.
-export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...KIDS_CORNER];
+export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
+// What the website counts as a game: everything but the quick games and the Kids' corner fillers.
+export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
@@ -25,7 +30,7 @@ export const PACKS = [
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
-  { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['split', 'story', 'dares', 'topspot', 'clock'] },
+  { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['split', 'story', 'dares', 'topspot'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the website offer today

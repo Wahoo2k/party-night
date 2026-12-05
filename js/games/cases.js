@@ -1,4 +1,4 @@
-// Pick a Case: everybody keeps a numbered safe. The rest are opened a few at a time (players take turns choosing
+// Crack the Safe (was Pick a Case; renamed 5 Dec, Tom): everybody keeps a numbered safe. The rest are opened a few at a time (players take turns choosing
 // which), and after each batch the appraiser slides a written offer across to everyone still holding (5 Dec, Tom:
 // safes and an on-screen appraiser instead of cases and a buyer who phones in). Each player decides in secret:
 // deal, or keep going? At the end every player's own safe is opened.
@@ -9,7 +9,7 @@ import { audPick, audMine, audTally } from './aud.js';
 
 export const meta = {
   id: 'cases',
-  name: 'Pick a Case',
+  name: 'Crack the Safe',
   min: 2,
   max: 12,
   blurb: 'Everybody keeps a safe. The appraiser makes an offer. Deal, or keep going?',
@@ -154,18 +154,18 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 const money = n => n.toLocaleString();
 export function narration(s) {
   switch (s.phase) {
-    case 'pick': return 'Welcome to Pick a Case!';   // 5 Dec: safes and an appraiser; lines about them wait for a recording run
-    case 'offer': return '';
+    case 'pick': return 'Everybody keeps one safe. The rest get opened, one at a time, and the appraiser makes offers.';   // no game name: it may be renamed (5 Dec)
+    case 'offer': return ['The appraiser has an offer.', 'An offer just came in from the appraiser.', 'The appraiser slides over an offer.'][s.round % 3];
     case 'dealt': return s.took.length === 0 ? 'No deal! Everybody keeps going.' : holders(s).length === 0 ? 'Everybody has sold. Let\'s see what you gave up.' : s.took.length === 1 ? 'Somebody took the money.' : 'Some of you took the money.';
-    case 'finale': return '';
-    case 'over': return 'That\'s the end of Pick a Case!';
+    case 'finale': return s.fi <= 0 ? 'Time to open your own safes.' : '';
+    case 'over': return 'That\'s the end of Crack the Safe!';
   }
   return '';
 }
 
 export function cue(s) {
   switch (s.phase) {
-    case 'pick': return { sound: 'join', wait: 900, title: 'Pick a Case', sub: 'Everybody keeps one' };
+    case 'pick': return { sound: 'join', wait: 900, title: 'Crack the Safe', sub: 'Everybody keeps one' };
     case 'offer': return { sound: 'drumroll', wait: 2000, title: 'The Appraisal', sub: `${money(s.offer)} points`, tone: 'night' };
     case 'dealt': return { sound: s.took.length ? 'safe' : 'vote', wait: 500 };
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Biggest winner takes it', tone: 'dawn', fx: 'confetti' };

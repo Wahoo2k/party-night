@@ -142,6 +142,8 @@ function render(v) {
   document.body.classList.toggle('ingame', inGame);
   { const hold = v.phase === 'lobby' && !!v._noTv; if (hold !== tvHold) { tvHold = hold; tvBox(); } }   // with no TV, its picture is only worth the space once a game is on
   document.body.dataset.theme = inGame ? v._theme || '' : '';
+  document.body.classList.toggle('calm', !!v._calm);   // Less motion, set on the TV (5 Dec)
+  document.body.classList.toggle('noclock', !!v._noclock);   // No timers: this screen waits for everyone (5 Dec)
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
   if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? `url(art/${v.game}.jpg)` : 'none'); }
@@ -465,14 +467,14 @@ function partyBits(v, wrap) {
 // for a loss, a long gold pulse for the night's winner. Opacity only (cheap on any phone); off with reduced motion.
 let lastTeamFlash = 0, hadSock = false;
 function teamFlash(f) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   document.querySelector('.teamflash')?.remove();
   const el = document.createElement('div'); el.className = 'teamflash'; el.setAttribute('aria-hidden', 'true'); el.style.setProperty('--c', f.c);
   el.innerHTML = `<b>${esc(f.label || '')}</b>`;
   document.body.append(el); buzz([120, 80, 120, 80, 200]); setTimeout(() => el.remove(), 2800);
 }
 function roomGlow(kind) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
   document.querySelector('.roomglow')?.remove();
   const el = document.createElement('div'); el.className = 'roomglow ' + kind; el.setAttribute('aria-hidden', 'true');
   document.body.append(el); setTimeout(() => el.remove(), kind === 'win' ? 3400 : 1300);

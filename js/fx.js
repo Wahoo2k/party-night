@@ -1,7 +1,7 @@
 // Little celebrations on the TV, in the spirit of platform games (Tom, 30 Nov): points you can see, a hype meter the
 // room fills with reactions, prize hats. Our own look and sounds; nothing from any other game.
 
-const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = () => (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'));
 
 // Plays a class's animation again without forcing a layout: the class comes off now and back on two frames later.
 // (The old way, remove + read offsetWidth + add, made the onn TV lay out the whole screen each time: 20-50 ms, 5 Dec.)

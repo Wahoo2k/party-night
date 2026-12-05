@@ -5,7 +5,7 @@
 // answers in a row.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
-import { EASY, MEDIUM, HARD } from './ladder-bank.js';
+import { EASY, MEDIUM, HARD, usIdx } from './ladder-bank.js';
 
 export const meta = {
   id: 'survive',
@@ -30,7 +30,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'survive', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     lives: Object.fromEntries(players.map(p => [p.pid, LIVES])), streak: {},
-    decks: prev?.decks || BANK.map(b => shuffle(b.map((_, i) => i), rnd)),
+    decks: prev?.decks && !opts.noUS ? prev.decks : BANK.map(b => shuffle(usIdx(b, opts.noUS), rnd)), noUS: !!opts.noUS,
     max: opts.short ? 8 : opts.long ? 18 : 12, n: 0, q: null, picks: {}, result: null, settled: false, settleAt: 0, bonus: null,
     phase: 'question', deadline: 0,
   };
@@ -40,7 +40,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const alive = s => s.players.filter(p => s.lives[p.pid] > 0).map(p => p.pid);
 function ask(s, now, rnd) {
   s.n++; const lv = levelOf(s.n);
-  if (!s.decks[lv].length) s.decks[lv] = shuffle(BANK[lv].map((_, i) => i), rnd);
+  if (!s.decks[lv].length) s.decks[lv] = shuffle(usIdx(BANK[lv], s.noUS), rnd);
   const [q, right, ...wrong] = BANK[lv][s.decks[lv].shift()];
   const options = shuffle([right, ...wrong.slice(0, 3)], rnd);
   s.q = { q, options, answer: options.indexOf(right) };
