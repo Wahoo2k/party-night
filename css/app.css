@@ -4632,3 +4632,6 @@ body[data-game=rps]:not(.phone),.pvbox[data-game=rps]{--panel:#330f1a;--line:#e9
 .pvstage[data-game=rps],body.phone[data-g=rps]{--panel:#330f1a;--line:#e94979;--moon:#89dafa;--dim:#ebcbd5}
 .tcard.tg-rps h2{color:#89dafa}.ceremony[data-game=rps] h2,.standings[data-game=rps] h2{color:#89dafa}
 /* LOOKS:END */
+/* The chooser's "Waiting for the first player…" pulse made the onn TV restyle the whole menu every frame (8 s idle:
+   479 restyles, main thread 31% busy; without it 8 restyles, 13%). It holds still in Smooth mode (5 Dec). */
+body.lite .jwait{animation:none!important}
