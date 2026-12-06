@@ -2614,5 +2614,12 @@ Up, Show of Hands with the Room Meter round. Several scripts that only printed n
 - Download path changed from the 5 Dec one: Canva cools down after every call, so instead of making a design and
   exporting it, the generated picture is saved straight from its Canva media page in Tom's Chrome (1599×1205), then
   resized here to 1200 wide, JPEG under 300 KB. Half the Canva calls per picture.
-- Checkpoint pushes during the run; the count and anything dropped are in the closing line below.
+- **Result: 39 new pictures, cap-19 to cap-57** (Caption This now has 57, about 13 games before one comes back).
+  One scene dropped: the tiny dog walking a large man (both tries drew the man on all fours with the leash at his neck,
+  wrong for a family game). Four came out with words or numbers on a second look and were redrawn once (goat's
+  newspaper, wizard's clock and book, mosh-pit amplifiers) and the redraws kept. Small touch-ups by hand: a sparkle
+  mark in a corner (cap-35), a signature-like squiggle (cap-49), lettering on two amp heads (cap-46) and on the
+  conductor's score (cap-56), all painted out. Every picture 1200×904, 220–305 KB.
+- Checked: each picture looked at full size and zoomed into anything that could be lettering; all tests.
+  **Not checked: on the TV or a phone**, or how players caption them.
 - 6 Dec, full-room pass (every game at its largest size; 42 of 64 played so far): **Bingo with more than 12 players** put three people who never won on the podium and gave everyone the night points (the shell read winners from the 12 score chips; the game now hands over everyone's bingos). **A game where nobody scored** no longer gives every player a win. **Show of Hands' Most Likely To** with 20 players drew 20 bars and shrank the screen to a strip: the eight most-voted names now. **Estimate & Bet's guesses** ran off the right edge at 20 players; they wrap. **Deep Cut's dig** shows faces only past eight players (names ran into each other). **The launcher's row of players** was cut mid-face with its "+10" off the screen in a full room; it is measured again once the faces have their size. Checked: all tests; "Final scores" drawn for 10 and 20. The others are being seen in the next play-throughs.

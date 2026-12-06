@@ -49,6 +49,22 @@ export const PICS = [
   ['cap-39', 'a proud chef wheeling in a towering wedding cake that is tipping over, the bride, groom and guests frozen mid-gasp'],
   ['cap-40', 'an astronaut in a full spacesuit at a laundromat, studying a single sock'],
   ['cap-41', 'an old lighthouse keeper in oilskins, arms folded, watching a giant rubber duck ride a huge storm wave'],
+  ['cap-42', 'a cool penguin in sunglasses on a poolside lounger sipping iced water while the sunburnt guests around it melt'],
+  ['cap-43', 'a stage magician hauling a bewildered accountant, calculator and ledger in hand, out of a top hat'],
+  ['cap-44', 'a giraffe in a bow tie sitting in a cinema with a tub of popcorn, everyone in the rows behind leaning to see past its neck'],
+  ['cap-45', 'a viking longship full of grim, soapy vikings being dragged through an automatic car wash'],
+  ['cap-46', 'a serene grandmother knitting a long pink scarf in an armchair in the middle of a heavy-metal mosh pit'],
+  ['cap-47', 'a solemn dog in a collar and tie at a job interview, a stack of chewed-up papers on the desk in front of it'],
+  ['cap-48', 'a melting snowman in sunglasses under a beach umbrella, fanning himself and looking worried'],
+  ['cap-49', 'an elephant playing hide-and-seek with children in a park, "hiding" behind a thin lamp post'],
+  ['cap-50', 'an ordinary middle-aged man in a red cape, its tail caught in a revolving door, while a doorman watches'],
+  ['cap-51', 'an old man scratching his head over a park chess table while the pigeon opposite has taken almost all his pieces'],
+  ['cap-52', 'a smiling bride and groom cutting a tall wedding cake with a chainsaw while the guests calmly applaud and sip champagne'],
+  ['cap-53', 'an exhausted mountain climber reaching a snowy summit and finding a lit-up drinks vending machine there'],
+  ['cap-54', 'a ghost at a clothes-shop fitting room while the clerk holds up a plain white sheet with two eye holes on a hanger'],
+  ['cap-55', 'a cow lying on a therapist\'s couch while the therapist in his armchair takes notes'],
+  ['cap-56', 'a whole formal orchestra playing kazoos while one sweating violinist plays in deadly earnest'],
+  ['cap-57', 'a frog in a suit and tie giving a speech from a birch-stump lectern on a lily pad to a pond full of frogs'],
 ];
 // Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
