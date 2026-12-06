@@ -33,6 +33,13 @@ Add an entry there for anything you ship.
   `page` = 'flag <phase> r<round>'; read them on the admin page or `party.events where kind='report'`.
 - After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a
   time from `js/games/list.js`; a test fails if it is stale).
+- Phone screens follow DESIGN.md rules 11–17 (read at the top, tap at the bottom; nothing floats over the game; one
+  message; 44 px buttons; header below the notch; lobby order; give way before scrolling). They are shared
+  (`fitReach`, `afterRender`, `polish` in js/play.js; the last blocks of css/app.css): fix a phone layout problem
+  there, not in one game. After changing a phone screen: `node tools/phoneshots.mjs /tmp/shots <id...>` (local server;
+  a picture of every step at 390×844 with the notch's numbers in, measurements in `<id>.json`) and look at the pictures.
+- A push takes three to five minutes to reach couchcommotion.com. "Live" means seen there (fetch a small changed file
+  with a new `?v=`), not just pushed.
 - Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server.
 - Per-game looks: `python3 tools/looks.py`. Pin Drop map: `node tools/worldmap2.mjs <data dir> js/games/worldmap.js`.
 - Narration list: `node test/narration-script.mjs` (about 8 minutes), then `git checkout audio/manifest.json`, commit
