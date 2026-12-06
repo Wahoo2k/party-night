@@ -5201,3 +5201,32 @@ body.phone .tdminus,body.phone .tdall{min-width:44px;min-height:44px}
 body.phone.ingame .panel.tight .opts .opt,body.phone.ingame .panel.tight .opts button{min-height:46px;padding-block:6px;margin-block:4px}
 body.phone.ingame .panel.tight .luitem{padding-block:4px}
 body.phone.ingame .panel.tight .lulist{gap:5px}
+/* The podium's heading sat under the caption strip ("That's the game!" printed over "And the winner is…", play-through 5 Dec):
+   the whole ceremony starts below it. */
+.ceremony{padding-top:calc(8*var(--vh,1vh));box-sizing:border-box}
+/* Bingo on a short phone: the BINGO! button sat below the fold under a five-row card of square cells (play-through, 5 Dec).
+   The card gives way first: wider-than-tall squares and a slimmer button. */
+body.phone .panel.tight .bsq{aspect-ratio:1/.84}
+body.phone .panel.tighter .bsq,body.phone .panel.tightest .bsq{aspect-ratio:1/.72}
+body.phone .panel.tight .buzz.bingo{padding:12px 0;margin:8px 0;font-size:30px}
+body.phone .panel.tight .bcard-head b{font-size:19px}
+/* Letter Lists: the category tabs on the judging screen were 35 px tall (rule 14). */
+body.phone .lltabs .chip{min-height:44px}
+/* Mystery Manor's last screen: who was accused and what everyone scored, as rows that can be read from the couch
+   (play-through, 5 Dec: the shared score-chip styles had turned it into a stack of tiny lines). */
+.mmvotes{display:grid;gap:6px;margin:8px auto 0;max-width:820px}
+.mmv{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:6px 14px;border-radius:12px;background:#2a1d3a;text-align:left;font:800 clamp(18px,calc(1.9*var(--vw,1vw)),32px) Outfit,sans-serif}
+.mmv i{font-style:normal;display:grid;place-items:center;width:clamp(34px,calc(3.6*var(--vw,1vw)),58px);aspect-ratio:1;border-radius:50%;background:var(--pc,#3a2a50);overflow:hidden}
+.mmv i img{width:100%;height:100%}
+.mmv small{font-weight:600;opacity:.8;font-size:.7em}
+.mmv em{font-style:normal;color:var(--moon,#99fa89);min-width:3ch;text-align:right}
+/* The podium with awards or a photo finish ran off the top and bottom of the screen (play-through, 5 Dec: Pin Drop with
+   three awards). The podium gives back the room it frees when it shrinks, the awards sit closer, and "Photo finish!"
+   takes a small line of its own. */
+.ceremony.hasawards{gap:calc(1.5*var(--vh,1vh))}
+.ceremony.hasawards .cpods{margin-bottom:calc(-8*var(--vh,1vh))}
+.cawards{gap:calc(.8*var(--vw,1vw));margin-top:calc(1*var(--vw,1vw))}
+.caward{padding:calc(.5*var(--vw,1vw)) calc(1.2*var(--vw,1vw))}
+.ceremony.photo h2::after{display:block;font-size:.5em;margin-top:.15em}
+.ceremony.hasawards{justify-content:flex-start}
+.ceremony.hasawards h2{font-size:clamp(32px,calc(4.4*var(--vw,1vw)),72px)}

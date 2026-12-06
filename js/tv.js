@@ -204,7 +204,22 @@ function ensureFaces() {
 // (?standgap=<seconds> sets the wait; the ?local=1 test mode shows none unless it is given, so tests run undisturbed.)
 const sq = new URLSearchParams(location.search), STAND_GAP = (+sq.get('standgap') || (sq.has('local') ? 1e9 : 70)) * 1000, STAND_MS = 5000;
 let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
-const sortedStand = () => { const l = standList(); return l ? [...l].sort((a, b) => b.score - a.score) : null; };
+// Hearts is won by the lowest score (meta.lowWins): its final count-up, the places on phones and the photo finish all
+// read upside down before (play-through, 5 Dec: the winner's phone said "4th of 4").
+const lowWins = () => !!game().meta.lowWins;
+const ahead = (a, b) => (lowWins() ? a < b : a > b);   // is score a better than score b?
+const sortedStand = () => { const l = standList(); return l ? [...l].sort((a, b) => (lowWins() ? a.score - b.score : b.score - a.score)) : null; };
+// The final order for the podium and the end screen. Games with no score chips along the bottom (the card tables:
+// Blackjack, Go Fish) ended with no podium at all (play-through, 5 Dec); they use the game's own ranking.
+const endList = () => {
+  if (!host.state) return null;
+  let sc; try { sc = game().tvView(host.state, Date.now()).scores; } catch { sc = null; }
+  // The game's own order first (Hearts ranks lowest first; sorting by points put its loser on top of the end screen).
+  if (!Array.isArray(sc) || sc.length < 2 || !sc[0]?.name || game().meta.teams) return sortedStand();
+  const out = sc.map(p => { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return { name: p.name, score: k ? p[k] : 0, label: typeof p.label === 'string' ? p.label : k ? p[k].toLocaleString() : '' }; });
+  const up = out.every((r, i) => !i || r.score >= out[i - 1].score), down = out.every((r, i) => !i || r.score <= out[i - 1].score);
+  return up || down ? out : out.sort((a, b) => b.score - a.score);   // a list in no order at all is sorted, best first
+};
 let preOver = {};
 // "Final scores": everyone's score counts up from where it stood before the last move to where it ended. Returns how
 // long it runs (0 when nothing changed at the very end).
@@ -309,10 +324,11 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = host.gameId !== 'imposter' && !game().meta.teams && !coopOn() ? sortedStand() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
+  const sl = host.gameId !== 'imposter' && !game().meta.teams && !coopOn() ? endList() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
+  const rk = i => top.findIndex(p => lab(p) === lab(top[i])) + 1;   // tied players share a step here too (play-through, 5 Dec: a tie for first showed one of them on the second step)
   const tp = !top.length && game().meta.teams ? teamPods(tvView()) : null;
-  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${i + 1}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${i === 0 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${i + 1}</em></div>`; }).join('')}</div>` : '';
+  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${rk(i)}</em></div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
   const recapBtn = (host.tally?.games.length || 0) >= 2 ? '<button class="endcard" data-host="recap"><span class="aart all">🎬</span><span class="atext"><small>The night so far</small><b>Recap</b></span></button>' : '';
   const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
@@ -453,6 +469,7 @@ function autoNext() {
   const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q].join('|');
   if (key !== auto.key) { const words = app.querySelector('.stage .panel')?.textContent.length || 0; auto = { key, quiet: 0, at: Date.now() + Math.min(14000, 6500 + Math.max(0, words - 120) * 30) * (host.settings.relaxed ? 1.5 : 1) }; }
   if (beats.last) auto.at = Math.max(auto.at, beats.last + 3500);
+  if (document.getElementById('bigreveal')) auto.at = Math.max(auto.at, Date.now() + 2500);   // a full-screen reveal is still up (or waiting to be turned)
   if (co.box) auto.at = Math.max(auto.at, co.start + co.total + 2500);   // nor before the answer cards have played   // never move on before the reveal has finished
   const left = Math.ceil((auto.at - Date.now()) / 1000);
   btn.dataset.count = Math.max(0, left);
@@ -685,30 +702,36 @@ function spotDim() {
 // random from the real phones in the room, holds a button on their phone for about a second to turn it. Nobody holds
 // within 9 s and it turns by itself. Not for the quick back-to-back reveals, the
 // website demo, or a table of bots.
-let revealHold = null;
+let revealHold = null, revealShown = 0;
+const HOLD_MAX = 9000;
 function holdReveal(box, st) {
   const real = host.players.filter(p => !p.bot && !String(p.pid).startsWith('bot-'));
   if (st.classList.contains('quick') || DEMO || !real.length || (tq.has('local') && !tq.has('autoplay') && !tq.has('hold'))) return false;
   const p = real[Math.floor(Math.random() * real.length)];
-  revealHold = { pid: p.pid, name: p.name, box, q: (st.querySelector('.ipq')?.textContent || 'Reveal').slice(0, 40) };
+  revealHold = { pid: p.pid, name: p.name, box, q: (st.querySelector('.ipq')?.textContent || 'Reveal').slice(0, 40), at: Date.now(), state: host.state };
+  // The game's clocks wait while the card is face down (play-through, 5 Dec: Act Natural moved on to the next round, and
+  // to the podium, with the card never turned), and phones show "Watch the TV" instead of the result (partyFor).
+  shiftTimes(host.state, HOLD_MAX);
   box.classList.add('held');
   st.insertAdjacentHTML('beforeend', `<p class="ipholdme"><i class="sfmini" data-face="${esc(p.name)}"></i><span><b>${esc(p.name)}</b>, hold the button on your phone!</span></p>`);
   document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
   if (sfx.on) play('drumroll');
   lastSent = {}; sendViews(true);
-  revealHold.timer = setTimeout(releaseReveal, 9000);
+  revealHold.timer = setTimeout(releaseReveal, HOLD_MAX);
   return true;
 }
 function releaseReveal() {
   const h = revealHold; if (!h) return;
   revealHold = null; clearTimeout(h.timer);
+  if (h.state && h.state === host.state) shiftTimes(host.state, -Math.max(0, HOLD_MAX - (Date.now() - h.at)));   // give back the part of the wait that wasn't used
   const box = h.box; box.classList.remove('held'); box.classList.add('go');
   const card = box.querySelector('.ipreveal.big .ipcard'), stamp = box.querySelector('.ipreveal.big .ipstamp');
   if (card) card.style.animation = 'ipflip 1s .15s cubic-bezier(.5,0,.3,1.2) both';
   if (stamp) { stamp.style.animationDelay = '1.25s'; stamp.style.animationPlayState = 'running'; }
   if (sfx.on) { play('whoosh'); setTimeout(() => play('stamp'), 1250); }
   setTimeout(() => box.remove(), 4200);
-  lastSent = {}; sendViews(true);
+  lastSent = {}; sendViews(true);   // the picked phone loses its button now; the result reaches phones when the card has turned
+  revealShown = Date.now() + 1500; setTimeout(() => { lastSent = {}; sendViews(true); }, 1550);
 }
 // A game's own overlay outside the game screen asks for its characters with this event (Last One Standing's lost lives).
 document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', 'sad'); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
@@ -981,11 +1004,11 @@ function trackScores() {
     // A score that lands on 67 (or 670, 6,700...): the six-seven moment, now and then, at most once a game (2 Dec, Tom).
     if (SLANG && lastScore[p.pid] !== undefined && row.score !== lastScore[p.pid] && isSixSeven(row.score) && !sixSeven.done && !host.state?.sixSevenDone && Math.random() < 0.4) { sixSeven.done = true; setTimeout(() => sixSevenMoment(p.name), 1400); }
     lastScore[p.pid] = row.score;
-    if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => x.score > row.score).length + 1, of: list.length, score: row.score };   // shown on the idle phone
+    if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, score: row.score };   // shown on the idle phone
     // Tied players share a place (review 5 Dec: the TV said "dead heat" while a phone said 2nd); a game where nobody
     // pulled ahead tells every phone so instead of crowning each of them "1st with 0 points".
     if (over && !coopOn() && host.gameId !== 'imposter') places[p.pid] = list.some(x => x.score !== list[0].score)
-      ? { n: list.filter(x => x.score > row.score).length + 1, of: list.length, ...(list.filter(x => x.score === row.score).length > 1 ? { tie: true } : {}) }
+      ? { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, ...(list.filter(x => x.score === row.score).length > 1 ? { tie: true } : {}) }
       : { even: true, ...(list[0].score ? {} : { zero: true }) };
   });
 }
@@ -996,7 +1019,7 @@ function checkFinal() {
   finalRound = !!(r && r[1] > 2 && r[0] === r[1] && host.state.phase !== 'over');
   document.body.classList.toggle('finalround', finalRound);
   document.body.classList.toggle('finaldouble', finalRound && game().FINAL === 2);
-  if (host.state && /^final/.test(host.state.phase) && !host.comeback && !finalSaid) { finalSaid = true; setTimeout(offerComeback, 3000); }   // games with their own final (Fill in the Funny, Trivia, Spin & Solve)
+  if (host.state && /^final/.test(host.state.phase) && ['funny', 'trivia', 'spin'].includes(host.gameId) && !host.comeback && !finalSaid) { finalSaid = true; setTimeout(offerComeback, 3000); }   // games with their own final (Fill in the Funny, Trivia, Spin & Solve)
   if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); }
 }
 
@@ -1226,7 +1249,7 @@ function announce() {
   stopAmbient();
   // At game over the winners' ceremony brings its own drumroll and music, so the game's own end fanfare is left out
   // (Tom's flag, 1 Dec: lots of overlapping music at the end of Fill in the Funny).
-  const willCeremony = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (sortedStand() || game().meta.teams);
+  const willCeremony = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || game().meta.teams);
   if (c && sfx.on) {
     if (c.sound && !willCeremony) play(vary(c.sound, c.title));
     if (c.after) setTimeout(() => play(vary(c.after)), c.wait - 500);
@@ -1237,7 +1260,7 @@ function announce() {
   // Game over with a score table: the shared winners' ceremony replaces the game's own title card.
   // First the last points land: a short "Final scores" count-up (Tom, 30 Nov: a big last roll jumped straight to the
   // winner), then the ceremony.
-  const ending = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (sortedStand() || game().meta.teams);
+  const ending = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || game().meta.teams);
   if (ending) {
     const wait = finalCount();
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
@@ -1583,7 +1606,7 @@ function ceremony() {
   // Photo finish: the top two within a whisker get a slow-motion zoom and a second drumroll first.
   const num = p => { const k = ['score', 'chips', 'hearts', 'books'].find(x => typeof p[x] === 'number'); return k ? p[k] : null; }, a0 = num(list[0]), a1 = list[1] ? num(list[1]) : null;
   const none = flat && a0 === 0;   // nobody scored at all: no gold podium and no "dead heat" (review, 5 Dec)
-  const photo = !tie && a0 > 0 && a1 !== null && a1 > 0 && (a0 - a1) / a0 <= 0.05, PF = photo ? 2200 : 0;
+  const photo = !tie && a0 > 0 && a1 !== null && a1 > 0 && Math.abs(a0 - a1) / Math.max(a0, a1) <= 0.05, PF = photo ? 2200 : 0;
   countNight();
   const aw = (host.awards || []).filter(a => host.players.some(p => p.name === a[1])), LONG = aw.length ? 9500 + aw.length * 1100 : 0;
   el.innerHTML = `<h2>${none ? 'Nobody scored this time' : flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div><em class="awpt">+1 tonight</em></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
@@ -2620,10 +2643,11 @@ function partyFor(pid) {
   if (!p) return out;
   if (roundWins[pid]) out._win = roundWins[pid];
   if (revealHold?.pid === pid) out._revealHold = revealHold.q;
+  if (revealHold || Date.now() < revealShown) out._revealWait = 1;
   if (host.teamFlash && Date.now() - host.teamFlash.id < 8000) out._teamFlash = host.teamFlash;
   if (host.sock === p.name && host.settings.sock !== false) out._sock = 1;
   if ((fire[p.name] || 0) >= 3) out._fire = fire[p.name];
-  if (host.comeback?.pid === pid && !host.comeback.done) out._comeback = { leader: host.comeback.leaderName };
+  if (host.comeback?.pid === pid && !host.comeback.done && host.state?.phase !== 'over') out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);
   if (badgeNews[pid]) out._badge = badgeNews[pid];
   if (!host.state) out._kid = !!p.kid;

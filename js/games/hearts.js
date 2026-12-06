@@ -11,6 +11,7 @@ export const meta = {
     { phase: 'trick', text: 'Every heart you take is a point, and the Queen of Spades is thirteen. Points are bad.' },
     { phase: 'play', text: 'Lowest score wins. One twist: take every point card in a hand, and the points go to everyone else instead.' },
   ],
+  lowWins: true,   // the shell ranks players lowest first (podium places on phones, the final count-up)
   standings: false,   // lowest score wins here, so the shared standings screen would read upside down
   id: 'hearts',
   name: 'Hearts',
