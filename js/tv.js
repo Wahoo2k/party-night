@@ -2942,7 +2942,7 @@ setInterval(holdBar, 1000);
 // that only show something (a reveal, reading a clue, scores), where the clock running out is just the show moving on.
 // Screens that only show something even though their names don't say so (checked game by game, 30 Nov).
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
-  haunted: ['basement'], hearts: ['trick'], potato: ['boom', 'live'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
+  haunted: ['basement'], hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
   mystery: ['act'], crowd: ['faceoff', 'play', 'steal'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.

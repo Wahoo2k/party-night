@@ -2822,3 +2822,28 @@ The ten choices in project doc `claude/15-play-through-2026-12-06.md`. Each was 
 - **Left as they are, on purpose**: the six games with their own ending instead of a podium (Imposter, Werewolf, Quick
   Night, Inside Job, Mystery Manor, Bomb Squad). The night voice's banter was already recorded this morning by the
   host-lines session, so nothing was recorded here.
+
+## 6 Dec 2026, about 18:15: A to Boom, "Does it fit?" (Tom: "should we have a list of potential answers? My kids would just put random words in there"; he picked option 1 of three)
+- **Answer lists for every category**: new `js/games/potato-words.js`, 7,834 answers over 239 of the 248 categories
+  (about 33 each; the first 53 categories have 60 to 150, the narrow ones 10 to 30). Written by Claude from general
+  knowledge and not checked against a source. Loaded on the TV when a game starts, never on phones. The bots' short
+  lists, words two or more TVs let stand (the server bank) and words this TV's rooms have voted in (kept on the TV,
+  `pg-boom-ok`) count as on the list too. Plurals, "a/the", spacing and one slip of the thumb (two in long words) match.
+- **A word on the list goes straight through. Any other word is put to the room**: the fuse stops, the TV shows the
+  word and "Does it fit?", every other phone gets ✓ Fits / ✗ Doesn't fit (8 s, or as soon as everyone has voted).
+  More "doesn't" than "fits": struck, a fine of half the letter's points, and the same player keeps the bomb on the
+  same letter with the fuse where it stopped (never under 5 s). A tie or silence lets it stand, so one sibling can't
+  strike a good answer alone. Players who are out for the round vote too.
+- **Not questioned** (anything goes): Names for a pet, Names for a boat, Made-up superhero names, Action words; these
+  keep the old "Doesn't fit" call-out button, which is gone everywhere else. "Words with double letters" is checked by
+  rule. Movies & TV shows, Famous people, Brands, Songs & bands have only the bots' 22 to 25 answers, so most answers
+  there go to the room.
+- The 🤔 "new one on us" mark is gone (the room check replaces it). Bots answer from the big lists too, so they now
+  play all categories instead of going out at once in the ones with no bot list; in a vote they say "fits" 85% of the time.
+- No new host lines: the check is a sound and words on the screen. How-to has one more line. `REV` bumped.
+- **Checked:** all 85 unit tests (new `test/potato-check.test.js`: matching, strike, tie, silence, 30 whole bot games);
+  new `test/potato-e2e.mjs` with three phones in a browser (struck, voted in, straight through); TV at 960×540 and phones
+  at 390×844 looked at (two buttons 50 px tall on one line, no scrolling); `tools/phoneshots.mjs potato`.
+- **Not checked:** a real TV or phone; how often good answers get put to the room in the narrow categories (the lists
+  there are short); smaller phones than 390×844. During the vote the score row sits beside the panel, not under it as
+  during a turn.

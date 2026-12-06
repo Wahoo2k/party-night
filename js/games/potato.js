@@ -12,18 +12,74 @@ import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord, knownWords } from './potato-bots.js';
 
 // The word bank (Tom, 2 Dec: answers like "Jupiter" for a job went through). Words the room let stand are sent to
-// our server after each round (no names); words that two or more TVs have used come back as known. An answer the
-// game has never seen gets a 🤔 on the TV and phones, so the room knows to look at it. The room still decides:
-// nothing is turned down for being new. The TV fills BANK (onTv below); tests and bots leave it empty.
+// our server after each round (no names); words that two or more TVs have used come back as known and count as
+// on the list (see "Does it fit?" below). The TV fills BANK (onTv below); tests and bots leave it empty.
 const BANK = new Map();
 const normW = t => String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 '&.-]/g, '').replace(/\s+/g, ' ').trim();
-export function newToUs(c, text) {
-  const bank = BANK.get(c); if (!bank) return false;   // no bank loaded (tests, offline): never mark
-  const seeds = knownWords(c).map(normW), t = normW(text), singular = t.replace(/(es|s)$/, '');
-  if (bank.size < 40) return false;   // until the room-tested list for this category is big enough, nothing is marked (too many false alarms)
-  return !(bank.has(t) || bank.has(singular) || seeds.includes(t) || seeds.some(w => w.replace(/(es|s)$/, '') === singular));
+export const REV = '2026-12-06-roomcheck';
+
+// ---------- Does it fit? (Tom, 6 Dec: "should we have a list of potential answers? My kids would just put random
+// words in there") ----------
+// Every category has a list of answers the game knows (js/games/potato-words.js, plus the bots' lists, words other
+// TVs let stand, and words this TV's rooms have voted in). A word on the list goes straight through. A word that is
+// not is put to the room for a few seconds: the other phones tap Fits or Doesn't fit. More "doesn't" than "fits" and
+// it is struck: no points, a small fine, and the bomb stays where it is. A tie or silence lets it stand.
+// The lists load on the TV when a game starts (not on phones); until they have, nothing is questioned.
+let LISTS = null;
+const LOCAL = new Map();   // words this TV's rooms voted in, kept on the TV (localStorage), by category
+const compact = t => normW(t).replace(/^(a|an|the|some) /, '').replace(/[^a-z0-9]/g, '');
+const forms = t => { const o = new Set([t, t + 's', t + 'es']); if (t.length > 3 && t.endsWith('s')) o.add(t.slice(0, -1)); if (t.length > 4 && t.endsWith('es')) o.add(t.slice(0, -2)); if (t.endsWith('ies')) o.add(t.slice(0, -3) + 'y'); if (t.endsWith('y')) o.add(t.slice(0, -1) + 'ies'); return o; };
+// One slip of the thumb is still the same word: one letter wrong, missing, extra or swapped (two for long words).
+function near(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j), before = null;
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (before && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, before[j - 2] + 1);
+      cur[j] = d; if (d < low) low = d;
+    }
+    if (low > max) return false;
+    before = prev; prev = cur;
+  }
+  return prev[b.length] <= max;
 }
-export const REV = '2026-12-02-until';
+// Anything goes in these, so nothing is put to the room (the "Doesn't fit" button stays for them).
+const OPEN = new Set(['Names for a pet', 'Names for a boat', 'Made-up superhero names', 'Action words']);
+const sets = new Map();
+function listFor(c) {
+  if (sets.has(c)) return sets.get(c);
+  const all = new Set([...(LISTS?.get(c) || []), ...knownWords(c)].map(compact).filter(Boolean));
+  if (LISTS) sets.set(c, all);
+  return all;
+}
+// true: the game knows it. false: put it to the room. null: no way to tell (lists not loaded, or anything goes).
+export function knows(c, text) {
+  if (!LISTS || OPEN.has(c)) return null;
+  const t = compact(text); if (!t) return false;
+  if (c === 'Words with double letters') return /([a-z])\1/.test(t);
+  const list = listFor(c), extra = [...(BANK.get(c) || []), ...(LOCAL.get(c) || [])].map(compact);
+  if (!list.size && !extra.length) return null;
+  const f = forms(t);
+  if ([...f].some(x => list.has(x)) || extra.some(x => f.has(x))) return true;
+  if (t.length < 5) return false;
+  const max = t.length >= 9 ? 2 : 1;
+  for (const w of [...list, ...extra]) if (w[0] === t[0] && near(t, w, max)) return true;
+  return false;
+}
+export function loadWords() {
+  return (loadWords.p ||= import('./potato-words.js').then(m => {
+    LISTS = new Map(Object.entries(m.LISTS).map(([c, t]) => [c, t.split(',').map(w => w.trim()).filter(Boolean)])); sets.clear();
+    try { for (const [c, ws] of Object.entries(JSON.parse(globalThis.localStorage?.getItem('pg-boom-ok') || '{}'))) LOCAL.set(c, ws); } catch {}
+  }).catch(() => {}));
+}
+function keepLocal(c, text) {
+  const ws = LOCAL.get(c) || []; if (ws.includes(text)) return; ws.push(text); LOCAL.set(c, ws.slice(-200));
+  try { globalThis.localStorage?.setItem('pg-boom-ok', JSON.stringify(Object.fromEntries(LOCAL))); } catch {}
+}
+// A real answer for a test or demo player: the bots' own short lists first, then the big lists once they are in.
+const botPick = (c, letter, used, rnd) => botWord(c, letter, used, rnd) || (() => { const pool = (LISTS?.get(c) || []).filter(w => w[0].toUpperCase() === letter && !used.includes(w.toLowerCase())); return pool.length ? pool[Math.floor(rnd() * pool.length)] : null; })();
 
 export const meta = {
   id: 'potato',
@@ -117,7 +173,8 @@ export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 export const HARD = 'QXZJKVYU';
 // The fuse for a turn: 16 s at A, a little less every letter, never under 6 s; the hard letters get 3 s of mercy.
 export const fuse = i => Math.max(6000, 16000 - i * 450) + (HARD.includes(LETTERS[i % 26]) ? 3000 : 0);
-export const TIMES = { ready: 6000, boom: 3800, roundEnd: 7000 };
+export const TIMES = { ready: 6000, boom: 3800, roundEnd: 7000, check: 8000 };
+export const fine = i => Math.round(pointsFor(i) / 20) * 10;   // a word the room strikes costs half the letter's points
 export const pointsFor = i => 100 + 20 * i;   // an answer at A is worth up to 100, at Z up to 600
 // Faster is worth more (Tom, 1 Dec): the points burn down with the fuse, from full to 40% at the last moment.
 export const worth = (i, left) => Math.round(pointsFor(i) * (0.4 + 0.6 * Math.min(1, Math.max(0, left) / fuse(i))) / 10) * 10;
@@ -133,6 +190,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     cats: (() => { const seen = new Set(prev?.usedCats || []), fresh = [...CATEGORIES.keys()].filter(i => !seen.has(i)); return seasonFirst(shuffle(fresh.length >= ROUNDS ? fresh : [...CATEGORIES.keys()], rnd), WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS); })(),
     r: 0, round: 0, scores: {}, outs: {}, eventId: 0, lastEvent: null,
   };
+  loadWords();
   s.usedCats = [...(prev?.usedCats || []), ...s.cats].slice(-(CATEGORIES.length - ROUNDS));   // categories don't come back until most have been played (TV keeps this across games)
   s.players.forEach(p => { s.scores[p.pid] = 0; s.outs[p.pid] = 0; });
   ready(s, Date.now(), rnd);
@@ -145,7 +203,28 @@ function ready(s, now, rnd) {
   s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
 }
 const holder = s => s.alive[s.turn % s.alive.length];
-function startTurn(s, now) { s.phase = 'live'; s.round++; s.since = now; s.deadline = now + fuse(s.li); }
+function startTurn(s, now) { s.phase = 'live'; s.round++; s.since = now; s.deadline = now + fuse(s.li); s.liveLeft = fuse(s.li); s.check = null; }
+// The word stands: points, and the bomb moves on to the next letter.
+function accept(s, pid, text, pts, now, extra = {}) {
+  s.words.push({ name: nameOf(s, pid), pid, i: s.words.length, text, L: LETTERS[s.li % 26], pts, ...extra });
+  s.scores[pid] += pts;
+  s.li++; s.turn = (s.turn + 1) % s.alive.length; s.lastEvent = 'pass'; s.eventId++;
+  if (s.li >= LETTERS.length) return endRound(s, now);   // all the way to Z: everyone still in survives
+  startTurn(s, now);
+}
+const voters = s => Object.keys(s.scores).filter(p => p !== s.check?.pid);
+// The room has spoken (or the clock ran out): more "doesn't fit" than "fits" strikes the word.
+function settle(s, now) {
+  const c = s.check; if (!c) return;
+  s.check = null;
+  if (c.no.length > c.yes.length) {
+    const cost = fine(s.li);
+    s.words.push({ name: c.name, pid: c.pid, i: s.words.length, text: c.text, L: c.L, pts: cost, struck: true, voted: true });
+    s.scores[c.pid] -= cost;
+    // Same player, same letter, with the fuse where it stopped (never under five seconds).
+    s.phase = 'live'; s.round++; s.since = now; s.liveLeft = Math.max(5000, c.left); s.deadline = now + s.liveLeft; s.lastEvent = 'struck'; s.eventId++;
+  } else accept(s, c.pid, c.text, c.pts, now, { voted: true });
+}
 function boom(s, now) {
   const pid = holder(s);
   s.out = { pid, letter: LETTERS[s.li % 26] }; s.outs[pid]++;
@@ -171,6 +250,13 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     else s.ev = (s.ev || 0) + 1;
     return s;
   }
+  if (a?.type === 'fit' && s.phase === 'check') {
+    const c = s.check;
+    if (!c || pid === c.pid || s.scores[pid] === undefined || c.yes.includes(pid) || c.no.includes(pid)) return s;
+    (a.ok ? c.yes : c.no).push(pid);
+    if (voters(s).every(p => c.yes.includes(p) || c.no.includes(p))) settle(s, now); else s.ev = (s.ev || 0) + 1;
+    return s;
+  }
   if (!a || s.phase !== 'live' || pid !== holder(s) || a.type !== 'answer') return s;
   const bot = String(pid).startsWith('bot-'), text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 30), L = LETTERS[s.li % 26];
   s.reject ||= {};
@@ -182,18 +268,20 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (isRude(text)) return no('Keep it clean-ish.');
   }
   delete s.reject[pid];
-  const pts = worth(s.li, s.deadline - now);
-  s.words.push({ name: nameOf(s, pid), pid, i: s.words.length, text: bot && firstLetter(text) !== L ? `${L}…` : text, L, pts, ...(!bot && newToUs(cat(s), text) ? { odd: true } : {}) });
-  s.scores[pid] += pts;
-  s.li++; s.turn = (s.turn + 1) % s.alive.length; s.lastEvent = 'pass'; s.eventId++;
-  if (s.li >= LETTERS.length) return endRound(s, now), s;   // all the way to Z: everyone still in survives
-  startTurn(s, now);
+  const pts = worth(s.li, s.deadline - now), known = bot ? true : knows(cat(s), text);
+  if (known === false) {   // not a word the game knows for this category: the room decides, and the fuse waits
+    s.check = { pid, name: nameOf(s, pid), text, L, pts, left: s.deadline - now, yes: [], no: [] };
+    s.phase = 'check'; s.round++; s.deadline = now + TIMES.check; s.lastEvent = 'check'; s.eventId++;
+    return s;
+  }
+  accept(s, pid, bot && firstLetter(text) !== L ? `${L}…` : text, pts, now, known === null && !bot ? { free: true } : {});
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ready') { startTurn(s, now); s.lastEvent = 'start'; s.eventId++; }
   else if (s.phase === 'live') boom(s, now);
+  else if (s.phase === 'check') settle(s, now);
   else if (s.phase === 'boom') { if (s.alive.length <= 1) endRound(s, now); else { startTurn(s, now); s.lastEvent = 'again'; s.eventId++; } }
   else if (s.phase === 'roundEnd') { s.r++; if (s.r >= s.cats.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now, rnd); }
   return s;
@@ -226,16 +314,18 @@ export function cueEvent(s) {
   const L = LETTERS[s.li % 26], live = s.phase === 'live';
   if (s.lastEvent === 'pass') return { id: s.eventId, sound: 'ding', say: live ? letterLine(L) : '' };
   if (s.lastEvent === 'struck') return { id: s.eventId, sound: 'buzzer', say: '' };
+  if (s.lastEvent === 'check') return { id: s.eventId, sound: 'rise', say: '' };
   if (s.lastEvent === 'start' || s.lastEvent === 'again') return { id: s.eventId, say: live ? (s.lastEvent === 'again' ? `Still on ${L}.` : letterLine(L)) : '' };
   if (s.lastEvent === 'boom') return { id: s.eventId, sound: 'boom', say: '' };
   return null;
 }
 // Bots: fine early on, shakier further down the alphabet, mostly stumped by the hard letters.
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'check') return v.check && !v.check.mine && !v.check.voted ? { type: 'fit', ok: rnd() < 0.85 } : null;
   if (!(v.phase === 'live' && v.holding && v.held > 1 + rnd() * 2)) return null;
   const miss = HARD.includes(v.letter) ? 0.55 : 0.03 + v.li * 0.012, roll = (((v.round * 31 + v.li) * 9301 + 49297) % 233280) / 233280;   // one roll per turn
   if (roll < miss) return null;
-  const w = botWord(v.cat, v.letter, v.used || [], rnd);   // a real answer (js/games/potato-bots.js); none listed = a miss
+  const w = botPick(v.cat, v.letter, v.used || [], rnd);   // a real answer (js/games/potato-bots.js); none listed = a miss
   return w ? { type: 'answer', text: w } : null;
 }
 
@@ -244,7 +334,8 @@ export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, r: s.r + 1, of: s.cats.length, cat: cat(s), li: s.li, letter: LETTERS[s.li % 26], holder: h ? nameOf(s, h) : '',
     order: s.order.map(pid => ({ name: nameOf(s, pid), out: !s.alive.includes(pid), on: pid === h && s.phase === 'live' })),
-    words: s.words.slice(-7).map(w => ({ name: w.name, text: w.text, L: w.L, odd: !!w.odd, pts: w.pts, struck: !!w.struck, n: (w.nopes || []).length })), since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
+    words: s.words.slice(-7).map(w => ({ name: w.name, text: w.text, L: w.L, pts: w.pts, struck: !!w.struck, voted: !!w.voted, n: (w.nopes || []).length })),
+    check: s.check ? { text: s.check.text, name: s.check.name, in: s.check.yes.length + s.check.no.length, of: voters(s).length } : null, since: s.since, deadline: s.deadline, fuse: s.phase === 'live' ? fuse(s.li) : 0,
     out: s.out ? { name: nameOf(s, s.out.pid), letter: s.out.letter } : null, survivor: s.survivor ? nameOf(s, s.survivor) : null,
     scores: ranking(s).map(r => ({ name: r.name, score: r.score })), eventId: s.eventId, pts: pointsFor(s.li),
   };
@@ -254,7 +345,8 @@ export function phoneView(s, pid, now = Date.now()) {
   const h = holder(s);
   const v = {
     phase: s.phase, round: s.round, cat: cat(s), letter: LETTERS[s.li % 26], li: s.li, holder: h ? nameOf(s, h) : '', holding: s.phase === 'live' && h === pid,
-    alive: s.alive.includes(pid), last: (w => w && { i: w.i, text: w.text, name: w.name, struck: !!w.struck, odd: !!w.odd, mine: w.pid === pid, noped: (w.nopes || []).includes(pid) })(s.words.slice(-1)[0]), used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
+    alive: s.alive.includes(pid), last: (w => w && { i: w.i, text: w.text, name: w.name, struck: !!w.struck, free: !!w.free, mine: w.pid === pid, noped: (w.nopes || []).includes(pid) })(s.words.slice(-1)[0]),
+    check: s.check ? { text: s.check.text, name: s.check.name, mine: s.check.pid === pid, voted: s.check.yes.includes(pid) ? 'yes' : s.check.no.includes(pid) ? 'no' : '' } : null, liveLeft: s.liveLeft || fuse(s.li), used: s.words.map(w => w.text.toLowerCase()), reject: h === pid && s.reject?.[pid] ? s.reject[pid] : null,
     deadline: s.deadline, fuseMs: fuse(s.li), score: s.scores[pid], pts: pointsFor(s.li),
     next: s.alive.length > 1 ? nameOf(s, s.alive[(s.turn + 1) % s.alive.length]) : '',
     out: s.out && s.out.pid === pid && s.phase === 'boom', survivor: s.survivor === pid,
@@ -288,10 +380,11 @@ export function renderTV(v, el) {
   const seats = `<div class="pseats">${v.order.map(p => `<span class="${p.out ? 'out' : ''} ${p.on ? 'on' : ''}">${esc(p.name)}</span>`).join('')}</div>`;
   // Every answer in big letters (Tom, 1 Dec): the latest one large, the ones before it under it.
   const lastW = v.words[v.words.length - 1];
-  const words = v.words.length ? `<div class="plast ${lastW.struck ? 'struck' : ''}" key="${v.words.length}"><b>${esc(lastW.text)}</b><small>${lastW.struck ? `Doesn't fit! −${lastW.pts} for ${esc(lastW.name)}` : `${esc(lastW.name)}${lastW.odd ? ' · <em class="podd">🤔 new one on us: does it fit?</em>' : ''}`}${!lastW.struck && lastW.n ? ` · ${'❌'.repeat(lastW.n)}` : ''}</small></div>${v.words.length > 1 ? `<div class="pwords">${v.words.slice(0, -1).reverse().slice(0, 5).map(w => `<span class="${w.struck ? 'struck' : ''}"><b>${esc(w.L)}</b>${esc(w.text.replace(/^./, ''))}<small>${esc(w.name)}</small></span>`).join('')}</div>` : ''}` : '';
+  const words = v.words.length ? `<div class="plast ${lastW.struck ? 'struck' : ''}" key="${v.words.length}"><b>${esc(lastW.text)}</b><small>${lastW.struck ? `Doesn't fit! −${lastW.pts} for ${esc(lastW.name)}` : `${esc(lastW.name)}${lastW.voted ? ' · <em class="podd">✓ the room says it fits</em>' : ''}`}${!lastW.struck && lastW.n ? ` · ${'❌'.repeat(lastW.n)}` : ''}</small></div>${v.words.length > 1 ? `<div class="pwords">${v.words.slice(0, -1).reverse().slice(0, 5).map(w => `<span class="${w.struck ? 'struck' : ''}"><b>${esc(w.L)}</b>${esc(w.text.replace(/^./, ''))}<small>${esc(w.name)}</small></span>`).join('')}</div>` : ''}` : '';
   let h = '';
   if (v.phase === 'ready') h = `<p class="pkick">Round ${v.r} of ${v.of}</p><h1 class="pcat">${esc(v.cat)}</h1><p class="say">From A to Z. Name something that starts with the next letter before the fuse burns out. Miss it and you're out; the next player takes the same letter.</p>${bombSvg(1, false)}${seats}<button class="btn ghost" data-host="next">Light it</button>`;
   if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${worth(v.li, v.deadline - Date.now())}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
+  if (v.phase === 'check' && v.check) h = `<p class="pkick">${esc(v.cat)}</p><div class="pcheck"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b><h2>Does it fit?</h2><p class="say">Everyone else: vote on your phone. <span class="pcheckn">${v.check.in} of ${v.check.of} in</span></p></div>${ladder}${seats}`;
   if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><div class="kocard"><i class="ipbig" data-face="${esc(v.out.name)}"></i><b>${esc(v.out.name)}</b><span class="kostamp">Out</span></div><h2>${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2></div>${ladder}${seats}`;
   if (v.phase === 'roundEnd') h = `<p class="pkick">${esc(v.cat)}</p><h1 class="win">${v.survivor ? `${esc(v.survivor)} is the last one standing` : 'All the way to Z!'}</h1>${v.survivor ? `<p class="say">+${SURVIVE} for surviving</p>` : ''}${ladder}${words}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h1 class="win">${esc(v.scores[0].name)} wins</h1>${ladder}`;
@@ -324,18 +417,24 @@ export function renderPhone(v, el, send) {
     if (typedFor !== v.round) { typedFor = v.round; typed = ''; turnGot = Date.now(); }
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
       <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Pass it on ▶</button></form>
-      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.fuseMs - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
+      ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.liveLeft - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has the bomb</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : '<p class="say">You\'re out this round. Enjoy the show.</p>'}`;
-    if (v.last && !v.last.mine) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope ${v.last.odd ? 'odd' : ''}"><span>“${esc(v.last.text)}”${v.last.odd ? ' <small>🤔 never seen this one</small>' : ''}</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div><p class="pnopehow">Doesn't belong in the category? Call it out. If half the room agrees, it's crossed out and they lose those points.</p>`;
+    if (v.last && !v.last.mine && (v.last.struck || v.last.free)) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope"><span>“${esc(v.last.text)}”</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div><p class="pnopehow">Doesn't belong in the category? Call it out. If half the room agrees, it's crossed out and they lose those points.</p>`;
+  } else if (v.phase === 'check' && v.check) {
+    h += `<p class="pkick">${esc(v.cat)}</p>`;
+    if (v.check.mine) h += `<div class="pcheckw"><small>You said</small><b>${esc(v.check.text)}</b></div><h2>The room is deciding…</h2><p class="say">If they say it doesn't fit, you keep the bomb and lose a few points.</p>`;
+    else if (v.check.voted) h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>${v.check.voted === 'yes' ? '✓ You said it fits' : '✗ You said it doesn\'t fit'}</h2><p class="say">Waiting for the others.</p>`;
+    else h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>Does it fit?</h2><div class="pfit"><button class="btn" data-fit="1">✓ Fits</button><button class="btn ghost" data-fit="0">✗ Doesn't fit</button></div>`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   clearInterval(phoneTimer);
   const pp = el.querySelector('#ppts');
-  if (pp) phoneTimer = setInterval(() => { if (!pp.isConnected) return clearInterval(phoneTimer); pp.textContent = '+' + worth(v.li, v.fuseMs - (Date.now() - turnGot)); }, 200);
+  if (pp) phoneTimer = setInterval(() => { if (!pp.isConnected) return clearInterval(phoneTimer); pp.textContent = '+' + worth(v.li, v.liveLeft - (Date.now() - turnGot)); }, 200);
   if (v.holding) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+  el.querySelectorAll('[data-fit]').forEach(b => (b.onclick = () => send({ type: 'fit', ok: b.dataset.fit === '1' })));
   el.querySelector('[data-nope]')?.addEventListener('click', e => send({ type: 'nope', i: +e.currentTarget.dataset.nope }));
   const inp = el.querySelector('#pt'), f = el.querySelector('#pf');
   if (inp) {
@@ -352,8 +451,9 @@ export function addPlayer(s, p) { if (s.players.some(x => x.pid === p.pid)) retu
 // ends send the words that stood (typed by people, not struck). Not from test pages or localhost.
 const sentRounds = new Set(), asked = new Set();
 export function onTv(s, ctx) {
-  if (!ctx?.wordsFn || ctx.local) return;
   const c = cat(s);
+  for (const w of s.words || []) if (w.voted && !w.struck && c) keepLocal(c, w.text);
+  if (!ctx?.wordsFn || ctx.local) return;
   if (c && !asked.has(c)) { asked.add(c); ctx.wordsFn({ action: 'list', cat: c }).then(r => { if (Array.isArray(r?.words)) BANK.set(c, new Set(r.words.map(normW))); }).catch(() => asked.delete(c)); }
   if (s.phase === 'roundEnd' && s.words?.length) {
     const key = `${s.cats.join(',')}|${s.r}`, doneCat = c;
