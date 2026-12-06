@@ -90,7 +90,12 @@ async function run(id) {
     }
     await tv.mouse.click(5, 5);
     for (let i = real; i < n; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(100); }
-    await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), id); await tv.waitForTimeout(500);
+    // SIDE=1: Pull It Off first (it starts the all-night side game and returns to the menu), then the game itself.
+    if (process.env.SIDE === '1') { await tv.evaluate(() => document.querySelector('.gcard[data-game=dares]')?.click()); await tv.waitForTimeout(400); await tv.click('[data-host=start]', { timeout: 5000 }).catch(() => r.errs.push('harness: side game Start not clickable')); await tv.waitForTimeout(1500); }
+    const MODE_OF = { midnight: 'werewolf' };   // a game that is a mode of another game's card (Werewolf: Quick Night)
+    if (!await tv.evaluate(g => { const c = document.querySelector(`.gcard[data-game=${g}]`); c?.click(); return !!c; }, MODE_OF[id] || id)) throw new Error('no card for this game in the launcher');
+    if (MODE_OF[id]) { await tv.waitForTimeout(400); await tv.click(`[data-host="mode:${id}"]`); }
+    await tv.waitForTimeout(500);
     const jpg = (p, f) => p.screenshot({ path: `${dir}/${f}.jpg`, type: 'jpeg', quality: 62 }).catch(() => {});
     const snap = async (label, key) => {
       const k = String(r.steps.length).padStart(3, '0');
@@ -104,10 +109,10 @@ async function run(id) {
     const st = () => tv.evaluate(() => { const s = window.__st?.(); if (!s) return { ph: '_none', key: '_none|' + (document.querySelector('.walk,.intro,.introteams,.howto') ? 'intro' : '') };
       const sub = ['round', 'n', 'i', 'k', 'turn', 'q', 'd', 'step', 'act', 'ev', 'hand', 'trick', 'm'].map(f => (typeof s[f] === 'number' || typeof s[f] === 'string') ? s[f] : '').join('.');
       return { ph: String(s.phase), key: s.phase + '|' + sub }; });
-    let last = '', at = Date.now(), shot = false, after = false, lastNext = 0, introShots = 0; const seen = {};
+    let keyAt = Date.now(), last = '', at = Date.now(), shot = false, after = false, lastNext = 0, introShots = 0, lastLong = Date.now(), longShots = 0; const seen = {};
     while (Date.now() - t0 < CAP) {
       const s = await st();
-      if (s.key !== last) { const d = Date.now() - at; if (last && d > 90000) r.slow.push(`${last} ${Math.round(d / 1000)}s`); last = s.key; at = Date.now(); shot = false; after = false; }
+      if (s.key !== last) { keyAt = Date.now(); const d = Date.now() - at; if (last && d > 90000) r.slow.push(`${last} ${Math.round(d / 1000)}s`); last = s.key; at = Date.now(); shot = false; after = false; }
       const el = Date.now() - at;
       if (s.ph === '_none') {   // lobby, team picking, the walkthrough
         if (el > 2500 && introShots < 8 && Date.now() - lastNext > 6000) { lastNext = Date.now(); introShots++; await snap('intro' + introShots, s.key);
@@ -121,6 +126,8 @@ async function run(id) {
         if (s.ph === 'over') { r.over = true; break; } }
       if (shot && el > 2200) for (const { ph } of phones) { await ph.click('#hsok', { timeout: 60 }).catch(() => {}); await ph.click('#rdy', { timeout: 60 }).catch(() => {}); await ph.evaluate(() => window.__auto?.()).catch(() => {}); }
       if (shot && !after && el > 6500 && seen[s.ph] <= 2) { after = true; await snap(s.ph + (seen[s.ph] > 1 ? seen[s.ph] : '') + '-later', s.key); }
+      // A long step whose name never changes (GOAT Toss is one long "turn"): a picture every 45 s all the same.
+      if (shot && Date.now() - lastLong > 45000 && Date.now() - keyAt > 45000 && longShots < 12) { lastLong = Date.now(); longShots++; await snap(`${s.ph}-t${Math.round((Date.now() - t0) / 1000)}`, s.key); }
       if (el > 30000) { const nx = await tv.$('[data-host=next]'); if (nx) { await nx.click().catch(() => {}); r.nexts.push(`${s.key} after ${Math.round(el / 1000)}s`); } else if (el > 120000) { r.errs.push('harness: stuck with no Next at ' + s.key); break; } at = Date.now(); }
       await tv.waitForTimeout(350);
     }
