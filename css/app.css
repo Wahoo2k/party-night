@@ -5273,3 +5273,25 @@ body.onstage[data-game=estimate] .ebslot{flex:0 1 112px}
 /* Less motion gives every change a 1 ms transition, the play area's own size included, so the screen fit measured the
    size from before each try and the game lobby stayed too big, half of it off the screen (play-through, 6 Dec). */
 body.calm #app{transition:none!important}
+
+/* Light It Up, Last Light (6 Dec): what a right answer pays right now, as three steps with the live one lit. */
+.paybar{display:flex;gap:10px;justify-content:center;margin:4px 0 10px}
+.paybar span{font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;min-width:2.6em;padding:8px 14px;border-radius:14px;background:#ffffff14;color:#fff4e066;border:3px solid transparent;text-align:center}
+.paybar span.on{background:#FFC83D;color:#14123A;border-color:#fff4e0;animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}
+.paybar span.gone{text-decoration:line-through;opacity:.45}
+.fx{display:inline-block;font:900 .8em Rubik,Outfit,sans-serif;padding:1px 8px;border-radius:999px;background:#FFC83D;color:#14123A;vertical-align:middle}
+.paynow{margin:2px 0 8px;font-weight:700}
+.paynow b{display:inline-block;font:900 1.5em Rubik,Outfit,sans-serif;padding:0 10px;border-radius:10px;background:#FFC83D;color:#14123A}
+.paynow b.drop{animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}
+/* Last Light on the TV: the box takes the light chase's column for the whole height (it used to sit in the first row
+   only, which pushed the board to the bottom), and the whole panel when there is no board yet (the bets). */
+body.onstage[data-game=spin] .stage .panel>.finalbox{grid-area:wheel;align-self:center;margin:0;padding:18px 20px}
+body.onstage[data-game=spin] .stage .panel>.finalbox:only-child{grid-area:auto;grid-column:1/-1;justify-self:center;max-width:900px;padding:26px 34px}
+body.onstage[data-game=spin] .stage .panel>.finalbox h2{font-size:38px}
+body.onstage[data-game=spin] .stage .panel>.finalbox:only-child h2{font-size:54px}
+body.onstage[data-game=spin] .stage .panel>.finalbox .say{font-size:22px}
+body.onstage[data-game=spin] .stage .panel>.finalbox:only-child .say{font-size:28px}
+body.onstage[data-game=spin] .stage .panel>.finalbox~.pboard,body.onstage[data-game=spin] .stage .panel:has(>.finalbox)>.pboard{align-self:center}
+body.onstage[data-game=spin] .stage .panel:has(>.finalbox){min-height:520px;align-content:center}
+body.onstage[data-game=spin] .stage .panel>.finfo{grid-area:info;align-self:start}
+body.onstage[data-game=spin] .stage .panel>.finfo .roster{justify-content:center;margin:0}

@@ -40,3 +40,12 @@ G.act(w, 'p0', { type: 'guess', text: ans }, t); G.act(w, 'p1', { type: 'guess',
 assert.equal(w.scores.p0 - base.p0, 150); assert.equal(w.scores.p1 - base.p1, 50);
 console.log('fails', fails);
 if (fails) process.exit(1);
+// every answer on every board can be typed as written, single digits included (6 Dec: "8" was refused as too short)
+{
+  let bad = [];
+  for (let qi = 0; qi < QUESTIONS.length; qi++) for (let ai = 0; ai < QUESTIONS[qi].a.length; ai++) {
+    const z = G.setup(ps); z.order[0] = qi; G.act(z, 'p0', { type: 'guess', text: QUESTIONS[qi].a[ai][0] }, Date.now());
+    if (z.guesses.p0?.idx !== ai) bad.push(`${QUESTIONS[qi].q}: ${QUESTIONS[qi].a[ai][0]}`);
+  }
+  assert.deepEqual(bad, []);
+}

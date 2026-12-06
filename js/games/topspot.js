@@ -57,7 +57,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 
 export function cleanGuess(t) {
   const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 30);
-  if (x.length < 2) return { ok: false, why: 'Type an answer.' };
+  if (x.length < 2 && !/^\d$/.test(x)) return { ok: false, why: 'Type an answer.' };   // one digit is an answer: "How many hours of sleep…" has 8, 7, 6 on its board (6 Dec: those could not be guessed)
   if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' };
   return { ok: true, text: x };
 }

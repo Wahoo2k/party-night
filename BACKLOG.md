@@ -2685,3 +2685,35 @@ Tom asked how long he must host a game someone bought. Decision: packs and the b
 - End-of-life plan and running costs: project doc `claude/17-service-promise-2026-12-06.md`.
 - Not a lawyer: the license wording, the three-year promise, the refund-or-keep-playable line and what a Party Pass holder gets if we close mid-year go on the attorney list.
 - Checked: all 80 tests (test/topspot.test.js fails about one run in three with or without this change; not looked into). Not checked: the pages drawn in a browser, the lock screen on a TV.
+
+## 2026-12-06 · Light It Up: the last puzzle is now "Last Light" (Tom, 08:56: "ok - do the first one")
+Tom asked how to remove any likeness to the TV show's bonus round; he chose the rebuild over two smaller changes.
+- **What it is now.** Bets first, as before (any part of your money, or up to $1,000 of house money, before the
+  category shows). Then the board lights itself: one letter (every place it appears) every 3.4 s, in a shuffled order,
+  leaving the last two letters dark, then 9 s more. Each player types one answer on their phone whenever they dare.
+  Locked in during the first third of the lights the bet pays ×3, the middle third ×2, after that ×1. Wrong, or no
+  answer, loses the bet once. Answers stay secret until the reveal (lowest money first); the TV shows who has locked
+  in and at what pay. **Nobody is given a letter and nobody picks one**: the five dealt letters and the three own
+  picks are gone, with their phone screen (`finalPick`).
+- On screen it is "Last Light", not "the final round". The host's recorded bet line still says "The final round!".
+- TV: the box sits in the light chase's column with the pay steps (×3 ×2 ×1, the live one lit), the board beside it,
+  player chips under the board; the bets screen uses the whole panel. (The old final's box sat in one grid row and
+  pushed the board to the bottom.) Phone: the typing box is kept while letters light (`patchPhone`), so the keyboard
+  and what was typed stay; only the pattern and the pay change.
+- A light is an event (a ding), not a new step, so the host does not speak again. Bots answer now and then early and
+  all by the last light. Final puzzles need six different letters or more.
+- How-to text updated. `REV` bumped. `test/spin.test.js` and `test/spin-final-e2e.mjs` rewritten for it.
+- **Host lines:** three new ones are silent until recorded ("Lock in your answer when you dare.", "The board lights
+  itself, one letter at a time.", "The sooner you do, the more your bet pays."); "Here is the puzzle." is already
+  recorded. The record list is rebuilt: 7 lines unrecorded in all (4 are Trivia's), 227 characters. Not recorded: the
+  run needs Tom's yes.
+- **Also fixed, found by a test that failed one run in 25:** Top Spot refused one-digit answers as "too short", so
+  the boards "How many hours of sleep…" and "How many times do you hit snooze…" could not be guessed (8, 7, 6…).
+  A new check types every answer on every board.
+- **Checked:** all 80 unit tests (800 bot games of Light It Up finish); the final in a browser at TV size 960×540 and
+  1280×720 and phones 390×800 and 375×667 (no scrolling; typing kept while three letters lit); `spin-e2e`,
+  `spin-solve-e2e`, `spin-final-e2e`, `topspot-e2e`. No real phone was used.
+- **Not checked:** a real TV; a real phone's keyboard while letters light; the ding by ear; whether 3.4 s a letter feels
+  right to a room (one number, `TIMES.finalLight`).
+- **For the attorney list:** this moves the game away from the show, not toward it. The main game is still "guess
+  letters in a phrase for values", so the whole game still wants the attorney's look. Not legal advice.

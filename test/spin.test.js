@@ -63,7 +63,7 @@ G.act(s2, other, { type: 'solveStart' }, 0); assert.equal(s2.phase, 'solving');
 G.act(s2, other, { type: 'solveSubmit', text: 'zzz' }, 100); assert.equal(s2.phase, 'spin');
 G.act(s2, sp2, { type: 'solveStart' }, 200); G.hostAct(s2, 'next', 300); assert.equal(s2.phase, 'spin', 'host skip = time up');
 assert.equal(G.phoneView(s2, other).noSolve, true);
-// final round: own letters, bets, lowest money revealed first
+// Last Light (6 Dec): bets, then the board lights itself one letter at a time; an early right answer pays more
 {
   const f = G.setup(ps); f.r = f.puzzles.length - 1; f.phase = 'roundEnd'; f.total = { tom: 3000, ann: 0, bob: 1000 };
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalBet'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));
@@ -72,30 +72,39 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   assert.equal(G.phoneView(f, 'ann').maxBet, 1000, 'house money when you have little');
   G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0); G.act(f, 'bob', { type: 'finalBetDraft', amount: 400 }, 0);
   assert.equal(f.phase, 'finalBet');
-  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalPick', 'the clock moves on'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
-  // five letters for everyone (four consonants and a vowel), on the TV board; then three of your own, only on your phone
-  { const L = f.final.shared; assert.equal(L.length, 5); assert.equal(L.filter(l => 'AEIOU'.includes(l)).length, 1); }
-  const A0 = G.PUZZLES[f.fz].a;
-  assert.ok(G.tvView(f).rows.flat().filter(t => /[A-Z]/.test(t.c)).every(t => f.final.shared.includes(t.c)), 'only the shared letters show on the TV board');
-  const free = 'BCDFGHJKLMNPQRSTVWXYZAEIOU'.split('').filter(l => !f.final.shared.includes(l));
-  G.act(f, 'tom', { type: 'finalLetters', letters: [f.final.shared[0], free[0], free[1]] }, 0); assert.ok(!f.final.letters.tom, 'a shared letter is not a pick; three are needed');
-  G.act(f, 'tom', { type: 'finalLetters', letters: free.slice(0, 3) }, 0); assert.deepEqual(f.final.letters.tom, free.slice(0, 3));
-  G.act(f, 'tom', { type: 'finalLetters', letters: free.slice(3, 6) }, 0); assert.deepEqual(f.final.letters.tom, free.slice(0, 3), 'locked is locked');
-  { const mine = [...f.final.shared, ...free.slice(0, 3)], pt = G.phoneView(f, 'tom').pattern; assert.equal(pt, A0.split('').map(c => (/[A-Z]/.test(c) && !mine.includes(c) ? '_' : c)).join(''), 'my three fill in on my phone only'); }
-  assert.ok(G.tvView(f).rows.flat().filter(t => /[A-Z]/.test(t.c)).every(t => f.final.shared.includes(t.c)), "a player's own letters never show on the TV");
-  G.act(f, 'ann', { type: 'finalLetters', letters: free.slice(2, 5) }, 0); assert.equal(f.phase, 'finalPick');
-  G.act(f, 'bob', { type: 'finalLettersDraft', letters: [free[7]] }, 0);
-  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on');
-  assert.equal(f.final.letters.bob.length, 3, 'topped up to three'); assert.equal(f.final.letters.bob[0], free[7], 'what was tapped counts'); assert.ok(f.final.letters.bob.every(l => !f.final.shared.includes(l)));
-  const pv = G.phoneView(f, 'tom'); assert.ok(!pv.pattern.includes('_') || true);
-  const A = G.PUZZLES[f.fz].a;
-  G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, 0); G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, 0); G.act(f, 'bob', { type: 'finalAnswer', text: A }, 0);
+  G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on, straight to the lights: nobody picks a letter'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
+  const A = G.PUZZLES[f.fz].a, distinct = [...new Set(A.replace(/[^A-Z]/g, ''))], n = f.final.seq.length;
+  assert.equal(n, distinct.length - G.LIGHT_KEEP, 'every letter but the last two will light'); assert.ok(f.final.seq.every(l => distinct.includes(l)) && new Set(f.final.seq).size === n);
+  assert.deepEqual(f.guessed, f.final.seq.slice(0, 1), 'one letter is lit to start'); assert.equal(G.tvView(f).final.pays, 3, 'the first third pays triple');
+  assert.ok(!('shared' in G.phoneView(f, 'tom')) && !('myLetters' in G.phoneView(f, 'tom')), 'no letters are given or picked');
+  // a letter lights every TIMES.finalLight; not before
+  const round0 = f.round;
+  G.tick(f, G.TIMES.finalLight - 1); assert.equal(f.final.lit, 1);
+  G.tick(f, G.TIMES.finalLight); assert.equal(f.final.lit, 2); assert.deepEqual(f.guessed, f.final.seq.slice(0, 2)); assert.equal(f.round, round0, 'a light is not a new step: the host does not speak again');
+  assert.equal(G.cueEvent(f).sound, 'ding'); assert.ok(G.phoneView(f, 'tom').pattern.includes(f.final.seq[1]), 'the lit letter shows on the phone too');
+  // tom answers now, wrong; what a bet pays is fixed when the answer is locked
+  const early = G.payAt(f.final.lit, n);
+  G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, G.TIMES.finalLight); assert.equal(f.final.mult.tom, early);
+  G.act(f, 'tom', { type: 'finalAnswer', text: A }, G.TIMES.finalLight); assert.equal(f.final.ans.tom, 'WRONG GUESS', 'one try');
+  assert.equal(G.phoneView(f, 'tom').myMult, early); assert.equal(G.tvView(f).final.locked.find(p => p.name === 'tom').mult, early, 'the TV shows when someone locked in, not what they typed');
+  // ann answers right while it still pays the most; bob waits for the last light
+  G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, G.TIMES.finalLight); const annMult = f.final.mult.ann; assert.equal(annMult, early);
+  let t = G.TIMES.finalLight; while (f.final.lit < n) { t += G.TIMES.finalLight; G.tick(f, t); }
+  assert.equal(G.tvView(f).final.pays, 1, 'the last third pays even money'); assert.equal(f.guessed.length, n); assert.ok(G.tvView(f).rows.flat().some(x => x.hidden), 'the board is never fully lit');
+  t += G.TIMES.finalLight; G.tick(f, t); assert.equal(f.final.lit, n, 'no more lights after the last'); assert.equal(f.phase, 'finalSolve');
+  G.act(f, 'bob', { type: 'finalAnswer', text: A }, t);
   assert.equal(f.phase, 'finalReveal'); assert.deepEqual(f.final.order, ['ann', 'bob', 'tom'], 'lowest money first');
-  assert.equal(f.total.ann, 1000, 'house money won'); assert.equal(f.total.bob, 1000, 'not revealed yet');
-  G.hostAct(f, 'next', 0); assert.equal(f.total.bob, 1400, 'the bet left in the box was won');
-  G.hostAct(f, 'next', 0); assert.equal(f.total.tom, 0, 'bet it all and missed');
+  assert.equal(f.total.ann, 1000 * annMult, 'house money won, times the early pay'); assert.equal(f.total.bob, 1000, 'not revealed yet');
+  G.hostAct(f, 'next', 0); assert.equal(f.total.bob, 1400, 'the bet left in the box was won, at even money');
+  G.hostAct(f, 'next', 0); assert.equal(f.total.tom, 0, 'bet it all and missed: an early wrong answer loses the bet once, not three times');
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'over'); assert.ok(G.narration(f));
-  assert.equal(G.tvView(f).scores[0].name, 'bob');
+  assert.equal(G.tvView(f).scores[0].name, annMult > 1 ? 'ann' : 'bob');
+  // pay steps: thirds of the lights
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => G.payAt(l, 9)), [3, 3, 3, 2, 2, 2, 1, 1, 1]); assert.deepEqual([1, 2, 3, 4].map(l => G.payAt(l, 4)), [3, 3, 2, 1]);
+  // nobody answers: the clock ends it and every bet is lost
+  const g = G.setup(ps); g.r = g.puzzles.length - 1; g.phase = 'roundEnd'; g.total = { tom: 500, ann: 500, bob: 500 };
+  G.hostAct(g, 'next', 0); for (const p of ps) G.act(g, p.pid, { type: 'finalBet', amount: 200 }, 0);
+  assert.equal(g.phase, 'finalSolve'); G.tick(g, g.deadline); assert.equal(g.phase, 'finalReveal', 'time runs out'); assert.ok(Object.values(g.final.done).every(d => !d.right && d.delta === -200));
 }
 // bots and the clock finish whole games
 let fails = 0, prev = null;
