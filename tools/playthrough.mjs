@@ -89,12 +89,15 @@ async function run(id) {
       phones.push({ ph, IT, IB });
     }
     await tv.mouse.click(5, 5);
-    for (let i = real; i < n; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(100); }
     // SIDE=1: Pull It Off first (it starts the all-night side game and returns to the menu), then the game itself.
     if (process.env.SIDE === '1') { await tv.evaluate(() => document.querySelector('.gcard[data-game=dares]')?.click()); await tv.waitForTimeout(400); await tv.click('[data-host=start]', { timeout: 5000 }).catch(() => r.errs.push('harness: side game Start not clickable')); await tv.waitForTimeout(1500); }
     const MODE_OF = { midnight: 'werewolf' };   // a game that is a mode of another game's card (Werewolf: Quick Night)
     if (!await tv.evaluate(g => { const c = document.querySelector(`.gcard[data-game=${g}]`); c?.click(); return !!c; }, MODE_OF[id] || id)) throw new Error('no card for this game in the launcher');
     if (MODE_OF[id]) { await tv.waitForTimeout(400); await tv.click(`[data-host="mode:${id}"]`); }
+    // Bots join after the game is picked: before that the room is capped at the size of whichever game was highlighted.
+    await tv.waitForTimeout(400);
+    for (let i = real; i < n; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(120); }
+    r.joined = await tv.evaluate(() => (document.querySelector('#app')?.innerText.match(/(\d+) players? in/) || [])[1] || null);
     await tv.waitForTimeout(500);
     const jpg = (p, f) => p.screenshot({ path: `${dir}/${f}.jpg`, type: 'jpeg', quality: 62 }).catch(() => {});
     const snap = async (label, key) => {
