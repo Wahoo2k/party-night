@@ -65,6 +65,16 @@ export const PICS = [
   ['cap-55', 'a cow lying on a therapist\'s couch while the therapist in his armchair takes notes'],
   ['cap-56', 'a whole formal orchestra playing kazoos while one sweating violinist plays in deadly earnest'],
   ['cap-57', 'a frog in a suit and tie giving a speech from a birch-stump lectern on a lily pad to a pond full of frogs'],
+  ['cap-58', 'a man in a flat cap trying to parallel-park a canoe between two cars while a parking officer and his basset hound wait'],
+  ['cap-59', 'a tortoise in a bow tie at a speed-dating table, the hourglass nearly run out and its date checking her watch'],
+  ['cap-60', 'a scarecrow waiting at a bus stop among commuters, a crow perched on every head except his'],
+  ['cap-61', 'a family happily picnicking while a beekeeper in a full suit stands beside them completely covered in bees'],
+  ['cap-62', 'a contented sloth cashier slowly scanning one tin while a supermarket queue of despairing shoppers stretches out of sight'],
+  ['cap-63', 'a knight in full armour on horseback at a fast-food drive-through window, the worker reaching up with one tiny paper bag'],
+  ['cap-64', 'a family road trip with the dog at the wheel while dad hangs his head out of the back window, tongue flapping in the wind'],
+  ['cap-65', 'a man in a parka shovelling snow from his igloo on a sunny suburban street while his neighbours mow their lawns'],
+  ['cap-66', 'a hopeful hedgehog in a party hat at the front door of a house party while every guest hoists their balloons out of reach'],
+  ['cap-67', 'a family sitting on the rug watching television while the goldfish in its bowl has the sofa cushion, the remote beside it'],
 ];
 // Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
