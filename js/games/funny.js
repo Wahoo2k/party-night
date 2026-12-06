@@ -143,7 +143,7 @@ export const PROMPTS = [
 ];
 for (let i = PROMPTS.length - 1; i >= 0; i--) if (PROMPTS.indexOf(PROMPTS[i]) < i) PROMPTS.splice(i, 1);   // drop repeats
 export const FINALS = [
-  'Describe this group in three words', 'The title of a movie about tonight', 'The best excuse for being late to a family dinner',
+  'Describe the people in this room in three words', 'The title of a movie about tonight', 'The best excuse for being late to a family dinner',
   'The headline if this group made the news', 'A secret talent nobody here knows you have',
 ];
 export const BOT_LINES = [

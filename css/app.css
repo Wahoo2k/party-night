@@ -3615,6 +3615,9 @@ body.holiday:not(.phone)::before{content:'';position:fixed;inset:-20px 0 0;z-ind
 .spot{background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--r) * .9),#000a calc(var(--r) * 1.4));animation:spotin .6s ease both}
 @keyframes spotin{from{opacity:0;background-size:300% 300%}to{opacity:1}}
 canvas.fx.fxtop{z-index:67}
+/* The effects canvases (confetti, fireworks, streamers) are see-through, whatever else is styled later: on 6 Dec a
+   small yellow label that was also called .fx painted every one of them as a yellow oval over the whole TV. */
+canvas.fx{background:none!important;border-radius:0!important;padding:0!important;font:inherit}
 .recap{position:fixed;inset:0;z-index:85;background:#0b0a24;display:grid;place-items:center}
 .recap canvas{height:100vh;width:auto;aspect-ratio:9/16;box-shadow:0 0 80px #000}
 .aftcards{flex-wrap:wrap}
@@ -5279,7 +5282,7 @@ body.calm #app{transition:none!important}
 .paybar span{font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;min-width:2.6em;padding:8px 14px;border-radius:14px;background:#ffffff14;color:#fff4e066;border:3px solid transparent;text-align:center}
 .paybar span.on{background:#FFC83D;color:#14123A;border-color:#fff4e0;animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}
 .paybar span.gone{text-decoration:line-through;opacity:.45}
-.fx{display:inline-block;font:900 .8em Rubik,Outfit,sans-serif;padding:1px 8px;border-radius:999px;background:#FFC83D;color:#14123A;vertical-align:middle}
+.xmult{display:inline-block;font:900 .8em Rubik,Outfit,sans-serif;padding:1px 8px;border-radius:999px;background:#FFC83D;color:#14123A;vertical-align:middle}
 .paynow{margin:2px 0 8px;font-weight:700}
 .paynow b{display:inline-block;font:900 1.5em Rubik,Outfit,sans-serif;padding:0 10px;border-radius:10px;background:#FFC83D;color:#14123A}
 .paynow b.drop{animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}

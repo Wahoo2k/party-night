@@ -7,7 +7,7 @@ import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones draw the picture by number, so a phone with an older copy must fetch the TV's when pictures are added.
-export const REV = '2026-12-05-art';
+export const REV = '2026-12-06-draft';
 export const meta = {
   id: 'shade',
   name: 'Hue Knew?',
@@ -77,9 +77,12 @@ function ask(s, now, rnd) {
   s.picks = {}; s.result = null; s.round++;
   if (s.memory) { s.phase = 'look'; s.deadline = now + TIMES.look; } else open(s, now);
 }
-function open(s, now) { s.pickLeft = {}; s.phase = 'match'; s.round++; s.deadline = now + TIMES.match; twRound(s, s.r, now); }
+function open(s, now) { s.pickLeft = {}; s.drafts = {}; s.phase = 'match'; s.round++; s.deadline = now + TIMES.match; twRound(s, s.r, now); }
 function reveal(s, now) {
   const before = { ...s.scores }, t = s.colors[s.target], match = {}, got = {};
+  // Out of time in the middle of mixing: the color on your sliders counts (Tom's flag, 6 Dec: "if in between it should
+  // just take last color you have"). No speed bonus for it. Sliders never touched still score nothing.
+  s.players.forEach(({ pid }) => { if (!s.picks[pid] && s.drafts?.[pid]) s.picks[pid] = s.drafts[pid]; });
   const m = c => (s.kind === 'known' ? Math.max(0, Math.round(100 * (1 - distance(c, t) / 340))) : matchOf(c, t));   // which red is a stop sign? Be kinder there
   s.players.forEach(({ pid }) => { match[pid] = s.picks[pid] ? m(s.picks[pid]) : 0; got[pid] = match[pid]; });
   const top = Math.max(0, ...Object.values(match)), best = top >= 50 ? s.players.filter(p => match[p.pid] === top).map(p => p.pid) : [];
@@ -96,6 +99,7 @@ function reveal(s, now) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'match' && twAct(s, pid, a, !!s.picks[pid])) return s;
+  if (a && a.type === 'draft') { if (s.phase === 'match' && !s.picks[pid] && s.players.some(p => p.pid === pid) && !twFrozen(s, pid, now)) { const c = cleanPick(a); if (c) (s.drafts ||= {})[pid] = c; } return s; }
   if (!a || s.phase !== 'match' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] || twFrozen(s, pid, now)) return s;
   const c = cleanPick(a); if (!c) return s;
   s.picks[pid] = c; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.match);   // for the speed bonus
@@ -252,7 +256,10 @@ export function renderPhone(v, el, send) {
     S.style.background = `linear-gradient(90deg,hsl(${mix.h} 0% ${mix.l}%),hsl(${mix.h} 100% ${mix.l}%))`;
     L.style.background = `linear-gradient(90deg,hsl(${mix.h} ${mix.s}% 5%),hsl(${mix.h} ${mix.s}% 50%),hsl(${mix.h} ${mix.s}% 95%))`;
   };
-  [H, S, L].forEach(x => (x.oninput = () => { mix.touched = true; paint(); })); paint();
+  // The TV keeps the color on the sliders as it changes (at most once a second, and when a slider is let go), so
+  // running out of time scores that color instead of nothing.
+  const draft = force => { const t = Date.now(); if (iced || mix.sent || (!force && t - (mix.drafted || 0) < 1000)) return; mix.drafted = t; send({ type: 'draft', h: mix.h, s: mix.s, l: mix.l }); };
+  [H, S, L].forEach(x => { x.oninput = () => { mix.touched = true; paint(); draft(false); }; x.onchange = () => draft(true); }); paint();
   el.querySelector('#shgo').onclick = () => send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l });
   // Time left on the phone too (Tom's flag, 1 Dec: he didn't notice time running out). The last five seconds turn red
   // and buzz; a color you've started mixing is locked in for you just before time is up.

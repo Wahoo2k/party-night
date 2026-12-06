@@ -144,7 +144,7 @@ export const BOT_ANSWERS = {
   'A bad thing to hear from the pilot': ['Sorry, wrong plane', 'We are going to try something', 'Has anyone seen my glasses?'],
   'The worst thing to bring to show and tell': ['Your sister\'s diary', 'A live raccoon named Trouble', 'The principal\'s toupee'],
   // finals: everyone answers these, so they carry more
-  'Describe this group in three words': ['Loud, hungry, suspicious', 'Chaos with snacks', 'Mostly well meaning', 'Volume over talent', 'Cheaters, but lovable', 'Needs adult supervision'],
+  'Describe the people in this room in three words': ['Loud, hungry, suspicious', 'Chaos with snacks', 'Mostly well meaning', 'Volume over talent', 'Cheaters, but lovable', 'Needs adult supervision'],
   'The title of a movie about tonight': ['Honey, I Lost to the Kids', 'The Couch Awakens', 'Fast and Curious: Trivia Drift', 'Snack to the Future', 'Mission: Improbable', 'The Good, the Bad and the Sore Loser'],
   'The best excuse for being late to a family dinner': ['I was winning', 'Traffic. In the hallway.', 'I took the scenic route past the fridge', 'The dog had my shoes hostage', 'I thought it was tomorrow', 'I was practicing my apology'],
   'The headline if this group made the news': ['Local Family Banned from Game Night', 'Neighbors Report "Unusual Amount of Yelling"', 'Area Dad Refuses to Admit Defeat', 'Experts Baffled by How Loud One Couch Can Be', 'Snacks Missing, Suspects Everywhere', 'Group Agrees on Pizza; Scientists Stunned'],

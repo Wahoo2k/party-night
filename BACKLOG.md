@@ -2763,3 +2763,22 @@ Measured first (bots, six players, standard length, 40 games each, recorded line
 The bet line was "The final round! First, make your bet…"; its first sentence is now "Time for Last Light!", to match
 the name on screen. One new clip, recorded with one Trivia answer another session had left ("The answer was Tango."):
 41 characters. The shared "Final round!" remarks other games use are unchanged.
+
+## 6 Dec 2026, about 16:30: Tom's flags 132–142 (and two asks in chat)
+- **The giant yellow oval over the TV (flags 133, 134, 135, 137; Tom: "the biggest issue").** Cause: this morning's
+  Last Light change styled a small yellow "×2" label as `.fx`; every effects canvas (confetti, fireworks, streamers)
+  also has the class `fx`, so each one was painted mustard with fully rounded corners over the whole screen, on and off
+  ("screen was flashing"). The label is now `.xmult`; `canvas.fx` is forced see-through; new `test/fxcanvas.test.js`
+  fails on any bare `.fx` rule. Flag 134's picture shows the oval.
+- **Tonight's standings start fresh by themselves** (Tom, in chat: "automatically reset the leader board after a
+  while. Mine was from yesterday"): six hours after the last game that counted (`NIGHT_GAP` in js/tv.js), never during
+  a game; also checked once a minute on a TV left on. Claude picked six hours.
+- **Hue Knew? (139, Tom: "if in between it should just take last color you have"):** phones send the color on the
+  sliders as it changes (at most once a second, and when a slider is let go); when time runs out an unlocked player
+  scores that color, without the speed bonus. Sliders never touched still score nothing. `REV` bumped.
+- **Light It Up (142, "more time in the final"):** 20 s to answer after the last letter lights (was 9). The pace of the
+  lights and the pay steps are unchanged.
+- **Fill in the Funny (136, "supposed to be a picture?"):** "Describe this group in three words" is now "Describe the
+  people in this room in three words". Its clip is not recorded, so the host is silent on that prompt until it is.
+- Flag step labels: Shake It's said "n[object Object]"; they now give the event number.
+- 138, 140, 141: jokes typed from the menu and Crowd Says; nothing to fix.

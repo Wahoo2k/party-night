@@ -58,6 +58,16 @@ enableDpad();
 
 // Saved so a TV refresh doesn't lose the game.
 let host = store.get('pg-host') || { code: newCode(), players: [], gameId: 'funny', state: null };
+// Tonight's standings are for tonight (Tom, 6 Dec: "automatically reset the leader board after a while. Mine was from
+// yesterday"). Six hours after the last game that counted, the next night starts from nothing. Never during a game.
+const NIGHT_GAP = 6 * 3600e3;
+function freshNight() {
+  const t = host.tally; if (!t || host.state) return false;
+  if (!t.at) t.at = host.at || Date.now();   // a table saved before this existed: dated by the TV's last save
+  if (Date.now() - t.at < NIGHT_GAP) return false;
+  host.tally = null; return true;
+}
+freshNight();
 // Hosting from a phone with no TV: a new game night always gets a new, empty room.
 if (/[?&]phonehost\b/.test(location.search) && /[?&]newroom\b/.test(location.search)) host = { code: newCode(), players: [], gameId: 'fib', state: null, settings: host.settings };
 // A room left over from another day starts fresh: new code, empty seats, same settings.
@@ -94,6 +104,7 @@ const banter = (m, chance = 1) => { if (host.settings.banter !== false && !host.
 let saidLead = false, lastInput = Date.now(), lastIdle = 0;
 ['keydown', 'pointerdown'].forEach(e => addEventListener(e, () => (lastInput = Date.now()), { passive: true }));
 const save = () => { host.at = Date.now(); store.set('pg-host', host); };
+setInterval(() => { if (freshNight()) { save(); render(); } }, 60000);   // a TV left on overnight
 const joinUrl = () => {
   const u = new URL('play.html', location.href);
   u.search = '';
@@ -1550,7 +1561,7 @@ setInterval(coopBar, 1000);
 function coopCeremony() {
   const total = coopTotal(), tgt = host.coop?.target || 0, win = !tgt || total > tgt;
   host.counted = true;
-  const t = (host.tally = host.tally || { games: [], by: {} });
+  const t = (host.tally = host.tally || { games: [], by: {} }); t.at = Date.now();
   t.prev = Object.fromEntries(Object.entries(t.by).map(([n, r]) => [n, r.pts || 0]));
   host.players.forEach(p => { const r = (t.by[p.name] ||= { wins: 0, podiums: 0, games: 0, last: 0 }); r.games++; if (win) { r.pts = (r.pts || 0) + 2; r.tickets = (r.tickets || 0) + 2; } });
   t.games.push({ game: game().meta.name + ' (team)', winners: [win ? 'Everyone' : 'The TV'] });
@@ -1716,7 +1727,7 @@ function countNight() {
   if (!s || s.phase !== 'over' || host.counted) return;
   host.counted = true;
   const v = game().tvView(s, Date.now());
-  const t = (host.tally = host.tally || { games: [], by: {} });
+  const t = (host.tally = host.tally || { games: [], by: {} }); t.at = Date.now();
   const row = n => (t.by[n] = t.by[n] || { wins: 0, podiums: 0, games: 0, last: 0 });
   t.prev = Object.fromEntries(Object.entries(t.by).map(([n, r]) => [n, r.pts || 0]));   // for the night board's hops
   host.players.forEach(p => row(p.name).games++);
@@ -2709,7 +2720,7 @@ function partyAct(pid, a) {
   if (a.type === '_flag' && FLAG_ON()) {
     const st = host.state, tags = Array.isArray(a.tags) ? a.tags.filter(t => typeof t === 'string').slice(0, 4).map(t => t.slice(0, 20)) : [];
     const text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 380);
-    const where = st ? `${st.phase}${st.round != null ? ' r' + st.round : ''}${st.n != null ? ' n' + st.n : st.i != null ? ' i' + st.i : ''}` : host.screen || 'menu';
+    const where = st ? `${st.phase}${st.round != null ? ' r' + st.round : ''}${typeof st.n === 'number' ? ' n' + st.n : st.i != null ? ' i' + st.i : ''}` : host.screen || 'menu';
     track('report', { label: `🚩 ${tags.length ? '[' + tags.join(', ') + '] ' : ''}${text}`.slice(0, 480), g: st ? host.gameId : undefined, page: ('flag ' + where).slice(0, 40) });
     if (owned().admin) flagShot({ game: st ? host.gameId : null, step: where, tags, note: text, phone: typeof a.shot === 'string' && a.shot.length < 120000 ? a.shot : null });
     flagLog.push({ at: new Date().toISOString(), game: host.gameId, where, tags, text }); try { store.set('pg-flags', flagLog.slice(-40)); } catch {}
