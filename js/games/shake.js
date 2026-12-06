@@ -34,7 +34,19 @@ export const EVENTS = {
   poker: { name: 'Poker Face', icon: '😐', how: 'Press your phone flat against your chest and keep a straight face. The TV asks awkward questions. Whoever moves least wins.', go: 'STRAIGHT FACE', ready: 8000, time: 15000 },
 };
 // Poker Face: three of these, one every five seconds. Nobody answers; the phone feels who flinches.
-export const POKER_Q = ['Who here has sung in the shower this week?', 'Who here pretended to laugh at a joke tonight?', 'Who here ate the last snack and blamed someone else?', 'Who here checked their phone at dinner today?', 'Who here has fallen asleep during a movie?', 'Who here waved back at someone who was waving at someone else?', 'Who here still has a stuffed animal on their bed?', 'Who here talked to a pet like a person today?', 'Who here has searched their own name online?', 'Who here has walked into a room and forgotten why?', 'Who here has practiced an argument in the shower?', 'Who here has re-gifted a present?', 'Who here has eaten food off the floor this month?', 'Who here has a secret snack stash?', 'Who here has laughed at their own joke before finishing it?'];
+export const POKER_Q = ['Who here has sung in the shower this week?', 'Who here pretended to laugh at a joke tonight?', 'Who here ate the last snack and blamed someone else?', 'Who here checked their phone at dinner today?', 'Who here has fallen asleep during a movie?', 'Who here waved back at someone who was waving at someone else?', 'Who here still has a stuffed animal on their bed?', 'Who here talked to a pet like a person today?', 'Who here has searched their own name online?', 'Who here has walked into a room and forgotten why?', 'Who here has practiced an argument in the shower?', 'Who here has re-gifted a present?', 'Who here has eaten food off the floor this month?', 'Who here has a secret snack stash?', 'Who here has laughed at their own joke before finishing it?',
+  // 5 Dec, content depth run
+  'Who here has pretended to be on the phone to avoid someone?', 'Who here has sung the wrong words with full confidence?',
+  'Who here has blamed a smell on the dog?', 'Who here has said "I\'m five minutes away" from the couch?',
+  'Who here has pushed a door that said pull this week?', 'Who here has eaten dessert before dinner this week?',
+  'Who here has laughed at a text and then had to explain it?', 'Who here has hidden a present and forgotten where?',
+  'Who here has danced alone in the kitchen this week?', 'Who here has replied "you too" when the waiter said enjoy your meal?',
+  'Who here has tripped and then pretended to jog?', 'Who here has taken a second helping and called it a first?',
+  'Who here has googled something they should already know?', 'Who here has clapped when the plane landed?',
+  'Who here has worn the same socks two days running?', 'Who here has said "interesting" without listening?',
+  'Who here has gone back to check the door was locked?', 'Who here has finished a snack before the movie started?',
+  'Who here has named a car, a plant or a vacuum?', 'Who here has practiced a smile in the mirror?',
+  'Who here has stayed in the car to hear the end of a song?'];
 export const POKER_MS = 5000;
 // Long Drive: yards from swing power, the rough for a crooked swing. Steady Pour: the most a glass can fill each second.
 export const DRIVE_MIN = 80, DRIVE_MAX = 320, ROUGH = 0.55, POUR_MAX = 0.5;

@@ -16,7 +16,21 @@ export const CATEGORIES = [
   'Something in a kitchen', 'A sport', 'A color', 'A TV show', 'A movie', 'A food', 'A dessert', 'Something you wear',
   'A job', 'A school subject', 'A musical instrument', 'A cartoon character', 'Something cold', 'Something hot',
   'Something in a park', 'A breakfast food', 'A body part', 'A famous person', 'A board game', 'A drink',
-  'Something with wheels', 'A bird', 'A sea creature', 'A holiday', 'A hobby', 'Something in a toolbox', 'A snack', 'Something at the beach', 'Something in a bathroom', 'Something in a garage', 'A flower', 'A tree', 'An insect', 'A zoo animal', 'A farm animal', 'A pizza topping', 'An ice cream flavor', 'A candy', 'Something in the sky', 'Something at a wedding', 'Something at a birthday party', 'Something in a classroom', 'Something in an office', 'A superhero', 'A book title', 'A song title', 'A band or singer', 'A video game', 'A toy', 'A kind of car', 'Something in a suitcase', 'Something that flies', 'Something round', 'Something green', 'Something that makes noise', 'A reason to be late', 'Something you plug in', 'A thing in a backpack', 'Something at a campsite', 'A restaurant or cafe', 'Something in a hospital', 'A kind of weather', 'A spice or herb', 'Something you can ride'];
+  'Something with wheels', 'A bird', 'A sea creature', 'A holiday', 'A hobby', 'Something in a toolbox', 'A snack', 'Something at the beach', 'Something in a bathroom', 'Something in a garage', 'A flower', 'A tree', 'An insect', 'A zoo animal', 'A farm animal', 'A pizza topping', 'An ice cream flavor', 'A candy', 'Something in the sky', 'Something at a wedding', 'Something at a birthday party', 'Something in a classroom', 'Something in an office', 'A superhero', 'A book title', 'A song title', 'A band or singer', 'A video game', 'A toy', 'A kind of car', 'Something in a suitcase', 'Something that flies', 'Something round', 'Something green', 'Something that makes noise', 'A reason to be late', 'Something you plug in', 'A thing in a backpack', 'Something at a campsite', 'A restaurant or cafe', 'Something in a hospital', 'A kind of weather', 'A spice or herb', 'Something you can ride',
+  // 5 Dec, content depth run
+  'Something in a fridge', 'Something in a living room', 'Something in a bedroom', 'Something in a garden',
+  'Something on a farm', 'Something at a zoo', 'Something at an airport', 'Something at a fair',
+  'Something at a museum', 'Something in a city', 'Something in a forest', 'Something in the ocean',
+  'Something on a pizza', 'Something in a salad', 'Something in a sandwich', 'A soup or stew',
+  'A kind of bread or pastry', 'A fast food order', 'Something you eat with a spoon', 'A fruit or vegetable that is red',
+  'Something yellow', 'Something blue', 'Something soft', 'Something sharp',
+  'Something heavy', 'Something tiny', 'Something loud', 'Something sticky',
+  'Something that melts', 'Something that smells good', 'Something that smells bad', 'Something you can break',
+  'Something you do on vacation', 'Something you do in the morning', 'A chore', 'A thing people collect',
+  'A reason to celebrate', 'An excuse for not doing homework', 'Something a dog would steal', 'Something in a magician\'s hat',
+  'A name for a pet', 'A name for a boat', 'A word that describes a monster', 'A thing at a sleepover',
+  'A thing in a pirate\'s chest', 'A dance or a dance move', 'A game you play outside', 'Something a superhero needs',
+];
 const LETTERS = 'ABCDEFGHIJKLMNOPRSTW';
 const PER_ROUND = 6;
 // 5 Dec (Tom, from Game City's grid): the whole board of everyone's answers shows at once, matches and rejects marked
@@ -53,7 +67,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   players.forEach(p => (scores[p.pid] = 0));
   const long = !!opts.long, short = !!opts.short && !long;
   const s = {
-    game: 'letters',
+    game: 'letters', noUS: !!opts.noUS, usedCats: (prev?.usedCats || []).slice(-72),
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     target: short ? 10 : long ? 25 : TARGET, maxRounds: short ? 3 : long ? 8 : MAX_ROUNDS,
     round: 0, scores, gained: {},
@@ -68,7 +82,11 @@ const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const letter = s => s.letters[s.round];
 
 function startRound(s, now, rnd) {
-  s.cats = shuffle(CATEGORIES.map((_, i) => i), rnd).slice(0, PER_ROUND);
+  // No category twice in one game, none from the last few games on this TV (usedCats), and no U.S. one with U.S. questions left out.
+  const ok = i => !(s.noUS && /U\.S\./.test(CATEGORIES[i])), had = new Set(s.usedCats || []);
+  let pool = CATEGORIES.map((_, i) => i).filter(i => ok(i) && !had.has(i));
+  if (pool.length < PER_ROUND) { s.usedCats = (s.usedCats || []).slice(-PER_ROUND); pool = CATEGORIES.map((_, i) => i).filter(i => ok(i) && !s.usedCats.includes(i)); }
+  s.cats = shuffle(pool, rnd).slice(0, PER_ROUND); s.usedCats = [...(s.usedCats || []), ...s.cats];
   s.star = Math.floor(rnd() * PER_ROUND);   // the starred category: double points
   s.answers = {};          // pid -> [text x6]
   s.vetoes = {};           // `${c}|${pid}` -> [voter pids]

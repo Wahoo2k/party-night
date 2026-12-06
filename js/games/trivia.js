@@ -64,8 +64,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   if (all.length < cols) all = CATEGORIES.map((c, i) => i).filter(i => !opts.noUS || !CATEGORIES[i].us);
   if (level === 'hard') { const hard = all.filter(i => CATEGORIES[i].lv === 'hard' && !recent.has(i)); if (hard.length >= cols) all = hard; }
   let pool = all.filter(i => !recent.has(i));
-  if (pool.length < cols) pool = all;
-  const cats = shuffle(pool, rnd).slice(0, cols);
+  const old = [...recent].filter(i => all.includes(i));   // played before, oldest first: only used when fresh ones run short
+  const cats = [...shuffle(pool, rnd), ...old].slice(0, cols);
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
   // The Hot Tile hides somewhere outside the cheapest row.
   const wager = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
@@ -89,7 +89,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     bet: 0,
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
-    usedCats: [...recent, ...cats].slice(-8),
+    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-70),
     deadline: Date.now() + TIMES.pick,
     kids: Array.isArray(opts?.kids) ? opts.kids.slice(0, 20) : [],
     eventId: 0, lastEvent: null,

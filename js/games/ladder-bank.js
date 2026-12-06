@@ -231,7 +231,7 @@ export const L3 = [
   ["In which country is the city of Kyoto?", "Japan", "China", "South Korea", "Vietnam"],
   ["What is the largest species of shark?", "Whale shark", "Great white shark", "Tiger shark", "Hammerhead shark"],
   ["Who wrote \"The Odyssey\"?", "Homer", "Virgil", "Sophocles", "Plato"],
-  ["Which planet has a day longer than its year?", "Venus", "Mercury", "Mars", "Jupiter"],
+  ["Which planet has a day longer than its year?", "Venus", "Saturn", "Mars", "Jupiter"],
   ["What is the capital of Sweden?", "Stockholm", "Oslo", "Copenhagen", "Helsinki"],
   ["How many bones are in a human hand?", "27", "19", "32", "22"],
   ["Which country is home to the kangaroo and the koala?", "Australia", "New Zealand", "South Africa", "Indonesia"],
@@ -300,7 +300,7 @@ export const L4 = [
   ["What is the largest country in South America by area?", "Brazil", "Argentina", "Peru", "Colombia"],
   ["In what year did the Titanic sink?", "1912", "1905", "1918", "1923"],
   ["What is the capital of Vietnam?", "Hanoi", "Ho Chi Minh City", "Bangkok", "Phnom Penh"],
-  ["Which planet was reclassified as a dwarf planet in 2006?", "Pluto", "Ceres", "Eris", "Neptune"],
+  ["Which planet was reclassified as a dwarf planet in 2006?", "Pluto", "Mercury", "Uranus", "Neptune"],
   ["What is the longest river in Asia?", "The Yangtze", "The Ganges", "The Mekong", "The Indus"],
   ["Which organ in the body filters blood to make urine?", "The kidneys", "The liver", "The spleen", "The pancreas"],
   ["Who painted \"Girl with a Pearl Earring\"?", "Johannes Vermeer", "Rembrandt", "Frans Hals", "Jan van Eyck"],
@@ -356,7 +356,7 @@ export const L5 = [
   ["Which scientist first measured the charge of the electron with oil drops?", "Robert Millikan", "J. J. Thomson", "Ernest Rutherford", "Niels Bohr"],
   ["What is the capital of Uruguay?", "Montevideo", "Asunción", "Buenos Aires", "La Paz"],
   ["Which composer wrote \"The Rite of Spring\"?", "Igor Stravinsky", "Sergei Prokofiev", "Claude Debussy", "Maurice Ravel"],
-  ["Which country has the largest number of active volcanoes?", "Indonesia", "Japan", "Iceland", "Chile"],
+  ["Which of these countries has the most active volcanoes?", "Indonesia", "Japan", "Iceland", "Chile"],
 ];
 export const LEVELS = [L1, L2, L3, L4, L5];
 // Older names, used by other games that want three levels.

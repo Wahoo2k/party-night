@@ -2,6 +2,7 @@
 // and everyone tries to pick the real one. Fool people with your fake to score. (Drawful-style.)
 import { askSpelling } from '../tidy.js';
 import { esc } from '../ui.js';
+import { freshOrder } from './cards.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
@@ -44,9 +45,9 @@ export function cleanTitle(t) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const titles = shuffle([...TITLES.keys()], rnd);
+  const fo = freshOrder(TITLES.length, prev, players.length, rnd), titles = fo.order;   // titles don't come back until most have been drawn on this TV
   return {
-    game: 'doodle', maxShows: opts.short ? 4 : opts.long ? 14 : 10, players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
+    game: 'doodle', seenIdx: fo.seenIdx, maxShows: opts.short ? 4 : opts.long ? 14 : 10, players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     art: Object.fromEntries(players.map((p, i) => [p.pid, { title: TITLES[titles[i % titles.length]], strokes: null }])), drafts: {},
     order: [], k: 0, fakes: {}, picks: {}, options: [], result: null, phase: 'draw', deadline: Date.now() + TIMES.draw,

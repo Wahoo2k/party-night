@@ -32,14 +32,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const ps = players.map(p => ({ pid: p.pid, name: p.name }));
   const s = {
     game: 'sound', players: ps, round: 0, scores: Object.fromEntries(ps.map(p => [p.pid, 0])),
-    max: opts.short ? 1 : opts.long ? 3 : 2, n: 0, pool: shuffle(PROMPTS.map((_, i) => i), rnd), deck: [], hands: Object.fromEntries(ps.map(p => [p.pid, []])),
+    // Situations not used in recent games on this TV come first (the TV keeps usedPrompts).
+    max: opts.short ? 1 : opts.long ? 3 : 2, n: 0, usedPrompts: (prev?.usedPrompts || []).filter(i => i < PROMPTS.length).slice(-(PROMPTS.length - 30)),
+    pool: (() => { const had = new Set(prev?.usedPrompts || []), all = shuffle(PROMPTS.map((_, i) => i), rnd); return [...all.filter(i => had.has(i)), ...all.filter(i => !had.has(i))]; })(), deck: [], hands: Object.fromEntries(ps.map(p => [p.pid, []])),
     secret: {}, picks: {}, order: [], at: 0, options: [], guesses: {}, result: null, phase: 'pick', deadline: 0, swapped: {},
   };
   ask(s, Date.now() + 3000, rnd);
   return s;
 }
 function draw(s, rnd) { if (!s.deck.length) { const held = new Set(Object.values(s.hands).flat()); s.deck = shuffle(available().filter(i => !held.has(i)), rnd); } return s.deck.pop(); }
-function prompt(s, rnd) { if (!s.pool.length) s.pool = shuffle(PROMPTS.map((_, i) => i), rnd); return s.pool.pop(); }
+function prompt(s, rnd) { if (!s.pool.length) s.pool = shuffle(PROMPTS.map((_, i) => i), rnd); const k = s.pool.pop(); if (s.usedPrompts) s.usedPrompts.push(k); return k; }
 function ask(s, now, rnd) {
   s.n++; s.picks = {}; s.secret = {}; s.order = []; s.at = 0; s.result = null;
   s.players.forEach(({ pid }) => { s.secret[pid] = prompt(s, rnd); const h = s.hands[pid]; while (h.length < HAND) { const c = draw(s, rnd); if (c === undefined) break; h.push(c); } });

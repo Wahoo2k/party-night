@@ -23,6 +23,12 @@ export const WORDS = [
   'chair', 'table', 'bed', 'lamp', 'clock', 'key', 'book', 'phone', 'television', 'guitar', 'drum', 'piano', 'scissors', 'pencil', 'toothbrush', 'candle', 'balloon', 'kite', 'robot', 'ghost',
   'pirate', 'mermaid', 'dragon', 'unicorn', 'wizard', 'vampire', 'astronaut', 'clown', 'king', 'ninja', 'cowboy', 'chef', 'baby', 'skeleton', 'alien', 'zombie', 'angel', 'knight', 'witch', 'superhero',
   'soccer ball', 'basketball', 'skateboard', 'trophy', 'swing', 'slide', 'fishing rod', 'treasure map', 'anchor', 'hammer', 'saw', 'bucket', 'broom', 'envelope', 'camera', 'magnet', 'flashlight', 'bathtub', 'toilet', 'fireworks',
+  // 5 Dec, content depth run
+  'monkey', 'lion', 'pig', 'cow', 'horse', 'duck', 'mouse', 'crab', 'bat', 'parrot', 'camel', 'zebra', 'kangaroo', 'flamingo', 'squirrel', 'hedgehog', 'jellyfish', 'ladybug', 'caterpillar', 'peacock',
+  'bread', 'pear', 'grapes', 'strawberry', 'cherry', 'lemon', 'corn', 'pie', 'pretzel', 'french fries', 'milkshake', 'sushi', 'burrito', 'cake', 'broccoli', 'truck', 'motorcycle', 'submarine', 'hot air balloon', 'sailboat',
+  'scooter', 'sled', 'canoe', 'ambulance', 'fire truck', 'roller coaster', 'ferris wheel', 'barn', 'skyscraper', 'pyramid', 'snowflake', 'planet', 'comet', 'palm tree', 'pumpkin', 'acorn', 'nest', 'spider web', 'puddle', 'cave',
+  'desert', 'iceberg', 'cape', 'wig', 'bow tie', 'mittens', 'sunglasses', 'flip-flops', 'apron', 'earmuffs', 'couch', 'mirror', 'fridge', 'toaster', 'bathtub duck', 'ladder truck', 'light bulb', 'alarm clock', 'paintbrush', 'trumpet',
+  'violin', 'microphone', 'telescope', 'treasure chest', 'magic wand',
 ];
 export const TIMES = { pick: 12000, draw: 70000, settle: 2400, after: 6000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

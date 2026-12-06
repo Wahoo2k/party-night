@@ -1,6 +1,7 @@
 // Mind Meld: one player secretly sees a spot on a scale like "Cold ↔ Hot" and gives a one-line clue.
 // Everyone else sets a dial on their phone at the same time. Closer = more points. (Wavelength-style.)
 import { esc } from '../ui.js';
+import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
 
@@ -23,6 +24,17 @@ export const SCALES = [
   ['Feels short', 'Feels long'], ['Wet', 'Dry'], ['Villain', 'Hero'], ['Bad job', 'Dream job'], ['Fragile', 'Tough'], ['Mild', 'Spicy'],
   ['Silly', 'Serious'], ['Bad smell', 'Worst smell'], ['Ugly', 'Beautiful'], ['Overpriced', 'Bargain'], ['Easy chore', 'Worst chore'], ['Stinky cheese', 'Mild cheese'],
   ['Fake', 'Real'], ['Bad sport to watch', 'Great sport to watch'], ['Least fun at a party', 'Most fun at a party'], ['Bad superhero name', 'Great superhero name'],
+  // 5 Dec, content depth run
+  ['Bad snack', 'Great snack'], ['Easy to carry', 'Hard to carry'], ['Bad vacation', 'Dream vacation'], ['Quick', 'Takes forever'],
+  ['Nobody wants it', 'Everybody wants it'], ['Bad smell at home', 'Good smell at home'], ['Boring to watch', 'Fun to watch'], ['Low stakes', 'High stakes'],
+  ['Kid food', 'Grown-up food'], ['Needs no skill', 'Needs a lot of skill'], ['Relaxing', 'Stressful'], ['Worst seat', 'Best seat'],
+  ['Messy to eat', 'Neat to eat'], ['Short', 'Tall'], ['Bad first date', 'Great first date'], ['Morning thing', 'Night thing'],
+  ['Smells like nothing', 'Smells strong'], ['Bad idea', 'Great idea'], ['Awkward', 'Smooth'], ['Cheap thrill', 'Big thrill'],
+  ['Hard to find', 'Easy to find'], ['Useless in a zombie movie', 'Useful in a zombie movie'], ['Bad name for a dog', 'Great name for a dog'], ['Old people love it', 'Young people love it'],
+  ['Tastes bad', 'Tastes great'], ['Makes you sleepy', 'Wakes you up'], ['Not a sport', 'Definitely a sport'], ['Low effort', 'High effort'],
+  ['Bad at a picnic', 'Great at a picnic'], ['Barely a holiday', 'Major holiday'], ['Bad superpower to have at school', 'Great superpower to have at school'], ['Sounds awful', 'Sounds lovely'],
+  ['Easy to draw', 'Hard to draw'], ['Would never eat for breakfast', 'Perfect breakfast'], ['Not scary', 'Terrifying'], ['Bad thing to forget', 'Fine to forget'],
+  ['Small animal', 'Big animal'], ['Cozy', 'Not cozy at all'],
 ];
 export const TIMES = { clue: 75000, guess: 45000, reveal: 9000 };
 // Scoring by distance (5 Dec, Tom: no 2-3-4 bands): 10 for dead on, one point less for every 2 off, nothing past 20.
@@ -42,9 +54,10 @@ export function cleanClue(t) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
   const turns = Math.min(order.length <= 3 ? order.length * 2 : order.length, opts.short ? 4 : opts.long ? 12 : 8);
+  const fo = freshOrder(SCALES.length, prev, turns, rnd);   // no scale comes back until most have been played on this TV
   const s = {
-    game: 'meld', players: order, turns, turn: 0, round: 0,
-    scales: shuffle([...SCALES.keys()], rnd).slice(0, turns),
+    game: 'meld', seenIdx: fo.seenIdx, players: order, turns, turn: 0, round: 0,
+    scales: fo.order.slice(0, turns),
     scores: Object.fromEntries(order.map(p => [p.pid, 0])),
     psychic: null, target: 0, clue: null, dial: {}, locked: {}, result: null, phase: 'clue', deadline: 0,
   };

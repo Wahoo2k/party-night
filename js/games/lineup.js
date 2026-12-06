@@ -58,12 +58,27 @@ export const SETS = [
   ['Smallest country to largest', [['Vatican City', '0.2 square miles'], ['Singapore', 'about 280'], ['Ireland', 'about 27,000'], ['France', 'about 213,000'], ['Canada', '3.9 million']]],
   ['Fewest sides to most', [['Triangle', '3'], ['Square', '4'], ['Pentagon', '5'], ['Hexagon', '6'], ['Octagon', '8']]],
   ['Oldest building to newest', [['The Great Pyramid', 'about 2560 BC'], ['The Colosseum', 'AD 80'], ['The Taj Mahal', '1653'], ['The Eiffel Tower', '1889'], ['The Burj Khalifa', '2010']]],
-  ['Smallest coin value to largest', [['Penny', '1 cent'], ['Nickel', '5 cents'], ['Dime', '10 cents'], ['Quarter', '25 cents'], ['Half dollar', '50 cents']]],
+  ['Lightest ball to heaviest', [['Ping pong ball', 'under a tenth of an ounce'], ['Golf ball', '1.6 ounces'], ['Tennis ball', '2 ounces'], ['Baseball', '5 ounces'], ['Basketball', '22 ounces']]],
+  // 5 Dec, content depth run
+  ['Fewest strings to most', [['Ukulele', '4'], ['Banjo', '5'], ['Guitar', '6'], ['Mandolin', '8'], ['Concert harp', '47']]],
+  ['Born first to born last', [['Bach', '1685'], ['Mozart', '1756'], ['Beethoven', '1770'], ['Chopin', '1810'], ['Tchaikovsky', '1840']]],
+  ['Softest to hardest', [['Talc', '1 on the hardness scale'], ['A fingernail', 'about 2.5'], ['Window glass', 'about 5.5'], ['Quartz', '7'], ['Diamond', '10']]],
+  ['Smallest continent to largest', [['Australia', 'about 3 million square miles'], ['Europe', 'about 4 million'], ['Antarctica', 'about 5.5 million'], ['South America', 'about 6.9 million'], ['Africa', 'about 11.7 million']]],
+  ['Oldest book to newest', [['Don Quixote', '1605'], ['Robinson Crusoe', '1719'], ['Pride and Prejudice', '1813'], ['Dracula', '1897'], ['The Hobbit', '1937']]],
+  ['Shortest pregnancy to longest', [['Rabbit', 'about 1 month'], ['Dog', 'about 2 months'], ['Human', '9 months'], ['Horse', 'about 11 months'], ['Elephant', 'about 22 months']]],
+  ['Earliest in space history to latest', [['Sputnik, the first satellite', '1957'], ['First person in space', '1961'], ['First steps on the Moon', '1969'], ['First space shuttle flight', '1981'], ['First crew moves into the Space Station', '2000']]],
+  ['Lowest singing voice to highest', [['Bass', 'lowest'], ['Baritone', '2nd'], ['Tenor', '3rd'], ['Alto', '4th'], ['Soprano', 'highest']]],
+  ['Smallest amount of data to largest', [['Bit', 'a single 0 or 1'], ['Byte', '8 bits'], ['Kilobyte', 'about a thousand bytes'], ['Megabyte', 'about a million'], ['Gigabyte', 'about a billion']]],
+  ['Oldest painting to newest', [['Mona Lisa', 'about 1503'], ['The Night Watch', '1642'], ['The Starry Night', '1889'], ['The Scream', '1893'], ['Guernica', '1937']]],
+  ['Least valuable chess piece to most', [['Pawn', '1 point'], ['Knight', '3'], ['Rook', '5'], ['Queen', '9'], ['King', 'lose it and you lose']]],
+  ['South to north', [['Wellington', 'New Zealand'], ['Cape Town', 'South Africa'], ['Nairobi', 'Kenya'], ['Cairo', 'Egypt'], ['Oslo', 'Norway']]],
+  ['Earliest Summer Olympics to latest', [['Athens', '1896'], ['Paris', '1924'], ['Tokyo', '1964'], ['Sydney', '2000'], ['Rio de Janeiro', '2016']]],
 ];
 
 export const REV = '2026-12-05';   // phones holding an older copy fetch this one (new scoring / comeback text)
 export const TIMES = { order: 40000, after: 7000 };
 const ROUNDS = 5, N = 5;
+export const US_SETS = new Set(['First president to latest', 'Smallest state to largest', 'Worth the least to worth the most', 'Earliest in the year to latest', 'Earliest in U.S. history to latest', 'Smallest bill to biggest, by the face on it', 'West to east']);
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const set = s => SETS[s.order[s.i]];
@@ -75,7 +90,7 @@ export const pointsFor = line => { const k = spotsRight(line); return k * SPOT +
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedSets || []);
-  const usOk = i => !opts.noUS || !/U\.S\./.test(SETS[i][0]);   // the U.S.-history set is left out with Settings → U.S. questions off
+  const usOk = i => !opts.noUS || !US_SETS.has(SETS[i][0]);   // sets only Americans would know are left out with Settings → U.S. questions off
   let pool = SETS.map((_, i) => i).filter(i => !used.has(i) && usOk(i));
   const n = opts.short ? 3 : ROUNDS;
   if (pool.length < n) { used.clear(); pool = SETS.map((_, i) => i).filter(usOk); }

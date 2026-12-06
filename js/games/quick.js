@@ -159,6 +159,39 @@ export const MLT = [
   'Who is most likely to fall for a prank?',
   'Who is most likely to get way too competitive tonight?',
   'Who is most likely to bring snacks for everyone?',
+  // 5 Dec, content depth run
+  'Who is most likely to spend an hour picking something to watch?',
+  'Who is most likely to laugh until they cry tonight?',
+  'Who is most likely to argue with a referee from the couch?',
+  'Who is most likely to keep a plant alive for ten years?',
+  'Who is most likely to get recognized at the grocery store?',
+  'Who is most likely to show up with the wrong day in their calendar?',
+  'Who is most likely to tell the same story twice tonight?',
+  'Who is most likely to finish everyone else\'s fries?',
+  'Who is most likely to win an argument they were wrong about?',
+  'Who is most likely to pack three days early for a trip?',
+  'Who is most likely to pack ten minutes before leaving?',
+  'Who is most likely to talk to a dog before talking to its owner?',
+  'Who is most likely to read the instructions last?',
+  'Who is most likely to give a speech nobody asked for?',
+  'Who is most likely to be the last one to leave a party?',
+  'Who is most likely to start a business selling something strange?',
+  'Who is most likely to remember everyone\'s birthday?',
+  'Who is most likely to get a song stuck in everyone\'s head?',
+  'Who is most likely to dance when nobody else is dancing?',
+  'Who is most likely to quote a movie at the wrong time?',
+  'Who is most likely to have fifty browser tabs open?',
+  'Who is most likely to fall off a chair while sitting still?',
+  'Who is most likely to take a nap in the middle of a party?',
+  'Who is most likely to know a fact about absolutely everything?',
+  'Who is most likely to read the last page of a book first?',
+  'Who is most likely to ask for directions and then ignore them?',
+  'Who is most likely to get into a staring contest with a cat?',
+  'Who is most likely to eat breakfast food for dinner?',
+  'Who is most likely to still be awake at sunrise?',
+  'Who is most likely to narrate their own life out loud?',
+  'Who is most likely to bring a board game to a restaurant?',
+  'Who is most likely to wave at a stranger by mistake?',
 ];
 
 const ROUNDS = 9;
@@ -170,7 +203,8 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 export function setup(players, rnd = Math.random, prev = null) {
   const used = new Set(prev?.used || []);
   const pick = (kind, n, list) => {
-    let pool = list.map((_, i) => i).filter(i => !used.has(kind + i));
+    const twin = kind === 'duel' ? 'mlt' : kind === 'mlt' ? 'duel' : kind;   // Face-offs and Most Likely To share one list
+    let pool = list.map((_, i) => i).filter(i => !used.has(kind + i) && !used.has(twin + i));
     if (pool.length < n) pool = list.map((_, i) => i);
     const order = shuffle(pool, rnd), win = order.filter(i => i >= (WINTER_AT[kind] ?? Infinity));   // December: one seasonal of each kind
     if (HOLIDAY && win.length) { order.splice(order.indexOf(win[0]), 1); order.splice(Math.floor(rnd() * Math.min(n, order.length)), 0, win[0]); }
@@ -194,7 +228,7 @@ export function setup(players, rnd = Math.random, prev = null) {
     rounds, n: 0,
     picks: {}, guesses: {},
     scores, gained: {}, titles: {},
-    used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-60),
+    used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-120),
     deadline: Date.now() + TIMES.vote,
   };
 }

@@ -3,6 +3,7 @@
 // (A Trivia Murder Party-style game, with our own house, questions and basement games.)
 import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
+import { freshOrder } from './cards.js';
 
 export const meta = {
   id: 'haunted',
@@ -31,7 +32,7 @@ export const QUESTIONS = [
   ['How many minutes are in an hour and a half?', ['90', '60', '120', '100']], ['What is frozen water called?', ['Ice', 'Steam', 'Dew', 'Fog']],
   ['Which country is famous for the maple leaf flag?', ['Canada', 'USA', 'Sweden', 'Norway']], ['Who wrote "Romeo and Juliet"?', ['William Shakespeare', 'Charles Dickens', 'Mark Twain', 'Jane Austen']],
   ['Which is the largest desert in the world, counting cold deserts?', ['Antarctica', 'Sahara', 'Gobi', 'Kalahari']], ['How many strings does a standard guitar have?', ['6', '4', '5', '8']],
-  ['What color do you get when you mix blue and yellow?', ['Green', 'Purple', 'Orange', 'Brown']], ['How many wheels does a tricycle have?', ['3', '2', '4', '1']],
+  ['What color do you get by mixing red and white?', ['Pink', 'Purple', 'Orange', 'Brown']], ['How many wheels does a tricycle have?', ['3', '2', '4', '1']],
   ['What is a baby dog called?', ['Puppy', 'Kitten', 'Cub', 'Calf']], ['How many days are in a week?', ['7', '5', '6', '10']],
   ['What is the opposite of north?', ['South', 'East', 'West', 'Up']], ['How many letters are in the English alphabet?', ['26', '24', '25', '28']],
   ['What do you call a shape with three sides?', ['Triangle', 'Square', 'Circle', 'Pentagon']], ['Which meal is usually eaten in the morning?', ['Breakfast', 'Dinner', 'Supper', 'Dessert']],
@@ -41,23 +42,35 @@ export const QUESTIONS = [
   ['What is the fastest land animal?', ['Cheetah', 'Lion', 'Horse', 'Greyhound']], ['How many colors are in a rainbow?', ['7', '5', '6', '8']],
   ['What do you use to see the stars up close?', ['Telescope', 'Microscope', 'Stethoscope', 'Periscope']], ['In which direction does the Sun rise?', ['East', 'West', 'North', 'South']],
   ['What is the capital of Canada?', ['Ottawa', 'Toronto', 'Vancouver', 'Montreal']], ['How many bones are in the adult human body?', ['206', '186', '226', '306']],
-  ['Which planet has the biggest, brightest rings?', ['Saturn', 'Jupiter', 'Uranus', 'Neptune']], ['What is the largest country in the world by area?', ['Russia', 'Canada', 'China', 'United States']],
+  ['Which planet is known for its Great Red Spot?', ['Jupiter', 'Saturn', 'Mars', 'Neptune']], ['What is the largest country in the world by area?', ['Russia', 'Canada', 'China', 'United States']],
   ['Who was the first person to walk on the Moon?', ['Neil Armstrong', 'Buzz Aldrin', 'Yuri Gagarin', 'John Glenn']], ['How many stripes are on the U.S. flag?', ['13', '50', '12', '15']],
   ['What is the main language spoken in Egypt?', ['Arabic', 'Egyptian', 'Greek', 'Turkish']], ['How many degrees are in a right angle?', ['90', '45', '180', '360']],
   ['Which part of a plant makes most of its food from sunlight?', ['Leaves', 'Roots', 'Stem', 'Flowers']], ['What is the currency of Japan?', ['Yen', 'Won', 'Yuan', 'Ringgit']],
   ['Who wrote "A Christmas Carol"?', ['Charles Dickens', 'Mark Twain', 'Jane Austen', 'Oscar Wilde']], ['Which U.S. state is the largest by area?', ['Alaska', 'Texas', 'California', 'Montana']],
   ['How many players does a soccer team have on the field?', ['11', '9', '10', '12']], ['At sea level, water boils at what temperature in Fahrenheit?', ['212', '100', '180', '200']],
-  ['Which gas do plants take in from the air?', ['Carbon dioxide', 'Oxygen', 'Nitrogen', 'Helium']], ['What is the capital of Italy?', ['Rome', 'Milan', 'Venice', 'Florence']],
+  ['Which gas do people breathe out more of than they breathe in?', ['Carbon dioxide', 'Oxygen', 'Nitrogen', 'Helium']], ['What is the capital of Italy?', ['Rome', 'Milan', 'Venice', 'Florence']],
   ['How many holes are in a standard round of golf?', ['18', '9', '12', '21']], ['Which famous ship sank on its first voyage in 1912?', ['Titanic', 'Lusitania', 'Britannic', 'Bismarck']],
   ['What is the largest planet in our solar system?', ['Jupiter', 'Saturn', 'Neptune', 'Earth']], ['How many zeros are in one million?', ['6', '5', '7', '9']],
+  // 5 Dec, content depth run
+  ['What is the tallest mountain on Earth?', ['Mount Everest', 'K2', 'Kilimanjaro', 'Mont Blanc']], ['Which is the largest living reptile?', ['Saltwater crocodile', 'Komodo dragon', 'Anaconda', 'Leatherback turtle']],
+  ['How many strings does a violin have?', ['4', '6', '5', '3']], ['What is the capital of France?', ['Paris', 'Lyon', 'Nice', 'Marseille']],
+  ['Which planet is closest to the Sun?', ['Mercury', 'Venus', 'Mars', 'Earth']], ['What do you call a scientist who studies fossils?', ['Paleontologist', 'Geologist', 'Botanist', 'Astronomer']],
+  ['Which metal is liquid at room temperature?', ['Mercury', 'Iron', 'Silver', 'Tin']], ['What is the largest bone in the human body?', ['Thigh bone', 'Skull', 'Collarbone', 'Shin bone']],
+  ['Which continent is the Sahara Desert on?', ['Africa', 'Asia', 'Australia', 'South America']], ['What is the name of the galaxy we live in?', ['The Milky Way', 'Andromeda', 'Orion', 'The Big Dipper']],
+  ['Which animal can sleep standing up?', ['Horse', 'Dog', 'Cat', 'Rabbit']], ['Who painted the Mona Lisa?', ['Leonardo da Vinci', 'Pablo Picasso', 'Vincent van Gogh', 'Michelangelo']],
 ];
 export const PER_GAME = 8;
 export const TIMES = { question: 20000, reveal: 6000, basement: 15000, basementEnd: 6000 };
 export const DOORS = 3;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function setup(players, rnd = Math.random) {
-  const s = { game: 'haunted', players: players.map(p => ({ pid: p.pid, name: p.name })), qs: shuffle([...QUESTIONS.keys()], rnd).slice(0, PER_GAME), q: 0, round: 0, scores: {}, ghost: {}, answers: {}, basement: null };
+// Questions only someone who grew up in the U.S. is likely to know: left out with Settings -> U.S. questions (5 Dec).
+export const US_ONLY = new Set(['Which bird is a symbol of the United States?', 'Which ocean is between the U.S. and Europe?', 'What color is a school bus in the U.S.?', 'How many stripes are on the U.S. flag?', 'Which U.S. state is the largest by area?', 'At sea level, water boils at what temperature in Fahrenheit?']);
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
+  // No question comes back until most of the list has been asked on this TV (seenIdx is kept by the TV between games).
+  const fo = freshOrder(QUESTIONS.length, prev, PER_GAME, rnd), ok = i => !opts.noUS || !US_ONLY.has(QUESTIONS[i][0]);
+  const qs = fo.order.filter(ok).slice(0, PER_GAME);
+  const s = { game: 'haunted', seenIdx: [...new Set([...fo.seenIdx.slice(0, -PER_GAME), ...qs])], players: players.map(p => ({ pid: p.pid, name: p.name })), qs, q: 0, round: 0, scores: {}, ghost: {}, answers: {}, basement: null };
   s.players.forEach(p => { s.scores[p.pid] = 0; s.ghost[p.pid] = false; });
   ask(s, Date.now(), rnd);
   return s;

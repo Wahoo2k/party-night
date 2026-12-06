@@ -7,9 +7,49 @@ export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, readyPh
 
 // kind, what the TV calls it, what the faker is told, and the real instructions.
 export const TASKS = {
-  hands: { name: 'Hands Up', icon: '🙋', faker: 'Raise your hand… or don\'t. Guess!', list: ['Raise your hand if you have ever fallen asleep in a movie theater', 'Raise your hand if you have eaten dessert before dinner this week', 'Raise your hand if you can whistle', 'Raise your hand if you have ever broken a bone', 'Raise your hand if you sing in the shower', 'Raise your hand if you have been on TV', 'Raise your hand if you are a morning person', 'Raise your hand if you have ever locked yourself out', 'Raise your hand if you can touch your toes', 'Raise your hand if you have re-gifted a present', 'Raise your hand if you talk to your pets', 'Raise your hand if you have cried at a cartoon', 'Raise your hand if you like pineapple on pizza', 'Raise your hand if you have ever forgotten your own phone number'] },
-  point: { name: 'Point', icon: '👉', faker: 'Point at somebody. Anybody. Look sure about it.', list: ['Point at the person most likely to survive in the wild', 'Point at the person who would be the worst spy', 'Point at the person with the best laugh', 'Point at the person most likely to talk their way out of a ticket', 'Point at the person who takes the longest to get ready', 'Point at the person most likely to win a game show', 'Point at the person who would last longest without their phone', 'Point at the best cook in the room', 'Point at the person most likely to get lost', 'Point at the person who gives the best advice', 'Point at the person most likely to adopt ten cats', 'Point at the loudest person in the room', 'Point at the person most likely to become famous', 'Point at the best dancer in the room'] },
-  number: { name: 'Fingers', icon: '🖐️', faker: 'Hold up some fingers, 1 to 5. Pick a number that feels safe.', list: ['Hold up 1 to 5 fingers: how many hours of sleep you got last night (5 means 5 or more)', 'Hold up 1 to 5 fingers: how spicy you like your food', 'Hold up 1 to 5 fingers: how many cups of coffee or tea you have a day', 'Hold up 1 to 5 fingers: how much you like scary movies', 'Hold up 1 to 5 fingers: how many countries you have visited (5 means 5 or more)', 'Hold up 1 to 5 fingers: how good a driver you are', 'Hold up 1 to 5 fingers: how many siblings you have', 'Hold up 1 to 5 fingers: how much you like camping', 'Hold up 1 to 5 fingers: how messy your room is right now', 'Hold up 1 to 5 fingers: how many times you hit snooze', 'Hold up 1 to 5 fingers: how good you are at keeping secrets', 'Hold up 1 to 5 fingers: how much you like karaoke'] },
+  hands: { name: 'Hands Up', icon: '🙋', faker: 'Raise your hand… or don\'t. Guess!', list: ['Raise your hand if you have ever fallen asleep in a movie theater', 'Raise your hand if you have eaten dessert before dinner this week', 'Raise your hand if you can whistle', 'Raise your hand if you have ever broken a bone', 'Raise your hand if you sing in the shower', 'Raise your hand if you have been on TV', 'Raise your hand if you are a morning person', 'Raise your hand if you have ever locked yourself out', 'Raise your hand if you can touch your toes', 'Raise your hand if you have re-gifted a present', 'Raise your hand if you talk to your pets', 'Raise your hand if you have cried at a cartoon', 'Raise your hand if you like pineapple on pizza', 'Raise your hand if you have ever forgotten your own phone number',
+  'Raise your hand if you have ever sent a text to the wrong person', 'Raise your hand if you have ever eaten a whole pizza alone',
+  'Raise your hand if you can roll your tongue', 'Raise your hand if you have ever been on a roller coaster',
+  'Raise your hand if you have ever won a trophy', 'Raise your hand if you drink coffee every day',
+  'Raise your hand if you have ever walked into a glass door', 'Raise your hand if you know all the words to at least one song',
+  'Raise your hand if you have ever fallen asleep in class or a meeting', 'Raise your hand if you have ever been camping',
+  'Raise your hand if you can ride a bike with no hands', 'Raise your hand if you have ever cooked a meal that went badly wrong',
+  'Raise your hand if you have ever met someone famous', 'Raise your hand if you still sleep with a nightlight or the TV on',
+  'Raise your hand if you have ever lost a phone', 'Raise your hand if you can say hello in three languages',
+  'Raise your hand if you have ever had a pet fish', 'Raise your hand if you have ever cried laughing',
+  'Raise your hand if you have ever been stung by a bee', 'Raise your hand if you would eat a bug for a hundred dollars',
+  'Raise your hand if you have ever built a snowman', 'Raise your hand if you have ever forgotten someone\'s name right after hearing it',
+  'Raise your hand if you have ever stayed up all night', 'Raise your hand if you like the crust more than the pizza',
+  'Raise your hand if you have ever worn two different socks by mistake', 'Raise your hand if you have ever been lost in a store as a kid'] },
+  point: { name: 'Point', icon: '👉', faker: 'Point at somebody. Anybody. Look sure about it.', list: ['Point at the person most likely to survive in the wild', 'Point at the person who would be the worst spy', 'Point at the person with the best laugh', 'Point at the person most likely to talk their way out of a ticket', 'Point at the person who takes the longest to get ready', 'Point at the person most likely to win a game show', 'Point at the person who would last longest without their phone', 'Point at the best cook in the room', 'Point at the person most likely to get lost', 'Point at the person who gives the best advice', 'Point at the person most likely to adopt ten cats', 'Point at the loudest person in the room', 'Point at the person most likely to become famous', 'Point at the best dancer in the room',
+  'Point at the person who would win a staring contest', 'Point at the person most likely to laugh first',
+  'Point at the person who tells the longest stories', 'Point at the person who would survive longest on a desert island',
+  'Point at the person most likely to be early', 'Point at the person most likely to be late',
+  'Point at the person who has the best poker face', 'Point at the person who would make the best teacher',
+  'Point at the person who would eat the strangest thing on a dare', 'Point at the person most likely to start singing for no reason',
+  'Point at the person who would be the best at a talent show', 'Point at the person who knows the most useless facts',
+  'Point at the person most likely to fall asleep first tonight', 'Point at the person who would be the best superhero',
+  'Point at the person who would be the funniest villain', 'Point at the person who takes the most photos',
+  'Point at the person most likely to win an argument', 'Point at the person who has the neatest handwriting',
+  'Point at the person most likely to lose their phone tonight', 'Point at the person who would be the best boss',
+  'Point at the person most likely to cry at a movie', 'Point at the person who is the pickiest eater here',
+  'Point at the person who would be the best detective', 'Point at the person most likely to go skydiving',
+  'Point at the person who gives the best hugs', 'Point at the person most likely to win this whole game'] },
+  number: { name: 'Fingers', icon: '🖐️', faker: 'Hold up some fingers, 1 to 5. Pick a number that feels safe.', list: ['Hold up 1 to 5 fingers: how many hours of sleep you got last night (5 means 5 or more)', 'Hold up 1 to 5 fingers: how spicy you like your food', 'Hold up 1 to 5 fingers: how many cups of coffee or tea you have a day', 'Hold up 1 to 5 fingers: how much you like scary movies', 'Hold up 1 to 5 fingers: how many countries you have visited (5 means 5 or more)', 'Hold up 1 to 5 fingers: how good a driver you are', 'Hold up 1 to 5 fingers: how many siblings you have', 'Hold up 1 to 5 fingers: how much you like camping', 'Hold up 1 to 5 fingers: how messy your room is right now', 'Hold up 1 to 5 fingers: how many times you hit snooze', 'Hold up 1 to 5 fingers: how good you are at keeping secrets', 'Hold up 1 to 5 fingers: how much you like karaoke',
+  'Hold up 1 to 5 fingers: how much you like mornings', 'Hold up 1 to 5 fingers: how many pets you have had (5 means 5 or more)',
+  'Hold up 1 to 5 fingers: how good you are at cooking', 'Hold up 1 to 5 fingers: how much you like roller coasters',
+  'Hold up 1 to 5 fingers: how many languages you can say hello in (5 means 5 or more)', 'Hold up 1 to 5 fingers: how brave you are with spiders',
+  'Hold up 1 to 5 fingers: how tidy your phone\'s home screen is', 'Hold up 1 to 5 fingers: how much you like board games',
+  'Hold up 1 to 5 fingers: how late you stayed up last night (5 means very late)', 'Hold up 1 to 5 fingers: how good you are at remembering names',
+  'Hold up 1 to 5 fingers: how many times you have moved house (5 means 5 or more)', 'Hold up 1 to 5 fingers: how much you like the cold',
+  'Hold up 1 to 5 fingers: how good your sense of direction is', 'Hold up 1 to 5 fingers: how much you like surprises',
+  'Hold up 1 to 5 fingers: how many snacks you have had today (5 means 5 or more)', 'Hold up 1 to 5 fingers: how good a singer you are',
+  'Hold up 1 to 5 fingers: how competitive you are', 'Hold up 1 to 5 fingers: how much you like to dance',
+  'Hold up 1 to 5 fingers: how patient you are in a long line', 'Hold up 1 to 5 fingers: how well you can keep a straight face',
+  'Hold up 1 to 5 fingers: how many alarms you set in the morning (5 means 5 or more)', 'Hold up 1 to 5 fingers: how much you like pineapple on pizza',
+  'Hold up 1 to 5 fingers: how good you are at wrapping presents', 'Hold up 1 to 5 fingers: how often you lose your keys',
+  'Hold up 1 to 5 fingers: how fast you walk', 'Hold up 1 to 5 fingers: how much you like puzzles',
+  'Hold up 1 to 5 fingers: how good you are at parallel parking', 'Hold up 1 to 5 fingers: how many books you read last year (5 means 5 or more)'] },
 };
 const KINDS = Object.keys(TASKS);
 export const TIMES = { read: 9000, go: 5000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
@@ -18,7 +58,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 3 : opts.long ? 6 : 4), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-40), fakers: shuffle(players.map(p => p.pid), rnd) };
+  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 3 : opts.long ? 6 : 4), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-90), fakers: shuffle(players.map(p => p.pid), rnd) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   newRound(s, Date.now(), rnd);
   return s;

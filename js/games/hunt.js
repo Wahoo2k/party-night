@@ -1,6 +1,7 @@
 // Color Hunt: the TV calls out "Find something RED!" Kids run and touch something that color, then tap their phone.
 // First three back score. Gets everyone up and moving. No reading needed.
 import { esc } from '../ui.js';
+import { freshOrder } from './cards.js';
 
 export const meta = {
   id: 'hunt',
@@ -25,13 +26,45 @@ export const HUNTS = [
   { say: 'Find something LONG, like a rope!', e: '🪢', c: '#8b5a2b' }, { say: 'Find a KEY!', e: '🔑', c: '#f2b21d' }, { say: 'Find something you can DRAW with!', e: '🖍️', c: '#e2473b' },
   { say: 'Find something FLAT, like a plate!', e: '🍽️', c: '#8a8fb8' }, { say: 'Hop on one foot, then find a PILLOW!', e: '🛏️', c: '#c88e4a' }, { say: 'Find something with a FACE on it!', e: '🙂', c: '#f2b21d' },
   { say: 'Find something FUZZY!', e: '🧶', c: '#8a4fd1' }, { say: 'Find a HAT!', e: '🎩', c: '#1d1f2e' }, { say: 'Find something you can READ!', e: '📖', c: '#3f7fe0' }, { say: 'Find something COLD!', e: '🧊', c: '#3f7fe0' }, { say: 'Find a PENCIL or a PEN!', e: '✏️', c: '#f2b21d' }, { say: 'Find something with a ZIPPER!', e: '🧥', c: '#3fa34d' }, { say: 'Find a BLANKET!', e: '🛌', c: '#c88e4a' }, { say: 'Find something that ROLLS!', e: '🎳', c: '#e2473b' }, { say: 'Find something with LETTERS on it!', e: '🔤', c: '#5a6fd8' }, { say: 'Find something SMOOTH!', e: '🪨', c: '#8a8fb8' }, { say: 'Find a BALL!', e: '🏀', c: '#f28a1d' }, { say: 'Find something you can EAT!', e: '🍎', c: '#e2473b' }, { say: 'Find something with BUTTONS!', e: '🔘', c: '#5a6fd8' }, { say: 'Find something TALLER than you!', e: '🦒', c: '#f2b21d' }, { say: 'Find a STUFFED ANIMAL!', e: '🧸', c: '#c88e4a' }, { say: 'Find something with DOTS on it!', e: '🐞', c: '#e2473b' }, { say: 'Find something made of PAPER!', e: '📄', c: '#8a8fb8' }, { say: 'Find something made of WOOD!', e: '🪵', c: '#8b5a2b' }, { say: 'Clap three times, then find a DOOR!', e: '🚪', c: '#8b5a2b' }, { say: 'Find something that OPENS and CLOSES!', e: '📪', c: '#3f7fe0' }, { say: 'Find a FORK!', e: '🍴', c: '#8a8fb8' }, { say: 'Find something with a HANDLE!', e: '☕', c: '#f28a1d' }, { say: 'Spin around, then find a WINDOW!', e: '🪟', c: '#3f7fe0' }, { say: 'Find something SMALLER than your hand!', e: '🖐️', c: '#f27fb2' },
+  // 5 Dec, content depth run
+  { say: 'Find something that SMELLS good!', e: '🌸', c: '#f27fb2' },
+  { say: 'Find something with a LID!', e: '🫙', c: '#8a8fb8' },
+  { say: 'Find a TOWEL!', e: '🧻', c: '#3f7fe0' },
+  { say: 'Find something you can SIT on!', e: '🛋️', c: '#c88e4a' },
+  { say: 'Find something with a SCREEN!', e: '📱', c: '#5a6fd8' },
+  { say: 'Find something that BENDS!', e: '🪢', c: '#3fa34d' },
+  { say: 'Find something HEAVY (carefully)!', e: '🧱', c: '#8b5a2b' },
+  { say: 'Find something LIGHT as a feather!', e: '🪶', c: '#8a8fb8' },
+  { say: 'Find something with a PICTURE of an animal!', e: '🐻', c: '#8b5a2b' },
+  { say: 'Find a REMOTE!', e: '📺', c: '#1d1f2e' },
+  { say: 'Find something SEE-THROUGH!', e: '🫧', c: '#3f7fe0' },
+  { say: 'Find something with POCKETS!', e: '👖', c: '#3f7fe0' },
+  { say: 'Find a PLATE or a BOWL!', e: '🥣', c: '#f28a1d' },
+  { say: 'Find something that STRETCHES!', e: '🧤', c: '#e2473b' },
+  { say: 'Find something OLDER than you!', e: '🕰️', c: '#8b5a2b' },
+  { say: 'Find something with a STRING or a LACE!', e: '👟', c: '#5a6fd8' },
+  { say: 'Find something GOLD or SILVER!', e: '🥇', c: '#f2b21d' },
+  { say: 'Find something that starts with the letter B!', e: '🅱️', c: '#e2473b' },
+  { say: 'Find something that starts with the letter S!', e: '🐍', c: '#3fa34d' },
+  { say: 'Tiptoe to find something QUIET!', e: '🤫', c: '#8a4fd1' },
+  { say: 'Find something you use in the MORNING!', e: '🌅', c: '#f28a1d' },
+  { say: 'Find something you use at BEDTIME!', e: '🌙', c: '#5a6fd8' },
+  { say: 'Find something with a HOLE in it!', e: '🍩', c: '#f27fb2' },
+  { say: 'Find something that comes in a PAIR!', e: '🧤', c: '#3fa34d' },
+  { say: 'Find TWO things that are the SAME color!', e: '🎨', c: '#8a4fd1' },
+  { say: 'Find something you can STACK!', e: '🧱', c: '#e2473b' },
+  { say: 'March like a robot, then find something METAL!', e: '🤖', c: '#8a8fb8' },
+  { say: 'Find something with a FLOWER or a LEAF on it!', e: '🍃', c: '#3fa34d' },
+  { say: 'Find something that keeps you WARM!', e: '🧣', c: '#e2473b' },
+  { say: 'Find something with a CORNER!', e: '📐', c: '#3f7fe0' },
 ];
 export const ROUNDS = 8;
 export const TIMES = { get: 3500, go: 30000, done: 5000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'hunt', players: players.map(p => ({ pid: p.pid, name: p.name })), list: shuffle([...HUNTS.keys()], rnd).slice(0, opts.short ? 5 : ROUNDS), r: 0, round: 0, scores: {}, found: [] };
+  const n = opts.short ? 5 : ROUNDS, fo = freshOrder(HUNTS.length, prev, n, rnd);   // nothing comes back until most of the list has been played on this TV
+  const s = { game: 'hunt', seenIdx: fo.seenIdx, players: players.map(p => ({ pid: p.pid, name: p.name })), list: fo.order.slice(0, n), r: 0, round: 0, scores: {}, found: [] };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   get(s, Date.now());
   return s;

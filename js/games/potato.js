@@ -55,6 +55,9 @@ export const CATEGORIES = [
   'Things you can open',
   'Things that are yellow',
   'Things you find in a bathroom',
+  // 5 Dec, content depth run
+  'Things in a garage', 'Things you wear', 'Things at a fair or theme park', 'Things that are green',
+  'Things in the ocean', 'Breakfast, lunch & dinner dishes', 'Things in a toy box', 'Things you do outside',
 ];
 const WINTER_AT = CATEGORIES.length; CATEGORIES.push(...WINTER_CATS);   // in December, one per game comes first (js/season.js)
 export const ROUNDS = 4;

@@ -3,6 +3,7 @@
 // your team its next turn (5 Dec, Tom; it used to lose the game).
 // (Codenames-style word association, with our own name and look.)
 import { esc } from '../ui.js';
+import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 
 export const REV = '2026-12-05-trap';
@@ -36,6 +37,11 @@ export const WORDS = [
   'Ruler', 'Saddle', 'Sail', 'Scale', 'School', 'Seal', 'Shadow', 'Shark', 'Ship', 'Shoe', 'Shop', 'Shot', 'Sink', 'Skate', 'Snow', 'Sock',
   'Space', 'Spider', 'Spoon', 'Spring', 'Square', 'Star', 'Stick', 'Storm', 'Sun', 'Swing', 'Table', 'Tail', 'Tank', 'Tie', 'Tooth', 'Tower',
   'Track', 'Train', 'Tree', 'Trunk', 'Turtle', 'Wall', 'Watch', 'Wave', 'Web', 'Whale', 'Wheel', 'Whistle', 'Wind', 'Wing', 'Witch', 'Yard',
+  // 5 Dec, content depth run
+  'Alarm', 'Ball', 'Band', 'Bar', 'Beam', 'Belt', 'Bench', 'Block', 'Bowl', 'Branch', 'Bread', 'Brick', 'Cab', 'Cane', 'Cap', 'Cape',
+  'Chain', 'Chip', 'Coin', 'Cone', 'Cord', 'Crab', 'Cup', 'Dart', 'Desk', 'Dish', 'Drop', 'Dust', 'Film', 'Flash', 'Float', 'Frame',
+  'Gate', 'Gift', 'Glue', 'Hose', 'Jar', 'Kettle', 'Knot', 'Lace', 'Lid', 'Marble', 'Mill', 'Needle', 'Oar', 'Pedal', 'Pillow', 'Plug',
+  'Pump', 'Rope', 'Screen', 'Shell', 'Soap', 'Stamp',
 ];
 export const TEAMS = ['Team Sun', 'Team Moon'];
 const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did
@@ -59,10 +65,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const isBot = pid => String(pid).startsWith('bot-');
   const spy = [0, 1].map(t => { const real = team(t).filter(pid => !isBot(pid)), pool = real.length ? real : team(t); return pool[k % pool.length]; });
   const first = Math.floor(rnd() * 2);
-  const words = shuffle([...WORDS], rnd).slice(0, 25);
+  const fo = freshOrder(WORDS.length, prev, 25, rnd);   // a board's words don't come back until most of the list has been played on this TV
+  const words = fo.order.slice(0, 25).map(i => WORDS[i]);
   const key = shuffle([...Array(first === 0 ? 9 : 8).fill(0), ...Array(first === 1 ? 9 : 8).fill(1), ...Array(7).fill('n'), 'x'], rnd);
   return {
-    game: 'agents',
+    game: 'agents', seenIdx: fo.seenIdx,
     teamNames: Array.isArray(opts?.teamNames) && opts.teamNames.length === 2 ? opts.teamNames.map((n, i) => String(n || TEAMS[i]).slice(0, 18)) : null,
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     teamOf, spy, words, key, revealed: Array(25).fill(false),

@@ -57,6 +57,49 @@ export const PUZZLES = [
   MP('🐙', 'blur', 'Octopus'), MP('🥨', 'zoom', 'Pretzel'), MP('🚂', 'blur', 'Train', 'locomotive', 'steam train'), MP('🦔', 'zoom', 'Hedgehog', 'porcupine'), MP('🍉', 'blur', 'Watermelon'), MP('🧲', 'zoom', 'Magnet'),
   MP('🪁', 'blur', 'Kite'), MP('🐢', 'zoom', 'Turtle', 'tortoise'), MP('🔭', 'blur', 'Telescope'), MP('🥁', 'zoom', 'Drum', 'drums'), MP('🦩', 'blur', 'Flamingo'), MP('🛶', 'zoom', 'Canoe', 'kayak'),
   E('🐍 ➕ 👀', 'Snake eyes'), E('🧊 ➕ 🍦', 'Ice cream', 'icecream'), E('🌙 ➕ 💡', 'Moonlight', 'moon light'), E('🍞 ➕ 🏆', 'Breadwinner', 'bread winner'), E('🔑 ➕ 🪵', 'Keyboard', 'key board'),
+  // 5 Dec, content depth run
+  E('🍯 ➕ 🐝', 'Honeybee'), E('🔥 ➕ 🏠', 'Firehouse'), E('🐶 ➕ 🏠', 'Doghouse'), E('🌳 ➕ 🏠', 'Treehouse'),
+  E('🐦 ➕ 🏠', 'Birdhouse'), E('💡 ➕ 🏠', 'Lighthouse'), E('❄️ ➕ ⚽', 'Snowball'), E('❄️ ➕ 👨', 'Snowman'),
+  E('🐉 ➕ 🪰', 'Dragonfly'), E('🗡️ ➕ 🐟', 'Swordfish'), E('🚀 ➕ 🚢', 'Rocket ship'), E('🧺 ➕ ⚽', 'Basketball'),
+  E('👁️ ➕ ⚽', 'Eyeball'), E('🍖 ➕ ⚽', 'Meatball'), E('🌧️ ➕ 🧥', 'Raincoat'), E('🌧️ ➕ 💧', 'Raindrop'),
+  E('☀️ ➕ 👓', 'Sunglasses'), E('☀️ ➕ 🔥', 'Sunburn'), E('🦷 ➕ 🪥', 'Toothbrush'), E('🦷 ➕ 🧚', 'Tooth fairy'),
+  E('🥜 ➕ 🧈', 'Peanut butter'), E('🍎 ➕ 🥧', 'Apple pie'), E('🐻 ➕ 🤗', 'Bear hug'), E('🔑 ➕ ⛓️', 'Keychain'),
+  E('🖐️ ➕ 🫨', 'Handshake'), E('🌊 ➕ 🦁', 'Sea lion'), E('🐅 ➕ 🦈', 'Tiger shark'), E('🐂 ➕ 🐸', 'Bullfrog'),
+  E('🥚 ➕ 🐚', 'Eggshell'), E('💧 ➕ 🍂', 'Waterfall'),
+  E('🔥 ➕ 🧨', 'Firecracker'), E('🧀 ➕ 🍰', 'Cheesecake'), E('🍳 ➕ 🍰', 'Pancake'), E('🧠 ➕ 🌊', 'Brainwave'),
+  AN('BANANA', 'a food'), AN('COOKIE', 'a food'), AN('NOODLES', 'a food'), AN('AVOCADO', 'a food'),
+  AN('LASAGNA', 'a food'), AN('BROCCOLI', 'a food'), AN('SPAGHETTI', 'a food'),
+  AN('CHOCOLATE', 'a food'), AN('KANGAROO', 'an animal'), 
+  AN('HAMSTER', 'an animal'), AN('LEOPARD', 'an animal'), AN('PELICAN', 'an animal'), AN('RACCOON', 'an animal'), AN('GORILLA', 'an animal'),
+  AN('CHEETAH', 'an animal'), AN('SQUIRREL', 'an animal'), AN('CROCODILE', 'an animal'), AN('TRUMPET', 'an instrument'),
+  AN('UKULELE', 'an instrument'), AN('AIRPORT', 'a place'), AN('HOSPITAL', 'a place'), AN('MUSEUM', 'a place'), AN('STADIUM', 'a place'),
+  AN('ISLAND', 'a place'), AN('DESERT', 'a place'), AN('JUNGLE', 'a place'), AN('CASTLE', 'a place'), AN('PILLOW', 'something in a house'),
+  AN('MIRROR', 'something in a house'), AN('CURTAIN', 'something in a house'), AN('TOASTER', 'something in a house'), AN('LAUNDRY', 'something in a house'), AN('BATHTUB', 'something in a house'),
+  AN('STAIRCASE', 'something in a house'), AN('TENNIS', 'a sport'), AN('HOCKEY', 'a sport'), AN('BASEBALL', 'a sport'),
+  AN('SWIMMING', 'a sport'), AN('ARCHERY', 'a sport'), AN('BOWLING', 'a sport'), AN('TEACHER', 'a job'), AN('DENTIST', 'a job'),
+  AN('PLUMBER', 'a job'), AN('FARMER', 'a job'), AN('PAINTER', 'a job'), AN('ASTRONAUT', 'a job'), AN('THUNDER', 'weather'),
+  AN('BLIZZARD', 'weather'), AN('SUNSHINE', 'weather'), AN('LIGHTNING', 'weather'), AN('BICYCLE', 'a thing'),
+  AN('CAMERA', 'a thing'), AN('LANTERN', 'a thing'), AN('PUZZLE', 'a thing'), AN('TREASURE', 'a thing'), AN('SUITCASE', 'a thing'),
+  AN('ROCKET', 'a thing'), AN('BALLOON', 'a thing'),
+  SA('EYES CREAM<br>SAND WITCH', 'Ice cream sandwich'), SA('SAND TACK LAWS', 'Santa Claus'),
+  SA('CHALK LIT CHIP<br>COOK KEY', 'Chocolate chip cookie'), SA('AISLE HOE SHOE', 'I\'ll show you'),
+  SA('SUE PURR MARK IT', 'Supermarket'), SA('HOLLOW WEAN', 'Halloween'),
+  SA('WASH SHIN<br>MASH SHEEN', 'Washing machine'),
+  SA('LAY TEA BUG', 'Ladybug'), SA('CAT TURF PILL HER', 'Caterpillar'),
+  SA('SPY DOOR WEB', 'Spider web'), SA('FOUR TUNE COOK KEY', 'Fortune cookie'),
+  SA('MOW TORSO EYE KILL', 'Motorcycle'), 
+  SA('SIP PURR', 'Zipper'), SA('GOOD KNIGHT<br>SLEEP TIE T', 'Good night, sleep tight', 'goodnight sleep tight'),
+  SA('PIZZA DELI VERY', 'Pizza delivery'), SA('WONDER FULL WHIRLED', 'Wonderful world'),
+  SA('HAPPILY EVE RAFTER', 'Happily ever after'), SA('NEVER MINED', 'Never mind', 'nevermind'),
+  SA('SEA YULE ATE HER<br>ALLEY GATE HER', 'See you later, alligator', 'see you later alligator', 'see ya later alligator'), 
+  SA('PRINTS CHARM MING', 'Prince Charming'), SA('BAY BEE SIT HER', 'Babysitter', 'baby sitter'),
+  SA('LEM ON AID STAND', 'Lemonade stand'), SA('RUB BURR DUCK KEY', 'Rubber ducky', 'rubber duckie', 'rubber duck'),
+  
+  SA('PARA CHEW T', 'Parachute'),
+  SA('SNOW BORE DING', 'Snowboarding'), 
+  SA('TOUCH TOWN', 'Touchdown'), SA('HAIR PLAIN', 'Airplane'),
+  SA('SON DAY MOURNING', 'Sunday morning'), SA('TREASURE CHESS T', 'Treasure chest'),
+  SA('PIE RAT SHIP', 'Pirate ship'),
 ];
 export const TIMES = { ready: 2500, solve: 40000, reveal: 7000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -77,7 +120,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const byKind = {}; shuffle(pool, rnd).forEach(i => (byKind[PUZZLES[i].k] = byKind[PUZZLES[i].k] || []).push(i));
   const kinds = shuffle(Object.keys(byKind), rnd), list = [];
   for (let k = 0; list.length < n && kinds.some(x => byKind[x].length); k++) { const pile = byKind[kinds[k % kinds.length]]; if (pile.length) list.push(pile.pop()); }
-  const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-30) };
+  const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-200) };
   s.seen.push(...s.list);
   s.players.forEach(p => (s.scores[p.pid] = 0));
   twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it' });
