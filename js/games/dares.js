@@ -6,6 +6,7 @@
 import { esc } from '../ui.js';
 
 import { freshOrder } from './cards.js';
+import { nth } from './say.js';
 export const meta = {
   id: 'dares',
   name: 'Pull It Off',
@@ -226,7 +227,7 @@ export function cue(s) {
 }
 export function cueEvent(s) {
   if (!s.eventId) return null;
-  if (s.lastOk === null) { const c = s.claims[s.claims.length - 1]; return c ? { id: s.eventId, sound: 'drumroll', say: `Mission claimed! Did anybody catch it? ${nameOf(s, c.pid)} says it is done.` } : null; }
+  if (s.lastOk === null) { const c = s.claims[s.claims.length - 1]; return c ? { id: s.eventId, sound: 'drumroll', say: `${nth(['Mission claimed! Did anybody catch it?', 'Mission claimed!', 'Did anybody catch it?', 'A mission is claimed. Any witnesses?', 'Somebody says they pulled one off.', 'Mission claimed! Speak now if you saw it.'], s.eventId)} ${nameOf(s, c.pid)} says it is done.` } : null; }
   return { id: s.eventId, sound: s.lastOk ? 'win' : 'lose', say: s.lastOk ? 'Mission accepted!' : 'Foul! That one doesn\'t count.' };
 }
 

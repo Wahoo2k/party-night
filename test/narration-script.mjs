@@ -4,6 +4,7 @@
 // Outputs: audio/record-list.csv (id, voice, game, text), audio/SCRIPT.md (readable), audio/manifest.json (clips that exist).
 import { GAMES } from '../js/games/index.js';
 import { QUIPS } from '../js/quips.js';
+import { LINES } from '../js/games/say.js';
 import { REMIND } from '../js/games/guide.js';
 import { sentences, clipId, voiceFor } from '../js/recorded.js';
 import fs from 'node:fs';
@@ -58,6 +59,8 @@ for (const [id, G] of Object.entries(GAMES)) for (const line of G.EXTRA_LINES ||
 for (const [id, line] of Object.entries(REMIND)) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
 // The walkthroughs' captions, read by each game's own narrator.
 for (const [id, G] of Object.entries(GAMES)) for (const b of G.meta.walk || []) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
+// The shared game moments (js/games/say.js): every wording, whether or not a bot game happened to draw it.
+for (const pool of Object.values(LINES)) for (const line of pool) for (const x of sentences(line, [])) add('host', x, 'shared');
 // Host banter and the platform's own lines.
 for (const [set, moments] of Object.entries(QUIPS)) for (const pool of Object.values(moments)) for (const line of pool) for (const s of sentences(line, [])) add(set === 'night' ? 'night' : 'host', s, 'quips');
 for (const line of ["Time's up!", 'And the winner is…', "It's a tie!", "Tonight's awards.", 'Double points on this one!', 'Somebody starts this one frozen!', 'A steal!', 'Double down!', 'A steal is on!', 'Somebody is getting frozen!', 'A side bet is in!', 'The steal comes up empty!', 'Somebody doubled down and paid for it.', 'The double down pays off!', 'Last place gets a little help. Use it well.', 'Revenge! That one takes double.', 'Somebody backed the wrong horse.', 'A side bet comes in!']) for (const s of sentences(line, [])) add('host', s, 'shared');

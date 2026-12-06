@@ -4,6 +4,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
+import { deal } from './say.js';
 
 export const REV = '2026-12-05-distance';
 export const meta = {
@@ -131,7 +132,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 export function narration(s) {
   const [L, R] = scale(s) || [];
   if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Mind Meld! ${nameOf(s, s.psychic)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.psychic)}, you're the mind reader. ${L} to ${R}.`;
-  if (s.phase === 'guess') return `The clue is: ${s.clue}. Set your dials!`;
+  if (s.phase === 'guess') return `The clue is: ${s.clue}. ${s.turn === 0 ? 'Set your dials!' : deal('meld:dial', ['Set your dials!', 'Dials, please.', 'Where does it land?', 'Find the spot.', 'Turn your dials.', 'Read that mind.'])}`;
   if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? `Bullseye for ${s.result.list.filter(x => x.pts >= 9).map(x => x.name).join(' and ')}!` : '');
   if (s.phase === 'over') return `${ranking(s)[0].name} reads minds best!`;
   return '';

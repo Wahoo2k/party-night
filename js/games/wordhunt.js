@@ -4,6 +4,7 @@
 import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { WORDS } from './imposter.js';
+import { deal } from './say.js';
 
 export const meta = {
   id: 'wordhunt',
@@ -87,7 +88,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   if (s.phase === 'pick') return s.r === 0 ? `Welcome to Yes, No, Maybe! The Host picks a secret word. Careful: one of you is the Mole and already knows it. Check your phones! ${nameOf(s, s.host)} is the Host.` : `New round, new Host. Check your phones. ${nameOf(s, s.host)} is the Host this round.`;
-  if (s.phase === 'ask') return `The category is ${s.word.cat}. Ask the Host yes or no questions. You have four minutes!`;
+  if (s.phase === 'ask') return `The category is ${s.word.cat}. ${s.r === 0 ? 'Ask the Host yes or no questions. You have four minutes!' : deal('wordhunt:ask', ['Ask the Host yes or no questions.', 'You have four minutes!', 'Yes or no questions only.', 'Four minutes on the clock.', 'Ask away.', 'Start asking.'])}`;
   if (s.phase === 'vote') return `Found it! The word was ${s.word.word}. Now, who was the Mole? It was too easy... Vote!`;
   if (s.phase === 'end') return !s.result.found ? `Time's up! The word was ${s.word.word}. Everyone loses this round.` : s.result.caught ? `You caught the Mole! It was ${nameOf(s, s.mole)}.` : `The Mole got away with it! It was ${nameOf(s, s.mole)}.`;
   if (s.phase === 'over') return `${ranking(s)[0].name} wins!`;

@@ -5,6 +5,7 @@
 import { esc } from '../ui.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
+import { deal } from './say.js';
 
 export const meta = {
   how: ['Everyone answers a few questions about themselves on their phone, and one more with a lie.', 'The TV shows one answer at a time, without a name. Guess who said it on your phone.', 'Last round: Two Truths & a Lie. A player\'s two answers and their lie, side by side. Find the lie.', 'Score for each right guess, and for keeping the room guessing about yours.'],
@@ -242,7 +243,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 export function narration(s) {
   switch (s.phase) {
     case 'answer': return 'Answer the questions on your phone. Be honest, or be sneaky. Nobody will know it\'s you... yet.';
-    case 'guess': return s.i === 0 ? `${QUESTIONS[item(s).q].q} Someone answered: ${item(s).text}. Who said that?` : `Someone said: ${item(s).text}. Who was it?`;
+    case 'guess': return s.i === 0 ? `${QUESTIONS[item(s).q].q} Someone answered: ${item(s).text}. Who said that?` : `Someone said: ${item(s).text}. ${deal('whosaid:who', ['Who was it?', 'Who said that?', 'Who is it?', 'Whose answer is this?', 'Any guesses?', 'Who would say that?'])}`;
     case 'reveal': return `It was ${nameOf(s, item(s).pid)}!`;
     case 'lie': return ['Which one is the lie?', 'Two of these are true. Which one is the lie?', 'Spot the lie!', 'One of these never happened. Which one?'][s.j % 4];
     case 'liereveal': return 'Here it comes.';

@@ -1,4 +1,5 @@
 import { SLANG, SLANG_QUIPS, MORE_QUIPS, SIX_SEVEN_LINES } from './slang.js';
+import { rec, clipId, sentences } from './recorded.js';
 // The host's personality: short lines grouped by moment, shared by every game. Dry and teasing, never about a named
 // player, so each one can be recorded once. Three voices: the host, a gentler set for kids' games, and the night narrator.
 export const QUIPS = {
@@ -74,19 +75,76 @@ export const QUIPS = {
   },
 };
 // Extra jokes (and, while SLANG is on, the slang lines) go into the same pools, so every game gets them.
-for (const add of [MORE_QUIPS, SLANG ? SLANG_QUIPS : {}]) for (const [set, moments] of Object.entries(add)) for (const [m, lines] of Object.entries(moments)) QUIPS[set][m] = [...(QUIPS[set][m] || []), ...lines];
+// Deeper kids' and night sets (6 Dec): each had two to four lines a moment against the host's five to twelve. The kids'
+// lines are built almost entirely from sentences the host voice already has a clip for (a clip is one sentence, found
+// by its words), so they cost nothing to add. The night narrator's are new and wait for a recording; until then
+// quip() below never deals a line that has no clip. The night set also gains the scoring moments (all right, all
+// wrong, streaks, the lead) that used to fall through to the host's wording, which the night voice has no clips for.
+const TOPUP = {
+  kids: {
+    start: ['Deep breath. Thumbs ready. Here we go!', 'Get ready! Here we go.'],
+    waiting: ['No rush. Take your time.', "Any day now. We'll wait right here."],
+    thirty: ['Thirty seconds left.', 'Half a minute. You can do it!', 'Thirty seconds. Make it count.'],
+    timesup: ['Time! Pencils down.', 'And stop. Well done!'],
+    reveal: ["Let's see how you did.", 'Moment of truth. Here it comes!'],
+    allright: ['All correct! Well done!', 'Everybody got it!', 'Full marks all round. High fives all round!'],
+    allwrong: ['So close!', 'Not this time. On we go.', 'Nobody got it! Good try.', 'Not quite. Next one!'],
+    tie: ["It's a tie!", "It's a tie! Well done!", "It's a tie! High fives all round!"],
+    final: ['Final round. Make it count.', 'Last one. Good luck!', 'Final round! Here we go!'],
+    gameover: ['And that is the game. Thanks for playing!', "That's the game! Well done!", 'All done! Thanks for playing!'],
+    winner: ['We have a winner. Well done!', 'And we have a champion!'],
+    pause: ["Paused. We'll wait right here.", "Taking a break. We'll wait right here."],
+    resume: ["And we're back.", "And we're back! Here we go!", "Back to it. Let's keep going!"],
+    join: ['Welcome aboard. Come and play!', 'Somebody new just walked in. Welcome!', 'A new friend is here! Welcome!'],
+    again: ['Again!', 'Here we go again.', "Back for more. Let's go!"],
+    streak: ['Three in a row. Well done!', 'Somebody is on a roll.', "That's a streak. Well done!", 'Somebody is on a roll. High fives all round!'],
+  },
+  night: {
+    start: ['Lights low. Voices lower.', 'Come in. Mind the dark.'],
+    waiting: ['Still choosing. The dark has all night.', 'Somebody hesitates. The shadows notice.'],
+    reveal: ['Let us see what the dark was hiding.', 'Here comes the truth. Hold on to something.', 'Now we find out. Steady yourselves.'],
+    tie: ['Dead even. The night dislikes a draw.', 'A tie. Nobody sleeps easy.'],
+    final: ['The last round. The dark is listening.', 'One more. Then we count who is left.'],
+    gameover: ['That is the end. You may breathe again.', 'The night is over. Most of you made it.'],
+    pause: ['A pause. Even the shadows wait.', 'Hold still. Nothing moves until you return.'],
+    resume: ['We go on. The dark kept your place.', 'Back so soon. Good.'],
+    join: ['One more in the dark. Welcome.', 'A new face. Do sit down.'],
+    allright: ['All of you were right. How unsettling.', 'Not one mistake. The night is impressed.', 'Every answer correct. Something is watching, and it approves.', 'All correct. Enjoy it while the candles last.'],
+    allwrong: ['Not one of you. The dark is delighted.', 'All wrong. The shadows are laughing.', 'Nobody had it. How very quiet it has become.', 'Wrong, every one. The night keeps count.'],
+    winner: ['One of you outlasted the night.', 'A winner. The dark bows, slightly.', 'You made it through. Well played.', 'The night has a favorite.'],
+    streak: ['Somebody is on a roll. The dark has noticed.', 'Again and again. Uncanny.', 'Somebody cannot miss. Be wary of them.'],
+    leadchange: ['A new leader steps out of the shadows.', 'The lead changes hands. Quietly.', 'Somebody new is in front. For now.'],
+    lastplace: ['Somebody is at the back, where it is darkest.', 'Last place. The shadows are closest there.'],
+    again: ['Once more into the dark.', 'Back again. Brave, or forgetful.', 'Another night. You were warned.'],
+    runaway: ['One of you is far ahead. Alone, out there.', 'A long lead. The others can barely see the lantern.'],
+    close: ['It is close. Uncomfortably close.', 'Nothing between them. The night holds its breath.'],
+    comeback: ['Back from the dark. Nobody expected that.', 'A return from the very back. Eerie.'],
+  },
+};
+for (const add of [MORE_QUIPS, SLANG ? SLANG_QUIPS : {}, TOPUP]) for (const [set, moments] of Object.entries(add)) for (const [m, lines] of Object.entries(moments)) QUIPS[set][m] = [...(QUIPS[set][m] || []), ...lines];
 QUIPS.host.sixseven = SIX_SEVEN_LINES; QUIPS.kids.sixseven = SIX_SEVEN_LINES;
 const RAREABLE = ['waiting', 'reveal', 'lobby', 'start', 'again', 'gameover'];
 const NIGHT_GAMES = ['werewolf', 'midnight', 'haunted'];
-const bags = {};
-// One line for a moment, never repeating until that moment's lines have all been heard.
+const bags = {}, lastSaid = {};
+// The lines of a pool that can be heard: every sentence has a clip in this voice. Before the manifest has loaded (and
+// in the recording-list tool, which never loads it) that is all of them.
+const heard = (pool, voice) => (rec.loaded && rec.have.size ? pool.filter(t => sentences(t, []).every(s => rec.have.has(clipId(voice, s)))) : pool);
+// One line for a moment, never repeating until that moment's lines have all been heard. A line with no recording is
+// never dealt (6 Dec): it would be a silence where a joke should be. A night moment whose own lines are not recorded
+// yet stays quiet, as before.
 export function quip(moment, { game = '', kids = false, rnd = Math.random } = {}) {
   const set = NIGHT_GAMES.includes(game) ? 'night' : kids ? 'kids' : 'host';
   // Once in about thirty lines the host says something nobody asked for, in place of a filler line.
   if (set === 'host' && RAREABLE.includes(moment) && rnd() < 1 / 30) moment = 'rare';
-  const pool = QUIPS[set][moment] || QUIPS.host[moment];
-  if (!pool) return '';
+  const all = QUIPS[set][moment] || QUIPS.host[moment];
+  if (!all) return '';
+  const got = heard(all, set === 'night' ? 'night' : 'host'), pool = got.length ? got : all;
   const k = set + ':' + moment;
-  if (!bags[k]?.length) bags[k] = pool.map((_, i) => i).sort(() => rnd() - 0.5);
-  return pool[bags[k].pop()];
+  if (!bags[k]?.length) {
+    bags[k] = [...pool].sort(() => rnd() - 0.5);
+    if (bags[k].length > 1 && bags[k][bags[k].length - 1] === lastSaid[k]) bags[k].unshift(bags[k].pop());   // a fresh deck never opens with the line that closed the last
+  }
+  let t = bags[k].pop();
+  if (!pool.includes(t)) t = pool[Math.floor(rnd() * pool.length)];   // the manifest arrived after the deck was shuffled
+  return (lastSaid[k] = t);
 }

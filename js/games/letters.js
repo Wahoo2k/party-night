@@ -2,6 +2,7 @@
 // matching answers cancel out; the room can veto answers that don't fit. (Scattergories-style.)
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
+import { line } from './say.js';
 
 export const meta = {
   id: 'letters',
@@ -154,7 +155,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 export function narration(s) {
-  if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! First to the target wins. ' : ''}Your letter is ${letter(s)}. Six categories, ninety seconds. The starred one counts double. Go!`;
+  if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! First to the target wins. ' : ''}Your letter is ${letter(s)}. ${s.round === 0 ? 'Six categories, ninety seconds. The starred one counts double. Go!' : line('go')}`;
   if (s.phase === 'review') return ['Here is the whole board. Anything that doesn\'t fit? Thumbs down on your phone.', 'Pencils down. Check the board for anything fishy.', 'All the answers are up. Matches cancel out. Judge the rest.'][s.round % 3];
   if (s.phase === 'scores') return reached(s) ? 'We have reached the target!' : '';
   if (s.phase === 'over') return 'That\'s the game!';

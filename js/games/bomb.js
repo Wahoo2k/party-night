@@ -2,6 +2,7 @@
 // are split up across the phones, so you have to read them out loud and work it out together.
 // Only the cutter can cut. Three mistakes and it's over. (Bomb Corp / Keep Talking-style, our own rules.)
 import { esc } from '../ui.js';
+import { deal } from './say.js';
 
 export const meta = {
   walk: [
@@ -96,7 +97,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 
 export function narration(s) {
   if (s.phase === 'brief') return s.b === 0 ? `Bomb Squad! You are all one team. The bomb is on the TV. Each of your phones has some of the rules. Read them out loud. The first rule that applies is the one to follow. Only one of you can cut. ${nameOf(s, s.cutter)} has the cutters.` : `Bomb ${s.b + 1}. A new pair of hands on the cutters. ${nameOf(s, s.cutter)} has them.`;
-  if (s.phase === 'defuse') return 'The timer is running. Talk it out!';
+  if (s.phase === 'defuse') return s.b === 0 ? 'The timer is running. Talk it out!' : deal('bomb:go', ['The timer is running.', 'Talk it out!', 'Clock is running.', 'Go go go!', 'Good luck!', 'Make it count.', 'Steady hands.', 'Read fast.']);
   if (s.phase === 'result') return s.last.ok ? 'Defused! Nice work, team.' : s.last.why === 'time' ? 'Out of time! Boom.' : 'Wrong wire! Boom!';
   if (s.phase === 'over') return s.strikes >= STRIKES ? `Three strikes. The squad defused ${s.defused === 1 ? '1 bomb' : s.defused + ' bombs'}.` : `All done! The squad defused ${s.defused} of ${BOMBS} bombs!`;
   return '';

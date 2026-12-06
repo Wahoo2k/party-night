@@ -3,6 +3,7 @@
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
+import { line, nth } from './say.js';
 
 export const meta = {
   id: 'taboo',
@@ -302,9 +303,10 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
   return hostAct(s, 'next', now, rnd);
 }
 
+const BUST = ['You said it!', 'Oops!', 'Ouch.', 'That is a banned word!', 'Stamped!', 'Busted!', 'You said the word!', 'That one is off limits.'];
 export function narration(s) {
-  if (s.phase === 'ready') return `${s.turn === 0 ? "Welcome to Don't Say It! " : ''}${T(s)[playing(s)]}, you're up. ${nameOf(s, giver(s))}, you're giving clues. Press start on your phone when your team is ready.`;
-  if (s.phase === 'turnEnd') return `Time! ${T(s)[s.lastTurn.team]} got ${s.lastTurn.log.filter(l => l.result === 'got').length}.`;
+  if (s.phase === 'ready') return `${s.turn === 0 ? "Welcome to Don't Say It! " : ''}${T(s)[playing(s)]}, you're up. ${nameOf(s, giver(s))}, you're giving clues.${s.turn < 2 ? ' Press start on your phone when your team is ready.' : ''}`;   // the start button is on the phone; said for each team's first turn only
+  if (s.phase === 'turnEnd') return `${line('time')} ${T(s)[s.lastTurn.team]} got ${s.lastTurn.log.filter(l => l.result === 'got').length}.`;
   if (s.phase === 'over') return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Don't Say It!`;
   return '';
 }
@@ -320,7 +322,7 @@ export function cue(s) {
 export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'got') return { id: s.eventId, sound: 'safe', say: '' };
-  if (s.lastEvent === 'taboo') return { id: s.eventId, sound: 'stamp', react: 'groan', say: 'You said it!' };   // no buzzer (5 Dec)
+  if (s.lastEvent === 'taboo') return { id: s.eventId, sound: 'stamp', react: 'groan', say: nth(BUST, s.eventId) };   // no buzzer (5 Dec)
   if (s.lastEvent === 'skip') return { id: s.eventId, sound: 'tick', say: '' };
   return null;
 }

@@ -4,6 +4,7 @@
 import { esc } from '../ui.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
+import { LINES, nth } from './say.js';
 
 export const meta = {
   id: 'trivia',
@@ -294,7 +295,7 @@ export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'buzz') return { id: s.eventId, sound: 'join', say: nameOf(s, s.buzzer) };
   if (s.lastEvent === 'spot') return { id: s.eventId, sound: 'twist', say: '' };
-  if (s.lastEvent === 'right') return { id: s.eventId, sound: 'safe', say: s.phase === 'finalReveal' ? '' : 'Correct!' };
+  if (s.lastEvent === 'right') return { id: s.eventId, sound: 'safe', say: s.phase === 'finalReveal' ? '' : nth(LINES.right, s.eventId) };
   if (s.lastEvent === 'bonusTile') return { id: s.eventId, sound: 'twist', say: 'Double value!' };
   if (s.lastEvent === 'wrong') return { id: s.eventId, sound: 'death', say: '' };
   return null;

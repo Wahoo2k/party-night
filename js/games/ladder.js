@@ -7,6 +7,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { LEVELS, usIdx, askedLast } from './ladder-bank.js';
 import * as LS from './survive.js';
+import { line } from './say.js';
 
 export const meta = {
   id: 'ladder',
@@ -113,7 +114,7 @@ function climb_narration(s) {
   switch (s.phase) {
     case 'intro': return 'Welcome to Top Floor! Everyone climbs at once. Right goes up a floor. Wrong drops you to your last safe floor. Not sure? Hold your spot.';
     case 'question': return `${s.n === QUESTIONS - 1 ? 'The last question.' : `Question ${NTH[s.n].toLowerCase()}.`} ${s.q.q}`;
-    case 'lock': return 'Answers are in. Let\'s see…';
+    case 'lock': return s.n === 0 ? 'Answers are in. Let\'s see…' : line('in');
     case 'result': { const r = Object.values(s.res), up = r.filter(x => x.how === 'up').length, fell = r.filter(x => x.how === 'fell').length; return `The answer was ${s.q.options[s.q.answer]}. ${fell && !up ? 'Ouch. Nobody climbs.' : fell ? 'Some climb, some fall.' : up ? 'Up you go.' : 'Nobody moves.'}`; }
     case 'over': return 'That\'s the game.';
   }

@@ -3,6 +3,7 @@
 import { esc } from '../ui.js';
 import { pic } from '../art.js';
 import { shuffle } from './cards.js';
+import { nth } from './say.js';
 
 export const meta = {
   id: 'gofish',
@@ -89,6 +90,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, books: s.books[p.pid].length })).sort((a, b) => b.books - a.books);
+const FISH = ['Go fish!', 'Nope. Go fish!', 'Go fish! Draw a card.', 'Not this time. Go fish!', 'No. Go fish!', 'Afraid not. Draw a card.', 'Go fish!', 'Not quite. Go fish!', 'So close. Draw a card.'];   // every sentence already has a clip
 export function narration(s) {
   if (s.phase === 'over') { const r = ranking(s); return r[0].books === r[1]?.books ? "It's a tie!" : `All the sets are made! ${r[0].name} wins with ${r[0].books} sets!`; }
   if (s.moves === 0) return `Let's play Go Fish! Ask someone for an animal you have. Get all four to make a set. ${nameOf(s, cur(s))} goes first.`;
@@ -101,7 +103,7 @@ export function cue(s) {
 }
 export function cueEvent(s) {
   if (!s.last || s.phase === 'over') return null;
-  return { id: s.eventId, sound: s.last.kind === 'set' ? 'win' : s.last.kind === 'fish' ? 'tick' : 'safe', say: s.last.kind === 'fish' ? ['Go fish!', 'Nope. Go fish!', 'Go fish! Draw a card.'][s.eventId % 3] : s.last.kind === 'set' ? ['A set!', 'All four! That is a set.', 'A full set!'][s.eventId % 3] : s.last.kind === 'got' ? ['Hand them over!', 'Good guess!', 'Yes! The cards change hands.', 'Got some!'][s.eventId % 4] : s.last.kind === 'lucky' ? 'Go fish! And a lucky catch!' : '' };
+  return { id: s.eventId, sound: s.last.kind === 'set' ? 'win' : s.last.kind === 'fish' ? 'tick' : 'safe', say: s.last.kind === 'fish' ? nth(FISH, s.eventId) : s.last.kind === 'set' ? ['A set!', 'All four! That is a set.', 'A full set!'][s.eventId % 3] : s.last.kind === 'got' ? ['Hand them over!', 'Good guess!', 'Yes! The cards change hands.', 'Got some!'][s.eventId % 4] : s.last.kind === 'lucky' ? 'Go fish! And a lucky catch!' : '' };
 }
 
 export function botAct(v, rnd = Math.random) {

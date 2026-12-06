@@ -2,6 +2,7 @@
 // First three back score. Gets everyone up and moving. No reading needed.
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
+import { line } from './say.js';
 
 export const meta = {
   id: 'hunt',
@@ -94,9 +95,9 @@ export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadli
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'get') return s.r === 0 ? 'Color Hunt! When I say go, run and touch it, then tap your phone. Ready?' : 'Get ready!';
-  if (s.phase === 'go') return `${H(s).say} Go go go!`;
-  if (s.phase === 'done') return s.found.length ? `Found it! Great hunting! ${nameOf(s, s.found[0])} was first.` : 'Time\'s up!';
+  if (s.phase === 'get') return s.r === 0 ? 'Color Hunt! When I say go, run and touch it, then tap your phone. Ready?' : line('ready');
+  if (s.phase === 'go') return `${H(s).say} ${s.r === 0 ? 'Go go go!' : line('go')}`;
+  if (s.phase === 'done') return s.found.length ? `${s.r === 0 ? 'Found it! Great hunting!' : line('found')} ${nameOf(s, s.found[0])} was first.` : line('time');
   if (s.phase === 'over') return `${ranking(s)[0].name} is the hunt champion!`;
   return '';
 }

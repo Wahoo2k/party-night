@@ -5,6 +5,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
 import { matchCase, askSpelling } from '../tidy.js';
+import { line, deal } from './say.js';
 
 export const meta = {
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Score for finding the truth, and for every player your lie fools.'],
@@ -186,8 +187,8 @@ export function narration(s) {
   switch (s.phase) {
     case 'write': return s.n === 0
       ? `Here's a strange but true fact. ${spoken} Write a fake answer so convincing that everyone else picks it.`
-      : isFinal(s) ? `The Final Tale! Triple points. ${spoken}` : `Next fact. ${spoken}`;
-    case 'pick': return isFinal(s) ? 'Last one. Triple points. Find the truth.' : 'Now find the truth. One of these is real.';
+      : isFinal(s) ? `The Final Tale! Triple points. ${spoken}` : `${line('next')} ${spoken}`;
+    case 'pick': return isFinal(s) ? 'Last one. Triple points. Find the truth.' : s.n === 0 ? 'Now find the truth. One of these is real.' : deal('bluff:pick', ['Now find the truth.', 'One of these is real.', 'Find the truth.', 'Do not get fooled.', 'Which one is real?', 'Spot the real one.', 'Only one of these is true.']);
     case 'reveal': return '';
     case 'scores': return '';
     case 'over': return 'That\'s the game! The master of lies is on the board.';

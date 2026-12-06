@@ -4,6 +4,7 @@ import { esc } from '../ui.js';
 import { typedMatch, logTyped, typeHtml, wireType, tickerHtml } from './watch.js';
 
 import { freshOrder } from './cards.js';
+import { line, toName } from './say.js';
 export const meta = {
   id: 'charades',
   name: 'Picture Charades',
@@ -177,8 +178,8 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 export function narration(s) {
-  if (s.phase === 'ready') return `${s.turn === 0 ? 'Welcome to Picture Charades! No talking, just acting. ' : ''}${nameOf(s, actor(s))}, you're up! Press start when you're ready.`;
-  if (s.phase === 'turnEnd') { const n = s.lastTurn.log.filter(l => l.by).length; return `Time! ${n} guessed.`; }
+  if (s.phase === 'ready') return `${s.turn === 0 ? 'Welcome to Picture Charades! No talking, just acting. ' : ''}${s.turn === 0 ? `${nameOf(s, actor(s))}, you're up!` : toName(nameOf(s, actor(s)), line('turn'))}${s.turn < 2 ? " Press start when you're ready." : ''}`;
+  if (s.phase === 'turnEnd') { const n = s.lastTurn.log.filter(l => l.by).length; return `${line('time')} ${n} guessed.`; }
   if (s.phase === 'over') return `${ranking(s)[0].name} wins Picture Charades!`;
   return '';
 }

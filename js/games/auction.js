@@ -7,6 +7,7 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
+import { deal } from './say.js';
 
 export const meta = {
   id: 'auction',
@@ -128,7 +129,7 @@ const rot = (list, n) => list[n % list.length];
 export function narration(s) {
   const T = theme(s);
   if (s.phase === 'brief') return `Welcome to Going Once! Today you are building ${T.build}. Everyone has the same money. Give the client what they want, and do not go home without the one thing you cannot do without.`;
-  if (s.phase === 'bid') return `${lotOf(s, s.lots[s.n]).name}. Who will start the bidding?`;
+  if (s.phase === 'bid') return `${lotOf(s, s.lots[s.n]).name}. ${s.n === 0 ? 'Who will start the bidding?' : deal('auction:open', ['Who will start the bidding?', 'Who wants it?', 'Opening bids, please.', 'Do I hear a bid?', 'Bids, please.', 'Who is in?', 'Start me off.'])}`;
   if (s.phase === 'sold') return s.sold.to ? rot(['Sold!', 'Going once, going twice, sold!', 'Gone!', 'Sold to the highest bidder!'], s.n) : 'No bids. Nobody wanted it.';
   if (s.phase === 'inspect' && s.at === 0) return 'The sale is over. Time for the inspection.';
   if (s.phase === 'duel') return s.d === 0 ? 'Now the builds go head to head. Vote for the one you would rather have.' : '';

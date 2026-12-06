@@ -3,6 +3,7 @@
 import { esc } from '../ui.js';
 
 import { freshOrder } from './cards.js';
+import { line } from './say.js';
 export const meta = {
   id: 'estimate',
   name: 'Estimate & Bet',
@@ -148,7 +149,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const fmt = n => (n === null || n === undefined ? '—' : Number(n).toLocaleString());
 export function narration(s) {
   if (s.phase === 'answer') return `${s.q === 0 ? 'Welcome to Estimate and Bet! Nobody knows these exactly, so just make your best guess. ' : ''}${Q(s)[0]}`;
-  if (s.phase === 'bet') return 'Now bet on the guess you think is closest without going over.';
+  if (s.phase === 'bet') return s.q === 0 ? 'Now bet on the guess you think is closest without going over.' : line('bet');   // the rule in full once; the TV shows it every round
   if (s.phase === 'reveal') return `The answer is ${s.result.answer.toLocaleString()}!`;
   if (s.phase === 'over') return `${ranking(s)[0].name} wins Estimate and Bet!`;
   return '';

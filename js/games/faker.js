@@ -2,6 +2,7 @@
 // in the room: hands up, point at someone, hold up fingers. The faker has to guess and blend in. Then vote.
 import { revealCard } from '../reveal.js';
 import { esc } from '../ui.js';
+import { line } from './say.js';
 
 export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
 
@@ -111,7 +112,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   const T = TASKS[s.kind];
-  if (s.phase === 'read') return `${s.r === 0 && s.t === 0 ? 'Act Natural! One of you is faking. ' : s.t === 0 ? 'New round, new faker. ' : 'Same faker. Try again. '}${T.name}. Read your phone, and keep it secret.`;
+  if (s.phase === 'read') return `${s.r === 0 && s.t === 0 ? 'Act Natural! One of you is faking. ' : s.t === 0 ? 'New round, new faker. ' : 'Same faker. Try again. '}${T.name}. ${s.r === 0 && s.t === 0 ? 'Read your phone, and keep it secret.' : line('secret')}`;
   if (s.phase === 'go') return 'Three. Two. One. Go!';
   if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who looked unsure?`;
   if (s.phase === 'vote') return 'Vote for the faker.';

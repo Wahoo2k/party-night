@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { LISTS } from './tower-bank.js';
 import { freshOrder } from './cards.js';
+import { line } from './say.js';
 
 export const meta = {
   id: 'tower',
@@ -103,7 +104,7 @@ const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.len
 const litFloor = s => 10 - s.step;
 export function narration(s) {
   if (s.phase === 'type') return s.i === 0 ? `Welcome to Ten Tower! ${L(s).title}. Type every one you can think of. Three wrong guesses and you're out. Go!`
-    : last(s) ? `Final list, double points. ${L(s).title}. Go!` : `Next list. ${L(s).title}. Go!`;
+    : last(s) ? `Final list, double points. ${L(s).title}. ${line('go')}` : `Next list. ${L(s).title}. ${line('go')}`;
   if (s.phase === 'reveal' && s.step === 0) return pick(['Let\'s light up the tower, from the bottom.', 'Pens down. Here comes the tower.', 'Time to see who climbed highest.'], s.i);
   if (s.phase === 'result') { const all = s.players.reduce((a, p) => a + (s.found[p.pid] || []).length, 0); return all === 0 ? 'Not a single floor. The tower is embarrassed for you.' : pick(['There\'s your tower.', 'Not bad, team.', 'Some impressive climbing.'], s.i); }
   if (s.phase === 'over') return 'That\'s Ten Tower. Top marks, all round.';
