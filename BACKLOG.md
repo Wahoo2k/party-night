@@ -2488,3 +2488,6 @@ All five picks from the phone review, built in the phone shell (js/play.js, the 
   Face question, duel pairs and results) and the phone pour and swing screens at 390 wide, rendered from the game module.
   **Not checked:** real phones (swing power and aim, pour angle on iPhone vs Android), the Stripe coupon on a real
   checkout, the full TV shell (Shake It is in a held pack, so it needs an admin-linked screen).
+- Deployed: `party` function v11 (new prices, coupon, pack list). **Not redeployed: `party-ops`** (admin page): the repo
+  has the new pack list and prices, the live one still lists Kids' Table/Hot Takes and old prices for its figures.
+  Deploy it with the next admin-page change.
