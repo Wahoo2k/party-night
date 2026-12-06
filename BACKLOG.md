@@ -2665,3 +2665,6 @@ Reading taken: 50 games where a game draws only a few items; 25 where it draws a
 - **No new lines to record**: the recording list was rebuilt after the changes; none of the new content appears in it. The count still to record is 667, about 20,800 credits, unchanged from last night and still waiting on Tom.
 - Not grown: Picture Charades (10 games each deck), Pull It Off (10 nights), Letter Lists (by design), Silly Story (30 stories, 15 games; each is a hand-written story), Sketch Telephone and Salad Bowl (players write their own).
 - Checked: all 80 tests. Not checked: in a browser, on a TV or phone. Bots have no ready answers for the new A to Boom categories (they pass), which only matters in testing and the website demo.
+
+## 6 Dec 2026, 08:35: the remaining host lines recorded (Tom: "Yes", 08:30)
+667 clips, 20,792 credits, none failed: Trivia's Hard board (old and new clues), Pin Drop's Europe and U.S. place names, Brain Teasers answers, picture Bingo calls, Top Floor's Last one standing lines. Nothing is left on the recording list (9,851 clips, all on disk and in the manifest). Not heard by ear.
