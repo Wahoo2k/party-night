@@ -2739,3 +2739,16 @@ Measured first (bots, six players, standard length, 40 games each, recorded line
 
 ## 6 Dec 2026, 10:05: shared host lines recorded (Tom: "Yes - proceed", 09:51)
 152 clips, 2,744 credits, none failed: the 28 new shared game-moment lines, the games' own new wordings, one kids' line and the night narrator's 90 new banter sentences. Every shared line (95 of 95) and every night banter line (81 of 81) now has a clip; nothing is left on the recording list. The shared-lines change and the clips are live (say.js and two of the new clip ids seen on couchcommotion.com). Not heard by ear; not seen on a TV.
+## 6 Dec 2026, afternoon: 30 more Caption This pictures (Tom: "Add more")
+- **cap-58 to cap-87**, same style and path as the overnight run (Canva image, saved full size from Tom's Chrome,
+  1200 wide). Scenes written fresh (canoe parallel parking, tortoise speed dating, scarecrow at a bus stop, sloth
+  cashier, knight at a drive-through, dog driving the family car, igloo in summer, hedgehog at a balloon party, and so
+  on). Caption This now has **87 pictures**, about 20 games before one comes back. None dropped.
+- Redrawn once and the redraw kept: hedgehog party (first was all animals, read as a children's book), armour on the
+  beach (rusty puddle read as grim), self-checkout (packaging covered in pseudo-lettering), raccoon dinner (floor of
+  newspaper text), museum dinosaur (readable EXIT sign, and the skeleton still on its plinth).
+- Painted out by hand: corner sparkle marks (cap-62, cap-84), lettering on a mower hood (cap-65), on two ski boots
+  (cap-70) and a monitor (cap-81), step numbers on a flat-pack box (cap-75), a door plaque (cap-82), and three side
+  stripes on a jogger's shorts that looked like a sportswear brand (cap-78).
+- A gallery of every picture for Tom is a private Claude artifact ("Caption This pictures").
+- Checked: every picture full size and zoomed into anything that could be lettering; all tests. **Not seen on the TV.**

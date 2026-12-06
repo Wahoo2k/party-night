@@ -92,6 +92,9 @@ export const PICS = [
   ['cap-82', 'a museum night guard asleep in his armchair while the dinosaur skeleton has stepped off its platform and tiptoes toward the doors'],
   ['cap-83', 'a calm mountain goat standing on one tiny hold halfway up a climbing-gym wall while the sweating human climbers cling on around it'],
   ['cap-84', 'two neighbours jousting on ride-on mowers with garden rakes for lances and bin-lid shields while their wives watch over the fence with lemonade'],
+  ['cap-85', 'a weary car-wash attendant scrubbing a flying saucer while its small green owner waits beside it holding the keys'],
+  ['cap-86', 'hikers posing for a group photo in a mountain meadow, smiling through gritted teeth as a big cow pushes into the middle of the shot'],
+  ['cap-87', 'a huge bearded lumberjack at a garden tea party sipping from a tiny china cup, his axe propped on his chair, two delighted old ladies beside him'],
 ];
 // Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
