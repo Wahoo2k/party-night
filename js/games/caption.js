@@ -38,6 +38,17 @@ export const PICS = [
   ['cap-28', 'a pirate ship parked across supermarket parking spaces, the crew loading grocery bags'],
   ['cap-29', 'a goat standing on the roof of a small car in a traffic jam while the driver calmly reads his newspaper'],
   ['cap-30', 'a camping tent pitched in an office cubicle, a man roasting a marshmallow over the desk lamp as a coworker peers over the wall'],
+  ['cap-31', 'a tired old wizard on hold on a kitchen phone, tapping his wand on the table'],
+  ['cap-32', 'a jury box full of stern owls glaring at a sweating mouse in a suit at the defense table'],
+  ['cap-33', 'a mermaid reading the newspaper in a clawfoot bathtub while the homeowner stands in the doorway holding a towel'],
+  ['cap-34', 'a squirrel in spectacles giving a serious slideshow on the anatomy of an acorn to a table of squirrels'],
+  ['cap-35', 'a creaky robot stuck mid-pose and steaming in a yoga class while everyone around it holds their poses easily'],
+  ['cap-36', 'a rush-hour city bus packed with sheep, the human passengers squeezed in among them'],
+  ['cap-37', 'a beaming man presenting his perfectly striped lawn, the size of a doormat, in a huge field of weeds'],
+  ['cap-38', 'a dragon in a party hat, sweating, trying very gently to blow out one candle on a cupcake while the hosts lean away'],
+  ['cap-39', 'a proud chef wheeling in a towering wedding cake that is tipping over, the bride, groom and guests frozen mid-gasp'],
+  ['cap-40', 'an astronaut in a full spacesuit at a laundromat, studying a single sock'],
+  ['cap-41', 'an old lighthouse keeper in oilskins, arms folded, watching a giant rubber duck ride a huge storm wave'],
 ];
 // Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
