@@ -2459,3 +2459,32 @@ All five picks from the phone review, built in the phone shell (js/play.js, the 
 - **Website:** a "Two players" filter on the Games page (`games.html?pack=two`).
 - `test/spin.test.js` failed at random (a fixed seat asked for the first bot move; an apostrophe on the dark final board counted as a letter). Another session fixed the same test at the same time; its version is the one kept.
 - Checked: all 78 tests; in the browser, the row appears at two players and not at one or three, the highlight moves once and stays where the remote puts it; Night for Two started from its card, the first game played through with the count on the bar, and a last game from 1–1 ended with the winner announced; the website filter lists the ten games. Not checked: a real TV and phones; the middle game inside a full night; the tie ending; sound.
+
+## 2026-12-05 · New prices, held packs re-dealt, Shake It grows up (Tom: "Ok go with your new recs")
+- **Prices** (replacing 29 Nov): pack **$11.99**, launch bundle **$29.99**, Party Pass **$39.99 a year with the first
+  year $29.99** (launch offer), weekend pass $4.99. `PRICES` in js/packs.js (new `passYearFirst`), pricing page, account
+  page, TV unlock screen, holiday page; terms now say a first-year offer applies to the first year only (updated date).
+  Server: `supabase/functions/party` charges 1199 / 2999 / 3999 / 499; the yearly pass gets a one-time Stripe coupon
+  `cc-first-1000` (made on first use, `duration: once`), so its first invoice is $29.99. Promotion codes can't be combined
+  with it in Checkout, so the pass checkout no longer offers a promo-code box (packs and bundle still do).
+  `party-ops` revenue figures use list prices, so they overstate a first-year pass by $10 and older $9.99 sales by $2.
+- **Held packs re-dealt** (Kids' Table and Hot Takes closed): Mystery Night = Imposter, Secret Agents, Liar's Deck, Split
+  the Room, Dares, Doodle Dash; Quiet Night = Mind Meld, Clue Crew, Letter Lists, Yes No Maybe, Silly Story, Top Spot;
+  **Shake It moves to Wild Night (7 games)**. Five held packs, 31 games. Server pack lists updated (`wild` added, `kids`
+  and `hottakes` gone; no purchases or codes used them). Website "Five more packs" headings.
+- **Shake It: three new events and Duels** (Tom: "not just a kids game"). `REV` bumped.
+  - **Long Drive** 🏌️: swing the phone like a club; peak force = distance (80–320 yd), the sideways share of the swing =
+    aim; past 0.55 it lands in the rough at 60%. No sensor: tap a swinging power bar. TV shows every ball on a fairway.
+  - **Steady Pour** 🥤: tip the phone forward like a bottle (orientation beta), it pours in glugs; stop on the line
+    (60–85%); over 100% spills and ranks last. No sensor: hold to pour. TV shows everyone's glass filling live.
+    Server caps filling at 0.5 a second and a glass never empties.
+  - **Poker Face** 😐: phone on your chest, three awkward questions (15 in the list, one every 5 s), least movement wins.
+  - A game is now Shake Race plus five of the seven others (one of Statue / Waiter / Poker Face).
+  - **Duels** (lobby option Format): pairs each event, winner +200, bye +100, losers watch; last one standing +500 and
+    the game ends. Needs 3+ players (2 play the normal way). Extra events are added if no champion yet.
+  - How-to text updated. **New host lines (event intros, the 15 Poker Face questions, duel welcome/finish) are
+    unrecorded and silent** until a recording run.
+- Checked: all tests (new ones for each event and duels); TV screens at 1280×720 (fairway with 6 balls, glasses, Poker
+  Face question, duel pairs and results) and the phone pour and swing screens at 390 wide, rendered from the game module.
+  **Not checked:** real phones (swing power and aim, pour angle on iPhone vs Android), the Stripe coupon on a real
+  checkout, the full TV shell (Shake It is in a held pack, so it needs an admin-linked screen).

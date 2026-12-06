@@ -10,16 +10,18 @@ const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 
 // What is sold. Keep in step with js/packs.js.
 // PACKS is every pack that exists (gift codes can grant any of them); LAUNCH is what the bundle holds.
-const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "kids", "quiet", "stakes", "hottakes"];
+const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "quiet", "stakes", "wild"];
 const LAUNCH = ["gamenight", "family", "bignight"];
 const NIGHT_DAYS = 3;
-const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "year"; about: string }> = {
-  gamenight: { name: "Couch Commotion: Game Night", cents: 999, about: "Six games for any group, yours to keep." },
-  family: { name: "Couch Commotion: Family Night", cents: 999, about: "Six games for mixed ages, yours to keep." },
-  bignight: { name: "Couch Commotion: Big Night In", cents: 999, about: "Six games for a full room, yours to keep." },
-  bundle: { name: "Couch Commotion: Launch Bundle", cents: 2499, about: "All three launch packs, yours to keep." },
+// firstOff: cents taken off the first payment only (the launch offer: first year 29.99, then 39.99), applied as a
+// one-time Stripe coupon made on first use.
+const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "year"; firstOff?: number; about: string }> = {
+  gamenight: { name: "Couch Commotion: Game Night", cents: 1199, about: "Six games for any group, yours to keep." },
+  family: { name: "Couch Commotion: Family Night", cents: 1199, about: "Six games for mixed ages, yours to keep." },
+  bignight: { name: "Couch Commotion: Big Night In", cents: 1199, about: "Six games for a full room, yours to keep." },
+  bundle: { name: "Couch Commotion: Launch Bundle", cents: 2999, about: "All three launch packs, yours to keep." },
   pass_night: { name: "Couch Commotion: Weekend Pass", cents: 499, about: "Every game for three days. One payment, no renewal." },
-  pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 1999, every: "year", about: "Every game, plus new ones, while you subscribe." },
+  pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 3999, every: "year", firstOff: 1000, about: "Every game, plus new ones, while you subscribe." },
 };
 // Sharing limits: how many screens one account may link, and how many may play paid games at the same moment.
 const MAX_SCREENS = 4, PLAY_AT_ONCE = 2;
@@ -153,6 +155,13 @@ Deno.serve(async (req) => {
       };
       if (item.every) { form["line_items[0][price_data][recurring][interval]"] = item.every; form["subscription_data[metadata][item]"] = b.item; form["subscription_data[metadata][user_id]"] = user.id; }
       else { form["payment_intent_data[metadata][item]"] = b.item; form["payment_intent_data[metadata][user_id]"] = user.id; }
+      if (item.firstOff) {   // launch offer: a coupon for the first invoice only (Stripe does not allow it with promotion codes)
+        const coupon = `cc-first-${item.firstOff}`;
+        await stripe("coupons", { id: coupon, amount_off: String(item.firstOff), currency: "usd", duration: "once", name: "Launch offer: first year" })
+          .catch((e) => { if (!/already exists/i.test(String(e?.message))) throw e; });
+        delete form.allow_promotion_codes;
+        form["discounts[0][coupon]"] = coupon;
+      }
       if (Deno.env.get("PARTY_STRIPE_TAX") === "on") { form["automatic_tax[enabled]"] = "true"; }
       const s = await stripe("checkout/sessions", form);
       return json(req, { url: s.url });

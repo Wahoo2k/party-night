@@ -1,7 +1,9 @@
 // Shake It: mini-games played by moving the phone itself. Shake Race (shake hardest), Statue (move least),
 // Quick Draw (flick first when the TV says GO, but not before), and since 1 Dec (Tom chose all four): Waiter (a tray on
 // your palm while the TV gives orders), Simon Says (strike the pose, ignore the traps), Exactly Ten (shake an exact
-// count with no counter) and Tilt Maze (roll a ball through a maze on your own screen). Phones measure their own movement and send small
+// count with no counter) and Tilt Maze (roll a ball through a maze on your own screen). 5 Dec (Tom: "not just a kids
+// game"): Long Drive (swing it like a golf club), Steady Pour (tip it like a bottle, stop on the line), Poker Face
+// (phone on your chest while the TV asks awkward questions) and a Duels format (knockout pairs, lobby option). Phones measure their own movement and send small
 // totals a couple of times a second; a phone that cannot feel movement gets a tap button where that is fair.
 import { esc } from '../ui.js';
 
@@ -13,9 +15,12 @@ export const meta = {
   blurb: 'Your phone is the controller. Shake it, balance a tray, strike a pose, roll a maze.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
+// Duels (5 Dec): every event is played in pairs; win your match or you are out, last one standing is the champion.
+meta.options = [{ id: 'format', name: 'Format', choices: [['all', 'Everyone at once'], ['duel', 'Duels (knockout)']] }];
+export const DUEL_WIN = 200, DUEL_BYE = 100, CHAMP = 500;
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): new events and the pose message (1 Dec).
-export const REV = '2026-12-01-events2';
+export const REV = '2026-12-05-drive-pour-poker-duels';
 export const EVENTS = {
   shake: { name: 'Shake Race', icon: '📳', how: 'Shake your phone as hard as you can. Hold on tight!', go: 'SHAKE!', ready: 6000, time: 10000 },
   still: { name: 'Statue', icon: '🗿', how: 'Lay your phone flat on your open palm, arm out. Whoever moves least wins.', go: 'DON\'T MOVE', ready: 8000, time: 10000 },
@@ -24,7 +29,16 @@ export const EVENTS = {
   simon: { name: 'Simon Says', icon: '🙋', how: 'Strike the pose with your phone when Simon says so. If Simon did not say it, do not move!', go: 'LISTEN UP', ready: 6000, time: 7 * 3200 },
   exact: { name: 'Exactly…', icon: '🎯', how: 'Shake your phone exactly the number of times on the TV. No counter. Closest wins.', go: 'SHAKE!', ready: 6000, time: 9000 },
   maze: { name: 'Tilt Maze', icon: '🌀', how: 'Hold your phone flat and tilt it to roll the ball down through the maze. First out wins.', go: 'ROLL!', ready: 7000, time: 35000 },
+  drive: { name: 'Long Drive', icon: '🏌️', how: 'Hold your phone like a golf club, screen facing forward. When the TV says SWING, swing once. Hard and straight goes furthest.', go: 'SWING!', ready: 7000, time: 6000 },
+  pour: { name: 'Steady Pour', icon: '🥤', how: 'Hold your phone upright like a bottle and tip it forward to pour. Stop right on the line. Too much and it spills.', go: 'POUR!', ready: 7000, time: 12000 },
+  poker: { name: 'Poker Face', icon: '😐', how: 'Press your phone flat against your chest and keep a straight face. The TV asks awkward questions. Whoever moves least wins.', go: 'STRAIGHT FACE', ready: 8000, time: 15000 },
 };
+// Poker Face: three of these, one every five seconds. Nobody answers; the phone feels who flinches.
+export const POKER_Q = ['Who here has sung in the shower this week?', 'Who here pretended to laugh at a joke tonight?', 'Who here ate the last snack and blamed someone else?', 'Who here checked their phone at dinner today?', 'Who here has fallen asleep during a movie?', 'Who here waved back at someone who was waving at someone else?', 'Who here still has a stuffed animal on their bed?', 'Who here talked to a pet like a person today?', 'Who here has searched their own name online?', 'Who here has walked into a room and forgotten why?', 'Who here has practiced an argument in the shower?', 'Who here has re-gifted a present?', 'Who here has eaten food off the floor this month?', 'Who here has a secret snack stash?', 'Who here has laughed at their own joke before finishing it?'];
+export const POKER_MS = 5000;
+// Long Drive: yards from swing power, the rough for a crooked swing. Steady Pour: the most a glass can fill each second.
+export const DRIVE_MIN = 80, DRIVE_MAX = 320, ROUGH = 0.55, POUR_MAX = 0.5;
+export const driveYards = (pow, aim) => { const yd = Math.round(DRIVE_MIN + (DRIVE_MAX - DRIVE_MIN) * pow * (1 - 0.25 * Math.abs(aim))); return Math.abs(aim) > ROUGH ? Math.round(yd * 0.6) : yd; };
 // Waiter's orders, one every four seconds, each a little harder.
 export const ORDERS = ['Hold it out at arm\'s length.', 'Stand on one leg.', 'Switch hands.', 'Turn all the way around.', 'Crouch down and stand back up.', 'Close your eyes.'];
 export const ORDER_MS = 4000;
@@ -38,10 +52,12 @@ const MAX_PER_SEC = 45;        // the most movement a phone can claim per second
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  // Every game opens with a Shake Race, then a mix (Statue or its harder cousin Waiter, never both).
-  const mix = shuffle(['draw', 'simon', 'exact', 'maze', rnd() < 0.35 ? 'still' : 'waiter'], rnd);
-  const all = opts.events || (opts.short ? ['shake', ...mix.slice(0, 2)] : ['shake', ...mix]);
+  // Every game opens with a Shake Race, then a mix of five (one hold-still event: Statue, Waiter or Poker Face).
+  const steady = rnd(), mix = shuffle(['draw', 'simon', 'exact', 'maze', 'drive', 'pour', steady < 0.25 ? 'still' : steady < 0.6 ? 'waiter' : 'poker'], rnd);
+  const duel = opts.format === 'duel' && players.length >= 3, rounds = Math.ceil(Math.log2(Math.max(2, players.length)));
+  const all = opts.events || (duel ? ['shake', ...mix].slice(0, rounds) : opts.short ? ['shake', ...mix.slice(0, 2)] : ['shake', ...mix.slice(0, 5)]);
   return {
+    duel, alive: players.map(p => p.pid), pairs: [], champ: null, lvl: {}, shot: {}, qs: [], qi: -1, pourTarget: 0.75,
     game: 'shake', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     events: all, i: 0, drop: {}, n: {}, prog: {}, fin: {}, got: {}, trap: {}, calls: [], ci: -1, oi: -1, target: 10, seed: 1, eventId: 0, lastEvent: null,
@@ -51,12 +67,21 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 }
 const kind = s => s.events[s.i];
 function shuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Who plays this event: everyone, or in Duels only the players still in.
+const playing = s => (s.duel ? s.players.filter(p => s.alive.includes(p.pid)) : s.players);
 function toReady(s, now, rnd) {
+  s.lvl = {}; s.shot = {}; s.qi = -1;
+  if (s.duel) {   // pair up who is still in; an odd one out gets a bye
+    const ids = shuffle([...s.alive], rnd); s.pairs = [];
+    for (let i = 0; i < ids.length; i += 2) s.pairs.push(ids.slice(i, i + 2));
+  }
   s.amt = {}; s.msgs = {}; s.lastAt = {}; s.early = {}; s.hit = {}; s.result = null; s.settled = false;
   s.drop = {}; s.n = {}; s.prog = {}; s.fin = {}; s.got = {}; s.trap = {}; s.ci = -1; s.oi = -1;
   const k = kind(s);
   if (k === 'exact') s.target = [7, 10, 12, 13, 15][Math.floor(rnd() * 5)];
   if (k === 'maze') s.seed = 1 + Math.floor(rnd() * 1e6);
+  if (k === 'pour') s.pourTarget = [0.6, 0.65, 0.7, 0.75, 0.8, 0.85][Math.floor(rnd() * 6)];
+  if (k === 'poker') s.qs = shuffle([...POKER_Q], rnd).slice(0, 3);
   if (k === 'simon') {   // each call a different pose from the last; the first is always a real Simon says, and roughly a third are traps
     s.calls = []; let prev = '';
     for (let i = 0; i < CALLS; i++) { const opts = Object.keys(POSES).filter(p => p !== prev); const pose = opts[Math.floor(rnd() * opts.length)]; s.calls.push({ pose, simon: i === 0 || rnd() > 0.33 }); prev = pose; }
@@ -71,14 +96,18 @@ function step(s, now) {
   const k = kind(s), el = now - s.goAt;
   if (k === 'waiter') { const oi = Math.min(ORDERS.length - 1, Math.floor(el / ORDER_MS)); if (oi !== s.oi) { s.oi = oi; s.lastEvent = 'order'; s.eventId++; } }
   if (k === 'simon') { const ci = Math.min(CALLS - 1, Math.floor(el / CALL_MS)); if (ci !== s.ci) { s.ci = ci; s.got[ci] = []; s.lastEvent = 'call'; s.eventId++; } }
+  if (k === 'poker') { const qi = Math.min(s.qs.length - 1, Math.floor(el / POKER_MS)); if (qi !== s.qi) { s.qi = qi; s.lastEvent = 'question'; s.eventId++; } }
 }
 
 // Who came where. Each row: { pid, value, rank (0 = best), pts, out? }. Ties share a rank.
 export function standings(s) {
-  const k = kind(s), ids = s.players.map(p => p.pid);
+  const k = kind(s), ids = playing(s).map(p => p.pid);
   let rows;
   if (k === 'shake') rows = ids.map(pid => ({ pid, value: Math.round(s.n[pid] ?? s.amt[pid] ?? 0), in: (s.n[pid] ?? s.amt[pid] ?? 0) > 0 })).sort((a, b) => b.value - a.value);
-  else if (k === 'still') rows = ids.map(pid => ({ pid, value: (s.msgs[pid] || 0) >= 8 ? Math.round(100 * s.amt[pid] / s.msgs[pid]) / 100 : null, in: (s.msgs[pid] || 0) >= 8 })).sort((a, b) => (a.in ? a.value : 1e9) - (b.in ? b.value : 1e9));
+  else if (k === 'drive') rows = ids.map(pid => { const sh = s.shot[pid]; return { pid, value: sh ? sh.yd : null, rough: !!sh?.rough, aim: sh?.aim ?? 0, in: !!sh, key: sh ? -sh.yd : 0 }; }).sort((a, b) => (a.in ? a.key : 1e9) - (b.in ? b.key : 1e9));
+  // Steady Pour: closest to the line wins; a spilled glass is behind every glass that didn't spill.
+  else if (k === 'pour') rows = ids.map(pid => { const l = s.lvl[pid]; const spill = l > 1; return { pid, value: l === undefined ? null : Math.round(Math.min(1, l) * 100), spill, off: l === undefined || spill ? null : Math.round(Math.abs(l - s.pourTarget) * 100), in: l !== undefined && l > 0.02, key: spill ? 1000 + l : Math.round(Math.abs(l - s.pourTarget) * 100) }; }).sort((a, b) => (a.in ? a.key : 1e9) - (b.in ? b.key : 1e9));
+  else if (k === 'still' || k === 'poker') rows = ids.map(pid => ({ pid, value: (s.msgs[pid] || 0) >= 8 ? Math.round(100 * s.amt[pid] / s.msgs[pid]) / 100 : null, in: (s.msgs[pid] || 0) >= 8 })).sort((a, b) => (a.in ? a.value : 1e9) - (b.in ? b.value : 1e9));
   else if (k === 'draw') rows = ids.map(pid => ({ pid, value: s.early[pid] ? null : s.hit[pid] ?? null, early: !!s.early[pid], in: !s.early[pid] && s.hit[pid] !== undefined })).sort((a, b) => (a.in ? a.value : 1e9) - (b.in ? b.value : 1e9));
   // Waiter: everyone still holding the tray beats everyone who dropped it (least wobble first); the droppers by how long they lasted.
   else if (k === 'waiter') rows = ids.map(pid => { const w = (s.msgs[pid] || 0) >= 4 ? Math.round(100 * s.amt[pid] / s.msgs[pid]) / 100 : null; return { pid, value: w, drop: s.drop[pid] ?? null, in: w !== null || s.drop[pid] !== undefined, key: s.drop[pid] !== undefined ? 1e6 - s.drop[pid] : w ?? 0 }; }).sort((a, b) => (a.in ? a.key : 1e12) - (b.in ? b.key : 1e12));
@@ -89,10 +118,24 @@ export function standings(s) {
   rows.forEach((r, i) => { if (!r.in) { r.rank = null; r.pts = 0; return; } const key = r.key ?? r.value; if (key !== last) { rank = i; last = key; } r.rank = rank; r.pts = PAY[rank] ?? TAKING_PART; });
   return rows;
 }
+// Duels: within each pair, whoever placed higher in the event goes through (a tie goes to whoever is listed first,
+// which is the steadier, faster or earlier reading). Winners +200, a bye +100, the last one standing +500 more.
+export function duelResults(s, rows) {
+  const order = rows.map(r => r.pid), at = pid => { const i = order.indexOf(pid); const r = rows[i]; return r && r.in ? i : 1e6 + i; };
+  const duels = [], alive = [];
+  for (const pr of s.pairs) {
+    if (pr.length === 1) { duels.push({ a: pr[0], b: null, win: pr[0] }); alive.push(pr[0]); continue; }
+    const win = at(pr[0]) <= at(pr[1]) ? pr[0] : pr[1]; duels.push({ a: pr[0], b: pr[1], win }); alive.push(win);
+  }
+  rows.forEach(r => { const d = duels.find(x => x.a === r.pid || x.b === r.pid); r.pts = !d ? 0 : d.b === null ? DUEL_BYE : d.win === r.pid ? DUEL_WIN : 0; r.out = !!d && d.win !== r.pid; });
+  return { duels, alive };
+}
 function result(s, now) {
   const before = { ...s.scores }, rows = standings(s);
+  let duels = null;
+  if (s.duel) { const d = duelResults(s, rows); duels = d.duels; s.alive = d.alive; if (s.alive.length === 1) { s.champ = s.alive[0]; const r = rows.find(x => x.pid === s.champ); if (r) r.pts += CHAMP; } }
   rows.forEach(r => (s.scores[r.pid] += r.pts));
-  s.result = { rows, before };
+  s.result = { rows, before, duels };
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -102,6 +145,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'setup' && a.type === 'ready') { s.ok[pid] = 1; if (s.players.every(p => s.ok[p.pid])) toReady(s, now, rnd); return s; }
   const k = kind(s);
   if (s.phase === 'go' && k === 'simon' && a.type === 'pose') {
+    if (s.duel && !s.alive.includes(pid)) return s;
     step(s, now);
     const c = s.calls[s.ci], i = s.ci; s.msgs[pid] = (s.msgs[pid] || 0) + 1;
     if (!c || a.p !== c.pose || +a.ci !== i) return s;
@@ -110,20 +154,33 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     return s;
   }
   if (a.type !== 'tap') return s;
+  if (s.duel && s.phase !== 'setup' && !s.alive.includes(pid)) return s;   // knocked out: watching now
+  if (s.phase === 'go' && k === 'drive') {
+    if (s.shot[pid]) return s;
+    const pow = Math.max(0, Math.min(1, +a.pow || 0)), aim = Math.max(-1, Math.min(1, +a.aim || 0));
+    s.shot[pid] = { pow, aim, yd: driveYards(pow, aim), rough: Math.abs(aim) > ROUGH };
+    if (playing(s).every(p => s.shot[p.pid])) result(s, now);
+    return s;
+  }
+  if (s.phase === 'go' && k === 'pour') {   // the glass only fills, and no faster than POUR_MAX a second
+    const cap = (now - s.goAt) / 1000 * POUR_MAX + 0.05;
+    s.lvl[pid] = Math.max(s.lvl[pid] || 0, Math.min(cap, 1.2, Math.max(0, +a.lvl || 0)));
+    return s;
+  }
   if (s.phase === 'go' && k === 'waiter' && a.drop) { if (s.drop[pid] === undefined) s.drop[pid] = Math.max(0, now - s.goAt); return s; }
   if (s.phase === 'go' && k === 'exact') { const n = Math.max(0, Math.min(99, Math.round(+a.n || 0))); s.n[pid] = n; return s; }
   if (s.phase === 'go' && k === 'shake' && a.n !== undefined) { const cap = Math.ceil((now - s.goAt) / 1000 * 12) + 3; s.n[pid] = Math.max(s.n[pid] || 0, Math.min(cap, Math.round(+a.n || 0))); s.msgs[pid] = (s.msgs[pid] || 0) + 1; return s; }   // at most 12 shakes a second
   if (s.phase === 'go' && k === 'maze') {
     if (s.fin[pid] !== undefined) return s;
     s.prog[pid] = Math.max(s.prog[pid] || 0, Math.min(1, Math.max(0, +a.prog || 0)));
-    if (a.fin) { s.fin[pid] = Math.max(0, now - s.goAt); s.prog[pid] = 1; if (s.players.every(p => s.fin[p.pid] !== undefined)) result(s, now); }
+    if (a.fin) { s.fin[pid] = Math.max(0, now - s.goAt); s.prog[pid] = 1; if (playing(s).every(p => s.fin[p.pid] !== undefined)) result(s, now); }
     return s;
   }
   if (s.phase === 'ready' && k === 'draw' && a.early) s.early[pid] = true;
   else if (s.phase === 'go' && k === 'draw') {
     if (s.early[pid] || s.hit[pid] !== undefined) return s;
     s.hit[pid] = Math.max(0, now - s.goAt);
-    if (s.players.every(p => s.early[p.pid] || s.hit[p.pid] !== undefined)) result(s, now);
+    if (playing(s).every(p => s.early[p.pid] || s.hit[p.pid] !== undefined)) result(s, now);
   } else if (s.phase === 'go') {
     const dt = Math.min(1.5, Math.max(0, (now - (s.lastAt[pid] || s.goAt)) / 1000)), e = Math.min(Math.max(0, Number(a.e) || 0), MAX_PER_SEC * dt);
     s.amt[pid] = (s.amt[pid] || 0) + e; s.msgs[pid] = (s.msgs[pid] || 0) + 1; s.lastAt[pid] = now;
@@ -135,7 +192,8 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'setup') toReady(s, now, rnd);
   else if (s.phase === 'ready') toGo(s, now);
   else if (s.phase === 'go') result(s, now);
-  else if (s.phase === 'result') { if (s.i + 1 >= s.events.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.i++; toReady(s, now, rnd); } }
+  else if (s.phase === 'result') { if (s.duel && !s.champ && s.i + 1 >= s.events.length) s.events.push(['draw', 'drive', 'pour', 'exact', 'maze'][s.i % 5]);   // still no champion: one more event
+    if (s.duel ? !!s.champ : s.i + 1 >= s.events.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.i++; toReady(s, now, rnd); } }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
@@ -148,30 +206,34 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'setup') return 'Welcome to Shake It! Your phone is the controller. Hold on to it tightly.';
+  if (s.phase === 'setup') return s.duel ? 'Welcome to Shake It! Tonight it is duels. Win your match or you are out.' : 'Welcome to Shake It! Your phone is the controller. Hold on to it tightly.';
   if (s.phase === 'ready') { const k = kind(s); return k === 'shake' ? say(['Shake race! Shake your phone as hard as you can.', 'Shake race again. Hold on tight!'], s.i) : k === 'draw' ? say(['Quick draw! Hold still. When the TV says GO, flick your phone, and not before.', 'Quick draw again. Steady… wait for it.'], s.i) : k === 'still' ? say(['Statue! Phone flat on your open palm, arm out. Whoever moves least wins.', 'Statue again. Nobody move.'], s.i)
     : k === 'waiter' ? 'Waiter! Everybody up on your feet. Your phone is a tray of drinks, flat on your palm. Follow my orders. Tip it, and you drop the lot.'
     : k === 'simon' ? 'Simon says! Strike the pose with your phone, but only when Simon says so.'
     : k === 'exact' ? `Shake your phone exactly ${s.target} times. No counting out loud.`
+    : k === 'drive' ? 'Long drive! Hold your phone like a golf club. When I say swing, swing. Mind the furniture.'
+    : k === 'pour' ? 'Steady pour! Your phone is a bottle. Tip it forward to pour, and stop right on the line.'
+    : k === 'poker' ? 'Poker face! Phone flat against your chest. I am going to ask some questions. Do not flinch.'
     : 'Tilt maze! Hold your phone flat and tilt it to roll the ball down and out of the maze.'; }
   if (s.phase === 'result') { const rows = s.result.rows; return !rows.some(r => r.pts > 0) ? 'Nobody scored. Did anyone pick up their phone?' : say(['And the results!', 'Here is how you did.', 'Shaken, and scored.'], s.i); }
-  if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
+  if (s.phase === 'over') return s.duel ? 'And we have a champion! Thanks for playing!' : 'And that is the game. Thanks for playing!';
   return '';
 }
 export function cueEvent(s) {
   if (s.phase !== 'go') return null;
   if (s.lastEvent === 'order' && kind(s) === 'waiter') return { id: s.eventId, sound: 'ding', say: ORDERS[s.oi] };
+  if (s.lastEvent === 'question' && kind(s) === 'poker') return { id: s.eventId, sound: 'ding', say: s.qs[s.qi] };
   if (s.lastEvent === 'call' && kind(s) === 'simon') return { id: s.eventId, sound: s.calls[s.ci]?.simon ? 'pop' : 'whoosh', say: callLine(s.calls[s.ci]) };
   return null;
 }
 // Every line the new events can say, for the recording list (test/narration-script.mjs reads EXTRA_LINES).
-export const EXTRA_LINES = [...ORDERS, ...Object.values(POSES).flatMap(p => [`Simon says: ${p}!`, `${p}!`]), ...[7, 10, 12, 13, 15].map(n => `Shake your phone exactly ${n} times. No counting out loud.`)];
+export const EXTRA_LINES = [...ORDERS, ...POKER_Q, ...Object.values(POSES).flatMap(p => [`Simon says: ${p}!`, `${p}!`]), ...[7, 10, 12, 13, 15].map(n => `Shake your phone exactly ${n} times. No counting out loud.`)];
 export function cue(s) {
   if (s.phase === 'setup') return { sound: 'fanfare', wait: 1500, title: 'Shake It', sub: 'Your phone is the controller' };
-  if (s.phase === 'ready') return { sound: 'join', wait: 900, title: EVENTS[kind(s)].name, sub: `Event ${s.i + 1} of ${s.events.length}` };
+  if (s.phase === 'ready') return { sound: 'join', wait: 900, title: EVENTS[kind(s)].name, sub: s.duel ? `Duel round ${s.i + 1} · ${s.alive.length} left` : `Event ${s.i + 1} of ${s.events.length}` };
   if (s.phase === 'go') return { sound: kind(s) === 'still' ? 'night' : 'whoosh', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: 0 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: s.champ ? 'Champion!' : 'Game Over', sub: `${s.champ ? nameOf(s, s.champ) : ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -179,7 +241,10 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'setup' && !v.ok) return { type: 'ready' };
   if (v.phase === 'ready' && v.kind === 'draw' && !v.early && rnd() < 0.03) return { type: 'tap', early: 1 };
   if (v.phase === 'go' && v.kind === 'shake') return { type: 'tap', n: (v.mine || 0) + 1 + Math.floor(rnd() * 4) };
-  if (v.phase === 'go' && v.kind === 'still') return { type: 'tap', e: 0.3 + rnd() * 3 };
+  if (v.out) return null;
+  if (v.phase === 'go' && (v.kind === 'still' || v.kind === 'poker')) return { type: 'tap', e: 0.3 + rnd() * 3 };
+  if (v.phase === 'go' && v.kind === 'drive' && !v.swung && rnd() < 0.4) return { type: 'tap', pow: 0.3 + rnd() * 0.7, aim: (rnd() - 0.5) * 1.4 };
+  if (v.phase === 'go' && v.kind === 'pour' && (v.mine || 0) < v.target - 0.05 + rnd() * 0.1) return { type: 'tap', lvl: (v.mine || 0) + rnd() * 0.12 };
   if (v.phase === 'go' && v.kind === 'draw' && !v.early && !v.hit && rnd() < 0.6) return { type: 'tap' };
   if (v.phase === 'go' && v.kind === 'waiter') return rnd() < 0.015 ? { type: 'tap', drop: 1 } : { type: 'tap', e: 0.05 + rnd() * 0.5 };
   if (v.phase === 'go' && v.kind === 'simon' && v.call && rnd() < 0.35) return { type: 'pose', ci: v.call.i, p: rnd() < (v.call.simon ? 0.8 : 0.2) ? v.call.pose : 'up' };
@@ -190,23 +255,29 @@ export function botAct(v, rnd = Math.random) {
 
 export function tvView(s, now = Date.now()) {
   const k = kind(s), ev = EVENTS[k];
-  const v = { phase: s.phase, n: s.i + 1, of: s.events.length, kind: k, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const v = { phase: s.phase, n: s.i + 1, of: s.events.length, kind: k, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), duel: !!s.duel };
+  const pl = playing(s);
+  if (s.duel && (s.phase === 'ready' || s.phase === 'go')) v.pairs = s.pairs.map(pr => pr.map(pid => nameOf(s, pid)));
   if (s.phase === 'setup') v.players = s.players.map(p => ({ name: p.name, done: !!s.ok[p.pid] }));
-  if (s.phase === 'ready') { v.early = s.players.filter(p => s.early[p.pid]).map(p => p.name); v.target = s.target; if (k === 'draw') delete v.left; }   // nobody may see when GO is coming
+  if (s.phase === 'ready') { v.early = s.players.filter(p => s.early[p.pid]).map(p => p.name); v.target = s.target; v.line = Math.round(s.pourTarget * 100); if (k === 'draw') delete v.left; }   // nobody may see when GO is coming
   if (s.phase === 'go') {
     if (k === 'draw') { v.hits = s.players.filter(p => s.hit[p.pid] !== undefined).sort((a, b) => s.hit[a.pid] - s.hit[b.pid]).map(p => p.name); v.early = s.players.filter(p => s.early[p.pid]).map(p => p.name); }
-    else if (k === 'simon') { const c = s.calls[s.ci]; v.call = c ? { line: callLine(c), simon: c.simon, i: s.ci } : null; v.got = (s.got[s.ci] || []).map(p => nameOf(s, p)); v.trapped = ((s.trap[s.ci]) || []).map(p => nameOf(s, p)); v.bars = s.players.map(p => ({ name: p.name, pct: Math.round(100 * Math.max(0, s.amt[p.pid] || 0) / (SIMON_PTS[0] * CALLS)), on: !!s.msgs[p.pid] })); }
-    else if (k === 'exact') { v.target = s.target; v.bars = s.players.map(p => ({ name: p.name, pct: 0, on: s.n[p.pid] > 0, hide: true })); }
-    else if (k === 'maze') v.bars = s.players.map(p => ({ name: p.name, pct: Math.round(100 * (s.prog[p.pid] || 0)), on: !!s.prog[p.pid], fin: s.fin[p.pid] !== undefined }));
+    else if (k === 'drive') v.bars = pl.map(p => ({ name: p.name, on: !!s.shot[p.pid] }));
+    else if (k === 'pour') { v.line = Math.round(s.pourTarget * 100); v.glasses = pl.map(p => ({ name: p.name, pct: Math.round(Math.min(1, s.lvl[p.pid] || 0) * 100), spill: (s.lvl[p.pid] || 0) > 1 })); }
+    else if (k === 'simon') { const c = s.calls[s.ci]; v.call = c ? { line: callLine(c), simon: c.simon, i: s.ci } : null; v.got = (s.got[s.ci] || []).map(p => nameOf(s, p)); v.trapped = ((s.trap[s.ci]) || []).map(p => nameOf(s, p)); v.bars = pl.map(p => ({ name: p.name, pct: Math.round(100 * Math.max(0, s.amt[p.pid] || 0) / (SIMON_PTS[0] * CALLS)), on: !!s.msgs[p.pid] })); }
+    else if (k === 'exact') { v.target = s.target; v.bars = pl.map(p => ({ name: p.name, pct: 0, on: s.n[p.pid] > 0, hide: true })); }
+    else if (k === 'maze') v.bars = pl.map(p => ({ name: p.name, pct: Math.round(100 * (s.prog[p.pid] || 0)), on: !!s.prog[p.pid], fin: s.fin[p.pid] !== undefined }));
     else {
       if (k === 'waiter') { v.order = ORDERS[s.oi]; v.dropped = s.players.filter(p => s.drop[p.pid] !== undefined).map(p => p.name); }
-      const val = pid => (k === 'shake' ? s.n[pid] ?? s.amt[pid] ?? 0 : s.msgs[pid] ? s.amt[pid] / s.msgs[pid] : 0), top = Math.max(k === 'shake' ? 30 : k === 'still' ? 4 : 1.2, ...s.players.map(p => val(p.pid)));
-      v.bars = s.players.map(p => ({ name: p.name, pct: Math.round(100 * val(p.pid) / top), on: !!s.msgs[p.pid], drop: s.drop[p.pid] !== undefined }));
+      if (k === 'poker') v.q = s.qs[s.qi] || '';
+      const val = pid => (k === 'shake' ? s.n[pid] ?? s.amt[pid] ?? 0 : s.msgs[pid] ? s.amt[pid] / s.msgs[pid] : 0), top = Math.max(k === 'shake' ? 30 : k === 'still' || k === 'poker' ? 4 : 1.2, ...pl.map(p => val(p.pid)));
+      v.bars = pl.map(p => ({ name: p.name, pct: Math.round(100 * val(p.pid) / top), on: !!s.msgs[p.pid], drop: s.drop[p.pid] !== undefined }));
     }
   }
   if (s.phase === 'result') {
     v.settled = !!s.settled;
-    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), value: r.value, rank: r.rank, pts: r.pts, early: !!r.early, drop: r.drop ?? null, off: r.off ?? null, prog: r.prog ?? null })); v.target = s.target;
+    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), value: r.value, rank: r.rank, pts: r.pts, early: !!r.early, drop: r.drop ?? null, off: r.off ?? null, prog: r.prog ?? null, rough: !!r.rough, aim: r.aim ?? 0, spill: !!r.spill, out: !!r.out })); v.target = s.target; v.line = Math.round(s.pourTarget * 100);
+    if (s.result.duels) { v.duels = s.result.duels.map(d => ({ a: nameOf(s, d.a), b: d.b ? nameOf(s, d.b) : null, win: nameOf(s, d.win) })); v.champ = s.champ ? nameOf(s, s.champ) : null; v.left = s.alive.length; }
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
   }
   return v;
@@ -217,19 +288,25 @@ export function phoneView(s, pid) {
   if (s.phase === 'setup') v.ok = !!s.ok[pid];
   if (s.phase === 'ready' || s.phase === 'go') {
     v.early = !!s.early[pid]; v.hit = s.hit[pid] !== undefined;
+    if (s.duel) { v.duel = true; v.out = !s.alive.includes(pid); const pr = s.pairs.find(x => x.includes(pid)); if (pr) v.vs = pr.length > 1 ? nameOf(s, pr.find(x => x !== pid)) : ''; }
+    if (k === 'drive') v.swung = !!s.shot[pid];
+    if (k === 'pour') { v.target = s.pourTarget; if (s.lvl[pid] !== undefined) v.mine = s.lvl[pid]; }
+    if (k === 'poker' && s.phase === 'go') v.q = s.qs[s.qi] || '';
     if (k === 'exact') { v.target = s.target; if (s.n[pid] !== undefined) v.mine = s.n[pid]; }
     if (k === 'shake' && s.n[pid] !== undefined) v.mine = s.n[pid];
     if (k === 'maze') { v.seed = s.seed; v.mine = s.prog[pid] || 0; v.done = s.fin[pid] !== undefined; }
     if (k === 'waiter') { v.dropped = s.drop[pid] !== undefined; if (s.phase === 'go') v.order = ORDERS[s.oi]; }
     if (k === 'simon' && s.phase === 'go' && s.calls[s.ci]) v.call = { i: s.ci, ...s.calls[s.ci], line: callLine(s.calls[s.ci]) };
   }
-  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.rank = r.rank; v.pts = r.pts; v.early = !!r.early; v.value = r.value; } else v.score = s.result.before[pid]; }
+  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); if (!r) { v.rank = null; v.pts = 0; v.watched = true; } else { v.rank = r.rank; v.pts = r.pts; v.early = !!r.early; v.value = r.value; v.out = !!r.out; v.duel = !!s.duel; v.champ = s.champ === pid; } } else v.score = s.result.before[pid]; }
   if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
   return v;
 }
 
 // ---------- renderers ----------
-const unit = (k, r, v) => (r.early ? 'too early!' : k === 'waiter' ? (r.drop !== null ? `dropped it at ${(r.drop / 1000).toFixed(1)} s` : r.value === null ? 'no reading' : `held it · wobble ${Math.round(r.value * 10)}`)
+const unit = (k, r, v) => (r.early ? 'too early!' : k === 'drive' ? (r.value === null ? 'no swing' : `${r.value} yd${r.rough ? ' · in the rough' : ''}`)
+  : k === 'pour' ? (r.value === null ? 'no pour' : r.spill ? 'spilled it! 💦' : `${r.value}% · ${r.off === 0 ? 'right on the line!' : r.off + ' off'}`)
+  : k === 'poker' ? (r.value === null ? 'no reading' : 'flinch ' + Math.round(r.value * 10)) : k === 'waiter' ? (r.drop !== null ? `dropped it at ${(r.drop / 1000).toFixed(1)} s` : r.value === null ? 'no reading' : `held it · wobble ${Math.round(r.value * 10)}`)
   : k === 'simon' ? `${r.value} points` : k === 'exact' ? (r.value === null ? 'no shakes' : `${r.value} shakes · ${r.off === 0 ? 'spot on!' : r.off + ' off'}`)
   : k === 'maze' ? (r.value !== null ? `out in ${(r.value / 1000).toFixed(1)} s` : `${r.prog || 0}% of the way`)
   : r.value === null ? (k === 'still' ? 'no reading' : 'missed it') : k === 'shake' ? r.value + ' shakes' : k === 'still' ? 'wobble ' + Math.round(r.value * 10) : (r.value / 1000).toFixed(2) + ' s');
@@ -240,20 +317,26 @@ export function renderTV(v, el) {
   const ev = EVENTS[v.kind];
   let h = '';
   if (v.phase === 'setup') h = `<div class="shbig"><i>📱</i><b>Pick up your phone and tap “I'm ready”.</b><span>It may ask to use motion. Say yes. Then hold on tight all game.</span></div><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Start anyway</button>`;
-  if (v.phase === 'ready') h = `<p class="cat">Event ${v.n} of ${v.of}</p><div class="shbig"><i>${ev.icon}</i><h2>${v.kind === 'exact' ? `Exactly ${v.target}` : ev.name}</h2><b>${v.kind === 'exact' ? `Shake your phone exactly ${v.target} times. No counter. Closest wins.` : ev.how}</b>${v.left !== undefined ? `<em class="shcount ${v.left <= 3 ? 'hurry' : ''}">${v.left <= 3 ? v.left || 'GO' : 'Get ready'}</em>` : '<em class="shcount wait">Wait for it…</em>'}</div>${v.early.length ? `<p class="shearly">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
+  const pairs = v.pairs ? `<div class="shpairs">${v.pairs.map(pr => `<span>${pr.length > 1 ? `${esc(pr[0])} <i>vs</i> ${esc(pr[1])}` : `${esc(pr[0])} <i>bye</i>`}</span>`).join('')}</div>` : '';
+  if (v.phase === 'ready') h = `<p class="cat">${v.duel ? `Duel round ${v.n}` : `Event ${v.n} of ${v.of}`}</p><div class="shbig"><i>${ev.icon}</i><h2>${v.kind === 'exact' ? `Exactly ${v.target}` : ev.name}</h2><b>${v.kind === 'exact' ? `Shake your phone exactly ${v.target} times. No counter. Closest wins.` : v.kind === 'pour' ? `${esc(ev.how)} Tonight's line: ${v.line}%.` : ev.how}</b>${v.left !== undefined ? `<em class="shcount ${v.left <= 3 ? 'hurry' : ''}">${v.left <= 3 ? v.left || 'GO' : 'Get ready'}</em>` : '<em class="shcount wait">Wait for it…</em>'}</div>${pairs}${v.early.length ? `<p class="shearly">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
   if (v.phase === 'go') {
     const body = v.kind === 'draw' ? `<div class="shhits">${v.hits.map((n, i) => `<span class="${i === 0 ? 'first' : ''}">${i + 1}. ${esc(n)}</span>`).join('')}</div>${v.early.length ? `<p class="shearly">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`
+      : v.kind === 'drive' ? `<div class="shroll">${v.bars.map(b => `<span class="${b.on ? 'on' : ''}">${esc(b.name)}${b.on ? ' 🏌️' : ''}</span>`).join('')}</div>`
+      : v.kind === 'pour' ? `<div class="shglasses">${v.glasses.map(g => `<div class="shglass ${g.spill ? 'spill' : ''}"><div class="gl"><i style="height:${g.pct}%"></i><s style="bottom:${v.line}%"></s></div><span>${esc(g.name)}${g.spill ? ' 💦' : ''}</span></div>`).join('')}</div>`
       : v.kind === 'exact' ? `<div class="shroll">${v.bars.map(b => `<span class="${b.on ? 'on' : ''}">${esc(b.name)}${b.on ? ' 📳' : ''}</span>`).join('')}</div>`
       : `<div class="shbars ${v.kind}">${v.bars.map(b => `<div class="shbar ${b.on ? '' : 'off'} ${b.drop ? 'drop' : ''} ${b.fin ? 'fin' : ''}"><span>${esc(b.name)}${b.drop ? ' 💥' : b.fin ? ' 🏁' : ''}</span><div><i style="width:${Math.max(2, b.pct)}%"></i></div></div>`).join('')}</div>`;
-    const top = v.kind === 'waiter' ? `<h2 class="shq">${esc(v.order || ev.go)}</h2>` : v.kind === 'simon' ? `<h2 class="shq simon ${v.call?.simon ? 'yes' : 'trap'}" data-k="${v.call?.i}">${esc(v.call?.line || ev.go)}</h2>${v.got.length ? `<p class="shgot">✓ ${v.got.map(esc).join(' · ')}</p>` : ''}${v.trapped.length ? `<p class="shearly">Caught: ${v.trapped.map(esc).join(', ')}</p>` : ''}`
+    const top = v.kind === 'poker' ? `<h2 class="shq poker" data-k="${esc(v.q)}">${esc(v.q || ev.go)}</h2>` : v.kind === 'waiter' ? `<h2 class="shq">${esc(v.order || ev.go)}</h2>` : v.kind === 'simon' ? `<h2 class="shq simon ${v.call?.simon ? 'yes' : 'trap'}" data-k="${v.call?.i}">${esc(v.call?.line || ev.go)}</h2>${v.got.length ? `<p class="shgot">✓ ${v.got.map(esc).join(' · ')}</p>` : ''}${v.trapped.length ? `<p class="shearly">Caught: ${v.trapped.map(esc).join(', ')}</p>` : ''}`
       : v.kind === 'exact' ? `<h2 class="shgo exact">EXACTLY ${v.target}</h2>` : `<h2 class="shgo ${v.kind}">${ev.go}</h2>`;
-    h = `<p class="cat">${ev.icon} ${ev.name} ${v.kind !== 'draw' ? `<span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>${top}${body}`;
+    h = `<p class="cat">${ev.icon} ${ev.name} ${v.kind !== 'draw' ? `<span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>${top}${body}${v.duel ? pairs : ''}`;
   }
   if (v.phase === 'result') {
     const key = 'r' + v.n;
     if (resKey !== key) { resKey = key; resAt = Date.now(); import('../sfx.js').then(m => { const n = v.rows.length; v.rows.forEach((r, i) => setTimeout(() => m.play(i === 0 && r.pts ? 'win' : r.pts ? 'points' : 'groan'), 500 + (n - 1 - i) * 450)); if (v.rows[0]?.pts) setTimeout(() => m.play('cheer'), 700 + n * 450); }).catch(() => {}); }
     const n = v.rows.length;   // the list fills from the bottom, so the winner lands last
-    h = `<p class="cat">${ev.icon} ${ev.name}</p><div class="shrows">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450 - (Date.now() - resAt)}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}</b><span>${unit(v.kind, r, v)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next event' : 'Finish'}</button>`;
+    // Long Drive: every ball on one fairway, distance across and the swing's aim up and down (the rough outside the band).
+    const fair = v.kind === 'drive' ? `<div class="shfair"><div class="band"></div>${v.rows.filter(r => r.value !== null).map((r, i) => `<span class="ball ${r.rough ? 'rough' : ''}" style="left:${Math.round(100 * r.value / DRIVE_MAX)}%;top:${Math.round(50 + 42 * Math.max(-1, Math.min(1, r.aim)))}%;animation-delay:${300 + i * 120}ms"><b>${esc(r.name)}</b></span>`).join('')}<em>${DRIVE_MAX} yd</em></div>` : '';
+    const duels = v.duels ? `<div class="shduels">${v.duels.map(d => `<span>${d.b ? `<b>${esc(d.win)}</b> beats ${esc(d.win === d.a ? d.b : d.a)}` : `<b>${esc(d.a)}</b> goes through on a bye`}</span>`).join('')}</div>${v.champ ? `<h2 class="win shchamp">🏆 ${esc(v.champ)} is the champion! +${CHAMP}</h2>` : `<p class="cat">${v.left} still in</p>`}` : '';
+    h = `<p class="cat">${ev.icon} ${ev.name}</p>${fair}${duels}<div class="shrows ${fair || duels ? 'two' : ''}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450 - (Date.now() - resAt)}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}</b><span>${unit(v.kind, r, v)}${r.out ? ' · knocked out' : ''}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.duel ? (v.champ ? 'Finish' : 'Next duel') : v.n < v.of ? 'Next event' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sh">${h}</div>${scores}</div>`;
@@ -263,6 +346,22 @@ export function renderTV(v, el) {
 // live: movement readings are arriving. cur: what the game wants right now. Readings are added up and sent every 400 ms.
 const M = { on: false, live: false, ori: false, cur: null, sum: 0, taps: 0, last: 0, timer: null, fired: '', beta: null, gamma: null, tiltAt: 0, count: 0, sentN: -1, armed: true, lastPeak: 0, pose: '', poseAt: 0, sentPose: '' };
 const FLICK = 14;   // metres per second squared: a clear flick, well above a hand tremor
+const SWING = 15;  // Long Drive: a swing has to pass this to count
+function swing(c, pow, aim) {
+  M.swingSent = c.key; c.swung = true;
+  c.send({ type: 'tap', pow: Math.round(pow * 1000) / 1000, aim: Math.round(Math.max(-1, Math.min(1, aim)) * 1000) / 1000 });
+  try { navigator.vibrate?.(120); } catch {}
+  const y = document.getElementById('shdrive'); if (y) y.innerHTML = '<h2 class="win">Swung! 🏌️</h2><p class="say">Watch the TV.</p>';
+}
+// Steady Pour: the glass on this phone. lvl 1 is full; past it the drink spills.
+const P = { key: '', lvl: 0, last: 0, hold: false, timer: 0 };
+const glug = t => 0.75 + 0.5 * Math.abs(Math.sin(t / 140));   // a bottle pours in glugs, not a steady stream
+function pourBy(c, dt, rate) {
+  if (P.lvl > 1 || rate <= 0) return;
+  P.lvl = Math.min(1.15, P.lvl + rate * glug(performance.now()) * dt);
+  const f = document.getElementById('pourfill'); if (f) f.style.height = Math.min(100, P.lvl * 100) + '%';
+  if (P.lvl > 1) { const g = document.getElementById('pourglass'); if (g) g.classList.add('spill'); const m = document.getElementById('pourmsg'); if (m) m.textContent = '💦 Spilled!'; try { navigator.vibrate?.(300); } catch {} }
+}
 const TRAY = 35;    // Waiter: degrees from flat before the drinks slide off
 function onMotion(e) {
   const a = e.acceleration, g = e.accelerationIncludingGravity;
@@ -275,7 +374,13 @@ function onMotion(e) {
   const c = M.cur; if (!c) return;
   // Statue: how much the phone turns (the gyroscope feels the smallest tremor), or movement where there is no gyroscope.
   const rr = e.rotationRate, rot = rr && rr.alpha !== null && rr.alpha !== undefined ? Math.hypot(rr.alpha || 0, rr.beta || 0, rr.gamma || 0) : null;
-  if (c.phase === 'go' && c.kind === 'still') M.sum += rot !== null ? rot * dt : lin * dt * 20;
+  if (c.phase === 'go' && (c.kind === 'still' || c.kind === 'poker')) M.sum += rot !== null ? rot * dt : lin * dt * 20;
+  // Long Drive: the swing's peak is its power; how much of it went sideways (screen facing forward means it should
+  // travel through the screen, not across it) is its aim. Sent once, just after the swing.
+  if (c.kind === 'drive' && c.phase === 'go' && !c.swung && M.swingSent !== c.key) {
+    if (lin > M.peak) { M.peak = lin; M.peakAt = now; M.peakAim = a && a.x !== null ? (a.x || 0) / (Math.hypot(a.x || 0, a.y || 0, a.z || 0) || 1) : 0; }
+    if (M.peak > SWING && lin < 6 && now - M.peakAt > 120) swing(c, Math.min(1, (M.peak - SWING) / 35), M.peakAim);
+  }
   if (c.phase === 'go' && c.kind === 'waiter') M.sum += lin * dt;
   if (c.kind === 'draw' && lin > FLICK && M.fired !== c.key && !c.early && !c.hit) {
     if (c.phase === 'ready') { M.fired = c.key; c.send({ type: 'tap', early: 1 }); } else if (c.phase === 'go') { M.fired = c.key; c.send({ type: 'tap' }); }
@@ -302,6 +407,11 @@ export function poseOf(beta, gamma) {
 function onOrient(e) {
   if (e.beta === null || e.beta === undefined) return;
   M.ori = true; M.beta = e.beta; M.gamma = e.gamma;
+  const c0 = M.cur;
+  if (c0 && c0.kind === 'pour' && c0.phase === 'go' && P.key === c0.key) {   // tipped forward from upright (beta 90) pours; past 35° it starts
+    const t = performance.now(), dt = Math.min(0.1, P.last ? (t - P.last) / 1000 : 0); P.last = t;
+    const ang = 90 - e.beta; pourBy(c0, dt, ang < 35 ? 0 : Math.min(1, (ang - 35) / 75) * 0.3);
+  }
   const c = M.cur; if (!c || c.kind !== 'simon' || c.phase !== 'go' || !c.call) return;
   const p = poseOf(e.beta, e.gamma), now = performance.now();
   if (p !== M.pose) { M.pose = p; M.poseAt = now; return; }
@@ -319,6 +429,8 @@ function flush() {
   if (c.kind === 'exact') { if (M.count !== M.sentN) { M.sentN = M.count; c.send({ type: 'tap', n: M.count }); } return; }
   // Shake Race counts real shakes now (Tom, 1 Dec: the old number didn't match anything you could count).
   if (c.kind === 'shake') { const n = M.live ? M.count : M.taps; if (n !== M.sentN) { M.sentN = n; c.send({ type: 'tap', n }); } return; }
+  if (c.kind === 'drive') return;
+  if (c.kind === 'pour') { if (P.key === c.key && P.lvl !== P.sent) { P.sent = P.lvl; c.send({ type: 'tap', lvl: Math.round(P.lvl * 1000) / 1000 }); } return; }
   if (c.kind === 'maze') { if (MZ.key === c.key && !MZ.sentFin) { if (MZ.fin) MZ.sentFin = true; c.send({ type: 'tap', prog: Math.round(MZ.prog * 1000) / 1000, ...(MZ.fin ? { fin: 1 } : {}) }); } return; }
   // Shake Race without a movement sensor: fast taps count instead. Statue and Waiter have no fair stand-in, so those phones sit out.
   if (M.live) c.send({ type: 'tap', e: Math.round(M.sum * 100) / 100 }); else if (c.kind === 'shake' && M.taps) c.send({ type: 'tap', e: M.taps * 1.5 });
@@ -387,8 +499,9 @@ function mazeStart(el, v) {
 }
 
 export function renderPhone(v, el, send) {
-  M.cur = v.phase === 'ready' || v.phase === 'go' ? { phase: v.phase, kind: v.kind, key: 'e' + v.n, early: v.early, hit: v.hit, dropped: v.dropped, call: v.call, send } : null;
-  if (M.cur && M.cur.key !== M.lastKey) { M.lastKey = M.cur.key; M.count = 0; M.taps = 0; M.sentN = -1; M.tiltAt = 0; M.sentPose = ''; }
+  M.cur = (v.phase === 'ready' || v.phase === 'go') && !v.out ? { phase: v.phase, kind: v.kind, key: 'e' + v.n, early: v.early, hit: v.hit, dropped: v.dropped, call: v.call, swung: v.swung, send } : null;
+  if (M.cur && M.cur.key !== M.lastKey) { M.lastKey = M.cur.key; M.count = 0; M.taps = 0; M.sentN = -1; M.tiltAt = 0; M.sentPose = ''; M.peak = 0; M.peakAt = 0; M.peakAim = 0; }
+  if (M.cur && M.cur.kind === 'pour' && P.key !== M.cur.key) Object.assign(P, { key: M.cur.key, lvl: 0, last: 0, hold: false, sent: -1 });
   if (!M.timer && typeof window !== 'undefined') M.timer = setInterval(flush, 400);
   // The maze keeps its own picture running: an update from the TV must not rebuild it.
   if (v.phase === 'go' && v.kind === 'maze' && el.querySelector('#mzc') && MZ.key === 'e' + v.n) return;
@@ -400,10 +513,13 @@ export function renderPhone(v, el, send) {
     return;
   }
   const ev = EVENTS[v.kind];
+  if (v.phase === 'result' && v.settled && v.duel) { el.innerHTML = `<h2 class="${v.out ? 'lose' : 'win'}">${v.champ ? '🏆 Champion!' : v.out ? 'Knocked out' : v.watched ? 'Watch the duels' : 'You go through! ⚔️'}</h2><p class="say">${v.pts ? '+' + v.pts + ' · ' : ''}${v.score.toLocaleString()} points</p>`; return; }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.rank === 0 ? 'win' : ''}">${v.early ? 'Too early! 🙈' : v.rank === null ? 'No score this time' : v.rank === 0 ? `You won ${ev.name}! +${v.pts}` : `${['1st', '2nd', '3rd'][v.rank] || v.rank + 1 + 'th'} · +${v.pts}`}</h2><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
+  if (v.out) { el.innerHTML = `<h2>Knocked out</h2><p class="say">Cheer on the duels. ${v.score.toLocaleString()} points.</p>`; return; }
   if (!M.on && !M.asked) { M.asked = true; startMotion(); }   // joined late or reloaded: try quietly (works without a tap on most Android phones)
   const sensor = M.live;
-  let h = `<p class="muted">${ev.icon} ${ev.name}</p>`;
+  if (v.kind === 'drive' && v.phase === 'go' && !v.swung && !sensor && M.meterKey !== 'e' + v.n) { M.meterKey = 'e' + v.n; M.meterAt = performance.now(); }
+  let h = `<p class="muted">${ev.icon} ${ev.name}${v.duel && v.vs ? ` · vs ${esc(v.vs)}` : v.duel ? ' · bye' : ''}</p>`;
   if (v.kind === 'draw') {
     if (v.early) h += '<h2 class="lose">Too early! 🙈</h2><p class="say">You are out of this one.</p>';
     else if (v.hit) h += '<h2 class="win">Bang! 🤠</h2><p class="say">Watch the TV.</p>';
@@ -414,10 +530,20 @@ export function renderPhone(v, el, send) {
   else if (v.kind === 'waiter') h += !sensor ? '<h2>Sit this one out</h2><p class="say">This phone cannot feel movement here.</p>' : v.dropped ? '<h2 class="lose">💥 Crash!</h2><p class="say">You dropped the tray. Watch the others wobble.</p>' : `<h2 class="shorder">${esc(v.order || 'Steady…')}</h2><p class="say">🍸 Keep it flat on your palm.</p>`;
   else if (v.kind === 'simon') h += `<h2 class="shorder ${v.call?.simon ? '' : 'trap'}">${esc(v.call?.line || 'Listen…')}</h2>` + '<p class="lose" id="shcaught" hidden></p>' + (M.ori ? '<p class="say">You: <b id="shyou">…</b></p>' : `<div class="shposes">${Object.entries(POSES).map(([k, n]) => `<button class="btn ghost" data-pose="${k}">${n}</button>`).join('')}</div>`);
   else if (v.kind === 'exact') h += `<h2 class="win">Exactly ${v.target} 📳</h2>${sensor ? '<p class="say">Shake, count in your head, then stop.</p>' : '<button class="btn shbtn" id="shtap">TAP</button><p class="say">Tap exactly that many times. No counter.</p>'}`;
+  else if (v.kind === 'drive') h += v.swung ? '<h2 class="win">Swung! 🏌️</h2><p class="say">Watch the TV.</p>' : sensor ? '<div id="shdrive"><h2 class="win">SWING! 🏌️</h2><p class="say">Both hands, screen facing forward. One big swing.</p></div>' : '<h2 class="win">SWING! 🏌️</h2><div class="shmeter"><i style="animation-delay:-${Math.round(performance.now() - (M.meterAt || performance.now()))}ms"></i></div><button class="btn shbtn" id="shtap">SWING</button><p class="say">Tap when the bar is full.</p>';
+  else if (v.kind === 'poker') h += sensor ? `<h2>😐 Phone on your chest</h2><p class="say">${esc(v.q || 'Keep a straight face.')}</p>` : '<h2>Sit this one out</h2><p class="say">This phone cannot feel movement here.</p>';
+  else if (v.kind === 'pour') { const lv = Math.max(P.key === 'e' + v.n ? P.lvl : 0, v.mine || 0); h += `<div class="shpour"><div class="gl ${lv > 1 ? 'spill' : ''}" id="pourglass"><i id="pourfill" style="height:${Math.min(100, lv * 100)}%"></i><s style="bottom:${Math.round(v.target * 100)}%"></s></div><p class="say" id="pourmsg">${lv > 1 ? '💦 Spilled!' : M.ori ? 'Tip it forward to pour. Stand it up to stop.' : 'Hold the button to pour.'}</p>${M.ori ? '' : '<button class="btn shbtn" id="shpour">HOLD TO POUR</button>'}</div>`; }
   else if (v.kind === 'maze') h += v.done ? '<h2 class="win">🏁 Out!</h2><p class="say">Watch the others.</p>' : `<canvas id="mzc" class="mzc"></canvas><p class="muted small">${M.ori ? 'Tilt to roll the ball to the exit.' : 'Drag the ball to the exit.'}</p>`;
   el.innerHTML = h;
   if (v.kind === 'maze' && v.phase === 'go' && !v.done) mazeStart(el, v);
   el.querySelectorAll('[data-pose]').forEach(b => (b.onclick = () => { if (!v.call) return; send({ type: 'pose', ci: v.call.i, p: b.dataset.pose }); caught(v.call, b.dataset.pose); }));
+  const pb = el.querySelector('#shpour');
+  if (pb && v.phase === 'go') {
+    const stop = () => { P.hold = false; clearInterval(P.timer); P.timer = 0; };
+    pb.onpointerdown = e => { e.preventDefault(); if (P.hold) return; P.hold = true; let last = performance.now(); P.timer = setInterval(() => { const t = performance.now(); pourBy(M.cur, (t - last) / 1000, 0.18); last = t; }, 50); };
+    pb.onpointerup = pb.onpointerleave = pb.onpointercancel = stop;
+  }
   const t = el.querySelector('#shtap');
-  if (t) t.onpointerdown = e => { e.preventDefault(); if (v.kind === 'draw') send(v.phase === 'ready' ? { type: 'tap', early: 1 } : { type: 'tap' }); else if (v.kind === 'exact') M.count++; else M.taps++; };
+  if (t && v.kind === 'drive') t.onpointerdown = e => { e.preventDefault(); if (!M.cur || M.cur.swung) return; const ph = ((performance.now() - M.meterAt) / 900) % 2, pow = ph < 1 ? ph : 2 - ph; swing(M.cur, pow, (Math.random() - 0.5) * 0.6); renderPhone({ ...v, swung: true }, el, send); };
+  else if (t) t.onpointerdown = e => { e.preventDefault(); if (v.kind === 'draw') send(v.phase === 'ready' ? { type: 'tap', early: 1 } : { type: 'tap' }); else if (v.kind === 'exact') M.count++; else M.taps++; };
 }

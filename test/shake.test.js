@@ -57,6 +57,40 @@ const s3 = G.setup(ps, Math.random, null, { events: ['shake', 'draw'] }); G.host
   G.act(w, 'c', { type: 'tap', prog: 0.4 }, t + 100); G.act(w, 'a', { type: 'tap', prog: 1, fin: 1 }, t + 9000); G.act(w, 'b', { type: 'tap', prog: 0.7 }, t + 9100);
   G.hostAct(w, 'next', t + 35000); assert.deepEqual(w.result.rows.map(r => r.pid), ['a', 'b', 'c']);
   for (let k = 0; k < 8; k++) { assert.ok(G.mazeWalls(k).length >= 6); assert.deepEqual(G.mazeWalls(k), G.mazeWalls(k)); } }
+// Long Drive: the longest straight drive wins; a crooked swing lands in the rough at 60%; everyone swung ends it
+{ const w = G.setup(ps, Math.random, null, { events: ['drive'] }); let t = 5e6; G.hostAct(w, 'next', t); G.hostAct(w, 'next', t);
+  G.act(w, 'a', { type: 'tap', pow: 0.9, aim: 0.8 }, t + 100); G.act(w, 'b', { type: 'tap', pow: 0.7, aim: 0 }, t + 100); G.act(w, 'b', { type: 'tap', pow: 1, aim: 0 }, t + 150);
+  assert.equal(w.shot.b.yd, G.driveYards(0.7, 0), 'one swing each'); assert.equal(w.shot.a.rough, true); assert.ok(w.shot.a.yd < w.shot.b.yd);
+  G.act(w, 'c', { type: 'tap', pow: 0.2, aim: 0.1 }, t + 200); assert.equal(w.phase, 'result'); assert.deepEqual(w.result.rows.map(r => r.pid), ['b', 'a', 'c']); }
+// Steady Pour: closest to the line wins, a spill is last, and a glass cannot fill faster than POUR_MAX
+{ const w = G.setup(ps, () => 0.5, null, { events: ['pour'] }); let t = 6e6; G.hostAct(w, 'next', t); G.hostAct(w, 'next', t); const L = w.pourTarget;
+  G.act(w, 'c', { type: 'tap', lvl: 0.9 }, t + 200); assert.ok(w.lvl.c <= 0.2 * G.POUR_MAX + 0.05 + 1e-9, 'capped by time');
+  G.act(w, 'a', { type: 'tap', lvl: L - 0.1 }, t + 5000); G.act(w, 'b', { type: 'tap', lvl: L + 0.02 }, t + 5000); G.act(w, 'c', { type: 'tap', lvl: 1.1 }, t + 5000);
+  G.act(w, 'b', { type: 'tap', lvl: 0.1 }, t + 5100); assert.equal(w.lvl.b, L + 0.02, 'a glass never empties');
+  G.hostAct(w, 'next', t + 12000); assert.deepEqual(w.result.rows.map(r => r.pid), ['b', 'a', 'c']); assert.equal(w.result.rows[2].spill, true); }
+// Poker Face: least movement wins; the questions move on with the clock
+{ const w = G.setup(ps, Math.random, null, { events: ['poker'] }); let t = 7e6; G.hostAct(w, 'next', t); G.hostAct(w, 'next', t); assert.equal(w.qs.length, 3); assert.equal(w.qi, 0);
+  for (let k = 1; k <= 30; k++) { G.act(w, 'a', { type: 'tap', e: 0.2 }, t + k * 400); G.act(w, 'b', { type: 'tap', e: 1 }, t + k * 400); }
+  G.tick(w, t + 5200); assert.equal(w.qi, 1); assert.equal(G.cueEvent(w).say, w.qs[1]);
+  G.hostAct(w, 'next', t + 12000); assert.deepEqual(w.result.rows.map(r => [r.pid, r.pts]), [['a', 300], ['b', 200], ['c', 0]]); }
+// Duels: pairs, winners go through with +200, a bye +100, knocked-out phones can't act, the champion gets +500
+{ const five = ['a', 'b', 'c', 'd', 'e'].map(p => ({ pid: p, name: p.toUpperCase() }));
+  const w = G.setup(five, Math.random, null, { format: 'duel' }); assert.equal(w.duel, true); assert.equal(w.events.length, 3);
+  let t = 8e6, guard = 0;
+  while (w.phase !== 'over' && guard++ < 3000) {
+    for (const p of five) { const a = G.botAct(G.phoneView(w, p.pid)); if (a) G.act(w, p.pid, a, t); }
+    if (w.phase === 'ready' && guard < 5) { assert.equal(w.pairs.flat().length, w.alive.length); }
+    if (w.phase === 'result' && w.result.duels) { const d = w.result.duels; assert.equal(w.alive.length, d.length); const out = five.find(p => !w.alive.includes(p.pid)); if (out) assert.equal(G.phoneView(w, out.pid).phase, 'result'); }
+    t += 450; G.tick(w, t);
+  }
+  assert.equal(w.phase, 'over'); assert.ok(w.champ); assert.equal(w.alive.length, 1); assert.ok(w.scores[w.champ] >= G.CHAMP + G.DUEL_WIN);
+  assert.ok(G.cue(w).title === 'Champion!');
+  const g2 = G.setup(ps.slice(0, 2), Math.random, null, { format: 'duel' }); assert.equal(g2.duel, false, 'two players play the normal way'); }
+{ const s4 = G.setup(['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), Math.random, null, { format: 'duel', events: ['shake'] }); let t = 9e6; G.hostAct(s4, 'next', t); G.hostAct(s4, 'next', t);
+  const [x, y] = s4.pairs[0]; G.act(s4, x, { type: 'tap', n: 5 }, t + 1000); G.act(s4, y, { type: 'tap', n: 9 }, t + 1000);
+  G.hostAct(s4, 'next', t + 2000); assert.ok(s4.alive.includes(y) && !s4.alive.includes(x)); const before = s4.scores[x];
+  G.hostAct(s4, 'next', t + 9000); assert.equal(s4.phase, 'ready'); G.hostAct(s4, 'next', t + 9000); G.act(s4, x, { type: 'tap', n: 50 }, t + 12000); assert.equal(s4.n[x], undefined, 'knocked out: watching');
+  assert.equal(G.phoneView(s4, x).out, true); assert.equal(s4.scores[x], before); }
 assert.equal(G.poseOf(0, 0), 'up'); assert.equal(G.poseOf(178, 3), 'down'); assert.equal(G.poseOf(90, 0), 'upright'); assert.equal(G.poseOf(5, -70), 'left'); assert.equal(G.poseOf(5, 70), 'right');
 console.log('fails', fails);
 if (fails) process.exit(1);

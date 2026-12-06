@@ -6,15 +6,16 @@
 // Three packs go out first; the other six are finished games held for later releases.
 // 5 Dec (Tom, polish review): Word Storm into Game Night for Fact or Fib (now free), Straight Face into Family Night for
 // Color Clash (removed from the product). Held packs are short until Tom re-deals them.
-// Prices agreed by Tom on 29 Nov 2026 for packs of six: a pack 9.99, the launch bundle (the three launch packs)
-// 24.99, the Party Pass 19.99 a year at launch, and a weekend pass 4.99 (every game for three days, one payment,
-// no renewal). Keep supabase/functions/party and party-stripe in step with these.
+// Prices (Tom, 5 Dec 2026, replacing the 29 Nov set): a pack 11.99, the launch bundle (the three launch packs) 29.99,
+// the Party Pass 39.99 a year with the first year at 29.99 (launch offer, a one-time Stripe coupon), and a weekend
+// pass 4.99 (every game for three days, one payment, no renewal). Keep supabase/functions/party and party-ops in step.
+// Held packs re-dealt the same evening: Kids' Table and Hot Takes closed, Shake It to Wild Night (seven games),
+// Mystery Night and Quiet Night back to six.
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'];   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
 // on the website ("N party games" counts real games only). Inner Clock left Hot Takes for it.
 export const QUICK = ['rps', 'clock'];
-// Kids' corner (5 Dec, Tom): four short no-reading games for little ones, free, on their own shelf. The paid Kids' Table
-// is held until it has two more real kids' games.
+// Kids' corner (5 Dec, Tom): four short no-reading games for little ones, free, on their own shelf.
 export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory'];
 // One headline game (Fill in the Funny), light ones (Fact or Fib joined 5 Dec), the classics and the Kids' corner.
 export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
@@ -24,20 +25,18 @@ export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'dash'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
-  { id: 'kids', name: "Kids' Table", blurb: 'Little kids, no reading.', games: ['shake', 'dash'] },
-  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt'] },
+  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt', 'story', 'topspot'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
-  { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
-  { id: 'hottakes', name: 'Hot Takes', blurb: 'Opinions and silliness.', games: ['split', 'story', 'dares', 'topspot'] },
+  { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the website offer today
 // While true every screen also shows the held-back packs (marked "later release"). Off for the public release (30 Nov):
 // only screens linked to an admin account (party.admins) still show them, so the family can keep testing.
 export const SHOW_LATER = false;
-export const PRICES = { pack: 9.99, bundle: 24.99, passYear: 19.99, passNight: 4.99 };
+export const PRICES = { pack: 11.99, bundle: 29.99, passYear: 39.99, passYearFirst: 29.99, passNight: 4.99 };
 export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
 // Modes: a game that lives inside another game's card (Werewolf's ten-minute Quick Night). It belongs to that game's
 // pack, has no card of its own in the launcher or on the website, and shares its free try.

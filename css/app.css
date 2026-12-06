@@ -5149,3 +5149,33 @@ body.phone .skwidths .btn{min-height:44px}
 body.phone .panel>.remote{padding:8px;background:#2a2466}
 body.phone .panel>.remote p{display:none}
 body.phone .panel>.remote .btn{margin:0}
+
+/* Shake It, 5 Dec: Long Drive, Steady Pour, Poker Face, Duels */
+.shpairs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px auto 10px;max-width:1100px}
+.shpairs span{padding:6px 16px;border-radius:14px;background:#12203cf2;color:#fff;font:800 clamp(16px,calc(1.9*var(--vw,1vw)),30px)/1.1 Outfit,sans-serif}
+.shpairs i{font-style:normal;color:#ffd60a;margin:0 .3em}
+.shduels{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 10px;max-width:1100px}
+.shduels span{padding:6px 14px;border-radius:12px;background:#12203cf2;color:#fff;font-weight:700;font-size:clamp(15px,calc(1.7*var(--vw,1vw)),26px);animation:pop .35s both}.shduels b{color:#9dffc4}
+.panel.sh h2.shchamp{text-align:center;margin:0 0 10px;font:800 clamp(30px,calc(4*var(--vw,1vw)),66px)/1 Outfit,sans-serif;animation:slam .5s both}
+.panel.sh h2.shq.poker{text-transform:none;animation:slam .45s both}
+.shglasses{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,calc(1.6*var(--vw,1vw)),28px);margin:6px auto 10px}
+.shglass{display:grid;justify-items:center;gap:6px}.shglass span{font:800 clamp(15px,calc(1.7*var(--vw,1vw)),28px)/1.1 Outfit,sans-serif;color:#fff;text-shadow:0 2px 0 #12203c;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl{position:relative;width:clamp(56px,calc(6.5*var(--vw,1vw)),110px);height:clamp(90px,calc(11*var(--vw,1vw)),190px);border:4px solid #e8f4ffcc;border-top:0;border-radius:0 0 18px 18px;background:#12203c88;overflow:hidden}
+.gl i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffe08a,#f5a524);transition:height .4s linear}
+.gl s{position:absolute;left:-4px;right:-4px;height:0;border-top:3px dashed #ff4d6d}
+.gl.spill,.shglass.spill .gl{border-color:#ff4d6d}.shglass.spill .gl i,.gl.spill i{background:linear-gradient(#ff9aa9,#ff4d6d)}
+.shpour{display:grid;justify-items:center;gap:10px}.shpour .gl{width:120px;height:190px}.shpour .gl i{transition:none}
+.shmeter{width:min(320px,80vw);height:26px;margin:8px auto;border-radius:99px;background:#12203c99;overflow:hidden}
+.shmeter i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#9dffc4,#ffd60a,#ff4d6d);animation:shmeter .9s linear infinite alternate}
+@keyframes shmeter{from{width:0}to{width:100%}}
+.shfair{position:relative;height:clamp(150px,calc(18*var(--vw,1vw)),300px);max-width:1100px;margin:0 auto 12px;border-radius:22px;background:#2f7d3a;overflow:hidden}
+.shfair .band{position:absolute;left:0;right:0;top:27%;bottom:27%;background:#4cae55}
+.shfair em{position:absolute;right:10px;bottom:6px;font-style:normal;font-weight:800;color:#ffffffaa}
+.shfair .ball{position:absolute;width:0;height:0;animation:shball .8s both}
+.shfair .ball::before{content:'';position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0005}
+.shfair .ball b{position:absolute;left:14px;top:-12px;white-space:nowrap;font:800 clamp(13px,calc(1.4*var(--vw,1vw)),22px)/1 Outfit,sans-serif;color:#fff;text-shadow:0 2px 0 #0008}
+.shfair .ball.rough::before{background:#ddd}
+@keyframes shball{from{left:0;opacity:0}20%{opacity:1}}
+body.calm .shmeter i{animation-duration:.9s!important;animation-iteration-count:infinite!important}
+.shrows.two{grid-template-columns:1fr 1fr;max-width:1100px;gap:6px}.shrows.two .pdrow{padding:6px 12px}
+.shrows.two .pdrow b{font-size:clamp(17px,calc(1.8*var(--vw,1vw)),28px)}.shrows.two .pdrow em{font-size:22px}

@@ -12,8 +12,8 @@ const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 const TZ = "America/New_York";
 const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com"];
 const KINDS = ["view", "click", "signin", "unlock", "checkout", "bought", "tv_open", "start", "end", "quit", "try", "lock", "join", "error", "report"];
-const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "kids", "quiet", "stakes", "hottakes"];
-const CENTS: Record<string, number> = { gamenight: 999, family: 999, bignight: 999, bundle: 2499, pass_night: 499, pass_year: 1999 };
+const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "quiet", "stakes", "wild"];
+const CENTS: Record<string, number> = { gamenight: 1199, family: 1199, bignight: 1199, bundle: 2999, pass_night: 499, pass_year: 3999 };
 
 const cors = (req: Request) => {
   const o = req.headers.get("origin") || "";
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
         sql`select ${day} as day, count(distinct sid) filter (where kind = 'view') as visitors, count(distinct sid) filter (where kind = 'tv_open') as screens,
                    count(distinct sid) filter (where kind = 'signin') as signins, count(*) filter (where kind = 'checkout') as checkouts
             from party.events where at > ${since} ${ev} and kind in ('view','tv_open','signin','checkout') group by 1 order by 1 desc`,
-        sql`select (created_at at time zone ${TZ})::date as day, count(*) as paid, coalesce(sum(case when status = 'refunded' then 0 else case item when 'bundle' then 2499 when 'pass_night' then 499 when 'pass_year' then 1999 else 999 end end), 0) as cents
+        sql`select (created_at at time zone ${TZ})::date as day, count(*) as paid, coalesce(sum(case when status = 'refunded' then 0 else case item when 'bundle' then 2999 when 'pass_night' then 499 when 'pass_year' then 3999 else 1199 end end), 0) as cents
             from party.purchases where livemode and stripe_session is not null and created_at > now() - make_interval(days => ${days}) ${pu} group by 1 order by 1 desc`,
         sql`select item, count(*) as n, count(*) filter (where status = 'refunded') as refunded from party.purchases where livemode and stripe_session is not null and created_at > now() - make_interval(days => ${days}) ${pu} group by 1 order by 2 desc`,
         sql`select game, count(*) filter (where kind = 'start') as starts, round(avg(n) filter (where kind = 'start'), 1) as players, count(*) filter (where kind = 'end') as finished,

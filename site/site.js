@@ -75,7 +75,7 @@ const packCard = (p, name, later) => `<div class="pack ${later ? 'later' : ''}">
 if (page === 'pricing') {
   const total = PACKS.length * PRICES.pack;
   const best = document.querySelector('.plan.best'); if (best) best.hidden = total <= PRICES.bundle;   // a bundle that saves nothing is not offered (the page starts with it hidden, so nothing flashes)
-  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), save: money(total - PRICES.bundle), packs: PACKS.length, free: FREE.filter(COUNTED).length }))
+  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), yearfirst: money(PRICES.passYearFirst), save: money(total - PRICES.bundle), packs: PACKS.length, free: FREE.filter(COUNTED).length }))
     document.querySelectorAll(`[data-p=${k}]`).forEach(el => (el.textContent = v));
   games().then(({ list }) => {
     const name = id => list.find(g => g.id === id)?.name || id;
@@ -126,7 +126,7 @@ if (live) {
 if (['faraway', 'holiday', 'compare'].includes(page)) {
   document.querySelectorAll('[data-n=free]').forEach(el => (el.textContent = FREE.filter(COUNTED).length));
   document.querySelectorAll('[data-n=count]').forEach(el => (el.textContent = OUT_NOW));
-  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear) }))
+  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), yearfirst: money(PRICES.passYearFirst) }))
     document.querySelectorAll(`[data-pr=${k}]`).forEach(el => (el.textContent = v));
 }
 // A line that only belongs in the holiday season (js/season.js: 1 December to 2 January).
