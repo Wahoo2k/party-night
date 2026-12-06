@@ -2491,3 +2491,10 @@ All five picks from the phone review, built in the phone shell (js/play.js, the 
 - Deployed: `party` function v11 (new prices, coupon, pack list). **Not redeployed: `party-ops`** (admin page): the repo
   has the new pack list and prices, the live one still lists Kids' Table/Hot Takes and old prices for its figures.
   Deploy it with the next admin-page change.
+
+## 2026-12-05 · Game cards on the phone site cropped the boxes; "A TO" read as "ATO" (Tom, screenshot)
+- **Site game cards**: the `<img>` height attribute (300) beat the CSS 4:3 ratio, so on a phone (cards 167 px wide) each
+  box picture was a tall crop: "COUCH" cut to "OUCH", the box edges gone. Now `height:auto`, and on phones the picture is
+  square (trims the empty sides, keeps the whole box). Seen at 390 wide.
+- **A to Boom box**: the small line had almost no gap between "A" and "TO". `tools/boxcover.html` now adds word spacing
+  to every small line; only `potato` was re-drawn (art/potato.jpg and its thumb). Other boxes pick it up when next drawn.
