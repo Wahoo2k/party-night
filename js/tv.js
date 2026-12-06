@@ -1701,7 +1701,8 @@ function countNight() {
     winners = v.teams.filter(x => x.score === top).flatMap(x => x.members || []);
     const w = v.teams.findIndex(x => x.score === top);
     if (v.teams.filter(x => x.score === top).length === 1) { host.teamFlash = { id: Date.now(), c: ['#ffcf6b', '#a9b8ff'][w] || '#FFC83D', label: (v.teams[w].name || teamName(w)) + ' win!' }; setTimeout(() => { lastSent = {}; sendViews(true); }, 1200); }
-  } else if (typeof v.winner === 'string' && host.players.some(p => p.name === v.winner)) winners = [v.winner];
+  } else if (game().meta.teams && teamPods(v)) winners = teamPods(v)[0].who.filter(n => host.players.some(p => p.name === n));   // a team game that names its winning team without scores (Word Turf): the whole team gets the night points
+  else if (typeof v.winner === 'string' && host.players.some(p => p.name === v.winner)) winners = [v.winner];
   else if (Array.isArray(v.winners)) winners = v.winners.filter(n => host.players.some(p => p.name === n));
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
