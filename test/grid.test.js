@@ -19,9 +19,9 @@ assert.ok(G.tvView(s, t).scores.every(x => x.score === 0)); G.tick(s, t + 2000);
 const tw = G.tvView(s, t); assert.deepEqual(tw.wall.map(c => [c.w, c.who.join('+'), c.only, c.pts]), [['cats', 'b', true, 200], ['cat', 'a+b', false, 100]], 'wall: longest first, finders, double for only one');
 assert.ok(s.settleAt - t >= G.wallMs(s.result.wall) - 1 && G.wallMs(s.result.wall, s.result.gone) < 30000);
 G.tick(s, s.settleAt + 1); assert.equal(G.phoneView(s, 'b').only, 1); assert.ok(s.result.missed && !['cat', 'cats'].includes(s.result.missed));
-// The wall stays readable and bounded: long and gold words on their own beat, short shared ones batched; ~30 s of cards at most.
+// The wall stays readable and bounded: long and gold words on their own beat, one word per beat (flag 127); only a huge haul batches its short shared words.
 const huge = Array.from({ length: 300 }, (_, i) => ({ w: 'abcdefg'.slice(0, 3 + (i % 5)), only: i % 3 === 0 })).sort((a, b) => b.w.length - a.w.length || (b.only ? 1 : 0) - (a.only ? 1 : 0));
-assert.ok(G.wallMs(huge) < 40000, G.wallMs(huge)); assert.equal(G.wallPlan(huge).flatMap(x => x.cards).length, 300);
+assert.ok(G.wallMs(huge) < 110000, G.wallMs(huge)); assert.equal(G.wallPlan(huge).flatMap(x => x.cards).length, 300);
 assert.ok(G.wallPlan(huge).every(x => x.cards.every(c => c.w.length === x.cards[0].w.length && !!c.only === !!x.cards[0].only)), 'batches hold one length, gold with gold');
 const small = [{ w: 'abcdef', only: false }, { w: 'abc', only: false }]; assert.deepEqual(G.wallPlan(small).map(x => x.cards.length), [1, 1]);
 // Levels: Big is a 5x5 grid with 4+ letter words and a longer clock; Quick a shorter clock.

@@ -11,7 +11,7 @@ export const meta = {
   blurb: 'Find words in a grid of letters. Longer is better, and words nobody else spots count double.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
-export const REV = '2026-12-05-wall';
+export const REV = '2026-12-05-wall2';
 // Difficulty (Tom, 5 Dec): one simple choice before the game. Classic is the game as it was.
 export const LEVELS = { classic: { n: 4, min: 3, play: 75000 }, quick: { n: 4, min: 3, play: 60000 }, big: { n: 5, min: 4, play: 90000 } };
 meta.options = [{ id: 'level', name: 'Grid', choices: [['classic', 'Classic · 4×4'], ['quick', 'Quick · 4×4, 60 s'], ['big', 'Big · 5×5, 4+ letters']] }];
@@ -96,16 +96,17 @@ function result(s, now) {
 // Readable pace (Tom, 5 Dec: "goes really fast so can barely see the words"): every word of 5+ letters and every gold
 // word lands on its own beat; short words that several players found land in small batches when the haul is big,
 // so the cards take about 30 s at most.
-const DELAY = c => (c.w.length >= 8 ? 1300 : c.w.length === 7 ? 1000 : c.w.length === 6 ? 700 : c.w.length === 5 ? 550 : c.only ? 500 : 350);
-const CAP = 30000;
+// Slower, one word at a time (Tom's flag 127, 5 Dec afternoon: "goes too quickly… word by word a bit slower"): every
+// word gets its own beat of about a second, longer for long words. Only a very big haul (over 75 s of cards) lands
+// its short shared words a few at a time.
+const DELAY = c => (c.w.length >= 8 ? 1900 : c.w.length === 7 ? 1600 : c.w.length === 6 ? 1300 : c.w.length === 5 ? 1100 : c.only ? 1000 : 850);
+const CAP = 75000;
 export function wallPlan(wall) {
-  // A normal haul: one card per beat. A big one: cards of the same length (and gold with gold) land a few at a time,
-  // so there are never many more than 40 beats.
-  const t = wall.reduce((a, c) => a + DELAY(c), 0), size = t <= CAP ? 1 : Math.ceil(wall.length / 40), steps = [];
+  const t = wall.reduce((a, c) => a + DELAY(c), 0), size = t <= CAP ? 1 : Math.ceil(wall.length / 70), steps = [];
   for (let i = 0; i < wall.length;) {
     const c = wall[i], g = [c]; i++;
     while (g.length < size && i < wall.length && !!wall[i].only === !!c.only && wall[i].w.length === c.w.length) g.push(wall[i++]);
-    steps.push({ cards: g, d: g.length > 1 ? 650 : DELAY(c) });
+    steps.push({ cards: g, d: g.length > 1 ? 1100 : DELAY(c) });
   }
   return steps;
 }

@@ -517,7 +517,9 @@ function holdScores() {
   if (ss.game !== host.gameId || !Object.keys(ss.vals).length || (cur.every(c => c.v === 0) && !Object.keys(co.early).length)) { clearTimeout(ss.timer); if (ss.game !== host.gameId) for (const k in fire) delete fire[k]; scoreShow = { game: host.gameId, key, vals: Object.fromEntries(cur.map(c => [c.name, c.v])), until: 0, gains: {}, timer: 0 }; return; }
   const changed = cur.filter(c => ss.vals[c.name] !== undefined && c.v !== ss.vals[c.name]);
   if (changed.length && !ss.until) {
-    const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
+    // A reveal that runs to its own plan says how long it takes (data-scorewait, ms): Light It Up's letters light up call by
+    // call, and the scores used to land after 2.6 s, before most of them (Tom's flag 128, 5 Dec).
+    const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
     ss.until = now + Math.max(wait, coLeft() ? coLeft() + 900 : 0);
     if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, wait + 30); }
   }
@@ -2412,6 +2414,7 @@ function settleRedraw(seen) {
     for (const a of app.getAnimations({ subtree: true })) {
       const t = a.effect?.target, tm = a.effect?.getTiming?.();
       if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity) continue;
+      if (t.closest('[data-owntime]')) continue;   // keeps its own time across redraws (Light It Up's reveal)
       const list = left.get(sigOf(t)); if (!list || !list.length) continue;
       const old = list.shift(), d = tm.delay || 0;
       if (!old) { a.finish(); continue; }   // its entrance had already finished (a waiting one still shows up as running)

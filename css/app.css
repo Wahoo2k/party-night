@@ -3729,7 +3729,7 @@ body[data-game=potato]:not(.phone) .potatostage .pblast h2{font-size:2.6rem;colo
 @keyframes scout{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-160%) scale(.5);opacity:0}}
 @keyframes scres{to{opacity:1}}
 @keyframes scmiss{0%{transform:translate(-50%,-50%) scale(1)}30%{transform:translate(calc(-50% - 14px),-50%) rotate(-3deg)}60%{transform:translate(calc(-50% + 14px),-50%) rotate(3deg)}100%{transform:translate(-50%,-50%) rotate(0);opacity:1;border-color:#e0261b;background:#ffe1de}}
-#app.redraw .scall{animation:none!important;opacity:0}
+/* (5 Dec) call cards used to be hidden on a redraw; their delays now count from the reveal's start, so they carry on */
 /* Hot Potato: the clock is the game's own (the shell's .clock stays hidden), answers big */
 .potatostage .pwho .pclock{display:inline-block;font:900 3.4rem/1 Rubik,system-ui;color:#fff4e0;min-width:1.7em;text-align:center;padding:6px 14px;border-radius:14px;background:#ffffff12;margin-top:6px;font-variant-numeric:tabular-nums}
 .potatostage .pwho .pclock.red{color:#ff5a4e;background:#ff5a4e22;animation:pclock .5s ease-in-out infinite alternate}
@@ -5089,3 +5089,34 @@ body.calm #backdrop,body.calm.holiday::before{display:none!important}
 body.noclock .clock,body.noclock #tbar,body.noclock [data-until]{visibility:hidden!important}
 #notimer{position:fixed;top:12px;right:16px;z-index:40;padding:6px 14px;border-radius:999px;background:#0009;color:#fff;font:600 15px Outfit,sans-serif;display:none}
 body.noclock #notimer{display:block}
+
+/* Light It Up, 5 Dec evening (flags 128-131): this puzzle's money under the total; the final's letter picker */
+.scores .srow .spz{display:inline-grid;font:700 14px/1.2 Outfit,sans-serif;font-style:normal;color:#9fe8d2;white-space:nowrap}
+.scores .srow .spz::before{content:'this puzzle';grid-area:1/1;font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#b9c0e8;text-align:center}
+.scores .srow .spz u{grid-area:2/1;text-decoration:none;text-align:center}
+.scores .srow .spz.swap u:first-of-type{animation:spzout .01s var(--sw,0ms) forwards}
+.scores .srow .spz.swap u:last-of-type{opacity:0;animation:spzin .45s var(--sw,0ms) cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes spzout{to{opacity:0}}
+@keyframes spzin{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
+body.onstage .stage.railed>.scores .srow .spz{margin-top:3px}
+.key.sel{background:#FFC83D;color:#14123A;border-color:#fff4e0;transform:scale(1.04)}
+.keys.fkeys{grid-template-columns:repeat(7,minmax(0,1fr))}
+.fgave{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0}
+.fgave .fletters{margin:0}
+.spr.late{opacity:0;animation:sprin .35s var(--rv,0ms) ease forwards}
+@keyframes sprin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.finalbox .fletters.big{flex-wrap:nowrap;gap:8px;margin:10px auto;width:max-content;max-width:none}.finalbox .fletters.big i{flex:0 0 46px;width:46px;height:56px;font-size:30px;padding:0}
+.scores .srow .spz{font-size:16px}.scores .srow .spz::before{font-size:12px}
+body.phone .betform .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body.phone .betform .row .btn{width:auto;min-height:48px;margin:0}
+/* Phone header and the notch (5 Dec evening, phone review): the iPhone app draws under the notch and Dynamic Island,
+   and the in-game header (menu, game name, room chip) and the lobby's header did not move down for it, while the
+   time-left clock did, so the clock sat on the "Your move" bar. Everything at the top now starts below the notch. */
+body.phone.ingame .scene{height:calc(52px + env(safe-area-inset-top,0px))}
+body.phone.ingame .title{top:calc(12px + env(safe-area-inset-top,0px))}
+body.phone.ingame #tvbtn{top:calc(8px + env(safe-area-inset-top,0px))}
+#leavefab{top:calc(10px + env(safe-area-inset-top,0px))}
+body.phone:not(.ingame):not(:has(#f:not(.hosting))) .scene{height:calc(120px + env(safe-area-inset-top,0px))}
+body.phone:not(.ingame):not(:has(#f:not(.hosting))) .title{top:calc(12px + env(safe-area-inset-top,0px))}
+/* Phone review, 5 Dec: the "Aim at" chips were 27 px tall, hard to hit with a thumb */
+.idle .aimrow .aimchip{min-height:36px;padding-inline:12px}
