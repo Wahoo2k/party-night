@@ -5298,3 +5298,25 @@ body.onstage[data-game=spin] .stage .panel>.finalbox~.pboard,body.onstage[data-g
 body.onstage[data-game=spin] .stage .panel:has(>.finalbox){min-height:520px;align-content:center}
 body.onstage[data-game=spin] .stage .panel>.finfo{grid-area:info;align-self:start}
 body.onstage[data-game=spin] .stage .panel>.finfo .roster{justify-content:center;margin:0}
+
+/* Play-through, 6 Dec (Tom: "go with all your recommendations"): end screens that were too small to read from the
+   couch. Werewolf's "How it happened" in bigger type under a shorter picture; Quick Night's table in two columns from
+   seven players; Letter Lists' review grid in bigger type in a full room; Silly Story's lines a little closer. */
+body[data-game=werewolf] .endscene{max-height:calc(20*var(--vh,1vh))}
+.wwstory{max-height:none;padding:12px 18px}.wwstory h3{font-size:clamp(18px,calc(2*var(--vw,1vw)),30px)}
+.wwstory p{font-size:clamp(17px,calc(1.9*var(--vw,1vw)),30px);margin:6px 0}
+.mwtable.two{grid-template-columns:1fr 1fr;gap:8px 30px}
+.llgrid.many{gap:2px 4px;font-size:clamp(12px,calc(1.95*var(--vw,1vw)),26px)}.llgrid.many .llcell{padding:1px 6px;line-height:1.15}.llgrid.many .llh{font-size:.72em}
+.sline{line-height:1.6}.sbody{padding:14px 22px}
+
+/* Phones, play-through 6 Dec (Tom: "go with all your recommendations"). Shared, not per game.
+   Long lists of names or choices (20 players in Show of Hands) go two across from the ninth, so they don't scroll.
+   After a game, the next-game vote comes first: when the screen would scroll, what the game left under it gives way,
+   then the "suggest another" row. (Letter keys and drawing colors stay as they were: bigger keys made those screens
+   scroll, which is worse than a key four pixels under the rule.) */
+body.phone .opts:has(> .opt:nth-child(9)){grid-template-columns:1fr 1fr;gap:6px}
+body.phone.ingame .panel .opts:has(> .opt:nth-child(9))>.opt{min-height:44px;padding:0 10px;margin-block:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.phone .opts:has(> .opt:nth-child(15)){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:4px}
+body.phone.ingame .panel .opts:has(> .opt:nth-child(15))>.opt{font-size:15px;padding:0 6px 0 8px}
+body.phone .panel.tight .nextvote ~ :not(.sharebtn):not(.reachgap):not(.nextvote){display:none}
+body.phone .panel.tighter .nextvote .nvmore{display:none}

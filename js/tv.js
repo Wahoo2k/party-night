@@ -218,6 +218,9 @@ let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
 // Hearts is won by the lowest score (meta.lowWins): its final count-up, the places on phones and the photo finish all
 // read upside down before (play-through, 5 Dec: the winner's phone said "4th of 4").
 const lowWins = () => !!game().meta.lowWins;
+// Games that end on their own result with no podium, no places and no single winner: Imposter, and Clue Crew, where
+// the whole room is one team (meta.ownEnd; Tom, 6 Dec: it crowned one player after saying "All on one team").
+const ownEnd = () => host.gameId === 'imposter' || !!game().meta.ownEnd;
 // Games that end on the team podium: the team games, and Crowd Says, which plays in two teams without the team-picking
 // step (meta.teamEnd; play-through, 5 Dec: it ended on a bare "Game Over" with no podium or final results).
 const teamEnd = () => !!game().meta.teams || !!game().meta.teamEnd;
@@ -238,7 +241,7 @@ let preOver = {};
 // "Final scores": everyone's score counts up from where it stood before the last move to where it ended. Returns how
 // long it runs (0 when nothing changed at the very end).
 function finalCount() {
-  const list = sortedStand(); if (!list || list.length < 2) return 0;
+  const list = ownEnd() ? null : sortedStand(); if (!list || list.length < 2) return 0;
   const rows = list.slice(0, 21).map(r => ({ ...r, from: preOver[r.name] ?? r.score }));   // three columns of seven is what fits
   if (rows.every(r => r.from === r.score)) return 0;
   const faceOf = n => host.players.find(p => p.name === n)?.face;
@@ -340,11 +343,11 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = host.gameId !== 'imposter' && !teamEnd() && !coopOn() ? endList() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
+  const sl = !ownEnd() && !teamEnd() && !coopOn() ? endList() : null, solo = !!sl && sl.length === 1 && host.players.length === 1, top = sl && (sl.length >= 2 || solo) ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const rk = i => top.findIndex(p => lab(p) === lab(top[i])) + 1;   // tied players share a step here too (play-through, 5 Dec: a tie for first showed one of them on the second step)
   const tp = !top.length && teamEnd() ? teamPods(tvView()) : null;
-  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${rk(i)}</em></div>`; }).join('')}</div>` : '';
+  const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 && !solo ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span>${solo ? '' : `<em>${rk(i)}</em>`}</div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
   const recapBtn = (host.tally?.games.length || 0) >= 2 ? '<button class="endcard" data-host="recap"><span class="aart all">🎬</span><span class="atext"><small>The night so far</small><b>Recap</b></span></button>' : '';
   const cards = `${ids.map(card).join('')}${recapBtn}${canCrank ? '<button class="endcard" data-host="prizes"><span class="aart all">🎁</span><span class="atext"><small>Spend your tickets</small><b>Prize capsules</b></span></button>' : ''}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
@@ -354,14 +357,14 @@ function afterHtml() {
     countNight();
     const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
     const games = host.tally?.games.length || 0;
-    const board = tn.length ? `<div class="tonight ${tn.length > 5 ? 'many' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
     // Kept calm (Tom, 5 Dec: "this screen really busy"): podium and tonight's table, the next-game choices, and the
     // recap and prizes as two small buttons underneath. Tonight's best moments live in the Recap.
     void moms;
     const extra = `${recapBtn ? '<button class="btn ghost small" data-host="recap">🎬 Recap of the night</button>' : ''}${canCrank ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}`;
     const main = `${ids.map(card).join('')}<button class="endcard" data-host="lobby"><span class="aart all">🎲</span><span class="atext"><small>Something else</small><b>All games</b></span></button>`;
-    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: final results</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
+    return `<div class="after full"><div class="aftin"><h2 class="afttitle">${esc(game().meta.name)}: ${solo ? 'your score' : 'final results'}</h2><div class="aftgrid">${pod}${board}</div>${line}<div class="aftcards four">${main}</div>${extra ? `<div class="aftextra">${extra}</div>` : ''}</div></div>`;
   }
   return `<div class="after">${line}${cards}
     ${night.length ? `<p class="anight"><b>Tonight</b> ${night.map(([n, r], i) => `${i ? '· ' : '👑 '}${esc(n)} <b>${r.pts}</b>`).join(' ')}</p>` : ''}</div>`;
@@ -1026,7 +1029,7 @@ function trackScores() {
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, score: row.score };   // shown on the idle phone
     // Tied players share a place (review 5 Dec: the TV said "dead heat" while a phone said 2nd); a game where nobody
     // pulled ahead tells every phone so instead of crowning each of them "1st with 0 points".
-    if (over && !coopOn() && host.gameId !== 'imposter') places[p.pid] = list.some(x => x.score !== list[0].score)
+    if (over && !coopOn() && !ownEnd()) places[p.pid] = list.some(x => x.score !== list[0].score)
       ? { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, ...(list.filter(x => x.score === row.score).length > 1 ? { tie: true } : {}) }
       : { even: true, ...(list[0].score ? {} : { zero: true }) };
   });
@@ -1268,7 +1271,7 @@ function announce() {
   stopAmbient();
   // At game over the winners' ceremony brings its own drumroll and music, so the game's own end fanfare is left out
   // (Tom's flag, 1 Dec: lots of overlapping music at the end of Fill in the Funny).
-  const willCeremony = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
+  const willCeremony = s.phase === 'over' && !ownEnd() && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
   if (c && sfx.on) {
     if (c.sound && !willCeremony) play(vary(c.sound, c.title));
     if (c.after) setTimeout(() => play(vary(c.after)), c.wait - 500);
@@ -1279,7 +1282,7 @@ function announce() {
   // Game over with a score table: the shared winners' ceremony replaces the game's own title card.
   // First the last points land: a short "Final scores" count-up (Tom, 30 Nov: a big last roll jumped straight to the
   // winner), then the ceremony.
-  const ending = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
+  const ending = s.phase === 'over' && !ownEnd() && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
   if (ending) {
     const wait = finalCount();
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
@@ -1290,11 +1293,13 @@ function announce() {
   }
   if (s.phase === 'over') setTimeout(() => { if (host.state?.phase === 'over') banter('gameover'); }, 4500);
   if (c?.title && introArt && sfx.on) play('sting-' + (THEME_OF[host.gameId] || 'night'));   // each game family opens with its own short theme
-  if (c?.title) titleCard(c.title, c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
+  // One player alone (6 Dec): nobody "wins", so the card and the end screen show the score instead.
+  const solo1 = s.phase === 'over' && host.players.length === 1 && /wins!?$/.test(c?.sub || '') ? (() => { const r = endList()?.[0]; return r ? `${r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '')} points`.trim() : 'Nice game!'; })() : null;
+  if (c?.title) titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); stretchedFor += 2600; }
-  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, ['confetti', 'streamers', 'balloons', 'confetti'])), 900);
+  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), 900);   // no balloons over a standings list (6 Dec: they covered the names)
   if (c?.flash) setTimeout(() => flash(c.flash), c.flashAt || 0);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.
@@ -1607,9 +1612,10 @@ function ceremony() {
   if (teamEnd() && teamPods(v)) { stopBed(); return teamCeremony(v); }
   let list = Array.isArray(v.scores) && v.scores.length >= 2 && v.scores[0]?.name ? v.scores : null;
   // Games that don't list scores (GOAT Toss, Tom 30 Nov) use the score chips along the bottom of their screen.
+  if (ownEnd()) return false;
   if (!list && !game().meta.teams) list = sortedStand();
   if (!list && Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') list = [...v.teams].sort((a, b) => b.score - a.score);
-  if (!list || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return false;
+  if (!list || list.length < 2 || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return false;   // one player alone: no "And the winner is…" (6 Dec)
   ceremonyOff?.();
   stopBed(); stopLoop('music-standings'); stopLoop('bed-intro');   // one piece of music at a time
   if (stand.el) stand.skip?.();
@@ -1733,7 +1739,7 @@ function countNight() {
   host.players.forEach(p => row(p.name).games++);
   let winners = [];
   const list = (Array.isArray(v.scores) && v.scores[0]?.name ? v.scores : null) || (!game().meta.teams ? sortedStand() : null);
-  if (list && host.gameId !== 'imposter') {
+  if (list && !ownEnd()) {
     const key = ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
     winners = key ? list.filter(p => p[key] === list[0][key]).map(p => p.name) : [list[0].name];
     if (key && key !== 'hearts' && !lowWins() && list.every(p => p[key] === 0)) winners = [];   // nobody scored at all: nobody gets a win for it
@@ -1749,7 +1755,7 @@ function countNight() {
   else if (Array.isArray(v.winners)) winners = v.winners.filter(n => host.players.some(p => p.name === n));
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
-  if (list && host.gameId !== 'imposter') list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
+  if (list && !ownEnd()) list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
   t.games.push({ game: game().meta.name, winners });
   showBank(list);
   twoScore(winners);
@@ -1759,7 +1765,7 @@ function countNight() {
   const hk = list && ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
   host.hats = host.gameId === 'imposter' || (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && list.map(p => ({ name: p.name, val: p[hk] })), winners);
   // The silly awards, from what everyone got up to. They also go on tonight's keepsake.
-  if (list && host.gameId !== 'imposter' && host.stats) {
+  if (list && !ownEnd() && host.stats) {
     host.stats.fans = Object.fromEntries(host.audience.filter(a => host.fans?.[a.pid]).map(a => [a.pid, host.fans[a.pid]]));
     host.awards = pickAwards(host.stats, list.map(p => p.name));
     t.titles = [...(t.titles || []), ...host.awards.map(a => [a[0], a[1]])].slice(-12);

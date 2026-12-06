@@ -57,7 +57,7 @@ export function match(guess, answers) {
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedQs || []);
   let pool = QUESTIONS.map((q, i) => i).filter(i => !recent.has(i));
-  const nQ = opts.long ? 6 : ROUNDS;   // Long game (5 Dec): six rounds, the last still double
+  const nQ = opts.long ? 6 : opts.short ? 3 : ROUNDS;   // Long game (5 Dec): six rounds, the last still double
   if (pool.length < nQ) pool = QUESTIONS.map((q, i) => i);
   // Questions the room answered on their phones while waiting (js/tv.js survey) come first.
   const room = opts.room || {}, answered = shuffle(pool.filter(i => (room[i] || []).length >= 2), rnd);

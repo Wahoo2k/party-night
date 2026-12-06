@@ -200,7 +200,7 @@ export const TIMES = { vote: 25000, reveal: 7500 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.used || []);
   const pick = (kind, n, list) => {
     const twin = kind === 'duel' ? 'mlt' : kind === 'mlt' ? 'duel' : kind;   // Face-offs and Most Likely To share one list
@@ -210,7 +210,7 @@ export function setup(players, rnd = Math.random, prev = null) {
     if (HOLIDAY && win.length) { order.splice(order.indexOf(win[0]), 1); order.splice(Math.floor(rnd() * Math.min(n, order.length)), 0, win[0]); }
     return order.slice(0, n).map(i => ({ kind, i }));
   };
-  const per = ROUNDS / 3;
+  const per = (opts?.short ? 6 : ROUNDS) / 3;   // Short (6 Dec): two sets instead of three
   const hot = pick('hot', per, HOT), wyr = pick('wyr', per, WYR), mlt = pick('mlt', per, MLT), meter = pick('meter', per, METER);
   // About the room (Tom, 1 Dec: the game felt weak): every set opens with a Face-off between two players in the room,
   // then a Hot Take or Would You Rather, then Most Likely To. Everyone gets their turn in a Face-off.

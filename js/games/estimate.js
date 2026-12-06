@@ -82,7 +82,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     seenIdx: fo.seenIdx,
     game: 'estimate', players: players.map(p => ({ pid: p.pid, name: p.name })),
-    qs: fo.order.slice(0, PER_GAME), q: 0, round: 0,
+    qs: fo.order.slice(0, opts.short ? 5 : PER_GAME), q: 0, round: 0,   // Short (6 Dec): five questions
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
   };
   start(s, Date.now());
@@ -155,7 +155,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'answer') return { sound: 'join', wait: 600, title: `Question ${s.q + 1} of ${PER_GAME}` };
+  if (s.phase === 'answer') return { sound: 'join', wait: 600, title: `Question ${s.q + 1} of ${s.qs.length}` };
   if (s.phase === 'bet') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1500 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
@@ -169,7 +169,7 @@ export function botAct(v, rnd = Math.random) {
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, q: s.q + 1, of: PER_GAME, question: s.qs[s.q] !== undefined ? Q(s)[0] : '', scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, q: s.q + 1, of: s.qs.length, question: s.qs[s.q] !== undefined ? Q(s)[0] : '', scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'answer') { v.n = Object.keys(s.guesses).length; v.total = s.players.length; }
   if (s.phase === 'bet' || s.phase === 'reveal') {
     v.slots = (s.slots || []).map(x => ({ ...x, by: s.players.filter(p => String(s.guesses[p.pid]) === x.id).map(p => p.name), bets: s.players.filter(p => s.bets[p.pid] === x.id).map(p => p.name) }));

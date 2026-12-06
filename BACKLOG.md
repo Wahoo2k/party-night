@@ -2795,3 +2795,30 @@ the name on screen. One new clip, recorded with one Trivia answer another sessio
 - **Waiting on Tom:** one host line to record ("Describe the people in this room in three words."); whether six hours
   and 20 seconds are the right numbers; how Shake Race counts on the family's phones.
 - 6 Dec, about 16:45 (Tom: "Sure"): recorded "Describe the people in this room in three words." (run 47705314812, success), together with one Show of Hands line another session had left ("Most of you picked Nachos and Nothing, just watch!"). Both clips are in `audio/voice/`. Not heard by ear.
+## 6 Dec 2026, afternoon: the play-through's design choices, built (Tom 12:39: "Go with all you recommendations")
+The ten choices in project doc `claude/15-play-through-2026-12-06.md`. Each was played again in a browser afterwards.
+- **Game length Short now cuts the long games**: Bingo two rounds (line, four corners), Hearts two hands, Light It Up
+  two puzzles, Trivia a three-category board, Estimate & Bet five questions, Blackjack four hands, Haunted Quiz five
+  questions, Show of Hands two sets, Crowd Says three rounds. With five players on Short: Bingo 21 → 8 minutes,
+  Hearts 17 → 9, Trivia 12 → 8, Light It Up reached Last Light in under 10 (was 17 for the whole game).
+  **Top Floor left alone**: ten floors need ten questions, and the 5 Dec decision keeps the tower at ten.
+- **Bingo calls faster in rounds 2 and 3** (0.65× and 0.5× of the chosen speed, never under 3 seconds a call).
+- **Salad Bowl** holds at most 30 names (every name is played three times); they go in a round at a time, so everyone
+  has at least one of theirs in. **Sketch Telephone** from nine players: six steps instead of eight, and the reveal
+  shows eight chains picked at random; everyone still draws and guesses every round.
+- **Clue Crew ends on the crew's result** ("6 of 10 words guessed"), no podium, no single winner. Night points: none.
+- **One player alone**: no "And the winner is…", the title card shows the score instead of "Tom wins!", the end
+  screen says "your score" without the Tonight table.
+- **No balloons while a standings list is up** (they covered the names in Light It Up).
+- **Ten Tower**: at most one U.S.-only list a game.
+- **End screens**: Werewolf's "How it happened" in bigger type under a shorter picture; Quick Night's table in two
+  columns from seven players; Letter Lists' review grid tighter with bigger names from nine players; Silly Story's
+  lines a little closer.
+- **Phones (shared)**: long lists of names go two across from the ninth and three across from the fifteenth; after a
+  game the next-game vote comes first and what the game left under it gives way before the screen scrolls; with
+  20 names it fits a 390×844 phone and is 20 px over on 375×667 with a three-line question. **Not changed after
+  trying**: Light It Up's letter keys (40 wide on a 375 phone) and the drawing color keys (38 tall on short phones):
+  bigger keys made both screens scroll more.
+- **Left as they are, on purpose**: the six games with their own ending instead of a podium (Imposter, Werewolf, Quick
+  Night, Inside Job, Mystery Manor, Bomb Squad). The night voice's banter was already recorded this morning by the
+  host-lines session, so nothing was recorded here.

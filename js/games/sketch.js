@@ -66,7 +66,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
   const n = order.length;
   // Each player picks something and draws it themselves (two steps), then it passes along: guess, draw, guess…
-  const steps = Math.max(4, Math.min(n + 1, opts.short ? 4 : 8));
+  // From nine players the chains stop at six steps and the reveal shows eight of them, picked at random (6 Dec:
+  // twelve chains of eight did not finish in 25 minutes). Everyone still draws and guesses in every round.
+  const steps = Math.max(4, Math.min(n + 1, opts.short ? 4 : n > BIG ? 6 : 8));
   return {
     game: 'sketch',
     players: order, steps, mode: ['memory', 'ink', 'squiggle'].includes(opts.mode) ? opts.mode : 'normal',
@@ -81,6 +83,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 }
 
 const n = s => s.players.length;
+export const BIG = 8;
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 // Who handles chain c at step k, and which chain a player has at step k.
 // The first two steps of a chain (pick it, draw it) belong to its owner; from the third step it moves one player along each step.
@@ -116,6 +119,7 @@ function advance(s, now, rnd = Math.random) {
   s.round++;
   if (s.step >= s.steps) {
     s.phase = 'reveal';
+    if (s.chains.length > BIG) s.chains = shuffle([...s.chains], rnd).slice(0, BIG);
     s.show = { c: 0, k: 0 };
     s.minAt = now + TIMES.text; s.showAt = now + TIMES.wait;
     s.deadline = 0;
@@ -141,7 +145,7 @@ function topOf(s) {
 function nextShow(s, now) {
   const { c, k } = s.show;
   if (k + 1 < s.steps) s.show = { c, k: k + 1 };
-  else if (c + 1 < n(s)) s.show = { c: c + 1, k: 0 };
+  else if (c + 1 < s.chains.length) s.show = { c: c + 1, k: 0 };
   else { s.phase = 'over'; s.show = null; s.round++; s.top = topOf(s); return; }
   if (s.show.k === 0) s.round++;
   const e = s.chains[s.show.c][s.show.k];
@@ -271,7 +275,7 @@ function showList(s) {
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, step: s.step, steps: s.steps, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (['write', 'draw', 'guess'].includes(s.phase)) v.players = s.players.map(p => ({ name: p.name, done: done(s, p.pid) }));
-  if (s.phase === 'reveal') { v.c = s.show.c; v.chains = n(s); v.owner = nameOf(s, s.chains[s.show.c][0].by); v.entries = showList(s).map(({ by, ...e }) => e); v.len = s.chains[s.show.c].length; v.last = s.show.k === s.steps - 1; const voters = new Set(s.chains[s.show.c].flatMap((_, i) => s.hearts[s.show.c + '.' + i] || [])); v.voted = s.players.filter(p => voters.has(p.pid)).map(p => p.name); v.waiting = s.players.filter(p => !String(p.pid).startsWith('bot-') && !voters.has(p.pid)).map(p => p.name); }
+  if (s.phase === 'reveal') { v.c = s.show.c; v.chains = s.chains.length; v.owner = nameOf(s, s.chains[s.show.c][0].by); v.entries = showList(s).map(({ by, ...e }) => e); v.len = s.chains[s.show.c].length; v.last = s.show.k === s.steps - 1; const voters = new Set(s.chains[s.show.c].flatMap((_, i) => s.hearts[s.show.c + '.' + i] || [])); v.voted = s.players.filter(p => voters.has(p.pid)).map(p => p.name); v.waiting = s.players.filter(p => !String(p.pid).startsWith('bot-') && !voters.has(p.pid)).map(p => p.name); }
   if (s.phase === 'over') {
     v.scores = scores(s);
     let best = null;

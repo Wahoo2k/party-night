@@ -80,7 +80,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = null) {
     round: 0,
     wins,
     cards: {}, called: [], bag: [], winners: [], falseClaims: {},
-    paused: false,
+    paused: false, short: !!opts?.short,
     deadline: Date.now() + 60000,
     eventId: 0, lastEvent: null,
   };
@@ -91,6 +91,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = null) {
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const pattern = s => PATTERNS[s.round % PATTERNS.length];
+// Later rounds need many more calls (four corners about 55, a full card about 70), so the caller speeds up: the
+// whole game ran 21 minutes with five players (play-through, 6 Dec). Short plays the first two rounds only.
+const PACE = [1, 0.65, 0.5];
+export const callGap = s => Math.max(3000, Math.round(SPEEDS[s.speed] * (PACE[s.round] ?? 0.5)));
+const roundsOf = s => (s.short ? 2 : PATTERNS.length);
 const label = (s, v) => (s.mode === 'numbers' ? `${LETTERS[Math.floor((v - 1) / 15)]}-${v}` : PICTURES[v][1]);
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
@@ -109,7 +114,7 @@ function call(s, now) {
   if (!s.bag.length) { s.phase = 'roundEnd'; s.deadline = now + 8000; return; }
   s.called.push(s.bag.shift());
   event(s, 'call');
-  s.deadline = now + SPEEDS[s.speed];
+  s.deadline = now + callGap(s);
 }
 
 export function act(s, pid, a, now = Date.now()) {
@@ -135,7 +140,7 @@ function settleBingo(s, now) {
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a === 'numbers' || a === 'pictures') { s.mode = a; s.round = 0; startRound(s, now, rnd); return s; }
   if (a === 'slow' || a === 'normal' || a === 'fast') { s.speed = a; return s; }
-  if (a === 'pause' && s.phase === 'calling') { s.paused = !s.paused; s.deadline = now + SPEEDS[s.speed]; return s; }
+  if (a === 'pause' && s.phase === 'calling') { s.paused = !s.paused; s.deadline = now + callGap(s); return s; }
   if (a === 'next') {
     if (s.phase === 'choose') { s.mode = 'numbers'; startRound(s, now, rnd); }
     else if (s.phase === 'calling') call(s, now);
@@ -146,7 +151,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 }
 
 function nextRound(s, now, rnd) {
-  if (s.round + 1 >= PATTERNS.length) { s.phase = 'over'; return; }
+  if (s.round + 1 >= roundsOf(s)) { s.phase = 'over'; return; }
   s.round++;
   startRound(s, now, rnd);
 }
@@ -192,7 +197,7 @@ export function botAct(v) {
 export function tvView(s, now = Date.now()) {
   const v = {
     phase: s.phase, mode: s.mode, speed: s.speed, paused: s.paused,
-    round: s.round + 1, rounds: PATTERNS.length, pattern: s.phase === 'choose' ? null : pattern(s),
+    round: s.round + 1, rounds: roundsOf(s), pattern: s.phase === 'choose' ? null : pattern(s),
     count: s.called.length,
     total: s.mode === 'numbers' ? 75 : PICTURES.length,
     last: s.called.length ? s.called[s.called.length - 1] : null,

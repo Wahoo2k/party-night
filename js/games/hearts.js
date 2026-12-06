@@ -30,8 +30,9 @@ export const pts = c => (c.s === HEART ? 1 : c.s === SPADE && c.r === 11 ? 13 : 
 const isTwoClubs = c => c.s === CLUB && c.r === 1;
 const sortHand = h => h.sort((a, b) => [3, 2, 0, 1].indexOf(a.s) - [3, 2, 0, 1].indexOf(b.s) || val(a) - val(b));
 
-export function setup(players, rnd = Math.random) {
-  const s = { game: 'hearts', players: players.map(p => ({ pid: p.pid, name: p.name })), scores: Object.fromEntries(players.map(p => [p.pid, 0])), handNo: 0, round: 0 };
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
+  // Short (6 Dec): two hands instead of four.
+  const s = { game: 'hearts', maxHands: opts?.short ? 2 : MAX_HANDS, players: players.map(p => ({ pid: p.pid, name: p.name })), scores: Object.fromEntries(players.map(p => [p.pid, 0])), handNo: 0, round: 0 };
   deal(s, Date.now(), rnd);
   return s;
 }
@@ -95,7 +96,7 @@ function endHand(s, now) {
   s.moon = moon ? moon.pid : null;
   s.players.forEach(p => (s.scores[p.pid] += s.handPts[p.pid]));
   s.handNo++;
-  const done = s.handNo >= MAX_HANDS || Object.values(s.scores).some(x => x >= TARGET);
+  const done = s.handNo >= (s.maxHands || MAX_HANDS) || Object.values(s.scores).some(x => x >= TARGET);
   s.phase = done ? 'over' : 'handEnd'; s.round++;
   s.deadline = done ? 0 : now + TIMES.handEnd;
 }

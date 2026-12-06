@@ -16,6 +16,7 @@ export const meta = {
   min: 3,
   max: 12,
   blurb: 'All on one team. One-word clues for a secret word, but matching clues cancel out.',
+  ownEnd: true,      // the crew wins or loses together: no podium, no places (6 Dec)
   ownReveal: true,   // this game holds its result back itself until its reveal has played
 };
 
@@ -128,14 +129,14 @@ export function botAct(v, rnd = Math.random) {
 
 export function tvView(s, now = Date.now()) {
   const g = guesser(s);
-  const v = { phase: s.phase, n: s.i + 1, of: s.words.length, hits: s.hits, guesser: nameOf(s, g), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const v = { phase: s.phase, n: s.i + 1, of: s.words.length, hits: s.hits, guesser: nameOf(s, g), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), helped: ranking(s) };   // not `scores`: the crew wins or loses together, so the shell crowns nobody (6 Dec)
   // The TV never shows the secret word until the result: the guesser is sitting in front of it.
   if (s.phase === 'clue') v.players = givers(s).map(p => ({ name: nameOf(s, p), done: !!s.clues[p] }));
   if (s.phase === 'guess') { v.clues = Object.entries(s.clues).filter(([pid]) => s.kept[pid]).map(([pid, c]) => ({ name: nameOf(s, pid), text: c })); v.cancelled = Object.values(s.kept).filter(k => !k).length; }
   if (s.phase === 'result') {
     v.settled = !!s.settled; v.word = s.words[s.i]; v.guess = s.result.guess; v.right = s.result.right;
     v.clues = Object.entries(s.clues).map(([pid, c]) => ({ name: nameOf(s, pid), text: c, kept: !!s.kept[pid] }));
-    if (!s.settled) { v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score); v.hits = s.hits - (s.result.right ? 1 : 0); }
+    if (!s.settled) { v.helped = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score); v.hits = s.hits - (s.result.right ? 1 : 0); }
   }
   if (s.phase === 'over') v.verdict = verdict(s.hits, s.words.length);
   return v;
@@ -155,7 +156,7 @@ export function phoneView(s, pid) {
 let revealKey = '', revealAt = 0, revealTimers = [];
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
-  const scores = `<div class="scores"><h3>Helped most</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+  const scores = `<div class="scores"><h3>Helped most</h3>${v.helped.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   const tally = `<div class="owtally"><b>${v.hits}</b><span>of ${v.of} guessed</span></div>`;
   let h = '';
   if (v.phase === 'clue') {

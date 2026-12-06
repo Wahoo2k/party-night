@@ -56,7 +56,7 @@ export function isRight(text, accepted) {
 // ---------- setup ----------
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedCats || []);
-  const cols = opts.long ? 6 : COLS;   // Long game (5 Dec): a six-category board
+  const cols = opts.long ? 6 : opts.short ? 3 : COLS;   // Long (5 Dec): a six-category board; Short (6 Dec): three
   // Level (5 Dec): opts.level 'easy' | 'standard' | 'hard' | 'mixed'. Kids mode plays easy; otherwise standard unless set.
   // opts.noUS (the US-content filter) leaves out categories with a U.S.-only clue.
   const level = opts.level || (opts.kidsMode ? 'easy' : 'standard');

@@ -223,7 +223,7 @@ export function renderTV(v, el) {
     const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = v.phase === 'review' ? 0.6 - ago : -99;
     const totals = v.phase === 'scores' ? Object.fromEntries(v.scores.map(p => [p.name, p.gained])) : null;
     h = `<p class="cat">Letter <b>${esc(v.letter)}</b> · ✓ point · <b>=</b> match · ✗ wrong letter · 👎 thumbs down · ★ double</p>
-      <div class="llgrid ${totals ? 'tot' : ''}" style="--cols:${v.categories.length};--rows:${v.rows.length}">
+      <div class="llgrid ${totals ? 'tot' : ''} ${v.rows.length > 8 ? 'many' : ''}" style="--cols:${v.categories.length};--rows:${v.rows.length}">
         <div class="llh"></div>${v.categories.map((c, i) => `<div class="llh ${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</div>`).join('')}${totals ? '<div class="llh">Round</div>' : ''}
         ${v.rows.map((r, j) => `<div class="llname" style="--on:${(t0 + j * STEP).toFixed(2)}s"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map((c, i) => `<div class="llcell ${c.st} ${i === v.star ? 'starred' : ''}" style="--on:${(t0 + j * STEP + 0.05 * i).toFixed(2)}s"><span>${esc(c.text || '—')}</span>${ICON[c.st] ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`).join('')}${totals ? `<div class="lltot">+${totals[r.name] || 0}</div>` : ''}`).join('')}
       </div>

@@ -69,7 +69,7 @@ export const US_ONLY = new Set(['Which bird is a symbol of the United States?', 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   // No question comes back until most of the list has been asked on this TV (seenIdx is kept by the TV between games).
   const fo = freshOrder(QUESTIONS.length, prev, PER_GAME, rnd), ok = i => !opts.noUS || !US_ONLY.has(QUESTIONS[i][0]);
-  const qs = fo.order.filter(ok).slice(0, PER_GAME);
+  const qs = fo.order.filter(ok).slice(0, opts.short ? 5 : PER_GAME);   // Short (6 Dec): five questions
   const s = { game: 'haunted', seenIdx: [...new Set([...fo.seenIdx.slice(0, -PER_GAME), ...qs])], players: players.map(p => ({ pid: p.pid, name: p.name })), qs, q: 0, round: 0, scores: {}, ghost: {}, answers: {}, basement: null };
   s.players.forEach(p => { s.scores[p.pid] = 0; s.ghost[p.pid] = false; });
   ask(s, Date.now(), rnd);

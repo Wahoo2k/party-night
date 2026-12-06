@@ -128,7 +128,7 @@ const valueOf = w => (w === 'wipe' ? WIPE_VALUE : w === 'bonus' ? BONUS_VALUE : 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = new Set(prev?.usedPuzzles || []);
   let pool = PUZZLES.map((p, i) => i).filter(i => !recent.has(i));
-  const nP = opts.long ? 5 : ROUNDS;   // Long game (5 Dec): five puzzles before the final
+  const nP = opts.long ? 5 : opts.short ? 2 : ROUNDS;   // Long (5 Dec): five puzzles before the final; Short (6 Dec): two
   if (pool.length < nP) pool = PUZZLES.map((p, i) => i);
   const picks = shuffle(pool, rnd).slice(0, nP);
   const cash = {}, total = {};

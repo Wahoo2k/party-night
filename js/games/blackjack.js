@@ -24,9 +24,10 @@ export function total(cards) {
 }
 export const isBJ = cards => cards.length === 2 && total(cards).t === 21;
 
-export function setup(players, rnd = Math.random) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return {
-    game: 'blackjack', players: players.map(p => ({ pid: p.pid, name: p.name })),
+    game: 'blackjack', nHands: opts?.short ? 4 : HANDS,   // Short (6 Dec): four hands
+    players: players.map(p => ({ pid: p.pid, name: p.name })),
     chips: Object.fromEntries(players.map(p => [p.pid, START])),
     hand: 0, round: 0, phase: 'bet', deck: makeStd(rnd, 2), bets: {}, hands: {}, done: {}, dealer: [], results: null,
     deadline: Date.now() + TIMES.bet, eventId: 0, last: null,
@@ -71,7 +72,7 @@ function settle(s, now) {
 
 function nextHand(s, now) {
   s.hand++;
-  if (s.hand >= HANDS) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
+  if (s.hand >= (s.nHands || HANDS)) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
   s.players.forEach(p => { if (s.chips[p.pid] <= 0) s.chips[p.pid] = 25; });   // the house spots you a few chips
   s.bets = {}; s.results = null; s.dealer = []; s.hands = {};
   s.phase = 'bet'; s.round++;
@@ -123,7 +124,7 @@ export function narration(s) {
 }
 
 export function cue(s) {
-  if (s.phase === 'bet') return { sound: 'join', wait: 600, title: s.hand === 0 ? 'Blackjack' : `Hand ${s.hand + 1} of ${HANDS}`, sub: 'Place your bets' };
+  if (s.phase === 'bet') return { sound: 'join', wait: 600, title: s.hand === 0 ? 'Blackjack' : `Hand ${s.hand + 1} of ${s.nHands || HANDS}`, sub: 'Place your bets' };
   if (s.phase === 'play') return { sound: 'vote', wait: 200 };
   if (s.phase === 'dealer') return { sound: 'drumroll', wait: 300 };
   if (s.phase === 'results') return { sound: total(s.dealer).t > 21 ? 'win' : 'safe', wait: 300 };
@@ -141,7 +142,7 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const hide = s.phase === 'play';
   return {
-    phase: s.phase, hand: s.hand + 1, hands: HANDS, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
+    phase: s.phase, hand: s.hand + 1, hands: s.nHands || HANDS, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     dealer: s.dealer.map((c, i) => (hide && i === 1 ? null : c)), dealerTotal: hide ? null : s.dealer.length ? total(s.dealer).t : null,
     seats: s.players.map(p => ({ name: p.name, chips: s.chips[p.pid], bet: s.bets[p.pid] || 0, cards: s.hands[p.pid] || [], t: s.hands[p.pid] ? total(s.hands[p.pid]).t : null, done: s.done[p.pid] || null, res: s.results?.find(r => r.pid === p.pid) || null })),
     scores: ranking(s),

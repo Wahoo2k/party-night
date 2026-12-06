@@ -31,6 +31,7 @@ export const ROUNDS = [
 export const REV = '2026-11-30-watch';
 export const TIMES = { submit: 90000, ready: 25000, turn: 45000, turnEnd: 6000, roundEnd: 7000 };
 const PER_PLAYER = 3;
+export const MAX_NAMES = 30;
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const key = t => String(t || '').toLowerCase().replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '');
@@ -71,8 +72,10 @@ const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 function fillBowl(s, rnd) {
   const seen = new Set();
   const names = [];
-  for (const p of s.players) for (const t of s.subs[p.pid] || []) { const k = key(t); if (k && !seen.has(k)) { seen.add(k); names.push(t); } }
-  const want = Math.max(10, s.players.length * PER_PLAYER);
+  // A big room (6 Dec): at most MAX_NAMES in the bowl, since every name is played three times (20 players' 60 names
+  // did not finish in 25 minutes). Names go in a round at a time, so everyone still has one or two of theirs in.
+  for (let k = 0; k < PER_PLAYER; k++) for (const p of shuffle([...s.players], rnd)) { const t = (s.subs[p.pid] || [])[k], kk = t && key(t); if (kk && !seen.has(kk) && names.length < MAX_NAMES) { seen.add(kk); names.push(t); } }
+  const want = Math.min(MAX_NAMES, Math.max(10, s.players.length * PER_PLAYER));
   for (const t of shuffle([...BANK], rnd)) { if (names.length >= want) break; const k = key(t); if (!seen.has(k)) { seen.add(k); names.push(t); } }
   s.names = names;
 }
