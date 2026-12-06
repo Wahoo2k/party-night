@@ -94,3 +94,15 @@ const s3 = G.setup(ps, Math.random, null, { events: ['shake', 'draw'] }); G.host
 assert.equal(G.poseOf(0, 0), 'up'); assert.equal(G.poseOf(178, 3), 'down'); assert.equal(G.poseOf(90, 0), 'upright'); assert.equal(G.poseOf(5, -70), 'left'); assert.equal(G.poseOf(5, 70), 'right');
 console.log('fails', fails);
 if (fails) process.exit(1);
+
+// Counting shakes (6 Dec): a hard non-stop shake never goes calm, and still counts every swing; "Exactly" still needs a
+// calm moment between jolts, so one jolt is one.
+{
+  const run = (kind, f) => { const M = { armed: true, lastPeak: 0 }; let n = 0; for (let ms = 0; ms < 5000; ms += 16) n += G.shakeStep(M, f(ms), 1000 + ms, kind); return n; };
+  const hard = ms => 9 + 21 * Math.abs(Math.sin(Math.PI * 6 * ms / 1000));   // six swings a second, never under 9 m/s²
+  assert.ok(run('shake', hard) >= 26 && run('shake', hard) <= 32, 'a hard shake counts its swings: ' + run('shake', hard));
+  assert.ok(run('exact', hard) <= 1, 'Exactly waits for a calm moment');
+  const jolts = ms => (ms % 1000 < 80 ? 22 : ms % 1000 < 160 ? 16 : 1);     // one clear jolt a second
+  assert.equal(run('exact', jolts), 5); assert.equal(run('shake', jolts), 5);
+  assert.equal(run('shake', () => 3), 0, 'a phone lying still counts nothing');
+}

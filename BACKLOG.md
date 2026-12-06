@@ -2782,3 +2782,15 @@ the name on screen. One new clip, recorded with one Trivia answer another sessio
   people in this room in three words". Its clip is not recorded, so the host is silent on that prompt until it is.
 - Flag step labels: Shake It's said "n[object Object]"; they now give the event number.
 - 138, 140, 141: jokes typed from the menu and Crowd Says; nothing to fix.
+- **Shake It (132 "shaking didn't register"; Tom in chat: "didn't register many shakes", "instructions were very
+  long").** Cause of the low counts: a shake only counted after the phone went calm (under 5 m/s²), which never happens
+  in a hard non-stop shake. Shake Race now counts each swing (past 11 after falling under 60% of the last swing's top,
+  at most nine a second; `shakeStep`); "Exactly…" keeps the calm moment so one jolt is one. The how-to is four lines
+  (was thirteen): each event already explains itself on the TV just before it starts. `REV` bumped.
+- **Checked:** all 83 unit tests (new: fxcanvas, shade-draft, shake counting with made-up movement); in a browser at
+  960×540, fireworks, streamers and confetti together with see-through canvases; `shake-e2e`, `shade-e2e`,
+  `spin-final-e2e`, `funny-e2e`. **Not checked:** a real TV; a real phone's shaking (the counting is tuned on made-up
+  numbers, not a phone in a hand); the standings reset after a real six hours; phone pictures were not retaken (no
+  phone layout changed).
+- **Waiting on Tom:** one host line to record ("Describe the people in this room in three words."); whether six hours
+  and 20 seconds are the right numbers; how Shake Race counts on the family's phones.

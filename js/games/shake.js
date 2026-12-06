@@ -20,7 +20,7 @@ meta.options = [{ id: 'format', name: 'Format', choices: [['all', 'Everyone at o
 export const DUEL_WIN = 200, DUEL_BYE = 100, CHAMP = 500;
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): new events and the pose message (1 Dec).
-export const REV = '2026-12-05-drive-pour-poker-duels';
+export const REV = '2026-12-06-shake-count';
 export const EVENTS = {
   shake: { name: 'Shake Race', icon: '📳', how: 'Shake your phone as hard as you can. Hold on tight!', go: 'SHAKE!', ready: 6000, time: 10000 },
   still: { name: 'Statue', icon: '🗿', how: 'Lay your phone flat on your open palm, arm out. Whoever moves least wins.', go: 'DON\'T MOVE', ready: 8000, time: 10000 },
@@ -374,6 +374,16 @@ function pourBy(c, dt, rate) {
   const f = document.getElementById('pourfill'); if (f) f.style.height = Math.min(100, P.lvl * 100) + '%';
   if (P.lvl > 1) { const g = document.getElementById('pourglass'); if (g) g.classList.add('spill'); const m = document.getElementById('pourmsg'); if (m) m.textContent = '💦 Spilled!'; try { navigator.vibrate?.(300); } catch {} }
 }
+// Counting shakes. Exactly…: one shake is a clear jolt, then a calm moment before the next can count (so one shake
+// isn't three). Shake Race (Tom, 6 Dec: "didn't register many shakes"): in a hard, non-stop shake the phone never has a
+// calm moment, so waiting for one counted only a few. There a shake is each swing of the movement: it counts when the
+// force climbs past the bar again after falling to under 60% of the last swing's top, at most nine a second.
+export function shakeStep(M, lin, now, kind) {
+  if (kind !== 'shake') { if (lin > 13 && M.armed && now - M.lastPeak > 110) { M.armed = false; M.lastPeak = now; return 1; } if (lin < 5) M.armed = true; return 0; }
+  if (!M.armed) { M.top = Math.max(M.top || 0, lin); if (lin < Math.max(5, M.top * 0.6)) M.armed = true; return 0; }
+  if (lin > 11 && now - (M.lastPeak || 0) > 110) { M.armed = false; M.lastPeak = now; M.top = lin; return 1; }
+  return 0;
+}
 const TRAY = 35;    // Waiter: degrees from flat before the drinks slide off
 function onMotion(e) {
   const a = e.acceleration, g = e.accelerationIncludingGravity;
@@ -398,7 +408,7 @@ function onMotion(e) {
     if (c.phase === 'ready') { M.fired = c.key; c.send({ type: 'tap', early: 1 }); } else if (c.phase === 'go') { M.fired = c.key; c.send({ type: 'tap' }); }
   }
   // Exactly…: one shake is a clear jolt, then a calm moment before the next can count (so one shake isn't three).
-  if ((c.kind === 'exact' || c.kind === 'shake') && c.phase === 'go') { if (lin > 13 && M.armed && now - M.lastPeak > 110) { M.count++; M.armed = false; M.lastPeak = now; } else if (lin < 5) M.armed = true; }
+  if ((c.kind === 'exact' || c.kind === 'shake') && c.phase === 'go') M.count += shakeStep(M, lin, now, c.kind);
   // Waiter: the tilt from flat, from gravity (the same on every phone, whichever way its axes point).
   if (c.kind === 'waiter' && c.phase === 'go' && !c.dropped && g && g.z !== null) {
     const tilt = Math.acos(Math.min(1, Math.abs(g.z || 0) / (Math.hypot(g.x || 0, g.y || 0, g.z || 0) || 1))) * 180 / Math.PI;
