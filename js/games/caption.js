@@ -26,6 +26,18 @@ export const PICS = [
   ['cap-16', 'a crowded office elevator with a dripping scuba diver in full gear among the suits'],
   ['cap-17', 'a lifeguard on a tall chair seriously watching over a puddle in an empty car park'],
   ['cap-18', 'a yoga class with a giraffe in the back row, neck bent under the ceiling'],
+  ['cap-19', 'a librarian sternly shushing a full brass marching band parading between the bookshelves'],
+  ['cap-20', 'a bear in a business suit waiting in a coffee-shop line while everyone else stares straight ahead'],
+  ['cap-21', 'a knight in full armor standing in an airport security scanner, the guard rubbing his eyes'],
+  ['cap-22', 'a family portrait on a sofa where one of the family is a garden gnome, everyone smiling normally'],
+  ['cap-23', 'a cat sitting at the head of a boardroom table while the executives take notes'],
+  ['cap-24', 'a hot-air balloon stuck in a backyard tree, the homeowner below holding a rake'],
+  ['cap-25', 'an octopus working a fast-food counter alone, every arm on a different job'],
+  ['cap-26', 'two snails neck and neck at the finish line while a packed grandstand goes wild'],
+  ['cap-27', 'a ghost in a dentist\'s chair, the dentist peering into its empty mouth with a little mirror'],
+  ['cap-28', 'a pirate ship parked across supermarket parking spaces, the crew loading grocery bags'],
+  ['cap-29', 'a goat standing on the roof of a small car in a traffic jam while the driver calmly reads his newspaper'],
+  ['cap-30', 'a camping tent pitched in an office cubicle, a man roasting a marshmallow over the desk lamp as a coworker peers over the wall'],
 ];
 // Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.

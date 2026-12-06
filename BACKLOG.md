@@ -2607,3 +2607,11 @@ Up, Show of Hands with the Room Meter round. Several scripts that only printed n
   Settings the launcher shows two cream rings (the button in focus and the chosen game); the podium stays until
   someone presses a button; `party-ops` (admin page figures) still not redeployed with the new prices.
 - 6 Dec, later: **"Final scores" with a full room** ran off the top and bottom (ten players in GOAT Toss); it now splits into two or three columns. Drawn for 10 and 20 players at 960×540. The play-through tool now adds its bots after the game is picked (before, a room was capped at the size of whichever game was highlighted, so "full room" runs had ten players), starts Werewolf's Quick Night, turns the side game on with `SIDE=1`, and takes a picture every 45 s of a step that never changes name (GOAT Toss).
+## 6 Dec 2026, overnight: more pictures for Caption This (Tom, 5 Dec 19:05; scheduled run)
+- **New pictures cap-19 onward**, drawn with Canva's image generator in the same gag-cartoon style as cap-13/14 (ink
+  outlines, watercolor colour, no words), each looked at full size before it went in. Listed in `PICS` in
+  js/games/caption.js with a one-line description. The game deals from its own shuffled deck, so nothing else changed.
+- Download path changed from the 5 Dec one: Canva cools down after every call, so instead of making a design and
+  exporting it, the generated picture is saved straight from its Canva media page in Tom's Chrome (1599×1205), then
+  resized here to 1200 wide, JPEG under 300 KB. Half the Canva calls per picture.
+- Checkpoint pushes during the run; the count and anything dropped are in the closing line below.
