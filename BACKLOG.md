@@ -2717,3 +2717,9 @@ Tom asked how to remove any likeness to the TV show's bonus round; he chose the 
   right to a room (one number, `TIMES.finalLight`).
 - **For the attorney list:** this moves the game away from the show, not toward it. The main game is still "guess
   letters in a phrase for values", so the whole game still wants the attorney's look. Not legal advice.
+
+## 2026-12-06 · Last Light's host lines recorded (Tom, 09:51: "yes")
+The 7 unrecorded lines went through the voice workflow (run 47663367693, success): Light It Up's three ("Lock in your
+answer when you dare.", "The board lights itself, one letter at a time.", "The sooner you do, the more your bet
+pays.") and four Trivia answers left by another session. 227 characters. All 7 clips are in `audio/voice/` and in the
+manifest. Not heard by ear. The bet line still says "The final round!" (recorded earlier; not replaced).
