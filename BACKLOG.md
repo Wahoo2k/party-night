@@ -2847,3 +2847,11 @@ The ten choices in project doc `claude/15-play-through-2026-12-06.md`. Each was 
 - **Not checked:** a real TV or phone; how often good answers get put to the room in the narrow categories (the lists
   there are short); smaller phones than 390×844. During the vote the score row sits beside the panel, not under it as
   during a turn.
+- **6 Dec, about 18:45: a struck word sets the bomb off** (Tom: "if person puts bad word in and gets called out, will
+  the bomb not explode? Is that an easy way for them to continue without getting knocked out?"). It was: the vote
+  stopped the fuse and a struck word gave it back with at least five seconds, for a fine. Now a word the room strikes
+  means BOOM: that player is out for the round and the next takes the same letter; the TV says "“word” doesn't fit.
+  Name is out on A". No fine (out is the cost). **Longer lists** (Tom: "Yes") for Movies & TV shows, Famous people,
+  Brands, Songs & bands: 75 to 100 answers each, from general knowledge; 8,194 answers over 243 categories now.
+  Checked: all 85 unit tests, `potato-e2e` (three phones; the struck TV screen looked at, 960×540). Not checked: a real
+  TV or phone.

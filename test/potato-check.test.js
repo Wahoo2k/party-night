@@ -7,7 +7,7 @@ await G.loadWords();
 const { LISTS } = await import('../js/games/potato-words.js');
 
 // every category but the open ones has a list, and every list covers a fair spread of letters
-const open = ['Names for a pet', 'Names for a boat', 'Made-up superhero names', 'Action words', 'Words with double letters', 'Movies & TV shows', 'Famous people', 'Brands', 'Songs & bands'];
+const open = ['Names for a pet', 'Names for a boat', 'Made-up superhero names', 'Action words', 'Words with double letters'];
 for (const c of G.CATEGORIES) if (!open.includes(c)) assert.ok(LISTS[c] && LISTS[c].split(',').length >= 8, 'no list for ' + c);
 for (const c of Object.keys(LISTS)) assert.ok(G.CATEGORIES.includes(c), 'a list for a category that does not exist: ' + c);
 
@@ -34,7 +34,7 @@ const hold = s => s.alive[s.turn % s.alive.length];
   assert.equal(s.phase, 'live'); assert.equal(s.li, 1); assert.ok(s.scores[h] > 0);
 }
 { // an unknown word: the room strikes it
-  const s = start(), h = hold(s), others = ps.map(p => p.pid).filter(p => p !== h), left = s.deadline - 3000;
+  const s = start(), h = hold(s), others = ps.map(p => p.pid).filter(p => p !== h);
   G.act(s, h, { type: 'answer', text: 'Apple' }, 3000);
   assert.equal(s.phase, 'check'); assert.equal(s.li, 0); assert.equal(s.scores[h], 0);
   assert.equal(G.tvView(s, 3000).check.text, 'Apple'); assert.equal(G.phoneView(s, h, 3000).check.mine, true);
@@ -42,10 +42,11 @@ const hold = s => s.alive[s.turn % s.alive.length];
   G.act(s, others[0], { type: 'fit', ok: false }, 3200); G.act(s, others[0], { type: 'fit', ok: true }, 3300);
   assert.equal(s.check.no.length, 1); assert.equal(s.check.yes.length, 0, 'one vote each');
   G.act(s, others[1], { type: 'fit', ok: false }, 3400); G.act(s, others[2], { type: 'fit', ok: true }, 3500);
-  assert.equal(s.phase, 'live', 'everyone voted: settled at once'); assert.equal(s.li, 0, 'same letter'); assert.equal(hold(s), h, 'same player');
-  assert.equal(s.scores[h], -G.fine(0)); assert.equal(s.words[0].struck, true);
-  assert.ok(s.deadline - 3500 >= 5000 && s.deadline - 3500 <= Math.max(5000, left), 'the fuse carries on from where it stopped');
-  G.act(s, h, { type: 'answer', text: 'Apple' }, 3600); assert.equal(s.phase, 'live'); assert.ok(s.reject[h], 'the struck word cannot be tried again');
+  assert.equal(s.phase, 'boom', 'everyone voted: settled at once, and the bomb goes off'); assert.equal(s.li, 0, 'same letter');
+  assert.ok(!s.alive.includes(h), 'the player is out for the round'); assert.equal(s.out.word, 'Apple'); assert.equal(s.outs[h], 1);
+  assert.equal(s.scores[h], 0, 'no points, no fine'); assert.equal(s.words[0].struck, true);
+  assert.equal(G.tvView(s, 3500).out.word, 'Apple');
+  G.tick(s, s.deadline + 1); assert.equal(s.phase, 'live'); assert.notEqual(hold(s), h, 'the next player takes the same letter'); assert.equal(s.li, 0);
 }
 { // a tie stands; silence stands
   const s = start(), h = hold(s), others = ps.map(p => p.pid).filter(p => p !== h);

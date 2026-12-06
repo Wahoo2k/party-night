@@ -1,5 +1,5 @@
 // A to Boom in a browser: a word the game doesn't know is put to the room. Three real phones: one types nonsense,
-// the others strike it (same player, same letter, a fine); the next unknown word is voted in and the bomb moves on.
+// the others strike it (the bomb goes off, that player is out); the next unknown word is voted in and the bomb moves on.
 // Pictures of the TV and the phones go to /tmp/potato-*.png. Local server on 8765.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import { listened, pickGame } from './_setup.mjs';
@@ -46,8 +46,8 @@ for (let turn = 0; turn < 12 && !(done.struck && done.stood && done.known); turn
     await others[0][1].click('[data-fit="0"]'); await tv.waitForTimeout(400); await others[0][1].screenshot({ path: '/tmp/potato-phone-voted.png' });
     await others[1][1].click('[data-fit="0"]'); await tv.waitForTimeout(900); const s2 = await st();
     await tv.screenshot({ path: '/tmp/potato-tv-struck.png' });
-    ok(s2.phase === 'live' && s2.li === s.li && s2.words.at(-1).struck && s2.scores[s.check.pid] < 0, 'struck: same letter, same player, a fine');
-    ok(!!(await p.$('#pt')), 'the same phone is asked again'); done.struck = true;
+    ok(s2.phase === 'boom' && s2.li === s.li && s2.words.at(-1).struck && !s2.alive.includes(s.check.pid), 'struck: the bomb goes off, that player is out, same letter');
+    await p.screenshot({ path: '/tmp/potato-phone-out.png' }); done.struck = true;
   } else {
     await others[0][1].click('[data-fit="1"]'); await others[1][1].click('[data-fit="1"]'); await tv.waitForTimeout(900); const s2 = await st();
     await tv.screenshot({ path: '/tmp/potato-tv-stood.png' });
