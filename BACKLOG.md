@@ -2606,3 +2606,4 @@ Up, Show of Hands with the Room Meter round. Several scripts that only printed n
   quick games and the Kids' corner); home page "2 to 20 players" (Bingo takes 40, several games 1); with the remote on
   Settings the launcher shows two cream rings (the button in focus and the chosen game); the podium stays until
   someone presses a button; `party-ops` (admin page figures) still not redeployed with the new prices.
+- 6 Dec, later: **"Final scores" with a full room** ran off the top and bottom (ten players in GOAT Toss); it now splits into two or three columns. Drawn for 10 and 20 players at 960×540. The play-through tool now adds its bots after the game is picked (before, a room was capped at the size of whichever game was highlighted, so "full room" runs had ten players), starts Werewolf's Quick Night, turns the side game on with `SIDE=1`, and takes a picture every 45 s of a step that never changes name (GOAT Toss).
