@@ -5261,3 +5261,5 @@ body:not(.quiet) #vetobar>*,body.phone #vetobar>*,body:not(.onstage) #vetobar>*{
 .finalcount.many .fcrow{font-size:clamp(15px,calc(1.5*var(--vw,1vw)),28px);padding:5px 12px;gap:10px;border-radius:12px}
 .finalcount.many .fcrow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .finalcount.many{gap:10px}
+/* Deep Cut's dig with a full room: names and depths under twenty faces ran into each other; faces only past eight players. */
+.dcdig.dccrowd .dcman small,.dcdig.dccrowd .dcman b{display:none}

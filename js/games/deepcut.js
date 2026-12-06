@@ -173,7 +173,7 @@ function dig(v) {
   const order = [...v.scores].sort((a, b) => a.name.localeCompare(b.name));
   const marks = Array.from({ length: Math.floor(max / 100) }, (_, k) => `<span class="dcmark" style="top:${pct((k + 1) * 100)}%">${(k + 1) * 100} ft</span>`).join('');
   const shafts = order.map((p, k) => { const to = pct(p.score), from = was[p.name] ?? 0; return `<div class="dcshaft" style="left:${((k + 0.5) / n) * 100}%;--w:${Math.min(13, 72 / n)}%"><div class="dchole" data-to="${to}" style="height:${from}%"></div><div class="dcman" data-to="${to}" data-name="${esc(p.name)}" style="top:${from}%"><i data-face="${esc(p.name)}"></i><small>${esc(p.name)}</small><b>${p.score} ft</b></div></div>`; }).join('');
-  return `<div class="dcdig"><div class="dcsky"><span>⛏️ The dig</span></div><div class="dcground">${marks}${shafts}</div></div>`;
+  return `<div class="dcdig ${n > 8 ? 'dccrowd' : ''}"><div class="dcsky"><span>⛏️ The dig</span></div><div class="dcground">${marks}${shafts}</div></div>`;
 }
 function settleDig(el) {
   const men = el.querySelectorAll('.dcman, .dchole'); if (!men.length) return;
