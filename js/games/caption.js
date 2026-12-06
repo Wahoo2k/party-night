@@ -75,6 +75,23 @@ export const PICS = [
   ['cap-65', 'a man in a parka shovelling snow from his igloo on a sunny suburban street while his neighbours mow their lawns'],
   ['cap-66', 'a hopeful hedgehog in a party hat at the front door of a house party while every guest hoists their balloons out of reach'],
   ['cap-67', 'a family sitting on the rug watching television while the goldfish in its bowl has the sofa cushion, the remote beside it'],
+  ['cap-68', 'a man in full armour sunbathing on a beach towel while the man beside him fries an egg on his hot breastplate'],
+  ['cap-69', 'a stern crossing guard stopping a line of traffic so a chicken can cross the road at the crosswalk'],
+  ['cap-70', 'a gloomy white snow beast at a ski-rental counter holding a tiny red boot to its huge foot while the clerk offers a bigger one'],
+  ['cap-71', 'a flustered man clutching a melon beside a self-checkout buried under a heap of fruit, vegetables and bread, the machine smoking while the attendant watches'],
+  ['cap-72', 'a mime trapped in a real glass box in a zoo enclosure, a family snacking at the railing as they watch'],
+  ['cap-73', 'a raccoon family at a candlelit dinner inside a tipped-over garbage can, napkins on, father carving a fish skeleton'],
+  ['cap-74', 'a submarine periscope rising out of the backyard pool in the middle of a barbecue, the dad in his apron frozen with the tongs'],
+  ['cap-75', 'a beaming dad sitting on the wobbly flat-pack chair he just built, surrounded by hundreds of leftover screws, his wife unimpressed in the doorway'],
+  ['cap-76', 'a polar bear pondering the flavours at an ice-cream van window while the vendor sweats and an impatient family queues behind'],
+  ['cap-77', 'a pigeon in a suit with a briefcase hailing a yellow taxi on a busy city street, the cabbie doing a double take'],
+  ['cap-78', 'a serene man in a trench coat walking his goldfish in a bowl on a little wheeled cart through the park while dog-walkers stare'],
+  ['cap-79', 'a giant tortoise ring bearer inching up the wedding aisle with the rings on a cushion on its shell while everyone waits'],
+  ['cap-80', 'a stern lion under the salon dryer with its mane in curlers while the hairdresser trembles with her comb and scissors'],
+  ['cap-81', 'a hamster running in a giant wheel wired up to power the lights of an open-plan office while the staff type on as normal'],
+  ['cap-82', 'a museum night guard asleep in his armchair while the dinosaur skeleton has stepped off its platform and tiptoes toward the doors'],
+  ['cap-83', 'a calm mountain goat standing on one tiny hold halfway up a climbing-gym wall while the sweating human climbers cling on around it'],
+  ['cap-84', 'two neighbours jousting on ride-on mowers with garden rakes for lances and bin-lid shields while their wives watch over the fence with lemonade'],
 ];
 // Planned pictures wait in PLANNED until their file exists. New ones follow the same style: a deadpan gag cartoon of an awkward moment, drier and
 // more grown-up than a children's book, with no words in the picture. Add each to PICS once its file is in art/.
