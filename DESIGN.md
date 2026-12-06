@@ -49,8 +49,14 @@ game gets them without doing anything.
 13. **One message per screen.** The bar at the top says "Your move" or "Watch the TV" and at most one short line. If
     the screen already says the same thing, the line goes; if the screen's own heading says "Watch the TV", the bar is
     the calm one even when something optional can be tapped.
-14. **Thumb-sized.** Anything tapped during play is at least 44 px in its smaller direction (color keys, brush sizes,
-    "Aim at" chips). Three choices or fewer go side by side, not stacked.
+14. **Thumb-sized.** Anything tapped during play is at least 44 px tall (every `.btn` in a game, color keys, brush
+    sizes); choices in a `.row` share the width equally.
 15. **The header clears the notch.** Menu, game name, room chip and the time-left clock all start below it.
 16. **Lobby: you first.** Your character, then who is here, then extras (survey, prompts). The remote player's Start
     button stays at the bottom of the screen.
+17. **Give way before scrolling.** A screen that would run past the bottom tightens in steps, the same way in every
+    game (`fitReach` adds `.tight`, `.tighter`, `.tightest` to the card): closer spacing, shorter buttons and a smaller
+    picture; then no standing and no "Aim at" row; then no cheer row. Only after that does it scroll.
+
+To look at every phone screen of a game: `node tools/phoneshots.mjs <outdir> <id...>` (pictures step by step at
+390×844 with the notch's numbers in, plus measurements in `<id>.json`).

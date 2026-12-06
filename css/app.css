@@ -5179,3 +5179,25 @@ body.phone .panel>.remote .btn{margin:0}
 body.calm .shmeter i{animation-duration:.9s!important;animation-iteration-count:infinite!important}
 .shrows.two{grid-template-columns:1fr 1fr;max-width:1100px;gap:6px}.shrows.two .pdrow{padding:6px 12px}
 .shrows.two .pdrow b{font-size:clamp(17px,calc(1.8*var(--vw,1vw)),28px)}.shrows.two .pdrow em{font-size:22px}
+/* Phone rule 17 (5 Dec night): a screen that would scroll gives way in steps first (js/play.js fitReach) */
+body.phone .panel.tight>h2,body.phone .panel.tight>h3{margin-block:4px}
+body.phone .panel.tight>p{margin-block:4px}
+body.phone .panel.tight .btn{padding-block:8px;margin-block:4px}
+body.phone .panel.tight .cppic img,body.phone .panel.tight>img,body.phone .panel.tight .cpthumb{max-height:22vh;width:auto;max-width:100%;display:block;margin-inline:auto}
+body.phone .panel.tight .idle{margin-top:6px;padding-top:6px}
+body.phone .panel.tighter .idlestand,body.phone .panel.tighter .idle>p,body.phone .panel.tighter .idle .aimrow{display:none}
+body.phone .panel.tightest .idle{display:none}
+/* Phone rule 14: anything tapped during play is at least 44 px tall */
+body.phone.ingame .panel .btn,body.phone.ingame .panel .btn.small{min-height:44px}
+body.phone.ingame .panel .twbar button,body.phone.ingame .panel [data-tw]{min-height:40px}
+body.phone .panel.tight .skcolors{grid-template-columns:repeat(8,minmax(0,1fr))}
+body.phone .panel.tight .skcolors .skc{height:38px}
+body.phone .panel.tight .sktools{gap:6px;margin-bottom:6px}
+/* Phone review, every game (5 Dec late): a screen that runs long shortens its buttons before anything else; choices
+   in a row share the width; the last few small controls are thumb-sized */
+body.phone.ingame .panel.tight .btn{min-height:46px;padding-block:6px;margin-block:4px}
+body.phone.ingame .panel .row>.btn{flex:1 1 0;min-width:0;width:auto;min-height:52px}
+body.phone .tdminus,body.phone .tdall{min-width:44px;min-height:44px}
+body.phone.ingame .panel.tight .opts .opt,body.phone.ingame .panel.tight .opts button{min-height:46px;padding-block:6px;margin-block:4px}
+body.phone.ingame .panel.tight .luitem{padding-block:4px}
+body.phone.ingame .panel.tight .lulist{gap:5px}

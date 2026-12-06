@@ -697,7 +697,11 @@ function fitReach() {
     if (gap.parentElement !== panel || gap.nextElementSibling !== anchor) panel.insertBefore(gap, anchor);
   }
   if (gap) gap.style.height = '0px'; if (grow) grow.style.height = '';
+  panel.classList.remove('tight', 'tighter', 'tightest');
   if (document.body.classList.contains('typing')) return;   // keyboard up: the screen stays compact
+  // A screen that would run past the bottom gives way in steps, the same way in every game: closer spacing and a
+  // smaller picture; then no standing and no "Aim at" row; then no cheer row at all. Only then does it scroll.
+  for (const c of ['tight', 'tighter', 'tightest']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
   if (extra > 12) {
     const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };
