@@ -4256,6 +4256,10 @@ body.lite .wheelwrap .bulb.b1{fill:#c9a24a}
 body.lite .wheelwrap.landed .bulb{animation:bulbwin .35s steps(2) 6!important}
 body.lite .ceremony.first .cpod.c1 i{animation:none!important;box-shadow:0 0 0 8px #ffd166,0 0 40px #ffd166aa}
 body.lite .a-glow,body.lite .a-lit,body.lite .a-draw{animation:none!important}
+/* A player on fire (6 Dec, measured on the onn TV: Fact or Fib 42 fps): the flame bobbed forever inside a face that carried a
+   blurred glow, so the glow was redrawn every frame. On slow TVs the flame stands still and the glow is a plain ring. */
+body.lite .srow.onfire [data-who],body.lite .stage [data-who].onfire{filter:none!important}
+body.lite .srow.onfire [data-who]::before,body.lite .stage [data-who].onfire::before{animation:none!important}
 body.lite .disco .dball{animation:ddrop .7s cubic-bezier(.3,1.4,.5,1) forwards!important}
 /* A to Boom in Smooth mode: the bomb and its spark lose their blurred glows (each spark flicker re-blurred the whole
    bomb's shadow); the potato keeps its wobble without the heat filter. onn TV, 5 Dec: 22 → 46 fps. */

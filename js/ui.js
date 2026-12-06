@@ -271,10 +271,22 @@ export function voiceContext(names, game) { rec.names = names || []; rec.voice =
 
 // One screen, no scrolling: when what's drawn is taller than the window, the whole game area is scaled down just
 // enough to fit (text re-wraps into the extra width that gives). Used by the TV page and the remote screen.
+let fitLast = null;
 export function fitScreen(app) {
   if (!app) return 1;
   const fits = () => { const r = app.getBoundingClientRect(); return r.bottom <= innerHeight - 4 && r.right <= innerWidth + 1; };
   const b = document.body;
+  const setZoom = (z, spread) => { app.style.zoom = z; app.style.maxWidth = spread ? 'none' : ''; app.style.width = spread ? 100 / z + '%' : ''; app.style.boxSizing = spread ? 'border-box' : ''; };
+  // The same screen drawn again (a player joining the seat screen, a picture arriving) nearly always needs the scale
+  // it had: try that first, and only search again if it no longer fits or there is clearly room to grow. The full
+  // search lays the screen out 16 times; on the onn TV box that froze the seat screen for over a second, twice, every
+  // time somebody joined (measured 6 Dec).
+  const key = innerWidth + 'x' + innerHeight + '|' + (app.firstElementChild?.className || '');
+  if (fitLast && fitLast.key === key) {
+    b.classList.add('compact'); setZoom(fitLast.z, fitLast.spread);
+    if (fits()) { setZoom(Math.min(1, fitLast.z * 1.06), fitLast.spread); if (!fits()) { setZoom(fitLast.z, fitLast.spread); return fitLast.z; } }
+  }
+  fitLast = null;
   app.style.zoom = ''; app.style.maxWidth = ''; app.style.width = ''; app.style.boxSizing = ''; b.classList.remove('compact');
   if (fits()) return 1;
   // First tighten the layout (smaller header, less padding, name lists side by side); only then scale down.
@@ -284,13 +296,13 @@ export function fitScreen(app) {
   // Then scale. Shrinking frees width at the sides, so try both letting the game spread into it (text and lists
   // re-flow wider and need less shrinking) and keeping its shape (better for boards that grow taller when wider).
   const search = spread => {
-    const set = z => { app.style.zoom = z; app.style.maxWidth = spread ? 'none' : ''; app.style.width = spread ? 100 / z + '%' : ''; app.style.boxSizing = spread ? 'border-box' : ''; };
     let lo = 0.4, hi = 1;
-    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; set(mid); if (fits()) lo = mid; else hi = mid; }
-    return { z: lo, set };
+    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; setZoom(mid, spread); if (fits()) lo = mid; else hi = mid; }
+    return { z: lo, spread };
   };
   const a = search(true), k = search(false), best = a.z >= k.z ? a : k;
-  best.set(best.z);
+  setZoom(best.z, best.spread);
+  fitLast = { key, z: best.z, spread: best.spread };
   return best.z;
 }
 // The stage: during a game the play area is laid out at a fixed design width and then scaled to fill the screen,

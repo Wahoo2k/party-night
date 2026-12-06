@@ -2623,3 +2623,35 @@ Up, Show of Hands with the Room Meter round. Several scripts that only printed n
 - Checked: each picture looked at full size and zoomed into anything that could be lettering; all tests.
   **Not checked: on the TV or a phone**, or how players caption them.
 - 6 Dec, full-room pass (every game at its largest size; 42 of 64 played so far): **Bingo with more than 12 players** put three people who never won on the podium and gave everyone the night points (the shell read winners from the 12 score chips; the game now hands over everyone's bingos). **A game where nobody scored** no longer gives every player a win. **Show of Hands' Most Likely To** with 20 players drew 20 bars and shrank the screen to a strip: the eight most-voted names now. **Estimate & Bet's guesses** ran off the right edge at 20 players; they wrap. **Deep Cut's dig** shows faces only past eight players (names ran into each other). **The launcher's row of players** was cut mid-face with its "+10" off the screen in a full room; it is measured again once the faces have their size. Checked: all tests; "Final scores" drawn for 10 and 20. The others are being seen in the next play-throughs.
+
+## 2026-12-06 · Run 4: the never-started titles on the real TV overnight, and two fixes from it (Tom: "Fix all issues")
+- Run (5 Dec 22:08 to 6 Dec 03:20, no code changed): each title from the review's "never started on a real TV" list, as
+  it stands after the merges, opened fresh in the test app on the onn 4K Pro (`tv.html?local=1&plainbots=1&nointro=1`),
+  5 bots, up to 5 minutes, Next pressed every 7 s, through the Mac helper's request queue. Table of every game: project
+  doc `claude/16-real-tv-overnight-2026-12-06.md`; raw results on the Mac in `.tvbridge/out/q*` and `.tvbridge/run4/`.
+- 33 of 36 started and played; 30 reached the end screen (Bomb Squad, Go Fish, Hearts still mid-game). No page errors,
+  no sound that failed to start, no missing files, no crash. First game screen ~2 s after Start. 42–58 fps.
+  Bingo (left out of the apps) and Pull It Off (a side game now) can't be started there.
+- **Fixed: the seat screen froze every time somebody joined.** The seat screen is taller than a 960×540 TV, so
+  `fitScreen` (js/ui.js) searched for a scale: 16 full layouts, and it ran twice per change (the redraw, then a picture
+  arriving). On the onn that was two stalls of about 1.3 s for every player who joined (seen as ~6 s of blocked timers
+  in ui.js while the test added five bots; first written up, wrongly, as "the menu stalls after opening"). It now tries
+  the scale the same screen had last time and only searches again if that no longer fits or there is clearly room to
+  grow: 33 measurements per join down to 5, same scale as before (0.864 at 960×540).
+- **Fixed: a player on fire dragged quiz games down** (Fact or Fib 41.9 fps on the TV, Estimate & Bet 45.8, Haunted
+  Quiz 47.7). The 🔥 bobbed forever inside a face that carried a blurred glow (`filter:drop-shadow`), so the glow was
+  redrawn every frame. In Smooth mode (`body.lite`) the glow is off and the flame stands still. On a 6× slowed
+  computer, Fact or Fib's question screen with someone on fire: 40 → 48 fps (50 without fire).
+- **Not a bug after all:** "Ava wins!" with every score at 0, and a winner named on a tie. That text sits in the
+  game's own end view underneath the shared ceremony; what the room sees is "Nobody scored this time" / "It's a tie!"
+  (seen in a browser, Memory Match with bots).
+- **Not fixed:** graphics memory on some end screens (Haunted Quiz 408 MB total, 338 MB of it graphics; Clue Crew 334;
+  Bomb Squad 298; others 190–255). It is graphics layers, not pictures (no art file is over 5 MB unpacked). Needs a
+  measurement on the TV screen by screen before changing anything.
+- Seen in passing, not changed: the seat screen needs to shrink to 86% on a TV at all; at five players two seat
+  labels on the right overlap a little.
+- Helper lessons: a page load sent while the app is still opening is lost (wait ~15 s after `launch`); the box can
+  fall asleep between a wake and the next step; requests added while a pass is running are handled after everything
+  already queued; leaving a restored game with `playnext:` uses that game's free try on an unlinked screen.
+- Checked: all 80 tests; the seat screen drawn and measured in a browser at the TV's size with the TV app's settings;
+  Fact or Fib's frame rate by phase on a slowed computer. Not checked: either fix on the real TV; anything by ear.
