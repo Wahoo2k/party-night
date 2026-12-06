@@ -109,10 +109,15 @@ export const COMING_SOON = [
 ];
 
 // One-tap game nights: a short list of games played in order.
+// Games that play well with exactly two people (Tom, 5 Dec): picked by hand, not everything that allows two. The TV
+// shows them as a row of their own while two players are in the room; the website's Games page has a filter for them.
+export const FOR_TWO = ['ducks', 'trivia', 'spin', 'grid', 'pindrop', 'shade', 'rebus', 'fib', 'gofish', 'blackjack'];
 export const NIGHTS = [
   // Game Show Night (5 Dec): three short rounds picked from these at random, rising stakes, then the Big Final
   // (Trapdoor with your bank as coins). The TV picks the actual games (js/tv.js startShow); these are for the card.
   { id: 'show', name: 'Game Show Night', icon: '🎤', blurb: 'Three rounds, rising stakes, one big final', games: ['trivia', 'crowd', 'spin', 'trapdoor'] },
+  // Night for Two (5 Dec): three head-to-head games, best of three; the TV keeps the games-won count (js/tv.js twoScore).
+  { id: 'two', name: 'Night for Two', icon: '💞', blurb: 'Head to head, best of three', games: ['ducks', 'fib', 'trivia'] },
   { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'doodle', 'crowd'] },
   { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bluff', 'faker'] },
   { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'bingo', 'copycat'] },

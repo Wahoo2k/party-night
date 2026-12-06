@@ -1,7 +1,7 @@
 // TV / host page: owns the room, the player list and the game state.
 import { SLANG, isSixSeven } from './slang.js';
 import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
-import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, NO_TV } from './games/index.js';
+import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, FOR_TWO, NO_TV } from './games/index.js';
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
@@ -1652,6 +1652,27 @@ function showBank(list) {
   else if (!sh.done) setTimeout(() => { if (host.night !== 'show') return; const k = sh.round; say(quip(showFinal() || (sh.finale && k >= sh.rounds) ? 'showFinal' : k === 1 ? 'showRound2' : 'showRound3')); }, 9000);   // the next round announced on the way back to the lobby
   save();
 }
+let twoRowUp = false;   // the two-player row is on the launcher (js: drawn in render's menu branch)
+// ---------- Night for Two (5 Dec): three games head to head, best of three ----------
+// The count of games won this night is kept per name; a tied game counts for nobody.
+function startTwo(n) {
+  host.two = { wins: {}, played: 0, of: n, done: false };
+  setTimeout(() => { if (host.night !== 'two') return; flag(`💞 <b>Night for Two!</b> ${n} games, head to head.`); say(quip('twoStart')); }, 400);
+}
+function twoScore(winners) {
+  const tw = host.two; if (host.night !== 'two' || !tw || tw.done) return;
+  tw.played++;
+  if (winners.length === 1) tw.wins[winners[0]] = (tw.wins[winners[0]] || 0) + 1;
+  if (host.queue?.length) return save();
+  tw.done = true;
+  const top = Object.entries(tw.wins).sort((a, b) => b[1] - a[1]), tie = !top.length || (top[1] && top[1][1] === top[0][1]);
+  setTimeout(() => {
+    if (tie) { flag('💞 <b>All square!</b> Night for Two ends level.'); sayLow(quip('twoTie')); }
+    else { flag(`🏆 <b>${esc(top[0][0])}</b> takes Night for Two, ${top[0][1]} to ${top[1]?.[1] || 0}!`); flash('gold'); if (sfx.on) play('applause'); sayLow(quip('twoWin')); }
+  }, 6000);
+  save();
+}
+const twoTally = () => { const tw = host.two; if (host.night !== 'two' || !tw) return ''; const ps = host.players.slice(0, 4).map(p => `<i class="${(tw.wins[p.name] || 0) === Math.max(0, ...Object.values(tw.wins)) && tw.played ? 'lead' : ''}">${esc(p.name)} <b>${tw.wins[p.name] || 0}</b></i>`).join(''); return `<span class="showbank">${ps}</span>`; };
 function showBar() {
   const sh = host.show, top = Object.entries(sh.bank).sort((a, b) => b[1] - a[1]), fin = showFinal();
   const stage = sh.done ? 'Show over' : fin ? 'The Big Final' : `Round ${sh.round + 1} of ${sh.rounds} · stakes ×${sh.round + 1}`;
@@ -1687,6 +1708,7 @@ function countNight() {
   if (list && host.gameId !== 'imposter') list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
   t.games.push({ game: game().meta.name, winners });
   showBank(list);
+  twoScore(winners);
   // The game's best moment (a lie, a drawing, an answer the room loved) for tonight's recap.
   const top = s.top; if (top?.text && host.players.some(p => p.name && String(top.by || '').includes(p.name))) t.moments = [...(t.moments || []), { game: game().meta.name, label: top.label, text: top.text, by: top.by }].slice(-8);
   // The crown and the dunce cap go to this game's winner and its last place, and stay on into the next game.
@@ -1887,7 +1909,7 @@ function hostAction(a) {
   if (a === 'start') return startGame();
   if (a === 'again') return startGame(true);
   if (a === 'night:show') return startShow();
-  if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; save(); } return changed(); }
+  if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; if (nt.id === 'two') startTwo(list.length); save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
   if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
@@ -2114,7 +2136,7 @@ function renderLobby() {
   const need = Math.max(0, g.meta.min - n);
   const url = joinUrl();
   const screen = host.screen || 'menu';
-  const nightbar = host.night === 'show' && host.show ? showBar() : (() => { const nt = NIGHTS.find(x => x.id === host.night); return nt ? `<div class="nightbar"><b>${nt.icon} ${esc(nt.name)}</b><span>Now: <b>${esc(g.meta.name)}</b>${host.queue?.length ? ` · Then: ${host.queue.map(id => esc(GAMES[id].meta.name)).join(' → ')}` : ' · last game'}</span></div>` : ''; })();
+  const nightbar = host.night === 'show' && host.show ? showBar() : (() => { const nt = NIGHTS.find(x => x.id === host.night); return nt ? `<div class="nightbar"><b>${nt.icon} ${esc(nt.name)}</b><span>Now: <b>${esc(g.meta.name)}</b>${host.queue?.length ? ` · Then: ${host.queue.map(id => esc(GAMES[id].meta.name)).join(' → ')}` : ' · last game'}</span>${twoTally()}</div>` : ''; })();
   if (screen === 'menu') {
     // The hub: a big hero for the game in focus (its painted cover behind, a live preview beside), and rows of cover
     // cards underneath, one row per kind of game. The remote moves through the cards; rows slide, nothing scrolls by hand.
@@ -2125,6 +2147,10 @@ function renderLobby() {
     // The games this TV has played most, first in line, so favorites are never a hunt. Shown once two games have been played.
     { const mine = ownedGames().filter(id => GAMES[id]); if (mine.length) rows.unshift({ id: 'yours', name: '✅ Yours', games: mine }); }
     { const most = Object.entries(host.played || {}).filter(([id, n]) => GAMES[id] && n > 0).sort((x, y) => y[1] - x[1]).slice(0, 8).map(e => e[0]); if (most.length >= 2) rows.unshift({ id: 'most', name: '🔁 Played most here', games: most }); }
+    // Two people in the room (Tom, 5 Dec): the games that play well head to head come first, in a row of their own.
+    // The moment the second player joins, a card that needs more people hands the highlight to that row, so the row is
+    // on screen; after that the remote is free to roam.
+    if (seats === 2) { const two = FOR_TWO.filter(id => GAMES[id] && !offNow.has(id)); if (two.length) { rows.unshift({ id: 'two', name: '👥 Just the two of us', sub: 'These play well head to head', later: false, games: two }); if (!twoRowUp && !fits(GAMES[menuAt?.game || host.gameId].meta)) { host.gameId = two[0]; menuAt = { row: 'two', game: two[0] }; } twoRowUp = true; } } else twoRowUp = false;
     if (!menuAt || !rows.some(r => r.id === menuAt.row && r.games.includes(menuAt.game))) { const r = rows.find(x => x.games.includes(host.gameId)) || rows[0]; menuAt = { row: r.id, game: r.games.includes(host.gameId) ? host.gameId : r.games[0] }; }
     const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>

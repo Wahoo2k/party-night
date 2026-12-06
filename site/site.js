@@ -27,8 +27,8 @@ document.querySelector('#foot').innerHTML = `<div class="wrapw">
 // The game list is the app's own module. It expects to run inside the game pages, so it is loaded on demand and a
 // failure only costs the catalog, never the rest of the page.
 async function games() {
-  const { GAMES, SHELVES } = await import('../js/games/index.js');
-  return { list: Object.entries(GAMES).filter(([id]) => !MODES[id]).map(([id, G]) => ({ id, ...G.meta, pack: packOf(id) })), SHELVES };   // a mode (Quick Night) is part of its game's card
+  const { GAMES, SHELVES, FOR_TWO } = await import('../js/games/index.js');
+  return { FOR_TWO, list: Object.entries(GAMES).filter(([id]) => !MODES[id]).map(([id, G]) => ({ id, ...G.meta, pack: packOf(id) })), SHELVES };   // a mode (Quick Night) is part of its game's card
 }
 const facts = g => `<span class="tag">${g.min} to ${g.max} players</span>${g.mins ? `<span class="tag">About ${g.mins} min</span>` : ''}${g.mood ? `<span class="tag">${esc(g.mood)}</span>` : ''}${g.kids ? '<span class="tag">All ages</span>' : ''}`;
 const card = g => `<article class="game" data-id="${g.id}" data-pack="${g.pack?.id || ''}" tabindex="0" role="button" aria-label="${esc(g.name)}: watch it play">
@@ -50,14 +50,14 @@ if (page === 'home') {
 }
 
 if (page === 'games') {
-  games().then(({ list }) => {
+  games().then(({ list, FOR_TWO }) => {
     // Out now first: the free games and the packs on sale. The packs still to come have their own filter.
-    const groups = [['out', 'Out now'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')]), ['later', 'Coming later'], ['all', 'All']];
+    const groups = [['out', 'Out now'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')]), ['two', 'Two players'], ['later', 'Coming later'], ['all', 'All']];
     const bar = document.querySelector('#filters'), grid = document.querySelector('#grid');
     let on = new URLSearchParams(location.search).get('pack') || 'out';
     const draw = () => {
       bar.innerHTML = groups.map(([id, n]) => `<button aria-pressed="${on === id}" data-f="${id}">${esc(n)}</button>`).join('');
-      const show = list.filter(g => on === 'all' || (on === 'out' ? g.pack && g.pack.id !== 'later' : g.pack?.id === on)).sort((a, b) => on === 'free' ? FREE.indexOf(a.id) - FREE.indexOf(b.id) : a.name.localeCompare(b.name));   // free games: our best first
+      const show = list.filter(g => on === 'all' || (on === 'two' ? FOR_TWO.includes(g.id) && g.pack && g.pack.id !== 'later' : on === 'out' ? g.pack && g.pack.id !== 'later' : g.pack?.id === on)).sort((a, b) => on === 'free' ? FREE.indexOf(a.id) - FREE.indexOf(b.id) : a.name.localeCompare(b.name));   // free games: our best first
       grid.innerHTML = show.map(card).join('');
       document.querySelector('#shown').textContent = `${show.length} game${show.length === 1 ? '' : 's'}`;
     };
