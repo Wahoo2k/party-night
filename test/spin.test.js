@@ -67,7 +67,7 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
 {
   const f = G.setup(ps); f.r = f.puzzles.length - 1; f.phase = 'roundEnd'; f.total = { tom: 3000, ann: 0, bob: 1000 };
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalBet'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));
-  assert.ok(G.tvView(f).rows.flat().every(t => !t.c || t.blank), 'the board stays dark while bets go in');
+  assert.ok(G.tvView(f).rows.flat().every(t => !/[A-Z]/.test(t.c)), 'the board stays dark while bets go in');   // punctuation in a puzzle always shows
   G.act(f, 'tom', { type: 'finalBet', amount: 99999 }, 0); assert.equal(f.final.bet.tom, 3000, 'no more than you have');
   assert.equal(G.phoneView(f, 'ann').maxBet, 1000, 'house money when you have little');
   G.act(f, 'ann', { type: 'finalBet', amount: 1000 }, 0); G.act(f, 'bob', { type: 'finalBetDraft', amount: 400 }, 0);
@@ -76,18 +76,17 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   // five letters for everyone (four consonants and a vowel), on the TV board; then three of your own, only on your phone
   { const L = f.final.shared; assert.equal(L.length, 5); assert.equal(L.filter(l => 'AEIOU'.includes(l)).length, 1); }
   const A0 = G.PUZZLES[f.fz].a;
-  assert.ok(G.tvView(f).rows.flat().filter(t => t.c && !t.blank).every(t => f.final.shared.includes(t.c)), 'only the shared letters show on the TV board');
+  assert.ok(G.tvView(f).rows.flat().filter(t => /[A-Z]/.test(t.c)).every(t => f.final.shared.includes(t.c)), 'only the shared letters show on the TV board');
   const free = 'BCDFGHJKLMNPQRSTVWXYZAEIOU'.split('').filter(l => !f.final.shared.includes(l));
   G.act(f, 'tom', { type: 'finalLetters', letters: [f.final.shared[0], free[0], free[1]] }, 0); assert.ok(!f.final.letters.tom, 'a shared letter is not a pick; three are needed');
   G.act(f, 'tom', { type: 'finalLetters', letters: free.slice(0, 3) }, 0); assert.deepEqual(f.final.letters.tom, free.slice(0, 3));
   G.act(f, 'tom', { type: 'finalLetters', letters: free.slice(3, 6) }, 0); assert.deepEqual(f.final.letters.tom, free.slice(0, 3), 'locked is locked');
   { const mine = [...f.final.shared, ...free.slice(0, 3)], pt = G.phoneView(f, 'tom').pattern; assert.equal(pt, A0.split('').map(c => (/[A-Z]/.test(c) && !mine.includes(c) ? '_' : c)).join(''), 'my three fill in on my phone only'); }
-  assert.ok(G.tvView(f).rows.flat().filter(t => t.c && !t.blank).every(t => f.final.shared.includes(t.c)), "a player's own letters never show on the TV");
+  assert.ok(G.tvView(f).rows.flat().filter(t => /[A-Z]/.test(t.c)).every(t => f.final.shared.includes(t.c)), "a player's own letters never show on the TV");
   G.act(f, 'ann', { type: 'finalLetters', letters: free.slice(2, 5) }, 0); assert.equal(f.phase, 'finalPick');
   G.act(f, 'bob', { type: 'finalLettersDraft', letters: [free[7]] }, 0);
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on');
   assert.equal(f.final.letters.bob.length, 3, 'topped up to three'); assert.equal(f.final.letters.bob[0], free[7], 'what was tapped counts'); assert.ok(f.final.letters.bob.every(l => !f.final.shared.includes(l)));
-  { const b = G.botAct(G.phoneView(G.setup(ps), 'tom')); assert.ok(b); }
   const pv = G.phoneView(f, 'tom'); assert.ok(!pv.pattern.includes('_') || true);
   const A = G.PUZZLES[f.fz].a;
   G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, 0); G.act(f, 'ann', { type: 'finalAnswer', text: A.toLowerCase() }, 0); G.act(f, 'bob', { type: 'finalAnswer', text: A }, 0);

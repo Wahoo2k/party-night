@@ -5119,4 +5119,33 @@ body.phone.ingame #tvbtn{top:calc(8px + env(safe-area-inset-top,0px))}
 body.phone:not(.ingame):not(:has(#f:not(.hosting))) .scene{height:calc(120px + env(safe-area-inset-top,0px))}
 body.phone:not(.ingame):not(:has(#f:not(.hosting))) .title{top:calc(12px + env(safe-area-inset-top,0px))}
 /* Phone review, 5 Dec: the "Aim at" chips were 27 px tall, hard to hit with a thumb */
-.idle .aimrow .aimchip{min-height:36px;padding-inline:12px}
+.idle .aimrow .aimchip{min-height:34px;padding-inline:12px}
+
+/* ===== Phone screens: the same rules on every game (phone review, 5 Dec night; DESIGN.md "Phone screens") =====
+   1. Read at the top, tap at the bottom: js/play.js fitReach() opens .reachgap above the first thing that can be
+      tapped, so the card fills the screen and the controls sit in thumb reach.
+   2. Nothing floats over the game: host and tester buttons sit in their own bar; other phones have no bar. */
+.reachgap{height:0;pointer-events:none}
+body.phone{--bar:0px}
+body.phone.hasbar{--bar:50px}
+body.phone #app{padding-bottom:calc(10px + var(--bar) + env(safe-area-inset-bottom,0px))}
+#hostbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--bar) + env(safe-area-inset-bottom,0px));background:#0b0d26;border-top:1px solid #ffffff26;z-index:29;pointer-events:none}
+body.phone.typing #hostbar{display:none}
+#hostfab{bottom:calc(1px + env(safe-area-inset-bottom,0px))}
+#flagbtn{bottom:calc(3px + env(safe-area-inset-bottom,0px))}
+#sidebtn{bottom:calc(2px + env(safe-area-inset-bottom,0px))}
+#hostfab .hostmenu{position:absolute;right:0;bottom:calc(100% + 8px)}
+#leavefab .lfmenu .btn{display:block;width:100%;min-height:44px;margin:0 0 8px}
+/* Lobby: your character first; the remote's Start button stays at the bottom of the screen */
+body.phone .panel>.remote{position:sticky;bottom:calc(10px + var(--bar) + env(safe-area-inset-bottom,0px));z-index:5;margin-bottom:0;box-shadow:0 -8px 22px #0007}
+body.phone .survey .row{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+body.phone .survey .row .btn{width:auto;margin:0;min-height:48px}
+/* Drawing: color keys and brush buttons big enough for a thumb (they were 34 px dots) */
+body.phone .skcolors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+body.phone .skcolors .skc{max-width:none;width:auto;height:42px;aspect-ratio:auto;border-radius:12px;flex:none}
+body.phone .skwidths .skw{min-width:44px;min-height:44px}
+body.phone .skwidths .btn{min-height:44px}
+@media (max-height:740px){ body.phone .skcolors{grid-template-columns:repeat(8,minmax(0,1fr))} body.phone .skcolors .skc{height:38px} }
+body.phone .panel>.remote{padding:8px;background:#2a2466}
+body.phone .panel>.remote p{display:none}
+body.phone .panel>.remote .btn{margin:0}

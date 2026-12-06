@@ -33,3 +33,24 @@ Also (standard practice, see AUDIT.md for status): readable from three metres; e
 for; a player who drops can rejoin where they were; a round never stalls on one person (timers and host skip);
 nothing needs colour alone; safe area for TV overscan; input answers within a tenth of a second; first game
 playable in under a minute.
+
+## Phone screens (5 Dec 2026, Tom: "same design principles across all")
+
+Every game's phone screen follows these, and all are *shared* (js/play.js, the last block of css/app.css), so a new
+game gets them without doing anything.
+
+11. **Read at the top, tap at the bottom.** The card fills the screen. The prompt and status are at the top; the first
+    thing that can be tapped, and everything after it, sits at the bottom in thumb reach (`fitReach` opens `.reachgap`
+    above it). A map grows to fill the room instead (`.pdpad`, or mark an element `data-grow`). While the keyboard is
+    up the screen stays compact. Per game: put what is read before what is tapped in `renderPhone`.
+12. **Nothing floats over the game.** No floating buttons on a player's phone. "How to play" is the first thing in the
+    ⋯ menu. The host's crown, the testers' flag and the side game's button sit in one bar at the bottom (`#hostbar`);
+    a phone with none of them has no bar.
+13. **One message per screen.** The bar at the top says "Your move" or "Watch the TV" and at most one short line. If
+    the screen already says the same thing, the line goes; if the screen's own heading says "Watch the TV", the bar is
+    the calm one even when something optional can be tapped.
+14. **Thumb-sized.** Anything tapped during play is at least 44 px in its smaller direction (color keys, brush sizes,
+    "Aim at" chips). Three choices or fewer go side by side, not stacked.
+15. **The header clears the notch.** Menu, game name, room chip and the time-left clock all start below it.
+16. **Lobby: you first.** Your character, then who is here, then extras (survey, prompts). The remote player's Start
+    button stays at the bottom of the screen.

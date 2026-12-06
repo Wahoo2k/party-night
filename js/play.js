@@ -129,7 +129,8 @@ let faceOpen = false;
 const meFaceHtml = v => { const f = v._me?.[0]; if (!f) return '<span class="meface">🙂</span>'; const src = f[0] === '~' ? avatarUrl(+f.slice(1)) : v._me[2] && /^data:image|^https?:/.test(v._me[2]) ? v._me[2] : ''; return `<span class="meface" style="--pc:${esc(v._me[1] || '#232a5c')}">${src ? `<img alt="" src="${esc(src)}">` : esc(f)}</span>`; };
 let reportOpen = false, reportSent = false, joinTracked = false, gameNow = null;
 watchErrors('phone', () => gameNow);
-function render(v) {
+function render(v) { render0(v); afterRender(); }
+function render0(v) {
   gameNow = v && typeof v.game === 'string' && known(v.game) ? v.game : gameNow;
   if (v) teamRoom(!!v._team);
   sideButton(v);
@@ -176,23 +177,23 @@ function render(v) {
     wireTeams();
     const r = app.querySelector('#rdy'); if (r) r.onclick = () => { r.disabled = true; send({ type: '_ready' }); };
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));
-    document.getElementById('helpbtn')?.remove();
+    helpOpen = null;
     return;
   }
   if (v.phase === 'lobby') {
     document.getElementById('leavefab')?.remove();   // the lobby has its own Leave button
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
       ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${NO_TV.filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
+      ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">👋 Wave</button></div>` : ''}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
-      ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">👋 Wave</button></div>` : ''}
       ${v.faces && faceOpen ? `<div class="facesheet"><div class="facepick"><div class="fshead"><b>Pick your character</b><button class="btn small" id="facedone" type="button">Done</button></div><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button></div></div>` : ''}
       ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}` : ''}
       ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
-      ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>Start the game</button></div>` : ''}
       <button class="btn ghost" id="leave">Leave room</button>
-      ${reportOpen ? `<form id="rep" class="audask"><p class="muted">What went wrong? Please don't include names or anything private.</p><textarea id="rept" maxlength="400" rows="3" placeholder="The timer froze on the second question…"></textarea><button class="btn ghost" type="submit">Send report</button></form>` : `<button class="linkbtn" id="repopen">${reportSent ? 'Thanks, report sent. Report something else' : 'Report a problem'}</button>`}</div>`;
+      ${reportOpen ? `<form id="rep" class="audask"><p class="muted">What went wrong? Please don't include names or anything private.</p><textarea id="rept" maxlength="400" rows="3" placeholder="The timer froze on the second question…"></textarea><button class="btn ghost" type="submit">Send report</button></form>` : `<button class="linkbtn" id="repopen">${reportSent ? 'Thanks, report sent. Report something else' : 'Report a problem'}</button>`}
+      ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>🎮 Start the game</button></div>` : ''}</div>`;
     app.querySelector('#leave').onclick = leave;
     const ro = app.querySelector('#repopen'); if (ro) ro.onclick = () => { reportOpen = true; render(v); };
     const rf = app.querySelector('#rep'); if (rf) rf.onsubmit = e => { e.preventDefault(); const t = rf.querySelector('#rept').value.trim(); if (t.length < 4) return; track('report', { label: t, g: v._gameId || undefined, page: 'phone' }); reportOpen = false; reportSent = true; render(v); };
@@ -373,7 +374,9 @@ function typingCheck() {
   const box = document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea');
   const up = !!box && h < tallest - 120;
   if (up && !document.body.classList.contains('typing')) setTimeout(() => (document.activeElement?.closest?.('form') || document.activeElement)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 200);
+  const was = document.body.classList.contains('typing');
   document.body.classList.toggle('typing', up);
+  if (was !== up) try { fitReach(); } catch {}
 }
 window.visualViewport?.addEventListener('resize', typingCheck);
 addEventListener('resize', typingCheck);
@@ -400,9 +403,15 @@ function polish(v, wrap, isNew) {
   // One line, and none at all while the host is still talking (the "Listen to the host" bar says it): two stacked
   // bars pushed every game's buttons down a screen (sweep, 1 Dec).
   if (v.phase !== 'over' && v.phase !== 'spectate' && !v._listen) {
-    const bar = document.createElement('div'), now = help?.now && help.now !== 'Do the step below.' ? help.now : '';
-    bar.className = 'actbar ' + (go ? 'go' : 'wait');
-    bar.innerHTML = `<b>${go ? '👉 Your move' : '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
+    const bar = document.createElement('div');
+    let now = help?.now && help.now !== 'Do the step below.' ? help.now : '';
+    // One message per screen (phone review, 5 Dec): the bar's second line goes when the screen already says the same
+    // thing, and a screen whose own heading says "Watch the TV" gets the calm bar even if something can be tapped.
+    const words = t => new Set(String(t || '').toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(w => w.length > 3));
+    if (now) { const mine = words(now); for (const e of wrap.querySelectorAll(':scope > h2, :scope > p, :scope > .say')) { const w = words(e.textContent); let n = 0; mine.forEach(x => { if (w.has(x)) n++; }); if (mine.size && n >= 3 && n / mine.size >= 0.4) { now = ''; break; } } }
+    const soft = go && /^\s*watch the tv/i.test(wrap.querySelector(':scope > h2')?.textContent || '');
+    bar.className = 'actbar ' + (go && !soft ? 'go' : 'wait');
+    bar.innerHTML = `<b>${go && !soft ? '👉 Your move' : '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
     wrap.prepend(bar);
     // Nothing to tap: show where you stand and let you cheer, instead of an empty screen.
     if (!go) {
@@ -627,20 +636,22 @@ function flagButton(v) {
   };
 }
 // "How to play" is one tap away on every screen, and opens by itself the first time someone plays a game.
+let helpOpen = null;
 function helpButton(v, help, isNew) {
-  let btn = document.getElementById('helpbtn');
-  if (!v.game || !v._how) { btn?.remove(); return; }
-  if (!btn) { btn = Object.assign(document.createElement('button'), { id: 'helpbtn', textContent: '❓ How to play' }); document.body.append(btn); }
+  // No floating button (phone review, 5 Dec): it sat on top of the last button on full screens. It is the first
+  // thing in the ⋯ menu instead, and still opens by itself the first time a phone plays a game.
+  document.getElementById('helpbtn')?.remove();
+  if (!v.game || !v._how) { helpOpen = null; return; }
   const open = () => {
     document.getElementById('helpsheet')?.remove();
     const sh = document.createElement('div'); sh.id = 'helpsheet';
-    sh.innerHTML = `<div class="hs"><h2>${esc(v._name || 'How to play')}</h2>${help?.role ? `<button class="hsrole hid" id="hsrole"><span class="cover">🤫 Tap to show your secret role tips (hide your screen first)</span><span class="secret">${esc(help.role)}${help.goal ? `<br><br>🎯 ${esc(help.goal)}` : ''}</span></button>` : ''}<h3>How a round goes</h3><ol>${(help?.steps || v._how).map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="muted">Your phone always shows a bar at the top: <b>👉 Your move</b> means tap something now. <b>📺 Watch the TV</b> means wait.</p><button class="btn" id="hsok">Got it</button></div>`;
+    sh.innerHTML = `<div class="hs"><h2>${esc(v._name || 'How to play')}</h2>${help?.role ? `<button class="hsrole hid" id="hsrole"><span class="cover">🤫 Tap to show your secret role tips (hide your screen first)</span><span class="secret">${esc(help.role)}${help.goal ? `<br><br>🎯 ${esc(help.goal)}` : ''}</span></button>` : ''}<h3>How a round goes</h3><ol>${(help?.steps || v._how).map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="muted">Your phone always shows a bar at the top: <b>👉 Your move</b> means tap something now. <b>📺 Watch the TV</b> means wait. These steps are always under <b>⋯</b>, top left.</p><button class="btn" id="hsok">Got it</button></div>`;
     document.body.append(sh);
     sh.querySelector('#hsok').onclick = () => sh.remove();
     const hr = sh.querySelector('#hsrole'); if (hr) hr.onclick = () => hr.classList.toggle('hid');
     sh.onclick = e => { if (e.target === sh) sh.remove(); };
   };
-  btn.onclick = open;
+  helpOpen = open;
   const key = 'pg-seen-' + v.game;
   if (isNew && !localStore.get(key) && (!params.has('local') || params.has('help'))) { localStore.set(key, 1); open(); }   // automated tests skip the pop-up unless they ask for it
 }
@@ -667,10 +678,53 @@ addEventListener('message', e => {
 });
 // A way out from any screen (Tom, 1 Dec: stuck in his own TV's party, wanting to join another): a small ⋯ button,
 // top left, opens "Leave this party"; the second tap leaves and goes back to the join screen.
+// Phone design rules, the same on every game screen (phone review, 5 Dec; DESIGN.md "Phone screens"):
+//  1. The card fills the screen. What you read is at the top; what you tap is at the bottom, in thumb reach.
+//     A gap opens above the first thing that can be tapped (or a map grows to fill the room).
+//  2. Nothing floats over the game. Host and tester buttons sit in a bar of their own at the bottom; other phones
+//     have no bar. How to play is in the ⋯ menu.
+const REACH = 'button, input, textarea, select, canvas, details, a[href], [data-pad], svg.pad, [data-id], [role=button], .idle';
+let reachRO = null, reachRaf = 0;
+function fitReach() {
+  const panel = app.firstElementChild, inGame = document.body.classList.contains('ingame') && panel?.classList.contains('panel');
+  let gap = panel?.querySelector(':scope > .reachgap');
+  if (!inGame) { gap?.remove(); return; }
+  const grow = panel.querySelector('.pdpad, [data-grow]');
+  if (grow) { gap?.remove(); gap = null; }
+  else {
+    const anchor = [...panel.children].find(c => !c.matches('.actbar, .listenbar, .reachgap, .myplace') && (c.matches(REACH) || c.querySelector(REACH))) || null;
+    if (!gap) { gap = document.createElement('div'); gap.className = 'reachgap'; gap.setAttribute('aria-hidden', 'true'); }
+    if (gap.parentElement !== panel || gap.nextElementSibling !== anchor) panel.insertBefore(gap, anchor);
+  }
+  if (gap) gap.style.height = '0px'; if (grow) grow.style.height = '';
+  if (document.body.classList.contains('typing')) return;   // keyboard up: the screen stays compact
+  const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
+  if (extra > 12) {
+    const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };
+    const base = grow ? grow.getBoundingClientRect().height : 0;
+    set(base + extra);
+    const over = document.documentElement.scrollHeight - innerHeight;   // anything under the card (a margin) must not make the page scroll
+    if (over > 0) set(base + extra - over - 1);
+  }
+  if (!reachRO && 'ResizeObserver' in window) reachRO = new ResizeObserver(() => { cancelAnimationFrame(reachRaf); reachRaf = requestAnimationFrame(fitReach); });
+  if (reachRO) { reachRO.disconnect(); reachRO.observe(panel); }
+}
+function afterRender() {
+  const b = document.body;
+  const bar = ['hostfab', 'flagbtn', 'sidebtn'].some(id => document.getElementById(id)?.getClientRects().length);
+  b.classList.toggle('hasbar', bar);
+  let hb0 = document.getElementById('hostbar');   // the strip the host's and testers' buttons sit on, so nothing scrolls under them half-covered
+  if (bar && !hb0) { hb0 = document.createElement('div'); hb0.id = 'hostbar'; hb0.setAttribute('aria-hidden', 'true'); b.append(hb0); } else if (!bar) hb0?.remove();
+  const lf = document.getElementById('leavefab'), hb = lf?.querySelector('#lfhelp');
+  if (hb) { hb.hidden = !helpOpen; hb.onclick = () => { lf.classList.remove('open'); helpOpen?.(); }; }
+  fitReach();
+}
+addEventListener('resize', () => setTimeout(fitReach, 60));
+window.visualViewport?.addEventListener('resize', () => setTimeout(fitReach, 60));
 function leaveFab() {
   if (document.getElementById('leavefab')) return;
   const f = document.createElement('div'); f.id = 'leavefab';
-  f.innerHTML = `<button class="lfbtn" aria-label="Menu">⋯</button><div class="lfmenu"><p class="muted small">Room <b>${esc(code || store.get('pg-code') || '')}</b></p><button class="btn ghost small" id="lfleave">🚪 Leave this party</button></div>`;
+  f.innerHTML = `<button class="lfbtn" aria-label="Menu">⋯</button><div class="lfmenu"><button class="btn ghost small" id="lfhelp" hidden>❓ How to play</button><p class="muted small">Room <b>${esc(code || store.get('pg-code') || '')}</b></p><button class="btn ghost small" id="lfleave">🚪 Leave this party</button></div>`;
   document.body.append(f);
   f.querySelector('.lfbtn').onclick = () => f.classList.toggle('open');
   const b = f.querySelector('#lfleave');
