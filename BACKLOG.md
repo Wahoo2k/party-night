@@ -2758,3 +2758,8 @@ Measured first (bots, six players, standard length, 40 games each, recorded line
   Crew) measured 44–59 when run again alone, so no new slow screen. Report with the design choices for Tom and minutes
   per game at three room sizes: project doc `claude/15-play-through-2026-12-06.md`. Not checked: a real TV, a real
   phone, sound.
+
+## 2026-12-06 · Light It Up: the host says "Time for Last Light!" (Tom, 11:58: "correct - record")
+The bet line was "The final round! First, make your bet…"; its first sentence is now "Time for Last Light!", to match
+the name on screen. One new clip, recorded with one Trivia answer another session had left ("The answer was Tango."):
+41 characters. The shared "Final round!" remarks other games use are unchanged.

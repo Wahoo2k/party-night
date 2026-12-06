@@ -360,7 +360,7 @@ const BONUS_LINES = ['Bonus tile! A thousand a letter.', 'Bonus! Every letter is
 const RIGHT_LINES = ['Got it!', 'Nailed it!', 'That is right!', 'Yes! Right on.'], WRONG_LINES = ['Not this time.', 'Ooh. No.', 'So close.', 'Afraid not.'];
 export function narration(s) {
   if (s.phase === 'solving') return pick(SOLVING_LINES, s);
-  if (s.phase === 'finalBet') return 'The final round! First, make your bet, before you see the puzzle.';
+  if (s.phase === 'finalBet') return 'Time for Last Light! First, make your bet, before you see the puzzle.';   // was "The final round!" (6 Dec, Tom: match the name on screen)
   if (s.phase === 'finalSolve') return 'Here is the puzzle. The board lights itself, one letter at a time. Lock in your answer when you dare. The sooner you do, the more your bet pays.';
   if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = pick(d.right ? RIGHT_LINES : WRONG_LINES, s); return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return s.missed.out ? "Time's up! It's still anyone's puzzle." : "Not quite! It's still anyone's puzzle.";
