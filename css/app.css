@@ -5256,3 +5256,8 @@ body.phone .lltabs .chip{min-height:44px}
 /* The bar's own empty box (the gaps round its buttons) no longer takes clicks meant for what is under it. */
 #vetobar{pointer-events:none}
 body:not(.quiet) #vetobar>*,body.phone #vetobar>*,body:not(.onstage) #vetobar>*{pointer-events:auto}
+/* "Final scores" with a full room: columns instead of one list that ran off the screen. */
+.finalcount.many .fcrows{grid-template-columns:repeat(var(--fcc,2),minmax(0,1fr));grid-template-rows:repeat(var(--fcn,6),auto);grid-auto-flow:column;gap:6px 18px;min-width:min(94vw,1500px)}
+.finalcount.many .fcrow{font-size:clamp(15px,calc(1.5*var(--vw,1vw)),28px);padding:5px 12px;gap:10px;border-radius:12px}
+.finalcount.many .fcrow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.finalcount.many{gap:10px}

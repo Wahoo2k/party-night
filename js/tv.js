@@ -231,7 +231,9 @@ function finalCount() {
   const rows = list.map(r => ({ ...r, from: preOver[r.name] ?? r.score }));
   if (rows.every(r => r.from === r.score)) return 0;
   const faceOf = n => host.players.find(p => p.name === n)?.face;
-  const el = document.createElement('div'); el.className = 'finalcount';
+  // A full room doesn't fit in one column (play-through, 6 Dec: ten players ran off the top and bottom): two or three columns, read downwards.
+  const cols = rows.length > 12 ? 3 : rows.length > 6 ? 2 : 1;
+  const el = document.createElement('div'); el.className = 'finalcount' + (cols > 1 ? ' many' : ''); el.style.setProperty('--fcn', Math.ceil(rows.length / cols)); el.style.setProperty('--fcc', cols);
   el.innerHTML = `<h2>Final scores</h2><div class="fcrows">${rows.map(r => { const f = faceOf(r.name), d = r.score - r.from; return `<div class="fcrow ${d ? 'moved' : ''}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', d > 0 ? 'wow' : 'happy')}</i><b>${esc(r.name)}</b><span data-from="${r.from}" data-to="${r.score}">${r.from.toLocaleString()}</span>${d ? `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()}</em>` : ''}</div>`; }).join('')}</div>`;
   document.body.append(el);
   const t0 = performance.now() + 500, dur = 1600;
