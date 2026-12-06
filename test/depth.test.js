@@ -13,7 +13,11 @@ const sizes = {
   'Pull It Off missions': [(await G('dares')).MISSIONS.length, 30],
   'Brain Teasers, word pictures': [R.PUZZLES.filter(p => p.k === 'rebus').length, 8],
   'Brain Teasers, say it out loud': [R.PUZZLES.filter(p => p.k === 'sound').length, 8],
-  'House Divided prompts': [(await G('split')).PROMPTS.length, 12],
+  'House Divided prompts': [(await G('split')).PROMPTS.length, 12 * 2.5],   // 25 games
+  'A to Boom, 50 games': [(await G('potato')).CATEGORIES.length, 4 * 5],
+  'Point Taken, 50 games': [(await G('debate')).TOPICS.length, 5 * 5],
+  'Doodle Bluff, 50 games': [(await G('doodle')).TITLES.length, 6 * 5],
+  'Noise Complaint, 25 games': [(await G('sound-bank')).PROMPTS.length, 12 * 2.5],
   "Don't Say It cards": [(await G('taboo')).CARDS.length, 30],
   'Noise Complaint situations': [(await G('sound-bank')).PROMPTS.length, 12],
   'Mind Meld scales': [(await G('meld')).SCALES.length, 6],

@@ -2655,3 +2655,13 @@ Up, Show of Hands with the Room Meter round. Several scripts that only printed n
   already queued; leaving a restored game with `playnext:` uses that game's free try on an unlinked screen.
 - Checked: all 80 tests; the seat screen drawn and measured in a browser at the TV's size with the TV app's settings;
   Fact or Fib's frame rate by phase on a slowed computer. Not checked: either fix on the real TV; anything by ear.
+
+## 6 Dec 2026, about 08:30: deeper lists that need no recording (Tom: "focus on the ones that don't request additional narration… boost those above industry standards. Would 50 be crazy?")
+Reading taken: 50 games where a game draws only a few items; 25 where it draws a dozen; the big card deck to about 18. All at six players, standard length.
+- **50 games' worth**: A to Boom categories 47 → 248; Point Taken topics 60 → 251; Doodle Bluff titles 100 → 306.
+- **25 games' worth**: House Divided prompts 125 → 300 (every new one ends in a question the host already has a clip for); Noise Complaint situations 150 → 300.
+- **About 18 games**: Don't Say It cards 304 → 528.
+- The TV's memory raised to match (`SEEN_CAP`: split, potato, debate, doodle, sound; also rebus, dares and trivia for last night's second pass). test/depth.test.js checks the new sizes.
+- **No new lines to record**: the recording list was rebuilt after the changes; none of the new content appears in it. The count still to record is 667, about 20,800 credits, unchanged from last night and still waiting on Tom.
+- Not grown: Picture Charades (10 games each deck), Pull It Off (10 nights), Letter Lists (by design), Silly Story (30 stories, 15 games; each is a hand-written story), Sketch Telephone and Salad Bowl (players write their own).
+- Checked: all 80 tests. Not checked: in a browser, on a TV or phone. Bots have no ready answers for the new A to Boom categories (they pass), which only matters in testing and the website demo.

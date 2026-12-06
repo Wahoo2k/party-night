@@ -1932,9 +1932,9 @@ setInterval(() => {
 // (measured 30 Nov; games not listed keep 30).
 // 5 Dec: raised with the bigger lists, and games that kept only the default 30 now have their own number: each is the
 // list's size less what one long game with a full room draws, so nothing returns until nearly the whole list has been seen.
-const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 44, crew: 250, story: 24, imposter: 70, bluff: 110, whosaid: 62, trivia: 70, spin: 120, crowd: 68, funny: 340,
-  deepcut: 70, estimate: 80, tower: 42, split: 95, dares: 130, charades: 170, quick: 100, rebus: 200, faker: 90, potato: 40, trapdoor: 200, debate: 50, bracket: 66,
-  haunted: 76, hunt: 80, meld: 76, agents: 230, sound: 120, letters: 72, doodle: 85 };
+const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 44, crew: 250, story: 24, imposter: 70, bluff: 110, whosaid: 62, trivia: 110, spin: 120, crowd: 68, funny: 340,
+  deepcut: 70, estimate: 80, tower: 42, split: 270, dares: 240, charades: 170, quick: 100, rebus: 330, faker: 90, potato: 240, trapdoor: 200, debate: 240, bracket: 66,
+  haunted: 76, hunt: 80, meld: 76, agents: 230, sound: 270, letters: 72, doodle: 290 };
 // Which parts of a game's state say what this TV has already shown (Tom, 30 Nov: no repeat questions in any game).
 const SEEN_UNION = /^(used([A-Z]\w*)?|seen|seenIdx)$/, SEEN_LAST = /^(deck|kdeck|decks)$/;
 const seenKeep = () => SEEN_CAP[host.gameId] || 30;

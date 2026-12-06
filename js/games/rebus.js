@@ -155,7 +155,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const byKind = {}; shuffle(pool, rnd).forEach(i => (byKind[PUZZLES[i].k] = byKind[PUZZLES[i].k] || []).push(i));
   const kinds = shuffle(Object.keys(byKind), rnd), list = [];
   for (let k = 0; list.length < n && kinds.some(x => byKind[x].length); k++) { const pile = byKind[kinds[k % kinds.length]]; if (pile.length) list.push(pile.pop()); }
-  const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-200) };
+  const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-330) };
   s.seen.push(...s.list);
   s.players.forEach(p => (s.scores[p.pid] = 0));
   twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it' });

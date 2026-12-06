@@ -89,7 +89,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     bet: 0,
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
-    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-70),
+    usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-110),
     deadline: Date.now() + TIMES.pick,
     kids: Array.isArray(opts?.kids) ? opts.kids.slice(0, 20) : [],
     eventId: 0, lastEvent: null,
