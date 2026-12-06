@@ -86,11 +86,12 @@ async function signedInNow() {
       <div class="plan toppick"><h3>Party Pass</h3><div class="price">${money(PRICES.passYearFirst)} <small>first year</small></div><p class="fine">Every game, plus new ones the day they arrive. Launch offer: then ${money(PRICES.passYear)} a year. Cancel any time.</p>
         <div class="cta">${buy('pass_year', 'Get the pass', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${me.pass || closed ? '' : buy('pass_night', `Weekend pass ${money(PRICES.passNight)}`)}</div>
         <p class="fine">Weekend pass: every game for ${NIGHT_DAYS} days, one payment, no renewal.</p></div>
-      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One-time. All ${PACKS.length} packs, yours to keep.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
+      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One payment, no subscription. All ${PACKS.length} packs.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
     </div>
     <h2 class="h">Or one pack at a time</h2>
     <div class="packs">${PACKS.map(p => `<div class="pack ${want === p.id ? 'want' : ''}"><div><h3>${esc(p.name)}</h3><p class="fine">${esc(p.blurb)} ${p.games.length} games.</p></div>
       <div class="cta"><b class="price" style="font-size:28px">${money(PRICES.pack)}</b>${buy(p.id, 'Buy', has(p.id) || closed, has(p.id) ? 'Owned' : 'Coming soon')}<a class="btn ghost small" href="games.html?pack=${p.id}">See games</a></div></div>`).join('')}</div>
+    <p class="fine" style="margin-top:14px">A pack or the bundle is a license to play on your account. The games need our online service; we promise it for at least three years from the day you buy. <a href="terms.html">Terms</a>.</p>
     </div><h2 class="h">Have a gift code?</h2>
     <form class="card" id="gift"><label for="gc">Type the code you were given. No card needed.</label>
       <input id="gc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="PARTY-XXXX-XXXX" required>

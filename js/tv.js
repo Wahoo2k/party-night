@@ -2350,8 +2350,8 @@ function renderLobby() {
       <section class="panel unlockinfo"><div class="unlockhead"><span class="unlockart">${art(host.gameId, ICONS[host.gameId])}</span>
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
-          ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, yours to keep</span></div>
-          <div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${PACKS.length} packs, yours to keep</span></div>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
+          ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, one payment</span></div>
+          <div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${PACKS.length} packs, one payment</span></div>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
           <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
           <div><b>${money(PRICES.passYearFirst)}<small> first year</small></b><span>Party Pass: every game, plus new ones (then ${money(PRICES.passYear)}/year)</span></div>
         </div>

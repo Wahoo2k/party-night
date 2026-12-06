@@ -2676,3 +2676,12 @@ Reading taken: 50 games where a game draws only a few items; 25 where it draws a
   games), Long (House Divided, Fill in the Funny, Trivia, Spin & Solve) and the side game behind Fact or Fib: all to
   the end, no errors. Notes for Tom, not changed: Spin & Solve on Long ran 28 minutes with five; Game length Short
   changes nothing in about 20 games. The play-through tool's `SIDE=1` now adds the players first.
+
+## 6 Dec 2026, about 09:15: a service promise instead of "yours to keep" (Tom: "Lets go with your recommendations here")
+Tom asked how long he must host a game someone bought. Decision: packs and the bundle carry a written promise of at least three years of the online service from the day of purchase, and 90 days' notice before any shutdown (was 30).
+- **Terms** (`site/terms.html`, dated 6 Dec): a pack or the bundle is a license to play on the account; the games need our online service; three years at least from purchase. Closing: 90 days' notice on the site and by email, selling and pass renewals stop at the notice, and a pack bought less than three years before is kept playable another way or refunded.
+- **Pricing page, account page, TV lock screen**: "Yours to keep" is gone. Pricing and account say "One payment. No subscription." with a line next to the buy buttons about the license, the online service and the three years; the lock screen says "one payment".
+- **FAQ**: new question "What if Couch Commotion ever closes?".
+- End-of-life plan and running costs: project doc `claude/17-service-promise-2026-12-06.md`.
+- Not a lawyer: the license wording, the three-year promise, the refund-or-keep-playable line and what a Party Pass holder gets if we close mid-year go on the attorney list.
+- Checked: all 80 tests (test/topspot.test.js fails about one run in three with or without this change; not looked into). Not checked: the pages drawn in a browser, the lock screen on a TV.
