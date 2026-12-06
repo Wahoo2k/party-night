@@ -2736,3 +2736,6 @@ Measured first (bots, six players, standard length, 40 games each, recorded line
 - **To record (waiting on Tom): 159 clips, about 3,000 characters** (host 69 lines, 1,275 characters; night narrator 90 lines, 1,696). The list is in `audio/record-list.csv` (rows not marked recorded).
 - The recording-list tool now lists every shared line whether or not a bot game drew it. New test `test/say.test.js`.
 - Checked: all 81 unit tests; the repeat measurement run again after the change. Not checked: in a browser, on a TV or phone, by ear; the scripted browser tests were not run (none asserts a changed line as far as a search of `test/` shows).
+
+## 6 Dec 2026, 10:05: shared host lines recorded (Tom: "Yes - proceed", 09:51)
+152 clips, 2,744 credits, none failed: the 28 new shared game-moment lines, the games' own new wordings, one kids' line and the night narrator's 90 new banter sentences. Every shared line (95 of 95) and every night banter line (81 of 81) now has a clip; nothing is left on the recording list. The shared-lines change and the clips are live (say.js and two of the new clip ids seen on couchcommotion.com). Not heard by ear; not seen on a TV.
