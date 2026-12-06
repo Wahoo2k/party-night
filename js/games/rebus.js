@@ -176,7 +176,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'solve' || a.type !== 'guess' || s.scores[pid] === undefined || s.solved.includes(pid) || twFrozen(s, pid, now)) return s;
   s.tries[pid] = (s.tries[pid] || 0) + 1;
   if (isRight(P(s), a.text)) {
-    const left = Math.max(0, s.deadline - now) / TIMES.solve;
+    const left = Math.min(1, Math.max(0, s.deadline - now) / TIMES.solve);   // capped: Relaxed or Timers Off stretch the deadline
     const pts = Math.round((400 + 600 * left) / 10) * 10 + (s.solved.length === 0 ? 200 : 0);
     if (!s.solved.length) s.fastFirst = left > 0.82;   // solved in the first few seconds: the host teases them (2 Dec, Tom)
     s.solved.push(pid); s.gained[pid] = pts; s.scores[pid] += pts; s.eventId = (s.eventId || 0) + 1;

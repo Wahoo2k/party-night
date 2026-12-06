@@ -21,6 +21,7 @@ const tbar = Object.assign(document.createElement('div'), { id: 'tbar', hidden: 
 tbar.innerHTML = '<span></span>';
 document.body.append(tbar);
 
+let held = '';
 let room = null, got = 0, lastNow = 0, offset = 0, deadline = 0, paused = false, barOn = false, barFor = 0, barTotal = 1, gameId = '', cer = null, beat = null;
 
 function flash(kind, inner) {
@@ -71,6 +72,9 @@ function onMessage(m) {
   document.body.dataset.theme = String(m.theme || '').replace(/[^a-z]/g, '');
   document.body.dataset.game = gameId = String(m.game || '').replace(/[^a-z]/g, '');
   deadline = +m.deadline || 0; paused = !!m.paused; barOn = !!m.bar;
+  // While the TV's clock stands still (the host is explaining, or the game is paused) this one shows the same time
+  // and waits too; it used to keep counting down and ran several seconds ahead of the TV.
+  held = typeof m.hold === 'string' && /^\d+:\d\d$/.test(m.hold) ? m.hold : '';
   statusEl.textContent = `${m.status || ''} · remote screen`;
   if (!gameId) ceremonyOff();
   stageFit(app, document.body.classList.contains('onstage'));
@@ -81,12 +85,13 @@ function onMessage(m) {
 function tick() {
   const now = Date.now() + offset, left = deadline - now;
   const clock = app.querySelector('.clock');
-  if (clock && deadline) {
+  if (clock && held) clock.textContent = held;
+  else if (clock && deadline) {
     const s = Math.max(0, Math.ceil(left / 1000));
     clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     clock.classList.toggle('hurry', s <= 10);
   }
-  const live = barOn && !paused && left > 0 && !!clock;
+  const live = barOn && !paused && !held && left > 0 && !!clock;
   tbar.hidden = !live;
   if (!live) { barFor = 0; stopBed(); }
   else {
@@ -108,6 +113,14 @@ async function connect() {
   clearInterval(beat);
   let n = 0;
   beat = setInterval(() => { n++; if (!got || n % 4 === 0) ping(); }, 2000);
+  // A mistyped code used to sit on "Finding room…" for good. After a few seconds say so and offer the way back; it
+  // keeps trying meanwhile, in case the TV page was just slow to open.
+  const mine = room;
+  setTimeout(() => {
+    if (got || room !== mine || !app.querySelector('.wjoin')) return;
+    app.innerHTML = `<div class="panel wjoin"><h2>No answer from ${esc(code)}</h2><p class="say">Check the code on the host's TV and that their game is open. Still trying…</p><button class="btn" id="wback">Change code</button></div>`;
+    app.querySelector('#wback').onclick = () => { clearInterval(beat); try { room?.close(); } catch {} room = null; statusEl.textContent = ''; form(); };
+  }, 6000);
 }
 
 function form(err = '') {

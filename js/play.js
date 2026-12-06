@@ -36,6 +36,14 @@ let heard = 0;
 let hello = null;
 let myFace = null;
 
+// The host is still explaining: the card says so, and its controls wait.
+function listenMark(wrap) {
+  wrap.classList.add('listening');
+  if (!wrap.querySelector('.listenbar')) wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… your turn starts when he’s done.</p>');
+  wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true));
+  // A game that fills its card a moment later (Pin Drop loads its map first) wipes the notice: put it back.
+  if (!wrap._listenWatch) { wrap._listenWatch = new MutationObserver(() => { if (wrap.classList.contains('listening') && !wrap.querySelector('.listenbar')) listenMark(wrap); }); wrap._listenWatch.observe(wrap, { childList: true }); }
+}
 function joinForm(err = '', hosting = params.has('host') && !code) {
   app.innerHTML = `<form class="panel ${hosting ? 'hosting' : ''}" id="f">
     <h2>${hosting ? 'Host a game on this phone' : 'Join the game'}</h2>
@@ -155,7 +163,7 @@ function render0(v) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
   if (key !== lastPhaseSeen) { lastPhaseSeen = key; if (v.alive && ['roles', 'night', 'vote'].includes(v.phase)) buzz([80, 60, 80]); }
   if (v.phase === 'audience') {
-    app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
+    app.innerHTML = `<div class="panel"><h2>You're in the audience</h2><p class="say">${v.over ? `${esc(v.game)} just finished.` : v.playing ? `A game of ${esc(v.game)} is in progress.` : 'The room is full.'} You'll get a seat in the next game${v.ask ? ', and you can play along now' : ''}.</p>
       ${v.ask ? `<div class="audask"><p class="muted">Audience vote</p><p class="tq small">${esc(v.ask.q)}</p>${v.ask.options.map(o => `<button class="btn ${v.ask.picked === o.v ? '' : 'ghost'} ${v.ask.right === o.v ? 'audright' : ''}" data-aud="${esc(o.v)}" ${v.ask.closed ? 'disabled' : ''}>${v.ask.right === o.v ? '✓ ' : ''}${esc(o.label)}</button>`).join('')}${v.ask.note ? `<p class="say center">${esc(v.ask.note)}</p>` : ''}</div>` : ''}
       ${v.players.length ? `<p class="muted">Who are you rooting for? Your cheers rise from them on the TV.</p><div class="audfan">${v.players.map(n => `<button class="btn ${v.fan === n ? '' : 'ghost'}" data-fan="${esc(n)}">${v.fan === n ? '💖 ' : ''}${esc(n)}</button>`).join('')}</div>` : ''}
       <p class="muted">Cheer them on! Your reactions float across the TV.</p>
@@ -183,7 +191,7 @@ function render0(v) {
   if (v.phase === 'lobby') {
     document.getElementById('leavefab')?.remove();   // the lobby has its own Leave button
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
-      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${NO_TV.filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
+      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${(v._picks || NO_TV).filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
       ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">👋 Wave</button></div>` : ''}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
@@ -227,7 +235,9 @@ function render0(v) {
     return;
   }
   // A game can keep its screen as it is (Spin & Solve keeps the solver's typing box, so the keyboard stays up).
-  { const G0 = loaded(v.game); if (G0?.patchPhone && app.firstElementChild?.classList.contains('panel') && G0.patchPhone(v, app.firstElementChild, send)) { phoneClock(v); return; } }
+  // (5 Dec: not across the end of "listen first". A kept screen stayed marked as listening, so Pin Drop's Lock button
+  // and twists stayed hidden for the whole first question; and a patch that redraws the top put the notice back.)
+  { const G0 = loaded(v.game), p0 = app.firstElementChild; if (G0?.patchPhone && p0?.classList.contains('panel') && p0.classList.contains('listening') === !!v._listen && G0.patchPhone(v, p0, send)) { if (v._listen) listenMark(p0); phoneClock(v); return; } }
   // Typing survives a redraw (2 Dec, Tom: someone played Double down and his half-typed answer was wiped): text in a
   // box is put back into the same box after the screen is drawn again, if it's still the same question.
   const typed = keepTyping(v), seenSig = sameStepAs(v) ? sigsOf(app) : null;
@@ -249,7 +259,7 @@ function render0(v) {
   // A funny moment on the TV can be sent to friends as a picture.
   if (v._next) nextPanel(v, wrap);
   // The host is still explaining the rules on the TV: buttons wait until he's done (js/tv.js openHold).
-  if (v._listen) { wrap.classList.add('listening'); wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… your turn starts when he’s done.</p>'); wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true)); }
+  if (v._listen) listenMark(wrap);
   // Hold to reveal (5 Dec): this phone was picked to turn over the big card on the TV.
   if (v._revealHold) {
     const h = document.createElement('div'); h.className = 'holdreveal';
@@ -746,6 +756,7 @@ function leave() {
   try { const u = new URL(location.href); if (u.searchParams.has('code')) { u.searchParams.delete('code'); history.replaceState(null, '', u); } } catch {}
   room = null;
   lastView = '';
+  statusEl.textContent = ''; delete statusEl.dataset.s;   // the old room's "name · code" chip stayed over the join form
   joinForm();
 }
 
@@ -805,7 +816,7 @@ async function join() {
     if (heard || !room) return;
     app.innerHTML = `<div class="panel"><h2>No answer from ${esc(code)}</h2><p class="say">Check the code on the TV and that the TV page is open. Still trying…</p><button class="btn" id="back">Change code</button></div>`;
     app.querySelector('#back').onclick = leave;
-  }, 12000);
+  }, 6000);
 }
 
 // A phone that was hosting picks its game back up after a reload (the game itself is saved on this phone).

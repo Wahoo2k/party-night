@@ -13,7 +13,7 @@ await me.goto(base + 'play.html?local=1'); await me.fill('#code', code); await m
 await me.waitForSelector("text=You're in");
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
 await tv.click('[data-game=bingo]'); await tv.click('[data-host=start]');
-await tv.waitForSelector('[data-host=numbers]'); await tv.click('[data-host=numbers]');
+// Numbers or Pictures is a lobby option now ("Cards", 5 Dec); Numbers is the default, so the game starts straight away.
 await tv.click('[data-host=fast]').catch(() => {});
 await me.waitForSelector('.bcard');
 await me.click('#auto');

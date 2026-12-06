@@ -10,6 +10,7 @@ export const meta = {
   name: 'Memory Match',
   min: 1,
   max: 8,
+  mins: 5,
   blurb: 'Look, remember, then everyone races to find the animal pairs on their own phone. All pictures!',
   kids: true,
 };

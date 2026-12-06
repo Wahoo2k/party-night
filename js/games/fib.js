@@ -53,7 +53,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'ask' && twAct(s, pid, a, s.picks[pid] !== undefined)) return s;
   if (twFrozen(s, pid, now)) return s;
   if (!a || s.phase !== 'ask' || a.type !== 'pick' || typeof a.v !== 'boolean' || !s.players.some(p => p.pid === pid) || s.picks[pid] !== undefined) return s;
-  s.picks[pid] = a.v; (s.pickLeft ||= {})[pid] = Math.max(0, (s.deadline || now) - now) / TIMES.ask;   // for the speed bonus
+  s.picks[pid] = a.v; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.ask);   // for the speed bonus
   if (s.players.every(p => s.picks[p.pid] !== undefined)) reveal(s, now);
   return s;
 }
@@ -162,7 +162,7 @@ export function renderPhone(v, el, send) {
 }
 
 // The audience answers along and keeps its own count of right answers.
-export function audienceView(s, pid) { return s.phase === 'ask' || s.phase === 'reveal' ? audQuiz(s, 'f' + s.n, pid, STATEMENTS[s.q][0], ['Fact', 'Fib'], s.phase === 'ask') : null; }
+export function audienceView(s, pid) { return s.phase === 'ask' || s.phase === 'reveal' ? audQuiz(s, 'f' + s.n, pid, STATEMENTS[s.q][0], ['True', 'False'], s.phase === 'ask') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'f' + s.n, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'f' + s.n) : s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'f' + s.n) ? ` (${audCount(s, 'f' + s.n)} in)` : ''}` : ''; }
 

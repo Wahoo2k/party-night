@@ -55,6 +55,16 @@ console.log('phase', final.phase, 'winner', final.winner, '\n' + final.log.join(
 await tv.screenshot({ path: 'test/shot-tv-over.png' });
 await phones[2].screenshot({ path: 'test/shot-phone-over.png' });
 // TV refresh mid-lobby recovery: back to lobby, reload TV, phones still listed
-await tv.click('.endcard[data-host=lobby]'); await tv.reload(); await tv.waitForFunction(() => document.querySelectorAll('.jface').length === 6); await tv.click('[data-game=werewolf]');
-console.log('errors', errors);
-await browser.close();
+// The podium stays up until someone presses something (30 Nov); the end screen's cards are underneath it.
+const inGame = () => tv.evaluate(() => !!JSON.parse(localStorage.getItem('pg-host')).state);
+for (let i = 0; i < 30 && await inGame(); i++) {
+  await tv.evaluate(() => document.querySelector('.ceremony')?.click()); await tv.waitForTimeout(900);   // the end screen ignores presses for a moment after the podium closes
+  await tv.click('.endcard[data-host=lobby]', { timeout: 1000 }).catch(() => {}); await tv.waitForTimeout(600);
+}
+if (await inGame()) errors.push('"Back to the lobby" on the end screen did not leave the game');
+await tv.reload(); await tv.waitForSelector('.code');
+const back = await tv.waitForFunction(() => document.querySelectorAll('.jface').length === 6, null, { timeout: 15000 }).then(() => true, () => false);
+if (!back) errors.push('after the TV reloads in the lobby, six players should still be listed: ' + await tv.evaluate(() => document.querySelectorAll('.jface').length + ' faces | players ' + JSON.parse(localStorage.getItem('pg-host')).players.map(p => p.name + (p.away ? '*' : '')).join(',') + ' | ' + document.querySelector('#app').innerText.replace(/\s+/g, ' ').slice(0, 200)));
+const ok = final.phase === 'over' && !!final.winner && !errors.length;
+console.log(ok ? 'ok e2e' : 'FAIL e2e', 'errors', errors);
+await browser.close(); process.exit(ok ? 0 : 1);

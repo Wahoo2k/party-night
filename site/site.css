@@ -226,3 +226,6 @@ button.btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none}
 .cmp .us{background:#ffd16614;color:var(--ink)}
 .cmp thead .us{color:var(--gold)}
 .way a:not(.btn),.feat a:not(.btn),.note a:not(.btn),.faq a:not(.btn){color:var(--gold)}
+/* Account page: the "Best value" tag sat on top of the "Get everything" heading (5 Dec). */
+.h + .plans{margin-top:22px}
+@media (max-width:600px){.plans.two{row-gap:26px}}

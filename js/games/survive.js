@@ -84,7 +84,7 @@ function reveal(s, now) {
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'question' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] !== undefined) return s;
   const i = Number(a.i); if (!Number.isInteger(i) || i < 0 || i > 3) return s;
-  s.picks[pid] = i; (s.pickLeft ||= {})[pid] = Math.max(0, s.deadline - now) / TIMES.question;   // how much time was left, for the speed bonus
+  s.picks[pid] = i; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, s.deadline - now) / TIMES.question);   // how much time was left, for the speed bonus
   if (s.players.every(p => s.picks[p.pid] !== undefined)) reveal(s, now);
   return s;
 }

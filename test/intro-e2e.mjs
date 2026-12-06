@@ -11,6 +11,10 @@ const code = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host'))
 const join = async name => { const p = await ctx.newPage(); await p.setViewportSize({ width: 390, height: 780 }); p.on('pageerror', e => errors.push('phone ' + e.message)); await p.goto('http://localhost:8765/play.html?local=1'); await p.fill('#code', code); await p.fill('#name', name); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
 const a = await join('Ann'), c = await join('Cy');
 await tv.click('[data-game=werewolf]'); await tv.click('[data-host=start]');
+// Since 1 Dec a game with a walkthrough plays it first ("A quick look at how a round goes"); Skip leads to the rules.
+await tv.waitForSelector('.walkcard', { timeout: 8000 }).then(() => {}, () => errors.push('the walkthrough did not open before the rules'));
+ok(await tv.locator('[data-host=skipwalk]').count() === 1, 'the walkthrough can be skipped');
+await tv.click('[data-host=skipwalk]');
 await tv.waitForSelector('.intro');
 const st = () => tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); return { state: !!h.state, intro: !!h.intro }; });
 ok((await st()).intro && !(await st()).state, 'intro shows before the game starts');

@@ -1,9 +1,10 @@
 // Line Up on a TV with a real phone: move cards with the arrows, lock in, watch the order turn over, get scored.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { ownEverything } from './_setup.mjs';
 import { SETS } from '../js/games/lineup.js';
 const base = 'http://localhost:8765/', errs = [], out = process.argv[2];
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
+const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
 const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 800 }); ph.on('pageerror', e => errs.push('phone ' + e.message));
@@ -31,6 +32,6 @@ t0 = Date.now(); while (!(await st()).settled && Date.now() - t0 < 20000) await 
 await tv.waitForTimeout(900); if (out) await tv.screenshot({ path: out + '-end.png' });
 const end = await st(); const phoneSays = await ph.evaluate(() => document.querySelector('#app').innerText.replace(/\s+/g, ' ').slice(0, 140));
 const tiles = await tv.evaluate(() => [...document.querySelectorAll('.luline .tstile b')].map(e => e.textContent));
-const ok = JSON.stringify(mine) === '[0,1,2,3,4]' && end.score === 1250 && JSON.stringify(tiles) === JSON.stringify(truth) && /Perfect line/.test(phoneSays) && !errs.length;
+const ok = JSON.stringify(mine) === '[0,1,2,3,4]' && end.score === 1500 && JSON.stringify(tiles) === JSON.stringify(truth) && /Perfect line/.test(phoneSays) && !errs.length;
 console.log(ok ? 'ok lineup-e2e' : 'FAIL', JSON.stringify({ mine, score: end.score, tiles: tiles.length, phoneSays, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

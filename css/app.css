@@ -5235,3 +5235,24 @@ body.phone .lltabs .chip{min-height:44px}
    "Two Truths & a Lie", "Fact 1", "Place 2", "Now a body"). */
 .tcard.th-paper[class*=tg-] h2{color:#24434f}
 .tcard.th-sketch[class*=tg-] h2{color:#f08a4b}
+
+/* Short screens (the TV app draws at 960×540; 5 Dec): the lock screen and the "Link this screen" sheet ran past the
+   panel, cutting the pack name off the top and the Back / Close button off the bottom. */
+@media (max-height:620px){
+  .lobby.gather.unlock .unlockinfo{gap:7px}
+  .lobby.gather.unlock .unlockart{flex-basis:21%}
+  .lobby.gather.unlock .unlockways{gap:5px;margin:2px 0}
+  .lobby.gather.unlock .unlockways>div{padding:5px 14px}
+  .lobby.gather.unlock .unlockinfo .btn{padding-top:9px;padding-bottom:9px}
+  .linkbox{gap:7px;padding-top:16px;padding-bottom:16px}
+  .linkbox h2{margin:0;font-size:26px}
+  .linkbox .qr{width:min(30vh,300px)}
+  .linkbox p{margin:0}
+}
+
+/* Game over: the end screen's cards are the way on, so the host bar keeps only "Hide an answer". Pause and End game
+   sat on top of the last card ("All games") on some end screens when a mouse woke the bar (5 Dec). */
+#vetobar.over [data-host=pause],#vetobar.over [data-host=endgame]:not(.armed){display:none}
+/* The bar's own empty box (the gaps round its buttons) no longer takes clicks meant for what is under it. */
+#vetobar{pointer-events:none}
+body:not(.quiet) #vetobar>*,body.phone #vetobar>*,body:not(.onstage) #vetobar>*{pointer-events:auto}

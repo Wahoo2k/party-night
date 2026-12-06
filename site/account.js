@@ -61,7 +61,10 @@ function signedOut(sentTo) {
   };
 }
 
-async function signedIn() {
+// Signing in can announce itself twice in a row (the saved session, then the fresh one). Two runs at once linked the
+// TV twice and the second wiped the first one's message ("Your TV is linked…"), so a run in progress is not doubled.
+async function signedIn() { if (signedIn.busy) return; signedIn.busy = true; try { await signedInNow(); } finally { signedIn.busy = false; } }
+async function signedInNow() {
   title.textContent = 'Your account';
   if (!signinSeen) { signinSeen = true; track('signin'); fetch(SUPABASE_URL + '/functions/v1/party-ops', { method: 'POST', headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + ((await sb.auth.getSession()).data.session?.access_token || '') }, body: JSON.stringify({ action: 'hello' }) }).catch(() => {}); }
   let me;

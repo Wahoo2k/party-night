@@ -1,14 +1,16 @@
+// (About 13 minutes for the whole list: give it a long timeout, or pass one game id.)
 // The shared kit: timer bar, reaction sounds wired, winners' ceremony, and a few signature moments. Bots only.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { ownEverything, pickGame } from './_setup.mjs';
 const out = process.env.SHOTS || 'test';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const errors = [];
 async function run(id, steps) {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(ctx);
   const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(id + ' ' + e.message));
   await tv.goto('http://localhost:8765/tv.html?local=1'); await tv.waitForSelector('.code');
   for (let i = 0; i < 5; i++) await tv.click('[data-host=addbot]');
-  await tv.click(`[data-game=${id}]`); await tv.click('[data-host=start]');
+  await pickGame(tv, id); await tv.click('[data-host=start]');
   const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
   const t0 = Date.now(); const seen = {}; const res = {}; let lastK = '', stuck = 0;
   for (let i = 0; i < 900; i++) {

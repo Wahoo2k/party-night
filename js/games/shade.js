@@ -98,7 +98,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'match' && twAct(s, pid, a, !!s.picks[pid])) return s;
   if (!a || s.phase !== 'match' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] || twFrozen(s, pid, now)) return s;
   const c = cleanPick(a); if (!c) return s;
-  s.picks[pid] = c; (s.pickLeft ||= {})[pid] = Math.max(0, (s.deadline || now) - now) / TIMES.match;   // for the speed bonus
+  s.picks[pid] = c; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.match);   // for the speed bonus
   if (s.players.every(p => s.picks[p.pid])) reveal(s, now);
   return s;
 }

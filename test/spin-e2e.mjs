@@ -21,17 +21,20 @@ for (let i = 0; i < 500; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   if (s.phase === 'roundEnd') { if (!shots.end) { await tv.waitForTimeout(1000); await tv.screenshot({ path: 'test/s-tv-solved.png' }); shots.end = 1; } await tv.click('[data-host=next]'); }
+  try {   // the phone redraws under these clicks; a control that has just gone is not a failure
   const pad = await me.$('#spinpad');
   if (pad) { await pad.click(); await tv.waitForTimeout(1500); if (!shots.spin) { await tv.screenshot({ path: 'test/s-tv-spinning.png' }); shots.spin = 1; } await tv.waitForTimeout(2500); if (!shots.land) { await tv.screenshot({ path: 'test/s-tv-landed.png' }); await me.screenshot({ path: 'test/s-phone-letter.png' }); shots.land = 1; } }
   const keys = await me.$$('[data-l]:not([disabled])');
-  if (keys.length) { const ls = await Promise.all(keys.map(k => k.getAttribute('data-l'))); const L = FREQ.split('').find(l => ls.includes(l)); await me.click(`[data-l="${L}"]`); }
+  if (keys.length) { const ls = await Promise.all(keys.map(k => k.getAttribute('data-l'))); const L = FREQ.split('').find(l => ls.includes(l)); await me.click(`[data-l="${L}"]`, { timeout: 1500 }); }
   const solveBtn = await me.$('[data-solve]');
   if (solveBtn && !(await me.$('#spinpad'))) { await solveBtn.click(); }
-  const sf = await me.$('#sf'); if (sf) { const a = (await st()); const PZ = await tv.evaluate(async () => (await import('./js/games/spin.js')).PUZZLES); await me.fill('#sol', PZ[a.puzzles[a.r]].a); await me.click('#sf .btn'); }
+  const sf = await me.$('#sf'); if (sf) { const a = (await st()); const PZ = await tv.evaluate(async () => (await import('./js/games/spin.js')).PUZZLES); await me.fill('#sol', PZ[a.puzzles[a.r]].a, { timeout: 1500 }); await me.click('#sf .btn', { timeout: 1500 }); }
+  } catch (e) { if (!/not attached|detached|Timeout|not visible|not enabled/i.test(e.message)) throw e; }
   await tv.waitForTimeout(400);
 }
 await tv.waitForTimeout(3000);
 const s = await st(); console.log(s.phase, JSON.stringify(s.total));
 await tv.screenshot({ path: 'test/s-tv-over.png' });
-console.log('errors', errors);
-await b.close();
+const ok = s.phase === 'over' && !errors.length && Object.values(s.total).some(v => v > 0);
+console.log(ok ? 'ok spin-e2e' : 'FAIL spin-e2e', 'errors', errors);
+await b.close(); process.exit(ok ? 0 : 1);

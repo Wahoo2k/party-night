@@ -10,6 +10,7 @@ export const meta = {
   name: 'Salad Bowl',
   min: 4,
   max: 20,
+  mins: 20,
   blurb: 'Describe it, one word, then act it out. Same names, three rounds.',
 };
 

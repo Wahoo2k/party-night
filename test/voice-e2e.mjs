@@ -18,7 +18,8 @@ async function run(have, gameId) {
   for (let i = 0; i < 5; i++) await tv.click('[data-host=addbot]');
   await tv.click(`[data-game=${gameId}]`); await tv.click('[data-host=start]');
   await tv.waitForTimeout(9000);
-  const r = await tv.evaluate(() => ({ clips: window.__clips, tts: window.__tts }));
+  // Sound effects and music are Audio too (the logo sting since 30 Nov): only the narrator's clips are counted here.
+  const r = await tv.evaluate(() => ({ clips: window.__clips.filter(c => !/\/(sfx|music)\//.test(c)), tts: window.__tts }));
   await ctx.close(); return r;
 }
 const all = rows.map(r => r.id);

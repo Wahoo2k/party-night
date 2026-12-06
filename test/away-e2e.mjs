@@ -26,7 +26,10 @@ await me.waitForTimeout(700); await me.screenshot({ path: `${out}/away-sheet.png
 ok(/Night:.*Morning:.*Vote:/s.test(await me.textContent('#helpsheet')), 'sheet explains how a round goes');
 ok(!/WEREWOLF|SEER|DOCTOR|VILLAGER/.test(await me.textContent('#helpsheet')), 'sheet does not give the role away before the card is seen');
 await me.click('#hsok');
-ok(await me.locator('.actbar.go').count() === 1, 'action bar says it is your move');
-ok(/HOLD/.test(await me.textContent('.actbar')), 'action bar says what to do: ' + (await me.textContent('.actbar')));
+// Listen first (30 Nov): while the host explains, the bar reads "Listen to the host…"; the move bar comes after.
+await me.waitForSelector('.actbar.go', { timeout: 60000 }).catch(() => {});
+ok(await me.locator('.actbar.go').count() === 1, 'action bar says it is your move: ' + (await me.evaluate(() => document.querySelector('.actbar')?.className + ' | ' + document.querySelector('#app').innerText.replace(/\s+/g, ' ').slice(0, 160))));
+// One message per screen (5 Dec): the bar drops its second line when the card already says it, so "hold" may be on either.
+ok(/hold/i.test(await me.textContent('#app')), 'the phone says what to do (hold to see your role): ' + (await me.textContent('.actbar')));
 await me.screenshot({ path: `${out}/away-phone.png` });
 console.log(errors.length ? 'FAIL\n' + errors.join('\n') : 'ok away-e2e'); await b.close(); process.exit(errors.length ? 1 : 0);

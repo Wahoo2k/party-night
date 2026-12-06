@@ -102,6 +102,24 @@ approved. The four TV screenshots show the launcher before the 5 Dec "calmer lau
   (developers.google.com/ml-kit/android-data-disclosure). Checked 30 Nov: the Play form already declares
   Diagnostics and Device or other IDs as collected, so no change was needed.
 
+### To check at the next submission (found 5 Dec, launch-readiness run; not legal advice)
+The answers above were written on 29–30 Nov. Three things the product does now are not in them. Read Google's
+definitions before changing the form; these may or may not count as "collected":
+- **Selfie characters** (1 Dec): a player can take a photo for their character. A 128-pixel copy goes from the phone
+  to the TV through the game-room relay and is kept in the TV's memory for the night only. The line "No ... photos"
+  above is no longer the whole story. Google exempts data that is only processed in passing, but the form should be
+  answered knowingly. Phones mostly play in a browser, not in the app; the Android app on a phone (1.0.13) can do it too.
+- **Typed answers kept without names**: survey-game answers (question, answer, a count) and A to Boom words the room
+  accepted (word, category, a scrambled TV code). The line "what they type ... not kept" is true for everything else.
+  The privacy page describes both.
+- **Tester flags** (admin-linked screens only, so not customers): a note plus a picture of the TV and the phone screen.
+
+Also checked 5 Dec in a browser set up like the app (`?app=1`): the launcher, a locked game's screen and the "Link
+this screen" sheet show no price and no word about buying (the only web address is the one for joining); Blackjack
+and Bingo are absent; the account page opened from the code is the link-only form; a phone hosting with no TV is
+offered only games on this screen's menu. `test/shop-e2e.mjs` now checks the launcher and the lock screen on every run.
+Not checked: the installed app itself on a TV.
+
 ## Images
 In `tvapp/store/`: `icon-512.png`, `feature-1024x500.png`, `tv-banner-1280x720.png`, `background-1920x1080.png`
 (Amazon), four TV screenshots (1920x1080) and four phone screenshots (1080x1920). The screenshots are the real

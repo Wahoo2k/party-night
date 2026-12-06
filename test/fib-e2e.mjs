@@ -12,6 +12,6 @@ await until(() => state(s => s.settled)); await tv.waitForTimeout(1500);
 if (out) { await tv.screenshot({ path: out + '-rev.png' }); await phones.Raj.screenshot({ path: out + '-phone2.png' }); }
 const end = await state((s, by) => ({ scores: by(s.scores), streak: by(s.streak) })), right = await tv.$$eval('.fbtile.right .fbnames span', e => e.map(x => x.firstChild.textContent.trim()));
 const raj = await phones.Raj.evaluate(() => document.body.innerText);
-const ok = !/100/.test(early) && end.scores.Ana === 100 && end.scores.Raj === 0 && end.streak.Ana === 1 && right.join() === 'Ana' && /Wrong/.test(raj) && !errs.length;
+const ok = !/100/.test(early) && end.scores.Ana >= 100 && end.scores.Ana <= 150 &&   /* 100 plus a speed bonus of at most half */ end.scores.Raj === 0 && end.streak.Ana === 1 && right.join() === 'Ana' && /Wrong/.test(raj) && !errs.length;
 console.log(ok ? 'ok fib-e2e' : 'FAIL', JSON.stringify({ early, end, right, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

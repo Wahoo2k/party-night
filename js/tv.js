@@ -361,6 +361,9 @@ function afterHtml() {
 const NEXT_MS = 20000;
 let nextVote = null;
 // Only games this screen shows on its menu (later-release rows are shown to admins only, as on the launcher).
+// What a phone hosting with no TV may pick: the no-TV games that are on this screen's menu. (5 Dec: the list used to be
+// every no-TV game, so a phone host could start games from the held-back packs, and Blackjack inside a store app.)
+const noTvGames = () => NO_TV.filter(id => GAMES[id] && onMenu(id) && !COMING_SOON.includes(id) && !hiddenHere(id) && !flags().off.includes(id));
 const onMenu = id => [...SHELVES, ...(owned().admin ? LATER_SHELVES : [])].some(sh => sh.games?.includes(id));
 const canNext = id => { const n = host.players.length, G = GAMES[id]; return !!G && onMenu(id) && !COMING_SOON.includes(id) && !hiddenHere(id) && n >= G.meta.min && n <= G.meta.max && !(host.settings.kids && G.meta.kids === false) && !(IN_APP && locked(id) && !canTry(id)); };
 function openVote() {
@@ -940,7 +943,7 @@ function viewFor(pid) { const v = viewFor0(pid); if (owned().admin && v && typeo
 function viewFor0(pid) {
   if (isAudience(pid)) {
     const me = host.audience.find(a => a.pid === pid);
-    return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, players: host.players.map(p => p.name), fan: host.fans?.[pid] || '', reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
+    return { phase: 'audience', me: me.name, game: game().meta.name, playing: !!host.state, over: host.state?.phase === 'over' || undefined, players: host.players.map(p => p.name), fan: host.fans?.[pid] || '', reactions: REACTIONS, ask: host.state && game().audienceView ? maskView(game().audienceView(host.state, pid) || null, host.hidden) : null };
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
@@ -948,7 +951,7 @@ function viewFor0(pid) {
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
+    return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min, _picks: noTvGames() } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
   return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
 }
@@ -1031,7 +1034,7 @@ let endArmed = 0;
 function vetoExtras() {
   const vbar = document.getElementById('vetobar');
   if (!vbar || !host.state) return;
-  if (!vbar.querySelector('[data-host=endgame]')) vbar.insertAdjacentHTML('afterbegin', `<button class="btn ghost small" data-host="endgame">${Date.now() - endArmed < 4000 ? 'Press Back or OK again to end' : '✕ End game'}</button>`);
+  if (!vbar.querySelector('[data-host=endgame]')) vbar.insertAdjacentHTML('afterbegin', `<button class="btn ghost small ${Date.now() - endArmed < 4000 ? 'armed' : ''}" data-host="endgame">${Date.now() - endArmed < 4000 ? 'Press Back or OK again to end' : '✕ End game'}</button>`);
   if (['sketch', 'doodle', 'dash'].includes(host.gameId) && !vbar.querySelector('[data-host=blurdraw]')) vbar.insertAdjacentHTML('afterbegin', `<button class="btn ghost small" data-host="blurdraw">🙈 ${host.blurDraw ? 'Show' : 'Hide'} drawing</button>`);
 }
 // The phone remote: one player's phone (the first to join, unless turned off) can press Next, Pause and Start for the TV.
@@ -1227,7 +1230,7 @@ function twWatch() {
   if (((t.events || []).length || t.rights) && s.settled !== false && !twSeen.has(ek)) {
     twSeen.add(ek);
     // Everyone right or everyone wrong earns a remark from the host (when the twists themselves had nothing to say).
-    if (t.rights && t.rights.of >= 3 && !t.events.length && ((t.rights.right === 0 && !t.rights.scored) || t.rights.right === t.rights.of)) setTimeout(() => banter(t.rights.right ? 'allright' : 'allwrong', 0.7), 2600);
+    if (t.rights && t.rights.of >= 3 && !t.events.length && ((t.rights.right === 0 && !t.rights.scored) || t.rights.right === t.rights.of)) { const line = t.rights.right ? 'allright' : 'allwrong'; setTimeout(() => banter(line, 0.7), 2600); }   // read now: the next round clears t.rights before the timer fires
     for (const e of t.events) {
       noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
       if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : (e.n ? `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}` : `${nm(e.pid)} backed the wrong horse`), tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
@@ -1399,7 +1402,7 @@ function onMessage(m) {
 function handleAct(pidFrom, rawAct) {
   const m = { pid: pidFrom, a: rawAct };
   if (rawAct?.type === '_ready') { if (host.intro && host.players.some(p => p.pid === pidFrom)) { host.intro.ready[pidFrom] = 1; if (introReady()) startGame(); else changed(); } return; }
-  if (rawAct?.type === '_host' && PHONE_HOST && String(rawAct.a).startsWith('pick:')) { const id = String(rawAct.a).slice(5); if (pidFrom === remotePid() && !host.state && !host.intro && NO_TV.includes(id) && GAMES[id]) { host.gameId = id; save(); changed(); } return; }
+  if (rawAct?.type === '_host' && PHONE_HOST && String(rawAct.a).startsWith('pick:')) { const id = String(rawAct.a).slice(5); if (pidFrom === remotePid() && !host.state && !host.intro && noTvGames().includes(id)) { host.gameId = id; save(); changed(); } return; }
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
   if (rawAct?.type === 'survey') return surveyAct(pidFrom, rawAct);
@@ -2119,7 +2122,7 @@ function previewGame(id) {
   if (pv?.id !== id) pv = { id, s: null, now: Date.now(), stuck: 0, last: '', over: 0, players: ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay'].slice(0, Math.max(GAMES[id].meta.min, Math.min(5, GAMES[id].meta.max))).map((n, i) => ({ pid: 'bot-pv' + i, name: n })) };
   const m = GAMES[id].meta, q = x => app.querySelector(x);
   const stageEl = q('.pvstage'); if (stageEl) { stageEl.dataset.theme = THEME_OF[id] || ''; stageEl.parentElement.dataset.theme = THEME_OF[id] || ''; stageEl.dataset.game = id; stageEl.parentElement.dataset.game = id; }
-  if (q('#pvname')) { q('#pvname').textContent = m.name; q('#pvicon').innerHTML = thumb(id, ICONS[id]); q('#pvblurb').textContent = m.blurb; q('#pvtags').innerHTML = `<span>👥 ${m.min}–${m.max} players</span>${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}${m.kids ? '<span>🧒 Little kids</span>' : ''}`; }
+  if (q('#pvname')) { q('#pvname').textContent = m.name; q('#pvicon').innerHTML = thumb(id, ICONS[id]); q('#pvblurb').textContent = m.blurb; q('#pvtags').innerHTML = `<span>👥 ${m.min === m.max ? m.min : `${m.min}–${m.max}`} players</span>${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}${m.kids ? '<span>🧒 Little kids</span>' : ''}`; }
   previewStep(true);
 }
 function previewStep(first) {
@@ -2185,7 +2188,7 @@ function renderLobby() {
     // on screen; after that the remote is free to roam.
     if (seats === 2) { const two = FOR_TWO.filter(id => GAMES[id] && !offNow.has(id)); if (two.length) { rows.unshift({ id: 'two', name: '👥 Just the two of us', sub: 'These play well head to head', later: false, games: two }); if (!twoRowUp && !fits(GAMES[menuAt?.game || host.gameId].meta)) { host.gameId = two[0]; menuAt = { row: 'two', game: two[0] }; } twoRowUp = true; } } else twoRowUp = false;
     if (!menuAt || !rows.some(r => r.id === menuAt.row && r.games.includes(menuAt.game))) { const r = rows.find(x => x.games.includes(host.gameId)) || rows[0]; menuAt = { row: r.id, game: r.games.includes(host.gameId) ? host.gameId : r.games[0] }; }
-    const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min}–${m.max} · ${m.mins} min` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
+    const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min === m.max ? m.min + ' players' : `${m.min}–${m.max}`}${m.mins ? ` · ${m.mins} min` : ''}` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff">🕵️ Missions on · End them</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
@@ -2410,7 +2413,7 @@ function shareScreen(force) {
     clone.querySelectorAll('.pvstage').forEach(e => (e.innerHTML = ''));   // the lobby's moving preview stays on the TV
     clone.querySelectorAll('.clock').forEach(c => (c.textContent = ''));     // each screen runs its own clock from the deadline
     const b = document.body;
-    const meta = { cls: b.className, theme: b.dataset.theme || '', game: b.dataset.game || '', deadline: host.state?.deadline || 0, paused: !!host.paused, bar: !document.getElementById('tbar')?.hidden, status: statusEl.textContent };
+    const meta = { cls: b.className, theme: b.dataset.theme || '', game: b.dataset.game || '', deadline: host.state?.deadline || 0, paused: !!host.paused, hold: openHold || host.paused ? app.querySelector('.clock')?.textContent || '' : '', bar: !document.getElementById('tbar')?.hidden, status: statusEl.textContent };
     const html = clone.innerHTML, key = html + JSON.stringify(meta);
     if (!force && key === lastScreen) return;
     lastScreen = key;
@@ -2486,6 +2489,9 @@ function settleRedraw(seen) {
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
+  // The control the remote is on keeps the focus through a redraw (5 Dec: changing a setting sent the focus to
+  // "Back to games" at the bottom of Settings, off the screen).
+  const hadFocus = app.contains(document.activeElement) ? document.activeElement.dataset?.host || null : null;
   try { if (!host.state && host.screen !== 'menu') warmGame(host.gameId); else if (host.state && host.queue?.[0]) warmGame(host.queue[0]); } catch {}
   if (host.state?.phase !== 'over') document.getElementById('endscreen')?.remove();
   voiceContext(host.players.map(p => p.name), host.state ? host.gameId : '');
@@ -2522,6 +2528,7 @@ function render() {
   let vb = document.getElementById('vetobar');
   if (!vb) { vb = Object.assign(document.createElement('div'), { id: 'vetobar' }); document.body.append(vb); }
   vb.hidden = !host.state;
+  vb.classList.toggle('over', host.state?.phase === 'over');   // at game over the end cards are the way out: Pause and End game step aside (they covered "All games" under a mouse)
   host.hidden = host.hidden || [];
   const isHidden = t => host.hidden.some(h => h.toLowerCase() === t.toLowerCase());
   vb.innerHTML = vetoOpen && host.state ? `<div class="vetopanel"><h3>Hide an answer</h3><p class="muted small">Tap anything players typed to hide it from the TV, phones and narrator. Tap again to show it.</p><div class="vetolist">${recentTexts.map((x, i) => `<button class="btn ghost ${isHidden(x.t) ? 'on' : ''}" data-host="hide:${i}">${isHidden(x.t) ? '🙈 ' : ''}${esc(x.t)} <small class="muted">${esc(x.name)}</small></button>`).join('') || '<p class="muted">Nothing typed yet.</p>'}</div><button class="btn" data-host="veto">Done</button></div>` : `<button class="btn ghost vetobtn" data-host="pause">${host.paused ? '▶ Resume' : '⏸ Pause'}</button><button class="btn ghost vetobtn" data-host="veto">🙈 Hide an answer</button>${host.paused ? '<div class="pausecover"><b>Paused</b><span>Press Resume when everyone is back</span></div>' : ''}`;
@@ -2532,7 +2539,7 @@ function render() {
   autoNext();
   app.querySelectorAll('[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); flash('wipe'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
-  if (!app.querySelector('.hub')) autofocus(app);
+  if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
   // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.
   const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
   if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
@@ -3042,6 +3049,7 @@ function linkSheet() {
 // The TV app's Back button asks this first. True means "handled": we stepped back a screen. During a game, and on the
 // menu, it answers false and the app shows its own "press Back again to leave".
 window.partyBack = () => {
+  const ls = document.querySelector('.linksheet [data-linkclose]'); if (ls) { ls.click(); return true; }
   if (vetoOpen) { hostAction('veto'); return true; }
   if (!host.state && !host.intro && host.screen && host.screen !== 'menu') { hostAction('menu'); return true; }
   // In a game, Back is the way out: the first press asks ("Press Back again to end"), a second within four seconds ends it.
@@ -3049,6 +3057,8 @@ window.partyBack = () => {
   if (host.intro) { hostAction('lobby'); return true; }
   return false;
 };
+// A keyboard's Escape (a laptop, a TV's own browser) steps back a screen the same way, outside a game.
+addEventListener('keydown', e => { if (e.key !== 'Escape' || host.state || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return; if (window.partyBack()) e.preventDefault(); });
 
 // TV boxes and smart TVs have weak graphics chips. On them the page drops its most expensive effects (blurs, soft
 // shadows on moving pieces, the drifting background shapes); the games look the same otherwise.

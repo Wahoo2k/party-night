@@ -210,7 +210,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     s.answers[pid] = list.map(r => r.text);
     if (s.players.every(p => s.answers[p.pid])) startGuessing(s, now, rnd);
   } else if (s.phase === 'guess' && a.type === 'guess' && pid !== item(s).pid && P(s, a.who)) {
-    s.guesses[pid] = a.who; (s.guessLeft ||= {})[pid] = Math.max(0, (s.deadline || now) - now) / TIMES.guess;   // for the speed bonus
+    s.guesses[pid] = a.who; (s.guessLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.guess);   // for the speed bonus
     if (s.players.every(p => p.pid === item(s).pid || s.guesses[p.pid])) reveal(s, now);
   } else if (s.phase === 'lie' && a.type === 'lie' && pid !== liar(s) && [0, 1, 2].includes(Number(a.i))) {
     s.lpicks[pid] = Number(a.i);

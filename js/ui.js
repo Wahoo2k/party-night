@@ -151,8 +151,12 @@ export function enableDpad(root = document) {
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (!dir) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && dir[0]) return;
-    const over = document.getElementById('endscreen');   // the end screen covers the game: the remote stays on it (and the host bar)
-    const items = [...document.querySelectorAll('button:not([disabled]), [tabindex="0"], summary, input')].filter(el => el.offsetParent && (!over || over.contains(el) || el.closest('#vetobar')));
+    const over = document.getElementById('endscreen') || document.querySelector('.linksheet');   // the end screen covers the game: the remote stays on it (and the host bar)
+    // Only what can be seen and focused: a control inside a closed <details> (Settings → Testing tools) still has a
+    // box in newer Chrome, so it used to win the search and the focus then went nowhere (5 Dec: with a remote, Up
+    // from "Back to games" in Settings did nothing).
+    const shown = el => el.offsetParent && !(el.tagName !== 'SUMMARY' && el.closest('details:not([open])')) && (!el.checkVisibility || el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }));
+    const items = [...document.querySelectorAll('button:not([disabled]), [tabindex="0"], summary, input')].filter(el => shown(el) && (!over || over.contains(el) || el.closest('#vetobar')));
     if (!items.length) return;
     const cur = document.activeElement;
     if (!items.includes(cur)) { items[0].focus(); e.preventDefault(); return; }
@@ -190,7 +194,8 @@ export function enableDpad(root = document) {
 export function autofocus(el) {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-  const b = el.querySelector('button.btn:not(.ghost):not([disabled])') || el.querySelector('button:not([disabled])');
+  // Settings opens on its first row (top left, on screen), not on "Back to games" below the fold.
+  const b = el.querySelector('.setrow:not([disabled])') || el.querySelector('button.btn:not(.ghost):not([disabled])') || el.querySelector('button:not([disabled])');
   b?.focus({ preventScroll: true });
 }
 

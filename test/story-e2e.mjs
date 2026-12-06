@@ -1,8 +1,9 @@
 // Silly Story with three real phones: everyone types their words, the TV tells the story with them, a vote pays the writer.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { ownEverything } from './_setup.mjs';
 const base = 'http://localhost:8765/', errs = [], out = process.argv[2];
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
+const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
 const phones = {};
 for (const n of ['Ana', 'Raj', 'Mia']) { const p = await ctx.newPage(); await p.setViewportSize({ width: 390, height: 800 }); p.on('pageerror', e => errs.push(n + ' ' + e.message)); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); phones[n] = p; }

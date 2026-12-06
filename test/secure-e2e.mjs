@@ -1,8 +1,9 @@
 // Private messages and pause: a snooping tab on the same channel must not be able to read roles or actions.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { ownEverything } from './_setup.mjs';
 const base = 'http://localhost:8765/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }); await ownEverything(ctx);
 const errors = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code');
@@ -10,7 +11,7 @@ await tv.evaluate(() => localStorage.clear()); await tv.reload(); await tv.waitF
 const code = (await tv.textContent('.code')).trim();
 // the snoop listens to everything on the room's channel
 const snoop = await ctx.newPage(); await snoop.goto(base + 'index.html');
-await snoop.evaluate(async code => { const { CHANNEL_PREFIX } = await import('./js/config.js'); window.seen = []; const bc = new BroadcastChannel(CHANNEL_PREFIX + code); bc.onmessage = e => window.seen.push(JSON.stringify(e.data)); }, code);
+await snoop.evaluate(async code => { const { CHANNEL_PREFIX } = await import('/js/config.js'); window.seen = []; const bc = new BroadcastChannel(CHANNEL_PREFIX + code); bc.onmessage = e => window.seen.push(JSON.stringify(e.data)); }, code);
 const phones = [];
 for (const name of ['Tom', 'Ann', 'Raj', 'Lee']) {
   const me = await ctx.newPage(); me.on('pageerror', e => errors.push(name + ' ' + e.message));

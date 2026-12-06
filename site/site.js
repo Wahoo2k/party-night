@@ -30,7 +30,7 @@ async function games() {
   const { GAMES, SHELVES, FOR_TWO } = await import('../js/games/index.js');
   return { FOR_TWO, list: Object.entries(GAMES).filter(([id]) => !MODES[id]).map(([id, G]) => ({ id, ...G.meta, pack: packOf(id) })), SHELVES };   // a mode (Quick Night) is part of its game's card
 }
-const facts = g => `<span class="tag">${g.min} to ${g.max} players</span>${g.mins ? `<span class="tag">About ${g.mins} min</span>` : ''}${g.mood ? `<span class="tag">${esc(g.mood)}</span>` : ''}${g.kids ? '<span class="tag">All ages</span>' : ''}`;
+const facts = g => `<span class="tag">${g.min === g.max ? g.min : `${g.min} to ${g.max}`} players</span>${g.mins ? `<span class="tag">About ${g.mins} min</span>` : ''}${g.mood ? `<span class="tag">${esc(g.mood)}</span>` : ''}${g.kids ? '<span class="tag">All ages</span>' : ''}`;
 const card = g => `<article class="game" data-id="${g.id}" data-pack="${g.pack?.id || ''}" tabindex="0" role="button" aria-label="${esc(g.name)}: watch it play">
   <span class="gshot"><img src="../art/thumb/${g.id}.jpg" alt="" loading="lazy" decoding="async" width="400" height="300"><em>▶ Watch it play</em></span>
   <div class="gbody"><h3>${esc(g.name)}</h3><p>${esc(g.blurb)}</p>

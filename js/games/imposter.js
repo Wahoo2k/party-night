@@ -17,6 +17,7 @@ export const meta = {
   name: 'Imposter',
   min: 4,
   max: 12,
+  mins: 15,
   blurb: 'Everyone knows the secret word except one faker. Give clues, then find the imposter.',
 };
 

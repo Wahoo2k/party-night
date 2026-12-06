@@ -1,22 +1,73 @@
-// The shop switch (?shop=1): free games are open, any other game can be played once, then it shows the unlock screen.
+// The shop, as a new customer's screen sees it (rewritten 5 Dec for the live shop):
+//  - free games are open; a paid game says "Free try";
+//  - leaving a paid game early does not use the try; finishing it does, and the game then locks;
+//  - the lock screen shows the prices from js/packs.js and a code to scan;
+//  - inside a store app (?app=1) the same lock screen shows no price and nothing about buying, only "Link this screen".
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-const base = 'http://localhost:8765/', errs = [];
+import { freshCustomer } from './_setup.mjs';
+import { PRICES, FREE } from '../js/packs.js';
+const base = 'http://localhost:8765/', errors = [], notes = [];
+const ok = (c, m) => { notes.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push(e.message));
-await tv.goto(base + 'tv.html?local=1&shop=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
-for (const n of ['Ana', 'Raj', 'Mia']) { const p = await ctx.newPage(); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); }
-await tv.waitForTimeout(600);
-const badge = id => tv.evaluate(g => { const c = document.querySelector(`.gcard[data-game=${g}]`); return c ? (c.querySelector('.glock') ? 'lock' : c.querySelector('.gtry') ? 'try' : 'open') : 'none'; }, id);
-const before = { funny: await badge('funny'), ducks: await badge('ducks'), fib: await badge('fib') };
-const pick = async id => { await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`).click(), id); await tv.waitForTimeout(600); };
-const start = async () => { for (let i = 0; i < 3 && await tv.$('[data-host=start]:not([disabled])'); i++) { await tv.click('[data-host=start]'); await tv.waitForTimeout(600); } };
-const playing = () => tv.evaluate(() => !!JSON.parse(localStorage.getItem('pg-host')).state);
-await pick('fib'); await start();
-const first = await playing();
-await tv.evaluate(() => document.querySelector('[data-host=endgame]')?.click()); await tv.waitForTimeout(200); await tv.evaluate(() => document.querySelector('[data-host=endgame]')?.click()); await tv.waitForTimeout(800);
-const after = await badge('fib');
-await pick('fib'); await start(); await tv.waitForTimeout(500);
-const second = await playing(), unlock = !!(await tv.$('.unlock'));
-await tv.evaluate(() => document.querySelector('[data-host=menu]')?.click());
-const ok = before.funny === 'open' && before.ducks === 'open' && before.fib === 'try' && first && after === 'lock' && !second && unlock && !errs.length;
-console.log((ok ? 'ok' : 'FAIL') + ' shop-e2e ' + JSON.stringify({ before, first, after, second, unlock, errs })); await b.close(); process.exit(ok ? 0 : 1);
+const money = n => '$' + n.toFixed(2);
+async function screen(q) {
+  const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await freshCustomer(ctx);
+  const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));
+  await tv.goto(base + 'tv.html?local=1' + q); await tv.waitForSelector('.code');
+  const badge = id => tv.evaluate(g => { const c = document.querySelector(`.gcard[data-game=${g}]`); return !c ? 'none' : /🔒/.test(c.innerText) || c.querySelector('.glock') ? 'lock' : /Free try/.test(c.innerText) ? 'try' : /Free/.test(c.innerText) ? 'free' : 'open'; }, id);
+  const pick = async id => { await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`).click(), id); await tv.waitForTimeout(600); };
+  const H = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
+  const text = async () => (await tv.evaluate(() => document.querySelector('#app').innerText)).replace(/\s+/g, ' ');
+  return { ctx, tv, badge, pick, H, text };
+}
+// ---- in a browser ----
+{
+  const { ctx, tv, badge, pick, H, text } = await screen('');
+  ok(FREE.includes('funny') && (await badge('funny')) === 'free' && (await badge('fib')) === 'free', 'free games are marked Free');
+  ok((await badge('trivia')) === 'try' && (await badge('werewolf')) === 'try', 'paid games are on their free try');
+  ok((await badge('gold')) === 'none' && (await badge('ladder')) === 'none', 'held-back packs are not on a customer\'s launcher');
+  for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
+  await pick('trivia');
+  ok(/Free try/.test(await text()), 'the join screen says this is the free try');
+  for (let i = 0; i < 10 && !(await H()).state; i++) { await tv.click('[data-host=start]', { timeout: 500 }).catch(() => {}); await tv.waitForTimeout(500); }
+  ok(!!(await H()).state, 'the free try starts');
+  // leaving straight away does not use it up
+  await tv.evaluate(() => window.partyBack()); await tv.waitForTimeout(300); await tv.evaluate(() => window.partyBack()); await tv.waitForTimeout(900);
+  if ((await H()).state) { await tv.evaluate(() => document.querySelector('[data-host=lobby]')?.click()); await tv.waitForTimeout(600); }
+  if ((await H()).screen !== 'menu') { await tv.evaluate(() => window.partyBack()); await tv.waitForTimeout(600); }
+  ok((await badge('trivia')) === 'try', 'leaving a game early does not use the free try');
+  // a finished game does
+  await pick('trivia'); for (let i = 0; i < 10 && !(await H()).state; i++) { await tv.click('[data-host=start]', { timeout: 500 }).catch(() => {}); await tv.waitForTimeout(500); }
+  await tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); h.state.phase = 'over'; h.state.round = (h.state.round || 0) + 5; h.state.deadline = 0; localStorage.setItem('pg-host', JSON.stringify(h)); });
+  await tv.reload(); await tv.waitForTimeout(5000);
+  for (let i = 0; i < 20 && (await H()).state; i++) { await tv.evaluate(() => document.querySelector('.ceremony')?.click()); await tv.waitForTimeout(900); await tv.evaluate(() => document.querySelector('.endcard[data-host=lobby]')?.click()); await tv.waitForTimeout(500); }
+  if ((await H()).screen !== 'menu') { await tv.evaluate(() => window.partyBack()); await tv.waitForTimeout(600); }
+  ok((await badge('trivia')) === 'lock', 'after a finished game the free try is used and the game locks (card: ' + (await badge('trivia')) + ')');
+  await pick('trivia');
+  const t = await text();
+  ok(!!(await tv.$('.unlock')) && !(await H()).state, 'a locked game opens the unlock screen, not the game');
+  ok([PRICES.pack, PRICES.bundle, PRICES.passNight, PRICES.passYearFirst, PRICES.passYear].every(p => t.includes(money(p))), 'the unlock screen shows today\'s prices: ' + (t.match(/\$\d+\.\d\d/g) || []).join(' '));
+  ok(!!(await tv.$('.unlock .qr')), 'and a code to scan');
+  const fits = await tv.evaluate(() => { const p = document.querySelector('.unlockinfo'), r = p.getBoundingClientRect(); return [...p.querySelectorAll('h2, .introkick, .unlockways, .btn')].every(e => { const x = e.getBoundingClientRect(); return x.top >= r.top - 1 && x.bottom <= r.bottom + 1; }); });
+  ok(fits, 'everything on the unlock screen fits its panel at 960×540 (pack name at the top, Back at the bottom)');
+  ok((await badge('funny')) !== 'lock', 'the free games stay open');
+  await ctx.close();
+}
+// ---- inside a store app ----
+{
+  const { ctx, tv, badge, pick, H, text } = await screen('&app=1');
+  const launcher = await text();
+  ok(!/\$\d/.test(launcher) && !/\bbuy\b|bought|pricing|price/i.test(launcher), 'store app: the launcher shows no price and no buying words');
+  ok(/Link this screen/.test(launcher), 'store app: the launcher offers "Link this screen"');
+  ok((await badge('blackjack')) === 'none' && (await badge('bingo')) === 'none', 'store app: Blackjack and Bingo are left out');
+  await tv.evaluate(() => localStorage.setItem('pg-tried', JSON.stringify({ trivia: Date.now() }))); await tv.reload(); await tv.waitForSelector('.code'); await tv.waitForTimeout(800);
+  await pick('trivia');
+  const t = await text();
+  ok(!!(await tv.$('.unlock')), 'store app: a locked game opens the link screen');
+  ok(/Link this screen/.test(t) && !/\$\d/.test(t) && !/\bbuy\b|bought|pricing|price|purchase|couchcommotion\.com/i.test(t), 'store app: no price, no buying words, no web address on it: ' + t.slice(0, 140));
+  const qr = await tv.evaluate(async () => (await import('./js/own.js')).accountUrl('gamenight', 'trivia'));
+  ok(/applink=1/.test(qr) && !/want=|[?&]g=/.test(qr), 'store app: the code opens the account page in its link-only form');
+  await ctx.close();
+}
+console.log(notes.join('\n')); console.log(errors.length ? 'FAILED shop-e2e: ' + errors.join(' | ') : 'ok shop-e2e');
+await b.close(); process.exit(errors.length ? 1 : 0);

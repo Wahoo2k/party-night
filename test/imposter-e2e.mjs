@@ -1,7 +1,8 @@
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { ownEverything } from './_setup.mjs';
 const base = 'http://localhost:8765/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 1280, height: 760 } });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 760 } }); await ownEverything(ctx);
 const errors = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code');

@@ -1,4 +1,5 @@
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { pickGame } from './_setup.mjs';
 const base = 'http://localhost:8765/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
@@ -12,7 +13,7 @@ await me.setViewportSize({ width: 390, height: 844 });
 await me.goto(base + 'play.html?local=1'); await me.fill('#code', code); await me.fill('#name', 'Tom'); await me.click('#join');
 await me.waitForSelector("text=You're in");
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
-await tv.click('[data-game=midnight]'); await tv.click('[data-host=start]');
+await pickGame(tv, 'midnight'); await tv.click('[data-host=start]');   // Quick Night is a switch on Werewolf's card now
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 const shots = {};
 for (let i = 0; i < 400; i++) {

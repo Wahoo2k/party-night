@@ -2543,3 +2543,66 @@ First pass: every game at five players (two real phones, 390×844 and 375×667, 
 - **Title cards on the lined-paper and squared-paper looks** (Tall Tales, Who Said That?, Pin Drop, Letter Lists, the drawing games): the per-game heading color is a pale tint made for dark panels and all but vanished on cream ("Two Truths & a Lie", "Fact 1"). They keep the look's own ink.
 - Bingo on a short phone: the card gives way (shorter squares) so BINGO! stays on screen. Letter Lists' judging tabs are 44 px. Bomb Squad's host said "defused 1 bombs" (the new line "The squad defused 1 bomb." has no recording yet).
 - Checked: all tests; each fix seen in a second play-through of the game it came from (Blackjack, Hearts, Act Natural, Crack the Safe, Mystery Manor, Pin Drop, Bracket Battle, Crowd Says), except Bingo's card, the Letter Lists tabs and the title-card ink, which are being checked in the full-room pass. Not checked: a real TV, a real phone, sound.
+## 2026-12-05/06 · Launch-readiness run 2: everything around the games (Tom: "Everything around the games…")
+Went through the product as a new customer in a private browser (computer and phone size, local server): every website
+page, joining, audience and spectator, the launcher and Settings with arrow keys only, the free try, the lock screen,
+"Link this screen", the account and pricing pages up to the hand-off to payment (server stood in for), and a browser
+set up like a store app. Then every scripted browser test was brought up to date. Summary doc in the Project:
+`claude/14-around-the-games-2026-12-06.md`.
+
+**Fixed (shared code unless a game is named)**
+- **Settings could not be used with a remote.** It opened with the focus on "Back to games", which is below the bottom
+  of a 960×540 screen; Up did nothing, because the nearest control was "Test voice" inside the closed Testing tools
+  line (newer Chrome gives hidden `<details>` content a box, so it won the search and then could not take focus); and
+  every change sent the focus back to "Back to games". Now: `enableDpad` skips anything not really shown; Settings
+  opens on its first row; a redraw keeps the focus on the control it was on (`render`, by `data-host`); Escape steps
+  back a screen outside a game (same as the TV app's Back). (js/ui.js, js/tv.js)
+- **Pin Drop: no Lock button on the first question.** A game that keeps its phone screen between updates
+  (`patchPhone`: Pin Drop, Light It Up's solve box) stayed marked "listening" after the host finished, so its buttons
+  stayed hidden; and the "Listen to the host" notice was wiped when the map loaded. Now the kept screen is redrawn
+  when listening ends, and the notice is put back if a game fills its card late. (js/play.js)
+- **Speed bonuses with stretched clocks.** Fact or Fib, Hue Knew?, Top Floor's Last one standing, Brain Teasers and Who
+  Said That? pay a bonus by the share of the clock left, and that share was not capped. Relaxed timers made it 1.5; the
+  listen-first hold a little more; **Timers: Off (an hour on the clock) made one right answer in Fact or Fib worth
+  about 9,000 and a Brain Teaser about 72,000.** Capped at 1 in all five. New `test/speedcap.test.js`.
+- **Phone host with no TV could start held-back games** (Gold Rush, Top Floor, Imposter, Line Up… and Blackjack inside
+  a store app): its game list was every no-TV game. Now only no-TV games on this screen's menu (`noTvGames`).
+- **Lock screen and "Link this screen" on a 960×540 TV**: the pack name was cut off the top and "Back to games" /
+  "Close" off the bottom. Both fit now; the TV app's Back closes the link sheet; the arrows stay inside it.
+- **End screen under a mouse**: on Werewolf's end screen the host bar (Pause, End game) woke on top of "All games",
+  so the click never arrived. At game over the bar keeps only "Hide an answer", and its empty box no longer takes clicks.
+- **Spectator screen (watch.html)**: a wrong code sat on "Finding room…" for good (now "No answer from XXXX" with
+  Change code after 6 s); its clock kept counting while the TV's stood still (host explaining, or paused) and ran up
+  to 25 s ahead (the TV now sends the time it is holding).
+- **Phone joining**: a wrong code said so after 12 s, now 6; "Change code" left the old "name · code" chip over the
+  form; a late joiner at the end screen was told the game "is in progress" (now "just finished").
+- **Account page**: signing in ran its start-up twice at once (linked the TV twice; the second run could wipe "Your TV
+  is linked…"); "Best value" tag sat on the "Get everything" heading.
+- **A late timer threw an error on the TV** between rounds in the quiz games ("reading 'right'" of null: the
+  all-right/all-wrong host remark read the round after it had been cleared).
+- Wording and labels: Hearts "4 to 4 players" (site) / "4–4" (TV) → "4 players"; Salad Bowl's launcher card said
+  "undefined min" (Salad Bowl 20, Imposter 15, Memory Match 5 minutes added: estimates from the rules, not timed);
+  audience buttons in Fact or Fib said Fact / Fib while the TV says True / False; FAQ had "another house" twice.
+- **Privacy page**: the Google Fonts line removed (fonts have come from our own site since 1 Dec; no page loads Google's
+  any more); date 5 Dec. `tvapp/STORE.md`: three data-safety points to check at the next submission (selfie photos,
+  typed answers kept without names, tester flags).
+
+**Browser tests** (71 scripts; 31 passed before, the rest were stale). New shared `test/_setup.mjs`: `ownEverything`
+(held packs on the launcher, nothing locked), `freshCustomer`, `setOption`, `pickGame` (knows Quick Night is a switch
+on Werewolf's card), `listened` (waits for the host). Held-pack games now use `ownEverything`. Rewritten:
+`spin-final-e2e` (bets, five dealt letters plus three of your own, the solve; it asserts now), `shop-e2e` (a new
+customer's screen in a browser and in a store app), `dares-e2e` (Pull It Off as the all-night side game). Updated for
+5 Dec changes: Bingo's lobby option, Top Floor's Last one standing (was `survive`), Clue Crew, Line Up's 1,500, Shake
+It's counted shakes, the walkthrough before the rules, awards under Settings, the podium waiting for a press, Light It
+Up, Show of Hands with the Room Meter round. Several scripts that only printed now pass or fail. New:
+`around-e2e` (Settings with a remote, joining edge cases).
+- **Checked:** all 79 unit tests; all 71 browser scripts in a final pass after the last code change (70 passed two at
+  a time; `kit-e2e` needs about 13 minutes and was run by itself). Everything above seen in a browser at 960×540 or
+  1280×720 and phones at 390×844.
+- **Not checked:** a real TV or remote; a real phone; sound; the live site's sign-in email, Stripe's checkout page and
+  the real server's answers (this session could not reach them: the account page was driven with a stand-in server);
+  the installed store app. `test/e2e.mjs` and a few long scripts are sensitive to a busy machine: run them one at a time.
+- **For Tom** (not changed): the Games page says "33 games" under Out now while the home page says 27 (the 33 counts
+  quick games and the Kids' corner); home page "2 to 20 players" (Bingo takes 40, several games 1); with the remote on
+  Settings the launcher shows two cream rings (the button in focus and the chosen game); the podium stays until
+  someone presses a button; `party-ops` (admin page figures) still not redeployed with the new prices.

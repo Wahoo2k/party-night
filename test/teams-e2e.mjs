@@ -1,8 +1,9 @@
 // Team games: players choose sides on the join screen, can switch, and the game starts with those teams.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { ownEverything } from './_setup.mjs';
 const base = 'http://localhost:8765/', errors = [];
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(ctx);
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(e.message));
 await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code');
 const code = (await tv.textContent('.code')).trim();

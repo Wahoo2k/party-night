@@ -11,7 +11,7 @@ const me = await ctx.newPage(); me.setDefaultTimeout(6000); me.on('pageerror', e
 await me.setViewportSize({ width: 390, height: 844 });
 await me.goto(base + 'play.html?local=1'); await me.fill('#code', code); await me.fill('#name', 'Tom'); await me.click('#join');
 await me.waitForSelector("text=You're in");
-for (let i = 0; i < 2; i++) await tv.click('[data-host=addbot]');
+for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');   // Sketch Telephone needs four (4 to 12)
 await tv.click('[data-host=settings]'); await tv.click('[data-host=kids]'); await tv.click('[data-host=menu]');   // the kids switch lives under Settings
 await tv.click('[data-game=sketch]'); await tv.click('[data-host=start]');
 await me.waitForSelector('#skt');
@@ -23,9 +23,9 @@ console.log('kids mode text:', mine?.text);
 await tv.mouse.move(300, 300); await tv.click('.vetobtn[data-host=veto]'); await tv.screenshot({ path: 'test/veto-open.png' });
 await tv.click('.vetolist [data-host^=hide]');
 await tv.click('.vetopanel [data-host=veto]');
-// skip ahead to the reveal
-for (let i = 0; i < 12; i++) { const s = await st(); if (s.phase === 'reveal') break; await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {}); await tv.waitForTimeout(500); }
+// Skip ahead to the reveal, pressing Next; the hidden answer must show as "(hidden by host)" and never as typed.
 let seen = false;
-for (let i = 0; i < 30; i++) { const txt = await tv.textContent('#app'); if (txt.includes('hidden by host')) seen = true; if (txt.includes('walrus')) errors.push('walrus visible'); await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {}); await tv.waitForTimeout(400); }
-console.log('masked seen', seen, 'errors', errors);
-await b.close();
+for (let i = 0; i < 120 && !seen; i++) { const txt = await tv.textContent('#app'); if (txt.includes('hidden by host')) seen = true; if (/walrus/i.test(txt)) errors.push('walrus visible'); if ((await st())?.phase === 'over') break; await tv.click('[data-host=next]', { timeout: 500 }).catch(() => {}); await tv.waitForTimeout(400); }
+const ok = seen && !errors.length;
+console.log(ok ? 'ok veto-e2e' : 'FAIL veto-e2e', JSON.stringify({ maskedSeen: seen, errors }));
+await b.close(); process.exit(ok ? 0 : 1);
