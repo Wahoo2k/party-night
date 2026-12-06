@@ -3,3 +3,4 @@ Disallow: /get/
 Disallow: /getphone/
 Disallow: /site/admin.html
 Disallow: /site/unsubscribe.html
+Sitemap: https://couchcommotion.com/sitemap.xml

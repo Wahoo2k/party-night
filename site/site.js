@@ -1,6 +1,7 @@
 // Couch Commotion website: the shared top bar and footer, plus the game catalog and pricing, all drawn from the
 // same game list and pack list the app uses, so the site never falls out of date.
 import { track, watchErrors, flags } from '../js/track.js';
+import { HOLIDAY } from '../js/season.js';
 import { FREE, COUNTED, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, packOf as packOfAny } from '../js/packs.js';
 const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.filter(COUNTED).length + PACKS.reduce((n, p) => n + p.games.length, 0);   // games out today: the free ones and the packs on sale
 // Games in packs that are not out yet are shown as coming later.
@@ -20,7 +21,7 @@ document.querySelector('#top').innerHTML = `<div class="wrapw">
   <a class="btn small" href="${PLAY}">Play free</a></div>`;
 document.querySelector('#foot').innerHTML = `<div class="wrapw">
   <span class="sp">© ${new Date().getFullYear()} Toolshed Apps LLC</span>
-  <a href="games.html">Games</a><a href="pricing.html">Pricing</a><a href="faq.html">Questions</a><a href="tv-setup.html">On your TV</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+  <a href="games.html">Games</a><a href="pricing.html">Pricing</a><a href="faq.html">Questions</a><a href="tv-setup.html">On your TV</a><a href="far-away.html">Far-away family</a><a href="holiday.html">Holiday party</a><a href="compare.html">Compare</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
   <a href="mailto:support@toolshedapps.com">support@toolshedapps.com</a></div>`;
 
 // The game list is the app's own module. It expects to run inside the game pages, so it is loaded on demand and a
@@ -121,6 +122,16 @@ if (live) {
   }).catch(() => live.remove());
 }
 
+// The pages about an occasion (far-away play, the holidays, the comparison) show the same live numbers as the rest.
+if (['faraway', 'holiday', 'compare'].includes(page)) {
+  document.querySelectorAll('[data-n=free]').forEach(el => (el.textContent = FREE.filter(COUNTED).length));
+  document.querySelectorAll('[data-n=count]').forEach(el => (el.textContent = OUT_NOW));
+  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear) }))
+    document.querySelectorAll(`[data-pr=${k}]`).forEach(el => (el.textContent = v));
+}
+// A line that only belongs in the holiday season (js/season.js: 1 December to 2 January).
+document.querySelectorAll('[data-season]').forEach(el => (el.hidden = !HOLIDAY));
+
 // One switch (SELLING in js/packs.js) opens the shop everywhere: "Coming soon" buttons become links to the account
 // page, and anything marked data-shop="open" or "closed" is shown to match.
 if (IN_APP) { document.body.classList.add('applink'); window.partyBack = () => { history.back(); return true; }; }   // the app's Back button returns to the game   // inside a store app: nothing for sale, no way to the shop
@@ -145,7 +156,7 @@ if (page === 'tvsetup') {
   document.addEventListener('click', e => {
     const a = e.target.closest('a, button'); if (!a) return;
     const href = a.getAttribute('href') || '';
-    const label = a.dataset.buy ? 'buy:' + a.dataset.buy : /tv\.html/.test(href) ? 'play' : /pricing\.html/.test(href) ? 'pricing' : /account\.html/.test(href) ? 'account' : /games\.html/.test(href) ? 'games' : /faq\.html/.test(href) ? 'questions' : /tv-setup\.html/.test(href) ? 'tvsetup' : a.dataset.id ? 'demo:' + a.dataset.id : '';
+    const label = a.dataset.buy ? 'buy:' + a.dataset.buy : /tv\.html/.test(href) ? 'play' : /pricing\.html/.test(href) ? 'pricing' : /account\.html/.test(href) ? 'account' : /games\.html/.test(href) ? 'games' : /faq\.html/.test(href) ? 'questions' : /tv-setup\.html/.test(href) ? 'tvsetup' : /far-away\.html/.test(href) ? 'faraway' : /holiday\.html/.test(href) ? 'holiday' : /compare\.html/.test(href) ? 'compare' : a.dataset.id ? 'demo:' + a.dataset.id : '';
     if (label) track('click', { page, label: label.slice(0, 60) });
   });
   // A message set on the admin page shows as a strip under the top bar.
