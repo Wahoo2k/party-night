@@ -2752,3 +2752,9 @@ Measured first (bots, six players, standard length, 40 games each, recorded line
   stripes on a jogger's shorts that looked like a sportswear brand (cap-78).
 - A gallery of every picture for Tom is a private Claude artifact ("Caption This pictures").
 - Checked: every picture full size and zoomed into anything that could be lettering; all tests. **Not seen on the TV.**
+- 6 Dec, play-through closed. Quality sweep (all 66): no page errors, no phone screen rebuilt over and over; the
+  "off screen" reports looked at (rows sliding in). Frame-rate sweep (6× slowed, 8 players): median 53.4 fps over 132
+  screens (56.8 on 3 Dec), 3 under 40 (was 2), 1 under 30; the three slowest (Copy Cat, Straight Face reveal, Clue
+  Crew) measured 44–59 when run again alone, so no new slow screen. Report with the design choices for Tom and minutes
+  per game at three room sizes: project doc `claude/15-play-through-2026-12-06.md`. Not checked: a real TV, a real
+  phone, sound.
