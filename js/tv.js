@@ -710,7 +710,7 @@ function spotDim() {
 // random from the real phones in the room, holds a button on their phone for about a second to turn it. Nobody holds
 // within 9 s and it turns by itself. Not for the quick back-to-back reveals, the
 // website demo, or a table of bots.
-let revealHold = null, revealShown = 0;
+let revealHold = null, revealShown = 0, fitJoinedT = 0;
 const HOLD_MAX = 9000;
 function holdReveal(box, st) {
   const real = host.players.filter(p => !p.bot && !String(p.pid).startsWith('bot-'));
@@ -2166,8 +2166,10 @@ setInterval(() => previewStep(false), 900);
 // Players in the menu's top bar: only whole names are shown; the rest become a "+3" count, so a name is never cut off by the buttons.
 let hubRowsKey = '';
 function fitJoined() {
-  const jd = app.querySelector('.joined');
-  if (jd) { const edge = jd.getBoundingClientRect().right, faces = [...jd.querySelectorAll('.jface')]; let hid = 0; faces.forEach(f => { if (f.getBoundingClientRect().right > edge - 1) { f.hidden = true; hid++; } }); if (hid) { let k = faces.length - hid; const more = document.createElement('span'); more.className = 'jmore'; jd.append(more); const fit = () => { more.textContent = `+${faces.length - k}`; return more.getBoundingClientRect().right <= edge; }; while (!fit() && k > 0) faces[--k].hidden = true; } }
+  // Trim the row of players to what fits, with a "+N". Done again a moment later: with a full room the first measure ran
+  // before the faces and names had their real widths, and the row was cut mid-face with the "+10" off the screen (play-through, 6 Dec).
+  const fitJoined = () => { const jd = app.querySelector('.joined'); if (!jd) return; jd.querySelector('.jmore')?.remove(); jd.querySelectorAll('.jface[hidden]').forEach(f => (f.hidden = false)); const edge = jd.getBoundingClientRect().right, faces = [...jd.querySelectorAll('.jface')]; let hid = 0; faces.forEach(f => { if (f.getBoundingClientRect().right > edge - 1) { f.hidden = true; hid++; } }); if (hid) { let k = faces.length - hid; const more = document.createElement('span'); more.className = 'jmore'; jd.append(more); const fit = () => { more.textContent = `+${faces.length - k}`; return more.getBoundingClientRect().right <= edge; }; while (!fit() && k > 0) faces[--k].hidden = true; } };
+  fitJoined(); clearTimeout(fitJoinedT); fitJoinedT = setTimeout(() => { fitJoined(); fitJoinedT = setTimeout(fitJoined, 1500); }, 350);
 }
 function renderLobby() {
   const g = game();

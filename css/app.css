@@ -5263,3 +5263,6 @@ body:not(.quiet) #vetobar>*,body.phone #vetobar>*,body:not(.onstage) #vetobar>*{
 .finalcount.many{gap:10px}
 /* Deep Cut's dig with a full room: names and depths under twenty faces ran into each other; faces only past eight players. */
 .dcdig.dccrowd .dcman small,.dcdig.dccrowd .dcman b{display:none}
+/* Estimate & Bet with a full room: the row of guesses ran off the right edge (a TV can't scroll sideways); it wraps. */
+body.onstage[data-game=estimate] .ebboard{flex-wrap:wrap;overflow:visible;justify-content:center}
+body.onstage[data-game=estimate] .ebslot{flex:0 1 112px}
