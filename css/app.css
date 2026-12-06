@@ -5270,3 +5270,6 @@ body:not(.quiet) #vetobar>*,body.phone #vetobar>*,body:not(.onstage) #vetobar>*{
 /* Estimate & Bet with a full room: the row of guesses ran off the right edge (a TV can't scroll sideways); it wraps. */
 body.onstage[data-game=estimate] .ebboard{flex-wrap:wrap;overflow:visible;justify-content:center}
 body.onstage[data-game=estimate] .ebslot{flex:0 1 112px}
+/* Less motion gives every change a 1 ms transition, the play area's own size included, so the screen fit measured the
+   size from before each try and the game lobby stayed too big, half of it off the screen (play-through, 6 Dec). */
+body.calm #app{transition:none!important}

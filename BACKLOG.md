@@ -2668,3 +2668,11 @@ Reading taken: 50 games where a game draws only a few items; 25 where it draws a
 
 ## 6 Dec 2026, 08:35: the remaining host lines recorded (Tom: "Yes", 08:30)
 667 clips, 20,792 credits, none failed: Trivia's Hard board (old and new clues), Pin Drop's Europe and U.S. place names, Brain Teasers answers, picture Bingo calls, Top Floor's Last one standing lines. Nothing is left on the recording list (9,851 clips, all on disk and in the manifest). Not heard by ear.
+- 6 Dec, play-through, modes and settings: **Less motion: the game lobby was half off the screen** (the seats and
+  the start button ran past the bottom of the TV). Less motion gives every change a 1 ms transition, the play area's
+  size included, so the screen fit measured the size from before each try. `body.calm #app{transition:none}` plus one
+  late re-fit for screens that never go on stage. Drawn at 960×540 (fits, bottom at 536). Also played: Last one
+  standing, Trivia Easy and Hard, Word Storm Quick and Big, Timers Off, U.S. questions left out (none seen in six
+  games), Long (House Divided, Fill in the Funny, Trivia, Spin & Solve) and the side game behind Fact or Fib: all to
+  the end, no errors. Notes for Tom, not changed: Spin & Solve on Long ran 28 minutes with five; Game length Short
+  changes nothing in about 20 games. The play-through tool's `SIDE=1` now adds the players first.

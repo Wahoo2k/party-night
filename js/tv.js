@@ -2552,6 +2552,9 @@ function render() {
   // Entrance animations and late-loading fonts change the height a moment after drawing: fit again once they settle.
   clearTimeout(refitA); clearTimeout(refitB);
   if (onStage) { refitA = setTimeout(() => stageFit(app, true), 700); refitB = setTimeout(() => stageFit(app, true), 3600); }
+  // Off the stage (menu, game lobby, settings) the screen was fitted once, as drawn. With Less motion on, the lobby grew a
+  // moment later and stayed too big, its right half off the screen (play-through, 6 Dec). Looked at again; refitted only if it sticks out.
+  else refitA = setTimeout(() => { const r = app.getBoundingClientRect(); if (r.bottom > innerHeight - 4 || r.right > innerWidth + 1) fitScreen(app); }, 400);
   shareScreen();
 }
 
