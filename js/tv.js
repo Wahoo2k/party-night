@@ -207,6 +207,9 @@ let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
 // Hearts is won by the lowest score (meta.lowWins): its final count-up, the places on phones and the photo finish all
 // read upside down before (play-through, 5 Dec: the winner's phone said "4th of 4").
 const lowWins = () => !!game().meta.lowWins;
+// Games that end on the team podium: the team games, and Crowd Says, which plays in two teams without the team-picking
+// step (meta.teamEnd; play-through, 5 Dec: it ended on a bare "Game Over" with no podium or final results).
+const teamEnd = () => !!game().meta.teams || !!game().meta.teamEnd;
 const ahead = (a, b) => (lowWins() ? a < b : a > b);   // is score a better than score b?
 const sortedStand = () => { const l = standList(); return l ? [...l].sort((a, b) => (lowWins() ? a.score - b.score : b.score - a.score)) : null; };
 // The final order for the podium and the end screen. Games with no score chips along the bottom (the card tables:
@@ -324,10 +327,10 @@ function afterHtml() {
   const picker = nv?.picker && host.players.find(p => p.pid === nv.picker);
   const line = nv && realPlayers() ? `<p class="nvline">📱 Vote on your phones for what's next.${picker ? ` 👑 <b>${esc(picker.name)}</b> has the final say.` : ''}${nv.until ? ` <span id="nvclock"></span>` : ''}</p>` : '';
   // The top three stay on a small podium on the end screen after the ceremony (Tom, 30 Nov).
-  const sl = host.gameId !== 'imposter' && !game().meta.teams && !coopOn() ? endList() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
+  const sl = host.gameId !== 'imposter' && !teamEnd() && !coopOn() ? endList() : null, top = sl && sl.length >= 2 ? sl.slice(0, 3) : [];
   const faceOf = n => host.players.find(p => p.name === n)?.face, lab = r => r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '');
   const rk = i => top.findIndex(p => lab(p) === lab(top[i])) + 1;   // tied players share a step here too (play-through, 5 Dec: a tie for first showed one of them on the second step)
-  const tp = !top.length && game().meta.teams ? teamPods(tvView()) : null;
+  const tp = !top.length && teamEnd() ? teamPods(tvView()) : null;
   const pod = tp ? `<div class="minipod teams">${[tp[1], tp[0]].filter(Boolean).map(t => `<div class="mp m${t.place}"><div class="tfaces">${t.who.map(n => { const f = faceOf(n); return `<i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'neutral')}</i>`; }).join('')}</div><b>${t.place === 1 ? '🏆 ' : ''}${esc(t.name)}</b><span>${esc(t.label)}</span><em>${t.place}</em></div>`).join('')}</div>` : top.length ? `<div class="minipod">${[1, 0, 2].filter(i => top[i]).map(i => { const f = faceOf(top[i].name); return `<div class="mp m${rk(i)}"><i class="${host.prize?.[top[i].name] >= 0 ? ` hat hp${host.prize[top[i].name]}` : ''}${i === 0 ? poseOf(top[i].name) : ''}" ${i === 0 ? `data-pose-of="${esc(top[i].name)}"` : ''} style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : 'wow')}</i><b>${rk(i) === 1 ? '👑 ' : ''}${esc(top[i].name)}</b><span>${esc(lab(top[i]))}</span><em>${rk(i)}</em></div>`; }).join('')}</div>` : '';
   const canCrank = host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST);
   const recapBtn = (host.tally?.games.length || 0) >= 2 ? '<button class="endcard" data-host="recap"><span class="aart all">🎬</span><span class="atext"><small>The night so far</small><b>Recap</b></span></button>' : '';
@@ -1249,7 +1252,7 @@ function announce() {
   stopAmbient();
   // At game over the winners' ceremony brings its own drumroll and music, so the game's own end fanfare is left out
   // (Tom's flag, 1 Dec: lots of overlapping music at the end of Fill in the Funny).
-  const willCeremony = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || game().meta.teams);
+  const willCeremony = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
   if (c && sfx.on) {
     if (c.sound && !willCeremony) play(vary(c.sound, c.title));
     if (c.after) setTimeout(() => play(vary(c.after)), c.wait - 500);
@@ -1260,7 +1263,7 @@ function announce() {
   // Game over with a score table: the shared winners' ceremony replaces the game's own title card.
   // First the last points land: a short "Final scores" count-up (Tom, 30 Nov: a big last roll jumped straight to the
   // winner), then the ceremony.
-  const ending = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || game().meta.teams);
+  const ending = s.phase === 'over' && host.gameId !== 'imposter' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
   if (ending) {
     const wait = finalCount();
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
@@ -1560,7 +1563,7 @@ function coopCeremony() {
 // Team games (Tom's flag, 1 Dec: Agents ended with no podium): the winning side stands on the top step together,
 // the other side beside it, each player's character in a row.
 function teamPods(v) {
-  if (!game().meta.teams || !Array.isArray(v.teams) || v.teams.length < 2) return null;
+  if (!teamEnd() || !Array.isArray(v.teams) || v.teams.length < 2) return null;
   const memb = t => [...new Set([t.spy, ...(t.members || []), ...(t.players || []).map(x => x.name || x)].filter(n => typeof n === 'string' && n))];
   let order;
   if (typeof v.winner === 'number' && v.teams[v.winner]) order = [v.winner, ...v.teams.map((_, i) => i).filter(i => i !== v.winner)];
@@ -1585,7 +1588,7 @@ function teamCeremony(v) {
 function ceremony() {
   if (coopOn()) return coopCeremony();
   const v = tvView();
-  if (game().meta.teams && teamPods(v)) { stopBed(); return teamCeremony(v); }
+  if (teamEnd() && teamPods(v)) { stopBed(); return teamCeremony(v); }
   let list = Array.isArray(v.scores) && v.scores.length >= 2 && v.scores[0]?.name ? v.scores : null;
   // Games that don't list scores (GOAT Toss, Tom 30 Nov) use the score chips along the bottom of their screen.
   if (!list && !game().meta.teams) list = sortedStand();

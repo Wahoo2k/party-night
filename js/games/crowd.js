@@ -10,6 +10,7 @@ import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audT
 export const meta = {
   id: 'crowd',
   name: 'Crowd Says',
+  teamEnd: true,   // two teams, so it ends on the team podium (the shell's teamEnd)
   min: 2,
   max: 16,
   blurb: 'Two teams guess the most popular answers. Two misses and the other team can steal.',
