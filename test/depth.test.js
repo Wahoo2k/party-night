@@ -9,6 +9,10 @@ const six = P(6);
 const T = await G('trivia-bank'), Q = await G('quick'), R = await G('rebus'), CH = await G('charades');
 const sizes = {
   'Trivia Board, Standard categories': [T.CATEGORIES.filter(c => c.lv === 'standard').length, 5],
+  'Trivia Board, Hard categories': [T.CATEGORIES.filter(c => c.lv === 'hard').length, 5],
+  'Pull It Off missions': [(await G('dares')).MISSIONS.length, 30],
+  'Brain Teasers, word pictures': [R.PUZZLES.filter(p => p.k === 'rebus').length, 8],
+  'Brain Teasers, say it out loud': [R.PUZZLES.filter(p => p.k === 'sound').length, 8],
   'House Divided prompts': [(await G('split')).PROMPTS.length, 12],
   "Don't Say It cards": [(await G('taboo')).CARDS.length, 30],
   'Noise Complaint situations': [(await G('sound-bank')).PROMPTS.length, 12],
@@ -41,6 +45,7 @@ await tenGames('hunt', s => s.list);
 await tenGames('meld', s => s.scales);
 await tenGames('agents', s => s.words.map(w => w.word ?? w));
 await tenGames('trivia', s => s.cats);
+await tenGames('trivia', s => s.cats, { level: 'hard' });
 await tenGames('lineup', s => s.order);
 await tenGames('lineup', s => s.order, { noUS: true });
 await tenGames('doodle', s => Object.values(s.art).map(a => a.title));

@@ -17,6 +17,10 @@ for (const [id, G] of Object.entries(GAMES)) {
   const seen = new Map(), typedPrefix = new Set(), typedExact = new Set();
   let n = Math.min(G.meta.max, Math.max(G.meta.min, 6));
   const sizes = G.TOGETHER_MIN ? [n, G.TOGETHER_MIN - 1] : [n];   // GOAT Toss plays differently with four or more: hear both
+  // Every lobby choice is heard too (5 Dec: Trivia's Easy and Hard boards were never played here, so their clues had no
+  // clips in the manifest and the host was silent on them). One variant per choice of each of the game's options.
+  const variants = [{}, ...(G.meta.options || []).flatMap(o => (o.choices || []).map(c => ({ [o.id]: Array.isArray(c) ? c[0] : c })))];
+  let variant = {};
   const run = marked => {
     const hear = line => { if (!line || typeof line !== 'string') return; for (const s of sentences(line, NAMES)) {
       if (marked) { const i = s.indexOf(MARK); if (i < 0) continue; const pre = s.slice(0, i).trim(); if (pre.length >= 8) typedPrefix.add(pre); typedExact.add(s.split(MARK + ' ').join('').split(MARK).join('')); }
@@ -24,7 +28,7 @@ for (const [id, G] of Object.entries(GAMES)) {
     } };
     try {
       const players = NAMES.slice(0, n).map((name, i) => ({ pid: 'bot-' + i, name }));
-      const s = G.setup(players, Math.random, null, {}); let t = Date.now(), guard = 0, last = '', stuck = 0, ev = 0;
+      const s = G.setup(players, Math.random, null, { ...variant }); let t = Date.now(), guard = 0, last = '', stuck = 0, ev = 0;
       while (s.phase !== 'over' && guard++ < 3000) {
         const key = s.phase + s.round;
         if (key !== last) { last = key; stuck = 0; hear(G.narration?.(s)); } else stuck++;
@@ -36,7 +40,9 @@ for (const [id, G] of Object.entries(GAMES)) {
       hear(G.narration?.(s));
     } catch {}
   };
-  for (let g = 0; g < RUNS; g++) { n = sizes[g % sizes.length]; run(false); run(true); }
+  // The plain game gets the full number of runs (so nothing it used to find is lost); each other choice gets half as many.
+  const extra = (variants.length - 1) * Math.ceil(RUNS / 2);
+  for (let g = 0; g < RUNS + extra; g++) { n = sizes[g % sizes.length]; variant = g < RUNS ? {} : variants[1 + Math.floor((g - RUNS) / sizes.length) % (variants.length - 1)]; run(false); run(true); }
   const voice = voiceFor(id);
   const all = [...seen.keys()];
   const named = all.filter(s => s.includes('{name}'));
@@ -57,6 +63,12 @@ for (const [set, moments] of Object.entries(QUIPS)) for (const pool of Object.va
 for (const line of ["Time's up!", 'And the winner is…', "It's a tie!", "Tonight's awards.", 'Double points on this one!', 'Somebody starts this one frozen!', 'A steal!', 'Double down!', 'A steal is on!', 'Somebody is getting frozen!', 'A side bet is in!', 'The steal comes up empty!', 'Somebody doubled down and paid for it.', 'The double down pays off!', 'Last place gets a little help. Use it well.', 'Revenge! That one takes double.', 'Somebody backed the wrong horse.', 'A side bet comes in!']) for (const s of sentences(line, [])) add('host', s, 'shared');
 for (const line of ['Good evening, villagers.', 'Night falls on the village. Somewhere in the dark, the wolves are hungry.']) for (const s of sentences(line, [])) add('night', s, 'shared');
 
+// A rare line the bots didn't happen to say this time keeps its place if it already has a clip: without this, each
+// rebuild dropped a hundred or so recorded lines from the manifest by chance and the host went silent on them (5 Dec).
+if (fs.existsSync('audio/record-list.csv') && !process.env.FRESH) for (const line of fs.readFileSync('audio/record-list.csv', 'utf8').split('\n').slice(1)) {
+  const m = /^([^,]+),([^,]*),([^,]*),([^,]*),"(.*)"$/.exec(line); if (!m || clips.has(m[1])) continue;
+  if (fs.existsSync(`audio/voice/${m[1]}.mp3`)) clips.set(m[1], { voice: m[2], text: m[5].replace(/""/g, '"'), games: new Set(m[3].split(' ').filter(Boolean)) });
+}
 const have = fs.existsSync('audio/voice') ? fs.readdirSync('audio/voice').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).filter(id => clips.has(id)) : [];
 const sfx = fs.existsSync('audio/sfx') ? fs.readdirSync('audio/sfx').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)) : [];
 fs.writeFileSync('audio/manifest.json', JSON.stringify({ have, sfx }));
