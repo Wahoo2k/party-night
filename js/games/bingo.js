@@ -201,6 +201,9 @@ export function tvView(s, now = Date.now()) {
     winners: s.winners.map(w => nameOf(s, w)),
     eventId: s.eventId, lastEvent: s.lastEvent, falseName: s.lastEvent === 'false' ? nameOf(s, s.lastFalse) : null,
     standings: s.players.map(p => ({ name: p.name, wins: s.wins[p.pid] || 0 })).sort((a, b) => b.wins - a.wins),
+    // Everyone's bingos for the shell (podium, final results, night points). With more than 12 players only the top 12
+    // are drawn as chips, and the shell read the winners from those chips: at 40 players three people who never won stood on the podium.
+    scores: s.players.map(p => ({ name: p.name, score: s.wins[p.pid] || 0 })).sort((a, b) => b.score - a.score),
     players: s.players.length,
   };
   if (s.phase === 'calling') {

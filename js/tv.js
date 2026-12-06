@@ -228,7 +228,7 @@ let preOver = {};
 // long it runs (0 when nothing changed at the very end).
 function finalCount() {
   const list = sortedStand(); if (!list || list.length < 2) return 0;
-  const rows = list.map(r => ({ ...r, from: preOver[r.name] ?? r.score }));
+  const rows = list.slice(0, 21).map(r => ({ ...r, from: preOver[r.name] ?? r.score }));   // three columns of seven is what fits
   if (rows.every(r => r.from === r.score)) return 0;
   const faceOf = n => host.players.find(p => p.name === n)?.face;
   // A full room doesn't fit in one column (play-through, 6 Dec: ten players ran off the top and bottom): two or three columns, read downwards.
@@ -1725,6 +1725,7 @@ function countNight() {
   if (list && host.gameId !== 'imposter') {
     const key = ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
     winners = key ? list.filter(p => p[key] === list[0][key]).map(p => p.name) : [list[0].name];
+    if (key && key !== 'hearts' && !lowWins() && list.every(p => p[key] === 0)) winners = [];   // nobody scored at all: nobody gets a win for it
     list.slice(0, 3).forEach(p => row(p.name).podiums++);
     row(list[list.length - 1].name).last++;
   } else if (Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') {
