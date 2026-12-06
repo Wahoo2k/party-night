@@ -24,6 +24,10 @@ Add an entry there for anything you ship.
 - Quality sweep before a big release: `node tools/sweep.mjs /tmp/sweep [ids]` (local server; ~1 h for all games): text off
   screen/overlapping at TV-app size, phone screens that scroll, phones redrawn over and over, end screens.
   `test/steady.test.js` (in the normal tests) fails any phone view that changes with time alone.
+- Whole games, start to finish: `node tools/playthrough.mjs /tmp/pt <players|min|max> [ids]` (local server; real phones that play
+  like bots, a picture of the TV and each phone at every step up to the podium and the next-game vote, measurements in
+  `<id>-p<n>/run.json`). `REAL=2 INTRO=1` adds a second phone and the walkthrough; `SET='{"short":true}'` Settings;
+  `OPT='{"mode":"last"}'` a game's options. A whole pass of every game takes about three hours.
 - Smoothness comes first (Tom, 2 Dec). Frame-rate sweep: `node tools/perf.mjs /tmp/perf.json [ids]` (local server,
   ~65 min for all; 8 players, computer slowed 6×). Compare before/after a visual change. `test/tvsteady.test.js` fails
   a TV view that changes with time alone (a full redraw each tick). Avoid: blur filters or `backdrop-filter` over
