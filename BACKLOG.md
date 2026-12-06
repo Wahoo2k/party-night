@@ -2794,3 +2794,4 @@ the name on screen. One new clip, recorded with one Trivia answer another sessio
   phone layout changed).
 - **Waiting on Tom:** one host line to record ("Describe the people in this room in three words."); whether six hours
   and 20 seconds are the right numbers; how Shake Race counts on the family's phones.
+- 6 Dec, about 16:45 (Tom: "Sure"): recorded "Describe the people in this room in three words." (run 47705314812, success), together with one Show of Hands line another session had left ("Most of you picked Nachos and Nothing, just watch!"). Both clips are in `audio/voice/`. Not heard by ear.
