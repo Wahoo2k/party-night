@@ -574,12 +574,18 @@ function chaseHtml(v, mini = false) {
   return `<div class="chase ${mini ? 'mini' : ''} ${landed ? 'landed' : ''}">${WEDGES.map((w, i) => `<div class="ct ${w === 'wipe' ? 'wipe' : w === 'bonus' ? 'bonus' : ''} ${i === lit ? 'lit' : ''}" data-i="${i}" style="grid-column:${i < 8 ? 1 : 2};grid-row:${i < 8 ? i + 1 : 16 - i}"><span>${tileLabel(w)}</span></div>`).join('')}<div class="chub" data-k="${landed ? v.spinId : 'idle'}">${landed ? hubText(v.wedge) : '<b>READY</b>'}</div></div>`;
 }
 function runChase(v) {
-  if (!v.spinning) { if (chaseTimers.length) { chaseTimers.forEach(clearTimeout); chaseTimers = []; } chaseAt = null; return; }
+  if (!v.spinning) { if (chaseTimers.length) { chaseTimers.forEach(clearTimeout); chaseTimers = []; chasedSpin = -1; } chaseAt = null; return; }
   if (v.spinId === chasedSpin || v.stop === null) return;
   chasedSpin = v.spinId; chaseTimers.forEach(clearTimeout); chaseTimers = [];
   const steps = chaseSteps(v.lightFrom || 0, v.stop, v.laps || 2), n = steps.length;
   const light = i => { chaseAt = i; document.querySelectorAll('.chase .ct.lit').forEach(t => t.classList.remove('lit')); document.querySelector(`.chase .ct[data-i="${i}"]`)?.classList.add('lit'); };
-  steps.forEach((st, k) => chaseTimers.push(setTimeout(() => light(st.i), st.t)));
+  // One frame loop instead of a timer per step (Tom, 6 Dec: the light was glitchy now and then on the onn box): timers
+  // that fire late on a busy TV bunch up and the light stutters or jumps back; the loop always shows where the light
+  // should be by now, so a slow frame only skips a tile.
+  const t0 = performance.now(), id = v.spinId; let at = -1;
+  const frame = () => { if (chasedSpin !== id) return; const el = performance.now() - t0; let k = at; while (k + 1 < n && steps[k + 1].t <= el) k++; if (k !== at) { at = k; light(steps[k].i); } if (k + 1 < n) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  chaseTimers.push(setTimeout(() => {}, 0));   // marks a chase as running, for the clean-up above
   import('../sfx.js').then(m => { if (!m.sfx?.on && m.sfx) return; let lastT = -99; steps.forEach((st, k) => { if (st.t - lastT < 45) return; lastT = st.t; const late = k / n; m.note(1500 - late * 400, 0.03, st.t / 1000, 'square', 0.04 + late * 0.08); }); }).catch(() => {});
 }
 
@@ -606,8 +612,11 @@ export function renderTV(v, el) {
     const g = plan && lit ? plan.groups.find(x => x.letter === t.c) : null, j = g ? (seen[t.c] = (seen[t.c] ?? -1) + 1) : 0;
     const d = quick ? i * 90 : g ? g.light + j * LIGHT_MS : i * LIGHT_MS, f = (plan ? plan.total : n * LIGHT_MS) + TURN_PAUSE + i * TURN_MS;
     const earners = g ? g.earners : [];   // money flies from the tile to them (js/tv.js)
-    return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d - gone}ms;--f:${f - gone}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}${earners.length ? ` data-coin="${esc(earners.join('|'))}" data-coinat="${d + 250}"` : ''}>${esc(t.c)}</div>`; };
-  const doneAt = plan ? plan.total + 500 : 0;   // the last call's letters are lit and its money has flown
+    return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d - gone}ms;--f:${f - gone}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}${earners.length ? ` data-coin="${esc(earners.join('|'))}" data-coinat="${f + 450}"` : ''}>${esc(t.c)}</div>`; };
+  // Money moves after the letters are seen (Tom, 6 Dec: the coins flew and the totals still said $0 while the tiles
+  // were blue, then the tiles turned and only then the money went up). Each tile turns over, then its money flies;
+  // the chips change once the last coin has landed.
+  const doneAt = plan ? plan.total + TURN_PAUSE + Math.max(0, n - 1) * TURN_MS + 600 + 900 : 0;
   const boardHtml = `<div class="pboard" data-owntime data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''}>${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   // Each chip: total money (banked plus this puzzle) and, under it, this puzzle's money on its own (flag 130). In a

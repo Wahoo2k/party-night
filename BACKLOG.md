@@ -2913,3 +2913,7 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Scripted browser tests: 41 of them clicked a hidden copy of the game card (the launcher's preview box, hidden since
   today's launcher change) and timed out; they now click the card itself. GOAT Toss e2e passes again.
 - Crowd Says: Tom, 6 Dec 22:04: "pretty good to go".
+- Light It Up: money now moves after the letters are seen. Each tile turns over, then its coins fly (was: coins flew
+  while the tile was still blue and the chips still said $0); the chips change once the last coin lands.
+- Light It Up: the light chase runs from one frame loop instead of a timer per step, so a busy moment on a slow TV
+  skips a tile instead of bunching up and stuttering. Tests and spin e2e pass; not seen on the onn box.
