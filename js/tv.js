@@ -1701,6 +1701,7 @@ function showBank(list) {
   save();
 }
 let twoRowUp = false;   // the two-player row is on the launcher (js: drawn in render's menu branch)
+let roomRowUp = false;   // has the "Good for the N of you" row been shown to this room yet?
 // ---------- Night for Two (5 Dec): three games head to head, best of three ----------
 // The count of games won this night is kept per name; a tied game counts for nobody.
 function startTwo(n) {
@@ -2208,9 +2209,25 @@ function renderLobby() {
     // Two people in the room (Tom, 5 Dec): the games that play well head to head come first, in a row of their own.
     // The moment the second player joins, a card that needs more people hands the highlight to that row, so the row is
     // on screen; after that the remote is free to roam.
+    // Three or more in the room (Tom, 6 Dec, the launcher review: rows were by what we sell, not by what the room
+    // wants): one row of the six games that suit this many people best, first in line. A game suits the room when the
+    // head count is inside its "best with" range; the narrower the range and the nearer its middle, the higher it goes.
+    // Fillers, card classics and kids' games stay out of it, and so does anything locked.
+    if (seats >= 3) {
+      const suit = id => { const m = GAMES[id].meta, b = /(\d+)\D+(\d+)/.exec(m.best || '') || /(\d+)/.exec(m.best || ''); if (!b || !fits(m)) return -1; const lo = +b[1], hi = +(b[2] || b[1]); return seats < lo || seats > hi ? -1 : 100 - (hi - lo) * 3 - Math.abs(seats - (lo + hi) / 2) * 2 + Math.min(3, host.played?.[id] || 0); };
+      const pool = [...new Set(rows.filter(r => !r.later && !['classics', 'quickgames', 'kidscorner', 'yours', 'most'].includes(r.id)).flatMap(r => r.games))].filter(id => !locked(id));
+      const good = pool.map((id, i) => [suit(id), i, id]).filter(x => x[0] >= 0).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 6).map(x => x[2]);
+      if (good.length >= 3) {
+        rows.unshift({ id: 'room', name: `👥 Good for the ${seats} of you`, sub: 'These play best with a room your size', later: false, games: good });
+        // The first time the row shows (the third player has just joined) the highlight moves onto it, so it is on
+        // screen; after that the remote is free to roam and later joins leave the highlight alone.
+        if (!roomRowUp) { const at = good.includes(host.gameId) ? host.gameId : good[0]; host.gameId = at; menuAt = { row: 'room', game: at }; }
+        roomRowUp = true;
+      }
+    } else roomRowUp = false;
     if (seats === 2) { const two = FOR_TWO.filter(id => GAMES[id] && !offNow.has(id)); if (two.length) { rows.unshift({ id: 'two', name: '👥 Just the two of us', sub: 'These play well head to head', later: false, games: two }); if (!twoRowUp && !fits(GAMES[menuAt?.game || host.gameId].meta)) { host.gameId = two[0]; menuAt = { row: 'two', game: two[0] }; } twoRowUp = true; } } else twoRowUp = false;
     if (!menuAt || !rows.some(r => r.id === menuAt.row && r.games.includes(menuAt.game))) { const r = rows.find(x => x.games.includes(host.gameId)) || rows[0]; menuAt = { row: r.id, game: r.games.includes(host.gameId) ? host.gameId : r.games[0] }; }
-    const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `${m.min === m.max ? m.min + ' players' : `${m.min}–${m.max}`}${m.mins ? ` · ${m.mins} min` : ''}` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
+    const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `👥 ${m.min === m.max ? m.min : `${m.min}–${m.max}`}${m.mins ? ` · ${m.mins} min` : ''}` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prize capsules</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff">🕵️ Missions on · End them</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
@@ -2218,8 +2235,9 @@ function renderLobby() {
     // A ready-made night's card shows the boxes of the games it plays, fanned out (Tom, 1 Dec: new icons, and the row
     // moved below the packs).
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="rail">${NIGHTS.map(x => { const gs = x.games.filter(id => GAMES[id] && !hiddenHere(id)).slice(0, 4); return `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg">${gs.map((id, i) => `<span class="nfan" style="--i:${i};--n:${gs.length}">${thumb(id, ICONS[id])}</span>`).join('')}<em class="ncount">${gs.length} games</em></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`; }).join('')}</div></div>`;
-    // Ready-made nights come after the packs and the classics; only the held-back packs come later.
-    const cut = (() => { const i = rows.findIndex(r => r.later); return i < 0 ? rows.length : i; })();
+    // Ready-made nights are the second row (Tom, 6 Dec: the easiest choice, picking nothing, was the eighth and last
+    // row; on 1 Dec it had gone below the packs).
+    const cut = Math.min(1, rows.length);
     const note = flags().banner, rowsHtml = (note ? `<p class="hubbanner">📣 ${esc(note)}</p>` : '') + rows.slice(0, cut).map(rowHtml).join('') + nightsHtml + rows.slice(cut).map(rowHtml).join('');
     // Someone joining, leaving or dozing off only changes the top bar. If the game rows are the same as what is on
     // screen, just the bar is swapped: the rows keep their place, their pictures and the highlight (no jump to the top).

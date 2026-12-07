@@ -184,8 +184,9 @@ export function enableDpad(root = document) {
     const a = cur.getBoundingClientRect();
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;
+    const panel = dir[0] ? cur.closest?.('#hero') : null;   // Left and Right in the launcher's top panel stay in it too
     for (const el of items) {
-      if (el === cur) continue;
+      if (el === cur || (panel && !panel.contains(el))) continue;
       const b = el.getBoundingClientRect();
       const dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
       const along = dx * dir[0] + dy * dir[1];

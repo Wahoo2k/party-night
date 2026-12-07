@@ -2864,3 +2864,23 @@ The ten choices in project doc `claude/15-play-through-2026-12-06.md`. Each was 
   reached with Up from the top row.
 - Checked: all unit tests; arrow keys in a browser at 960×540 (nine Rights and twelve Lefts stay in the row; Up from
   the top row reaches Settings). Not checked: the real TV and its remote.
+
+## 6 Dec 2026, about 20:15: the launcher shows two rows (Tom: "do option 1" of Claude's launcher review)
+Tom asked whether the launcher's format is the best for casual players. Claude's view: keep rows of boxes under a
+preview, but one row on screen, rows named for packs, Ready-made nights as the eighth row and tiny player counts work
+against a casual host. Three options (tune it, a wall of games, ask first); Tom took the first.
+- **Two rows on screen.** The top panel is under a third of the screen (132 px of 540 on the TV app's screen; it was
+  243): name and one-line pitch top left, who's in and the buttons under them, the join box at the right edge. The
+  logo strip is 38 px on a short screen (was 54). No live preview box at any size (already hidden at 960×540; the
+  preview still runs unseen, as before). Boxes are 136 px wide on the TV screen (were 150), still six across.
+- **"👥 Good for the N of you"**, the first row once three or more are in: the six unlocked games whose "best with"
+  range holds the head count, narrowest and best-centred first (free, Game Night, Family Night, Big Night In; no card
+  classics, quick games or kids' corner). The highlight moves onto it the first time it shows; later joins leave the
+  highlight alone. "Played most here" and "Yours" already existed and follow it.
+- **Ready-made nights is the second row** (it had been below the packs since 1 Dec).
+- **Player counts readable from the couch**: "👥 3–10 · 15 min", bigger and brighter (12.5 px on the TV screen, was 10).
+  Games the room is too small or too big for were already dimmed with the reason.
+- **Left and Right stay in the top panel too** (Right from "Link this screen" used to jump to a game box).
+- Checked: all 85 unit tests; `remote-e2e`; pictures at 960×540 (empty, 5 and 9 players, and as the TV app with
+  "Press OK to play"), 1366×768 and 1920×1080; arrow keys through the new order at 960×540. Not checked: the real TV
+  and remote; the other scripted browser tests; frame rate with two rows on screen.

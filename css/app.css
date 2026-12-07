@@ -5336,3 +5336,43 @@ body.phone .panel.tighter .nextvote .nvmore{display:none}
 .pfit .btn{flex:1 1 0;min-height:56px;font-size:18px;margin:0}
 body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 Rubik,system-ui!important;color:#fff4e0}
 .pfit .btn{white-space:nowrap;padding-left:6px;padding-right:6px;font-size:17px}
+
+/* ---- The launcher shows two rows of games (Tom, 6 Dec: "do option 1" of the launcher review) ----
+   The top panel is under a third of the screen instead of over half: the game's name and pitch top left, who's in
+   and the buttons under them, the join box at the right edge. No live preview box (it was already hidden on a TV
+   box's 960x540 screen). Player counts under the boxes are readable from the couch. */
+.hub{grid-template-rows:minmax(0,31fr) minmax(0,69fr)!important}
+.hub .hero .pvbox{display:none!important}
+.hub .hero{grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-rows:minmax(0,1fr) auto!important;gap:8px 18px!important;padding:clamp(12px,calc(1.3*var(--vw,1vw)),24px) clamp(16px,calc(1.8*var(--vw,1vw)),32px)!important}
+.hub .hero .heroinfo{grid-column:1/3!important;grid-row:1!important;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px!important;align-content:center;align-items:center;min-height:0}
+.hub .hero .heroinfo .pvtags{grid-column:1/3;display:flex;flex-wrap:nowrap;gap:6px;overflow:hidden}
+.hub .hero .heroinfo .pvtags span{white-space:nowrap}
+.hub .hero .heroinfo h2{grid-column:1;font-size:clamp(29px,calc(3.3*var(--vw,1vw)),64px)!important;line-height:1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.hub .hero .heroinfo .heroact{grid-column:2;grid-row:2;margin:0}
+.hub .hero .heroinfo p{grid-column:1/3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.hub .hero .herobar{display:contents!important}
+.hub .hero .herobar .joinbox{grid-column:3!important;grid-row:1/3!important;align-self:center}
+.hub .hero .herobar .joined{grid-column:1!important;grid-row:2!important;min-width:0;flex-wrap:nowrap!important;overflow:hidden}
+.hub .hero .herobar .herobtns{grid-column:2!important;grid-row:2!important;justify-self:end;align-self:center;flex-wrap:nowrap!important}
+.gcard .gfacts{font-size:clamp(13px,calc(1.05*var(--vw,1vw)),19px)!important;font-weight:700!important;opacity:.92!important;white-space:nowrap}
+.gcard.nofit .gfacts{opacity:1!important}
+.gcard.night{min-width:0}
+.gcard.night b,.gcard.night .nightsub{display:block;max-width:100%;min-width:0}
+@media (max-height:700px){
+  body.hubmode:not(.phone) .scene{height:38px}
+  body.hubmode:not(.phone) .scene .title{font-size:21px;top:6px}
+  body.hubmode:not(.phone) #status{top:6px;font-size:12px;padding:3px 10px}
+  .hub{height:calc(calc(100*var(--vh,1vh)) - 38px - 22px)!important;grid-template-rows:132px minmax(0,1fr)!important;gap:6px!important}
+  .hub .hero{padding:9px 14px!important;gap:4px 12px!important;border-radius:20px}
+  .hub .hero .heroinfo{gap:2px 12px!important}
+  .hub .hero .heroinfo h2{font-size:29px!important;max-width:560px}
+  .hub .hero .heroinfo .playhint{padding:5px 12px;font-size:13px;box-shadow:0 3px 0 #0005;white-space:nowrap}
+  .hub .hero .heroinfo p{font-size:13.5px!important}
+  .hub .herobar .jface{padding:3px 10px 3px 3px!important;gap:6px!important}
+  .grow{padding:0 0 4px!important}
+  .grow h3{margin:0 0 0 6px!important;font-size:15px!important}
+  .grow h3 small{font-size:12px}
+  .rail{padding:7px 12px 6px!important}
+  .gcard{width:136px!important;gap:3px!important}
+  .gcard .gfacts{font-size:12.5px!important;margin:0!important}
+}
