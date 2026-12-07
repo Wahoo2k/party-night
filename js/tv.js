@@ -560,7 +560,12 @@ function holdScores() {
     // call, and the scores used to land after 2.6 s, before most of them (Tom's flag 128, 5 Dec).
     const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
     ss.until = now + Math.max(wait, coLeft() ? coLeft() + 900 : 0);
-    if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, wait + 30); }
+    if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, wait + 30);
+      // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
+      // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Light It Up's Solve it
+      // looked live and did nothing; Tom, 6 Dec).
+      if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); } catch {} }
+    }
   }
   ss.key = key;
   if (ss.until && now >= ss.until) {

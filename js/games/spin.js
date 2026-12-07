@@ -17,6 +17,7 @@ export const meta = {
   min: 2,
   max: 10,
   blurb: 'One light chase, everybody plays: call letters, call vowels and solve the puzzle first.',
+  busyFlag: true,   // phones are told when the TV is busy with the letters, so Solve it greys out
 };
 
 export const PUZZLES = [
@@ -669,7 +670,7 @@ function smartBet(v) {
 }
 // The Solve it button is on every screen of a turn (30 Nov), big and in the same place, so it can be hit at any moment.
 let typed = { sid: -1, text: '' }, typeTimer = 0, clockTimer = 0;
-const solveBtn = v => v.noSolve ? '<p class="solvedone">You had your solve this turn.</p>' : '<button class="btn solvebig" data-solve>💡 Solve it</button>';
+const solveBtn = v => v.noSolve ? '<p class="solvedone">You had your solve this turn.</p>' : v._tvBusy ? '<button class="btn solvebig" disabled>💡 Solve it</button><p class="muted center solvewait">Solve after the letters</p>' : '<button class="btn solvebig" data-solve>💡 Solve it</button>';
 const phClock = v => (v.ends ? `<span class="pclock" data-ends="${v.ends}"></span>` : '');
 function runClocks(el) {
   clearInterval(clockTimer);
@@ -696,6 +697,7 @@ export function phoneHelp(v) {
   if (v.phase === 'finalSolve') return v.myAnswer != null ? { wait: true, now: 'Answer locked. Watch the TV.' } : { now: 'Answer when you dare. Sooner pays more.' };
   if (v.phase === 'finalReveal') return { wait: true, now: 'Watch the TV.' };
   if (v.phase === 'solving') return v.mySolve ? { now: 'Type the answer before time runs out.' } : { wait: true, now: `${v.solver} is solving. Watch the TV.` };
+  if (v._tvBusy) return { wait: true, now: 'Watch the board.' };
   if (v.phase === 'spin' && !v.mySpin) return { wait: true, now: `${v.spinner} is spinning. Know it? Hit Solve it.` };
   if (v.phase === 'spinning' || (v.phase === 'call' && v.picked)) return { wait: true, now: 'Watch the board. Know it? Hit Solve it.' };
   return null;
@@ -731,7 +733,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2>${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s cash.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Call a vowel, or solve it</h2>'}
       ${v.vowelsLeft ? `<p class="muted">Or call a vowel: free, pays ${money(halfPay(typeof v.wedge === 'number' ? v.wedge : v.wedge ? 1000 : 0))} a letter</p><div class="keys vowels">${VOWELS.map(l => `<button class="key" data-v="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}
       <div class="row"><button class="btn ghost" data-pass>Pass</button></div>${money2}`;
-  else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +$2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? (r.n ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"}! +${money(r.gain)}` : `No ${r.letter}`) : r.type === 'solve' ? 'Not quite (−$500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${money2}`; }
+  else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +$2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? (r.n ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"}! +${money(r.gain)}` : `No ${r.letter}`) : r.type === 'solve' ? 'Not quite (−$500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${v.solvedBy?.length || r.right ? '' : '<button class="btn solvebig" disabled>💡 Solve it</button><p class="muted center solvewait">Solve after the letters</p>'}${money2}`; }   // the button stays in its place, greyed, while the letters are shown (Tom, 7 Dec)
   el.innerHTML = h;
   runClocks(el);
   const go = a => { el.querySelectorAll('button').forEach(b => (b.disabled = true)); send(a); };
