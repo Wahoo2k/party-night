@@ -12,7 +12,7 @@ await tv.evaluate(() => localStorage.clear()); await tv.reload(); await tv.waitF
 const code = (await tv.textContent('.code')).trim();
 const join = async n => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(n + ' ' + e.message)); await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
 const tom = await join('Tom'), ann = await join('Ann');
-await tv.click('[data-host=addbot]'); await tv.click('[data-game=spin]'); await tv.click('[data-host=start]');
+await tv.click('[data-host=addbot]'); await tv.evaluate(() => document.querySelector('.gcard[data-game=spin]').click()); await tv.click('[data-host=start]');
 const host = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
 for (let i = 0; i < 80; i++) { const h = await host(); if (h.state?.phase === 'spin') break; await tv.waitForTimeout(500); }
 await tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); h.state.phase = 'over'; h.state.round += 9; h.state.deadline = 0; localStorage.setItem('pg-host', JSON.stringify(h)); });

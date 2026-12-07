@@ -15,7 +15,7 @@ ok(await w.evaluate(() => !!document.querySelector('.gcard')), 'watch shows the 
 await tv.waitForTimeout(1200);
 ok((await tv.textContent('#aud')).includes('remote screen'), 'tv counts the remote screen');
 ok(await tv.evaluate(() => !!document.querySelector('.sameroom')), 'same-room tag shows once a remote screen is connected');
-await tv.click('[data-game=quick]'); await tv.click('[data-host=start]');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=quick]').click()); await tv.click('[data-host=start]');
 await w.waitForSelector('.tcard', { timeout: 5000 }).then(() => {}, () => errors.push('no title card on the remote screen'));
 await tv.waitForTimeout(6500);
 const a = await tv.evaluate(() => ({ h: document.querySelector('.panel')?.innerText.replace(/\d:\d\d/g, '').replace(/Reveal now/, '').trim().slice(0, 300), clock: document.querySelector('.clock')?.textContent, theme: document.body.dataset.theme }));

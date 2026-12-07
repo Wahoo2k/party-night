@@ -22,6 +22,6 @@ await ann.waitForSelector('.survey #svt'); await ann.fill('#svt', 'Cheese'); awa
 await tom.waitForTimeout(800); console.log('next question for Tom', await tom.textContent('.survey label'));
 const h = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
 console.log('tv kept', JSON.stringify(h.survey));
-await tv.click('[data-game=crowd]'); await tv.click('[data-host=start]');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=crowd]').click()); await tv.click('[data-host=start]');
 for (let i = 0; i < 60; i++) { const x = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host'))); if (x.state) { const first = x.state.qs[0], ans = Object.keys(h.survey || {}).map(Number); console.log('crowd first question', first, 'answered', ans, 'match', ans.includes(first)); break; } await tv.waitForTimeout(500); }
 console.log('errors', errors); await b.close();

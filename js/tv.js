@@ -2523,6 +2523,7 @@ function settleRedraw(seen) {
       if (t.closest('[data-owntime]')) continue;   // keeps its own time across redraws (Light It Up's reveal)
       const list = left.get(sigOf(t)); if (!list || !list.length) continue;
       const old = list.shift(), d = tm.delay || 0;
+      if (d < 0) continue;   // works out its own place from the time already passed (GOAT Toss goats, the cup): leave it (Tom, 6 Dec: goats stopped tumbling)
       if (!old) { a.finish(); continue; }   // its entrance had already finished (a waiting one still shows up as running)
       if (old.d === d && old.t != null) a.currentTime = old.t;   // same entrance, part-way through: carry on
     }

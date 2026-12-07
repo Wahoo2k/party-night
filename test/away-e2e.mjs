@@ -19,7 +19,7 @@ await tv.waitForTimeout(24000);
 ok(!(await names()).some(n => n.startsWith('Ghosty')), 'dropped from the lobby: ' + (await names()));
 ok((await names()).includes('Remy'), 'a live phone keeps its seat: ' + (await names()));
 // phone guidance in Werewolf
-await tv.click('[data-game=werewolf]'); await tv.click('[data-host=start]');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=werewolf]').click()); await tv.click('[data-host=start]');
 await me.waitForSelector('#helpsheet', { timeout: 8000 }).then(() => {}, () => errors.push('how-to sheet did not open on the first game'));
 await me.waitForTimeout(700); await me.screenshot({ path: `${out}/away-sheet.png` });
 // The role tips stay off the sheet until the player has looked at their own card, so the first sheet shows only the round steps.

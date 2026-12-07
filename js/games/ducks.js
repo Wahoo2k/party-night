@@ -442,7 +442,7 @@ function tossRun(root, v) {
 const CUP_SVG = '<svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="gcupg" x1="0" x2="1"><stop offset="0" stop-color="#4a2a14"/><stop offset=".45" stop-color="#8a5226"/><stop offset="1" stop-color="#3a200f"/></linearGradient></defs><path d="M14 14h92l-12 124a8 8 0 0 1-8 7H34a8 8 0 0 1-8-7z" fill="url(#gcupg)"/><ellipse cx="60" cy="15" rx="47" ry="11" fill="#2a1609"/><ellipse cx="60" cy="15" rx="47" ry="11" fill="none" stroke="#e3b26a" stroke-width="4"/><path d="M19 44h82M23 112h74" stroke="#e3b26a" stroke-width="3" stroke-dasharray="7 6" opacity=".75"/></svg>';
 function tossScene(v) {
   const last = v.last, since = last && v.animating ? TIMES.anim - (v.animLeft ?? 0) : 0;
-  return `<div class="gtable g3d ${last ? '' : 'empty'}" data-e="${v.eventId}" data-anim="${last && v.animating ? 1 : 0}"><div class="gclip"><div class="gtop"><i class="gsh"></i><i class="gsh"></i><i class="gsh cupsh"></i></div><div class="glip"></div></div><div class="gworld">
+  return `<div class="gtable g3d ${last ? '' : 'empty'}" data-owntime data-e="${v.eventId}" data-anim="${last && v.animating ? 1 : 0}"><div class="gclip"><div class="gtop"><i class="gsh"></i><i class="gsh"></i><i class="gsh cupsh"></i></div><div class="glip"></div></div><div class="gworld">
     <div class="gcup ${last && v.animating ? 'pour' : ''}" style="animation-delay:-${Math.round(since)}ms">${CUP_SVG}</div>
     ${last ? [0, 1].map(() => `<div class="g3"><span class="gspr"></span></div>`).join('') : ''}
   </div>${last ? '' : '<p class="say">Swipe up on your phone to toss!</p>'}</div>`;
@@ -464,7 +464,7 @@ export function renderTV(v, el) {
     const head = v.step === 'roundEnd' ? 'Round over' : v.step === 'land' ? (landed ? 'How they landed' : 'Goats in the air!') : v.wave === 1 ? 'Everybody toss!' : 'Toss again, or bank?';
     const pen = (p, i) => {
       const flying = p.tossed && v.step === 'land' && !landed;
-      const goats = p.last ? `<div class="gpgoats ${p.tossed && v.step === 'land' ? 'drop' : ''}" style="--d:${-since + (i % 4) * 90}ms">${goatPair(p.last.a, p.last.b)}</div>` : `<div class="gpgoats idle">${goatImg('stand')}${goatImg('stand')}</div>`;
+      const goats = p.last ? `<div class="gpgoats ${p.tossed && v.step === 'land' ? 'drop' : ''}" data-owntime style="--d:${-since + (i % 4) * 90}ms">${goatPair(p.last.a, p.last.b)}</div>` : `<div class="gpgoats idle">${goatImg('stand')}${goatImg('stand')}</div>`;
       const what = flying ? '<small class="gpwhat">…</small>' : p.state === 'banked' ? `<small class="gpwhat win" data-coin="${esc(p.name)}" data-coinat="200" data-ck="${esc(p.bankKey)}">Banked +${p.got}</small>` : p.state === 'bust' ? `<small class="gpwhat lose">Butt heads!${p.lost ? ` −${p.lost}` : ''}${p.kept ? ` kept ${p.kept}` : ''}</small>` : p.state === 'pile' ? '<small class="gpwhat lose">Goat pile! Back to 0</small>' : p.last ? `<small class="gpwhat">${esc(p.last.name)}${p.last.pts ? ` +${p.last.pts}` : ''}</small>` : '<small class="gpwhat">Swipe up to toss</small>';
       const chip = p.state === 'in' && v.step === 'wave' ? `<i class="gpchip ${p.chosen ? 'ok' : ''}">${p.chosen ? '✓ ready' : 'deciding…'}</i>` : '';
       return `<div class="gpen ${flying ? 'in' : p.state} ${p.state === 'in' && p.last && p.last.double && landed ? 'gold' : ''}"><h4>${esc(p.name)}</h4>${goats}${what}<b class="gppts">${p.state === 'in' && !flying ? p.pts : p.state === 'banked' ? '✓' : flying ? '' : '✗'}</b>${chip}</div>`;

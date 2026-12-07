@@ -13,7 +13,7 @@ await me.goto(base + 'play.html?local=1'); await me.fill('#code', code); await m
 await me.waitForSelector("text=You're in");
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');   // Sketch Telephone needs four (4 to 12)
 await tv.click('[data-host=settings]'); await tv.click('[data-host=kids]'); await tv.click('[data-host=menu]');   // the kids switch lives under Settings
-await tv.click('[data-game=sketch]'); await tv.click('[data-host=start]');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=sketch]').click()); await tv.click('[data-host=start]');
 await me.waitForSelector('#skt');
 await me.fill('#skt', 'A dumb walrus'); await me.click('#skf [type=submit]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);

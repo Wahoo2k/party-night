@@ -11,7 +11,7 @@ await tv.evaluate(() => localStorage.clear()); await tv.reload(); await tv.waitF
 const code = (await tv.textContent('.code')).trim();
 const join = async n => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(n + ' ' + e.message)); await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
 const me = await join('Tom'); const ann = await join('Ann');
-await tv.click('[data-game=spin]'); await tv.click('[data-host=start]');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=spin]').click()); await tv.click('[data-host=start]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 for (let i = 0; i < 60; i++) { const s = await st(); if (s && s.phase === 'spin') break; await tv.waitForTimeout(500); }
 for (let i = 0; i < 120; i++) { const pages = ctx.pages().slice(1); let busy = false; for (const pg of pages) if (await pg.$('.listenbar')) busy = true; if (!busy && i > 2) break; await tv.waitForTimeout(250); }   // the host finishes the rules first

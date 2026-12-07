@@ -2906,3 +2906,10 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   room for one or two plus "+N". Checked at 960×540 and 1920×1080 in a browser, not on the TV.
 - Match the Shade monster: the "belly" was a round blue oval right under the teeth and read as an open mouth. It is now
   a wide belly patch low on the body with two faint fold lines, the mouth moved up and clear of it.
+- GOAT Toss: the goats had stopped tumbling on every TV since 3 Dec. The "don't replay entrances on a redraw" rule
+  took the new flying goats for ones already on screen and skipped them to the end. Animations that set their own
+  place from the time passed (negative delay) are now left alone, and GOAT's pens and cup are marked `data-owntime`.
+  Checked in a browser with 6 players: the goats now spin and drop through the 2.6 s toss. Not seen on the onn box.
+- Scripted browser tests: 41 of them clicked a hidden copy of the game card (the launcher's preview box, hidden since
+  today's launcher change) and timed out; they now click the card itself. GOAT Toss e2e passes again.
+- Crowd Says: Tom, 6 Dec 22:04: "pretty good to go".

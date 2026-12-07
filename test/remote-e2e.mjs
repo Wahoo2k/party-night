@@ -17,7 +17,7 @@ await tv.click('[data-host=settings]'); await tv.click('[data-host=newcode]'); a
 out.moved = (await H()).players.map(p => p.name).join(',') + ' in ' + (await H()).code + (code !== (await H()).code ? ' (new)' : ' (same!)');
 await tv.click('[data-host=settings]'); await tv.click('[data-host=streamer]'); out.streamer = await tv.evaluate(() => document.body.classList.contains('streamer')); await tv.click('[data-host=streamer]'); await tv.click('[data-host=menu]');
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
-await tv.click('[data-game=funny]'); await me.waitForSelector('#pt');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=funny]').click()); await me.waitForSelector('#pt');
 await me.fill('#pt', 'The worst thing to say to a llama'); await me.click('#pf button'); await tv.waitForTimeout(1200);
 out.custom = ((await H()).custom || []).map(c => c.text);
 await me.click('[data-rm=start]'); await tv.waitForTimeout(1500);

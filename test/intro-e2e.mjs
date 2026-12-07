@@ -10,7 +10,7 @@ for (let i = 0; i < 4; i++) await tv.click('[data-host=addbot]');
 const code = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).code);
 const join = async name => { const p = await ctx.newPage(); await p.setViewportSize({ width: 390, height: 780 }); p.on('pageerror', e => errors.push('phone ' + e.message)); await p.goto('http://localhost:8765/play.html?local=1'); await p.fill('#code', code); await p.fill('#name', name); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
 const a = await join('Ann'), c = await join('Cy');
-await tv.click('[data-game=werewolf]'); await tv.click('[data-host=start]');
+await tv.evaluate(() => document.querySelector('.gcard[data-game=werewolf]').click()); await tv.click('[data-host=start]');
 // Since 1 Dec a game with a walkthrough plays it first ("A quick look at how a round goes"); Skip leads to the rules.
 await tv.waitForSelector('.walkcard', { timeout: 8000 }).then(() => {}, () => errors.push('the walkthrough did not open before the rules'));
 ok(await tv.locator('[data-host=skipwalk]').count() === 1, 'the walkthrough can be skipped');
@@ -27,6 +27,6 @@ await c.click('#rdy'); await tv.waitForTimeout(1200);
 ok((await st()).state && !(await st()).intro, 'the game starts when everyone is ready');
 // a second game of the same title skips the intro
 await tv.mouse.move(40, 40); await tv.mouse.move(60, 60); await tv.click('[data-host=endgame]'); await tv.click('[data-host=endgame]'); await tv.waitForTimeout(600);
-await tv.click('[data-game=werewolf]').catch(() => {}); await tv.click('[data-host=start]'); await tv.waitForTimeout(800);
+await tv.evaluate(() => document.querySelector('.gcard[data-game=werewolf]').click()).catch(() => {}); await tv.click('[data-host=start]'); await tv.waitForTimeout(800);
 ok((await st()).state, 'no intro the second time');
 console.log(errors.length ? 'FAIL\n' + errors.join('\n') : 'ok intro-e2e'); await b.close(); process.exit(errors.length ? 1 : 0);
