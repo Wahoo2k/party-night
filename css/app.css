@@ -5413,3 +5413,7 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
 .spinres .spr.bad .sprl:not(.sprs):not(.sprp){background:#ffd6d6;color:#a11}
 .spinres.n7 .spr,.spinres.n8 .spr{width:clamp(100px,calc(10.5*var(--vw,1vw)),180px)}
 @media (max-height:700px){.spinres{gap:8px!important;width:100%}.spinres .spr{flex:1 1 0;min-width:84px;max-width:170px;width:auto;padding:8px 6px!important;font-size:15px!important;gap:3px!important}.spinres .sprl{width:1.9em;height:1.9em;font-size:1.9em}.spinres .spr em{font-size:1.6em}.spinres.n5 .spr,.spinres.n6 .spr,.spinres.n7 .spr,.spinres.n8 .spr{flex-basis:22%;font-size:13px!important}}
+
+/* Gold Rush on the phone: what your chest held, big (Tom, 6 Dec). */
+.grfound{display:grid;place-items:center;width:132px;height:132px;margin:6px auto 8px;border-radius:28px;background:radial-gradient(circle at 50% 35%,#ffe9a8,#f0b429 70%);box-shadow:0 6px 0 #0005,0 0 34px #ffd16688;font-size:72px;line-height:1;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.grfound.bad{background:radial-gradient(circle at 50% 35%,#6b6f8a,#2b2e45 70%);box-shadow:0 6px 0 #0005}

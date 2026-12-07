@@ -2920,3 +2920,6 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Light It Up: the results under the board are one big card per player (Tom picked this, 6 Dec 22:23): the letter in a
   tile, how many were found, the money in gold; misses red. Looked at with 4 players at 960×540 and 1920×1080.
 - Line Up: Tom, 6 Dec 22:23: "pretty ready to go".
+- Gold Rush phone: after you pick a chest the phone shows what it held, big, and says the gold counts when everyone's
+  chests open on the TV; the pick screen says the chest opens on the phone (Tom, 6 Dec: unclear where it opens and
+  what happens next). Looked at 390×844 in a browser, no real phone.

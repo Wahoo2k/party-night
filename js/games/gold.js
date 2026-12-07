@@ -194,14 +194,16 @@ export function renderPhone(v, el, send) {
   }
   if (v.phase === 'chest') {
     if (!v.right) { el.innerHTML = `${purse}<h2 class="lose">Wrong</h2><p class="say">It was ${esc(v.answer)}. No chest for you. Hope nobody robs you…</p>`; return; }
-    if (v.canOpen) { el.innerHTML = `${purse}<h2 class="win">Right! Pick a chest</h2><div class="grpick">${[0, 1, 2].map(i => `<button class="btn" data-c="${i}">🧰</button>`).join('')}</div><p class="muted">Gold, a jackpot, a hole in your bag, or a chance to rob someone.</p>`; el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => send({ type: 'chest', i: +b.dataset.c }))); return; }
+    if (v.canOpen) { el.innerHTML = `${purse}<h2 class="win">Right! Pick a chest</h2><div class="grpick">${[0, 1, 2].map(i => `<button class="btn" data-c="${i}">🧰</button>`).join('')}</div><p class="muted">It opens right here on your phone. Gold, a jackpot, a hole in your bag, or a chance to rob someone.</p>`; el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => send({ type: 'chest', i: +b.dataset.c }))); return; }
     const c = v.chest, what = { gold: `Gold! +${c.amount}`, jackpot: `JACKPOT! +${c.amount}`, hole: 'A hole in your bag! You lose a quarter of your gold.', steal: 'A pirate flag! Steal a quarter of someone\'s gold.', swap: 'A swap! Trade ALL your gold with someone.' }[c.kind];
     if (v.targets) {
       el.innerHTML = `${purse}<h2 class="win">${ICON[c.kind]} ${what}</h2><p class="muted">${c.kind === 'steal' ? 'Who do you rob?' : 'Who do you swap with?'}</p><div class="opts">${v.targets.map(t => `<button class="opt" data-t="${esc(t.pid)}">${esc(t.name)} · ${t.gold.toLocaleString()}</button>`).join('')}${c.kind === 'swap' ? '<button class="opt" data-t="">Keep my own gold</button>' : ''}</div>`;
       el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => send({ type: 'target', pid: b.dataset.t || null })));
       return;
     }
-    el.innerHTML = `${purse}<h2 class="${c.kind === 'hole' ? 'lose' : 'win'}">${ICON[c.kind]} ${what}</h2><p class="say">${c.target ? `You chose ${esc(c.target)}. ` : c.skip ? 'You kept your own. ' : ''}Watch the TV.</p>`;
+    // What was in the chest, big, and what happens next (Tom, 6 Dec: "should it open on my phone? Or on TV? It's not
+    // really clear what happens after"): it opens here; the gold moves when everyone's chests are shown on the TV.
+    el.innerHTML = `${purse}<p class="muted center">Your chest had…</p><div class="grfound ${c.kind === 'hole' ? 'bad' : ''}" data-pop="grf${v.n ?? ''}">${ICON[c.kind]}</div><h2 class="center ${c.kind === 'hole' ? 'lose' : 'win'}">${what}</h2><p class="say center">${c.target ? `You chose ${esc(c.target)}. ` : c.skip ? 'You kept your own. ' : ''}It counts when everyone's chests open on the TV. Watch up there!</p>`;
     return;
   }
   if (!v.settled) { el.innerHTML = `${purse}<h2>Watch the TV…</h2>`; return; }
