@@ -851,11 +851,6 @@ p.center .clock{display:inline-block;font-size:1em;margin:0 0 0 8px;padding:2px 
 .hqopt b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#c48fff;color:#1a1030}
 .hqopt small{grid-column:2;font:600 13px/1.2 system-ui;opacity:.8}
 .hqopt.right{background:#2f6b4a;box-shadow:0 0 0 3px #7fc8a9}.hqopt.wrong{opacity:.5}
-.hqghost{opacity:.6}
-.hqsum{font:900 40px/1 Outfit,sans-serif;color:#ffcf6b}
-.hqdoors{display:flex;gap:14px;justify-content:center;margin:14px 0}
-.hqdoor{display:grid;justify-items:center;padding:16px 22px;border-radius:14px 14px 4px 4px;background:#4a2d1a;border:3px solid #8b5a2b;font-size:52px;color:#f4e9c1;cursor:pointer}
-.hqdoor b{font:900 20px/1 Outfit,sans-serif}.hqdoor.haunt{background:#3a1030;border-color:#c48fff;animation:pulse 1s infinite}
 .hqbtns{display:grid;gap:10px;margin:10px 0}
 .hqbtn{display:flex;gap:12px;align-items:center;padding:16px;border-radius:14px;border:0;background:#2a1d48;color:#f4e9c1;font:800 20px/1.2 Outfit,sans-serif;text-align:left;cursor:pointer}
 .hqbtn b{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:#c48fff;color:#1a1030}
@@ -2106,8 +2101,6 @@ body.onstage[data-game=freeze] .dancefloor{font-size:92px}
 body.onstage[data-game=haunted] .hqopt{font-size:32px;padding:18px 20px}
 body.onstage[data-game=haunted] .hqopt b{width:50px;height:50px;font-size:24px}
 body.onstage[data-game=haunted] .hqopt small{font-size:17px}
-body.onstage[data-game=haunted] .hqdoor{font-size:92px;padding:22px 34px}
-body.onstage[data-game=haunted] .hqdoor b{font-size:30px}
 
 /* Million Ladder */
 body.onstage[data-game=ladder] .stage{--stage-w:1260;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
@@ -5431,3 +5424,28 @@ body.calling .lopts .lopt b{color:#ffcf6b!important}body.calling .lopts .lopt sm
 body[data-game=ladder]:not(.phone) .callouts{left:39.5%}
 body[data-game=ladder]:not(.phone) .co{min-width:min(520px,42vw);max-width:47vw;padding-left:24px;padding-right:24px}
 body[data-game=ladder]:not(.phone) .co b{font-size:clamp(26px,calc(4.4*var(--vw,1vw)),84px)}
+
+/* Haunted Quiz (7 Dec): the room everyone searches. Four spots, opened one at a time on the TV: the empty one, the small
+   treasure, the big one, the ghost last. */
+.hroom{margin:2px 0 6px;text-align:center}
+.hqlit{line-height:1.35}
+.hspots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,calc(1*var(--vw,1vw)),18px);margin:12px 0}
+.hspot{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;min-height:clamp(120px,calc(24*var(--vh,1vh)),300px);padding:12px 8px;border-radius:18px;background:#2a1d48;border:3px solid #5b3f8c;text-align:center;transition:background .3s,border-color .3s,transform .3s}
+.hspot>i{font-style:normal;font-size:clamp(34px,calc(4.4*var(--vw,1vw)),84px);line-height:1.1;transition:font-size .3s,opacity .3s}
+.hspot>b{font:800 clamp(14px,calc(1.35*var(--vw,1vw)),24px)/1.15 Outfit,sans-serif}
+.hspot .hsin{display:none;justify-items:center;gap:2px;width:100%}
+.hspot.shown>i{font-size:clamp(18px,calc(2*var(--vw,1vw)),34px);opacity:.7}
+.hspot.shown .hsin{display:grid;animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+.hsin>i{font-style:normal;font-size:clamp(30px,calc(3.6*var(--vw,1vw)),66px);line-height:1.05}
+.hsin>em{font:900 clamp(15px,calc(1.5*var(--vw,1vw)),28px)/1.1 Outfit,sans-serif;font-style:normal}
+.hspot.shown.k-big{background:#5a4a12;border-color:#ffd166}.hspot.shown.k-small{background:#3f3a1c;border-color:#d9b860}
+.hspot.shown.k-dust{opacity:.75}.hspot.shown.k-ghost{background:#4a1238;border-color:#fa89da;transform:scale(1.04)}
+.hswho{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin-top:4px}
+.hswho span{display:grid;justify-items:center;line-height:1.05}.hswho small{font-size:clamp(10px,calc(.95*var(--vw,1vw)),16px);font-weight:700;max-width:8ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hswho u{text-decoration:none;font:900 clamp(12px,calc(1.2*var(--vw,1vw)),20px)/1 Outfit,sans-serif;color:#ffd166}.hswho u.neg{color:#ff8a8a}
+.hswho .lchip{width:clamp(26px,calc(2.8*var(--vw,1vw)),44px);height:clamp(26px,calc(2.8*var(--vw,1vw)),44px)}
+.hsbtns .hqbtn b{background:#3a2a60;font-size:22px;width:44px;height:44px}
+.hqbtn.hsghost,.hqbtn:disabled{opacity:.45;text-decoration:line-through}
+.hswho span{min-width:0}.hswho .lchip{display:block;flex:none;overflow:hidden;animation:none!important;transform:none!important}
+.hswho .lchip img{width:100%;height:100%;display:block}
+.hswho .hsnone{font:600 clamp(11px,calc(1.05*var(--vw,1vw)),18px)/1.2 Outfit,sans-serif;font-style:normal;opacity:.7}

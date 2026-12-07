@@ -56,7 +56,7 @@ await tenGames('doodle', s => Object.values(s.art).map(a => a.title));
 await tenGames('split', s => s.items.map(i => i.prompt), {}, six, 5);   // first round's prompts only; five games is 60 of them at least
 
 // 3. U.S. content stays out when asked
-{ const h = await G('haunted'); for (let i = 0; i < 30; i++) { const s = h.setup(six, Math.random, null, { noUS: true }); assert.ok(s.qs.every(q => !h.US_ONLY.has(h.QUESTIONS[q][0]))); assert.equal(s.qs.length, h.PER_GAME); } for (const q of h.US_ONLY) assert.ok(h.QUESTIONS.some(x => x[0] === q), q); }
+{ const h = await G('haunted'); for (let i = 0; i < 30; i++) { const s = h.setup(six, Math.random, null, { noUS: true, kidsOn: i % 2 === 0 }); const B = await import('../js/games/ladder-bank.js'); assert.ok(s.qs.every(([lv, k]) => (lv < 0 ? !h.US_ONLY.has(h.QUESTIONS[k][0]) : B.usOk(B.LEVELS[lv][k], true)))); assert.equal(s.qs.length, h.PER_GAME); } for (const q of h.US_ONLY) assert.ok(h.QUESTIONS.some(x => x[0] === q), q); }
 { const l = await G('lineup'); for (const t of l.US_SETS) assert.ok(l.SETS.some(s => s[0] === t), t); for (let i = 0; i < 30; i++) assert.ok(l.setup(six, Math.random, null, { noUS: true }).order.every(k => !l.US_SETS.has(l.SETS[k][0]))); }
 { const L = await G('letters'); for (let i = 0; i < 40; i++) { const s = L.setup(six, Math.random, null, { noUS: true }); assert.ok(s.cats.every(c => !/U\.S\./.test(L.CATEGORIES[c]))); } }
 

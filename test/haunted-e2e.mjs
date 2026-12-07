@@ -21,11 +21,11 @@ for (let i = 0; i < 400; i++) {
   if (s.phase === 'over') break;
   try {
     if (await me.$('[data-i]')) await me.click('[data-i] >> nth=' + (i % 4), { timeout: 1500 });
-    else if (await me.$('[data-v]')) { if (!shots.b) { await me.screenshot({ path: 'test/hq-base.png' }); shots.b = 1; } await me.click('[data-v]', { timeout: 1500 }); }
+    else if (await me.$('[data-v]')) { if (!shots.b) { await me.screenshot({ path: 'test/hq-base.png' }); shots.b = 1; } await me.click('[data-v]:not([disabled])', { timeout: 1500 }); }
   } catch (e) { }
   if (s.phase === 'reveal' && !shots.t) { await tv.waitForTimeout(1500); await tv.screenshot({ path: 'test/hq-tv.png' }); shots.t = 1; }
-  if (s.phase === 'basementEnd' && !shots.e) { await tv.waitForTimeout(1500); await tv.screenshot({ path: 'test/hq-tv-base.png' }); shots.e = 1; }
-  if (['reveal', 'basementEnd'].includes(s.phase)) await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {});
+  if (s.phase === 'searchReveal' && !shots.e) { await tv.waitForTimeout(1500); await tv.screenshot({ path: 'test/hq-tv-base.png' }); shots.e = 1; }
+  if (['reveal', 'searchReveal'].includes(s.phase)) await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {});
   await tv.waitForTimeout(400);
 }
 const s = await st(); console.log(s.phase, Object.keys(shots), JSON.stringify(s.scores), 'errors', errors);

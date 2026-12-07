@@ -303,7 +303,7 @@
 "haunted": {
 "small": "HAUNTED",
 "big": "QUIZ",
-"tag": "Wrong answers go to the basement.",
+"tag": "Light your lantern. Search the house.",
 "art": "../art/haunted-art.jpg",
 "spine": "#411db8",
 "top": "#7755e6",

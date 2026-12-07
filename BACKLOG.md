@@ -2937,3 +2937,20 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   from js/tv.js). The panel behind doesn't show the right answer until the cards are done, the cards sit over the
   question clear of the tower, and "The answer was…" waits for the cards (`afterCards` on a cue). Seen with 6 players at
   960×540; not on the TV, not heard.
+- Haunted Quiz rebuilt (Tom, 6 Dec: "the doors are very similar to another game… how else can we differentiate"; he
+  took option 1, "everyone plays the house, every round"). Gone: the basement, the doors and sums, becoming a ghost,
+  the survivors' bonus. Now every round is a question (right = 100 + speed and a lit lantern) and then the whole room
+  searches one room of the house: four spots, two with treasure (300 and 150, shared by everyone at the same spot), one
+  empty, one with the ghost (−100, never below zero). A lantern shows you where the ghost is; without one you search
+  blind. Ten rooms with their own spots; the Attic is always last and pays double. The TV opens the spots one at a
+  time, the ghost's last. Nobody is ever out.
+- Haunted Quiz questions get harder as it goes: from the shared quiz bank (ladder-bank.js), levels 2,2,2,3,3,3,4,4 of 5
+  (one level lower all through when a child is in the room; Short: 2,3,3,4,4). Settings → Kids keeps the house's old
+  easy list. It joined the shared "asked lately" list with Top Floor, Gold Rush and Trapdoor.
+- New host lines for it are written and NOT recorded (silent, captions only): the welcome, the three lantern lines, the
+  ten room lines, "Everything up here is worth double.", "Pick a spot to search.", the two ghost lines, and "The answer
+  is …" for the bank's questions in the night narrator's voice. Old basement lines are no longer used.
+- Box cover tagline: "Light your lantern. Search the house." Guide text rewritten.
+- Checked: unit tests (new haunted test: lantern, shared treasure, ghost, levels); haunted e2e to the end with a phone;
+  TV at 960×540 and 1920×1080; phone at 390×844 (no scrolling, nothing covered). Not checked: the TV, a real phone,
+  whether the emoji for every spot show on the onn box.

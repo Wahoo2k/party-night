@@ -1144,11 +1144,11 @@ function readyTap(pid) {
 }
 // The shared quiz bank (Top Floor and its Last one standing mode, Gold Rush, Trapdoor): every question one of them asks is
 // remembered on this TV, so the next of the four doesn't ask it again soon (review #13).
-const QBANK = ['ladder', 'gold', 'trapdoor'];
+const QBANK = ['ladder', 'gold', 'trapdoor', 'haunted'];   // Haunted Quiz draws from the same bank since 7 Dec
 let lastAsked = '';
 function noteAsked() {
   const s = host.state; if (!s || !QBANK.includes(host.gameId)) return;
-  const q = s.q?.q || (Array.isArray(s.qs) ? s.qs[s.n]?.q : '') || '';
+  const q = s.q?.q || (Array.isArray(s.qs) ? s.qs[s.n]?.q : '') || s.asking || '';
   if (!q || q === lastAsked) return; lastAsked = q;
   const list = (store.get('pg-asked') || []).filter(x => x !== q); list.push(q); store.set('pg-asked', list.slice(-300));
 }
@@ -1924,7 +1924,7 @@ function startGame(again) {
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
   // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
   for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = lastUniq([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])]).slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
-  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
+  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, kidsOn: !!host.settings.kids, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
   { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = lastUniq([...(mine[k] || []), ...arr]).slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
@@ -2974,7 +2974,7 @@ setInterval(holdBar, 1000);
 // that only show something (a reveal, reading a clue, scores), where the clock running out is just the show moving on.
 // Screens that only show something even though their names don't say so (checked game by game, 30 Nov).
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
-  haunted: ['basement'], hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
+  hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
   mystery: ['act'], crowd: ['faceoff', 'play', 'steal'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
