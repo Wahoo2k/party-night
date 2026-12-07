@@ -5422,3 +5422,12 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
    label wraps onto two lines inside its button instead of running past the edge. */
 .lifebtns .btn{white-space:normal!important;line-height:1.12;text-align:center;overflow-wrap:anywhere;min-height:48px;padding:6px 6px!important;display:flex;align-items:center;justify-content:center}
 .solvewait{margin:-6px 0 8px;font-size:.9em}
+
+/* Top Floor: while the answer cards are being read the panel behind them doesn't give the right answer away
+   (flag 147: wrong answers first, the correct card last). */
+body.calling .lopts .lopt{opacity:.55!important;background:linear-gradient(#20286a,#141a4f)!important;border-color:#4b56b0!important;color:inherit!important;animation:none!important}
+body.calling .lopts .lopt b{color:#ffcf6b!important}body.calling .lopts .lopt small{visibility:hidden}
+/* …and the cards sit over the question, clear of the tower, so the climbers can be watched moving. */
+body[data-game=ladder]:not(.phone) .callouts{left:39.5%}
+body[data-game=ladder]:not(.phone) .co{min-width:min(520px,42vw);max-width:47vw;padding-left:24px;padding-right:24px}
+body[data-game=ladder]:not(.phone) .co b{font-size:clamp(26px,calc(4.4*var(--vw,1vw)),84px)}

@@ -503,7 +503,7 @@ setInterval(() => { if (host.state && !host.paused && !openHold) autoNext(); }, 
 // held "settle" moment) moves later by the time the cards take, the scores wait for them, and each card's points fly
 // into that player's chip and count up there.
 let co = { key: '', box: null, start: 0, total: 0, early: {}, timers: [], tick: 0 };
-function endCallouts() { co.timers.forEach(clearTimeout); clearInterval(co.tick); co.box?.remove(); document.body.classList.remove('calling'); co = { key: '', box: null, start: 0, total: 0, early: {}, timers: [], tick: 0 }; }
+function endCallouts() { co.timers.forEach(clearTimeout); clearInterval(co.tick); if (co.box) document.dispatchEvent(new CustomEvent('cc-callout-end')); co.box?.remove(); document.body.classList.remove('calling'); co = { key: '', box: null, start: 0, total: 0, early: {}, timers: [], tick: 0 }; }
 const coLeft = () => (co.box ? Math.max(0, co.start + co.total - Date.now()) : 0);
 function runCallouts(v) {
   const G = game(), s = host.state;
@@ -525,6 +525,7 @@ function runCallouts(v) {
     co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));
     co.timers.push(setTimeout(() => {
       if (sfx.on && !host.paused) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
+      document.dispatchEvent(new CustomEvent('cc-callout', { detail: { who: whoOf(it), i } }));   // a game can move its own pieces as each card is read (Top Floor's climbers)
       for (const who of whoOf(it)) {
         if (it.ok !== false) feel(who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(who, 'sad', 1800);
         const pts = ptsOf(it, who), card = co.box?.querySelector(`[data-i="${i}"]`), row = [...app.querySelectorAll('.stage > .scores .srow')].find(r => r.querySelector(`[data-who="${CSS.escape(who)}"]`));
@@ -532,7 +533,7 @@ function runCallouts(v) {
       }
     }, it.x));
   });
-  co.timers.push(setTimeout(() => { co.box?.remove(); co.box = null; document.body.classList.remove('calling'); }, plan.total + 200));
+  co.timers.push(setTimeout(() => { co.box?.remove(); co.box = null; document.body.classList.remove('calling'); document.dispatchEvent(new CustomEvent('cc-callout-end')); }, plan.total + 200));
   co.tick = setInterval(() => { holdScores(); if (!co.box) clearInterval(co.tick); }, 60);   // the chips count up as coins land
   sendViews();
 }
@@ -1312,7 +1313,10 @@ function announce() {
   if (react && sfx.on) setTimeout(() => play(react), (c.wait || 600) + 250);
   // A cue can mark its line as one that waits for the narrator to finish instead of cutting in (a prompt that
   // follows quickly on a longer line, like Spin & Solve's "call a letter" right after the category).
-  sayTimer = setTimeout(() => say(maskLine(line, host.hidden), false, !!c?.waitTurn), c && sfx.on ? c.wait || 0 : 0);
+  // A cue marked afterCards holds its line until the answer cards have been read (Top Floor: "The answer was…" was
+  // said while the wrong answers were still being shown; flag 147).
+  const speak = () => say(maskLine(line, host.hidden), false, !!c?.waitTurn);
+  sayTimer = setTimeout(() => { const more = c?.afterCards ? coLeft() : 0; if (more > 0) sayTimer = setTimeout(speak, more + 200); else speak(); }, Math.max(c?.afterCards ? 150 : 0, c && sfx.on ? c.wait || 0 : 0));
 }
 
 function onMessage(m) {

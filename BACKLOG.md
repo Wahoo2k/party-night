@@ -2927,3 +2927,13 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   Looked at 390×844. Flags 143, 145, 147 (skip the narrator / a demo round for every game; avatars climbing as Top
   Floor's answers are read, wrong-answer cards first) are not built yet. Flag 144's goats are fixed above; the dots on
   the goat pictures are still there.
+
+## 2026-12-07 morning · Tom: "Go with your recommendations"
+- Light It Up phone: Solve it no longer vanishes or sits there dead while the letters are shown. Phones keep their last
+  screen during a TV reveal; a game with `meta.busyFlag` now gets that screen once more marked `_tvBusy`, and the button
+  is greyed with "Solve after the letters". Same on the result screen until the puzzle is solved. Seen at 390×844.
+- Top Floor reveal (flag 147): one card per answer with everyone who chose it (holds, then each wrong answer, the right
+  answer last). Climbers stay where they were on the tower and climb or fall as their card is read (`cc-callout` event
+  from js/tv.js). The panel behind doesn't show the right answer until the cards are done, the cards sit over the
+  question clear of the tower, and "The answer was…" waits for the cards (`afterCards` on a cue). Seen with 6 players at
+  960×540; not on the TV, not heard.

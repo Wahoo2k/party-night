@@ -126,7 +126,7 @@ function climb_cue(s) {
     case 'intro': return { sound: 'join', wait: 900, title: 'Top Floor', sub: 'Everyone climbs at once' };
     case 'question': return { sound: 'vote', wait: 500 };
     case 'lock': return { sound: 'drumroll', wait: 300 };
-    case 'result': { const r = Object.values(s.res), top = r.some(x => x.to === RUNGS.length && x.how === 'up'); return top ? { sound: 'win', wait: 400, fx: 'confetti' } : r.some(x => x.how === 'up') ? { sound: 'safe', wait: 400 } : { sound: 'death', wait: 400 }; }
+    case 'result': { const r = Object.values(s.res), top = r.some(x => x.to === RUNGS.length && x.how === 'up'); return top ? { sound: 'win', wait: 400, fx: 'confetti', afterCards: true } : r.some(x => x.how === 'up') ? { sound: 'safe', wait: 400, afterCards: true } : { sound: 'death', wait: 400, afterCards: true }; }
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Who climbed highest?', tone: 'dawn', fx: 'confetti' };
   }
   return null;
@@ -181,10 +181,15 @@ const L = 'ABCD';
 const HOW = { up: 'climbs', top: 'is on the top floor', fell: 'falls', missed: 'stays put', saved: 'is saved by the net', held: 'held' };
 function climb_renderTV(v, el) {
   document.body.classList.toggle('day', false);
-  const at = i => v.climbers.filter(c => c.pos === i + 1);
-  const chip = c => `<span class="lwho ${v.phase === 'question' ? (c.in ? 'in' : 'busy') : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><small>${esc(c.name)}</small></span>`;
-  const ground = v.climbers.filter(c => c.pos === 0);
-  const ladder = `<div class="ladder lall tower">${v.rungs.map((r, i) => `<div class="rung ${at(i).length ? 'has' : ''} ${v.safe.includes(i) ? 'safe' : ''}"><span>${i + 1}</span><b>${money(r)}</b><i class="twin"></i><em>${at(i).map(chip).join('')}</em></div>`).reverse().join('')}<div class="rung ground"><span></span><b>Lobby</b><em>${ground.map(chip).join('')}</em></div></div>`;
+  // During a result each climber is drawn where they were until their card has been read (see climbMove).
+  const rkey = v.phase === 'result' ? 'r' + v.n : '';
+  if (climbShow.key !== rkey) { clearTimeout(climbShow.timer); climbShow = { key: rkey, done: new Set(), all: false, timer: 0 }; if (rkey) climbShow.timer = setTimeout(() => { if (!document.body.classList.contains('calling')) climbAll(); }, 1600); }
+  const mv = Object.fromEntries((v.moves || []).map(m => [m.name, m]));
+  const posOf = c => (rkey && !climbShow.all && !climbShow.done.has(c.name) && mv[c.name] ? mv[c.name].from : c.pos);
+  const at = i => v.climbers.filter(c => posOf(c) === i + 1);
+  const chip = c => `<span class="lwho ${v.phase === 'question' ? (c.in ? 'in' : 'busy') : ''}" data-n="${esc(c.name)}" data-to="${c.pos}"><i class="lchip" data-face="${esc(c.name)}"></i><small>${esc(c.name)}</small></span>`;
+  const ground = v.climbers.filter(c => posOf(c) === 0);
+  const ladder = `<div class="ladder lall tower">${v.rungs.map((r, i) => `<div data-rung="${i + 1}" class="rung ${at(i).length ? 'has' : ''} ${v.safe.includes(i) ? 'safe' : ''}"><span>${i + 1}</span><b>${money(r)}</b><i class="twin"></i><em>${at(i).map(chip).join('')}</em></div>`).reverse().join('')}<div class="rung ground" data-rung="0"><span></span><b>Lobby</b><em>${ground.map(chip).join('')}</em></div></div>`;
   let h = '';
   if (v.phase === 'intro') h = `<p class="cat">Ten questions, each harder than the last</p><h2>Everyone climbs at once</h2><div class="lrules"><p><b>Right</b> Up one floor.</p><p><b>Wrong</b> Down to your last safe floor: floor 3 or floor 6.</p><p><b>Not sure</b> Hold your spot and stay where you are.</p><p><b>Ties</b> Every right answer adds 10.</p><p><b>Lifelines</b> Cross one out (twice), Safety net and Double climb (once each).</p></div><button class="btn" data-host="next">Start</button>`;
   else if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${money(p.score)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -236,15 +241,41 @@ function climb_audienceAct(s, pid, a) { if (s.phase === 'question' && a?.type ==
 function climb_audienceTv(s) { return s.phase === 'result' ? audQuizLine(s, 'q' + s.n) : s.phase === 'question' ? `Audience: play along on your phones${audCount(s, 'q' + s.n) ? ` (${audCount(s, 'q' + s.n)} in)` : ''}` : ''; }
 
 // Answers one at a time on the TV (js/callouts.js): each climber's pick, then up, held, saved or fell.
+// One card per answer, not per player (Tom's flag 147, 6 Dec: "a card for the wrong answers first and group the people
+// into those cards. Correct card last"): the players who held, then each wrong answer with everyone who chose it,
+// then the right answer and its climbers. Each card's people move on the tower as it is read (climbMove below).
 function climb_callouts(v) {
   if (v.phase !== 'result' || !v.moves) return null;
   const L = 'ABCD';
-  return v.moves.map(m => {
-    const pick = typeof m.pick === 'number' ? `${L[m.pick]}: ${v.options[m.pick]}` : 'Holds';
-    const pts = Math.max(0, (m.to ? RUNGS[m.to - 1] : 0) - (m.from ? RUNGS[m.from - 1] : 0)) + (m.how === 'up' || m.how === 'top' ? BONUS : 0);
-    const res = m.how === 'up' ? `✓ Up to floor ${m.to}` : m.how === 'top' ? '✓ Still on top' : m.how === 'held' ? 'Stays put' : m.how === 'saved' ? '✕ Safety net!' : m.how === 'fell' ? `✕ Falls to ${m.to ? 'floor ' + m.to : 'the lobby'}` : '✕ Wrong';
-    return { who: m.name, text: pick, ok: m.how === 'up' || m.how === 'top' ? true : m.how === 'held' ? null : false, res, pts };
-  });
+  const ptsOf = m => Math.max(0, (m.to ? RUNGS[m.to - 1] : 0) - (m.from ? RUNGS[m.from - 1] : 0)) + (m.how === 'up' || m.how === 'top' ? BONUS : 0);
+  const one = m => (m.how === 'up' ? `✓ Up to floor ${m.to}` : m.how === 'top' ? '✓ Still on top' : m.how === 'held' ? 'Stays put' : m.how === 'saved' ? '✕ Safety net!' : m.how === 'fell' ? `✕ Falls to ${m.to ? 'floor ' + m.to : 'the lobby'}` : '✕ Wrong');
+  const card = (ms, text, ok, many) => ({ who: ms.map(m => m.name), text, ok, res: ms.length === 1 || ms.every(m => one(m) === one(ms[0])) ? one(ms[0]) : many, pts: Object.fromEntries(ms.map(m => [m.name, ptsOf(m)])) });
+  const out = [], held = v.moves.filter(m => typeof m.pick !== 'number');
+  if (held.length) out.push(card(held, 'Holds', null, 'Stay put'));
+  for (let i = 0; i < 4; i++) { if (i === v.answer) continue; const ms = v.moves.filter(m => m.pick === i); if (ms.length) out.push(card(ms, `${L[i]}: ${v.options[i]}`, false, '✕ Wrong')); }
+  const right = v.moves.filter(m => m.pick === v.answer);
+  out.push(right.length ? card(right, `${L[v.answer]}: ${v.options[v.answer]}`, true, '✓ Up they go') : { who: [], text: `${L[v.answer]}: ${v.options[v.answer]}`, ok: null, res: 'Nobody had it', pts: 0 });
+  return out;
+}
+
+// The tower during a result: everyone stands where they were until their card is read, then climbs or falls
+// (flag 147: "have avatars climb as we read the answers"). js/tv.js says when a card is read (cc-callout) and when the
+// cards are over (cc-callout-end); a result drawn with no cards (a reload) shows everyone in their new place.
+let climbShow = { key: '', done: new Set(), all: false, timer: 0 };
+function climbMove(names) {
+  for (const n of names) {
+    climbShow.done.add(n);
+    const el = [...document.querySelectorAll('.tower .lwho[data-n]')].find(e => e.dataset.n === n); if (!el) continue;
+    const to = document.querySelector(`.tower .rung[data-rung="${el.dataset.to}"] em`); if (!to || el.parentElement === to) continue;
+    const a = el.getBoundingClientRect(); to.append(el); const b = el.getBoundingClientRect();
+    try { el.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(1.25)` }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.3,1.4,.5,1)' }); } catch {}
+  }
+  document.querySelectorAll('.tower .rung').forEach(r => r.classList.toggle('has', !!r.querySelector('em .lwho')));
+}
+const climbAll = () => { climbShow.all = true; climbMove([...document.querySelectorAll('.tower .lwho[data-n]')].map(e => e.dataset.n)); };
+if (typeof document !== 'undefined') {
+  document.addEventListener('cc-callout', e => climbMove(e.detail?.who || []));
+  document.addEventListener('cc-callout-end', climbAll);
 }
 
 // ---------- modes ----------
