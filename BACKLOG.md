@@ -2965,3 +2965,6 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - GOAT Toss (flag 144): the brown spot is painted out of all six goat pictures (art/goats.png, loaded as ?v=2 so TVs
   don't keep the old one). A faint smudge is left on the horn-stand goat's side at full size. Nothing in the rules or
   text mentioned the spots.
+- Host-line list rebuilt (audio/SCRIPT.md, audio/record-list.csv): 358 lines have no clip, 357 of them Haunted Quiz in
+  the night narrator's voice (11,344 characters: the new lines and the shared bank's questions and "The answer is…").
+  The recording was NOT started; it waits for Tom's yes.
