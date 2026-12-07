@@ -2923,3 +2923,7 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Gold Rush phone: after you pick a chest the phone shows what it held, big, and says the gold counts when everyone's
   chests open on the TV; the pick screen says the chest opens on the phone (Tom, 6 Dec: unclear where it opens and
   what happens next). Looked at 390×844 in a browser, no real phone.
+- Flag 146 (Top Floor phone): "Cross one out ×2" ran past its button; lifeline labels now wrap inside the button.
+  Looked at 390×844. Flags 143, 145, 147 (skip the narrator / a demo round for every game; avatars climbing as Top
+  Floor's answers are read, wrong-answer cards first) are not built yet. Flag 144's goats are fixed above; the dots on
+  the goat pictures are still there.

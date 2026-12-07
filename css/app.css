@@ -5417,3 +5417,7 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
 /* Gold Rush on the phone: what your chest held, big (Tom, 6 Dec). */
 .grfound{display:grid;place-items:center;width:132px;height:132px;margin:6px auto 8px;border-radius:28px;background:radial-gradient(circle at 50% 35%,#ffe9a8,#f0b429 70%);box-shadow:0 6px 0 #0005,0 0 34px #ffd16688;font-size:72px;line-height:1;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
 .grfound.bad{background:radial-gradient(circle at 50% 35%,#6b6f8a,#2b2e45 70%);box-shadow:0 6px 0 #0005}
+
+/* Top Floor lifeline buttons on the phone (flag 146: "Cross one out doesn't wrap text"): three side by side, each
+   label wraps onto two lines inside its button instead of running past the edge. */
+.lifebtns .btn{white-space:normal!important;line-height:1.12;text-align:center;overflow-wrap:anywhere;min-height:48px;padding:6px 6px!important;display:flex;align-items:center;justify-content:center}
