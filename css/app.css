@@ -5391,3 +5391,11 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
   .gcard{width:134px!important;gap:5px!important}
   .gcard .gfacts{font-size:12.5px!important;margin:0!important}
 }
+
+/* The buttons under the game's name on the TV launcher (Tom, 6 Dec, onn box: with Hat night, Prize capsules and
+   Missions showing, the row pushed ⚙ Settings off the left edge and squeezed every player's face out). The row now
+   starts from its first button, so Settings is never the one cut off, and the faces keep room for two and a "+N". */
+.hub .hero{grid-template-columns:minmax(min(150px,18vw),1fr) minmax(0,auto) auto!important}
+.hub .hero .herobar .herobtns{justify-content:flex-start!important;justify-self:end;min-width:0;max-width:100%;overflow:hidden}
+.hub .hero .herobar .herobtns>.btn:first-child{margin-left:auto}
+.hub .herobtns .btn[hidden]{display:none!important}
