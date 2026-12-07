@@ -2246,7 +2246,7 @@ body.demo #backdrop{display:none!important}
 .g3d .g3 .goatpic{transform-origin:50% 50%}
 
 /* GOAT Toss: painted landings. One sheet, six pictures; the piece shows whichever face it has turned up. */
-.gspr{display:block;width:100%;aspect-ratio:1;background:url(../art/goats.png) 0 0/300% 200% no-repeat}
+.gspr{display:block;width:100%;aspect-ratio:1;background:url(../art/goats.png?v=2) 0 0/300% 200% no-repeat}
 .g3d .g3 .gspr{transform-origin:50% 60%;filter:drop-shadow(0 4px 3px #0006)}
 .gl .glpic .gspr{width:46px}
 body.phone .ducks-mini .gspr{width:84px}

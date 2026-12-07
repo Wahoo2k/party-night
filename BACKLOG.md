@@ -2962,3 +2962,6 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   It, Trapdoor, Sketch Telephone, Go Fish. Captions that have no recording are silent.
 - "Skip the directions ▶" (flag 143): while the host explains a game's first screen the button sits beside Pause with
   the remote's focus on it; OK stops him, starts the clock and frees the phones. Tried with Enter in a browser.
+- GOAT Toss (flag 144): the brown spot is painted out of all six goat pictures (art/goats.png, loaded as ?v=2 so TVs
+  don't keep the old one). A faint smudge is left on the horn-stand goat's side at full size. Nothing in the rules or
+  text mentioned the spots.
