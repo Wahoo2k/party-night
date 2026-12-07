@@ -173,6 +173,14 @@ export function enableDpad(root = document) {
         if (pick) { pick.focus({ preventScroll: true }); pick.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); e.preventDefault(); return; }
       }
     }
+    // Left and Right stay inside a game row (Tom, 6 Dec: "if I scroll all the way right, it goes to next row which
+    // is confusing. Don't let it move between rows"): the next card in the row, and at either end nothing happens.
+    const side = dir[0] && cur.closest?.('.grow');
+    if (side) {
+      const cards = [...side.querySelectorAll('button:not([disabled])')].filter(el => items.includes(el)), next = cards[cards.indexOf(cur) + dir[0]];
+      if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+      e.preventDefault(); return;
+    }
     const a = cur.getBoundingClientRect();
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bestScore = Infinity;

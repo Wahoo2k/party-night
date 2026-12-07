@@ -2855,3 +2855,12 @@ The ten choices in project doc `claude/15-play-through-2026-12-06.md`. Each was 
   Brands, Songs & bands: 75 to 100 answers each, from general knowledge; 8,194 answers over 243 categories now.
   Checked: all 85 unit tests, `potato-e2e` (three phones; the struck TV screen looked at, 960×540). Not checked: a real
   TV or phone.
+
+## 6 Dec 2026, about 19:45: launcher, Left and Right stay in the row
+- Tom: "if I scroll all the way right, it goes to next row which is confusing. Don't let it move between rows." With
+  the remote, Right at the end of a game row jumped to whatever was nearest (in a browser at 960×540: "Add a bot" in
+  the hero; on the TV another row). Left and Right now move to the next card in the same row, and do nothing at
+  either end (`enableDpad`, js/ui.js). Up and Down are unchanged; Settings, Surprise and "Link this screen" are still
+  reached with Up from the top row.
+- Checked: all unit tests; arrow keys in a browser at 960×540 (nine Rights and twelve Lefts stay in the row; Up from
+  the top row reaches Settings). Not checked: the real TV and its remote.
