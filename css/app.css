@@ -5399,3 +5399,17 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
 .hub .hero .herobar .herobtns{justify-content:flex-start!important;justify-self:end;min-width:0;max-width:100%;overflow:hidden}
 .hub .hero .herobar .herobtns>.btn:first-child{margin-left:auto}
 .hub .herobtns .btn[hidden]{display:none!important}
+
+/* Light It Up: each player's call as a big card under the board (Tom, 6 Dec, picked over a bigger list). */
+.spinres{display:flex!important;flex-wrap:wrap;justify-content:center;gap:clamp(8px,calc(1*var(--vw,1vw)),16px)!important;margin:10px 0 12px!important}
+.spinres .spr{display:flex!important;flex-direction:column;align-items:center;gap:4px!important;width:clamp(118px,calc(12.5*var(--vw,1vw)),220px);padding:clamp(8px,calc(.9*var(--vw,1vw)),16px) 8px!important;border-radius:16px!important;background:#ffffff14!important;border:3px solid #ffffff22;text-align:center;font-size:clamp(14px,calc(1.2*var(--vw,1vw)),22px)!important}
+.spinres .spr b{font-size:1.05em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spinres .sprl{display:grid;place-items:center;width:2.6em;height:2.6em;border-radius:10px;background:#f4f7f2;color:#111;font:900 1.6em/1 Outfit,sans-serif;font-style:normal;box-shadow:0 3px 0 #0005}
+.spinres .sprl.sprs,.spinres .sprl.sprp{background:#ffffff22;color:#fff}
+.spinres .spr span{color:#fff!important;font-weight:700;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spinres .spr em{font-size:1.7em;font-weight:900;font-style:normal;color:#ffd166!important;line-height:1.05}
+.spinres .spr.good{background:#2fbf7130!important;border-color:#7df0b5}
+.spinres .spr.bad{background:#ff5a5a1f!important;border-color:#ff8a8a88}.spinres .spr.bad em{color:#ff8a8a!important}
+.spinres .spr.bad .sprl:not(.sprs):not(.sprp){background:#ffd6d6;color:#a11}
+.spinres.n7 .spr,.spinres.n8 .spr{width:clamp(100px,calc(10.5*var(--vw,1vw)),180px)}
+@media (max-height:700px){.spinres{gap:8px!important;width:100%}.spinres .spr{flex:1 1 0;min-width:84px;max-width:170px;width:auto;padding:8px 6px!important;font-size:15px!important;gap:3px!important}.spinres .sprl{width:1.9em;height:1.9em;font-size:1.9em}.spinres .spr em{font-size:1.6em}.spinres.n5 .spr,.spinres.n6 .spr,.spinres.n7 .spr,.spinres.n8 .spr{flex-basis:22%;font-size:13px!important}}

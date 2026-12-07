@@ -2917,3 +2917,6 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   while the tile was still blue and the chips still said $0); the chips change once the last coin lands.
 - Light It Up: the light chase runs from one frame loop instead of a timer per step, so a busy moment on a slow TV
   skips a tile instead of bunching up and stuttering. Tests and spin e2e pass; not seen on the onn box.
+- Light It Up: the results under the board are one big card per player (Tom picked this, 6 Dec 22:23): the letter in a
+  tile, how many were found, the money in gold; misses red. Looked at with 4 players at 960×540 and 1920×1080.
+- Line Up: Tom, 6 Dec 22:23: "pretty ready to go".
