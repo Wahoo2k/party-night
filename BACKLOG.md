@@ -2898,3 +2898,11 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Checked at 960×540 as the TV app, with nobody in and with six players plus four buttons: nothing in the strip
     outside it or overlapping (measured), pictures looked at; 1920×1080 unchanged. All 85 unit tests. Not checked: the
     real TV.
+
+## 2026-12-06 night · Tom on the onn box: launcher buttons, Hue monster
+- TV launcher: with Hat night, Prize capsules and Missions showing, the button row pushed ⚙ Settings off the left edge
+  and squeezed out every player's face. The row now starts from Settings (never the one cut), labels are shorter
+  ("🎁 Prizes", "🕵️ End missions"), and when it is still too wide Surprise and then the twist chip step aside. Faces keep
+  room for one or two plus "+N". Checked at 960×540 and 1920×1080 in a browser, not on the TV.
+- Match the Shade monster: the "belly" was a round blue oval right under the teeth and read as an open mouth. It is now
+  a wide belly patch low on the body with two faint fold lines, the mouth moved up and clear of it.

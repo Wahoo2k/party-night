@@ -71,9 +71,10 @@ export const ART = [
   { id: 'monster', name: 'monster', parts: ['fur', 'horns', 'belly'], draw: f => `
     <path d="M120 105 Q95 40 135 30 Q150 70 160 95 Z" fill="${f(1)}" ${o}/><path d="M280 105 Q305 40 265 30 Q250 70 240 95 Z" fill="${f(1)}" ${o}/>
     <path d="M90 360 Q55 220 95 140 Q130 70 200 70 Q270 70 305 140 Q345 220 310 360 Q280 380 250 360 Q225 380 200 360 Q175 380 150 360 Q120 380 90 360 Z" fill="${f(0)}" ${o}/>
-    <ellipse cx="200" cy="280" rx="62" ry="58" fill="${f(2)}" ${o}/>
-    ${eye(165, 150, 22)}${eye(238, 150, 22)}
-    <path d="M160 205 Q200 235 240 205" ${o} fill="none"/><path d="M178 212 l8 14 l8 -12 M210 214 l8 13 l8 -14" ${o} fill="#fff" stroke-width="4"/>` },
+    <path d="M128 330 Q120 250 200 250 Q280 250 272 330 Q240 352 200 346 Q160 352 128 330 Z" fill="${f(2)}" ${o}/>
+    <path d="M170 288 Q186 280 200 288 Q214 280 230 288 M178 314 Q200 306 222 314" ${o} fill="none" stroke-width="4" opacity=".45"/>
+    ${eye(165, 140, 22)}${eye(238, 140, 22)}
+    <path d="M165 190 Q200 216 235 190" ${o} fill="none"/><path d="M180 197 l7 12 l7 -10 M208 199 l7 11 l7 -12" ${o} fill="#fff" stroke-width="4"/>` },
   { id: 'umbrella', name: 'umbrella', parts: ['left panel', 'middle panel', 'handle'], draw: f => `
     <path d="M200 170 V330 Q200 365 235 365 Q262 365 262 335" fill="none" stroke="${INK}" stroke-width="22" stroke-linecap="round"/>
     <path d="M200 170 V330 Q200 365 235 365 Q262 365 262 335" fill="none" stroke="${f(2)}" stroke-width="9" stroke-linecap="round"/>
