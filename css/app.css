@@ -5449,3 +5449,8 @@ body[data-game=ladder]:not(.phone) .co b{font-size:clamp(26px,calc(4.4*var(--vw,
 .hswho span{min-width:0}.hswho .lchip{display:block;flex:none;overflow:hidden;animation:none!important;transform:none!important}
 .hswho .lchip img{width:100%;height:100%;display:block}
 .hswho .hsnone{font:600 clamp(11px,calc(1.05*var(--vw,1vw)),18px)/1.2 Outfit,sans-serif;font-style:normal;opacity:.7}
+
+/* "Skip the directions" while the host explains a game's first screen (flag 143). */
+#skiphold{border:3px solid #ffd166;background:#0b0f2af2;color:#fff}
+#skiphold:focus{outline:4px solid #fff;outline-offset:3px}
+body:has(.walkbar) #skiphold{display:none}

@@ -878,11 +878,34 @@ const introReady = () => host.players.filter(p => !p.bot && !p.away).every(p => 
 // right when the game changes. It plays once, before a room's first game of that title, and any button skips it.
 let walk = { on: false, i: -1, s: null, t: 0, timer: 0, players: [] };
 const WALK_NAMES = ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay', 'Gus', 'Hana'];
+// "Show me a round" (Tom's flags 143 and 145, 6 Dec: "all games have an optional demo type of thing", "an actual demo
+// here showing what an example round would look like"): the same sample game for every title. A game without its own
+// `meta.walk` steps gets them made here: the title card, then each new screen of the sample game in turn up to the
+// end of its first round (six screens at most), with the How-to lines as captions.
+const walkSteps = () => walk.steps || game().meta.walk || [];
 function walkStart() {
   const G = game(), n = Math.max(G.meta.min, Math.min(G.meta.max, 6));
-  walk = { on: true, i: -1, t: Date.now(), timer: 0, players: WALK_NAMES.slice(0, n).map((name, k) => ({ pid: 'bot-w' + k, name })) };
-  try { walk.s = G.setup(walk.players, Math.random, null, {}); } catch { walk.on = false; return false; }
+  walk = { on: true, i: -1, t: Date.now(), timer: 0, players: WALK_NAMES.slice(0, n).map((name, k) => ({ pid: 'bot-w' + k, name })), steps: null, seen: [] };
+  const opts = G.meta.teams ? { teams: Object.fromEntries(walk.players.map((p, k) => [p.pid, k % 2])), teamNames: [teamName(0), teamName(1)] } : {};
+  try { walk.s = G.setup(walk.players, Math.random, null, opts); } catch { walk.on = false; return false; }
+  if (!G.meta.walk) { const r = rulesFor(host.gameId); walk.steps = [{ text: r[0] || G.meta.blurb || '', title: 'A quick look at how a round goes' }, ...Array.from({ length: 6 }, (_, k) => ({ auto: true, text: r[k + 1] || '' }))]; }
   walkNext(); return true;
+}
+// The next new screen of the sample game: false when its first round is over (the first screen came round again), the
+// game ended, or nothing moved.
+function walkAuto() {
+  const G = game(), s = walk.s; if (!s) return false;
+  // a "screen" is the phase plus the step inside it, for the games that keep one phase all round (GOAT Toss)
+  const key = () => [s.phase, s.step ?? '', s.tg?.step ?? '', s.sub ?? ''].join('|');
+  const from = key(); let guard = 0;
+  try {
+    if (walk.seen.length) while (key() === from && s.phase !== 'over' && guard++ < 400) {
+      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      walk.t += 1500; G.tick?.(s, walk.t, Math.random); if (guard % 40 === 39) G.hostAct?.(s, 'next', walk.t, Math.random);
+    }
+  } catch { return false; }
+  if (s.phase === 'over' || (walk.seen.length && (key() === from || walk.seen.includes(key())))) return false;
+  walk.seen.push(key()); return true;
 }
 function walkTo(phase) {
   const G = game(), s = walk.s; let guard = 0, last = '', stuck = 0;
@@ -897,16 +920,17 @@ function walkTo(phase) {
 }
 function walkNext() {
   clearTimeout(walk.timer);
-  const W = game().meta.walk || [];
+  const W = walkSteps();
   walk.i++;
   if (!walk.on || walk.i >= W.length) return walkEnd();
   const b = W[walk.i];
+  if (b.auto && !walkAuto()) return walkEnd();
   if (b.phase && !walkTo(b.phase)) return walkNext();   // that step did not come up in this sample game: move on
   render();
   if (sfx.on) play(walk.i ? 'page' : 'join');
-  say(b.text);
+  if (b.text) say(b.text);
   // The next step waits for the narrator to finish this one (Tom's flag, 1 Dec: lines were cut off), up to 8 s more.
-  const at = Date.now() + (b.ms || Math.max(5000, 2200 + b.text.length * 62)), give = at + 8000;
+  const at = Date.now() + (b.ms || Math.max(b.auto ? 4200 : 5000, 2200 + b.text.length * 62)), give = at + 8000;
   const wait = () => { if (!walk.on) return; if (Date.now() < at || (voiceBusy() && Date.now() < give)) { walk.timer = setTimeout(wait, 250); return; } setTimeout(() => walk.on && walkNext(), 500); };
   walk.timer = setTimeout(wait, 250);
 }
@@ -914,17 +938,17 @@ function walkEnd() {
   clearTimeout(walk.timer);
   const was = walk.on; walk.on = false; walk.s = null;
   document.querySelector('.walkbar')?.remove();
-  if (host.intro) { host.intro.walked = true; host.intro.at = Date.now(); }
+  if (host.intro) { host.intro.walked = true; host.intro.at = Date.now(); if (host.intro.demoOnly) host.intro = null; }   // asked for from the join screen: back to it
   if (was) { hushVoice(); render(); }
 }
 function renderWalk() {
-  const G = game(), W = G.meta.walk, b = W[walk.i];
-  if (b.phase) { try { const v = G.tvView(walk.s, walk.t); v.fresh = true; G.renderTV(v, app); } catch { return walkEnd(); } }
+  const G = game(), W = walkSteps(), b = W[walk.i];
+  if (b.phase || b.auto) { try { const v = G.tvView(walk.s, walk.t); v.fresh = true; G.renderTV(v, app); } catch { return walkEnd(); } }
   else app.innerHTML = `<div class="stage"><div class="panel walkcard">${G.WALK_ART || art(host.gameId, ICONS[host.gameId])}<h2>${esc(G.meta.name)}</h2><p class="say">${esc(b.title || 'A quick look at how a round goes')}</p></div></div>`;
   app.querySelectorAll('[data-host]').forEach(x => x.remove());   // the sample game's own buttons do nothing here
   let bar = document.querySelector('.walkbar');
   if (!bar) { bar = document.createElement('div'); bar.className = 'walkbar'; document.body.append(bar); }
-  bar.innerHTML = `<small>How to play · ${walk.i + 1} of ${W.length}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
+  bar.innerHTML = `<small>${walk.steps ? 'Sample round' : `How to play · ${walk.i + 1} of ${W.length}`}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
   bar.querySelector('p').textContent = b.text;
   const sk = bar.querySelector('button'); sk.onclick = () => hostAction('skipwalk'); sk.focus?.();
 }
@@ -943,7 +967,7 @@ function renderIntro() {
     <div class="introtext"><p class="introkick">${host.intro.teamsOnly ? 'Pick your teams' : 'How to play'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p>${host.intro.teamsOnly ? '' : `<ol class="introsteps">${rules.map((r, i) => `<li style="--i:${i}">${esc(r)}</li>`).join('')}</ol>`}</div>
     <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
       ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `Read the steps${game().meta.teams ? ', pick your side' : ''}, then tap <b>✅ Ready</b> on your phone.`} The game starts when everyone is ready.</p>
-      <div class="row"><button class="btn" data-host="start">Start now</button><button class="btn ghost" data-host="lobby">← Back</button></div></div>
+      <div class="row"><button class="btn" data-host="start">Start now</button>${host.intro.teamsOnly ? '' : '<button class="btn ghost" data-host="demo">▶ Show me a round</button>'}<button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
 }
 function howFor() {
@@ -1057,6 +1081,7 @@ function vetoExtras() {
   const vbar = document.getElementById('vetobar');
   if (!vbar || !host.state) return;
   if (!vbar.querySelector('[data-host=endgame]')) vbar.insertAdjacentHTML('afterbegin', `<button class="btn ghost small ${Date.now() - endArmed < 4000 ? 'armed' : ''}" data-host="endgame">${Date.now() - endArmed < 4000 ? 'Press Back or OK again to end' : '✕ End game'}</button>`);
+  skipBtn(true);
   if (['sketch', 'doodle', 'dash'].includes(host.gameId) && !vbar.querySelector('[data-host=blurdraw]')) vbar.insertAdjacentHTML('afterbegin', `<button class="btn ghost small" data-host="blurdraw">🙈 ${host.blurDraw ? 'Show' : 'Hide'} drawing</button>`);
 }
 // The phone remote: one player's phone (the first to join, unless turned off) can press Next, Pause and Start for the TV.
@@ -1950,10 +1975,24 @@ let openHold = null;
 setInterval(() => {
   if (!openHold || openHold.pending || !host.state) return;
   const now = Date.now();
-  if ((now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
+  if (!openHold.skip && (now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
   shiftTimes(host.state, now - openHold.at); stretchedFor += now - openHold.at;
   openHold = null; lastSent = {}; save(); changed();
 }, 300);
+// The host's opening directions can be skipped (Tom's flag 143, 6 Dec): while he explains, "Skip the directions ▶"
+// sits beside Pause with the remote's focus on it; OK stops him and starts the clock.
+const skipWanted = () => !!openHold && !openHold.pending && !openHold.skip && !!host.state && !host.paused && Date.now() - openHold.at > 900;
+function skipBtn(focus) {
+  const vbar = document.getElementById('vetobar'); let b = document.getElementById('skiphold');
+  if (!vbar || !skipWanted()) { b?.remove(); return; }
+  if (!b) {
+    vbar.insertAdjacentHTML('beforeend', '<button id="skiphold" class="btn small" data-host="skiphold">Skip the directions ▶</button>');
+    b = document.getElementById('skiphold'); b.onclick = () => { hostAction('skiphold'); b.remove(); };
+  }
+  // OK on the remote means Skip while he talks: the focus comes here unless the host has moved it to Pause or End game
+  if (focus && !vbar.contains(document.activeElement) && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) b.focus?.({ preventScroll: true });
+}
+setInterval(() => skipBtn(true), 300);
 
 // How many past questions the TV remembers per game: about 60% of each game's list, so there's always fresh material
 // (measured 30 Nov; games not listed keep 30).
@@ -1971,6 +2010,8 @@ let standPass = false;
 function hostAction(a) {
   if (a.startsWith('mode:') && GAME_MODES[host.gameId]?.to === a.slice(5)) { host.gameId = a.slice(5); return changed(); }
   if (a === 'skipwalk') return walkEnd();
+  if (a === 'demo' && !host.state && !walk.on) { if (!host.intro) host.intro = { id: host.gameId, ready: {}, at: Date.now(), walked: true, shown: true, demoOnly: true }; if (!walkStart() && host.intro.demoOnly) host.intro = null; return; }
+  if (a === 'skiphold') { if (openHold && !openHold.pending) { openHold.skip = true; hushVoice(); } return; }
   if (walk.on && (a === 'next' || a === 'start')) return walkEnd();   // any go-ahead button skips the walkthrough
   if (a === 'start') return startGame();
   if (a === 'again') return startGame(true);
@@ -2432,7 +2473,7 @@ function renderLobby() {
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
-      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${host.played?.[host.gameId] ? `<button class="btn ghost small ${explainFor === host.gameId ? 'on' : ''}" data-host="explain">📖 Explain it${explainFor === host.gameId ? ': on' : ''}</button>` : ''}<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
+      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${host.played?.[host.gameId] ? `<button class="btn ghost small ${explainFor === host.gameId ? 'on' : ''}" data-host="explain">📖 Explain it${explainFor === host.gameId ? ': on' : ''}</button>` : ''}${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
       ${GAME_MODES[host.gameId] ? `<div class="row gameopts"><span class="muted">${esc(GAME_MODES[host.gameId].say)}</span><button class="btn ghost" data-host="mode:${GAME_MODES[host.gameId].to}">${esc(GAME_MODES[host.gameId].label)}</button></div>` : ''}
       ${g.meta.options?.length ? `<div class="row gameopts"><span class="muted">${esc(g.meta.name)} options</span>${g.meta.options.map(o => { const cur = host.opts?.[host.gameId]?.[o.id] ?? o.choices[0][0]; return `<button class="btn ghost" data-host="opt:${o.id}">${esc(o.name)}: ${esc((o.choices.find(c => c[0] === cur) || o.choices[0])[1])}</button>`; }).join('')}</div>` : ''}
       ${host.gameId === 'funny' ? `<p class="muted">✍️ Players can add their own prompts from their phones: <b>${(host.custom || []).length}</b> added.${(host.custom || []).length ? ' <button class="btn ghost small" data-host="clearprompts">Clear</button>' : ''}</p>` : ''}

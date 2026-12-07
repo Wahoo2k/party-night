@@ -2954,3 +2954,11 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Checked: unit tests (new haunted test: lantern, shared treasure, ghost, levels); haunted e2e to the end with a phone;
   TV at 960×540 and 1920×1080; phone at 390×844 (no scrolling, nothing covered). Not checked: the TV, a real phone,
   whether the emoji for every spot show on the onn box.
+- "▶ Show me a round" for every game (flags 143, 145): on the join screen and on the How-to screen. It runs the sample
+  round the hard games already had (`meta.walk`); a game without its own steps gets them made: title card, then each
+  new screen of a sample game played by made-up players up to the end of its first round (six at most), with the
+  How-to lines as captions ("Sample round" bar, Skip ▶). Run without a browser for all 51 games without their own
+  steps: none failed; Go Fish and Dare or Dodge show one screen. Seen in a browser: House Divided, GOAT Toss, Don't Say
+  It, Trapdoor, Sketch Telephone, Go Fish. Captions that have no recording are silent.
+- "Skip the directions ▶" (flag 143): while the host explains a game's first screen the button sits beside Pause with
+  the remote's focus on it; OK stops him, starts the clock and frees the phones. Tried with Enter in a browser.
