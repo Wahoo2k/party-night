@@ -2884,3 +2884,17 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Checked: all 85 unit tests; `remote-e2e`; pictures at 960×540 (empty, 5 and 9 players, and as the TV app with
   "Press OK to play"), 1366×768 and 1920×1080; arrow keys through the new order at 960×540. Not checked: the real TV
   and remote; the other scripted browser tests; frame rate with two rows on screen.
+- **Same evening, from Tom's photo of the TV** ("some overlapping at top… the image of the game looks zoomed in and
+  can't really see anything… detracts more than it adds"; then "the vertical row spacing is still pretty tight. Seems
+  squeezed in"). On the TV's short screen (≤700 px high):
+  - With four buttons in the strip (Settings, Hat night, Surprise, "Missions on · End them") "Grab your phones and join
+    in" was squeezed onto four lines over the pitch and the tags were pushed off the top. Nothing in the strip wraps
+    now: the line is gone (the join box already says "Scan to join"), the buttons are a little smaller, faces fold
+    into "+N".
+  - The cropped painting behind the strip is gone; the strip takes the game's colour (`--tint`). Bigger screens keep
+    the painting, where the panel is tall enough to show it.
+  - Rows have a clear gap under the player counts before the next row's name, and the bottom fade covers only the
+    last sliver. Strip 128 px, boxes 134 px wide.
+  - Checked at 960×540 as the TV app, with nobody in and with six players plus four buttons: nothing in the strip
+    outside it or overlapping (measured), pictures looked at; 1920×1080 unchanged. All 85 unit tests. Not checked: the
+    real TV.

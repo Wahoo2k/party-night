@@ -5362,17 +5362,32 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
   body.hubmode:not(.phone) .scene{height:38px}
   body.hubmode:not(.phone) .scene .title{font-size:21px;top:6px}
   body.hubmode:not(.phone) #status{top:6px;font-size:12px;padding:3px 10px}
-  .hub{height:calc(calc(100*var(--vh,1vh)) - 38px - 22px)!important;grid-template-rows:132px minmax(0,1fr)!important;gap:6px!important}
-  .hub .hero{padding:9px 14px!important;gap:4px 12px!important;border-radius:20px}
+  .hub{height:calc(calc(100*var(--vh,1vh)) - 38px - 22px)!important;grid-template-rows:128px minmax(0,1fr)!important;gap:8px!important}
+  .hub .hero{padding:7px 14px!important;gap:4px 12px!important;border-radius:20px}
   .hub .hero .heroinfo{gap:2px 12px!important}
   .hub .hero .heroinfo h2{font-size:29px!important;max-width:560px}
   .hub .hero .heroinfo .playhint{padding:5px 12px;font-size:13px;box-shadow:0 3px 0 #0005;white-space:nowrap}
   .hub .hero .heroinfo p{font-size:13.5px!important}
   .hub .herobar .jface{padding:3px 10px 3px 3px!important;gap:6px!important}
-  .grow{padding:0 0 4px!important}
-  .grow h3{margin:0 0 0 6px!important;font-size:15px!important}
+  /* On the TV's short screen the panel is a strip: the game's painting was cropped to a sliver of it and only got in
+     the way (Tom, 6 Dec: "zoomed in… detracts more than it adds"). The strip takes the game's colour instead. */
+  .hub .hero::before{background:var(--tint,#1b2a6b)!important;transition:background-color .25s}
+  .hub .hero::after{background:linear-gradient(90deg,#0b0f2c26 0,#0b0f2c99 55%,#0b0f2ce6 100%),linear-gradient(0deg,#0b0f2c80,#0b0f2c00 70%)!important}
+  /* Nothing in the strip wraps or pushes its neighbours (the same photo: four buttons squeezed "Grab your phones and
+     join in" onto four lines over the pitch, and the tags off the top). The join box already says how to join. */
+  .hub .hero{grid-template-rows:auto auto!important;align-content:center}
+  .hub .jwait{display:none!important}
+  .hub .hero .herobar .herobtns{gap:6px!important;max-width:100%;overflow:hidden}
+  .hub .hero .herobar .herobtns .btn{min-height:28px!important;padding:2px 9px!important;font-size:12.5px!important}
+  .hub .hero .herobar .joined{white-space:nowrap}
+  /* Room to breathe between the rows (Tom, 6 Dec: "the vertical row spacing is still pretty tight. Seems squeezed
+     in"): a clear gap under each row's player counts before the next row's name, and the fade at the bottom only
+     over the last sliver so the second row's counts stay readable. */
+  .grows{-webkit-mask-image:linear-gradient(#000 0,#000 95%,#0000 100%)!important;mask-image:linear-gradient(#000 0,#000 95%,#0000 100%)!important;padding-bottom:16px!important}
+  .grow{padding:0 0 12px!important}
+  .grow h3{margin:0 0 2px 6px!important;font-size:15px!important}
   .grow h3 small{font-size:12px}
-  .rail{padding:7px 12px 6px!important}
-  .gcard{width:136px!important;gap:3px!important}
+  .rail{padding:8px 12px 6px!important}
+  .gcard{width:134px!important;gap:5px!important}
   .gcard .gfacts{font-size:12.5px!important;margin:0!important}
 }

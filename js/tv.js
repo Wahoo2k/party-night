@@ -2278,7 +2278,7 @@ function renderLobby() {
       rail.scrollTo({ left: first > 0 ? Math.max(0, cards[first].offsetLeft - 12) : 0, behavior });
       cards.forEach((x, j) => { x.classList.toggle('atleft', j === first); x.classList.toggle('atright', j === first + fit - 1); });
     };
-    const pickNow = (id, now0) => { hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
+    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
       if (document.body.classList.contains('lite') && !now0) pvTimer = setTimeout(() => { if (app.contains(hero) && host.gameId === id) previewGame(id); }, 1000); else previewGame(id); } };
