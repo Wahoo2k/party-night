@@ -1712,6 +1712,7 @@ body.onstage[data-game=whosaid] .suspects .chip.it{transform:translateY(-16px) s
 body.onstage[data-game=whosaid] .say{display:inline-block;padding:8px 18px;border-radius:99px;background:#23404a;color:#fff;font-size:24px;margin:0 0 8px}
 body.onstage[data-game=whosaid] .clock{display:inline-block;margin:0 0 6px 10px;padding:2px 16px;border-radius:12px;background:#22323a;color:#ffe1a6;font-size:34px;vertical-align:middle}
 body.onstage[data-game=whosaid] .author{display:inline-block;margin:0 0 10px;padding:8px 24px;border-radius:14px;background:#1e9e5a;color:#fff;font:800 38px Outfit,sans-serif}
+body[data-game=whosaid] .author small{font-size:.55em;font-weight:700;opacity:.85;margin-left:6px}
 body.onstage[data-game=whosaid] .author b{color:#fff3a8}
 body.onstage[data-game=whosaid] .tally{justify-content:center;margin:0 0 12px}
 body.onstage[data-game=whosaid] .tally div{background:#fffdf5;color:#22323a;font-size:20px;border-radius:99px;padding:6px 16px}

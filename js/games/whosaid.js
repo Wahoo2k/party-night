@@ -5,7 +5,7 @@
 import { esc } from '../ui.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
-import { deal } from './say.js';
+import { deal, winnerLine, topNames } from './say.js';
 
 export const meta = {
   how: ['Everyone answers a few questions about themselves on their phone, and one more with a lie.', 'The TV shows one answer at a time, without a name. Guess who said it on your phone.', 'Last round: Two Truths & a Lie. A player\'s two answers and their lie, side by side. Find the lie.', 'Score for each right guess, and for keeping the room guessing about yours.'],
@@ -66,7 +66,6 @@ export const QUESTIONS = [
   { q: "What job would you be terrible at?", s: ["Surgeon", "Waiter", "Air traffic controller", "Kindergarten teacher"] },
   { q: "What was your first job, or what would you want it to be?", s: ["Babysitting", "Mowing lawns", "Ice cream shop", "Lifeguard"] },
   { q: "What's a small thing that makes your day better?", s: ["A good parking spot", "Coffee", "A dog saying hi", "Clean sheets"] },
-  { q: "What would your superhero name be?", s: ["Captain Nap", "The Snack Avenger", "Doctor Late", "Night Owl"] },
   { q: "What's the first thing you'd buy for a brand new house?", s: ["A giant couch", "A trampoline", "A good bed", "A pizza oven"] },
   { q: "What's your most-used emoji?", s: ["The laughing one", "Thumbs up", "The skull", "Heart"] },
   { q: "Which animal would you most like as a sidekick?", s: ["A wolf", "A parrot", "An otter", "A very loyal goose"] },
@@ -93,7 +92,7 @@ export const QUESTIONS = [
 ];
 
 export const TIMES = { answer: 120000, guess: 25000, reveal: 6000, lie: 30000, liereveal: 7500 };
-export const REV = '2026-12-05-lie';
+export const REV = '2026-12-08-tie';
 const LIE_MAX = 5;          // players in the Two Truths & a Lie round
 const PER_PLAYER = 2;       // questions each player answers
 const MAX_ITEMS = 12;       // answers shown per game
@@ -108,12 +107,18 @@ export function cleanAnswer(text) {
   return { ok: true, text: t };
 }
 
+const TOPICS = [/pizza/, /vacation/, /movie/, /smell/, /scared|fear/, /superhero/, /refuse to eat|hate as a kid/, /eat one meal|never give up|last meal/];
+const topic = q => { const i = TOPICS.findIndex(t => t.test(q.toLowerCase())); return i < 0 ? q : 'topic' + i; };
+
 export function setup(players, rnd = Math.random, prev = null) {
   const recent = new Set(prev?.usedQs || []);
   let pool = QUESTIONS.map((q, i) => i).filter(i => !recent.has(i));
   if (pool.length < PER_PLAYER * 2) pool = QUESTIONS.map((q, i) => i);
   // Everyone answers the same questions, so answers are comparable and fun to guess.
-  const picked = shuffle(pool, rnd), qs = picked.slice(0, PER_PLAYER), lieQ = picked[PER_PLAYER] ?? (qs[0] + 1) % QUESTIONS.length;
+  // One question per topic: the list has near twins (two pizza questions, two vacation questions), so a game never
+  // asks the same thing twice.
+  const seenTopic = new Set(), picked = shuffle(pool, rnd).filter(i => { const t = topic(QUESTIONS[i].q); if (seenTopic.has(t)) return false; seenTopic.add(t); return true; });
+  const qs = picked.slice(0, PER_PLAYER), lieQ = picked[PER_PLAYER] ?? (qs[0] + 1) % QUESTIONS.length;
   const scores = {};
   players.forEach(p => (scores[p.pid] = prev?.scores?.[p.pid] || 0));
   return {
@@ -244,7 +249,7 @@ export function narration(s) {
   switch (s.phase) {
     case 'answer': return 'Answer the questions on your phone. Be honest, or be sneaky. Nobody will know it\'s you... yet.';
     case 'guess': return s.i === 0 ? `${QUESTIONS[item(s).q].q} Someone answered: ${item(s).text}. Who said that?` : `Someone said: ${item(s).text}. ${deal('whosaid:who', ['Who was it?', 'Who said that?', 'Who is it?', 'Whose answer is this?', 'Any guesses?', 'Who would say that?'])}`;
-    case 'reveal': return `It was ${nameOf(s, item(s).pid)}!`;
+    case 'reveal': { const h = s.history[s.history.length - 1] || { right: [], wrong: [] }; return `${!h.right.length && h.wrong.length ? 'Nobody saw that coming.' : !h.wrong.length && h.right.length > 1 ? 'Too easy.' : ''} It was ${nameOf(s, item(s).pid)}!`.trim(); }
     case 'lie': return ['Which one is the lie?', 'Two of these are true. Which one is the lie?', 'Spot the lie!', 'One of these never happened. Which one?'][s.j % 4];
     case 'liereveal': return 'Here it comes.';
     case 'over': return 'That\'s the game! Turns out you don\'t know each other as well as you thought.';
@@ -303,11 +308,12 @@ export function tvView(s, now = Date.now()) {
     const it = item(s);
     v.author = nameOf(s, it.pid);
     v.guesses = Object.entries(s.guesses).map(([pid, g]) => ({ name: nameOf(s, pid), guess: nameOf(s, g), right: g === it.pid }));
+    v.fooled = s.gained[it.pid] || 0;
   }
   if (s.phase === 'lie' || s.phase === 'liereveal') {
     v.liar = nameOf(s, liar(s)); v.j = s.j; v.of = s.liars.length; v.stmts = stmts(s);
     v.done = Object.keys(s.lpicks).length; v.need = s.players.length - 1;
-    if (s.phase === 'liereveal') { v.lieAt = lieAt(s); v.pickers = [0, 1, 2].map(i => Object.entries(s.lpicks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); v.gained = s.gained; }
+    if (s.phase === 'liereveal') { v.lieAt = lieAt(s); v.pickers = [0, 1, 2].map(i => Object.entries(s.lpicks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); v.fooled = s.gained[liar(s)] || 0; }
   }
   if (s.phase === 'over') v.awards = awards(s);
   return v;
@@ -343,7 +349,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'over') {
     const ranked = board(s);
     v.rank = ranked.findIndex(r => r.name === nameOf(s, pid)) + 1;
-    v.of = ranked.length;
+    v.of = ranked.length; v.tied = v.rank === 1 && topNames(ranked).length > 1; v.winLine = winnerLine(ranked);
   }
   return v;
 }
@@ -360,14 +366,15 @@ export function renderTV(v, el) {
   if (v.phase === 'guess' || v.phase === 'reveal') {
     h = `<p class="cat">Answer ${v.i + 1} of ${v.total}</p><p class="muted qline">${esc(v.q)}</p><div class="quote">“${esc(v.text)}”</div><div class="roster suspects">${v.scores.map(p => `<div class="chip" ${v.phase === 'reveal' && p.name === v.author ? 'data-beat="2" data-beat-class="it"' : ''}>${esc(p.name)}${v.phase === 'reveal' ? `<span class="fa-voters" data-beat="1">${(v.guesses || []).filter(g => g.guess === p.name).map((g, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(g.name)}" title="${esc(g.name)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
     if (v.phase === 'guess') h += `<p class="say">Who said that? Guess on your phone.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
-    else h += `<div class="author" data-beat="2">It was <b>${esc(v.author)}</b>!</div><div class="tally" data-beat="1">${v.guesses.map(g => `<div class="${g.right ? 'win' : ''}">${esc(g.name)} → ${esc(g.guess)} ${g.right ? '✓' : ''}</div>`).join('') || '<div>No guesses</div>'}</div><button class="btn" data-host="next">Next answer</button>`;
+    else h += `<div class="author" data-beat="2" ${v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="ws${v.i}"` : ''}>It was <b>${esc(v.author)}</b>!${v.fooled ? ` <small>fooled ${v.fooled / FOOL_PTS}</small>` : ''}</div><div class="tally" data-beat="1">${v.guesses.map(g => `<div class="${g.right ? 'win' : ''}">${esc(g.name)} → ${esc(g.guess)} ${g.right ? '✓' : ''}</div>`).join('') || '<div>No guesses</div>'}</div><button class="btn" data-host="next">Next answer</button>`;
   }
   if (v.phase === 'lie' || v.phase === 'liereveal') {
     const rev = v.phase === 'liereveal';
-    h = `<p class="cat">Two Truths &amp; a Lie · ${v.j + 1} of ${v.of}</p><div class="wslier"><i class="wsface" data-face="${esc(v.liar)}"></i><h2>${esc(v.liar)}</h2></div><div class="wsstmts">${v.stmts.map((st, i) => `<div class="wsst ${rev ? (i === v.lieAt ? 'lie' : 'truth') : ''}" style="animation-delay:${i * 0.12}s"><small>${esc(st.q)}</small><b>“${esc(st.text)}”</b>${rev ? `<span class="wsstamp" data-beat="2">${i === v.lieAt ? 'LIE' : 'TRUE'}</span><span class="fa-voters" data-beat="1">${v.pickers[i].map((n, k) => `<i class="sfmini fa-slam" style="--j:${k}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
+    h = `<p class="cat">Two Truths &amp; a Lie · ${v.j + 1} of ${v.of}</p><div class="wslier"><i class="wsface" data-face="${esc(v.liar)}"></i><h2>${esc(v.liar)}</h2></div><div class="wsstmts">${v.stmts.map((st, i) => `<div class="wsst" ${rev ? `data-beat="2" data-beat-class="${i === v.lieAt ? 'lie' : 'truth'}"` : ''} style="animation-delay:${i * 0.12}s"><small>${esc(st.q)}</small><b>“${esc(st.text)}”</b>${rev ? `<span class="wsstamp" data-beat="2" ${i === v.lieAt && v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="wl${v.j}"` : ''}>${i === v.lieAt ? 'LIE' : 'TRUE'}</span><span class="fa-voters" data-beat="1">${v.pickers[i].map((n, k) => `<i class="sfmini fa-slam" style="--j:${k}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
     h += rev ? `<button class="btn" data-host="next">${v.j + 1 < v.of ? 'Next player' : 'Finish'}</button>` : `<p class="say">Two are true. Which one is the lie? Pick on your phone.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} knows everyone best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${pts(p.score)}</span></div>`).join('')}</div>${v.awards.length ? `<div class="awards">${v.awards.map(a => `<div><small>${esc(a.title)}</small><b>${esc(a.name)}</b><span>${esc(a.note)}</span></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, p => p.score, n => `${n} knows everyone best!`))}</h2>${v.awards.length ? `<div class="awards">${v.awards.map(a => `<div><small>${esc(a.title)}</small><b>${esc(a.name)}</b><span>${esc(a.note)}</span></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -382,7 +389,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'lie' && v.mine) h = `<h2>You're up!</h2><p class="say">Two truths and your lie are on the TV. Keep a straight face. You score for everyone you fool.</p>`;
   else if (v.phase === 'lie') h = `<p class="muted">${esc(v.liar)}</p><h2>Which one is the lie?</h2><div class="opts">${v.stmts.map((st, i) => `<button class="opt ${v.picked === i ? 'on' : ''}" data-lie="${i}"><small class="muted">${esc(st.q)}</small><br>${esc(st.text)}</button>`).join('')}</div>`;
   else if (v.phase === 'liereveal') h = `<h2>${v.mine ? 'Your lie!' : v.right ? '<span class="win">You spotted it!</span>' : 'Fooled!'}</h2><p class="say">The lie: “${esc(v.stmts[v.lieAt].text)}” ${v.gained ? `+${pts(v.gained)}` : ''}</p><p class="muted">${pts(v.score)} total</p>`;
-  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
+  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || '')}</h2><p class="say">${pts(v.score)} points</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-who]').forEach(b => (b.onclick = () => send({ type: 'guess', who: b.dataset.who })));
   el.querySelectorAll('[data-lie]').forEach(b => (b.onclick = () => send({ type: 'lie', i: Number(b.dataset.lie) })));
@@ -400,10 +407,29 @@ export function renderPhone(v, el, send) {
   }
 }
 
+// "Open book" and "Mystery person" go to the shared ceremony (js/tv.js endAwards); the game's own end screen is under it.
+export function endAwards(s) { return awards(s).map(a => [a.title, a.name, a.note]); }
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'answer') return v.done ? { wait: true } : { now: 'Answer about yourself. The last one is a lie.' };
+  if (v.phase === 'guess') return v.mine ? { wait: true, now: 'Keep a straight face.' } : v.guessed ? { wait: true } : { now: 'Tap who you think wrote it.' };
+  if (v.phase === 'lie') return v.mine ? { wait: true, now: 'Keep a straight face.' } : v.picked !== null ? { wait: true } : { now: 'Tap the one you think is the lie.' };
+  return v.phase === 'reveal' || v.phase === 'liereveal' ? { wait: true } : null;
+}
+
 // Answers one at a time on the TV (js/callouts.js): each player's pick for who wrote it, then right or wrong.
 export function callouts(v) {
   if (v.phase !== 'reveal' || !v.guesses) return null;
-  return v.guesses.map(g => ({ who: g.name, text: g.guess, ok: g.right, res: g.right ? '✓ Got it!' : '✕ Nope' }));
+  // One card per name guessed, with everyone who guessed it on the card (review 8 Dec: twelve players turned eleven
+  // cards over the answer, two pages, while the answer itself was hidden). The wrong names first, the right one last.
+  const by = new Map();
+  v.guesses.forEach(g => { if (!by.has(g.guess)) by.set(g.guess, { who: [], right: g.right }); by.get(g.guess).who.push(g.name); });
+  // At most six cards, one page: past four wrong names the least-picked go on one "Someone else" card.
+  let rows = [...by].sort((a, b) => a[1].right - b[1].right || a[1].who.length - b[1].who.length);
+  const wrong = rows.filter(r => !r[1].right);
+  if (wrong.length > 5) { const few = wrong.slice(0, wrong.length - 4); rows = [['Someone else', { who: few.flatMap(r => r[1].who), right: false }], ...rows.filter(r => !few.includes(r))]; }
+  return rows.map(([guess, x]) => ({ who: x.who, text: guess, ok: x.right, res: x.right ? '✓ Got it!' : '✕ Nope' }));
 }
 
 // The audience (5 Dec): people beyond the player limit guess who said it too, with their own count.
