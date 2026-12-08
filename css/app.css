@@ -5699,3 +5699,14 @@ body.onstage[data-game=freeze] .stage>.panel>.cat{position:absolute;top:28px;lef
 /* Color Hunt on the TV: a slightly smaller call card leaves room for the medal places under it. */
 body.onstage[data-game=hunt] .huntbig{padding:30px 26px;font-size:130px}
 body.onstage[data-game=hunt] .huntbig b{font-size:62px}
+/* Copy Cat: the pads dim their colour only, never the pictures; bigger on the TV; one panel width on every screen. */
+.ccpad{position:relative;filter:none}
+.ccpad::before{content:'';position:absolute;inset:0;border-radius:inherit;background:#0b0f2a8c;transition:opacity .1s;pointer-events:none}
+.ccpad span{position:relative}
+.ccpad.lit{filter:brightness(1.1) saturate(1.1)}
+.ccpad.lit::before,body.phone .ccpad[data-k]::before{opacity:0}
+body.onstage[data-game=copycat] .ccpanel{--ccw:max(520px,min(880px,calc(72*var(--vh,1vh))))}
+body.onstage[data-game=copycat] .ccpads{max-width:var(--ccw)}
+body.onstage[data-game=copycat] .ccmid{min-height:calc((var(--ccw) - 14px) / 1.4 + 14px + 150px);display:flex;flex-direction:column;justify-content:center}
+body.onstage[data-game=copycat] .ccpad span{font-size:clamp(60px,calc(13*var(--vh,1vh)),140px)}
+.ccpanel .rbkick{margin:0 0 6px;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px) Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8c3ff;text-align:center}
