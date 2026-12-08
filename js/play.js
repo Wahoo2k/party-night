@@ -721,6 +721,9 @@ function fitReach() {
   // A screen that would run past the bottom gives way in steps, the same way in every game: closer spacing and a
   // smaller picture; then no standing and no "Aim at" row; then no cheer row at all. Only then does it scroll.
   for (const c of ['tight', 'tighter', 'tightest']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
+  // A map that grows also gives way (Pin Drop at 375×667 with a twist row scrolled 114 px; review 8 Dec).
+  const over0 = document.documentElement.scrollHeight - innerHeight;
+  if (grow && over0 > 2) grow.style.height = Math.max(160, Math.floor(grow.getBoundingClientRect().height - over0 - 1)) + 'px';
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
   if (extra > 12) {
     const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };
