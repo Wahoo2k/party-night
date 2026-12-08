@@ -92,7 +92,7 @@ export function phoneView(s, pid) {
 // The line at the top of the phone (DESIGN rule 13): during the music the button is there but must not be tapped.
 export function phoneHelp(v) {
   if (v.phase === 'ready') return { wait: true, calm: true, now: 'Get ready to dance!' };
-  if (v.phase === 'move') return v.early ? { wait: true, now: 'Too early! Sit this one out.' } : v.tapped ? { wait: true } : { now: 'Dance! Tap the moment the music stops.' };
+  if (v.phase === 'move') return v.early ? { wait: true, now: 'Too early! Sit this one out.' } : v.tapped ? { wait: true } : { now: 'Dance! Tap when the music stops.' };
   return null;
 }
 
@@ -127,7 +127,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>💃 Dance along!</h2><p class="say">You are watching this game. Freeze when the music stops!</p>'; return; }
   let h = `<p class="kidscore">⭐ ${v.score}</p>`;
   if (v.phase === 'ready') h += '<div class="huntbig ready">👀<b>Look at the TV!</b></div>';
-  else if (v.phase === 'move') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>Frozen!</b></div>` : '<p class="say center">Listen to the TV. When the music stops, tap!</p><button class="kidbtn fzone" data-tap>🧊 FREEZE!</button>';
+  else if (v.phase === 'move') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>Frozen!</b></div>` : '<div class="huntbig ready">🎶<b>Listen to the TV</b></div><button class="kidbtn fzone" data-tap>🧊 FREEZE!</button>';
   else if (v.phase === 'result') h += v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>+${v.pts}</b></div>` : v.early ? '<div class="huntbig">😅<b>Too early this time</b></div>' : '<div class="huntbig">🐢<b>Too slow this time</b></div>';
   else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great dancing!'}</h2>${v.final === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h;
