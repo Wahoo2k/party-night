@@ -5,7 +5,7 @@
 import { esc } from '../ui.js';
 
 export const meta = {
-  how: ['Swipe up on your phone to toss two goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up and on all fours are 5, a nose dive is 10, a horn stand is 15. Two the same is worth four times as much.', 'Keep tossing to build your turn, or bank your points to keep them.', "If the goats land on two different sides they butt heads and you lose the turn's points. First to 100 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make the thrower toss again before banking.'],
+  how: ['Swipe up on your phone to toss two goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up and on all fours are 5, a nose dive is 10, a horn stand is 15. Two the same is worth four times as much.', 'Keep tossing to build your turn, or bank your points to keep them.', "If both goats land lying down facing each other, they butt heads and you lose the turn's points. First to 100 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make the thrower toss again before banking.'],
   id: 'ducks',
   name: 'GOAT Toss',
   min: 2,
@@ -17,10 +17,10 @@ export const meta = {
 export const TARGET = 100;
 export const TIMES = { anim: 3000, endTurn: 3400, idle: 30000 };
 
-// How one goat lands. One flank has a painted spot, so the two "lying down" sides can be told apart.
+// How one goat lands. Lying down it faces left or right: two facing the same way nap, two facing each other butt heads.
 export const POSES = {
-  left:  { name: 'Spot side',   pts: 0,  p: 0.33 },
-  right: { name: 'Plain side',  pts: 0,  p: 0.29 },
+  left:  { name: 'Lying, facing left',  pts: 0,  p: 0.33 },
+  right: { name: 'Lying, facing right', pts: 0,  p: 0.29 },
   back:  { name: 'Hooves up',   pts: 5,  p: 0.20 },
   stand: { name: 'On all fours', pts: 5, p: 0.10 },
   nose:  { name: 'Nose dive',   pts: 10, p: 0.05 },
@@ -358,7 +358,7 @@ export function phoneView(s, pid, now = Date.now()) {
 
 // ---------- goat drawing ----------
 // One painted goat piece, standing and facing right (art/goat.png). Every landing is the same piece turned a
-// different way, like a real tossed game piece. The spot is drawn on top for the spotted flank.
+// different way, like a real tossed game piece.
 const ROT = { left: 90, right: -90, back: 180, stand: 0, nose: 62, horn: 138, pile: 24 };
 const LIFT = { left: 18, right: 18, back: 10, stand: 0, nose: 4, horn: 6, pile: 0 };   // how far the turned piece sinks to rest on the table (% of its size)
 // Six painted landings of the same piece, seen from the table's camera (art/goats.png, 3 across and 2 down).
@@ -545,7 +545,7 @@ export function renderPhone(v, el, send) {
     else h = `<h2>${t.wave === 1 ? 'Toss your goats!' : 'Toss again, or bank?'}</h2>${dbl}${t.last ? `<p class="say">${esc(t.last.name)}${t.last.pts ? ` +${t.last.pts}` : ''}</p>` : ''}
       <div class="swipe" id="swipe" data-pad><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}</div><b>Swipe up to toss</b><small>or tap</small></div>${bar}
       ${t.wave > 1 ? `<button class="btn" data-bank>Bank ${t.pts * mult} points</button>` : ''}
-      ${t.wave === 1 ? `<p class="muted">Everyone tosses at once. Two goats on different sides butt heads: you lose this round's points.</p>` : ''}`;
+      ${t.wave === 1 ? `<p class="muted">Everyone tosses at once. Two goats lying face to face butt heads: you lose this round's points.</p>` : ''}`;
   }
   else if (!v.myTurn) h = `<h2>${esc(v.who)} is tossing</h2><p class="say">Their turn so far: <b>${v.theirTurnPts}</b>${v.twist === 'double' ? ' · double or nothing' : ''}</p>${v.forcedBy ? `<p class="say">😈 ${esc(v.forcedBy)} made them toss again!</p>` : ''}<p class="muted">Your score: ${v.score} of ${v.target}</p>${v.daresLeft ? `<button class="btn ghost" data-dare ${v.canDare ? '' : 'disabled'}>🔩 One more! Make them toss again <b class="twleft">1 left</b></button><p class="muted small">Once a game. They cannot bank until they toss again.${v.canDare ? '' : ' You can use it once they have points this turn.'}</p>` : v.mode ? '' : '<button class="btn ghost twb used" disabled>🔩 One more! <b class="twleft">used</b></button>'}`;
   else {
@@ -555,7 +555,7 @@ export function renderPhone(v, el, send) {
       <div class="swipe ${locked ? 'locked' : ''}" id="swipe"${locked ? '' : ' data-pad'}><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}</div><b>${locked ? '…' : 'Swipe up to toss'}</b><small>or tap</small></div>
       <div class="turnbar"><div><small>This turn</small><b>${v.turnPts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - v.turnPts)}</b></div></div>
       <button class="btn" data-bank ${v.turnPts > 0 && !locked && !v.forced ? '' : 'disabled'}>${v.forced ? 'Toss once more first' : `Bank ${v.turnPts * (v.twist === 'double' ? 2 : 1)} points`}</button>
-      ${v.last || v.turnPts ? '' : '<p class="muted">Two goats on different sides butt heads: you lose this turn\'s points. Bank before your luck runs out.</p>'}`;   // the rule until your first toss of the turn (375×667 scrolled)
+      ${v.last || v.turnPts ? '' : '<p class="muted">Two goats lying face to face butt heads: you lose this turn\'s points. Bank before your luck runs out.</p>'}`;   // the rule until your first toss of the turn (375×667 scrolled)
   }
   el.innerHTML = h;
   el.querySelector('[data-bank]')?.addEventListener('click', () => send({ type: 'bank' }));

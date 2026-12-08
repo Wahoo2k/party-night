@@ -3636,3 +3636,12 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     Doodle Dash result, Imposter guess screen): 60 fps both, no change.
 - **Not checked:** a real TV or phone, sound by ear, TV pictures at 1920×1080, a remote player, a Liar's Deck tie on screen (code
   only), an Imposter round where the imposter steals it.
+
+## 8 Dec 2026: GOAT Toss says how the goats butt heads (Tom)
+- The goats have no painted spot (the pieces never had one; only the code's names for the two lying-down landings
+  did). The rule now reads by which way they face: two goats lying face to face butt heads and lose the turn, two
+  facing the same way nap (1). How-to step 4 and both phone hints say so; the code's landing names are "Lying, facing
+  left/right" (never shown to players). Scores, odds and pictures unchanged.
+- **Verified:** unit tests 87/87; the GOAT Toss browser test; phone pictures at 390×844 and 375×667 (0 px of
+  scrolling in play; the lobby is the shared one).
+- **Not checked:** a real TV or phone; the two-player turn screen's hint was checked in code only.
