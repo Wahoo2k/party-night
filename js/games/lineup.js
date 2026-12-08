@@ -2,6 +2,7 @@
 // Each thing in exactly the right spot scores 200; a perfect line adds 500 (Tom, 5 Dec: the old 100-a-pair scoring left
 // everyone on nearly the same points).
 import { esc } from '../ui.js';
+import { winnerLine, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
@@ -150,14 +151,14 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   if (s.phase === 'order') return `${s.i === 0 ? 'Welcome to Line Up! Put the five things in order on your phone.' : twSayAsk(s) || say(['Next line-up.', 'Five more to sort.', 'Line them up.', 'Another one.'], s.i)} ${set(s)[0]}.`;
-  if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.spots === N).length; return !rows.length ? 'Nobody lined them up in time!' : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
+  if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.spots === N).length; return !rows.length ? "Time's up!" : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
   if (s.phase === 'over') return 'Everything is in its place. Thanks for playing!';
   return '';
 }
 export function cue(s) {
   if (s.phase === 'order') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Line Up' : `Round ${s.i + 1}`, sub: s.i === 0 ? 'Put them in order' : `of ${s.order.length}` };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} has it all lined up`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} has it all lined up`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -192,7 +193,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (s.phase === 'order' || (s.phase === 'reveal' && s.settled)) v.tw = twPhone(s, pid, now, !!s.lines[pid] || s.phase === 'reveal');
   if (s.phase === 'order') { v.sent = !!s.lines[pid]; v.items = s.shown.map((i, k) => ({ id: k, t: items[i][0] })); if (String(pid).startsWith('bot-')) v._truth = [...s.shown]; }
   if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.spots = r?.spots || 0; v.pts = r?.pts || 0; v.answered = !!r?.line; v.truth = items.map(x => x[0]); v.mine = r?.line ? r.line.map(i => items[i][0]) : null; } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.filter(x => x.score > s.scores[pid]).length + 1; v.winner = r[0].name; v.tied = v.place === 1 && topNames(r).length > 1; v.winLine = winnerLine(r); }
   return v;
 }
 
@@ -221,7 +222,7 @@ export function renderTV(v, el) {
       if (v.rows.some(r => r.perfect)) later(end + 750, () => m.play('cheer'));
     }).catch(() => {});
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} has it all lined up!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} has it all lined up!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;   // the shared end screen draws the podium
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
 }
 
@@ -229,7 +230,7 @@ export function renderTV(v, el) {
 let pad = { key: '', line: [] };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You lined it all up!' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You lined it all up!') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   const top = `<p class="muted">Round ${v.n} of ${v.of}</p><p class="tq small">${esc(v.rule)}</p>`;
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2><p class="say">Here comes the right order.</p>`
@@ -277,4 +278,10 @@ function callouts_unused(v) {
   if (v.phase !== 'reveal' || !v.rows) return null;
   return [...v.rows].reverse().map(r => ({ who: r.name, text: r.perfect ? 'Perfect line!' : `${r.spots} of 5 in place`, ok: r.perfect ? true : r.spots >= 3 ? null : false, res: r.pts ? `+${r.pts}` : '✕ No points', pts: r.pts }))
     .concat((v.missed || []).map(n => ({ who: n, text: 'No line-up', ok: false, res: '✕ Out of time' })));
+}
+
+// The bar at the top of the phone (DESIGN rule 7). The ordering screen says how in its own help line.
+export function phoneHelp(v) {
+  if (v.phase === 'order') return v.sent ? { wait: true } : {};
+  return v.phase === 'reveal' ? { wait: true } : null;
 }
