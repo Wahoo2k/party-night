@@ -3674,3 +3674,27 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     keeps the TV's test admin link, so held games can be measured (it measured the lobby before).
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080 pictures, a remote player, Mystery Manor with real
   people talking.
+
+## 8 Dec 2026 · Quiet Night: first polish pass (Clue Crew, Letter Lists, Yes No Maybe, Silly Story, Top Spot)
+- **Ties (Letter Lists, Yes No Maybe, Silly Story, Top Spot):** the end screen crowned whoever was listed first (Letter
+  Lists' phones also ranked by name). Now the shared `winnerLine` on the end screen and the Game Over card; phones say
+  "Tied for first!" or "(tied)". Yes No Maybe's end line held a name (silent): now "We have a winner." or "It's a tie!".
+  The games' own hidden podiums are gone.
+- **Clue Crew:**
+  - The host said "Every clue cancelled out! Take a wild guess." before every guess, even with clues on the board.
+    Now only when every clue cancelled.
+  - The guess phase was silent (no clip for its lines): recorded wordings joined the pool ("What is it?", "Moment of
+    truth."), and "A pass." became a recorded "Good try." / "Not this time." until it is recorded.
+  - The result card (the guess, "It was …") came up before a single clue had turned; it now waits for the game's own
+    reveal (clues, the guess, then the word).
+- **Letter Lists:** the answer sheet ran 97 px past a 390×844 phone; the letter, labels, boxes and Done button give way
+  in three steps (0 px at 390×844 and 375×667).
+- **Shared:** a game name longer than 12 characters gets a smaller size in the phone header instead of being cut
+  ("Yes, No, Ma…"). tools/perf.mjs can open held games and stops if a game did not start (it measured the menu).
+- **Checked:**
+  - All unit tests; e2e for all five games.
+  - Whole games to the podium and next-game vote at the fewest and most (Clue Crew 3/12, Letter Lists 2/12, Yes No
+    Maybe 4/12, Silly Story 2/12, Top Spot 2/20). No errors, no missing files.
+  - Phones at 390×844 and 375×667: 0 px of scrolling in play after the fixes.
+  - Frame rate before and after (8 players, computer slowed 6×).
+- **Not checked:** a real TV or phone, sound by ear, a remote player.
