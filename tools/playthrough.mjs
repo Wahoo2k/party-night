@@ -65,6 +65,8 @@ async function run(id) {
   const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
   // A host line with no recording is silent: note which ones (test-only change to the served file).
   await ctx.route('**/js/ui.js*', async route => { const res = await route.fetch(); let body = await res.text(); body = body.replace('if (!clips.length) return;', 'if (!clips.length) { (window.__silent = window.__silent || []).push(String(text)); return; }'); await route.fulfill({ response: res, body }); });
+  // The TV's test admin link (OWN) must survive: the server would answer "not linked" and hide the held packs.
+  await ctx.route('**/functions/v1/party', route => route.abort());
   const t0 = Date.now();
   try {
     const tv = await ctx.newPage();

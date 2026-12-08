@@ -31,6 +31,7 @@ const measure = ([IT, IB]) => {
 async function run(id) {
   const r = { id, steps: [], errs: [] }; const t0 = Date.now();
   const tvc = await b.newContext({ viewport: { width: 960, height: 540 } });
+  await tvc.route('**/functions/v1/party', route => route.abort());   // keep the test admin link (held packs)
     try {
     const tv = await tvc.newPage(); tv.on('pageerror', e => r.errs.push('tv ' + e.message.slice(0, 140)));
     await tv.goto(base + 'tv.html?local=1&plainbots=1'); await tv.waitForSelector('.code');
