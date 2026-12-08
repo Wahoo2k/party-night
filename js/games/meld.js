@@ -4,7 +4,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
-import { deal } from './say.js';
+import { deal, nth, winnerLine, winnerSay } from './say.js';
 
 export const REV = '2026-12-08-scales';
 export const meta = {
@@ -133,8 +133,9 @@ export function narration(s) {
   const [L, R] = scale(s) || [];
   if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Mind Meld! ${nameOf(s, s.reader)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.reader)}, you're the mind reader. ${L} to ${R}.`;
   if (s.phase === 'guess') return `The clue is: ${s.clue}. ${s.turn === 0 ? 'Set your dials!' : deal('meld:dial', ['Set your dials!', 'Dials, please.', 'Where does it land?', 'Find the spot.', 'Turn your dials.', 'Read that mind.'])}`;
-  if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? `Bullseye for ${s.result.list.filter(x => x.pts >= 9).map(x => x.name).join(' and ')}!` : '');
-  if (s.phase === 'over') return `${ranking(s)[0].name} reads minds best!`;
+  // A line with a name is never recorded: a dial dead on gets a recorded "Spot on!" (the TV shows who).
+  if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? nth(['Spot on!', 'Nailed it!', 'Exactly right.'], s.round) : '');
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');
   return '';
 }
 
@@ -142,7 +143,7 @@ export function cue(s) {
   if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Mind Meld' : nameOf(s, s.reader), sub: s.turn === 0 ? 'Read the mind reader' : 'is the mind reader' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return { sound: 'drumroll', after: s.result.meld ? 'win' : 'safe', wait: 1700, fx: s.result.meld ? 'confetti' : null, react: s.result.meld ? 'cheer' : null, flash: s.result.meld ? 'gold' : null, flashAt: 1700 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -167,7 +168,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'clue' && v.isReader) v.target = s.target;
   if (s.phase === 'guess') { v.locked = !!s.locked[pid]; if (bot) v._t = s.target; }
   if (s.phase === 'reveal') { const me = s.result.list.find(x => x.pid === pid); v.pts = v.isReader ? s.result.psy : me?.pts || 0; v.target = s.target; v.mine = me?.g; }
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; }
   return v;
 }
 
@@ -187,7 +188,7 @@ export function renderTV(v, el) {
     <div class="how"><h3>How to play</h3><ol><li>The mind reader sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their dial on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The mind reader scores when the room gets close.</li></ol></div>`;
   if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
   if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Mind meld!</b> ' : ''}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} reads minds best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} reads minds best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -213,7 +214,7 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.phase === 'reveal') { el.innerHTML = `<h2 class="${v.pts ? 'win' : ''}">+${v.pts}</h2>${bar(v.scale, { target: v.target, marks: v.mine !== undefined ? [{ g: v.mine, label: 'You' }] : [] })}<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`; return; }
-  if (v.phase === 'over') el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You read minds best!' : `You came #${v.place}`}</h2><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
+  if (v.phase === 'over') el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You read minds best!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
 }
 
 // First-game coach lines, one per step.
