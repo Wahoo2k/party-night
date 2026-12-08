@@ -4,6 +4,8 @@
 import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 
+// Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
+export const REV = 2;
 export const meta = {
   readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
   id: 'midnight',
@@ -217,7 +219,8 @@ export function renderPhone(v, el, send) {
     else if (v.role === 'wolf') h += centers(1, 'If you\'re the only wolf, you\'ll peek at this middle card:');
     else h += '<p class="say">No power tonight. Tap to sleep.</p><button class="btn" data-skip>💤 Sleep</button>';
   } else if (['morning', 'day', 'vote'].includes(v.phase)) {
-    h = `<p class="muted">You started as</p>${card(v.role)}<div class="role insider"><p>${esc(v.learned)}</p></div>`;
+    // Behind a hold, like Werewolf's card: a wolf's dark red card could be read off the phone across the room (review 8 Dec).
+    h = `<div class="mwhold" id="mwhold" tabindex="0"><p class="muted">Hold to see your card and what you learned</p></div>`;
     if (v.phase === 'vote') h += v.voted ? '<h2>Vote in!</h2>' : `<h2>Who's a wolf?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
   } else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : 'lose'}">${v.won ? 'You won!' : 'You lost'}</h2><p class="muted">You ended the night as</p>${card(v.final)}`;
   el.innerHTML = h;
@@ -238,6 +241,13 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => tap('c' + b.dataset.c, Number(b.dataset.n))));
   el.querySelector('[data-skip]')?.addEventListener('click', () => send({ type: 'night' }));
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', target: b.dataset.v })));
+  const hold = el.querySelector('#mwhold');
+  if (hold) {
+    const on = e => { e && e.preventDefault(); hold.classList.add('on'); hold.innerHTML = `<p class="muted">You started as</p>${card(v.role)}<p>${esc(v.learned)}</p>`; };
+    const off = () => { hold.classList.remove('on'); hold.innerHTML = '<p class="muted">Hold to see your card and what you learned</p>'; };
+    hold.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => hold.addEventListener(e, off));
+    hold.addEventListener('keydown', e => (e.key === ' ' || e.key === 'Enter') && on(e)); hold.addEventListener('keyup', off); hold.addEventListener('contextmenu', e => e.preventDefault());
+  }
 }
 
 // The bar at the top of the phone (DESIGN rule 7).
@@ -245,7 +255,7 @@ export function phoneHelp(v) {
   if (!v || v.phase === 'spectate') return null;
   if (v.phase === 'look') return { wait: true, now: 'Remember your card. Keep it hidden.' };
   if (v.phase === 'night') return v.acted ? { wait: true } : { now: ['seer', 'robber', 'trouble', 'drunk', 'wolf'].includes(v.role) ? 'Use your night power below.' : 'Tap Sleep. Everyone taps something.' };
-  if (v.phase === 'morning') return { wait: true, now: 'Read what you learned in the night.' };
+  if (v.phase === 'morning') return { wait: true, now: 'Hold the box to read what you learned in the night.' };
   if (v.phase === 'day') return { wait: true, now: 'Talk: say what you were and what you did.' };
   if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think is a wolf.' };
   return null;

@@ -3,6 +3,8 @@
 import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 
+// Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
+export const REV = 2;
 export const meta = {
   readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
   id: 'werewolf',
@@ -112,7 +114,7 @@ function resolveNight(s, now, rnd) {
     s.died = true;
     s.reveal = { name: v.name, role: v.role };
   } else {
-    s.morning = victim ? 'Howls echoed through the night, but the Doctor got there first. Everyone survived!' : 'A quiet night. Everyone survived.';
+    s.morning = victim ? 'Howls echoed through the night, but the Doctor got there first. Everyone survived!' : 'Everyone survived!';   // recorded ("A quiet night." had no clip)
     s.died = false;
     s.reveal = null;
   }
@@ -123,6 +125,10 @@ function resolveNight(s, now, rnd) {
   s.phase = 'day';
   s.deadline = now + TIMES.discuss;
 }
+
+// The vote has no clock: it ends when everyone has voted, or when the host closes it (review 8 Dec: the phones showed
+// the day's leftover 2:33 counting down to nothing).
+function startVote(s) { s.phase = 'vote'; s.votes = {}; s.deadline = 0; }
 
 function resolveVote(s, now) {
   const count = {};
@@ -139,7 +145,7 @@ function resolveVote(s, now) {
     text = ranked.length ? 'The vote was split, so nobody was voted out.' : 'Nobody voted, so nobody was voted out.';
   }
   s.log.push(`Day ${s.round}: ${text}`);
-  s.verdict = { text, tally, role: out ? out.role : null, name: out ? out.name : null };
+  s.verdict = { text, tally, role: out ? out.role : null, name: out ? out.name : null, pid: out ? out.pid : null };
   s.winner = winner(s);
   s.phase = 'verdict';
   s.deadline = now + TIMES.verdict;
@@ -177,7 +183,7 @@ export function act(s, pid, a, now = Date.now()) {
 // A button on the TV.
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a === 'next' && s.phase === 'roles') startNight(s, now);
-  else if (a === 'next' && s.phase === 'day') { s.phase = 'vote'; s.votes = {}; }
+  else if (a === 'next' && s.phase === 'day') startVote(s);
   else if (a === 'next' && s.phase === 'vote') resolveVote(s, now);
   else if (a === 'next' && s.phase === 'verdict') s.winner ? (s.phase = 'over') : startNight(s, now);
   else if (a === 'next' && s.phase === 'night') resolveNight(s, now, rnd); // stuck night: force it
@@ -187,7 +193,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 // Called every second on the host.
 export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'night' && nightDone(s, now)) resolveNight(s, now, rnd);
-  else if (s.phase === 'day' && now >= s.deadline) { s.phase = 'vote'; s.votes = {}; }
+  else if (s.phase === 'day' && now >= s.deadline) startVote(s);
   else if (s.phase === 'verdict' && now >= s.deadline) s.winner ? (s.phase = 'over') : startNight(s, now);
   return s;
 }
@@ -230,20 +236,18 @@ const HINTS = {
     D: 'Keep a low profile. If the wolves learn you\'re the Doctor, they\'ll come for you first.',
     V: 'Ask questions. Who\'s too quiet? Who\'s accusing too fast? Who changed their story?',
   },
-  vote: {
-    W: 'Vote with the crowd so you don\'t stand out. Never vote for your packmate unless you must.',
-    S: 'Vote for a wolf you found, or for whoever seems most suspicious.',
-    D: 'Vote for whoever you trust least.',
-    V: 'Vote for whoever you trust least. Most votes is out. A tie means nobody leaves.',
-  },
 };
+// The vote screen says the same to everyone: a wolf's own advice there could be read off the phone at a glance (review 8 Dec).
+const VOTE_HINT = 'Most votes is out. A tie means nobody leaves.';
 
 // ---------- views ----------
 export function tvView(s, now = Date.now()) {
   const a = alive(s);
   const base = {
     phase: s.phase, round: s.round,
-    players: s.players.map(p => ({ name: p.name, alive: p.alive, role: s.phase === 'over' || !p.alive ? p.role : null })),
+    // The player just voted out stays in the roster as they were until the role card turns (review 8 Dec: the chip went
+    // grey with "Villager" under it while the card was still face down).
+    players: s.players.map(p => ({ name: p.name, alive: p.alive, role: s.phase === 'over' || !p.alive ? p.role : null, late: s.phase === 'verdict' && s.verdict?.pid === p.pid })),
     left: Math.max(0, Math.ceil(((s.deadline || 0) - now) / 1000)),
   };
   if (s.phase === 'roles') base.done = Object.keys(s.ready).length;
@@ -255,6 +259,8 @@ export function tvView(s, now = Date.now()) {
   base.ghosts = s.players.filter(p => !p.alive && p.role !== 'W').length;
   if (s.phase === 'over') {
     base.winner = s.winner; base.log = s.log;
+    // Everyone on the winning side gets tonight's points (js/tv.js countNight; review 8 Dec: nobody did).
+    base.winners = s.players.filter(p => (p.role === 'W') === (s.winner === 'W')).map(p => p.name);
     base.ghostRight = s.players.filter(p => !p.alive && p.role !== 'W' && (P(s, (s.ghost || {})[p.pid]) || {}).role === 'W').map(p => p.name);
   }
   return base;
@@ -263,10 +269,11 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   const me = P(s, pid);
   if (!me) return { phase: 'spectate' };
-  const v = { phase: s.phase, round: s.round, role: me.role, alive: me.alive };
+  // Voted out a moment ago: the phone waits for the TV's card to turn before it says so (review 8 Dec).
+  const v = { phase: s.phase, round: s.round, role: me.role, alive: me.alive || (s.phase === 'verdict' && s.verdict?.pid === pid) };
   const others = alive(s).filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name }));
   if (me.role === 'W') v.pack = s.players.filter(p => p.role === 'W' && p.pid !== pid).map(p => p.name);
-  if (!me.alive && me.role !== 'W' && s.phase !== 'over') { v.ghostOptions = others; v.ghostPick = (s.ghost || {})[pid] || null; }
+  if (!v.alive && me.role !== 'W' && s.phase !== 'over') { v.ghostOptions = others; v.ghostPick = (s.ghost || {})[pid] || null; }
   if (s.phase === 'roles') v.ready = !!s.ready[pid];
   if (s.phase === 'night' && me.alive) {
     v.picked = s.night.picks[pid] || null;
@@ -288,8 +295,7 @@ export function phoneView(s, pid) {
   }
   if (s.phase === 'vote' && me.alive) { v.options = others; v.voted = s.votes[pid] || null; }
   if (s.phase === 'day') { v.morning = s.morning; v.hint = HINTS.day[me.role]; }
-  if (s.phase === 'vote') v.hint = HINTS.vote[me.role];
-  if (s.phase === 'verdict') v.verdict = s.verdict.text;
+  if (s.phase === 'vote') v.hint = VOTE_HINT;
   if (s.phase === 'over') v.won = s.winner === (me.role === 'W' ? 'W' : 'V');
   return v;
 }
@@ -322,7 +328,7 @@ const story = log => {
 };
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
-  const roster = `<div class="roster">${v.players.map(p => `<div class="chip ${p.alive ? '' : 'out'}" ${p.role ? `style="--rc:${ROLES[p.role].color}"` : ''}><i class="lchip wwf" data-face="${esc(p.name)}"></i><span class="nm">${esc(p.name)}</span>${p.role ? `<small>${ROLES[p.role].name}</small>` : ''}</div>`).join('')}</div>`;
+  const roster = `<div class="roster">${v.players.map(p => `<div class="chip ${p.alive || p.late ? '' : 'out'}" ${p.late ? 'data-beat="3" data-beat-class="out"' : ''} ${p.role ? `style="--rc:${ROLES[p.role].color}"` : ''}><i class="lchip wwf" data-face="${esc(p.name)}"></i><span class="nm">${esc(p.name)}</span>${p.role ? `<small class="${p.late ? 'late' : ''}">${ROLES[p.role].name}</small>` : ''}</div>`).join('')}</div>`;
   const progress = `<div class="meter"><span style="width:${v.total ? (100 * v.done) / v.total : 0}%"></span></div><p class="muted">${v.done} of ${v.total}</p>`;
   let h = '';
   if (v.phase === 'roles') h = `<h2>Check your phone</h2><p class="say">Press and hold your card to see your secret role. Don't let anyone see it. Then tap <b>I've seen it</b>.</p>${progress}
@@ -356,9 +362,9 @@ export function renderPhone(v, el, send) {
     else h += opts(v.options, v.picked, 'pick');
     if (v.packPicks && v.packPicks.length) h += `<p class="muted">Your pack picked: ${v.packPicks.map(p => esc(p.who) + ' → ' + esc(p.target)).join(', ')}</p>`;
     if (v.picked && !v.saw) h += `<p class="muted">Locked in. You can change it until the night ends.</p>`;
-  } else if (v.phase === 'day') h = `<h2>Morning</h2><p class="say">${esc(v.morning)}</p><div class="hint" style="--rc:${ROLES[v.role].color}"><b>Your job as ${ROLES[v.role].name}</b><p>${esc(v.hint)}</p></div>${v.pack && v.pack.length ? `<p class="muted">Your pack: ${v.pack.map(esc).join(', ')}</p>` : ''}`;
+  } else if (v.phase === 'day') h = `<h2>Morning</h2><p class="say">${esc(v.morning)}</p><div class="hint wwtip" id="tip" tabindex="0"><b>Your tip</b><p class="muted">Hold to read it</p></div>`;   // behind a hold like the role card: the role's colour, name and advice could be read off the phone (review 8 Dec)
   else if (v.phase === 'vote') h = `<h2>Vote someone out</h2><p class="muted">${esc(v.hint)}</p>${opts(v.options.concat([{ pid: 'skip', name: 'Skip vote' }]), v.voted, 'vote')}${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
-  else if (v.phase === 'verdict') h = `<h2>The verdict</h2><p class="say">${esc(v.verdict)}</p>`;
+  else if (v.phase === 'verdict') h = `<h2>The verdict</h2>`;   // the TV turns the card; the phone doesn't say it first (the bar above says to watch)
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : 'lose'}">${v.won ? 'You won!' : 'You lost'}</h2><p>You were the ${ROLES[v.role].name}. Check the TV for everyone's roles.</p>`;
   el.innerHTML = h;
 
@@ -372,6 +378,13 @@ export function renderPhone(v, el, send) {
     c.addEventListener('keydown', e => (e.key === ' ' || e.key === 'Enter') && show(e));
     c.addEventListener('keyup', hide);
     c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  const tip = el.querySelector('#tip');
+  if (tip) {
+    const p = tip.querySelector('p'), on = e => { e && e.preventDefault(); tip.classList.add('on'); tip.style.setProperty('--rc', ROLES[v.role].color); p.className = ''; p.innerHTML = `<b>${ROLES[v.role].name}:</b> ${esc(v.hint)}${v.pack && v.pack.length ? `<br><span class="muted">Your pack: ${v.pack.map(esc).join(', ')}</span>` : ''}`; };
+    const off = () => { tip.classList.remove('on'); tip.style.removeProperty('--rc'); p.className = 'muted'; p.textContent = 'Hold to read it'; };
+    tip.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => tip.addEventListener(e, off));
+    tip.addEventListener('keydown', e => (e.key === ' ' || e.key === 'Enter') && on(e)); tip.addEventListener('keyup', off); tip.addEventListener('contextmenu', e => e.preventDefault());
   }
   el.querySelectorAll('[data-ghost]').forEach(b => (b.onclick = () => send({ type: 'ghost', target: b.dataset.ghost })));
   el.querySelectorAll('[data-ready]').forEach(b => (b.onclick = () => send({ type: 'ready' })));
@@ -391,7 +404,7 @@ export function phoneHelp(v) {
   const role = v.phase === 'roles' && !v.ready ? null : { W: 'You are a WEREWOLF. At night you and your pack secretly pick someone to remove. By day, pretend to be a villager and steer the vote away from the wolves.', S: 'You are the SEER, on the village side. Each night you check one player and learn whether they are a werewolf. Use what you learn in the day talk, carefully: the wolves want you gone.', D: 'You are the DOCTOR, on the village side. Each night you pick one player to protect. If the wolves attack them, nothing happens. You may protect yourself.', V: 'You are a VILLAGER. You have no night power. You still tap a name at night so nobody can tell who has one. By day, talk, spot the liars and vote.' }[v.role];
   const steps = ['Night: everyone looks only at their own phone and taps a name, in silence.', 'Morning: the TV says who the wolves got. Everyone talks out loud about who seems suspicious.', 'Vote: tap who should leave. The most votes is out, and their role is shown.', 'Repeat until one side wins.'];
   if (!v.alive && v.phase !== 'over') return { wait: true, now: 'You are out. Watch quietly. No hints to the living!', goal, role, steps };
-  const now = { roles: 'Press and HOLD the card to see your secret role. Hide your screen. Then tap “I’ve seen it”.', night: v.saw ? 'You have your answer. Remember it and wait for morning.' : { W: 'Tap who the wolves remove tonight. Agree with your pack.', S: 'Tap one player to find out if they are a werewolf.', D: 'Tap one player to protect tonight.', V: 'Tap who you suspect. Everyone taps, so your choice stays secret.' }[v.role], day: 'Talk out loud with everyone: who is lying? Nothing to tap yet.', vote: 'Tap the player you want voted out.', verdict: 'Watch the TV to see who was voted out.' }[v.phase];
+  const now = { roles: 'Press and HOLD the card to see your secret role. Hide your screen. Then tap “I’ve seen it”.', night: v.saw ? 'You have your answer. Remember it and wait for morning.' : { W: 'Tap who the wolves remove tonight. Agree with your pack.', S: 'Tap one player to find out if they are a werewolf.', D: 'Tap one player to protect tonight.', V: 'Tap who you suspect. Everyone taps, so your choice stays secret.' }[v.role], day: 'Talk out loud with everyone: who is lying? Tap Ready to vote when you are done talking.', vote: 'Tap the player you want voted out.', verdict: 'Watch the TV to see who was voted out.' }[v.phase];
   return { now, wait: v.phase === 'day' || v.phase === 'verdict' || (v.phase === 'night' && !!v.saw), goal, role, steps };
 }
 

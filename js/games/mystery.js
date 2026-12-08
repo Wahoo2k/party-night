@@ -3,6 +3,8 @@
 // clues. Talk, question, accuse. Then vote: who did it, where, and how? The thief wins by not getting caught.
 import { esc } from '../ui.js';
 
+// Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
+export const REV = 2;
 export const meta = {
   walk: [
     { text: 'Here is how Mystery Manor works. It takes one minute.' },
@@ -129,7 +131,9 @@ export function cue(s) {
   if (s.phase === 'act' && s.half) return { sound: 'tick', wait: 300 };
   if (s.phase === 'act') return { sound: 'drumroll', wait: 1200, title: `Act ${s.act + 1}`, sub: ACTS[s.act], tone: 'night' };
   if (s.phase === 'accuse') return { sound: 'vote', wait: 500, title: 'Accuse!', tone: 'blood' };
-  if (s.phase === 'reveal') return { sound: s.caught ? 'win' : 'death', wait: 1500, title: s.caught ? 'Case closed!' : 'The thief escaped!', sub: nameOf(s, s.thief), tone: s.caught ? 'dawn' : 'blood', fx: s.caught ? 'confetti' : '' };   // claw marks belong to the werewolf games
+  // Neither the outcome nor a name on the title card (review 8 Dec: "Case closed!" and the thief's name came before
+  // the accusations and the truth had been shown). The answer lands on the TV's beats.
+  if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1500, title: 'The truth', sub: 'Who took the Moon Diamond?', tone: 'night' };
   return null;
 }
 
@@ -147,10 +151,17 @@ const boards = s => ({
 });
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, act: s.act + 1, actName: ACTS[s.act], pub: s.pub, ...boards(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), cast: s.players.map(p => ({ name: p.name, char: CHARACTERS[s.char[p.pid]] })), n: Object.keys(s.votes).length, total: s.players.length };
-  if (s.phase === 'reveal' || s.phase === 'over') v.truth = { thief: nameOf(s, s.thief), char: CHARACTERS[s.char[s.thief]], room: ROOMS[s.room], item: ITEMS[s.item], caught: s.caught, votes: s.players.map(p => ({ name: p.name, n: s.count[p.pid] || 0, pts: s.points[p.pid] })) };
+  if (s.phase === 'reveal' || s.phase === 'over') v.truth = { thief: nameOf(s, s.thief), char: CHARACTERS[s.char[s.thief]], room: ROOMS[s.room], item: ITEMS[s.item], caught: s.caught, votes: s.players.map(p => ({ name: p.name, n: s.count[p.pid] || 0, pts: s.points[p.pid] })),
+    acc: s.players.filter(p => s.votes[p.pid]).map(p => ({ name: p.name, suspect: nameOf(s, s.votes[p.pid].suspect), room: ROOMS[s.votes[p.pid].room], item: ITEMS[s.votes[p.pid].item] })) };
   // The shared end screen's podium reads these (review 8 Dec: with no scores listed the game ended with no podium, rule 27).
   if (s.phase === 'over') v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.points[p.pid] || 0 })).sort((a, b) => b.score - a.score);
   return v;
+}
+// Each guest's accusation as an answer card before the truth (review 8 Dec: ten result rows came at once; rule 23, six
+// at a time). The cards don't say right or wrong: the truth lands after them, on the TV's first beat.
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !v.truth?.acc?.length) return null;
+  return v.truth.acc.map(a => ({ who: a.name, text: a.suspect, ok: null, res: `${a.room} · ${a.item}`, pts: 0 }));
 }
 export function phoneView(s, pid) {
   if (!s.char.hasOwnProperty(pid)) return { phase: 'spectate' };
@@ -159,7 +170,8 @@ export function phoneView(s, pid) {
   // Also grey out what this player's own clues rule out.
   if (!thief) { const mine = s.clues[pid].join(' '); v.rooms.forEach(r => { if (mine.includes(`the ${r.name} was locked`)) r.out = true; }); v.items.forEach(r => { if (mine.includes(`the ${r.name} with you`)) r.out = true; }); }
   if (s.phase === 'accuse') { v.voted = !!s.votes[pid]; v.suspects = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, char: CHARACTERS[s.char[p.pid]][0], clear: s.clues[pid].some(c => c.includes(who(s, p.pid)) && c.includes("couldn't")) })); }
-  if (s.phase === 'reveal' || s.phase === 'over') { v.points = s.points[pid]; v.caught = s.caught; v.truth = `${who(s, s.thief)}, ${ROOMS[s.room]}, ${ITEMS[s.item]}`; }
+  // The phone waits while the TV shows the accusations and the truth (review 8 Dec: "+3" and the answer were on the phones first).
+  if (s.phase === 'over') { v.points = s.points[pid]; v.caught = s.caught; v.truth = `${who(s, s.thief)}, ${ROOMS[s.room]}, ${ITEMS[s.item]}`; }
   return v;
 }
 
@@ -174,7 +186,7 @@ export function renderTV(v, el) {
   // In beats (DESIGN rules 1 and 3; review 8 Dec: the answer, every vote and every point came in one frame): the truth,
   // then the votes against each guest, then the points landing.
   const bt = n => (v.phase === 'reveal' ? ` data-beat="${n}"` : '');
-  if (v.phase === 'reveal' || v.phase === 'over') h = `<h2 class="${v.truth.caught ? 'win' : 'lose'}">${v.truth.caught ? 'Case closed!' : 'The thief got away!'}</h2><div class="mmtruth"${bt(1)}><span>${v.truth.char[1]}</span><p><b>${esc(v.truth.thief)}</b>, ${esc(v.truth.char[0])},<br>in the <b>${esc(v.truth.room)}</b> with the <b>${esc(v.truth.item)}</b>.</p></div><div class="mmvotes"${bt(2)}>${v.truth.votes.sort((a, b) => b.pts - a.pts).map(x => `<div class="mmv"><i data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><small>${x.n ? `${x.n} vote${x.n === 1 ? '' : 's'} against` : 'nobody accused them'}</small><em${bt(3)}${x.pts && v.phase === 'reveal' ? ` data-gain="+${x.pts}" data-gain-key="mm-${esc(v.truth.thief + v.truth.room + v.truth.item + x.name)}"` : ''}>+${x.pts}</em></div>`).join('')}</div>${v.phase === 'reveal' ? '<div class="row"><button class="btn ghost" data-host="next">Finish</button></div>' : ''}`;
+  if (v.phase === 'reveal' || v.phase === 'over') h = `<h2 class="${v.truth.caught ? 'win' : 'lose'}"${bt(1)}>${v.truth.caught ? 'Case closed!' : 'The thief got away!'}</h2><div class="mmtruth"${bt(1)}><span>${v.truth.char[1]}</span><p><b>${esc(v.truth.thief)}</b>, ${esc(v.truth.char[0])},<br>in the <b>${esc(v.truth.room)}</b> with the <b>${esc(v.truth.item)}</b>.</p></div><div class="mmvotes"${bt(2)}>${v.truth.votes.sort((a, b) => b.pts - a.pts).map(x => `<div class="mmv"><i data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><small>${x.n ? `${x.n} vote${x.n === 1 ? '' : 's'} against` : 'nobody accused them'}</small><em${bt(3)}${x.pts && v.phase === 'reveal' ? ` data-gain="+${x.pts}" data-gain-key="mm-${esc(v.truth.thief + v.truth.room + v.truth.item + x.name)}"` : ''}>+${x.pts}</em></div>`).join('')}</div>${v.phase === 'reveal' ? '<div class="row"><button class="btn ghost" data-host="next">Finish</button></div>' : ''}`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel mmpanel">${h}</div></div>`;
 }
 
@@ -182,7 +194,7 @@ let pick = { round: -1, suspect: null, room: null, item: null };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   if (pick.round !== v.round) pick = { round: v.round, suspect: null, room: null, item: null };
-  const me = `<div class="mmme ${v.thief ? 'thief' : ''}"><span>${v.char[1]}</span><div><b>${esc(v.char[0])}</b><small>${esc(v.char[2])}</small></div></div>`;
+  const me = `<div class="mmme"><span>${v.char[1]}</span><div><b>${esc(v.char[0])}</b><small>${esc(v.char[2])}</small></div></div>`;
   const clues = v.clues.length ? `<div class="mmmine">${v.clues.map(c => `<p>${esc(c)}</p>`).join('')}</div>` : '<p class="muted">No private clues yet.</p>';
   let h = me;
   if (v.phase === 'roles') h += v.thief ? clues : '<p class="say">You are innocent. Find the thief!</p>';
@@ -192,8 +204,9 @@ export function renderPhone(v, el, send) {
     const row = (key, list, label) => `<h3>${label}</h3><div class="mmpick">${list.map(x => `<button class="${pick[key] === (x.pid ?? x.i) ? 'on' : ''} ${x.out || x.clear ? 'dim' : ''}" data-k="${key}" data-v="${esc(String(x.pid ?? x.i))}">${esc(x.name)}${x.char ? `<small>${esc(x.char)}</small>` : ''}</button>`).join('')}</div>`;
     // One screen, no scrolling (review 8 Dec: at 10 players it ran 260 px past the bottom of a 390×844 phone): the
     // character card steps aside, every list is three across, and the characters' titles give way on a short phone.
-    h = '<div class="mmacc">' + row('suspect', v.suspects, 'Who?') + row('room', v.rooms, 'Where?') + row('item', v.items, 'How?') + '</div>' + `<button class="btn" id="acc" ${pick.suspect !== null && pick.room !== null && pick.item !== null ? '' : 'disabled'}>Accuse!</button><details><summary>My clues</summary>${clues}</details>`;
-  } else h += `<h2 class="${v.points ? 'win' : ''}">+${v.points}</h2><p class="say">${esc(v.truth)}</p>`;
+    h = '<div class="mmacc">' + row('suspect', v.suspects, 'Who?') + row('room', v.rooms, 'Where?') + row('item', v.items, 'How?') + '</div>' + `<div class="mmgo"><button class="btn" id="acc" ${pick.suspect !== null && pick.room !== null && pick.item !== null ? '' : 'disabled'}>Accuse!</button><details><summary>My clues</summary>${clues}</details></div>`;   // Accuse and My clues side by side (review 8 Dec: 10 players ran past a 375×667 phone)
+  } else if (v.phase === 'reveal') h += '<h2>The truth is on the TV</h2>';
+  else h += `<h2 class="${v.points ? 'win' : ''}">+${v.points}</h2><p class="say">${esc(v.truth)}</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { const k = b.dataset.k; pick[k] = k === 'suspect' ? b.dataset.v : Number(b.dataset.v); renderPhone(v, el, send); }));
   el.querySelector('#acc')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'accuse', suspect: pick.suspect, room: pick.room, item: pick.item }); });

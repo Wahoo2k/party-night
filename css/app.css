@@ -917,7 +917,7 @@ button.bwire{cursor:pointer;padding:8px 0}button.bwire span{height:22px}
 .mmcast{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
 .mmcast div{display:grid;justify-items:center;padding:8px 12px;border-radius:12px;background:#2a1d3a;min-width:110px}
 .mmcast span{font-size:34px}.mmcast small{opacity:.75}
-.mmclues{display:grid;gap:8px;margin:10px 0}.mmclues p{margin:0;padding:10px 14px;border-radius:10px;background:#f4e9c1;color:#1a1030;font:700 clamp(16px,calc(1.4*var(--vw,1vw)),22px)/1.3 Outfit,sans-serif;animation:rise .4s both}
+.mmclues{display:grid;gap:8px;margin:10px 0}.mmclues p{margin:0;padding:10px 14px;border-radius:10px;background:#f4e9c1;color:#1a1030;font:700 clamp(20px,calc(1.9*var(--vw,1vw)),34px)/1.3 Outfit,sans-serif;animation:rise .4s both}   /* read from the couch (review 8 Dec: 22 px at most) */
 .mmboards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
 .mmboards h3{margin:0 0 6px}.mmboards span{display:inline-block;margin:3px;padding:6px 10px;border-radius:99px;background:#3a2a50;font-weight:700}
 .mmboards span.out{text-decoration:line-through;opacity:.35}
@@ -931,7 +931,11 @@ button.bwire{cursor:pointer;padding:8px 0}button.bwire span{height:22px}
 .mmpick button.on{background:var(--moon);color:#1a1030;border-color:var(--moon)}.mmpick button.dim{opacity:.45}
 .mmacc h3{margin:6px 0 4px}.mmacc .mmpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:4px}
 .mmacc .mmpick button{min-height:44px;padding:5px 3px;font-size:14px;hyphens:auto}
-body.phone .panel.tight .mmacc .mmpick button small{display:none}body.phone .panel.tight .mmacc h3{margin:2px 0}body.phone .panel.tight .mmacc+.btn+details summary{padding-block:2px}
+.mmgo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.mmgo>.btn{margin:0}
+.mmgo details summary{min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:12px;border:2px solid #fff3;cursor:pointer;white-space:nowrap}
+.mmgo details[open]{grid-column:1/-1}
+body.phone .panel.tightest .mmacc h3{font-size:15px;margin:0 0 2px}body.phone .panel.tightest .mmacc .mmpick{gap:4px}
+body.phone .panel.tight .mmacc .mmpick button small{display:none}body.phone .panel.tight .mmacc h3{margin:2px 0}body.phone .panel.tight .mmgo details summary{padding-block:2px}
 body.phone .panel.tight .mmacc .mmpick button{font-size:13px}
 /* A short phone: rooms and tools the clues already ruled out step aside, then the card and clues get closer. */
 body.phone .panel.tighter .mmacc .mmpick button.dim:not(.on):not([data-k=suspect]){display:none}
@@ -1865,6 +1869,13 @@ body.onstage[data-game=werewolf] .stage>.roster .chip::before{content:'';positio
 body.onstage[data-game=werewolf] .stage>.roster .chip .pface{position:relative;width:52px;height:52px;font-size:32px;margin:0;border-radius:8px;background:#ffd166;box-shadow:0 0 22px #ffd166cc,inset 0 0 0 3px #3a2a22}
 body.onstage[data-game=werewolf] .stage>.roster .chip .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 body.onstage[data-game=werewolf] .stage>.roster .chip small{font-size:13px;color:var(--rc,#ffe9b8)}
+/* The end with a big village (review 8 Dec: at 16 players the story and the roles were too small to read): the story
+   gets the width of the screen instead of a narrow column, so the whole board shrinks less, and the roles are bigger. */
+body.onstage[data-game=werewolf] .stage .panel:has(.wwstory){max-width:1500px}
+body.onstage[data-game=werewolf] .stage .panel .wwstory.two{column-gap:40px;text-align:left}
+body.onstage[data-game=werewolf] .stage .panel .wwstory.two p{font-size:24px;margin:4px 0}
+body.onstage[data-game=werewolf] .stage .panel:has(.wwstory.two) .endscene{max-height:calc(14*var(--vh,1vh))}
+body.onstage[data-game=werewolf] .stage:has(.wwstory)>.roster .chip small{font-size:17px;font-weight:700}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out{background:#1c1a22;color:#8a8794;text-decoration:none}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out::before{background:#2a2630}
 body.onstage[data-game=werewolf] .stage>.roster .chip.out .pface{background:#0b0d18;box-shadow:inset 0 0 0 3px #2a2630;filter:grayscale(1) brightness(.55)}
@@ -2088,6 +2099,8 @@ body.phone[data-theme] .panel{transform:none!important}
 /* Rule 14 (7 Dec): every cheer button at least 44 px tall, also on short phones */
 .idle .reacts{gap:5px}
 .idle .reactbtn{min-height:44px;display:grid;place-items:center}
+/* …and 44 px wide (review 8 Dec: 39 px at 375): the row borrows the card's side padding and the gaps are smaller */
+body.phone .idle .reacts{gap:3px;margin-inline:-14px}
 /* Lobby: pick your animal */
 .facepick{margin:12px 0;padding:12px;border-radius:14px;background:#1f2553}
 .faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 12px}
@@ -5073,6 +5086,18 @@ body.phone .opts.ghostopts{grid-template-columns:1fr 1fr}
 body.phone .opts.ghostopts>.opt{min-height:50px;padding:6px 12px;font-size:17px}
 body .ghostcard .card{max-width:none;width:100%;aspect-ratio:auto;min-height:72px;height:auto;padding:8px;border-radius:14px;margin-top:10px}
 .ghostcard .card .say{font-size:14px}
+/* Werewolf, Quick Night (review 8 Dec): names in two columns from 5 and three from 11, so 8 players fit 375×667;
+   the day tip is neutral until held; a chip voted out keeps its role hidden until the card turns (data-beat-class). */
+body.phone:is([data-g=werewolf],[data-g=midnight]) .opts:has(> .opt:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block:8px}
+body.phone.ingame:is([data-g=werewolf],[data-g=midnight]) .panel .opts:has(> .opt:nth-child(5))>.opt{min-height:52px;padding:4px 10px;margin-block:0;font-size:18px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+body.phone:is([data-g=werewolf],[data-g=midnight]) .opts:has(> .opt:nth-child(11)){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+body.phone.ingame:is([data-g=werewolf],[data-g=midnight]) .panel .opts:has(> .opt:nth-child(11))>.opt{min-height:46px;padding:2px 6px;font-size:16px}
+body.phone.ingame:is([data-g=werewolf],[data-g=midnight]) .panel.tighter .opts:has(> .opt:nth-child(5))>.opt{min-height:44px}
+.hint.wwtip{--rc:#6f76b8;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.hint.wwtip:not(.on) b{color:var(--ink,#fff)}
+.mwhold{display:block;width:100%;margin:8px 0;padding:14px 16px;border-radius:12px;background:#0f1336;border:2px dashed #6f76b8;color:inherit;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;min-height:64px}
+.mwhold.on{border-style:solid}.mwhold .mwcard{margin:0 auto 8px}
+.roster .chip:not(.out) small.late{visibility:hidden}
 /* Show of Hands' Room Meter round (5 Dec, merged in from Room Meter). */
 .qmscale{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}.qmscale span{padding:6px 12px;border-radius:99px;background:#ffffff14;font:700 clamp(14px,calc(1.3*var(--vw,1vw)),20px) Outfit,sans-serif}
 .qmeter{margin:8px auto 14px;max-width:760px}.qmbar{height:34px;border-radius:99px;background:#ffffff1a;overflow:hidden}.qmbar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7fc8a9,#ffcf6b);transform-origin:left;animation:qmgrow 1.6s cubic-bezier(.2,.8,.2,1) .4s both}

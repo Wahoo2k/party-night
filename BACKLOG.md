@@ -3855,3 +3855,26 @@ Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
   to the end and its points rise after the reveal. Phone pictures at 375×667 of Crowd Pleaser and Imposter: no game
   screen scrolls. e2e of all three; all unit tests.
 - **Not checked:** a real 0–0 Crowd Pleaser end (code only; no tie came up), a real TV or phone, sound by ear.
+## 8 Dec 2026 · Fresh-eyes review fixes: Werewolf, Quick Night, Mystery Manor, end screen, cheers (lane A)
+- **Werewolf, role at a glance:** the morning tip ("Your job as Villager" in the role's colour) is a neutral "Your tip"
+  box that shows the role and advice only while held, like the role card. The vote says the same line to everyone (the
+  wolf's "Never vote for your packmate" is gone). **Quick Night:** the starting card (a wolf's is dark red) and what you
+  learned sit behind the same kind of hold in the morning, day and vote.
+- **Werewolf, verdict:** the voted-out player's chip stays as it was, role hidden, until the card turns (beat 3); their
+  phone says "The verdict" with everyone else's and only turns to "You're out" at the next night.
+- **Werewolf, vote clock:** the vote has no clock now (it showed the day's leftover 2:33 and then waited for the host).
+  It ends when everyone has voted, or with the host's Close the vote.
+- **Werewolf:** the day bar no longer says "Nothing to tap yet" above Ready to vote. A night with no attack says
+  "Everyone survived!" (recorded; "A quiet night." was not). Everyone on the winning side now gets tonight's points (no
+  one did). At the end with a big village the story spans the screen and the roles under the houses are bigger.
+- **Werewolf and Quick Night phones:** name lists go two across from 5 names and three across from 11 (night, vote,
+  ghost guess). 8 players at 375×667: night and vote 0 px (were 84 and 199).
+- **Mystery Manor:** the thief's own card looks like everyone's (it was red). The title card says "The truth" with no
+  name or outcome; each guest's accusation comes as answer cards, six at a time; then the truth and "Case closed!" or
+  "The thief got away!", then the votes, then the points. Phones wait during the reveal (they showed +N and the answer
+  first). Accuse and My clues share a row: 10 players at 375×667, 0 px (was 71). Clue cards on the TV are bigger.
+- **End screen (every scored game):** tonight's standings list everyone up to 16 (was 8), in two columns past 8, read
+  down each column; level players share a place (1, 1, 3). The end screen refits when it grows later (votes, pictures).
+- **Phones (every game):** the cheer buttons are 44 px wide at 375 (were 39).
+- **Considered, not done:** the team podium for Werewolf. The ceremony would cover the "Who were the wolves?" card and
+  the story; it needs the ceremony to wait for the held card first.

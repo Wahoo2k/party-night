@@ -350,6 +350,7 @@ function showEnd(html) {
   d.innerHTML = html;
   d.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   fitEnd(); setTimeout(fitEnd, 400); setTimeout(fitEnd, 1500);   // again once pictures have loaded and changed the height
+  const ai = d.querySelector('.aftin'); if (endRO && ai) { endRO.disconnect(); endRO.observe(ai); }
 }
 // Everything on the end screen fits the TV: the content shrinks to the screen's height (the cards were below the edge).
 function fitEnd() {
@@ -359,6 +360,8 @@ function fitEnd() {
   inn.style.transform = Math.abs(k - 1) > 0.02 ? `scale(${k})` : '';
 }
 addEventListener('resize', () => fitEnd());
+// Votes and pictures can grow the end screen later on (review 8 Dec: at 16 players Prize capsules ended up below the TV's edge).
+const endRO = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(fitEnd)) : null;
 // The end cards, with the phones' votes on them (next-game vote, below).
 function afterHtml() {
   const t = host.tally, night = t?.games.length > 1 ? Object.entries(t.by).filter(e => e[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5) : [];
@@ -382,9 +385,12 @@ function afterHtml() {
   // shown): this game's top three, tonight's standings for everyone, and what's next.
   if (pod) {
     countNight();
-    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 8) : [];
+    const tn = host.tally ? Object.entries(host.tally.by).filter(([n]) => host.players.some(p => p.name === n) || host.tally.by[n].pts).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0) || b[1].wins - a[1].wins).slice(0, 16) : [];   // everyone up to 16, in two columns past 8 (review 8 Dec: 16 players showed 8)
+    // In two columns the list reads down the left column, then down the right one (the grid fills row by row).
+    const half = Math.ceil(tn.length / 2), tnOrder = tn.length > 8 ? Array.from({ length: tn.length }, (_, j) => (j % 2 ? half + (j - 1) / 2 : j / 2)).filter(i => i < tn.length) : tn.map((_, i) => i);
+    const tnr = i => tn.findIndex(([, r]) => (r.pts || 0) === (tn[i][1].pts || 0) && (r.wins || 0) === (tn[i][1].wins || 0)) + 1;   // level players share a place
     const games = host.tally?.games.length || 0;
-    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tn.map(([n, r], i) => { const f = faceOf(n); return `<div class="tnrow ${i === 0 ? 'lead' : ''}"><em>${i + 1}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${i === 0 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
+    const board = tn.length && !solo ? `<div class="tonight ${tn.length > 5 ? 'many' : ''} ${tn.length > 8 ? 'two' : ''}"><h3>Tonight <small>${games} game${games === 1 ? '' : 's'}</small></h3>${tnOrder.map(i => { const [n, r] = tn[i], f = faceOf(n); return `<div class="tnrow ${tnr(i) === 1 ? 'lead' : ''}"><em>${tnr(i)}</em><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', 'happy')}</i><b>${tnr(i) === 1 && tn.length <= 5 ? '👑 ' : ''}${esc(n)}</b><span>${r.pts || 0} pt${(r.pts || 0) === 1 ? "" : "s"}${r.wins ? `<small> · 🏆${r.wins}</small>` : ''}</span></div>`; }).join('')}<p class="muted small">Points: 3 for a win, 2 for second, 1 for third.</p></div>` : '';
     const mom = (host.tally?.moments || []).slice(-2).reverse(), moms = mom.length ? `<div class="moments">${mom.map(m => `<div class="mom"><small>${esc(m.label)} · ${esc(m.game)}</small><b>${esc(m.text)}</b><span>${esc(m.by)}</span></div>`).join('')}</div>` : '';
     // Kept calm (Tom, 5 Dec: "this screen really busy"): podium and tonight's table, the next-game choices, and the
     // recap and prizes as two small buttons underneath. Tonight's best moments live in the Recap.
