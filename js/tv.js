@@ -1380,7 +1380,7 @@ function announce() {
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); stretchedFor += 2600; }
-  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), 900);   // no balloons over a standings list (6 Dec: they covered the names)
+  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
   if (c?.flash) setTimeout(() => flash(c.flash), c.flashAt || 0);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.

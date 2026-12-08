@@ -1,7 +1,7 @@
 // Phone-screen review (5 Dec): one phone plays along with bots; at each new step, a picture of the phone and
 // measurements (scrolls, small or covered tap targets, things under the notch or home bar). The notch's numbers are
 // put in for env(safe-area-inset-*). Usage: node tools/phoneshots.mjs <outdir> <id...>   (local server on :8765)
-// Env: PHONE=390x844  INSETS=47,34  CAP=70000  AT_ONCE=3. Then look at the pictures; <outdir>/<id>.json has the numbers.
+// Env: PHONE=390x844  INSETS=47,34  CAP=70000  AT_ONCE=3  BOTS=4 (bots beside the phone). Then look at the pictures; <outdir>/<id>.json has the numbers.
 import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
 const out = process.argv[2], ids = process.argv.slice(3), base = process.env.BASE || 'http://localhost:8765/', CAP = +process.env.CAP || 110000;
@@ -46,7 +46,7 @@ async function run(id) {
     await ph.waitForTimeout(600);
     const snap = async name => { const m = await ph.evaluate(measure, [IT, IB]).catch(e => ({ err: String(e).slice(0, 80) })); await ph.screenshot({ path: `${out}/${id}-${String(r.steps.length).padStart(2, '0')}-${name}.png` }); r.steps.push({ name, ...m }); };
     await ph.fill('#name', 'Tom').catch(() => {}); await ph.click('#join').catch(() => {}); await ph.waitForTimeout(900);
-    for (let i = 0; i < 4; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(120); }
+    for (let i = 0; i < (+process.env.BOTS || 4); i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(120); }
     await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), id); await tv.waitForTimeout(400);
     for (let i = 0; i < 6 && await tv.$('[data-host=start][disabled]'); i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
     await ph.waitForTimeout(500); await snap('picked');

@@ -8,12 +8,14 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCo
 // read from this browser, and it makes no sound, so it can't disturb a real room on the same device.
 // A round's result in beats, for any game (review 7 Dec): the winner's character large, then the line, then the points
 // in big type. The chips land after the last beat (js/tv.js holdScores waits for data-beat in a reveal-type phase).
-// who: a name or up to four names (a tie); line: text; pts: points won (0 for none); kick: a small line above.
-export function resultBeat({ who = [], line = '', pts = 0, kick = '' } = {}) {
+// who: a name or up to four names (a tie); line: text; pts: points won (0 for none); kick: a small line above;
+// at: beats already used on the screen before this one (its first step is at + 1); sub: markup shown with the line
+// (who voted, or the tied answers), already escaped.
+export function resultBeat({ who = [], line = '', pts = 0, kick = '', at = 0, sub = '' } = {}) {
   const names = (Array.isArray(who) ? who : [who]).filter(Boolean).slice(0, 4);
-  let n = 0;
+  let n = at;
   const faces = names.length ? `<div class="rbwho" data-beat="${++n}">${names.map(x => `<span><i class="rbface" data-face="${esc(x)}"></i><b>${esc(x)}</b></span>`).join('')}</div>` : '';
-  const say = line ? `<h2 class="rbline" data-beat="${++n}">${esc(line)}</h2>` : '';
+  const say = line ? `<h2 class="rbline" data-beat="${++n}">${esc(line)}</h2>${sub ? `<div class="rbsub" data-beat="${n}">${sub}</div>` : ''}` : '';
   const big = pts ? `<div class="rbpts ${pts < 0 ? 'neg' : ''}" data-beat="${++n}">${pts > 0 ? '+' : '−'}${Math.abs(pts).toLocaleString()}</div>` : '';
   return `<div class="rbeat ${names.length > 1 ? 'many' : ''}">${kick ? `<p class="rbkick">${esc(kick)}</p>` : ''}${faces}${say}${big}</div>`;
 }
