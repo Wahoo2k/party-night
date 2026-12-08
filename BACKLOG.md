@@ -4030,3 +4030,41 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
 - **Checked:** all unit tests (85/85); in the browser as a customer: launcher rows (none of the five, Classics shows
   Blackjack), Werewolf's join screen with no mode button and no console errors, pricing (6 free, 24) and the games page.
   **Not checked:** a real TV or phone; e2e scripts not run.
+
+## 8 Dec 2026 · Decisions batch, lane 6: Family Night
+- **Doodle Bluff (C009, C111, C112):** points as decided: finding the real title +300 (writing the exact title too),
+  each player your fake fools +200, the artist +100 per finder. While the others pick, the artist's phone asks two
+  things: which fake will fool the most (+250 if it fooled the most, ties count, and fooled someone), then their
+  favourite fake, the Curator's pick, shown last on the TV after the real title (+100 to whoever wrote it; the points
+  for the pick were not in the decision, so it is small, our call). The reveal waits for the artist as well as the
+  pickers (the clock still ends it). Every drawing is shown (two never came up at 11-12; Short still shows 4).
+  How-to on the TV and in the guide. REV bumped.
+- **Picture Charades (C113, C114):** at 13+ players pairs act together (an odd one out makes the last a trio), so
+  everyone acts: both phones show the card, either can tap who got it, every actor and the guesser score. The turn's
+  end is the shared result beat (the cards, then the actor or pair large, "N guessed!", +N); turnEnd is 8 s for the
+  beats. REV bumped.
+- **Noise Complaint (C116):** the three wrong situations are one other player's secret and two from the pool (was: as
+  many of the room's secrets as fit), so a small room doesn't see the same decoys every turn.
+- **Crowd Pleaser (C119, C061):** while one team guesses, the other team's phones show the hidden slots (number and bar
+  length): call the one that stays hidden longest. The team's call is the slot most of them picked (a tie goes to the
+  earliest); right if it is still hidden when the round ends, or, when every answer is found, the last one found:
+  +10 (+20 in the double round), counted with the round's points and shown under them on the TV. REV bumped.
+  **Backdrop (C061):** the painted answer board and NOPE stamp are gone; the new picture (art/crowd-box.jpg, drawn in
+  code in tools/boxart.html) is a cluster of speech bubbles on the same teal stage. The box (art/crowd.jpg, thumb) is
+  redrawn with it. No painting needed from Tom unless he wants a richer one.
+- **Straight Face (C115):** tiles nobody called flip fast (1 s each, their beats squeezed in); called tiles keep the
+  full 2.8 s moment with BUSTED/TRUTH. A 12-player round with few calls drops from about 38 s to under 20. The
+  walkthrough's last line and the guide now say each chip multiplies what a call wins or costs.
+- **Silent until the recording:** the Straight Face walkthrough's last line (changed text); Doodle Bluff and Crowd
+  Pleaser add no narration. No new sound effects.
+- **Checked:** all unit tests (new ones for each change); e2e of Doodle Bluff (with the artist's bet and pick),
+  Picture Charades and Crowd Pleaser; whole games at min and max players for all five (3/12, 3/20, 3/10, 2/16, 3/12;
+  AT_ONCE=2 on a Mac shared with seven other lanes): every game reaches the podium and the next-game vote with no
+  errors. Looked at: the artist's bet screen, the Curator's pick landing last, the pair's result beat at 20, the
+  waiting team's phone and the call under the round's points, the new Crowd backdrop and box. Flagged overlaps are the
+  card flip (? / number), the big-moment overlays and the shared end screen, as before this lane; the only phone that
+  scrolls is the shared lobby at 10+.
+- **Not checked:** a real TV or phone; a frame-rate before/after (the only visual change is a still backdrop and two
+  lines of text); Straight Face timings on a real TV (by the play-through's step times: a 12-player reveal-to-next-claim
+  is about 20 s). Lines with players' names (a pair's "Hana & Lu, you're up!") are silent by rule, as single
+  names were.
