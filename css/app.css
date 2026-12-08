@@ -2025,6 +2025,8 @@ body.onstage[data-game=crowd] .strikes{font-size:60px}
 body.onstage[data-game=crowd] .crres{font-size:40px;font-weight:800;margin:14px 0 8px}
 body.onstage[data-game=crowd] .crres em{font-style:normal;font-size:56px;color:#ffd166}
 .cmem{white-space:nowrap;margin:0 .35em;display:inline-block}.cmems{line-height:1.6}
+/* 8 Dec: at 16 players the names under each team read about 7 px at 960×540 (14 px on a 1080p TV) with room to spare. */
+.scores.team .cmems{font-size:20px;line-height:1.45;margin-top:6px}
 .tsswap u{text-decoration:none}.tsswap u+u,.tsswap.landed u:first-child{display:none}.tsswap.landed u+u{display:inline}
 
 /* ===== Brain Teasers ===== */
@@ -2707,6 +2709,8 @@ body.onstage[data-game=lineup] .panel.ts{background:none;box-shadow:none;border:
 .owclue.cut{background:#d5d8e6;color:#12203c88}.owclue.cut b{text-decoration:line-through}
 .owclue.none{background:#12203ce6;color:#fff}
 .owclues.small .owclue b{font-size:clamp(22px,calc(2.4*var(--vw,1vw)),38px)}
+/* Tilted cards and their shadows reach below the row: room before the guess and word cards (8 Dec: the word card touched a clue at 12 players). */
+.owclues.small{margin-bottom:24px}
 .owresult{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin:6px 0 10px}
 .owguess,.owword{display:grid;justify-items:center;gap:2px;padding:12px 30px;border-radius:18px;background:#12203cf2;color:#fff;animation:slam .55s backwards}
 .owguess small,.owword small{font-weight:700;opacity:.8}.owguess b,.owword b{font:800 clamp(34px,calc(4.4*var(--vw,1vw)),72px)/1.05 Outfit,sans-serif}
@@ -4044,6 +4048,7 @@ body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 
 .cluerow:has(> .ipface){grid-template-columns:auto minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
 .cluerow .ipface{margin-right:0}
 .ipover > div:last-child .secret{margin-top:10px}
+.ipover .tally.small{margin:10px 0 0;gap:6px;align-items:center}.ipover .tally.small>span{font-weight:700;color:var(--dim);margin-right:4px}.ipover .tally.small div{padding:4px 12px;font-size:17px}.ipover .tally.small b{font-size:20px}
 /* Phone end screen on one screen (Tom's flag, 1 Dec: A to Boom's results scrolled): smaller place badge, the game's
    own "X wins / you finished" lines hidden when the badge already says it, tighter vote rows and a one-row pose pick. */
 body.phone .myplace{padding:8px 12px;margin-bottom:8px}body.phone .myplace b{font-size:34px}

@@ -40,7 +40,8 @@ export const rightGuess = (g, word) => stem(g) === stem(word);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const order = shuffle(players.map(p => p.pid), rnd);
-  const rounds = opts.short ? Math.max(4, Math.min(6, players.length)) : Math.max(6, Math.min(10, players.length * 2));
+  // Everyone guesses at least once: 11 or 12 players get 11 or 12 words, not 10 (8 Dec: two players never guessed).
+  const rounds = opts.short ? Math.max(4, Math.min(6, players.length)) : Math.max(players.length, 6, Math.min(10, players.length * 2));
   const used = new Set(prev?.usedWords || []);
   let pool = WORDS.filter(w => !used.has(w));
   if (pool.length < rounds) { used.clear(); pool = [...WORDS]; }
@@ -167,8 +168,8 @@ export function renderTV(v, el) {
   }
   if (v.phase === 'guess') {
     h = `<p class="cat">Word ${v.n} of ${v.of}</p><div class="tshead"><span class="tsmode">Guesser</span><b>${esc(v.guesser)}: what is the word?</b><em class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</em></div>
-      <div class="owclues">${v.clues.length ? v.clues.map((c, i) => `<div class="owclue" style="--r:${[-3, 2, -1, 3, -2, 1][i % 6]}deg;animation-delay:${i * 0.25}s"><b>${esc(c.text)}</b><small>${esc(c.name)}</small></div>`).join('') : '<div class="owclue none"><b>Every clue cancelled out!</b></div>'}</div>
-      ${v.cancelled ? `<p class="tsrule"><b>✂ ${v.cancelled} clue${v.cancelled === 1 ? '' : 's'} cancelled out</b><span>They matched each other.</span></p>` : ''}${tally}<button class="btn ghost" data-host="next">Skip this word</button>`;
+      <div class="owclues">${v.clues.length ? v.clues.map((c, i) => `<div class="owclue" style="--r:${[-3, 2, -1, 3, -2, 1][i % 6]}deg;animation-delay:${i * 0.25}s"><b>${esc(c.text)}</b><small>${esc(c.name)}</small></div>`).join('') : `<div class="owclue none"><b>Every clue cancelled out!</b>${v.cancelled ? `<small>All ${v.cancelled} matched each other</small>` : ''}</div>`}</div>
+      ${v.cancelled && v.clues.length ? `<p class="tsrule"><b>✂ ${v.cancelled} clue${v.cancelled === 1 ? '' : 's'} cancelled out</b><span>They matched each other.</span></p>` : ''}${tally}<button class="btn ghost" data-host="next">Skip this word</button>`;
   }
   if (v.phase === 'result') {
     const key = 'r' + v.n, first = key !== revealKey;

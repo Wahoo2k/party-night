@@ -737,7 +737,18 @@ function pickSwayers() {
 // Full-screen reveals (.ipstage, js/reveal.js) are lifted out of the game panel so they really cover the screen, and
 // each one plays once: a redraw of the same result doesn't start it again.
 let stageKey = '';
+// The small reveal card that stays on the result screen turns over once. A redraw (a vote for the next game, a tick)
+// used to build it face down again (8 Dec: Imposter showed a face-down card next to "It was Gus"): it carries on from
+// where it was instead.
+const cardSeen = {};
+function settleCards() {
+  for (const c of app.querySelectorAll('.ipreveal:not(.big)')) {
+    const k = host.gameId + '|' + (host.state?.round ?? '') + '|' + (c.querySelector('.ipback > b')?.textContent || '') + '|' + (c.querySelector('.ipstamp')?.textContent || ''), now = Date.now(), at = cardSeen[k] ??= now;
+    if (now - at > 50) c.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = now - at; } catch { /* not a timed animation */ } });
+  }
+}
 function hoistStages() {
+  settleCards();
   for (const st of app.querySelectorAll('.ipstage')) {
     const key = host.gameId + '|' + (host.state?.round ?? '') + '|' + st.textContent;
     st.remove();
@@ -1627,7 +1638,8 @@ function gainFx(el) {
   // Measured once the stage has been fitted to the screen; data-gain-delay waits for a move to finish (Hearts' cards
   // sliding to the seat that took them). A redraw in between leaves a twin with the same key to measure.
   const ms = +el.dataset.gainDelay || 0, sel = `[data-gain-key="${CSS.escape(el.dataset.gainKey || '')}"]`;
-  const go = () => gainFly(el.isConnected || !el.dataset.gainKey ? el : app.querySelector(sel) || el);
+  // Points wait for a big reveal on top to finish (8 Dec: Imposter's would have risen behind the card).
+  const go = () => document.getElementById('bigreveal') ? setTimeout(go, 400) : gainFly(el.isConnected || !el.dataset.gainKey ? el : app.querySelector(sel) || el);
   ms ? setTimeout(go, ms) : requestAnimationFrame(go);
 }
 function gainFly(el) {
@@ -1732,14 +1744,17 @@ function teamPods(v) {
   if (typeof v.winner === 'number' && v.teams[v.winner]) order = [v.winner, ...v.teams.map((_, i) => i).filter(i => i !== v.winner)];
   else if (v.teams.every(t => typeof t.score === 'number')) order = v.teams.map((_, i) => i).sort((a, b) => v.teams[b].score - v.teams[a].score);
   else return null;
-  return order.map((i, k) => ({ name: v.teams[i].name, who: memb(v.teams[i]), place: k + 1, label: typeof v.teams[i].score === 'number' ? v.teams[i].score.toLocaleString() : k === 0 ? 'Winners' : '' }));
+  // Tied teams share a step (8 Dec: a 0–0 Crowd Pleaser crowned the first team listed while the host said "It's a tie!").
+  const placeOf = (i, k) => typeof v.winner === 'number' ? k + 1 : 1 + v.teams.filter(t => t.score > v.teams[i].score).length;
+  return order.map((i, k) => ({ name: v.teams[i].name, who: memb(v.teams[i]), place: placeOf(i, k), label: typeof v.teams[i].score === 'number' ? v.teams[i].score.toLocaleString() : k === 0 ? 'Winners' : '' }));
 }
 function teamCeremony(v) {
   const pods = teamPods(v); if (!pods || !pods[0].who.length) return false;
   const face = n => host.players.find(p => p.name === n)?.face;
   const el = document.createElement('div'); el.className = 'ceremony teamcer'; el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
   const pod = (t, i) => `<div class="tpod t${t.place}"><div class="tfaces">${t.who.map(n => { const f = face(n); return `<i style="--pc:${f?.[1] || '#232a5c'}" data-who="${esc(n)}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'sad')}</i>`; }).join('')}</div><b>${esc(t.name)}</b><small>${esc(t.who.join(', '))}</small><div class="tstep">${t.place === 1 ? '🏆' : t.place}</div></div>`;
-  el.innerHTML = `<h2>${esc(pods[0].name)} win${/s$/i.test(pods[0].name) ? '' : 's'}!</h2><div class="tpods">${[pods[1], pods[0], ...pods.slice(2)].filter(Boolean).map(pod).join('')}</div>`;
+  const tie = pods.filter(t => t.place === 1).length > 1;
+  el.innerHTML = `<h2>${tie ? 'It\'s a tie!' : `${esc(pods[0].name)} win${/s$/i.test(pods[0].name) ? '' : 's'}!`}</h2><div class="tpods">${[pods[1], pods[0], ...pods.slice(2)].filter(Boolean).map(pod).join('')}</div>`;
   document.body.append(el);
   if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('fanfare'); play('cheer'); } }, 1400); if (host.settings.music) setTimeout(() => play('music-win'), 2600); }
   setTimeout(() => fireworks(fxPlay, 5), 1500);
