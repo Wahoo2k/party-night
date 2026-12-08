@@ -5,6 +5,7 @@
 import { esc } from '../ui.js';
 import { L1, L2, L3, usOk } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'trapdoor',
@@ -119,7 +120,7 @@ export function cue(s) {
   if (s.phase === 'place') return s.n === 0 ? { sound: 'fanfare', wait: 1400, title: 'Trapdoor', sub: 'Leave one door empty' } : last(s) ? { sound: 'drumroll', wait: 1200, title: 'Final question', sub: 'Double coins' } : { sound: 'join', wait: 500 };
   if (s.phase === 'drop') return { sound: 'coins', wait: 300 };
   if (s.phase === 'result') return { sound: 'safe', wait: 200 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 // One sound per door as it drops, and a ding when the right one is shown.
@@ -155,7 +156,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'place' && String(pid).startsWith('bot-')) v._r = q.right;   // bots only; real phones never get it
   if (s.phase === 'drop') { v.open = s.result.order.slice(0, s.step); v.right = s.step >= 3 ? q.right : null; }
   if (s.phase === 'result') { v.right = q.right; v.gain = s.result.gain[pid]; v.kept = s.bets[pid]?.[q.right] || 0; }
-  if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; v.winner = k[0].name; }
+  if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; v.winner = winnerLine(k); }
   return v;
 }
 // The audience answers along (one pick each) and keeps its own count.
@@ -179,14 +180,14 @@ export function renderTV(v, el) {
     if (v.phase === 'result') h += `<div class="tdres">${v.rows.map(r => `<div class="${r.kept ? 'kept' : 'lost'}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.kept ? `${r.kept} 🪙 → ${v.finale ? '$' : '+'}${r.gain.toLocaleString()}` : 'all fell'}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next question' : 'Finish'}</button>`;
     else h += `<p class="muted">${v.step === 0 ? 'Coins are down…' : v.step < 3 ? 'Wrong doors drop…' : 'That door holds!'}</p><button class="btn ghost" data-host="next">Skip ahead</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel td">${h}</div>${scores}</div>`;
 }
 // The coins on the phone survive a redraw while the question is the same.
 let mine = { key: '', c: [0, 0, 0, 0] };   // (the coins this phone has placed)
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const key = v.n + v.q, T = v.total || COINS;
   if (mine.key !== key) mine = { key, c: v.coins ? [...v.coins] : [0, 0, 0, 0] };
   const used = mine.c.reduce((a, n) => a + n, 0), left = T - used;
