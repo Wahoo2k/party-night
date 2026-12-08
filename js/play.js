@@ -39,7 +39,7 @@ let myFace = null;
 // The host is still explaining: the card says so, and its controls wait.
 function listenMark(wrap) {
   wrap.classList.add('listening');
-  if (!wrap.querySelector('.listenbar')) wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… your turn starts when he’s done.</p>');
+  if (!wrap.querySelector('.listenbar')) wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… you can play when he’s done.</p>');
   wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true));
   // A game that fills its card a moment later (Pin Drop loads its map first) wipes the notice: put it back.
   if (!wrap._listenWatch) { wrap._listenWatch = new MutationObserver(() => { if (wrap.classList.contains('listening') && !wrap.querySelector('.listenbar')) listenMark(wrap); }); wrap._listenWatch.observe(wrap, { childList: true }); }
@@ -248,7 +248,7 @@ function render0(v) {
   if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
   typed?.(wrap);
   // A big reveal is waiting to be turned over on the TV: no phone shows the result first (js/tv.js holdReveal).
-  if (v._revealWait) wrap.innerHTML = '<h2>Watch the TV</h2><p class="say">Here it comes…</p>';
+  if (v._revealWait) wrap.innerHTML = '<h2>Here it comes…</h2>';   // the bar above already says Watch the TV
   // "Ready" for a talk-it-over step (the TV moves on once everyone still in has tapped it)
   if (v._ready && !v._listen) wrap.insertAdjacentHTML('beforeend', v._ready.mine ? `<p class="readyline">✓ Ready · ${v._ready.n} of ${v._ready.of}</p>` : `<button class="btn readybtn" id="readybtn">🗳️ Ready to vote <small>${v._ready.n} of ${v._ready.of}</small></button>`);
   wrap.querySelector('#readybtn')?.addEventListener('click', e => { e.currentTarget.disabled = true; e.currentTarget.classList.add('picked'); send({ type: '_talkready' }); });
@@ -407,7 +407,8 @@ let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false, lastWin 
 function polish(v, wrap, isNew) {
   typingCheck();
   // Cards you can tap (Hearts, Color Clash) are not buttons: they carry data-id or role=button only while playable.
-  const canAct = !!wrap.querySelector('button:not([disabled]):not(#leave), input:not([disabled]), textarea, canvas, [data-pad], svg.pad, [data-id]:not(.dim), [role=button]');
+  // A button marked data-opt (a side extra, not a move), a link-style button or a cheer is not a reason for "Your move".
+  const canAct = !!wrap.querySelector('button:not([disabled]):not(#leave):not([data-opt]):not(.linkbtn):not(.reactbtn):not(.aimchip), input:not([disabled]), textarea, canvas, [data-pad], svg.pad, [data-id]:not(.dim), [role=button]');
   // A bar across the top of every screen says, in one line, whether it is your move and what to do.
   const help = (loaded(v.game) || {}).phoneHelp?.(v) || null;
   const go = help ? !help.wait && canAct : canAct;
@@ -424,11 +425,14 @@ function polish(v, wrap, isNew) {
     const soft = go && /^\s*watch the tv/i.test(wrap.querySelector(':scope > h2')?.textContent || '');
     bar.className = 'actbar ' + (go && !soft ? 'go' : 'wait');
     bar.innerHTML = `<b>${go && !soft ? '👉 Your move' : '📺 Watch the TV'}</b>${now ? `<span>${esc(now)}</span>` : ''}`;
+    // The card's own heading saying only "Watch the TV" / "Look at the TV!" under the same bar is the message twice.
+    if (!(go && !soft)) { const h = wrap.querySelector(':scope > h2'); if (h && /^\W*(watch|look at) the tv\W*$/i.test(h.textContent.replace(/\s+/g, ' ').trim())) h.remove(); }
     wrap.prepend(bar);
-    // Nothing to tap: show where you stand and let you cheer, instead of an empty screen.
-    if (!go) {
+    // Nothing to tap: show where you stand and let you cheer, instead of an empty screen. A game turns the pad off for
+    // a screen with `_nocheer` in its phone view or `calm` from phoneHelp (Memory Match while memorising, 7 Dec).
+    if (!go && !v._nocheer && !help?.calm) {
       const st = v._stand, nth = st && (['', '1st', '2nd', '3rd'][st.n] || st.n + 'th');
-      wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} pts</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div></div>`);
+      wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} ${st.score === 1 ? 'pt' : 'pts'}</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div></div>`);
       if (v._others?.length) {
         if (!v._others.includes(aimAt)) aimAt = '';
         wrap.querySelector('.idle')?.insertAdjacentHTML('beforeend', `<div class="aimrow"><small>Aim at:</small>${['', ...v._others].map(n => `<button class="aimchip ${aimAt === n ? 'on' : ''}" data-aim="${esc(n)}">${n ? esc(n) : 'Everyone'}</button>`).join('')}</div>`);
@@ -515,7 +519,8 @@ let surveyText = { i: -1, t: '' };
 function surveyCard(v) {
   const sv = v._survey, panel = app.querySelector('.panel'); if (!sv || !panel) return;
   const box = document.createElement('div'); box.className = 'survey';
-  const put = () => { const r = panel.querySelector('.roster'); if (r) r.after(box); else panel.append(box); };   // right under the players, where it's seen
+  // Under who is here (the team picker when there is one, then the players), before the other extras (DESIGN rule 16).
+  const put = () => { const r = panel.querySelector('.teampick') || panel.querySelector('.roster'); if (r) r.after(box); else panel.append(box); };
   if (sv.done) { box.innerHTML = '<p class="muted small">📋 Thanks! Your survey answers are in. Watch for them in Crowd Says.</p>'; put(); return; }
   if (surveyText.i !== sv.i) surveyText = { i: sv.i, t: '' };
   box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" ${/^(how many|how much|how old|how long|what year|what age)/i.test(sv.q) ? 'inputmode="decimal"' : ''} value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Says.</p></form>`;
@@ -704,7 +709,9 @@ function fitReach() {
   const grow = panel.querySelector('.pdpad, [data-grow]');
   if (grow) { gap?.remove(); gap = null; }
   else {
-    const anchor = [...panel.children].find(c => !c.matches('.actbar, .listenbar, .reachgap, .myplace') && (c.matches(REACH) || c.querySelector(REACH))) || null;
+    let anchor = [...panel.children].find(c => !c.matches('.actbar, .listenbar, .reachgap, .myplace') && (c.matches(REACH) || c.querySelector(REACH))) || null;
+    // A header row that belongs to the grid under it (Bingo's B-I-N-G-O) moves down with it; the gap goes above both.
+    while (anchor?.previousElementSibling?.matches('[class$="-head"], [data-with-next]')) anchor = anchor.previousElementSibling;
     if (!gap) { gap = document.createElement('div'); gap.className = 'reachgap'; gap.setAttribute('aria-hidden', 'true'); }
     if (gap.parentElement !== panel || gap.nextElementSibling !== anchor) panel.insertBefore(gap, anchor);
   }
