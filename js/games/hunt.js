@@ -4,6 +4,12 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { line, winnerLine, topNames } from './say.js';
 
+// The "I found it!" button unlocks about 3 s after GO, while a little runner crosses the phone (C095, 8 Dec), so
+// tapping without running doesn't pay. The TV refuses a find before then too.
+export const REV = '2026-12-08';
+export const UNLOCK_MS = 3000;
+const SERVER_UNLOCK_MS = 2500;   // a little early on the TV, for a phone that saw GO late
+
 export const meta = {
   id: 'hunt',
   name: 'Color Fetch',
@@ -77,6 +83,7 @@ const H = s => HUNTS[s.list[s.r]];
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'go' || a.type !== 'found' || s.scores[pid] === undefined || s.found.includes(pid)) return s;
+  if (s.goAt && now - s.goAt < SERVER_UNLOCK_MS) return s;
   s.found.push(pid);
   s.scores[pid] += PTS[s.found.length - 1] || 1;
   s.eventId = (s.eventId || 0) + 1;
@@ -89,7 +96,7 @@ export function hostAct(s, a, now = Date.now()) {
   // A grown-up can take back the last "found it" if it didn't count.
   if (a === 'undo' && ['go', 'done'].includes(s.phase) && s.found.length) { const pid = s.found.pop(); s.scores[pid] -= PTS[s.found.length] || 1; if (s.phase === 'done') { s.phase = 'go'; s.round++; s.deadline = now + 8000; } return s; }
   if (a !== 'next') return s;
-  if (s.phase === 'get') { s.phase = 'go'; s.round++; s.deadline = now + TIMES.go; }
+  if (s.phase === 'get') { s.phase = 'go'; s.round++; s.goAt = now; s.deadline = now + TIMES.go; }
   else if (s.phase === 'go') { s.phase = 'done'; s.round++; s.deadline = now + TIMES.done; }
   else if (s.phase === 'done') { s.r++; if (s.r >= s.list.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else get(s, now); }
   return s;
@@ -132,7 +139,7 @@ export function phoneView(s, pid) {
 // The line at the top of the phone (DESIGN rule 13).
 export function phoneHelp(v) {
   if (v.phase === 'get') return { wait: true, calm: true, now: 'Get ready to run!' };
-  if (v.phase === 'go') return v.found ? { wait: true } : { now: 'Find it, touch it, then tap!' };
+  if (v.phase === 'go') return v.found ? { wait: true } : { now: 'Run and touch it, then tap!' };
   if (v.phase === 'done') return { wait: true };
   return null;
 }
@@ -166,15 +173,22 @@ export function renderTV(v, el) {
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
+let goSeen = { round: -1, at: 0, t: 0 };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🔎 Hunt along!</h2><p class="say">You are watching this game. Listen for what to find!</p>'; return; }
   let h = `<p class="kidscore">⭐ ${v.score}</p>`;
   if (v.phase === 'get') h += '<div class="huntbig ready">👀<b>Ready…</b></div>';
-  else if (v.phase === 'go' && !v.found) h += `${card(v.hunt, false)}<button class="kidbtn" data-found>👆 I found it!</button>`;
+  else if (v.phase === 'go' && !v.found) {
+    if (goSeen.round !== v.round) goSeen = { round: v.round, at: Date.now() };
+    const gone = Date.now() - goSeen.at, wait = Math.max(0, UNLOCK_MS - gone);
+    h += `${card(v.hunt, false)}<div class="hrun ${wait ? '' : 'done'}" style="--t:${UNLOCK_MS}ms;--late:-${Math.min(gone, UNLOCK_MS)}ms" aria-hidden="true"><i>🏃</i></div><button class="kidbtn ${wait ? 'locked' : ''}" data-found ${wait ? 'disabled' : ''}>${wait ? '🏃 Run!' : '👆 I found it!'}</button>`;
+    clearTimeout(goSeen.t);
+    if (wait) goSeen.t = setTimeout(() => { const b = el.querySelector('[data-found]'); if (b) { b.disabled = false; b.classList.remove('locked'); b.textContent = '👆 I found it!'; el.querySelector('.hrun')?.classList.add('done'); } }, wait);
+  }
   else if (v.phase === 'go' || v.phase === 'done') h += v.found ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>${v.place <= 3 ? `Super fast! +${PTS[v.place - 1]}` : 'You found it! +1'}</b></div>` : '<div class="huntbig">⏰<b>Time!</b></div>';
   else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great hunting!'}</h2>${v.final === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h;
-  el.querySelector('[data-found]')?.addEventListener('pointerdown', e => { e.preventDefault(); try { navigator.vibrate?.(60); } catch {} send({ type: 'found' }); });
+  el.querySelector('[data-found]')?.addEventListener('pointerdown', e => { e.preventDefault(); if (e.currentTarget.disabled) return; try { navigator.vibrate?.(60); } catch {} send({ type: 'found' }); });
 }
 
 // A latecomer can take a seat mid-game, starting from zero.

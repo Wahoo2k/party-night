@@ -4150,3 +4150,38 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
 - **Boxes:** tools/boxes.mjs needs PIL, which this Mac has not; the Letter Lists and Top Spot boxes were drawn with the
   same page and saved with `sips`.
 - **Not checked:** a real TV or phone; perf before and after (only static images and small TV elements changed).
+## 8 Dec 2026 · Decisions batch, lane 4: Classics, Quick, Kids
+From Tom's 8 Dec decisions (rows C083–C100, C012). Bingo and Go Fish were shelved by Tom during the lane (SHELVED in
+js/packs.js, another session): their changes landed with passing unit tests, in case they come back, but were not
+played in a browser.
+- **Bingo (shelved):** a false BINGO! locks that player's button for the next 2 calls (C083); rounds are worth 1, 2 and 3
+  points and the side panel reads Points (C084); four players or fewer hear calls 25% faster, floor 2.5 s (C085). REV.
+- **Go Fish (shelved):** each seat shows small "asked for" tiles: animals that player asked for and still holds (C086); a
+  player with no cards guesses who makes the next set, a right guess scores like a set (C087). REV.
+- **Blackjack:** once your hand is done you can back the hand of a player beside you for 5 chips; you win or lose with
+  them (a blackjack pays 8). Shown on the seat and in the result (C089). REV.
+- **Rock Paper Showdown / Inner Clock:** Short by default (C090): Full now plays 5 throws / 4 rounds; Long plays the old
+  full game (8 throws / 6 rounds). Guide minutes 6 → 4.
+- **Freeze Dance:** one identical phone button all game (C091): the phone's view is the same step ('move', same round)
+  while the music plays and after it stops, so nothing on the phone changes at the stop; bots read a hidden stop flag.
+  The room's own characters bop on the TV and stop dead, frosted, at FREEZE; early tappers sit down; ten at most move
+  (C092). The music plays even with sound effects switched off, at the music level (C093; js/sfx.js `bus:'music'`).
+  Three dance tracks are listed for the sound-effects job in audio/SFX.md (music-dance, -2, -3); the code plays them
+  once they exist, synth until then.
+- **Color Fetch:** the playroom painting is replaced by a backdrop drawn in code in the box's style (art/hunt-bg.svg:
+  navy, dot grid, the box's swatches and magnifying glass; C094). tools/looks.py now prefers art/<id>-bg.svg with a
+  light wash (PIL is not on this Mac, so the two CSS lines were edited to match by hand). The "I found it!" button
+  unlocks 3 s after GO while a runner crosses the phone; the TV refuses a find in the first 2.5 s (C095). REV.
+- **Pattern Parrot:** six animal pads (frog, duck, owl, cow, pig, cat) drawn flat in code (js/games/critters.js), on
+  coral, teal, apricot, plum, lime and rose, each with its animal's call (C012). Recorded calls pp-<animal> are listed
+  in audio/SFX.md; until then each has a made-up call shaped like the animal (js/sfx.js `animal`). Kids (players
+  marked as kids) get 5 hearts and a 1.5× copying clock; anyone out of hearts keeps copying and a right copy wins a
+  heart back (not in team mode; it doesn't count as a best) (C096). The result stamps each tile in with its call, then a
+  heart cracks for each miss and grows back for each earn-back, then the words (C097). REV.
+- **Silent until the recording run:** none of this lane's new lines are narrated; the changed how-to texts (Bingo, Go
+  Fish, Blackjack, Color Fetch, Pattern Parrot) no longer match their clips. New sound files to make: music-dance ×3,
+  pp-frog/duck/owl/cow/pig/cat (audio/SFX.md).
+- **Tom's art:** the RPS box redraw (C001): a new painting art/rps-art.jpg, 1280×965, then `node tools/boxes.mjs rps`.
+  Content: a rock, a sheet of paper and a pair of scissors flying at each other mid-throw, in the flat style of the
+  in-game throws (grey stone, cream paper, silver scissors with a coloured handle), on the box's teal-to-navy; keep the
+  three objects in the top 40% (the title panel covers the middle); no hands, no emoji look.

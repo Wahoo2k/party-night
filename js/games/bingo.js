@@ -3,7 +3,7 @@
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
 
-export const REV = '2026-12-08';   // the phone reads new view fields (what to do now, results)
+export const REV = '2026-12-08b';   // the phone reads lockLeft (a false call locks BINGO! for 2 calls) and points
 
 export const meta = {
   remoteActs: ['numbers', 'pictures'],
@@ -98,7 +98,14 @@ const pattern = s => PATTERNS[s.round % PATTERNS.length];
 // Later rounds need many more calls (four corners about 55, a full card about 70), so the caller speeds up: the
 // whole game ran 21 minutes with five players (play-through, 6 Dec). Short plays the first two rounds only.
 const PACE = [1, 0.65, 0.5];
-export const callGap = s => Math.max(3000, Math.round(SPEEDS[s.speed] * (PACE[s.round] ?? 0.5)));
+// Four players or fewer call faster (C085, 8 Dec): with few cards it takes longer for anyone to get there.
+const SMALL = 4;
+export const callGap = s => { const small = s.players.length <= SMALL; return Math.max(small ? 2500 : 3000, Math.round(SPEEDS[s.speed] * (PACE[s.round] ?? 0.5) * (small ? 0.75 : 1))); };
+// Rounds are worth 1, 2 and 3 points (C084): the full card is the big one.
+export const roundPoints = s => s.round + 1;
+// A false BINGO! locks that player's button for the next 2 calls (C083), so tapping it on every call doesn't pay.
+export const LOCK_CALLS = 2;
+export const lockLeft = (s, pid) => Math.max(0, (s.locks?.[pid] ?? 0) - s.called.length);
 const roundsOf = s => (s.short ? 2 : PATTERNS.length);
 const label = (s, v) => (s.mode === 'numbers' ? `${LETTERS[Math.floor((v - 1) / 15)]}-${v}` : PICTURES[v][1]);
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
@@ -110,6 +117,7 @@ function startRound(s, now, rnd) {
   s.called = [];
   s.winners = [];
   s.falseClaims = {};
+  s.locks = {};
   s.phase = 'calling';
   s.deadline = now + 3500;
 }
@@ -124,7 +132,8 @@ function call(s, now) {
 export function act(s, pid, a, now = Date.now()) {
   if (!P(s, pid) || !a) return s;
   if (s.phase === 'calling' && a.type === 'bingo') {
-    if (!hasPattern(s.cards[pid], new Set(s.called), pattern(s).id)) { s.falseClaims[pid] = (s.falseClaims[pid] || 0) + 1; s.lastFalse = pid; event(s, 'false'); return s; }
+    if (lockLeft(s, pid)) return s;
+    if (!hasPattern(s.cards[pid], new Set(s.called), pattern(s).id)) { s.falseClaims[pid] = (s.falseClaims[pid] || 0) + 1; (s.locks ||= {})[pid] = s.called.length + LOCK_CALLS; s.lastFalse = pid; event(s, 'false'); return s; }
     s.winners = [pid];
     s.phase = 'bingo';
     s.deadline = now + 3500;           // a short window for anyone else who had it on the same call
@@ -136,7 +145,7 @@ export function act(s, pid, a, now = Date.now()) {
 }
 
 function settleBingo(s, now) {
-  s.winners.forEach(w => (s.wins[w] = (s.wins[w] || 0) + 1));
+  s.winners.forEach(w => (s.wins[w] = (s.wins[w] || 0) + roundPoints(s)));
   s.phase = 'roundEnd';
   s.deadline = now + 9000;
 }
@@ -202,7 +211,7 @@ export function botAct(v) {
 export function tvView(s, now = Date.now()) {
   const v = {
     phase: s.phase, mode: s.mode, speed: s.speed, paused: s.paused,
-    round: s.round + 1, rounds: roundsOf(s), pattern: s.phase === 'choose' ? null : pattern(s),
+    round: s.round + 1, rounds: roundsOf(s), points: roundPoints(s), pattern: s.phase === 'choose' ? null : pattern(s),
     count: s.called.length,
     total: s.mode === 'numbers' ? 75 : PICTURES.length,
     last: s.called.length ? s.called[s.called.length - 1] : null,
@@ -227,7 +236,7 @@ export function tvView(s, now = Date.now()) {
 
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, mode: s.mode, round: s.round, wins: s.wins[pid] || 0, pattern: s.phase === 'choose' ? null : pattern(s) };
+  const v = { phase: s.phase, mode: s.mode, round: s.round, points: roundPoints(s), wins: s.wins[pid] || 0, pattern: s.phase === 'choose' ? null : pattern(s) };
   if (s.cards[pid]) {
     v.card = s.cards[pid];
     v.called = s.called;
@@ -235,6 +244,7 @@ export function phoneView(s, pid) {
     v.hasIt = hasPattern(s.cards[pid], new Set(s.called), pattern(s).id);
     v.claimed = s.winners.includes(pid);
     v.falseClaims = s.falseClaims[pid] || 0;
+    v.lockLeft = s.phase === 'calling' ? lockLeft(s, pid) : 0;
     v.cardId = `${s.round}-${s.cards[pid].join(',')}`;
   }
   if (s.phase === 'roundEnd' || s.phase === 'bingo') { v.winners = s.winners.map(w => nameOf(s, w)); v.iWon = s.winners.includes(pid); if (v.iWon) v.winCells = winningCells(s.cards[pid], new Set(s.called), pattern(s).id); }
@@ -253,16 +263,16 @@ const joinNames = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} & ${l[l.len
 // winning squares lighting up one by one, then a BINGO stamp on it, then the line, then the chip lands.
 function winCards(v) {
   const shown = v.wins.slice(0, 6);
-  return `<div class="bwins n${shown.length}">${shown.map(w => `<div class="bwin"><b class="bwname">${esc(w.name)}</b><div class="bwcard ${v.mode}" style="--step:${Math.min(240, Math.round(1400 / Math.max(1, w.cells.length)))}ms">${v.mode === 'numbers' ? LETTERS.split('').map(l => `<u>${l}</u>`).join('') : ''}${w.card.map((val, i) => { const k = w.cells.indexOf(i); return `<span class="${k >= 0 ? 'lit' : ''} ${val === null ? 'free' : ''}"${k >= 0 ? ` style="--k:${k}"` : ''}>${cellLabel(v.mode, val)}</span>`; }).join('')}</div><em class="bwstamp" data-beat="2">BINGO! +1</em></div>`).join('')}</div>${v.wins.length > shown.length ? `<p class="muted center">+${v.wins.length - shown.length} more</p>` : ''}`;
+  return `<div class="bwins n${shown.length}">${shown.map(w => `<div class="bwin"><b class="bwname">${esc(w.name)}</b><div class="bwcard ${v.mode}" style="--step:${Math.min(240, Math.round(1400 / Math.max(1, w.cells.length)))}ms">${v.mode === 'numbers' ? LETTERS.split('').map(l => `<u>${l}</u>`).join('') : ''}${w.card.map((val, i) => { const k = w.cells.indexOf(i); return `<span class="${k >= 0 ? 'lit' : ''} ${val === null ? 'free' : ''}"${k >= 0 ? ` style="--k:${k}"` : ''}>${cellLabel(v.mode, val)}</span>`; }).join('')}</div><em class="bwstamp" data-beat="2">BINGO! +${v.points}</em></div>`).join('')}</div>${v.wins.length > shown.length ? `<p class="muted center">+${v.wins.length - shown.length} more</p>` : ''}`;
 }
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
-  const standings = `<div class="scores"><h3>Bingos</h3>${v.standings.slice(0, 12).map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.wins}</b></div>`).join('')}${v.players > 12 ? `<p class="muted small">+${v.players - 12} more</p>` : ''}</div>`;
+  const standings = `<div class="scores"><h3>Points</h3>${v.standings.slice(0, 12).map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.wins}</b></div>`).join('')}${v.players > 12 ? `<p class="muted small">+${v.players - 12} more</p>` : ''}</div>`;
   let h = '';
-  if (v.phase === 'choose') h = `<h2>Bingo</h2><p class="say">Numbers for grown-ups and big kids, pictures for little ones.</p><div class="row"><button class="btn" data-host="numbers">Number bingo</button><button class="btn" data-host="pictures">Picture bingo</button></div><p class="muted">Three rounds: any line, four corners, then a full card.</p>`;
+  if (v.phase === 'choose') h = `<h2>Bingo</h2><p class="say">Numbers for grown-ups and big kids, pictures for little ones.</p><div class="row"><button class="btn" data-host="numbers">Number bingo</button><button class="btn" data-host="pictures">Picture bingo</button></div><p class="muted">Three rounds: any line for 1 point, four corners for 2, then a full card for 3.</p>`;
   else if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores) || 'Thanks for playing!')}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
-    const head = `<div class="bphead">${patPic(v.pattern.id)}<div><p class="cat">Round ${v.round} of ${v.rounds}</p><h2 class="bpname">${esc(v.pattern.name)}</h2><p class="bphint">${esc(v.pattern.hint)}</p></div></div>`;
+    const head = `<div class="bphead">${patPic(v.pattern.id)}<div><p class="cat">Round ${v.round} of ${v.rounds} · ${v.points} point${v.points > 1 ? 's' : ''}</p><h2 class="bpname">${esc(v.pattern.name)}</h2><p class="bphint">${esc(v.pattern.hint)}</p></div></div>`;
     if (v.phase === 'roundEnd') h = `${head}${v.wins.length ? winCards(v) : ''}<h2 class="bround ${v.wins.length ? 'win' : ''}" data-beat="${v.wins.length ? 3 : 1}">${v.wins.length ? `Round ${v.round} goes to ${esc(joinNames(v.winners))}!` : 'No winner this round.'}</h2><button class="btn" data-host="next">${v.round >= v.rounds ? 'Finish' : 'Next round'}</button>`;
     else {
       const speed = `<div class="row speed"><span class="muted">Speed</span>${['slow', 'normal', 'fast'].map(k => `<button class="btn ghost ${v.speed === k ? 'on' : ''}" data-host="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}<button class="btn ghost" data-host="pause">${v.paused ? 'Resume' : 'Pause'}</button></div>`;
@@ -274,7 +284,7 @@ export function renderTV(v, el) {
         : `<div class="calledgrid pics">${PICTURES.map((p, i) => `<span class="${calledSet.has(i) ? 'on' : ''} ${i === v.last ? 'last' : ''}">${p[0]}</span>`).join('')}</div>`;
       // The "one away" gasp plays when someone first gets there and when it gets down to one, not on every count (review 7 Dec).
       const status = v.phase === 'bingo' ? `<p class="say win bbig">BINGO! ${esc(joinNames(v.winners))}</p><p class="say">Anyone else who had it on this call, hit BINGO now!</p>`
-        : v.falseName ? `<p class="say lose bbig">False bingo from ${esc(v.falseName)}! Keep playing.</p>` : `<p class="bcount">Call <b>${v.count}</b> of ${v.total}${v.paused ? ' · paused' : ''}</p>${v.close ? `<p class="say oneaway" data-pop="close${v.round}-${Math.min(v.close, 2)}" data-snd="gasp">😬 ${v.close === 1 ? 'Someone is' : `${v.close} players are`} one away!</p>` : ''}`;
+        : v.falseName ? `<p class="say lose bbig">False bingo from ${esc(v.falseName)}! Locked for ${LOCK_CALLS} calls.</p>` : `<p class="bcount">Call <b>${v.count}</b> of ${v.total}${v.paused ? ' · paused' : ''}</p>${v.close ? `<p class="say oneaway" data-pop="close${v.round}-${Math.min(v.close, 2)}" data-snd="gasp">😬 ${v.close === 1 ? 'Someone is' : `${v.close} players are`} one away!</p>` : ''}`;
       h = `${head}<div class="bingotop">${ball}<div>${recent}${status}</div></div>${grid}${v.phase === 'calling' ? speed : ''}`;
     }
   }
@@ -294,6 +304,7 @@ const callTxt = v => (v.last === null ? '' : v.mode === 'numbers' ? `${LETTERS[M
 // What to do now, in the bar at the top (review 7 Dec: "Your move" when there was nothing to do).
 export function phoneHelp(v) {
   if (!v.card) return null;
+  if (v.phase === 'calling' && v.lockLeft) return { now: `Not yet! BINGO! is locked for ${v.lockLeft} more call${v.lockLeft > 1 ? 's' : ''}. Keep marking.` };
   if (v.phase === 'calling') return v.hasIt && !v.claimed ? { now: `You have ${v.pattern.name.toLowerCase()}! Tap BINGO!` } : auto ? { now: `Your card marks itself. Tap BINGO! when you have ${v.pattern.name.toLowerCase()}.` } : { now: v.last === null ? `Get ready: ${v.pattern.name.toLowerCase()} wins.` : `Tap ${callTxt(v)} if you have it. BINGO! for ${v.pattern.name.toLowerCase()}.` };
   if (v.phase === 'bingo') return v.hasIt && !v.claimed ? { now: 'You have it too! Tap Me too!' } : { wait: true, now: v.iWon ? 'BINGO! Watch the TV.' : 'Somebody called BINGO! Watch the TV.' };
   if (v.phase === 'roundEnd') return { wait: true, now: 'Next round in a moment.' };
@@ -316,13 +327,13 @@ export function renderPhone(v, el, send) {
   const win = new Set(v.winCells || []);
   const head = v.mode === 'numbers' ? `<div class="bcard-head">${LETTERS.split('').map(l => `<b>${l}</b>`).join('')}</div>` : '';
   const lastTxt = v.last === null ? 'Get ready…' : v.mode === 'numbers' ? `${LETTERS[Math.floor((v.last - 1) / 15)]}-${v.last}` : `${PICTURES[v.last][0]} ${PICTURES[v.last][1]}`;
-  let h = `<p class="muted">Round ${v.round + 1} · <b>${esc(v.pattern.name)}</b> · ${esc(v.pattern.hint)}</p>
+  let h = `<p class="muted">Round ${v.round + 1} · <b>${esc(v.pattern.name)}</b> for ${v.points} point${v.points > 1 ? 's' : ''} · ${esc(v.pattern.hint)}</p>
     <div class="lastcall">Last call: <b>${esc(lastTxt)}</b></div>
     ${head}<div class="bcard ${v.mode}">${v.card.map((val, i) => `<button class="bsq ${marks.set.has(i) ? 'mk' : ''} ${val === null ? 'free' : ''} ${win.has(i) ? 'wn' : ''}" data-i="${i}" ${live && val !== null ? '' : 'disabled'}>${cellLabel(v.mode, val)}</button>`).join('')}</div>`;
-  if (v.phase === 'calling') h += `<button class="buzz bingo ${v.claimed ? '' : 'live'}" data-bingo ${v.claimed ? 'disabled' : ''}>BINGO!</button>${v.falseClaims ? '<p class="muted center">Not yet! Check the pattern and keep marking.</p>' : ''}<label class="check"><input type="checkbox" id="auto" ${auto ? 'checked' : ''}> Mark called squares for me</label>`;
+  if (v.phase === 'calling') h += v.lockLeft ? `<button class="buzz bingo locked" disabled>🔒 Locked · ${v.lockLeft} call${v.lockLeft > 1 ? 's' : ''}</button>` : `<button class="buzz bingo ${v.claimed ? '' : 'live'}" data-bingo ${v.claimed ? 'disabled' : ''}>BINGO!</button>${v.falseClaims ? '<p class="muted center">Check the pattern and keep marking.</p>' : ''}<label class="check"><input type="checkbox" id="auto" ${auto ? 'checked' : ''}> Mark called squares for me</label>`;
   else if (v.phase === 'bingo') h += v.iWon || v.claimed ? '<h2 class="win center">BINGO! You got it!</h2>' : `<p class="say center">${esc(joinNames(v.winners || []))} called BINGO!</p>${v.hasIt ? '<button class="buzz bingo live" data-bingo>Me too!</button>' : ''}`;
   else if (v.phase === 'roundEnd') h += `<h2 class="center ${v.iWon ? 'win' : ''}">${v.iWon ? 'You won this round!' : v.winners?.length ? `${esc(joinNames(v.winners))} won` : 'No winner'}</h2>`;
-  else if (v.phase === 'over') h = `<h2>Thanks for playing!</h2><p class="say">You got ${v.wins} bingo${v.wins === 1 ? '' : 's'}.</p>`;
+  else if (v.phase === 'over') h = `<h2>Thanks for playing!</h2><p class="say">You scored ${v.wins} point${v.wins === 1 ? '' : 's'}.</p>`;
   el.innerHTML = h;
   el.querySelectorAll('.bsq').forEach(b => (b.onclick = () => {
     const i = Number(b.dataset.i);

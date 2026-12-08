@@ -1,7 +1,13 @@
 // Pattern Parrot: the TV lights up a pattern of pictures and sounds. Everyone copies it on their phone.
-// Each round the pattern gets one longer. Three hearts each. No reading needed.
+// Each round the pattern gets one longer. Three hearts each (five for kids). No reading needed.
+// 8 Dec decisions: six animal pads in our own flat drawings and non-primary colours, each with its animal's call
+// instead of a tone (C012); kids get five hearts and a slower clock, and anyone out of hearts keeps copying to win one
+// back (C096); the result stamps the pattern in with its sounds, then a heart breaks for each miss (C097).
 import { esc, resultBeat } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
+import { critter } from './critters.js';
+
+export const REV = '2026-12-08';   // six pads; out players copy to earn a heart back
 
 export const meta = {
   id: 'copycat',
@@ -12,24 +18,32 @@ export const meta = {
   kids: true,
 };
 
-export const PADS = [{ e: '🍎', c: '#e2473b', f: 392 }, { e: '🍋', c: '#f2b21d', f: 494 }, { e: '🐸', c: '#3fa34d', f: 587 }, { e: '🐳', c: '#3f7fe0', f: 784 }];
+export const PADS = [{ id: 'frog', c: '#f2796b' }, { id: 'duck', c: '#2bb3a3' }, { id: 'owl', c: '#f5a65b' }, { id: 'cow', c: '#9b5fc0' }, { id: 'pig', c: '#9ccc4a' }, { id: 'cat', c: '#e86aa0' }];
 export const STEP = 750;
 // The pattern plays faster as it gets longer.
 export const stepFor = len => Math.max(380, STEP - Math.max(0, len - 3) * 45);
-export const MAX_ROUNDS = 12, HEARTS = 3;
-const rand4 = rnd => Math.floor(rnd() * 4);
+export const MAX_ROUNDS = 12, HEARTS = 3, KID_HEARTS = 5;
+export const KID_CLOCK = 1.5;   // the copying clock runs half as long again with a kid in the game
+const rand4 = rnd => Math.floor(rnd() * PADS.length);
+// The time to copy a pattern of n.
+export const inputMs = (s, n) => Math.round((5000 + n * 1100) * (s.kids?.length ? KID_CLOCK : 1));
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'copycat', players: players.map(p => ({ pid: p.pid, name: p.name })), pattern: [rand4(rnd), rand4(rnd)], team: opts.mode === 'team', hearts: {}, best: {}, progress: {}, failed: {}, phase: 'show', round: 0, r: 1, max: opts.short ? 8 : MAX_ROUNDS };
-  s.players.forEach(p => { s.hearts[p.pid] = HEARTS; s.best[p.pid] = 0; });
+  const s = { game: 'copycat', players: players.map(p => ({ pid: p.pid, name: p.name })), pattern: [rand4(rnd), rand4(rnd)], team: opts.mode === 'team', hearts: {}, best: {}, progress: {}, failed: {}, back: {}, kids: (opts.kids || []).filter(k => players.some(p => p.pid === k)), phase: 'show', round: 0, r: 1, max: opts.short ? 8 : MAX_ROUNDS };
+  s.players.forEach(p => { s.hearts[p.pid] = s.kids.includes(p.pid) ? KID_HEARTS : HEARTS; s.best[p.pid] = 0; });
   show(s, Date.now());
   return s;
 }
 // The pattern starts at playAt, a time in the state, so everything that holds the game's clock (the round's title card,
 // the host's opening directions, a pause) moves it too (review 7 Dec: round 1 played under the host's welcome).
 export const LEAD = 300;
-function show(s, now) { s.progress = {}; s.failed = {}; s.phase = 'show'; s.round++; s.playAt = now + LEAD; s.deadline = s.playAt + 1200 + s.pattern.length * stepFor(s.pattern.length); }
+function show(s, now) { s.progress = {}; s.failed = {}; s.back = {}; s.phase = 'show'; s.round++; s.playAt = now + LEAD; s.deadline = s.playAt + 1200 + s.pattern.length * stepFor(s.pattern.length); }
 const alive = s => s.players.filter(p => s.hearts[p.pid] > 0).map(p => p.pid);
+// Who copies this round: everyone still in, and (not in team mode) everyone out of hearts, to win one back.
+const copiers = s => (s.team ? alive(s) : s.players.map(p => p.pid));
+// The result holds while the pattern stamps in and the hearts break.
+export const resultMs = s => 4200 + s.pattern.length * STAMP_MS;
+export const STAMP_MS = 300;
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 function result(s, now) {
@@ -38,13 +52,15 @@ function result(s, now) {
     const a = alive(s), ok = a.filter(pid => s.progress[pid] === s.pattern.length);
     a.forEach(pid => { if (s.progress[pid] !== s.pattern.length) s.failed[pid] = true; });
     if (ok.length * 2 >= a.length) { a.forEach(pid => (s.best[pid] = s.pattern.length)); s.failed = {}; } else a.forEach(pid => s.hearts[pid]--);
-    s.phase = 'result'; s.round++; s.deadline = now + 4200; return;
+    s.phase = 'result'; s.round++; s.deadline = now + resultMs(s); return;
   }
+  const out = s.players.filter(p => !(s.hearts[p.pid] > 0)).map(p => p.pid);
   for (const pid of alive(s)) {
     if (s.progress[pid] === s.pattern.length) s.best[pid] = s.pattern.length;
     else { s.hearts[pid]--; s.failed[pid] = true; }
   }
-  s.phase = 'result'; s.round++; s.deadline = now + 4200;
+  for (const pid of out) if (s.progress[pid] === s.pattern.length) { s.hearts[pid] = 1; s.back[pid] = true; }   // copied it while out: a heart back
+  s.phase = 'result'; s.round++; s.deadline = now + resultMs(s);
 }
 function next(s, now, rnd) {
   s.r++;
@@ -54,16 +70,16 @@ function next(s, now, rnd) {
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (!a || s.phase !== 'input' || !(s.hearts[pid] > 0) || a.type !== 'tap') return s;
+  if (!a || s.phase !== 'input' || !copiers(s).includes(pid) || a.type !== 'tap' || !(a.k >= 0 && a.k < PADS.length)) return s;
   const p = s.progress[pid] || 0;
   if (p >= s.pattern.length || s.progress[pid] === -1) return s;
   s.progress[pid] = a.k === s.pattern[p] ? p + 1 : -1;
-  if (alive(s).every(x => s.progress[x] === -1 || s.progress[x] === s.pattern.length)) result(s, now);
+  if (copiers(s).every(x => s.progress[x] === -1 || s.progress[x] === s.pattern.length)) result(s, now);
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'show') { s.phase = 'input'; s.round++; s.deadline = now + 5000 + s.pattern.length * 1100; }
+  if (s.phase === 'show') { s.phase = 'input'; s.round++; s.deadline = now + inputMs(s, s.pattern.length); }
   else if (s.phase === 'input') result(s, now);
   else if (s.phase === 'result') next(s, now, rnd);
   return s;
@@ -87,31 +103,31 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
-  if (v.phase !== 'input' || !v.alive || v.done) return null;
+  if (v.phase !== 'input' || !v.copy || v.done) return null;
   const right = v._p[v.progress];
-  return { type: 'tap', k: rnd() < 0.96 - v._p.length * 0.02 ? right : (right + 1) % 4, _now: true };
+  return { type: 'tap', k: rnd() < 0.96 - v._p.length * 0.02 ? right : (right + 1) % PADS.length, _now: true };
 }
 
 export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, r: s.r, pattern: s.phase === 'show' || s.phase === 'result' ? s.pattern : null, len: s.pattern.length, team: !!s.team, ...(s.phase === 'show' ? { playAt: s.playAt } : {}),
-    players: s.players.map(p => ({ name: p.name, hearts: s.hearts[p.pid], progress: s.progress[p.pid] || 0, ok: s.progress[p.pid] === s.pattern.length, failed: s.progress[p.pid] === -1 || !!s.failed[p.pid] })),
+    players: s.players.map(p => ({ name: p.name, hearts: s.hearts[p.pid], progress: s.progress[p.pid] || 0, ok: s.progress[p.pid] === s.pattern.length, failed: s.progress[p.pid] === -1, lost: !!s.failed[p.pid], back: !!s.back?.[p.pid] })),
     scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
   };
 }
 export function phoneView(s, pid) {
   if (s.hearts[pid] === undefined) return { phase: 'spectate' };
   const p = s.progress[pid] || 0;
-  const v = { phase: s.phase, round: s.round, alive: s.hearts[pid] > 0, hearts: s.hearts[pid], len: s.pattern.length, progress: Math.max(0, p), wrong: p === -1, done: p === s.pattern.length || p === -1, best: s.best[pid], failed: !!s.failed[pid] };
+  const v = { phase: s.phase, round: s.round, alive: s.hearts[pid] > 0, copy: copiers(s).includes(pid), back: !!s.back?.[pid], team: !!s.team, hearts: s.hearts[pid], len: s.pattern.length, progress: Math.max(0, p), wrong: p === -1, done: p === s.pattern.length || p === -1, best: s.best[pid], failed: !!s.failed[pid] };
   if (String(pid).startsWith('bot-')) v._p = s.pattern;
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
   return v;
 }
 // The line at the top of the phone (DESIGN rule 13). Watching the pattern is a memorising screen: no cheer pad.
 export function phoneHelp(v) {
-  if (!v.alive) return { wait: true };
-  if (v.phase === 'show') return { wait: true, calm: true, now: 'Watch and listen.' };
-  if (v.phase === 'input') return v.done ? { wait: true } : { now: 'Copy the pattern.' };
+  if (!v.alive && !v.copy) return { wait: true };
+  if (v.phase === 'show') return { wait: true, calm: true, now: v.alive ? 'Watch and listen.' : 'Watch: copy it right to win a heart back.' };
+  if (v.phase === 'input') return v.done ? { wait: true } : { now: v.alive ? 'Copy the pattern.' : 'Copy it right to win a heart back.' };
   if (v.phase === 'result') return { wait: true };
   return null;
 }
@@ -132,31 +148,45 @@ function playPattern(v, el) {
     v.pattern.forEach((k, i) => {
       const at = t0 + i * step; if (at < -150) return;   // a TV that came back part-way through plays the rest
       plan.timers.push(setTimeout(() => {
-        m.note(PADS[k].f, 0.45);
+        m.animal(PADS[k].id);
         const pad = el.querySelectorAll('.ccpad')[k];   // looked up when it lights, because the screen may have been redrawn since
         pad?.classList.add('lit'); setTimeout(() => el.querySelectorAll('.ccpad')[k]?.classList.remove('lit'), step * 0.7);
       }, Math.max(0, at)));
     });
   }).catch(() => {});
 }
-const pads = (lit = -1, tap = false) => `<div class="ccpads">${PADS.map((p, k) => `<button class="ccpad" style="--c:${p.c}" ${tap ? `data-k="${k}"` : 'disabled'}><span>${p.e}</span></button>`).join('')}</div>`;
+const pads = (lit = -1, tap = false) => `<div class="ccpads">${PADS.map((p, k) => `<button class="ccpad" style="--c:${p.c}" aria-label="${p.id}" ${tap ? `data-k="${k}"` : 'disabled'}><span>${critter(p.id)}</span></button>`).join('')}</div>`;
+// The result's stamps: each tile of the pattern lands with its animal's call, STAMP_MS apart (C097). Played once per round.
+let stamped = '';
+function stampSounds(v, el) {
+  if (v.phase !== 'result' || el.id !== 'app' || stamped === `${v.r}`) return;
+  stamped = `${v.r}`;
+  import('../sfx.js').then(m => v.pattern.forEach((k, i) => setTimeout(() => m.animal(PADS[k].id), 250 + i * STAMP_MS))).catch(() => {});
+}
+const heartsOf = (p, breakAt) => `${'❤️'.repeat(Math.max(0, p.hearts - (p.back ? 1 : 0)))}${p.back ? `<i class="ccheal" style="--at:${breakAt}s">❤️</i>` : ''}${p.lost && breakAt !== null ? `<i class="ccbreak" style="--at:${breakAt}s"><b>❤️</b><b>💔</b></i>` : ''}` || '💤';
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'show');
-  const who = `<div class="ccplayers">${v.players.map(p => `<div class="${p.ok ? 'ok' : p.failed ? 'bad' : ''}"><b>${esc(p.name)}</b><span>${'❤️'.repeat(Math.max(0, p.hearts)) || '💤'}</span>${v.phase === 'input' && p.hearts > 0 ? `<small>${p.ok ? '✅' : p.failed ? '❌' : `${p.progress}/${v.len}`}</small>` : ''}</div>`).join('')}</div>`;
+  // In the result the hearts break after the pattern has stamped in (C097), one beat for every miss at once.
+  const breakAt = v.phase === 'result' ? +(0.4 + v.len * STAMP_MS / 1000).toFixed(2) : null;
+  const who = `<div class="ccplayers">${v.players.map(p => `<div class="${v.phase === 'input' && p.ok ? 'ok' : v.phase === 'input' && p.failed ? 'bad' : ''} ${p.hearts > 0 || p.back ? '' : 'out'}"><b>${esc(p.name)}</b><span>${heartsOf(p, breakAt)}</span>${v.phase === 'input' ? `<small>${p.ok ? '✅' : p.failed ? '❌' : `${p.progress}/${v.len}`}</small>` : ''}</div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${v.r} · ${v.len} in a row</p>`;
   // The middle keeps one height on every screen of a round (.ccmid), so the stage isn't scaled up and down between them.
   if (v.phase === 'show') h += `<div class="ccmid"><h2>👀 Watch and listen!</h2>${pads()}</div>`;
   if (v.phase === 'input') h += `<div class="ccmid"><h2>👉 Copy it on your phone!</h2>${pads()}<p class="center"><span class="clock">${v.left}</span></p></div>`;
   if (v.phase === 'result') {
     // The result in beats (review 7 Dec: one frame): the pattern stamps in, then who lost a heart, then the line.
-    const bad = v.players.filter(p => p.failed).map(p => p.name), n = bad.length, all = v.players.filter(p => p.hearts > 0 || p.failed).length;
-    const say = !n ? (v.team ? 'The team got it!' : 'Everybody got it!') : v.team ? 'The team loses a heart!' : n >= all && all > 1 ? 'Nobody got that one!' : n > 4 ? `${n} lost a heart` : 'Lost a heart';
-    h += `<div class="ccmid"><p class="rbkick">The pattern was</p><div class="ccseq">${v.pattern.map(k => `<span style="--c:${PADS[k].c}">${PADS[k].e}</span>`).join('')}</div>${resultBeat({ who: n && n <= 4 && !v.team ? bad : [], line: say })}</div>`;
+    const bad = v.players.filter(p => p.lost).map(p => p.name), n = bad.length, all = v.players.filter(p => p.hearts > 0 || p.lost).length;
+    const back = v.players.filter(p => p.back).map(p => p.name);
+    const say = !n ? (v.team ? 'The team got it!' : back.length ? 'Everybody got it! Hearts back!' : 'Everybody got it!') : v.team ? 'The team loses a heart!' : n >= all && all > 1 ? 'Nobody got that one!' : n > 4 ? `${n} lost a heart` : 'Lost a heart';
+    // The words wait for the stamps and the hearts (beats after breakAt).
+    const at = Math.max(0, Math.ceil((breakAt * 1000 + 600 - 900) / 1100));
+    h += `<div class="ccmid"><p class="rbkick">The pattern was</p><div class="ccseq stampin">${v.pattern.map((k, i) => `<span style="--c:${PADS[k].c};--s:${(0.25 + i * STAMP_MS / 1000).toFixed(2)}s">${critter(PADS[k].id)}</span>`).join('')}</div>${resultBeat({ who: n && n <= 4 && !v.team ? bad : [], line: say, at })}</div>`;
   }
   // The shared end screen draws the podium; this is what sits under it.
   if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ccpanel">${h}${v.phase !== 'over' ? who : ''}</div></div>`;
   playPattern(v, el);
+  stampSounds(v, el);
 }
 let lastWrong = '';
 export function renderPhone(v, el, send) {
@@ -165,13 +195,14 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'input' && v.wrong && lastWrong !== String(v.round)) { lastWrong = String(v.round); import('../sfx.js').then(m => { m.note(110, 0.5, 0, 'sawtooth', 0.25); m.buzz([220, 90, 220]); }).catch(() => {}); }
   const hearts = `<p class="kidscore">${'❤️'.repeat(Math.max(0, v.hearts)) || '💤'}</p>`;
   let h = hearts;
-  if (!v.alive && v.phase !== 'over') h += '<h2>💤 Out of hearts</h2><p class="say">Cheer on the others!</p>';
-  else if (v.phase === 'show') h += `<h2>👀 Look at the TV!</h2>${pads()}`;
-  else if (v.phase === 'input') h += v.wrong ? '<h2>❌ Oops! Wrong one.</h2>' : v.done ? '<h2>✅ You got it!</h2>' : `<h2>👉 Your turn!</h2><div class="ccdots">${Array.from({ length: v.len }, (_, i) => `<i class="${i < v.progress ? 'on' : ''}"></i>`).join('')}</div>${pads(-1, true)}`;
-  else if (v.phase === 'result') h += `<h2>${v.failed ? '💔 Lost a heart' : '🎉 Yes!'}</h2>`;
+  const out = !v.alive && v.phase !== 'over';
+  if (out && !v.copy && v.phase !== 'result') h += '<h2>💤 Out of hearts</h2><p class="say">Cheer on the others!</p>';
+  else if (v.phase === 'show') h += `<h2>${out ? '💔 Watch closely!' : '👀 Look at the TV!'}</h2>${out ? '<p class="say">Copy it right to win a heart back.</p>' : ''}${pads()}`;
+  else if (v.phase === 'input') h += v.wrong ? `<h2>❌ Oops! Wrong one.</h2>${out ? '<p class="say">Try again next round.</p>' : ''}` : v.done ? `<h2>✅ You got it!</h2>${out ? '<p class="say">A heart back, after the TV shows it.</p>' : ''}` : `<h2>👉 ${out ? 'Win a heart back!' : 'Your turn!'}</h2><div class="ccdots">${Array.from({ length: v.len }, (_, i) => `<i class="${i < v.progress ? 'on' : ''}"></i>`).join('')}</div>${pads(-1, true)}`;
+  else if (v.phase === 'result') h += `<h2>${v.back ? '❤️ A heart back!' : v.failed ? '💔 Lost a heart' : v.alive ? '🎉 Yes!' : '💤 Not this time'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great job!'}</h2><p class="say">Best: ${v.best} in a row</p>`;
   el.innerHTML = h;
-  el.querySelectorAll('[data-k]').forEach(b => (b.onpointerdown = e => { e.preventDefault(); const k = Number(b.dataset.k); b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 200); import('../sfx.js').then(m => m.note(PADS[k].f, 0.3)).catch(() => {}); try { navigator.vibrate?.(20); } catch {} send({ type: 'tap', k }); }));
+  el.querySelectorAll('[data-k]').forEach(b => (b.onpointerdown = e => { e.preventDefault(); const k = Number(b.dataset.k); b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 200); import('../sfx.js').then(m => m.animal(PADS[k].id)).catch(() => {}); try { navigator.vibrate?.(20); } catch {} send({ type: 'tap', k }); }));
 }
 
 meta.options = [{ id: 'mode', name: 'Mode', choices: [['solo', 'everyone for themselves'], ['team', 'work together']] }];

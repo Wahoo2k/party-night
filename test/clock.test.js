@@ -1,7 +1,7 @@
 // Inner Clock rules: closest wins, spot-on bonus, double final round, the hidden clock stays hidden from phones.
 import assert from 'node:assert';
 import * as G from '../js/games/clock.js';
-const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(ps); let now = Date.now();
+const ps = ["a", "b", "c", "d"].map(p => ({ pid: p, name: p })), s = G.setup(ps, Math.random, null, { long: true }); let now = Date.now();
 assert.equal(s.rounds.length, 6); s.rounds.forEach(r => assert.ok(r.target >= 5 && r.target <= 20 && (r.twist === 'decoy' ? r.speed !== 1 : r.speed === 1)));
 G.act(s, 'a', { type: 'stop' }, now); assert.equal(s.stops.a, undefined, 'no stopping before GO');
 G.hostAct(s, 'next', now); assert.equal(s.phase, 'run');

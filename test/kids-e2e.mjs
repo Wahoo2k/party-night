@@ -21,7 +21,9 @@ for (const game of ['memory', 'copycat', 'hunt', 'freeze']) {
     try {
       if (game === 'memory' && await me.$('.mmcard[data-i]')) { await me.click('.mmcard[data-i] >> nth=0', { timeout: 800 }); await me.waitForTimeout(300); if (await me.$('.mmcard[data-i]')) await me.click('.mmcard[data-i] >> nth=1', { timeout: 800 }); }
       if (game === 'copycat' && s.phase === 'input' && await me.$('[data-k]')) await me.click(`[data-k="${s.pattern[s.progress[Object.keys(s.hearts).find(k => !k.startsWith('bot-'))] || 0]}"]`, { timeout: 800 });
-      if ((game === 'hunt' || game === 'freeze') && await me.$('[data-found], .kidbtn.freeze')) await me.click('[data-found], .kidbtn.freeze', { timeout: 800 });
+      if (game === 'hunt' && await me.$('[data-found]:not([disabled])')) await me.click('[data-found]', { timeout: 800 });
+      // Freeze Dance's phone shows one button all game (C091): tap it only once the TV has stopped the music.
+      if (game === 'freeze' && s.phase === 'freeze' && await me.$('.kidbtn.fzone')) await me.dispatchEvent('.kidbtn.fzone', 'pointerdown');
     } catch (e) { }
     if (!shot && ((game === 'memory' && i === 6) || (game === 'copycat' && s.phase === 'input') || (game === 'hunt' && s.phase === 'go') || (game === 'freeze' && s.phase === 'dance'))) { await tv.screenshot({ path: `test/k-${game}-tv.png` }); await me.screenshot({ path: `test/k-${game}-phone.png` }); shot = true; }
     if (['done', 'result'].includes(s.phase)) await tv.click('[data-host=next]', { timeout: 500 }).catch(() => {});

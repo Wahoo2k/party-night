@@ -877,11 +877,27 @@ body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60
 .huntfound{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font:800 22px/1.2 Outfit,sans-serif}
 .kidbtn{width:100%;min-height:calc(42*var(--vh,1vh));border-radius:28px;border:0;background:#3fa34d;color:#fff;font:900 40px/1.1 Outfit,sans-serif;box-shadow:0 10px 0 #0006;cursor:pointer;touch-action:manipulation}
 .kidbtn:active{transform:translateY(6px);box-shadow:0 4px 0 #0006}
+.kidbtn.locked,.kidbtn[disabled]{background:#4b5277;opacity:.85}
+/* Color Fetch (C095): a runner crosses the track while the button is locked */
+.hrun{position:relative;height:40px;margin:6px 4px;border-radius:20px;background:#ffffff1f;overflow:hidden}
+.hrun i{position:absolute;left:0;top:2px;font:normal 32px/36px sans-serif;transform:scaleX(-1);animation:hrun var(--t) linear var(--late) both}
+.hrun.done i{animation:none;left:calc(100% - 40px)}
+@keyframes hrun{from{left:0}to{left:calc(100% - 40px)}}
 .kidbtn.wait{background:#5a6fd8;min-height:calc(25*var(--vh,1vh));font-size:26px;opacity:.7}.kidbtn.freeze{background:#3f9fe0;animation:pulse .8s infinite}
 .dancefloor{display:flex;justify-content:center;gap:clamp(8px,calc(2*var(--vw,1vw)),30px);font-size:clamp(48px,calc(6*var(--vw,1vw)),90px);margin:20px 0}
 .dancefloor span{display:inline-block;animation:boogie .5s ease-in-out infinite alternate}
 @keyframes boogie{from{transform:translateY(0) rotate(-12deg)}to{transform:translateY(-24px) rotate(12deg)}}
 .huntbig.dancing{animation:boogie .5s ease-in-out infinite alternate}
+/* Freeze Dance (C091, C092): the room's characters bop, then stop dead and frost over; one phone button all game */
+.fzfloor{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:clamp(8px,calc(1.6*var(--vw,1vw)),26px);min-height:clamp(120px,calc(14*var(--vw,1vw)),220px);margin:18px 0 8px}
+.fzfloor .fzdancer{width:clamp(56px,calc(7*var(--vw,1vw)),120px);box-shadow:0 8px 0 #0003;transition:filter .2s,opacity .2s}
+.fzfloor.bop .fzdancer{animation:boogie calc(.46s + var(--k) * .013s) ease-in-out var(--d) infinite alternate}
+.fzfloor.frozen .fzdancer{animation:none;transform:rotate(calc((var(--k) - 4) * 2deg));filter:saturate(.35) brightness(1.15);box-shadow:0 0 0 4px #bfe6ff,0 0 24px #7fd0ff}
+.fzfloor .fzdancer.out{animation:none;opacity:.35;transform:translateY(18px) scale(.85)}
+.fzfloor small{font:800 clamp(18px,calc(2*var(--vw,1vw)),34px)/1 Outfit,sans-serif;opacity:.8;align-self:center}
+.fzcall{font-size:clamp(40px,calc(6*var(--vw,1vw)),110px);line-height:1;margin:.1em 0;color:#bfe6ff;text-shadow:0 4px 0 #1b5f99}
+.kidbtn.fzone{background:#3f9fe0;min-height:calc(40*var(--vh,1vh))}
+body.lite .fzfloor.bop .fzdancer{animation-duration:.9s}
 .game .kidbadge{position:absolute;top:10px;right:10px;font-size:13px;padding:2px 8px;border-radius:99px;background:#7fc8a9;color:#0e1230;font-weight:800}
 .game{position:relative}
 /* haunted quiz */
@@ -1096,7 +1112,7 @@ body.phone .fxflash{display:none}
 /* Freeze Dance: FREEZE slams down */
 .stage.enter .freezebig{animation:slam .45s both}
 /* Pattern Parrot: the pattern replays pad by pad; anyone who missed gets a rattle */
-.stage.enter .ccseq span{animation:stampin .35s both;animation-delay:calc(var(--i,0)*.14s)}
+.stage.enter .ccseq:not(.stampin) span{animation:stampin .35s both;animation-delay:calc(var(--i,0)*.14s)}
 .ccseq span:nth-child(2){--i:1}.ccseq span:nth-child(3){--i:2}.ccseq span:nth-child(4){--i:3}.ccseq span:nth-child(5){--i:4}.ccseq span:nth-child(6){--i:5}.ccseq span:nth-child(7){--i:6}.ccseq span:nth-child(8){--i:7}.ccseq span:nth-child(n+9){--i:8}
 .stage.enter .ccplayers .bad{animation:shakex .6s .3s}
 /* Midnight Wolves: after the title card, the table is dealt row by row and swapped cards flip to what they became */
@@ -5053,7 +5069,7 @@ body[data-game=memory]:not(.phone),.pvbox[data-game=memory]{--panel:#33240f;--li
 body[data-game=copycat]:not(.phone),.pvbox[data-game=copycat]{--panel:#1f330f;--line:#8ee949;--moon:#fa89e9;--dim:#d9ebcb;--pat:linear-gradient(#17290ab8,#1c310c5c 38%,#132108e6),url(../art/copycat-art.jpg) center/cover}
 .pvstage[data-game=copycat],body.phone[data-g=copycat]{--panel:#1f330f;--line:#8ee949;--moon:#fa89e9;--dim:#d9ebcb}
 .tcard.tg-copycat h2{color:#fa89e9}.ceremony[data-game=copycat] h2,.standings[data-game=copycat] h2{color:#fa89e9}
-body[data-game=hunt]:not(.phone),.pvbox[data-game=hunt]{--panel:#0f3324;--line:#49e9a4;--moon:#fa9a89;--dim:#cbebdd;--pat:linear-gradient(#0a291cb8,#0c31215c 38%,#082116e6),url(../art/hunt-art.jpg) center/cover}
+body[data-game=hunt]:not(.phone),.pvbox[data-game=hunt]{--panel:#0f3324;--line:#49e9a4;--moon:#fa9a89;--dim:#cbebdd;--pat:linear-gradient(#0a291c66,#0000 38%,#08211699),url(../art/hunt-bg.svg) center/cover}
 .pvstage[data-game=hunt],body.phone[data-g=hunt]{--panel:#0f3324;--line:#49e9a4;--moon:#fa9a89;--dim:#cbebdd}
 .tcard.tg-hunt h2{color:#fa9a89}.ceremony[data-game=hunt] h2,.standings[data-game=hunt] h2{color:#fa9a89}
 body[data-game=freeze]:not(.phone),.pvbox[data-game=freeze]{--panel:#0f1f33;--line:#498ee9;--moon:#e9fa89;--dim:#cbd9eb;--pat:linear-gradient(#0a1729b8,#0c1c315c 38%,#081321e6),url(../art/freeze-art.jpg) center/cover}
@@ -5909,6 +5925,11 @@ body.onstage[data-game=hearts] .hseat.won.hurt .htag{background:#ff6a5e;color:#f
 .gfmid{position:relative;display:grid;place-items:center}
 .gfsets{font:700 .85em/1 Outfit,sans-serif}.gfsets b{font:900 1.6em/1 var(--display,Rubik),sans-serif;color:#ffd166}
 .gfseat.on .gfsets b{color:#ffd166}
+/* Go Fish: animals a player asked for and still holds (C086); out players guessing who sets next (C087) */
+.gfasked,.gfout{min-height:1.5em;margin:3px 0 0}.gfasked{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+.gfasked i{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:6px;background:#fff2;border:1px dashed #ffd16699;font-style:normal}
+.gfasked i img,.gfasked i svg{width:1.1em;height:1.1em}
+.gfout{font:700 .75em/1.3 Outfit,sans-serif;color:#ffd166}.gfguess{font-style:normal;color:#ffd166;font-weight:800}
 .gfpond.dry{background:radial-gradient(#8a7a5c,#4d4230);opacity:.8}
 .gfask{position:absolute;left:50%;top:50%;z-index:5;display:grid;justify-items:center;gap:10px;width:max-content;min-width:520px;padding:16px 34px 20px;border-radius:28px;background:#0b0d26f0;color:#fff;box-shadow:0 18px 50px #000a,0 0 0 4px #ffffff22;transform:translate(-50%,-50%);animation:gfshow 3s ease both}
 .gfq p{display:flex;align-items:center;justify-content:center;gap:14px;margin:0;font:800 30px/1.1 Outfit,sans-serif}.gfq p small{font-weight:600;opacity:.7}
@@ -6027,8 +6048,24 @@ body.onstage[data-game=hunt] .huntbig b{font-size:62px}
 .ccpad.lit::before,body.phone .ccpad[data-k]::before{opacity:0}
 body.onstage[data-game=copycat] .ccpanel{--ccw:max(520px,min(880px,calc(72*var(--vh,1vh))))}
 body.onstage[data-game=copycat] .ccpads{max-width:var(--ccw);width:100%}
-body.onstage[data-game=copycat] .ccmid{min-height:calc((var(--ccw) - 14px) / 1.4 + 14px + 150px);display:flex;flex-direction:column;justify-content:center}
+body.onstage[data-game=copycat] .ccmid{min-height:calc((var(--ccw) - 28px) / 3 / 1.15 * 2 + 14px + 150px);display:flex;flex-direction:column;justify-content:center}
 body.onstage[data-game=copycat] .ccpad span{font-size:clamp(60px,calc(13*var(--vh,1vh)),140px)}
+/* Pattern Parrot (8 Dec, C012/C096/C097): six animal pads in a 3×2 block; the result stamps each tile in with its call,
+   then a heart cracks for each miss and a heart grows back for anyone who copied it while out. */
+.ccpads{grid-template-columns:repeat(3,1fr);gap:14px}
+.ccpad{aspect-ratio:1.15}
+.ccpad span{display:grid;place-items:center;width:72%;height:84%}.ccpad .critter{width:100%;height:100%;filter:drop-shadow(0 4px 0 #0003)}
+body.phone .ccpads{gap:10px}body.phone .ccpad{border-radius:18px}
+.ccseq span{position:relative}.ccseq span .critter{width:80%;height:80%}
+.ccseq.stampin span{animation:ccstamp .32s cubic-bezier(.3,1.6,.5,1) var(--s) both}
+@keyframes ccstamp{from{opacity:0;transform:scale(1.9) rotate(-8deg)}60%{opacity:1}to{opacity:1;transform:none}}
+.ccbreak{display:inline-grid;font-style:normal}.ccbreak b{grid-area:1/1;font-weight:400}
+.ccbreak b:last-child{opacity:0;animation:ccbreak .7s var(--at) both}.ccbreak b:first-child{animation:ccgone 0s var(--at) both}
+@keyframes ccbreak{0%{opacity:1;transform:scale(1.6)}30%{transform:scale(1.3) rotate(-14deg)}55%{transform:scale(1.3) rotate(12deg)}100%{opacity:.45;transform:translateY(6px) scale(.9)}}
+@keyframes ccgone{to{opacity:0}}
+.ccheal{display:inline-block;font-style:normal;animation:ccheal .6s cubic-bezier(.3,1.6,.5,1) var(--at) both}
+@keyframes ccheal{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+.ccplayers .out{opacity:.6}
 .ccpanel .rbkick{margin:0 0 6px;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px) Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8c3ff;text-align:center}
 /* Match Mates: an amber patterned card back (the ⭐ back was also the pair count), the last animal found on each row,
    and the animals you've matched in a row on the phone. */

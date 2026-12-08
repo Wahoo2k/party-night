@@ -13,7 +13,17 @@ for (let g = 0; g < 500; g++) {
 }
 const s = G.setup([{ pid: 'a', name: 'A' }]);
 assert.equal(G.phoneView(s, 'a')._p, undefined);   // humans never get the pattern
-G.hostAct(s, 'next'); G.act(s, 'a', { type: 'tap', k: (s.pattern[0] + 1) % 4 });
+G.hostAct(s, 'next'); G.act(s, 'a', { type: 'tap', k: (s.pattern[0] + 1) % G.PADS.length });
 assert.equal(s.phase, 'result'); assert.equal(s.hearts.a, 2);
+// C012: six pads; C096: kids get five hearts and a slower clock; an out player who copies it right gets a heart back
+assert.equal(G.PADS.length, 6);
+{ const k = G.setup([{ pid: 'a', name: 'A' }, { pid: 'kid', name: 'K' }], Math.random, null, { kids: ['kid'] });
+  assert.equal(k.hearts.kid, 5); assert.equal(k.hearts.a, 3);
+  const plain = G.setup([{ pid: 'a', name: 'A' }]); assert.ok(G.inputMs(k, 4) > G.inputMs(plain, 4));
+  k.hearts.a = 0; G.hostAct(k, 'next');
+  assert.equal(G.phoneView(k, 'a').copy, true);
+  k.pattern.forEach(x => G.act(k, 'a', { type: 'tap', k: x })); G.act(k, 'kid', { type: 'tap', k: (k.pattern[0] + 1) % 6 });
+  assert.equal(k.phase, 'result'); assert.equal(k.hearts.a, 1); assert.equal(k.back.a, true); assert.equal(k.hearts.kid, 4);
+  assert.equal(k.best.a, 0, 'a copy while out wins a heart, not a best'); }
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);

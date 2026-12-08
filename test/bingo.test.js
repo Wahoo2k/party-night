@@ -31,5 +31,11 @@ for (let g = 0; g < 600; g++) {
 // false claim rejected
 const s = G.setup([{ pid: 'tom', name: 'T' }, { pid: 'bot-1', name: 'B' }]); G.hostAct(s, 'numbers', 0); G.tick(s, 5000);
 G.act(s, 'tom', { type: 'bingo' }, 5001); assert.equal(s.phase, 'calling'); assert.equal(s.falseClaims.tom, 1);
+// C083: the false call locks BINGO! for 2 calls; a claim while locked is ignored
+assert.equal(G.phoneView(s, 'tom').lockLeft, 2); G.act(s, 'tom', { type: 'bingo' }, 5002); assert.equal(s.falseClaims.tom, 1);
+G.tick(s, 20000); assert.equal(G.phoneView(s, 'tom').lockLeft, 1); G.tick(s, 40000); assert.equal(G.phoneView(s, 'tom').lockLeft, 0);
+// C085: four or fewer players hear calls faster; C084: rounds worth 1/2/3
+const big = G.setup(Array.from({ length: 5 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), Math.random, null, { mode: 'numbers' });
+assert.ok(G.callGap(s) < G.callGap(big)); assert.equal(G.roundPoints(big), 1); big.round = 2; assert.equal(G.roundPoints(big), 3);
 console.log('fails', fails, 'avg calls to win', Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, (v / 600).toFixed(1)])));
 process.exit(fails ? 1 : 0);

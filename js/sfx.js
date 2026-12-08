@@ -38,8 +38,8 @@ const ready = () => on && ctx && ctx.state === 'running';
 const now = () => ctx.currentTime;
 
 let pitchK = 1;   // a made (not recorded) short sound is nudged in pitch each time it plays, like the recorded ones
-function tone({ type = 'sine', f0, f1 = f0, t = 0, dur = 0.3, vol = 0.4, attack = 0.01, curve = 'exp', dest = master }) {
-  vol *= volOf('fx'); f0 *= pitchK; f1 *= pitchK;
+function tone({ type = 'sine', f0, f1 = f0, t = 0, dur = 0.3, vol = 0.4, attack = 0.01, curve = 'exp', dest = master, bus = 'fx' }) {
+  if (bus === 'music') vol *= danceVol(); else { vol *= volOf('fx'); f0 *= pitchK; f1 *= pitchK; }
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
@@ -55,7 +55,8 @@ function tone({ type = 'sine', f0, f1 = f0, t = 0, dur = 0.3, vol = 0.4, attack 
   return o;
 }
 
-function noise({ t = 0, dur = 0.2, vol = 0.3, freq = 1200, q = 1, type = 'bandpass' }) {
+function noise({ t = 0, dur = 0.2, vol = 0.3, freq = 1200, q = 1, type = 'bandpass', bus = 'fx' }) {
+  if (bus === 'music') vol *= danceVol();
   const len = Math.ceil(ctx.sampleRate * dur);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
@@ -207,11 +208,35 @@ if (typeof window !== 'undefined' && inApp()) {
 export const quiet = { on: false };
 export function note(f, dur = 0.35, t = 0, type = 'triangle', vol = 0.35) { if (ready() && !quiet.on) tone({ type, f0: f, dur, t, vol }); }
 
+// Pattern Parrot's animal calls (C012, 8 Dec): the recorded pp-<animal> when there is one (audio/SFX.md), else a short
+// made-up call with the animal's own shape, so each pad still sounds like its animal and not like a note.
+const CALLS = {
+  frog: () => { tone({ type: 'square', f0: 190, f1: 150, dur: 0.09, vol: 0.2 }); tone({ type: 'square', f0: 210, f1: 140, dur: 0.12, t: 0.12, vol: 0.2 }); },
+  duck: () => { tone({ type: 'sawtooth', f0: 640, f1: 470, dur: 0.12, vol: 0.18 }); tone({ type: 'sawtooth', f0: 620, f1: 450, dur: 0.12, t: 0.15, vol: 0.16 }); },
+  owl: () => { tone({ type: 'sine', f0: 440, f1: 400, dur: 0.16, vol: 0.4, attack: 0.04 }); tone({ type: 'sine', f0: 420, f1: 360, dur: 0.22, t: 0.19, vol: 0.4, attack: 0.04 }); },
+  cow: () => tone({ type: 'sawtooth', f0: 230, f1: 150, dur: 0.38, vol: 0.2, attack: 0.06, curve: 'lin' }),
+  pig: () => { tone({ type: 'square', f0: 300, f1: 220, dur: 0.07, vol: 0.18 }); tone({ type: 'square', f0: 280, f1: 200, dur: 0.07, t: 0.09, vol: 0.18 }); tone({ type: 'square', f0: 320, f1: 210, dur: 0.08, t: 0.18, vol: 0.16 }); },
+  cat: () => { tone({ type: 'triangle', f0: 620, f1: 900, dur: 0.14, vol: 0.32 }); tone({ type: 'triangle', f0: 900, f1: 620, dur: 0.18, t: 0.13, vol: 0.32 }); },
+};
+export function animal(kind) {
+  if (rec.sfx.has('pp-' + kind)) return play('pp-' + kind);
+  if (ready() && !quiet.on && CALLS[kind]) try { CALLS[kind](); } catch {}
+}
+
 // A bouncy dance loop (Freeze Dance). Pentatonic melody over a simple bass and a click beat.
-let music = null;
+// The music is the game, so it plays even with sound effects switched off (C093, Tom 8 Dec), at the music level (and
+// half volume if music is set to off). Recorded tracks (music-dance, music-dance-2, -3 in audio/SFX.md) take over once
+// they are on file; until then the four synthesized tunes play.
+let music = null, danceTrack = null;
+const danceVol = () => volOf('music') || 0.5;
+const musicReady = () => !!ctx && ctx.state === 'running';
 export function startMusic(seed = 0) {
   stopMusic();
   if (quiet.on) return;
+  if (rec.sfx.has('music-dance')) {
+    const takes = ['music-dance']; for (let i = 2; rec.sfx.has(`music-dance-${i}`); i++) takes.push(`music-dance-${i}`);
+    try { const a = new Audio(`audio/sfx/${takes[Math.abs(seed) % takes.length]}.mp3`); a.loop = true; a.volume = 0.5 * danceVol(); a.currentTime = (Math.abs(seed) * 7) % 20; danceTrack = a; a.play().catch(() => {}); return; } catch {}
+  }
   // Four tunes at four speeds, picked by the round, so Freeze Dance isn't the same song every time (one is slow motion).
   const TUNES = [
     { ms: 200, mel: [523, 587, 659, 784, 880, 784, 659, 587, 523, 659, 784, 1047, 880, 784, 659, 523], bass: [131, 131, 165, 165, 196, 196, 175, 175] },
@@ -222,14 +247,14 @@ export function startMusic(seed = 0) {
   const { mel, bass, ms } = TUNES[Math.abs(seed) % TUNES.length];
   let i = seed % 16;
   music = setInterval(() => {
-    if (!ready()) return;
-    if (i % 2 === 0) tone({ type: 'square', f0: bass[(i >> 1) % 8], dur: 0.22, vol: 0.12 });
-    if ((i * 7 + seed) % 3 !== 0) tone({ type: 'triangle', f0: mel[(i * 5 + seed) % 16], dur: 0.2, vol: 0.18 });
-    if (i % 4 === 0) noise({ dur: 0.05, vol: 0.12, freq: 4000, type: 'highpass' });
+    if (!musicReady()) return;
+    if (i % 2 === 0) tone({ type: 'square', f0: bass[(i >> 1) % 8], dur: 0.22, vol: 0.12, bus: 'music' });
+    if ((i * 7 + seed) % 3 !== 0) tone({ type: 'triangle', f0: mel[(i * 5 + seed) % 16], dur: 0.2, vol: 0.18, bus: 'music' });
+    if (i % 4 === 0) noise({ dur: 0.05, vol: 0.12, freq: 4000, type: 'highpass', bus: 'music' });
     i++;
   }, ms);
 }
-export function stopMusic() { clearInterval(music); music = null; }
+export function stopMusic() { clearInterval(music); music = null; if (danceTrack) { try { danceTrack.pause(); } catch {} danceTrack = null; } }
 
 // A quiet thinking-music bed for phases where people are typing, drawing or deciding.
 // 'hurry' is the same tune, faster and brighter, for the last ten seconds.

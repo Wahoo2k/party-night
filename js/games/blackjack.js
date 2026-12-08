@@ -3,7 +3,7 @@ import { esc } from '../ui.js';
 import { makeStd, face, RANKS } from './cards.js';
 import { LINES, deal as dealLine, nth, winnerLine, winnerSay } from './say.js';
 
-export const REV = '2026-12-08';   // the phone reads new view fields (what to do now, results)
+export const REV = '2026-12-08b';   // players who are done can back a neighbour's hand (C089)
 
 export const meta = {
   id: 'blackjack',
@@ -16,6 +16,9 @@ export const meta = {
 export const HANDS = 6;
 export const START = 100;
 export const BETS = [5, 10, 25, 50];
+// Back a neighbour (C089, 8 Dec): once your hand is done, put BACK chips on the seat beside you. You win or lose
+// with their hand (a blackjack pays one and a half), so nobody sits and waits for the slow hitters.
+export const BACK = 5;
 export const TIMES = { bet: 20000, play: 30000, dealer: 1100, results: 6500 };
 
 export function total(cards) {
@@ -31,17 +34,24 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'blackjack', nHands: opts?.short ? 4 : HANDS,   // Short (6 Dec): four hands
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     chips: Object.fromEntries(players.map(p => [p.pid, START])),
-    hand: 0, round: 0, phase: 'bet', deck: makeStd(rnd, 2), bets: {}, hands: {}, done: {}, dealer: [], results: null,
+    hand: 0, round: 0, phase: 'bet', deck: makeStd(rnd, 2), bets: {}, backs: {}, hands: {}, done: {}, dealer: [], results: null,
     deadline: Date.now() + TIMES.bet, eventId: 0, last: null,
   };
 }
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
+// The seats either side of you (one at two players, none alone).
+export function neighbours(s, pid) {
+  const n = s.players.length, i = s.players.findIndex(p => p.pid === pid);
+  if (n < 2 || i < 0) return [];
+  return [...new Set([s.players[(i + n - 1) % n].pid, s.players[(i + 1) % n].pid])].filter(q => q !== pid);
+}
+const canBack = (s, pid) => s.phase === 'play' && !!s.done[pid] && !s.backs?.[pid] && s.chips[pid] - (s.bets[pid] || 0) >= BACK && neighbours(s, pid).length > 0;
 function draw(s, rnd) { if (s.deck.length < 15) s.deck = makeStd(rnd, 2); return s.deck.pop(); }
 
 function deal(s, now, rnd) {
   s.players.forEach(p => { if (!s.bets[p.pid]) s.bets[p.pid] = Math.min(10, s.chips[p.pid]); });
-  s.hands = {}; s.done = {};
+  s.hands = {}; s.done = {}; s.backs = {};
   s.players.forEach(p => (s.hands[p.pid] = [draw(s, rnd)]));
   s.dealer = [draw(s, rnd)];
   s.players.forEach(p => s.hands[p.pid].push(draw(s, rnd)));
@@ -68,6 +78,13 @@ function settle(s, now) {
     s.chips[p.pid] += delta;
     return { pid: p.pid, name: p.name, out, delta, t };
   });
+  // Backers win or lose with the hand they backed.
+  s.results.forEach(r => {
+    const b = s.backs?.[r.pid]; if (!b) return;
+    const o = s.results.find(x => x.pid === b);
+    r.back = { name: nameOf(s, b), delta: o.out === 'Blackjack!' ? Math.ceil(BACK * 1.5) : Math.sign(o.delta) * BACK };
+    s.chips[r.pid] += r.back.delta;
+  });
   s.phase = 'results'; s.round++;
   s.deadline = now + TIMES.results + Math.max(0, s.players.length - 3) * 1100;   // the seats settle one at a time (review 7 Dec)
 }
@@ -76,7 +93,7 @@ function nextHand(s, now) {
   s.hand++;
   if (s.hand >= (s.nHands || HANDS)) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
   s.players.forEach(p => { if (s.chips[p.pid] <= 0) s.chips[p.pid] = 25; });   // the house spots you a few chips
-  s.bets = {}; s.results = null; s.dealer = []; s.hands = {};
+  s.bets = {}; s.backs = {}; s.results = null; s.dealer = []; s.hands = {};
   s.phase = 'bet'; s.round++;
   s.deadline = now + TIMES.bet;
 }
@@ -87,6 +104,8 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'bet' && a.type === 'bet' && (BETS.includes(a.amount) || (a.amount > 0 && a.amount === s.chips[pid]))) {
     s.bets[pid] = Math.min(a.amount, s.chips[pid]);
     if (s.players.every(p => s.bets[p.pid])) deal(s, now, rnd);
+  } else if (s.phase === 'play' && a.type === 'back') {
+    if (canBack(s, pid) && neighbours(s, pid).includes(a.target)) (s.backs ||= {})[pid] = a.target;
   } else if (s.phase === 'play' && !s.done[pid]) {
     const h = s.hands[pid];
     if (a.type === 'hit') { h.push(draw(s, rnd)); if (total(h).t > 21) s.done[pid] = 'bust'; else if (total(h).t === 21) s.done[pid] = 'stand'; }
@@ -147,6 +166,7 @@ export function cue(s) {
 export function cueEvent(s) { return s.phase === 'dealer' && s.eventId ? { id: s.eventId, sound: 'tick', say: '' } : null; }
 
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'play' && v.canBack && rnd() < 0.5) return { type: 'back', target: v.neighbours[Math.floor(rnd() * v.neighbours.length)].pid };
   if (v.phase === 'bet' && !v.bet) return { type: 'bet', amount: BETS[Math.floor(rnd() * 3)] };
   if (v.phase === 'play' && !v.done) { if (v.total === 11 && v.cards.length === 2 && rnd() < 0.6 && v.canDouble) return { type: 'double' }; return { type: v.total < 17 ? 'hit' : 'stand' }; }
   return null;
@@ -158,7 +178,7 @@ export function tvView(s, now = Date.now()) {
   return {
     phase: s.phase, hand: s.hand + 1, hands: s.nHands || HANDS, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     dealer: s.dealer.map((c, i) => (hide && i === 1 ? null : c)), dealerTotal: hide ? null : s.dealer.length ? total(s.dealer).t : null,
-    seats: s.players.map(p => ({ name: p.name, chips: s.chips[p.pid], bet: s.bets[p.pid] || 0, cards: s.hands[p.pid] || [], t: s.hands[p.pid] ? total(s.hands[p.pid]).t : null, done: s.done[p.pid] || null, res: s.results?.find(r => r.pid === p.pid) || null })),
+    seats: s.players.map(p => ({ name: p.name, chips: s.chips[p.pid], bet: s.bets[p.pid] || 0, backs: s.backs?.[p.pid] ? nameOf(s, s.backs[p.pid]) : null, cards: s.hands[p.pid] || [], t: s.hands[p.pid] ? total(s.hands[p.pid]).t : null, done: s.done[p.pid] || null, res: s.results?.find(r => r.pid === p.pid) || null })),
     scores: ranking(s), solo: s.phase === 'over' && solo(s) ? s.chips[s.players[0].pid] - START : null,
   };
 }
@@ -166,7 +186,8 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (s.chips[pid] === undefined) return { phase: 'spectate' };
   const h = s.hands[pid] || [];
-  const v = { phase: s.phase, round: s.round, chips: s.chips[pid], bet: s.bets[pid] || 0, cards: h, total: h.length ? total(h).t : 0, done: s.done[pid] || null, canDouble: h.length === 2 && s.chips[pid] >= (s.bets[pid] || 0) * 2, up: s.dealer[0] || null };
+  const v = { phase: s.phase, round: s.round, chips: s.chips[pid], bet: s.bets[pid] || 0, cards: h, total: h.length ? total(h).t : 0, done: s.done[pid] || null, canDouble: h.length === 2 && s.chips[pid] >= (s.bets[pid] || 0) * 2, up: s.dealer[0] || null,
+    canBack: canBack(s, pid), neighbours: neighbours(s, pid).map(q => ({ pid: q, name: nameOf(s, q), t: s.hands[q] ? total(s.hands[q]).t : 0 })), backing: s.backs?.[pid] ? nameOf(s, s.backs[pid]) : null };
   // The result says why: the dealer's cards next to yours (review 7 Dec: "Lose -10" or "Push" told a remote player nothing).
   if (s.phase === 'results') { v.res = s.results.find(r => r.pid === pid); v.dealer = s.dealer; v.dealerTotal = total(s.dealer).t; }
   if (s.phase === 'over') { v.place = ranking(s).filter(x => x.chips > s.chips[pid]).length + 1; if (solo(s)) v.solo = s.chips[pid] - START; }
@@ -190,9 +211,11 @@ export function renderTV(v, el) {
   // each with a stamp and its chips rising off it (shared gainFx).
   const seat = (p, i) => {
     const r = p.res, st = r && STAMP[r.out], on = v.phase === 'play' && !p.done;
-    const beat = r ? ` data-beat="${i + 1}" data-beat-class="settled ${st[1]}"${r.delta ? ` data-gain="${signed(r.delta)}" data-gain-key="bj${v.hand}-${i}"${r.out === 'Blackjack!' ? ' data-gain-tone="gold"' : ''}` : ''}` : '';
-    const was = r ? p.chips - r.delta : p.chips;
-    return `<div class="bjseat ${on ? 'on' : ''}"${beat}><b>${esc(p.name)}</b><div class="pcrow small">${p.cards.map(c => face(c)).join('')}</div><span class="bjt">${p.t !== null ? p.t : ''}${p.done ? ` · ${DONE[p.done]}` : on ? ' · …' : ''}</span>${r ? `<em class="bjstamp">${st[0]}</em>` : ''}<small class="pre">${p.bet ? `Bet ${p.bet}` : 'Betting…'} · ${was} chips</small>${r ? `<small class="post">${r.delta ? signed(r.delta) : `Tie · keeps ${p.bet}`} · ${p.chips} chips</small>` : ''}</div>`;
+    const all = r ? r.delta + (r.back?.delta || 0) : 0;
+    const beat = r ? ` data-beat="${i + 1}" data-beat-class="settled ${st[1]}"${all ? ` data-gain="${signed(all)}" data-gain-key="bj${v.hand}-${i}"${r.out === 'Blackjack!' ? ' data-gain-tone="gold"' : ''}` : ''}` : '';
+    const was = r ? p.chips - all : p.chips;
+    const backTxt = r?.back ? ` · ${signed(r.back.delta)} on ${esc(r.back.name)}` : p.backs ? ` · 🤝 ${esc(p.backs)}` : '';
+    return `<div class="bjseat ${on ? 'on' : ''}"${beat}><b>${esc(p.name)}</b><div class="pcrow small">${p.cards.map(c => face(c)).join('')}</div><span class="bjt">${p.t !== null ? p.t : ''}${p.done ? ` · ${DONE[p.done]}` : on ? ' · …' : ''}</span>${r ? `<em class="bjstamp">${st[0]}</em>` : ''}<small class="pre">${p.bet ? `Bet ${p.bet}` : 'Betting…'} · ${was} chips${r ? '' : backTxt}</small>${r ? `<small class="post">${r.delta ? signed(r.delta) : `Tie · keeps ${p.bet}`}${backTxt} · ${p.chips} chips</small>` : ''}</div>`;
   };
   const seats = `<div class="bjseats ${many ? 'many' : ''}" style="--cols:${many ? Math.ceil(n / 2) : n}">${v.seats.map(seat).join('')}</div>`;
   const status = v.phase === 'bet' ? `<p class="say center">Place your bets on your phone <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Deal now</button>` : v.phase === 'play' ? `<p class="say center">Hit or stand on your phone <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Everyone stands</button>` : v.phase === 'results' ? '<button class="btn" data-host="next">Next hand</button>' : '';
@@ -212,6 +235,7 @@ function why(v) {
 // buttons made the screen scroll at 375×667 when Double down was offered).
 export function phoneHelp(v) {
   if (v.phase === 'play' && !v.done && v.cards?.length) return { now: `Hit takes another card. Stand keeps ${v.total}.` };
+  if (v.phase === 'play' && v.canBack) return { now: `Back a neighbour: win or lose ${BACK} with their hand.` };
   return null;
 }
 export function renderPhone(v, el, send) {
@@ -222,12 +246,14 @@ export function renderPhone(v, el, send) {
     // Dealer and you side by side (it scrolled at 375×667 once a third card came, stacked one above the other).
     h += `<div class="bjvs play"><div><p class="muted">Dealer shows</p><div class="pcrow small">${face(v.up)}${face(null)}</div></div><div><p class="muted">You · bet ${v.bet}</p><div class="pcrow">${v.cards.map(c => face(c)).join('')}</div></div></div><h2>${v.total}${v.total > 21 ? ' · Bust!' : v.done === 'bj' ? ' · Blackjack!' : ''}</h2>`;
     if (v.phase === 'play' && !v.done) h += `<div class="bjbtns"><button class="btn" data-a="hit">Hit</button><button class="btn ghost" data-a="stand">Stand</button>${v.canDouble ? '<button class="btn ghost" data-a="double">Double down</button>' : ''}</div>`;
-    else h += '<p class="say">Watch the dealer on the TV…</p>';
+    else if (v.phase === 'play' && v.canBack) h += `<p class="say">Back a neighbour? Win or lose ${BACK} with their hand.</p><div class="bjbtns">${v.neighbours.map(n => `<button class="btn ghost" data-back="${esc(n.pid)}">🤝 ${esc(n.name)}${n.t ? ` · ${n.t}` : ''}</button>`).join('')}</div>`;
+    else h += `<p class="say">${v.backing ? `🤝 You're backing ${esc(v.backing)}. ` : ''}Watch the dealer on the TV…</p>`;
   } else if (v.phase === 'results') {
     const r = v.res;
-    h += `<h2 class="${r.delta > 0 ? 'win' : r.delta < 0 ? 'lose' : ''}">${r.out === 'Push' ? 'Tie' : esc(r.out)} ${r.delta ? signed(r.delta) : ''}</h2><p class="say">${esc(why(v))}</p><div class="bjvs"><div><p class="muted">Dealer · ${v.dealerTotal}</p><div class="pcrow small">${v.dealer.map(c => face(c)).join('')}</div></div><div><p class="muted">You · ${r.t}</p><div class="pcrow small">${v.cards.map(c => face(c)).join('')}</div></div></div>`;
+    h += `<h2 class="${r.delta > 0 ? 'win' : r.delta < 0 ? 'lose' : ''}">${r.out === 'Push' ? 'Tie' : esc(r.out)} ${r.delta ? signed(r.delta) : ''}</h2><p class="say">${esc(why(v))}${r.back ? ` Backing ${esc(r.back.name)}: ${signed(r.back.delta)}.` : ''}</p><div class="bjvs"><div><p class="muted">Dealer · ${v.dealerTotal}</p><div class="pcrow small">${v.dealer.map(c => face(c)).join('')}</div></div><div><p class="muted">You · ${r.t}</p><div class="pcrow small">${v.cards.map(c => face(c)).join('')}</div></div></div>`;
   } else if (v.phase === 'over') h += v.solo !== undefined ? `<h2 class="${v.solo > 0 ? 'win' : ''}">${esc(houseLine(v.solo))}</h2><p class="say">You started with ${START} chips.</p>` : `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won the table!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-bet]').forEach(b => (b.onclick = () => send({ type: 'bet', amount: Number(b.dataset.bet) })));
+  el.querySelectorAll('[data-back]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-back]').forEach(x => (x.disabled = true)); send({ type: 'back', target: b.dataset.back }); }));
   el.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-a]').forEach(x => (x.disabled = true)); send({ type: b.dataset.a }); }));
 }

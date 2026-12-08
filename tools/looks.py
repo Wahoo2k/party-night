@@ -48,6 +48,10 @@ for g in GAMES:
     # covers are game boxes now; the painting behind the game is art/<id>-art.jpg. A game with no painting (lettered box
     # only) keeps its family's backdrop and takes just the colors.
     pat = ';--pat:%s,url(../art/%s-art.jpg) center/cover' % (wash, g) if os.path.exists('art/%s-art.jpg' % g) else ''
+    # A backdrop drawn in code in the box's own colours (art/<id>-bg.svg, Color Fetch 8 Dec) wins over the painting and
+    # takes only a light wash, so the box's navy and swatches stay as drawn.
+    if os.path.exists('art/%s-bg.svg' % g):
+        pat = ';--pat:linear-gradient(%s,#0000 38%%,%s),url(../art/%s-bg.svg) center/cover' % (hexa(p, 60, 10, '66'), hexa(p, 60, 8, '99'), g)
     out.append('body[data-game=%s]:not(.phone),.pvbox[data-game=%s]{%s%s}' % (g, g, vars_, pat))
     out.append('.pvstage[data-game=%s],body.phone[data-g=%s]{%s}' % (g, g, vars_))
     out.append('.tcard.tg-%s h2{color:%s}.ceremony[data-game=%s] h2,.standings[data-game=%s] h2{color:%s}' % (g, hexa(s, 92, 76, ''), g, g, hexa(s, 92, 76, '')))

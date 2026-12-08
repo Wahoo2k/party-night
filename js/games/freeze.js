@@ -4,6 +4,10 @@ import { esc } from '../ui.js';
 import { slowmoHtml } from '../reveal.js';
 import { line, winnerLine, topNames } from './say.js';
 
+// The phone shows one identical button all game (C091, 8 Dec): the same screen while the music plays and after it
+// stops, so the phone never tells you to freeze. Only the TV's music does.
+export const REV = '2026-12-08';
+
 export const meta = {
   id: 'freeze',
   name: 'Freeze Dance',
@@ -16,7 +20,9 @@ export const meta = {
 export const ROUNDS = 8;
 export const TIMES = { ready: 3500, freeze: 6000, result: 5600, replay: 4400 };
 export const PTS = [3, 2, 1];   // first, second and third to freeze; everyone else who froze in time gets 1
-const DANCES = ['💃', '🕺', '🐸', '🐙', '🤖', '🦖', '🐧', '🦩'];
+// The room's own characters dance on the TV and freeze when the music stops (C092). Ten at most move at once (DESIGN
+// rule 20: not many infinite animations); the rest show as a count.
+const FLOOR = 10;
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'freeze', players: players.map(p => ({ pid: p.pid, name: p.name })), r: 0, rounds: opts.short ? 5 : ROUNDS, round: 0, scores: {}, taps: [], early: [], seed: Math.floor(rnd() * 1000) };
@@ -68,14 +74,17 @@ export function cue(s) {
   return null;
 }
 export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.eventId, sound: 'tick', say: `${['Oops! Too early!', 'Not yet! The music is still playing!', 'Too soon!'][s.early.length % 3]} ${nameOf(s, s.early[s.early.length - 1])}!` } : null; }
-export function botAct(v, rnd = Math.random) { if (v.phase === 'freeze' && !v.tapped && !v.early && rnd() < 0.4) return { type: 'tap' }; if (v.phase === 'dance' && !v.early && rnd() < 0.01) return { type: 'tap' }; return null; }
+// Bots listen for the stop (v.stop); a person's phone draws the same button either way.
+export function botAct(v, rnd = Math.random) { if (v.phase === 'move' && v.stop && !v.tapped && !v.early && rnd() < 0.4) return { type: 'tap' }; if (v.phase === 'move' && !v.stop && !v.early && rnd() < 0.01) return { type: 'tap' }; return null; }
 
 export function tvView(s) {
-  return { phase: s.phase, r: s.r + 1, of: s.rounds, seed: s.seed + s.r, taps: s.taps.map(p => nameOf(s, p)), times: s.taps.map(p => s.tapMs?.[p] ?? null), early: s.early.map(p => nameOf(s, p)), close: close(s), scores: ranking(s) };
+  return { phase: s.phase, r: s.r + 1, of: s.rounds, seed: s.seed + s.r, dancers: s.players.map(p => p.name), taps: s.taps.map(p => nameOf(s, p)), times: s.taps.map(p => s.tapMs?.[p] ?? null), early: s.early.map(p => nameOf(s, p)), close: close(s), scores: ranking(s) };
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
-  const v = { phase: s.phase, round: s.round, score: s.scores[pid], tapped: s.taps.includes(pid), place: s.taps.indexOf(pid) + 1, early: s.early.includes(pid), final: 0 };
+  // Dance and freeze are one step on the phone ('move', same round number), so nothing on it changes when the music stops.
+  const move = s.phase === 'dance' || s.phase === 'freeze';
+  const v = { phase: move ? 'move' : s.phase, round: s.r, stop: s.phase === 'freeze', score: s.scores[pid], tapped: s.taps.includes(pid), place: s.taps.indexOf(pid) + 1, early: s.early.includes(pid), final: 0 };
   if (s.phase === 'result') v.pts = v.tapped ? PTS[v.place - 1] || 1 : 0;
   if (s.phase === 'over') { const k = ranking(s); v.final = k.findIndex(x => x.pid === pid) + 1; if (v.final > 1 && k[v.final - 1].score === k[0].score) v.final = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
   return v;
@@ -83,8 +92,7 @@ export function phoneView(s, pid) {
 // The line at the top of the phone (DESIGN rule 13): during the music the button is there but must not be tapped.
 export function phoneHelp(v) {
   if (v.phase === 'ready') return { wait: true, calm: true, now: 'Get ready to dance!' };
-  if (v.phase === 'dance') return v.early ? { wait: true, now: 'Too early! Sit this one out.' } : { wait: true, calm: true, now: "Dance! Don't tap yet." };
-  if (v.phase === 'freeze') return v.early || v.tapped ? { wait: true } : null;
+  if (v.phase === 'move') return v.early ? { wait: true, now: 'Too early! Sit this one out.' } : v.tapped ? { wait: true } : { now: 'Dance! Tap the moment the music stops.' };
   return null;
 }
 
@@ -93,9 +101,12 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Stars</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${Math.min(v.r, v.of)} of ${v.of}</p>`;
   if (v.phase === 'ready') h += '<div class="huntbig ready">🎵<b>Get ready…</b></div>';
-  if (v.phase === 'dance') h += `<div class="dancefloor">${DANCES.map((d, i) => `<span style="animation-delay:${i * 0.12}s">${d}</span>`).join('')}</div><h2 class="center">DANCE! 🎶</h2>${v.early.length ? `<p class="lose center">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
+  // The room's characters bop on the floor while the music plays and stop dead, frosted, at FREEZE (C092). Someone who
+  // tapped early sits down. The same floor both times, so only the motion changes.
+  const floor = () => { const on = v.dancers.slice(0, FLOOR); return `<div class="fzfloor ${v.phase === 'freeze' ? 'frozen' : 'bop'}">${on.map((n, i) => `<i class="fzdancer sfmini ${v.early.includes(n) ? 'out' : ''} ${v.taps.includes(n) ? 'held' : ''}" data-face="${esc(n)}" style="--d:${((i * 37) % 10) * 0.05}s;--k:${i}"></i>`).join('')}${v.dancers.length > FLOOR ? `<small>+${v.dancers.length - FLOOR}</small>` : ''}</div>`; };
+  if (v.phase === 'dance') h += `${floor()}<h2 class="center">DANCE! 🎶</h2>${v.early.length ? `<p class="lose center">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
   // Who has frozen shows as ticks on the score chips (js/tv.js decorate), not a list that grows in the middle.
-  if (v.phase === 'freeze') h += `<div class="huntbig freezebig">🧊<b>FREEZE!</b></div>${v.taps.length ? `<div class="roster">${v.taps.map(n => `<span class="chip">✓ ${esc(n)}</span>`).join('')}</div>` : ''}`;
+  if (v.phase === 'freeze') h += `${floor()}<h2 class="center fzcall">🧊 FREEZE!</h2>`;
   if (v.phase === 'result') h += resultHtml(v);
   // The shared end screen draws the podium; this is what sits under it.
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -116,8 +127,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>💃 Dance along!</h2><p class="say">You are watching this game. Freeze when the music stops!</p>'; return; }
   let h = `<p class="kidscore">⭐ ${v.score}</p>`;
   if (v.phase === 'ready') h += '<div class="huntbig ready">👀<b>Look at the TV!</b></div>';
-  else if (v.phase === 'dance') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : '<div class="huntbig dancing">💃<b>Dance!</b></div><button class="kidbtn wait" data-tap>Wait for it…</button>';
-  else if (v.phase === 'freeze') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>Frozen!</b></div>` : '<button class="kidbtn freeze" data-tap>🧊 FREEZE!</button>';
+  else if (v.phase === 'move') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>Frozen!</b></div>` : '<p class="say center">Listen to the TV. When the music stops, tap!</p><button class="kidbtn fzone" data-tap>🧊 FREEZE!</button>';
   else if (v.phase === 'result') h += v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>+${v.pts}</b></div>` : v.early ? '<div class="huntbig">😅<b>Too early this time</b></div>' : '<div class="huntbig">🐢<b>Too slow this time</b></div>';
   else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great dancing!'}</h2>${v.final === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h;

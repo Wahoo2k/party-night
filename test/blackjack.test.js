@@ -17,5 +17,17 @@ for (let g = 0; g < 1000; g++) {
   }
   if (s.phase !== 'over') fails++;
 }
+// C089: a player who is done backs a neighbour and wins or loses with them
+{ const s = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }]);
+  ['a', 'b', 'c'].forEach(p => G.act(s, p, { type: 'bet', amount: 10 }));
+  if (s.phase === 'play') {
+    s.done.a = s.done.a || 'stand';
+    assert.equal(G.phoneView(s, 'a').canBack, true); assert.deepEqual(G.neighbours(s, 'a').sort(), ['b', 'c']);
+    G.act(s, 'a', { type: 'back', target: 'b' }); assert.equal(s.backs.a, 'b'); assert.equal(G.phoneView(s, 'a').canBack, false);
+    let t = Date.now(); G.hostAct(s, 'next', t); let g = 0; while (s.phase === 'dealer' && g++ < 20) G.hostAct(s, 'next', t);
+    const ra = s.results.find(r => r.pid === 'a'), rb = s.results.find(r => r.pid === 'b');
+    assert.equal(ra.back.name, 'B'); assert.equal(Math.sign(ra.back.delta), Math.sign(rb.delta));
+    assert.equal(s.chips.a, 100 + ra.delta + ra.back.delta); } }
+assert.deepEqual(G.neighbours(G.setup([{ pid: 'a', name: 'A' }]), 'a'), []);
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);

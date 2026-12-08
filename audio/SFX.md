@@ -36,6 +36,12 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 ## Game-specific effects
 | Name | Uses | What it is for | Prompt to generate |
 |---|---|---|---|
+| pp-frog | 1 | Pattern Parrot: the frog pad | One short friendly frog croak, "ribbit", clean and close, under 0.4 seconds, no music |
+| pp-duck | 1 | Pattern Parrot: the duck pad | One short duck quack, bright and clear, under 0.4 seconds, no music |
+| pp-owl | 1 | Pattern Parrot: the owl pad | A soft two-note owl hoot, "hoo-hoo", warm, under 0.45 seconds, no music |
+| pp-cow | 1 | Pattern Parrot: the cow pad | One short low cow moo, friendly, under 0.45 seconds, no music |
+| pp-pig | 1 | Pattern Parrot: the pig pad | One short pig oink, cheerful, under 0.4 seconds, no music |
+| pp-cat | 1 | Pattern Parrot: the cat pad | One short cat meow, sweet and clear, under 0.4 seconds, no music |
 | gavel | 1 | Going Once: a lot is sold | A wooden auction gavel banging twice on a block, sharp and dry, 1 second |
 | coins | 2 | Gold Rush: gold found | A handful of gold coins pouring and jingling into a pile, bright, 1.5 seconds |
 | chest | 1 | Gold Rush: chests appear | A heavy wooden treasure chest lid creaking open with a soft magical shimmer, 2 seconds |
@@ -249,6 +255,9 @@ Nothing here is synthesized except the two thinking beds and the night ambience;
 
 | File name | When it plays | Prompt to generate |
 |---|---|---|
+| music-dance | Freeze Dance: while the room dances, looping; cut dead when the music stops (Tom, 8 Dec: one of three tracks) | Bouncy family dance-party pop, funky bass, hand claps, four-on-the-floor kick and a bright synth hook, 120 bpm, steady groove with no breaks, stops or quiet bars (a pause would look like the freeze), no voice, 60 seconds, seamless loop |
+| music-dance-2 | Freeze Dance: a second track, so rounds don't repeat one song | Playful disco-funk, wah guitar, slap bass, cowbell, strings stabs and claps, 116 bpm, steady groove with no breaks, stops or quiet bars, no voice, 60 seconds, seamless loop |
+| music-dance-3 | Freeze Dance: a third track | Cheerful brass-band party groove, sousaphone bass, snare and tom drumline, trumpets and a bright riff, 124 bpm, steady groove with no breaks, stops or quiet bars, no voice, 60 seconds, seamless loop |
 | music-lobby | Game list and join screen, looping | Upbeat playful party lobby music, ukulele, hand claps, light synth bass, cheerful and a bit cheeky, 90 seconds, seamless loop |
 | bed-think | While a timer runs, looping | Light quiz-show thinking music, pizzicato strings and soft marimba, 100 bpm, 30 seconds, seamless loop |
 | bed-think-comic | While a timer runs in comic-style games, looping | Bouncy cartoon caper music, pizzicato strings, wah-muted trumpet, bongos and a tuba bass line, cheeky and light, 105 bpm. Background music for people talking and thinking over it: steady, no big build, no intro or outro, starts and ends on the same groove, 75 seconds, seamless loop |

@@ -27,7 +27,8 @@ export const TWISTS = {
 const PLAN = [['plain', 5, 8], ['plain', 9, 13], ['decoy', 8, 12], ['blind', 6, 10], ['decoy', 12, 17], ['plain', 15, 20]];
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const plan = opts.short ? [PLAN[0], PLAN[2], PLAN[3], PLAN[5]] : PLAN;
+  // Short by default on the Quick shelf (C090, 8 Dec): four rounds; Long plays all six.
+  const plan = opts.long ? PLAN : [PLAN[0], PLAN[2], PLAN[3], PLAN[5]];
   const s = {
     game: 'clock', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
