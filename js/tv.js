@@ -231,7 +231,7 @@ const lowWins = () => !!game().meta.lowWins;
 // Games that end on their own result with no podium, no places and no single winner: Imposter, and Clue Crew, where
 // the whole room is one team (meta.ownEnd; Tom, 6 Dec: it crowned one player after saying "All on one team").
 const ownEnd = () => host.gameId === 'imposter' || !!game().meta.ownEnd;
-// Games that end on the team podium: the team games, and Crowd Says, which plays in two teams without the team-picking
+// Games that end on the team podium: the team games, and Crowd Pleaser, which plays in two teams without the team-picking
 // step (meta.teamEnd; play-through, 5 Dec: it ended on a bare "Game Over" with no podium or final results).
 const teamEnd = () => !!game().meta.teams || !!game().meta.teamEnd;
 const ahead = (a, b) => (lowWins() ? a < b : a > b);   // is score a better than score b?
@@ -415,7 +415,7 @@ function openVote() {
 }
 function voteTally() { const t = {}; for (const id of Object.values(nextVote?.votes || {})) t[id] = (t[id] || 0) + 1; return t; }
 // Waiting-room survey (Tom, 30 Nov): while people wait in the lobby, each phone gets broad survey questions from Crowd
-// Says' bank, one at a time (skip any). Answers stay on this TV for the night, with no names, and Crowd Says plays the
+// Says' bank, one at a time (skip any). Answers stay on this TV for the night, with no names, and Crowd Pleaser plays the
 // questions the room answered first and shows "Your room said…". Sending them to our server to build boards over time
 // is off (SURVEY_SEND) until the privacy page says so.
 const SURVEY_SEND = false, SURVEY_MAX = 6;
@@ -3107,7 +3107,7 @@ setInterval(holdBar, 1000);
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling', 'bingo'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
   hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
-  mystery: ['act'], crowd: ['faceoff', 'play', 'steal'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
+  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
 const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
 // The time left on the phones too (Tom, 1 Dec: carried over from Hue Knew? to every game where people are answering

@@ -161,12 +161,12 @@
 },
 "crowd": {
 "small": "CROWD",
-"big": "SAYS",
-"tag": "Name what most people said.",
+"big": "PLEASER",
+"tag": "Guess what most people said.",
 "art": "../art/crowd-box.jpg",
-"spine": "#1d47b8",
-"top": "#557ce6",
-"accent": "#FFC83D",
+"spine": "#1d8f84",
+"top": "#ff8a6e",
+"accent": "#2EC4B6",
 "motif": ""
 },
 "dares": {
@@ -535,9 +535,9 @@
 "big": "IT UP",
 "tag": "Send the light, call a letter, crack it.",
 "art": "../art/spin-box.jpg",
-"spine": "#b84e1d",
-"top": "#e68355",
-"accent": "#FFC83D",
+"spine": "#8a1d5c",
+"top": "#ff5fb2",
+"accent": "#2EC4FF",
 "motif": ""
 },
 "split": {

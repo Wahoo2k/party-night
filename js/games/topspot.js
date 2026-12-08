@@ -1,4 +1,4 @@
-// Top Spot: a survey game where everybody plays at once. The TV asks a survey question ("Name a pizza topping").
+// Top Spot: a popular-answers game where everybody plays at once. The TV starts a sentence ("The best pizza topping is…").
 // Three kinds of round: Top Spot (one guess: aim for the most popular answer), Deep Cut (one guess: find an answer
 // that is on the board but that hardly anyone says) and Sweep (a race to find as many answers as you can).
 // The lists are our own best judgment of what most people would say, not a real poll.

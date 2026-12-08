@@ -9,13 +9,14 @@ for (const q of QUESTIONS) {
 const beach = QUESTIONS[0].a;
 assert.equal(G.match('a beach towel', beach), 0); assert.equal(G.match('sun screen', beach), 1); assert.equal(G.match('towl', beach), 0); assert.equal(G.match('car', beach), -1);
 let fails = 0, prev = null, wins = [0, 0, 0];
+const shuffleIn = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 for (let g = 0; g < 2000; g++) {
   const n = 2 + (g % 12);
   const players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
   const s = G.setup(players, Math.random, prev);
   let t = Date.now(), guard = 0;
   while (s.phase !== 'over' && guard++ < 3000) {
-    for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
+    shuffleIn(players).forEach((p, k) => { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t + k); });
     t += 2000; G.tick(s, t);
   }
   if (s.phase !== 'over') { fails++; console.log('stuck', s.phase); }
@@ -25,5 +26,37 @@ for (let g = 0; g < 2000; g++) {
 const s = G.setup([{ pid: 'tom', name: 'Tom' }, { pid: 'bot-1', name: 'B' }]);
 assert.equal(G.phoneView(s, 'tom')._a, undefined);
 assert.ok(!JSON.stringify(G.tvView(s).board).includes('Towel') || s.qs[0] !== 0);
+// The opener: everyone answers; each team's best answer goes up; the better one takes the board.
+{
+  const pl = ['a', 'b', 'c', 'd'].map(pid => ({ pid, name: pid }));
+  const o = G.setup(pl, () => 0.5); o.qs[0] = 0; o.teamOf = { a: 0, b: 0, c: 1, d: 1 };
+  assert.equal(o.phase, 'open');
+  G.act(o, 'a', { type: 'answer', text: 'chair' }, 1); G.act(o, 'c', { type: 'answer', text: 'sunscreen' }, 2);
+  G.act(o, 'b', { type: 'answer', text: 'llama' }, 3); assert.equal(o.phase, 'open');
+  G.act(o, 'd', { type: 'answer', text: 'umbrella' }, 4);
+  assert.equal(o.phase, 'play'); assert.equal(o.control, 1); assert.deepEqual(o.revealed.sort(), [1, 4]);
+  assert.deepEqual(o.foundBy, { 1: 1, 4: 0 });
+  // Two misses and team 0 scrambles: several answers each, every find theirs.
+  const g1 = G.phoneView(o, 'c').canAnswer ? 'c' : 'd';
+  G.act(o, g1, { type: 'answer', text: 'pickles' }, 5);
+  const g2 = ['c', 'd'].find(p => G.phoneView(o, p).canAnswer);
+  G.act(o, g2, { type: 'answer', text: 'socks' }, 6);
+  assert.equal(o.phase, 'scramble'); assert.ok(G.phoneView(o, 'a').canAnswer); assert.ok(!G.phoneView(o, 'c').canAnswer);
+  G.act(o, 'a', { type: 'answer', text: 'towel' }, 7); G.act(o, 'a', { type: 'answer', text: 'cooler' }, 8); G.act(o, 'b', { type: 'answer', text: 'nope' }, 9);
+  assert.equal(o.phase, 'scramble');
+  G.tick(o, o.deadline + 1);
+  assert.equal(o.phase, 'roundEnd');
+  const A = QUESTIONS[0].a; assert.deepEqual(o.got, [A[0][1] + A[3][1] + A[4][1], A[1][1]]); assert.equal(o.roundWinner, 0);
+  assert.deepEqual(o.teamScore, o.got);
+  // Same answer on both teams: the first to type it gets it.
+  const q = G.setup(pl, () => 0.5); q.qs[0] = 0; q.teamOf = { a: 0, b: 0, c: 1, d: 1 };
+  G.act(q, 'c', { type: 'answer', text: 'towel' }, 1); G.act(q, 'a', { type: 'answer', text: 'towel' }, 2);
+  G.act(q, 'b', { type: 'answer', text: '' }, 3); G.tick(q, q.deadline + 1);
+  assert.equal(q.control, 1); assert.deepEqual(q.revealed, [0]);
+  // Nobody matched twice: no points.
+  const z = G.setup(pl, () => 0.5); G.tick(z, z.deadline + 1); assert.equal(z.phase, 'open'); assert.equal(z.openTry, 1);
+  G.tick(z, z.deadline + 1); assert.equal(z.phase, 'roundEnd'); assert.equal(z.roundWinner, null);
+}
+assert.ok(wins[0] > 500 && wins[1] > 500, 'teams win about equally ' + wins);
 console.log('fails', fails, 'sun/moon/tie', wins);
 process.exit(fails ? 1 : 0);

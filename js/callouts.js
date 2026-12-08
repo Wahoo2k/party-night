@@ -1,4 +1,4 @@
-// Answers one at a time (Tom, 1 Dec: "show what each person guesses... one by one", first in Crowd Says and Spin &
+// Answers one at a time (Tom, 1 Dec: "show what each person guesses... one by one", first in Crowd Pleaser and Spin &
 // Solve, then the whole portfolio). A game exports callouts(v) for a reveal: a list of
 //   { who: name, text: the answer in big letters, ok: true | false | null, res: the result line, pts: points won }
 // and the TV shows each as a card in turn: the answer lands, then the result (a hit dings, a miss shakes red with the

@@ -16,7 +16,7 @@ export const INFO = {
   control: ["Control Room", 2, 8],
   copycat: ["Copy Cat", 1, 20],
   crew: ["Clue Crew", 3, 12],
-  crowd: ["Crowd Says", 2, 16],
+  crowd: ["Crowd Pleaser", 2, 16],
   dares: ["Pull It Off", 3, 20],
   dash: ["Doodle Dash", 3, 12],
   debate: ["Point Taken", 3, 16],

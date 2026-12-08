@@ -20,13 +20,14 @@ for (let i = 0; i < 300; i++) {
   if (s.phase === 'over') break;
   const f = await me.$('#cf2');
   if (f) { if (!shots[s.phase]) { await me.screenshot({ path: `test/c-${s.phase}.png` }); } await me.fill('#cg', guesses[i % guesses.length]); await me.click('#cf2 .btn'); }
-  if (!shots[s.phase] && s.phase !== 'faceoff') { await tv.waitForTimeout(800); await tv.screenshot({ path: `test/c-tv-${s.phase}.png` }); shots[s.phase] = 1; }
-  if (s.phase === 'faceoff' && !shots.faceoff) { await tv.waitForTimeout(3500); await tv.screenshot({ path: 'test/c-tv-faceoff.png' }); shots.faceoff = 1; }
+  if (!shots[s.phase] && s.phase !== 'open') { await tv.waitForTimeout(800); await tv.screenshot({ path: `test/c-tv-${s.phase}.png` }); shots[s.phase] = 1; }
+  if (s.phase === 'open' && !shots.open) { await tv.waitForTimeout(1500); await tv.screenshot({ path: 'test/c-tv-open.png' }); shots.open = 1; }
   if (s.phase === 'roundEnd') await tv.click('[data-host=next]');
   await tv.waitForTimeout(700);
 }
 await tv.waitForTimeout(3000);
 const s = await st(); console.log(s.phase, JSON.stringify(s.teamScore));
 await tv.screenshot({ path: 'test/c-tv-over.png' });
-console.log('errors', errors);
+console.log('errors', errors, 'seen', Object.keys(shots).join(' '));
 await b.close();
+process.exit(errors.length || s.phase !== 'over' || !shots.open ? 1 : 0);

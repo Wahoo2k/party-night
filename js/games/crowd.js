@@ -1,26 +1,26 @@
-// Crowd Says: two teams try to name the most popular answers. A face-off decides who plays,
-// two misses hand the other team one chance to steal. Our own name, look and phrasing. 5 Dec (Tom, to move it away
-// from the TV show it resembled): two misses instead of three, the board is a set of poll bars (a hidden bar's length
-// hints how popular it is), and a miss is a NOPE stamp on the guess card, no red X.
+// Crowd Pleaser: two teams try to name the most popular answers. Everyone opens each round at once; the team with the
+// better-ranked answer takes the board and guesses in turn. Two misses and the other team gets a Scramble: 15 seconds
+// to type as many of the answers left as they can, each one theirs. Our own name, look and phrasing (5 Dec: poll bars
+// and the NOPE stamp, two misses; 7 Dec, Tom's picks: the new name, the everyone-at-once opener, the Scramble instead
+// of a one-guess steal, our own sounds and colours, prompts as open sentences).
 import { esc } from '../ui.js';
-import { versusStage } from '../reveal.js';
 import { QUESTIONS } from './crowd-bank.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = {
   id: 'crowd',
-  name: 'Crowd Says',
+  name: 'Crowd Pleaser',
   teamEnd: true,   // two teams, so it ends on the team podium (the shell's teamEnd)
   min: 2,
   max: 16,
-  blurb: 'Two teams guess the most popular answers. Two misses and the other team can steal.',
+  blurb: 'Two teams guess the most popular answers. Two misses and the other team scrambles for the rest.',
 };
 
 const ROUNDS = 4;            // last round is worth double
-export const TIMES = { faceoff: 20000, guess: 25000, steal: 25000, roundEnd: 7000, flash: 1800 };
+export const TIMES = { open: 20000, guess: 25000, scramble: 15000, roundEnd: 7000, flash: 1800 };
 export const TEAMS = ['Team Sun', 'Team Moon'];
-export const MISSES = 2;   // misses before the other team may steal
-export const REV = '2026-12-05-bars';
+export const MISSES = 2;   // misses before the other team scrambles
+export const REV = '2026-12-07-scramble';
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(a|an|the|my|some|your|their)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -91,52 +91,54 @@ const mult = s => (s.r === s.qs.length - 1 ? 2 : 1);
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function startRound(s, now) {
-  s.phase = 'faceoff';
+  s.phase = 'open';
   s.revealed = [];
-  s.pot = 0;
+  s.foundBy = {};            // answer index -> team that found it; each team banks its own finds
   s.strikes = 0;
   s.control = null;
-  s.faceoffPair = 0;
-  s.fo = {};                 // pid -> {text, idx}
+  s.openTry = 0;
+  s.op = {};                 // pid -> {text, idx, at}: everyone's opening answer
   s.guessLog = [];
-  s.stealBy = null;
-  pickFaceoff(s);
-  s.deadline = now + TIMES.faceoff;
+  s.scr = [];                // Scramble answers: {pid, text, hit}
+  s.deadline = now + TIMES.open;
 }
 
-function pickFaceoff(s) {
-  const a = team(s, 0), b = team(s, 1);
-  const k = s.r + s.faceoffPair;
-  s.facers = [a.length ? a[k % a.length] : null, b.length ? b[k % b.length] : null].filter(Boolean);
-  s.fo = {};
-}
+const pts = (s, i) => question(s).a[i][1] * mult(s);
+const roundPts = s => [0, 1].map(t => Object.entries(s.foundBy).filter(([, k]) => k === t).reduce((n, [i]) => n + pts(s, +i), 0));
+const cleared = s => s.revealed.length === question(s).a.length;
 
-function reveal(s, idx) {
+function reveal(s, idx, t) {
   if (idx < 0 || s.revealed.includes(idx)) return false;
   s.revealed.push(idx);
-  s.pot += question(s).a[idx][1] * mult(s);
+  s.foundBy[idx] = t;
   return true;
 }
 
-function resolveFaceoff(s, now) {
-  const entries = s.facers.map(pid => ({ pid, ...(s.fo[pid] || { idx: -1, text: '' }) }));
-  s.shout = { faceoff: entries.map(e => ({ pid: e.pid, text: String(e.text || '').slice(0, 30), hit: e.idx >= 0 && !s.revealed.includes(e.idx), idx: e.idx })) };
-  entries.forEach(e => reveal(s, e.idx));
-  const hits = entries.filter(e => e.idx >= 0).sort((x, y) => x.idx - y.idx || x.at - y.at);
+// The opener: every player types one answer at once. Each team's best-ranked answer goes up on the board (a tie on the
+// same answer goes to whoever typed it first), and the team with the better one takes the board.
+function resolveOpen(s, now) {
+  const all = s.players.map(p => ({ pid: p.pid, t: s.teamOf[p.pid], ...(s.op[p.pid] || { idx: -1, text: '', at: Infinity }) }));
+  const best = [0, 1].map(t => all.filter(e => e.t === t && e.idx >= 0).sort((x, y) => x.idx - y.idx || x.at - y.at)[0] || null);
+  if (best[0] && best[1] && best[0].idx === best[1].idx) best[best[0].at <= best[1].at ? 1 : 0] = null;
+  const shown = [0, 1].map(t => best[t] || all.filter(e => e.t === t && e.text).sort((x, y) => x.at - y.at)[0] || null).filter(Boolean);
+  s.shout = { open: shown.map(e => ({ pid: e.pid, text: String(e.text || '').slice(0, 30), hit: best[e.t] === e, idx: best[e.t] === e ? e.idx : -1 })) };
+  s.guessLog = all.filter(e => e.text).map(e => ({ pid: e.pid, text: String(e.text).slice(0, 30), hit: false, open: true }));
+  const hits = best.filter(Boolean).sort((x, y) => x.idx - y.idx || x.at - y.at);
+  hits.forEach(e => reveal(s, e.idx, e.t));
   if (hits.length) {
-    s.control = s.teamOf[hits[0].pid];
-    s.foWinner = hits[0].pid;
+    s.control = hits[0].t;
+    s.openWinner = hits[0].pid;
     event(s, 'control');
-    if (s.revealed.length === question(s).a.length) return endRound(s, now, s.control);
+    if (cleared(s)) return endRound(s, now);
     s.phase = 'play';
     s.deadline = now + TIMES.guess;
     return;
   }
   event(s, 'strike');
-  s.faceoffPair++;
-  if (s.faceoffPair >= 2) return endRound(s, now, null);
-  pickFaceoff(s);
-  s.deadline = now + TIMES.faceoff;
+  s.openTry++;
+  if (s.openTry >= 2) return endRound(s, now);
+  s.op = {};
+  s.deadline = now + TIMES.open;
 }
 
 const guesser = s => { const t = team(s, s.control); return t[s.turnIdx[s.control] % t.length]; };
@@ -148,34 +150,38 @@ function guess(s, pid, text, now) {
   s.shout = { pid, text: String(text || '').slice(0, 30), hit: fresh, idx: fresh ? idx : -1 };
   s.turnIdx[s.control]++;
   if (fresh) {
-    reveal(s, idx);
+    reveal(s, idx, s.control);
     event(s, 'hit');
-    if (s.revealed.length === question(s).a.length) return endRound(s, now, s.control);
+    if (cleared(s)) return endRound(s, now);
     s.deadline = now + TIMES.guess;
   } else {
     s.strikes++;
     event(s, 'strike');
-    if (s.strikes >= MISSES) { s.phase = 'steal'; s.deadline = now + TIMES.steal; }
+    if (s.strikes >= MISSES) { s.phase = 'scramble'; s.deadline = now + TIMES.scramble; }
     else s.deadline = now + TIMES.guess;
   }
 }
 
-function steal(s, pid, text, now) {
-  const idx = match(text, question(s).a);
+// The Scramble: the other team types as many of the answers left as they can; every one they find is theirs.
+function scramble(s, pid, text, now) {
+  const idx = match(text, question(s).a), t = 1 - s.control;
   const ok = idx >= 0 && !s.revealed.includes(idx);
-  s.stealBy = pid;
-  s.stealText = String(text || '').slice(0, 30);
-  s.shout = { pid, text: s.stealText, hit: ok, idx: ok ? idx : -1, steal: true };
-  if (ok) { reveal(s, idx); event(s, 'hit'); return endRound(s, now, 1 - s.control); }
-  event(s, 'strike');
-  endRound(s, now, s.control);
+  s.scr.push({ pid, text: String(text || '').slice(0, 30), hit: ok });
+  if (!ok) return;
+  reveal(s, idx, t);
+  s.grab = { pid, idx };
+  event(s, 'grab');
+  if (cleared(s)) endRound(s, now);
 }
 
-function endRound(s, now, winner) {
-  if (winner !== null) s.teamScore[winner] += s.pot;
-  audMark(s, 'c' + s.r, winner === null ? '-' : String(winner));
+function endRound(s, now) {
+  const got = roundPts(s);
+  s.teamScore[0] += got[0]; s.teamScore[1] += got[1];
+  const winner = got[0] === got[1] ? (got[0] ? 'both' : null) : got[0] > got[1] ? 0 : 1;
+  audMark(s, 'c' + s.r, winner === null || winner === 'both' ? '-' : String(winner));
   s.roundWinner = winner;
-  s.won = winner !== null ? s.pot : 0;
+  s.got = got;
+  s.won = winner === null ? 0 : winner === 'both' ? got[0] : got[winner];
   s.revealedBeforeEnd = [...s.revealed];
   s.phase = 'roundEnd';
   s.deadline = now + TIMES.roundEnd;
@@ -188,20 +194,21 @@ function nextRound(s, now) {
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (!P(s, pid) || !a) return s;
-  if (s.phase === 'faceoff' && a.type === 'answer' && s.facers.includes(pid) && !s.fo[pid]) {
-    s.fo[pid] = { text: String(a.text || '').slice(0, 30), idx: match(a.text, question(s).a), at: now };
-    if (s.facers.every(f => s.fo[f])) resolveFaceoff(s, now);
-  } else if (s.phase === 'play' && a.type === 'answer' && pid === guesser(s)) guess(s, pid, a.text, now);
-  else if (s.phase === 'steal' && a.type === 'answer' && s.teamOf[pid] === 1 - s.control) steal(s, pid, a.text, now);
+  if (!P(s, pid) || !a || a.type !== 'answer') return s;
+  const text = String(a.text || '').trim();
+  if (s.phase === 'open' && !s.op[pid] && text) {
+    s.op[pid] = { text: text.slice(0, 30), idx: match(text, question(s).a), at: now };
+    if (s.players.every(p => s.op[p.pid])) resolveOpen(s, now);
+  } else if (s.phase === 'play' && pid === guesser(s)) guess(s, pid, text, now);
+  else if (s.phase === 'scramble' && s.teamOf[pid] === 1 - s.control && text && s.scr.filter(x => x.pid === pid).length < 20) scramble(s, pid, text, now);
   return s;
 }
 
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
-  if (s.phase === 'faceoff') resolveFaceoff(s, now);
+  if (s.phase === 'open') resolveOpen(s, now);
   else if (s.phase === 'play') guess(s, guesser(s), '', now);
-  else if (s.phase === 'steal') steal(s, null, '', now);
+  else if (s.phase === 'scramble') endRound(s, now);
   else if (s.phase === 'roundEnd') nextRound(s, now);
   return s;
 }
@@ -213,29 +220,31 @@ export function tick(s, now = Date.now()) {
 
 export function narration(s) {
   switch (s.phase) {
-    case 'faceoff': return s.faceoffPair === 0 ? `${s.r === 0 ? 'Welcome to Crowd Says! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Face-off: ${s.facers.map(p => nameOf(s, p)).join(' versus ')}.` : `Nobody matched. Next face-off: ${s.facers.map(p => nameOf(s, p)).join(' versus ')}.`;
-    case 'steal': return `${TEAMS[1 - s.control]}, put your heads together. One guess to steal the points.`;
-    case 'roundEnd': return s.roundWinner === null ? 'Nobody takes the points this round.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`;
-    case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Crowd Says!`;
+    case 'open': return s.openTry === 0 ? `${s.r === 0 ? 'Welcome! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Everyone, answer on your phone.` : 'Nobody matched. One more try, everyone.';
+    case 'scramble': return `${TEAMS[1 - s.control]}, scramble! Grab every answer you can.`;
+    case 'roundEnd': return s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`;
+    case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins the game!`;
   }
   return '';
 }
 
 export function cue(s) {
   switch (s.phase) {
-    case 'faceoff': return s.faceoffPair === 0 ? { sound: 'join', wait: 900, title: s.r === s.qs.length - 1 ? 'Final Round' : `Round ${s.r + 1}`, sub: s.r === s.qs.length - 1 ? 'Double points!' : 'Face-off!' } : { sound: 'vote', wait: 500 };
+    case 'open': return s.openTry === 0 ? { sound: 'join', wait: 900, title: s.r === s.qs.length - 1 ? 'Final Round' : `Round ${s.r + 1}`, sub: s.r === s.qs.length - 1 ? 'Double points!' : 'Everyone answers!' } : { sound: 'vote', wait: 500 };
     case 'play': return { sound: 'safe', wait: 600 };
-    case 'steal': return { sound: 'drumroll', wait: 1800, title: 'Steal!', sub: `${TEAMS[1 - s.control]} gets one guess`, tone: 'blood' };
+    case 'scramble': return { sound: 'twist', wait: 1200, title: 'Scramble!', sub: `${TEAMS[1 - s.control]}: grab what's left`, tone: 'blood' };
     case 'roundEnd': return { sound: s.roundWinner === null ? 'death' : 'win', wait: 900 };
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins!`, tone: 'dawn', fx: 'confetti' };
   }
   return null;
 }
 
+// Our own sounds (7 Dec): a right answer fills its bar and lands with a pop; a miss is the NOPE stamp.
 export function cueEvent(s) {
   if (!s.eventId) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'board-ding', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
-  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', react: 'death', say: '', delay: SHOUT_MS };
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'pop', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
+  if (s.lastEvent === 'grab') return { id: s.eventId, sound: 'pop', say: '', delay: 250 };
+  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'stamp', react: 'death', say: '', delay: SHOUT_MS };
   return null;
 }
 
@@ -252,7 +261,7 @@ export function botAct(v, rnd = Math.random) {
 function boardOf(s, all) {
   const q = question(s).a, top = Math.max(1, ...q.map(a => a[1]));
   // Every bar shows its length, the share of the top answer, even while hidden: the hint is part of the game.
-  return q.map((a, i) => ({ ...(all || s.revealed.includes(i) ? { text: a[0], pts: a[1] * mult(s), shown: s.revealed.includes(i) } : { hidden: true }), i, len: Math.round((100 * a[1]) / top) }));
+  return q.map((a, i) => ({ ...(all || s.revealed.includes(i) ? { text: a[0], pts: a[1] * mult(s), shown: s.revealed.includes(i), by: s.foundBy[i] } : { hidden: true }), i, len: Math.round((100 * a[1]) / top) }));
 }
 
 // What real players typed this round, for the survey counts (see party-survey.sql). Bots are left out.
@@ -268,28 +277,30 @@ export function tvView(s, now = Date.now()) {
     q: question(s).q,
     board: boardOf(s, s.phase === 'roundEnd' || s.phase === 'over'),
     teams: TEAMS.map((name, t) => ({ name, score: s.teamScore[t], members: team(s, t).map(p => nameOf(s, p)) })),
-    pot: s.pot, strikes: s.strikes, control: s.control,
+    got: roundPts(s), strikes: s.strikes, control: s.control,
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     eventId: s.eventId, lastEvent: s.lastEvent,
   };
   // The latest guess, shown big before the board answers it (Tom, 1 Dec: "more dramatic").
-  if (s.shout && ['hit', 'strike', 'control'].includes(s.lastEvent)) { const one = g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit, idx: g.idx }); v.shout = { id: s.eventId, list: s.shout.faceoff ? s.shout.faceoff.map(one) : [one(s.shout)], strikes: s.strikes, steal: !!s.shout.steal }; }
-  if (s.phase === 'faceoff') v.facers = s.facers.map(p => ({ name: nameOf(s, p), team: s.teamOf[p], done: !!s.fo[p] }));
+  if (s.shout && ['hit', 'strike', 'control'].includes(s.lastEvent)) { const one = g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit, idx: g.idx }); v.shout = { id: s.eventId, list: s.shout.open ? s.shout.open.map(one) : [one(s.shout)], strikes: s.strikes }; }
+  if (s.lastEvent === 'grab' && s.grab) v.grab = { id: s.eventId, idx: s.grab.idx, name: nameOf(s, s.grab.pid) };
+  if (s.phase === 'open') { v.inN = Object.keys(s.op).length; v.of = s.players.length; v.tryAgain = s.openTry > 0; }
+  if (s.phase === 'scramble') { v.scrN = s.scr.length; v.scrHits = s.scr.filter(x => x.hit).length; const last = s.guessLog[s.guessLog.length - 1]; if (last && !last.open) v.lastMiss = { name: nameOf(s, last.pid), text: last.text }; }
   if (s.phase === 'play') v.guesser = nameOf(s, guesser(s));
-  if (s.phase === 'play' || s.phase === 'steal' || s.phase === 'roundEnd') v.log = s.guessLog.slice(-4).map(g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit }));
+  if (s.phase === 'play' || s.phase === 'roundEnd') v.log = s.guessLog.slice(-4).map(g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit }));
   // "Your room said": how the people here answered this question in the waiting-room survey.
   if (s.phase === 'roundEnd' && s.room?.[s.qs[s.r]]) { const q = question(s), said = {}; for (const t of s.room[s.qs[s.r]]) { const k = match(t, q.a); const lab = k >= 0 ? q.a[k][0] : null; if (lab) said[lab] = (said[lab] || 0) + 1; } v.roomSaid = Object.entries(said).sort((a, b) => b[1] - a[1]).slice(0, 4); v.roomOf = s.room[s.qs[s.r]].length; }
-  if (s.phase === 'roundEnd') Object.assign(v, { roundWinner: s.roundWinner, won: s.won, stealText: s.stealText, stealBy: s.stealBy ? nameOf(s, s.stealBy) : null });
+  if (s.phase === 'roundEnd') Object.assign(v, { roundWinner: s.roundWinner, won: s.won, got: s.got, scrambled: s.scr.length > 0 });
   return v;
 }
 
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const t = s.teamOf[pid];
-  const v = { phase: s.phase, q: question(s).q, team: TEAMS[t], teamIdx: t, strikes: s.strikes, pot: s.pot, control: s.control, revealedText: s.revealed.map(i => question(s).a[i][0]), revealed: [...s.revealed], scores: [...s.teamScore] };
-  if (s.phase === 'faceoff') { v.facing = s.facers.includes(pid); v.done = !!s.fo[pid]; v.facers = s.facers.map(p => nameOf(s, p)); v.canAnswer = v.facing && !v.done; }
+  const v = { phase: s.phase, q: question(s).q, team: TEAMS[t], teamIdx: t, strikes: s.strikes, control: s.control, revealedText: s.revealed.map(i => question(s).a[i][0]), revealed: [...s.revealed], scores: [...s.teamScore] };
+  if (s.phase === 'open') { v.done = !!s.op[pid]; v.mine = s.op[pid]?.text || ''; v.canAnswer = !v.done; v.tryAgain = s.openTry > 0; }
   if (s.phase === 'play') { v.myTurn = guesser(s) === pid; v.guesser = nameOf(s, guesser(s)); v.canAnswer = v.myTurn; v.onControl = t === s.control; }
-  if (s.phase === 'steal') { v.canAnswer = t === 1 - s.control; }
+  if (s.phase === 'scramble') { v.canAnswer = t === 1 - s.control; v.scrambling = v.canAnswer; v.mineN = s.scr.filter(x => x.pid === pid && x.hit).length; v.k = s.scr.filter(x => x.pid === pid).length; }
   if (s.phase === 'over') v.won = s.teamScore[t] > s.teamScore[1 - t];
   if (String(pid).startsWith('bot-')) v._a = question(s).a;
   return v;
@@ -301,15 +312,19 @@ export const SHOUT_MS = 1600;
 // A right guess: the card fades away first, then the slot turns over on a clear board (Tom, 1 Dec: the card sometimes
 // sat over the answer as it appeared).
 export const FLIP_MS = SHOUT_MS + 450;
-let flipGap = {}, shoutSeen = 0, shoutRound = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
+let grabSeen = 0, flipGap = {}, shoutSeen = 0, shoutRound = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const half = Math.ceil(v.board.length / 2);
-  const fresh = v.shout && v.shout.id !== shoutSeen ? v.shout : null;
+  // The miss that starts a Scramble shows in the status line, not as a big card: the Scramble title card is up then.
+  const fresh = v.shout && v.shout.id !== shoutSeen && v.phase !== 'scramble' ? v.shout : null;
+  if (v.phase === 'scramble' && v.shout) shoutSeen = v.shout.id;
   if (v.r !== shoutRound) { shoutRound = v.r; shoutFlips = []; shoutBy = {}; }
-  // Face-off: both answers turn over one at a time, the lower one first, then the one that wins control (Tom, 5 Dec).
+  // The opener: each team's best answer turns over one at a time, the lower one first, then the one that wins the board.
   if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx).sort((a, b) => b - a); flipGap = Object.fromEntries(shoutFlips.map((i, k) => [i, k * 1300]));
-    if (v.lastEvent === 'control') import('../sfx.js').then(m => shoutFlips.forEach(i => setTimeout(() => m.sfx.on && m.play('board-ding', { loud: true }), FLIP_MS + flipGap[i]))).catch(() => {}); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
+    if (v.lastEvent === 'control') import('../sfx.js').then(m => shoutFlips.forEach(i => setTimeout(() => m.sfx.on && m.play('pop', { loud: true }), FLIP_MS + flipGap[i]))).catch(() => {}); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
+  // A Scramble grab turns its bar over at once (no big card: answers come thick and fast).
+  if (v.grab && v.grab.id !== grabSeen) { grabSeen = v.grab.id; shoutAt = Date.now() - FLIP_MS; shoutFlips = [v.grab.idx]; flipGap = {}; shoutBy = { [v.grab.idx]: v.grab.name }; }
   // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment. The timing is worked
   // out from when the guess came in, so a redraw afterwards never turns a slot over a second time (Tom, 5 Dec: "a
   // second animation a few seconds later"): slots turned over by earlier guesses stand still, and the leftover answers
@@ -319,20 +334,20 @@ export function renderTV(v, el) {
   const slot = b => { const flip = !b.hidden && b.shown !== false && flips.includes(b.i), miss = b.shown === false;
     const cls = b.hidden ? 'hid' : `on ${miss ? 'missed' : flip ? 'cflipin' : 'still'}`;
     const st = flip ? `--cd:${wait + (flipGap[b.i] || 0)}ms` : miss ? `animation-delay:${wait + 700 + (missedK++) * 350}ms` : '';
-    return `<div class="cslot cbar ${cls}" style="${st}${st ? ';' : ''}--len:${Math.max(28, b.len || 0)}%"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
+    return `<div class="cslot cbar ${cls}${b.by !== undefined ? ' by' + b.by : ''}" style="${st}${st ? ';' : ''}--len:${Math.max(28, b.len || 0)}%"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
   const boardHtml = `<div class="cboard cbars" data-dingkey="shout-${shoutAt}"><div>${v.board.map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes nopes">${Array.from({ length: MISSES }, (_, i) => `<span class="${i < v.strikes ? 'on' : ''}">NOPE</span>`).join('')}</div>`;
   const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
   let status = '';
-  if (v.phase === 'faceoff') status = `${v.facers.length === 2 ? versusStage(v.facers[0].name, v.facers[1].name, 'Face-off!') : ''}<p class="say">Face-off: ${v.facers.map(f => `<b class="tc${f.team}">${esc(f.name)}</b>${f.done ? ' ✓' : ''}`).join(' vs ')}</p><p class="muted">Type your answer on your phone. The higher answer wins control.</p>`;
+  if (v.phase === 'open') status = `<p class="say">${v.tryAgain ? 'Nobody matched. One more try! ' : ''}Everyone, type the most popular answer on your phone.</p><p class="muted">The team with the better-ranked answer takes the board. <b>${v.inN} of ${v.of}</b> in</p>`;
   if (v.phase === 'play') status = `<p class="say"><b class="tc${v.control}">${esc(v.teams[v.control].name)}</b> · <b>${esc(v.guesser)}</b>'s guess</p>${strikes}`;
-  if (v.phase === 'steal') status = `<p class="say"><b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>, talk it over! Anyone on your team can type one steal guess.</p>${strikes}`;
-  if (v.phase === 'roundEnd') status = `<p class="say">${v.stealBy ? `Steal guess from ${esc(v.stealBy)}: “${esc(v.stealText || '…')}”. ` : ''}${v.roundWinner === null ? 'No points this round.' : `<b class="tc${v.roundWinner}">${esc(v.teams[v.roundWinner].name)}</b> wins <b>${v.won}</b> points!`}</p>${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'scramble') status = `${v.lastMiss ? `<p class="muted">${esc(v.lastMiss.name)}: “${esc(v.lastMiss.text || '…')}”. Nope, that's two.</p>` : ''}<p class="say"><b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>, scramble! Type every answer you can. Each one you find is yours.</p><p class="muted">${v.scrHits} grabbed · ${v.scrN} tried</p>`;
+  if (v.phase === 'roundEnd') status = `<p class="say">${v.roundWinner === null ? 'No points this round.' : v.got.map((n, t) => `<b class="tc${t}">${esc(v.teams[t].name)}</b> +<b>${n}</b>`).join(' · ')}</p>${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') status = `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
-  const timer = ['faceoff', 'play', 'steal'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
-  const h = `<p class="cat">Round ${v.r} of ${v.rounds}${v.double ? ' · <b>Double points</b>' : ''} · Pot <b>${v.pot}</b> ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${status}${log}${['faceoff', 'play', 'steal'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
-  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}${fresh.steal ? ' · steal' : ''}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
+  const timer = ['open', 'play', 'scramble'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
+  const h = `<p class="cat">Round ${v.r} of ${v.rounds}${v.double ? ' · <b>Double points</b>' : ''} · This round: <b class="tc0">${v.got[0]}</b> · <b class="tc1">${v.got[1]}</b> ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${status}${log}${['open', 'play', 'scramble'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
+  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
   if (fresh) shoutSeen = fresh.id;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
   if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
@@ -345,16 +360,16 @@ export function renderPhone(v, el, send) {
   const found = v.revealedText?.length ? `<p class="muted">On the board: ${v.revealedText.map(esc).join(', ')}</p>` : '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Your team won!' : v.scores[0] === v.scores[1] ? 'It\'s a tie!' : 'Your team lost'}</h2>`;
-  else if (v.phase === 'faceoff') h = head + (v.canAnswer ? form('Face-off! Name the most popular answer') : v.facing ? '<h2>Answer locked</h2>' : `<h2>Face-off</h2><p class="say">${v.facers.map(esc).join(' vs ')}</p>`);
-  else if (v.phase === 'play') h = head + found + (v.canAnswer ? form(`Your guess (${v.strikes} miss${v.strikes === 1 ? '' : 'es'} of ${MISSES})`) : v.onControl ? `<h2>${esc(v.guesser)}'s guess</h2><p class="say">Help them out! You're up soon.</p>` : `<h2>${esc(v.guesser)} is guessing</h2><p class="say">Start thinking of a steal answer…</p>`);
-  else if (v.phase === 'steal') h = head + found + (v.canAnswer ? form('Steal! One guess for your whole team') : '<h2>The other team is stealing…</h2>');
+  else if (v.phase === 'open') h = head + (v.canAnswer ? form(v.tryAgain ? 'One more try: the most popular answer?' : 'Everyone answers: the most popular answer?') : `<h2>Answer locked</h2><p class="say">“${esc(v.mine)}”</p>`);
+  else if (v.phase === 'play') h = head + found + (v.canAnswer ? form(`Your guess (${v.strikes} miss${v.strikes === 1 ? '' : 'es'} of ${MISSES})`) : v.onControl ? `<h2>${esc(v.guesser)}'s guess</h2><p class="say">Help them out! You're up soon.</p>` : `<h2>${esc(v.guesser)} is guessing</h2><p class="say">Get ready: two misses and your team scrambles.</p>`);
+  else if (v.phase === 'scramble') h = head + found + (v.canAnswer ? `${form('Scramble! Send as many answers as you can')}<p class="muted">You've grabbed ${v.mineN}</p>` : '<h2>The other team is scrambling…</h2>');
   else if (v.phase === 'roundEnd') h = `${head}<h2>Round over</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#cf2');
-  if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); f.querySelector('button').disabled = true; send({ type: 'answer', text: f.querySelector('input').value.trim() }); }; }
+  if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); const inp = f.querySelector('input'), text = inp.value.trim(); if (!text) return; if (v.scrambling) inp.value = ''; else f.querySelector('button').disabled = true; send({ type: 'answer', text }); }; }
 }
 
 // The audience (5 Dec): which team takes this round? Their own count of good calls.
-export function audienceView(s, pid) { return ['faceoff', 'play', 'steal', 'roundEnd'].includes(s.phase) ? audQuiz(s, 'c' + s.r, pid, `${question(s).q} Which team takes this round?`, TEAMS, s.phase !== 'roundEnd') : null; }
-export function audienceAct(s, pid, a) { if (['faceoff', 'play'].includes(s.phase) && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'c' + s.r, pid, a.pick); }
-export function audienceTv(s) { return s.phase === 'roundEnd' ? audQuizLine(s, 'c' + s.r) : ['faceoff', 'play'].includes(s.phase) ? 'Audience: pick the team that takes this round' : ''; }
+export function audienceView(s, pid) { return ['open', 'play', 'scramble', 'roundEnd'].includes(s.phase) ? audQuiz(s, 'c' + s.r, pid, `${question(s).q} Which team takes this round?`, TEAMS, s.phase !== 'roundEnd') : null; }
+export function audienceAct(s, pid, a) { if (['open', 'play'].includes(s.phase) && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'c' + s.r, pid, a.pick); }
+export function audienceTv(s) { return s.phase === 'roundEnd' ? audQuizLine(s, 'c' + s.r) : ['open', 'play'].includes(s.phase) ? 'Audience: pick the team that takes this round' : ''; }

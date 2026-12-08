@@ -1,4 +1,4 @@
-// Waiting-room survey in a local browser: two phones answer the first question in the lobby, then Crowd Says should
+// Waiting-room survey in a local browser: two phones answer the first question in the lobby, then Crowd Pleaser should
 // open with that question. Run with the local server on :8765.
 import { chromium, CHROME } from '../tools/pw.mjs';
 const base = (process.env.BASE || 'http://localhost:8765/');

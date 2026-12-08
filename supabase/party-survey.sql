@@ -1,4 +1,4 @@
--- Real answers typed in the survey games (Top Spot, Crowd Says), kept as counts only.
+-- Real answers typed in the survey games (Top Spot, Crowd Pleaser), kept as counts only.
 create table if not exists party.survey_answers (
   q text not null,
   answer text not null,

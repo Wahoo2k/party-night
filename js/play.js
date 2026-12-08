@@ -521,7 +521,7 @@ function surveyCard(v) {
   const box = document.createElement('div'); box.className = 'survey';
   // Under who is here (the team picker when there is one, then the players), before the other extras (DESIGN rule 16).
   const put = () => { const r = panel.querySelector('.teampick') || panel.querySelector('.roster'); if (r) r.after(box); else panel.append(box); };
-  if (sv.done) { box.innerHTML = '<p class="muted small">📋 Thanks! Your survey answers are in. Watch for them in Crowd Says.</p>'; put(); return; }
+  if (sv.done) { box.innerHTML = '<p class="muted small">📋 Thanks! Your survey answers are in. Watch for them in Crowd Pleaser.</p>'; put(); return; }
   if (surveyText.i !== sv.i) surveyText = { i: sv.i, t: '' };
   box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" ${/^(how many|how much|how old|how long|what year|what age)/i.test(sv.q) ? 'inputmode="decimal"' : ''} value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Says.</p></form>`;
   put();

@@ -1,15 +1,13 @@
-// Light It Up (was Spin & Solve; renamed 5 Dec, Tom): a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player sends the light, and the
-// value is for everybody; then everyone at once calls a consonant, calls a vowel, or solves. Our own names and look.
-// 5 Dec (Tom, to move it away from the TV show it resembled): no wheel, a LIGHT CHASE (a row of value tiles, a light
-// runs along it, slows and stops; the spinner swipes sideways); vowels are free and pay half the tile's value.
-// 6 Dec (Tom: "do the first one"): the last puzzle is LAST LIGHT. Nobody is given or picks a letter: after the bets the
-// board lights itself, one letter at a time, and each player locks in an answer when they dare. The earlier, the more
-// the bet pays (×3, ×2, ×1). Built to share nothing with the TV show's bonus round.
+// Light It Up: a word puzzle on the TV, lit like a neon sign. Everyone plays every turn (rebuilt 30 Nov): one player
+// sends the light along the chase, and the value is for everybody; then everyone at once calls a consonant, calls a
+// vowel, or solves. Our own names and look: a light chase of value tiles (5 Dec), free vowels that pay half (5 Dec),
+// the Final Glow (6 Dec: the board lights itself one letter at a time and an early answer pays more), and 7 Dec (Tom's
+// picks) a neon-sign board on a brick wall, points instead of money, our own category names, the Daredevil tile.
 import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
-export const REV = '2026-12-06-lastlight';
+export const REV = '2026-12-07-neon';
 
 export const meta = {
   id: 'spin',
@@ -21,55 +19,55 @@ export const meta = {
 };
 
 export const PUZZLES = [
-  { cat: 'Phrase', a: 'BREAK A LEG' }, { cat: 'Phrase', a: 'PIECE OF CAKE' }, { cat: 'Phrase', a: 'BETTER LATE THAN NEVER' },
-  { cat: 'Phrase', a: 'THE BALL IS IN YOUR COURT' }, { cat: 'Phrase', a: 'EASY AS PIE' }, { cat: 'Phrase', a: 'HOME SWEET HOME' },
-  { cat: 'Phrase', a: 'PRACTICE MAKES PERFECT' }, { cat: 'Phrase', a: 'TIME FLIES WHEN YOU\'RE HAVING FUN' },
-  { cat: 'Thing', a: 'BIRTHDAY CAKE' }, { cat: 'Thing', a: 'ROLLER COASTER' }, { cat: 'Thing', a: 'REMOTE CONTROL' },
-  { cat: 'Thing', a: 'GARDEN HOSE' }, { cat: 'Thing', a: 'TREASURE CHEST' }, { cat: 'Thing', a: 'HOT AIR BALLOON' },
-  { cat: 'Place', a: 'GRAND CANYON' }, { cat: 'Place', a: 'STATUE OF LIBERTY' }, { cat: 'Place', a: 'NIAGARA FALLS' },
-  { cat: 'Place', a: 'YELLOWSTONE NATIONAL PARK' }, { cat: 'Place', a: 'MOUNT EVEREST' }, { cat: 'Place', a: 'GREAT WALL OF CHINA' },
-  { cat: 'Food & Drink', a: 'PEANUT BUTTER AND JELLY' }, { cat: 'Food & Drink', a: 'CHOCOLATE CHIP COOKIES' },
-  { cat: 'Food & Drink', a: 'SPAGHETTI AND MEATBALLS' }, { cat: 'Food & Drink', a: 'HOT COCOA WITH MARSHMALLOWS' },
-  { cat: 'Food & Drink', a: 'PUMPKIN PIE' }, { cat: 'Food & Drink', a: 'GRILLED CHEESE SANDWICH' },
-  { cat: 'Event', a: 'THANKSGIVING DINNER' }, { cat: 'Event', a: 'FAMILY GAME NIGHT' }, { cat: 'Event', a: 'SURPRISE BIRTHDAY PARTY' },
-  { cat: 'Event', a: 'FOURTH OF JULY FIREWORKS' }, { cat: 'Event', a: 'SNOWBALL FIGHT' }, { cat: 'Event', a: 'BACKYARD BARBECUE' },
-  { cat: 'Fun & Games', a: 'HIDE AND SEEK' }, { cat: 'Fun & Games', a: 'MUSICAL CHAIRS' }, { cat: 'Fun & Games', a: 'TIC TAC TOE' },
-  { cat: 'Fun & Games', a: 'CONNECT THE DOTS' }, { cat: 'Fun & Games', a: 'SCAVENGER HUNT' },
-  { cat: 'Animal', a: 'GIANT PANDA' }, { cat: 'Animal', a: 'BALD EAGLE' }, { cat: 'Animal', a: 'GOLDEN RETRIEVER' },
-  { cat: 'Phrase', a: 'ONCE IN A BLUE MOON' }, { cat: 'Phrase', a: 'THE EARLY BIRD GETS THE WORM' }, { cat: 'Phrase', a: 'ACTIONS SPEAK LOUDER THAN WORDS' },
-  { cat: 'Phrase', a: 'A PENNY FOR YOUR THOUGHTS' }, { cat: 'Phrase', a: 'HIT THE NAIL ON THE HEAD' }, { cat: 'Phrase', a: 'LET THE CAT OUT OF THE BAG' },
-  { cat: 'Phrase', a: 'UNDER THE WEATHER' }, { cat: 'Phrase', a: 'BARKING UP THE WRONG TREE' }, { cat: 'Phrase', a: 'WHEN PIGS FLY' },
-  { cat: 'Phrase', a: 'BACK TO THE DRAWING BOARD' }, { cat: 'Phrase', a: 'THE BEST OF BOTH WORLDS' }, { cat: 'Phrase', a: 'CALL IT A DAY' },
-  { cat: 'Phrase', a: 'LAUGHTER IS THE BEST MEDICINE' }, { cat: 'Phrase', a: 'TWO PEAS IN A POD' }, { cat: 'Phrase', a: 'ON CLOUD NINE' },
-  { cat: 'Thing', a: 'ALARM CLOCK' }, { cat: 'Thing', a: 'WASHING MACHINE' }, { cat: 'Thing', a: 'ROCKING CHAIR' },
-  { cat: 'Thing', a: 'SWISS ARMY KNIFE' }, { cat: 'Thing', a: 'PARKING METER' }, { cat: 'Thing', a: 'LAVA LAMP' },
-  { cat: 'Thing', a: 'SLEEPING BAG' }, { cat: 'Thing', a: 'FIRE EXTINGUISHER' }, { cat: 'Thing', a: 'BUBBLE WRAP' },
-  { cat: 'Thing', a: 'SHOPPING CART' }, { cat: 'Thing', a: 'TRAFFIC LIGHT' }, { cat: 'Thing', a: 'PIGGY BANK' },
-  { cat: 'Thing', a: 'VENDING MACHINE' }, { cat: 'Thing', a: 'RUBBER DUCK' }, { cat: 'Thing', a: 'SNOW GLOBE' },
-  { cat: 'Place', a: 'EIFFEL TOWER' }, { cat: 'Place', a: 'GOLDEN GATE BRIDGE' }, { cat: 'Place', a: 'TIMES SQUARE' },
-  { cat: 'Place', a: 'THE NORTH POLE' }, { cat: 'Place', a: 'AMAZON RAINFOREST' }, { cat: 'Place', a: 'SAHARA DESERT' },
-  { cat: 'Place', a: 'GREAT BARRIER REEF' }, { cat: 'Place', a: 'LEANING TOWER OF PISA' }, { cat: 'Place', a: 'PUBLIC LIBRARY' },
-  { cat: 'Place', a: 'ROLLER SKATING RINK' },
-  { cat: 'Food & Drink', a: 'MACARONI AND CHEESE' }, { cat: 'Food & Drink', a: 'BANANA SPLIT' }, { cat: 'Food & Drink', a: 'STRAWBERRY MILKSHAKE' },
-  { cat: 'Food & Drink', a: 'CHICKEN NOODLE SOUP' }, { cat: 'Food & Drink', a: 'BLUEBERRY PANCAKES' }, { cat: 'Food & Drink', a: 'FRENCH TOAST' },
-  { cat: 'Food & Drink', a: 'CARAMEL POPCORN' }, { cat: 'Food & Drink', a: 'FISH AND CHIPS' }, { cat: 'Food & Drink', a: 'APPLE CIDER' },
-  { cat: 'Food & Drink', a: 'GARLIC BREAD' },
-  { cat: 'Event', a: 'FIRST DAY OF SCHOOL' }, { cat: 'Event', a: 'HALLOWEEN COSTUME PARTY' }, { cat: 'Event', a: 'ROAD TRIP' },
-  { cat: 'Event', a: 'CAMPING UNDER THE STARS' }, { cat: 'Event', a: 'TALENT SHOW' }, { cat: 'Event', a: 'NEW YEAR\'S EVE COUNTDOWN' },
-  { cat: 'Event', a: 'PILLOW FIGHT' }, { cat: 'Event', a: 'MOVIE MARATHON' }, { cat: 'Event', a: 'SPELLING BEE' },
-  { cat: 'Event', a: 'WEDDING RECEPTION' },
-  { cat: 'Fun & Games', a: 'ROCK PAPER SCISSORS' }, { cat: 'Fun & Games', a: 'DUCK DUCK GOOSE' }, { cat: 'Fun & Games', a: 'TREASURE MAP' },
-  { cat: 'Fun & Games', a: 'JIGSAW PUZZLE' }, { cat: 'Fun & Games', a: 'CAPTURE THE FLAG' }, { cat: 'Fun & Games', a: 'CROSSWORD PUZZLE' },
-  { cat: 'Fun & Games', a: 'PIN THE TAIL ON THE DONKEY' }, { cat: 'Fun & Games', a: 'THREE LEGGED RACE' }, { cat: 'Fun & Games', a: 'TRUTH OR DARE' },
-  { cat: 'Fun & Games', a: 'SIMON SAYS' },
-  { cat: 'Animal', a: 'POLAR BEAR' }, { cat: 'Animal', a: 'SNOW LEOPARD' }, { cat: 'Animal', a: 'SEA TURTLE' },
-  { cat: 'Animal', a: 'HUMMINGBIRD' }, { cat: 'Animal', a: 'BOTTLENOSE DOLPHIN' }, { cat: 'Animal', a: 'RED PANDA' },
-  { cat: 'Animal', a: 'EMPEROR PENGUIN' }, { cat: 'Animal', a: 'MOUNTAIN GOAT' }, { cat: 'Animal', a: 'PRAIRIE DOG' },
-  { cat: 'Animal', a: 'KILLER WHALE' },
+  { cat: 'Saying', a: 'BREAK A LEG' }, { cat: 'Saying', a: 'PIECE OF CAKE' }, { cat: 'Saying', a: 'BETTER LATE THAN NEVER' },
+  { cat: 'Saying', a: 'THE BALL IS IN YOUR COURT' }, { cat: 'Saying', a: 'EASY AS PIE' }, { cat: 'Saying', a: 'HOME SWEET HOME' },
+  { cat: 'Saying', a: 'PRACTICE MAKES PERFECT' }, { cat: 'Saying', a: 'TIME FLIES WHEN YOU\'RE HAVING FUN' },
+  { cat: 'Object', a: 'BIRTHDAY CAKE' }, { cat: 'Object', a: 'ROLLER COASTER' }, { cat: 'Object', a: 'REMOTE CONTROL' },
+  { cat: 'Object', a: 'GARDEN HOSE' }, { cat: 'Object', a: 'TREASURE CHEST' }, { cat: 'Object', a: 'HOT AIR BALLOON' },
+  { cat: 'Somewhere', a: 'GRAND CANYON' }, { cat: 'Somewhere', a: 'STATUE OF LIBERTY' }, { cat: 'Somewhere', a: 'NIAGARA FALLS' },
+  { cat: 'Somewhere', a: 'YELLOWSTONE NATIONAL PARK' }, { cat: 'Somewhere', a: 'MOUNT EVEREST' }, { cat: 'Somewhere', a: 'GREAT WALL OF CHINA' },
+  { cat: 'On the Menu', a: 'PEANUT BUTTER AND JELLY' }, { cat: 'On the Menu', a: 'CHOCOLATE CHIP COOKIES' },
+  { cat: 'On the Menu', a: 'SPAGHETTI AND MEATBALLS' }, { cat: 'On the Menu', a: 'HOT COCOA WITH MARSHMALLOWS' },
+  { cat: 'On the Menu', a: 'PUMPKIN PIE' }, { cat: 'On the Menu', a: 'GRILLED CHEESE SANDWICH' },
+  { cat: 'Big Day', a: 'THANKSGIVING DINNER' }, { cat: 'Big Day', a: 'FAMILY GAME NIGHT' }, { cat: 'Big Day', a: 'SURPRISE BIRTHDAY PARTY' },
+  { cat: 'Big Day', a: 'FOURTH OF JULY FIREWORKS' }, { cat: 'Big Day', a: 'SNOWBALL FIGHT' }, { cat: 'Big Day', a: 'BACKYARD BARBECUE' },
+  { cat: 'Playtime', a: 'HIDE AND SEEK' }, { cat: 'Playtime', a: 'MUSICAL CHAIRS' }, { cat: 'Playtime', a: 'TIC TAC TOE' },
+  { cat: 'Playtime', a: 'CONNECT THE DOTS' }, { cat: 'Playtime', a: 'SCAVENGER HUNT' },
+  { cat: 'Creature', a: 'GIANT PANDA' }, { cat: 'Creature', a: 'BALD EAGLE' }, { cat: 'Creature', a: 'GOLDEN RETRIEVER' },
+  { cat: 'Saying', a: 'ONCE IN A BLUE MOON' }, { cat: 'Saying', a: 'THE EARLY BIRD GETS THE WORM' }, { cat: 'Saying', a: 'ACTIONS SPEAK LOUDER THAN WORDS' },
+  { cat: 'Saying', a: 'A PENNY FOR YOUR THOUGHTS' }, { cat: 'Saying', a: 'HIT THE NAIL ON THE HEAD' }, { cat: 'Saying', a: 'LET THE CAT OUT OF THE BAG' },
+  { cat: 'Saying', a: 'UNDER THE WEATHER' }, { cat: 'Saying', a: 'BARKING UP THE WRONG TREE' }, { cat: 'Saying', a: 'WHEN PIGS FLY' },
+  { cat: 'Saying', a: 'BACK TO THE DRAWING BOARD' }, { cat: 'Saying', a: 'THE BEST OF BOTH WORLDS' }, { cat: 'Saying', a: 'CALL IT A DAY' },
+  { cat: 'Saying', a: 'LAUGHTER IS THE BEST MEDICINE' }, { cat: 'Saying', a: 'TWO PEAS IN A POD' }, { cat: 'Saying', a: 'ON CLOUD NINE' },
+  { cat: 'Object', a: 'ALARM CLOCK' }, { cat: 'Object', a: 'WASHING MACHINE' }, { cat: 'Object', a: 'ROCKING CHAIR' },
+  { cat: 'Object', a: 'SWISS ARMY KNIFE' }, { cat: 'Object', a: 'PARKING METER' }, { cat: 'Object', a: 'LAVA LAMP' },
+  { cat: 'Object', a: 'SLEEPING BAG' }, { cat: 'Object', a: 'FIRE EXTINGUISHER' }, { cat: 'Object', a: 'BUBBLE WRAP' },
+  { cat: 'Object', a: 'SHOPPING CART' }, { cat: 'Object', a: 'TRAFFIC LIGHT' }, { cat: 'Object', a: 'PIGGY BANK' },
+  { cat: 'Object', a: 'VENDING MACHINE' }, { cat: 'Object', a: 'RUBBER DUCK' }, { cat: 'Object', a: 'SNOW GLOBE' },
+  { cat: 'Somewhere', a: 'EIFFEL TOWER' }, { cat: 'Somewhere', a: 'GOLDEN GATE BRIDGE' }, { cat: 'Somewhere', a: 'TIMES SQUARE' },
+  { cat: 'Somewhere', a: 'THE NORTH POLE' }, { cat: 'Somewhere', a: 'AMAZON RAINFOREST' }, { cat: 'Somewhere', a: 'SAHARA DESERT' },
+  { cat: 'Somewhere', a: 'GREAT BARRIER REEF' }, { cat: 'Somewhere', a: 'LEANING TOWER OF PISA' }, { cat: 'Somewhere', a: 'PUBLIC LIBRARY' },
+  { cat: 'Somewhere', a: 'ROLLER SKATING RINK' },
+  { cat: 'On the Menu', a: 'MACARONI AND CHEESE' }, { cat: 'On the Menu', a: 'BANANA SPLIT' }, { cat: 'On the Menu', a: 'STRAWBERRY MILKSHAKE' },
+  { cat: 'On the Menu', a: 'CHICKEN NOODLE SOUP' }, { cat: 'On the Menu', a: 'BLUEBERRY PANCAKES' }, { cat: 'On the Menu', a: 'FRENCH TOAST' },
+  { cat: 'On the Menu', a: 'CARAMEL POPCORN' }, { cat: 'On the Menu', a: 'FISH AND CHIPS' }, { cat: 'On the Menu', a: 'APPLE CIDER' },
+  { cat: 'On the Menu', a: 'GARLIC BREAD' },
+  { cat: 'Big Day', a: 'FIRST DAY OF SCHOOL' }, { cat: 'Big Day', a: 'HALLOWEEN COSTUME PARTY' }, { cat: 'Big Day', a: 'ROAD TRIP' },
+  { cat: 'Big Day', a: 'CAMPING UNDER THE STARS' }, { cat: 'Big Day', a: 'TALENT SHOW' }, { cat: 'Big Day', a: 'NEW YEAR\'S EVE COUNTDOWN' },
+  { cat: 'Big Day', a: 'PILLOW FIGHT' }, { cat: 'Big Day', a: 'MOVIE MARATHON' }, { cat: 'Big Day', a: 'SPELLING BEE' },
+  { cat: 'Big Day', a: 'WEDDING RECEPTION' },
+  { cat: 'Playtime', a: 'ROCK PAPER SCISSORS' }, { cat: 'Playtime', a: 'DUCK DUCK GOOSE' }, { cat: 'Playtime', a: 'TREASURE MAP' },
+  { cat: 'Playtime', a: 'JIGSAW PUZZLE' }, { cat: 'Playtime', a: 'CAPTURE THE FLAG' }, { cat: 'Playtime', a: 'CROSSWORD PUZZLE' },
+  { cat: 'Playtime', a: 'PIN THE TAIL ON THE DONKEY' }, { cat: 'Playtime', a: 'THREE LEGGED RACE' }, { cat: 'Playtime', a: 'TRUTH OR DARE' },
+  { cat: 'Playtime', a: 'SIMON SAYS' },
+  { cat: 'Creature', a: 'POLAR BEAR' }, { cat: 'Creature', a: 'SNOW LEOPARD' }, { cat: 'Creature', a: 'SEA TURTLE' },
+  { cat: 'Creature', a: 'HUMMINGBIRD' }, { cat: 'Creature', a: 'BOTTLENOSE DOLPHIN' }, { cat: 'Creature', a: 'RED PANDA' },
+  { cat: 'Creature', a: 'EMPEROR PENGUIN' }, { cat: 'Creature', a: 'MOUNTAIN GOAT' }, { cat: 'Creature', a: 'PRAIRIE DOG' },
+  { cat: 'Creature', a: 'KILLER WHALE' },
 ];
 
 // The 16 tiles of the light chase, in the order the light runs. 'wipe' = a big value, but a miss this turn wipes your
-// round cash.
+// points for this puzzle.
 // 'bonus' = a flat 1,000 per letter found.
 export const WEDGES = [500, 300, 900, 'bonus', 400, 600, 350, 800, 'wipe', 450, 700, 300, 550, 250, 650, 'bonus'];
 export const VOWELS = ['A', 'E', 'I', 'O', 'U'];
@@ -78,8 +76,8 @@ const ROUNDS = 3;
 // Everyone plays every turn (30 Nov rebuild): one player sends the light, the tile's value is for
 // everybody, then everyone at once calls a consonant, calls a vowel or solves. Nobody waits for someone else's turn.
 export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 20000, finalBet: 25000, finalLight: 3400, finalLast: 20000, finalStep: 5000 };
-// Last Light (6 Dec, Tom): one last puzzle for everyone at once. Bets first (any part of your money, or up to $1,000 of
-// house money), before anyone sees the category. Then the board lights one letter (every place it appears) each
+// Final Glow (6 Dec, Tom; named 7 Dec): one last puzzle for everyone at once. Bets first (any part of your points, or up to 1,000
+// house points), before anyone sees the category. Then the board lights one letter (every place it appears) each
 // TIMES.finalLight, in a shuffled order, leaving the last LIGHT_KEEP letters dark; TIMES.finalLast more to answer.
 // One answer each, typed on the phone, whenever you dare: locked in during the first third of the lights the bet pays
 // ×3, the middle third ×2, after that ×1. Right adds bet × pay; wrong (or no answer) loses the bet. Answers stay
@@ -348,7 +346,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
   return s.deadline && now >= s.deadline && s.phase !== 'over' ? hostAct(s, 'next', now, rnd) : s;
 }
 
-const wedgeWords = w => (w === 'wipe' ? 'Wipeout: 1,000 a letter, but a miss loses your round cash' : w === 'bonus' ? 'Bonus: 1,000 a letter' : `${w} a letter`);
+const wedgeWords = w => (w === 'wipe' ? 'Daredevil: 1,000 a letter, but a miss loses this puzzle\'s points' : w === 'bonus' ? 'Bonus: 1,000 a letter' : `${w} a letter`);
 const SOLVING_LINES = ['Hands off, everybody. We have a solver!', 'Somebody thinks they know it! Everybody else, hands off.', 'Ooh, a challenger! Let them type.', 'Brave move. Everyone, hands off.'];
 // A steady scramble of the round number, so picks look random but every screen agrees.
 const roll = (s, salt) => { let h = ((s.round || 0) * 0x9e3779b1 + salt * 0x85ebca6b + (s.r || 0) * 0xc2b2ae35) | 0; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
@@ -356,12 +354,12 @@ const pick = (pool, s) => pool[roll(s, pool.length) % pool.length];
 const CALL_LINES = ['Call a letter on your phone.', 'Everybody, pick a letter.', 'Letters, please.', 'Pick a consonant. Any consonant.', 'What letter are we feeling?', 'Phones up. Pick your letter.', 'Go on, call one.'];
 const HIT_LINES = ['There they are.', 'Some hits on the board.', 'Nice letters.', 'Look at that board fill up.', "Now we're getting somewhere.", 'Oh, that helps.', 'The puzzle is starting to talk.', 'Good calls, everybody.'];
 const MISS_LINES = ['Ooh. Nothing. Tough turn.', 'Not a single one.', 'The board says no.', 'Nope. Nothing there.', 'Swing and a miss.'];
-const WIPE_LINES = ['Wipeout! A thousand a letter. Miss, and you lose your round cash.'];
+const WIPE_LINES = ['Daredevil! A thousand a letter. Miss, and you lose this puzzle\'s points.'];
 const BONUS_LINES = ['Bonus tile! A thousand a letter.', 'Bonus! Every letter is worth a thousand.'];
 const RIGHT_LINES = ['Got it!', 'Nailed it!', 'That is right!', 'Yes! Right on.'], WRONG_LINES = ['Not this time.', 'Ooh. No.', 'So close.', 'Afraid not.'];
 export function narration(s) {
   if (s.phase === 'solving') return pick(SOLVING_LINES, s);
-  if (s.phase === 'finalBet') return 'Time for Last Light! First, make your bet, before you see the puzzle.';   // was "The final round!" (6 Dec, Tom: match the name on screen)
+  if (s.phase === 'finalBet') return 'Time for the Final Glow! First, make your bet, before you see the puzzle.';   // was "The final round!" (6 Dec, Tom: match the name on screen)
   if (s.phase === 'finalSolve') return 'Here is the puzzle. The board lights itself, one letter at a time. Lock in your answer when you dare. The sooner you do, the more your bet pays.';
   if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = pick(d.right ? RIGHT_LINES : WRONG_LINES, s); return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return s.missed.out ? "Time's up! It's still anyone's puzzle." : "Not quite! It's still anyone's puzzle.";
@@ -380,14 +378,14 @@ export function narration(s) {
     if (!hits) return roll(s, 2) % 10 < 7 ? pick(MISS_LINES, s) : '';
     return hits >= 3 || roll(s, 3) % 10 < 4 ? pick(HIT_LINES, s) : '';
   }
-  if (s.phase === 'roundEnd') return s.solvedBy.length ? pick(['Everybody banks what they won.', 'Cash it in, everybody.', 'And that money is yours to keep.'], s) : 'The board is full. Everybody banks.';
+  if (s.phase === 'roundEnd') return s.solvedBy.length ? pick(['Everybody banks what they won.', 'Bank it, everybody.', 'And those points are yours to keep.'], s) : 'The board is full. Everybody banks.';
   if (s.phase === 'over') return `${nameOf(s, winner(s))} wins Light It Up!`;
   return '';
 }
 const winner = s => [...s.players].sort((a, b) => s.total[b.pid] - s.total[a.pid])[0].pid;
 
 export function cue(s) {
-  if (s.phase === 'finalBet') return { sound: 'fanfare', wait: 1400, title: 'Last Light', sub: 'Bet first. Then the board lights itself.', tone: 'dawn' };
+  if (s.phase === 'finalBet') return { sound: 'fanfare', wait: 1400, title: 'Final Glow', sub: 'Bet first. Then the board lights itself.', tone: 'dawn' };
   if (s.phase === 'finalSolve') return { sound: 'drumroll', wait: 900 };
   if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; return { sound: d.right ? 'win' : 'lose', wait: 1200, ...(d.right ? { flash: 'gold', flashAt: 900 } : {}) }; }
   if (s.phase === 'solving') return { sound: 'buzzer', wait: 700, flash: 'gold' };
@@ -447,7 +445,7 @@ export function tvView(s, now = Date.now()) {
   const pz = puzzle(s), fresh = s.phase === 'reveal' ? s.result.rows.map(r => r.letter).filter(Boolean) : s.phase === 'roundEnd' ? s.flipped || [] : s.phase === 'finalSolve' && s.final?.seq ? s.final.seq.slice(s.final.lit - 1, s.final.lit) : [];
   const show = c => !/[A-Z]/.test(c) || (s.guessed.includes(c) && s.phase !== 'finalBet');   // the board stays dark while the final bets go in
   const v = {
-    phase: s.phase, round: s.r + 1, rounds: s.puzzles.length, cat: s.phase === 'finalBet' ? 'Last Light' : pz.cat, turn: s.turn,
+    phase: s.phase, round: s.r + 1, rounds: s.puzzles.length, cat: s.phase === 'finalBet' ? 'Final Glow' : pz.cat, turn: s.turn,
     rows: rows(pz.a).map(line => line.split('').map(c => ({ c: show(c) ? c : '', blank: c === ' ', hidden: !show(c), fresh: fresh.includes(c) }))),
     guessed: s.guessed, spinner: nameOf(s, spinner(s)), wedge: s.wedge, angle: s.angle, spinId: s.spinId, stop: s.stop ?? null, lightFrom: s.lightFrom ?? 0, laps: s.laps || 2,
     spinning: s.phase === 'spinning', left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
@@ -491,7 +489,7 @@ export function phoneView(s, pid, now = Date.now()) {
     v.myBet = f.bet[pid] ?? null; v.maxBet = maxBet(s, pid); v.myAnswer = f.ans[pid] ?? null;
     v.topOther = Math.max(0, ...s.players.filter(p => p.pid !== pid).map(p => s.total[p.pid]));   // for the cover / pass bet buttons
     if (s.phase === 'finalSolve') { v.pays = payNow(f); v.myMult = f.ans[pid] != null ? f.mult[pid] || 1 : 0; v.allLit = f.lit >= f.seq.length; }
-    if (s.phase === 'finalBet') { v.pattern = ''; v.shown = 0; v.cat = 'Last Light'; }   // nothing of the puzzle before the bets are in
+    if (s.phase === 'finalBet') { v.pattern = ''; v.shown = 0; v.cat = 'Final Glow'; }   // nothing of the puzzle before the bets are in
     if (s.phase === 'finalReveal' || s.phase === 'over') { const at = f.order.indexOf(pid); if (at >= 0 && at <= f.i) v.myResult = f.done[pid]; }
     v.r = s.r;
   }
@@ -513,9 +511,9 @@ export function chaseSteps(from, stop, laps, n = WEDGES.length, ms = CHASE_MS) {
   return out;
 }
 let chasedSpin = -1, chaseAt = null, chaseTimers = [];
-const tileLabel = w => (w === 'wipe' ? 'WIPEOUT' : w === 'bonus' ? 'BONUS' : `$${w}`);
+const tileLabel = w => (w === 'wipe' ? 'DAREDEVIL' : w === 'bonus' ? 'BONUS' : `${w}`);
 // The middle of the chase shows the tile the light stopped on.
-const hubText = w => (w === 'wipe' ? '<b>WIPE</b><small>OUT</small>' : w === 'bonus' ? '<small>BONUS</small><b>$1,000</b>' : `<b>$${w}</b>`);
+const hubText = w => (w === 'wipe' ? '<small>DARE</small><b>DEVIL</b>' : w === 'bonus' ? '<small>BONUS</small><b>1,000</b>' : `<b>${w}</b>`);
 function chaseHtml(v, mini = false) {
   const lit = v.spinning ? chaseAt : v.stop, landed = !v.spinning && v.stop !== null && v.stop !== undefined && v.wedge !== null;
   return `<div class="chase ${mini ? 'mini' : ''} ${landed ? 'landed' : ''}">${WEDGES.map((w, i) => `<div class="ct ${w === 'wipe' ? 'wipe' : w === 'bonus' ? 'bonus' : ''} ${i === lit ? 'lit' : ''}" data-i="${i}" style="grid-column:${i < 8 ? 1 : 2};grid-row:${i < 8 ? i + 1 : 16 - i}"><span>${tileLabel(w)}</span></div>`).join('')}<div class="chub" data-k="${landed ? v.spinId : 'idle'}">${landed ? hubText(v.wedge) : '<b>READY</b>'}</div></div>`;
@@ -537,11 +535,11 @@ function runChase(v) {
 }
 
 // ---------- renderers ----------
-const money = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString();
+const money = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString();   // points, not dollars (7 Dec, Tom)
 const clockTxt = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const tvClock = v => `<span class="clock spclock">${clockTxt(v.left)}</span>`;   // the TV shell ticks it and runs the bar
-const missLine = (m, mine) => !m ? '' : `<p class="solvemiss">${m.out ? `⏱ ${mine ? 'You ran' : `${esc(m.name)} ran`} out of time` : `✗ “${esc(m.text)}” is not it`}${mine ? ' (−$500)' : ''}. Still anyone's puzzle!</p>`;
-const wedgeLabel = w => (w === 'wipe' ? 'WIPEOUT · $1,000' : w === 'bonus' ? 'BONUS · $1,000' : money(w));
+const missLine = (m, mine) => !m ? '' : `<p class="solvemiss">${m.out ? `⏱ ${mine ? 'You ran' : `${esc(m.name)} ran`} out of time` : `✗ “${esc(m.text)}” is not it`}${mine ? ' (−500)' : ''}. Still anyone's puzzle!</p>`;
+const wedgeLabel = w => (w === 'wipe' ? 'DAREDEVIL · 1,000' : w === 'bonus' ? 'BONUS · 1,000' : money(w));
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
@@ -560,32 +558,32 @@ export function renderTV(v, el) {
     const d = quick ? i * 90 : g ? g.light + j * LIGHT_MS : i * LIGHT_MS, f = (plan ? plan.total : n * LIGHT_MS) + TURN_PAUSE + i * TURN_MS;
     const earners = g ? g.earners : [];   // money flies from the tile to them (js/tv.js)
     return `<div class="ptile ${t.blank ? 'sp' : ''} ${t.hidden ? 'hid' : 'on'} ${lit ? (quick ? 'flip' : 'lite') : ''}" ${lit ? `style="--d:${d - gone}ms;--f:${f - gone}ms" ${quick ? '' : `data-ding="${d + 100}"`}` : ''}${earners.length ? ` data-coin="${esc(earners.join('|'))}" data-coinat="${f + 450}"` : ''}>${esc(t.c)}</div>`; };
-  // Money moves after the letters are seen (Tom, 6 Dec: the coins flew and the totals still said $0 while the tiles
+  // Money moves after the letters are seen (Tom, 6 Dec: the coins flew and the totals still said 0 while the tiles
   // were blue, then the tiles turned and only then the money went up). Each tile turns over, then its money flies;
   // the chips change once the last coin has landed.
   const doneAt = plan ? plan.total + TURN_PAUSE + Math.max(0, n - 1) * TURN_MS + 600 + 900 : 0;
-  const boardHtml = `<div class="pboard" data-owntime data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''}>${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
+  const boardHtml = `<div class="pboard neon" data-owntime data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''}>${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
-  // Each chip: total money (banked plus this puzzle) and, under it, this puzzle's money on its own (flag 130). In a
+  // Each chip: total points (banked plus this puzzle) and, under it, this puzzle's points on its own (flag 130). In a
   // reveal the puzzle line shows what the player had and swaps to the new amount when the letters are done.
   const live = !v.final && !['roundEnd', 'over'].includes(v.phase);
   const pz = p => !live ? '' : p.was !== p.cash && doneAt ? `<i class="spz swap" data-owntime style="--sw:${doneAt - gone}ms"><u>${money(p.was)}</u><u>${money(p.cash)}</u></i>` : `<i class="spz"><u>${money(p.cash)}</u></i>`;
-  const scores = `<div class="scores${live ? ' two' : ''}"><h3>${v.final ? 'Last Light' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.total)}</b>${pz(p)}</div>`).join('')}<p class="muted small">${live ? 'Big: total money<br>Small: this puzzle' : 'Total money'}</p></div>`;
+  const scores = `<div class="scores${live ? ' two' : ''}"><h3>${v.final ? 'Final Glow' : `Puzzle ${v.round} of ${v.rounds}`}</h3>${v.board.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${money(p.total)}</b>${pz(p)}</div>`).join('')}<p class="muted small">${live ? 'Big: total points<br>Small: this puzzle' : 'Total points'}</p></div>`;
   const wheel = chaseHtml(v); runChase(v);
   const chips = `<div class="roster">${v.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="s${v.round}-${v.turn}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   let side = '';
-  const miss = v.missed ? missLine(v.missed).replace('is not it', `is not it. ${esc(v.missed.name)} pays $500`) : '';
+  const miss = v.missed ? missLine(v.missed).replace('is not it', `is not it. ${esc(v.missed.name)} pays 500`) : '';
   if (v.phase === 'spin') side = `${miss}<h2>${esc(v.spinner)}'s turn ${tvClock(v)}</h2><p class="say">Swipe sideways on your phone to send the light. Wherever it stops, everybody plays for it. Know it already? Hit Solve it!</p><button class="btn ghost" data-host="next">Send it for them</button>`;
   if (v.phase === 'spinning') side = `<h2>The light runs…</h2>`;
-  if (v.phase === 'call') side = `${v.wedge !== null ? `<p class="spinval">${wedgeLabel(v.wedge)}${v.wedge === 'wipe' ? '<small>a miss loses your round cash</small>' : '<small>per letter</small>'}</p>` : '<p class="spinval">Vowels or solve</p>'}${miss}<p class="say">Everyone: call a consonant or a vowel (free, half pay), or hit Solve it, on your phone. ${tvClock(v)}</p>${chips}<button class="btn ghost" data-host="next">Reveal now</button>`;
+  if (v.phase === 'call') side = `${v.wedge !== null ? `<p class="spinval">${wedgeLabel(v.wedge)}${v.wedge === 'wipe' ? '<small>a miss loses this puzzle\'s points</small>' : '<small>per letter</small>'}</p>` : '<p class="spinval">Vowels or solve</p>'}${miss}<p class="say">Everyone: call a consonant or a vowel (free, half pay), or hit Solve it, on your phone. ${tvClock(v)}</p>${chips}<button class="btn ghost" data-host="next">Reveal now</button>`;
   // Each player's line under the board appears as their own call is settled, not all at the start (flag 128).
   const shownAt = r => { const g = plan?.groups.find(x => (r.type === 'solve' ? x.kind === 'solve' && x.names.includes(r.name) : x.letter && x.letter === r.letter)); return g ? g.light + (g.n ? g.n * LIGHT_MS : 500) : 0; };
   // One big card per player under the board (Tom, 6 Dec: the list of rows was weak and small; he picked cards): the
-  // letter they called in a tile, how many were found, and the money in gold. A miss or a wipeout is red.
+  // letter they called in a tile, how many were found, and the points in gold. A miss or a daredevil miss is red.
   const callCard = r => { const good = r.gain > 0 || r.right, bad = r.gain < 0 || r.wiped || ((r.type === 'letter' || r.type === 'vowel') && !r.n) || (r.type === 'solve' && !r.right);
     const big = r.type === 'letter' || r.type === 'vowel' ? `<i class="sprl">${esc(r.letter)}</i>` : r.type === 'solve' ? `<i class="sprl sprs">💡</i>` : '<i class="sprl sprp">–</i>';
     const what = r.type === 'letter' || r.type === 'vowel' ? (r.n ? `${r.n} found` : `No ${esc(r.letter)}`) : r.type === 'solve' ? (r.right ? 'Solved it!' : `“${esc(r.text)}”`) : 'Passed';
-    const pay = r.right ? '+$2,000' : r.wiped ? 'Wiped out' : r.gain ? (r.gain > 0 ? '+' : '') + money(r.gain) : r.type === 'solve' || r.type === 'pass' ? '' : '$0';
+    const pay = r.right ? '+2,000' : r.wiped ? 'Lost it all' : r.gain ? (r.gain > 0 ? '+' : '') + money(r.gain) : r.type === 'solve' || r.type === 'pass' ? '' : '0';
     return `<div style="--rv:${shownAt(r) - gone}ms" class="spr late ${good ? 'good' : bad ? 'bad' : ''}"><b>${esc(r.name)}</b>${big}<span>${what}</span><em>${pay}</em></div>`; };
   if (v.phase === 'reveal') side = `<div class="spinres n${Math.min(8, v.rows2.length)}" data-owntime>${v.rows2.map(callCard).join('')}</div><button class="btn ghost" data-host="next">Next</button>`;
   if (v.phase === 'roundEnd') side = `<h2 class="win">${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="say">Everybody banks what they won.</p><button class="btn" data-host="next">Next puzzle</button>`;
@@ -595,11 +593,11 @@ export function renderTV(v, el) {
   const fchips = v.final ? `<div class="roster">${v.final.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? (p.mult ? ` <b class="xmult">×${p.mult}</b>` : ' ✓') : ''}</div>`).join('')}</div>` : '';
   // What a bet pays right now: three steps, the live one lit. It only changes when a letter lights, so the screen is not redrawn for it.
   const payBar = n => `<div class="paybar" data-k="pay${n}">${[3, 2, 1].map(m => `<span class="${m === n ? 'on' : m > n ? 'gone' : ''}">×${m}</span>`).join('')}</div>`;
-  if (v.phase === 'finalBet') h = `<div class="finalbox"><h2>Last Light</h2><p class="say">Bet first, before you see the puzzle. On your phone: any part of your money, or up to $1,000 of house money. Then the board lights itself: the sooner you answer, the more a right answer pays. Wrong loses the bet. ${tvClock(v)}</p>${fchips}<button class="btn ghost" data-host="next">Start now</button></div>`;
+  if (v.phase === 'finalBet') h = `<div class="finalbox"><h2>Final Glow</h2><p class="say">Bet first, before you see the puzzle. On your phone: any part of your points, or up to 1,000 house points. Then the board lights itself: the sooner you answer, the more a right answer pays. Wrong loses the bet. ${tvClock(v)}</p>${fchips}<button class="btn ghost" data-host="next">Start now</button></div>`;
   else if (v.phase === 'finalSolve') h += `<div class="finalbox"><h2>Answer when you dare</h2>${payBar(v.final.pays)}<p class="say">The board lights one letter at a time. A right answer pays your bet <b>×${v.final.pays}</b> right now. One try each, on your phone. ${tvClock(v)}</p><button class="btn ghost" data-host="next">Time's up</button></div><div class="finfo">${fchips}</div>`;
   else if (v.phase === 'finalReveal') {
     const cur = v.final.shown[v.final.shown.length - 1], past = v.final.shown.slice(0, -1);
-    h += `<div class="finalbox"><div class="frev ${cur.right ? 'good' : 'bad'}" data-k="${esc(cur.name)}"><p class="fwho">${esc(cur.name)}${cur.ans && cur.mult > 1 ? ` <b class="xmult">×${cur.mult}</b>` : ''}</p><p class="fans">${cur.ans ? `“${esc(cur.ans)}”` : '<span class="muted">no answer</span>'}</p><p class="fverdict">${cur.right ? `✓ Right!${cur.nobet ? ' (no bet locked in)' : cur.bet ? ` +${money(cur.delta)}${cur.mult > 1 ? ` (${money(cur.bet)} ×${cur.mult})` : ''}` : ' (bet $0)'}` : `✗ ${cur.bet && cur.delta ? `−${money(-cur.delta)}` : cur.nobet ? 'No bet locked in' : 'Nothing lost'}`}</p></div>${past.length ? `<div class="fpast">${past.map(p => `<span class="${p.right ? 'good' : 'bad'}">${esc(p.name)} ${p.right ? '✓' : '✗'} ${p.delta ? (p.delta > 0 ? '+' : '−') + money(Math.abs(p.delta)) : ''}</span>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Next</button></div>`;
+    h += `<div class="finalbox"><div class="frev ${cur.right ? 'good' : 'bad'}" data-k="${esc(cur.name)}"><p class="fwho">${esc(cur.name)}${cur.ans && cur.mult > 1 ? ` <b class="xmult">×${cur.mult}</b>` : ''}</p><p class="fans">${cur.ans ? `“${esc(cur.ans)}”` : '<span class="muted">no answer</span>'}</p><p class="fverdict">${cur.right ? `✓ Right!${cur.nobet ? ' (no bet locked in)' : cur.bet ? ` +${money(cur.delta)}${cur.mult > 1 ? ` (${money(cur.bet)} ×${cur.mult})` : ''}` : ' (bet 0)'}` : `✗ ${cur.bet && cur.delta ? `−${money(-cur.delta)}` : cur.nobet ? 'No bet locked in' : 'Nothing lost'}`}</p></div>${past.length ? `<div class="fpast">${past.map(p => `<span class="${p.right ? 'good' : 'bad'}">${esc(p.name)} ${p.right ? '✓' : '✗'} ${p.delta ? (p.delta > 0 ? '+' : '−') + money(Math.abs(p.delta)) : ''}</span>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Next</button></div>`;
   }
   else if (v.phase === 'solving') h += `<div class="solvebox ${v.fresh ? 'pop' : ''}"><p class="solvewho"><span>💡</span> <b>${esc(v.solver)}</b> is solving!</p><div class="solvetext">${esc(v.solveText)}<i class="caret"></i></div><p class="say">Everybody else: hands off. ${tvClock(v)}</p><button class="btn ghost" data-host="next">Time's up</button></div>`;
   else if (v.phase !== 'over') h += `<div class="spinrow">${wheel}<div>${side}${v.phase === 'call' || v.phase === 'spin' ? used : ''}</div></div>`;
@@ -607,12 +605,12 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
-// The smart bet (Tom, 30 Nov): the leader can cover second place's all-in by a dollar; anyone behind can bet just
-// enough to pass the leader by a dollar if they're right.
+// The smart bet (Tom, 30 Nov): the leader can cover second place's all-in by a point; anyone behind can bet just
+// enough to pass the leader by a point if they're right.
 function smartBet(v) {
   const me = v.total || 0, top = v.topOther || 0;
-  if (me > top) { const need = Math.max(0, 2 * top - me + 1); if (!need) return `<button type="button" class="btn small smartbet" data-b="0">🔒 Play it safe: $0<small>Even if 2nd place doubles up, they can't catch you.</small></button>`; return need <= v.maxBet ? `<button type="button" class="btn small smartbet" data-b="${need}">🛡 Cover 2nd place: ${money(need)}<small>If they bet it all and get it right, you still win by $1 when you're right.</small></button>` : ''; }
-  const need = top - me + 1; return need > 0 && need <= v.maxBet ? `<button type="button" class="btn small smartbet" data-b="${need}">🚀 Pass the leader: ${money(need)}<small>Right, and you finish $1 ahead of their total now.</small></button>` : '';
+  if (me > top) { const need = Math.max(0, 2 * top - me + 1); if (!need) return `<button type="button" class="btn small smartbet" data-b="0">🔒 Play it safe: bet 0<small>Even if 2nd place doubles up, they can't catch you.</small></button>`; return need <= v.maxBet ? `<button type="button" class="btn small smartbet" data-b="${need}">🛡 Cover 2nd place: ${money(need)}<small>If they bet it all and get it right, you still win by 1 when you're right.</small></button>` : ''; }
+  const need = top - me + 1; return need > 0 && need <= v.maxBet ? `<button type="button" class="btn small smartbet" data-b="${need}">🚀 Pass the leader: ${money(need)}<small>Right, and you finish 1 point ahead of their total now.</small></button>` : '';
 }
 // The Solve it button is on every screen of a turn (30 Nov), big and in the same place, so it can be hit at any moment.
 let typed = { sid: -1, text: '' }, typeTimer = 0, clockTimer = 0;
@@ -625,7 +623,7 @@ function runClocks(el) {
 }
 // The solver's phone keeps its typing box between updates instead of being redrawn (play.js asks before redrawing).
 export function patchPhone(v, el) {
-  // Last Light: the board changes every few seconds while the player types. Only the pattern and the pay are updated.
+  // Final Glow: the board changes every few seconds while the player types. Only the pattern and the pay are updated.
   const ff = el.querySelector('#ff');
   if (ff && v.phase === 'finalSolve' && v.myAnswer == null && +ff.dataset.r === v.r) {
     const p = el.querySelector('.pattern'); if (p && p.textContent !== v.pattern) p.textContent = v.pattern || '';
@@ -658,7 +656,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'roundEnd') h = `<h2>${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="pattern">${esc(v.answer)}</p><p class="muted">You banked it. Total: ${money(v.total)}</p>`;
   else if (v.phase === 'finalBet' && v.myBet == null) {
     const house = v.total < v.maxBet;
-    h = `<p class="muted">Last Light ${phClock(v)}</p><h2>Make your bet</h2><p class="say">${house ? `You have ${money(v.total)}, so you can bet up to ${money(v.maxBet)} of house money.` : `You have ${money(v.total)}. Bet any part of it.`} Right wins it, up to ×3 for an early answer. Wrong loses it.</p>
+    h = `<p class="muted">Final Glow ${phClock(v)}</p><h2>Make your bet</h2><p class="say">${house ? `You have ${money(v.total)}, so you can bet up to ${money(v.maxBet)} house points.` : `You have ${money(v.total)}. Bet any part of it.`} Right wins it, up to ×3 for an early answer. Wrong loses it.</p>
       <form id="bf" class="betform"><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="1" value="" placeholder="Your bet"><div class="row"><button type="button" class="btn ghost small" data-b="0">Nothing</button><button type="button" class="btn ghost small" data-b="${Math.floor(v.maxBet / 2)}">Half</button><button type="button" class="btn ghost small" data-b="${v.maxBet}">All in</button></div>${smartBet(v)}<button class="btn solvebig" type="submit" disabled>Lock in my bet</button></form>`;
   }
   else if (v.phase === 'finalBet') h = `<h2>Bet locked: ${money(v.myBet)}</h2><p class="say">The puzzle comes next. Watch the TV.</p><p class="muted">Waiting for everyone… ${phClock(v)}</p>`;
@@ -670,16 +668,16 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'finalReveal') h = v.myResult ? `<h2 class="${v.myResult.right ? 'win' : 'lose'}">${v.myResult.right ? (v.myResult.nobet ? 'You got it! (no bet was locked in)' : `You got it! +${money(v.myResult.delta)}`) : `Not this time${v.myResult.delta ? ` (−${money(-v.myResult.delta)})` : ''}`}</h2><p class="say">Total: ${money(v.total)}</p>` : '<h2>Watch the TV…</h2><p class="say">Here come the answers.</p>';
   else if (v.phase === 'solving' && v.mySolve) {
     if (typed.sid !== v.sid) typed = { sid: v.sid, text: '' };
-    h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf" class="solveform" data-sid="${v.sid}"><label for="sol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="sol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the answer"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">Everyone can see what you type. Right: +$2,000. Wrong: −$500.</p></form>`;
+    h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf" class="solveform" data-sid="${v.sid}"><label for="sol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="sol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the answer"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">Everyone can see what you type. Right: +2,000. Wrong: −500.</p></form>`;
   }
   else if (v.phase === 'solving') h = `<p class="muted">${esc(v.cat)}</p><h2>💡 ${esc(v.solver)} is solving!</h2><div class="solvetext ph">${esc(v.text || '')}<i class="caret"></i></div><p class="say">Hands off. <span class="pclock" data-ends="${v.ends}"></span></p>${pat}`;
   else if (v.phase === 'spin') h = v.mySpin ? `${top}<h2>Your turn to send the light!</h2><div class="spinpad chasepad" id="spinpad" data-pad><div class="minichase">${WEDGES.slice(0, 9).map((w, i) => `<i class="${i === 4 ? 'lit' : ''}"></i>`).join('')}</div><b>Swipe sideways to send the light</b><small>harder goes further · or tap</small></div>${solveBtn(v)}` : `${top}${solveBtn(v)}<h2>${esc(v.spinner)} sends the light</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
   else if (v.phase === 'spinning') h = `<p class="muted">${esc(v.cat)}</p>${pat}${solveBtn(v)}<h2>The light is running…</h2><p class="say">Watch the TV!</p>`;
   else if (v.phase === 'call' && v.picked) h = `${top}${solveBtn(v)}<h2>${v.picked.type === 'letter' ? `You called ${v.picked.letter}` : v.picked.type === 'vowel' ? `You called ${v.picked.letter}` : 'You passed'}</h2><p class="say">Watch the board.</p>${money2}`;
-  else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2>${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s cash.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Call a vowel, or solve it</h2>'}
+  else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2>${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s points.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Call a vowel, or solve it</h2>'}
       ${v.vowelsLeft ? `<p class="muted">Or call a vowel: free, pays ${money(halfPay(typeof v.wedge === 'number' ? v.wedge : v.wedge ? 1000 : 0))} a letter</p><div class="keys vowels">${VOWELS.map(l => `<button class="key" data-v="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}
       <div class="row"><button class="btn ghost" data-pass>Pass</button></div>${money2}`;
-  else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +$2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? (r.n ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"}! +${money(r.gain)}` : `No ${r.letter}`) : r.type === 'solve' ? 'Not quite (−$500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${v.solvedBy?.length || r.right ? '' : '<button class="btn solvebig" disabled>💡 Solve it</button><p class="muted center solvewait">Solve after the letters</p>'}${money2}`; }   // the button stays in its place, greyed, while the letters are shown (Tom, 7 Dec)
+  else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? (r.n ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"}! +${money(r.gain)}` : `No ${r.letter}`) : r.type === 'solve' ? 'Not quite (−500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${v.solvedBy?.length || r.right ? '' : '<button class="btn solvebig" disabled>💡 Solve it</button><p class="muted center solvewait">Solve after the letters</p>'}${money2}`; }   // the button stays in its place, greyed, while the letters are shown (Tom, 7 Dec)
   el.innerHTML = h;
   runClocks(el);
   const go = a => { el.querySelectorAll('button').forEach(b => (b.disabled = true)); send(a); };

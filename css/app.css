@@ -349,7 +349,7 @@ button.chip.on{outline:3px solid var(--moon)}
 #sf .btn{width:100%;margin-top:12px}
 @media(max-width:900px){.spinrow{grid-template-columns:1fr;justify-items:center}}
 
-/* crowd says */
+/* crowd pleaser */
 .cq{font:700 clamp(24px,calc(2.6*var(--vw,1vw)),40px)/1.25 Outfit,sans-serif;margin:4px 0 14px}
 .cboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;border-radius:16px;background:#0f1336;box-shadow:inset 0 0 0 3px #ffcf6b55}
 .cboard>div{display:grid;gap:8px;align-content:start}
@@ -1958,9 +1958,9 @@ body.onstage[data-game=meld] .stage .panel,body.onstage[data-game=meter] .stage 
 body.onstage[data-game=meld] .stage .panel [style*="linear-gradient"],body.onstage[data-game=meld] .stage .panel [class*=bar],body.onstage[data-game=meter] .stage .panel [class*=bar],body.onstage[data-game=meter] .stage .panel [class*=track]{min-height:54px}
 body.onstage[data-game=meld] .cq,body.onstage[data-game=meter] .cq{font-size:48px}
 
-/* ===== Crowd Says ===== */
+/* ===== Crowd Pleaser ===== */
 body.onstage[data-game=crowd] .stage{--stage-w:1260}
-body.onstage[data-game=crowd] .cq{font-size:46px;color:#ffd166}
+body.onstage[data-game=crowd] .cq{font-size:46px}
 body.onstage[data-game=crowd] .cboard{gap:12px;padding:16px}
 body.onstage[data-game=crowd] .cboard>div{gap:12px}
 body.onstage[data-game=crowd] .cslot{min-height:72px;font-size:30px;border-radius:12px}
@@ -3677,7 +3677,7 @@ body[data-game=potato]:not(.phone) .potatostage .pblast h2{font-size:2.6rem;colo
 .pspark{filter:drop-shadow(0 0 8px #ffb347) drop-shadow(0 0 16px #ff6a00)}
 .pbomb.lit .pspark{animation:pspark .12s linear infinite alternate}
 @keyframes pspark{to{r:9}}
-/* Crowd Says: the guess hangs big, then the board answers (1 Dec) */
+/* Crowd Pleaser: the guess hangs big, then the board answers (1 Dec) */
 .cshout{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle,#0009,transparent 70%);animation:csfade calc(var(--cd) + 1400ms) ease both}
 @keyframes csfade{0%{opacity:0}8%,85%{opacity:1}100%{opacity:0}}
 .cs1{padding:22px 46px;border-radius:26px;background:#fff4e0;color:#14123a;text-align:center;box-shadow:0 20px 60px #000a;border:6px solid #ffc83d;animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both}
@@ -3770,7 +3770,7 @@ body.calling:not(.phone) .stage>.panel,body.calling:not(.phone) .stage>.ladrail{
 body:not(.phone) .stage>.panel{transition:filter .5s}
 /* A to Boom: the points on offer burn down with the fuse (phone) */
 .pptsline{margin:10px 0 2px;font:800 1.1rem/1.2 Outfit,system-ui}.pptsline b{font:900 1.8rem/1 Rubik,system-ui;color:#ffc83d;font-variant-numeric:tabular-nums}
-/* Crowd Says: a right guess's card fades out before the board turns the answer over (1 Dec) */
+/* Crowd Pleaser: a right guess's card fades out before the board turns the answer over (1 Dec) */
 .cshout.hit{animation:csfadehit calc(var(--cd) + 450ms) ease both}
 @keyframes csfadehit{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
 .cshout.hit .cs1.hit{animation:cspop .45s cubic-bezier(.2,1.6,.4,1) both}
@@ -4738,9 +4738,9 @@ body[data-game=bowl]:not(.phone),.pvbox[data-game=bowl]{--panel:#32330f;--line:#
 body[data-game=doodle]:not(.phone),.pvbox[data-game=doodle]{--panel:#2d0f33;--line:#ce49e9;--moon:#89fade;--dim:#e6cbeb;--pat:linear-gradient(#240a29b8,#2b0c315c 38%,#1d0821e6),url(../art/doodle-art.jpg) center/cover}
 .pvstage[data-game=doodle],body.phone[data-g=doodle]{--panel:#2d0f33;--line:#ce49e9;--moon:#89fade;--dim:#e6cbeb}
 .tcard.tg-doodle h2{color:#89fade}.ceremony[data-game=doodle] h2,.standings[data-game=doodle] h2{color:#89fade}
-body[data-game=crowd]:not(.phone),.pvbox[data-game=crowd]{--panel:#0f1e33;--line:#498ce9;--moon:#fa89b8;--dim:#cbd9eb;--pat:linear-gradient(#0a1729b8,#0c1c315c 38%,#081221e6),url(../art/crowd-box.jpg) center/cover}
-.pvstage[data-game=crowd],body.phone[data-g=crowd]{--panel:#0f1e33;--line:#498ce9;--moon:#fa89b8;--dim:#cbd9eb}
-.tcard.tg-crowd h2{color:#fa89b8}.ceremony[data-game=crowd] h2,.standings[data-game=crowd] h2{color:#fa89b8}
+body[data-game=crowd]:not(.phone),.pvbox[data-game=crowd]{--panel:#0f2c2a;--line:#3fc9b8;--moon:#ff9a7e;--dim:#cbe6e2;--pat:linear-gradient(#0a2422b8,#0c2a285c 38%,#081a19e6),url(../art/crowd-box.jpg) center/cover}
+.pvstage[data-game=crowd],body.phone[data-g=crowd]{--panel:#0f2c2a;--line:#3fc9b8;--moon:#ff9a7e;--dim:#cbe6e2}
+.tcard.tg-crowd h2{color:#ff9a7e}.ceremony[data-game=crowd] h2,.standings[data-game=crowd] h2{color:#ff9a7e}
 body[data-game=charades]:not(.phone),.pvbox[data-game=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb;--pat:linear-gradient(#29210ab8,#31280c5c 38%,#211b08e6),url(../art/charades-art.jpg) center/cover}
 .pvstage[data-game=charades],body.phone[data-g=charades]{--panel:#332a0f;--line:#e9c149;--moon:#89d5fa;--dim:#ebe3cb}
 .tcard.tg-charades h2{color:#89d5fa}.ceremony[data-game=charades] h2,.standings[data-game=charades] h2{color:#89d5fa}
@@ -4994,7 +4994,7 @@ body.phone.typing #sidebtn{display:none}
 #sidesheet .sidebox{max-height:86svh;overflow:auto;padding:16px;border-radius:20px 20px 0 0;background:#1f2553;display:grid;gap:10px}
 #sidesheet h3{margin:0}.sidem{padding:10px;border-radius:12px;background:#ffffff10}.sidem span b{color:#ffc83d}.sidem .row{margin-top:8px;gap:8px}
 .sidefoul>div{padding:10px;border-radius:12px;background:#3a1030;margin-bottom:6px}.sidefoul em{display:block;opacity:.7;font-style:normal}
-/* Crowd Says poll bars and the NOPE stamp (5 Dec, Tom's picks from the design canvas). Each answer is a bar as long as
+/* Crowd Pleaser poll bars and the NOPE stamp (5 Dec, Tom's picks from the design canvas). Each answer is a bar as long as
    its share of the top answer; hidden bars show their length, dashed, with their number. */
 .cboard.cbars{grid-template-columns:1fr}
 .cboard.cbars .cslot{width:var(--len,100%);min-width:0;box-sizing:border-box;justify-content:space-between}
@@ -5003,6 +5003,18 @@ body.phone.typing #sidebtn{display:none}
 .cboard.cbars .cslot.hid::after{content:'?';margin-left:auto;font-weight:900;opacity:.6}
 .cboard.cbars .cslot.on{width:fit-content;min-width:var(--len,100%);max-width:100%;gap:16px}.cboard.cbars .cslot.on .ctext{flex:1}
 body.onstage[data-game=crowd] .cboard.cbars .cslot{min-height:56px;font-size:26px}
+/* Crowd Pleaser's own colours and moves (7 Dec, Tom's picks): coral answers on teal, a found answer fills its bar from
+   the left and lands with a pop (no turning over), and a thin stripe in the colour of the team that found it. */
+.cboard.cbars{background:#0c2624;box-shadow:inset 0 0 0 3px #2ec4b655}
+.cboard.cbars .cslot.hid{background:#10302e;border-color:#2ec4b688;color:#bfe9e3}
+.cboard.cbars .cslot.hid .cnum{color:#bfe9e3}
+.cboard.cbars .cslot.on{background:linear-gradient(90deg,#ff9a7e,#f2664c);color:#22100c}
+.cboard.cbars .cslot.missed{background:linear-gradient(90deg,#3f6662,#2c4a47);color:#eaf6f4}
+.cboard.cbars .cslot.cflipin{animation:cfill .55s cubic-bezier(.3,.9,.4,1) var(--cd) both;transform-origin:0 50%}
+@keyframes cfill{0%{clip-path:inset(0 100% 0 0);transform:none}80%{clip-path:inset(0 0 0 0);transform:scale(1)}90%{transform:scale(1.04)}100%{clip-path:inset(0 0 0 0);transform:scale(1)}}
+.cboard.cbars .cslot.on.by0{box-shadow:inset 8px 0 0 #ffcf6b}.cboard.cbars .cslot.on.by1{box-shadow:inset 8px 0 0 #a9b8ff}
+body.onstage[data-game=crowd] .cq{color:#ff9a7e}
+.cshout .cs1{border-color:#2ec4b6}
 .strikes.nopes span{width:auto;padding:0 12px;height:40px;font:900 20px/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;color:#3a4290;transform:rotate(-6deg)}
 .strikes.nopes span.on{color:var(--red);border-color:var(--red)}
 .cnope{position:absolute;padding:6px 30px;border:12px solid #ff5a4e;border-radius:22px;color:#ff5a4e;font:900 10rem/1 Rubik,system-ui;letter-spacing:.02em;transform:rotate(-14deg);opacity:0;text-shadow:0 6px 0 #6b0000;animation:cnope .45s cubic-bezier(.2,1.6,.4,1) var(--cd) both}
@@ -5264,7 +5276,7 @@ body.onstage[data-game=estimate] .ebslot{flex:0 1 112px}
    size from before each try and the game lobby stayed too big, half of it off the screen (play-through, 6 Dec). */
 body.calm #app{transition:none!important}
 
-/* Light It Up, Last Light (6 Dec): what a right answer pays right now, as three steps with the live one lit. */
+/* Light It Up, Final Glow (6 Dec): what a right answer pays right now, as three steps with the live one lit. */
 .paybar{display:flex;gap:10px;justify-content:center;margin:4px 0 10px}
 .paybar span{font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;min-width:2.6em;padding:8px 14px;border-radius:14px;background:#ffffff14;color:#fff4e066;border:3px solid transparent;text-align:center}
 .paybar span.on{background:#FFC83D;color:#14123A;border-color:#fff4e0;animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}
@@ -5273,7 +5285,7 @@ body.calm #app{transition:none!important}
 .paynow{margin:2px 0 8px;font-weight:700}
 .paynow b{display:inline-block;font:900 1.5em Rubik,Outfit,sans-serif;padding:0 10px;border-radius:10px;background:#FFC83D;color:#14123A}
 .paynow b.drop{animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}
-/* Last Light on the TV: the box takes the light chase's column for the whole height (it used to sit in the first row
+/* Final Glow on the TV: the box takes the light chase's column for the whole height (it used to sit in the first row
    only, which pushed the board to the bottom), and the whole panel when there is no board yet (the bets). */
 body.onstage[data-game=spin] .stage .panel>.finalbox{grid-area:wheel;align-self:center;margin:0;padding:18px 20px}
 body.onstage[data-game=spin] .stage .panel>.finalbox:only-child{grid-area:auto;grid-column:1/-1;justify-self:center;max-width:900px;padding:26px 34px}
@@ -5478,3 +5490,14 @@ body[data-game=ladder]:not(.phone) .callouts.paged .co b{font-size:clamp(16px,2.
 .rbpts.beat-in{animation:rbslam .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes rbjump{0%{transform:scale(.4) translateY(30px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes rbslam{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}
+/* Light It Up's neon sign (7 Dec, Tom's pick): the puzzle is an unlit neon sign on a brick wall. A letter's tube warms
+   up, then the letter flickers on once and stays lit. No tiles, no frame, nothing turns over. */
+.pboard.neon{background:linear-gradient(#0000 0 46%,#0000003d 46% 50%,#0000 50% 96%,#0000003d 96%) 0 0/100% 44px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 0 0/88px 22px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 44px 22px/88px 22px,#4a2219;box-shadow:inset 0 0 60px #000c,0 8px 24px #0008;border-radius:10px}
+.pboard.neon .ptile{background:#1a0c12cc;border:2px solid #ff5fb23a;box-shadow:none;color:transparent;border-radius:10px}
+.pboard.neon .ptile.sp{background:transparent;border:0}
+.pboard.neon .ptile.on{color:#fff5fb;border-color:#ff5fb2aa;text-shadow:0 0 4px #ff5fb2,0 0 12px #ff5fb2,0 0 22px #ff2f8f}
+.pboard.neon .ptile.lite{animation:nwarm .35s var(--d,0ms) ease both,nflick .7s var(--f,0ms) linear both}
+.pboard.neon .ptile.flip{animation:nflick .7s var(--d,0ms) linear both}
+@keyframes nwarm{from{border-color:#ff5fb23a}to{border-color:#ff5fb2}}
+@keyframes nflick{0%,12%,30%{color:transparent;text-shadow:none}8%,22%{color:#ffd6ec;text-shadow:0 0 6px #ff5fb2}45%,100%{color:#fff5fb;text-shadow:0 0 4px #ff5fb2,0 0 12px #ff5fb2,0 0 22px #ff2f8f}}
+body.onstage[data-game=spin] .pboard.neon .ptile{border-radius:10px}

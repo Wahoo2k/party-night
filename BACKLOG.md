@@ -3110,3 +3110,37 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Frame rate after: potato, fib and memory at 60 fps. Not compared with before, since 60 is the most it measures.
 - **Not checked:** a real TV or phone; Sketch Telephone's end beat on screen (the sketch e2e ends before the end of
   the game); Show of Hands' awards on the ceremony; a 20-player Crowd Says, Light It Up or Trivia Board with paged cards.
+
+## 8 Dec 2026 · Crowd Pleaser (was Crowd Says) and Light It Up moved further onto their own ground (Tom: all recommendations)
+- **Trivia Board host lines recorded:** the four new lines (Everybody card, Last Card, "How sure are you?") are now
+  clips: 85 credits, run `voice --game trivia`.
+- **Crowd Says is now Crowd Pleaser.**
+  - Each round opens with **everyone answering at once** (20 s). Each team's best-ranked answer goes up on the board,
+    and the better one takes the board. There is no two-player opener; if nobody matches, everyone gets one more try.
+  - After two misses the other team gets a **Scramble**: 15 s to type as many of the answers left as they can.
+    Phones keep the box open for one answer after another.
+  - **Each team banks the points of the answers it found**, which replaces the one-guess steal for the whole pot. A thin
+    stripe on each bar shows which team found it.
+  - Our own sounds: a pop when an answer lands and the stamp on a miss.
+  - Bars fill from the left in coral on teal, instead of turning over in gold on navy. The box, backdrop, thumbnail and
+    launcher picture are redrawn.
+  - **77 of 79 prompts are now open sentences** ("At the beach, people bring…"). The two "How many" questions stay as
+    questions so the number keypad still shows. Top Spot and the waiting-room survey use the same bank.
+  - REV bumped. Guide text and the game list are updated.
+- **Light It Up:**
+  - The puzzle is a **neon sign on a brick wall**: a letter's tube warms up, then the letter flickers on once. There
+    are no white tiles and no turning over.
+  - **Points, not dollars:** no "$" anywhere in the game, and the "cash" and "money" wording is gone.
+  - **Our own categories:** Saying, Object, Somewhere, On the Menu, Big Day, Playtime, Creature.
+  - **Daredevil** replaces Wipeout, and the final is now the **Final Glow**.
+  - Box and launcher picture redrawn. REV bumped. The game's name is unchanged and goes to the attorney.
+- **Host lines:** new and changed lines (category names, Daredevil, Final Glow, Crowd Pleaser openers, Scramble, the
+  prompt sentences) are listed in `audio/SCRIPT.md` but not recorded yet, so they stay silent until Tom says go.
+- **Checked:**
+  - all 85 unit tests;
+  - `crowd.test.js`: 2,000 bot games, 0 stuck, teams win about equally; new tests for the opener, the Scramble, a tie
+    on the same answer, and nobody matching;
+  - the e2e tests `crowd-e2e` (every step seen, including the opener and the Scramble), `spin-e2e`, `spin-final-e2e`,
+    `spin-solve-e2e` and `topspot-e2e`;
+  - the TV and phone pictures from those runs.
+- **Not checked:** a real TV, real phones, sounds by ear, and the slow onn box.

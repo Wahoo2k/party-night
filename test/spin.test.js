@@ -1,5 +1,5 @@
 // Spin & Solve (everyone at once, rebuilt 30 Nov; light chase 5 Dec): the light stops where it says, everyone's picks settle together,
-// wipeout and solving rules, bots finish whole games.
+// daredevil tile and solving rules, bots finish whole games.
 import * as G from '../js/games/spin.js';
 import assert from 'node:assert';
 for (const p of G.PUZZLES) { assert.ok(/^[A-Z' &]+$/.test(p.a), p.a); assert.ok(p.a.split(' ').every(w => w.length <= 13), p.a); }
@@ -29,11 +29,11 @@ assert.equal(s.phase, 'reveal');
 assert.deepEqual([s.cash.tom, s.cash.ann, s.cash.bob], [1000, 1000, 750], 'two Cs at 500 each; three Es at half pay');
 s.guessed = s.guessed.filter(l => l !== 'E');
 assert.ok(s.guessed.includes('C'));
-// wipeout: a miss loses the puzzle's cash
+// daredevil tile: a miss loses the puzzle's cash
 G.hostAct(s, 'next', 0); if (s.phase === 'spin') { G.hostAct(s, 'next', 0); G.hostAct(s, 'next', 0); }
 s.wedge = 'wipe';
 G.act(s, 'tom', { type: 'letter', letter: 'Q' }, 0); G.act(s, 'ann', { type: 'letter', letter: 'K' }, 0); G.act(s, 'bob', { type: 'pass' }, 0);
-assert.equal(s.cash.tom, 0, 'wiped'); assert.equal(s.cash.ann, 2000, '1,000 a letter on the wipeout wedge');
+assert.equal(s.cash.tom, 0, 'wiped'); assert.equal(s.cash.ann, 2000, '1,000 a letter on the daredevil tile wedge');
 // solving: right gets the bonus, wrong pays; everyone banks at the end of the puzzle
 G.hostAct(s, 'next', 0); if (s.phase === 'spin') { G.hostAct(s, 'next', 0); G.hostAct(s, 'next', 0); }
 // Solve it: everything stops for the solver, everyone sees the typing, the clock is limited.
@@ -63,7 +63,7 @@ G.act(s2, other, { type: 'solveStart' }, 0); assert.equal(s2.phase, 'solving');
 G.act(s2, other, { type: 'solveSubmit', text: 'zzz' }, 100); assert.equal(s2.phase, 'spin');
 G.act(s2, sp2, { type: 'solveStart' }, 200); G.hostAct(s2, 'next', 300); assert.equal(s2.phase, 'spin', 'host skip = time up');
 assert.equal(G.phoneView(s2, other).noSolve, true);
-// Last Light (6 Dec): bets, then the board lights itself one letter at a time; an early right answer pays more
+// Final Glow (6 Dec): bets, then the board lights itself one letter at a time; an early right answer pays more
 {
   const f = G.setup(ps); f.r = f.puzzles.length - 1; f.phase = 'roundEnd'; f.total = { tom: 3000, ann: 0, bob: 1000 };
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalBet'); assert.ok(f.fz != null && !f.puzzles.includes(f.fz));

@@ -22,7 +22,7 @@ for (let i = 0; i < 120; i++) { const pages = ctx.pages().slice(1); let busy = f
 // jump to the end of the last puzzle
 await tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); const s = h.state; s.r = s.puzzles.length - 1; s.phase = 'roundEnd'; s.round += 5; s.deadline = Date.now() + 1500; const ids = Object.keys(s.total); s.total[ids[0]] = 2500; s.total[ids[1]] = 800; localStorage.setItem('pg-host', JSON.stringify(h)); });
 await tv.reload();
-// Last Light (6 Dec): bets first, then the board lights itself one letter at a time. Nobody is given or picks a letter;
+// Final Glow (6 Dec): bets first, then the board lights itself one letter at a time. Nobody is given or picks a letter;
 // an answer locked in early pays the bet three times over, then double, then even.
 const checks = []; const ok = (c, m) => { checks.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
 for (let i = 0; i < 60; i++) { const s = await st(); if (s && s.phase === 'finalBet') break; if (s?.phase === 'roundEnd' && i > 20) await tv.click('[data-host=next]').catch(() => {}); await tv.waitForTimeout(500); }
