@@ -3561,3 +3561,37 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     the most. No errors. Silent lines: the safe values "1" and "5", and the host reading a Word Turf clue aloud.
   - Phones for Word Turf and Don't Say It at 390×844 and 375×667: 0 px of scrolling in play after the fixes.
 - **Not checked:** a real TV or phone, sound by ear, frame rate (no TV change), the e2e tests of these games.
+
+## 8 Dec 2026 · Trivia Board, Crowd Pleaser, Light It Up: polish pass after the 7–8 Dec rework
+- **Trivia Board:**
+  - Reveals come in beats. The guess that ends a clue is an answer card (character, guess, ✓/✗, points flying to the
+    chip), then the answer as the biggest line; "Nobody got it." first when nobody did. The host's line waits for
+    its beat. The Everybody card and each Last Card row reveal the same way; Last Card rows are larger, two columns
+    past six players, Next inside the card, 3 s a step.
+  - A wrong buzz shows on the card while the buzzers reopen: character, guess, ✗ and the points lost; a recorded
+    "wrong" line and a sound that rotates with its kin.
+  - The buzzers open with a rising sting and a recorded "go" line, after the host has read the clue.
+  - On the spot: 🎯 flies from the caller to the target; the phone says how many are left and greys out once used;
+    the target's phone says "Ava put you on the spot!" (was "You buzzed!").
+  - Ties use the shared tie line; the end says "We have a winner." (recorded; was a line with a name, silent). REV bumped.
+- **Crowd Pleaser:** a round's points land in beats: the missed answers turn over, then "Team Sun +68 · Team Moon +32"
+  big, then each team box swaps to its new total with "+68" rising off it (the boxes jumped at once while answers were
+  still turning, and the host said the points early). Round end 7 → 9.5 s. The opener's second try now gets its cue
+  (the game counts steps); its line "Nobody matched. One more try, everyone." has no clip yet (silent). Team boxes list
+  their players' characters; the guess card shows the guesser's.
+- **Light It Up:**
+  - The puzzle's letters were at 60% with a grey pill behind each row (the prize rows' `.prow` style also matched the
+    board); full brightness now.
+  - Final Glow: the verdict and points are their own beat after the answer, with the sound and flash.
+  - Ties use the shared tie line on TV, phone and narration; the end says "We have a winner." (recorded); no hidden own
+    podium under the shared ending. REV bumped.
+  - The phone's letter pad gives way before scrolling (calling after a missed solve on a Daredevil tile scrolled
+    70–88 px at 390×844).
+- **Checked:**
+  - All unit tests.
+  - Whole games to the podium and next-game vote at the fewest (2) and most players (Trivia Board 12, Crowd Pleaser
+    16, Light It Up 10) after the fixes: no errors, no missing clips. Silent lines: names, the Crowd Pleaser retry
+    line above, and "The answer was Iran.": 91 of Trivia Board's 627 nobody-got-it lines ("The answer was …") have
+    no clip yet (the questions all do but one).
+  - Frame rate before and after (8 players, computer slowed 6×): all about 60 fps, p95 17 ms, both times.
+- **Not checked:** a real TV or phone, sound by ear, the slow TV box, 1920×1080.
