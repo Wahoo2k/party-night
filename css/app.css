@@ -5692,8 +5692,7 @@ body.onstage[data-game=freeze] .stage>.panel{min-height:calc(76*var(--vh,1vh));d
 body.onstage[data-game=freeze] .stage>.panel>.cat{position:absolute;top:28px;left:30px;margin:0}
 /* Color Hunt: a light card (white, yellow) gets dark writing; colour hunts show a plain swatch; Stop and undo in one row. */
 .huntbig.light{color:#1d1f2e;text-shadow:none}
-.hswatch{display:block;width:1em;height:1em;border-radius:50%;background:var(--c);border:.06em solid #fff;box-shadow:0 .04em .12em #0008}
-.huntbig.light .hswatch{border-color:#1d1f2e}
+.hswatch{display:block;width:1.1em;height:1.1em;border-radius:50%;border:.06em solid #fff;box-shadow:0 .04em .14em #000a}
 .hbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:6px}
 .hbtns .clock{margin:0}
 /* Color Hunt on the TV: a slightly smaller call card leaves room for the medal places under it. */
@@ -5706,7 +5705,7 @@ body.onstage[data-game=hunt] .huntbig b{font-size:62px}
 .ccpad.lit{filter:brightness(1.1) saturate(1.1)}
 .ccpad.lit::before,body.phone .ccpad[data-k]::before{opacity:0}
 body.onstage[data-game=copycat] .ccpanel{--ccw:max(520px,min(880px,calc(72*var(--vh,1vh))))}
-body.onstage[data-game=copycat] .ccpads{max-width:var(--ccw)}
+body.onstage[data-game=copycat] .ccpads{max-width:var(--ccw);width:100%}
 body.onstage[data-game=copycat] .ccmid{min-height:calc((var(--ccw) - 14px) / 1.4 + 14px + 150px);display:flex;flex-direction:column;justify-content:center}
 body.onstage[data-game=copycat] .ccpad span{font-size:clamp(60px,calc(13*var(--vh,1vh)),140px)}
 .ccpanel .rbkick{margin:0 0 6px;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px) Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8c3ff;text-align:center}

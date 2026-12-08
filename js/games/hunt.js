@@ -137,11 +137,14 @@ export function phoneHelp(v) {
   return null;
 }
 
-// The colour hunts show a plain swatch (a coloured circle emoji drew as a white symbol on some TVs, review 7 Dec), and
+// The colour hunts show a big swatch (a coloured circle emoji drew as a white symbol on some TVs, review 7 Dec), and
 // light cards (white, yellow) get dark writing.
 const SWATCH = ['🔴', '🔵', '🟢', '🟡', '🟠', '🟣', '⚪', '⚫', '🟤'];
 const light = c => { const n = parseInt(String(c).slice(1), 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 > 0.65; };
-const card = (h, words = true) => `<div class="huntbig ${light(h.c) ? 'light' : ''}" style="--c:${h.c}">${SWATCH.includes(h.e) ? '<span class="hswatch"></span>' : `<span>${h.e}</span>`}${words ? `<b>${esc(h.say)}</b>` : ''}</div>`;
+// A colour hunt's card is dark so the swatch itself carries the colour (a blue dot on a blue card looked like an empty ring).
+const card = (h, words = true) => SWATCH.includes(h.e)
+  ? `<div class="huntbig hcolour" style="--c:#1b2148"><span class="hswatch" style="background:${h.c}"></span>${words ? `<b>${esc(h.say)}</b>` : ''}</div>`
+  : `<div class="huntbig ${light(h.c) ? 'light' : ''}" style="--c:${h.c}"><span>${h.e}</span>${words ? `<b>${esc(h.say)}</b>` : ''}</div>`;
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
