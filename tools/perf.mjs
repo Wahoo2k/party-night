@@ -21,6 +21,7 @@ for (const id of ids) {
     const n = Math.min(8, INFO[id][2]); for (let i = 0; i < n; i++) await tv.click('[data-host=addbot]').catch(() => {});
     await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), id); await tv.waitForTimeout(700);
     await tv.click('[data-host=start]', { timeout: 3000 }).catch(() => {});
+    if (!await tv.evaluate(() => !!window.__st?.()?.phase)) throw new Error('game did not start (no card in the launcher?)');
     const cdp = await ctx.newCDPSession(tv); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +(process.env.SLOW || 6) });
     const row = {};
     for (const at of [18000, 22000]) { await tv.waitForTimeout(at === 18000 ? at : 12000); const m = await measure(tv); row[`t${at / 1000 | 0}`] = { ...m, phase: await tv.evaluate(() => window.__st?.()?.phase), anims: await anims(tv) }; }
