@@ -25,9 +25,10 @@ const tvCheck = () => {
     const t = el.textContent.trim().slice(0, 30);
     if (r.right > W + 4 || r.bottom > H + 4 || r.left < -4 || r.top < -4) out.push('off screen: ' + t);
     if (el.scrollWidth > el.clientWidth + 6 && cs.textOverflow === 'ellipsis') out.push('cut short: ' + t);
-    // The text itself, line by line (a sentence that wraps is not one big box), cut to its box when that clips.
-    const clip = cs.overflow !== 'visible', rs = [];
-    for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) { const x = clip ? { left: Math.max(q.left, r.left), right: Math.min(q.right, r.right), top: Math.max(q.top, r.top), bottom: Math.min(q.bottom, r.bottom) } : q; if (x.right - x.left > 1 && x.bottom - x.top > 1) rs.push(x); } }
+    // The text itself, line by line (a sentence that wraps is not one big box), cut to its own box (a big font's glyph
+    // area is taller than its line, and clipped text is not seen).
+    const rs = [];
+    for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) { const x = { left: Math.max(q.left, r.left), right: Math.min(q.right, r.right), top: Math.max(q.top, r.top), bottom: Math.min(q.bottom, r.bottom) }; if (x.right - x.left > 1 && x.bottom - x.top > 1) rs.push(x); } }
     boxes.push({ el, r, t, rs });
   }
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
