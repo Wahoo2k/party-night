@@ -4,6 +4,7 @@
 // and the fewer people who would think of it, the more it scores: 10 for the one everybody says, 100 for a deep
 // cut. Two players with the same answer split it.
 import { esc } from '../ui.js';
+import { winnerLine, topNames } from './say.js';
 import { isRude } from '../names.js';
 import { PROMPTS, TIERS, POINTS, FINDS, SAYS } from './deepcut-bank.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
@@ -76,7 +77,7 @@ function reveal(s, now) {
   rows.forEach(r => (r.pts += extra[r.pid]));
   const said = rows.filter(r => r.name);
   s.result = { before, rows, top: said.length ? Math.max(...said.map(r => r.tier)) : -1, dups: said.some(r => r.dup > 1) };
-  s.settled = false; s.settleAt = now + revealMs(said.length);
+  s.settled = false; s.settleAt = now + revealMs(new Set(said.map(r => r.name)).size);   // one beat per answer, however many said it
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
 
@@ -121,7 +122,7 @@ export function narration(s) {
 export function cue(s) {
   if (s.phase === 'answer') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Deep Cut', sub: 'The rarer the answer, the better' } : s.tw?.double ? { sound: 'twist', wait: 700 } : { sound: 'whoosh', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? { sound: s.result.top >= 4 ? 'win' : s.result.top >= RARE ? 'points' : 'pop', wait: 200, react: s.result.top >= 4 ? 'cheer' : null, fx: s.result.top >= 5 ? 'gold' : null } : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -141,7 +142,11 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'answer') v.players = s.players.map(p => ({ name: p.name, done: !!s.answers[p.pid] }));
   if (s.phase === 'reveal') {
     v.settled = !!s.settled; v.settleAt = s.settleAt;
-    v.rows = s.result.rows.filter(r => r.name).sort((a, b) => a.tier - b.tier || b.dup - a.dup).map(r => ({ who: nameOf(s, r.pid), answer: show(r.name), tier: r.tier, label: TIERS[r.tier], base: r.dup > 1 ? Math.floor(POINTS[r.tier] / 2) : POINTS[r.tier], pts: r.pts, dup: r.dup }));
+    // One row per answer with everyone who said it (review 8 Dec: at 20 players a row per player made 16 rows that
+    // shrank the whole screen and took 15 s; the same answer came up again and again).
+    const by = new Map();
+    s.result.rows.filter(r => r.name).forEach(r => { const g = by.get(r.name) || { names: [], r }; g.names.push(nameOf(s, r.pid)); by.set(r.name, g); });
+    v.rows = [...by.values()].sort((a, b) => a.r.tier - b.r.tier || b.names.length - a.names.length).map(({ names, r }) => ({ who: names.length > 4 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', '), answer: show(r.name), tier: r.tier, label: TIERS[r.tier], base: r.dup > 1 ? Math.floor(POINTS[r.tier] / 2) : POINTS[r.tier], pts: r.pts, dup: r.dup }));
     v.missed = s.result.rows.filter(r => !r.name).map(r => nameOf(s, r.pid));
     const deep = INDEX[s.order[s.i]].filter(x => x.tier === 5), step = Math.max(1, Math.floor(deep.length / 3)); v.deep = [0, 1, 2].map(k => deep[(s.i * 7 + k * step) % deep.length]).filter((x, k, arr) => x && arr.indexOf(x) === k).map(x => show(x.name));
   }
@@ -151,7 +156,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const held = s.phase === 'reveal' && !s.settled;
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, score: held ? s.result.before[pid] : s.scores[pid] };
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.filter(x => x.score > s.scores[pid]).length + 1; v.winner = r[0].name; v.tied = v.place === 1 && topNames(r).length > 1; v.winLine = winnerLine(r); return v; }
   v.q = prompt(s).q;
   if (s.phase === 'answer') {
     v.answered = !!s.answers[pid]; v.mine = s.answers[pid] ? show(s.answers[pid].name) : null; v.miss = s.miss[pid] || null; v.tw = twPhone(s, pid, now, v.answered);
@@ -185,7 +190,7 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'over') { for (const k of Object.keys(was)) delete was[k]; h = `<h2 class="win">${esc(v.scores[0].name)} dug deepest!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()} ft</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`; }
+  if (v.phase === 'over') { for (const k of Object.keys(was)) delete was[k]; h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} dug deepest!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`; }   // the shared end screen draws the podium (review 8 Dec: this one sat hidden under it and crowned one of a tie)
   else if (v.phase === 'answer') {
     if (v.n === 1) for (const k of Object.keys(was)) delete was[k];
     h = `<div class="dcsplit"><div class="dcmain"><p class="cat">Dig ${v.n} of ${v.of} <span class="clock small ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p><h2 class="dcq">${esc(v.q)}</h2>
@@ -195,8 +200,8 @@ export function renderTV(v, el) {
     // Answers come up one at a time, the most obvious first. A redraw part-way through carries on from where it is.
     const key = 'r' + v.n, first = key !== rkey; if (first) { rkey = key; rat = Date.now(); rtimers.forEach(clearTimeout); rtimers = []; }
     const el0 = Date.now() - rat;
-    const rows = v.rows.map((r, i) => `<div class="dcrow ${r.tier >= 4 ? 'deep' : ''}" style="--c:${HUES[r.tier]};animation-delay:${1200 + i * 900 - el0}ms"><i class="dcfind">${FINDS[r.tier]}</i><span class="dcwho">${esc(r.who)}</span><b class="dcans">${esc(r.answer)}</b><em class="dctier">${esc(r.label)}${r.dup > 1 ? ` · ${r.dup} said it: half` : ''}</em><strong>${v.settled ? (r.pts >= 0 ? '+' : '') + r.pts : '+' + r.base}</strong></div>`).join('');
-    h = `<div class="dcsplit"><div class="dcmain"><p class="cat">Dig ${v.n} of ${v.of}</p><h2 class="dcq small">${esc(v.q)}</h2><div class="dcrows">${rows || '<p class="say center">Nobody had an answer.</p>'}</div>
+    const rows = v.rows.map((r, i) => `<div class="dcrow ${r.tier >= 4 ? 'deep' : ''}" style="--c:${HUES[r.tier]};animation-delay:${1200 + i * 900 - el0}ms"><i class="dcfind">${FINDS[r.tier]}</i><span class="dcwho">${esc(r.who)}</span><b class="dcans">${esc(r.answer)}</b><em class="dctier">${esc(r.label)}${r.dup > 1 ? ` · ${r.dup} said it: half` : ''}</em><strong>+${r.base}${r.dup > 1 ? '<small> each</small>' : ''}</strong></div>`).join('');
+    h = `<div class="dcsplit"><div class="dcmain"><p class="cat">Dig ${v.n} of ${v.of}</p><h2 class="dcq small">${esc(v.q)}</h2><div class="dcrows ${v.rows.length > 7 ? 'many' : ''}">${rows || '<p class="say center">Nobody had an answer.</p>'}</div>
       ${v.missed.length ? `<p class="muted center">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}${v.settled ? `${twTvHtml(v.tw, true)}<p class="dcdeep">👑 Buried treasure we would have taken: <b>${v.deep.map(esc).join(', ')}</b></p>` : ''}<button class="btn ghost" data-host="next">${v.n >= v.of ? 'Finish' : 'Next dig'}</button></div>${dig(v)}</div>`;
     if (first) import('../sfx.js').then(m => { v.rows.forEach((r, i) => rtimers.push(setTimeout(() => m.play(r.tier >= 4 ? 'win' : r.tier >= 3 ? 'points' : 'pop'), 1200 + i * 900))); }).catch(() => {});
   }
@@ -207,7 +212,7 @@ export function renderTV(v, el) {
 let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} ft.</p>`; return; }
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Here come the answers.</p>'
       : `<p class="muted">${esc(v.q)}</p><h2 class="${v.tier >= 3 ? 'win' : ''}">${v.mine ? esc(v.mine) : 'No answer'}</h2>${v.mine ? `<p class="say"><span class="dcbig">${FINDS[v.tier]}</span><br>You dug up: <b style="color:${HUES[v.tier]}">${esc(v.label)}</b><br><small>${SAYS[v.tier]}${v.dup > 1 ? ' Someone else said it too: half.' : ''}</small></p>` : ''}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.pts >= 0 ? '+' : ''}${v.pts} ft this dig · ${v.score.toLocaleString()} ft deep</p>`;
@@ -224,4 +229,10 @@ export function renderPhone(v, el, send) {
   if (!iced && document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) { typed.text = ''; send({ type: 'answer', text: t }); } };
   twBind(el, send, () => renderPhone(v, el, send));
+}
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'answer') return v.answered ? { wait: true } : { now: 'Type one answer. The rarer it is, the deeper it digs.' };
+  return v.phase === 'reveal' ? { wait: true } : null;
 }
