@@ -3954,3 +3954,15 @@ before the reveal.
   (3 wolves), each at both sizes: clear. Frame rate the same before and after (perf, missions). e2e of Inside Job,
   Imposter and Werewolf; all unit tests.
 - **Not checked:** a real TV.
+
+## 8 Dec 2026 · Decisions batch, lane 0: copy and pack lists
+From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder).
+- **Packs:** Inside Job moves to Mystery Night (hidden traitors fit "someone at the table is lying") and Doodle Dash to
+  High Stakes (C135). Neither pack is on sale yet.
+- **Family Night blurb:** "Mixed ages around one TV. Draw it, act it, hear it, guess it." ("Little reading needed" fit
+  Doodle Bluff and Noise Complaint less well; C118.)
+- **Top Spot:** a blurb and box tag of our own ("Play it safe or chase a long shot."; C053). The box picture is redrawn
+  with the renames.
+- **site/compare.html:** no other company or product is named; the columns are kinds of service (C022).
+- **CLAUDE.md** opens with "Party games for the TV" (C015).
+- **Checked:** all unit tests (87/87). **Not checked:** the compare page in a browser; the Top Spot box (not redrawn yet).

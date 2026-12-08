@@ -1,6 +1,6 @@
 # Couch Commotion: working notes for Claude
 
-Jackbox-style party games: `tv.html` is the host screen, `play.html` the phone, `site/` the marketing site. Live at
+Party games for the TV: `tv.html` is the host screen, `play.html` the phone, `site/` the marketing site. Live at
 https://couchcommotion.com (GitHub Pages from `main`: a push is a release). Owner: Tom, Toolshed Apps LLC.
 
 Start with `git pull -q --rebase`: a local checkout can be far behind `main` (on 7 Dec Tom's Mac was 344 commits

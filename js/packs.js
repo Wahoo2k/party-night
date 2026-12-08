@@ -11,6 +11,8 @@
 // pass 4.99 (every game for three days, one payment, no renewal). Keep supabase/functions/party and party-ops in step.
 // Held packs re-dealt the same evening: Kids' Table and Hot Takes closed, Shake It to Wild Night (seven games),
 // Mystery Night and Quiet Night back to six.
+// 8 Dec (Tom, decision C135): Inside Job to Mystery Night (hidden traitors fit "someone is lying"), Doodle Dash to
+// High Stakes.
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'];   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
 // on the website ("N party games" counts real games only). Inner Clock left Hot Takes for it.
@@ -23,12 +25,12 @@ export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ..
 export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
-  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Little reading needed.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
+  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'dash'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'missions'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt', 'story', 'topspot'] },
-  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'missions', 'bomb'] },
+  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'dash', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October

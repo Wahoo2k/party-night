@@ -14,7 +14,7 @@ export const meta = {
   name: 'Top Spot',
   min: 2,
   max: 20,
-  blurb: 'A survey, a board of answers, and everyone guessing at once. Go popular, go obscure, then race.',
+  blurb: 'Everyone guesses at once. Play it safe with what most people picked, or chase a long shot nobody saw coming.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
