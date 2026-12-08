@@ -77,4 +77,23 @@ for (let g = 0; g < 200; g++) {
   const nf = G.setup(two, Math.random, null, { noUS: true, level: 'mixed' }); assert.ok(!FINALS[nf.finalIdx].us && nf.cats.every(i => !CATEGORIES[i].us));
 }
 console.log('trivia levels ok');
+// 8 Dec: a miss is shown on the card while the buzzers reopen; the guess that ends a clue, and each Last Card row, is an
+// answer card; a tie at the top is called a tie.
+{
+  const three = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }];
+  const s = G.setup(three, Math.random); let now = 1000;
+  const c = s.every.c === 0 && s.every.r === 0 ? 1 : 0;
+  G.act(s, s.picker, { type: 'pick', c, r: 0 }, now); G.tick(s, now += 99999);
+  assert.equal(s.phase, 'buzz'); assert.ok(G.cue(s)?.sound, 'the buzzers open with a sound');
+  G.act(s, 'a', { type: 'buzz' }, now); G.act(s, 'a', { type: 'answer', text: 'zzzz' }, now);
+  const v = G.tvView(s, now); assert.equal(v.miss?.name, 'A'); assert.equal(G.narration(s), '', 'no "go" again after a miss');
+  G.act(s, 'b', { type: 'buzz' }, now); G.act(s, 'b', { type: 'answer', text: 'zzzz' }, now);
+  G.act(s, 'c', { type: 'buzz' }, now); G.act(s, 'c', { type: 'answer', text: 'zzzz' }, now);
+  assert.equal(s.phase, 'reveal'); const co = G.callouts(G.tvView(s, now)); assert.equal(co.length, 1); assert.equal(co[0].who, 'C'); assert.equal(co[0].ok, false);
+  s.scores = { a: 300, b: 300, c: 0 }; s.phase = 'over';
+  assert.equal(G.narration(s), "It's a tie!"); assert.ok(G.phoneView(s, 'a').tied && G.phoneView(s, 'b').rank === 1 && G.phoneView(s, 'c').rank === 3);
+  const sp = G.setup(three, Math.random); sp.phase = 'read'; sp.cur = { c: 1, r: 1 }; sp.spotsUsed = { a: 1 };
+  assert.equal(G.phoneView(sp, 'a').spots, 0, 'a used spot shows as used');
+}
+console.log('trivia beats ok');
 process.exit(fails ? 1 : 0);

@@ -1896,6 +1896,22 @@ body.onstage[data-game=trivia] .tclue .rv{background:#1d2a3a0d;color:#1d2a3a;ani
 body.onstage[data-game=trivia] .tclue .rv.truth{background:#1f8a4c1a}body.onstage[data-game=trivia] .tclue .rv.truth .rv-tag{color:#1f8a4c}
 body.onstage[data-game=trivia] .tclue .rv.lie .rv-tag{color:#c0392b}
 body.onstage[data-game=trivia] .tclue .rv.rvwait{border-left-color:#1d2a3a33;color:#1d2a3a66}
+body.onstage[data-game=trivia] .tclue .rv-text{font-size:32px}body.onstage[data-game=trivia] .tclue .rv-tag{font-size:28px}
+body.onstage[data-game=trivia] .tclue .reveals.two{grid-template-columns:1fr 1fr;gap:8px 16px}
+body.onstage[data-game=trivia] .tclue .reveals.two .rv{padding:8px 14px}body.onstage[data-game=trivia] .tclue .reveals.two .rv-text{font-size:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 8 Dec: a miss is its own moment on the clue card; the answer is the biggest line of a reveal */
+.tface{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:.25em}
+.tface :is(img,svg){width:100%;height:100%;display:block;object-fit:contain}
+.tmiss{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 auto 12px;padding:10px 22px;border:3px solid #c0392b;border-radius:6px;color:#c0392b;background:#c0392b12;max-width:90%;animation:tmissin .5s cubic-bezier(.3,1.6,.5,1) both}
+.tmiss .tface{width:56px;height:56px;margin:0}
+.tmiss .tmwho{font:800 26px Outfit,sans-serif;color:#1d2a3a}
+.tmiss b{font:800 36px/1.1 Outfit,sans-serif;color:#1d2a3a}
+.tmiss .tstamp{font:900 44px/1 Outfit,sans-serif;transform:rotate(-8deg)}
+.tmiss em{font:900 34px Outfit,sans-serif;font-style:normal}
+@keyframes tmissin{0%{transform:scale(1.25) rotate(-2deg);opacity:0}100%{transform:none;opacity:1}}
+body.onstage[data-game=trivia] .tanswer.big{font-size:52px;margin:14px 0 18px}
+body.onstage[data-game=trivia] .tclue .judge.tnobody{font-size:40px;color:#3b4656}
+.spotused{margin:10px 0 0;text-align:center}
 .tbets{gap:8px;margin:4px 0 8px}.tbets .btn{flex:1;min-height:44px}
 
 /* ===== Light It Up: the light chase beside the letter board ===== */
