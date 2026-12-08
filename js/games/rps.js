@@ -72,7 +72,9 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function botAct(v, rnd = Math.random) { return v.phase === 'throw' && !v.pick && rnd() < 0.6 ? { type: 'throw', t: Object.keys(THROWS)[Math.floor(rnd() * 3)] } : null; }
+// Bots always throw (review 7 Dec: a 60% roll each check left a third of them with no throw on the 10 s clock); the
+// shared bot pause spreads their throws out.
+export function botAct(v, rnd = Math.random) { return v.phase === 'throw' && !v.pick ? { type: 'throw', t: Object.keys(THROWS)[Math.floor(rnd() * 3)] } : null; }
 
 export function tvView(s, now = Date.now()) {
   const held = s.phase === 'result' && !s.settled;
@@ -91,7 +93,7 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, n: s.n, max: s.max, double: last(s), score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'throw') v.pick = s.picks[pid] || null;
   if (s.phase === 'result') { v.settled = !!s.settled; v.pick = s.result.picks[pid] || null; if (s.settled) { v.got = s.result.got[pid]; v.beat = v.pick ? s.result.count[THROWS[v.pick][2]] : 0; v.lostTo = v.pick ? s.result.count[Object.keys(THROWS).find(t => THROWS[t][2] === v.pick)] : 0; } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; v.winLine = winnerLine(r); v.tied = topNames(r).length > 1; }
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.filter(x => x.score > s.scores[pid]).length + 1; /* tied players share a place */ v.winner = r[0].name; v.winLine = winnerLine(r); v.tied = topNames(r).length > 1; }
   return v;
 }
 
@@ -104,27 +106,34 @@ const ART = {
   paper: `<svg viewBox="0 0 100 100" class="rpsvg paper" aria-hidden="true"><ellipse cx="50" cy="90" rx="30" ry="5" fill="#0004"/><g transform="rotate(-6 50 50)"><path d="M24 12 H66 L80 26 V86 H24 Z" fill="#fffaf0" stroke="#3b3f4c" stroke-width="4" stroke-linejoin="round"/><path d="M66 12 V26 H80" fill="#e8dcc4" stroke="#3b3f4c" stroke-width="4" stroke-linejoin="round"/><path d="M33 38 H70 M33 50 H70 M33 62 H70 M33 74 H58" stroke="#9bb7c4" stroke-width="3.5" stroke-linecap="round"/></g></svg>`,
   scissors: `<svg viewBox="0 0 100 100" class="rpsvg scissors" aria-hidden="true"><ellipse cx="50" cy="90" rx="30" ry="5" fill="#0004"/><g class="bl a"><path d="M50 52 L84 12 L88 16 Z" fill="#dfe6ee" stroke="#3b3f4c" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="74" r="13" fill="none" stroke="#e2493b" stroke-width="7"/><path d="M50 52 L40 64" stroke="#e2493b" stroke-width="7" stroke-linecap="round"/></g><g class="bl b"><path d="M50 52 L16 12 L12 16 Z" fill="#c9d3de" stroke="#3b3f4c" stroke-width="3.5" stroke-linejoin="round"/><circle cx="68" cy="74" r="13" fill="none" stroke="#e2493b" stroke-width="7"/><path d="M50 52 L60 64" stroke="#e2493b" stroke-width="7" stroke-linecap="round"/></g><circle cx="50" cy="52" r="4" fill="#3b3f4c"/></svg>`,
 };
-const VERB = { rock: 'smashes', paper: 'covers', scissors: 'cut' };
+const VERB = { rock: 'crushes', paper: 'covers', scissors: 'cut' };   // the same word as the host's line
 // The winning throw acts out the win on the TV: scissors snip the paper in two, rock drops on the scissors, paper
 // wraps the rock.
+// The throw that earned the most is the one acted out (review 7 Dec: the first column that scored was, so with all
+// three thrown it always said rock, even when paper took the most points).
+const PAY_AT = 2100, PAY_GAP = 400;   // each winning column's points land in turn
+export function topCol(cols) { return cols.filter(c => c.each && c.names.length).sort((a, b) => b.each - a.each || b.names.length - a.names.length)[0] || null; }
 function fight(v, ago = 0) {
-  const won = v.cols.find(c => c.each && c.names.length);
+  const won = topCol(v.cols);
   if (!won) return '';
-  const w = won.t, l = THROWS[w][2];
-  return `<div class="rpfight ${w}" style="--d:-${ago}ms"><div class="rpf l">${ART[l]}</div><div class="rpf w">${ART[w]}</div><p><b>${THROWS[w][1]}</b> ${VERB[w]} <b>${THROWS[l][1].toLowerCase()}</b></p></div>`;
+  const w = won.t, l = THROWS[w][2], all = v.cols.every(c => c.names.length);
+  return `<div class="rpfight ${w}" style="--d:-${ago}ms"><div class="rpf l">${ART[l]}</div><div class="rpf w">${ART[w]}</div><p><b>${THROWS[w][1]}</b> ${VERB[w]} <b>${THROWS[l][1].toLowerCase()}</b>${all ? '<small> · and everybody beats somebody</small>' : ''}</p></div>`;
 }
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'throw') h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''} <span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>
-    <div class="rpbig"><i>${ART.rock}</i><i>${ART.paper}</i><i>${ART.scissors}</i></div><p class="tsrule"><b>Pick your throw on your phone.</b><span>${EACH * (v.double ? 2 : 1)} for every player you beat.${v.lastCount ? ` Last time: ${v.lastCount.rock} rock · ${v.lastCount.paper} paper · ${v.lastCount.scissors} scissors` : ''}</span></p>
+    <div class="rpbig"><i>${ART.rock}</i><i>${ART.paper}</i><i>${ART.scissors}</i></div><p class="tsrule"><b>Pick your throw on your phone.</b><span>${EACH * (v.double ? 2 : 1)} for every player you beat.</span></p>${v.lastCount ? `<p class="rplast">Last time: <b>${v.lastCount.rock}</b> rock · <b>${v.lastCount.paper}</b> paper · <b>${v.lastCount.scissors}</b> scissors</p>` : ''}
     <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Throw now</button>`;
   if (v.phase === 'result') {
-    const key = 'r' + v.n; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => { setTimeout(() => m.play('splat'), 300); setTimeout(() => m.play(v.cols.some(c => c.each && c.names.length) ? 'cheer' : 'laugh'), 2100); }).catch(() => {}); }
+    // Each winning column's points land in turn with a sound, big, on the column that earned them (review 7 Dec:
+    // all payouts at once in one small line).
+    const wins = v.cols.map((c, i) => (c.each && c.names.length ? i : -1)).filter(i => i >= 0);
+    const key = 'r' + v.n; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => { setTimeout(() => m.play('splat'), 300); wins.forEach((i, k) => setTimeout(() => m.play('points'), PAY_AT + k * PAY_GAP)); setTimeout(() => m.play(wins.length ? 'cheer' : 'laugh'), PAY_AT + wins.length * PAY_GAP); }).catch(() => {}); }
     const el0 = Date.now() - revAt;
-    h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p>${fight(v, el0)}<div class="rpcols">${v.cols.map((c, i) => `<div class="rpcol ${c.each && c.names.length ? 'win' : ''}" style="animation-delay:${300 + i * 450 - el0}ms"><i>${ART[c.t]}</i><h3>${THROWS[c.t][1]} <small>× ${c.names.length}</small></h3><div class="rpnames">${c.names.map(esc).map(n => `<span>${n}</span>`).join('') || '<span class="none">nobody</span>'}</div>
-      <p class="rppay" style="animation-delay:${2100 - el0}ms">${c.names.length ? (c.each ? `beats ${v.count[c.beats]} ${THROWS[c.beats][1].toLowerCase()} · <b>+${c.each}</b> each` : `no ${THROWS[c.beats][1].toLowerCase()} to beat`) : ''}</p></div>`).join('')}</div>
+    h = `<p class="cat">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p>${fight(v, el0)}<div class="rpcols">${v.cols.map((c, i) => { const at = PAY_AT + Math.max(0, wins.indexOf(i)) * PAY_GAP - el0; return `<div class="rpcol ${c.each && c.names.length ? 'win' : ''}" style="animation-delay:${300 + i * 450 - el0}ms"><i>${ART[c.t]}</i><h3>${THROWS[c.t][1]} <small>× ${c.names.length}</small></h3><div class="rpnames">${c.names.map(esc).map(n => `<span>${n}</span>`).join('') || '<span class="none">nobody</span>'}</div>
+      ${c.each && c.names.length ? `<b class="rpplus" style="animation-delay:${at}ms">+${c.each.toLocaleString()}</b>` : ''}<p class="rppay" style="animation-delay:${at}ms">${c.names.length ? (c.each ? `beats ${v.count[c.beats]} ${THROWS[c.beats][1].toLowerCase()} · each` : `no ${THROWS[c.beats][1].toLowerCase()} to beat`) : ''}</p></div>`; }).join('')}</div>
       ${v.none.length ? `<p class="shearly">No throw: ${v.none.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.max ? 'Next throw' : 'Finish'}</button>`;
   }
   // The shared end screen draws the podium (its own sat hidden underneath; review 7 Dec).
