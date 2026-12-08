@@ -56,5 +56,27 @@ console.log('fails', fails);
   if (JSON.stringify(G.squiggle(5)) !== JSON.stringify(G.squiggle(5))) throw new Error('squiggle should repeat for a seed');
   console.log('twists ok');
 }
+// One heart per chain (C108); "where did it go wrong" stamps the most-blamed step before the next chain (C062).
+{
+  const G = await import('../js/games/sketch.js');
+  const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() })), s = G.setup(ps); let t = Date.now();
+  for (let k = 0; k < s.steps; k++) ps.forEach(p => G.act(s, p.pid, s.phase === 'draw' ? { type: 'draw', strokes: [{ c: 1, w: 1, p: [1, 2, 3, 4] }] } : { type: 'text', text: 'thing ' + p.pid }, t));
+  assert.equal(s.phase, 'reveal');
+  const c = s.show.c, others = k => ps.map(p => p.pid).find(pid => s.chains[c][k].by !== pid);
+  s.show.k = s.steps - 1; const who = ps.map(p => p.pid).find(pid => s.chains[c][1].by !== pid && s.chains[c][2].by !== pid);
+  G.act(s, who, { type: 'heart', c, k: 1 }, t); G.act(s, who, { type: 'heart', c, k: 2 }, t);
+  assert.equal(Object.entries(s.hearts).filter(([k, l]) => k.startsWith(c + '.') && l.includes(who)).length, 1, 'one heart per chain');
+  assert.ok(s.hearts[c + '.2'].includes(who), 'the heart moved');
+  ps.forEach(p => G.act(s, p.pid, { type: 'wrong', c, k: 2 }, t)); G.act(s, 'a', { type: 'wrong', c, k: 1 }, t);
+  assert.equal(G.phoneView(s, 'a').blame, 1);
+  t = s.minAt + 1; G.hostAct(s, 'next', t);
+  assert.ok(s.show.verdict && s.show.c === c, 'the verdict is its own beat');
+  assert.deepEqual(G.tvView(s, t).verdict, { ks: [2], n: 3 });
+  G.act(s, 'b', { type: 'wrong', c, k: 1 }, t); assert.deepEqual(G.tvView(s, t).verdict.ks, [2], 'no blaming after the stamp');
+  G.hostAct(s, 'next', t + 1); assert.equal(s.phase === 'over' || s.show.c !== c || false, false, 'waits a moment on the stamp');
+  G.hostAct(s, 'next', s.minAt + 1); assert.ok(s.phase === 'over' || s.show.c === c + 1, 'then the next chain');
+  console.log('hearts and blame ok');
+}
+assert.equal(G.meta.noBots, true);
 
 process.exit(fails ? 1 : 0);

@@ -24,5 +24,23 @@ for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.card !== u
 const giver = ps.find(p => G.phoneView(s, p.pid).isGiver).pid;
 const c = s.card; G.act(s, giver, { type: 'got', card: c }); G.act(s, giver, { type: 'got', card: c });
 assert.equal(s.teamScore[0] + s.teamScore[1], 1);
+// C105: with people on a team, a bot is never its clue-giver (bots only make the call); C104: the most-skipped names
+// come as the last round's recap.
+{
+  const mix = [{ pid: 'h0', name: 'Ann' }, { pid: 'bot-1', name: 'B1' }, { pid: 'h2', name: 'Cy' }, { pid: 'bot-3', name: 'B3' }];
+  const s = G.setup(mix, Math.random, null, { teams: { h0: 0, 'bot-1': 0, h2: 1, 'bot-3': 1 } });
+  mix.forEach(p => G.act(s, p.pid, { type: 'names', names: ['Santa Claus', 'A pirate', 'A ninja'] }));
+  let t = Date.now(), guard = 0, sawTough = null;
+  while (s.phase !== 'over' && guard++ < 6000) {
+    if (s.phase === 'turn') { const g = mix.find(p => G.phoneView(s, p.pid).isGiver); assert.ok(!g.pid.startsWith('bot-'), 'a bot gave clues to people');
+      G.act(s, g.pid, { type: Math.random() < 0.6 ? 'got' : 'skip', card: s.card }, t); }
+    for (const p of mix) { const a = G.botAct(G.phoneView(s, p.pid)); if (a && p.pid.startsWith('bot-')) { assert.ok(a.type === 'names' || a.type === 'call', 'bots only call: ' + a.type); G.act(s, p.pid, a, t); } }
+    if (s.phase === 'roundEnd' && s.round === 2) sawTough = G.tvView(s, t).tough;
+    t += 1500; G.tick(s, t);
+  }
+  assert.equal(s.phase, 'over');
+  const top = Math.max(...Object.values(s.skipped || { x: 0 }));
+  if (top) { assert.ok(sawTough?.length && sawTough[0].n === top, 'most-skipped first'); }
+}
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);

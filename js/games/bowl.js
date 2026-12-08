@@ -28,7 +28,7 @@ export const ROUNDS = [
   { name: 'One word', rule: 'Just ONE word per name. Choose wisely!', short: 'One word' },
   { name: 'Act it out', rule: 'No talking! Charades only.', short: 'Act it out' },
 ];
-export const REV = '2026-12-08-startok';   // Start waits for the other team's call
+export const REV = '2026-12-08-bots';   // bots never give clues to people; toughest names at the end
 export const TIMES = { callWait: 8000, submit: 90000, ready: 25000, turn: 45000, turnEnd: 8000, roundEnd: 10000 };   // 8 Dec: the result plays in beats
 const PER_PLAYER = 3;
 export const MAX_NAMES = 30;
@@ -66,7 +66,11 @@ const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const team = (s, t) => s.players.filter(p => s.teamOf[p.pid] === t).map(p => p.pid);
 const playing = s => (s.turn + s.first) % 2;
-const giver = s => { const t = team(s, playing(s)); return t[s.giverIdx[playing(s)] % t.length]; };
+// Bots never give clues to people (Tom, 8 Dec, C105: a bot giver tapped "got" for its human team); they only make the
+// Over/Under call. A team of bots only (a test room) still has its bots take turns.
+export const isBot = pid => String(pid).startsWith('bot-');
+const givers = (s, t) => { const all = team(s, t), people = all.filter(p => !isBot(p)); return people.length ? people : all; };
+const giver = s => { const t = givers(s, playing(s)); return t[s.giverIdx[playing(s)] % t.length]; };
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function fillBowl(s, rnd) {
@@ -103,7 +107,7 @@ function endTurn(s, now) {
   s.card = null;
   if (!s.bowl.length) {
     s.phase = 'roundEnd';
-    s.deadline = now + TIMES.roundEnd;
+    s.deadline = now + TIMES.roundEnd + (s.round === ROUNDS.length - 1 && s.skipped ? 3000 : 0);   // room for the toughest names
   } else {
     s.turn++;
     s.phase = 'turnEnd';
@@ -137,6 +141,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   } else if (s.phase === 'turn' && pid === giver(s) && a.card === s.card && s.card !== null) {
     if (a.type === 'got') gotIt(s, now); else if (a.type === 'skip' && s.bowl.length) {
       s.log.push({ name: s.names[s.card], result: 'skip' });
+      (s.skipped ||= {})[s.card] = (s.skipped[s.card] || 0) + 1;   // for the end-of-game recap (C104)
       s.bowl.unshift(s.card);   // back to the bottom of the bowl
       event(s, 'skip');
       draw(s);
@@ -211,9 +216,10 @@ export function tvView(s, now = Date.now()) {
     typed: s.phase === 'turn' ? s.typed || [] : [], callLine: callLine(s.hist), callsIn: Object.keys(s.calls || {}).length,
     // the name just guessed, shown big before it drops into the bowl (Tom, 3 Dec)
     lastGot: s.phase === 'turn' ? (l => (l && l.result === 'got' ? { name: l.name, n: s.log.length } : null))(s.log[s.log.length - 1]) : null,
-    // names nobody got, turned over at the end (Tom, 3 Dec)
-    left_over: s.phase === 'over' ? [...s.bowl, ...(s.card !== null ? [s.card] : [])].map(i => s.names[i]) : [],
   };
+  // The toughest names of the night (Tom, 8 Dec, C104: the "still in the bowl" recap never showed, since every round
+  // empties the bowl): the most-skipped names, as a beat after the last round's tally.
+  if (s.phase === 'roundEnd' && s.round === ROUNDS.length - 1) v.tough = Object.entries(s.skipped || {}).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3).map(([i, n]) => ({ name: s.names[i], n }));
   if (s.phase === 'submit') { v.done = s.players.filter(p => s.subs[p.pid]).map(p => p.name); v.waiting = s.players.filter(p => !s.subs[p.pid]).map(p => p.name); }
   if (['turnEnd', 'roundEnd'].includes(s.phase) && s.lastTurn) v.lastTurn = s.lastTurn;
   if (s.phase === 'ready') v.startOk = !!s.startOk;
@@ -255,9 +261,9 @@ export function renderTV(v, el) {
     const names = [...lt.log.filter(l => l.result === 'got'), ...lt.log.filter(l => l.result !== 'got')];
     const call = callResultHtml(lt.call, v.teams[1 - lt.team].name), at = callBeat || 1, end = at + 2 + (gotN ? 1 : 0);
     const tally = v.phase === 'roundEnd' ? `<p class="say btally" data-beat="${end + 1}">Round ${lt.round + 1}: ${v.teams.map((t, i) => `<span class="tc${i}">${esc(t.name)}</span> ${(lt.roundPts || [0, 0])[i]}`).join(' · ')}</p>${v.round + 1 < v.rounds.length ? `<p class="say" data-beat="${end + 1}">Next round: <b>${esc(v.rounds[v.round + 1].name)}</b>. ${esc(v.rounds[v.round + 1].rule)}</p>` : ''}` : '';
-    h = `${roundPills(v.round)}<h2>${v.phase === 'roundEnd' ? 'The bowl is empty!' : 'Time!'}</h2><div class="history bnames" data-beat="1">${names.map((l, i) => `<span class="${l.result === 'got' ? 'win' : 'muted'}" style="--i:${i}">${esc(l.name)}${l.result === 'got' ? ' ✓' : ' (skip)'}</span>`).join('') || '<span>No names this turn</span>'}</div>${call && callBeat ? `<div data-beat="${callBeat}">${call}</div>` : ''}${resultBeat({ at, who: [lt.giver], line: `${v.teams[lt.team].name} got ${gotN}`, pts: gotN })}${tally}<button class="btn" data-host="next">Next</button>`;
+    const tough = v.tough?.length ? `<div class="btough" data-beat="${end + 2}"><p class="cat">Toughest names tonight</p><div class="leftover">${v.tough.map((x, i) => `<div class="locardf" style="--i:${i}"><b>${esc(x.name)}</b><small>skipped ${x.n === 1 ? 'once' : x.n === 2 ? 'twice' : x.n + ' times'}</small></div>`).join('')}</div></div>` : '';
+    h = `${roundPills(v.round)}<h2>${v.phase === 'roundEnd' ? 'The bowl is empty!' : 'Time!'}</h2><div class="history bnames" data-beat="1">${names.map((l, i) => `<span class="${l.result === 'got' ? 'win' : 'muted'}" style="--i:${i}">${esc(l.name)}${l.result === 'got' ? ' ✓' : ' (skip)'}</span>`).join('') || '<span>No names this turn</span>'}</div>${call && callBeat ? `<div data-beat="${callBeat}">${call}</div>` : ''}${resultBeat({ at, who: [lt.giver], line: `${v.teams[lt.team].name} got ${gotN}`, pts: gotN })}${tally}${tough}<button class="btn" data-host="next">Next</button>`;
   }
-  if (v.phase === 'over' && v.left_over?.length) h = `<p class="cat">Still in the bowl</p><div class="leftover">${v.left_over.map((n, i) => `<div class="locardf" style="--i:${i}"><b>${esc(n)}</b></div>`).join('')}</div>`;
   if (v.phase === 'over') h = (h || '') + `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
 }
