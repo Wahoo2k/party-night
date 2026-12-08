@@ -4613,6 +4613,15 @@ body.onstage[data-game=bluffcards] .stage{--stage-w:1260}
 .ncoption.right{border-color:#5fd39d;background:#173a2c;box-shadow:0 0 0 4px #5fd39d55;animation:slam .45s both}
 .ncoption.dim{opacity:.5}
 .ncoption .vslam{position:absolute;right:8px;bottom:-14px}
+/* Noise Complaint's reveal in beats (8 Dec): faces first, then the right answer lights up (.lit), then whose noise it was */
+.ncopts.lit .ncoption.isright{border-color:#5fd39d;background:#173a2c;box-shadow:0 0 0 4px #5fd39d55;animation:slam .45s both}
+.ncopts.lit .ncoption:not(.isright){opacity:.6;transition:opacity .3s}
+.panel.nc .ncopts{row-gap:clamp(16px,calc(2*var(--vw,1vw)),36px);margin-top:clamp(12px,calc(1.4*var(--vw,1vw)),26px)}
+.panel.nc .ncoption .vslam{top:auto;bottom:calc(100% - 10px);margin:0;flex-wrap:nowrap;gap:0}.panel.nc .ncoption .vslam .sfmini{width:clamp(30px,calc(3*var(--vw,1vw)),54px);margin-left:-8px;box-shadow:0 0 0 2px #0f0d2e}
+.ncres{display:flex;align-items:center;justify-content:center;gap:clamp(12px,calc(2*var(--vw,1vw)),36px);margin:10px 0 12px;min-height:clamp(48px,calc(6*var(--vw,1vw)),100px)}
+.ncby{display:flex;align-items:center;gap:12px;font:800 clamp(18px,calc(2*var(--vw,1vw)),36px)/1.1 Outfit,sans-serif}.ncby b{color:#ffc83d}
+.ncface{display:inline-grid;place-items:center;width:clamp(48px,calc(6*var(--vw,1vw)),100px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--pc,#232a5c);flex:none}
+.ncpts{font:900 clamp(24px,calc(3*var(--vw,1vw)),54px)/1 var(--display,Outfit),sans-serif;color:#9dffc4}.ncpts.none{color:#ffb3a8;font-size:clamp(18px,calc(2*var(--vw,1vw)),36px)}
 /* (5 Dec) The face-down stack sits small at the seat's top-right corner and never covers the character. */
 body .stage .ldseats{margin-top:26px;gap:26px}
 body .stage .ldstack{top:-22px;right:-22px}
@@ -5253,6 +5262,14 @@ body.phone .panel.tighter .bsq,body.phone .panel.tightest .bsq{aspect-ratio:1/.7
 body.phone .panel.tight .buzz.bingo{padding:12px 0;margin:8px 0;font-size:30px}
 body.phone .panel .buzz.bingo{max-width:none;margin-inline:0}   /* the short-phone cap is for round buzzers, not the full-width BINGO! bar (7 Dec) */
 body.phone .panel.tight .bcard-head b{font-size:19px}
+/* Noise Complaint's Mash-up pick (8 Dec): a long secret plus six sound cards ran 124 px past a 390x844 phone. The cards
+   go to three across and the secret gets smaller before anything scrolls. */
+body.phone .panel.tight .ncpq{font-size:20px;margin-block:4px}
+body.phone .panel.tight .nchand{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+body.phone .panel.tight .nch{padding:8px 4px;font-size:13px;border-radius:12px}
+body.phone .panel.tight .nch i{font-size:26px}
+body.phone .panel.tighter .ncpq{font-size:18px}
+body.phone .panel.tighter .nchint{display:none}
 /* Straight Face's claim pad on a short phone (8 Dec: 81 px past a 375x667 screen with a special card). */
 body.phone .panel.tight .sfmine{padding:8px;margin:4px 0 6px}
 body.phone .panel.tight .sfmine b{font-size:52px}

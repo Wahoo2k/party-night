@@ -4,6 +4,7 @@
 // situations it was. A right guess scores; the noise-maker scores for everyone who got it. The last round is the
 // Mash-up: three sounds, double points.
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay } from './say.js';
 import { rec } from '../recorded.js';
 import { voterFaces } from '../reveal.js';
 import { CARDS, PROMPTS } from './sound-bank.js';
@@ -18,7 +19,7 @@ export const meta = {
 };
 
 export const REV = '2026-12-05-guess';
-export const TIMES = { pick: 40000, intro: 2500, second: 3200, guess: 12000, show: 4200 };
+export const TIMES = { pick: 40000, intro: 2500, second: 3200, guess: 12000, show: 6800 };   // show: the reveal's beats (about 3.6 s), then a moment to laugh
 export const HAND = 6, GUESS_PTS = 100, MAKER_PTS = 100, OPTIONS = 4;
 export const need = s => (s.n >= s.max && s.max > 1 ? 3 : 2);
 const mult = s => (s.n >= s.max && s.max > 1 ? 2 : 1);
@@ -110,13 +111,16 @@ export function narration(s) {
   // More from the host (review #41: nine lines a game was too quiet). No names, so every line can be recorded.
   if (s.phase === 'show' && s.result) { const h = s.result.hits.length, all = h && h >= s.players.length - 1;
     return all ? rot(['Everybody heard it!', 'Crystal clear.', 'Too easy.'], s.n + s.at) : h ? rot(['Some of you have good ears.', 'A few of you got it.', 'Good ears over there.'], s.n + s.at) : rot(['Nobody got it. Strange noises.', 'Not one of you!', 'That one fooled the room.'], s.n + s.at); }
-  if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'And that is the game. Thanks for playing!');
   return '';
 }
 export function cue(s) {
   if (s.phase === 'pick') return s.n === 1 ? { sound: 'fanfare', wait: 2600, title: 'Noise Complaint', sub: 'Make a secret out of sounds' } : { sound: 'fanfare', wait: 1800, title: 'The Mash-up', sub: 'Three sounds · double points' };
-  if (s.phase === 'show') return { sound: s.result.hits.length ? 'ding' : 'groan', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  // The reveal comes in beats (renderTV): the guesses' faces first, then the right one lights up with its own sound, then
+  // whose noise it was and the points. The line waits for the right answer (review 8 Dec: the ding or groan and the
+  // line gave it away as the screen came up).
+  if (s.phase === 'show') return { sound: 'drumroll', wait: 300, sayAt: 1700 };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -142,7 +146,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, n: s.n, max: s.max, final: s.n >= s.max && s.max > 1, need: need(s), score: s.scores[pid] };
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
+  if (s.phase === 'over') { { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); } return v; }
   if (s.phase === 'pick') { v.secret = PROMPTS[s.secret[pid]]; v.canSwap = s.swapped[pid] !== s.n; v.hand = s.hands[pid].map(card).map(({ file, ...c }) => c); v.picked = s.picks[pid] ? s.picks[pid].map(i => CARDS[i][1]) : null; }
   if (s.phase === 'guess' || s.phase === 'show') {
     const maker = s.order[s.at]; v.mine = maker === pid; v.at = s.at; v.count = s.order.length; v.options = s.options.map(k => PROMPTS[k]);
@@ -160,6 +164,12 @@ function playPair(key, files, startIn) {
   if (!key) return;
   import('../sfx.js').then(m => files.forEach((f, i) => heard.timers.push(setTimeout(() => { if (heard.key === key) { m.play(f); document.querySelector(`.nccard[data-i="${i}"]`)?.classList.add('on'); } }, Math.max(0, startIn) + i * TIMES.second)))).catch(() => {});
 }
+// The right answer's own sound lands with its beat (js/tv.js shows data-beat 1 at 0.9 s), once per noise.
+let sndKey = '';
+function revealSound(key, hits) {
+  if (sndKey === key) return; sndKey = key;
+  import('../sfx.js').then(m => { setTimeout(() => { if (sndKey === key && m.sfx.on) m.play(hits ? 'ding' : 'groan'); }, 1000); if (hits) setTimeout(() => { if (sndKey === key && m.sfx.on) m.play('cheer'); }, 1500); }).catch(() => {});
+}
 const pairHtml = (c, big, from = 0) => `<div class="ncpair ${big ? 'ncbig' : ''}">${c.cards.map((x, i) => `<div class="nccard ${big && Date.now() < from + i * TIMES.second ? '' : 'on'}" data-i="${i}"><i>${x.icon}</i><span>${esc(x.label)}</span></div>`).join('<b class="ncplus">+</b>')}</div>`;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
@@ -167,26 +177,32 @@ export function renderTV(v, el) {
   const head = v.phase === 'over' ? '' : `<p class="cat">${v.final ? '🎛️ The Mash-up · three sounds · double points' : `Round ${v.n} of ${v.max}`}${v.at !== undefined ? ` · noise ${v.at + 1} of ${v.count}` : ''} ${v.phase === 'pick' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
   const roster = v.players ? `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>` : '';
   let h = '';
-  if (v.phase === 'over') { playPair('', []); h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`; }
+  if (v.phase === 'over') { playPair('', []); h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`; }
   if (v.phase === 'pick') { playPair('', []); h = `${head}<h2 class="ncprompt">Everyone has a secret situation</h2><p class="say center">📱 Make yours out of ${v.final ? 'three' : 'two'} sounds, in the order they should play. Nobody else knows what yours is.</p>${roster}<button class="btn ghost" data-host="next">Time's up</button>`; }
   if (v.phase === 'guess' || v.phase === 'show') {
     const start = v.listenAt + TIMES.intro, guessing = v.phase === 'guess';
     if (guessing) setTimeout(() => playPair(`g${v.n}.${v.at}`, v.combo.cards.map(c => c.file), start - Date.now()), 0);
-    const opts = `<div class="ncopts">${v.options.map((o, i) => `<div class="ncoption ${!guessing && i === v.right ? 'right' : ''} ${!guessing && i !== v.right ? 'dim' : ''}"><em>${L[i]}</em><span>${esc(o)}</span>${!guessing ? voterFaces(v.byOpt[i], '0.5s') : ''}</div>`).join('')}</div>`;
-    h = `${head}<p class="ncwho">${guessing ? 'What is going on here?' : `It was <b>${esc(v.maker)}</b>'s${v.hits ? ` · ${v.hits} got it · +${v.makerGot}` : ' · nobody got it'}`}</p>${pairHtml(v.combo, guessing, start)}${opts}${guessing ? `<p class="muted center">Guess on your phone <span class="clock small">${v.left}</span></p>${roster}<button class="btn ghost" data-host="next">Show the answer</button>` : '<button class="btn ghost" data-host="next">Next</button>'}`;
+    // The reveal in beats (review 8 Dec: one frame with the answer, the noise-maker and the points all at once):
+    // the guesses' faces slam onto the options, then the right one lights up (beat 1), whose noise it was (beat 2) and
+    // the points (beat 3). The panel keeps the guessing screen's size.
+    const opts = `<div class="ncopts" ${!guessing ? 'data-beat="1" data-beat-class="lit"' : ''}>${v.options.map((o, i) => `<div class="ncoption ${!guessing && i === v.right ? 'isright' : ''}"><em>${L[i]}</em><span>${esc(o)}</span>${!guessing ? voterFaces(v.byOpt[i], '0.3s') : ''}</div>`).join('')}</div>`;
+    if (!guessing) revealSound(`s${v.n}.${v.at}`, v.hits);
+    const res = guessing ? '' : `<div class="ncres"><span class="ncby" data-beat="2"><i class="ncface" data-face="${esc(v.maker)}"></i><span>It was <b>${esc(v.maker)}</b>'s noise</span></span><b class="ncpts ${v.hits ? '' : 'none'}" data-beat="3" ${v.makerGot ? `data-gain="+${v.makerGot}" data-gain-key="nc${v.n}.${v.at}"` : ''}>${v.hits ? `${v.hits} got it · +${v.makerGot}` : 'Nobody got it'}</b></div>`;
+    h = `${head}<p class="ncwho">${guessing ? 'What is going on here?' : 'What was going on?'}</p>${pairHtml(v.combo, true, guessing ? start : 0)}${opts}${guessing ? `<p class="muted center">Guess on your phone <span class="clock small">${v.left}</span></p>${roster}<button class="btn ghost" data-host="next">Show the answer</button>` : `${res}<button class="btn ghost" data-host="next">Next</button>`}`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel nc">${h}</div>${scores}</div>`;
 }
 
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 let chosen = { key: '', cards: [] };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()}.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${ord(v.place)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'pick') {
     if (v.picked) { el.innerHTML = `<p class="muted">Your secret</p><h2 class="ncpq">${esc(v.secret)}</h2><h2>Locked in</h2><p class="say">${v.picked.map(esc).join(' <b>+</b> ')}</p><p class="muted">Keep it secret. Everyone will guess what it was.</p>`; return; }
     const key = 'n' + v.n; if (chosen.key !== key) chosen = { key, cards: [] };
     chosen.cards = chosen.cards.filter(c => v.hand.some(h => h.id === c));
-    el.innerHTML = `<p class="muted">${v.final ? '🎛️ The Mash-up · three sounds, in order · double points' : 'Your secret situation · two sounds, in order'}</p><h2 class="ncpq">🤫 ${esc(v.secret)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === v.need ? '' : 'disabled'}>${chosen.cards.length === v.need ? 'Use these' : `Pick ${v.need - chosen.cards.length} more`}</button>${v.canSwap ? '<button class="btn ghost small" id="ncswap">🔄 New sounds (once a round)</button>' : ''}<p class="muted small">Make it guessable: you score for everyone who gets it.</p>`;
+    el.innerHTML = `<p class="muted">${v.final ? '🎛️ Mash-up · three sounds · double points' : 'Your secret situation · two sounds, in order'}</p><h2 class="ncpq">🤫 ${esc(v.secret)}</h2><div class="nchand">${v.hand.map(c => { const at = chosen.cards.indexOf(c.id); return `<button class="nch ${at >= 0 ? 'on' : ''}" data-c="${c.id}"><i>${c.icon}</i><span>${esc(c.label)}</span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>`; }).join('')}</div><button class="btn" id="ncgo" ${chosen.cards.length === v.need ? '' : 'disabled'}>${chosen.cards.length === v.need ? 'Use these' : `Pick ${v.need - chosen.cards.length} more`}</button>${v.canSwap ? '<button class="btn ghost small" id="ncswap">🔄 New sounds (once a round)</button>' : ''}<p class="muted small nchint">Make it guessable: you score for everyone who gets it.</p>`;
     el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => { const c = +b.dataset.c, i = chosen.cards.indexOf(c); if (i >= 0) chosen.cards.splice(i, 1); else if (chosen.cards.length < v.need) chosen.cards.push(c); else chosen.cards[v.need - 1] = c; renderPhone(v, el, send); }));
     el.querySelector('#ncgo').onclick = () => { if (chosen.cards.length === v.need) send({ type: 'pick', cards: chosen.cards.slice() }); };
     el.querySelector('#ncswap')?.addEventListener('click', e => { e.currentTarget.disabled = true; chosen.cards = []; send({ type: 'swap' }); });
