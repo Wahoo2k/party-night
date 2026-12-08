@@ -1920,6 +1920,8 @@ body.onstage[data-game=spin] .stage .panel{display:grid;grid-template-columns:40
 body.onstage[data-game=spin] .stage .panel>.cat{grid-area:cat;margin:0 0 6px;font-size:24px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffd166}
 body.onstage[data-game=spin] .pboard{grid-area:board;margin:0 0 12px;padding:18px;gap:8px}
 body.onstage[data-game=spin] .prow{gap:8px}
+/* 8 Dec: the prize rows' shared .prow style (60% opacity, a pill behind it) was dimming the puzzle's letters */
+.pboard .prow{opacity:1;background:none;padding:0;border-radius:0;align-items:stretch}
 body.onstage[data-game=spin] .ptile{width:54px;height:70px;font-size:40px;border-radius:8px}
 body.onstage[data-game=spin] .spinrow{display:contents}
 body.onstage[data-game=spin] .spinrow>div:last-child{grid-area:info}

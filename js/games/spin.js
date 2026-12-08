@@ -5,9 +5,10 @@
 // picks) a neon-sign board on a brick wall, points instead of money, our own category names, the Daredevil tile.
 import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay, topNames } from './say.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
-export const REV = '2026-12-07-neon';
+export const REV = '2026-12-08-tie';
 
 export const meta = {
   id: 'spin',
@@ -379,10 +380,11 @@ export function narration(s) {
     return hits >= 3 || roll(s, 3) % 10 < 4 ? pick(HIT_LINES, s) : '';
   }
   if (s.phase === 'roundEnd') return s.solvedBy.length ? pick(['Everybody banks what they won.', 'Bank it, everybody.', 'And those points are yours to keep.'], s) : 'The board is full. Everybody banks.';
-  if (s.phase === 'over') return `${nameOf(s, winner(s))} wins Light It Up!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${nameOf(s, winner(s))} wins Light It Up!`);   // a tie is "It's a tie!" (review 7 Dec, shared)
   return '';
 }
 const winner = s => [...s.players].sort((a, b) => s.total[b.pid] - s.total[a.pid])[0].pid;
+const ranking = s => [...s.players].map(p => ({ name: p.name, score: s.total[p.pid] })).sort((a, b) => b.score - a.score);
 
 export function cue(s) {
   if (s.phase === 'finalBet') return { sound: 'fanfare', wait: 1400, title: 'Final Glow', sub: 'Bet first. Then the board lights itself.', tone: 'dawn' };
@@ -395,7 +397,7 @@ export function cue(s) {
   if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Light It Up' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
   if (s.phase === 'reveal') return { sound: s.result.solved ? 'win' : s.result.rows.some(r => r.n > 0) ? 'safe' : 'lose', wait: 600, waitTurn: !s.result.solved };
   if (s.phase === 'roundEnd') return { sound: 'win', wait: 1200, fx: 'confetti' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: `${nameOf(s, winner(s))} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 // While someone solves, the TV switches to the tense music and the clock ticks every second.
@@ -454,7 +456,7 @@ export function tvView(s, now = Date.now()) {
     locked: s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })),
     solvedBy: s.solvedBy.map(p => nameOf(s, p)),
     answer: s.phase === 'roundEnd' || s.phase === 'over' ? pz.a : null,
-    winner: s.phase === 'over' ? nameOf(s, winner(s)) : null,
+    winner: s.phase === 'over' ? winnerLine(ranking(s)) : null,
     final: s.final && isFinal(s) ? {
       pays: s.phase === 'finalSolve' ? payNow(s.final) : 0, lit: s.final.lit || 0, of: s.final.seq?.length || 0,
       locked: s.players.map(p => ({ name: p.name, done: s.phase === 'finalBet' ? s.final.bet[p.pid] != null : s.final.ans[p.pid] != null, mult: s.phase === 'finalSolve' && s.final.ans[p.pid] != null ? s.final.mult[p.pid] || 1 : 0 })),
@@ -497,7 +499,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (String(pid).startsWith('bot-')) { v._a = pz.a; if (s.phase === 'solving' && v.mySolve) { v._typed = s.solveText; v._wrong = (s.solveSid * 7 + s.puzzles[s.r] * 3) % 5 === 0; } }
   if (s.phase === 'reveal') { const r = s.result.rows.find(x => x.pid === pid); v.mine = r; v.solvedBy = s.solvedBy.map(p => nameOf(s, p)); }
   if (s.phase === 'roundEnd') { v.answer = pz.a; v.solvedBy = s.solvedBy.map(p => nameOf(s, p)); }
-  if (s.phase === 'over') { v.won = winner(s) === pid; v.winner = nameOf(s, winner(s)); }
+  if (s.phase === 'over') { const r = ranking(s); v.tied = topNames(r).length > 1; v.won = s.total[pid] === r[0].score; v.winner = nameOf(s, winner(s)); v.winLine = winnerLine(r); }   // equal top totals share the win
   return v;
 }
 
@@ -597,11 +599,11 @@ export function renderTV(v, el) {
   else if (v.phase === 'finalSolve') h += `<div class="finalbox"><h2>Answer when you dare</h2>${payBar(v.final.pays)}<p class="say">The board lights one letter at a time. A right answer pays your bet <b>×${v.final.pays}</b> right now. One try each, on your phone. ${tvClock(v)}</p><button class="btn ghost" data-host="next">Time's up</button></div><div class="finfo">${fchips}</div>`;
   else if (v.phase === 'finalReveal') {
     const cur = v.final.shown[v.final.shown.length - 1], past = v.final.shown.slice(0, -1);
-    h += `<div class="finalbox"><div class="frev ${cur.right ? 'good' : 'bad'}" data-k="${esc(cur.name)}"><p class="fwho">${esc(cur.name)}${cur.ans && cur.mult > 1 ? ` <b class="xmult">×${cur.mult}</b>` : ''}</p><p class="fans">${cur.ans ? `“${esc(cur.ans)}”` : '<span class="muted">no answer</span>'}</p><p class="fverdict">${cur.right ? `✓ Right!${cur.nobet ? ' (no bet locked in)' : cur.bet ? ` +${money(cur.delta)}${cur.mult > 1 ? ` (${money(cur.bet)} ×${cur.mult})` : ''}` : ' (bet 0)'}` : `✗ ${cur.bet && cur.delta ? `−${money(-cur.delta)}` : cur.nobet ? 'No bet locked in' : 'Nothing lost'}`}</p></div>${past.length ? `<div class="fpast">${past.map(p => `<span class="${p.right ? 'good' : 'bad'}">${esc(p.name)} ${p.right ? '✓' : '✗'} ${p.delta ? (p.delta > 0 ? '+' : '−') + money(Math.abs(p.delta)) : ''}</span>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Next</button></div>`;
+    h += `<div class="finalbox"><div class="frev ${cur.right ? 'good' : 'bad'}" data-k="${esc(cur.name)}"><p class="fwho">${esc(cur.name)}${cur.ans && cur.mult > 1 ? ` <b class="xmult">×${cur.mult}</b>` : ''}</p><p class="fans">${cur.ans ? `“${esc(cur.ans)}”` : '<span class="muted">no answer</span>'}</p><p class="fverdict" data-beat="1">${cur.right ? `✓ Right!${cur.nobet ? ' (no bet locked in)' : cur.bet ? ` +${money(cur.delta)}${cur.mult > 1 ? ` (${money(cur.bet)} ×${cur.mult})` : ''}` : ' (bet 0)'}` : `✗ ${cur.bet && cur.delta ? `−${money(-cur.delta)}` : cur.nobet ? 'No bet locked in' : 'Nothing lost'}`}</p></div>${past.length ? `<div class="fpast">${past.map(p => `<span class="${p.right ? 'good' : 'bad'}">${esc(p.name)} ${p.right ? '✓' : '✗'} ${p.delta ? (p.delta > 0 ? '+' : '−') + money(Math.abs(p.delta)) : ''}</span>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Next</button></div>`;
   }
   else if (v.phase === 'solving') h += `<div class="solvebox ${v.fresh ? 'pop' : ''}"><p class="solvewho"><span>💡</span> <b>${esc(v.solver)}</b> is solving!</p><div class="solvetext">${esc(v.solveText)}<i class="caret"></i></div><p class="say">Everybody else: hands off. ${tvClock(v)}</p><button class="btn ghost" data-host="next">Time's up</button></div>`;
   else if (v.phase !== 'over') h += `<div class="spinrow">${wheel}<div>${side}${v.phase === 'call' || v.phase === 'spin' ? used : ''}</div></div>`;
-  else h += `<h2 class="win">${esc(v.winner)} wins!</h2><div class="podium">${[...v.board].sort((a, b) => b.total - a.total).slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${money(p.total)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  else h += `<h2 class="win">${esc(v.winner)}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -652,7 +654,7 @@ export function renderPhone(v, el, send) {
   const top = `<p class="muted">${esc(v.cat)} ${phClock(v)}</p>${missLine(v.missed, v.missed?.mine)}${pat}`;
   let h = '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
-  else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'You won!' : `${esc(v.winner)} wins!`}</h2><p class="say">You banked ${money(v.total)}.</p>`;
+  else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : ''}">${v.won ? (v.tied ? 'Tied for first! 🏆' : 'You won!') : esc(v.winLine || `${v.winner} wins!`)}</h2><p class="say">You banked ${money(v.total)}.</p>`;
   else if (v.phase === 'roundEnd') h = `<h2>${v.solvedBy.length ? `${esc(v.solvedBy.join(' & '))} solved it!` : 'Board complete!'}</h2><p class="pattern">${esc(v.answer)}</p><p class="muted">You banked it. Total: ${money(v.total)}</p>`;
   else if (v.phase === 'finalBet' && v.myBet == null) {
     const house = v.total < v.maxBet;
