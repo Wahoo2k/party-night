@@ -3492,3 +3492,44 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - **Checked:** all unit tests. Whole games at 5 players in the browser (before these edits, comments only since) for
   Bomb Squad, Liar's Deck, Imposter, Inside Job, Mystery Manor, Gold Rush and others in the held packs.
 - **Not checked:** the new Bomb Squad tips on a screen (same length as before); a real TV or phone.
+
+## 8 Dec 2026 · Big Night In: first polish pass (Who Said That?, Bracket Battle, Werewolf, Quick Night, Brain Teasers, Pin Drop)
+- **All:** ties on the end screen, the Game Over card and phones ("A and B tie!", "Tied for first!") from the shared
+  winner lines. Bracket Battle and Brain Teasers ended on a line with the winner's name (never recorded, so silent):
+  now "We have a winner." (recorded). The games' own podiums, hidden under the shared end screen, are gone. Phone help lines on every step.
+- **Who Said That?:**
+  - At 12 players the answer cards (11, over two pages) covered the quote and held the reveal: now one card per name
+    guessed (with everyone who guessed it), wrong names first, the right one last, one page.
+  - Two Truths and a Lie: the lie card was tinted before its beat; TRUE/LIE now land on beat 2.
+  - The author line and the lie stamp carry +N and "fooled N" (the points moment). Awards on the end screen.
+  - One question per topic in a game; a duplicate question removed from the bank.
+- **Bracket Battle:**
+  - Past 8 players only 8 answers are drawn, but every phone said "In the bracket!". Now "Sent in!", an undrawn
+    player is told so on the predict screen, and the TV says "N of M answers drawn". The draw prefers different answers.
+  - Vote counts and the champion carry +N; the tie line has its own beat; each result says a recorded line (was silent).
+  - The end phone no longer shows the last prompt.
+- **Werewolf:**
+  - At 16 players the first night's directions ran into the morning: night 1 now lasts at least 26 s.
+  - The verdict landed in one frame: the tally on beat 1, the verdict on beat 3, the line with it.
+  - The end story ran to 25 lines at 16 players and shrank the screen: past 8 lines the quiet nights and days drop
+    and it splits into two columns.
+  - How-to: everyone looks only at their own phone at night (it said all eyes close).
+- **Quick Night:** with no wolf in play and an innocent voted out, the TV said "The werewolves win!": now "Nobody
+  wins" with a one-line why ("Nobody expected that." recorded; "Nobody wins." has no clip, silent). The role card
+  gives way on a short phone (the vote scrolled 14 px at 375×667 with 10 players).
+- **Brain Teasers:** two puzzles with the same answer could come up in one game: never now. The answer lands on its
+  own beat (was in one frame with the board). The guess screen gives way on a short phone (scrolled 10 px).
+- **Pin Drop:** the placing screen scrolled 33 px when the question took two lines: the map is measured again after
+  the phone's "Your move" bar goes in, and on a short phone the map gives way (it scrolled up to 114 px at 375×667
+  with a twist row). The phone said "2nd" when tied for first.
+- **Shared:** js/play.js's give-way step (fitReach) now also shrinks a growing map when the screen would scroll (only
+  Pin Drop has one).
+- **Checked:**
+  - All unit tests. e2e of Who Said That?, Quick Night and Pin Drop, no page errors.
+  - Whole games to the podium and the next-game vote at the most and fewest players (Who Said That? 12/3, Bracket
+    16/3, Werewolf 16/5, Quick Night 10/3, Brain Teasers 20/1, Pin Drop 20/2), and again after the fixes (all at the
+    most; Quick Night, Brain Teasers and Pin Drop at the fewest too). No errors, no missing clips; silent lines only
+    ones that hold a name.
+  - Phones at 390×844 and 375×667: every game step 0 px of scrolling after the fixes (the lobby is the shared one).
+  - Frame rate after (8 players, computer slowed 6×): 56–60 fps, Pin Drop's placing step the lowest (56.4).
+- **Not checked:** a real TV or phone, sound by ear, 1920×1080, a 16-player game with real people.
