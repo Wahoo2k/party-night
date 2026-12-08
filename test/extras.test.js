@@ -13,7 +13,7 @@ import { twInit, twRound, twAct, twSettle, twTv, twPhone, twPhoneHtml, TW } from
   const aw = pickAwards(st, ['C', 'A', 'B']);
   assert.equal(aw.length, 3);
   assert.deepEqual(aw.map(a => a[1]).sort(), ['A', 'B', 'C'], 'one award each');
-  assert.match(aw[0][0], /Comeback/); assert.equal(aw[0][1], 'C');
+  assert.ok(!aw.some(a => /Comeback/.test(a[0])), 'three players: no comeback award (review 7 Dec: trivially true)');
   assert.ok(aw.some(a => /Most robbed/.test(a[0]) && a[1] === 'A' && /100/.test(a[2])));
   assert.ok(aw.some(a => /folded/.test(a[0]) && a[1] === 'B'));
   assert.deepEqual(pickAwards(newStats(), ['A', 'B']), [], 'nothing happened, no awards');
@@ -21,12 +21,22 @@ import { twInit, twRound, twAct, twSettle, twTv, twPhone, twPhoneHtml, TW } from
   const fan = newStats(); fan.fans = { x: 'B', y: 'B', z: 'A' };
   assert.ok(pickAwards(fan, ['A', 'B']).some(a => /Crowd favourite/.test(a[0]) && a[1] === 'B'));
 }
+// Comeback: four players, alone at the bottom twice, finished on top.
+{
+  const st = newStats(), r = (a, b, c, d) => noteRound(st, [{ name: 'A', score: a }, { name: 'B', score: b }, { name: 'C', score: c }, { name: 'D', score: d }]);
+  r(100, 50, 50, 0); r(200, 100, 100, 50); r(250, 150, 150, 400);
+  const aw = pickAwards(st, ['D', 'A', 'B', 'C']);
+  assert.ok(aw.some(a => /Comeback/.test(a[0]) && a[1] === 'D' && /on top/.test(a[2])));
+  const once = newStats(); noteRound(once, [{ name: 'A', score: 100 }, { name: 'B', score: 50 }, { name: 'C', score: 50 }, { name: 'D', score: 0 }]); noteRound(once, [{ name: 'D', score: 300 }, { name: 'A', score: 100 }, { name: 'B', score: 50 }, { name: 'C', score: 50 }]); noteRound(once, [{ name: 'D', score: 400 }, { name: 'A', score: 100 }, { name: 'B', score: 50 }, { name: 'C', score: 50 }]);
+  assert.ok(!pickAwards(once, ['D', 'A', 'B', 'C']).some(a => /Comeback/.test(a[0])), 'last only once: no comeback');
+}
 // ----- hats -----
 assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 2 }, { name: 'C', val: 1 }]), { crown: 'A', cap: 'C' });
 assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 3 }, { name: 'C', val: 1 }]), { crown: null, cap: 'C' });
 assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 1 }]), { crown: 'A', cap: null }, 'two players: no cap');
 assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 1 }, { name: 'C', val: 1 }]), { crown: 'A', cap: null });
 assert.deepEqual(hatsFor(null, ['Z']), { crown: 'Z', cap: null });
+assert.deepEqual(hatsFor([{ name: 'A', val: 3 }, { name: 'B', val: 0 }, { name: 'C', val: 0 }, { name: 'D', val: 0 }]), { crown: 'A', cap: null }, 'many tied on nothing: no cap');
 
 // ----- the underdog boost in the twist kit -----
 const mk = (n = 3, rounds = 6) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'N' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 0)); twInit(s, {}, () => 0.99, rounds, 100); return s; };

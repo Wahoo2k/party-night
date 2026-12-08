@@ -2022,6 +2022,9 @@ body.phone[data-theme] .panel{transform:none!important}
 .idlestand em{font-style:normal;font-weight:700;margin-left:10px}
 .idle .reacts{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 0}
 .idle .reactbtn{font-size:24px;padding:8px 0;border-radius:12px}
+/* Rule 14 (7 Dec): every cheer button at least 44 px tall, also on short phones */
+.idle .reacts{gap:5px}
+.idle .reactbtn{min-height:44px;display:grid;place-items:center}
 /* Lobby: pick your animal */
 .facepick{margin:12px 0;padding:12px;border-radius:14px;background:#1f2553}
 .faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 12px}
@@ -3755,6 +3758,12 @@ body:not(.phone) .stage>.scores{position:relative;z-index:3}
 .co.miss{animation:scin .4s cubic-bezier(.2,1.5,.4,1) var(--t) forwards,scmiss .4s ease var(--x) forwards,scout .35s ease-in calc(var(--e) - 350ms) forwards}
 @keyframes cohit{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.08) rotate(1deg);border-color:#2ed3b7;background:#e3fff8}100%{transform:translate(-50%,-50%) scale(1);opacity:1;border-color:#2ed3b7;background:#e3fff8}}
 body.phone .callouts{display:none}
+/* Big rooms: up to six answer cards together, in a grid around the middle (js/callouts.js PAGE) */
+.callouts.paged .co{left:calc(var(--cx) * 31vw);top:calc(var(--cy) * 25vh);min-width:0;width:28vw;max-width:none;padding:1.2vh 1.4vw 1.6vh;border-width:4px;border-radius:20px;box-sizing:border-box}
+.callouts.paged .co small{font-size:clamp(11px,1.3vw,22px);gap:.5vw}
+.callouts.paged .co .coface{width:clamp(22px,2.8vw,48px);height:clamp(22px,2.8vw,48px)}
+.callouts.paged .co b{font-size:clamp(18px,2.9vw,54px);margin-top:.4vh}
+.callouts.paged .co .cores,.callouts.paged .co.miss .cores{font-size:clamp(14px,1.9vw,34px);margin-top:.3vh}
 @media (prefers-reduced-motion:reduce){.co{animation-duration:.01s!important}}
 /* While the answer cards play, the game's own result underneath is blurred so nothing is given away early. */
 body.calling:not(.phone) .stage>.panel,body.calling:not(.phone) .stage>.ladrail{filter:blur(7px) brightness(.55);transition:filter .3s}
@@ -4121,7 +4130,9 @@ body.phone [data-w]:disabled:not(.picked){opacity:.4}
 .after.full .aftgrid .moments{display:flex;flex-direction:column;gap:8px;max-width:28vw;margin:0}
 .after.full .aftgrid .moments .mom{max-width:28vw}
 #endscreen .after.full .aftcards .endcard{padding-top:6px;padding-bottom:6px}
-#endscreen .after.full .aftcards .endcard .aart{width:clamp(40px,calc(4.2*var(--vw,1vw)),72px);height:clamp(40px,calc(4.2*var(--vw,1vw)),72px)}
+/* The box art keeps its 4:3 shape (review 7 Dec: a square-height box in a wide slot cropped every cover) */
+#endscreen .after.full .aftcards .endcard .aart{width:clamp(56px,calc(6*var(--vw,1vw)),100px);height:auto;aspect-ratio:4/3;flex:0 0 auto}
+#endscreen .after.full .aftcards .endcard small{white-space:nowrap}
 #endscreen .after.full .aftin{gap:10px}
 /* Sketch Telephone: long words in the written cards wrap inside the card ("lighthouse" ran out of it, 3 Dec) */
 body.onstage[data-game=sketch] .chainrow .sktext{overflow-wrap:anywhere;hyphens:auto;font-size:clamp(14px,calc(1.6*var(--vw,1vw)),30px);line-height:1.15}
@@ -5110,6 +5121,18 @@ body.phone.typing #hostbar{display:none}
 body.phone .panel>.remote{position:sticky;bottom:calc(10px + var(--bar) + env(safe-area-inset-bottom,0px));z-index:5;margin-bottom:0;box-shadow:0 -8px 22px #0007}
 body.phone .survey .row{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 body.phone .survey .row .btn{width:auto;margin:0;min-height:48px}
+/* Lobby survey, 7 Dec: shorter, and the remote's sticky Start button never sits on the answer box. While the keyboard
+   is up it steps back into the page; a focused box scrolls clear of it. */
+body.phone .survey{margin:10px 0 4px;padding:10px 12px}
+body.phone .survey .svhead{font-size:16px;margin:0 0 4px}
+body.phone .survey label{font-size:17px;margin:0 0 6px}
+body.phone .survey input{padding:10px 12px;scroll-margin-bottom:96px}
+body.phone .survey form>p{margin:6px 0 0}
+body.phone.typing .panel>.remote{position:static;box-shadow:none}
+/* Team name: box and Rename on one line, Rename thumb-sized */
+body.phone .teamname{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+body.phone .teamname input,body.phone .teamname .btn{margin:0;min-height:44px}
+body.phone .teamname .btn{width:auto;padding:0 16px}
 /* Drawing: color keys and brush buttons big enough for a thumb (they were 34 px dots) */
 body.phone .skcolors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 body.phone .skcolors .skc{max-width:none;width:auto;height:42px;aspect-ratio:auto;border-radius:12px;flex:none}
@@ -5179,6 +5202,7 @@ body.phone.ingame .panel.tight .lulist{gap:5px}
 body.phone .panel.tight .bsq{aspect-ratio:1/.84}
 body.phone .panel.tighter .bsq,body.phone .panel.tightest .bsq{aspect-ratio:1/.72}
 body.phone .panel.tight .buzz.bingo{padding:12px 0;margin:8px 0;font-size:30px}
+body.phone .panel .buzz.bingo{max-width:none;margin-inline:0}   /* the short-phone cap is for round buzzers, not the full-width BINGO! bar (7 Dec) */
 body.phone .panel.tight .bcard-head b{font-size:19px}
 /* Letter Lists: the category tabs on the judging screen were 35 px tall (rule 14). */
 body.phone .lltabs .chip{min-height:44px}
@@ -5278,10 +5302,11 @@ body[data-game=werewolf] .endscene{max-height:calc(20*var(--vh,1vh))}
    then the "suggest another" row. (Letter keys and drawing colors stay as they were: bigger keys made those screens
    scroll, which is worse than a key four pixels under the rule.) */
 body.phone .opts:has(> .opt:nth-child(9)){grid-template-columns:1fr 1fr;gap:6px}
-body.phone.ingame .panel .opts:has(> .opt:nth-child(9))>.opt{min-height:44px;padding:0 10px;margin-block:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.phone.ingame .panel .opts:has(> .opt:nth-child(9))>.opt{min-height:44px;padding:2px 10px;margin-block:0;font-size:16px;line-height:1.1;overflow:hidden;white-space:normal;overflow-wrap:anywhere}   /* two lines, not cut with "…" (7 Dec) */
 body.phone .opts:has(> .opt:nth-child(15)){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:4px}
 body.phone.ingame .panel .opts:has(> .opt:nth-child(15))>.opt{font-size:15px;padding:0 6px 0 8px}
-body.phone .panel.tight .nextvote ~ :not(.sharebtn):not(.reachgap):not(.nextvote){display:none}
+/* 7 Dec: what gives way is the game's leftover text; its pictures and buttons (your drawing, Save my drawing) stay. */
+body.phone .panel.tight .nextvote ~ :not(.sharebtn):not(.reachgap):not(.nextvote):not(:has(button, svg, canvas, img)):not(button, svg, canvas, img){display:none}
 body.phone .panel.tighter .nextvote .nvmore{display:none}
 
 /* A to Boom, "Does it fit?" (6 Dec): a word the game doesn't know is put to the room. TV: the word big on a card.
@@ -5424,3 +5449,32 @@ body[data-game=ladder]:not(.phone) .co b{font-size:clamp(26px,calc(4.4*var(--vw,
 #skiphold{border:3px solid #ffd166;background:#0b0f2af2;color:#fff}
 #skiphold:focus{outline:4px solid #fff;outline-offset:3px}
 body:has(.walkbar) #skiphold{display:none}
+
+/* A game's own end beat before the ceremony (tv.js endBeat, 7 Dec): Sketch's most-loved drawing */
+.ceremony.endbeat .ebody{width:min(86vw,1100px)}
+.ceremony.endbeat p{opacity:1;animation:cerin .5s .6s both;color:#fff}
+.endbeat .skbest.endbest{grid-template-columns:minmax(0,52vh) 1fr;gap:4vw;margin:0;text-align:left}
+.endbeat .skbest.endbest svg{width:100%;height:auto;aspect-ratio:1;background:#fff;border-radius:18px;box-shadow:0 10px 40px #0008}
+.endbeat .skbest.endbest .say{font:800 clamp(20px,calc(2.6*var(--vw,1vw)),44px)/1.15 Outfit,sans-serif;margin:0 0 2vh}
+.endbeat .ebby{font:700 clamp(18px,calc(2.2*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif;display:flex;align-items:center;gap:12px}
+.endbeat .ebby .lchip{width:clamp(40px,calc(5*var(--vw,1vw)),84px);height:clamp(40px,calc(5*var(--vw,1vw)),84px);font-size:clamp(24px,calc(3*var(--vw,1vw)),48px)}
+.endbeat .ebhearts{font:900 clamp(30px,calc(4.4*var(--vw,1vw)),72px)/1 var(--display);color:#ff6b8b;margin-top:2vh;animation:cerin .5s 1.1s both,sbump .6s 1.1s}
+body[data-game=ladder]:not(.phone) .callouts.paged .co{left:calc(var(--cx) * 24vw);width:22vw;min-width:0;max-width:none;padding-left:1vw;padding-right:1vw}
+body[data-game=ladder]:not(.phone) .callouts.paged .co b{font-size:clamp(16px,2.4vw,46px)}
+
+/* A round's result in beats (js/ui.js resultBeat, 7 Dec): character large → line → big points */
+.rbeat{display:grid;justify-items:center;gap:calc(1.2*var(--vh,1vh));margin:calc(1*var(--vh,1vh)) auto calc(2*var(--vh,1vh));text-align:center}
+.rbeat .rbkick{margin:0;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px) Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8c3ff}
+.rbwho{display:flex;gap:clamp(12px,3vw,48px);justify-content:center}
+.rbwho span{display:grid;justify-items:center;gap:6px}
+.rbwho .rbface{display:block;width:clamp(70px,calc(13*var(--vh,1vh)),170px);height:clamp(70px,calc(13*var(--vh,1vh)),170px)}
+.rbwho .rbface img,.rbwho .rbface svg{width:100%;height:100%;display:block;object-fit:contain}
+.rbeat.many .rbface{width:clamp(56px,calc(10*var(--vh,1vh)),130px);height:clamp(56px,calc(10*var(--vh,1vh)),130px)}
+.rbwho b{font:900 clamp(20px,calc(2.6*var(--vw,1vw)),46px)/1 Outfit,sans-serif;color:#fff}
+.rbeat .rbline{margin:0;font-size:clamp(24px,calc(3.4*var(--vw,1vw)),60px);color:#ffd166}
+.rbpts{font:900 clamp(44px,calc(7*var(--vw,1vw)),130px)/1 var(--display,Rubik),sans-serif;color:#2fbf71;text-shadow:0 5px 0 #0008}
+.rbpts.neg{color:#ff5a4e}
+.rbwho.beat-in .rbface{animation:rbjump .7s cubic-bezier(.3,1.6,.5,1)}
+.rbpts.beat-in{animation:rbslam .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rbjump{0%{transform:scale(.4) translateY(30px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rbslam{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}

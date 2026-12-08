@@ -37,8 +37,9 @@ export const sfx = {
 const ready = () => on && ctx && ctx.state === 'running';
 const now = () => ctx.currentTime;
 
+let pitchK = 1;   // a made (not recorded) short sound is nudged in pitch each time it plays, like the recorded ones
 function tone({ type = 'sine', f0, f1 = f0, t = 0, dur = 0.3, vol = 0.4, attack = 0.01, curve = 'exp', dest = master }) {
-  vol *= volOf('fx');
+  vol *= volOf('fx'); f0 *= pitchK; f1 *= pitchK;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
@@ -143,7 +144,7 @@ const SOUNDS = {
 };
 
 const lastTake = {};
-const VARY = new Set(['pop', 'stamp', 'tick', 'lockin', 'points', 'vote', 'join', 'safe', 'whoosh', 'lose', 'death', 'thud', 'bleat', 'cup-shake']);
+const VARY = new Set(['pop', 'ding', 'stamp', 'tick', 'lockin', 'points', 'vote', 'join', 'safe', 'whoosh', 'lose', 'death', 'thud', 'bleat', 'cup-shake']);
 export function play(name, opt = {}) {
   if (!quiet.on) tap.fn?.('play', [name]);
   if (!ready()) return;
@@ -172,7 +173,8 @@ export function play(name, opt = {}) {
   const kin = { 'board-ding': 'ding', twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh' }[name];
   if (kin) return play(kin);
   if (!SOUNDS[name]) return;
-  try { SOUNDS[name](); } catch {}
+  if (VARY.has(name)) pitchK = 0.91 + Math.random() * 0.2;
+  try { SOUNDS[name](); } catch {} finally { pitchK = 1; }
 }
 
 // Quiet crickets under the night phase.

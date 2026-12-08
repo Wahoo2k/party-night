@@ -6,6 +6,17 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCo
 
 // Demo mode (?demo=<game> on the TV page, used by the website): bots play one game on a loop. Nothing is saved or
 // read from this browser, and it makes no sound, so it can't disturb a real room on the same device.
+// A round's result in beats, for any game (review 7 Dec): the winner's character large, then the line, then the points
+// in big type. The chips land after the last beat (js/tv.js holdScores waits for data-beat in a reveal-type phase).
+// who: a name or up to four names (a tie); line: text; pts: points won (0 for none); kick: a small line above.
+export function resultBeat({ who = [], line = '', pts = 0, kick = '' } = {}) {
+  const names = (Array.isArray(who) ? who : [who]).filter(Boolean).slice(0, 4);
+  let n = 0;
+  const faces = names.length ? `<div class="rbwho" data-beat="${++n}">${names.map(x => `<span><i class="rbface" data-face="${esc(x)}"></i><b>${esc(x)}</b></span>`).join('')}</div>` : '';
+  const say = line ? `<h2 class="rbline" data-beat="${++n}">${esc(line)}</h2>` : '';
+  const big = pts ? `<div class="rbpts ${pts < 0 ? 'neg' : ''}" data-beat="${++n}">${pts > 0 ? '+' : '−'}${Math.abs(pts).toLocaleString()}</div>` : '';
+  return `<div class="rbeat ${names.length > 1 ? 'many' : ''}">${kick ? `<p class="rbkick">${esc(kick)}</p>` : ''}${faces}${say}${big}</div>`;
+}
 export const DEMO = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('demo') : null;
 export const store = {
   get(k) { if (DEMO) return null; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -204,7 +215,8 @@ export function autofocus(el) {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   // Settings opens on its first row (top left, on screen), not on "Back to games" below the fold.
-  const b = el.querySelector('.setrow:not([disabled])') || el.querySelector('button.btn:not(.ghost):not([disabled])') || el.querySelector('button:not([disabled])');
+  // Never a ghost "Next" ("End the round", "Stop the round"): one OK press on the remote would end it for everyone.
+  const b = el.querySelector('.setrow:not([disabled])') || el.querySelector('button.btn:not(.ghost):not([disabled])') || el.querySelector('button:not([disabled]):not(.ghost[data-host=next])');
   b?.focus({ preventScroll: true });
 }
 
@@ -352,7 +364,9 @@ export function stageFit(app, on, key) {
   const jq = document.getElementById('joinqr'), jr = jq && !jq.hidden ? jq.getBoundingClientRect() : null;
   if (jr && jr.width) {
     const left = (innerWidth - best.w * best.z) / 2, bottom = top + Math.max(0, availH - best.h * best.z) * 0.42 + best.h * best.z;
-    if (left < jr.right + 8 && bottom > jr.top - 8) best.z = Math.min(best.z, Math.max((innerWidth - 2 * (jr.right + 8)) / best.w, (jr.top - 8 - top) / best.h));
+    // Shrinking also moves the stage down (it sits 42% of the way into the spare room), so the height that clears the
+    // badge counts that in (review 7 Dec: the badge still covered the first score chip at 10+ players).
+    if (left < jr.right + 8 && bottom > jr.top - 8) best.z = Math.min(best.z, Math.max((innerWidth - 2 * (jr.right + 8)) / best.w, (jr.top - 8 - top - availH * 0.42) / (best.h * 0.58)));
   }
   // Short screens sit a little above the middle: the eye reads that as centered on a TV.
   st.top = Math.round(top + Math.max(0, availH - best.h * best.z) * 0.42) + 'px';

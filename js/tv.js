@@ -75,7 +75,7 @@ if (host.at && Date.now() - host.at > 12 * 3600 * 1000) host = { ...host, code: 
 host.audience = host.audience || [];
 host.settings = { relaxed: false, howto: true, kids: false, music: true, ...(host.settings || {}) };
 host.hidden = host.hidden || [];
-let recentTexts = [];
+let recentTexts = [], typedNow = false;   // typedNow: someone typed an answer in this game (shows "Hide an answer")
 let vetoOpen = false;
 const tvView = () => maskView(game().tvView(host.state, Date.now()), host.hidden);
 let room = null;
@@ -168,6 +168,16 @@ const MOMENTS = {
   imposter: v => v.phase === 'guess' && v.imposterName && [[v.imposterName, 'wow', 1]],
   bluffcards: v => v.settled && v.steps?.length && v.steps.flatMap(st => st.lied ? [[st.name, 'sad', 1], ...st.by.map(n => [n, 'happy', 0])] : [[st.name, 'happy', 0], ...st.by.map(n => [n, 'sad', 1])]),
   blackjack: v => v.seats.flatMap(x => (x.done === 'bust' ? [[x.name, 'sad', 1]] : x.done === 'bj' ? [[x.name, 'wow', 1]] : [])),
+  // 7 Dec review: these games had no moments, so their characters never reacted.
+  bluff: v => v.phase === 'reveal' && v.items?.length && (it => (it.truth ? it.fooled.map(n => [n, 'happy', 0]) : it.fooled.length ? [...it.authors.map(n => [n, 'wow', 1]), ...it.fooled.map(n => [n, 'sad', 0])] : it.authors.map(n => [n, 'sad', 0])))(v.items[v.items.length - 1]),
+  hearts: v => (v.phase === 'trick' ? v.seats.filter(x => x.won).map(x => [x.name, 'wow', 0]) : v.phase === 'handEnd' && v.moon ? [[v.moon, 'wow', 1]] : []),
+  gofish: v => v.phase === 'play' && v.last?.who ? (v.last.kind === 'set' ? [[v.last.who, 'wow', 1], [v.last.from, 'sad', 0]] : v.last.kind === 'got' ? [[v.last.who, 'happy', 0], [v.last.from, 'sad', 0]] : v.last.kind === 'lucky' ? [[v.last.who, 'wow', 0]] : [[v.last.who, 'sad', 0]]) : [],
+  grid: v => v.phase === 'result' && v.settled && v.rows?.length && [...(v.rows[0].pts > 0 ? [[v.rows[0].name, 'wow', 1]] : []), ...v.rows.filter(r => !r.pts).map(r => [r.name, 'sad', 0])],
+  freeze: v => (v.phase === 'freeze' ? v.taps.slice(0, 3).map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]) : v.phase === 'dance' ? v.early.map(n => [n, 'sad', 0]) : []),
+  hunt: v => (v.phase === 'go' || v.phase === 'done') && v.found.map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]),
+  copycat: v => v.phase === 'result' && v.players.flatMap(p => (p.ok ? [[p.name, 'happy', 0]] : p.failed ? [[p.name, 'sad', p.hearts <= 0 ? 1 : 0]] : [])),
+  memory: v => (v.phase === 'play' || v.phase === 'result') && (v.race || []).flatMap(p => (p.first ? [[p.name, 'wow', 1]] : p.done ? [[p.name, 'happy', 0]] : [])),
+  quick: v => v.phase === 'reveal' && [...(v.kind === 'mlt' || v.kind === 'duel' ? (v.winners || []).map(i => [v.options[i], 'wow', 1]) : []), ...(v.reads || []).map(r => [r.name, r.right ? 'happy' : 'sad', 0])],
 };
 let momentSeen = { key: '', rows: new Set() };
 function moments(v) {
@@ -225,6 +235,17 @@ const ownEnd = () => host.gameId === 'imposter' || !!game().meta.ownEnd;
 // step (meta.teamEnd; play-through, 5 Dec: it ended on a bare "Game Over" with no podium or final results).
 const teamEnd = () => !!game().meta.teams || !!game().meta.teamEnd;
 const ahead = (a, b) => (lowWins() ? a < b : a > b);   // is score a better than score b?
+// A final table, best first (review 7 Dec: night points, podium places and the dunce cap went by list position, so tied
+// players got different points and an unordered list crowned whoever came first). A game's own list stays as it is
+// when it is already in order. placeOf: tied players share a place, the next place is skipped (1, 2, 2, 4).
+const NUMK = ['score', 'chips', 'hearts', 'books', 'burns'];
+const numOf = p => { const k = NUMK.find(x => typeof p?.[x] === 'number'); return k ? p[k] : null; };
+function bestFirst(list) {
+  if (!list || list.length < 2 || list.some(p => numOf(p) === null)) return list;
+  const n = list.map(numOf);
+  return n.every((x, i) => !i || !ahead(x, n[i - 1])) ? list : [...list].sort((a, b) => (lowWins() ? numOf(a) - numOf(b) : numOf(b) - numOf(a)));
+}
+const placeOf = (list, i) => { const x = numOf(list[i]); return x === null ? i + 1 : list.filter(p => ahead(numOf(p), x)).length + 1; };
 const sortedStand = () => { const l = standList(); return l ? [...l].sort((a, b) => (lowWins() ? a.score - b.score : b.score - a.score)) : null; };
 // The final order for the podium and the end screen. Games with no score chips along the bottom (the card tables:
 // Blackjack, Go Fish) ended with no podium at all (play-through, 5 Dec); they use the game's own ranking.
@@ -261,7 +282,9 @@ function finalCount() {
 }
 function standList() {
   const l = scoreList(); if (l) return l;
-  const vals = scoreShow.game === host.gameId ? Object.entries(scoreShow.vals) : [];   // the score chips along the bottom
+  // The score chips along the bottom, at what they really hold: a chip still held for a reveal (GOAT Toss's last bank)
+  // put the podium and the awards one step behind (review 7 Dec).
+  const vals = scoreShow.game === host.gameId ? Object.entries({ ...scoreShow.vals, ...(scoreShow.real || {}) }) : [];
   return vals.length >= 2 && vals.every(([n]) => host.players.some(p => p.name === n)) ? vals.map(([name, score]) => ({ name, score })) : null;
 }
 function standingsDue() {
@@ -522,9 +545,9 @@ function runCallouts(v) {
   const whoOf = it => (Array.isArray(it.who) ? it.who : [it.who]), ptsOf = (it, n) => (typeof it.pts === 'object' && it.pts ? it.pts[n] || 0 : it.pts || 0);
   co.box = calloutBox(plan, face); document.body.append(co.box); document.body.classList.add('calling');
   plan.items.forEach((it, i) => {
-    co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));
+    if (!it.sub) co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));   // one whoosh per page
     co.timers.push(setTimeout(() => {
-      if (sfx.on && !host.paused) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
+      if (sfx.on && !host.paused && !it.quiet) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
       document.dispatchEvent(new CustomEvent('cc-callout', { detail: { who: whoOf(it), i } }));   // a game can move its own pieces as each card is read (Top Floor's climbers)
       for (const who of whoOf(it)) {
         if (it.ok !== false) feel(who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(who, 'sad', 1800);
@@ -543,7 +566,7 @@ function runCallouts(v) {
 // the reveal has played out (its last beat, or a few seconds), and phones are not told the outcome before then.
 // Points are an event: when the new scores land, each chip that changed counts to its new number, shows "+N" and
 // the points sound plays. Outside a reveal (points scored mid-turn) the same thing happens straight away.
-const REVEALISH = /reveal|result|score|answer|roundEnd|tally|show/i;
+const REVEALISH = /reveal|result|score|answer|roundEnd|handEnd|tally|show/i;   // handEnd: Hearts (review 7 Dec)
 let scoreShow = { game: '', key: '', vals: {}, until: 0, gains: {}, timer: 0 };
 const scoreKeyOf = s => [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.k, s.m].join('|');
 function holdScores() {
@@ -554,14 +577,22 @@ function holdScores() {
   const cur = rows.map(read).filter(Boolean);
   if (!cur.length) return;
   const now = Date.now(), key = scoreKeyOf(host.state), ss = scoreShow;
-  if (ss.game !== host.gameId || !Object.keys(ss.vals).length || (cur.every(c => c.v === 0) && !Object.keys(co.early).length)) { clearTimeout(ss.timer); if (ss.game !== host.gameId) for (const k in fire) delete fire[k]; scoreShow = { game: host.gameId, key, vals: Object.fromEntries(cur.map(c => [c.name, c.v])), until: 0, gains: {}, timer: 0 }; return; }
+  ss.real = Object.fromEntries(cur.map(c => [c.name, c.v]));   // what the chips really hold (the podium and awards read these, not the held numbers)
+  if (ss.game !== host.gameId || !Object.keys(ss.vals).length || (cur.every(c => c.v === 0) && !Object.keys(co.early).length)) { clearTimeout(ss.timer); if (ss.game !== host.gameId) for (const k in fire) delete fire[k]; scoreShow = { game: host.gameId, key, vals: Object.fromEntries(cur.map(c => [c.name, c.v])), until: 0, gains: {}, timer: 0, all: allScores(), real: ss.real }; return; }
+  // A chip that wasn't on screen before (a list that shows only the top dozen) starts from the score it had when points
+  // last landed, so it can't show this round's points early either (review 7 Dec: Show of Hands at 20).
+  for (const c of cur) if (ss.vals[c.name] === undefined && ss.all?.[c.name] !== undefined) ss.vals[c.name] = ss.all[c.name];
   const changed = cur.filter(c => ss.vals[c.name] !== undefined && c.v !== ss.vals[c.name]);
   if (changed.length && !ss.until) {
     // A reveal that runs to its own plan says how long it takes (data-scorewait, ms): Light It Up's letters light up call by
     // call, and the scores used to land after 2.6 s, before most of them (Tom's flag 128, 5 Dec).
     const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
-    ss.until = now + Math.max(wait, coLeft() ? coLeft() + 900 : 0);
-    if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, wait + 30);
+    // Something on screen is still moving (GOAT Toss's goats in the air: a view's busyUntil), or a title card covers the
+    // screen: the points wait for it, in any phase (review 7 Dec: the chips and "takes the lead" came before the goats landed).
+    let busy = 0; try { const bu = +game().tvView(host.state, now)?.busyUntil || 0; if (bu > now) busy = bu - now + 400; } catch {}
+    if (document.querySelector('.tcard')) busy = Math.max(busy, 2600);
+    ss.until = now + Math.max(wait, busy, coLeft() ? coLeft() + 900 : 0);
+    if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, ss.until - now + 30);
       // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
       // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Light It Up's Solve it
       // looked live and did nothing; Tom, 6 Dec).
@@ -574,7 +605,7 @@ function holdScores() {
     let any = false, up = 0, down = 0;
     const top = get => { const l = [...cur].sort((x, y) => get(y) - get(x)); return l.length > 1 && get(l[0]) > get(l[1]) ? l[0].name : ''; }, led = top(c => ss.vals[c.name] ?? 0), hadPoints = cur.some(c => ss.vals[c.name]);
     for (const c of cur) { const was = ss.vals[c.name]; if (was !== undefined && was !== c.v) { ss.gains[c.name] = { d: c.v - was, at: now, burst: coined.has(c.name) ? 1 : 0, burst0: coined.has(c.name) }; any = true; if (c.v > was) up++; else down++; } ss.vals[c.name] = c.v; }
-    ss.until = 0;
+    ss.until = 0; ss.all = allScores();
     if (any) {
       noteRound(host.stats, cur.map(c => ({ name: c.name, score: c.v })), Object.fromEntries(Object.entries(ss.gains).filter(([, g]) => g.at === now).map(([k, g]) => [k, g.d])));
       // The same player scoring the most three rounds running gets noticed.
@@ -614,6 +645,23 @@ function holdScores() {
     if (el < 2600) { const tag = document.createElement('small'); tag.className = 'sgain ' + (g.d < 0 ? 'neg' : ''); tag.textContent = (g.d > 0 ? '+' : '−') + Math.abs(g.d).toLocaleString(); tag.style.animationDelay = `-${el}ms`; c.r.append(tag); c.r.classList.add('sbump'); if (gainSeen[c.name] !== g.at) { gainSeen[c.name] = g.at; feel(c.name, g.d < 0 ? 'sad' : 'happy', 3000, 'avpop'); } c.r.style.setProperty('--bump', `-${el}ms`); }
     else c.r.classList.remove('sbump');
   }
+  holdOrder(cur);
+}
+// Every player's score as points last landed, for chips that come on screen later.
+function allScores() { try { const l = scoreList(); return l ? Object.fromEntries(l.map(r => [r.name, r.score])) : {}; } catch { return {}; } }
+// The chips keep the order of the numbers they show (review 7 Dec: held numbers in the new order gave the result away,
+// "Ben 570" above "Eli 820"). Only for a list the game draws in score order; a list in seat order is left as it is.
+function holdOrder(cur) {
+  const rows = cur.map(c => c.r), par = rows[0]?.parentElement;
+  if (rows.length < 2 || rows.some((r, i) => r.parentElement !== par || (i && rows[i - 1].nextElementSibling !== r))) return;
+  if (rows.some(r => r.dataset.gi === undefined)) rows.forEach((r, i) => (r.dataset.gi = i));   // the game's own order, as drawn
+  const gi = c => +c.r.dataset.gi, byGame = [...cur].sort((a, b) => gi(a) - gi(b)).map(c => c.v);
+  const dir = byGame.every((v, i) => !i || v <= byGame[i - 1]) ? -1 : byGame.every((v, i) => !i || v >= byGame[i - 1]) ? 1 : 0;
+  if (!dir) return;
+  const want = [...cur].sort((a, b) => dir * (+a.b.dataset.shown - +b.b.dataset.shown) || gi(a) - gi(b)).map(c => c.r);
+  if (want.every((r, i) => r === rows[i])) return;
+  const after = rows[rows.length - 1].nextSibling; want.forEach(r => par.insertBefore(r, after));
+  slideScores();
 }
 const gainSeen = {}; let roll = { name: '', n: 0 };
 const fire = {}, roundWins = {}; let winId = 0;
@@ -635,11 +683,13 @@ let phoneHold = 0; window.__ss = () => ({ ...scoreShow, now: Date.now(), phoneHo
 window.__st = () => host.state;   // tests and screenshots read the phase
 
 // Design rule 6: when play passes to someone else, say so. Any game whose heading reads "Name's turn" gets a banner
-// sweeping across the screen and a sound when the name changes. (GOAT Toss draws its own over the table.)
+// sweeping across the screen and a sound when the name changes. (GOAT Toss draws its own over the table.) A game that
+// shows the turn another way (seats round a table) marks the seat with data-turn="Name" (review 7 Dec: Go Fish had none).
 let turnSeen = { game: '', who: '' }, turnSounds = 0, turnShown = false;
 function turnBanner() {
   if (!host.state || host.gameId === 'ducks') return;
-  const m = [...app.querySelectorAll('.stage h2')].map(h => h.textContent.trim().match(/^(.{1,24})'s turn$/)).find(Boolean);
+  const dt = app.querySelector('.stage [data-turn]')?.dataset.turn;
+  const m = dt ? [dt, dt] : [...app.querySelectorAll('.stage h2')].map(h => h.textContent.trim().match(/^(.{1,24})'s turn$/)).find(Boolean);
   turnShown = !!m;
   if (!m) return;
   const who = m[1], first = turnSeen.game !== host.gameId;
@@ -1202,7 +1252,7 @@ function changed() {
     const ce = game().cueEvent?.(host.state);
     if (ce && ce.id !== lastEventId) {
       lastEventId = ce.id;
-      setTimeout(() => { if (sfx.on) { if (ce.sound) play(ce.sound, { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
+      setTimeout(() => { if (sfx.on) { if (ce.sound) play(vary(ce.sound), { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
     }
   }
   twWatch();
@@ -1315,11 +1365,11 @@ function announce() {
   // winner), then the ceremony.
   const ending = s.phase === 'over' && !ownEnd() && !matchMedia('(prefers-reduced-motion: reduce)').matches && (endList() || teamEnd());
   if (ending) {
-    const wait = finalCount();
+    const counted = () => { if (host.state?.phase !== 'over') return; const wait = finalCount(); if (wait) setTimeout(go, wait); else go(); };
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
       sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
-      const l = scoreList(); setTimeout(() => { if (host.state?.phase === 'over') banter(l && l[0].score === l[1]?.score ? 'tie' : 'winner'); }, 8000); };
-    if (wait) setTimeout(go, wait); else go();
+      const l = bestFirst(scoreList()); setTimeout(() => { if (host.state?.phase === 'over') banter(l && numOf(l[0]) === numOf(l[1]) ? 'tie' : 'winner'); }, 8000); };
+    if (!endBeat(counted)) counted();
     return;
   }
   if (s.phase === 'over') setTimeout(() => { if (host.state?.phase === 'over') banter('gameover'); }, 4500);
@@ -1341,9 +1391,28 @@ function announce() {
   // A cue marked afterCards holds its line until the answer cards have been read (Top Floor: "The answer was…" was
   // said while the wrong answers were still being shown; flag 147).
   const speak = () => say(maskLine(line, host.hidden), false, !!c?.waitTurn);
-  sayTimer = setTimeout(() => { const more = c?.afterCards ? coLeft() : 0; if (more > 0) sayTimer = setTimeout(speak, more + 200); else speak(); }, Math.max(c?.afterCards ? 150 : 0, c && sfx.on ? c.wait || 0 : 0));
+  // Since 7 Dec every line waits for the cards (review: the host said the answer before the cards showed it); a cue
+  // with afterCards: false speaks over them.
+  const wait4 = c?.afterCards !== false;
+  sayTimer = setTimeout(() => { const more = wait4 ? coLeft() : 0; if (more > 0) sayTimer = setTimeout(speak, more + 200); else speak(); }, Math.max(wait4 ? 150 : 0, c && sfx.on ? c.wait || 0 : 0));
 }
 
+// A game's own last moment before the podium (review 7 Dec: Sketch Telephone's most-loved drawing sat on its end
+// screen, which the ceremony covers). A game exports endBeat(view) → { title, html, ms }: it fills the screen for a few
+// seconds with its own sound, then the final scores and the ceremony follow. Any button moves on.
+function endBeat(then) {
+  let b = null; try { b = game().endBeat?.(tvView()); } catch {}
+  if (!b?.html) return false;
+  const el = document.createElement('div'); el.className = 'ceremony endbeat'; el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
+  el.innerHTML = `${b.title ? `<h2>${esc(b.title)}</h2>` : ''}<div class="ebody">${b.html}</div>`;
+  document.body.append(el); document.dispatchEvent(new CustomEvent('cc-faces', { detail: el }));
+  if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('stamp'); play('cheer'); } }, 1100); }
+  const ms = Math.max(2500, Math.min(9000, b.ms || 5500));
+  let shut = false; const close = () => { if (shut) return; shut = true; removeEventListener('keydown', key, true); el.classList.add('out'); setTimeout(() => el.remove(), 450); setTimeout(then, 250); };
+  const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
+  setTimeout(() => { if (!shut) addEventListener('keydown', key, true); }, 1200); el.onclick = close; setTimeout(close, ms);
+  return true;
+}
 function onMessage(m) {
   if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   lastSeen[m.pid] = Date.now();
@@ -1465,7 +1534,7 @@ function handleAct(pidFrom, rawAct) {
   {
     const a = cleanAct(m.a, host.settings.kids);
     const who = host.players.find(p => p.pid === m.pid);
-    if (a?.type !== 'draft' && a?.type !== 'solveType') for (const t of textsIn(a)) { recentTexts = [{ t, name: who?.name || '' }, ...recentTexts.filter(x => x.t.toLowerCase() !== t.toLowerCase())].slice(0, 30); }
+    if (a?.type !== 'draft' && a?.type !== 'solveType') for (const t of textsIn(a)) { typedNow = true; recentTexts = [{ t, name: who?.name || '' }, ...recentTexts.filter(x => x.t.toLowerCase() !== t.toLowerCase())].slice(0, 30); }
     game().act(host.state, m.pid, a, Date.now());
     if (sfx.on && !['draft', 'dial', 'tap', 'flip', 'toss', 'solveType'].includes(a?.type) && Date.now() - lastLock > 150) { lastLock = Date.now(); play('lockin'); }
     changed();
@@ -1649,6 +1718,7 @@ function ceremony() {
   if (ownEnd()) return false;
   if (!list && !game().meta.teams) list = sortedStand();
   if (!list && Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') list = [...v.teams].sort((a, b) => b.score - a.score);
+  list = bestFirst(list);
   if (!list || list.length < 2 || (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return false;   // one player alone: no "And the winner is…" (6 Dec)
   ceremonyOff?.();
   stopBed(); stopLoop('music-standings'); stopLoop('bed-intro');   // one piece of music at a time
@@ -1668,7 +1738,7 @@ function ceremony() {
   const photo = !tie && a0 > 0 && a1 !== null && a1 > 0 && Math.abs(a0 - a1) / Math.max(a0, a1) <= 0.05, PF = photo ? 2200 : 0;
   countNight();
   const aw = (host.awards || []).filter(a => host.players.some(p => p.name === a[1])), LONG = aw.length ? 9500 + aw.length * 1100 : 0;
-  el.innerHTML = `<h2>${none ? 'Nobody scored this time' : flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div><em class="awpt">+1 tonight</em></div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
+  el.innerHTML = `<h2>${none ? 'Nobody scored this time' : flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note, own], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div>${own === 'own' ? '' : '<em class="awpt">+1 tonight</em>'}</div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
   if (none) el.classList.add('none');
   document.body.append(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
@@ -1773,13 +1843,17 @@ function countNight() {
   t.prev = Object.fromEntries(Object.entries(t.by).map(([n, r]) => [n, r.pts || 0]));   // for the night board's hops
   host.players.forEach(p => row(p.name).games++);
   let winners = [];
-  const list = (Array.isArray(v.scores) && v.scores[0]?.name ? v.scores : null) || (!game().meta.teams ? sortedStand() : null);
+  const list = bestFirst((Array.isArray(v.scores) && v.scores[0]?.name ? v.scores : null) || (!game().meta.teams ? sortedStand() : null));
+  // One player alone is a score, not a win (review 7 Dec: a one-player Blackjack counted as a night win).
+  const alone = !list || list.length < 2 || host.players.length < 2;
+  const place = list ? list.map((p, i) => placeOf(list, i)) : [], key = list && NUMK.find(k => typeof list[0][k] === 'number');
+  const nobody = !!key && key !== 'hearts' && !lowWins() && list.every(p => p[key] === 0);   // nobody scored at all: nobody gets a win for it
   if (list && !ownEnd()) {
-    const key = ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
-    winners = key ? list.filter(p => p[key] === list[0][key]).map(p => p.name) : [list[0].name];
-    if (key && key !== 'hearts' && !lowWins() && list.every(p => p[key] === 0)) winners = [];   // nobody scored at all: nobody gets a win for it
-    list.slice(0, 3).forEach(p => row(p.name).podiums++);
-    row(list[list.length - 1].name).last++;
+    winners = alone || nobody ? [] : list.filter((p, i) => place[i] === 1).map(p => p.name);
+    if (!alone && !nobody) {
+      list.forEach((p, i) => { if (place[i] <= 3) row(p.name).podiums++; });
+      const worst = Math.max(...place); if (worst > 1) list.forEach((p, i) => { if (place[i] === worst) row(p.name).last++; });   // everyone tied at the bottom, or nobody when all are level
+    }
   } else if (Array.isArray(v.teams) && typeof v.teams[0]?.score === 'number') {
     const top = Math.max(...v.teams.map(x => x.score));
     winners = v.teams.filter(x => x.score === top).flatMap(x => x.members || []);
@@ -1790,7 +1864,7 @@ function countNight() {
   else if (Array.isArray(v.winners)) winners = v.winners.filter(n => host.players.some(p => p.name === n));
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
   if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
-  if (list && !ownEnd()) list.slice(0, 3).forEach((p, i) => { if (!winners.includes(p.name)) row(p.name).pts = (row(p.name).pts || 0) + (i === 1 ? 2 : 1); });
+  if (list && !ownEnd() && !alone && !nobody) list.forEach((p, i) => { if (!winners.includes(p.name) && place[i] <= 3 && place[i] > 1) row(p.name).pts = (row(p.name).pts || 0) + (place[i] === 2 ? 2 : 1); });   // tied places share the points
   t.games.push({ game: game().meta.name, winners });
   showBank(list);
   twoScore(winners);
@@ -1798,18 +1872,23 @@ function countNight() {
   const top = s.top; if (top?.text && host.players.some(p => p.name && String(top.by || '').includes(p.name))) t.moments = [...(t.moments || []), { game: game().meta.name, label: top.label, text: top.text, by: top.by }].slice(-8);
   // The crown and the dunce cap go to this game's winner and its last place, and stay on into the next game.
   const hk = list && ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
-  host.hats = host.gameId === 'imposter' || (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && list.map(p => ({ name: p.name, val: p[hk] })), winners);
+  host.hats = host.gameId === 'imposter' || (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && !alone ? list.map(p => ({ name: p.name, val: p[hk] })) : null, winners);
   // The silly awards, from what everyone got up to. They also go on tonight's keepsake.
   if (list && !ownEnd() && host.stats) {
     host.stats.fans = Object.fromEntries(host.audience.filter(a => host.fans?.[a.pid]).map(a => [a.pid, host.fans[a.pid]]));
-    host.awards = pickAwards(host.stats, list.map(p => p.name));
+    // A game's own awards come first (Show of Hands' "most likely to…" titles; review 7 Dec: they were drawn on the
+    // game's end screen, which the ceremony covers). A game exports endAwards(state) → [[title, name, note]]; they are
+    // shown with the shared ones but carry no night point (one per player, the shared ones fill up to three).
+    let own = []; try { own = (game().endAwards?.(s) || []).filter(a => Array.isArray(a) && host.players.some(p => p.name === a[1])).map(a => [String(a[0]), a[1], String(a[2] || ''), 'own']); } catch {}
+    const mine = []; for (const a of own) if (mine.length < 3 && !mine.some(x => x[1] === a[1])) mine.push(a);
+    host.awards = [...mine, ...pickAwards(host.stats, list.map(p => p.name)).filter(a => !mine.some(x => x[1] === a[1]))].slice(0, Math.max(3, mine.length + 1));
     t.titles = [...(t.titles || []), ...host.awards.map(a => [a[0], a[1]])].slice(-12);
     // Bonus awards count (in the spirit of end-of-game bonus stars): each is worth a night point, so tonight's
     // standings can still change hands at the very end.
-    host.awards.forEach(a => { if (t.by[a[1]]) t.by[a[1]].pts = (t.by[a[1]].pts || 0) + 1; });
+    host.awards.forEach(a => { if (t.by[a[1]] && a[3] !== 'own') t.by[a[1]].pts = (t.by[a[1]].pts || 0) + 1; });
   }
   // Prize-machine tickets: 1 for playing, 1 more for a podium, 2 more for a win.
-  host.players.filter(p => !p.bot).forEach(p => { const r = row(p.name); r.tickets = (r.tickets || 0) + 1 + (winners.includes(p.name) ? 2 : 0) + (list && list.slice(0, 3).some(x => x.name === p.name) ? 1 : 0); });
+  host.players.filter(p => !p.bot).forEach(p => { const r = row(p.name), i = list ? list.findIndex(x => x.name === p.name) : -1; r.tickets = (r.tickets || 0) + 1 + (winners.includes(p.name) ? 2 : 0) + (i >= 0 && place[i] <= 3 && !alone && !nobody ? 1 : 0); });
   if (realPlayers() && !DEMO) {
     const real = n => host.players.some(p => p.name === n && !p.bot);
     // The finishing order (best first) for rivalries; team games and no-table games keep just winners first.
@@ -1958,7 +2037,7 @@ function startGame(again) {
   host.coop = coopOn() ? { target: coopTarget() } : null;
   announceRivalry();
   { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`), 1500); } }
-  lastEventId = 0; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
+  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;
@@ -2140,10 +2219,15 @@ function runBots() {
     if (!p.bot) continue;
     const a = g.botAct(g.phoneView(host.state, p.pid));
     const key = host.state.phase + host.state.round;
-    // Some bots only act on a coin flip. A 'no' before their wait is up must not restart the wait, or they'd never act.
-    if (!a) { if (!botWait[p.pid] || botWait[p.pid].key !== key || now >= botWait[p.pid].at) delete botWait[p.pid]; continue; }
+    // Some bots only act on a coin flip. A 'no' must not restart the wait, before or after it is up (review 7 Dec: a
+    // restart after each failed roll made bots miss whole moves on a 10 s clock); a new screen starts a new wait.
+    if (!a) { if (botWait[p.pid] && botWait[p.pid].key !== key) delete botWait[p.pid]; continue; }
     if (a._now) { const { _now, ...act } = a; g.act(host.state, p.pid, act, now); delete botWait[p.pid]; acted = true; continue; }   // a move that is all about timing (stop the clock, copy the pattern) can't wait for a bot's thinking pause
-    if (!botWait[p.pid] || botWait[p.pid].key !== key) botWait[p.pid] = { key, at: now + (DEMO ? 1200 + Math.random() * 2600 : 2000 + Math.random() * 6000) };
+    if (!botWait[p.pid] || botWait[p.pid].key !== key) {
+      let at = now + (DEMO ? 1200 + Math.random() * 2600 : 2000 + Math.random() * 6000);
+      const dl = host.state.deadline; if (dl > now) at = Math.max(now, Math.min(at, dl - 1500 - Math.random() * 1000));   // thinks, but beats the clock
+      botWait[p.pid] = { key, at };
+    }
     if (now >= botWait[p.pid].at) { g.act(host.state, p.pid, a, now); delete botWait[p.pid]; acted = true; }
   }
   if (acted) changed();
@@ -2626,7 +2710,7 @@ function render() {
   vb.classList.toggle('over', host.state?.phase === 'over');   // at game over the end cards are the way out: Pause and End game step aside (they covered "All games" under a mouse)
   host.hidden = host.hidden || [];
   const isHidden = t => host.hidden.some(h => h.toLowerCase() === t.toLowerCase());
-  vb.innerHTML = vetoOpen && host.state ? `<div class="vetopanel"><h3>Hide an answer</h3><p class="muted small">Tap anything players typed to hide it from the TV, phones and narrator. Tap again to show it.</p><div class="vetolist">${recentTexts.map((x, i) => `<button class="btn ghost ${isHidden(x.t) ? 'on' : ''}" data-host="hide:${i}">${isHidden(x.t) ? '🙈 ' : ''}${esc(x.t)} <small class="muted">${esc(x.name)}</small></button>`).join('') || '<p class="muted">Nothing typed yet.</p>'}</div><button class="btn" data-host="veto">Done</button></div>` : `<button class="btn ghost vetobtn" data-host="pause">${host.paused ? '▶ Resume' : '⏸ Pause'}</button><button class="btn ghost vetobtn" data-host="veto">🙈 Hide an answer</button>${host.paused ? '<div class="pausecover"><b>Paused</b><span>Press Resume when everyone is back</span></div>' : ''}`;
+  vb.innerHTML = vetoOpen && host.state ? `<div class="vetopanel"><h3>Hide an answer</h3><p class="muted small">Tap anything players typed to hide it from the TV, phones and narrator. Tap again to show it.</p><div class="vetolist">${recentTexts.map((x, i) => `<button class="btn ghost ${isHidden(x.t) ? 'on' : ''}" data-host="hide:${i}">${isHidden(x.t) ? '🙈 ' : ''}${esc(x.t)} <small class="muted">${esc(x.name)}</small></button>`).join('') || '<p class="muted">Nothing typed yet.</p>'}</div><button class="btn" data-host="veto">Done</button></div>` : `<button class="btn ghost vetobtn" data-host="pause">${host.paused ? '▶ Resume' : '⏸ Pause'}</button>${typedNow || host.hidden.length ? '<button class="btn ghost vetobtn" data-host="veto">🙈 Hide an answer</button>' : ''}${host.paused ? '<div class="pausecover"><b>Paused</b><span>Press Resume when everyone is back</span></div>' : ''}`;
   vetoExtras();
   vb.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   app.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
@@ -2634,7 +2718,7 @@ function render() {
   autoNext();
   app.querySelectorAll('[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); flash('wipe'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
-  if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
+  if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent && !b.matches('.ghost[data-host=next]')); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
   // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.
   const stg = app.querySelector('.stage'), sc = stg && stg.children.length === 2 && stg.lastElementChild.matches('.scores') && !stg.lastElementChild.querySelector('.tscore') ? stg.lastElementChild : null;
   if (sc && onStage) { stg.classList.add('railed'); sc.classList.toggle('many', sc.querySelectorAll('.srow').length > 8); }
@@ -2755,7 +2839,7 @@ function partyFor(pid) {
   if (host.teamFlash && Date.now() - host.teamFlash.id < 8000) out._teamFlash = host.teamFlash;
   if (host.sock === p.name && host.settings.sock !== false) out._sock = 1;
   if ((fire[p.name] || 0) >= 3) out._fire = fire[p.name];
-  if (host.comeback?.pid === pid && !host.comeback.done && host.state?.phase !== 'over') out._comeback = { leader: host.comeback.leaderName };
+  if (host.comeback?.pid === pid && !host.comeback.done && host.state?.phase !== 'over' && calmNow()) out._comeback = { leader: host.comeback.leaderName };
   if (prizeOpen && ticketsOf(p.name) >= TICKET_COST) out._crank = ticketsOf(p.name);
   if (badgeNews[pid]) out._badge = badgeNews[pid];
   if (!host.state) out._kid = !!p.kid;
@@ -2818,9 +2902,14 @@ function repaintPose() { document.querySelectorAll('[data-pose-of]').forEach(el 
 // Comeback box (in the spirit of a last-place mini-game): when the final round starts, the player alone in last
 // place picks one of three boxes on their phone for 10, 20 or 30% of the leader's score. Once a game.
 const COMEBACK_PCT = [10, 20, 30];
-function offerComeback() {
+// The box opens only on a screen where nothing is at stake (a reveal, the scores, between rounds), never over a secret
+// card or a turn against the clock (review 7 Dec: it covered Act Natural's secret and Hot Potato's bomb turn).
+const CALM_PHASE = /reveal|result|score|tally|recap|debrief|verdict|(round|hand|turn|duel)End|^(done|end)$/i;
+const calmNow = () => !!host.state && CALM_PHASE.test(host.state.phase || '');
+function offerComeback(tries = 0) {
   const s = host.state;
   if (!s || host.comeback || coopOn() || s.phase === 'over' || game().meta.teams || ['imposter'].includes(host.gameId) || SECRET.includes(host.gameId)) return;
+  if (!calmNow()) { const g = host.gameId; if (tries < 90) setTimeout(() => { if (host.gameId === g) offerComeback(tries + 1); }, 2000); return; }
   const sc = s.scores;
   if (!sc || typeof sc !== 'object' || Array.isArray(sc)) return;
   const rows = host.players.filter(p => typeof sc[p.pid] === 'number').map(p => ({ p, v: sc[p.pid] })).sort((a, b) => a.v - b.v);
@@ -2830,7 +2919,8 @@ function offerComeback() {
   flag(`🎁 Comeback chance! <b>${esc(rows[0].p.name)}</b>, pick a box on your phone`);
   if (sfx.on) play('twist');
   lastSent[rows[0].p.pid] = null; sendViews();
-  setTimeout(() => { if (host.comeback && !host.comeback.done && host.comeback.pid === rows[0].p.pid) { host.comeback.done = true; lastSent[rows[0].p.pid] = null; sendViews(); } }, 25000);
+  const shut = (n = 0) => { if (!host.comeback || host.comeback.done || host.comeback.pid !== rows[0].p.pid) return; if (!calmNow() && host.state?.phase !== 'over' && n < 6) return setTimeout(() => shut(n + 1), 8000); host.comeback.done = true; lastSent[rows[0].p.pid] = null; sendViews(); };
+  setTimeout(shut, 25000);
 }
 function takeComeback(pid, i) {
   const c = host.comeback, s = host.state;
@@ -3014,7 +3104,7 @@ setInterval(holdBar, 1000);
 // "Time's up" only when players were racing a clock: a game can list those phases (TIMESUP); otherwise skip phases
 // that only show something (a reveal, reading a clue, scores), where the clock running out is just the show moving on.
 // Screens that only show something even though their names don't say so (checked game by game, 30 Nov).
-const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
+const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling', 'bingo'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
   hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
   mystery: ['act'], crowd: ['faceoff', 'play', 'steal'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
@@ -3024,10 +3114,12 @@ const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFi
 // against a clock). Sent once per screen as a fixed number, so the phone's view doesn't change every second; each phone
 // counts down from when it got it. Games that show their own clock on the phone are left alone.
 const OWN_PHONE_CLOCK = ['shade', 'potato', 'straight', 'spin', 'freeze', 'shake', 'clock', 'copycat'];
+// Quiet for "Time's up" (the game says its own ending) but still a race against the clock: the phones show the time.
+const PHONE_CLOCK = { grid: ['play'], rps: ['throw'] };
 const clockSeen = {};
 function clockFor() {
   const s = host.state;
-  if (!s?.deadline || clockHeld() || openHold || host.paused || OWN_PHONE_CLOCK.includes(host.gameId) || SECRET.includes(host.gameId) || !timesUpFits(s.phase)) return {};
+  if (!s?.deadline || clockHeld() || openHold || host.paused || OWN_PHONE_CLOCK.includes(host.gameId) || SECRET.includes(host.gameId) || !(timesUpFits(s.phase) || PHONE_CLOCK[host.gameId]?.includes(s.phase))) return {};
   const k = [host.gameId, s.phase, s.round ?? '', s.n ?? '', s.deadline].join('|');
   if (!(k in clockSeen)) { for (const x in clockSeen) delete clockSeen[x]; clockSeen[k] = Math.max(0, s.deadline - Date.now()); }
   return clockSeen[k] > 3000 ? { _tl: { k, ms: clockSeen[k] } } : {};

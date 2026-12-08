@@ -38,8 +38,11 @@ export function pickAwards(st, final = [], max = 3) {
   const used = x => r(x).steals + r(x).downWon + r(x).downLost + r(x).betWon + r(x).betLost + r(x).froze;
   const cands = [];
   const add = (who, title, note) => { if (who) cands.push([title, who, note]); };
-  const back = names.slice(0, 2).find(x => r(x).low >= 1 && n >= 3);
-  add(back, '🚀 Comeback of the game', 'was dead last, finished on the podium');
+  // Only when it means something (review 7 Dec: at three players "dead last, finished on the podium" was true of
+  // nearly anyone): four or more players, three or more rounds, alone at the bottom more than once, finished first
+  // (or second, in a room of six or more).
+  const back = n >= 4 && st.rounds >= 3 ? names.slice(0, n >= 6 ? 2 : 1).find(x => r(x).low >= 2) : null;
+  add(back, '🚀 Comeback of the game', back && `was dead last, finished ${names.indexOf(back) ? 'second' : 'on top'}`);
   const rev = most('revenge'); add(rev, '🔥 Revenge, served cold', 'got robbed, then robbed them back for double');
   const robbed = most('robbed'); add(robbed, '🧲 Most robbed', robbed && `lost ${r(robbed).lost.toLocaleString()} points to thieves`);
   const thief = most('steals'); add(thief, '🎯 Sticky fingers', thief && `walked off with ${r(thief).stolen.toLocaleString()} stolen points`);
@@ -66,8 +69,10 @@ export function pickAwards(st, final = [], max = 3) {
 // winners is who won when there is no table. Ties wear nothing.
 export function hatsFor(list, winners = []) {
   if (list && list.length >= 2) {
-    const v = list.map(p => p.val), crown = v[0] !== v[1] ? list[0].name : null;
-    const cap = list.length >= 3 && v[v.length - 1] !== v[v.length - 2] ? list[list.length - 1].name : null;
+    // Only a clear winner and a clear last (review 7 Dec: the cap went to one of 35 players on nothing).
+    const v = list.map(p => p.val), once = x => v.filter(y => y === x).length === 1;
+    const crown = once(v[0]) ? list[0].name : null;
+    const cap = list.length >= 3 && once(v[v.length - 1]) ? list[list.length - 1].name : null;
     return { crown, cap };
   }
   return { crown: winners.length === 1 ? winners[0] : null, cap: null };
