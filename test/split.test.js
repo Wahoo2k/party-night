@@ -1,6 +1,14 @@
 import * as G from '../js/games/split.js';
 import assert from 'node:assert';
-assert.equal(G.splitScore(2, 2), 1000); assert.equal(G.splitScore(4, 0), 0); assert.equal(G.splitScore(1, 3), 500);
+assert.equal(G.hitScore(2, 2, 50), 1000); assert.equal(G.hitScore(4, 0, 50), 0); assert.equal(G.hitScore(3, 1, 75), 1000); assert.equal(G.hitScore(1, 3, 75), 0); assert.equal(G.hitScore(2, 2, 75), 500);
+// The writer's call (C132): exactly right is +200 on top of the target points.
+{ const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })); const s = G.setup(ps); s.target = 75; const t = Date.now();
+  ps.forEach(p => G.act(s, p.pid, { type: 'fill', text: 'you sneeze glitter' }, t));
+  const w = s.items[s.k].pid, others = ps.filter(p => p.pid !== w);
+  others.forEach((p, i) => { G.act(s, p.pid, { type: 'vote', yes: i < 2 }, t); const v = G.phoneView(s, p.pid); if (v.friend) G.act(s, p.pid, { type: 'read', yes: true }, t); });
+  assert.equal(s.phase, 'vote', 'waits for the writer');
+  G.act(s, w, { type: 'pred', n: 2 }, t);
+  assert.equal(s.phase, 'result'); assert.ok(s.result.called); assert.equal(s.result.pts, 1000); }
 assert.ok(G.PROMPTS.every(p => p.split('____').length === 2));
 let fails = 0;
 for (let g = 0; g < 600; g++) {

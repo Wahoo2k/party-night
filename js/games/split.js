@@ -1,5 +1,6 @@
-// House Divided: finish a what-if question so the room splits as close to 50/50 as possible.
-// "You can fly, but ____. Do you take the power?" Everyone votes; the closer to a tie, the more you score.
+// House Divided: finish a what-if question so the room splits the way the TV asks. Each round the TV deals a target
+// split ("about three quarters say YES"); the closer the room's vote lands on it, the more the writer scores (C047).
+// "You can fly, but ____. Do you take the power?" While the room votes, the writer predicts the yes count (C132).
 import { askSpelling } from '../tidy.js';
 import { voterFaces } from '../reveal.js';
 import { esc } from '../ui.js';
@@ -13,7 +14,7 @@ export const meta = {
   name: 'House Divided',
   min: 3,
   max: 16,
-  blurb: 'Finish the what-if so the room splits right down the middle.',
+  blurb: 'The TV deals a target split. Finish the what-if so the room votes the way it asks.',
 };
 
 export const PROMPTS = [
@@ -118,18 +119,24 @@ export const PROMPTS = [
 const FILL = ['you have to wear a clown nose every day', 'you can only eat soup', 'you must sing everything you say', 'a goose follows you everywhere', 'you lose your sense of taste', 'you have to move to Antarctica', 'your phone only plays polka music', 'you sneeze glitter', 'you have to wear socks on your hands', 'every Tuesday you turn into a frog', 'you can never use the internet again', 'your hair turns bright green'];
 // Read a friend (Tom, 30 Nov): after voting, guess how one other voter voted (a different one each question). Right: +READ.
 export const READ = 200;
-export const REV = '2026-11-30-read';
+export const PREDICT = 200;   // the writer calls the yes count exactly (C132)
+export const REV = '2026-12-08-target';
+// The target splits the TV deals, as the share of the vote that says YES (C047).
+export const TARGETS = [25, 33, 50, 67, 75];
+export const TARGET_WORDS = { 25: 'about a quarter', 33: 'about a third', 50: 'half', 67: 'about two thirds', 75: 'about three quarters' };
+export const targetCount = (pct, n) => Math.round((pct * n) / 100);
+// 1,000 for landing on the target count, down to nothing when the vote is half the room away from it.
+export const hitScore = (yes, no, pct) => { const n = yes + no; return n ? Math.round(Math.max(0, 1000 * (1 - (2 * Math.abs(yes - targetCount(pct, n))) / n))) : 0; };
 const voters = s => s.players.filter(p => p.pid !== item(s).pid).map(p => p.pid);
 export function friendOf(s, pid) {
   const v = voters(s), i = v.indexOf(pid);
   if (v.length < 3 || i < 0) return null;
   return v[(i + 1 + (s.round % (v.length - 1))) % v.length];
 }
-const doneFor = (s, pid) => s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined);
+const doneFor = (s, pid) => (pid === item(s).pid ? s.pred?.[pid] !== undefined : s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined));
 export const TIMES = { write: 70000, vote: 20000, result: 6500 };
 const ROUNDS = 2;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const splitScore = (yes, no) => (yes + no ? Math.round((2000 * Math.min(yes, no)) / (yes + no)) : 0);
 export function cleanFill(t) {
   const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 70);
   if (x.length < 2) return { ok: false, why: 'Fill in the blank.' };
@@ -145,6 +152,8 @@ export function setup(players, rnd = Math.random, prev = null) {
 }
 function startRound(s, now, rnd) {
   s.items = s.players.map(p => { if (!s.deck.length) s.deck = shuffle([...PROMPTS.keys()], rnd); return { pid: p.pid, prompt: s.deck.pop(), fill: null }; });
+  const pool = TARGETS.filter(t => t !== s.target);
+  s.target = pool[Math.floor(rnd() * pool.length)];
   s.k = 0; s.votes = {}; s.result = null;
   s.phase = 'write'; s.round++; s.deadline = now + TIMES.write;
 }
@@ -157,15 +166,16 @@ function toVote(s, now, rnd) {
   s.items = shuffle(s.items, rnd); s.k = 0;
   vote(s, now);
 }
-function vote(s, now) { s.votes = {}; s.reads = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
+function vote(s, now) { s.votes = {}; s.reads = {}; s.pred = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
 function result(s, now) {
   const af = audFav(s, 'h' + s.round);   // the audience's side counts as one more vote
   const yes = Object.values(s.votes).filter(Boolean).length + (af === 'y' ? 1 : 0), no = Object.values(s.votes).filter(v => v === false).length + (af === 'n' ? 1 : 0);
-  const pts = splitScore(yes, no);
-  s.scores[item(s).pid] += pts;
+  const pts = hitScore(yes, no, s.target), hit = yes + no > 0 && yes === targetCount(s.target, yes + no);
+  const w = item(s).pid, said = Object.values(s.votes).filter(Boolean).length, pred = s.pred?.[w], called = pred === said;
+  s.scores[w] += pts + (called ? PREDICT : 0);
   const reads = voters(s).map(pid => { const f = friendOf(s, pid); return f && s.reads?.[pid] !== undefined && s.votes[f] !== undefined ? { pid, f, right: s.reads[pid] === s.votes[f] } : null; }).filter(Boolean);
   reads.forEach(r => { if (r.right) s.scores[r.pid] += READ; });
-  s.result = { yes, no, pts, reads };
+  s.result = { yes, no, pts, reads, hit, aim: targetCount(s.target, yes + no), pred: pred ?? null, said, called };
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 function next(s, now, rnd) {
@@ -186,10 +196,13 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (s.items.every(x => x.fill)) toVote(s, now, rnd);
   } else if (s.phase === 'vote' && a.type !== 'read' && pid !== item(s).pid && typeof a.yes === 'boolean') {
     s.votes[pid] = a.yes;
-    if (s.players.every(p => p.pid === item(s).pid || doneFor(s, p.pid))) result(s, now);
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
+  } else if (s.phase === 'vote' && a.type === 'pred' && pid === item(s).pid && s.pred[pid] === undefined && Number.isInteger(a.n) && a.n >= 0 && a.n <= s.players.length - 1) {
+    s.pred[pid] = a.n;
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
   } else if (s.phase === 'vote' && a.type === 'read' && friendOf(s, pid) && s.votes[pid] !== undefined && typeof a.yes === 'boolean') {
     (s.reads ||= {})[pid] = a.yes;
-    if (s.players.every(p => p.pid === item(s).pid || doneFor(s, p.pid))) result(s, now);
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
   }
   return s;
 }
@@ -204,39 +217,42 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'write') return s.r === 0 ? 'Welcome to House Divided! Finish your what-if question so the room splits right down the middle. A perfect fifty-fifty scores the most!' : 'Round two! Points count double. Just kidding. Same rules.';
+  // New lines for the target split (C047), silent until the next recording run.
+  if (s.phase === 'write') return s.r === 0 ? 'Welcome to House Divided! The screen deals a target split. Finish your what-if so the room votes the way it asks.' : 'Round two. A new target.';
   if (s.phase === 'vote') return full(s, item(s));
-  if (s.phase === 'result') return s.result.yes === s.result.no && s.result.yes ? nth(['A perfect split!', 'Perfect.', 'Spot on!', 'Nailed it!'], s.round) : s.result.yes && s.result.no ? '' : 'Everyone agreed. No points!';
+  if (s.phase === 'result') return s.result.hit ? nth(['Perfect.', 'Spot on!', 'Nailed it!'], s.round) : s.result.pts ? '' : 'Way off. No points!';
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'House Divided' : 'Round 2', sub: 'Aim for 50/50' };
+  if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'House Divided' : 'Round 2', sub: `Target: ${TARGET_WORDS[s.target]} say YES` };
   if (s.phase === 'vote') return { sound: 'vote', wait: 400 };
   // The line and the confetti wait for the points beat (data-beat 2), not the start of the reveal (8 Dec).
-  if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, sayAt: 2000, fx: s.result.yes && s.result.yes === s.result.no ? 'confetti' : null, fxAt: 2000 };
+  if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, sayAt: 2000, fx: s.result.hit ? 'confetti' : null, fxAt: 2000 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.sent) return { type: 'fill', text: FILL[Math.floor(rnd() * FILL.length)] };
+  if (v.phase === 'vote' && v.mine && v.pred === null) return { type: 'pred', n: Math.floor(rnd() * (v.voters + 1)) };
   if (v.phase === 'vote' && !v.mine && v.voted === null) return { type: 'vote', yes: rnd() < 0.5 };
   if (v.phase === 'vote' && !v.mine && v.friend && v.read === null) return { type: 'read', yes: rnd() < 0.5 };
   return null;
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, r: s.r + 1, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, r: s.r + 1, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), target: s.target, tword: TARGET_WORDS[s.target], voters: s.players.length - 1 };
   if (s.phase === 'write') { v.done = s.items.filter(i => i.fill).map(i => nameOf(s, i.pid)); v.waiting = s.items.filter(i => !i.fill).map(i => nameOf(s, i.pid)); }
   if (s.phase === 'vote' || s.phase === 'result') { const it = item(s); v.parts = PROMPTS[it.prompt].split('____'); v.fill = it.fill; v.by = nameOf(s, it.pid); v.k = s.k + 1; v.of = s.items.length; v.n = Object.keys(s.votes).length; v.total = s.players.length - 1; }
+  if (s.phase === 'vote') v.predIn = s.pred?.[item(s).pid] !== undefined;
   if (s.phase === 'result') { v.yesBy = s.players.filter(p => s.votes[p.pid] === true || s.votes[p.pid] === 'yes').map(p => p.name); v.noBy = s.players.filter(p => s.votes[p.pid] === false || s.votes[p.pid] === 'no').map(p => p.name); v.result = s.result; v.reads = (s.result.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.f), right: r.right })); }
   return v;
 }
 export function phoneView(s, pid) {
   if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, round: s.round, score: s.scores[pid] };
+  const v = { phase: s.phase, round: s.round, score: s.scores[pid], tword: TARGET_WORDS[s.target], aim: targetCount(s.target, s.players.length - 1), voters: s.players.length - 1 };
   if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; }
-  if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; const f = friendOf(s, pid); if (f) { v.friend = nameOf(s, f); v.read = s.reads?.[pid] ?? null; } }
+  if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; if (v.mine) v.pred = s.pred?.[pid] ?? null; const f = friendOf(s, pid); if (f) { v.friend = nameOf(s, f); v.read = s.reads?.[pid] ?? null; } }
   if (s.phase === 'result') { v.mine = item(s).pid === pid; v.result = s.result; const r = (s.result.reads || []).find(x => x.pid === pid); if (r) v.myRead = { friend: nameOf(s, r.f), right: r.right }; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; }
   return v;
@@ -246,11 +262,11 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'result' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${Math.min(v.r, ROUNDS)} of ${ROUNDS}</p>`;
-  if (v.phase === 'write') h += `<h2>Finish your what-if</h2><p class="say">Make it a tough call! A perfect 50/50 split of the room scores 1,000.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="roster">${v.done.map(n => `<div class="chip skdone">✓ ${esc(n)}</div>`).join('')}${v.waiting.map(n => `<div class="chip">✏️ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Start voting</button>`;
+  if (v.phase === 'write') h += `<h2>Finish your what-if</h2><div class="sptgt big">🎯 Target: <b>${esc(v.tword)}</b> of the room say YES</div><p class="say">Land the room's vote on the target and score 1,000.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="roster">${v.done.map(n => `<div class="chip skdone">✓ ${esc(n)}</div>`).join('')}${v.waiting.map(n => `<div class="chip">✏️ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Start voting</button>`;
   if (v.phase === 'vote' || v.phase === 'result') {
-    h += `<p class="muted">${v.k} of ${v.of} · by ${esc(v.by)}</p><div class="cq">${esc(v.parts[0])}<span class="spfill">${esc(v.fill)}</span>${esc(v.parts[1] || '')}</div>`;
-    if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
-    else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div></div><div class="spwho"><div>${voterFaces(v.yesBy, '1.3s')}</div><div>${voterFaces(v.noBy, '1.3s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.yes === v.result.no && v.result.yes ? ' · Perfect split!' : ''}</h2><p class="muted center">${Math.round((100 * v.result.yes) / t)}% yes</p><button class="btn" data-host="next">Next</button>`; }
+    h += `<p class="muted">${v.k} of ${v.of} · by ${esc(v.by)}</p><div class="cq">${esc(v.parts[0])}<span class="spfill">${esc(v.fill)}</span>${esc(v.parts[1] || '')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES</div>`;
+    if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! ${esc(v.by)} is calling how many say yes. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
+    else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div><i class="spaim" style="left:${(100 * v.result.aim) / t}%"><b>🎯 ${v.result.aim}</b></i></div><div class="spwho"><div>${voterFaces(v.yesBy, '1.3s')}</div><div>${voterFaces(v.noBy, '1.3s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.hit ? ' · On target!' : ''}</h2><p class="say center" data-beat="2" ${v.result.called ? `data-gain="+${PREDICT}" data-gain-key="sp${v.k}-${v.r}"` : ''}>${v.result.pred === null ? `${esc(v.by)} made no call` : `${esc(v.by)} called ${v.result.pred} yes: ${v.result.called ? `<b class="win">right! +${PREDICT}</b>` : `${v.result.said} said yes`}`}</p><button class="btn" data-host="next">Next</button>`; }
   }
   if (v.phase === 'result' && v.reads?.length) h += `<div class="reads" data-beat="2">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} splits the room best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -265,17 +281,18 @@ export function renderPhone(v, el, send) {
     if (v.sent) h += '<h2>Sent!</h2><p class="say">Waiting for the others…</p>';
     else {
       if (draft.round !== v.round) draft = { round: v.round, text: '' };
-      h += `<h2>Make it a tough call</h2><p class="tq small">${esc(v.parts[0])}<b>______</b>${esc(v.parts[1] || '')}</p><form id="spf"><input id="spt" maxlength="70" autocomplete="off" placeholder="…the catch" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button><p class="muted small">Aim for half the room saying yes and half saying no.</p>`;
+      h += `<h2>Make it a tough call</h2><p class="tq small">${esc(v.parts[0])}<b>______</b>${esc(v.parts[1] || '')}</p><form id="spf"><input id="spt" maxlength="70" autocomplete="off" placeholder="…the catch" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button><p class="muted small">🎯 Target: ${esc(v.tword)} of the room say YES (${v.aim} of ${v.voters}).</p>`;
     }
   }
-  if (v.phase === 'vote') h += v.mine ? '<h2>That\'s yours!</h2><p class="say">Fingers crossed for 50/50.</p>' : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
-  if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${v.result.pts.toLocaleString()}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
+  if (v.phase === 'vote') h += v.mine ? (v.pred === null ? `<h2>That's yours! How many say YES?</h2><p class="muted small">Call it exactly for +${PREDICT}. 🎯 Target: ${v.aim} of ${v.voters}.</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<h2>You called ${v.pred} yes</h2><p class="say">Fingers crossed. 🎯 Target: ${v.aim} of ${v.voters}.</p>`) : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
+  if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${(v.result.pts + (v.result.called ? PREDICT : 0)).toLocaleString()}${v.result.called ? ` (your call was right: +${PREDICT})` : ''}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
   if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#spf');
   if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { inp.value = FILL[Math.floor(Math.random() * FILL.length)]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fill', text: t }); }); }; }
   el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1' })));
   el.querySelectorAll('[data-r]').forEach(b => (b.onclick = () => send({ type: 'read', yes: b.dataset.r === '1' })));
+  el.querySelectorAll('[data-pred]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-pred]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type: 'pred', n: +b.dataset.pred }); }));
 }
 
 // The audience (5 Dec): they vote yes or no too; their majority counts as one more vote.
