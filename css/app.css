@@ -2802,7 +2802,8 @@ body:not(.hubmode) #nightline,body.phone #nightline{display:none}
 .wsrule{margin:0;font-weight:700;font-size:clamp(16px,calc(1.9*var(--vw,1vw)),30px);color:#fff;text-shadow:0 2px 0 #1b1147}.wsrule b{color:#ffd60a}
 .wscount{display:grid;gap:6px}.wscount div{display:flex;justify-content:space-between;gap:12px;padding:6px 16px;border-radius:12px;background:#12203cd9;color:#fff;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif}.wscount b{color:#ffd60a}
 .wsrows{display:grid;gap:6px}.wsrows .pdrow span{white-space:normal}u.only{text-decoration:none;color:#ffd60a;font-weight:800}
-.wsgrid.phone{width:100%;max-width:360px;margin:8px auto;gap:7px;touch-action:none}.wsgrid.phone i{font-size:calc(136px/var(--n,4));border-radius:12px}.wsgrid.phone i.on{background:#ffd60a;transform:scale(.94)}
+.wsgrid.phone{width:100%;max-width:min(360px,max(210px,calc(100svh - 460px)));margin:8px auto;gap:7px;touch-action:none}.wsgrid.phone i{font-size:calc(136px/var(--n,4));border-radius:12px}.wsgrid.phone i.on{background:#ffd60a;transform:scale(.94)}
+body.phone .panel.tight .wsgrid.phone{margin:4px auto}body.phone .panel.tight #wsm+p.muted{display:none}
 .wsword{min-height:44px;text-align:center;font:800 32px/44px Outfit,sans-serif;letter-spacing:.08em}
 /* Game covers carry their own name: a wash of the game's color along the bottom, the name set big over it */
 .gcard .gimg{position:relative}
@@ -5728,6 +5729,17 @@ body.phone .panel.tight .bideas>p{display:none}
 /* Tall Tales' pick fits a short phone: short answers in two columns; the heading goes first when it's tight (the bar says it). */
 body.phone .opts.bpick.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}body.phone .opts.bpick.two .opt{margin:0;width:auto}
 body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{margin-top:6px}
+/* Word Storm (8 Dec): the grid gets the room while the clock runs (words found sit on the chips); the Word Wall's
+   chips fit a room of 12, and its cards' points and names are readable from the couch. */
+.wsrow.wsplay{grid-template-columns:auto;justify-content:center}
+.wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)),calc(48*var(--vw,1vw)))}
+.srow .wsn{font-style:normal;font-weight:800;color:#ffd60a;font-size:.85em;white-space:nowrap}
+.wwside{grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0}
+.wwchips{max-height:none;min-height:0;align-content:start}
+.wwall.many .wwside{width:min(calc(19*var(--vw,1vw)),calc(28*var(--vh,1vh)))}
+.wwall.many .wwgrid i{font-size:calc(9.5*var(--vw,1vw)/var(--n,4))}
+.wwc .p{font-size:clamp(13px,calc(1.3*var(--vw,1vw)),22px);flex:none}
+.wwc .f .wwall-who{font-size:clamp(12px,calc(1.25*var(--vw,1vw)),21px);max-width:none;flex:0 1 auto;min-width:0}
 /* Tall Tales: a full room's hearts fit without scrolling (8 Dec: 10 lies scrolled 113 px at 390×844) */
 .likegrid.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .likes .likegrid.two .opt{margin:0;min-height:44px;padding:6px 10px;font-size:15px;line-height:1.15}
