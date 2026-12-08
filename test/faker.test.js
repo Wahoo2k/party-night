@@ -1,0 +1,21 @@
+// Act Natural: points wait for the faker's last try (review 7 Dec: a chip that moved after a try gave the faker away),
+// phones hear the result only after the TV's beats, and GO comes to the phones with the TV's GO.
+import * as G from '../js/games/faker.js';
+import assert from 'node:assert';
+for (let g = 0; g < 300; g++) {
+  const n = 4 + (g % 9);
+  const ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(ps, Math.random, null, {}); let t = Date.now(), guard = 0, before = { ...s.scores };
+  while (s.phase !== 'over' && guard++ < 2000) {
+    if (s.phase === 'go') { assert.equal(G.phoneView(s, 'p0').goNow, t >= s.goAt ? s.goNow : false); }
+    if (s.phase === 'vote') for (const p of ps) { const v = G.phoneView(s, p.pid); const a = G.botAct(v); if (a) G.act(s, p.pid, a, t); }
+    if (s.phase === 'result') {
+      if (!s.result.last) assert.deepEqual(s.scores, before, 'no points before the last try');
+      if (!s.result.shown) assert.equal(G.phoneView(s, 'p0').caught, undefined, 'phones wait for the beats');
+      before = { ...s.scores };
+    }
+    t += 700; G.tick(s, t);
+  }
+  assert.equal(s.phase, 'over', 'game ends');
+}
+console.log('ok faker');
