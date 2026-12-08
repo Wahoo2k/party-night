@@ -2994,3 +2994,21 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - **`tools/serve.py`** replaces `python3 -m http.server` for local runs: that server queues only 5 connections and
   reset pages when several play-throughs loaded at once. `.claude/launch.json` starts it as "couch-local".
 - The local checkout had been 344 commits behind `main`; CLAUDE.md now says to pull first.
+
+## 7 Dec 2026, late · Distance review: Crowd Says, Light It Up, Trivia Board (report local; small clean-ups shipped)
+- **Review** of how close the three game-show games still sit to the shows they resemble, with a fresh-eyes test (a
+  reader with no context, two TV pictures each, no titles). All three were still recognised at once. Report, sketches
+  and the attorney packet: `polish/ip-distance.md`, `polish/attorney-packet.md`, `polish/sketches/` (Tom's Mac only).
+  Renames, new looks and rule changes are proposed there and **wait for Tom**; nothing in how the games play changed.
+- **Shipped without a design change:**
+  - Light It Up: the unused wheel drawing (SVG, bulbs, pegs, pointer, hub) is gone from `js/games/spin.js` and its
+    styles from `css/app.css` (nothing on screen used them since the 5 Dec light chase). Comments no longer describe
+    buying vowels or wedges. Unused `VOWEL_COST` removed.
+  - Light It Up wording left over from the wheel: TV "Tom spins" → "Tom's turn", "Tom spins…" → "The light runs…";
+    phone "Tom is spinning" → "Tom is sending the light".
+  - Top Spot: the reveal no longer says "The survey says…" (a registered catchphrase); its two other recorded lines
+    remain.
+- **Checked:** all 85 unit tests; `spin-e2e`, `spin-solve-e2e`, `spin-final-e2e`, `topspot-e2e` (the first run of
+  spin-e2e caught a removed helper the chase still used; put back); the chase screens in the e2e pictures; play-throughs
+  of all three at 2 players. Not checked: a real TV or phone. No visual change, so no perf run.
+- Note: macOS has no `timeout`, so the test loop in CLAUDE.md fails every test there; `perl -e 'alarm 200; exec @ARGV' node $t` works.

@@ -134,7 +134,7 @@ export function narration(s) {
   const q = Q(s), m = mode(s);
   if (s.phase === 'guess') return `${s.i === 0 ? 'Welcome to Top Spot! One guess each. Aim for the most popular answer.' : m === 'deep' ? say(['Deep Cut. This time, aim for the answer hardly anyone gave.', 'Deep Cut. Go for the bottom of the board.'], s.i) : say(['Top Spot again. Think like everyone else.', 'Back to the top. What did most people say?'], s.i)} ${q.q}`;
   if (s.phase === 'sweep') return `The Sweep! Everyone, find as many answers as you can. ${q.q}`;
-  if (s.phase === 'reveal') { const hit = s.result.rows.filter(r => r.idx >= 0).length, n = s.result.rows.length; return !hit ? 'Nobody is on the board!' : hit === n ? say(['Everybody is on the board.', 'A full house.'], s.i) : say(['Let us see who is on the board.', 'Some of you got there.', 'The survey says…'], s.i); }
+  if (s.phase === 'reveal') { const hit = s.result.rows.filter(r => r.idx >= 0).length, n = s.result.rows.length; return !hit ? 'Nobody is on the board!' : hit === n ? say(['Everybody is on the board.', 'A full house.'], s.i) : say(['Let us see who is on the board.', 'Some of you got there.'], s.i); }
   if (s.phase === 'sweepEnd') return say(['Time! Here is what was left.', 'And stop. Let us see the whole board.'], s.i);
   if (s.phase === 'over') return 'And that\'s the survey. Thanks for playing!';
   return '';

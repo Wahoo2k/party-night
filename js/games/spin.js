@@ -1,4 +1,4 @@
-// Light It Up (was Spin & Solve; renamed 5 Dec, Tom): a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player spins, and the
+// Light It Up (was Spin & Solve; renamed 5 Dec, Tom): a word puzzle on the TV. Everyone plays every turn (rebuilt 30 Nov): one player sends the light, and the
 // value is for everybody; then everyone at once calls a consonant, calls a vowel, or solves. Our own names and look.
 // 5 Dec (Tom, to move it away from the TV show it resembled): no wheel, a LIGHT CHASE (a row of value tiles, a light
 // runs along it, slows and stops; the spinner swipes sideways); vowels are free and pay half the tile's value.
@@ -68,15 +68,15 @@ export const PUZZLES = [
   { cat: 'Animal', a: 'KILLER WHALE' },
 ];
 
-// 16 wedges, clockwise from the top. 'wipe' = a big value, but a miss this turn wipes your round cash.
+// The 16 tiles of the light chase, in the order the light runs. 'wipe' = a big value, but a miss this turn wipes your
+// round cash.
 // 'bonus' = a flat 1,000 per letter found.
 export const WEDGES = [500, 300, 900, 'bonus', 400, 600, 350, 800, 'wipe', 450, 700, 300, 550, 250, 650, 'bonus'];
-const SLICE = 360 / WEDGES.length;
 export const VOWELS = ['A', 'E', 'I', 'O', 'U'];
-export const VOWEL_COST = 250, SOLVE_BONUS = 2000, WRONG_SOLVE = 500, WIPE_VALUE = 1000, BONUS_VALUE = 1000;
+export const SOLVE_BONUS = 2000, WRONG_SOLVE = 500, WIPE_VALUE = 1000, BONUS_VALUE = 1000;
 const ROUNDS = 3;
-// Everyone plays every turn (30 Nov rebuild): one player spins, the wheel's value is for everybody, then everyone at
-// once calls a consonant, buys a vowel or solves. Nobody waits for someone else's turn.
+// Everyone plays every turn (30 Nov rebuild): one player sends the light, the tile's value is for
+// everybody, then everyone at once calls a consonant, calls a vowel or solves. Nobody waits for someone else's turn.
 export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 20000, finalBet: 25000, finalLight: 3400, finalLast: 20000, finalStep: 5000 };
 // Last Light (6 Dec, Tom): one last puzzle for everyone at once. Bets first (any part of your money, or up to $1,000 of
 // house money), before anyone sees the category. Then the board lights one letter (every place it appears) each
@@ -410,7 +410,7 @@ export function cueEvent(s) {
   return null;
 }
 
-// Bots call common letters, buy a vowel now and then, and solve once most of the board is showing.
+// Bots call common letters, call a vowel now and then, and solve once most of the board is showing.
 const FREQ = 'TNSRHLDCMGPBFYWKVXJQZ';
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'finalBet') return v.myBet == null ? { type: 'finalBet', amount: Math.floor(v.maxBet * [0, 0.25, 0.5, 1][Math.floor(rnd() * 4)]) } : null;
@@ -503,62 +503,6 @@ export function phoneView(s, pid, now = Date.now()) {
   return v;
 }
 
-// ---------- wheel drawing ----------
-// The wheel is the game's centerpiece (30 Nov redraw): shaded wedges, a gold rim with chasing bulbs, pegs between the
-// wedges, and big values. The pointer flap and the hub sit outside the turning part, so they stay upright; the hub
-// shows the value the wheel landed on.
-const SHADES = [['#ff6b5e', '#b8261c'], ['#ffe08a', '#d99a1e'], ['#9be8c6', '#3f9e78'], ['#c3ceff', '#6b7fe0'],
-  ['#ffa95c', '#d0600a'], ['#dca6ff', '#8f3fd1'], ['#7fdcff', '#1b8fbf'], ['#fff4d6', '#d9c38c']];
-function wheelSvg(size = 300, id = 'w', hi = null) {
-  const R = 138, wedges = WEDGES.map((w, i) => {
-    const a0 = (i * SLICE - 90) * Math.PI / 180, a1 = ((i + 1) * SLICE - 90) * Math.PI / 180;
-    const d = `M0 0L${(R * Math.cos(a0)).toFixed(1)} ${(R * Math.sin(a0)).toFixed(1)}A${R} ${R} 0 0 1 ${(R * Math.cos(a1)).toFixed(1)} ${(R * Math.sin(a1)).toFixed(1)}Z`;
-    const fill = w === 'wipe' ? `url(#${id}wipe)` : w === 'bonus' ? `url(#${id}gold)` : `url(#${id}c${i % SHADES.length})`;
-    const mid = (i + 0.5) * SLICE, dark = w === 'wipe';
-    const label = w === 'wipe' ? `<tspan font-size="13" letter-spacing="1">WIPEOUT</tspan>` : w === 'bonus' ? `<tspan font-size="14">★ BONUS</tspan>` : `<tspan font-size="12" dy="-1">$</tspan><tspan font-size="22" dy="1">${w}</tspan>`;
-    return `<path d="${d}" fill="${fill}" stroke="#f6d27a" stroke-width="1.6"${i === hi ? ' class="hiw"' : ''}/>
-      <text transform="rotate(${mid}) translate(0 -${R - 12}) rotate(90)" text-anchor="start" dominant-baseline="middle" font-weight="900" fill="${dark ? '#fff' : '#1b1b2f'}" font-family="Rubik,Outfit,sans-serif" stroke="${dark ? '#000' : '#ffffffaa'}" stroke-width="${dark ? 0 : 0.6}" paint-order="stroke">${label}</text>`;
-  }).join('');
-  const pegs = WEDGES.map((_, i) => { const a = (i * SLICE - 90) * Math.PI / 180; return `<circle cx="${(R * Math.cos(a)).toFixed(1)}" cy="${(R * Math.sin(a)).toFixed(1)}" r="3.6" fill="url(#${id}peg)" stroke="#6b4a0e" stroke-width=".8"/>`; }).join('');
-  const bulbs = Array.from({ length: 32 }, (_, i) => { const a = (i * 360 / 32 - 90) * Math.PI / 180; return `<circle class="bulb b${i % 2}" cx="${(149 * Math.cos(a)).toFixed(1)}" cy="${(149 * Math.sin(a)).toFixed(1)}" r="3.2"/>`; }).join('');
-  const grads = SHADES.map(([lt, dk], i) => `<radialGradient id="${id}c${i}" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="${dk}"/><stop offset=".75" stop-color="${lt}"/><stop offset="1" stop-color="${dk}"/></radialGradient>`).join('');
-  return `<svg viewBox="-160 -160 320 320" width="${size}" height="${size}" aria-hidden="true"><defs>${grads}
-    <radialGradient id="${id}wipe" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#000"/><stop offset=".8" stop-color="#3a3a46"/><stop offset="1" stop-color="#0b0b10"/></radialGradient>
-    <radialGradient id="${id}gold" cx="0" cy="0" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#b07a12"/><stop offset=".7" stop-color="#ffe9a3"/><stop offset=".85" stop-color="#ffd35a"/><stop offset="1" stop-color="#a86f0c"/></radialGradient>
-    <linearGradient id="${id}rim" x1="0" y1="-160" x2="0" y2="160" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe8a0"/><stop offset=".45" stop-color="#c98a1a"/><stop offset=".55" stop-color="#e9b44c"/><stop offset="1" stop-color="#7a4f08"/></linearGradient>
-    <radialGradient id="${id}peg" cx="-.3" cy="-.3" r="1"><stop offset="0" stop-color="#fff7d6"/><stop offset="1" stop-color="#c08a20"/></radialGradient></defs>
-    <circle r="158" fill="url(#${id}rim)"/><circle r="141" fill="#2a1a05"/>${wedges}${pegs}${bulbs}</svg>`;
-}
-const hubText = w => (w === null || w === undefined ? '<b>SPIN</b>' : w === 'wipe' ? '<b>WIPE</b><small>OUT</small>' : w === 'bonus' ? '<small>BONUS</small><b>$1,000</b>' : `<b>$${w}</b>`);
-const underPointer = angle => { const r = ((angle % 360) + 360) % 360; return Math.floor(((360 - r) % 360) / SLICE) % WEDGES.length; };
-// A click each time a peg passes the pointer, following the wheel's own slow-down (the CSS curve
-// cubic-bezier(.12,.7,.18,1) over 3.4 s). Clicks closer than 40 ms are dropped, so the start is a fast rattle rather
-// than a buzz, and the last few are slow and loud, like a real wheel. Scheduled once per spin.
-let tickedSpin = -1;
-const bez = (u, a, b) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
-export function pegTimes(from, to, ms = 3400) {
-  const out = []; let last = Math.floor(from / SLICE), lastT = -1;
-  for (let k = 1; k <= 2000; k++) {
-    const u = k / 2000, t = bez(u, 0.12, 0.18) * ms, ang = from + (to - from) * bez(u, 0.7, 1), peg = Math.floor(ang / SLICE);
-    if (peg !== last) { last = peg; if (t - lastT >= 40) { out.push(t); lastT = t; } }
-  }
-  return out;
-}
-function tickPegs(v) {
-  if (!v.spinning || v.spinId === tickedSpin) return;
-  tickedSpin = v.spinId;
-  const times = pegTimes(v.angle - 1800, v.angle), n = times.length;
-  import('../sfx.js').then(m => times.forEach((t, i) => { const late = i / n; m.note(1900 - late * 500, 0.025, t / 1000, 'square', 0.05 + late * 0.09); m.note(180, 0.04, t / 1000, 'triangle', 0.06 + late * 0.12); })).catch(() => {});
-}
-// The whole wheel, as the TV and the spinner's phone show it.
-function wheelHtml(v, mini = false) {
-  const landed = !v.spinning && v.wedge !== null && v.wedge !== undefined && v.angle;
-  return `<div class="wheelwrap ${mini ? 'mini' : ''} ${v.spinning ? 'spinning' : ''} ${landed ? 'landed' : ''} ${v.wedge === 'wipe' && landed ? 'wiped' : ''}">
-    <div class="wheel ${v.spinning ? 'spinning' : ''}" style="--to:${v.angle || 0}deg;--from:${(v.angle || 0) - 1800}deg">${wheelSvg(300, mini ? 'm' : 'w', landed ? underPointer(v.angle) : null)}</div>
-    <div class="wgloss"></div><div class="whub" data-k="${landed ? v.spinId : 'idle'}">${landed ? hubText(v.wedge) : hubText(null)}</div>
-    <svg class="pointer" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 L5 14 A16 16 0 1 1 35 14 Z" fill="#e2483d" stroke="#fff4e0" stroke-width="3"/><circle cx="20" cy="16" r="6" fill="#fff4e0"/></svg></div>`;
-}
-
 // ---------- the light chase (5 Dec, replaces the wheel) ----------
 // Sixteen value tiles in a loop (down the left column, up the right). The light starts where it last stopped, runs
 // round `laps` times and slows to a stop. Only one tile is lit at a time (smooth on a slow TV).
@@ -570,6 +514,8 @@ export function chaseSteps(from, stop, laps, n = WEDGES.length, ms = CHASE_MS) {
 }
 let chasedSpin = -1, chaseAt = null, chaseTimers = [];
 const tileLabel = w => (w === 'wipe' ? 'WIPEOUT' : w === 'bonus' ? 'BONUS' : `$${w}`);
+// The middle of the chase shows the tile the light stopped on.
+const hubText = w => (w === 'wipe' ? '<b>WIPE</b><small>OUT</small>' : w === 'bonus' ? '<small>BONUS</small><b>$1,000</b>' : `<b>$${w}</b>`);
 function chaseHtml(v, mini = false) {
   const lit = v.spinning ? chaseAt : v.stop, landed = !v.spinning && v.stop !== null && v.stop !== undefined && v.wedge !== null;
   return `<div class="chase ${mini ? 'mini' : ''} ${landed ? 'landed' : ''}">${WEDGES.map((w, i) => `<div class="ct ${w === 'wipe' ? 'wipe' : w === 'bonus' ? 'bonus' : ''} ${i === lit ? 'lit' : ''}" data-i="${i}" style="grid-column:${i < 8 ? 1 : 2};grid-row:${i < 8 ? i + 1 : 16 - i}"><span>${tileLabel(w)}</span></div>`).join('')}<div class="chub" data-k="${landed ? v.spinId : 'idle'}">${landed ? hubText(v.wedge) : '<b>READY</b>'}</div></div>`;
@@ -629,8 +575,8 @@ export function renderTV(v, el) {
   const chips = `<div class="roster">${v.locked.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="s${v.round}-${v.turn}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   let side = '';
   const miss = v.missed ? missLine(v.missed).replace('is not it', `is not it. ${esc(v.missed.name)} pays $500`) : '';
-  if (v.phase === 'spin') side = `${miss}<h2>${esc(v.spinner)} spins ${tvClock(v)}</h2><p class="say">Swipe sideways on your phone to send the light. Wherever it stops, everybody plays for it. Know it already? Hit Solve it!</p><button class="btn ghost" data-host="next">Send it for them</button>`;
-  if (v.phase === 'spinning') side = `<h2>${esc(v.spinner)} spins…</h2>`;
+  if (v.phase === 'spin') side = `${miss}<h2>${esc(v.spinner)}'s turn ${tvClock(v)}</h2><p class="say">Swipe sideways on your phone to send the light. Wherever it stops, everybody plays for it. Know it already? Hit Solve it!</p><button class="btn ghost" data-host="next">Send it for them</button>`;
+  if (v.phase === 'spinning') side = `<h2>The light runs…</h2>`;
   if (v.phase === 'call') side = `${v.wedge !== null ? `<p class="spinval">${wedgeLabel(v.wedge)}${v.wedge === 'wipe' ? '<small>a miss loses your round cash</small>' : '<small>per letter</small>'}</p>` : '<p class="spinval">Vowels or solve</p>'}${miss}<p class="say">Everyone: call a consonant or a vowel (free, half pay), or hit Solve it, on your phone. ${tvClock(v)}</p>${chips}<button class="btn ghost" data-host="next">Reveal now</button>`;
   // Each player's line under the board appears as their own call is settled, not all at the start (flag 128).
   const shownAt = r => { const g = plan?.groups.find(x => (r.type === 'solve' ? x.kind === 'solve' && x.names.includes(r.name) : x.letter && x.letter === r.letter)); return g ? g.light + (g.n ? g.n * LIGHT_MS : 500) : 0; };
@@ -698,7 +644,7 @@ export function phoneHelp(v) {
   if (v.phase === 'finalReveal') return { wait: true, now: 'Watch the TV.' };
   if (v.phase === 'solving') return v.mySolve ? { now: 'Type the answer before time runs out.' } : { wait: true, now: `${v.solver} is solving. Watch the TV.` };
   if (v._tvBusy) return { wait: true, now: 'Watch the board.' };
-  if (v.phase === 'spin' && !v.mySpin) return { wait: true, now: `${v.spinner} is spinning. Know it? Hit Solve it.` };
+  if (v.phase === 'spin' && !v.mySpin) return { wait: true, now: `${v.spinner} is sending the light. Know it? Hit Solve it.` };
   if (v.phase === 'spinning' || (v.phase === 'call' && v.picked)) return { wait: true, now: 'Watch the board. Know it? Hit Solve it.' };
   return null;
 }
