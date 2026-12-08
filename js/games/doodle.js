@@ -1,7 +1,8 @@
 // Doodle Bluff: everyone secretly draws a weird title. Then for each drawing, the others write fake titles,
-// and everyone tries to pick the real one. Fool people with your fake to score. (Drawful-style.)
+// and everyone tries to pick the real one. Fool people with your fake to score.
 import { askSpelling } from '../tidy.js';
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay } from './say.js';
 import { freshOrder } from './cards.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
@@ -124,7 +125,7 @@ function toPick(s, now, rnd) {
   s.lucky = [];
   const opts = [{ id: 'real', text: real, by: null }];
   for (const [pid, text] of Object.entries(s.fakes)) {
-    if (norm(text) === norm(real)) { s.lucky.push(pid); s.scores[pid] += 500; continue; }   // guessed the real title!
+    if (norm(text) === norm(real)) { s.lucky.push(pid); continue; }   // guessed the real title! (+500 with the reveal)
     if (seen.has(norm(text))) { opts.find(o => norm(o.text) === norm(text))?.also?.push(pid); continue; }
     seen.add(norm(text)); opts.push({ id: pid, text, by: pid, also: [] });
   }
@@ -133,6 +134,7 @@ function toPick(s, now, rnd) {
 }
 function reveal(s, now) {
   const a = artist(s), before = { ...s.scores };
+  (s.lucky || []).forEach(pid => (s.scores[pid] += 500));   // wrote the exact title: lands with the reveal, not mid-vote (8 Dec)
   const right = Object.entries(s.picks).filter(([, id]) => id === 'real').map(([pid]) => pid);
   right.forEach(pid => (s.scores[pid] += 1000));
   s.scores[a] += 500 * right.length;
@@ -188,7 +190,7 @@ export function narration(s) {
   if (s.phase === 'fake') return `${s.k === 0 ? 'Here is the first masterpiece. ' : ''}${rot(["What's this drawing called? Write a fake title to fool everyone.", 'Next drawing. Give it a fake title.', 'What on earth is this one? Write a title that could be real.', 'Another masterpiece. Make up a title for it.'], s.k)}`;
   if (s.phase === 'pick') return rot(['Which one is the real title?', 'One of these is the real title. Which one?', 'Find the real title.', 'Pick the real one. Do not get fooled.'], s.k);
   if (s.phase === 'reveal') return rot(["Let's see who got fooled.", 'Here come the votes.', 'Who fell for a fake?', 'And the real title is coming up.'], s.k);   // no title here: the reveal plays out on screen; saying the title here would give it away
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins Doodle Bluff!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 export function cue(s) {
@@ -196,7 +198,7 @@ export function cue(s) {
   if (s.phase === 'fake') return { sound: 'vote', wait: 400 };
   if (s.phase === 'pick') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: 0 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -257,7 +259,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'fake') v.sent = !!s.fakes[pid];
   if (s.phase === 'pick') { v.lucky = s.lucky.includes(pid); v.picked = s.picks[pid] ? s.options.findIndex(o => o.id === s.picks[pid]) : null; v.options = s.options.map((o, i) => ({ id: i, text: o.text, own: o.by === pid || !!o.also?.includes(pid) })); }
   if (s.phase === 'reveal') { v.settled = !!s.settled; if (!s.settled) return v; v.title = s.art[artist(s)].title; v.right = s.result.picks[pid] === 'real'; v.fooled = s.result.fooled[pid] || 0; }
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -296,7 +298,7 @@ export function renderTV(v, el) {
     }
     h = `<p class="cat">Drawing ${v.k} of ${v.of}</p><div class="dbrow">${art}<div>${side}</div></div>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -313,7 +315,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'pick') h += `<h2>Which is the real title?</h2><div class="opts">${v.options.map(o => `<button class="opt ${v.picked === o.id ? 'on' : ''}" ${o.own ? 'disabled' : `data-o="${o.id}"`}>${esc(o.text)}${o.own ? ' <small class="muted">(yours)</small>' : ''}</button>`).join('')}</div>`;
   else if (v.phase === 'reveal' && !v.settled) h += '<h2>Watch the TV…</h2><p class="say">Who fooled who?</p>';
   else if (v.phase === 'reveal') h += `<h2 class="${v.right ? 'win' : ''}">${v.mine ? 'Your drawing!' : v.right ? 'You found it! +1000' : 'Fooled!'}</h2><p class="say">Real title: <b>${esc(v.title)}</b>${v.fooled ? `. You fooled ${v.fooled}! +${v.fooled * 500}` : ''}</p>`;
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
+  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#dbf');
   if (f) { const inp = f.querySelector('#dbt'); inp.oninput = () => (draft.text = inp.value); f.onsubmit = e => { e.preventDefault(); const r = cleanTitle(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fake', text: t }); }); }; }
