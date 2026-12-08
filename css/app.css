@@ -5347,10 +5347,9 @@ body.phone .opts:has(> .opt:nth-child(9)){grid-template-columns:1fr 1fr;gap:6px}
 body.phone.ingame .panel .opts:has(> .opt:nth-child(9))>.opt{min-height:44px;padding:2px 10px;margin-block:0;font-size:16px;line-height:1.1;overflow:hidden;white-space:normal;overflow-wrap:anywhere}   /* two lines, not cut with "…" (7 Dec) */
 body.phone .opts:has(> .opt:nth-child(15)){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:4px}
 body.phone.ingame .panel .opts:has(> .opt:nth-child(15))>.opt{font-size:15px;padding:0 6px 0 8px}
-/* Fill in the Funny's final vote (up to 9 answers of 45 letters), each answer whole (review 7 Dec): one column on tall phones, two on short ones. */
-@media (min-height:760px){body.phone[data-g=funny] .opts:has(> .opt:nth-child(9)){grid-template-columns:1fr;gap:5px}
-body.phone[data-g=funny].ingame .panel .opts:has(> .opt:nth-child(9))>.opt{min-height:44px;margin-block:0;padding-block:4px;font-size:15px;line-height:1.15;text-align:left}}
-@media (max-height:759px){body.phone[data-g=funny].ingame .panel .opts:has(> .opt:nth-child(9))>.opt{font-size:13px;line-height:1.1;padding:2px 6px}}   /* short phones: two columns, answers wrap to three lines */
+/* Fill in the Funny's final vote (up to 9 answers of 45 letters), each answer whole (review 7 Dec): two columns, an
+   answer wraps to three lines instead of "…" (one column scrolled on a 390×844 phone). */
+body.phone[data-g=funny].ingame .panel .opts:has(> .opt:nth-child(9))>.opt{font-size:13px;line-height:1.1;padding:2px 6px}
 /* 7 Dec: what gives way is the game's leftover text; its pictures and buttons (your drawing, Save my drawing) stay. */
 body.phone .panel.tight .nextvote ~ :not(.sharebtn):not(.reachgap):not(.nextvote):not(:has(button, svg, canvas, img)):not(button, svg, canvas, img){display:none}
 body.phone .panel.tighter .nextvote .nvmore{display:none}
