@@ -39,11 +39,12 @@ const phoneCheck = () => ({ scroll: document.documentElement.scrollHeight > inne
 async function run(id) {
   const r = { id, phases: [], tvIssues: {}, phoneScroll: [], rebuilds: {}, errs: [], over: false, end: false, secs: 0 };
   const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
+  await ctx.route('**/functions/v1/party', route => route.abort());   // keep the test admin link (held packs)
   const t0 = Date.now();
   try {
     const tv = await ctx.newPage(); tv.on('pageerror', e => r.errs.push('tv ' + e.message.slice(0, 140)));
     await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code');
-    await tv.evaluate(o => { localStorage.clear(); localStorage.setItem('pg-own', o); }, OWN); await tv.reload(); await tv.waitForSelector('.code');
+    await tv.evaluate(o => { localStorage.clear(); localStorage.setItem('pg-own', o); localStorage.setItem('pg-intro', '1'); }, OWN); await tv.reload(); await tv.waitForSelector('.code');
     const code = (await tv.textContent('.code')).trim();
     const ph = await ctx.newPage(); await ph.setViewportSize({ width: +(process.env.PHONE || '375x667').split('x')[0], height: +(process.env.PHONE || '375x667').split('x')[1] }); ph.on('pageerror', e => r.errs.push('phone ' + e.message.slice(0, 140)));
     await ph.goto(`${base}play.html?local=1&autoplay=1&code=${code}`); await ph.fill('#name', 'Tom').catch(() => {}); await ph.click('#join').catch(() => {});
@@ -76,6 +77,8 @@ async function run(id) {
     }
     if (r.over) { try { await tv.waitForSelector('#endscreen .after', { timeout: 40000 }); r.end = true; const e = await tv.evaluate(tvCheck); if (e.length) { r.tvIssues.endscreen = e; } await tv.screenshot({ path: `${out}/${id}-endscreen.png` }); } catch { await tv.screenshot({ path: `${out}/${id}-noend.png` }); } }
   } catch (e) { r.errs.push('harness ' + e.message.slice(0, 140)); }
+  if (!r.phases.length) r.errs.unshift('harness: the game did not start (no card in the launcher?)');   // not a clean result
+  else if (!r.over) r.errs.unshift(`harness: stopped at the ${Math.round(CAP / 1000)} s cap before the end (raise CAP, in ms)`);
   r.secs = Math.round((Date.now() - t0) / 1000); r.errs = [...new Set(r.errs)].slice(0, 4);
   await ctx.close();
   fs.writeFileSync(`${out}/${id}.json`, JSON.stringify(r, null, 1));
