@@ -4,6 +4,7 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { askSpelling, tidyCase } from '../tidy.js';
 import { voterFaces, pageOf } from '../reveal.js';
 import { esc } from '../ui.js';
+import { winnerLine, topNames } from './say.js';
 import { isRude } from '../names.js';
 
 export const meta = {
@@ -168,7 +169,7 @@ const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'write') return s.n === 0 ? 'Welcome to Caption This! Here is a picture. Write the funniest caption you can.' : say(['Next picture. Caption it!', 'Another one. Make it funny.', 'New picture, new captions.', 'What is going on here? You tell us.'], s.n);
+  if (s.phase === 'write') return s.n === 0 ? 'Welcome to Caption This! Here is a picture. Write the funniest caption you can.' : s.n + 1 >= s.pics.length && FINAL > 1 ? 'Final round, double points!' : say(['Next picture. Caption it!', 'Another one. Make it funny.', 'New picture, new captions.', 'What is going on here? You tell us.'], s.n);
   if (s.phase === 'vote') return say(['The captions are in. Vote for the best one!', 'Read them all, then pick your favorite.', 'Which one made you laugh? Vote now.'], s.n);
   if (s.phase === 'result') { const f = s.result.fav.length; return !f ? 'No votes at all? Tough crowd.' : f > 1 ? 'A tie for favorite!' : say(['We have a favorite!', 'The room has spoken.', 'And that one wins the round.'], s.n); }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
@@ -178,7 +179,7 @@ export function cue(s) {
   if (s.phase === 'write') return s.n === 0 ? { sound: 'fanfare', wait: 1500, title: 'Caption This', sub: 'Write the funniest caption' } : { sound: 'join', wait: 500 };
   if (s.phase === 'vote') return { sound: 'vote', wait: 300 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -204,7 +205,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'write') v.done = !!s.caps[pid];
   if (s.phase === 'vote') { v.voted = s.votes[pid] === undefined ? null : s.order.indexOf(s.votes[pid]); v.options = s.order.map((p, k) => ({ k, text: s.caps[p], mine: p === pid })).filter(o => !o.mine); }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.votes = s.result.tally[pid] || 0; v.fav = s.result.fav.includes(pid); v.pts = (s.mult || 1) * (v.votes * EACH + (v.fav ? FAVORITE : 0)); v.wrote = !!s.caps[pid]; } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.filter(x => x.score > s.scores[pid]).length + 1; v.winner = r[0].name; v.tied = v.place === 1 && topNames(r).length > 1; v.winLine = winnerLine(r); }
   return v;
 }
 
@@ -228,17 +229,17 @@ export function renderTV(v, el) {
       : `<div class="rvpages">${pages.map(([a, b], p) => `<div class="cpcaps res rvpage" style="--pin:${p ? at(b - 1) - 300 : -el0}ms;--pout:${p < pages.length - 1 ? at(pages[p + 1][1] - 1) - 300 + 'ms' : '9999s'}">${v.rows.slice(a, b).map((r, k) => row(r, a + k)).join('')}<p class="rvpgno">${p + 1} of ${pages.length}</p></div>`).join('')}</div>`;
     h = `<p class="cat">Picture ${v.n} of ${v.of}</p><div class="cprow">${picHtml(v.pic)}<div class="cpside">${list}</div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;   // the shared end screen draws the podium
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cp">${h}</div>${scores}</div>`;
 }
 let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   const pic = `<img class="cpthumb" src="art/${v.pic}.jpg" alt="">`;
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.pts ? 'win' : ''}">${!v.wrote ? 'No caption from you' : v.fav ? `The favorite! +${v.pts}` : v.votes ? `❤️ ${v.votes} · +${v.pts}` : 'No votes this time'}</h2><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   if (v.phase === 'vote') {
-    el.innerHTML = v.voted !== null ? '<h2>Vote in ❤️</h2><p class="say">Waiting for everyone else…</p>' : `${pic}<h2>Which caption is best?</h2><p class="muted">Not your own.</p><div class="opts">${v.options.map(o => `<button class="opt" data-k="${o.k}">${esc(o.text)}</button>`).join('')}</div>`;
+    el.innerHTML = v.voted !== null ? '<h2>Vote in ❤️</h2><p class="say">Waiting for everyone else…</p>' : `${pic}<h2 class="cpvq">Which caption is best?</h2><div class="opts">${v.options.map(o => `<button class="opt" data-k="${o.k}">${esc(o.text)}</button>`).join('')}</div>`;
     el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'vote', k: +b.dataset.k })));
     return;
   }
@@ -260,4 +261,11 @@ export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === '
 export function audienceTv(s) {
   if (s.phase === 'vote') { const n = audCount(s, 'c' + s.n); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; }
   return s.phase === 'result' && s.result?.crowd ? `The audience picked "${s.caps[s.result.crowd]}": one more vote` : '';
+}
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'write') return v.done ? { wait: true } : { now: 'Write a funny caption for the picture.' };
+  if (v.phase === 'vote') return v.voted !== null ? { wait: true } : { now: 'Tap the funniest caption. Not your own.' };
+  return v.phase === 'result' ? { wait: true } : null;
 }
