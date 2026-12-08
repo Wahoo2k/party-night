@@ -2,15 +2,21 @@ import * as G from '../js/games/ducks.js';
 import assert from 'node:assert';
 // probabilities sum to 1
 assert.ok(Math.abs(Object.values(G.POSES).reduce((a, p) => a + p.p, 0) - 1) < 1e-9);
-assert.deepEqual(G.score('left', 'left'), { name: 'Nap time', pts: 1 });
-assert.ok(G.score('left', 'right').bust);
-assert.equal(G.score('left', 'nose').pts, 10);
-assert.equal(G.score('back', 'back').pts, 20);
-assert.equal(G.score('nose', 'nose').pts, 40);
-assert.equal(G.score('back', 'stand').pts, 10);
+// three goats, a table of our own (C011): 3 / 6 / 12 / 25, two alike +10, three alike (a Herd) +30
+assert.deepEqual(G.score('left', 'left', 'left'), { name: 'Nap time', pts: G.NAP });
+assert.ok(G.score('left', 'right', 'horn').bust, 'two face to face butt heads, whatever the third does');
+assert.ok(!G.score('left', 'left', 'horn').bust);
+assert.equal(G.score('left', 'nose', 'left').pts, 12);
+assert.equal(G.score('back', 'back', 'left').pts, 3 + 3 + 10);
+assert.equal(G.score('nose', 'nose', 'stand').pts, 12 + 12 + 6 + 10);
+assert.equal(G.score('back', 'stand', 'horn').pts, 34);
+assert.ok(G.score('stand', 'stand', 'stand').herd); assert.equal(G.score('stand', 'stand', 'stand').pts, 18 + 30);
+assert.equal(G.score('horn', 'horn', 'horn').pts, 105);
+assert.equal(G.TARGET, 120);
 // distribution
 const n = 200000, c = { bust: 0, pile: 0 }; let sum = 0;
 for (let i = 0; i < n; i++) { const r = G.toss(); if (r.bust) c.bust++; if (r.pile) c.pile++; sum += r.pts; }
+assert.ok(c.bust / n > 0.17 && c.bust / n < 0.25, 'about one toss in five butts heads');
 console.log('bust', (c.bust / n * 100).toFixed(1) + '%', 'pile', (c.pile / n * 100).toFixed(2) + '%', 'avg pts', (sum / n).toFixed(2));
 let fails = 0, turns = 0, prev = null;
 for (let g = 0; g < 2000; g++) {
@@ -61,15 +67,23 @@ console.log('games ok, fails', fails, 'avg turns/game', (turns / 2000).toFixed(1
   const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
   // wave 1: nobody can bank; a 'bank' is ignored
   G.act(s, 'a', { type: 'bank' }, t); assert.ok(!s.tg.pens.a.choice);
-  // rnd: 0.5 (no pile), then poses: 0.7 -> back, 0.7 -> back  => double hooves up, 20 points for everyone
-  for (const p of ps) G.act(s, p.pid, { type: 'toss' }, t, seq([0.5, 0.7, 0.7]));
-  assert.equal(s.tg.step, 'land'); for (const p of ps) assert.equal(s.tg.pens[p.pid].pts, 20);
-  assert.equal(G.tvView(s, t).pens.length, 4); assert.ok(G.cueEvent(s).say.includes('20'));
+  // rnd: 0.5 (no pile), then poses: 0.5 -> back three times => a Herd of hooves up, 9 + 30 = 39 points for everyone
+  for (const p of ps) G.act(s, p.pid, { type: 'toss' }, t, seq([0.5, 0.5, 0.5, 0.5]));
+  assert.equal(s.tg.step, 'land'); for (const p of ps) assert.equal(s.tg.pens[p.pid].pts, 39);
+  assert.equal(G.tvView(s, t).pens.length, 4); assert.ok(G.cueEvent(s).say.includes('39'));
   t += G.TG.anim + G.TG.show + 10; G.tick(s, t); assert.equal(s.tg.step, 'wave'); assert.equal(s.tg.wave, 2);
-  // a and b bank, c tosses and butts heads (0.1 left, 0.4 right), d walks away and is banked for
+  // a and b bank, c tosses and butts heads (0.1 left, 0.3 right), d walks away and is banked for
   G.act(s, 'a', { type: 'bank' }, t); G.act(s, 'b', { type: 'bank' }, t); assert.equal(s.scores.a, 0, 'hidden until everyone has chosen');
-  G.act(s, 'c', { type: 'toss' }, t); t += G.TG.choose + 10; G.tick(s, t, seq([0.5, 0.1, 0.4]));
-  assert.equal(s.scores.a, 20); assert.equal(s.scores.b, 20); assert.equal(s.scores.d, 20);
+  G.act(s, 'c', { type: 'toss' }, t); t += G.TG.choose + 10; G.tick(s, t, seq([0.5, 0.1, 0.3, 0.5]));
+  assert.equal(s.scores.a, 39); assert.equal(s.scores.b, 39); assert.equal(s.scores.d, 39);
+  // "One more!" (C075): after the goats land, c (out) sends a back in; a's bank is undone and a tosses with the next wave
+  assert.deepEqual(G.phoneView(s, 'c', t).tg.dareAt, [], 'not while the goats are in the air');
+  t += G.TG.anim + 10; assert.deepEqual(G.phoneView(s, 'c', t).tg.dareAt.map(x => x.pid).sort(), ['a', 'b', 'd']);
+  G.act(s, 'c', { type: 'dare', target: 'c' }, t); assert.equal(s.dares.c, 1, 'not yourself');
+  G.act(s, 'c', { type: 'dare', target: 'a' }, t); assert.equal(s.dares.c, 0); assert.equal(s.scores.a, 0); assert.equal(s.tg.pens.a.state, 'in'); assert.equal(s.tg.pens.a.choice, 'toss');
+  assert.ok(G.cueEvent(s).shot.text.includes('toss again'));
+  G.act(s, 'b', { type: 'dare', target: 'a' }, t); assert.equal(s.dares.b, 1, 'only once per banker');
+  G.act(s, 'a', { type: 'bank' }, t); assert.equal(s.tg.pens.a.choice, 'toss', 'a dared player cannot bank before tossing');
   assert.ok(['bust', 'in', 'pile'].includes(s.tg.pens.c.state));
   let n = 0; while (s.tg.round === 1 && n++ < 50) { for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid, t)); if (a) G.act(s, p.pid, a, t); } t += 1500; G.tick(s, t); }
   assert.equal(s.tg.round, 2); for (const p of ps) assert.equal(s.tg.pens[p.pid].state, 'in');

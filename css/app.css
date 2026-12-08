@@ -2989,7 +2989,7 @@ i:has(> img.av){background:none!important;overflow:visible}
 .stage:not(.enter) .ans,.stage:not(.enter) .dbopt{animation:none}
 
 /* GOAT Toss: a key to the landings that can be read from the couch and lights up, and the two twists */
-body.onstage[data-game=ducks] .glegend{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+body.onstage[data-game=ducks] .glegend{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin:6px 0 8px}
 body.onstage[data-game=ducks] .gl{flex-direction:column;justify-content:flex-start;gap:2px;padding:8px 6px 7px;border-radius:16px;white-space:normal;text-align:center;border:3px solid #0000;transition:transform .25s,background .25s,border-color .25s}
 body.onstage[data-game=ducks] .gl .glpic{justify-content:center;min-height:58px;align-items:center}
 body.onstage[data-game=ducks] .gl .glpic .gspr{width:58px}

@@ -1,34 +1,39 @@
-// GOAT Toss: a press-your-luck tossing game. Toss two little goats, score by how they land,
+// GOAT Toss: a press-your-luck tossing game. Toss three little goats (8 Dec, C011: three, with a table of our own), score by how they land,
 // keep tossing to build your turn, or bank before they butt heads and wipe it out. First to the target is the
 // Greatest Of All Time.
 // (The file and game id are still "ducks" from the first version, so saved rooms and links keep working.)
 import { esc } from '../ui.js';
 
 export const meta = {
-  how: ['Swipe up on your phone to toss two goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up and on all fours are 5, a nose dive is 10, a horn stand is 15. Two the same is worth four times as much.', 'Keep tossing to build your turn, or bank your points to keep them.', "If both goats land lying down facing each other, they butt heads and you lose the turn's points. First to 100 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make the thrower toss again before banking.'],
+  how: ['Swipe up on your phone to toss three goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up 3, on all fours 6, a nose dive 12, a horn stand 25. Two alike earn 10 more; all three alike is a Herd, 30 more.', 'Keep tossing to build your turn, or bank your points to keep them.', "If two goats land lying down facing each other, they butt heads and you lose the turn's points. First to 120 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make someone who banked toss again.'],
   id: 'ducks',
   name: 'GOAT Toss',
   min: 2,
   max: 10,
-  blurb: 'Toss two goats, see how they land, and push your luck. First to 100 is the G.O.A.T.',
+  blurb: 'Toss three goats, see how they land, and push your luck. First to 120 is the G.O.A.T.',
   kids: true,
 };
 
-export const TARGET = 100;
+export const TARGET = 120;
+export const REV = '2026-12-08-three';   // three goats and the everyone-at-once dare: phones with an older copy fetch this one
 export const TIMES = { anim: 3000, endTurn: 3400, idle: 30000 };
 
-// How one goat lands. Lying down it faces left or right: two facing the same way nap, two facing each other butt heads.
+// How one goat lands. Lying down it faces left or right: two facing each other butt heads; three lying the same way nap.
+// Odds for three goats (8 Dec): about one toss in five butts heads, a toss scores about 15 on average, and a player
+// who banks around 25 reaches 120 in six turns or so.
 export const POSES = {
-  left:  { name: 'Lying, facing left',  pts: 0,  p: 0.33 },
-  right: { name: 'Lying, facing right', pts: 0,  p: 0.29 },
-  back:  { name: 'Hooves up',   pts: 5,  p: 0.20 },
-  stand: { name: 'On all fours', pts: 5, p: 0.10 },
-  nose:  { name: 'Nose dive',   pts: 10, p: 0.05 },
-  horn:  { name: 'Horn stand',  pts: 15, p: 0.03 },
+  left:  { name: 'Lying, facing left',  pts: 0,  p: 0.22 },
+  right: { name: 'Lying, facing right', pts: 0,  p: 0.20 },
+  back:  { name: 'Hooves up',   pts: 3,  p: 0.28 },
+  stand: { name: 'On all fours', pts: 6, p: 0.17 },
+  nose:  { name: 'Nose dive',   pts: 12, p: 0.08 },
+  horn:  { name: 'Horn stand',  pts: 25, p: 0.05 },
 };
+export const PAIR = 10, HERD = 30, NAP = 2;
 const PILE_CHANCE = 0.006;   // goats land touching: lose your whole score
 
-const DOUBLE = { back: 'Double hooves up', stand: 'Stampede', nose: 'Double nose dive', horn: 'G.O.A.T. landing' };
+const TWO = { back: 'Two hooves up', stand: 'Two on all fours', nose: 'Two nose dives', horn: 'Two horn stands' };
+const HERDS = { back: 'Herd: hooves up', stand: 'Herd: stampede', nose: 'Herd: nose dives', horn: 'Herd: G.O.A.T.s' };
 
 function pose(rnd) {
   let r = rnd();
@@ -36,20 +41,23 @@ function pose(rnd) {
   return 'left';
 }
 
-// Score a pair of landings.
-export function score(a, b) {
-  const isSide = k => k === 'left' || k === 'right';
-  if (isSide(a) && isSide(b)) return a === b ? { name: 'Nap time', pts: 1 } : { name: 'Butt heads!', pts: 0, bust: true };
-  if (isSide(a)) return { name: POSES[b].name, pts: POSES[b].pts };
-  if (isSide(b)) return { name: POSES[a].name, pts: POSES[a].pts };
-  if (a === b) return { name: DOUBLE[a], pts: POSES[a].pts * 4, double: true };
-  return { name: `${POSES[a].name} + ${POSES[b].name}`, pts: POSES[a].pts + POSES[b].pts, combo: true };
+// Score three landings: the standing goats add up; two alike earn PAIR more, all three alike (a Herd) HERD more.
+// Two lying face to face butt heads. All three lying the same way: nap time.
+export function score(a, b, c) {
+  const g = [a, b, c].filter(Boolean), isSide = k => k === 'left' || k === 'right', lying = g.filter(isSide), up = g.filter(k => !isSide(k));
+  if (lying.includes('left') && lying.includes('right')) return { name: 'Butt heads!', pts: 0, bust: true };
+  if (!up.length) return { name: 'Nap time', pts: NAP };
+  const sum = up.reduce((t, k) => t + POSES[k].pts, 0), n = {}; up.forEach(k => (n[k] = (n[k] || 0) + 1));
+  const [top, many] = Object.entries(n).sort((x, y) => y[1] - x[1])[0];
+  if (many === 3) return { name: HERDS[top], pts: sum + HERD, double: true, herd: true };
+  if (many === 2) { const rest = up.find(k => k !== top); return { name: TWO[top] + (rest ? ` + ${POSES[rest].name}` : ''), pts: sum + PAIR, double: true }; }
+  return { name: up.map(k => POSES[k].name).join(' + '), pts: sum, combo: up.length > 1 };
 }
 
 export function toss(rnd = Math.random) {
-  if (rnd() < PILE_CHANCE) return { a: 'pile', b: 'pile', name: 'Goat pile!', pts: 0, pile: true };
-  const a = pose(rnd), b = pose(rnd);
-  return { a, b, ...score(a, b) };
+  if (rnd() < PILE_CHANCE) return { a: 'pile', b: 'pile', c: 'pile', name: 'Goat pile!', pts: 0, pile: true };
+  const a = pose(rnd), b = pose(rnd), c = pose(rnd);
+  return { a, b, c, ...score(a, b, c) };
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
@@ -135,8 +143,20 @@ function tgAdvance(s, now, rnd = Math.random) {
   if (top[0][1] >= TARGET && top[0][1] > top[1][1]) { s.winner = top[0][0]; s.phase = 'over'; return; }
   tgStartRound(s, now, rnd);
 }
+// "One more!" for everyone at once (8 Dec, C075): once a game, anyone can make a player who has just banked toss again.
+// The bank is undone and their goats go back in the air with the next wave; they can bank again after that toss.
+// Open after the goats land and while the next wave is choosing, against whoever banked on that last wave.
+const tgBankKey = (s, now) => { const g = s.tg; return g.step === 'land' && now >= s.busyUntil ? `${g.round}.${g.wave}` : g.step === 'wave' && g.wave > 1 ? `${g.round}.${g.wave - 1}` : ''; };
+const tgDareable = (s, pid, now) => { const k = tgBankKey(s, now); return !k || s.phase !== 'turn' || !(s.dares?.[pid] > 0) ? [] : s.order.filter(q => q !== pid && s.tg.pens[q].state === 'banked' && s.tg.pens[q].bankKey === k && !s.tg.pens[q].dared); };
 function tgAct(s, pid, a, now, rnd) {
   const g = s.tg, pen = g.pens[pid];
+  if (a.type === 'dare') {
+    if (!tgDareable(s, pid, now).includes(a.target)) return s;
+    const t = g.pens[a.target];
+    s.dares[pid]--; s.scores[a.target] -= t.got; t.got = 0; t.bankKey = ''; t.state = 'in'; t.choice = 'toss'; t.dared = pid;
+    s.dare = { by: pid, to: a.target }; tgEvent(s, 'tgDare');
+    return s;
+  }
   if (s.phase !== 'turn' || g.step !== 'wave' || !pen || pen.state !== 'in' || pen.choice) return s;
   if (a.type === 'toss') pen.choice = 'toss'; else if (a.type === 'bank' && g.wave > 1 && pen.pts > 0) pen.choice = 'bank'; else return s;
   if (tgIn(s).every(q => g.pens[q].choice)) tgResolve(s, now, rnd);
@@ -145,6 +165,7 @@ function tgAct(s, pid, a, now, rnd) {
 function tgCue(s) {
   const g = s.tg, k = +s.eventId || 0, pick = (...a) => a[k % a.length];
   if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
+  if (s.lastEvent === 'tgDare' && s.dare) return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: pick('One more toss! Back in you go.', 'Not so fast. One more toss!'), delay: 0, shot: { from: nameOf(s, s.dare.by), to: nameOf(s, s.dare.to), icon: '🔁', text: `${nameOf(s, s.dare.by)} makes ${nameOf(s, s.dare.to)} toss again!`, land: 'thud' } };
   if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'join', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
   if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Who is brave enough to toss again?', 'Bank it, or risk it?'), delay: 0 };
   if (s.lastEvent === 'tgRoundEnd') return { id: s.eventId, sound: 'points', say: pick('Round over. Check the scores!', 'Everybody is done. Look at that board.', 'That is the round!'), delay: 0 };
@@ -154,7 +175,7 @@ function tgCue(s) {
     if (busts === rs.length) return { id: s.eventId, sound: 'lose', react: 'groan', fx: 'shake', say: rs.length > 1 ? pick('They all butt heads!', 'Butt heads everywhere! Nobody survives that one.') : 'They butt heads! Turn over.', delay: TG.anim };
     if (best.double) return { id: s.eventId, sound: 'win', react: 'cheer', fx: 'gold', say: `${best.name}! ${best.pts} points!`, delay: TG.anim };
     if (busts) return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: pick('Butt heads! Somebody is out.', 'Ouch. Not everyone survived that.', 'Some goats butt heads!'), delay: TG.anim };
-    return { id: s.eventId, sound: best.pts >= 10 ? 'points' : 'pop', react: best.pts >= 15 ? 'cheer' : null, say: best.pts >= 10 ? `${best.name}! ${best.pts}!` : pick('Everybody is still in!', '', 'Safe, all of you.', ''), delay: TG.anim };
+    return { id: s.eventId, sound: best.pts >= 20 ? 'points' : 'pop', react: best.pts >= 30 ? 'cheer' : null, say: best.pts >= 20 ? `${best.name}! ${best.pts}!` : pick('Everybody is still in!', '', 'Safe, all of you.', ''), delay: TG.anim };
   }
   return null;
 }
@@ -215,7 +236,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     s.lastEvent = 'toss';
     // The goats are busy until they come to rest on the table (worked out from the same flight the TV draws), so the
     // name card and "+N" come the moment they stop, not a second or two later (review 7 Dec).
-    s.landMs = landMs(s.eventId, r.a, r.b, !!r.pile);
+    s.landMs = landMs(s.eventId, r.a, r.b, !!r.pile, r.c);
     s.pre = { turnPts: s.turnPts, score: s.scores[pid], tosses: s.tosses.length - 1, last: s.tosses.length > 1 ? (({ name, pts, bust, pile }) => ({ name, pts, bust: !!bust, pile: !!pile }))(s.tosses[s.tosses.length - 2]) : null, until: now + s.landMs };
     s.busyUntil = now + s.landMs;
     s.deadline = now + TIMES.idle;
@@ -273,24 +294,25 @@ export function cueEvent(s) {
   const pickOf = (...a) => a[(+s.eventId || 0) % a.length];   // the same moment does not sound the same twice running
   if (s.lastEvent === 'bank') return { id: s.eventId, sound: pickOf('points', 'safe', 'lockin'), react: s.banked >= 20 ? 'cheer' : null, say: `Banked! ${nameOf(s, current(s))} banks ${s.banked}.`, delay: 0 };
   if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
-  if (s.lastEvent === 'dare') return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: 'One more toss! No banking yet.', delay: 0, shot: { from: nameOf(s, s.forced), to: nameOf(s, current(s)), icon: '🔩', text: `${nameOf(s, s.forced)} makes ${nameOf(s, current(s))} toss again!`, land: 'thud' } };
+  if (s.lastEvent === 'dare') return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: 'One more toss! No banking yet.', delay: 0, shot: { from: nameOf(s, s.forced), to: nameOf(s, current(s)), icon: '🔁', text: `${nameOf(s, s.forced)} makes ${nameOf(s, current(s))} toss again!`, land: 'thud' } };
   const r = s.last;
   if (!r) return null;
   const land = s.landMs || TIMES.anim;   // the sound and the line come as the goats stop
   if (r.pile) return { id: s.eventId, sound: pickOf('lose', 'death'), react: 'groan', fx: 'shake', say: 'Goat pile! There goes your whole score!', delay: land };
   if (r.bust) return { id: s.eventId, sound: pickOf('death', 'lose', 'sting-comic'), react: pickOf('groan', 'laugh', 'gasp'), fx: 'shake', say: s.kept ? `They butt heads! But the underdog keeps ${s.kept}.` : 'They butt heads! Turn over.', delay: land };
   if (r.double) return { id: s.eventId, sound: 'win', react: 'cheer', fx: 'gold', say: `${r.name}! ${r.pts} points!`, delay: land };
-  return { id: s.eventId, sound: r.pts >= 10 ? pickOf('points', 'safe', 'win') : pickOf('pop', 'stamp', 'lockin', 'points'), react: r.pts >= 15 ? 'cheer' : null, say: r.pts >= 10 ? `${r.name}! ${r.pts}!` : '', delay: land };
+  return { id: s.eventId, sound: r.pts >= 20 ? pickOf('points', 'safe', 'win') : pickOf('pop', 'stamp', 'lockin', 'points'), react: r.pts >= 30 ? 'cheer' : null, say: r.pts >= 20 ? `${r.name}! ${r.pts}!` : '', delay: land };
 }
 
 export function botAct(v, rnd = Math.random) {
-  if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= TARGET || v.tg.pts >= 15 + Math.floor(rnd() * 10) ? { type: 'bank' } : { type: 'toss' }; }
-  if (v.phase === 'turn' && !v.myTurn && v.canDare && !v.busy && v.theirTurnPts >= 15 && rnd() < 0.12) return { type: 'dare' };
+  if (v.tg && v.tg.dareAt?.length && rnd() < 0.15) return { type: 'dare', target: v.tg.dareAt[Math.floor(rnd() * v.tg.dareAt.length)].pid };
+  if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= TARGET || v.tg.pts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' }; }
+  if (v.phase === 'turn' && !v.myTurn && v.canDare && !v.busy && v.theirTurnPts >= 20 && rnd() < 0.12) return { type: 'dare' };
   if (v.phase !== 'turn' || !v.myTurn || v.busy || v.ending) return null;
   if (v.forced) return { type: 'toss' };
   const need = TARGET - v.score;
   if (v.turnPts * (v.twist === 'double' ? 2 : 1) >= need) return { type: 'bank' };
-  return v.turnPts >= 15 + Math.floor(rnd() * 10) ? { type: 'bank' } : { type: 'toss' };
+  return v.turnPts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' };
 }
 
 // ---------- views ----------
@@ -305,7 +327,7 @@ export function tvView(s, now = Date.now()) {
       phase: s.phase, target: TARGET, mode: 'together', twist: s.twist || null, eventId: s.eventId,
       round: g.round, wave: g.wave, step: g.step, animating: now < s.busyUntil, busyUntil: s.busyUntil,
       left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
-      pens: s.order.map(pid => { const p = g.pens[pid]; return { name: nameOf(s, pid), pts: p.pts, state: p.state, bankKey: p.state === 'banked' ? p.bankKey : '', chosen: !!p.choice, tossed: p.tossed, got: p.got, lost: p.lost, kept: p.kept, last: p.last && { a: p.last.a, b: p.last.b, name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile, double: !!p.last.double } }; }),
+      pens: s.order.map(pid => { const p = g.pens[pid]; return { name: nameOf(s, pid), pts: p.pts, state: p.state, bankKey: p.state === 'banked' ? p.bankKey : '', chosen: !!p.choice, tossed: p.tossed, got: p.got, lost: p.lost, kept: p.kept, dared: p.dared ? nameOf(s, p.dared) : '', last: p.last && { a: p.last.a, b: p.last.b, c: p.last.c, name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile, double: !!p.last.double } }; }),
       board: board(s, g.pre && now < g.pre.until ? g.pre.scores : s.scores), winner: s.winner ? nameOf(s, s.winner) : null,
       ...(s.phase === 'over' ? { scores: finalScores(s) } : {}),
     };
@@ -333,7 +355,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (s.mode === 'together') {
     const g = s.tg, p = g.pens[pid], held = p.tossed && g.pre && now < g.pre.until;   // in the air: what you had before the toss
     return { phase: s.phase, target: TARGET, score: held ? g.pre.scores[pid] : s.scores[pid], twist: s.twist || null, eventId: s.eventId, busy: now < s.busyUntil,
-      tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, chosen: !!p.choice, choice: p.choice, pts: held ? g.pre.pts[pid] : p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
+      tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, chosen: !!p.choice, choice: p.choice, dares: s.dares?.[pid] || 0, dareAt: tgDareable(s, pid, now).map(q => ({ pid: q, name: nameOf(s, q), got: g.pens[q].got })), daredBy: p.dared ? nameOf(s, p.dared) : '', pts: held ? g.pre.pts[pid] : p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
       won: s.winner === pid, winner: s.winner ? nameOf(s, s.winner) : null };
   }
   const hold = s.pre && now < s.pre.until;
@@ -365,33 +387,36 @@ const LIFT = { left: 18, right: 18, back: 10, stand: 0, nose: 4, horn: 6, pile: 
 const POSE_AT = { left: 0, right: 1, back: 2, stand: 3, nose: 4, horn: 5, pile: 0 };
 const posAt = n => `${(n % 3) * 50}% ${Math.floor(n / 3) * 100}%`;
 const goatImg = (k) => `<span class="gspr" style="background-position:${posAt(POSE_AT[k] ?? 3)}"></span>`;
-// Two goats side by side as they landed. Butt heads (one on each side) is drawn head to head, the way the toss on the
+// The goats side by side as they landed. Butt heads (one on each side) is drawn head to head, the way the toss on the
 // table shows it (2 Dec, Tom: the small pictures showed them facing apart, which didn't look like butting heads).
-const goatPair = (a, b) => (a === 'left' && b === 'right' ? goatImg('right') + goatImg('left') : goatImg(a) + (b ? goatImg(b) : ''));   // the 'right' picture has its head on the right
+// Three goats as they landed; on a butt heads the two face to face are drawn head to head, the third beside them.
+const goatPair = (a, b, c) => { const g = [a, b, c].filter(Boolean); const r = g.indexOf('right'), l = g.indexOf('left'); if (r < 0 || l < 0) return g.map(goatImg).join(''); const rest = g.filter((_, i) => i !== r && i !== l); return goatImg('right') + goatImg('left') + rest.map(goatImg).join(''); };   // the 'right' picture has its head on the right
 
 
 // ---------- the toss, in 3D ----------
 // The table is a real plane in a CSS 3D scene and the goats are upright pieces standing in it, so the browser does
-// the perspective. A toss shakes the cup, tips it, and the two goats fly out, fall under gravity, bounce a few
+// the perspective. A toss shakes the cup, tips it, and the three goats fly out, fall under gravity, bounce a few
 // times (each bounce lower and slower) and spin until they stop on the side the game already chose.
 // The whole path is worked out from the toss's id, so a redraw halfway through carries on from the same place.
 const T_REL = 880, G = 2500, BOUNCE = 0.46, DRAG = 0.68;
 const rng = seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const CUP = { x: -450, d: 250 };
 let planned = { key: '', plan: null };
-function tossPlan(eid, a, b, pile) {
-  const key = [eid, a, b, pile].join('|');
+function tossPlan(eid, a, b, pile, c) {
+  const key = [eid, a, b, c, pile].join('|');
   if (planned.key === key) return planned.plan;
   const r = rng(eid * 7919 + 13);
-  const goats = [0, 1].map(i => {
+  const k3 = c ? [a, b, c] : [a, b], ri = k3.indexOf('right'), li = k3.indexOf('left'), butt = !pile && ri >= 0 && li >= 0;
+  const goats = k3.map((me, i) => {
     const from = { x: CUP.x + 125, d: CUP.d - 10 - i * 30, h: 150 };
     // "Butt heads" (one goat on each side) has to look like it: the two end up level, close together and head to
     // head. The goat lying with its head to the right stops on the left, the other on the right. Without this they
     // could land tail to tail and look like two goats napping the same way.
-    const me = i ? b : a, butt = !pile && a !== b && ['left', 'right'].includes(a) && ['left', 'right'].includes(b);
-    const to = pile ? { x: i ? 40 : -40, d: i ? 150 : 140, h: i ? 92 : 0 }
-      : butt ? { x: (me === 'right' ? -134 : 134) + (r() - 0.5) * 12, d: 150 + (r() - 0.5) * 10, h: 0 }
-      : { x: (i ? 190 : -150) + (r() - 0.5) * 110, d: 90 + r() * 150, h: 0 };
+    // With three goats, the pair that butts heads lands in the middle and the third off to the side.
+    const to = pile ? { x: [-40, 40, 0][i], d: [140, 150, 145][i], h: [0, 92, 184][i] }
+      : butt && (i === ri || i === li) ? { x: (i === ri ? -134 : 134) + (r() - 0.5) * 12, d: 150 + (r() - 0.5) * 10, h: 0 }
+      : butt ? { x: 330 + (r() - 0.5) * 40, d: 70 + r() * 60, h: 0 }
+      : { x: [-230, 10, 250][i] + (r() - 0.5) * 70, d: [100, 210, 110][i] + (r() - 0.5) * 60, h: 0 };
     // Fall and bounce: heights over time, and how much ground is covered (slower after every bounce).
     const pts = []; let h = from.h, vh = 420 + r() * 160, t = 0, speed = 1, dist = 0, bounces = [];
     const dt = 1 / 120;
@@ -402,14 +427,14 @@ function tossPlan(eid, a, b, pile) {
     }
     const slide = 0.16; for (let k = 1; k <= 12; k++) { const q = k / 12; dist += speed * (slide / 12) * (1 - q); pts.push([t + slide * q, 0, dist]); }
     const total = dist, end = t + slide;
-    const key2 = i ? b : a, flip = !pile && key2 === 'right';
-    return { from, to, pts: pts.map(([tt, hh, dd]) => [tt, hh, dd / total]), end, bounces, pose: pile ? (i ? 3 : 0) : POSE_AT[key2] ?? 3, first: Math.floor(r() * 6), flips: 7 + Math.floor(r() * 4), tilt: 150 + r() * 120, dir: i ? -1 : 1 };
+    const key2 = me, flip = !pile && key2 === 'right';
+    return { from, to, pts: pts.map(([tt, hh, dd]) => [tt, hh, dd / total]), end, bounces, pose: pile ? (i ? 3 : 0) : POSE_AT[key2] ?? 3, first: Math.floor(r() * 6), flips: 7 + Math.floor(r() * 4), tilt: 150 + r() * 120, dir: i % 2 ? -1 : 1 };
   });
   planned = { key, plan: { goats } };
   return planned.plan;
 }
 // When a toss's goats come to rest (ms after the toss): the later goat's last slide, plus a moment for its wobble.
-export function landMs(eid, a, b, pile) { const p = tossPlan(eid, a, b, pile); return Math.round(T_REL + 60 + Math.max(...p.goats.map(g => g.end)) * 1000 + 250); }
+export function landMs(eid, a, b, pile, c) { const p = tossPlan(eid, a, b, pile, c); return Math.round(T_REL + 60 + Math.max(...p.goats.map(g => g.end)) * 1000 + 250); }
 // Where everything is, `ms` after the toss began.
 function tossPlace(root, plan, ms) {
   const sh = root.querySelectorAll('.gsh'), gs = root.querySelectorAll('.g3');
@@ -436,7 +461,7 @@ let tossHeard = null, tossTimers = [];
 function tossRun(root, v) {
   const last = v.last;
   if (!last) return;
-  const plan = tossPlan(v.eventId, last.a, last.b, !!last.pile);
+  const plan = tossPlan(v.eventId, last.a, last.b, !!last.pile, last.c);
   const start = v.animating && typeof performance !== 'undefined' ? performance.now() - (TIMES.anim - (v.animLeft ?? 0)) : null;
   // The toss is heard as well as seen: the cup rattles, each goat knocks on the table as it bounces (softer taps are
   // skipped), and a goat or two has something to say when it lands. Scheduled once per toss, from wherever it is now.
@@ -458,9 +483,9 @@ function tossRun(root, v) {
 const CUP_SVG = '<svg viewBox="0 0 120 150" aria-hidden="true"><defs><linearGradient id="gcupg" x1="0" x2="1"><stop offset="0" stop-color="#4a2a14"/><stop offset=".45" stop-color="#8a5226"/><stop offset="1" stop-color="#3a200f"/></linearGradient></defs><path d="M14 14h92l-12 124a8 8 0 0 1-8 7H34a8 8 0 0 1-8-7z" fill="url(#gcupg)"/><ellipse cx="60" cy="15" rx="47" ry="11" fill="#2a1609"/><ellipse cx="60" cy="15" rx="47" ry="11" fill="none" stroke="#e3b26a" stroke-width="4"/><path d="M19 44h82M23 112h74" stroke="#e3b26a" stroke-width="3" stroke-dasharray="7 6" opacity=".75"/></svg>';
 function tossScene(v) {
   const last = v.last, since = last && v.animating ? TIMES.anim - (v.animLeft ?? 0) : 0;
-  return `<div class="gtable g3d ${last ? '' : 'empty'}" data-owntime data-e="${v.eventId}" data-anim="${last && v.animating ? 1 : 0}"><div class="gclip"><div class="gtop"><i class="gsh"></i><i class="gsh"></i><i class="gsh cupsh"></i></div><div class="glip"></div></div><div class="gworld">
+  return `<div class="gtable g3d ${last ? '' : 'empty'}" data-owntime data-e="${v.eventId}" data-anim="${last && v.animating ? 1 : 0}"><div class="gclip"><div class="gtop"><i class="gsh"></i><i class="gsh"></i><i class="gsh"></i><i class="gsh cupsh"></i></div><div class="glip"></div></div><div class="gworld">
     <div class="gcup ${last && v.animating ? 'pour' : ''}" style="animation-delay:-${Math.round(since)}ms">${CUP_SVG}</div>
-    ${last ? [0, 1].map(() => `<div class="g3"><span class="gspr"></span></div>`).join('') : ''}
+    ${last ? [0, 1, 2].map(() => `<div class="g3"><span class="gspr"></span></div>`).join('') : ''}
   </div>${last ? '' : '<p class="say">Swipe up on your phone to toss!</p>'}</div>`;
 }
 
@@ -480,12 +505,12 @@ export function renderTV(v, el) {
     const head = v.step === 'roundEnd' ? 'Round over' : v.step === 'land' ? (landed ? 'How they landed' : 'Goats in the air!') : v.wave === 1 ? 'Everybody toss!' : 'Toss again, or bank?';
     const pen = (p, i) => {
       const flying = p.tossed && v.step === 'land' && !landed;
-      const goats = p.last ? `<div class="gpgoats ${p.tossed && v.step === 'land' ? 'drop' : ''}" data-owntime style="--d:${-since + (i % 4) * 90}ms">${goatPair(p.last.a, p.last.b)}</div>` : `<div class="gpgoats idle">${goatImg('stand')}${goatImg('stand')}</div>`;
+      const goats = p.last ? `<div class="gpgoats ${p.tossed && v.step === 'land' ? 'drop' : ''}" data-owntime style="--d:${-since + (i % 4) * 90}ms">${goatPair(p.last.a, p.last.b, p.last.c)}</div>` : `<div class="gpgoats idle">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div>`;
       const what = flying ? '<small class="gpwhat">…</small>' : p.state === 'banked' ? `<small class="gpwhat win" data-coin="${esc(p.name)}" data-coinat="200" data-ck="${esc(p.bankKey)}">Banked +${p.got}</small>` : p.state === 'bust' ? `<small class="gpwhat lose">Butt heads!${p.lost ? ` −${p.lost}` : ''}${p.kept ? ` kept ${p.kept}` : ''}</small>` : p.state === 'pile' ? '<small class="gpwhat lose">Goat pile! Back to 0</small>' : p.last ? `<small class="gpwhat">${esc(p.last.name)}${p.last.pts ? ` +${p.last.pts}` : ''}</small>` : '<small class="gpwhat">Swipe up to toss</small>';
-      const chip = p.state === 'in' && v.step === 'wave' ? `<i class="gpchip ${p.chosen ? 'ok' : ''}">${p.chosen ? '✓ ready' : 'deciding…'}</i>` : '';
+      const chip = p.dared && p.state === 'in' && v.step === 'wave' ? `<i class="gpchip dare">🔁 ${esc(p.dared)}: one more!</i>` : p.state === 'in' && v.step === 'wave' ? `<i class="gpchip ${p.chosen ? 'ok' : ''}">${p.chosen ? '✓ ready' : 'deciding…'}</i>` : '';
       return `<div class="gpen ${flying ? 'in' : p.state} ${p.state === 'in' && p.last && p.last.double && landed ? 'gold' : ''}"><h4>${esc(p.name)}</h4>${chip}${goats}${what}<b class="gppts">${p.state === 'in' && !flying ? p.pts : p.state === 'banked' ? '✓' : flying ? '' : '✗'}</b></div>`;
     };
-    const legend = `<div class="glegend">${[['bust', 'left', 'right', 'Butt heads', 'out', 'lose'], ['nap', 'left', 'left', 'Nap time', '1'], ['back', 'back', '', 'Hooves up', '5'], ['stand', 'stand', '', 'On all fours', '5'], ['nose', 'nose', '', 'Nose dive', '10'], ['horn', 'horn', '', 'Horn stand', '15'], ['pair', 'back', 'back', 'Two alike', '×4'], ['pile', 'left', 'left', 'Goat pile', 'back to 0', 'lose']].map(([k, a, b, n, p, c]) => `<div class="gl ${c || ''}"><span class="glpic ${k === 'pile' ? 'pile' : ''}">${goatPair(a, b)}</span><small>${n}</small><b>${p}</b></div>`).join('')}</div>`;
+    const legend = `<div class="glegend">${[['bust', 'left', 'right', 'Butt heads', 'out', 'lose'], ['nap', 'left', 'left', 'Nap time', `${NAP}`, '', 'left'], ['back', 'back', '', 'Hooves up', '3'], ['stand', 'stand', '', 'On all fours', '6'], ['nose', 'nose', '', 'Nose dive', '12'], ['horn', 'horn', '', 'Horn stand', '25'], ['pair', 'nose', 'nose', 'Two alike', `+${PAIR}`], ['herd', 'stand', 'stand', 'Herd', `+${HERD}`, '', 'stand'], ['pile', 'left', 'left', 'Goat pile', 'back to 0', 'lose']].map(([k, a, b, n, p, c, d]) => `<div class="gl ${c || ''}"><span class="glpic ${k === 'pile' ? 'pile' : ''}">${goatPair(a, b, d)}</span><small>${n}</small><b>${p}</b></div>`).join('')}</div>`;
     h = `<div class="ghead"><h2>Round ${v.round} · ${head}</h2>${v.step === 'wave' ? `<span class="clock small ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span>` : ''}</div>${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}
       <div class="gpens n${Math.min(10, v.pens.length)}" data-dingkey="bank ${v.round}.${v.wave}.${v.pens.filter(p => p.state === 'banked').length}">${v.pens.map(pen).join('')}</div>${legend}<button class="btn ghost" data-host="next" ${v.animating ? 'style="visibility:hidden"' : ''}>${v.step === 'wave' ? 'Go now' : 'Next'}</button>`;
   } else if (v.phase === 'turn') {
@@ -494,13 +519,13 @@ export function renderTV(v, el) {
     const result = last && !v.animating ? `<div class="toss-name ${last.bust || last.pile ? 'lose' : last.double ? 'win' : ''}">${esc(last.name)} ${last.pts ? `<b>+${last.pts}</b>` : ''}</div>` : '<div class="toss-name blank"></div>';
     const status = v.ending && !v.animating
       ? v.endReason === 'bank' ? `<p class="say win">Banked ${v.banked} points!${v.twist === 'double' ? ' Doubled!' : ''}</p>` : v.endReason === 'bust' ? `<p class="say lose">They butt heads! ${v.lost ? `Lost ${v.lost} points this turn.` : 'Turn over.'}</p>` : v.endReason === 'pile' ? `<p class="say lose">Goat pile! Back to zero.</p>` : '<p class="say">Turn skipped.</p>'
-      : `${(() => { const c = v.board.find(p => p.now); if (!c) return ''; const need = v.target - c.score - v.turnPts; return need <= 0 ? '<p class="say win" data-pop="bankwin" data-snd="gasp">Bank it to be the G.O.A.T.!</p>' : need <= 15 ? `<p class="say" data-pop="near${c.name}" data-snd="gasp">🔥 ${need} away from winning!</p>` : ''; })()}`;
+      : `${(() => { const c = v.board.find(p => p.now); if (!c) return ''; const need = v.target - c.score - v.turnPts; return need <= 0 ? '<p class="say win" data-pop="bankwin" data-snd="gasp">Bank it to be the G.O.A.T.!</p>' : need <= 25 ? `<p class="say" data-pop="near${c.name}" data-snd="gasp">🔥 ${need} away from winning!</p>` : ''; })()}`;
     // The key to the landings, named exactly as the game calls them. Once the goats have landed, the entries that
     // just happened light up, so the key teaches itself.
     const side = k => k === 'left' || k === 'right', L = last && !v.animating ? last : null;
-    const hit = L ? new Set(L.pile ? ['pile'] : side(L.a) && side(L.b) ? [L.a === L.b ? 'nap' : 'bust'] : [side(L.a) ? '' : L.a, side(L.b) ? '' : L.b, L.a === L.b ? 'pair' : ''].filter(Boolean)) : new Set();
-    const legend = `<div class="glegend">${[['bust', 'left', 'right', 'Butt heads', 'lose turn', 'lose'], ['nap', 'left', 'left', 'Nap time', '1'], ['back', 'back', '', 'Hooves up', '5'], ['stand', 'stand', '', 'On all fours', '5'], ['nose', 'nose', '', 'Nose dive', '10'], ['horn', 'horn', '', 'Horn stand', '15'], ['pair', 'back', 'back', 'Two alike', '×4'], ['pile', 'left', 'left', 'Goat pile', 'back to 0', 'lose']].map(([k, a, b, n, p, c]) => `<div class="gl ${c || ''} ${hit.has(k) ? 'hit' : ''}"><span class="glpic ${k === 'pile' ? 'pile' : ''}">${goatPair(a, b)}</span><small>${n}</small><b>${p}</b></div>`).join('')}</div>`;
-    const twists = `${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}${v.forcedBy ? `<p class="gtwist dare">🔩 ${esc(v.forcedBy)} says: one more toss!</p>` : ''}`;
+    const hit = L ? new Set(L.pile ? ['pile'] : L.bust ? ['bust'] : L.name === 'Nap time' ? ['nap'] : [...[L.a, L.b, L.c].filter(k => k && !side(k)), L.herd ? 'herd' : L.double ? 'pair' : ''].filter(Boolean)) : new Set();
+    const legend = `<div class="glegend">${[['bust', 'left', 'right', 'Butt heads', 'lose turn', 'lose'], ['nap', 'left', 'left', 'Nap time', `${NAP}`, '', 'left'], ['back', 'back', '', 'Hooves up', '3'], ['stand', 'stand', '', 'On all fours', '6'], ['nose', 'nose', '', 'Nose dive', '12'], ['horn', 'horn', '', 'Horn stand', '25'], ['pair', 'nose', 'nose', 'Two alike', `+${PAIR}`], ['herd', 'stand', 'stand', 'Herd', `+${HERD}`, '', 'stand'], ['pile', 'left', 'left', 'Goat pile', 'back to 0', 'lose']].map(([k, a, b, n, p, c, d]) => `<div class="gl ${c || ''} ${hit.has(k) ? 'hit' : ''}"><span class="glpic ${k === 'pile' ? 'pile' : ''}">${goatPair(a, b, d)}</span><small>${n}</small><b>${p}</b></div>`).join('')}</div>`;
+    const twists = `${v.twist === 'double' ? '<p class="gtwist dbl">✨ Double or nothing: bank for double, butt heads costs 10</p>' : ''}${v.forcedBy ? `<p class="gtwist dare">🔁 ${esc(v.forcedBy)} says: one more toss!</p>` : ''}`;
     // The turn's running total is the biggest number on screen: it is what the thrower is risking (review 7 Dec).
     const tally = v.ending && !v.animating ? '' : `<div class="gtally"><small>This turn</small><b class="turnpts">${v.turnPts}</b></div>`;
     h = `<div class="ghead"><h2>${esc(v.who)}'s turn</h2>${tally}${result}</div>${table}<div class="gfoot">${status}${twists}<div class="history">${v.tosses.map(t => `<span class="${t.bust || t.pile ? 'lose' : ''}">${esc(t.name)}${t.pts ? ' +' + t.pts : ''}</span>`).join('')}</div></div>${legend}<button class="btn ghost" data-host="next" ${v.animating ? 'style="visibility:hidden"' : ''}>${v.ending ? 'Next player' : 'Skip / bank for them'}</button>`;
@@ -517,7 +542,7 @@ export function renderTV(v, el) {
       const t = v.endReason === 'bank' ? ['win', `Banked`, `+${v.banked}`] : v.endReason === 'bust' ? ['lose', 'Butt heads!', v.lost ? `−${v.lost}` : ''] : v.endReason === 'pile' ? ['lose', 'Goat pile!', 'Back to 0'] : null;
       if (t) over = `<div class="gcall ${t[0]} ${land()}"><small>${t[1]}</small><b>${t[2]}</b></div>`;
     } else if (!v.animating && last && last.pts) {
-      over = `<div class="gcall ${last.double ? 'win big' : last.pts >= 10 ? 'big' : ''} ${land()}"><small>${esc(last.name)}</small><b>+${last.pts}</b></div>`;
+      over = `<div class="gcall ${last.double ? 'win big' : last.pts >= 20 ? 'big' : ''} ${land()}"><small>${esc(last.name)}</small><b>+${last.pts}</b></div>`;
     } else if (!v.animating && !last) {
       if (turnKey !== shown.turn) { shown.turn = turnKey; shown.turnAt = now; import('../sfx.js').then(m => m.play(['join', 'lockin'][turnCount++ % 2])).catch(() => {}); }
       const el = now - shown.turnAt;
@@ -538,21 +563,23 @@ export function renderPhone(v, el, send) {
   else if (v.tg) {
     const t = v.tg, mult = v.twist === 'double' ? 2 : 1, dbl = v.twist === 'double' ? '<p class="say win">✨ Double or nothing! Bank for double. Butt heads costs you 10.</p>' : '';
     const bar = `<div class="turnbar"><div><small>This round</small><b>${t.pts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - t.pts * mult)}</b></div></div>`;
-    if (t.state === 'banked') h = `<h2 class="win">Banked +${t.got}</h2><p class="say">You are safe. Watch the others push their luck.</p>${bar}`;
-    else if (t.state === 'bust' || t.state === 'pile') h = v.busy ? `<h2>Goats in the air…</h2>${bar}` : `<h2 class="lose">${t.state === 'pile' ? 'Goat pile!' : 'Butt heads!'}</h2><p class="say">${t.state === 'pile' ? 'Back to zero. Ouch.' : t.kept ? `You keep ${t.kept} as the underdog.` : 'You are out until the next round.'}</p>${bar}`;
-    else if (t.step === 'land' || t.chosen) h = `<h2>${t.step === 'land' ? (v.busy ? 'Goats in the air…' : `${esc(t.last?.name || '')}${t.last?.pts ? ` +${t.last.pts}` : ''}`) : t.choice === 'bank' ? 'Banking…' : 'Ready to toss!'}</h2><p class="say">${t.step === 'land' ? 'Watch the TV.' : 'Waiting for the others.'}</p>${dbl}${bar}`;
+    // "One more!" (C075): for anyone not deciding right now, while someone who just banked can be sent back in.
+    const dare = t.dareAt?.length && (t.state !== 'in' || t.chosen || t.step === 'land') ? `<div class="twlist gdare"><small>🔁 One more! Make someone who just banked toss again. Once a game.</small>${t.dareAt.map(x => `<button class="twt" data-dareat="${esc(x.pid)}">${esc(x.name)} <small>(banked ${x.got})</small></button>`).join('')}</div>` : '';
+    if (t.state === 'banked') h = `<h2 class="win">Banked +${t.got}</h2><p class="say">You are safe${t.dares ? ', unless somebody shouts "one more!"' : ''}. Watch the others push their luck.</p>${bar}${dare}`;
+    else if (t.state === 'bust' || t.state === 'pile') h = v.busy ? `<h2>Goats in the air…</h2>${bar}` : `<h2 class="lose">${t.state === 'pile' ? 'Goat pile!' : 'Butt heads!'}</h2><p class="say">${t.state === 'pile' ? 'Back to zero. Ouch.' : t.kept ? `You keep ${t.kept} as the underdog.` : 'You are out until the next round.'}</p>${bar}${dare}`;
+    else if (t.step === 'land' || t.chosen) h = `<h2>${t.step === 'land' ? (v.busy ? 'Goats in the air…' : `${esc(t.last?.name || '')}${t.last?.pts ? ` +${t.last.pts}` : ''}`) : t.daredBy ? `🔁 ${esc(t.daredBy)} says one more!` : t.choice === 'bank' ? 'Banking…' : 'Ready to toss!'}</h2><p class="say">${t.daredBy && t.step === 'wave' ? 'Your bank is off. Your goats go up again with this wave.' : t.step === 'land' ? 'Watch the TV.' : 'Waiting for the others.'}</p>${dbl}${bar}${dare}`;
     else if (t.step === 'roundEnd') h = `<h2>Round over</h2>${bar}`;
     else h = `<h2>${t.wave === 1 ? 'Toss your goats!' : 'Toss again, or bank?'}</h2>${dbl}${t.last ? `<p class="say">${esc(t.last.name)}${t.last.pts ? ` +${t.last.pts}` : ''}</p>` : ''}
-      <div class="swipe" id="swipe" data-pad><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}</div><b>Swipe up to toss</b><small>or tap</small></div>${bar}
+      <div class="swipe" id="swipe" data-pad><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div><b>Swipe up to toss</b><small>or tap</small></div>${bar}
       ${t.wave > 1 ? `<button class="btn" data-bank>Bank ${t.pts * mult} points</button>` : ''}
       ${t.wave === 1 ? `<p class="muted">Everyone tosses at once. Two goats lying face to face butt heads: you lose this round's points.</p>` : ''}`;
   }
-  else if (!v.myTurn) h = `<h2>${esc(v.who)} is tossing</h2><p class="say">Their turn so far: <b>${v.theirTurnPts}</b>${v.twist === 'double' ? ' · double or nothing' : ''}</p>${v.forcedBy ? `<p class="say">😈 ${esc(v.forcedBy)} made them toss again!</p>` : ''}<p class="muted">Your score: ${v.score} of ${v.target}</p>${v.daresLeft ? `<button class="btn ghost" data-dare ${v.canDare ? '' : 'disabled'}>🔩 One more! Make them toss again <b class="twleft">1 left</b></button><p class="muted small">Once a game. They cannot bank until they toss again.${v.canDare ? '' : ' You can use it once they have points this turn.'}</p>` : v.mode ? '' : '<button class="btn ghost twb used" disabled>🔩 One more! <b class="twleft">used</b></button>'}`;
+  else if (!v.myTurn) h = `<h2>${esc(v.who)} is tossing</h2><p class="say">Their turn so far: <b>${v.theirTurnPts}</b>${v.twist === 'double' ? ' · double or nothing' : ''}</p>${v.forcedBy ? `<p class="say">😈 ${esc(v.forcedBy)} made them toss again!</p>` : ''}<p class="muted">Your score: ${v.score} of ${v.target}</p>${v.daresLeft ? `<button class="btn ghost" data-dare ${v.canDare ? '' : 'disabled'}>🔁 One more! Make them toss again <b class="twleft">1 left</b></button><p class="muted small">Once a game. They cannot bank until they toss again.${v.canDare ? '' : ' You can use it once they have points this turn.'}</p>` : v.mode ? '' : '<button class="btn ghost twb used" disabled>🔁 One more! <b class="twleft">used</b></button>'}`;
   else {
     const locked = v.busy || v.ending;
     const msg = v.ending ? (v.endReason === 'bust' ? '<p class="say lose">They butt heads! Turn over.</p>' : v.endReason === 'pile' ? '<p class="say lose">Goat pile! Ouch.</p>' : '<p class="say">Turn over.</p>') : v.last ? `<p class="say">${esc(v.last.name)}${v.last.pts ? ` +${v.last.pts}` : ''}</p>` : '';   // the heading already says it's your turn
     h = `<h2>Your turn</h2>${v.twist === 'double' ? '<p class="say win">✨ Double or nothing! Bank for double. Butt heads costs you 10.</p>' : ''}${v.forced ? `<p class="say lose">😈 ${esc(v.forcedBy)} says one more toss before you can bank!</p>` : ''}${msg}
-      <div class="swipe ${locked ? 'locked' : ''}" id="swipe"${locked ? '' : ' data-pad'}><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}</div><b>${locked ? '…' : 'Swipe up to toss'}</b><small>or tap</small></div>
+      <div class="swipe ${locked ? 'locked' : ''}" id="swipe"${locked ? '' : ' data-pad'}><div class="ducks-mini">${goatImg('stand')}${goatImg('stand')}${goatImg('stand')}</div><b>${locked ? '…' : 'Swipe up to toss'}</b><small>or tap</small></div>
       <div class="turnbar"><div><small>This turn</small><b>${v.turnPts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - v.turnPts)}</b></div></div>
       <button class="btn" data-bank ${v.turnPts > 0 && !locked && !v.forced ? '' : 'disabled'}>${v.forced ? 'Toss once more first' : `Bank ${v.turnPts * (v.twist === 'double' ? 2 : 1)} points`}</button>
       ${v.last || v.turnPts ? '' : '<p class="muted">Two goats lying face to face butt heads: you lose this turn\'s points. Bank before your luck runs out.</p>'}`;   // the rule until your first toss of the turn (375×667 scrolled)
@@ -560,6 +587,7 @@ export function renderPhone(v, el, send) {
   el.innerHTML = h;
   el.querySelector('[data-bank]')?.addEventListener('click', () => send({ type: 'bank' }));
   el.querySelector('[data-dare]')?.addEventListener('click', () => send({ type: 'dare' }));
+  el.querySelectorAll('[data-dareat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; send({ type: 'dare', target: b.dataset.dareat }); }));
   const sw = el.querySelector('#swipe');
   if (sw && !sw.classList.contains('locked')) {
     let y0 = null, fired = false;

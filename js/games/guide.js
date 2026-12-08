@@ -96,7 +96,7 @@ export const REMIND = {
   tower: "Type all ten you can think of. Three wrong guesses and you are out.",
   trapdoor: "Spread your coins, leave one door empty, and watch the wrong doors drop.",
   funny: 'Write the funniest answers you can, then vote for your favorites.',
-  ducks: 'Swipe to toss your goats. Horn stands score big, and doubles count four times.',
+  ducks: 'Swipe to toss three goats. Horn stands score big, two alike earn 10 more, and three alike is a Herd.',
   quick: 'Pick your answer, then guess how your friend picked.',
   potato: 'Name something for the next letter, then pass the bomb before it blows.',
   bingo: 'Tap your squares as they are called, and hit Bingo when the pattern is done.',
