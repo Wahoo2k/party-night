@@ -1271,6 +1271,8 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .rbbox{position:relative;display:grid;place-items:center;min-height:clamp(180px,calc(30*var(--vh,1vh)),320px);margin:10px 0;padding:20px;border-radius:18px;background:#fffdf6;color:#14183a;text-align:center;font:900 clamp(34px,calc(4.6*var(--vw,1vw)),80px)/1.1 Outfit,sans-serif;letter-spacing:.04em;box-shadow:inset 0 0 0 6px #14183a,0 10px 24px #0006}
 .rbbox.small{min-height:150px;font-size:34px;padding:12px}
 body.phone .panel.tight .rbbox.small{min-height:120px;margin-block:6px}
+/* A photo puzzle with the twist row scrolled 13 px at 375×667 (sweep 8 Dec): the photo gives way too. */
+body.phone .panel.tight .rbbox.small .rb-pic:has(img){width:4em;height:4em}body.phone .panel.tighter .rbbox.small .rb-pic:has(img){width:3.4em;height:3.4em}
 .stage.enter .rbbox{animation:slam .5s both}
 .rb-stack{display:grid;justify-items:center}.rb-stack span:first-child{padding:0 16px 6px;border-bottom:.08em solid #14183a}.rb-stack span:last-child{padding-top:6px}
 .rb-emoji{font-size:1.6em;letter-spacing:.1em}
@@ -5511,6 +5513,18 @@ body.phone .panel.tighter .nextvote>p.muted{margin:0}body.phone .panel.tighter .
 body.phone .panel.tightest .myplace{display:none}body.phone .panel.tightest .nvopt{padding:6px 12px;min-height:44px}
 body.phone .panel.tightest .nextvote~.agrid.small{gap:3px;margin:4px 0}body.phone .panel.tightest .nextvote~.agrid.small .acard{min-height:32px}
 body.phone .panel.tightest .nextvote~.mydraw{max-width:110px;margin:4px auto}
+/* Last step before scrolling, the screen's title gets smaller too (Fill in the Funny's final vote, four two-line
+   headlines, ran 9 px past a 375×667 phone; sweep 8 Dec). */
+body.phone .panel.tightest>h2{font-size:24px;line-height:1.1}
+/* Picture Charades, the actor's card (sweep 8 Dec: 6 px past a 375×667 phone with four players to tap, more with more). */
+body.phone .panel.tight .chbig{padding:12px;margin:6px 0 8px}body.phone .panel.tight .chbig span{font-size:96px}
+body.phone .panel.tighter .chbig span{font-size:72px}body.phone .panel.tighter .chbig b{font-size:26px}
+body.phone .panel.tightest .chbig span{display:none}
+/* Up to 19 players to tap: three across from 7, four across from 13, each still 44 px tall. */
+body.phone .chwho:has(> :nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+body.phone .chwho:has(> :nth-child(13)){grid-template-columns:repeat(4,minmax(0,1fr))}
+body.phone.ingame .panel .chwho:has(> :nth-child(7)) .btn{min-height:44px;margin:0;padding:4px;font-size:15px;line-height:1.1;hyphens:auto;overflow-wrap:break-word}
+body.phone.ingame .panel .chwho:has(> :nth-child(13)) .btn{font-size:13px}
 
 /* A to Boom, "Does it fit?" (6 Dec): a word the game doesn't know is put to the room. TV: the word big on a card.
    Phones: the word at the top, two thumb-sized buttons side by side at the bottom. */
@@ -5785,8 +5799,8 @@ body.onstage[data-game=hearts] .hseat.won.hurt .htag{background:#ff6a5e;color:#f
 .bwcard span.free{background:#ffcf6b;color:#7d1b14}
 .bwcard span.lit{animation:bwlit .35s calc(.4s + var(--k) * var(--step)) cubic-bezier(.3,1.6,.5,1) both}
 @keyframes bwlit{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1);background:#e2483d;color:#fff}}
-.bwstamp{position:absolute;left:50%;top:6%;z-index:2;padding:.1em .4em;border:5px solid #e2483d;border-radius:12px;background:#fffdf6;color:#e2483d;font:900 clamp(22px,calc(2.8*var(--vw,1vw)),50px)/1 var(--display,Rubik),sans-serif;font-style:normal;white-space:nowrap;transform:translate(-50%,-50%) rotate(-10deg);box-shadow:0 8px 20px #0007}
-.bwstamp.beat-in{animation:bwstamp .45s cubic-bezier(.2,1.6,.4,1) both}
+.bwstamp{position:absolute;left:50%;top:calc(clamp(18px,calc(2*var(--vw,1vw)),34px) + .6em + 12px);z-index:2;padding:.1em .4em;border:5px solid #e2483d;border-radius:12px;background:#fffdf6;color:#e2483d;font:900 clamp(22px,calc(2.8*var(--vw,1vw)),50px)/1 var(--display,Rubik),sans-serif;font-style:normal;white-space:nowrap;transform:translate(-50%,-50%) rotate(-10deg);box-shadow:0 8px 20px #0007}
+.bwstamp.beat-in{animation:bwstamp .45s cubic-bezier(.2,1.6,.4,1) both}   /* on the card's top edge, under the winner's name (it covered the name; sweep 8 Dec) */
 @keyframes bwstamp{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-50%) rotate(-10deg) scale(1);opacity:1}}
 .bround{margin:10px 0;text-align:center;font-size:clamp(24px,calc(3*var(--vw,1vw)),52px)}
 .bround.beat-in{animation:rbjump .5s cubic-bezier(.3,1.6,.5,1)}
@@ -5916,6 +5930,14 @@ body.phone .opts.fkvote .opt{min-height:48px;margin:0}
 .skthumb{display:inline-block;width:52px;height:52px;margin-right:10px;vertical-align:middle;border-radius:8px;background:#fffdf6;overflow:hidden;flex:none}
 .skthumb svg{width:100%;height:100%;display:block}
 body.phone [data-multi] .opt:has(.skthumb){display:flex;align-items:center;text-align:left}
+/* The reveal's heart list (up to 7 steps) ran 65 px past a 375×667 phone (8 Dec): smaller drawings, then two across. */
+body.phone[data-g=sketch] .panel.tight [data-multi] .opt{min-height:44px;padding:4px 10px;margin-block:3px;font-size:15px;line-height:1.15}
+body.phone[data-g=sketch] .panel.tight .skthumb{width:40px;height:40px;margin-right:8px}
+body.phone[data-g=sketch] .panel.tighter [data-multi].opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.phone[data-g=sketch] .panel.tighter [data-multi] .opt{margin:0;font-size:13px;overflow-wrap:anywhere}
+body.phone[data-g=sketch] .panel.tighter [data-multi] .opt:has(.skthumb){flex-direction:column;justify-content:center;text-align:center}
+body.phone[data-g=sketch] .panel.tighter .skthumb{width:34px;height:34px;margin:0 0 2px}
+body.phone[data-g=sketch] .panel.tightest [data-multi].opts~p.muted,body.phone[data-g=sketch] .panel.tightest p.muted:has(+ .reachgap + [data-multi]){display:none}body.phone[data-g=sketch] .panel.tightest #sknext{min-height:46px;padding-block:4px;font-size:22px}
 .chainrow .skh{white-space:nowrap}
 body.phone .skcolors .skc,body.phone .panel.tight .skcolors .skc{height:44px}
 /* Tall Tales: a full room's hearts fit without scrolling (8 Dec: 10 lies scrolled 113 px at 390×844) */
