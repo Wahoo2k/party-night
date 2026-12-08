@@ -3,7 +3,9 @@
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { audPick, audMine, audFav, audCount } from './aud.js';
+import { winnerLine, winnerSay, topNames, line } from './say.js';
 
+export const REV = '2026-12-08-draw';
 export const meta = { id: 'bracket', name: 'Bracket Battle', min: 3, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
 
 export const PROMPTS = [
@@ -50,7 +52,11 @@ function startRound(s, now) { s.answers = {}; s.picks = {}; s.bracket = null; s.
 function build(s, now, rnd) {
   // Everyone who didn't answer gets a stock one, so the bracket is always full.
   s.players.forEach((p, i) => { if (!s.answers[p.pid]) s.answers[p.pid] = FILL[(i + s.r * 3) % FILL.length]; });
-  const ids = shuffle(s.players.map(p => p.pid), rnd).slice(0, 8);
+  // More answers than slots: the same answer twice is drawn only when there aren't 8 different ones (16 players drew
+  // "Glitter" twice, review 8 Dec).
+  const seen = new Set(), mixed = shuffle(s.players.map(p => p.pid), rnd), key = pid => String(s.answers[pid]).trim().toLowerCase();
+  const first = mixed.filter(pid => !seen.has(key(pid)) && seen.add(key(pid)));
+  const ids = [...first, ...mixed.filter(pid => !first.includes(pid))].slice(0, 8);
   // Seeds: pair them off; with an odd count the last one gets a bye into the next round.
   s.entrants = ids;
   s.rounds = [ids.map(x => x)];
@@ -126,9 +132,10 @@ export function narration(s) {
   if (s.phase === 'write') return `${s.r === 0 ? 'Bracket Battle! ' : 'Next bracket. '}${prompt(s)}. Type your answer.`;
   if (s.phase === 'predict') return 'The bracket is set. Which answer will win it all? Pick one that is not yours.';
   if (s.phase === 'vote') { const m = cur(s); return `${s.stage}. ${s.answers[m.a]}, or ${s.answers[m.b]}?`; }
-  if (s.phase === 'result') { const m = cur(s); return `${s.answers[m.win]} moves on${m.tie ? ', on a coin flip' : ''}.`; }
+  // A recorded line opens each result (review 8 Dec: every match result was silent; the answers are typed, so unvoiced).
+  if (s.phase === 'result') { const m = cur(s); return `${line('in')} ${s.answers[m.win]} moves on${m.tie ? ', on a coin flip' : ''}.`; }
   if (s.phase === 'champ') return `The champion is ${s.answers[s.champ]}, by ${nameOf(s, s.champ)}!${s.right.length ? ` ${s.right.map(p => nameOf(s, p)).join(' and ')} called it.` : ' Nobody saw that coming.'}`;
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins Bracket Battle!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins Bracket Battle!`);
   return '';
 }
 export function cue(s) {
@@ -137,7 +144,7 @@ export function cue(s) {
   if (s.phase === 'vote') return s.m === 0 ? { sound: 'stamp', wait: 600, title: s.stage, tone: s.stage === 'Final' ? 'dawn' : '' } : { sound: 'stamp', after: 'stamp', wait: 700 };
   if (s.phase === 'result') return { sound: 'drumroll', after: 'safe', wait: 1200, react: cur(s).tie ? 'gasp' : 'cheer' };
   if (s.phase === 'champ') return { sound: 'win', wait: 1400, title: 'Champion!', sub: s.answers[s.champ], tone: 'dawn', fx: 'confetti', flash: 'gold' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -152,9 +159,9 @@ function tree(s) {
   return { entrants: (s.entrants || []).map(p => ({ text: s.answers[p], out: !s.live.includes(p) || (s.queue || []).some(m => m.win !== null && m.win !== p && (m.a === p || m.b === p)), champ: s.champ === p })) };
 }
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, r: s.r + 1, of: s.prompts.length, prompt: prompt(s), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, round: s.round, r: s.r + 1, of: s.prompts.length, prompt: prompt(s), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'write') { v.done = s.players.filter(p => s.answers[p.pid]).map(p => p.name); v.total = s.players.length; }
-  if (s.entrants) { v.tree = tree(s); v.stage = s.stage; }
+  if (s.entrants) { v.tree = tree(s); v.stage = s.stage; v.drawn = s.entrants.length; v.of2 = s.players.length; }
   if (s.phase === 'predict') { v.n = Object.keys(s.picks).length; v.total = s.players.length; }
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = cur(s), done = s.phase === 'result';
@@ -168,9 +175,11 @@ export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, prompt: prompt(s), score: s.scores[pid] };
   if (s.phase === 'write') v.mine = s.answers[pid] || null;
+  if (s.entrants && s.phase !== 'write') v.out = !s.entrants.includes(pid);
   if (s.phase === 'predict') { v.options = s.entrants.filter(p => p !== pid).map(p => ({ id: p, text: s.answers[p] })); v.picked = s.picks[pid] || null; }
   if (s.phase === 'vote') { const m = cur(s); v.canVote = voters(s, m).includes(pid); v.voted = m.votes[pid] || null; v.a = { id: m.a, text: s.answers[m.a] }; v.b = { id: m.b, text: s.answers[m.b] }; }
   if (s.phase === 'champ') v.called = (s.right || []).includes(pid);
+  if (s.phase === 'over') { const r = ranking(s); v.winLine = winnerLine(r); v.first = r[0].score === s.scores[pid]; v.tied = v.first && topNames(r).length > 1; }
   return v;
 }
 
@@ -181,26 +190,35 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Bracket ${v.r} of ${v.of}${v.stage && v.phase !== 'write' ? ` · ${esc(v.stage)}` : ''}</p><div class="cq">${esc(v.prompt)}</div>`;
   if (v.phase === 'write') h += `<p class="say">Type your answer on your phone. It goes into the bracket.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.done.map(n => `<div class="chip skdone" data-pop="in-${v.r}-${esc(n)}">✓ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Build the bracket</button>
     <div class="how"><h3>How to play</h3><ol><li>Everyone answers the same prompt.</li><li>Predict which answer will win the whole bracket (not your own).</li><li>Answers face off two at a time and the room votes. Winners move on.</li><li>Points for every vote your answer gets, a bonus for the champion, and a big bonus for predicting it.</li></ol></div>`;
-  if (v.phase === 'predict') h += `<p class="say">Which answer wins it all? Predict on your phone.</p>${tree}<p class="clock">${v.left}</p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Start the matches</button>`;
-  if (v.phase === 'vote' || v.phase === 'result') h += `<div class="faceoff ${v.phase}">${v.match.map((a, i) => `<div class="fa" ${v.phase === 'result' ? `data-beat="3" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}><div class="fa-text">${esc(a.text)}</div>${v.phase === 'result' ? `<div class="fa-by" data-beat="1">${esc(a.name)}</div><div class="fa-votes" data-beat="2"><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</div><div class="fa-voters" data-beat="2">${(a.voters || []).map((n, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div>${a.won ? '<div class="fa-adv" data-beat="3"><b class="win">ADVANCES</b></div>' : ''}` : ''}</div>${i === 0 ? '<div class="vs">vs</div>' : ''}`).join('')}</div>${v.phase === 'vote' ? `<p class="say center">Match ${v.mi} of ${v.mof}: vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div>` : v.tie ? '<p class="say center">A tie! Settled by a coin flip.</p>' : ''}${tree}<button class="btn ghost" data-host="next">${v.phase === 'vote' ? 'Close voting' : 'Next'}</button>`;
-  if (v.phase === 'champ') h += `<div class="bkchamp"><small>Champion</small><b>${esc(v.champ.text)}</b><span>by ${esc(v.champ.name)}</span></div><p class="say center">${v.right.length ? `🔮 Called it: <b class="win">${v.right.map(esc).join(', ')}</b> (+1,000)` : 'Nobody predicted that one!'}</p><button class="btn" data-host="next">Next</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'predict') h += `<p class="say">Which answer wins it all? Predict on your phone.${v.drawn < v.of2 ? ` <small class="muted">${v.drawn} of ${v.of2} answers drawn for this bracket.</small>` : ''}</p>${tree}<p class="clock">${v.left}</p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Start the matches</button>`;
+  if (v.phase === 'vote' || v.phase === 'result') h += `<div class="faceoff ${v.phase}">${v.match.map((a, i) => `<div class="fa" ${v.phase === 'result' ? `data-beat="3" data-beat-class="${a.won ? 'won' : 'lost'}"` : ''}><div class="fa-text">${esc(a.text)}</div>${v.phase === 'result' ? `<div class="fa-by" data-beat="1">${esc(a.name)}</div><div class="fa-votes" data-beat="2" ${a.votes ? `data-gain="+${(a.votes * 100).toLocaleString()}" data-gain-key="bk${v.round}-${i}"` : ''}><b>${a.votes}</b> vote${a.votes === 1 ? '' : 's'}</div><div class="fa-voters" data-beat="2">${(a.voters || []).map((n, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}</div>${a.won ? '<div class="fa-adv" data-beat="3"><b class="win">ADVANCES</b></div>' : ''}` : ''}</div>${i === 0 ? '<div class="vs">vs</div>' : ''}`).join('')}</div>${v.phase === 'vote' ? `<p class="say center">Match ${v.mi} of ${v.mof}: vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div>` : v.tie ? '<p class="say center" data-beat="3">A tie! Settled by a coin flip.</p>' : ''}${tree}<button class="btn ghost" data-host="next">${v.phase === 'vote' ? 'Close voting' : 'Next'}</button>`;
+  if (v.phase === 'champ') h += `<div class="bkchamp" data-gain="+500" data-gain-key="bkc${v.round}" data-gain-delay="2800"><small>Champion</small><b>${esc(v.champ.text)}</b><span>by ${esc(v.champ.name)}</span></div><p class="say center">${v.right.length ? `🔮 Called it: <b class="win">${v.right.map(esc).join(', ')}</b> (+1,000)` : 'Nobody predicted that one!'}</p><button class="btn" data-host="next">Next</button>`;
+  // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  let h = `<p class="muted">${esc(v.prompt)}</p>`;
-  if (v.phase === 'write') h += v.mine ? `<h2>In the bracket!</h2><p class="say">“${esc(v.mine)}”</p>` : '<form id="bf"><input id="ba" maxlength="40" autocomplete="off" placeholder="Your answer" required><button class="btn">Send it in</button></form>';
-  else if (v.phase === 'predict') h += v.picked ? '<h2>Prediction locked 🔮</h2>' : `<h2>Who wins it all?</h2>${v.options.map(o => `<button class="btn ghost" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}`;
+  let h = v.phase === 'over' ? '' : `<p class="muted">${esc(v.prompt)}</p>`;   // the end screen isn't about the last prompt
+  if (v.phase === 'write') h += v.mine ? `<h2>Sent in!</h2><p class="say">“${esc(v.mine)}”</p>` : '<form id="bf"><input id="ba" maxlength="40" autocomplete="off" placeholder="Your answer" required><button class="btn">Send it in</button></form>';
+  else if (v.phase === 'predict') h += (v.out ? '<p class="say">Your answer missed the draw this time. Call the champion for +1,000.</p>' : '') + (v.picked ? '<h2>Prediction locked 🔮</h2>' : `<h2>Who wins it all?</h2>${v.options.map(o => `<button class="btn ghost" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}`);
   else if (v.phase === 'vote') h += !v.canVote ? '<h2>Your answer is up!</h2><p class="say">Fingers crossed.</p>' : v.voted ? '<h2>Voted ✓</h2>' : `<h2>Which is better?</h2><button class="btn" data-vote="${esc(v.a.id)}">${esc(v.a.text)}</button><button class="btn" data-vote="${esc(v.b.id)}">${esc(v.b.text)}</button>`;
   else if (v.phase === 'champ') h += `<h2 class="${v.called ? 'win' : ''}">${v.called ? 'You called it! +1,000' : 'We have a champion'}</h2>`;
-  else if (v.phase === 'over') h += '<h2>Thanks for playing!</h2>';
+  else if (v.phase === 'over') h += `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || '')}</h2>`;
   else h += '<h2>Watch the TV</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score.toLocaleString()}</p>`;
   el.querySelector('#bf')?.addEventListener('submit', e => { e.preventDefault(); const t = el.querySelector('#ba').value.trim(); if (t) send({ type: 'answer', text: t }); });
   // The choice lights up and the others go dim at once, so one tap is clearly enough (Tom, 3 Dec).
   const choose = (sel, type, key) => el.querySelectorAll(sel).forEach(b => (b.onclick = () => { el.querySelectorAll(sel).forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type, pick: b.dataset[key] }); }));
   choose('[data-pick]', 'pick', 'pick'); choose('[data-vote]', 'vote', 'vote');
+}
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'write') return v.mine ? { wait: true } : { now: 'Type an answer for the bracket.' };
+  if (v.phase === 'predict') return v.picked ? { wait: true } : { now: 'Tap the answer you think wins it all.' };
+  if (v.phase === 'vote') return v.canVote && !v.voted ? { now: 'Tap the better answer.' } : { wait: true };
+  return v.phase === 'champ' || v.phase === 'result' ? { wait: true } : null;
 }
 
 // The audience (5 Dec): people beyond the player limit vote in each matchup; their favorite counts as one more vote.
