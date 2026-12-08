@@ -35,4 +35,10 @@ G.act(s, 'b', { type: 'pick', v: truth() }, now); G.hostAct(s, 'next', now); ass
   assert.equal(s2.scores.a, 100); assert.equal(s2.scores.b, 200); assert.equal(s2.tw.down.a, 0);
   const off = G.setup(ps, Math.random, null, { twists: false }); assert.equal(off.tw, undefined); assert.equal(G.phoneView(off, 'a').tw, null);
 }
+// one card per answer, the wrong one first (C082)
+{ const F = await import('../js/games/fib.js'), ps = ['a', 'b', 'c', 'd', 'e'].map(pid => ({ pid, name: pid.toUpperCase() }));
+  const s = F.setup(ps, Math.random, null, { twists: false }), t = Date.now(), truth = s.deck && (await import('../js/games/fib-bank.js')).STATEMENTS[s.q][1];
+  F.act(s, 'a', { type: 'pick', v: truth }, t); F.act(s, 'b', { type: 'pick', v: truth }, t); F.act(s, 'c', { type: 'pick', v: !truth }, t); F.act(s, 'd', { type: 'pick', v: !truth }, t); F.hostAct(s, 'next', t);
+  const c = F.callouts(F.tvView(s, t)); assert.equal(c.length, 3);
+  assert.deepEqual(c[0].who, ['E']); assert.equal(c[1].ok, false); assert.deepEqual(c[1].who, ['C', 'D']); assert.equal(c[2].ok, true); assert.deepEqual(c[2].who, ['A', 'B']); assert.ok(c[2].pts.A > 0); }
 console.log('ok fib');

@@ -197,9 +197,14 @@ export function audienceView(s, pid) { return s.phase === 'ask' || s.phase === '
 export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'f' + s.n, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'f' + s.n) : s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'f' + s.n) ? ` (${audCount(s, 'f' + s.n)} in)` : ''}` : ''; }
 
-// Answers one at a time on the TV (js/callouts.js): each player's call, true or false, then right or wrong.
+// The reveal on the TV (js/callouts.js; 8 Dec, C082): one card per answer, the wrong one first, with everyone who gave
+// it on the card; then the right one, its points flying to each player. Nobody answered: a card of its own, first.
 export function callouts(v) {
   if (v.phase !== 'reveal') return null;
-  const all = [...(v.yes || []).map(p => ({ ...p, said: 'True' })), ...(v.no || []).map(p => ({ ...p, said: 'False' }))];
-  return all.map(p => ({ who: p.name, text: p.said, ok: p.got > 0, res: p.got > 0 ? `✓ +${p.got}` : '✕ Fooled', pts: p.got > 0 ? p.got : 0 }));
+  const right = v.truth ? v.yes || [] : v.no || [], wrong = v.truth ? v.no || [] : v.yes || [], word = t => (t ? 'True' : 'False');
+  const cards = [];
+  if (v.none?.length) cards.push({ who: v.none, text: 'No answer', ok: false, res: '✕ Out of time', pts: 0 });
+  if (wrong.length) cards.push({ who: wrong.map(p => p.name), text: word(!v.truth), ok: false, res: `✕ Fooled${wrong.length > 1 ? `: all ${wrong.length}` : ''}`, pts: 0 });
+  if (right.length) cards.push({ who: right.map(p => p.name), text: word(v.truth), ok: true, res: right.length === 1 ? `✓ +${right[0].got}` : `✓ Right: all ${right.length} score`, pts: Object.fromEntries(right.map(p => [p.name, Math.max(0, p.got)])) });
+  return cards;
 }
