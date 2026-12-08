@@ -3777,3 +3777,29 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   Pleaser at 375×667 and 390×844: 0 px of scrolling (whole games to the next-game vote with a phone of each size). All
   unit tests.
 - **Not checked:** a real phone; TV frame rate (phone-only change).
+
+## 8 Dec 2026 · End checks: free shelf and sold packs (34 games)
+- **Bingo:** the BINGO! +1 stamp covered the winner's name over the card; it now sits on the card's top edge, under the
+  name.
+- **Phones at 375×667 that ran past the bottom, now 0 px:**
+  - Picture Charades, the actor's screen: 6 px with 4 players to tap, much more with up to 19. The picture shrinks,
+    then steps aside (the word stays); the names go three across from 7 and four across from 13, each 44 px tall.
+  - Sketch Telephone's reveal (up to 7 steps to heart, plus Next on your own chain): 65 px. Smaller drawings, then
+    two across, then the hint lines step aside.
+  - Brain Teasers, a photo puzzle with the twist row: 13 px. The photo gives way with the card.
+  - Fill in the Funny's final vote with four two-line headlines: 9 px. Shared: on the last give-way step a screen's
+    title drops to 24 px (any game, only when it would otherwise scroll).
+- **Host lines at the end of a game held a player's name, so they played silent:** Sketch Telephone ("Ava got the most
+  hearts!"), Blackjack, Act Natural, Hearts and Go Fish. Each now says the recorded "We have a winner." ("It's a tie!"
+  on a tie as before); Blackjack keeps "The table is closed!" and Go Fish "All the sets are made!".
+- **Checked:**
+  - tools/sweep.mjs (CAP 10 min, 25 for the long ones) on bingo blackjack bluff bowl bracket charades clock copycat
+    crowd doodle ducks faker fib freeze funny gofish grid hearts hunt memory pindrop potato quick rebus rps shade sketch
+    sound spin straight trivia werewolf whosaid: every game reached its end screen. The other TV overlaps it lists are
+    stamps, flips and pops that are meant to sit on top. Light It Up's watching phones redraw while someone types a
+    solve, which is meant to happen.
+  - e2e for every one of those games that has one; all unit tests.
+  - Each fix measured on a phone at 375×667 (19 names put in by hand for Picture Charades, 7 steps and Next for Sketch
+    Telephone). Phone pictures at 390×844 of Picture Charades, Fill in the Funny, Brain Teasers and GOAT Toss: 0 px.
+- **Not checked:** a real TV or phone, sound by ear, a real 20-player game of Picture Charades. Werewolf: Quick Night
+  can't be swept on its own: it is a mode on the Werewolf card, so the sweep has no card to start. Its e2e passes.
