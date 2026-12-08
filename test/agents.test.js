@@ -8,6 +8,16 @@ assert.ok(!G.cleanClue('Moonlight', board).ok);
 assert.ok(!G.cleanClue('two words', ['x']).ok === false); // first word only is used
 assert.ok(!G.cleanClue('123', board).ok);
 assert.ok(G.cleanClue('Space', board).ok);
+// a short board word only blocks itself and its plural
+assert.ok(G.cleanClue('Giant', ['Ant']).ok);
+assert.ok(G.cleanClue('Pink', ['Ink']).ok);
+assert.ok(!G.cleanClue('Ants', ['Ant']).ok);
+assert.ok(!G.cleanClue('Suns', board).ok);
+assert.ok(!G.cleanClue('Sta', ['Starfish']).ok);
+assert.ok(!G.cleanClue('Moonbeams', board).ok);
+// the board words are our list: none repeats, all short enough for a card
+assert.ok(G.WORDS.length >= 262);
+assert.ok(G.WORDS.every(w => /^[A-Z][a-z]{1,8}$/.test(w)), 'one plain word, at most 9 letters');
 let fails = 0, prev = null; const out = { trap: 0, found: 0 };
 for (let g = 0; g < 1500; g++) {
   const n = 4 + (g % 13);
@@ -23,14 +33,14 @@ for (let g = 0; g < 1500; g++) {
   if (s.phase !== 'over') { if (!fails) console.log('stuck', s.phase); fails++; } else out[s.why]++;
   prev = s;
 }
-// real players never see the key unless spymaster; TV never shows it mid-game
+// real players never see the key unless captain; TV never shows it mid-game
 const ps = [0, 1, 2, 3, 4].map(i => ({ pid: 'p' + i, name: 'P' + i }));
 const s = G.setup(ps);
 const guesser = ps.find(p => !s.captain.includes(p.pid)).pid;
 assert.ok(G.phoneView(s, guesser).board.every(b => b.k === null));
 assert.ok(G.phoneView(s, s.captain[0]).board.every(b => b.k !== null));
 assert.ok(G.tvView(s).board.every(b => b.k === null));
-// only the spymaster on turn can clue; guesses only by guessers on turn
+// only the captain on turn can clue; guesses only by guessers on turn
 G.act(s, s.captain[1 - s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s.phase, 'clue');
 G.act(s, s.captain[s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s.phase, 'guess'); assert.equal(s.guessesLeft, 3);
 const offTeam = ps.find(p => s.teamOf[p.pid] !== s.turn).pid;

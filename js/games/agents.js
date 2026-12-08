@@ -6,7 +6,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 
-export const REV = '2026-12-08-captain';
+export const REV = '2026-12-08-words';
 export const meta = {
   walk: [
     { text: 'Here is how Word Turf works. It takes one minute.' },
@@ -24,24 +24,37 @@ export const meta = {
 };
 
 export const WORDS = [
-  'Apple', 'Anchor', 'Arrow', 'Bank', 'Bark', 'Bat', 'Battery', 'Beach', 'Bear', 'Bell', 'Bicycle', 'Bird', 'Board', 'Boat', 'Bolt', 'Bomb',
-  'Book', 'Boot', 'Bottle', 'Bow', 'Box', 'Bridge', 'Brush', 'Bubble', 'Bug', 'Button', 'Cake', 'Camera', 'Candle', 'Card', 'Castle', 'Cat',
-  'Cell', 'Chair', 'Check', 'Cheese', 'Chest', 'Circle', 'Clock', 'Cloud', 'Club', 'Coach', 'Coat', 'Comet', 'Cook', 'Cookie', 'Court', 'Cow',
-  'Crane', 'Crown', 'Dance', 'Day', 'Diamond', 'Dog', 'Door', 'Dragon', 'Dream', 'Drill', 'Drum', 'Duck', 'Eagle', 'Egg', 'Engine', 'Eye',
-  'Fair', 'Fall', 'Fan', 'Farm', 'Feather', 'Fence', 'Field', 'Fire', 'Fish', 'Flag', 'Flute', 'Fly', 'Foot', 'Fork', 'Fox', 'Frog',
-  'Game', 'Ghost', 'Giant', 'Glass', 'Glove', 'Gold', 'Grass', 'Hammer', 'Hand', 'Hat', 'Heart', 'Helmet', 'Honey', 'Hook', 'Horn', 'Horse',
-  'Ice', 'Iron', 'Jam', 'Jet', 'Key', 'King', 'Kite', 'Knight', 'Ladder', 'Lamp', 'Leaf', 'Lemon', 'Light', 'Line', 'Lion', 'Lock',
-  'Log', 'Magic', 'Map', 'Mask', 'Match', 'Mint', 'Mirror', 'Moon', 'Mouse', 'Nail', 'Net', 'Night', 'Note', 'Nut', 'Ocean', 'Octopus',
-  'Orange', 'Organ', 'Paint', 'Palm', 'Pan', 'Paper', 'Park', 'Pen', 'Penguin', 'Piano', 'Pig', 'Pilot', 'Pin', 'Pipe', 'Pirate', 'Pitch',
-  'Plane', 'Plate', 'Pool', 'Pop', 'Port', 'Queen', 'Rabbit', 'Racket', 'Rain', 'Ring', 'Robot', 'Rock', 'Rocket', 'Roll', 'Root', 'Rose',
-  'Ruler', 'Saddle', 'Sail', 'Scale', 'School', 'Seal', 'Shadow', 'Shark', 'Ship', 'Shoe', 'Shop', 'Shot', 'Sink', 'Skate', 'Snow', 'Sock',
-  'Space', 'Spider', 'Spoon', 'Spring', 'Square', 'Star', 'Stick', 'Storm', 'Sun', 'Swing', 'Table', 'Tail', 'Tank', 'Tie', 'Tooth', 'Tower',
-  'Track', 'Train', 'Tree', 'Trunk', 'Turtle', 'Wall', 'Watch', 'Wave', 'Web', 'Whale', 'Wheel', 'Whistle', 'Wind', 'Wing', 'Witch', 'Yard',
-  // 5 Dec, content depth run
-  'Alarm', 'Ball', 'Band', 'Bar', 'Beam', 'Belt', 'Bench', 'Block', 'Bowl', 'Branch', 'Bread', 'Brick', 'Cab', 'Cane', 'Cap', 'Cape',
-  'Chain', 'Chip', 'Coin', 'Cone', 'Cord', 'Crab', 'Cup', 'Dart', 'Desk', 'Dish', 'Drop', 'Dust', 'Film', 'Flash', 'Float', 'Frame',
-  'Gate', 'Gift', 'Glue', 'Hose', 'Jar', 'Kettle', 'Knot', 'Lace', 'Lid', 'Marble', 'Mill', 'Needle', 'Oar', 'Pedal', 'Pillow', 'Plug',
-  'Pump', 'Rope', 'Screen', 'Shell', 'Soap', 'Stamp',
+  // Board words (8 Dec list): concrete words, many with two or more meanings, so one clue can link several.
+  'Acorn', 'Alarm', 'Album', 'Anchor', 'Ant', 'Apron', 'Arrow', 'Attic', 'Badge', 'Badger', 'Bagel', 'Bamboo', 'Banana', 'Banjo',
+  'Barn', 'Barrel', 'Base', 'Basket', 'Bass', 'Bay', 'Beam', 'Bean', 'Bee', 'Beetle', 'Bench', 'Bicycle', 'Bird', 'Biscuit',
+  'Blanket', 'Blossom', 'Boat', 'Book', 'Bowl', 'Branch', 'Brass', 'Bread', 'Breeze', 'Brick', 'Broom', 'Bubble', 'Bucket', 'Bulb',
+  'Bush', 'Butter', 'Cab', 'Cabin', 'Cabinet', 'Cage', 'Cake', 'Camel', 'Camera', 'Canal', 'Candle', 'Candy', 'Cane', 'Canoe',
+  'Canvas', 'Canyon', 'Cape', 'Capsule', 'Carpet', 'Castle', 'Cave', 'Cello', 'Chain', 'Chalk', 'Charm', 'Cheese', 'Cherry', 'Chess',
+  'Chip', 'Chord', 'Circus', 'Clay', 'Clip', 'Clock', 'Cloud', 'Clover', 'Clutch', 'Coach', 'Coat', 'Cocoa', 'Coin', 'Comb',
+  'Comet', 'Compass', 'Cone', 'Cookie', 'Coral', 'Cord', 'Cork', 'Corn', 'Couch', 'Cow', 'Crab', 'Cradle', 'Crate', 'Crayon',
+  'Creek', 'Crow', 'Crumb', 'Crust', 'Crystal', 'Cube', 'Cue', 'Cup', 'Current', 'Curtain', 'Cushion', 'Daisy', 'Dart', 'Deer',
+  'Desert', 'Desk', 'Dish', 'Dock', 'Dolphin', 'Domino', 'Donkey', 'Door', 'Dough', 'Drawer', 'Dream', 'Drone', 'Drum', 'Dune',
+  'Dust', 'Eclipse', 'Egg', 'Envelope', 'Farm', 'Feather', 'Fern', 'Fiddle', 'Flag', 'Flame', 'Flamingo', 'Flash', 'Fleece', 'Flipper',
+  'Float', 'Fog', 'Fountain', 'Fox', 'Frame', 'Frog', 'Frost', 'Fudge', 'Fuse', 'Garage', 'Garden', 'Garlic', 'Gate', 'Gear',
+  'Gem', 'Gift', 'Glacier', 'Glider', 'Glitter', 'Glue', 'Goal', 'Goat', 'Goose', 'Grape', 'Gravy', 'Grill', 'Grip', 'Guitar',
+  'Hail', 'Hammer', 'Hammock', 'Hamster', 'Hanger', 'Harp', 'Hat', 'Hatch', 'Hedge', 'Helmet', 'Hen', 'Hill', 'Hippo', 'Hive',
+  'Hoop', 'Hose', 'Hut', 'Igloo', 'Ink', 'Island', 'Ivy', 'Jacket', 'Jar', 'Jelly', 'Jersey', 'Jewel', 'Joker', 'Jumper',
+  'Kayak', 'Kettle', 'Kitchen', 'Kite', 'Knot', 'Koala', 'Lace', 'Ladder', 'Ladle', 'Lake', 'Lamb', 'Lamp', 'Lantern', 'Lava',
+  'Leaf', 'Lens', 'Lever', 'Lid', 'Lily', 'Lime', 'Lizard', 'Llama', 'Lobster', 'Locket', 'Magic', 'Magnet', 'Mallet', 'Mango',
+  'Map', 'Market', 'Mask', 'Meadow', 'Medal', 'Melon', 'Meteor', 'Mill', 'Mirror', 'Mitten', 'Mop', 'Moss', 'Moth', 'Muffin',
+  'Mule', 'Museum', 'Napkin', 'Nest', 'Noodle', 'Oak', 'Oar', 'Ocean', 'Onion', 'Orbit', 'Otter', 'Oven', 'Owl', 'Paddle',
+  'Paint', 'Palace', 'Palette', 'Pancake', 'Panda', 'Parrot', 'Pasta', 'Patch', 'Peach', 'Peacock', 'Peanut', 'Pear', 'Pearl', 'Pebble',
+  'Pedal', 'Peel', 'Pen', 'Penny', 'Pepper', 'Petal', 'Pickle', 'Pier', 'Pig', 'Pillow', 'Pine', 'Pizza', 'Planet', 'Plank',
+  'Plug', 'Plum', 'Pocket', 'Pod', 'Pond', 'Pony', 'Pop', 'Popcorn', 'Potato', 'Pretzel', 'Puck', 'Puddle', 'Pump', 'Punch',
+  'Puppet', 'Puzzle', 'Quill', 'Quilt', 'Radio', 'Raft', 'Rain', 'Rainbow', 'Ramp', 'Ranch', 'Range', 'Rattle', 'Raven', 'Record',
+  'Reef', 'Reel', 'Remote', 'Rhino', 'Ribbon', 'Rink', 'Rocket', 'Roll', 'Rope', 'Saddle', 'Sail', 'Sauce', 'Saucer', 'Scarf',
+  'Scoop', 'Shed', 'Sheep', 'Sheet', 'Shelf', 'Shell', 'Shield', 'Shovel', 'Silk', 'Skate', 'Sled', 'Sleeve', 'Slide', 'Sloth',
+  'Snail', 'Snake', 'Soap', 'Sofa', 'Sole', 'Spade', 'Spark', 'Speaker', 'Sponge', 'Spoon', 'Spout', 'Squash', 'Squid', 'Stable',
+  'Stage', 'Stamp', 'Statue', 'Steam', 'Stem', 'Stitch', 'Stool', 'Storm', 'Stove', 'Stripe', 'Stump', 'Sugar', 'Sun', 'Surf',
+  'Swan', 'Syrup', 'Taco', 'Tank', 'Tape', 'Teapot', 'Tee', 'Tent', 'Thorn', 'Thread', 'Thunder', 'Tide', 'Tiger', 'Tile',
+  'Tin', 'Toad', 'Toast', 'Token', 'Towel', 'Tray', 'Tree', 'Trophy', 'Trumpet', 'Tuba', 'Tunnel', 'Turtle', 'Umbrella', 'Valley',
+  'Vase', 'Vault', 'Velvet', 'Vine', 'Violin', 'Volcano', 'Waffle', 'Wagon', 'Wallet', 'Walrus', 'Wand', 'Wax', 'Wheel', 'Whisk',
+  'Whistle', 'Wig', 'Window', 'Wing', 'Wire', 'Wolf', 'Wool', 'Yolk', 'Zebra', 'Zipper',
 ];
 export const TEAMS = ['Team Sun', 'Team Moon'];
 const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did
@@ -129,7 +142,9 @@ export function cleanClue(word, board) {
   if (!/^[A-Za-z'-]{2,20}$/.test(w)) return { ok: false, why: 'One word, letters only.' };
   if (isRude(w)) return { ok: false, why: 'Keep it family-friendly.' };
   const n = norm(w);
-  const hit = board.find(b => { const x = norm(b); return x === n || x.includes(n) || n.includes(x); });
+  // Too close: the same word, part of a board word ("star" for Starfish), or a clue with the board word inside it
+  // ("moonlight"). A short board word (Ant, Ink) only blocks itself and its plural, so "giant" or "pink" still work.
+  const hit = board.find(b => { const x = norm(b); return x === n || (n.length >= 3 && x.includes(n)) || (x.length >= 4 ? n.includes(x) : [x + 's', x + 'es', x + 'y'].includes(n)); });
   if (hit) return { ok: false, why: `Too close to "${hit}" on the board.` };
   return { ok: true, word: w.toUpperCase() };
 }
@@ -269,7 +284,7 @@ export function renderPhone(v, el, send) {
   const head = `<p class="muted"><b class="tc${v.team}">${esc(v.teamName || '')}</b>${v.isCaptain ? ' · <b>Captain</b>' : ''} · words left: ${esc(v.names?.[0] || 'Sun')} ${v.left?.[0]} · ${esc(v.names?.[1] || 'Moon')} ${v.left?.[1]}</p>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'over') h = `${head}<h2 class="${v.winner === v.team ? 'win' : 'lose'}">${v.winner === v.team ? 'Your team won!' : 'Your team lost'}</h2>${grid(false)}`;
-  else if (v.isCaptain && v.phase === 'clue' && v.myTurn) h = `${head}<h2>You give the clue</h2><div class="ahelp"><p>Only you can see the colors. Your team must find the words in <b class="tc${v.team}">your color</b>.</p><p>Type <b>one word</b> that links some of them, and <b>how many</b> it links. Example: <i>ocean 2</i> for WAVE and SHIP.</p><p>Don't lead them to the <b>black trap</b>: picking it costs your team its next turn.</p></div>${grid(false)}<form id="af2"><div class="row"><input id="cw" maxlength="20" placeholder="One word" autocomplete="off" required><input id="cn" type="number" inputmode="numeric" min="1" max="9" value="2" class="num" required></div><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;
+  else if (v.isCaptain && v.phase === 'clue' && v.myTurn) h = `${head}<h2>You give the clue</h2><div class="ahelp"><p>Only you can see the colors. Your team must find the words in <b class="tc${v.team}">your color</b>.</p><p>Type <b>one word</b> that links some of them, and <b>how many</b> it links. Example: <i>ocean 2</i> for CORAL and SHELL.</p><p>Don't lead them to the <b>black trap</b>: picking it costs your team its next turn.</p></div>${grid(false)}<form id="af2"><div class="row"><input id="cw" maxlength="20" placeholder="One word" autocomplete="off" required><input id="cn" type="number" inputmode="numeric" min="1" max="9" value="2" class="num" required></div><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;
   else if (v.isCaptain) h = `${head}<h2>${v.myTurn ? 'Your team is guessing' : `${esc(v.turnName)}'s turn`}</h2>${v.clue ? `<p class="say">Clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}<p class="muted">No hints, no faces!</p>${grid(false)}`;
   else if (v.phase === 'guess' && v.myTurn) h = `${head}<div class="clueline small"><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i></div><div class="ahelp"><p>${esc(v.captainName)} says <b>${v.clue.n}</b> word${v.clue.n === 1 ? '' : 's'} on the board go${v.clue.n === 1 ? 'es' : ''} with “<b>${esc(v.clue.word)}</b>”. <b>Tap the one you think it is.</b></p><p>${v.need > 1 ? `It is picked when ${v.need} teammates tap the same word.` : 'Your tap picks it.'} Right: keep going (${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left). Wrong: your turn ends.</p></div>${grid(true)}<button class="btn ghost ${v.myVote === 'end' ? 'on' : ''}" data-v="end">Stop guessing</button>`;
   else h = `${head}<h2>${v.myTurn ? `${esc(v.captainName)} is thinking of a clue…` : `${esc(v.turnName)}'s turn`}</h2><p class="muted">${v.myTurn ? 'Next you will get a one-word clue and tap the words that match it.' : 'Nothing to do until it is your team\'s turn.'}</p>${v.clue && !v.myTurn ? `<p class="say">Their clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}${grid(false)}`;
