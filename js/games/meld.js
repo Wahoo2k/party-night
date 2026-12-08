@@ -6,7 +6,7 @@ import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
 import { deal } from './say.js';
 
-export const REV = '2026-12-08-reader';
+export const REV = '2026-12-08-scales';
 export const meta = {
   id: 'meld',
   name: 'Mind Meld',
@@ -17,22 +17,22 @@ export const meta = {
 
 export const SCALES = [
   ['Cold', 'Hot'], ['Boring', 'Exciting'], ['Easy', 'Hard'], ['Cheap', 'Expensive'], ['Tiny', 'Huge'], ['Quiet', 'Loud'],
-  ['Healthy', 'Unhealthy'], ['Scary', 'Cute'], ['Useless', 'Useful'], ['Underrated', 'Overrated'], ['Old-fashioned', 'Modern'], ['Smells bad', 'Smells good'],
-  ['Slow', 'Fast'], ['Soft', 'Hard'], ['Sad song', 'Happy song'], ['Bad pizza topping', 'Great pizza topping'], ['Snack', 'Meal'], ['Kid thing', 'Grown-up thing'],
-  ['Calm', 'Chaotic'], ['Weak superpower', 'Strong superpower'], ['Bad pet', 'Great pet'], ['Indoor', 'Outdoor'], ['Normal', 'Weird'], ['Dangerous', 'Safe'],
-  ['Forgettable', 'Unforgettable'], ['Bad gift', 'Great gift'], ['Easy to spell', 'Hard to spell'], ['Rough', 'Smooth'], ['Dirty', 'Clean'], ['Common', 'Rare'],
-  ['Bad movie', 'Great movie'], ['Summer', 'Winter'], ['Light', 'Heavy'], ['Lazy', 'Hard-working'], ['Sweet', 'Sour'], ['Day', 'Night'],
-  ['Feels short', 'Feels long'], ['Wet', 'Dry'], ['Villain', 'Hero'], ['Bad job', 'Dream job'], ['Fragile', 'Tough'], ['Mild', 'Spicy'],
-  ['Silly', 'Serious'], ['Bad smell', 'Worst smell'], ['Ugly', 'Beautiful'], ['Overpriced', 'Bargain'], ['Easy chore', 'Worst chore'], ['Stinky cheese', 'Mild cheese'],
+  ['Health nut food', 'Cheat day food'], ['Scary', 'Cute'], ['Gathers dust', 'Used every day'], ['Gets old fast', 'Never gets old'], ['Old-fashioned', 'Modern'], ['Clears the room', 'Bottle that smell'],
+  ['Slow', 'Fast'], ['Soft', 'Hard'], ['Hum along', 'Belt it out'], ['Perfect on toast', 'Never on toast'], ['Eat with a fork', 'Eat with your hands'], ['Kid thing', 'Grown-up thing'],
+  ['Calm', 'Chaotic'], ['Weak superpower', 'Strong superpower'], ['Bad pet', 'Great pet'], ['Indoor', 'Outdoor'], ['Fine in public', 'Only at home'], ['Dangerous', 'Safe'],
+  ['Forgettable', 'Unforgettable'], ['Regift it', 'Keep it forever'], ['Sounds fancy', 'Sounds silly'], ['Rough', 'Smooth'], ['Dirty', 'Clean'], ['Common', 'Rare'],
+  ['Fine on a phone', 'Needs a big screen'], ['Summer', 'Winter'], ['Light', 'Heavy'], ['Lazy', 'Hard-working'], ['Sweet', 'Sour'], ['Day', 'Night'],
+  ['Feels short', 'Feels long'], ['Wet', 'Dry'], ['Background extra', 'Star of the show'], ['Bad job', 'Dream job'], ['Fragile', 'Tough'], ['Mild', 'Spicy'],
+  ['Silly', 'Serious'], ['Bad smell', 'Worst smell'], ['Ugly', 'Beautiful'], ['Overpriced', 'Bargain'], ['Do it right now', 'Put it off forever'], ['Stinky cheese', 'Mild cheese'],
   ['Fake', 'Real'], ['Bad sport to watch', 'Great sport to watch'], ['Least fun at a party', 'Most fun at a party'], ['Bad superhero name', 'Great superhero name'],
   // 5 Dec, content depth run
   ['Bad snack', 'Great snack'], ['Easy to carry', 'Hard to carry'], ['Bad vacation', 'Dream vacation'], ['Quick', 'Takes forever'],
   ['Nobody wants it', 'Everybody wants it'], ['Bad smell at home', 'Good smell at home'], ['Boring to watch', 'Fun to watch'], ['Low stakes', 'High stakes'],
   ['Kid food', 'Grown-up food'], ['Needs no skill', 'Needs a lot of skill'], ['Relaxing', 'Stressful'], ['Worst seat', 'Best seat'],
-  ['Messy to eat', 'Neat to eat'], ['Short', 'Tall'], ['Bad first date', 'Great first date'], ['Morning thing', 'Night thing'],
+  ['Needs a bib', 'Safe in a white shirt'], ['Short', 'Tall'], ['Bad first date', 'Great first date'], ['Morning thing', 'Night thing'],
   ['Smells like nothing', 'Smells strong'], ['Bad idea', 'Great idea'], ['Awkward', 'Smooth'], ['Cheap thrill', 'Big thrill'],
-  ['Hard to find', 'Easy to find'], ['Useless in a zombie movie', 'Useful in a zombie movie'], ['Bad name for a dog', 'Great name for a dog'], ['Old people love it', 'Young people love it'],
-  ['Tastes bad', 'Tastes great'], ['Makes you sleepy', 'Wakes you up'], ['Not a sport', 'Definitely a sport'], ['Low effort', 'High effort'],
+  ['Always losing it', 'Never lose it'], ['Useless in a zombie movie', 'Useful in a zombie movie'], ['Bad name for a dog', 'Great name for a dog'], ['Old people love it', 'Young people love it'],
+  ['Acquired taste', 'Everyone loves it'], ['Makes you sleepy', 'Wakes you up'], ['Not a sport', 'Definitely a sport'], ['Low effort', 'High effort'],
   ['Bad at a picnic', 'Great at a picnic'], ['Barely a holiday', 'Major holiday'], ['Bad superpower to have at school', 'Great superpower to have at school'], ['Sounds awful', 'Sounds lovely'],
   ['Easy to draw', 'Hard to draw'], ['Would never eat for breakfast', 'Perfect breakfast'], ['Not scary', 'Terrifying'], ['Bad thing to forget', 'Fine to forget'],
   ['Small animal', 'Big animal'], ['Cozy', 'Not cozy at all'],
