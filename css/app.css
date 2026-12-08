@@ -4445,6 +4445,7 @@ body.onstage[data-game=doodle] .dbopt .dbslam{width:clamp(40px,calc(4*var(--vw,1
 .llcell.dupe i,.llcell.letter i{background:#FF5A4E;color:#fff}
 .llcell.veto i{background:#FFF4E0}
 .llcell.blank{opacity:.35}
+.llcell.ok span,.llcell.letter span,.llcell.dupe span,.llcell.veto span{margin-right:.9em}   /* a long answer stops short of the corner badge */
 .lltot{align-self:center;font-weight:900;color:#2ED3B7;animation:llin .4s both}
 @keyframes llin{from{opacity:0;transform:translateY(10px) scale(.92)}}
 .clock.inline{display:inline-block;font-size:1em;margin:0 .3em}
