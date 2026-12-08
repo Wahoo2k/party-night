@@ -11,8 +11,8 @@ assert.equal(momentOf('caption', 'C', { phase: 'result', settled: true, pic: 'ca
 assert.equal(momentOf('sketch', 'S', { phase: 'reveal', last: false, entries: [{ kind: 'text', text: 'a cat' }] }), null);
 const sk = momentOf('sketch', 'S', { phase: 'reveal', last: true, entries: [{ kind: 'text', text: 'a cat', name: 'A' }, { kind: 'draw', strokes: [{ c: 1, w: 1, p: [1, 2, 3, 4] }], name: 'B' }] });
 assert.equal(sk.steps.length, 2); assert.ok(sk.steps[1].draw); assert.ok(sk.title.includes('a cat'));
-const aw = momentOf('fib', 'Fact or Fib', { phase: 'over' }, { awards: [['Most robbed', 'A', 'lost 300']] });
+const aw = momentOf('fib', 'Real or Rubbish', { phase: 'over' }, { awards: [['Most robbed', 'A', 'lost 300']] });
 assert.equal(aw.kind, 'list'); assert.deepEqual(aw.who, ['A']);
-assert.equal(momentOf('fib', 'Fact or Fib', { phase: 'over' }, { awards: [] }), null);
+assert.equal(momentOf('fib', 'Real or Rubbish', { phase: 'over' }, { awards: [] }), null);
 assert.equal(momentOf('funny', 'F', null), null);
 console.log('ok moments');

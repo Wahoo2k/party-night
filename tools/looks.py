@@ -6,8 +6,8 @@ import colorsys, re, sys
 from PIL import Image
 GAMES = 'funny ducks quick potato bluff trivia sketch faker fib bowl doodle crowd charades clash sound shade whosaid spin bracket rebus pindrop'.split()
 # 5 Dec (Tom: "per game looks"): the later packs too, so no two games in one pack share a color. Left out on purpose:
-# the felt card tables (Blackjack, Hearts, Go Fish, Liar's Deck) and Werewolf/Quick Night, which have looks of their own.
-LATER = 'imposter agents straight truths survive ladder deepcut caption taboo mystery lineup memory copycat hunt freeze shake dash meld oneword crew letters grid wordhunt cases gold auction estimate missions bomb meter split story dares topspot clock haunted bingo rps trapdoor tower debate describe monster control'.split()
+# the felt card tables (Blackjack, Hearts, Go Fish, Face Down) and Werewolf/Quick Night, which have looks of their own.
+LATER = 'imposter agents straight truths survive ladder deepcut caption dontsay mystery lineup memory copycat hunt freeze shake dash meld oneword crew letters grid wordhunt cases gold auction estimate missions bomb meter split story dares topspot clock haunted bingo rps trapdoor tower debate describe monster control'.split()
 GAMES += LATER
 # Hand-picked so no two launch games share a color: (main hue, headline hue) in degrees. A game not listed here
 # takes both from its cover painting (most covers are warm, so the picked ones are spread around the wheel).
@@ -16,7 +16,7 @@ FIX = {'clash': (0, 48), 'whosaid': (15, 175), 'potato': (30, 190), 'charades': 
        'shade': (260, 320), 'spin': (275, 45), 'doodle': (290, 165), 'bracket': (305, 40), 'quick': (320, 50), 'funny': (335, 52), 'bluff': (350, 42),
        # later packs: spread round the wheel inside each pack
        'imposter': (0, 215), 'agents': (72, 287), 'straight': (144, 359), 'truths': (216, 71), 'survive': (288, 143), 'ladder': (17, 232), 'deepcut': (77, 292),
-       'caption': (137, 352), 'taboo': (197, 52), 'mystery': (257, 112), 'lineup': (317, 172), 'memory': (34, 249), 'copycat': (94, 309), 'hunt': (154, 9),
+       'caption': (137, 352), 'dontsay': (197, 52), 'mystery': (257, 112), 'lineup': (317, 172), 'memory': (34, 249), 'copycat': (94, 309), 'hunt': (154, 9),
        'freeze': (214, 69), 'shake': (274, 129), 'dash': (334, 189), 'meld': (51, 266), 'oneword': (111, 326), 'crew': (171, 26), 'letters': (231, 86),
        'grid': (291, 146), 'wordhunt': (351, 206), 'cases': (68, 283), 'gold': (128, 343), 'auction': (188, 43), 'estimate': (248, 103), 'missions': (308, 163),
        'bomb': (8, 223), 'meter': (85, 300), 'split': (145, 0), 'story': (205, 60), 'dares': (265, 120), 'topspot': (325, 180), 'clock': (25, 240),

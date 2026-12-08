@@ -1,4 +1,4 @@
-// Don't Say It: two teams. The clue-giver describes the word on their phone without saying any of the
+// Slip of the Tongue: two teams. The clue-giver describes the word on their phone without saying any of the
 // forbidden words; their team shouts guesses. The other team watches the card and can buzz a slip.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
@@ -6,9 +6,9 @@ import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callRes
 import { line, nth } from './say.js';
 
 export const meta = {
-  id: 'taboo',
+  id: 'dontsay',
   teams: true,   // players choose their side on the join screen
-  name: "Don't Say It",
+  name: "Slip of the Tongue",
   min: 4,
   max: 16,
   blurb: 'Describe the word without saying the forbidden ones.',
@@ -198,7 +198,7 @@ export const CARDS = [
 export const TEAMS = ['Team Sun', 'Team Moon'];
 const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did
 const TURNS_PER_TEAM = 3;
-export const REV = '2026-12-05-ban';
+export const REV = '2026-12-08-dontsay';
 export const TIMES = { ready: 20000, turn: 60000, turnEnd: 7000 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -217,7 +217,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   else if (sameCrowd) players.forEach(p => (teamOf[p.pid] = prev.teamOf[p.pid]));
   else shuffle(players.map(p => p.pid), rnd).forEach((pid, i) => (teamOf[pid] = i % 2));
   return {
-    game: 'taboo',
+    game: 'dontsay',
     teamNames: Array.isArray(opts?.teamNames) && opts.teamNames.length === 2 ? opts.teamNames.map((n, i) => String(n || TEAMS[i]).slice(0, 18)) : null, perTeam: opts.short ? 2 : TURNS_PER_TEAM,
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     teamOf, teamScore: [0, 0],
@@ -243,7 +243,7 @@ function draw(s, rnd) {
 
 function mark(s, result, rnd, by) {
   s.log.push({ word: CARDS[s.card][0], result, by });
-  s.teamScore[playing(s)] += result === 'got' ? 1 : result === 'taboo' ? -1 : 0;
+  s.teamScore[playing(s)] += result === 'got' ? 1 : result === 'bust' ? -1 : 0;
   event(s, result);
   draw(s, rnd);
 }
@@ -272,8 +272,8 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!P(s, pid) || !a) return s;
   if (s.phase === 'ready' && a.type === 'start' && pid === giver(s)) { s.turnBan = s.ban?.word || null; s.phase = 'turn'; s.deadline = now + TIMES.turn; s.log = []; draw(s, rnd); event(s, 'start'); }
   else if (s.phase === 'ready' && a.type === 'ban' && s.teamOf[pid] !== playing(s) && !s.ban) { const w = cleanBan(a.text); if (w) s.ban = { word: w, by: pid }; }
-  else if (s.phase === 'turn' && pid === giver(s) && ['got', 'skip', 'taboo'].includes(a.type)) mark(s, a.type, rnd, pid);
-  else if (s.phase === 'turn' && a.type === 'buzz' && s.teamOf[pid] !== playing(s) && a.card === s.card) mark(s, 'taboo', rnd, pid);
+  else if (s.phase === 'turn' && pid === giver(s) && ['got', 'skip', 'bust'].includes(a.type)) mark(s, a.type, rnd, pid);
+  else if (s.phase === 'turn' && a.type === 'buzz' && s.teamOf[pid] !== playing(s) && a.card === s.card) mark(s, 'bust', rnd, pid);
   else if (s.phase === 'ready' && a.type === 'call' && s.teamOf[pid] !== playing(s)) (s.calls ||= {})[pid] = !!a.over;
   else if (s.phase === 'turn' && a.type === 'guess' && s.teamOf[pid] === playing(s) && pid !== giver(s) && s.card !== null) {
     const ok = typedMatch(a.text, CARDS[s.card][0]);
@@ -287,7 +287,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a === 'overturn') {
     // The room disagrees with a buzz: take it back and return the point.
     const log = s.phase === 'turn' ? s.log : s.lastTurn?.log, team = s.phase === 'turn' ? playing(s) : s.lastTurn?.team;
-    const e = log && [...log].reverse().find(l => l.result === 'taboo');
+    const e = log && [...log].reverse().find(l => l.result === 'bust');
     if (e && team !== undefined) { e.result = 'overturned'; s.teamScore[team] += 1; s.eventId++; s.lastEvent = 'overturn'; }
     return s;
   }
@@ -305,9 +305,9 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 
 const BUST = ['You said it!', 'Oops!', 'Ouch.', 'That is a banned word!', 'Stamped!', 'Busted!', 'You said the word!', 'That one is off limits.'];
 export function narration(s) {
-  if (s.phase === 'ready') return `${s.turn === 0 ? "Welcome to Don't Say It! " : ''}${T(s)[playing(s)]}, you're up. ${nameOf(s, giver(s))}, you're giving clues.${s.turn < 2 ? ' Press start on your phone when your team is ready.' : ''}`;   // the start button is on the phone; said for each team's first turn only
+  if (s.phase === 'ready') return `${s.turn === 0 ? "Welcome to Slip of the Tongue! " : ''}${T(s)[playing(s)]}, you're up. ${nameOf(s, giver(s))}, you're giving clues.${s.turn < 2 ? ' Press start on your phone when your team is ready.' : ''}`;   // the start button is on the phone; said for each team's first turn only
   if (s.phase === 'turnEnd') return `${line('time')} ${T(s)[s.lastTurn.team]} got ${s.lastTurn.log.filter(l => l.result === 'got').length}.`;
-  if (s.phase === 'over') return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Don't Say It!`;
+  if (s.phase === 'over') return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${T(s)[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins Slip of the Tongue!`;
   return '';
 }
 
@@ -322,7 +322,7 @@ export function cue(s) {
 export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'got') return { id: s.eventId, sound: 'safe', say: '' };
-  if (s.lastEvent === 'taboo') return { id: s.eventId, sound: 'stamp', react: 'groan', say: nth(BUST, s.eventId) };   // no buzzer (5 Dec)
+  if (s.lastEvent === 'bust') return { id: s.eventId, sound: 'stamp', react: 'groan', say: nth(BUST, s.eventId) };   // no buzzer (5 Dec)
   if (s.lastEvent === 'skip') return { id: s.eventId, sound: 'tick', say: '' };
   return null;
 }
@@ -331,7 +331,7 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'ready' && v.canBan && rnd() < 0.3) return { type: 'ban', text: ['thing', 'like', 'stuff', 'big', 'eat'][Math.floor(rnd() * 5)] };
   if (v.phase === 'ready' && v.callLine && v.myCall === null) return { type: 'call', over: rnd() < 0.5 };
   if (v.phase === 'ready' && v.isGiver) return { type: 'start' };
-  if (v.phase === 'turn' && v.isGiver) { const r = rnd(); return { type: r < 0.65 ? 'got' : r < 0.9 ? 'skip' : 'taboo' }; }
+  if (v.phase === 'turn' && v.isGiver) { const r = rnd(); return { type: r < 0.65 ? 'got' : r < 0.9 ? 'skip' : 'bust' }; }
   return null;
 }
 
@@ -346,7 +346,7 @@ export function tvView(s, now = Date.now()) {
     lastGot: s.phase === 'turn' ? (l => (l && l.result === 'got' ? { word: l.word, n: s.log.length } : null))(s.log[s.log.length - 1]) : null,   // shown big when guessed (3 Dec)
   };
   if (s.phase === 'turnEnd' || s.phase === 'over') v.lastTurn = s.lastTurn ? { ...s.lastTurn, log: s.lastTurn.log.map(l => ({ word: l.word, result: l.result })) } : null;
-  v.canOverturn = !!(s.phase === 'turn' ? s.log : s.lastTurn?.log)?.some(l => l.result === 'taboo') && ['turn', 'turnEnd'].includes(s.phase);
+  v.canOverturn = !!(s.phase === 'turn' ? s.log : s.lastTurn?.log)?.some(l => l.result === 'bust') && ['turn', 'turnEnd'].includes(s.phase);
   return v;
 }
 
@@ -372,8 +372,8 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p>`;
   if (v.phase === 'ready') h += `<h2><span class="tc${v.playing}">${esc(v.teams[v.playing].name)}</span> is up</h2><p class="say"><b>${esc(v.giver)}</b> gives clues. Their team guesses out loud. The other team watches the card on their phones and buzzes any forbidden word.</p><p class="say center">📣 ${esc(v.teams[1 - v.playing].name)}: call Over or Under ${Math.floor(v.callLine)}½ on your phones${v.callsIn ? ` (${v.callsIn} in)` : ''}</p><p class="muted">Waiting for ${esc(v.giver)} to press Start…</p><button class="btn ghost" data-host="next">Start now</button>`;
   if ((v.phase === 'ready' || v.phase === 'turn') && v.ban) h += `<p class="say center banline">🚫 ${esc(v.teams[1 - v.playing].name)} banned <b>${esc(v.ban)}</b> for this turn</p>`;
-  if (v.phase === 'turn') h += `<h2>${esc(v.giver)} is describing…</h2><div class="tabooclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>Got it!</small><b>${esc(v.lastGot.word)}</b></div>` : ''}<p class="say center">Got so far: <b class="win">${v.got}</b></p><p class="muted center">Shout your guesses out loud. No pointing, no "sounds like," no forbidden words.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
-  if (v.phase === 'turnEnd') h += `<h2><span class="tc${v.lastTurn.team}">${esc(v.teams[v.lastTurn.team].name)}</span> got ${v.lastTurn.log.filter(l => l.result === 'got').length}</h2><div class="history">${v.lastTurn.log.map(l => `<span class="${l.result === 'got' ? 'win' : l.result === 'taboo' ? 'lose' : 'muted'}">${esc(l.word)}${l.result === 'taboo' ? ' ✕' : l.result === 'skip' ? ' (skip)' : ' ✓'}</span>`).join('') || '<span>No words this turn</span>'}</div>${callResultHtml(v.lastTurn.call, v.teams[1 - v.lastTurn.team].name)}<button class="btn" data-host="next">Next team</button>`;
+  if (v.phase === 'turn') h += `<h2>${esc(v.giver)} is describing…</h2><div class="ringclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>Got it!</small><b>${esc(v.lastGot.word)}</b></div>` : ''}<p class="say center">Got so far: <b class="win">${v.got}</b></p><p class="muted center">Shout your guesses out loud. No pointing, no "sounds like," no forbidden words.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
+  if (v.phase === 'turnEnd') h += `<h2><span class="tc${v.lastTurn.team}">${esc(v.teams[v.lastTurn.team].name)}</span> got ${v.lastTurn.log.filter(l => l.result === 'got').length}</h2><div class="history">${v.lastTurn.log.map(l => `<span class="${l.result === 'got' ? 'win' : l.result === 'bust' ? 'lose' : 'muted'}">${esc(l.word)}${l.result === 'bust' ? ' ✕' : l.result === 'skip' ? ' (skip)' : ' ✓'}</span>`).join('') || '<span>No words this turn</span>'}</div>${callResultHtml(v.lastTurn.call, v.teams[1 - v.lastTurn.team].name)}<button class="btn" data-host="next">Next team</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   if (v.canOverturn) h += '<button class="btn ghost" data-host="overturn">Overturn the last buzz</button>';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
@@ -399,6 +399,6 @@ export function renderPhone(v, el, send) {
   const bf = el.querySelector('#banf'); if (bf) bf.onsubmit = e => { e.preventDefault(); const w = cleanBan(bf.querySelector('input').value); if (w) { bf.querySelector('button').disabled = true; send({ type: 'ban', text: w }); } };
   el.querySelector('[data-got]')?.addEventListener('click', () => { try { navigator.vibrate?.(30); } catch {} send({ type: 'got' }); });
   el.querySelector('[data-skip]')?.addEventListener('click', () => send({ type: 'skip' }));
-  el.querySelector('[data-oops]')?.addEventListener('click', () => send({ type: 'taboo' }));
+  el.querySelector('[data-oops]')?.addEventListener('click', () => send({ type: 'bust' }));
   el.querySelector('[data-buzz]')?.addEventListener('pointerdown', e => { e.preventDefault(); try { navigator.vibrate?.(80); } catch {} send({ type: 'buzz', card: v.cardId }); });
 }

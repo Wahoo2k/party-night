@@ -1,5 +1,5 @@
 // node tools/worldmap2.mjs <dir> js/games/worldmap.js
-// Builds the Pin Drop map from Natural Earth 1:10m data (public domain): coastlines with small islands kept
+// Builds the Map Dart map from Natural Earth 1:10m data (public domain): coastlines with small islands kept
 // (Hawaii, the Caribbean, the Canaries), country borders, state lines, lakes and the big rivers.
 // <dir> holds node_modules/world-atlas (countries-10m.json) and these files from
 // github.com/nvkelso/natural-earth-vector/geojson: ne_10m_land, ne_10m_minor_islands, ne_10m_lakes,
@@ -46,5 +46,5 @@ const WANT = new Set(['United States of America', 'Canada', 'Australia', 'Brazil
 const STATES = read('ne_50m_admin_1_states_provinces_lines').filter(f => WANT.has(f.properties.ADM0_NAME)).map(f => lines(f.geometry).map(c => line(c, 0.06)).join('')).join('');
 const LAKES = read('ne_10m_lakes').filter(f => f.properties.scalerank <= 3).map(f => polys(f.geometry).map(p => ring(p[0], 0.02)).join('')).join('');
 const RIVERS = read('ne_10m_rivers_lake_centerlines').filter(f => f.properties.scalerank <= 3 && f.properties.featurecla === 'River').map(f => lines(f.geometry).map(c => line(c, 0.1)).join('')).join('');
-const src = `// World map for Pin Drop: coasts, borders, state lines, lakes and big rivers as SVG paths on a 1000 x 500\n// latitude/longitude grid (x = (lon + 180) / 360 * 1000, y = (90 - lat) / 180 * 500). Made by tools/worldmap2.mjs\n// from Natural Earth 1:10m data (public domain). Do not edit by hand.\nexport const MAP_W = ${W}, MAP_H = ${H};\nexport const LAND = '${LAND}';\nexport const BORDERS = '${BORDERS}';\nexport const STATES = '${STATES}';\nexport const LAKES = '${LAKES}';\nexport const RIVERS = '${RIVERS}';\n`;
+const src = `// World map for Map Dart: coasts, borders, state lines, lakes and big rivers as SVG paths on a 1000 x 500\n// latitude/longitude grid (x = (lon + 180) / 360 * 1000, y = (90 - lat) / 180 * 500). Made by tools/worldmap2.mjs\n// from Natural Earth 1:10m data (public domain). Do not edit by hand.\nexport const MAP_W = ${W}, MAP_H = ${H};\nexport const LAND = '${LAND}';\nexport const BORDERS = '${BORDERS}';\nexport const STATES = '${STATES}';\nexport const LAKES = '${LAKES}';\nexport const RIVERS = '${RIVERS}';\n`;
 fs.writeFileSync(out, src); console.log({ land: LAND.length, borders: BORDERS.length, states: STATES.length, lakes: LAKES.length, rivers: RIVERS.length, file: src.length });

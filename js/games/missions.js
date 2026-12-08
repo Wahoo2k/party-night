@@ -1,4 +1,4 @@
-// Inside Job (was Missions; the id is still `missions`): a hidden-traitor game. A few players are secretly traitors who know each other.
+// Crooked Crew (was Missions; the id is still `missions`): a hidden-traitor game. A few players are secretly traitors who know each other.
 // Each round a leader picks a team, everyone votes on it, and the team secretly plays Success or Fail.
 // Three successful missions win it for the crew; three failed missions win it for the traitors.
 import { revealCard } from '../reveal.js';
@@ -6,7 +6,7 @@ import { esc } from '../ui.js';
 
 export const meta = {
   walk: [
-    { text: 'Here is how Inside Job works. It takes one minute.' },
+    { text: 'Here is how Crooked Crew works. It takes one minute.' },
     { phase: 'roles', text: 'Your phone shows your side. Most of you are loyal crew. A few are secret traitors, and the traitors know each other.' },
     { phase: 'pick', text: 'Each job has a leader. The leader picks who goes on the team.' },
     { phase: 'vote', text: 'Everyone votes to approve the team or turn it down. Turn down five teams in a row and the traitors win.' },
@@ -14,7 +14,7 @@ export const meta = {
     { phase: 'result', text: 'Three successful jobs and the crew wins. Three failed jobs and the traitors win. Trust nobody.' },
   ],
   id: 'missions',
-  name: 'Inside Job',
+  name: 'Crooked Crew',
   min: 5,
   max: 10,
   blurb: 'Pick a team, run the mission. A traitor might fail it.',
@@ -103,7 +103,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
 export function narration(s) {
-  if (s.phase === 'roles') return `Welcome to Inside Job. ${s.traitors.length} of you are secret traitors. Check your phone to see which side you're on.`;
+  if (s.phase === 'roles') return `Welcome to Crooked Crew. ${s.traitors.length} of you are secret traitors. Check your phone to see which side you're on.`;
   if (s.phase === 'pick') return `Mission ${s.m + 1}. The leader picks a team of ${s.sizes[s.m]}. ${nameOf(s, leader(s))} is the leader.`;
   if (s.phase === 'vote') return 'Everyone, vote on this team.';
   if (s.phase === 'voteShow') return s.lastVote.approved ? 'The team is approved. Off you go!' : `The team is turned down.${s.rejects >= 3 ? ` That's ${s.rejects} in a row. Careful, five and the traitors win!` : ''}`;
@@ -113,7 +113,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'roles') return { sound: 'join', wait: 700, title: 'Inside Job', sub: 'Check your secret role', tone: 'night' };
+  if (s.phase === 'roles') return { sound: 'join', wait: 700, title: 'Crooked Crew', sub: 'Check your secret role', tone: 'night' };
   if (s.phase === 'pick') return { sound: 'join', wait: 500, title: `Mission ${s.m + 1}`, sub: `${nameOf(s, leader(s))} leads` };
   if (s.phase === 'vote') return { sound: 'vote', wait: 300 };
   if (s.phase === 'voteShow') return { sound: s.lastVote.approved ? 'safe' : 'lose', wait: 500 };

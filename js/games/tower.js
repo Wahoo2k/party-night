@@ -1,4 +1,4 @@
-// Ten Tower (5 Dec): a ranked list of ten. Everyone
+// Top of the List (5 Dec): a ranked list of ten. Everyone
 // types answers at the same time. Each right answer lights its floor of the tower (the answer itself stays hidden until
 // the end, so nobody can copy). Three wrong guesses and you're out for that list. Then the tower is revealed from the
 // tenth floor up: lower floors pay more, and an answer only you found pays double.
@@ -10,12 +10,12 @@ import { line, winnerLine } from './say.js';
 
 export const meta = {
   id: 'tower',
-  name: 'Ten Tower',
+  name: 'Top of the List',
   min: 1,
   max: 16,
   blurb: 'Name the top ten. The rarer the answer, the bigger the points.',
   walk: [
-    { text: 'Ten Tower. Every round is a top-ten list, like the ten biggest moons in the solar system.' },
+    { text: 'Top of the List. Every round is a top-ten list, like the ten biggest moons in the solar system.' },
     { phase: 'type', text: 'Type as many answers as you can on your phone, all at the same time. A right one lights its floor of the tower. Three wrong guesses and you are out for that list.' },
     { phase: 'reveal', text: 'Then the tower lights up from the tenth floor. Lower floors pay more, and an answer only you found pays double.' },
   ],
@@ -104,15 +104,15 @@ const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.len
 // The floor being lit at this step (step 1 lights floor 10, the last).
 const litFloor = s => 10 - s.step;
 export function narration(s) {
-  if (s.phase === 'type') return s.i === 0 ? `Welcome to Ten Tower! ${L(s).title}. Type every one you can think of. Three wrong guesses and you're out. Go!`
+  if (s.phase === 'type') return s.i === 0 ? `Welcome to Top of the List! ${L(s).title}. Type every one you can think of. Three wrong guesses and you're out. Go!`
     : last(s) ? `Final list, double points. ${L(s).title}. ${line('go')}` : `Next list. ${L(s).title}. ${line('go')}`;
   if (s.phase === 'reveal' && s.step === 0) return pick(['Let\'s light up the tower, from the bottom.', 'Pens down. Here comes the tower.', 'Time to see who climbed highest.'], s.i);
   if (s.phase === 'result') { const all = s.players.reduce((a, p) => a + (s.found[p.pid] || []).length, 0); return all === 0 ? line('wrong') : pick(['There\'s your tower.', 'Not bad, team.', 'Some impressive climbing.'], s.i); }
-  if (s.phase === 'over') return 'That\'s Ten Tower. Top marks, all round.';
+  if (s.phase === 'over') return 'That\'s Top of the List. Top marks, all round.';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'type') return s.i === 0 ? { sound: 'fanfare', wait: 1400, title: 'Ten Tower', sub: L(s).title } : { sound: last(s) ? 'drumroll' : 'join', wait: 900, title: last(s) ? 'Final list' : `List ${s.i + 1}`, sub: L(s).title };
+  if (s.phase === 'type') return s.i === 0 ? { sound: 'fanfare', wait: 1400, title: 'Top of the List', sub: L(s).title } : { sound: last(s) ? 'drumroll' : 'join', wait: 900, title: last(s) ? 'Final list' : `List ${s.i + 1}`, sub: L(s).title };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 400 };
   if (s.phase === 'result') return { sound: 'safe', wait: 200 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };

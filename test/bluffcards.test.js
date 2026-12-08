@@ -1,4 +1,4 @@
-// Liar's Deck, everyone at once (5 Dec): every card accounted for, whole games by bots, the rules of a call.
+// Face Down, everyone at once (5 Dec): every card accounted for, whole games by bots, the rules of a call.
 import * as G from '../js/games/bluffcards.js';
 import assert from 'node:assert';
 const total = s => s.stock.length + s.discard.length + Object.values(s.table).reduce((a, c) => a + c.length, 0) + Object.values(s.hands).reduce((a, h) => a + h.length, 0);

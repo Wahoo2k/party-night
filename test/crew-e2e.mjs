@@ -1,4 +1,4 @@
-// Clue Crew (it holds the old One Word game since 5 Dec) with real phones: two clue-givers type the same clue (both vanish), a third gets through, the guesser gets it right.
+// Hint Squad (it holds the old One Word game since 5 Dec) with real phones: two clue-givers type the same clue (both vanish), a third gets through, the guesser gets it right.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything } from './_setup.mjs';
 const base = (process.env.BASE || 'http://localhost:8765/'), errs = [], out = process.argv[2];

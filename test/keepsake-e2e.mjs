@@ -16,7 +16,7 @@ for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
 if (await me.locator('#keepsake').count()) errors.push('keepsake offered before any game was played');
 // Give the room a night's worth of results, as if three games had been played, and reload the TV.
 await tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); const [a, b2, c, d] = h.players.map(p => p.name);
-  h.tally = { games: [{ game: 'Fill in the Funny', winners: [a] }, { game: 'GOAT Toss', winners: [b2] }, { game: "Don't Say It", winners: [a, c] }], by: { [a]: { wins: 2, podiums: 3, games: 3, last: 0, pts: 8 }, [b2]: { wins: 1, podiums: 2, games: 3, last: 0, pts: 5 }, [c]: { wins: 1, podiums: 1, games: 3, last: 1, pts: 4 }, [d]: { wins: 0, podiums: 1, games: 3, last: 2, pts: 1 } } };
+  h.tally = { games: [{ game: 'Fill in the Funny', winners: [a] }, { game: 'GOAT Toss', winners: [b2] }, { game: "Slip of the Tongue", winners: [a, c] }], by: { [a]: { wins: 2, podiums: 3, games: 3, last: 0, pts: 8 }, [b2]: { wins: 1, podiums: 2, games: 3, last: 0, pts: 5 }, [c]: { wins: 1, podiums: 1, games: 3, last: 1, pts: 4 }, [d]: { wins: 0, podiums: 1, games: 3, last: 2, pts: 1 } } };
   localStorage.setItem('pg-host', JSON.stringify(h)); });
 await tv.reload(); await tv.waitForSelector('.code');
 await me.waitForSelector('#keepsake', { timeout: 15000 });

@@ -1,4 +1,4 @@
-// Word Storm: a 4x4 (or 5x5) grid of letters on the TV and on every phone. Trace words through touching letters (sideways,
+// Tile Trail: a 4x4 (or 5x5) grid of letters on the TV and on every phone. Trace words through touching letters (sideways,
 // up and down, and diagonally), using each tile once per word. Longer words score more, and a word nobody else found
 // scores double. The word list (about 44,000 everyday words) is loaded only when this game starts.
 import { esc } from '../ui.js';
@@ -6,7 +6,7 @@ import { winnerLine, winnerSay } from './say.js';
 
 export const meta = {
   id: 'grid',
-  name: 'Word Storm',
+  name: 'Tile Trail',
   min: 1,
   max: 12,
   blurb: 'Find words in a grid of letters. Longer is better, and words nobody else spots count double.',
@@ -139,14 +139,14 @@ const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'ready') return s.n === 1 ? 'Welcome to Word Storm!' : say(['A new grid. Same rules.', 'Fresh letters.', 'One more storm.'], s.n);
+  if (s.phase === 'ready') return s.n === 1 ? 'Welcome to Tile Trail!' : say(['A new grid. Same rules.', 'Fresh letters.', 'One more storm.'], s.n);
   if (s.phase === 'play') return say(['Go!', 'Find them!', 'Start tracing!'], s.n);
   if (s.phase === 'result') return say(['Time!', 'Pencils down.', 'And stop.'], s.n);
   if (s.phase === 'over') return `${winnerSay(ranking(s))} And that is the game. Thanks for playing!`.trim();
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'ready') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Word Storm', sub: 'Find words in the grid' } : { sound: 'join', wait: 900, title: 'New Grid', sub: `Round ${s.n} of ${s.max}` };
+  if (s.phase === 'ready') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Tile Trail', sub: 'Find words in the grid' } : { sound: 'join', wait: 900, title: 'New Grid', sub: `Round ${s.n} of ${s.max}` };
   if (s.phase === 'play') return { sound: 'whoosh', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: 0 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };

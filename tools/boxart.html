@@ -42,7 +42,7 @@ const looks = {
   hunt: { c: ['#2a2f5a', '#0e1024', '#ffe8b833', '#ffffff44', '#ffd99a33'], svg: () => ['#ff5a4e', '#ffc83d', '#2ed3b7', '#4e8cff', '#b45aff', '#ff8a3d'].map((c, i) => `<rect x="${60 + i * 82}" y="${250 + (i % 2) * 40}" width="70" height="70" rx="12" fill="${c}" opacity="${i === 0 ? 1 : .45}"/>`).join('') +
      `<g transform="translate(115 260)"><circle r="92" fill="#ffffff12" stroke="#e8dccb" stroke-width="14"/><circle r="92" fill="none" stroke="#0006" stroke-width="3"/><path d="M64 64 L170 150" stroke="#2a1d12" stroke-width="30" stroke-linecap="round"/><path d="M64 64 L170 150" stroke="#6b4a26" stroke-width="20" stroke-linecap="round"/><ellipse cx="-30" cy="-34" rx="28" ry="14" fill="#fff3" transform="rotate(-35 -30 -34)"/></g>` },
   imposter: { c: ['#3a1416', '#140809', '#ffd2c433', '#ffe0d455', '#ff5a4e33'], svg: () => [70, 185, 300, 415, 530].map((x, i) => figure(x, i === 3)).join('') },
-  taboo: { c: ['#3a2a14', '#141008', '#ffe8b833', '#ffefc455', '#ffd99a33'], svg: () => `<g transform="translate(300 200)">
+  dontsay: { c: ['#3a2a14', '#141008', '#ffe8b833', '#ffefc455', '#ffd99a33'], svg: () => `<g transform="translate(300 200)">
      <path d="M-220 -110 h440 a40 40 0 0 1 40 40 v150 a40 40 0 0 1 -40 40 h-300 l-70 60 l10 -60 h-80 a40 40 0 0 1 -40 -40 v-150 a40 40 0 0 1 40 -40z" fill="#f6efe2"/>
      <text x="0" y="28" font-size="70" text-anchor="middle" fill="#16131c">#@%!</text>
      <circle cx="0" cy="5" r="118" fill="none" stroke="#e0261b" stroke-width="22"/><path d="M-84 -78 L84 88" stroke="#e0261b" stroke-width="22" stroke-linecap="round"/></g>` },

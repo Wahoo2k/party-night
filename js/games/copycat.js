@@ -1,11 +1,11 @@
-// Copy Cat: the TV lights up a pattern of pictures and sounds. Everyone copies it on their phone.
+// Pattern Parrot: the TV lights up a pattern of pictures and sounds. Everyone copies it on their phone.
 // Each round the pattern gets one longer. Three hearts each. No reading needed.
 import { esc, resultBeat } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 
 export const meta = {
   id: 'copycat',
-  name: 'Copy Cat',
+  name: 'Pattern Parrot',
   min: 1,
   max: 20,
   blurb: 'Watch the pattern, then copy it. It grows every round!',
@@ -73,14 +73,14 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.best[p.pid], hearts: s.hearts[p.pid] })).sort((a, b) => b.score - a.score || b.hearts - a.hearts);
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every time
 export function narration(s) {
-  if (s.phase === 'show') return s.r === 1 ? 'Welcome to Copy Cat! Watch the TV and listen. Then copy the pattern on your phone!' : rot(['Watch carefully!', 'One longer. Watch!', 'Here it comes again, plus one.', 'Eyes on the TV!', 'It keeps growing. Watch closely.'], s.r);
+  if (s.phase === 'show') return s.r === 1 ? 'Welcome to Pattern Parrot! Watch the TV and listen. Then copy the pattern on your phone!' : rot(['Watch carefully!', 'One longer. Watch!', 'Here it comes again, plus one.', 'Eyes on the TV!', 'It keeps growing. Watch closely.'], s.r);
   if (s.phase === 'input') return rot(['Your turn! Copy the pattern.', 'Now you. Copy it!', 'Go! Tap it back.', 'Your turn.'], s.r);
   if (s.phase === 'result') { const n = Object.keys(s.failed || {}).length; return !n ? rot(['Everybody got it!', 'A clean round. Nobody slipped!', 'All correct!'], s.r) : n >= s.players.length ? rot(['Oh no. Nobody got that one!', 'That one fooled everybody.'], s.r) : rot(['Not everyone made it.', 'A few slips that time.', 'Somebody lost a heart.'], s.r); }
   if (s.phase === 'over') return topNames(ranking(s)).length > 1 ? "That is the game! It's a tie!" : `That is the game! ${ranking(s)[0].name} has the best memory! ${ranking(s)[0].score} in a row!`;
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'show') return { sound: 'join', wait: 500, title: s.r === 1 ? 'Copy Cat' : `Round ${s.r}`, sub: '👀 Watch!' };
+  if (s.phase === 'show') return { sound: 'join', wait: 500, title: s.r === 1 ? 'Pattern Parrot' : `Round ${s.r}`, sub: '👀 Watch!' };
   if (s.phase === 'input') return { sound: 'vote', wait: 200 };
   if (s.phase === 'result') return { sound: Object.keys(s.failed).length ? 'lose' : 'win', wait: 300, fx: Object.keys(s.failed).length ? null : 'confetti', flash: Object.keys(s.failed).length ? 'buzz' : 'gold' };
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };

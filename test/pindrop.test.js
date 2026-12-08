@@ -1,4 +1,4 @@
-// Pin Drop rules: distances, points, and a full game played by bots.
+// Map Dart rules: distances, points, and a full game played by bots.
 import assert from 'node:assert';
 import * as G from '../js/games/pindrop.js';
 let fails = 0;

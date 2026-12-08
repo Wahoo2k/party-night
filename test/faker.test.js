@@ -1,4 +1,4 @@
-// Act Natural: points wait for the faker's last try (review 7 Dec: a chip that moved after a try gave the faker away),
+// Odd Hand Out: points wait for the faker's last try (review 7 Dec: a chip that moved after a try gave the faker away),
 // phones hear the result only after the TV's beats, and GO comes to the phones with the TV's GO.
 import * as G from '../js/games/faker.js';
 import assert from 'node:assert';

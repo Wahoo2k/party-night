@@ -1,4 +1,4 @@
-// Bomb Squad: a co-op game. The bomb is on the TV for everyone to see. The rules for which wire to cut
+// Snip Snip: a co-op game. The bomb is on the TV for everyone to see. The rules for which wire to cut
 // are split up across the phones, so you have to read them out loud and work it out together.
 // Only the cutter can cut. Three mistakes and it's over.
 import { esc } from '../ui.js';
@@ -6,14 +6,14 @@ import { deal } from './say.js';
 
 export const meta = {
   walk: [
-    { text: 'Here is how Bomb Squad works. It takes one minute.' },
+    { text: 'Here is how Snip Snip works. It takes one minute.' },
     { phase: 'brief', text: 'You are all on one team. The bomb is on the TV, and each phone holds a few pages of the manual.' },
     { phase: 'defuse', text: 'Read your rules out loud. The first rule that fits the bomb is the one to follow.' },
     { phase: 'defuse', text: 'Only the cutter can cut a wire, and the cutter changes with every bomb. So talk fast.' },
     { phase: 'result', text: 'Cut the right wire and you move on to a harder bomb. Three mistakes and it is all over.' },
   ],
   id: 'bomb',
-  name: 'Bomb Squad',
+  name: 'Snip Snip',
   min: 2,
   max: 8,
   blurb: 'Co-op: everyone holds part of the manual. Talk fast, cut the right wire.',
@@ -96,14 +96,14 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
 export function narration(s) {
-  if (s.phase === 'brief') return s.b === 0 ? `Bomb Squad! You are all one team. The bomb is on the TV. Each of your phones has some of the rules. Read them out loud. The first rule that applies is the one to follow. Only one of you can cut. ${nameOf(s, s.cutter)} has the cutters.` : `Bomb ${s.b + 1}. A new pair of hands on the cutters. ${nameOf(s, s.cutter)} has them.`;
+  if (s.phase === 'brief') return s.b === 0 ? `Snip Snip! You are all one team. The bomb is on the TV. Each of your phones has some of the rules. Read them out loud. The first rule that applies is the one to follow. Only one of you can cut. ${nameOf(s, s.cutter)} has the cutters.` : `Bomb ${s.b + 1}. A new pair of hands on the cutters. ${nameOf(s, s.cutter)} has them.`;
   if (s.phase === 'defuse') return s.b === 0 ? 'The timer is running. Talk it out!' : deal('bomb:go', ['The timer is running.', 'Talk it out!', 'Clock is running.', 'Go go go!', 'Good luck!', 'Make it count.', 'Steady hands.', 'Read fast.']);
   if (s.phase === 'result') return s.last.ok ? 'Defused! Nice work, team.' : s.last.why === 'time' ? 'Out of time! Boom.' : 'Wrong wire! Boom!';
   if (s.phase === 'over') return s.strikes >= STRIKES ? `Three strikes. ${s.defused >= 4 ? 'So close!' : `The squad defused ${s.defused === 1 ? '1 bomb' : s.defused + ' bombs'}.`}` : `All done! The squad defused ${s.defused} of ${BOMBS} bombs!`;   // 4 or 5 bombs then three strikes had no clip (8 Dec): the TV shows the count
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'brief') return { sound: 'join', wait: 600, title: s.b === 0 ? 'Bomb Squad' : `Bomb ${s.b + 1}`, sub: `${nameOf(s, s.cutter)} cuts` };
+  if (s.phase === 'brief') return { sound: 'join', wait: 600, title: s.b === 0 ? 'Snip Snip' : `Bomb ${s.b + 1}`, sub: `${nameOf(s, s.cutter)} cuts` };
   if (s.phase === 'defuse') return { sound: 'drumroll', wait: 300, ambient: 'buzz' };
   if (s.phase === 'result') return { sound: s.last.ok ? 'win' : 'death', wait: 300, title: s.last.ok ? 'Defused!' : 'BOOM!', tone: s.last.ok ? 'dawn' : 'blood', fx: s.last.ok ? 'confetti' : 'claws' };
   if (s.phase === 'over') return { sound: s.defused >= 4 ? 'win' : 'lose', wait: 1200, title: `${s.defused} / ${BOMBS} defused`, sub: s.defused >= 5 ? 'Elite squad!' : s.defused >= 3 ? 'Solid work' : 'Back to training…', tone: 'dawn', fx: s.defused >= 4 ? 'confetti' : null };

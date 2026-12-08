@@ -1,4 +1,4 @@
-// Caption This with three phones: the picture loads on the TV and the phones, captions are voted on, votes pay the writer.
+// Picture Punchline with three phones: the picture loads on the TV and the phones, captions are voted on, votes pay the writer.
 import { open } from './_open.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('caption');
 for (const [n, p] of Object.entries(phones)) { await p.waitForSelector('#cpt', { timeout: 30000 }); }

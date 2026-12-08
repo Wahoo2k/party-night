@@ -38,7 +38,7 @@ const bags = {}, lastSaid = {};
 // in the recording-list tool and the tests, which never load it) that is all of them.
 const recorded = pool => (rec.loaded && rec.have.size ? pool.filter(t => sentences(t, []).every(s => rec.have.has(clipId('host', s)))) : pool);
 // The next line of a pool, dealt without repeats. `key` names the pool (a shared moment, or a game's own, like
-// 'taboo:bust'). On the TV only wordings that have a recording are dealt, so a new line joins the deck the day it is
+// 'dontsay:bust'). On the TV only wordings that have a recording are dealt, so a new line joins the deck the day it is
 // recorded and never leaves the host silent; the recording-list tool (no manifest loaded) hears them all.
 export function deal(key, pool, rnd = Math.random) {
   if (!pool?.length) return '';

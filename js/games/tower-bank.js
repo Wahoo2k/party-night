@@ -1,4 +1,4 @@
-// Ten Tower lists. Each list is ten answers in rank order, top first: [shown, ...other accepted spellings].
+// Top of the List lists. Each list is ten answers in rank order, top first: [shown, ...other accepted spellings].
 // Only lists that don't change from year to year, or that are pinned to a dated source in the title.
 // Checked 5 Dec 2026 against a second source: states by area (US Census Bureau totals, via Britannica and WorldAtlas),
 // the ten largest cities and most populous states in the 2020 census (Census Bureau), the largest moons by mean

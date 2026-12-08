@@ -1,4 +1,4 @@
-// The hidden-role reveal card (1 Dec, from Imposter to Act Natural and Inside Job): a card with the secret role's
+// The hidden-role reveal card (1 Dec, from Category Crasher to Odd Hand Out and Crooked Crew): a card with the secret role's
 // drawing flips over to show who it was, then a stamp lands: CAUGHT, ESCAPED, STOLE IT…
 import { esc } from './ui.js';
 import { IMPOSTER_ART } from './games/imposter.js';
@@ -32,7 +32,7 @@ export function momentStage(q, front, back, stamp, good, quick = false) {
   return `<div class="ipstage ${quick ? 'quick' : ''}"><p class="ipq">${esc(q)}</p><div class="ipreveal big ${good ? 'caught' : 'escaped'}"><div class="ipcard"><div class="ipfront">${front}</div><div class="ipback">${back}</div></div>${stamp ? `<div class="ipstamp">${esc(stamp)}</div>` : ''}</div></div>`;
 }
 
-// Face-off slam (5 Dec, from looking at other TV party games): two characters slam in from each side, VS lands between
+// Head-to-head slam (5 Dec, from looking at other TV party games): two characters slam in from each side, VS lands between
 // them. Plays once, full screen, about three seconds (js/tv.js hoistStages), and never waits for a hold.
 export function versusStage(a, b, sub = '') {
   return `<div class="ipstage quick vsslam"><div class="vsrow"><div class="vsside l"><i class="vsface" data-face="${esc(a)}"></i><b>${esc(a)}</b></div><b class="vsx">VS</b><div class="vsside r"><i class="vsface" data-face="${esc(b)}"></i><b>${esc(b)}</b></div></div>${sub ? `<p class="ipq">${esc(sub)}</p>` : ''}</div>`;

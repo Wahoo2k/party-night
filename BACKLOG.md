@@ -3987,3 +3987,28 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
   5 players three times (card, story beat, podium, final results, next-game vote) and Inside Job at 5.
 - **Not checked:** a real TV or phone; Werewolf at 16; a twist-heavy round at 20 players on screen (the cap is by code
   only). The play-through's overlap check counts Werewolf's board under the end screen (which covers it); not real.
+
+## 8 Dec 2026 · Decisions batch, lane 2: renames
+- **New names** (distance from look-alikes, Tom's picks in the decisions batch): Tall Tales → Spin a Yarn, Act Natural →
+  Odd Hand Out, Copy Cat → Pattern Parrot, Word Storm → Tile Trail, Light It Up → Flicker Phrase, Mind Meld → Dial It
+  In, Don't Say It → Slip of the Tongue, Pin Drop → Map Dart, Liar's Deck → Face Down, Doodle Dash → Sketch Sprint, Clue
+  Crew → Hint Squad, Inside Job → Crooked Crew, Bomb Squad → Snip Snip, Mystery Manor → The Moon Diamond, Yes, No,
+  Maybe → Warmer Colder, Ten Tower → Top of the List, Caption This → Picture Punchline, Point Taken → Rope a Point, Fact
+  or Fib → Real or Rubbish, Color Hunt → Color Fetch, Memory Match → Match Mates, Trapdoor → Cold Feet, Imposter →
+  Category Crasher (the role is still "the imposter"). Show of Hands' Face-off round is now Head to Head; Top Spot's Deep
+  Cut round is now Long Shot (the Showtime game Deep Cut keeps its name). Crowd Pleaser keeps its name.
+- **Id:** `taboo` is now `dontsay` (file, tests, art, theme music, CSS, packs). Saved data on TVs and phones (host
+  settings, tried games, trophies, seen walkthrough) is moved to the new id on first load (js/ui.js). Inside the game
+  the "said a banned word" result is `bust`. REV bumped.
+- **Boxes:** the 24 renamed boxes are redrawn with the new lettering; new tags for Warmer Colder, Cold Feet and Hint
+  Squad. Drawn with macOS `sips` in place of PIL (not on this Mac), same sizes as before.
+- **Narration:** recorded lines that say an old name ("Welcome to Mind Meld…") no longer match the text, so they are
+  silent until the next recording (after the per-pack builds). audio/SCRIPT.md and record-list.csv are regenerated then.
+- **Attorney:** every new name still needs the attorney's clearance before launch.
+- **Checked:** all unit tests (87/87); e2e of Slip of the Tongue, teams, no-TV menu, Face Down, Spin a Yarn, Show of Hands, Top Spot, Map Dart, Tile
+  Trail, Hint Squad, Snip Snip, The Moon Diamond, Warmer Colder, Picture Punchline, Real or Rubbish, Category Crasher,
+  Dial It In, Sketch Sprint and Flicker Phrase (all pass); the Slip of the Tongue, Category Crasher, Top of
+  the List and Picture Punchline boxes by eye. fit-e2e fails on Spin a Yarn's reveal at 8 players (over by 40-250 px at
+  1366×625, 1280×720 and 1024×600, depending on the bots' tales); the pushed version before this change fails the same
+  way, so it is not from the renames. Lane 5 rebuilds that reveal and must fix it. **Not checked:** a real TV or phone; the saved-data move on a TV that
+  played Don't Say It (by code only).

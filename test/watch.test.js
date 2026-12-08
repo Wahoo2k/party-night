@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { typedMatch, settleCall, callLine } from '../js/games/watch.js';
 import * as B from '../js/games/bowl.js';
-import * as T from '../js/games/taboo.js';
+import * as T from '../js/games/dontsay.js';
 
 assert.ok(typedMatch('santa claus', 'Santa Claus'));
 assert.ok(typedMatch('Santa Clause', 'Santa Claus'));
@@ -30,7 +30,7 @@ assert.equal(settleCall({ a: true, b: false }, ['a', 'b'], 4, 2.5).call, null); 
   B.hostAct(s, 'next', t);   // end the turn: 1 got, they called Under 2½: right
   assert.equal(s.teamScore[1 - play], 1);
 }
-// Don't Say It: typed guess marks it got.
+// Slip of the Tongue: typed guess marks it got.
 {
   const ps = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }));
   const s = T.setup(ps, () => 0.2, null, { teams: { p0: 0, p1: 0, p2: 1, p3: 1 } });

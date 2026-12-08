@@ -41,7 +41,7 @@ function listenMark(wrap) {
   wrap.classList.add('listening');
   if (!wrap.querySelector('.listenbar')) wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host…<span class="lbmore"> you can play when he’s done.</span></p>');
   wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true));
-  // A game that fills its card a moment later (Pin Drop loads its map first) wipes the notice: put it back.
+  // A game that fills its card a moment later (Map Dart loads its map first) wipes the notice: put it back.
   if (!wrap._listenWatch) { wrap._listenWatch = new MutationObserver(() => { if (wrap.classList.contains('listening') && !wrap.querySelector('.listenbar')) listenMark(wrap); }); wrap._listenWatch.observe(wrap, { childList: true }); }
 }
 function joinForm(err = '', hosting = params.has('host') && !code) {
@@ -235,7 +235,7 @@ function render0(v) {
     return;
   }
   // A game can keep its screen as it is (Spin & Solve keeps the solver's typing box, so the keyboard stays up).
-  // (5 Dec: not across the end of "listen first". A kept screen stayed marked as listening, so Pin Drop's Lock button
+  // (5 Dec: not across the end of "listen first". A kept screen stayed marked as listening, so Map Dart's Lock button
   // and twists stayed hidden for the whole first question; and a patch that redraws the top put the notice back.)
   { const G0 = loaded(v.game), p0 = app.firstElementChild; if (G0?.patchPhone && p0?.classList.contains('panel') && p0.classList.contains('listening') === !!v._listen && G0.patchPhone(v, p0, send)) { if (v._listen) listenMark(p0); phoneClock(v); return; } }
   // Typing survives a redraw (2 Dec, Tom: someone played Double down and his half-typed answer was wiped): text in a
@@ -429,7 +429,7 @@ function polish(v, wrap, isNew) {
     if (!(go && !soft)) { const h = wrap.querySelector(':scope > h2'); if (h && /^\W*(watch|look at) the tv\W*$/i.test(h.textContent.replace(/\s+/g, ' ').trim())) h.remove(); }
     wrap.prepend(bar);
     // Nothing to tap: show where you stand and let you cheer, instead of an empty screen. A game turns the pad off for
-    // a screen with `_nocheer` in its phone view or `calm` from phoneHelp (Memory Match while memorising, 7 Dec).
+    // a screen with `_nocheer` in its phone view or `calm` from phoneHelp (Match Mates while memorising, 7 Dec).
     if (!go && !v._nocheer && !help?.calm) {
       const st = v._revealWait ? null : v._stand, nth = st && (['', '1st', '2nd', '3rd'][st.n] || st.n + 'th');   // a card still to turn on the TV: no standing yet (8 Dec: Going Once's said "3rd" under the winner card)
       wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} ${st.score === 1 ? 'pt' : 'pts'}</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div></div>`);
@@ -728,7 +728,7 @@ function fitReach() {
   // A screen that would run past the bottom gives way in steps, the same way in every game: closer spacing and a
   // smaller picture; then no standing and no "Aim at" row; then no cheer row at all. Only then does it scroll.
   for (const c of ['tight', 'tighter', 'tightest']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
-  // A map that grows also gives way (Pin Drop at 375×667 with a twist row scrolled 114 px; review 8 Dec).
+  // A map that grows also gives way (Map Dart at 375×667 with a twist row scrolled 114 px; review 8 Dec).
   const over0 = document.documentElement.scrollHeight - innerHeight;
   if (grow && over0 > 2) grow.style.height = Math.max(160, Math.floor(grow.getBoundingClientRect().height - over0 - 1)) + 'px';
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));

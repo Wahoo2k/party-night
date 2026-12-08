@@ -1,5 +1,5 @@
 // The US-content filter (Settings → Games → U.S. questions, 5 Dec): with opts.noUS, the quiz-bank games never ask a
-// question listed in US_ONLY, Trivia Board never deals a category with a U.S.-only clue, Ten Tower never a U.S. list.
+// question listed in US_ONLY, Trivia Board never deals a category with a U.S.-only clue, Top of the List never a U.S. list.
 import assert from 'node:assert';
 import { US_ONLY, LEVELS, EASY, MEDIUM, HARD } from '../js/games/ladder-bank.js';
 import * as ladder from '../js/games/ladder.js';
@@ -31,12 +31,12 @@ for (let t = 0; t < 20; t++) {
   assert.ok(!US_ONLY.has(s.q.q));
   s.deck.forEach(([lv, i]) => assert.ok(!US_ONLY.has([EASY, MEDIUM][lv][i][0])));
 }
-// Trapdoor: every question dealt.
+// Cold Feet: every question dealt.
 for (let t = 0; t < 40; t++) { const s = trapdoor.setup(ps, Math.random, null, { noUS: true, long: true }); s.qs.forEach(x => assert.ok(!US_ONLY.has(x.q), x.q)); }
 // Without the filter they can still come up (the filter really filters).
 let seen = 0; for (let t = 0; t < 60; t++) seen += trapdoor.setup(ps, Math.random, null, { long: true }).qs.filter(x => US_ONLY.has(x.q)).length;
 assert.ok(seen > 0, 'a U.S. question should turn up sometimes without the filter');
-// Trivia and Ten Tower already took noUS; check they still do.
+// Trivia and Top of the List already took noUS; check they still do.
 for (let t = 0; t < 10; t++) { const s = trivia.setup(ps, Math.random, null, { noUS: true }); assert.ok(JSON.stringify(s).length > 0); }
 for (let t = 0; t < 10; t++) { const s = tower.setup(ps, Math.random, null, { noUS: true }); s.lists.forEach(i => assert.ok(!LISTS[i].us)); }
 { const E = await import('../js/games/estimate.js'); for (let t = 0; t < 30; t++) { const s = E.setup(ps, Math.random, null, { noUS: true }); s.qs.forEach(i => assert.ok(!E.US_ONLY.has(E.QUESTIONS[i][0]))); } for (const q of E.US_ONLY) assert.ok(E.QUESTIONS.some(r => r[0] === q), 'estimate US_ONLY: ' + q); }

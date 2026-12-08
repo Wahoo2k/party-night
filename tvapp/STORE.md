@@ -76,7 +76,7 @@ images. No Google services are used, so nothing needs changing.
   • Drawing, bluffing, trivia, voting and quick-reaction games, most for 3 to 12 players
   • A host voice that keeps the night moving
   • Family-friendly choices, a kids setting, and settings for volume, less motion and no timers
-  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Fact or Fib, card
+  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Real or Rubbish, card
     classics, quick games and a Kids' corner
   • Works on Google TV and Android TV, and on phones and tablets as a second screen or a player's controller
 
@@ -86,7 +86,8 @@ images. No Google services are used, so nothing needs changing.
 
 Do not use other companies' game names in the listing or keywords.
 
-Updated 5 Dec 2026 for the merges and renames (Top Floor, Crack the Safe, Light It Up; Color Clash removed). The live
+Updated 5 Dec 2026 for the merges and renames (Top Floor, Crack the Safe, Light It Up; Color Clash removed), and on 8 Dec
+for more renames (Fact or Fib is now Real or Rubbish; Light It Up is now Flicker Phrase). The live
 Play listing still has the 30 Nov text (with "Hot Potato"): paste this draft at the next listing update, after 1.0.12 is
 approved. The four TV screenshots show the launcher before the 5 Dec "calmer launcher"; retake them then too.
 

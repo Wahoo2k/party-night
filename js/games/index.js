@@ -21,7 +21,7 @@ import * as ladder from './ladder.js';
 import * as cases from './cases.js';
 import * as funny from './funny.js';
 import * as letters from './letters.js';
-import * as taboo from './taboo.js';
+import * as dontsay from './dontsay.js';
 import * as agents from './agents.js';
 import * as sketch from './sketch.js';
 import * as meld from './meld.js';
@@ -74,7 +74,7 @@ import * as debate from './debate.js';
 import * as tower from './tower.js';
 import * as trapdoor from './trapdoor.js';
 
-export const GAMES = { deepcut, pindrop, topspot, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, taboo, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+export const GAMES = { deepcut, pindrop, topspot, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, dontsay, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
 
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {
@@ -84,7 +84,7 @@ for (const [id, G] of Object.entries(GAMES)) {
 
 // Lobby shelves. A game can sit on more than one.
 // The 24 games out front at launch. Everything else sits on the "More games" row at the bottom.
-export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'taboo', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
+export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'dontsay', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export { NO_TV } from './notv.js';
@@ -114,7 +114,7 @@ export const COMING_SOON = [
 export const FOR_TWO = ['ducks', 'trivia', 'spin', 'grid', 'pindrop', 'shade', 'rebus', 'fib', 'gofish', 'blackjack'];
 export const NIGHTS = [
   // Game Show Night (5 Dec): three short rounds picked from these at random, rising stakes, then the Big Final
-  // (Trapdoor with your bank as coins). The TV picks the actual games (js/tv.js startShow); these are for the card.
+  // (Cold Feet with your bank as coins). The TV picks the actual games (js/tv.js startShow); these are for the card.
   { id: 'show', name: 'Game Show Night', icon: '🎤', blurb: 'Three rounds, rising stakes, one big final', games: ['trivia', 'crowd', 'spin', 'trapdoor'] },
   // Night for Two (5 Dec): three head-to-head games, best of three; the TV keeps the games-won count (js/tv.js twoScore).
   { id: 'two', name: 'Night for Two', icon: '💞', blurb: 'Head to head, best of three', games: ['ducks', 'fib', 'trivia'] },

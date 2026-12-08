@@ -1,4 +1,4 @@
-// Ten Tower: loose matching, one floor per answer per player, strikes, double for a solo find, the reveal from the
+// Top of the List: loose matching, one floor per answer per player, strikes, double for a solo find, the reveal from the
 // tenth floor, and many bot games that always finish.
 import assert from 'node:assert';
 import * as G from '../js/games/tower.js';

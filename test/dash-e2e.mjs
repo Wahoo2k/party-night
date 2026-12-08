@@ -1,4 +1,4 @@
-// Doodle Dash with three phones: the artist draws and the lines reach the TV while drawing; a wrong, a close and a right guess.
+// Sketch Sprint with three phones: the artist draws and the lines reach the TV while drawing; a wrong, a close and a right guess.
 import { open } from './_open.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('dash');
 await until(() => state(s => s.phase === 'pick')); await tv.waitForTimeout(3500);

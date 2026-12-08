@@ -1,5 +1,5 @@
 // Top Spot: a popular-answers game where everybody plays at once. The TV starts a sentence ("The best pizza topping is…").
-// Three kinds of round: Top Spot (one guess: aim for the most popular answer), Deep Cut (one guess: find an answer
+// Three kinds of round: Top Spot (one guess: aim for the most popular answer), Long Shot (one guess: find an answer
 // that is on the board but that hardly anyone says) and Sweep (a race to find as many answers as you can).
 // The lists are our own best judgment of what most people would say, not a real poll.
 import { esc } from '../ui.js';
@@ -23,21 +23,21 @@ export const TIMES = { guess: 25000, after: 7000, sweep: 45000, sweepEnd: 9000 }
 const PLAN = ['top', 'deep', 'top', 'deep', 'sweep'], PLAN_SHORT = ['top', 'deep', 'sweep'];
 export const MODES = {
   top: { name: 'Top Spot', rule: 'One guess. Aim for the MOST popular answer.', hint: 'The more people who say it, the more it pays.' },
-  deep: { name: 'Deep Cut', rule: 'One guess. Find an answer hardly anyone says.', hint: 'It must be on the board. The lower down, the more it pays.' },
+  deep: { name: 'Long Shot', rule: 'One guess. Find an answer hardly anyone says.', hint: 'It must be on the board. The lower down, the more it pays.' },
   sweep: { name: 'Sweep', rule: 'Find as many answers as you can!', hint: 'First to find an answer gets 150. Finding it later gets 50.' },
 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const Q = s => QUESTIONS[s.order[s.i]];
 const mode = s => s.plan[s.i];
-// What an answer pays. Top Spot: ten points per person in a hundred who said it. Deep Cut: 100 for the top answer,
+// What an answer pays. Top Spot: ten points per person in a hundred who said it. Long Shot: 100 for the top answer,
 // 100 more for each step down the board.
 export const payFor = (m, q, idx) => (idx < 0 ? 0 : m === 'top' ? q.a[idx][1] * 10 : m === 'deep' ? 100 * (idx + 1) : 0);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedQs || []);
   const plan = opts.short ? PLAN_SHORT : PLAN;
-  // Deep Cut and Sweep want a long board, so they get the questions with the most answers.
+  // Long Shot and Sweep want a long board, so they get the questions with the most answers.
   let pool = QUESTIONS.map((_, i) => i).filter(i => !used.has(i));
   if (pool.length < plan.length) { used.clear(); pool = QUESTIONS.map((_, i) => i); }
   shuffle(pool, rnd);
@@ -133,7 +133,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   const q = Q(s), m = mode(s);
-  if (s.phase === 'guess') return `${s.i === 0 ? 'Welcome to Top Spot! One guess each. Aim for the most popular answer.' : m === 'deep' ? say(['Deep Cut. This time, aim for the answer hardly anyone gave.', 'Deep Cut. Go for the bottom of the board.'], s.i) : say(['Top Spot again. Think like everyone else.', 'Back to the top. What did most people say?'], s.i)} ${q.q}`;
+  if (s.phase === 'guess') return `${s.i === 0 ? 'Welcome to Top Spot! One guess each. Aim for the most popular answer.' : m === 'deep' ? say(['Long Shot. This time, aim for the answer hardly anyone gave.', 'Long Shot. Go for the bottom of the board.'], s.i) : say(['Top Spot again. Think like everyone else.', 'Back to the top. What did most people say?'], s.i)} ${q.q}`;
   if (s.phase === 'sweep') return `The Sweep! Everyone, find as many answers as you can. ${q.q}`;
   if (s.phase === 'reveal') { const hit = s.result.rows.filter(r => r.idx >= 0).length, n = s.result.rows.length; return !hit ? 'Nobody is on the board!' : hit === n ? say(['Everybody is on the board.', 'A full house.'], s.i) : say(['Let us see who is on the board.', 'Some of you got there.'], s.i); }
   if (s.phase === 'sweepEnd') return say(['Time! Here is what was left.', 'And stop. Let us see the whole board.'], s.i);

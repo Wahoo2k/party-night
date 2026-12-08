@@ -1,4 +1,4 @@
-// Color Hunt: the TV calls out "Find something RED!" Kids run and touch something that color, then tap their phone.
+// Color Fetch: the TV calls out "Find something RED!" Kids run and touch something that color, then tap their phone.
 // First three back score. Gets everyone up and moving. No reading needed.
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
@@ -6,7 +6,7 @@ import { line, winnerLine, topNames } from './say.js';
 
 export const meta = {
   id: 'hunt',
-  name: 'Color Hunt',
+  name: 'Color Fetch',
   min: 1,
   max: 20,
   blurb: 'Find something red! Run, touch it, tap your phone.',
@@ -98,7 +98,7 @@ export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadli
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'get') return s.r === 0 ? 'Color Hunt! When I say go, run and touch it, then tap your phone. Ready?' : line('ready');
+  if (s.phase === 'get') return s.r === 0 ? 'Color Fetch! When I say go, run and touch it, then tap your phone. Ready?' : line('ready');
   if (s.phase === 'go') return `${H(s).say} ${s.r === 0 ? 'Go go go!' : line('go')}`;
   if (s.phase === 'done') return s.found.length ? `${s.r === 0 ? 'Found it! Great hunting!' : line('found')} ${nameOf(s, s.found[0])} was first.` : line('time');
   // Recorded sentences, then the name alone (silent, captioned): "X is the hunt champion!" had no clip.
@@ -106,7 +106,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'get') return { sound: 'drumroll', wait: 400, title: s.r === 0 ? 'Color Hunt' : `Hunt ${s.r + 1}`, sub: 'Get ready…' };
+  if (s.phase === 'get') return { sound: 'drumroll', wait: 400, title: s.r === 0 ? 'Color Fetch' : `Hunt ${s.r + 1}`, sub: 'Get ready…' };
   if (s.phase === 'go') return { sound: 'join', wait: 200 };
   if (s.phase === 'done') return { sound: 'win', wait: 300 };
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Hunt over!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };

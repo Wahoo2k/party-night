@@ -1,4 +1,4 @@
-// Mystery Manor: a whole-evening whodunit in 15 minutes. Everyone gets a character. One of you secretly stole
+// The Moon Diamond: a whole-evening whodunit in 15 minutes. Everyone gets a character. One of you secretly stole
 // the Moon Diamond during dinner. Over three acts, the TV reveals clues to everyone, and each phone gets private
 // clues. Talk, question, accuse. Then vote: who did it, where, and how? The thief wins by not getting caught.
 import { esc } from '../ui.js';
@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 export const REV = 2;
 export const meta = {
   walk: [
-    { text: 'Here is how Mystery Manor works. It takes one minute.' },
+    { text: 'Here is how The Moon Diamond works. It takes one minute.' },
     { phase: 'roles', text: 'Everyone plays a character at the manor. One of you is secretly the thief.' },
     { phase: 'act', text: 'There are three acts. In each one the TV shows clues for everyone, and your phone shows clues only you know.' },
     { phase: 'act', text: 'Share what you know out loud. Careful. The thief will lie.' },
@@ -15,7 +15,7 @@ export const meta = {
     { phase: 'reveal', text: 'Get it right and the guests win. Get it wrong and the thief gets away.' },
   ],
   id: 'mystery',
-  name: 'Mystery Manor',
+  name: 'The Moon Diamond',
   min: 4,
   max: 10,
   blurb: 'Someone at the party stole the diamond. Three acts of clues. Who did it?',
@@ -119,7 +119,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 export function narration(s) {
-  if (s.phase === 'roles') return 'Welcome to Mystery Manor. During dinner, the lights went out, and when they came back on, the Moon Diamond was gone! One of you is the thief. Check your phone for your character. Keep it secret if you are the thief!';
+  if (s.phase === 'roles') return 'Welcome to The Moon Diamond. During dinner, the lights went out, and when they came back on, the Moon Diamond was gone! One of you is the thief. Check your phone for your character. Keep it secret if you are the thief!';
   if (s.phase === 'act' && s.half) return ['One minute left in this act. Compare your clues.', 'One minute to go. Who is acting suspicious?', 'Last minute of this act. Say what you know.'][s.act % 3];
   if (s.phase === 'act') return [`Act one. ${ACTS[0]}. Read your clues, then share what you know. Or what you want people to think you know.`, `Act two. ${ACTS[1]}. New clues are on your phones and on the TV.`, `Act three. ${ACTS[2]}. This is your last chance to question each other.`][s.act];
   if (s.phase === 'accuse') return 'Time to accuse! On your phone, choose who did it, where, and how.';
@@ -127,7 +127,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'roles') return { sound: 'night', wait: 1800, title: 'Mystery Manor', sub: 'The Moon Diamond is missing', tone: 'night', ambient: 'crickets' };
+  if (s.phase === 'roles') return { sound: 'night', wait: 1800, title: 'The Moon Diamond', sub: 'The Moon Diamond is missing', tone: 'night', ambient: 'crickets' };
   if (s.phase === 'act' && s.half) return { sound: 'tick', wait: 300 };
   if (s.phase === 'act') return { sound: 'drumroll', wait: 1200, title: `Act ${s.act + 1}`, sub: ACTS[s.act], tone: 'night' };
   if (s.phase === 'accuse') return { sound: 'vote', wait: 500, title: 'Accuse!', tone: 'blood' };

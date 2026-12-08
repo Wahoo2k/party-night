@@ -1,4 +1,4 @@
-// Fact or Fib with three phones: one right, one wrong, one silent. The answer and the points wait for the reveal.
+// Real or Rubbish with three phones: one right, one wrong, one silent. The answer and the points wait for the reveal.
 import { open } from './_open.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('fib');
 await tv.waitForTimeout(4000);

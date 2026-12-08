@@ -1,4 +1,4 @@
-// Point Taken (5 Dec, from the "Hot Takes" idea; renamed because Hot Takes is already a pack): two players argue a
+// Rope a Point (5 Dec, from the "Hot Takes" idea; renamed because Hot Takes is already a pack): two players argue a
 // silly topic one typed line at a time, both writing at once. After each pair of lines, everyone else pulls a tug-of-war
 // rope toward the line they liked, tapping as fast as they like. The rope's position after three lines decides it.
 // Pairs take turns (up to five debates a game, so not everyone debates past ten players); while two debate, everyone else is pulling, so nobody just watches.
@@ -9,12 +9,12 @@ import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'debate',
-  name: 'Point Taken',
+  name: 'Rope a Point',
   min: 3,
   max: 16,
   blurb: 'Two players argue something silly. Everyone else pulls the rope.',
   walk: [
-    { text: 'Point Taken. Two players argue something silly, like whether cereal is soup.' },
+    { text: 'Rope a Point. Two players argue something silly, like whether cereal is soup.' },
     { phase: 'write', text: 'The two debaters type one line each, at the same time. Short and punchy wins.' },
     { phase: 'pull', text: 'Then everyone else picks a side and taps as fast as they can to pull the rope. Three lines each, then the rope decides.' },
   ],
@@ -335,15 +335,15 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
   // The topic is on the screen; the host doesn't read it (one recorded line per topic would be 60+ clips).
-  if (s.phase === 'topic') return s.i === 0 ? 'Welcome to Point Taken! Two debaters, one silly topic. Here it is.' : last(s) ? 'Final debate. Here\'s the topic.' : pick(['Fresh topic.', 'Fresh debaters. Fresh topic.'], s.i);
+  if (s.phase === 'topic') return s.i === 0 ? 'Welcome to Rope a Point! Two debaters, one silly topic. Here it is.' : last(s) ? 'Final debate. Here\'s the topic.' : pick(['Fresh topic.', 'Fresh debaters. Fresh topic.'], s.i);
   if (s.phase === 'write') return s.line === 0 ? 'Debaters, your opening line. Everyone else, get ready to pull.' : s.line === LINES - 1 ? 'Closing arguments. Make it count.' : pick(['Next line. Fight back.', 'Your rebuttal, please.'], s.line + s.i);
   if (s.phase === 'pull') return pick(['Pull!', 'Pick a side and pull!', 'Tap, tap, tap!'], s.line + s.i);
   if (s.phase === 'verdict') return s.result.side < 0 ? 'Dead even. The rope refuses to choose.' : pick(['Point taken!', 'And the rope has spoken.', 'The room has decided.'], s.i);
-  if (s.phase === 'over') return 'That\'s Point Taken. Thank you, debaters. Nobody changed their mind.';
+  if (s.phase === 'over') return 'That\'s Rope a Point. Thank you, debaters. Nobody changed their mind.';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'topic') return { sound: s.i === 0 ? 'fanfare' : 'gavel', wait: 1200, title: s.i === 0 ? 'Point Taken' : `Debate ${s.i + 1}`, sub: T(s)[0] };
+  if (s.phase === 'topic') return { sound: s.i === 0 ? 'fanfare' : 'gavel', wait: 1200, title: s.i === 0 ? 'Rope a Point' : `Debate ${s.i + 1}`, sub: T(s)[0] };
   if (s.phase === 'pull') return { sound: 'whoosh', wait: 300 };
   if (s.phase === 'after') return { sound: s.lastLine?.side >= 0 ? 'cheer' : 'groan', wait: 200 };
   if (s.phase === 'verdict') return { sound: 'gavel', wait: 400, react: 'applause' };

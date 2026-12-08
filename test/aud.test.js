@@ -20,13 +20,13 @@ const ps = ['a', 'b', 'c'].map(pid => ({ pid, name: pid.toUpperCase() }));
   const v = L.audienceView(s, 'x'); assert.equal(v.closed, true); assert.equal(v.right, String(s.q.answer)); assert.match(v.note, /You got it/);
   L.audienceAct(s, 'y', { type: 'aud', pick: String(s.q.answer) }); assert.equal(s.audRight.y, undefined, 'too late');
 }
-// Fact or Fib
+// Real or Rubbish
 {
   const s = F.setup(ps); const v = F.audienceView(s, 'x'); assert.equal(v.options.length, 2);
   F.audienceAct(s, 'x', { type: 'aud', pick: '0' }); F.hostAct(s, 'next', Date.now());
   assert.match(F.audienceTv(s), /^Audience: [01] of 1 right$/);
 }
-// Caption This: the audience's favorite counts as one more vote
+// Picture Punchline: the audience's favorite counts as one more vote
 {
   const s = C.setup(ps); let t = Date.now();
   ps.forEach(p => C.act(s, p.pid, { type: 'caption', text: 'A caption from ' + p.name }, t));

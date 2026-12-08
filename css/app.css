@@ -521,10 +521,10 @@ body.phone .panel.tighter #lf2 label{margin-top:2px;font-size:14px}body.phone .p
 body.phone .panel.tightest .phoneletter{width:40px;height:40px;font-size:26px}body.phone .panel.tightest #lf2 label{font-size:13px;line-height:1.2}body.phone .panel.tightest #lf2 input{padding:4px 10px;font-size:16px}body.phone .panel.tightest #lf2 .btn{margin-top:6px;min-height:44px;padding-block:6px}
 @media(max-width:700px){.catlist{grid-template-columns:1fr}}
 
-/* Don't Say It */
-.tabooclock{display:grid;place-items:center;margin:12px auto;width:clamp(140px,calc(15*var(--vw,1vw)),200px);aspect-ratio:1;border-radius:50%;border:8px solid #ffcf6b;box-shadow:0 0 30px #ffcf6b40}
-.tabooclock .clock{margin:0}
-.tabooclock.hurry{border-color:var(--red);animation:pulse 1s infinite}
+/* Slip of the Tongue */
+.ringclock{display:grid;place-items:center;margin:12px auto;width:clamp(140px,calc(15*var(--vw,1vw)),200px);aspect-ratio:1;border-radius:50%;border:8px solid #ffcf6b;box-shadow:0 0 30px #ffcf6b40}
+.ringclock .clock{margin:0}
+.ringclock.hurry{border-color:var(--red);animation:pulse 1s infinite}
 .tcard2{border-radius:18px;overflow:hidden;margin:10px 0;box-shadow:0 10px 24px #0006}
 .tword{padding:18px;background:#7fc8a9;color:#0e1230;text-align:center;font:900 34px/1.1 Outfit,sans-serif}
 .tban{display:grid;background:#f4f1e6}
@@ -555,9 +555,9 @@ body.phone[data-g=agents] #af2 .row{flex-wrap:nowrap;gap:8px;margin-top:10px}bod
 body.phone .panel.tightest:has(#af2) .agrid.small .acard{min-height:36px}
 /* 8 Dec sweep: words broke mid-word on phone tiles ("HAMMOC / K", "WINDO / W"); all 416 fit on one line at 360–390 px. */
 .agrid.small .acard{word-break:normal;overflow-wrap:normal;padding-inline:1px}.agrid.small .acard.w7{letter-spacing:-.03em}.agrid.small .acard.w8{letter-spacing:-.05em}
-/* Don't Say It: the watching team's line under "Watch for slips" goes before the ban box and the call do */
-body.phone[data-g=taboo] .panel.tighter>h2+p.say{display:none}
-body.phone[data-g=taboo] .panel.tight .tcard2{margin:6px 0}body.phone[data-g=taboo] .panel.tight .tword{padding:8px;font-size:30px}body.phone[data-g=taboo] .panel.tight .tban span{padding:4px;font-size:19px}
+/* Slip of the Tongue: the watching team's line under "Watch for slips" goes before the ban box and the call do */
+body.phone[data-g=dontsay] .panel.tighter>h2+p.say{display:none}
+body.phone[data-g=dontsay] .panel.tight .tcard2{margin:6px 0}body.phone[data-g=dontsay] .panel.tight .tword{padding:8px;font-size:30px}body.phone[data-g=dontsay] .panel.tight .tban span{padding:4px;font-size:19px}
 @media (max-height:820px){body.phone .panel.tight .buzz:not(.bingo){font-size:26px;margin:6px auto}body.phone .panel.tighter .buzz:not(.bingo){font-size:22px}}
 .agrid.small .acard.mine{outline:3px solid var(--moon);outline-offset:1px}
 .clueline{display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap;margin:6px 0}
@@ -1057,7 +1057,7 @@ body.phone .fxflash{display:none}
 .stage.enter .faceoff.result .fa-by{animation:fadein .4s .5s both}
 .fa-by b.win{display:inline-block;padding:2px 10px;border:3px solid currentColor;border-radius:8px;transform:rotate(-6deg)}
 .stage.enter .fa-by b.win{animation:slam .5s .9s both}
-/* Mind Meld: dials land first, then the target wipes open on the drumroll */
+/* Dial It In: dials land first, then the target wipes open on the drumroll */
 .stage.enter .mband{animation:bandopen .7s 1.5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes bandopen{from{clip-path:inset(0 50%);opacity:0}to{clip-path:inset(0 0);opacity:1}}
 .stage.enter .mtarget{animation:fadein .2s 1.5s both}
@@ -1071,7 +1071,7 @@ body.phone .fxflash{display:none}
 /* Who Said That: the name waits for the drumroll, then lands */
 .stage.enter .author{animation:slam .5s 1.8s both}
 .stage.enter .author~.tally div{animation:rise .4s 2.4s both}
-/* Clue Crew: matching clues crack and cancel */
+/* Hint Squad: matching clues crack and cancel */
 .stage.enter .cclue.dead{animation:shatter .8s .5s both}
 @keyframes shatter{0%{background:#f4e9c1;color:#0e1230;text-decoration:none;transform:none}20%,60%{background:#f4e9c1;color:#0e1230;transform:translateX(-8px) rotate(-3deg)}40%,80%{background:#f4e9c1;color:#0e1230;transform:translateX(8px) rotate(3deg)}100%{transform:rotate(-2deg) scale(.94)}}
 .cclue.dead{transform:rotate(-2deg) scale(.94)}
@@ -1083,7 +1083,7 @@ body.phone .fxflash{display:none}
 .topcard{animation:ccfly .5s cubic-bezier(.2,.9,.3,1.1)}
 /* Freeze Dance: FREEZE slams down */
 .stage.enter .freezebig{animation:slam .45s both}
-/* Copy Cat: the pattern replays pad by pad; anyone who missed gets a rattle */
+/* Pattern Parrot: the pattern replays pad by pad; anyone who missed gets a rattle */
 .stage.enter .ccseq span{animation:stampin .35s both;animation-delay:calc(var(--i,0)*.14s)}
 .ccseq span:nth-child(2){--i:1}.ccseq span:nth-child(3){--i:2}.ccseq span:nth-child(4){--i:3}.ccseq span:nth-child(5){--i:4}.ccseq span:nth-child(6){--i:5}.ccseq span:nth-child(7){--i:6}.ccseq span:nth-child(8){--i:7}.ccseq span:nth-child(n+9){--i:8}
 .stage.enter .ccplayers .bad{animation:shakex .6s .3s}
@@ -1262,7 +1262,7 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .lobby.gather .seat i{width:clamp(50px,calc(5.6*var(--vw,1vw)),92px);font-size:clamp(30px,calc(3.3*var(--vw,1vw)),54px)}
 .lobby.gather .seat.open i{font-size:clamp(12px,calc(1.1*var(--vw,1vw)),18px)}
 
-/* ---------- Bracket Battle, Act Natural, Room Meter ---------- */
+/* ---------- Bracket Battle, Odd Hand Out, Room Meter ---------- */
 .vs{display:grid;place-items:center;font:var(--dw) clamp(24px,calc(3*var(--vw,1vw)),44px)/1 var(--display);color:var(--moon)}
 .bktree{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .bktree span{padding:5px 12px;border-radius:99px;background:#232a5c;font-size:clamp(13px,calc(1.2*var(--vw,1vw)),19px);font-weight:700}
@@ -1819,7 +1819,7 @@ body.onstage[data-game=ducks] .stage{--stage-w:1260}
 /* The intro screen explains the rules now: the old in-game "How to play" boxes are not repeated on the stage */
 body.onstage .stage .how{display:none}
 
-/* ===== Act Natural: the instruction on a big cue card, suspects at the vote ===== */
+/* ===== Odd Hand Out: the instruction on a big cue card, suspects at the vote ===== */
 body.onstage[data-game=faker] .stage .panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center}
 body.onstage[data-game=faker] .cat{display:inline-block;margin:0 0 12px;padding:5px 16px;border-radius:99px;background:#0c2a22;color:#9dffd0;font:700 16px Outfit,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 body.onstage[data-game=faker] .huntbig{max-width:720px;margin:0 auto 16px;padding:34px;border-radius:28px;background:#fffdf5;color:#14241f;text-shadow:none;box-shadow:0 16px 40px #0008;border:6px solid #14241f;font-size:120px;transform:rotate(-1.5deg)}
@@ -1897,16 +1897,16 @@ body.onstage[data-game=agents] .agrid .acard{min-height:92px;font-size:25px;bord
 body.onstage[data-game=agents] .agrid .acard small{font-size:13px}
 body.onstage[data-game=agents] .clueline{font-size:34px}
 
-/* ===== Don't Say It: one big clock, one big tally ===== */
-body.onstage[data-game=taboo] .stage .panel{text-align:center}
-body.onstage[data-game=taboo] .stage .panel h2{font-size:50px;margin:0 0 4px}
-body.onstage[data-game=taboo] .tabooclock{width:300px;border-width:14px;margin:14px auto}
-body.onstage[data-game=taboo] .tabooclock .clock{font-size:130px;line-height:1}
-body.onstage[data-game=taboo] .say.center{font-size:40px}
-body.onstage[data-game=taboo] .say.center b{font-size:1.5em}
-body.onstage[data-game=taboo] .history{justify-content:center}
-body.onstage[data-game=taboo] .history span{font-size:22px;padding:8px 16px}
-body.onstage[data-game=taboo] .tscore{font-size:84px}
+/* ===== Slip of the Tongue: one big clock, one big tally ===== */
+body.onstage[data-game=dontsay] .stage .panel{text-align:center}
+body.onstage[data-game=dontsay] .stage .panel h2{font-size:50px;margin:0 0 4px}
+body.onstage[data-game=dontsay] .ringclock{width:300px;border-width:14px;margin:14px auto}
+body.onstage[data-game=dontsay] .ringclock .clock{font-size:130px;line-height:1}
+body.onstage[data-game=dontsay] .say.center{font-size:40px}
+body.onstage[data-game=dontsay] .say.center b{font-size:1.5em}
+body.onstage[data-game=dontsay] .history{justify-content:center}
+body.onstage[data-game=dontsay] .history span{font-size:22px;padding:8px 16px}
+body.onstage[data-game=dontsay] .tscore{font-size:84px}
 
 /* ===== Trivia Board: a real category board; the clue fills the stage ===== */
 body.onstage[data-game=trivia] .stage .panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
@@ -1954,7 +1954,7 @@ body.onstage[data-game=trivia] .tclue .judge.tnobody{font-size:40px;color:#3b465
 .spotused{margin:10px 0 0;text-align:center}
 .tbets{gap:8px;margin:4px 0 8px}.tbets .btn{flex:1;min-height:44px}
 
-/* ===== Light It Up: the light chase beside the letter board ===== */
+/* ===== Flicker Phrase: the light chase beside the letter board ===== */
 body.onstage[data-game=spin] .stage{--stage-w:1260}
 body.onstage[data-game=spin] .stage .panel{display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-areas:'wheel cat' 'wheel board' 'wheel info';column-gap:26px;align-items:start;background:#1a0f3dd9!important}
 body.onstage[data-game=spin] .stage .panel>.cat{grid-area:cat;margin:0 0 6px;font-size:24px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffd166}
@@ -2028,7 +2028,7 @@ body.onstage[data-game=truths] .ttline b{font-size:36px}
 body.onstage[data-game=truths] .ttline small{font-size:20px}
 body.onstage[data-game=truths] .ttline.true{background:#c9f2d8;opacity:1}
 
-/* ===== Mind Meld and Room Meter: the dial is the screen ===== */
+/* ===== Dial It In and Room Meter: the dial is the screen ===== */
 body.onstage[data-game=meld] .stage .panel,body.onstage[data-game=meter] .stage .panel{text-align:center}
 body.onstage[data-game=meld] .stage .panel [style*="linear-gradient"],body.onstage[data-game=meld] .stage .panel [class*=bar],body.onstage[data-game=meter] .stage .panel [class*=bar],body.onstage[data-game=meter] .stage .panel [class*=track]{min-height:54px}
 body.onstage[data-game=meld] .cq,body.onstage[data-game=meter] .cq{font-size:48px}
@@ -2062,8 +2062,8 @@ body.onstage[data-game=clash] .ccnow{font-size:30px}
 
 /* ===== Salad Bowl ===== */
 body.onstage[data-game=bowl] .stage .panel{text-align:center}
-body.onstage[data-game=bowl] .tabooclock{width:240px;border-width:12px}
-body.onstage[data-game=bowl] .tabooclock .clock{font-size:104px;line-height:1}
+body.onstage[data-game=bowl] .ringclock{width:240px;border-width:12px}
+body.onstage[data-game=bowl] .ringclock .clock{font-size:104px;line-height:1}
 body.onstage[data-game=bowl] .saladbowl{width:260px}
 body.onstage[data-game=bowl] .saladbowl span{font-size:76px}
 body.onstage[data-game=bowl] .history span{font-size:22px;padding:8px 16px}
@@ -2076,7 +2076,7 @@ body.onstage[data-game=imposter] .clue{font-size:26px;min-height:44px}
 body.onstage[data-game=imposter] .secret{font-size:54px}
 body.onstage[data-game=imposter] .tally div{font-size:24px}
 
-/* ===== Memory Match ===== */
+/* ===== Match Mates ===== */
 body.onstage[data-game=memory] .stage .panel>h2{font-size:46px}
 body.onstage[data-game=rebus] .rbbox .rb-pic{width:290px;height:290px}
 body.onstage[data-game=rebus] .rbbox .rb-pic span{width:100%;height:100%}
@@ -2148,7 +2148,7 @@ body.onstage[data-game=bingo] .recentballs{font-size:26px}
 body.onstage[data-game=bingo] .calledgrid{font-size:20px}
 body.onstage[data-game=bingo] .stage .panel>.btn:not([data-host=next]),body.onstage[data-game=bingo] .stage .panel .row .btn{min-height:64px;font-size:24px;padding:0 28px}
 
-/* Bomb Squad: a bigger bomb */
+/* Snip Snip: a bigger bomb */
 body.onstage[data-game=bomb] .bbox{padding:26px;gap:30px;border-width:6px}
 body.onstage[data-game=bomb] .bwires{gap:16px}
 body.onstage[data-game=bomb] .bwire{grid-template-columns:36px 1fr 100px;font-size:20px}
@@ -2167,19 +2167,19 @@ body.onstage[data-game=cases] .valboard{font-size:19px}
 
 /* Picture Charades */
 body.onstage[data-game=charades] .stage .panel{text-align:center}
-body.onstage[data-game=charades] .tabooclock{width:260px;border-width:12px;margin:12px auto}
-body.onstage[data-game=charades] .tabooclock .clock{font-size:112px;line-height:1}
+body.onstage[data-game=charades] .ringclock{width:260px;border-width:12px;margin:12px auto}
+body.onstage[data-game=charades] .ringclock .clock{font-size:112px;line-height:1}
 body.onstage[data-game=charades] .chcards{justify-content:center;gap:14px}
 body.onstage[data-game=charades] .chcard{width:158px;padding:14px}
 body.onstage[data-game=charades] .chcard span{font-size:72px}
 body.onstage[data-game=charades] .chcard b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 body.onstage[data-game=charades] .chcard small{font-size:15px}
 
-/* Copy Cat */
+/* Pattern Parrot */
 body.onstage[data-game=copycat] .ccseq span{width:92px;height:92px;font-size:52px;border-radius:18px}
 body.onstage[data-game=copycat] .ccplayers{font-size:22px}
 
-/* Clue Crew */
+/* Hint Squad */
 body.onstage[data-game=crew] .cclue{font-size:44px;padding:18px 28px}
 body.onstage[data-game=crew] .cclue small{font-size:17px}
 body.onstage[data-game=crew] .crewclues{gap:16px}
@@ -2193,7 +2193,7 @@ body.onstage[data-game=estimate] .ebslot{padding:16px 10px;font-size:22px}
 body.onstage[data-game=estimate] .ebnum{font-size:40px}
 body.onstage[data-game=estimate] .ebodds{font-size:24px}
 
-/* Freeze Dance and Color Hunt: one huge card */
+/* Freeze Dance and Color Fetch: one huge card */
 body.onstage[data-game=freeze] .huntbig,body.onstage[data-game=hunt] .huntbig{padding:54px 30px;font-size:170px;border-radius:30px}
 body.onstage[data-game=freeze] .huntbig b,body.onstage[data-game=hunt] .huntbig b{font-size:76px}
 body.onstage[data-game=freeze] .dancefloor{font-size:92px}
@@ -2215,7 +2215,7 @@ body.onstage[data-game=letters] .bigletter{width:170px;font-size:120px}
 body.onstage[data-game=letters] .catlist{font-size:28px;line-height:1.5}
 body.onstage[data-game=letters] .lrow{font-size:24px}
 
-/* Midnight Wolves, Missions, Mystery Manor */
+/* Midnight Wolves, Missions, The Moon Diamond */
 body.onstage[data-game=midnight] .mwroles{font-size:26px}
 body.onstage[data-game=midnight] .mwrow{font-size:24px;gap:14px}
 body.onstage[data-game=midnight] .mwrow .mwcard span{font-size:30px}
@@ -2287,7 +2287,7 @@ body.onstage[data-game=bracket] .stage .panel>.btn{display:flex;margin:14px auto
 .stage.enter .mwwin{animation:slam .6s 3.1s both}
 body.onstage[data-game=midnight] .mwwin .chip{font-size:28px;padding:10px 20px}
 body.onstage[data-game=midnight] .stage.enter .mwrow{animation-delay:calc(4.2s + var(--i,0)*.25s)}
-/* Copy Cat: the heading stays on one line. */
+/* Pattern Parrot: the heading stays on one line. */
 body.onstage[data-game=copycat] .stage .panel>h2{white-space:nowrap;font-size:clamp(30px,calc(3.6*var(--vw,1vw)),54px)}
 
 /* Demo mode (website): only the game, nothing to press. */
@@ -2551,7 +2551,7 @@ body.onstage[data-game=funny] .cq.ffq{font-size:clamp(24px,calc(3*var(--vw,1vw))
 .rbsub.beat-in .fa-slam{animation:faslam .45s calc(var(--j) * .12s) cubic-bezier(.3,1.6,.5,1) both}
 .fftied{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;margin:0;font:800 clamp(18px,calc(2.2*var(--vw,1vw)),40px)/1.2 Outfit,sans-serif;color:#fff}
 .fftied small{font-size:.65em;color:var(--moon)}
-/* Tall Tales, picking: small name chips in a row; a lock shows on each as they choose. */
+/* Spin a Yarn, picking: small name chips in a row; a lock shows on each as they choose. */
 .pickrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .pickrow .chip{padding:5px 14px;border-radius:99px;background:#22323a;color:#fff;font:700 18px Outfit,sans-serif;opacity:.55}
 .pickrow .chip.locked{opacity:1;background:#2fbf71;animation:pop .3s both}
@@ -2616,7 +2616,7 @@ body.onstage[data-game=bingo] .recentballs span{min-width:66px;height:60px;font-
 body.onstage[data-game=bracket] .fa-votes{display:inline-block;margin-top:8px;padding:5px 16px;border-radius:99px;background:#1b1147;color:#ffe66d;font:800 24px Outfit,sans-serif}
 body.onstage[data-game=bracket] .fa-adv b{display:inline-block;padding:3px 14px;border:4px solid #ff3b5c;border-radius:8px;color:#ff3b5c;background:#fff;font:800 28px Outfit,sans-serif;transform:rotate(-5deg)}
 .teamname{margin-top:8px}.teamname input{flex:1;min-width:0}
-/* Pin Drop: a world map, pins and a target. */
+/* Map Dart: a world map, pins and a target. */
 .pdmap{display:block;width:100%;height:auto;border-radius:16px;background:#8fd0f2;box-shadow:0 8px 24px #0005;touch-action:none}
 .pdmap .pdsea{fill:#8fd0f2}
 .pdland{fill:#f3ead0;stroke:#6b8a5a;stroke-width:.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
@@ -2801,7 +2801,7 @@ body.onstage[data-game=oneword] .panel.ts{background:none;box-shadow:none;border
 .shrows{display:grid;gap:8px;max-width:760px;margin:0 auto 12px}.shrows .pdrow.nil{opacity:.7}
 .shrows .pdrow b{font-size:clamp(20px,calc(2.3*var(--vw,1vw)),36px)}.shrows .pdrow span{font-size:clamp(14px,calc(1.5*var(--vw,1vw)),22px)}
 .shbtn{width:100%;min-height:150px;font-size:34px;margin:14px 0}.shbtn.wait{background:#555b7a;box-shadow:none}
-/* Fact or Fib */
+/* Real or Rubbish */
 .fbq{font:800 clamp(30px,calc(4.6*var(--vw,1vw)),84px)/1.15 Outfit,sans-serif;padding:20px 30px;border-radius:22px;background:linear-gradient(#20286a,#141a4f);border:2px solid #4b56b0;text-align:center;margin:6px 0 14px}
 .fbtiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
 .fbtile{position:relative;min-height:84px;padding:10px 16px;border-radius:22px;border:4px solid #fff3;text-align:center}
@@ -2824,7 +2824,7 @@ body.onstage[data-game=oneword] .panel.ts{background:none;box-shadow:none;border
 .ckface{margin:0 auto 10px;text-align:center;font:800 clamp(80px,calc(15*var(--vw,1vw)),260px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 8px 0 #0e1230}
 .ckface.hid{color:#5b63b8}.ckface.count{color:#ffcf6b}.ckface.lie{color:#ff7a8a;animation:shwob .3s infinite}
 .ckstop{min-height:220px!important;border-radius:999px!important;background:#e2483d!important;color:#fff!important;font-size:44px!important}
-/* Doodle Dash */
+/* Sketch Sprint */
 .ddrow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start;margin:6px 0 12px}
 .panel.dd .ddpic svg.sk{width:min(100%,calc(60*var(--vh,1vh)));max-width:none;height:auto;aspect-ratio:1;border-radius:18px;box-shadow:8px 8px 0 #1b1147;display:block;margin:0 auto}
 .ddside{display:grid;gap:10px;align-content:start;min-width:0}
@@ -2878,7 +2878,7 @@ body:not(.hubmode) #nightline,body.phone #nightline{display:none}
 .auhauls{display:grid;gap:8px;max-width:1000px;margin:8px auto 14px}.auhaul{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:12px;align-items:center;padding:8px 16px;border-radius:14px;background:#0e1230;text-align:left;font-size:clamp(15px,calc(1.8*var(--vw,1vw)),28px)}.auhaul i{font-style:normal;font-size:1.5em}.auhaul em{font-style:normal;color:#ffcf6b;font-weight:700;font-size:.8em}
 .ausecret{padding:10px 14px;border-radius:12px;background:#3a2f08;border:2px solid #ffd60a;font-weight:700}
 .aubid{display:grid;gap:10px;margin:12px 0;text-align:center}.aubid>b{font-size:44px}.aubid input{width:100%;height:40px}.aubid .row{justify-content:center}
-/* Word Storm */
+/* Tile Trail */
 .wsrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start;margin:6px 0 12px}
 .wsgrid{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:8px;width:min(calc(56*var(--vh,1vh)),calc(40*var(--vw,1vw)));aspect-ratio:1}
 .wsgrid i{display:grid;place-items:center;border-radius:14px;background:#fffbe6;color:#1b1147;font:800 clamp(22px,calc(20*var(--vw,1vw)/var(--n,4)),96px)/1 Outfit,sans-serif;font-style:normal;box-shadow:0 5px 0 #c9b98a;user-select:none}
@@ -2905,7 +2905,7 @@ body.phone .panel.tight .wsgrid.phone{margin:4px auto}body.phone .panel.tight #w
 #pickgame{width:100%;padding:12px;font-size:17px;border-radius:12px;margin-bottom:8px}
 form.hosting label[for=code],form.hosting #code,form.hosting #join,form.hosting .notv p:first-child{display:none}
 form.hosting .notv{border-top:0;margin-top:6px;padding-top:0}form.hosting #hosthere{background:var(--accent,#ff9f43);color:#1b1147;border:0}
-/* Caption This */
+/* Picture Punchline */
 .cprow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start;margin:6px 0 12px}
 .cppic img{display:block;width:100%;max-height:calc(62*var(--vh,1vh));object-fit:cover;border-radius:18px;border:8px solid #fffdf6;box-shadow:8px 8px 0 #1b1147;box-sizing:border-box;background:#3b4a7a;aspect-ratio:4/3}
 .cpside{display:grid;gap:10px;align-content:start;min-width:0;text-align:left}
@@ -3547,7 +3547,7 @@ body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 .pwords span.new{background:#FFC83D;color:#14123A;animation:ssin .35s both}
 .pform input{width:100%;box-sizing:border-box;font:800 22px Outfit,sans-serif;padding:12px;border-radius:12px;margin:6px 0}
 .pused{font-size:15px;margin:4px 0}.pused b{display:inline-block;padding:0 6px;border-radius:6px;background:#ffffff22;margin:0 1px}
-/* Tall Tales: best lie hearts, Final Tale */
+/* Spin a Yarn: best lie hearts, Final Tale */
 .bestlie{margin:6px 0 10px;padding:8px 14px;border-radius:14px;background:#ff5a8a22;border:2px solid #ff5a8a66;font-weight:700}
 .stage .bestlie{font-size:clamp(22px,calc(2*var(--vw,1vw)),34px);text-align:center;margin:10px auto 6px;max-width:92%}
 .stage .bestlie b{font:900 1.35em Outfit,sans-serif;color:#ff5a8a;margin-left:6px}
@@ -3578,7 +3578,7 @@ body.finaldouble:not(.phone)::after{content:'FINAL · DOUBLE'}
 .typedticker span{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:600}
 .callit{margin-top:16px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center}
 .callit .row{justify-content:center;gap:10px}
-/* The Over/Under call and the ban box give way before the screen scrolls (Don't Say It ran 61 px past a 390×844 phone, 8 Dec) */
+/* The Over/Under call and the ban box give way before the screen scrolls (Slip of the Tongue ran 61 px past a 390×844 phone, 8 Dec) */
 body.phone .panel.tight .callit{margin-top:8px;padding:8px}body.phone .panel.tight .callit>p.small{display:none}body.phone .panel.tight .banform{margin:6px 0;padding:8px}
 body.phone .panel.tighter .callit h3{margin:2px 0 6px;font-size:17px}body.phone .panel.tightest .callit>p.muted:first-child{display:none}body.phone .panel.tighter .banform>label{font-size:14px}
 .callres{margin:8px 0}
@@ -3931,7 +3931,7 @@ body.bigheads .seat i{transform:scale(1.12)}
 .herobtns,.hub .herobar .herobtns{flex-wrap:wrap!important;row-gap:6px;min-width:0}
 .herobtns .btn{flex:0 0 auto}
 .hub{overflow-x:hidden}
-/* Pin Drop phone map (1 Dec): place names that appear as you zoom, continent shortcuts, a close-up under the finger */
+/* Map Dart phone map (1 Dec): place names that appear as you zoom, continent shortcuts, a close-up under the finger */
 .pdlbl text{fill:#3d3424;stroke:#f3ead0;paint-order:stroke;font-family:Outfit,system-ui,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .pdlbl text.st{fill:#6b5a3a;font-weight:700;letter-spacing:.02em}
 .pdchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.pdchips::-webkit-scrollbar{display:none}
@@ -3939,7 +3939,7 @@ body.bigheads .seat i{transform:scale(1.12)}
 .pdloupe{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 24px #0008;pointer-events:none;z-index:5;background:#8fd0f2}
 .pdloupe svg.pdmap{width:100%;height:100%;border-radius:0;box-shadow:none}
 .pdloupe i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3b5c;border:2px solid #fff}
-/* Pin Drop phone: one screen, no scrolling (1 Dec). The map takes the height that's left; the button sits on it. */
+/* Map Dart phone: one screen, no scrolling (1 Dec). The map takes the height that's left; the button sits on it. */
 .pdask small{opacity:.6;font-size:.8em;margin-right:4px}
 .pdpad{aspect-ratio:auto!important;height:min(calc(100vw - 24px),calc(100dvh - 240px));min-height:260px}
 .pdpad .pdhint{position:absolute;left:8px;right:56px;top:8px;margin:0;padding:6px 10px;border-radius:10px;background:#14123acc;color:#fff;font:600 12px/1.3 Outfit,sans-serif;pointer-events:none}
@@ -4052,7 +4052,7 @@ body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 
 .tpod.t2 .tstep{height:clamp(70px,calc(11*var(--vh,1vh)),130px);background:linear-gradient(#e6ecf5,#a9b6c8)}
 .minipod.teams .mp{width:auto;min-width:clamp(140px,calc(14*var(--vw,1vw)),240px)}
 .minipod.teams .tfaces i{width:clamp(36px,calc(3.2*var(--vw,1vw)),58px)}
-/* Liar's Deck: the play button stays in reach at the bottom of the phone */
+/* Face Down: the play button stays in reach at the bottom of the phone */
 .bcgo{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;width:100%;min-height:64px;font-size:22px;margin-top:12px;box-shadow:0 8px 24px #0009}
 /* Imposter: the hooded figure, faces on the clue rows and the reveal card */
 .impart{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 20px #0009)}
@@ -4076,7 +4076,7 @@ body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 
 /* The small card that stays on screen: face and name sit higher so the stamp lands below them, not over the name
    (it hid "was the imposter" and half the name at every size, 8 Dec). The big reveal card is unchanged. */
 .ipreveal:not(.big) .ipback{align-content:start;padding-top:9%}.ipreveal:not(.big) .ipback .ipbig{width:48%}.ipreveal:not(.big) .ipstamp{bottom:6%}
-/* …and with three or four names (review 8 Dec: Inside Job's traitors, Werewolf's wolves) the names are smaller, so the
+/* …and with three or four names (review 8 Dec: Crooked Crew's traitors, Werewolf's wolves) the names are smaller, so the
    faces, names and "were the traitors" all end above the stamp. The stamp may use the card's width (placed at the
    middle it only had half, so "GOT AWAY" broke in two and stood twice as tall); on the small card it is a little
    smaller, so it stays on one line inside the card. */
@@ -4097,7 +4097,7 @@ body.phone .nvopts{gap:6px;margin:6px 0}body.phone .nvopt{padding:9px 12px;font-
 body.phone .comeback,body.phone .crankcard,body.phone .posecard{padding:10px;margin-bottom:8px}
 body.phone .poses{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(78px,1fr);overflow-x:auto;gap:6px}
 body.phone .posebtn{padding:6px 4px}
-/* Show of Hands: Face-off between two players in the room */
+/* Show of Hands: Head to Head between two players in the room */
 .qduel{display:flex;align-items:stretch;justify-content:center;gap:clamp(12px,calc(2*var(--vw,1vw)),36px);margin:12px 0}
 .qduel > em{align-self:center;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 var(--hfont,Outfit);opacity:.8;font-style:normal}
 .qd{flex:1 1 0;max-width:460px;display:grid;justify-items:center;gap:8px;padding:clamp(12px,calc(1.6*var(--vw,1vw)),26px);border-radius:22px;background:color-mix(in srgb,var(--c) 22%,#171c44);border:3px solid var(--c);transition:transform .5s,opacity .5s}
@@ -4129,7 +4129,7 @@ body.phone .posebtn{padding:6px 4px}
 .sfshow > div{display:grid;justify-items:center}.sfshow > div > b:first-child{font:800 clamp(24px,calc(2.6*var(--vw,1vw)),44px)/1 Outfit,sans-serif}
 .sfshow span{opacity:.75}.sfnum.big{font-size:clamp(70px,calc(9*var(--vw,1vw)),150px)!important;line-height:1}
 .sfbadge{font-style:normal;font-size:.9em}
-/* Liar's Deck as a card table (1 Dec) */
+/* Face Down as a card table (1 Dec) */
 .bctablewrap{padding:clamp(10px,1.4vw,22px)!important}
 .bctable{position:relative;width:100%;height:clamp(420px,calc(62*var(--vh,1vh)),760px);margin:0 auto}
 .bctable::before{content:'';position:absolute;inset:9% 7%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#2a8a58,#0d3b25 72%);box-shadow:inset 0 0 0 12px #5a3418,inset 0 0 0 16px #2c1a0c,0 26px 60px #000b}
@@ -4177,18 +4177,18 @@ body.phone .posebtn{padding:6px 4px}
 #phclock{position:fixed;left:50%;translate:-50% 0;top:calc(56px + env(safe-area-inset-top,0px));z-index:30;min-width:110px;padding:4px 12px 6px;border-radius:0 0 12px 12px;background:#0b0d26e6;color:#fff;font:800 15px/1.1 Outfit,sans-serif;text-align:center;overflow:hidden;box-shadow:0 4px 12px #0007}
 #phclock i{position:absolute;left:0;bottom:0;height:3px;background:#2ed3b7;transition:width .25s linear}
 #phclock.hurry{color:#ff6b5e;animation:pulse .6s ease-in-out infinite alternate}#phclock.hurry i{background:#ff5a4e}
-/* Faces next to names (Word Turf teams, Werewolf seats, Act Natural votes) */
+/* Faces next to names (Word Turf teams, Werewolf seats, Odd Hand Out votes) */
 .tmfaces{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0}
 .tmfaces .lchip{width:34px;height:34px}.tmfaces .lchip.captain{box-shadow:0 0 0 3px #ffd166}
 .wwf{width:30px;height:30px;margin-right:6px;vertical-align:middle}
 .ipside{float:right;margin:0 0 10px 20px}
 .ipfew{display:flex;gap:6px;justify-content:center;width:90%}.ipfew .ipbig{width:44%!important}
-/* Card games on a felt table (1 Dec, carried over from Liar's Deck) */
+/* Card games on a felt table (1 Dec, carried over from Face Down) */
 body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) .stage > .panel{background:radial-gradient(ellipse at 50% 40%,#2a8a58,#0d3b25 75%)!important;box-shadow:inset 0 0 0 10px #5a3418,inset 0 0 0 14px #2c1a0c,0 26px 60px #000b!important;border-color:#2c1a0c!important;border-radius:48px!important}
 body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat){background:#0b0d26cc;border-radius:16px}
 body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat).on{background:#0b0d26ee!important;color:#fff!important;box-shadow:0 0 0 4px #ffd166,0 0 28px #ffd16688}
 body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat).on *{color:inherit}
-/* Liar's Deck last call (2 Dec) */
+/* Face Down last call (2 Dec) */
 .bclast{margin:.3em 0 0;font-weight:800;color:#ffd166;animation:pulse 1.2s ease-in-out infinite alternate}
 /* Straight Face reveal, one player at a time (2 Dec, Tom's flag) */
 .sfseq .sftile.seq{opacity:.45;transform:scale(.94);animation:sfspot var(--dur) ease both;animation-delay:var(--on);gap:4px}
@@ -4245,7 +4245,7 @@ body.lite .stars .tw,body.lite .confet{animation:none!important}
 body.lite:not(.phone) .gspr,body.lite:not(.phone) .g3d .g3 .gspr,body.lite:not(.phone) .gpgoats .gspr{filter:none!important}
 body.lite:not(.phone) .panel,body.lite:not(.phone) .scores{box-shadow:none!important}
 /* While the answer cards play, the result underneath stays blurred but still: anything moving inside a blurred
-   panel made the TV redo the blur every frame (Fact or Fib's reveal was the slowest screen in the 2 Dec sweep). */
+   panel made the TV redo the blur every frame (Real or Rubbish's reveal was the slowest screen in the 2 Dec sweep). */
 body.calling:not(.phone) .stage>.panel *,body.calling:not(.phone) .stage>.panel *::after,body.calling:not(.phone) .stage>.ladrail *{animation-play-state:paused!important}
 /* Smoothness pass (2 Dec), measured with the frame-rate sweep (tools/perf.mjs):
    - While answer cards play, the result underneath is dimmed instead of blurred: a 7px blur over the whole panel
@@ -4348,7 +4348,7 @@ body.phone .luitem.dragging{position:relative;z-index:5;box-shadow:0 10px 24px #
 /* Picture Charades, grown up (Tom, 3 Dec: "less childish", chose the late-night stage): a dark stage under one warm
    spotlight with gold edges, instead of the painted family room. */
 body[data-game=charades]:not(.phone),.pvbox[data-game=charades]{--panel:#140f24;--line:#ffcf6b;--dim:#e9dfc6;--pat:radial-gradient(ellipse 60% 55% at 50% -5%,#ffd99a55,#0000 70%),linear-gradient(#05040cd0,#0a0716f2),url(../art/bg-show.jpg) center/cover}
-body.onstage[data-game=charades] .tabooclock{border-color:#ffcf6b;box-shadow:0 0 40px #ffcf6b55}
+body.onstage[data-game=charades] .ringclock{border-color:#ffcf6b;box-shadow:0 0 40px #ffcf6b55}
 body.onstage[data-game=charades] .stage .panel h2{font-family:Rubik,Outfit,sans-serif;letter-spacing:.01em;color:#fff3d6}
 body.phone .opts > .dimmed:not(.picked){opacity:.45}
 .vslam{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:6px}
@@ -4388,7 +4388,7 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 /* Smooth mode (slow TVs): loops that repaint every frame stand still. */
 body.lite .ceremony.first .cpod.c1 i{animation:none!important;box-shadow:0 0 0 8px #ffd166,0 0 40px #ffd166aa}
 body.lite .a-glow,body.lite .a-lit,body.lite .a-draw{animation:none!important}
-/* A player on fire (6 Dec, measured on the onn TV: Fact or Fib 42 fps): the flame bobbed forever inside a face that carried a
+/* A player on fire (6 Dec, measured on the onn TV: Real or Rubbish 42 fps): the flame bobbed forever inside a face that carried a
    blurred glow, so the glow was redrawn every frame. On slow TVs the flame stands still and the glow is a plain ring. */
 body.lite .srow.onfire [data-who],body.lite .stage [data-who].onfire{filter:none!important}
 body.lite .srow.onfire [data-who]::before,body.lite .stage [data-who].onfire::before{animation:none!important}
@@ -4439,7 +4439,7 @@ body.lite[data-game=potato] .potato{filter:none!important}
 .facesheet .fshead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .facesheet .fshead .btn{margin:0;width:auto;padding:8px 18px}
 
-/* Tall Tales: the clock sits beside the instruction as a fixed-size chip (Tom, 5 Dec: it jumped about on the TV). */
+/* Spin a Yarn: the clock sits beside the instruction as a fixed-size chip (Tom, 5 Dec: it jumped about on the TV). */
 body.onstage[data-game=bluff] .wrline{display:flex;align-items:center;gap:14px;flex-wrap:nowrap;margin:0 0 10px}
 body.onstage[data-game=bluff] .wrline .say{margin:0}
 body.onstage[data-game=bluff] .wrline .clock{margin:0;font-size:30px;line-height:1.25;min-width:3.4em;text-align:center;animation:none}
@@ -4516,7 +4516,7 @@ body.onstage[data-game=doodle] .dbopt .dbslam{width:clamp(40px,calc(4*var(--vw,1
 .lltabs{flex-wrap:nowrap}
 .llopts .opt{padding:8px 12px;min-height:0}
 .lltabs .chip{min-width:0;flex:1;padding:6px 4px;font-size:15px}
-/* Trapdoor (5 Dec): four answers standing on trapdoors; coins stack on each, the wrong doors drop one at a time. */
+/* Cold Feet (5 Dec): four answers standing on trapdoors; coins stack on each, the wrong doors drop one at a time. */
 .tdq{font-size:clamp(20px,calc(2.3*var(--vw,1vw)),36px)}
 .tddoors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0}
 .tddoor{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -4556,7 +4556,7 @@ body.onstage[data-game=doodle] .dbopt .dbslam{width:clamp(40px,calc(4*var(--vw,1
 .tdpick.fell{opacity:.4}.tdpick.fell .tdadd{text-decoration:line-through}
 .tdpick.right .tdadd{border-color:#2ED3B7;background:#2ED3B733}
 body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
-/* Ten Tower (5 Dec): a tower of ten floors; floors light as they're found (answers hidden), then light up from the
+/* Top of the List (5 Dec): a tower of ten floors; floors light as they're found (answers hidden), then light up from the
    tenth floor with the answer and who found it. */
 .twq{font-size:clamp(20px,calc(2.2*var(--vw,1vw)),34px)}
 .twrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start;margin:6px 0}
@@ -4594,7 +4594,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .twmine{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .twmine div{display:flex;gap:6px;padding:4px 8px;border-radius:8px;background:#ffffff0d;font-size:14px;min-height:1.9em;align-items:center}
 .twmine div b{color:var(--dim)}.twmine div.got{background:#2ED3B733}.twmine div.got span{font-weight:700}
-/* Point Taken (5 Dec): two debaters side by side, a tug-of-war rope between them that the room pulls. */
+/* Rope a Point (5 Dec): two debaters side by side, a tug-of-war rope between them that the room pulls. */
 .ptq{font-size:clamp(22px,calc(2.5*var(--vw,1vw)),40px)}.ptq.ptbig{font-size:clamp(28px,calc(3.6*var(--vw,1vw)),58px);margin:10px 0 18px}
 .ptvs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
 .ptvsx{font:900 clamp(28px,calc(3.4*var(--vw,1vw)),56px) Rubik,sans-serif;color:#FFC83D;animation:pop .5s .4s both}
@@ -4682,7 +4682,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
    479 restyles, main thread 31% busy; without it 8 restyles, 13%). It holds still in Smooth mode (5 Dec). */
 body.lite .jwait{animation:none!important}
 
-/* Liar's Deck, everyone at once (5 Dec): rank card in the middle, everyone in a row along the bottom with their
+/* Face Down, everyone at once (5 Dec): rank card in the middle, everyone in a row along the bottom with their
    face-down stack, and a full-screen moment per called player. Transform and opacity only for the animations. */
 body.onstage[data-game=bluffcards] .stage{--stage-w:1260}
 .ldwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -4774,8 +4774,8 @@ body .stage .ldseat{padding-top:14px}
 .holdbtn.down i{animation:holdfill .9s linear both}.holdbtn.done i{background:#2ED3B7}
 @keyframes holdfill{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
 .holdbtn i{background:#FF5A4E;clip-path:circle(0% at 50% 50%)}
-/* Face-off slam (5 Dec): two characters slam in from the sides, VS lands. Transform and opacity only. */
-/* A long line under a slam or a big reveal (a Point Taken topic) sat flush left and ran under the names (5 Dec review). */
+/* Head-to-head slam (5 Dec): two characters slam in from the sides, VS lands. Transform and opacity only. */
+/* A long line under a slam or a big reveal (a Rope a Point topic) sat flush left and ran under the names (5 Dec review). */
 .ipstage .ipq{text-align:center;max-width:88%;text-wrap:balance}
 .ipstage.vsslam{gap:10px;animation-delay:1.3s}.ipstage.vsslam .ipq{animation-delay:1.5s}   /* after the round's title card */
 .vsrow{display:flex;align-items:center;gap:clamp(20px,calc(4*var(--vw,1vw)),80px)}
@@ -4827,7 +4827,7 @@ body.hubmode #backdrop{display:none}
 .oddsock{position:relative;overflow:visible!important}
 .oddsock::after{content:"🧦";position:absolute;right:-18%;top:-22%;font-size:clamp(14px,calc(2*var(--vw,1vw)),36px);line-height:1;transform:rotate(18deg);filter:drop-shadow(0 2px 2px #0008);pointer-events:none;z-index:2}
 
-/* Word Storm: the Word Wall after each grid (5 Dec, Tom's flag 121). Only moves and fades; columns roll only outside Smooth mode. */
+/* Tile Trail: the Word Wall after each grid (5 Dec, Tom's flag 121). Only moves and fades; columns roll only outside Smooth mode. */
 .panel.wsw{padding-bottom:14px}.panel.wsw .cat b{color:#ffd60a}
 .wwall{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,calc(1.8*var(--vw,1vw)),28px);height:calc(62*var(--vh,1vh));margin:4px 0 12px}
 .wwside{display:grid;gap:10px;align-content:start;width:min(calc(22*var(--vw,1vw)),calc(36*var(--vh,1vh)))}
@@ -4864,7 +4864,7 @@ body.hubmode #backdrop{display:none}
 .wwspot strong{display:block;margin:10px 0;padding:.2em .5em;border-radius:18px;border:3px dashed #fff;font:900 clamp(36px,calc(6*var(--vw,1vw)),110px)/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;color:#fff}
 .wwspot em{font:700 clamp(15px,calc(1.8*var(--vw,1vw)),30px)/1 Outfit,sans-serif;font-style:normal;color:#ffd60a}
 body.lite .wwc,body.lite .wwc.wwbig{animation:fadein .2s both}
-/* Word Storm phone: the pop-up for each word entered (flag 122). */
+/* Tile Trail phone: the pop-up for each word entered (flag 122). */
 .wspop{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));z-index:60;display:grid;justify-items:center;gap:2px;min-width:62vw;padding:14px 22px;border-radius:20px;color:#fff;text-align:center;pointer-events:none;transform:translateX(-50%);box-shadow:0 10px 30px #0008}
 .wspop b{font:800 30px/1.1 Outfit,sans-serif;letter-spacing:.06em}.wspop span{font:700 20px/1.2 Outfit,sans-serif}
 .wspop.ok{background:#1f9e6e;animation:wspopok 1.1s ease both}.wspop.no{background:#d8453a;animation:wspopno 1.3s ease both}
@@ -4960,9 +4960,9 @@ body[data-game=deepcut]:not(.phone),.pvbox[data-game=deepcut]{--panel:#29330f;--
 body[data-game=caption]:not(.phone),.pvbox[data-game=caption]{--panel:#0f3319;--line:#49e977;--moon:#fa8999;--dim:#cbebd4;--pat:linear-gradient(#0a2913b8,#0c31175c 38%,#08210fe6),url(../art/caption-art.jpg) center/cover}
 .pvstage[data-game=caption],body.phone[data-g=caption]{--panel:#0f3319;--line:#49e977;--moon:#fa8999;--dim:#cbebd4}
 .tcard.tg-caption h2{color:#fa8999}.ceremony[data-game=caption] h2,.standings[data-game=caption] h2{color:#fa8999}
-body[data-game=taboo]:not(.phone),.pvbox[data-game=taboo]{--panel:#0f2933;--line:#49bbe9;--moon:#faeb89;--dim:#cbe2eb;--pat:linear-gradient(#0a2029b8,#0c27315c 38%,#081a21e6),url(../art/taboo-art.jpg) center/cover}
-.pvstage[data-game=taboo],body.phone[data-g=taboo]{--panel:#0f2933;--line:#49bbe9;--moon:#faeb89;--dim:#cbe2eb}
-.tcard.tg-taboo h2{color:#faeb89}.ceremony[data-game=taboo] h2,.standings[data-game=taboo] h2{color:#faeb89}
+body[data-game=dontsay]:not(.phone),.pvbox[data-game=dontsay]{--panel:#0f2933;--line:#49bbe9;--moon:#faeb89;--dim:#cbe2eb;--pat:linear-gradient(#0a2029b8,#0c27315c 38%,#081a21e6),url(../art/dontsay-art.jpg) center/cover}
+.pvstage[data-game=dontsay],body.phone[data-g=dontsay]{--panel:#0f2933;--line:#49bbe9;--moon:#faeb89;--dim:#cbe2eb}
+.tcard.tg-dontsay h2{color:#faeb89}.ceremony[data-game=dontsay] h2,.standings[data-game=dontsay] h2{color:#faeb89}
 body[data-game=mystery]:not(.phone),.pvbox[data-game=mystery]{--panel:#190f33;--line:#7749e9;--moon:#99fa89;--dim:#d4cbeb;--pat:linear-gradient(#130a29b8,#170c315c 38%,#0f0821e6),url(../art/mystery-art.jpg) center/cover}
 .pvstage[data-game=mystery],body.phone[data-g=mystery]{--panel:#190f33;--line:#7749e9;--moon:#99fa89;--dim:#d4cbeb}
 .tcard.tg-mystery h2{color:#99fa89}.ceremony[data-game=mystery] h2,.standings[data-game=mystery] h2{color:#99fa89}
@@ -5071,7 +5071,7 @@ body[data-game=control]:not(.phone),.pvbox[data-game=control]{--panel:#0f1233;--
 /* LOOKS:END */
 
 /* Full-room reveals in pages (5 Dec, Tom chose pages of six): pages share one spot; each fades in at --pin and out
-   at --pout. Doodle Bluff, Gold Rush, Caption This. Opacity and transform only. */
+   at --pout. Doodle Bluff, Gold Rush, Picture Punchline. Opacity and transform only. */
 .dbpages,.rvpages{display:grid}
 .dbpages>.dbpage,.rvpages>.rvpage{grid-area:1/1;animation:pgin .35s var(--pin) both,pgout .3s var(--pout) forwards}
 .dbpgno,.rvpgno{margin:2px 0 0;text-align:right;font:700 14px Outfit,sans-serif;opacity:.6;letter-spacing:.04em}
@@ -5155,7 +5155,7 @@ label.wslie{color:#ffb4a8}
 .ladder.tower .rung.has .twin{background:#ffcf6b;box-shadow:24px 0 0 #ffcf6b,0 0 12px #ffcf6b99}
 .ladder.tower .rung.safe{border-left:4px solid #7fc8a9}
 .ladder.tower .rung.ground{background:#00000030}
-/* Memory Match race (5 Dec, everyone at once). */
+/* Match Mates race (5 Dec, everyone at once). */
 .mmrace{display:grid;gap:8px;max-width:900px;margin:10px auto}
 .mmrow{display:grid;grid-template-columns:auto 9ch 1fr 5ch;align-items:center;gap:12px;font:800 clamp(18px,calc(1.8*var(--vw,1vw)),30px) Outfit,sans-serif}
 .mmrow .mmface{width:clamp(36px,calc(3.6*var(--vw,1vw)),58px);aspect-ratio:1;display:block}
@@ -5241,10 +5241,10 @@ body.onstage[data-game=spin] .chase{grid-area:wheel;width:400px;align-self:cente
 .gotfly.k0{background:#ffc83d;color:#2a1d05}.gotfly.k1{background:#9b6bff;color:#fff}.gotfly.kx{background:#0f3a3a;color:#7fe0d0}
 .team.t1 h3,.tc1{color:#c4a8ff}
 .trapnote{color:#7fe0d0}
-/* Don't Say It: the other team's banned word for the turn (5 Dec). */
+/* Slip of the Tongue: the other team's banned word for the turn (5 Dec). */
 .tban span.teamban{background:#ffe1dc;color:#a8261c}.tban span.teamban small{font-size:.55em;font-weight:700;opacity:.7}
 .banform{display:grid;gap:6px;margin:10px 0;padding:10px;border-radius:12px;background:#ffffff0d}.banline b{color:#ff8a7a}
-/* Mind Meld scores by distance (5 Dec): a glow that fades away from the target instead of point bands. */
+/* Dial It In scores by distance (5 Dec): a glow that fades away from the target instead of point bands. */
 .mglow{position:absolute;top:0;bottom:0;background:radial-gradient(ellipse 50% 140% at 50% 50%,#ffcf6bee 0,#ffcf6b88 35%,#ffcf6b00 100%);pointer-events:none}
 .stage.enter .mglow{animation:bandopen .7s 1.5s cubic-bezier(.2,.8,.2,1) both}
 
@@ -5264,7 +5264,7 @@ body.noclock .clock,body.noclock #tbar,body.noclock [data-until]{visibility:hidd
 #notimer{position:fixed;top:12px;right:16px;z-index:40;padding:6px 14px;border-radius:999px;background:#0009;color:#fff;font:600 15px Outfit,sans-serif;display:none}
 body.noclock #notimer{display:block}
 
-/* Light It Up, 5 Dec evening (flags 128-131): this puzzle's money under the total; the final's letter picker */
+/* Flicker Phrase, 5 Dec evening (flags 128-131): this puzzle's money under the total; the final's letter picker */
 .scores .srow .spz{display:inline-grid;font:700 14px/1.2 Outfit,sans-serif;font-style:normal;color:#9fe8d2;white-space:nowrap}
 .scores .srow .spz::before{content:'this puzzle';grid-area:1/1;font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#b9c0e8;text-align:center}
 .scores .srow .spz u{grid-area:2/1;text-decoration:none;text-align:center}
@@ -5370,7 +5370,7 @@ body.phone .panel.tight>h2,body.phone .panel.tight>h3{margin-block:4px}
 body.phone .panel.tight>p{margin-block:4px}
 body.phone .panel.tight .btn{padding-block:8px;margin-block:4px}
 body.phone .panel.tight .cppic img,body.phone .panel.tight>img,body.phone .panel.tight .cpthumb{max-height:22vh;width:auto;max-width:100%;display:block;margin-inline:auto}
-/* Caption This vote at 10 players (review 8 Dec: scrolled 147 px at 375×667): the heading goes (the bar says it), then the picture shrinks. */
+/* Picture Punchline vote at 10 players (review 8 Dec: scrolled 147 px at 375×667): the heading goes (the bar says it), then the picture shrinks. */
 body.phone .panel.tight .cpvq{display:none}body.phone .panel.tighter .cpthumb{max-height:14vh}
 body.phone .panel.tight .idle{margin-top:6px;padding-top:6px}
 body.phone .panel.tighter .idlestand,body.phone .panel.tighter .idle>p,body.phone .panel.tighter .idle .aimrow{display:none}
@@ -5392,13 +5392,13 @@ body.phone.ingame .panel.tight .lulist{gap:5px}
 /* Imposter's list of everyone's clues (8 Dec: 12 rows ran 220 px past the bottom): closer rows, then two columns. */
 body.phone.ingame .panel.tight .recent{gap:4px;margin:8px 0}body.phone.ingame .panel.tight .recent div{padding:6px 12px}
 body.phone.ingame .panel.tighter .recent div{padding:3px 10px;font-size:15px}
-/* Liar's Deck's call list at 7 or 8 players ran 170 px past the bottom (8 Dec): two to a row once it has to give way. */
+/* Face Down's call list at 7 or 8 players ran 170 px past the bottom (8 Dec): two to a row once it has to give way. */
 body.phone.ingame .panel.tight .bcopts{display:grid;grid-template-columns:1fr 1fr;gap:6px}body.phone.ingame .panel.tight .bcopts .opt{margin:0;padding-inline:8px;font-size:15px}
 body.phone.ingame .panel.tight .bcopts .opt[data-w=none]{grid-column:1/-1}
 body.phone.ingame .panel.tightest .recent{grid-template-columns:1fr 1fr}body.phone.ingame .panel.tightest .recent div{flex-wrap:wrap;justify-content:flex-start;gap:0 6px;padding:3px 8px;font-size:14px;line-height:1.25}
 /* Imposter's vote at 12 players on a short phone (55 px too long, 8 Dec): names three to a row. */
 body.phone.ingame .panel.tighter .ipvote{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}body.phone.ingame .panel.tighter .ipvote .opt{margin:0;padding-inline:6px;font-size:15px;overflow-wrap:anywhere}
-/* Liar's Deck on a short phone (88 px too long at 8 players): smaller call buttons, then your hand gives way (it isn't needed to call). */
+/* Face Down on a short phone (88 px too long at 8 players): smaller call buttons, then your hand gives way (it isn't needed to call). */
 body.phone.ingame .panel.tighter .bcopts .opt{font-size:14px;padding-inline:6px}body.phone.ingame .panel.tightest .bcopts~.bchand,body.phone.ingame .panel.tightest .bcsir{display:none}
 body.phone.ingame .panel.tighter .lulist{margin:4px 0;gap:4px}body.phone.ingame .panel.tighter .luitem{padding-block:2px}body.phone[data-game=lineup] .panel.tightest>p.muted:first-child{display:none}body.phone[data-game=lineup] .panel.tightest .luitem b{font-size:15px}body.phone[data-game=lineup] .panel.tightest .luitem i{width:26px;height:26px}   /* Line Up at 375×667 with the twist row (review 8 Dec: 15 px) */
 /* Control Room's panel at six controls (8 Dec: 11 px past the bottom on a 390×844 phone): closer controls, then the
@@ -5410,7 +5410,7 @@ body.phone.ingame .panel.tighter .crctl.lever small,body.phone.ingame .panel.tig
 body.phone.ingame .panel.tightest .crbtn{width:46px;height:46px}body.phone.ingame .panel.tightest .crorder b{font-size:18px}
 /* Short phones, 8 Dec (375×667): Haunted Quiz's four spots (114 px too long) go two to a row; Shake It's Tilt Maze
    (125 px) and the describer's picture in Draw What I Say (102 px) get smaller in steps; the drawing pad's tip and
-   canvas give way when a game's tip runs to three lines (Mix-Up Monster, 103 px); Ten Tower's list of ten (17 px)
+   canvas give way when a game's tip runs to three lines (Mix-Up Monster, 103 px); Top of the List's list of ten (17 px)
    packs closer, and its "three wrong guesses" reminder steps aside (the three ✕ stay). */
 body.phone.ingame .panel.tight .hqbtns{gap:6px;margin:6px 0}body.phone.ingame .panel.tight .hqbtn{padding:10px 14px}
 body.phone.ingame .panel.tighter .hsbtns{grid-template-columns:1fr 1fr}body.phone.ingame .panel.tighter .hsbtns .hqbtn{flex-direction:column;gap:4px;text-align:center;font-size:17px}
@@ -5428,7 +5428,7 @@ body.phone .panel.tight .bsq{aspect-ratio:1/.84}
 body.phone .panel.tighter .bsq,body.phone .panel.tightest .bsq{aspect-ratio:1/.72}
 body.phone .panel.tight .buzz.bingo{padding:12px 0;margin:8px 0;font-size:30px}
 body.phone .panel .buzz.bingo{max-width:none;margin-inline:0}   /* the short-phone cap is for round buzzers, not the full-width BINGO! bar (7 Dec) */
-/* A round buzzer gives way before the screen scrolls (Don't Say It's card + buzzer ran 166 px past a 390×844 phone, 8 Dec). */
+/* A round buzzer gives way before the screen scrolls (Slip of the Tongue's card + buzzer ran 166 px past a 390×844 phone, 8 Dec). */
 /* Shorter phones already cap the buzzer by height (the max-height:820px rules). */
 @media (min-height:821px){
   body.phone .panel.tight .buzz:not(.bingo){max-width:240px;margin:8px auto;font-size:36px}
@@ -5467,7 +5467,7 @@ body.phone .panel.tight .sfspecial{margin:4px 0;padding:6px 10px}
 body.phone .panel.tighter .sfmine small,body.phone .panel.tighter .sfhint{display:none}
 /* Letter Lists: the category tabs on the judging screen were 35 px tall (rule 14). */
 body.phone .lltabs .chip{min-height:44px}
-/* Mystery Manor's last screen: who was accused and what everyone scored, as rows that can be read from the couch
+/* The Moon Diamond's last screen: who was accused and what everyone scored, as rows that can be read from the couch
    (play-through, 5 Dec: the shared score-chip styles had turned it into a stack of tiny lines). */
 .mmvotes{display:grid;gap:6px;margin:8px auto 0;max-width:820px}
 .mmv{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:6px 14px;border-radius:12px;background:#2a1d3a;text-align:left;font:800 clamp(18px,calc(1.9*var(--vw,1vw)),32px) Outfit,sans-serif}
@@ -5475,7 +5475,7 @@ body.phone .lltabs .chip{min-height:44px}
 .mmv i img{width:100%;height:100%}
 .mmv small{font-weight:600;opacity:.8;font-size:.7em}
 .mmv em{font-style:normal;color:var(--moon,#99fa89);min-width:3ch;text-align:right}
-/* The podium with awards or a photo finish ran off the top and bottom of the screen (play-through, 5 Dec: Pin Drop with
+/* The podium with awards or a photo finish ran off the top and bottom of the screen (play-through, 5 Dec: Map Dart with
    three awards). The podium gives back the room it frees when it shrinks, the awards sit closer, and "Photo finish!"
    takes a small line of its own. */
 .ceremony.hasawards{gap:calc(1.5*var(--vh,1vh))}
@@ -5525,7 +5525,7 @@ body.onstage[data-game=estimate] .ebslot{flex:0 1 112px}
    size from before each try and the game lobby stayed too big, half of it off the screen (play-through, 6 Dec). */
 body.calm #app{transition:none!important}
 
-/* Light It Up, Final Glow (6 Dec): what a right answer pays right now, as three steps with the live one lit. */
+/* Flicker Phrase, Final Glow (6 Dec): what a right answer pays right now, as three steps with the live one lit. */
 .paybar{display:flex;gap:10px;justify-content:center;margin:4px 0 10px}
 .paybar span{font:900 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;min-width:2.6em;padding:8px 14px;border-radius:14px;background:#ffffff14;color:#fff4e066;border:3px solid transparent;text-align:center}
 .paybar span.on{background:#FFC83D;color:#14123A;border-color:#fff4e0;animation:solvein .4s cubic-bezier(.2,1.4,.4,1) both}
@@ -5678,7 +5678,7 @@ body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 R
 .hub .hero .herobar .herobtns>.btn:first-child{margin-left:auto}
 .hub .herobtns .btn[hidden]{display:none!important}
 
-/* Light It Up: each player's call as a big card under the board (Tom, 6 Dec, picked over a bigger list). */
+/* Flicker Phrase: each player's call as a big card under the board (Tom, 6 Dec, picked over a bigger list). */
 .spinres{display:flex!important;flex-wrap:wrap;justify-content:center;gap:clamp(8px,calc(1*var(--vw,1vw)),16px)!important;margin:10px 0 12px!important}
 .spinres .spr{display:flex!important;flex-direction:column;align-items:center;gap:4px!important;width:clamp(118px,calc(12.5*var(--vw,1vw)),220px);padding:clamp(8px,calc(.9*var(--vw,1vw)),16px) 8px!important;border-radius:16px!important;background:#ffffff14!important;border:3px solid #ffffff22;text-align:center;font-size:clamp(14px,calc(1.2*var(--vw,1vw)),22px)!important}
 .spinres .spr b{font-size:1.05em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5749,7 +5749,7 @@ body:has(.walkbar) #skiphold{display:none}
 .endbeat .ebby{font:700 clamp(18px,calc(2.2*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif;display:flex;align-items:center;gap:12px}
 .endbeat .ebby .lchip{width:clamp(40px,calc(5*var(--vw,1vw)),84px);height:clamp(40px,calc(5*var(--vw,1vw)),84px);font-size:clamp(24px,calc(3*var(--vw,1vw)),48px)}
 .endbeat .ebhearts{font:900 clamp(30px,calc(4.4*var(--vw,1vw)),72px)/1 var(--display);color:#ff6b8b;margin-top:2vh;animation:cerin .5s 1.1s both,sbump .6s 1.1s}
-.endbeat .fbsolo{display:grid;justify-items:center;gap:1vh;font:800 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1.1 Outfit,sans-serif;color:#fff}.endbeat .fbsolo b{font:900 clamp(60px,calc(9*var(--vw,1vw)),160px)/1 var(--display);color:#7dffb0;animation:cerin .5s .3s both}.endbeat .fbsolo span{animation:cerin .5s .6s both}.endbeat .fbsolo em{font-style:normal;color:#ffd166;animation:cerin .5s 1.1s both}   /* Fact or Fib, one player */
+.endbeat .fbsolo{display:grid;justify-items:center;gap:1vh;font:800 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1.1 Outfit,sans-serif;color:#fff}.endbeat .fbsolo b{font:900 clamp(60px,calc(9*var(--vw,1vw)),160px)/1 var(--display);color:#7dffb0;animation:cerin .5s .3s both}.endbeat .fbsolo span{animation:cerin .5s .6s both}.endbeat .fbsolo em{font-style:normal;color:#ffd166;animation:cerin .5s 1.1s both}   /* Real or Rubbish, one player */
 body[data-game=ladder]:not(.phone) .callouts.paged .co{left:calc(var(--cx) * 24vw);width:22vw;min-width:0;max-width:none;padding-left:1vw;padding-right:1vw}
 body[data-game=ladder]:not(.phone) .callouts.paged .co b{font-size:clamp(16px,2.4vw,46px)}
 
@@ -5891,7 +5891,7 @@ body.onstage[data-game=rps] .rpfight .rpf{width:clamp(110px,calc(14*var(--vh,1vh
 .rpnames .pface,.rpnames .pface:has(> img.av){width:1.5em;height:1.5em;margin:0 .25em 0 -.35em;font-size:1em}
 .bjvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bjvs .pcrow{flex-wrap:nowrap}.bjvs .pc+.pc{margin-left:-18px}
 .bjvs.play{grid-template-columns:auto minmax(0,1fr);gap:14px}.bjvs.play .pcrow:not(.small){flex-wrap:wrap;row-gap:6px}
-/* Light It Up's neon sign (7 Dec, Tom's pick): the puzzle is an unlit neon sign on a brick wall. A letter's tube warms
+/* Flicker Phrase's neon sign (7 Dec, Tom's pick): the puzzle is an unlit neon sign on a brick wall. A letter's tube warms
    up, then the letter flickers on once and stays lit. No tiles, no frame, nothing turns over. */
 .pboard.neon{background:linear-gradient(#0000 0 46%,#0000003d 46% 50%,#0000 50% 96%,#0000003d 96%) 0 0/100% 44px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 0 0/88px 22px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 44px 22px/88px 22px,#4a2219;box-shadow:inset 0 0 60px #000c,0 8px 24px #0008;border-radius:10px}
 .pboard.neon .ptile{background:#1a0c12cc;border:2px solid #ff5fb23a;box-shadow:none;color:transparent;border-radius:10px}
@@ -5906,7 +5906,7 @@ body.onstage[data-game=spin] .pboard.neon .ptile{border-radius:10px}
 /* "Listen to the host" stays one line on a phone that has to give way (8 Dec: two lines made Hearts' pass scroll at 375×667). */
 body.phone .panel.tight .listenbar .lbmore{display:none}
 /* Kids' corner, per-game fixes (review 7 Dec, 8 Dec night batch). */
-/* Freeze Dance's result and Color Hunt's medal places: the characters big, a medal and the points under each. */
+/* Freeze Dance's result and Color Fetch's medal places: the characters big, a medal and the points under each. */
 .fzpod,.hslots{display:flex;justify-content:center;align-items:flex-end;gap:clamp(14px,calc(3*var(--vw,1vw)),56px);margin:calc(1*var(--vh,1vh)) auto}
 .fzslot,.hslot{display:grid;justify-items:center;gap:6px;min-width:clamp(90px,calc(12*var(--vw,1vw)),220px)}
 .fzslot .rbface,.hslot .rbface,.hslot .hmedal{display:grid;place-items:center;width:clamp(60px,calc(10*var(--vh,1vh)),130px);height:clamp(60px,calc(10*var(--vh,1vh)),130px)}
@@ -5926,22 +5926,22 @@ body.onstage[data-game=freeze] .dancefloor+h2{font-size:clamp(40px,calc(6*var(--
 body.phone .panel.tight .kidbtn{min-height:calc(32*var(--vh,1vh))}
 body.phone .panel.tight .huntbig{padding:14px;margin:6px 0;font-size:64px}
 body.phone .panel.tight .huntbig b{font-size:24px}
-/* One panel width through a round (DESIGN rule 4: Copy Cat's panel was 610 px with the pads, 890 px on the result;
+/* One panel width through a round (DESIGN rule 4: Pattern Parrot's panel was 610 px with the pads, 890 px on the result;
    Freeze Dance's dance and freeze panels differed). */
 body.onstage[data-game=copycat] .stage .ccpanel,body.onstage:is([data-game=freeze],[data-game=hunt]) .stage>.panel{width:calc(70*var(--vw,1vw));max-width:100%;box-sizing:border-box}
 /* The stage is scaled to fit its height, so a screen with less on it came out bigger: every screen of the round keeps
    the same height (unless a big room needs more), and so the same size. */
 body.onstage[data-game=freeze] .stage>.panel{min-height:calc(76*var(--vh,1vh));display:flex;flex-direction:column;justify-content:center}
 body.onstage[data-game=freeze] .stage>.panel>.cat{position:absolute;top:28px;left:30px;margin:0}
-/* Color Hunt: a light card (white, yellow) gets dark writing; colour hunts show a plain swatch; Stop and undo in one row. */
+/* Color Fetch: a light card (white, yellow) gets dark writing; colour hunts show a plain swatch; Stop and undo in one row. */
 .huntbig.light{color:#1d1f2e;text-shadow:none}
 .hswatch{display:block;width:1.1em;height:1.1em;border-radius:50%;border:.06em solid #fff;box-shadow:0 .04em .14em #000a}
 .hbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:6px}
 .hbtns .clock{margin:0}
-/* Color Hunt on the TV: a slightly smaller call card leaves room for the medal places under it. */
+/* Color Fetch on the TV: a slightly smaller call card leaves room for the medal places under it. */
 body.onstage[data-game=hunt] .huntbig{padding:30px 26px;font-size:130px}
 body.onstage[data-game=hunt] .huntbig b{font-size:62px}
-/* Copy Cat: the pads dim their colour only, never the pictures; bigger on the TV; one panel width on every screen. */
+/* Pattern Parrot: the pads dim their colour only, never the pictures; bigger on the TV; one panel width on every screen. */
 .ccpad{position:relative;filter:none}
 .ccpad::before{content:'';position:absolute;inset:0;border-radius:inherit;background:#0b0f2a8c;transition:opacity .1s;pointer-events:none}
 .ccpad span{position:relative}
@@ -5952,7 +5952,7 @@ body.onstage[data-game=copycat] .ccpads{max-width:var(--ccw);width:100%}
 body.onstage[data-game=copycat] .ccmid{min-height:calc((var(--ccw) - 14px) / 1.4 + 14px + 150px);display:flex;flex-direction:column;justify-content:center}
 body.onstage[data-game=copycat] .ccpad span{font-size:clamp(60px,calc(13*var(--vh,1vh)),140px)}
 .ccpanel .rbkick{margin:0 0 6px;font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px) Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8c3ff;text-align:center}
-/* Memory Match: an amber patterned card back (the ⭐ back was also the pair count), the last animal found on each row,
+/* Match Mates: an amber patterned card back (the ⭐ back was also the pair count), the last animal found on each row,
    and the animals you've matched in a row on the phone. */
 .mmcard:not(.up){background:repeating-linear-gradient(45deg,#e7a83e 0 10px,#d08f2c 10px 20px);box-shadow:inset 0 0 0 3px #fff2cf,0 5px 0 #0005}
 .mmrow{grid-template-columns:auto 9ch 1fr auto 5ch}
@@ -5961,14 +5961,14 @@ body.onstage[data-game=copycat] .ccpad span{font-size:clamp(60px,calc(13*var(--v
 .mmgot{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:38px;margin:0 0 8px}
 .mmgot span{display:block;width:34px;height:34px;border-radius:8px;overflow:hidden;font-size:28px;line-height:34px;text-align:center}
 .huntbig.mmlook{font-size:110px}
-/* Tall Tales: ideas to tap on the writing screen (DESIGN rule 10, 8 Dec) */
+/* Spin a Yarn: ideas to tap on the writing screen (DESIGN rule 10, 8 Dec) */
 .bideas{margin-top:10px}.bideas>div{display:flex;flex-wrap:wrap;gap:6px}
 .bideas .opt.small{flex:1 1 auto;width:auto;min-height:44px;margin:0;padding:6px 12px}
 body.phone .panel.tight .bideas>p{display:none}
-/* Tall Tales' pick fits a short phone: short answers in two columns; the heading goes first when it's tight (the bar says it). */
+/* Spin a Yarn' pick fits a short phone: short answers in two columns; the heading goes first when it's tight (the bar says it). */
 body.phone .opts.bpick.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}body.phone .opts.bpick.two .opt{margin:0;width:auto}
 body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{margin-top:6px}
-/* Word Storm (8 Dec): the grid gets the room while the clock runs (words found sit on the chips); the Word Wall's
+/* Tile Trail (8 Dec): the grid gets the room while the clock runs (words found sit on the chips); the Word Wall's
    chips fit a room of 12, and its cards' points and names are readable from the couch. */
 .wsrow.wsplay{grid-template-columns:auto;justify-content:center}
 .wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)),calc(48*var(--vw,1vw)))}
@@ -5979,7 +5979,7 @@ body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{mar
 .wwall.many .wwgrid i{font-size:calc(9.5*var(--vw,1vw)/var(--n,4))}
 .wwc .p{font-size:clamp(13px,calc(1.3*var(--vw,1vw)),22px);flex:none}
 .wwc .f .wwall-who{font-size:clamp(12px,calc(1.25*var(--vw,1vw)),21px);max-width:none;flex:0 1 auto;min-width:0}
-/* Act Natural (8 Dec): the result in beats; the vote in two columns so 11 names fit without scrolling */
+/* Odd Hand Out (8 Dec): the result in beats; the vote in two columns so 11 names fit without scrolling */
 .fkres .fksus{justify-content:center;align-items:flex-end;gap:14px;margin:4px 0 6px}
 .fkres .fksus>div{position:relative;display:grid;justify-items:center;gap:4px;min-width:120px}
 .fkres .fksus .lchip{width:clamp(48px,calc(8*var(--vh,1vh)),96px);height:clamp(48px,calc(8*var(--vh,1vh)),96px)}
@@ -6013,10 +6013,10 @@ body.phone[data-g=sketch] .panel.tighter .skthumb{width:34px;height:34px;margin:
 body.phone[data-g=sketch] .panel.tightest [data-multi].opts~p.muted,body.phone[data-g=sketch] .panel.tightest p.muted:has(+ .reachgap + [data-multi]){display:none}body.phone[data-g=sketch] .panel.tightest #sknext{min-height:46px;padding-block:4px;font-size:22px}
 .chainrow .skh{white-space:nowrap}
 body.phone .skcolors .skc,body.phone .panel.tight .skcolors .skc{height:44px}
-/* Tall Tales: a full room's hearts fit without scrolling (8 Dec: 10 lies scrolled 113 px at 390×844) */
+/* Spin a Yarn: a full room's hearts fit without scrolling (8 Dec: 10 lies scrolled 113 px at 390×844) */
 .likegrid.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .likes .likegrid.two .opt{margin:0;min-height:44px;padding:6px 10px;font-size:15px;line-height:1.15}
-/* Light It Up: the letter pad gives way before scrolling (8 Dec: a missed solve above it scrolled 70 px at 390×844) */
+/* Flicker Phrase: the letter pad gives way before scrolling (8 Dec: a missed solve above it scrolled 70 px at 390×844) */
 body.phone .panel.tight .solvemiss{margin:4px 0;padding:6px 10px;font-size:15px;line-height:1.25}
 body.phone .panel.tight .keys{gap:4px;margin:4px 0}body.phone .panel.tight .keys .key{min-height:44px}
 body.phone .panel.tighter .pattern{font-size:17px;line-height:1.35;margin:2px 0}

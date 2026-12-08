@@ -1,4 +1,4 @@
-// World map for Pin Drop: coasts, borders, state lines, lakes and big rivers as SVG paths on a 1000 x 500
+// World map for Map Dart: coasts, borders, state lines, lakes and big rivers as SVG paths on a 1000 x 500
 // latitude/longitude grid (x = (lon + 180) / 360 * 1000, y = (90 - lat) / 180 * 500). Made by tools/worldmap2.mjs
 // from Natural Earth 1:10m data (public domain). Do not edit by hand.
 export const MAP_W = 1000, MAP_H = 500;

@@ -1,5 +1,5 @@
 // node tools/maplabels.mjs <dir> js/games/maplabels.js
-// Place names for Pin Drop's phone map, shown as you zoom in: countries, then states and provinces of the biggest
+// Place names for Map Dart's phone map, shown as you zoom in: countries, then states and provinces of the biggest
 // countries. No cities: in a game about finding places, a city label would give answers away.
 // <dir> holds ne_50m_admin_0_countries.geojson and ne_50m_admin_1_states_provinces.geojson from
 // github.com/nvkelso/natural-earth-vector/geojson (Natural Earth, public domain).

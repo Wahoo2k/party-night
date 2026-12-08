@@ -1,4 +1,4 @@
-// Bracket Battle, Act Natural and Room Meter: bots play many full games; scores stay sane and every game ends.
+// Bracket Battle, Odd Hand Out and Room Meter: bots play many full games; scores stay sane and every game ends.
 import assert from 'node:assert';
 let fails = 0;
 for (const nm of ['bracket', 'faker', 'rebus']) {

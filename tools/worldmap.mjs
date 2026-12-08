@@ -19,5 +19,5 @@ const land = JSON.parse(fs.readFileSync(`${ATLAS}/land-${DETAIL}.json`));
 const countries = JSON.parse(fs.readFileSync(`${ATLAS}/countries-${DETAIL}.json`));
 const LAND = feature(land, land.objects.land).features.map(f => geomPath(f.geometry, true)).join('');
 const BORDERS = geomPath(mesh(countries, countries.objects.countries, (a, b) => a !== b), false);
-fs.writeFileSync(process.argv[3], `// World map for Pin Drop: land and country borders as SVG paths on a 1000 x 500 latitude/longitude grid\n// (x = (lon + 180) / 360 * 1000, y = (90 - lat) / 180 * 500). Made by tools/worldmap.mjs from Natural Earth data\n// (public domain) via the world-atlas package. Do not edit by hand.\nexport const MAP_W = ${W}, MAP_H = ${H};\nexport const LAND = '${LAND}';\nexport const BORDERS = '${BORDERS}';\n`);
+fs.writeFileSync(process.argv[3], `// World map for Map Dart: land and country borders as SVG paths on a 1000 x 500 latitude/longitude grid\n// (x = (lon + 180) / 360 * 1000, y = (90 - lat) / 180 * 500). Made by tools/worldmap.mjs from Natural Earth data\n// (public domain) via the world-atlas package. Do not edit by hand.\nexport const MAP_W = ${W}, MAP_H = ${H};\nexport const LAND = '${LAND}';\nexport const BORDERS = '${BORDERS}';\n`);
 console.log('land', LAND.length, 'borders', BORDERS.length);

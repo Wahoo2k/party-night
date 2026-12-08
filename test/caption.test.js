@@ -1,4 +1,4 @@
-// Caption This rules: no voting for yourself, votes pay the writer, the favorite gets a bonus, captions are shown mixed up.
+// Picture Punchline rules: no voting for yourself, votes pay the writer, the favorite gets a bonus, captions are shown mixed up.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import * as G from '../js/games/caption.js';

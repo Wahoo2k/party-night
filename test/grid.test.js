@@ -1,4 +1,4 @@
-// Word Storm rules: tracing words, the word list, scoring by length, double for words only you found, whole games by bots.
+// Tile Trail rules: tracing words, the word list, scoring by length, double for words only you found, whole games by bots.
 import assert from 'node:assert';
 import * as G from '../js/games/grid.js';
 await G.ready();

@@ -4,14 +4,14 @@
 // The plan Tom agreed on 28 Nov 2026: packs of six, each named for a kind of night and mixed inside (a headline game
 // or two, something to write or draw, something to guess, something quick, and at least one that works with three).
 // Three packs go out first; the other six are finished games held for later releases.
-// 5 Dec (Tom, polish review): Word Storm into Game Night for Fact or Fib (now free), Straight Face into Family Night for
+// 5 Dec (Tom, polish review): Tile Trail into Game Night for Real or Rubbish (now free), Straight Face into Family Night for
 // Color Clash (removed from the product). Held packs are short until Tom re-deals them.
 // Prices (Tom, 5 Dec 2026, replacing the 29 Nov set): a pack 11.99, the launch bundle (the three launch packs) 29.99,
 // the Party Pass 39.99 a year with the first year at 29.99 (launch offer, a one-time Stripe coupon), and a weekend
 // pass 4.99 (every game for three days, one payment, no renewal). Keep supabase/functions/party and party-ops in step.
 // Held packs re-dealt the same evening: Kids' Table and Hot Takes closed, Shake It to Wild Night (seven games),
 // Mystery Night and Quiet Night back to six.
-// 8 Dec (Tom, decision C135): Inside Job to Mystery Night (hidden traitors fit "someone is lying"), Doodle Dash to
+// 8 Dec (Tom, decision C135): Crooked Crew to Mystery Night (hidden traitors fit "someone is lying"), Sketch Sprint to
 // High Stakes.
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'];   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
@@ -19,7 +19,7 @@ export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'];   // card cl
 export const QUICK = ['rps', 'clock'];
 // Kids' corner (5 Dec, Tom): four short no-reading games for little ones, free, on their own shelf.
 export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory'];
-// One headline game (Fill in the Funny), light ones (Fact or Fib joined 5 Dec), the classics and the Kids' corner.
+// One headline game (Fill in the Funny), light ones (Real or Rubbish joined 5 Dec), the classics and the Kids' corner.
 export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
 // What the website counts as a game: everything but the quick games and the Kids' corner fillers.
 export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
@@ -28,7 +28,7 @@ export const PACKS = [
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'missions'] },
-  { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'taboo', 'mystery', 'lineup'] },
+  { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'dontsay', 'mystery', 'lineup'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt', 'story', 'topspot'] },
   { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'dash', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },

@@ -1,6 +1,6 @@
 // A speed bonus is a share of the clock that is left, and the TV stretches clocks (Relaxed ×1.5, Timers Off an hour,
 // the hold while the host explains). The share is capped at 1, so a stretched clock can't multiply the bonus
-// (5 Dec: Fact or Fib paid 9,000 for one right answer with Timers Off).
+// (5 Dec: Real or Rubbish paid 9,000 for one right answer with Timers Off).
 import assert from 'node:assert/strict';
 import * as fib from '../js/games/fib.js';
 import { STATEMENTS } from '../js/games/fib-bank.js';
@@ -12,8 +12,8 @@ const HOUR = 3600e3;
   assert.equal(s.phase, 'ask');
   s.deadline = t0 + HOUR;   // what Timers: Off does
   fib.act(s, 'a', { type: 'pick', v: !!STATEMENTS[s.q][1] }, t0);
-  assert.equal(s.pickLeft.a, 1, 'Fact or Fib: an hour on the clock still counts as a full clock, not 180 of them');
-  assert.ok(s.pickLeft.a <= 1, 'Fact or Fib: the share of time left is capped at 1, got ' + s.pickLeft.a);
+  assert.equal(s.pickLeft.a, 1, 'Real or Rubbish: an hour on the clock still counts as a full clock, not 180 of them');
+  assert.ok(s.pickLeft.a <= 1, 'Real or Rubbish: the share of time left is capped at 1, got ' + s.pickLeft.a);
 }
 {
   const src = (await import('node:fs')).readFileSync(new URL('../js/games/', import.meta.url).pathname + 'rebus.js', 'utf8');

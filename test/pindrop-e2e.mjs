@@ -1,4 +1,4 @@
-// Pin Drop in a browser: region option, the phone map, a two-finger pinch (zooms, drops no pin), tap, lock, reveal.
+// Map Dart in a browser: region option, the phone map, a two-finger pinch (zooms, drops no pin), tap, lock, reveal.
 // node test/pindrop-e2e.mjs <dir for pictures> <clicks on the Map option: 0 world, 1 usa, 2 europe> <tag>
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { listened } from './_setup.mjs';

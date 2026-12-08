@@ -1,4 +1,4 @@
-// Yes, No, Maybe: the Host knows a secret word and answers yes/no questions with taps on their phone.
+// Warmer Colder: the Host knows a secret word and answers yes/no questions with taps on their phone.
 // Everyone else asks questions out loud to find it before time runs out. But one player, the Mole,
 // secretly knows the word too and steers the group. Find the word, then find the Mole. 
 import { revealStage } from '../reveal.js';
@@ -8,7 +8,7 @@ import { deal, winnerLine, winnerSay } from './say.js';
 
 export const meta = {
   id: 'wordhunt',
-  name: 'Yes, No, Maybe',
+  name: 'Warmer Colder',
   min: 4,
   max: 12,
   blurb: 'Yes-or-no questions to find the word. Someone already knows it…',
@@ -87,7 +87,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'pick') return s.r === 0 ? `Welcome to Yes, No, Maybe! The Host picks a secret word. Careful: one of you is the Mole and already knows it. Check your phones! ${nameOf(s, s.host)} is the Host.` : `New round, new Host. Check your phones. ${nameOf(s, s.host)} is the Host this round.`;
+  if (s.phase === 'pick') return s.r === 0 ? `Welcome to Warmer Colder! The Host picks a secret word. Careful: one of you is the Mole and already knows it. Check your phones! ${nameOf(s, s.host)} is the Host.` : `New round, new Host. Check your phones. ${nameOf(s, s.host)} is the Host this round.`;
   if (s.phase === 'ask') return `The category is ${s.word.cat}. ${s.r === 0 ? 'Ask the Host yes or no questions. You have four minutes!' : deal('wordhunt:ask', ['Ask the Host yes or no questions.', 'You have four minutes!', 'Yes or no questions only.', 'Four minutes on the clock.', 'Ask away.', 'Start asking.'])}`;
   if (s.phase === 'vote') return `Found it! The word was ${s.word.word}. Now, who was the Mole? It was too easy... Vote!`;
   if (s.phase === 'end') return !s.result.found ? `Time's up! The word was ${s.word.word}. Everyone loses this round.` : s.result.caught ? `You caught the Mole! It was ${nameOf(s, s.mole)}.` : `The Mole got away with it! It was ${nameOf(s, s.mole)}.`;
@@ -95,7 +95,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'pick') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Yes, No, Maybe' : `Round ${s.r + 1}`, sub: `${nameOf(s, s.host)} is the Host`, tone: 'night' };
+  if (s.phase === 'pick') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Warmer Colder' : `Round ${s.r + 1}`, sub: `${nameOf(s, s.host)} is the Host`, tone: 'night' };
   if (s.phase === 'ask') return { sound: 'vote', wait: 300 };
   if (s.phase === 'vote') return { sound: 'win', wait: 800, title: s.word.word, sub: 'Now find the Mole!', fx: 'confetti' };
   if (s.phase === 'end') return { sound: s.result.caught ? 'win' : 'death', wait: 900, title: s.result.found ? (s.result.caught ? 'Mole caught!' : 'Mole escaped!') : "Time's up!", sub: `It was ${nameOf(s, s.mole)}`, tone: s.result.caught ? 'dawn' : 'blood' };
@@ -140,7 +140,7 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'vote' || v.phase === 'over' || (v.phase === 'end' && v.result?.caught));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
-  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes, No, Maybe, So close, or Way off.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
+  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Warmer Colder, So close, or Way off.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
   if (v.phase === 'ask') h += `<p class="cat">Category</p><div class="cq">${esc(v.cat)}</div><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say center">Ask <b>${esc(v.host)}</b> yes-or-no questions out loud!</p>${tokenRow(v.tokens, v.log)}<button class="btn ghost" data-host="next">Give up</button>`;
   if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'end' && v.result.found) h += revealStageQ(v.mole, v.result.caught ? 'Caught' : 'Got away', v.result.caught, '<span class="ipemoji">🕵️</span>', 'was the Mole');

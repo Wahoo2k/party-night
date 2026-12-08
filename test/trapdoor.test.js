@@ -1,4 +1,4 @@
-// Trapdoor: coins on the right door score, at least one door must stay empty, the drop runs one door at a time, and
+// Cold Feet: coins on the right door score, at least one door must stay empty, the drop runs one door at a time, and
 // bots play many full games without getting stuck.
 import assert from 'node:assert';
 import * as G from '../js/games/trapdoor.js';

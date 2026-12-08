@@ -1,4 +1,4 @@
-// Pin Drop: the TV names a place. Everyone drops a pin on a world map on their phone. The closer the pin, the more
+// Map Dart: the TV names a place. Everyone drops a pin on a world map on their phone. The closer the pin, the more
 // points. (A where-in-the-world guessing game with our own name, map and look.)
 import { esc } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
@@ -8,7 +8,7 @@ import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv
 export const REV = '2026-12-08-tie';
 export const meta = {
   id: 'pindrop',
-  name: 'Pin Drop',
+  name: 'Map Dart',
   min: 2,
   max: 20,
   blurb: 'Where in the world is it? Drop a pin on the map. Closest wins.',
@@ -589,7 +589,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   const p = place(s);
-  if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Pin Drop! Drop your pin on the map. Closest wins.' : twSayAsk(s) || say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} ${s.where === 'world' ? 'Where in the world is' : 'Where is'} ${p[0]}?`;
+  if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Map Dart! Drop your pin on the map. Closest wins.' : twSayAsk(s) || say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} ${s.where === 'world' ? 'Where in the world is' : 'Where is'} ${p[0]}?`;
   if (s.phase === 'reveal') {
     const ds = s.result.rows.map(r => r.d).filter(d => d !== null), best = ds.length ? Math.min(...ds) : null;
     return `${p[6] ? say(['There it is.', 'Right there.', 'That is the one.'], s.i) : `It is in ${p[1]}.`}${best === null ? ' Nobody dropped a pin!' : best < region(s).far * 0.03 ? say([' Somebody nearly hit it!', ' Right on top of it!'], s.i) : best < region(s).far * 0.24 ? say([' Close!', ' Not far off.'], s.i) : best > region(s).far ? (s.where === 'world' ? say([' Not even the right continent.', ' Wrong side of the world!'], s.i) : say([' Not even close!', ' That is a long way off.'], s.i)) : ''}`;
@@ -598,7 +598,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'place') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Pin Drop' : `Place ${s.i + 1}`, sub: s.i === 0 ? (s.where === 'usa' ? 'Where in the USA?' : s.where === 'europe' ? 'Where in Europe?' : 'Where in the world?') : `of ${s.order.length}` };
+  if (s.phase === 'place') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Map Dart' : `Place ${s.i + 1}`, sub: s.i === 0 ? (s.where === 'usa' ? 'Where in the USA?' : s.where === 'europe' ? 'Where in Europe?' : 'Where in the world?') : `of ${s.order.length}` };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} knows the world`), tone: 'dawn', fx: 'confetti' };
   return null;

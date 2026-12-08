@@ -9,10 +9,10 @@ const ana = await phone('Ana'); await ana.fill('#name', 'Ana'); await ana.click(
 await ana.waitForSelector('.notvcode .code', { timeout: 20000 }); const code = (await ana.textContent('.notvcode .code')).trim();
 const raj = await phone('Raj'); await raj.fill('#code', code); await raj.fill('#name', 'Raj'); await raj.click('#join');
 await raj.waitForSelector('.notvcode'); const rajNoPicker = !(await raj.$('#pickgame')), anaPicker = !!(await ana.$('#pickgame'));
-// Only games on this screen's menu are offered: nothing from the held-back packs (Gold Rush, Top Floor, Imposter…).
+// Only games on this screen's menu are offered: nothing from the held-back packs (Gold Rush, Top Floor, Category Crasher…).
 const offered = await ana.$$eval('#pickgame option', o => o.map(x => x.value)), heldOut = !['gold', 'ladder', 'imposter', 'estimate', 'lineup', 'missions'].some(g => offered.includes(g)) && offered.includes('fib') && offered.includes('werewolf');
 await ana.selectOption('#pickgame', 'whosaid'); await ana.waitForTimeout(600); await ana.selectOption('#pickgame', 'fib'); await ana.waitForTimeout(800);
-const rajSees = await raj.evaluate(() => document.body.innerText.includes('Fact or Fib'));
+const rajSees = await raj.evaluate(() => document.body.innerText.includes('Real or Rubbish'));
 if (out) await ana.screenshot({ path: out + '-lobby.png' });
 await ana.waitForSelector('[data-rm=start]:not([disabled])'); await ana.click('[data-rm=start]');
 for (const p of [ana, raj]) { await p.waitForSelector('#rdy, [data-v]', { timeout: 15000 }); const r = await p.$('#rdy'); if (r) await r.click(); }
@@ -25,7 +25,7 @@ if (out) await raj.screenshot({ path: out + '-result.png' });
 const texts = [await ana.evaluate(() => document.body.innerText), await raj.evaluate(() => document.body.innerText)];
 const oneRight = texts.filter(t => /Right!/.test(t)).length === 1 && texts.filter(t => /Wrong/.test(t)).length === 1;
 // the host reloads their phone: the game carries on from where it was
-await ana.reload(); await ana.waitForFunction(() => /Fact or Fib|Statement|TRUE|Right!|Wrong|Watch/.test(document.body.innerText), null, { timeout: 20000 }); const resumed = !(await ana.$('#f'));
+await ana.reload(); await ana.waitForFunction(() => /Real or Rubbish|Statement|TRUE|Right!|Wrong|Watch/.test(document.body.innerText), null, { timeout: 20000 }); const resumed = !(await ana.$('#f'));
 const ok = /^[A-Z]{4}$/.test(code) && heldOut && rajNoPicker && anaPicker && rajSees && boards[0] === true && boards[1] === true && oneRight && resumed && !errs.length;
 console.log(ok ? 'ok notv-e2e' : 'FAIL', JSON.stringify({ code, heldOut, offered, rajNoPicker, anaPicker, rajSees, boards, oneRight, resumed, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

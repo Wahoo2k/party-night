@@ -1,4 +1,4 @@
-// Shared bits for the clue games (Don't Say It, Salad Bowl, Picture Charades), so nobody just sits and watches
+// Shared bits for the clue games (Slip of the Tongue, Salad Bowl, Picture Charades), so nobody just sits and watches
 // (Tom, 30 Nov):
 //   Typed guesses: guessers can type on their phone as well as shout. A typed guess that matches the card counts as
 //                  "got it" by itself, which also lets remote players join in.

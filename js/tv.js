@@ -77,7 +77,7 @@ host.settings = { relaxed: false, howto: true, kids: false, music: true, ...(hos
 host.hidden = host.hidden || [];
 let recentTexts = [], typedNow = false;   // typedNow: someone typed an answer in this game (shows "Hide an answer")
 let vetoOpen = false;
-// _listen: the host is still giving the opening directions and the game's clock waits (Copy Cat holds its pattern).
+// _listen: the host is still giving the opening directions and the game's clock waits (Pattern Parrot holds its pattern).
 const tvView = () => { const v = maskView(game().tvView(host.state, Date.now()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
 let lastSent = {};
@@ -231,7 +231,7 @@ let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
 // Hearts is won by the lowest score (meta.lowWins): its final count-up, the places on phones and the photo finish all
 // read upside down before (play-through, 5 Dec: the winner's phone said "4th of 4").
 const lowWins = () => !!game().meta.lowWins;
-// Games that end on their own result with no podium, no places and no single winner: Imposter, and Clue Crew, where
+// Games that end on their own result with no podium, no places and no single winner: Category Crasher, and Hint Squad, where
 // the whole room is one team (meta.ownEnd; Tom, 6 Dec: it crowned one player after saying "All on one team").
 const ownEnd = () => host.gameId === 'imposter' || !!game().meta.ownEnd;
 // Games that end on the team podium: the team games, and Crowd Pleaser, which plays in two teams without the team-picking
@@ -454,7 +454,7 @@ function surveyAct(pid, a) {
 }
 function nextFor(pid) {
   if (!nextVote || host.state?.phase !== 'over' || String(pid).startsWith('bot-')) return {};
-  if (revealHold) return {};   // a last card still to turn (Inside Job's traitors): the vote comes after it (8 Dec)
+  if (revealHold) return {};   // a last card still to turn (Crooked Crew's traitors): the vote comes after it (8 Dec)
   const nv = nextVote;
   return { _next: { opts: nv.options, ok: Object.keys(GAMES).filter(canNext), mine: nv.votes[pid] || null, picker: nv.picker === pid, pickerName: host.players.find(p => p.pid === nv.picker)?.name || '', tally: voteTally(), until: nv.until, same: host.gameId } };
 }
@@ -595,7 +595,7 @@ function holdScores() {
   for (const c of cur) if (ss.vals[c.name] === undefined && ss.all?.[c.name] !== undefined) ss.vals[c.name] = ss.all[c.name];
   const changed = cur.filter(c => ss.vals[c.name] !== undefined && c.v !== ss.vals[c.name]);
   if (changed.length && !ss.until) {
-    // A reveal that runs to its own plan says how long it takes (data-scorewait, ms): Light It Up's letters light up call by
+    // A reveal that runs to its own plan says how long it takes (data-scorewait, ms): Flicker Phrase's letters light up call by
     // call, and the scores used to land after 2.6 s, before most of them (Tom's flag 128, 5 Dec).
     const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
     // Something on screen is still moving (GOAT Toss's goats in the air: a view's busyUntil), or a title card covers the
@@ -605,7 +605,7 @@ function holdScores() {
     ss.until = now + Math.max(wait, busy, coLeft() ? coLeft() + 900 : 0);
     if (ss.until > now) { phoneHold = ss.until; clearTimeout(ss.timer); ss.timer = setTimeout(() => { phoneHold = 0; holdScores(); sendViews(); }, ss.until - now + 30);
       // Phones keep their last screen while the TV plays the reveal. A game that asks (meta.busyFlag) gets that screen
-      // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Light It Up's Solve it
+      // sent once more marked `_tvBusy`, so a button that can't be used right now can show it (Flicker Phrase's Solve it
       // looked live and did nothing; Tom, 6 Dec).
       if (game().meta.busyFlag) for (const p of [...host.players, ...host.audience]) { if (p.bot || !lastSent[p.pid]) continue; try { sendView(p, { ...JSON.parse(lastSent[p.pid]), _tvBusy: true }); } catch {} }
     }
@@ -625,8 +625,8 @@ function holdScores() {
       roll = hot && hot === roll.name ? { name: hot, n: roll.n + 1 } : { name: hot, n: hot ? 1 : 0 };
       if (roll.n === 3 && cur.length >= 3) setTimeout(() => banter('streak', 0.8), 3000);
       // Streaks: scoring in three updates running sets a player on fire (until they miss one).
-      // In games where everyone scores every round (Pin Drop, Hue Knew?), scoring isn't enough: you have to be in the
-      // top half of the round (Tom, 1 Dec: in Pin Drop everybody caught fire). One announcement at a time.
+      // In games where everyone scores every round (Map Dart, Hue Knew?), scoring isn't enough: you have to be in the
+      // top half of the round (Tom, 1 Dec: in Map Dart everybody caught fire). One announcement at a time.
       const ds = cur.map(c => (ss.gains[c.name]?.at === now ? ss.gains[c.name].d : 0)), allScored = cur.length >= 3 && ds.every(d => d > 0), mid = [...ds].sort((x, y) => y - x)[Math.ceil(ds.length / 2) - 1];
       let lit = null;
       cur.forEach((c, i) => { const d = ds[i], hit = d > 0 && (!allScored || d >= mid); fire[c.name] = hit ? (fire[c.name] || 0) + 1 : 0; if (hit && fire[c.name] === 3 && cur.length >= 3 && (!lit || d > lit.d)) lit = { name: c.name, d }; });
@@ -745,7 +745,7 @@ function pickSwayers() {
 // each one plays once: a redraw of the same result doesn't start it again.
 let stageKey = '';
 // The small reveal card that stays on the result screen turns over once. A redraw (a vote for the next game, a tick)
-// used to build it face down again (8 Dec: Imposter showed a face-down card next to "It was Gus"): it carries on from
+// used to build it face down again (8 Dec: Category Crasher showed a face-down card next to "It was Gus"): it carries on from
 // where it was instead.
 const cardSeen = {};
 function settleCards() {
@@ -809,7 +809,7 @@ function holdReveal(box, st) {
   if (st.classList.contains('quick') || DEMO || !real.length || (tq.has('local') && !tq.has('autoplay') && !tq.has('hold'))) return false;
   const p = real[Math.floor(Math.random() * real.length)];
   revealHold = { pid: p.pid, name: p.name, box, q: (st.querySelector('.ipq')?.textContent || 'Reveal').slice(0, 40), at: Date.now(), state: host.state };
-  // The game's clocks wait while the card is face down (play-through, 5 Dec: Act Natural moved on to the next round, and
+  // The game's clocks wait while the card is face down (play-through, 5 Dec: Odd Hand Out moved on to the next round, and
   // to the podium, with the card never turned), and phones show "Watch the TV" instead of the result (partyFor).
   shiftTimes(host.state, HOLD_MAX);
   box.classList.add('held');
@@ -1135,14 +1135,14 @@ function trackScores() {
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, score: row.score };   // shown on the idle phone
     // Tied players share a place (review 5 Dec: the TV said "dead heat" while a phone said 2nd); a game where nobody
     // pulled ahead tells every phone so instead of crowning each of them "1st with 0 points".
-    // One player alone gets no place (7 Dec: a solo Fact or Fib phone said "A dead heat! Everyone finished level.").
+    // One player alone gets no place (7 Dec: a solo Real or Rubbish phone said "A dead heat! Everyone finished level.").
     if (over && !coopOn() && !ownEnd() && list.length > 1) places[p.pid] = list.some(x => x.score !== list[0].score)
       ? { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, ...(list.filter(x => x.score === row.score).length > 1 ? { tie: true } : {}) }
       : { even: true, ...(list[0].score ? {} : { zero: true }) };
   });
 }
 // Which round is the last one, for the games that count rounds on screen.
-const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], taboo: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
+const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], dontsay: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
 function checkFinal() {
   const f = host.state && ROUNDS_OF[host.gameId], r = f ? f(game().tvView(host.state, Date.now())) : null;
   finalRound = !!(r && r[1] > 2 && r[0] === r[1] && host.state.phase !== 'over');
@@ -1199,7 +1199,7 @@ const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
 // the screen waits until everyone is in (the game moves on by itself then) or someone presses Next. Only the first
 // clock of each screen is held: when a game sets a short one because everyone has answered, that one runs.
 // Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
-const CLOCK_GAMES = ['potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'taboo', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
+const CLOCK_GAMES = ['potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
 const HELD = 3600e3;
 let heldKey = '', stretchedFor = 0;
 const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
@@ -1224,7 +1224,7 @@ const viewKey = v => JSON.stringify({ ...v, left: 0 });
 // Games that talk to our server from the TV (A to Boom's word bank): they get a way to call it. Never from test pages.
 const LOCAL_TV = /[?&](local|demo)\b/.test(location.search) || /^(localhost|127\.)/.test(location.hostname);
 const wordsFn = body => fetch(PARTY_FN + '-words', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PARTY_KEY }, body: JSON.stringify({ ...body, ...(body.action === 'add' ? { tv: tvId() } : {}) }) }).then(r => (r.ok ? r.json() : null));
-// "Ready" on the phones for talk-it-over steps (Tom, 3 Dec, from Imposter to the other hidden-role games): a game lists
+// "Ready" on the phones for talk-it-over steps (Tom, 3 Dec, from Category Crasher to the other hidden-role games): a game lists
 // the steps in meta.readyPhases; once every player who is still in has tapped Ready, the game moves on as if the
 // remote's Next had been pressed. A game can say who counts with readyWho(s) (Werewolf: the living).
 let readyKey = '', readySet = new Set();
@@ -1244,7 +1244,7 @@ function readyTap(pid) {
   if (who.length && who.every(x => readySet.has(x) || String(x).startsWith('bot-'))) { readyKey = ''; hostAction('next'); }
   else sendViews();
 }
-// The shared quiz bank (Top Floor and its Last one standing mode, Gold Rush, Trapdoor): every question one of them asks is
+// The shared quiz bank (Top Floor and its Last one standing mode, Gold Rush, Cold Feet): every question one of them asks is
 // remembered on this TV, so the next of the four doesn't ask it again soon (review #13).
 const QBANK = ['ladder', 'gold', 'trapdoor', 'haunted'];   // Haunted Quiz draws from the same bank since 7 Dec
 let lastAsked = '';
@@ -1401,7 +1401,7 @@ function announce() {
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
       sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
       const l = bestFirst(scoreList()); setTimeout(() => { if (host.state?.phase === 'over') banter(l && numOf(l[0]) === numOf(l[1]) ? 'tie' : 'winner'); }, 8000); };
-    // The last big card (Werewolf's "Who were the wolves?", Inside Job's traitors) turns and clears before anything
+    // The last big card (Werewolf's "Who were the wolves?", Crooked Crew's traitors) turns and clears before anything
     // else covers it (8 Dec, Tom: decision C143). It waits for the hold, then for the card to leave; 25 s at most.
     // The end screen (drawn under it all) stays hidden until the next overlay has faded in, or it would show in the gap.
     const t0 = Date.now(); document.body.classList.add('endwait');
@@ -1655,7 +1655,7 @@ function gainFx(el) {
   // Measured once the stage has been fitted to the screen; data-gain-delay waits for a move to finish (Hearts' cards
   // sliding to the seat that took them). A redraw in between leaves a twin with the same key to measure.
   const ms = +el.dataset.gainDelay || 0, sel = `[data-gain-key="${CSS.escape(el.dataset.gainKey || '')}"]`;
-  // Points wait for a big reveal on top to finish (8 Dec: Imposter's would have risen behind the card).
+  // Points wait for a big reveal on top to finish (8 Dec: Category Crasher's would have risen behind the card).
   const go = () => document.getElementById('bigreveal') ? setTimeout(go, 400) : gainFly(el.isConnected || !el.dataset.gainKey ? el : app.querySelector(sel) || el);
   ms ? setTimeout(go, ms) : requestAnimationFrame(go);
 }
@@ -1830,8 +1830,8 @@ function ceremony() {
 
 // ---------- Game Show Night (5 Dec, from looking at TV game shows; our own format) ----------
 // A ready-made night of three short rounds from different games, then the Big Final. Each round pays into everyone's
-// bank by finishing place, and the stakes rise every round (×1, ×2, ×3). The Big Final is one Trapdoor question with
-// your bank as your coins: coins on the right door double, the rest fall. Biggest bank wins the show. If Trapdoor
+// bank by finishing place, and the stakes rise every round (×1, ×2, ×3). The Big Final is one Cold Feet question with
+// your bank as your coins: coins on the right door double, the rest fall. Biggest bank wins the show. If Cold Feet
 // isn't available on this screen, the third round is the final and the bank decides.
 const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'estimate', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'topspot', 'lineup', 'ladder', 'describe'];
 const SHOW_PAY = [3000, 2000, 1000];
@@ -2095,7 +2095,7 @@ function startGame(again) {
   while (host.audience.length && host.players.length < game().meta.max) host.players.push(host.audience.shift());
   const prev0 = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
   // What this TV has shown before in this game (questions, facts, puzzles…), kept apart from the room so it survives
-  // new rooms and resets (Tom, 30 Nov: a Tall Tales fact came back a few games later).
+  // new rooms and resets (Tom, 30 Nov: a Spin a Yarn fact came back a few games later).
   const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
   // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
   for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = lastUniq([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])]).slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
@@ -2322,14 +2322,14 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { trapdoor: '🚪', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', survive: '❤️', story: '📖', oneword: '🤝', pindrop: '📍', topspot: '🥇', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', ladder: '🪜', cases: '💼', funny: '😂', letters: '🔤', taboo: '🚫', agents: '🕶️', sketch: '✏️', meld: '🧿', bowl: '🥗', crew: '🤝', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', estimate: '🎯', truths: '🤞', wordhunt: '🔎', midnight: '🌙', missions: '🗝️', dares: '😈', split: '✂️', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', bomb: '💣', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { trapdoor: '🚪', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', survive: '❤️', story: '📖', oneword: '🤝', pindrop: '📍', topspot: '🥇', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', ladder: '🪜', cases: '💼', funny: '😂', letters: '🔤', dontsay: '🚫', agents: '🕶️', sketch: '✏️', meld: '🧿', bowl: '🥗', crew: '🤝', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', estimate: '🎯', truths: '🤞', wordhunt: '🔎', midnight: '🌙', missions: '🗝️', dares: '😈', split: '✂️', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', bomb: '💣', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
 const THEME_OF = {};
 Object.entries({
   comic: ['debate', 'funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['monster', 'describe', 'sketch', 'doodle', 'shade', 'dash'],
   kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['control', 'tower', 'trapdoor', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
-  noir: ['potato', 'straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['taboo', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
+  noir: ['potato', 'straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.
 const TINT = { night: '#1b2a6b', comic: '#b0185a', paper: '#a8231c', sketch: '#0a6f7a', kids: '#1c6b46', show: '#4a1ba8', noir: '#1c2433', teams: '#a04c08', felt: '#14532d' };
@@ -2725,7 +2725,7 @@ function settleRedraw(seen) {
     for (const a of app.getAnimations({ subtree: true })) {
       const t = a.effect?.target, tm = a.effect?.getTiming?.();
       if (!t || !(t instanceof Element) || !tm || tm.iterations === Infinity) continue;
-      if (t.closest('[data-owntime]')) continue;   // keeps its own time across redraws (Light It Up's reveal)
+      if (t.closest('[data-owntime]')) continue;   // keeps its own time across redraws (Flicker Phrase's reveal)
       const list = left.get(sigOf(t)); if (!list || !list.length) continue;
       const old = list.shift(), d = tm.delay || 0;
       if (d < 0) continue;   // works out its own place from the time already passed (GOAT Toss goats, the cup): leave it (Tom, 6 Dec: goats stopped tumbling)
@@ -2734,7 +2734,7 @@ function settleRedraw(seen) {
     }
   } catch {}
 }
-// A heavy drawing marked data-keep (the Pin Drop world map) that comes out of a redraw exactly the same is put back
+// A heavy drawing marked data-keep (the Map Dart world map) that comes out of a redraw exactly the same is put back
 // as the same element, so the TV does not draw it all over again each time someone locks in (3 Dec smoothness check).
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
@@ -2975,7 +2975,7 @@ function repaintPose() { document.querySelectorAll('[data-pose-of]').forEach(el 
 // place picks one of three boxes on their phone for 10, 20 or 30% of the leader's score. Once a game.
 const COMEBACK_PCT = [10, 20, 30];
 // The box opens only on a screen where nothing is at stake (a reveal, the scores, between rounds), never over a secret
-// card or a turn against the clock (review 7 Dec: it covered Act Natural's secret and Hot Potato's bomb turn).
+// card or a turn against the clock (review 7 Dec: it covered Odd Hand Out's secret and Hot Potato's bomb turn).
 const CALM_PHASE = /reveal|result|score|tally|recap|debrief|verdict|(round|hand|turn|duel)End|^(done|end)$/i;
 const calmNow = () => !!host.state && CALM_PHASE.test(host.state.phase || '');
 function offerComeback(tries = 0) {

@@ -1,4 +1,4 @@
-// Tall Tales (was Bluff; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
+// Spin a Yarn (was Bluff; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
 // then everyone tries to pick the truth from the lies. Points for finding the truth and for fooling others.
 import { esc } from '../ui.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
@@ -10,14 +10,14 @@ import { line, deal, winnerLine } from './say.js';
 export const meta = {
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Score for finding the truth, and for every player your lie fools.'],
   id: 'bluff',
-  name: 'Tall Tales',
+  name: 'Spin a Yarn',
   min: 3,
   max: 12,
   blurb: 'Write a fake answer to a strange true fact, then sniff out the real one.',
 };
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
-export const HOLD = [];   // Tom, 5 Dec: Tall Tales moves on to the next fact by itself (was: waits for the remote's Next)
+export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
 export const REV = '2026-12-08-hearts';   // hearts only for lies already on the TV; ideas to tap
 export const TIMES = { write: 60000, pick: 30000, step: 6000, scores: 10000 };
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is the Final Tale: triple points

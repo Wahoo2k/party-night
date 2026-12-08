@@ -1,4 +1,4 @@
-// Light It Up: a word puzzle on the TV, lit like a neon sign. Everyone plays every turn (rebuilt 30 Nov): one player
+// Flicker Phrase: a word puzzle on the TV, lit like a neon sign. Everyone plays every turn (rebuilt 30 Nov): one player
 // sends the light along the chase, and the value is for everybody; then everyone at once calls a consonant, calls a
 // vowel, or solves. Our own names and look: a light chase of value tiles (5 Dec), free vowels that pay half (5 Dec),
 // the Final Glow (6 Dec: the board lights itself one letter at a time and an early answer pays more), and 7 Dec (Tom's
@@ -12,7 +12,7 @@ export const REV = '2026-12-08-tie';
 
 export const meta = {
   id: 'spin',
-  name: 'Light It Up',
+  name: 'Flicker Phrase',
   min: 2,
   max: 10,
   blurb: 'One light chase, everybody plays: call letters, call vowels and solve the puzzle first.',
@@ -364,7 +364,7 @@ export function narration(s) {
   if (s.phase === 'finalSolve') return 'Here is the puzzle. The board lights itself, one letter at a time. Lock in your answer when you dare. The sooner you do, the more your bet pays.';
   if (s.phase === 'finalReveal') { const f = s.final, d = f.done[f.order[f.i]]; const verdict = pick(d.right ? RIGHT_LINES : WRONG_LINES, s); return f.i === 0 ? `Let's see how you did. ${verdict}` : verdict; }
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return s.missed.out ? "Time's up! It's still anyone's puzzle." : "Not quite! It's still anyone's puzzle.";
-  if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Light It Up! Everyone plays every turn. The category is ${puzzle(s).cat}.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
+  if (s.phase === 'spin' && s.turn === 0) return s.r === 0 ? `Welcome to Flicker Phrase! Everyone plays every turn. The category is ${puzzle(s).cat}.` : `Puzzle ${s.r + 1}. The category is ${puzzle(s).cat}.`;
   // The host talks less and mixes it up (Tom, 30 Nov: lines came too close together and repeated): the letter prompt
   // on a puzzle's first turn and about one turn in four, reveal lines for a miss or a big turn and now and then
   // otherwise, each picked from a bigger pool.
@@ -394,7 +394,7 @@ export function cue(s) {
   if ((s.phase === 'call' || s.phase === 'spin') && s.missed) return { sound: 'lose', wait: 500 };
   // The letter prompt can come while the host is still reading the category (a quick spin): it waits for him.
   if (s.phase === 'call') return { waitTurn: true };
-  if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Light It Up' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
+  if (s.phase === 'spin' && s.turn === 0) return { sound: 'join', wait: 800, title: s.r === 0 ? 'Flicker Phrase' : `Puzzle ${s.r + 1}`, sub: puzzle(s).cat };
   if (s.phase === 'reveal') return { sound: s.result.solved ? 'win' : s.result.rows.some(r => r.n > 0) ? 'safe' : 'lose', wait: 600, waitTurn: !s.result.solved };
   if (s.phase === 'roundEnd') return { sound: 'win', wait: 1200, fx: 'confetti' };
   if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };

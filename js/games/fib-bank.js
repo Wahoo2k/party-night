@@ -1,4 +1,4 @@
-// Fact or Fib statements: [statement, is it true, a one-line note for the reveal].
+// Real or Rubbish statements: [statement, is it true, a one-line note for the reveal].
 export const STATEMENTS = [
   ['A group of flamingos is called a flamboyance.', true, 'It really is.'],
   ['Sealed honey can stay good to eat for thousands of years.', true, 'Pots of it have been found in ancient tombs.'],

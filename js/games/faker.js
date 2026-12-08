@@ -1,10 +1,10 @@
-// Act Natural: every phone shows the same instruction except one. On "GO!" everyone does it at once, for real,
+// Odd Hand Out: every phone shows the same instruction except one. On "GO!" everyone does it at once, for real,
 // in the room: hands up, point at someone, hold up fingers. The faker has to guess and blend in. Then vote.
 import { esc, resultBeat, peekChip } from '../ui.js';
 import { voterFaces } from '../reveal.js';
 import { line, winnerLine, winnerSay } from './say.js';
 
-export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
+export const meta = { id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
 
 // kind, what the TV calls it, what the faker is told, and the real instructions.
 export const TASKS = {
@@ -132,7 +132,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   const T = TASKS[s.kind];
-  if (s.phase === 'read') return `${s.r === 0 && s.t === 0 ? 'Act Natural! One of you is faking. ' : s.t === 0 ? 'New round, new faker. ' : 'Same faker. Try again. '}${T.name}. ${s.r === 0 && s.t === 0 ? 'Read your phone, and keep it secret.' : line('secret')}`;
+  if (s.phase === 'read') return `${s.r === 0 && s.t === 0 ? 'Odd Hand Out! One of you is faking. ' : s.t === 0 ? 'New round, new faker. ' : 'Same faker. Try again. '}${T.name}. ${s.r === 0 && s.t === 0 ? 'Read your phone, and keep it secret.' : line('secret')}`;
   if (s.phase === 'go') return 'Three. Two. One. Go!';
   if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who looked unsure?`;
   if (s.phase === 'vote') return 'Vote for the faker.';
@@ -142,7 +142,7 @@ export function narration(s) {
 }
 export function cue(s) {
   const T = TASKS[s.kind];
-  if (s.phase === 'read') return { sound: 'join', wait: 700, title: s.r === 0 && s.t === 0 ? 'Act Natural' : T.name, sub: s.t === 0 ? `Round ${s.r + 1}: a new faker` : 'Same faker, new task' };
+  if (s.phase === 'read') return { sound: 'join', wait: 700, title: s.r === 0 && s.t === 0 ? 'Odd Hand Out' : T.name, sub: s.t === 0 ? `Round ${s.r + 1}: a new faker` : 'Same faker, new task' };
   if (s.phase === 'go') return { sound: 'drumroll', after: 'stamp', wait: 3000, flash: 'gold', flashAt: 3000 };
   if (s.phase === 'talk') return { sound: 'whoosh', wait: 500 };   // rule 8: the vote's own sound comes next
   if (s.phase === 'vote') return { sound: 'vote', wait: 400, title: 'Vote!', sub: 'Who is faking?' };

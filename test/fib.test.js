@@ -1,4 +1,4 @@
-// Fact or Fib rules: streaks multiply, a miss resets, nothing leaks early, whole games by bots.
+// Real or Rubbish rules: streaks multiply, a miss resets, nothing leaks early, whole games by bots.
 import assert from 'node:assert';
 import * as G from '../js/games/fib.js';
 import { STATEMENTS } from '../js/games/fib-bank.js';

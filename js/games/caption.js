@@ -1,4 +1,4 @@
-// Caption This: a silly picture goes up on the TV. Everyone writes a caption for it, then everyone votes for the
+// Picture Punchline: a silly picture goes up on the TV. Everyone writes a caption for it, then everyone votes for the
 // best one that is not their own. A vote is worth 100 to the writer, and the round's favorite gets a bonus.
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { askSpelling, tidyCase } from '../tidy.js';
@@ -9,7 +9,7 @@ import { isRude } from '../names.js';
 
 export const meta = {
   id: 'caption',
-  name: 'Caption This',
+  name: 'Picture Punchline',
   min: 3,
   max: 10,
   blurb: 'A silly picture, and everyone writes the caption. Vote for the funniest.',
@@ -169,14 +169,14 @@ const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'write') return s.n === 0 ? 'Welcome to Caption This! Here is a picture. Write the funniest caption you can.' : s.n + 1 >= s.pics.length && FINAL > 1 ? 'Final round, double points!' : say(['Next picture. Caption it!', 'Another one. Make it funny.', 'New picture, new captions.', 'What is going on here? You tell us.'], s.n);
+  if (s.phase === 'write') return s.n === 0 ? 'Welcome to Picture Punchline! Here is a picture. Write the funniest caption you can.' : s.n + 1 >= s.pics.length && FINAL > 1 ? 'Final round, double points!' : say(['Next picture. Caption it!', 'Another one. Make it funny.', 'New picture, new captions.', 'What is going on here? You tell us.'], s.n);
   if (s.phase === 'vote') return say(['The captions are in. Vote for the best one!', 'Read them all, then pick your favorite.', 'Which one made you laugh? Vote now.'], s.n);
   if (s.phase === 'result') { const f = s.result.fav.length; return !f ? 'No votes at all? Tough crowd.' : f > 1 ? 'A tie for favorite!' : say(['We have a favorite!', 'The room has spoken.', 'And that one wins the round.'], s.n); }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'write') return s.n === 0 ? { sound: 'fanfare', wait: 1500, title: 'Caption This', sub: 'Write the funniest caption' } : { sound: 'join', wait: 500 };
+  if (s.phase === 'write') return s.n === 0 ? { sound: 'fanfare', wait: 1500, title: 'Picture Punchline', sub: 'Write the funniest caption' } : { sound: 'join', wait: 500 };
   if (s.phase === 'vote') return { sound: 'vote', wait: 300 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };

@@ -10,7 +10,7 @@ const code = (await tv.textContent('.code')).trim();
 const phones = [];
 for (const n of ['Ana', 'Raj', 'Mia', 'Lee']) { const p = await ctx.newPage(); p.setViewportSize({ width: 390, height: 780 }); p.on('pageerror', e => errors.push(e.message)); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); phones.push(p); }
 await tv.waitForTimeout(600);
-await tv.evaluate(() => document.querySelector('.gcard[data-game=taboo]').click());
+await tv.evaluate(() => document.querySelector('.gcard[data-game=dontsay]').click());
 await tv.waitForSelector('.teamline');
 await phones[0].waitForSelector('[data-team]');
 // Everyone starts on a side (alternating). Ana, Raj and Mia choose Sun; Lee is left on Moon alone, then Mia switches to Moon.

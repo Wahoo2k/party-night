@@ -1,4 +1,4 @@
-// Doodle Dash rules: judging guesses, falling points, the word never leaks, the artist is paid per guesser, whole games by bots.
+// Sketch Sprint rules: judging guesses, falling points, the word never leaks, the artist is paid per guesser, whole games by bots.
 import assert from 'node:assert';
 import * as G from '../js/games/dash.js';
 assert.equal(new Set(G.WORDS).size, G.WORDS.length); assert.ok(G.WORDS.length >= 150);

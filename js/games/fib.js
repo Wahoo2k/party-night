@@ -1,4 +1,4 @@
-// Fact or Fib: a statement appears. True or false? Everyone answers at once. Right answers in a row build a streak
+// Real or Rubbish: a statement appears. True or false? Everyone answers at once. Right answers in a row build a streak
 // that multiplies the points (x2, then x3), and one wrong answer resets it.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
@@ -8,7 +8,7 @@ import { STATEMENTS } from './fib-bank.js';
 
 export const meta = {
   id: 'fib',
-  name: 'Fact or Fib',
+  name: 'Real or Rubbish',
   min: 1,
   max: 20,
   blurb: 'True or false? Everyone answers at once. Keep a streak going for double and triple points. Twists let you double down, steal from a rival or freeze one.',
@@ -77,7 +77,7 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   if (s.phase === 'ask') {
-    const lead = s.n === 1 ? 'Welcome to Fact or Fib! True or false? Keep getting them right to build a streak.' : twSayAsk(s) ? twSayAsk(s) : s.n === s.max ? 'Last one. Streaks still count.' : say(['Next one.', 'Try this.', 'How about this one?', 'Here we go.', 'True or false?'], s.n);
+    const lead = s.n === 1 ? 'Welcome to Real or Rubbish! True or false? Keep getting them right to build a streak.' : twSayAsk(s) ? twSayAsk(s) : s.n === s.max ? 'Last one. Streaks still count.' : say(['Next one.', 'Try this.', 'How about this one?', 'Here we go.', 'True or false?'], s.n);
     return `${lead} ${STATEMENTS[s.q][0]}`;
   }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
@@ -96,7 +96,7 @@ export function cueEvent(s) {
   return null;
 }
 export function cue(s) {
-  if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Fact or Fib', sub: 'True or false?' } : s.tw?.double && s.n !== s.max ? { sound: 'twist', wait: 700 } : s.n === s.max ? { sound: 'sting-show', wait: 1200, title: 'Last One', sub: 'Streaks still count' } : { sound: 'vote', wait: 300 };
+  if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Real or Rubbish', sub: 'True or false?' } : s.tw?.double && s.n !== s.max ? { sound: 'twist', wait: 700 } : s.n === s.max ? { sound: 'sting-show', wait: 1200, title: 'Last One', sub: 'Streaks still count' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return null;   // the drumroll and the verdict come after the answer cards (cueEvent)
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;

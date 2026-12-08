@@ -1,6 +1,6 @@
 // Steady phone screens (sweep, 1 Dec): a phone's view must not change just because time passes. A view that carries
 // a ticking number (time left, points burning down) is a new view on every send, so the phone redraws all turn: the
-// screen blinks, typing loses focus, a drawing or a pinch is dropped (A to Boom, Pin Drop). Clocks belong in `ends` /
+// screen blinks, typing loses focus, a drawing or a pinch is dropped (A to Boom, Map Dart). Clocks belong in `ends` /
 // `deadline` fields that stay the same, counted down on the phone itself.
 // Every game is played by bots with one idle human; at each step the human's view is asked for twice, 700 ms apart,
 // and again 700 ms later, with nothing else changing. Any difference fails, naming the game, the phase and the fields.

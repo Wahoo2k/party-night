@@ -1,4 +1,4 @@
-// Doodle Dash: one player draws a word on their phone and the drawing appears live on the TV. Everyone else races to
+// Sketch Sprint: one player draws a word on their phone and the drawing appears live on the TV. Everyone else races to
 // type what it is. The faster you get it, the more you score, and the artist scores for every player who gets it.
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
@@ -8,7 +8,7 @@ import { botArt, artFor } from './bot-art.js';
 
 export const meta = {
   id: 'dash',
-  name: 'Doodle Dash',
+  name: 'Sketch Sprint',
   min: 3,
   max: 12,
   blurb: 'One draws, live on the TV. Everyone else races to guess the word.',
@@ -113,14 +113,14 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'pick') return s.i === 0 ? 'Welcome to Doodle Dash! One of you draws, and everyone else races to guess the word.' : say(['New artist!', 'Next up.', 'Pencils ready.', 'Someone new at the easel.'], s.i);
+  if (s.phase === 'pick') return s.i === 0 ? 'Welcome to Sketch Sprint! One of you draws, and everyone else races to guess the word.' : say(['New artist!', 'Next up.', 'Pencils ready.', 'Someone new at the easel.'], s.i);
   if (s.phase === 'draw') return say(['Go!', 'Draw!', 'What is it? Start guessing!', 'Off you go!'], s.i);
   if (s.phase === 'result') { const n = Object.keys(s.got).length, all = s.players.length - 1; return `The word was ${s.word}.${!n ? ' Nobody got it!' : n === all ? ' Everyone got it!' : ''}`; }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'pick') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Doodle Dash', sub: 'Draw it. Guess it. Fast.' } : { sound: 'join', wait: 600 };
+  if (s.phase === 'pick') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Sketch Sprint', sub: 'Draw it. Guess it. Fast.' } : { sound: 'join', wait: 600 };
   if (s.phase === 'draw') return { sound: 'scribble', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'stamp', wait: TIMES.settle - 400 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };

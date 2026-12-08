@@ -1,4 +1,4 @@
-// Trapdoor (5 Dec): a question with four answers, each
+// Cold Feet (5 Dec): a question with four answers, each
 // standing on a trapdoor. Everyone spreads ten coins across the answers on their phone, all at once, and must leave at
 // least one door empty. Then the wrong doors drop open one at a time and their coins fall through. Coins left on the
 // right answer score. Nobody waits: every player places coins on every question.
@@ -9,12 +9,12 @@ import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'trapdoor',
-  name: 'Trapdoor',
+  name: 'Cold Feet',
   min: 1,
   max: 16,
   blurb: 'Spread your coins across four answers. The wrong trapdoors drop.',
   walk: [
-    { text: 'Trapdoor. Every question has four answers, and each answer stands on a trapdoor.' },
+    { text: 'Cold Feet. Every question has four answers, and each answer stands on a trapdoor.' },
     { phase: 'place', text: 'Spread your ten coins across the answers on your phone. Sure? Put them all on one. Not sure? Hedge. But you must leave one door empty.' },
     { phase: 'drop', text: 'Then the wrong doors drop, one at a time, and every coin on them falls through. Coins on the right answer score.' },
   ],
@@ -107,17 +107,17 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
   if (s.phase === 'place' && s.finale) return 'This is the big final. Your coins are your bank. One question. Leave one door empty. Coins on the right answer double. Everything else falls.';
-  if (s.phase === 'place') return s.n === 0 ? 'Welcome to Trapdoor! Ten coins. Four answers. Spread your coins, but leave at least one door empty.'
+  if (s.phase === 'place') return s.n === 0 ? 'Welcome to Cold Feet! Ten coins. Four answers. Spread your coins, but leave at least one door empty.'
     : last(s) ? 'Final question. Every coin counts double.' : pick(['Next question. Place your coins.', 'Here we go. Coins down.', 'New question, fresh coins.', 'Where are the coins going this time?'], s.n);
   if (s.phase === 'drop' && s.step === 0) return pick(['Coins are down. Let\'s open some doors.', 'No more changes. Brace yourselves.', 'Doors, please.'], s.n);
   if (s.phase === 'result') { const q = Q(s), all = s.players.length, sure = s.players.filter(p => (s.bets[p.pid]?.[q.right] || 0) === COINS).length, none = s.players.filter(p => !(s.bets[p.pid]?.[q.right])).length;
     return sure && sure === all ? 'Everybody went all in, and everybody kept it. Show-offs.' : none === all ? 'Ouch. Not one coin survived that.' : sure ? pick(['All in, and right. Nerves of steel.', 'Somebody was very sure, and very right.'], s.n) : pick(['The survivors count their coins.', 'Some coins made it.', 'That door held.'], s.n); }
-  if (s.phase === 'over') return 'And that is Trapdoor. Mind the gap on your way out.';
+  if (s.phase === 'over') return 'And that is Cold Feet. Mind the gap on your way out.';
   return '';
 }
 export function cue(s) {
   if (s.phase === 'place' && s.finale) return { sound: 'drumroll', wait: 1600, title: 'The Big Final', sub: 'Bet your bank' };
-  if (s.phase === 'place') return s.n === 0 ? { sound: 'fanfare', wait: 1400, title: 'Trapdoor', sub: 'Leave one door empty' } : last(s) ? { sound: 'drumroll', wait: 1200, title: 'Final question', sub: 'Double coins' } : { sound: 'join', wait: 500 };
+  if (s.phase === 'place') return s.n === 0 ? { sound: 'fanfare', wait: 1400, title: 'Cold Feet', sub: 'Leave one door empty' } : last(s) ? { sound: 'drumroll', wait: 1200, title: 'Final question', sub: 'Double coins' } : { sound: 'join', wait: 500 };
   if (s.phase === 'drop') return { sound: 'coins', wait: 300 };
   if (s.phase === 'result') return { sound: 'safe', wait: 200 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };

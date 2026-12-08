@@ -1,4 +1,4 @@
-import * as G from '../js/games/taboo.js';
+import * as G from '../js/games/dontsay.js';
 import { isRude } from '../js/names.js';
 import assert from 'node:assert';
 for (const c of G.CARDS) { assert.equal(c.length, 5); for (const w of c.slice(1)) assert.ok(!w.toLowerCase().includes(c[0].toLowerCase()), c[0] + '/' + w); }

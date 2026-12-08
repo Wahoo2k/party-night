@@ -1,4 +1,4 @@
-// Mind Meld: one player secretly sees a spot on a scale like "Cold ↔ Hot" and gives a one-line clue.
+// Dial It In: one player secretly sees a spot on a scale like "Cold ↔ Hot" and gives a one-line clue.
 // Everyone else sets a dial on their phone at the same time. Closer = more points.
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
@@ -9,7 +9,7 @@ import { deal, nth, winnerLine, winnerSay } from './say.js';
 export const REV = '2026-12-08-scales';
 export const meta = {
   id: 'meld',
-  name: 'Mind Meld',
+  name: 'Dial It In',
   min: 2,
   max: 20,
   blurb: 'One clue, a secret spot on a scale. Can the room read your mind?',
@@ -131,7 +131,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 
 export function narration(s) {
   const [L, R] = scale(s) || [];
-  if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Mind Meld! ${nameOf(s, s.reader)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.reader)}, you're the mind reader. ${L} to ${R}.`;
+  if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Dial It In! ${nameOf(s, s.reader)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.reader)}, you're the mind reader. ${L} to ${R}.`;
   if (s.phase === 'guess') return `The clue is: ${s.clue}. ${s.turn === 0 ? 'Set your dials!' : deal('meld:dial', ['Set your dials!', 'Dials, please.', 'Where does it land?', 'Find the spot.', 'Turn your dials.', 'Read that mind.'])}`;
   // A line with a name is never recorded: a dial dead on gets a recorded "Spot on!" (the TV shows who).
   if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? nth(['Spot on!', 'Nailed it!', 'Exactly right.'], s.round) : '');
@@ -140,7 +140,7 @@ export function narration(s) {
 }
 
 export function cue(s) {
-  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Mind Meld' : nameOf(s, s.reader), sub: s.turn === 0 ? 'Read the mind reader' : 'is the mind reader' };
+  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Dial It In' : nameOf(s, s.reader), sub: s.turn === 0 ? 'Read the mind reader' : 'is the mind reader' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return { sound: 'drumroll', after: s.result.meld ? 'win' : 'safe', wait: 1700, fx: s.result.meld ? 'confetti' : null, react: s.result.meld ? 'cheer' : null, flash: s.result.meld ? 'gold' : null, flashAt: 1700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };

@@ -1,4 +1,4 @@
-// Memory Match, everyone at once (5 Dec, Tom: rebuilt so nobody waits a turn). The TV shows the animal cards face up
+// Match Mates, everyone at once (5 Dec, Tom: rebuilt so nobody waits a turn). The TV shows the animal cards face up
 // for a few seconds, then every phone gets the same cards face down and everyone hunts for pairs on their own phone at
 // the same time. The TV shows the race. Two rounds; a pair is a point, clearing the board first is two more.
 // All pictures, so kids who can't read yet can play.
@@ -8,7 +8,7 @@ import { winnerLine, topNames, LINES, nth } from './say.js';
 
 export const meta = {
   id: 'memory',
-  name: 'Memory Match',
+  name: 'Match Mates',
   min: 1,
   max: 8,
   mins: 5,
@@ -77,14 +77,14 @@ export function addPlayer(s, p) { if (s.b[p.pid]) return; s.players.push({ pid: 
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
-  if (s.phase === 'look') return s.r === 0 ? "Let's play Memory Match! Find two animals that are the same." : 'Find two animals that are the same.';
+  if (s.phase === 'look') return s.r === 0 ? "Let's play Match Mates! Find two animals that are the same." : 'Find two animals that are the same.';
   if (s.phase === 'play') return 'Go!';
   if (s.phase === 'result') return s.allClear ? 'What a memory!' : "Time's up!";   // "Every pair is found!" had no clip
   if (s.phase === 'over') { const r = ranking(s); return r[1] && r[0].score === r[1].score ? "It's a tie! Great memory, everyone!" : 'Great memory, everyone!'; }
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'look') return { sound: 'join', wait: 600, title: s.r === 0 ? 'Memory Match' : 'Round 2', sub: 'Look closely!' };
+  if (s.phase === 'look') return { sound: 'join', wait: 600, title: s.r === 0 ? 'Match Mates' : 'Round 2', sub: 'Look closely!' };
   // "All matched!" only when every board was cleared (review 7 Dec: it said so when time ran out too).
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: s.allClear ? 'All matched!' : 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;

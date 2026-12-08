@@ -1,4 +1,4 @@
-// Imposter: everyone gets the same secret word except one player, who only knows the category.
+// Category Crasher: everyone gets the same secret word except one player, who only knows the category.
 // Players take turns typing a one-word clue, then vote on who's faking.
 // If the imposter is caught, they get one guess at the word to steal the win.
 import { esc, peekChip } from '../ui.js';
@@ -6,7 +6,7 @@ import { isRude } from '../names.js';
 
 export const meta = {
   walk: [
-    { text: 'Here is how Imposter works. It takes one minute.' },
+    { text: 'Here is how Category Crasher works. It takes one minute.' },
     { phase: 'roles', text: 'Everyone gets the same secret word on their phone. Everyone except one player. The imposter only sees the category.' },
     { phase: 'clues', text: 'Take turns typing a one-word clue. Show you know the word, without giving it away to the imposter.' },
     { phase: 'discuss', text: 'Then talk it over. Whose clue sounded like a guess?' },
@@ -14,7 +14,7 @@ export const meta = {
     { text: 'If the imposter is caught, they get one guess at the secret word to steal the win.' },
   ],
   id: 'imposter',
-  name: 'Imposter',
+  name: 'Category Crasher',
   min: 4,
   max: 12,
   mins: 15,
@@ -366,7 +366,7 @@ export function narration(s) {
 
 export function cue(s) {
   switch (s.phase) {
-    case 'roles': return { sound: 'join', wait: 600, title: 'Imposter', sub: 'One of you is faking it' };
+    case 'roles': return { sound: 'join', wait: 600, title: 'Category Crasher', sub: 'One of you is faking it' };
     case 'clues': return s.turn === 0 ? { sound: 'vote', wait: 600, title: s.category, sub: 'Give a one-word clue' } : null;
     case 'discuss': return { sound: 'dawn', wait: 1800, title: 'Discuss', sub: 'Who doesn\'t know the word?', tone: 'dawn' };
     case 'vote': return { sound: 'vote', wait: 500, title: 'The Vote', sub: 'Choose on your phone' };

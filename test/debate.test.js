@@ -1,4 +1,4 @@
-// Point Taken: pairs cover everyone, lines and pulls move the rope, the crowd scores for backing the winner, and bot
+// Rope a Point: pairs cover everyone, lines and pulls move the rope, the crowd scores for backing the winner, and bot
 // games always finish.
 import assert from 'node:assert';
 import * as G from '../js/games/debate.js';

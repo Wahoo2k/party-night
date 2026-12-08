@@ -40,6 +40,13 @@ export const store = {
   set(k, v) { if (DEMO) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { if (DEMO) return; try { localStorage.removeItem(k); } catch {} },
 };
+// Saved data from before 8 Dec, when Slip of the Tongue's id changed from 'taboo' to 'dontsay' (decision C021): the
+// game in progress, free tries, trophies and "seen the how-to" follow the new id. Runs once, before anything reads them
+// (every page loads this file first). Browsers only: Node has a localStorage of its own that warns when touched.
+if (typeof document !== 'undefined') try {
+  for (const k of ['pg-host', 'pg-tried', 'pg-trophies']) { const raw = localStorage.getItem(k); if (raw && raw.includes('"taboo"')) localStorage.setItem(k, raw.replaceAll('"taboo"', '"dontsay"')); }
+  if (localStorage.getItem('pg-seen-taboo')) { localStorage.setItem('pg-seen-dontsay', localStorage.getItem('pg-seen-taboo')); localStorage.removeItem('pg-seen-taboo'); }
+} catch {}
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 
@@ -349,7 +356,7 @@ export function fitScreen(app) {
 let stageH = -1, stageRO = null;
 let stageLast = null;
 // The design width is chosen once per screen (a game's phase), not on every redraw: each width tried costs a full style
-// and layout pass; on the onn TV box each refit of Pin Drop's map screen took 80-250 ms (measured on the TV, 5 Dec).
+// and layout pass; on the onn TV box each refit of Map Dart's map screen took 80-250 ms (measured on the TV, 5 Dec).
 let fitKey = '';
 export function stageFit(app, on, key) {
   if (key !== undefined) fitKey = key;

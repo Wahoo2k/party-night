@@ -12,7 +12,7 @@ const MAKERS = {
     if (!a || !a.votes || a.text === '(no answer)') return null;
     return { kind: 'quote', ask: v.prompt, text: a.text, by: a.name, foot: `${a.votes} vote${a.votes === 1 ? '' : 's'}` };
   },
-  // Caption This: the favorite caption on its picture.
+  // Picture Punchline: the favorite caption on its picture.
   caption(v) {
     if (v.phase !== 'result' || !v.settled || !v.rows?.length || !v.rows[0].votes) return null;
     return { kind: 'caption', pic: `art/${v.pic}.jpg`, text: v.rows[0].text, by: v.rows[0].by };

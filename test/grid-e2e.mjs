@@ -1,4 +1,4 @@
-// Word Storm with three phones: tap a word in, drag a word in, get told off for a non-word; a word only one player found pays double.
+// Tile Trail with three phones: tap a word in, drag a word in, get told off for a non-word; a word only one player found pays double.
 import { open } from './_open.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('grid');
 const noHeadStart = !(await phones.Ana.$('#wsg'));

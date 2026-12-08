@@ -1,4 +1,4 @@
-// Liar's Deck, everyone at once (5 Dec, Tom chose it: the turn-by-turn card game dragged, three people watched one).
+// Face Down, everyone at once (5 Dec, Tom chose it: the turn-by-turn card game dragged, three people watched one).
 // Each round the TV names a rank. Every player at the same time puts 1 to 3 cards face down and says they are all that
 // rank (jokers are wild). Then everyone calls one player a liar, or trusts them all. The called players turn their cards
 // over one at a time: a caught liar takes their cards back plus a card for each caller (two at most); a wrong call
@@ -9,7 +9,7 @@ import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'bluffcards',
-  name: 'Liar\'s Deck',
+  name: 'Face Down',
   min: 3,
   max: 8,
   blurb: 'Everyone plays at once: put cards down face down, claim anything, call out the liars. Jokers are wild.',
@@ -129,13 +129,13 @@ const rankKey = p => p.score + '|' + p.cards;
 const winLine = s => winnerLine(ranking(s), rankKey);
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
-  if (s.phase === 'play') return `${s.n === 1 ? 'Welcome to Liar\'s Deck! Everyone plays at once. ' : ''}This round: ${WORDS[s.rank]}.`;
+  if (s.phase === 'play') return `${s.n === 1 ? 'Welcome to Face Down! Everyone plays at once. ' : ''}This round: ${WORDS[s.rank]}.`;
   if (s.phase === 'call') return rot(['Who is lying? Call one player, or trust them all.', 'Somebody is bluffing. Who is it?', 'Time to call it. Who is lying?'], s.n);
   if (s.phase === 'over') return 'That is the game!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'play') return { sound: s.n === 1 ? 'join' : 'page', wait: 700, title: s.n === 1 ? 'Liar\'s Deck' : `Round ${s.n} of ${s.max}`, sub: `This round: ${WORDS[s.rank]}` };
+  if (s.phase === 'play') return { sound: s.n === 1 ? 'join' : 'page', wait: 700, title: s.n === 1 ? 'Face Down' : `Round ${s.n} of ${s.max}`, sub: `This round: ${WORDS[s.rank]}` };
   if (s.phase === 'call') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: 600 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winLine(s), tone: 'dawn', fx: 'confetti' };

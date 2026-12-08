@@ -1,4 +1,4 @@
-// Clues the bots give in Mind Meld: for each scale, five real answers running from the far left to the far right.
+// Clues the bots give in Dial It In: for each scale, five real answers running from the far left to the far right.
 // A bot picks the one nearest the secret spot, so its clue reads like a person's ("the North Pole"), never "pretty far left".
 export const BOT_CLUES = {
   'Cold|Hot': ['The North Pole', 'A glass of lemonade', 'A warm bath', 'Fresh pizza', 'Lava'],

@@ -53,7 +53,7 @@ Add an entry there for anything you ship.
 - A push takes three to five minutes to reach couchcommotion.com. "Live" means seen there (fetch a small changed file
   with a new `?v=`), not just pushed.
 - Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server.
-- Per-game looks: `python3 tools/looks.py`. Pin Drop map: `node tools/worldmap2.mjs <data dir> js/games/worldmap.js`.
+- Per-game looks: `python3 tools/looks.py`. Map Dart map: `node tools/worldmap2.mjs <data dir> js/games/worldmap.js`.
 - Narration list: `node test/narration-script.mjs` (about 8 minutes), then `git checkout audio/manifest.json`, commit
   `audio/SCRIPT.md` and `audio/record-list.csv`, push, and start the recording:
   `gh api -X POST repos/Wahoo2k/party-night/actions/workflows/audio.yml/dispatches -f ref=main -f 'inputs[job]=voice'`

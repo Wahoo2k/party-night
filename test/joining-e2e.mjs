@@ -14,7 +14,7 @@ const join = async (name, opts = {}) => {
   await p.goto(base + 'play.html?local=1' + (opts.q || '')); await p.fill('#code', code); await p.fill('#name', name); await p.click('#join');
   return p;
 };
-// 1. Two phones join; the game starts (Fact or Fib: everyone answers every question).
+// 1. Two phones join; the game starts (Real or Rubbish: everyone answers every question).
 const ann = await join('Ann'); await ann.waitForSelector("text=You're in");
 const bob = await join('Bob'); await bob.waitForSelector("text=You're in");
 for (let i = 0; i < 2; i++) await tv.click('[data-host=addbot]');
@@ -30,7 +30,7 @@ await bob.goto('about:blank'); await tv.waitForTimeout(4000);
 const bob2 = bob;
 await bob2.goto(base + 'play.html?local=1'); await bob2.waitForTimeout(3000);
 const t2 = await bob2.textContent('body');
-ok(!/Room code|Enter the code/i.test(t2) || /Fact or Fib|Fact|Fib/.test(t2), 'a dropped phone comes straight back into the game (no code to type)');
+ok(!/Room code|Enter the code/i.test(t2) || /Real or Rubbish|Fact|Fib/.test(t2), 'a dropped phone comes straight back into the game (no code to type)');
 ok((await seatOf('Bob')) === bobPid && (await host()).players.filter(p => p.name === 'Bob').length === 1, 'same seat after coming back, not a second Bob');
 // 3. Ann reloads mid-question.
 await ann.reload(); await ann.waitForTimeout(3000);
