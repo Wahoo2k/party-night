@@ -27,7 +27,7 @@ export const INFO = {
   faker: ["Odd Hand Out", 4, 12],
   fib: ["Real or Rubbish", 1, 20],
   freeze: ["Freeze Dance", 1, 20],
-  funny: ["Fill in the Funny", 3, 10],
+  funny: ["Fill in the Funny", 4, 10],
   gold: ["Gold Rush", 2, 12],
   grid: ["Tile Trail", 1, 12],
   haunted: ["Haunted Quiz", 2, 10],

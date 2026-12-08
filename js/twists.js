@@ -18,6 +18,9 @@
 // the double down on its own, for games where you stake your own answer on the room's vote (8 Dec, C073/C077/C102):
 // the game opens the window by calling twRound and passing answered = false, and shuts it with twClose before the
 // votes are counted. res[pid].right is whatever the game's bar is (won your matchup, fooled someone…).
+// A game that reveals answers one at a time can stake one answer (the phone sends { kind: 'down', on: <the game's id
+// for it> }; t.use[pid].on keeps it) and settle each stake as its answer comes up with twSettleOne. cfg.each (ms) then
+// tells the TV to announce each outcome that long after it settles, once the game's own reveal beats are done.
 import { esc } from './ui.js';
 
 export const TW = { downs: 2, steals: 1, freezes: 1, bets: 2, chance: 0.2, freezeMs: 5000 };
@@ -30,7 +33,7 @@ export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, 
   const kinds = cfg.kinds || ['down', 'steal', 'freeze', 'bet'], has = k => kinds.includes(k);
   const sharp = opts.sharp !== false && has('steal'), each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
   s.tw = {
-    unit, rounds, kinds, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'the right answer',
+    unit, rounds, kinds, each: cfg.each || 0, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'the right answer',
     doubles: cfg.doubles === false ? [] : Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
     down: each(has('down') ? cfg.downs ?? TW.downs : 0), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && has('freeze') && s.players.length > 2 ? TW.freezes : 0), bet: each(cfg.bets !== false && has('bet') && s.players.length > 2 ? TW.bets : 0),   // cfg.bets false: no side bets in this game
     grudge: {},   // victim pid -> { thief pid: true }: a steal the other way takes double
@@ -63,7 +66,7 @@ export function twAct(s, pid, a, answered) {
   if (a.kind !== 'down' && !rival) return true;
   if (a.kind === 'freeze' && t.next[a.target]) return true;      // already frozen for next round by someone else
   left[pid]--;
-  t.use[pid] = { kind: a.kind, target: a.kind === 'down' ? null : a.target };
+  t.use[pid] = { kind: a.kind, target: a.kind === 'down' ? null : a.target, ...(a.kind === 'down' && a.on !== undefined && a.on !== null ? { on: a.on } : {}) };
   t.plays.push({ pid, ...t.use[pid] });
   if (a.kind === 'freeze') t.next[a.target] = pid;
   return true;
@@ -101,6 +104,14 @@ export function twSettle(s, res) {
   return extra;
 }
 
+// Settle one player's double down as its answer comes up (r: { right, pts }, pts already in s.scores). Once only.
+export function twSettleOne(s, pid, r) {
+  const t = s.tw, u = t?.use[pid]; if (!u || u.kind !== 'down' || u.done) return 0;
+  u.done = true;
+  if (r?.right) { const n = r.pts || 0; s.scores[pid] += n; t.events.push({ kind: 'down', pid, ok: true, n }); return n; }
+  const n = Math.min(t.unit, Math.max(0, s.scores[pid])); s.scores[pid] -= n; t.events.push({ kind: 'down', pid, ok: false, n }); return -n;
+}
+
 // What the host says. Name-free, so every line can be recorded.
 export const twSayAsk = s => (!s.tw ? '' : s.tw.underdog ? 'Last place gets a little help. Use it well.' : s.tw.double ? 'Double points on this one!' : Object.keys(s.tw.frozen).length ? 'Somebody starts this one frozen!' : '');
 export function twSayReveal(s) {
@@ -134,7 +145,7 @@ export function twPhone(s, pid, now = Date.now(), answered = false) {
   const u = t.use[pid] || null, open = !t.rights && !t.closed;
   return {
     n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
-    used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '' } : null,
+    used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '', on: u.on ?? null, done: !!u.done } : null,
     frozenMs: t.frozen[pid] ? (now - t.at < TW.freezeMs ? TW.freezeMs : 0) : 0,   // steady for the whole freeze (a ticking number redrew the phone every send); the phone counts it down itself frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '',
     targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid], grudge: !!t.grudge[pid]?.[p.pid] })),
     mine: t.events.filter(e => e.pid === pid || (e.target === pid && e.kind !== 'bet')).map(e => e.kind === 'bet' ? (e.ok ? `🎲 Your bet on ${nm(s, e.target)} paid: +${e.n}` : (e.n ? `🎲 Your bet on ${nm(s, e.target)} lost ${e.n}` : `🎲 Your bet on ${nm(s, e.target)} missed (nothing was riding on it)`)) : e.kind === 'down' ? (e.ok ? `⚡ Double down paid: +${e.n}` : `⚡ Double down lost ${e.n}`)

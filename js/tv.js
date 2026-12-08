@@ -1351,8 +1351,10 @@ function twWatch() {
   }
   const uk = 'u' + t.n;
   if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
+  // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
+  if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' }), t.each); });
   const ek = 'e' + t.n;
-  if (((t.events || []).length || t.rights) && s.settled !== false && !twSeen.has(ek)) {
+  if (!t.each && ((t.events || []).length || t.rights) && s.settled !== false && !twSeen.has(ek)) {
     twSeen.add(ek);
     // Everyone right or everyone wrong earns a remark from the host (when the twists themselves had nothing to say).
     if (t.rights && t.rights.of >= 3 && !t.events.length && ((t.rights.right === 0 && !t.rights.scored) || t.rights.right === t.rights.of)) { const line = t.rights.right ? 'allright' : 'allwrong'; setTimeout(() => banter(line, 0.7), 2600); }   // read now: the next round clears t.rights before the timer fires
