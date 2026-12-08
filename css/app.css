@@ -3675,8 +3675,8 @@ body[data-game=potato] .potatostage .panel,body.onstage[data-game=potato] .potat
 .pbomb.lit::after{content:''}
 .pbomb.shake{animation:pshake .12s linear infinite}
 @keyframes pshake{25%{transform:translate(2px,-1px) rotate(1deg)}75%{transform:translate(-2px,1px) rotate(-1deg)}}
-.pladder{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px 0}
-.pladder i{width:34px;height:40px;display:grid;place-items:center;font:800 1.15rem/1 Rubik,system-ui;font-style:normal;border-radius:8px;background:#ffffff0d;color:#ffffff55;border:1px solid #ffffff14}
+.pladder{display:flex;flex-wrap:nowrap;gap:clamp(2px,.4vw,5px);justify-content:center;margin:10px 0}   /* one line, A to Z (review 7 Dec: Z wrapped at 960) */
+.pladder i{flex:1 1 0;min-width:0;max-width:34px;width:34px;height:40px;display:grid;place-items:center;font:800 1.15rem/1 Rubik,system-ui;font-style:normal;border-radius:8px;background:#ffffff0d;color:#ffffff55;border:1px solid #ffffff14}
 .pladder i.hard{color:#ff5a4e88}
 .pladder i.done{background:#c8a37a33;color:#fff4e0;border-color:#c8a37a66}
 .pladder i.now{background:#ffc83d;color:#14123a;transform:scale(1.25);box-shadow:0 0 24px #ffc83d99}

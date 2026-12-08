@@ -214,7 +214,8 @@ function accept(s, pid, text, pts, now, extra = {}) {
   if (s.li >= LETTERS.length) return endRound(s, now);   // all the way to Z: everyone still in survives
   startTurn(s, now);
 }
-const voters = s => Object.keys(s.scores).filter(p => p !== s.check?.pid);
+// Only people judge a word (DESIGN rule 9, review 7 Dec): bots never vote on it. With nobody to ask, the word stands.
+const voters = s => Object.keys(s.scores).filter(p => p !== s.check?.pid && !String(p).startsWith('bot-'));
 // The room has spoken (or the clock ran out): more "doesn't fit" than "fits" strikes the word.
 function settle(s, now) {
   const c = s.check; if (!c) return;
@@ -269,7 +270,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   }
   delete s.reject[pid];
   const pts = worth(s.li, s.deadline - now), known = bot ? true : knows(cat(s), text);
-  if (known === false) {   // not a word the game knows for this category: the room decides, and the fuse waits
+  if (known === false && voters({ ...s, check: { pid } }).length) {   // not a word the game knows for this category: the room decides, and the fuse waits
     s.check = { pid, name: nameOf(s, pid), text, L, pts, left: s.deadline - now, yes: [], no: [] };
     s.phase = 'check'; s.round++; s.deadline = now + TIMES.check; s.lastEvent = 'check'; s.eventId++;
     return s;
@@ -316,12 +317,12 @@ export function cueEvent(s) {
   if (s.lastEvent === 'struck') return { id: s.eventId, sound: 'buzzer', say: '' };
   if (s.lastEvent === 'check') return { id: s.eventId, sound: 'rise', say: '' };
   if (s.lastEvent === 'start' || s.lastEvent === 'again') return { id: s.eventId, say: live ? (s.lastEvent === 'again' ? `Still on ${L}.` : letterLine(L)) : '' };
-  if (s.lastEvent === 'boom') return { id: s.eventId, sound: 'boom', say: '' };
+  if (s.lastEvent === 'boom') return { id: s.eventId, say: '' };   // the boom phase's cue plays the boom (two takes at once before, review 7 Dec)
   return null;
 }
 // Bots: fine early on, shakier further down the alphabet, mostly stumped by the hard letters.
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'check') return v.check && !v.check.mine && !v.check.voted ? { type: 'fit', ok: rnd() < 0.85 } : null;
+  if (v.phase === 'check') return null;   // the people in the room judge a word, not the bots
   if (!(v.phase === 'live' && v.holding && v.held > 1 + rnd() * 2)) return null;
   const miss = HARD.includes(v.letter) ? 0.55 : 0.03 + v.li * 0.012, roll = (((v.round * 31 + v.li) * 9301 + 49297) % 233280) / 233280;   // one roll per turn
   if (roll < miss) return null;
