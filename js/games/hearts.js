@@ -2,6 +2,7 @@
 // Low score wins, unless someone takes every point card and "shoots the moon".
 import { esc } from '../ui.js';
 import { makeStd, face, SUITS, shuffle } from './cards.js';
+import { winnerLine, winnerSay } from './say.js';
 
 export const meta = {
   walk: [
@@ -23,7 +24,9 @@ export const meta = {
 export const PASS = ['left', 'right', 'across', 'none'];
 export const TARGET = 50;
 export const MAX_HANDS = 4;
-export const TIMES = { pass: 40000, turn: 30000, trick: 1800, handEnd: 8000 };
+// trick: the cards stay up, slide to whoever took them, then the points rise off that seat (review 7 Dec: 1.8 s, then gone).
+// handEnd: the seats come up one at a time, worst hand last.
+export const TIMES = { pass: 40000, turn: 30000, trick: 2800, handEnd: 10500 };
 const HEART = 1, SPADE = 0, CLUB = 3;
 export const val = c => (c.r === 0 ? 13 : c.r);   // aces high
 export const pts = c => (c.s === HEART ? 1 : c.s === SPADE && c.r === 11 ? 13 : 0);
@@ -165,10 +168,12 @@ export function botAct(v) {
   return null;
 }
 
+export const MOON_AT = 900 + 4 * 1100;   // the fifth reveal beat (js/tv.js BEAT_FIRST, BEAT_GAP)
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => a.score - b.score);
 export function narration(s) {
   if (s.phase === 'pass') return s.handNo === 0 ? `Welcome to Hearts! Each heart you take is a point, and the Queen of Spades is thirteen. Lowest score wins. First, pick three cards to pass ${s.passDir}.` : `Pass three cards ${s.passDir}.`;
-  if (s.phase === 'play' && s.tricks === 0 && !s.trick.length) return `The two of clubs leads. ${nameOf(s, cur(s))} has it.`;
+  // The fourth hand has no pass (review 7 Dec: it started unannounced). "Hand 4." has a clip; the rest is silent until recorded.
+  if (s.phase === 'play' && s.tricks === 0 && !s.trick.length) return `${s.passDir === 'none' ? `Hand ${s.handNo + 1}. No passing this hand. ` : ''}The two of clubs leads. ${nameOf(s, cur(s))} has it.`;
   if (s.phase === 'trick' && s.lastTrick.cards.some(t => t.card.s === SPADE && t.card.r === 11)) return `Ouch! The Queen of Spades is taken! Thirteen points for ${nameOf(s, s.lastTrick.winner)}.`;
   // A line most tricks (review #41: the host went quiet for two minutes). No names, so every line can be recorded.
   if (s.phase === 'trick' && s.lastTrick) {
@@ -181,28 +186,31 @@ export function narration(s) {
   }
   if (s.phase === 'handEnd' || s.phase === 'over') {
     const moon = s.moon ? `Somebody shot the moon! It was ${nameOf(s, s.moon)}. ` : '';
-    return s.phase === 'over' ? `${moon}${ranking(s)[0].name} wins with the lowest score!` : `${moon}${['End of the hand.', 'That is the hand. Check the scores.', 'Hand over. Who took the hearts?'][s.handNo % 3]}`;
+    return s.phase === 'over' ? `${moon}${winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins with the lowest score!`)}` : `${moon}${['End of the hand.', 'That is the hand. Check the scores.', 'Hand over. Who took the hearts?'][s.handNo % 3]}`;
   }
   return '';
 }
 export function cue(s) {
   if (s.phase === 'pass') return { sound: 'join', wait: 700, title: s.handNo === 0 ? 'Hearts' : `Hand ${s.handNo + 1}`, sub: `Pass 3 cards ${s.passDir}` };
+  if (s.phase === 'play' && s.passDir === 'none' && s.tricks === 0 && !s.trick.length) return { sound: 'join', wait: 900, title: `Hand ${s.handNo + 1}`, sub: 'No passing this hand' };
   if (s.phase === 'trick') return { sound: s.lastTrick.points >= 13 ? 'death' : s.lastTrick.points ? 'lose' : 'tick', wait: 200 };
-  if (s.phase === 'handEnd') return { sound: s.moon ? 'win' : 'drumroll', wait: 500, fx: s.moon ? 'confetti' : null };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  // The moon lands on its own last beat (renderTV), so the confetti and the line wait for it.
+  if (s.phase === 'handEnd') return { sound: 'drumroll', wait: 500, ...(s.moon ? { fx: 'confetti', fxAt: MOON_AT, sayAt: MOON_AT } : {}) };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
 export function tvView(s, now = Date.now()) {
   const show = s.phase === 'trick' ? s.lastTrick.cards : s.trick;
+  const lead = show[0]?.pid;
   return {
-    phase: s.phase, handNo: s.handNo + (s.phase === 'over' || s.phase === 'handEnd' ? 0 : 1), passDir: s.passDir, broken: s.broken, tricks: s.tricks,
-    seats: s.players.map((p, i) => ({ name: p.name, score: s.scores[p.pid], taken: s.taken[p.pid].reduce((a, c) => a + pts(c), 0), count: s.hands[p.pid].length, turn: s.phase === 'play' && i === s.turn, passed: !!s.passed[p.pid], card: show.find(t => t.pid === p.pid)?.card || null, won: s.phase === 'trick' && s.lastTrick.winner === p.pid, hand: s.handPts?.[p.pid] })),
+    phase: s.phase, handNo: s.handNo + (s.phase === 'over' || s.phase === 'handEnd' ? 0 : 1), maxHands: s.maxHands || MAX_HANDS, passDir: s.passDir, broken: s.broken, tricks: s.tricks,
+    seats: s.players.map((p, i) => ({ name: p.name, score: s.scores[p.pid], taken: s.taken[p.pid].reduce((a, c) => a + pts(c), 0), queen: s.taken[p.pid].some(c => c.s === SPADE && c.r === 11), count: s.hands[p.pid].length, turn: s.phase === 'play' && i === s.turn, passed: !!s.passed[p.pid], card: show.find(t => t.pid === p.pid)?.card || null, led: !!show.length && lead === p.pid, won: s.phase === 'trick' && s.lastTrick.winner === p.pid, hand: s.handPts?.[p.pid] })),
+    trickPts: s.phase === 'trick' ? s.lastTrick.points : 0, trickQ: s.phase === 'trick' && s.lastTrick.cards.some(t => t.card.s === SPADE && t.card.r === 11),
     current: s.phase === 'play' ? nameOf(s, cur(s)) : '', moon: s.moon ? nameOf(s, s.moon) : null,
     scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
   };
 }
-
 export function phoneView(s, pid) {
   if (!s.hands?.[pid]) return { phase: 'spectate' };
   const myTurn = s.phase === 'play' && cur(s) === pid;
@@ -210,17 +218,38 @@ export function phoneView(s, pid) {
     phase: s.phase, round: s.round, myTurn, hand: s.hands[pid], legal: myTurn ? legal(s, pid).map(c => c.id) : [],
     trick: s.trick, tricks: s.tricks, passDir: s.passDir, passed: !!s.passed?.[pid], received: s.phase === 'play' && s.tricks < 2 ? s.received?.[pid] || [] : [],
     current: s.phase === 'play' ? nameOf(s, cur(s)) : '', score: s.scores[pid], taken: s.taken[pid].reduce((a, c) => a + pts(c), 0),
-    place: s.phase === 'over' ? ranking(s).findIndex(x => x.pid === pid) + 1 : 0,
+    place: s.phase === 'over' ? ranking(s).filter(x => x.score < s.scores[pid]).length + 1 : 0,   // lowest wins; ties share a place
+    tied: s.phase === 'over' && ranking(s).filter((x, i, r) => x.score === r[0].score).length > 1,
   };
 }
 
+// Where the cards slide when a trick is taken, toward each seat (design px, from the middle of the table).
+const TO = { s: [0, 220], w: [-320, 0], n: [0, -220], e: [320, 0] };
+const ptsTag = (n, q) => (q && n === 13 ? '+13 ♠Q' : q ? `+${n}` : `+${n} ♥`);
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const pos = ['s', 'w', 'n', 'e'];
-  const table = `<div class="htable">${v.seats.map((p, i) => `<div class="hseat ${pos[i]} ${p.turn ? 'on' : ''} ${p.won ? 'won' : ''}"><b>${esc(p.name)}</b><small>${p.score} pts${p.taken ? ` · <span class="lose">+${p.taken} this hand</span>` : ''}</small>${v.phase === 'pass' ? `<small>${p.passed ? '✓ passed' : 'choosing…'}</small>` : ''}</div><div class="hplay ${pos[i]}">${p.card ? `<span class="landed" data-pop="h${v.handNo}-${v.tricks}-${i}-${p.card}" data-snd="whoosh">${face(p.card, 'big')}</span>` : ''}</div>`).join('')}<div class="hcenter">${v.phase === 'pass' ? `<p class="say">Pass 3 cards <b>${esc(v.passDir)}</b></p>` : v.broken ? '<p class="lose">♥ broken</p>' : '<p class="muted">Hearts not broken yet</p>'}</div></div>`;
+  const win = v.seats.findIndex(p => p.won), hurt = v.trickPts > 0;
+  // The status sits in the top line, so the middle of the table holds only the cards (review 7 Dec: the text sat behind
+  // them, and the cards covered the seats).
+  const seat = (p, i) => {
+    const gain = p.won && hurt ? ` data-gain="${ptsTag(v.trickPts, v.trickQ)}" data-gain-key="h${v.handNo}-${v.tricks}" data-gain-tone="bad" data-gain-delay="2000" data-gain-snd="${v.trickQ ? 'lose' : 'thud'}"` : '';
+    const tag = p.won ? '<em class="htag won">takes it</em>' : p.turn ? '<em class="htag">to play</em>' : '';
+    const done = v.phase === 'pass' ? `<i class="hdone ${p.passed ? 'ok' : ''}">${p.passed ? '✓' : '…'}</i>` : '';
+    return `<div class="hseat ${pos[i]} ${p.turn ? 'on' : ''} ${p.won ? 'won' : ''} ${p.won && hurt ? 'hurt' : ''}"${gain}><b>${esc(p.name)}</b><span class="hpts">${p.score}<small> pts</small></span>${p.taken ? `<small class="lose">+${p.taken} this hand${p.queen ? ' · ♠Q' : ''}</small>` : ''}${done}${tag}</div>`;
+  };
+  const cards = v.seats.map((p, i) => `<div class="hplay ${pos[i]}">${p.card ? `<span class="landed" data-pop="h${v.handNo}-${v.tricks}-${i}-${p.card.id}" data-snd="whoosh" data-always="1">${face(p.card, 'big')}</span>${p.led ? '<i class="hled">led</i>' : ''}` : ''}</div>`).join('');
+  const to = win >= 0 ? TO[pos[win]] : [0, 0];
+  const table = `<div class="htable ${v.phase === 'trick' ? 'taken' : ''}" style="--gx:${to[0]}px;--gy:${to[1]}px">${v.seats.map(seat).join('')}<div class="hcenter">${v.phase === 'pass' ? `<p class="say">Pass 3 cards <b>${esc(v.passDir)}</b></p>` : cards}</div></div>`;
   let h = '';
-  if (v.phase === 'pass' || v.phase === 'play' || v.phase === 'trick') h = `<p class="cat">Hand ${v.handNo} · trick ${Math.min(v.tricks + (v.phase === 'trick' ? 0 : 1), 13)} of 13${v.current ? ` · <b>${esc(v.current)}</b>'s turn <span class="clock">${v.left}</span>` : ''}</p>${table}<button class="btn ghost" data-host="next">${v.phase === 'pass' ? 'Pass for everyone' : 'Play for them'}</button>`;
-  if (v.phase === 'handEnd' || v.phase === 'over') h = `<h2 class="${v.phase === 'over' ? 'win' : ''}">${v.moon ? `🌙 ${esc(v.moon)} shot the moon! ` : ''}${v.phase === 'over' ? `${esc(v.scores[0].name)} wins!` : 'End of the hand'}</h2><div class="scores">${v.seats.slice().sort((a, b) => a.score - b.score).map(p => `<div class="srow"><span>${esc(p.name)} <small class="muted">+${p.hand}</small></span><b>${p.score}</b></div>`).join('')}</div><p class="muted">Lowest score wins. Game ends at ${TARGET} points or after ${MAX_HANDS} hands.</p>${v.phase === 'over' ? '<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>' : '<button class="btn" data-host="next">Next hand</button>'}`;
+  if (v.phase === 'pass' || v.phase === 'play' || v.phase === 'trick') h = `<p class="cat">Hand ${v.handNo} of ${v.maxHands} · ${v.phase === 'pass' ? 'passing' : `trick ${Math.min(v.tricks + (v.phase === 'trick' ? 0 : 1), 13)} of 13 · ${v.broken ? '<span class="lose">♥ broken</span>' : 'hearts not broken'}`}${v.current ? ` · <b>${esc(v.current)}</b>'s turn <span class="clock">${v.left}</span>` : ''}</p>${table}<button class="btn ghost" data-host="next">${v.phase === 'pass' ? 'Pass for everyone' : 'Play for them'}</button>`;
+  // End of a hand in beats: each seat's points for the hand, the cleanest first and the worst last, then a moon if
+  // somebody shot it (review 7 Dec: a plain list in small type, and the drumroll paid off nothing).
+  if (v.phase === 'handEnd') {
+    const rows = v.seats.slice().sort((a, b) => a.hand - b.hand);
+    h = `<h2>End of hand ${v.handNo}</h2><div class="hrows">${rows.map((p, i) => `<div class="hrow ${p.hand ? 'bad' : 'clean'}" data-beat="${i + 1}"><i class="hface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><em>+${p.hand}</em><span>${p.score}<small> total</small></span></div>`).join('')}</div>${v.moon ? `<h2 class="hmoon" data-beat="${rows.length + 1}">🌙 ${esc(v.moon)} shot the moon! Everyone else +26</h2>` : ''}<p class="muted">Lowest score wins. The game ends at ${TARGET} points or after ${v.maxHands} hands.</p><button class="btn" data-host="next">Next hand</button>`;
+  }
+  if (v.phase === 'over') h = `<h2 class="win">${v.moon ? `🌙 ${esc(v.moon)} shot the moon! ` : ''}${esc(winnerLine(v.scores))}</h2><div class="hrows">${v.scores.map(p => `<div class="hrow"><i class="hface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><span>${p.score}<small> total</small></span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel bjtable">${h}</div></div>`;
 }
 
@@ -229,14 +258,14 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   if (sel.round !== v.round) sel = { round: v.round, ids: [] };
   const head = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"} · +${v.taken} this hand</p>`;
-  if (v.phase === 'handEnd' || v.phase === 'over') { el.innerHTML = `${head}<h2 class="${v.place === 1 ? 'win' : ''}">${v.phase === 'over' ? (v.place === 1 ? 'You won!' : `You came #${v.place}`) : 'Check the TV'}</h2>`; return; }
+  if (v.phase === 'handEnd' || v.phase === 'over') { el.innerHTML = `${head}<h2 class="${v.place === 1 ? 'win' : ''}">${v.phase === 'over' ? (v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came #${v.place}`) : 'Check the TV'}</h2>`; return; }
   const hand = mode => `<div class="pcrow bchand hhand">${v.hand.map(c => {
     const can = mode === 'pass' ? !v.passed : mode === 'play' && v.legal.includes(c.id);
     return face(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${mode === 'play' && !can ? 'dim' : ''} ${v.received.includes(c.id) ? 'got' : ''}`, can ? `data-id="${c.id}"` : '');
   }).join('')}</div>`;
   let h = head;
   if (v.phase === 'pass') h += v.passed ? `<h2>Passed!</h2><p class="say">Waiting for the others…</p>${hand('none')}` : `<h2>Pick 3 cards to pass ${esc(v.passDir)}</h2><p class="muted">Tip: pass high hearts and the Queen of Spades.</p>${hand('pass')}<button class="btn" id="go" ${sel.ids.length === 3 ? '' : 'disabled'}>Pass ${sel.ids.length}/3</button>`;
-  else if (v.myTurn) h += `<h2>Your turn</h2>${v.trick.length ? `<div class="pcrow small">${v.trick.map(t => face(t.card)).join('')}</div>` : '<p class="muted">You lead.</p>'}${hand('play')}<p class="muted small">Tap a bright card to play it.</p>`;
+  else if (v.myTurn) h += `<h2>Your turn</h2>${v.trick.length ? `<div class="htrick"><span class="muted small">On the table</span><div class="pcrow small">${v.trick.map(t => face(t.card)).join('')}</div></div>` : '<p class="muted">You lead.</p>'}${hand('play')}<p class="muted small">Tap a bright card to play it.</p>`;
   else h += `<h2>${esc(v.current || 'Next trick')}${v.current ? "'s turn" : ''}</h2>${v.received.length ? '<p class="muted small">Cards passed to you are outlined.</p>' : ''}${hand('none')}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-id]').forEach(b => (b.onclick = () => {
