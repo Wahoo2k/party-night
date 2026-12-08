@@ -1,4 +1,4 @@
-// Ten Tower (5 Dec, from Tom's screenshot of a top-ten list show; our own shape and name): a ranked list of ten. Everyone
+// Ten Tower (5 Dec): a ranked list of ten. Everyone
 // types answers at the same time. Each right answer lights its floor of the tower (the answer itself stays hidden until
 // the end, so nobody can copy). Three wrong guesses and you're out for that list. Then the tower is revealed from the
 // tenth floor up: lower floors pay more, and an answer only you found pays double.

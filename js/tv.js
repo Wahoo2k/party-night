@@ -751,7 +751,7 @@ function hoistStages() {
     setTimeout(() => box.remove(), 6000);
   }
 }
-// The Odd Sock (5 Dec, from Game City's "pink cow"; our own object): a silly giant sock that goes to whoever stands
+// The Odd Sock (5 Dec): a silly giant sock that goes to whoever stands
 // alone (the only one to pick an answer, the only one whose coins all fell…) and stays on their character, game after
 // game, until someone else stands alone. A game says who with oddOne(state). Whoever has it when a game ends loses a
 // night point. Settings → Odd Sock turns it off.

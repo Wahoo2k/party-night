@@ -1,7 +1,6 @@
 // Inside Job (was Missions; the id is still `missions`): a hidden-traitor game. A few players are secretly traitors who know each other.
 // Each round a leader picks a team, everyone votes on it, and the team secretly plays Success or Fail.
 // Three successful missions win it for the crew; three failed missions win it for the traitors.
-// (The Resistance-style.)
 import { revealCard } from '../reveal.js';
 import { esc } from '../ui.js';
 

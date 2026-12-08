@@ -3481,3 +3481,14 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     shared one).
   - Frame rate after (8 players, computer slowed 6×); no "before" numbers.
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080, a remote player, the audience past the cap.
+
+## 8 Dec 2026 · Naming clean-up in comments (more held games); Bomb Squad's first-game tips
+- Code comments in Estimate & Bet, Inside Job, Bomb Squad, Deep Cut, Ten Tower, Haunted Quiz and Letter Lists, and the
+  Odd Sock's comment in js/tv.js, now describe only our own games (no other products' names, no notes on where an idea
+  came from).
+- Bomb Squad's first-game tips on the TV described a different setup (some phones see the bomb, others read; swap who
+  describes). They now match the game: one bomb on the TV for everyone, each phone holds a few rules, read them out in
+  order, only the cutter cuts, the cutter changes every bomb. Not recorded lines (shown only).
+- **Checked:** all unit tests. Whole games at 5 players in the browser (before these edits, comments only since) for
+  Bomb Squad, Liar's Deck, Imposter, Inside Job, Mystery Manor, Gold Rush and others in the held packs.
+- **Not checked:** the new Bomb Squad tips on a screen (same length as before); a real TV or phone.

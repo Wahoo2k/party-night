@@ -1,5 +1,5 @@
 // Estimate & Bet: everyone secretly guesses a number. The guesses line up on the TV with payout odds,
-// and everyone bets on the guess they think is closest without going over. (Wits & Wagers-style.)
+// and everyone bets on the guess they think is closest without going over.
 import { esc } from '../ui.js';
 
 import { freshOrder } from './cards.js';

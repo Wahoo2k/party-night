@@ -1,6 +1,6 @@
 // Bomb Squad: a co-op game. The bomb is on the TV for everyone to see. The rules for which wire to cut
 // are split up across the phones, so you have to read them out loud and work it out together.
-// Only the cutter can cut. Three mistakes and it's over. (Bomb Corp / Keep Talking-style, our own rules.)
+// Only the cutter can cut. Three mistakes and it's over.
 import { esc } from '../ui.js';
 import { deal } from './say.js';
 
@@ -154,5 +154,5 @@ export function renderPhone(v, el, send) {
 
 // First-game coach lines, one per step.
 export function guide(s) {
-  return { brief: 'One team, one bomb. Some phones see the bomb, the others see pages of the manual. Nobody sees both, so you have to talk.', defuse: 'Bomb holders: describe exactly what you see. Manual readers: find the rule that matches and say what to do. A wrong move costs a strike.', result: 'Each bomb gets harder. Swap who describes and who reads to keep it fair.' }[s.phase] || '';
+  return { brief: 'One team, one bomb on the TV. Each phone holds a few of the rules, so you have to read them out loud.', defuse: 'Read your rules out loud, in order. The first rule that fits the bomb says which wire. Only the cutter cuts; a wrong wire costs a strike.', result: 'Each bomb gets harder, and the cutter changes with every bomb.' }[s.phase] || '';
 }

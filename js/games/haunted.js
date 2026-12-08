@@ -2,8 +2,8 @@
 // a question (a right answer lights your lantern), then the whole room searches one room of the house at once. Each
 // room has four hiding spots: two hold treasure (shared by everyone who searches the same spot), one is empty and a
 // ghost waits in the last. A lantern shows you where the ghost is; without one you search in the dark.
-// (7 Dec 2026, Tom: the old game sent wrong answers to a basement mini-game and turned the losers into ghosts, which
-// was another product's shape, doors and all. The questions also get harder as the night goes on.)
+// (7 Dec 2026, Tom: rebuilt so nobody is ever out; the old version sent wrong answers to a basement mini-game. The
+// questions also get harder as the night goes on.)
 import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';

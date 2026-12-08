@@ -2,7 +2,7 @@
 // the obvious one barely scratches the topsoil, a rare one goes down to the fossils and gems. Points are feet of
 // depth, and the TV shows everyone's shaft going down side by side. The answer has to be on the list,
 // and the fewer people who would think of it, the more it scores: 10 for the one everybody says, 100 for a deep
-// cut. Two players with the same answer split it. (A rarest-answer game, with our own name, lists and look.)
+// cut. Two players with the same answer split it.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { PROMPTS, TIERS, POINTS, FINDS, SAYS } from './deepcut-bank.js';

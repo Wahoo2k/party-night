@@ -34,7 +34,7 @@ export const CATEGORIES = [
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPRSTW';
 const PER_ROUND = 6;
-// 5 Dec (Tom, from Game City's grid): the whole board of everyone's answers shows at once, matches and rejects marked
+// 5 Dec (Tom): the whole board of everyone's answers shows at once, matches and rejects marked
 // with an icon; one starred category per round counts double; play to a target score instead of a fixed three rounds.
 export const TARGET = 15, MAX_ROUNDS = 5;
 export const TIMES = { write: 90000, review: 30000, scores: 8000 };
