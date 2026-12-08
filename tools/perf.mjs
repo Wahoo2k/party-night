@@ -14,7 +14,10 @@ const anims = tv => tv.evaluate(() => { const m = {}; document.getAnimations().f
 for (const id of ids) {
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
   try {
+    // The TV's test admin link must survive (the server would answer "not linked" and hide the held packs), as in the play-through.
+    await ctx.route('**/functions/v1/party', route => route.abort());
     const tv = await ctx.newPage(); await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1&plainbots=1'); await tv.waitForSelector('.code');
+    await tv.evaluate(() => { localStorage.setItem('pg-own', JSON.stringify({ linked: true, packs: [], pass: true, admin: true, at: Date.now() })); localStorage.setItem('pg-intro', '1'); }); await tv.reload(); await tv.waitForSelector('.code');
     const n = Math.min(8, INFO[id][2]); for (let i = 0; i < n; i++) await tv.click('[data-host=addbot]').catch(() => {});
     await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), id); await tv.waitForTimeout(700);
     await tv.click('[data-host=start]', { timeout: 3000 }).catch(() => {});
