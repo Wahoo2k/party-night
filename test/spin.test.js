@@ -81,7 +81,7 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   const round0 = f.round;
   G.tick(f, G.TIMES.finalLight - 1); assert.equal(f.final.lit, 1);
   G.tick(f, G.TIMES.finalLight); assert.equal(f.final.lit, 2); assert.deepEqual(f.guessed, f.final.seq.slice(0, 2)); assert.equal(f.round, round0, 'a light is not a new step: the host does not speak again');
-  assert.equal(G.cueEvent(f).sound, 'ding'); assert.ok(G.phoneView(f, 'tom').pattern.includes(f.final.seq[1]), 'the lit letter shows on the phone too');
+  assert.equal(G.cueEvent(f).sound, 'flicker'); assert.ok(G.phoneView(f, 'tom').pattern.includes(f.final.seq[1]), 'the lit letter shows on the phone too');
   // tom answers now, wrong; what a bet pays is fixed when the answer is locked
   const early = G.payAt(f.final.lit, n);
   G.act(f, 'tom', { type: 'finalAnswer', text: 'wrong guess' }, G.TIMES.finalLight); assert.equal(f.final.mult.tom, early);

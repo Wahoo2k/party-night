@@ -28,6 +28,7 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 | bleat | 1 | GOAT Toss: a goat lands | Single short goat bleat, friendly cartoonish baa, under 1 second |
 | fanfare | 3 | Final round, the winner revealed | Short royal trumpet fanfare, bright, 2 seconds |
 | boom | 2 | A to Boom: the bomb goes off on someone | A big punchy cartoon bomb explosion: a sharp blast, a deep boom and a short rumbling tail with a little debris clatter, fun not scary, about 1.5 seconds, no voice |
+| flicker | 2 | Flicker Phrase: each letter tile lighting up (its own sound in place of a bell ding) | A neon sign tube striking on: two or three quick electrical clicks, then a warm low hum and a soft bright glow tone, no bell, under 1 second, no voice |
 | board-ding | 1 | Word games: a big find lands | A loud bright game-show answer-board ding: a big bell chime with a punchy flip clack underneath, triumphant, about 1 second, no voice |
 | points | 2 | Points landing on a phone | Quick ascending coin-collect sparkle, under 1 second |
 | lockin | 2 | An answer locked in | Soft satisfying click with a tiny chime, very short |

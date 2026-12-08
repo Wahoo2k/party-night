@@ -115,6 +115,8 @@ const SOUNDS = {
   // A slot machine crank and a prize capsule popping open.
   crank() { for (let i = 0; i < 8; i++) tone({ type: 'square', f0: 220 + i * 30, t: i * 0.06, dur: 0.04, vol: 0.08 }); },
   capsule() { tone({ type: 'sine', f0: 400, f1: 1600, dur: 0.18, vol: 0.2 }); [1047, 1319, 1568, 2093].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 0.2 + i * 0.08, dur: 0.4, vol: 0.14 })); },
+  // Flicker Phrase: a neon tube striking (a stutter of clicks, then a warm hum and a soft glow tone), its own per-letter sound (C018).
+  flicker() { [0, 0.045, 0.1].forEach((t, i) => noise({ t, dur: 0.025, vol: 0.1 + i * 0.03, freq: 3200, q: 2 })); tone({ type: 'sawtooth', f0: 120, t: 0.1, dur: 0.32, vol: 0.045 }); tone({ type: 'sine', f0: 698, f1: 740, t: 0.1, dur: 0.42, vol: 0.13 }); tone({ type: 'triangle', f0: 1397, t: 0.12, dur: 0.3, vol: 0.05 }); },
   ding() { tone({ type: 'sine', f0: 1568, dur: 0.55, vol: 0.22 }); tone({ type: 'sine', f0: 2093, t: 0.02, dur: 0.4, vol: 0.12 }); tone({ type: 'triangle', f0: 784, dur: 0.25, vol: 0.06 }); },
   cheer() { crowd({}); [784, 988, 1175, 1568].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 0.15 + i * 0.09, dur: 0.5, vol: 0.12 })); },
   groan() { crowd({ dur: 1.1, vol: 0.16, lo: 300, hi: 900, rise: false }); tone({ type: 'sawtooth', f0: 220, f1: 130, dur: 0.9, vol: 0.1, curve: 'lin' }); },
@@ -144,7 +146,7 @@ const SOUNDS = {
 };
 
 const lastTake = {};
-const VARY = new Set(['pop', 'ding', 'stamp', 'tick', 'lockin', 'points', 'vote', 'join', 'safe', 'whoosh', 'lose', 'death', 'thud', 'bleat', 'cup-shake']);
+const VARY = new Set(['pop', 'ding', 'flicker', 'stamp', 'tick', 'lockin', 'points', 'vote', 'join', 'safe', 'whoosh', 'lose', 'death', 'thud', 'bleat', 'cup-shake']);
 export function play(name, opt = {}) {
   if (!quiet.on) tap.fn?.('play', [name]);
   if (!ready()) return;

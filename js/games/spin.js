@@ -406,7 +406,7 @@ export const standingsNow = s => s?.phase === 'roundEnd';
 export const tense = s => s?.phase === 'solving' || s?.phase === 'finalSolve';
 export function cueEvent(s) {
   if (s.lastEvent === 'spin' && s.phase === 'spinning') return { id: s.eventId, sound: 'whoosh', say: '', delay: 0 };   // the peg clicks carry the spin
-  if (s.lastEvent === 'light' && s.phase === 'finalSolve') return { id: s.eventId, sound: 'ding', say: '', delay: 0 };   // each letter that lights
+  if (s.lastEvent === 'light' && s.phase === 'finalSolve') return { id: s.eventId, sound: 'flicker', say: '', delay: 0 };   // each letter that lights (its own sound, C018)
   return null;
 }
 
@@ -545,9 +545,9 @@ const wedgeLabel = w => (w === 'wipe' ? 'DAREDEVIL · 1,000' : w === 'bonus' ? '
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
-  // New letters turn over like the TV show: each matching tile lights up blue in reading order with a ding, then
-  // turns to show its letter (Tom, 30 Nov). A full board at the end of a puzzle turns over quickly, without dings.
-  // Like the show (Tom: it was far too fast): every matching tile lights up blue with a ding, about a second apart,
+  // New letters: each matching tile lights up in reading order with our own neon flicker sound (C018), then turns to
+  // show its letter (Tom, 30 Nov). A full board at the end of a puzzle turns over quickly, without a sound per tile.
+  // Tom: it was far too fast, so every matching tile lights up about a second apart,
   // they all stay lit, then after a beat they turn over one by one.
   // Every delay counts from the moment the reveal began (flags 128/129, 5 Dec): a redraw part-way through (someone
   // reacts, a phone drops) carries on from where it was instead of hiding the call cards or replaying the letters.
@@ -564,7 +564,7 @@ export function renderTV(v, el) {
   // were blue, then the tiles turned and only then the money went up). Each tile turns over, then its money flies;
   // the chips change once the last coin has landed.
   const doneAt = plan ? plan.total + TURN_PAUSE + Math.max(0, n - 1) * TURN_MS + 600 + 900 : 0;
-  const boardHtml = `<div class="pboard neon" data-owntime data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''}>${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
+  const boardHtml = `<div class="pboard neon" data-owntime data-dingsound="flicker" data-dingkey="${v.phase}-${v.round}-${v.turn ?? ''}"${doneAt ? ` data-scorewait="${doneAt}"` : ''}>${v.rows.map(r => `<div class="prow">${r.map(tile).join('')}</div>`).join('')}</div>`;
   const used = `<div class="used">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<span class="${v.guessed.includes(l) ? 'x' : ''} ${'AEIOU'.includes(l) ? 'vw' : ''}">${l}</span>`).join('')}</div>`;
   // Each chip: total points (banked plus this puzzle) and, under it, this puzzle's points on its own (flag 130). In a
   // reveal the puzzle line shows what the player had and swaps to the new amount when the letters are done.
