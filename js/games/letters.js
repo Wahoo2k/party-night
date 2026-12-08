@@ -2,7 +2,7 @@
 // matching answers cancel out; the room can veto answers that don't fit.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
-import { line } from './say.js';
+import { line, winnerLine } from './say.js';
 
 export const meta = {
   id: 'letters',
@@ -207,7 +207,7 @@ export function phoneView(s, pid) {
     v.vetoed = v.grid.some(col => col.some(o => o.mine));
   }
   if (s.phase === 'scores') v.gained = s.gained[pid] || 0;
-  if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; }
+  if (s.phase === 'over') { const me = s.scores[pid]; v.rank = s.players.filter(p => s.scores[p.pid] > me).length + 1; v.tied = s.players.filter(p => s.scores[p.pid] === me).length > 1; v.of = s.players.length; }
   return v;
 }
 
@@ -230,7 +230,7 @@ export function renderTV(v, el) {
       ${v.phase === 'review' ? `<p class="muted">Anything that doesn't fit? Thumbs down on your phone. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn" data-host="next">Score the round</button>`
         : `<div class="lltarget">${v.scores.slice(0, 4).map(p => `<div><span>${esc(p.name)}</span><i style="--w:${Math.min(100, (p.score / v.target) * 100).toFixed(0)}%;--w0:${Math.min(100, (p.before / v.target) * 100).toFixed(0)}%"></i><b>${p.score}/${v.target}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.last ? 'Finish' : 'Next letter'}</button>`}`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'review' || v.phase === 'scores' ? 'llwide' : ''}">${h}</div>${scores}</div>`;
 }
 
@@ -266,7 +266,7 @@ export function renderPhone(v, el, send) {
       ${c + 1 < v.categories.length ? `<button class="btn ghost" data-tab="${c + 1}">Next category ›</button>` : ''}`;
   }
   else if (v.phase === 'scores') h = `<h2 class="win">+${v.gained}</h2><p class="say">${v.score} of ${v.target} points</p>`;
-  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
+  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2><p class="say">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => { judging.c = +b.dataset.tab; renderPhone(v, el, send); }));
   el.querySelectorAll('[data-veto]').forEach(b => (b.onclick = () => { b.classList.toggle('on'); send({ type: 'veto', c: judging.c, who: b.dataset.veto }); }));

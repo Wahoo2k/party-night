@@ -3,6 +3,7 @@
 // that is on the board but that hardly anyone says) and Sweep (a race to find as many answers as you can).
 // The lists are our own best judgment of what most people would say, not a real poll.
 import { esc } from '../ui.js';
+import { winnerLine } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { isRude } from '../names.js';
 import { QUESTIONS } from './crowd-bank.js';
@@ -143,7 +144,7 @@ export function cue(s) {
   if (s.phase === 'guess' || s.phase === 'sweep') return { sound: s.phase === 'sweep' ? 'fanfare' : 'join', wait: 800, title: MODES[mode(s)].name, sub: MODES[mode(s)].rule };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: 600 };
   if (s.phase === 'sweepEnd') return { sound: 'safe', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} takes the top spot`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} takes the top spot`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 // Sounds for answers found during Sweep. The TV plays these as they happen.
@@ -195,7 +196,7 @@ export function phoneView(s, pid, now = Date.now()) {
     v.last = s.last && s.last.pid === pid ? { hit: s.last.hit, again: !!s.last.again, text: s.last.hit ? q.a[s.last.idx][0] : s.last.text, pts: s.last.pts || 0, first: !!s.last.first, id: s.eventId } : null;
     if (bot) v._a = q.a.map(a => a[0]);
   }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -241,14 +242,14 @@ export function renderTV(v, el) {
     h = `<p class="cat">Round ${v.n} of ${v.of} · last round</p>${head}<div class="tsrule"><b>${v.phase === 'sweep' ? esc(v.rule) : 'Time! Here is what was left.'}</b><span class="tsfound">${v.foundCount} of ${v.size} found</span></div>
       <div class="tsboard sweep cols${v.size > 5 ? 2 : 1}">${v.tiles.map(tile).join('')}</div><button class="btn ${v.phase === 'sweep' ? 'ghost' : ''}" data-host="next">${v.phase === 'sweep' ? 'Stop the clock' : 'Finish'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} takes the top spot!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} takes the top spot!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
 }
 
 let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You took the top spot!' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You took the top spot!') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const top = `<p class="muted">Round ${v.n} of ${v.of} · <b>${esc(v.modeName)}</b></p><p class="tq small">${esc(v.q)}</p>`;
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2><p class="say">The board is turning over.</p>`

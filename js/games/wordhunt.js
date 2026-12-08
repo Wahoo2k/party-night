@@ -4,7 +4,7 @@
 import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { WORDS } from './imposter.js';
-import { deal } from './say.js';
+import { deal, winnerLine, winnerSay } from './say.js';
 
 export const meta = {
   id: 'wordhunt',
@@ -91,7 +91,7 @@ export function narration(s) {
   if (s.phase === 'ask') return `The category is ${s.word.cat}. ${s.r === 0 ? 'Ask the Host yes or no questions. You have four minutes!' : deal('wordhunt:ask', ['Ask the Host yes or no questions.', 'You have four minutes!', 'Yes or no questions only.', 'Four minutes on the clock.', 'Ask away.', 'Start asking.'])}`;
   if (s.phase === 'vote') return `Found it! The word was ${s.word.word}. Now, who was the Mole? It was too easy... Vote!`;
   if (s.phase === 'end') return !s.result.found ? `Time's up! The word was ${s.word.word}. Everyone loses this round.` : s.result.caught ? `You caught the Mole! It was ${nameOf(s, s.mole)}.` : `The Mole got away with it! It was ${nameOf(s, s.mole)}.`;
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 export function cue(s) {
@@ -99,7 +99,7 @@ export function cue(s) {
   if (s.phase === 'ask') return { sound: 'vote', wait: 300 };
   if (s.phase === 'vote') return { sound: 'win', wait: 800, title: s.word.word, sub: 'Now find the Mole!', fx: 'confetti' };
   if (s.phase === 'end') return { sound: s.result.caught ? 'win' : 'death', wait: 900, title: s.result.found ? (s.result.caught ? 'Mole caught!' : 'Mole escaped!') : "Time's up!", sub: `It was ${nameOf(s, s.mole)}`, tone: s.result.caught ? 'dawn' : 'blood' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) {
@@ -131,7 +131,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'ask' && role === 'host') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.tokens = s.tokens; v.asked = s.log.length; }
   if (s.phase === 'vote') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.voted = s.votes[pid] || null; v.found = s.found; }
   if (s.phase === 'end') { v.caught = s.result.caught; v.foundIt = s.result.found; v.mole = nameOf(s, s.mole); }
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const me = s.scores[pid]; v.place = s.players.filter(p => s.scores[p.pid] > me).length + 1; v.tied = s.players.filter(p => s.scores[p.pid] === me).length > 1; }
   return v;
 }
 
@@ -145,7 +145,7 @@ export function renderTV(v, el) {
   if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'end' && v.result.found) h += revealStageQ(v.mole, v.result.caught ? 'Caught' : 'Got away', v.result.caught, '<span class="ipemoji">🕵️</span>', 'was the Mole');
   if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -160,7 +160,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'ask') h += `<h2>Ask ${esc(v.host)} questions!</h2><p class="say">Category: <b>${esc(v.cat)}</b>. Yes-or-no questions, out loud.</p>`;
   else if (v.phase === 'vote') h += v.voted ? '<h2>Vote in!</h2>' : `<h2>Who was the Mole?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'end') h += `<h2>${v.role === 'mole' ? (v.caught ? 'You got caught!' : v.foundIt ? 'You got away with it!' : 'Nobody found it…') : v.caught ? 'Mole caught!' : v.foundIt ? `${esc(v.mole)} fooled you!` : "Time's up!"}</h2><p class="say">The word was <b>${esc(v.word)}</b>.</p>`;
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
+  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => send({ type: 'word', i: Number(b.dataset.w) })));
   el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => { try { navigator.vibrate?.(15); } catch {} send({ type: 'token', t: b.dataset.t }); }));

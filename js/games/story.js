@@ -3,6 +3,7 @@
 // funniest word, and its writer scores.
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { esc } from '../ui.js';
+import { winnerLine } from './say.js';
 import { isRude } from '../names.js';
 
 export const meta = {
@@ -173,7 +174,7 @@ export function cue(s) {
   if (s.phase === 'story') return { sound: 'fanfare', wait: 900, title: story(s)[0], sub: 'A story by all of you' };
   if (s.phase === 'vote') return { sound: 'vote', wait: 300 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: 0 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'The End', sub: `${ranking(s)[0].name} had the best words`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'The End', sub: winnerLine(ranking(s), undefined, n => `${n} had the best words`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -212,7 +213,7 @@ export function phoneView(s, pid) {
   }
   if (s.phase === 'vote') { v.voted = s.votes[pid] ?? null; v.options = s.words.map((w, k) => ({ blank: k, word: w.text, mine: s.owner[k] === pid })).filter(o => !o.mine); }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.got = mine(s, pid).reduce((a, k) => a + (s.words[k].auto ? 0 : s.result.tally[k]), 0); v.best = mine(s, pid).filter(k => !s.words[k].auto).sort((a, c) => s.result.tally[c] - s.result.tally[a]).map(k => s.words[k].text)[0] || null; } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -246,14 +247,14 @@ export function renderTV(v, el) {
     }).catch(() => {});
     if (v.phase === 'result' && storyKey !== key + 'r') { storyKey = key + 'r'; import('../sfx.js').then(m => { v.top.forEach((_, k) => setTimeout(() => m.play(k === 0 ? 'win' : 'points'), 600 + k * 500)); if (v.top.length) setTimeout(() => m.play('cheer'), 1100); }).catch(() => {}); }
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} had the best words!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} had the best words!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
 }
 
 let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You had the best words!' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You had the best words!') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'story') { el.innerHTML = '<h2>Story time 📖</h2><p class="say">Watch the TV and listen for your words.</p>'; return; }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Whose word was the funniest?</p>' : `<h2 class="${v.got ? 'win' : ''}">${v.got ? `❤️ ${v.got} · +${v.got * 100}` : 'No votes this time'}</h2>${v.best && v.got ? `<p class="say">They loved “${esc(v.best)}”.</p>` : ''}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`; return; }
   if (v.phase === 'vote') {
