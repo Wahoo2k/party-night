@@ -3,6 +3,7 @@
 // are caught score nothing and pay the callers; honest players who are called wrongly get paid by the callers.
 // Every phase is played by everyone at once (nobody waits for a turn).
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay } from './say.js';
 import { SLANG } from '../slang.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
@@ -134,14 +135,16 @@ export function narration(s) {
   if (s.phase === 'call') { const hi = Math.max(...Object.values(s.claims)); return hi >= 8 ? pick(['Some very confident claims up there. Anyone buying it?', 'Big numbers. Somebody is lying. Call them out.'], s.i) : pick(['Every claim is up. Who is bluffing? Call one, or trust them all.', 'Look them in the eye. Then call a bluff on your phone.'], s.i); }
   if (s.phase === 'reveal') { const caught = s.result.rows.filter(r => r.lied && r.callers.length).length, got = s.result.rows.filter(r => r.lied && !r.callers.length).length;
     return caught ? pick(['Caught red-handed!', 'Busted. That face gave it away.', 'The room saw right through that.'], s.i) : got ? pick(['Somebody got away with it.', 'Not a flicker. Impressive.', 'Bold. And nobody noticed.'], s.i) : pick(['All honest? How wholesome.', 'Nobody lied. Or nobody got caught.'], s.i); }
-  if (s.phase === 'over') return 'And that is the game. The straightest face wins.';
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'And that is the game. The straightest face wins.');
   return '';
 }
 export function cue(s) {
   if (s.phase === 'claim') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Straight Face', sub: 'Check your secret number' } : { sound: 'join', wait: 900, title: last(s) ? 'Final Round' : `Round ${s.i + 1}`, sub: last(s) ? 'Double points' : 'New numbers' };
   if (s.phase === 'call') return s.showdown ? { sound: 'drumroll', wait: 1400, title: 'Showdown', sub: `${nameOf(s, s.showdown)} claims ${s.claims[s.showdown]}` } : { sound: 'join', wait: 600, title: 'Any bluffers?', sub: 'Call one on your phone' };
-  if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1400 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  // The line sums the round up ("Caught red-handed!"), so it waits for the last tile (review 8 Dec: it came as the reveal
+  // started and gave it away).
+  if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1400, sayAt: Math.round((1.5 + (s.result.rows.length - 1) * STEP + 2.3) * 1000) };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 // Bots: honest with a good number; with a low one they bluff half the time. They call the biggest claim now and then.
@@ -173,11 +176,12 @@ export function phoneView(s, pid) {
   v.claimMs = TIMES.claim;
   if (s.phase === 'call') { v.others = s.players.filter(p => p.pid !== pid && (!s.showdown || p.pid === s.showdown)).map(p => ({ pid: p.pid, name: p.name, claim: s.claims[p.pid] })); if (s.showdown) v.showdown = { name: nameOf(s, s.showdown), claim: s.claims[s.showdown], me: s.showdown === pid }; }
   if (s.phase === 'reveal') { const r = s.result.rows.find(x => x.pid === pid); v.gain = s.result.gain[pid]; v.lied = r.lied; v.callers = r.callers.map(c => nameOf(s, c)); v.called = s.calls[pid]; v.calledName = s.calls[pid] && s.calls[pid] !== 'none' ? nameOf(s, s.calls[pid]) : null; v.calledLied = s.calls[pid] && s.calls[pid] !== 'none' ? s.result.rows.find(x => x.pid === s.calls[pid]).lied : null; }
-  if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; v.winner = k[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); }
   return v;
 }
 
 // ---------- renderers ----------
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 const signed = n => (n > 0 ? '+' + n.toLocaleString() : n < 0 ? '−' + Math.abs(n).toLocaleString() : '0');
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
@@ -189,9 +193,12 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') {
     const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = 1.5 - ago, d = (i, k) => `animation-delay:${(t0 + i * STEP + k).toFixed(2)}s`;
     bustMoments(v, t0);
-    h = `${head}<h2>The real numbers</h2><div class="sfgrid sfseq">${v.rows.map((r, i) => `<div class="sftile seq ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="--on:${(t0 + i * STEP).toFixed(2)}s;--dur:${STEP}s"><span class="sfwho"><i class="sfmini" data-face="${esc(r.name)}"></i>${esc(r.name)}${r.special ? ` <i class="sfbadge" title="${SPECIALS[r.special][1]}">${SPECIALS[r.special][0]}</i>` : ''}${r.quick ? ' <i class="sfbadge">⚡</i>' : ''}</span><small class="sfsaid">said <b>${r.claim}</b></small><div class="sfcallers" style="${d(i, .6)}">${r.callerNames.length ? `${r.callerNames.map((n, j) => `<i class="sfmini sffly" style="--j:${j};--fx:${((j % 2 ? 1 : -1) * (40 + j * 25))}px" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}<small>${r.callers.length === 1 ? `${esc(r.callers[0])} called it` : `${r.callers.length} called it`}</small>` : '<small>nobody called</small>'}</div><div class="sfcard" style="${d(i, 1.3)}"><b class="back">?</b><b class="sfnum front">${r.card}</b></div><div class="sfverdict" style="${d(i, 1.9)}">${r.lied ? (r.callers.length ? 'Caught!' : 'Got away!') : 'Honest'}${r.special === 'wild' ? ' <small>(wild)</small>' : ''}</div><em class="${r.gain < 0 ? 'neg' : ''}" style="${d(i, 2.2)}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+    // The chips wait for the last tile's points and its BUSTED moment (review 8 Dec: they landed after 2.6 s, before
+    // most tiles had turned).
+    const doneMs = Math.max(1, Math.round((t0 + (v.rows.length - 1) * STEP + 3.1) * 1000));
+    h = `${head}<h2>The real numbers</h2><div class="sfgrid sfseq" data-scorewait="${doneMs}">${v.rows.map((r, i) => `<div class="sftile seq ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="--on:${(t0 + i * STEP).toFixed(2)}s;--dur:${STEP}s"><span class="sfwho"><i class="sfmini" data-face="${esc(r.name)}"></i>${esc(r.name)}${r.special ? ` <i class="sfbadge" title="${SPECIALS[r.special][1]}">${SPECIALS[r.special][0]}</i>` : ''}${r.quick ? ' <i class="sfbadge">⚡</i>' : ''}</span><small class="sfsaid">said <b>${r.claim}</b></small><div class="sfcallers" style="${d(i, .6)}">${r.callerNames.length ? `${r.callerNames.map((n, j) => `<i class="sfmini sffly" style="--j:${j};--fx:${((j % 2 ? 1 : -1) * (40 + j * 25))}px" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}<small>${r.callers.length === 1 ? `${esc(r.callers[0])} called it` : `${r.callers.length} called it`}</small>` : '<small>nobody called</small>'}</div><div class="sfcard" style="${d(i, 1.3)}"><b class="back">?</b><b class="sfnum front">${r.card}</b></div><div class="sfverdict" style="${d(i, 1.9)}">${r.lied ? (r.callers.length ? 'Caught!' : 'Got away!') : 'Honest'}${r.special === 'wild' ? ' <small>(wild)</small>' : ''}</div><em class="${r.gain < 0 ? 'neg' : ''}" style="${d(i, 2.2)}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sf">${h}</div>${scores}</div>`;
 }
 // Caught! (Tom, 5 Dec: "need a better reveal, especially for the busted ones"): when a liar's turn comes up and someone
@@ -218,13 +225,13 @@ function bustMoments(v, t0) {
 let sfSeen = { key: '', at: 0 }, sfTimer = 0, sfChips = { key: '', n: 1 };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${ord(v.place)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const sp = v.special ? `<div class="sfspecial"><b>${SPECIALS[v.special.kind][0]} ${SPECIALS[v.special.kind][1]}</b><small>${SPECIALS[v.special.kind][2]}${v.special.peekName ? `: <b>${esc(v.special.peekName)}</b> has a <b>${v.special.peekCard}</b>` : ''}. Secret!</small></div>` : '';
   const mine = `<div class="sfmine"><small>Your secret number</small><b>${v.card}</b><small>Keep a straight face.</small></div>${sp}`;
   if (v.phase === 'claim') {
     if (v.myClaim !== null) { el.innerHTML = `${mine}<h2>You claimed ${v.myClaim}</h2><p class="say">${v.myClaim === v.card ? 'The honest truth.' : 'Bold. Now act natural.'}</p>`; return; }
     if (sfSeen.key !== 'c' + v.n) sfSeen = { key: 'c' + v.n, at: Date.now() };
-    el.innerHTML = `${mine}<h2>Claim a number</h2><p class="sfqbar"><span id="sfq">⚡ +${QUICK} if you claim in 5</span><i id="sfqi"></i></p><div class="sfpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn ${n === v.card ? '' : 'ghost'}" data-n="${n}">${n}</button>`).join('')}</div><p class="muted">Your real number is highlighted. A claim of ${v.card} is the truth.</p>`;
+    el.innerHTML = `${mine}<h2>Claim a number</h2><p class="sfqbar"><span id="sfq">⚡ +${QUICK} if you claim in 5</span><i id="sfqi"></i></p><div class="sfpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn ${n === v.card ? '' : 'ghost'}" data-n="${n}">${n}</button>`).join('')}</div><p class="muted sfhint">Your real number is highlighted. A claim of ${v.card} is the truth.</p>`;
     el.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-n]').forEach(x => (x.disabled = true)); send({ type: 'claim', n: Number(b.dataset.n), quick: Date.now() - sfSeen.at <= 5200 }); }));
     clearInterval(sfTimer);
     const q = el.querySelector('#sfq'), qi = el.querySelector('#sfqi');

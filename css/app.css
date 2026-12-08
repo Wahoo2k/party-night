@@ -4007,6 +4007,7 @@ body.phone .posebtn{padding:6px 4px}
 .sfchips{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .sfchips .chip{padding:8px 12px;border-radius:99px;border:2px solid #ffffff33;background:#ffffff10;font-size:18px}
 .sfchips .chip.on{border-color:#ffd166;background:#ffd16633}
+.sfchips small{flex:1 1 100%;text-align:center}.sfchips .chip{flex:1 1 0;min-height:44px;max-width:120px;padding:6px 8px;white-space:nowrap}   /* the three chip choices share one row (8 Dec: the third wrapped on a 375 px phone) */
 .sfshow{display:flex;align-items:center;justify-content:center;gap:24px;margin:10px 0}
 .sfsface{width:clamp(90px,calc(11*var(--vw,1vw)),180px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--pc,#232a5c);box-shadow:0 0 0 6px #ffd166,0 14px 40px #000a;animation:pulse 1.2s ease-in-out infinite alternate}
 .sfsface img{width:100%;height:100%;object-fit:cover}
@@ -5252,6 +5253,13 @@ body.phone .panel.tighter .bsq,body.phone .panel.tightest .bsq{aspect-ratio:1/.7
 body.phone .panel.tight .buzz.bingo{padding:12px 0;margin:8px 0;font-size:30px}
 body.phone .panel .buzz.bingo{max-width:none;margin-inline:0}   /* the short-phone cap is for round buzzers, not the full-width BINGO! bar (7 Dec) */
 body.phone .panel.tight .bcard-head b{font-size:19px}
+/* Straight Face's claim pad on a short phone (8 Dec: 81 px past a 375x667 screen with a special card). */
+body.phone .panel.tight .sfmine{padding:8px;margin:4px 0 6px}
+body.phone .panel.tight .sfmine b{font-size:52px}
+body.phone .panel.tight .sfpad{gap:8px;margin:6px 0}
+body.phone .panel.tight .sfpad .btn{min-height:52px;font-size:26px}
+body.phone .panel.tight .sfspecial{margin:4px 0;padding:6px 10px}
+body.phone .panel.tighter .sfmine small,body.phone .panel.tighter .sfhint{display:none}
 /* Letter Lists: the category tabs on the judging screen were 35 px tall (rule 14). */
 body.phone .lltabs .chip{min-height:44px}
 /* Mystery Manor's last screen: who was accused and what everyone scored, as rows that can be read from the couch
