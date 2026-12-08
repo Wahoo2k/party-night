@@ -13,6 +13,8 @@ for (const G of [hunt, freeze]) for (let g = 0; g < 300; g++) {
 const s = freeze.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]);
 freeze.hostAct(s, 'next'); freeze.act(s, 'a', { type: 'tap' }); freeze.hostAct(s, 'next');
 freeze.act(s, 'a', { type: 'tap' }); freeze.act(s, 'b', { type: 'tap' });
+assert.equal(s.scores.b, 0, 'points wait for the result');
+freeze.hostAct(s, 'next'); assert.equal(s.phase, 'result');
 assert.equal(s.scores.a, 0); assert.equal(s.scores.b, 3);
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);

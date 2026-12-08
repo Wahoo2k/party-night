@@ -5662,3 +5662,31 @@ body.onstage[data-game=spin] .pboard.neon .ptile{border-radius:10px}
 
 /* "Listen to the host" stays one line on a phone that has to give way (8 Dec: two lines made Hearts' pass scroll at 375×667). */
 body.phone .panel.tight .listenbar .lbmore{display:none}
+/* Kids' corner, per-game fixes (review 7 Dec, 8 Dec night batch). */
+/* Freeze Dance's result and Color Hunt's medal places: the characters big, a medal and the points under each. */
+.fzpod,.hslots{display:flex;justify-content:center;align-items:flex-end;gap:clamp(14px,calc(3*var(--vw,1vw)),56px);margin:calc(1*var(--vh,1vh)) auto}
+.fzslot,.hslot{display:grid;justify-items:center;gap:6px;min-width:clamp(90px,calc(12*var(--vw,1vw)),220px)}
+.fzslot .rbface,.hslot .rbface,.hslot .hmedal{display:grid;place-items:center;width:clamp(60px,calc(10*var(--vh,1vh)),130px);height:clamp(60px,calc(10*var(--vh,1vh)),130px)}
+.fzslot.p1 .rbface,.hslot.p1 .rbface,.hslot.p1 .hmedal{width:clamp(76px,calc(14*var(--vh,1vh)),180px);height:clamp(76px,calc(14*var(--vh,1vh)),180px)}
+.fzslot .rbface :is(img,svg),.hslot .rbface :is(img,svg){width:100%;height:100%;display:block;object-fit:contain}
+.fzslot b,.hslot b{font:900 clamp(16px,calc(2*var(--vw,1vw)),36px)/1.1 Outfit,sans-serif;color:#fff;max-width:11ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fzslot em,.hslot em{font:900 clamp(24px,calc(3.2*var(--vw,1vw)),58px)/1 Outfit,sans-serif;font-style:normal;color:#ffd166;text-shadow:0 3px 0 #0006}
+.fzslot.p1 em,.hslot.p1 em{font-size:clamp(30px,calc(4.2*var(--vw,1vw)),76px)}
+.hslot .hmedal{border-radius:50%;border:3px dashed #fff6;font-style:normal;font-size:clamp(28px,calc(5*var(--vh,1vh)),64px);opacity:.55}
+.hslot:not(.in) em{opacity:.35}
+.fzrest,.fzearly{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:8px auto 0;max-width:90%}
+.fzrest>span{font:900 clamp(20px,calc(2.4*var(--vw,1vw)),40px) Outfit,sans-serif;color:#ffd166;margin-right:4px}
+.fzearly small{font:800 clamp(14px,calc(1.5*var(--vw,1vw)),26px) Outfit,sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-right:6px}
+.fzearly .sfmini{animation:wobble .45s ease-in-out 8 alternate}
+body.onstage[data-game=freeze] .dancefloor+h2{font-size:clamp(40px,calc(6*var(--vw,1vw)),110px);line-height:1;margin:.1em 0}
+/* Short phones: the big kids' button and card give way before the screen scrolls (review 7 Dec: 18 px at 375×667). */
+body.phone .panel.tight .kidbtn{min-height:calc(32*var(--vh,1vh))}
+body.phone .panel.tight .huntbig{padding:14px;margin:6px 0;font-size:64px}
+body.phone .panel.tight .huntbig b{font-size:24px}
+/* One panel width through a round (DESIGN rule 4: Copy Cat's panel was 610 px with the pads, 890 px on the result;
+   Freeze Dance's dance and freeze panels differed). */
+body.onstage[data-game=copycat] .stage .ccpanel,body.onstage:is([data-game=freeze],[data-game=hunt]) .stage>.panel{width:calc(70*var(--vw,1vw));max-width:100%;box-sizing:border-box}
+/* The stage is scaled to fit its height, so a screen with less on it came out bigger: every screen of the round keeps
+   the same height (unless a big room needs more), and so the same size. */
+body.onstage[data-game=freeze] .stage>.panel{min-height:calc(76*var(--vh,1vh));display:flex;flex-direction:column;justify-content:center}
+body.onstage[data-game=freeze] .stage>.panel>.cat{position:absolute;top:28px;left:30px;margin:0}

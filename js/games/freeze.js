@@ -2,6 +2,7 @@
 // Fastest freezers score. Tap while the music is still playing and you miss the round.
 import { esc } from '../ui.js';
 import { slowmoHtml } from '../reveal.js';
+import { line, winnerLine, topNames } from './say.js';
 
 export const meta = {
   id: 'freeze',
@@ -13,7 +14,8 @@ export const meta = {
 };
 
 export const ROUNDS = 8;
-export const TIMES = { ready: 3500, freeze: 6000 };
+export const TIMES = { ready: 3500, freeze: 6000, result: 5600, replay: 4400 };
+export const PTS = [3, 2, 1];   // first, second and third to freeze; everyone else who froze in time gets 1
 const DANCES = ['💃', '🕺', '🐸', '🐙', '🤖', '🦖', '🐧', '🦩'];
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
@@ -29,10 +31,9 @@ export function act(s, pid, a, now = Date.now()) {
   if (!a || a.type !== 'tap' || s.scores[pid] === undefined) return s;
   if (s.phase === 'dance' && !s.early.includes(pid)) { s.early.push(pid); s.eventId = (s.eventId || 0) + 1; }
   else if (s.phase === 'freeze' && !s.early.includes(pid) && !s.taps.includes(pid)) {
+    // Points are counted when the round's result comes up (review 7 Dec: they landed under the next round's title).
     s.taps.push(pid); s.tapMs = s.tapMs || {}; s.tapMs[pid] = Math.max(0, now - (s.freezeAt || now));
-    s.scores[pid] += [3, 2, 1][s.taps.length - 1] || 1;
-    const close = s.taps.length >= 2 && s.tapMs[s.taps[1]] - s.tapMs[s.taps[0]] <= 150;   // a photo finish gets its slow-motion replay
-    if (s.players.every(p => s.taps.includes(p.pid) || s.early.includes(p.pid))) s.deadline = Math.min(s.deadline, now + (close ? 6000 : 1500));
+    if (s.players.every(p => s.taps.includes(p.pid) || s.early.includes(p.pid))) s.deadline = Math.min(s.deadline, now + 1500);
   }
   return s;
 }
@@ -40,33 +41,51 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ready') { s.phase = 'dance'; s.round++; s.deadline = now + 5000 + Math.floor(rnd() * 9000); }
   else if (s.phase === 'dance') { s.phase = 'freeze'; s.round++; s.freezeAt = now; s.deadline = now + TIMES.freeze; }
-  else if (s.phase === 'freeze') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now); }
+  else if (s.phase === 'freeze') {
+    // The result (review 7 Dec): who froze first, second and third, a beat each, then the points land.
+    s.taps.forEach((pid, i) => (s.scores[pid] += PTS[i] || 1));
+    s.phase = 'result'; s.round++; s.deadline = now + TIMES.result + (close(s) ? TIMES.replay : 0);
+  }
+  else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now); }
   return s;
 }
+// A photo finish (the first two within 0.15 s) gets its slow-motion replay before the places.
+const close = s => s.taps.length >= 2 && (s.tapMs?.[s.taps[1]] ?? 1e9) - (s.tapMs?.[s.taps[0]] ?? 0) <= 150;
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   if (s.phase === 'ready') return s.r === 0 ? 'Freeze Dance! Dance while the music plays. When it stops, freeze like a statue and tap your phone! Don\'t tap too early!' : ['Get ready to dance!', 'Here comes the music again!', 'Shake it out. Here we go!', 'Round we go again. Get ready!'][s.r % 4];
   if (s.phase === 'freeze') return ['FREEZE!', 'Freeze! Nobody move!', 'And freeze!'][s.r % 3];
-  if (s.phase === 'over') return `We have a freeze champion! ${ranking(s)[0].name}!`;
+  if (s.phase === 'result') return s.taps.length ? line('in') : '';
+  if (s.phase === 'over') return topNames(ranking(s)).length > 1 ? "It's a tie!" : `We have a freeze champion! ${ranking(s)[0].name}!`;
   return '';
 }
 export function cue(s) {
   if (s.phase === 'ready') return { sound: 'join', wait: 300, title: s.r === 0 ? 'Freeze Dance' : `Round ${s.r + 1}`, sub: '💃 Get ready!' };
   if (s.phase === 'freeze') return { sound: 'stamp', wait: 100, flash: 'frost' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Dance over!', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Dance over!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.eventId, sound: 'tick', say: `${['Oops! Too early!', 'Not yet! The music is still playing!', 'Too soon!'][s.early.length % 3]} ${nameOf(s, s.early[s.early.length - 1])}!` } : null; }
 export function botAct(v, rnd = Math.random) { if (v.phase === 'freeze' && !v.tapped && !v.early && rnd() < 0.4) return { type: 'tap' }; if (v.phase === 'dance' && !v.early && rnd() < 0.01) return { type: 'tap' }; return null; }
 
 export function tvView(s) {
-  return { phase: s.phase, r: s.r + 1, of: s.rounds, seed: s.seed + s.r, taps: s.taps.map(p => nameOf(s, p)), times: s.taps.map(p => s.tapMs?.[p] ?? null), early: s.early.map(p => nameOf(s, p)), scores: ranking(s) };
+  return { phase: s.phase, r: s.r + 1, of: s.rounds, seed: s.seed + s.r, taps: s.taps.map(p => nameOf(s, p)), times: s.taps.map(p => s.tapMs?.[p] ?? null), early: s.early.map(p => nameOf(s, p)), close: close(s), scores: ranking(s) };
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
-  return { phase: s.phase, round: s.round, score: s.scores[pid], tapped: s.taps.includes(pid), place: s.taps.indexOf(pid) + 1, early: s.early.includes(pid), final: s.phase === 'over' ? ranking(s).findIndex(x => x.pid === pid) + 1 : 0 };
+  const v = { phase: s.phase, round: s.round, score: s.scores[pid], tapped: s.taps.includes(pid), place: s.taps.indexOf(pid) + 1, early: s.early.includes(pid), final: 0 };
+  if (s.phase === 'result') v.pts = v.tapped ? PTS[v.place - 1] || 1 : 0;
+  if (s.phase === 'over') { const k = ranking(s); v.final = k.findIndex(x => x.pid === pid) + 1; if (v.final > 1 && k[v.final - 1].score === k[0].score) v.final = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
+  return v;
+}
+// The line at the top of the phone (DESIGN rule 13): during the music the button is there but must not be tapped.
+export function phoneHelp(v) {
+  if (v.phase === 'ready') return { wait: true, calm: true, now: 'Get ready to dance!' };
+  if (v.phase === 'dance') return v.early ? { wait: true, now: 'Too early! Sit this one out.' } : { wait: true, calm: true, now: "Dance! Don't tap yet." };
+  if (v.phase === 'freeze') return v.early || v.tapped ? { wait: true } : null;
+  return null;
 }
 
 export function renderTV(v, el) {
@@ -75,18 +94,32 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Round ${Math.min(v.r, v.of)} of ${v.of}</p>`;
   if (v.phase === 'ready') h += '<div class="huntbig ready">🎵<b>Get ready…</b></div>';
   if (v.phase === 'dance') h += `<div class="dancefloor">${DANCES.map((d, i) => `<span style="animation-delay:${i * 0.12}s">${d}</span>`).join('')}</div><h2 class="center">DANCE! 🎶</h2>${v.early.length ? `<p class="lose center">Too early: ${v.early.map(esc).join(', ')}</p>` : ''}`;
-  if (v.phase === 'freeze') h += `<div class="huntbig freezebig">🧊<b>FREEZE!</b></div><div class="huntfound">${v.taps.map((n, i) => `<span data-pop="t${v.r}-${i}">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(n)}</span>`).join('')}</div>${v.taps.length >= 2 ? slowmoHtml(v.taps.slice(0, 2).map((n, i) => ({ name: n, v: v.times?.[i] })), 150, '0.6s') : ''}`;
-  if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  // Who has frozen shows as ticks on the score chips (js/tv.js decorate), not a list that grows in the middle.
+  if (v.phase === 'freeze') h += `<div class="huntbig freezebig">🧊<b>FREEZE!</b></div>${v.taps.length ? `<div class="roster">${v.taps.map(n => `<span class="chip">✓ ${esc(n)}</span>`).join('')}</div>` : ''}`;
+  if (v.phase === 'result') h += resultHtml(v);
+  // The shared end screen draws the podium; this is what sits under it.
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
   import('../sfx.js').then(m => (v.phase === 'dance' ? m.startMusic(v.seed) : m.stopMusic())).catch(() => {});
 }
+// The round's result in beats (review 7 Dec): the replay of a photo finish first, then third, second and first place
+// with their characters frozen and big points, then everyone else who froze in time; early tappers wobble below.
+function resultHtml(v) {
+  const at = v.close ? 4 : 0, top = v.taps.slice(0, 3), rest = v.taps.slice(3, 19);
+  const slot = i => top[i] ? `<div class="fzslot p${i + 1}" data-beat="${at + top.length - i}" data-gain="+${PTS[i]}" data-gain-key="fz${v.r}-${i}"><i class="rbface" data-face="${esc(top[i])}"></i><b>${esc(top[i])}</b><em>${['🥇', '🥈', '🥉'][i]} +${PTS[i]}</em></div>` : '';
+  return `${v.close ? slowmoHtml(v.taps.slice(0, 2).map((n, i) => ({ name: n, v: v.times?.[i] })), 150, '0.3s') : ''}`
+    + (top.length ? `<div class="fzpod">${slot(1)}${slot(0)}${slot(2)}</div>` : `<h2 class="rbline" data-beat="1">Nobody froze in time!</h2>`)
+    + (rest.length ? `<div class="fzrest" data-beat="${at + top.length}"><span>+1</span>${rest.map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}${v.taps.length > 19 ? `<small>+${v.taps.length - 19}</small>` : ''}</div>` : '')
+    + (v.early.length ? `<div class="fzearly"><small>Too early</small>${v.early.slice(0, 12).map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}</div>` : '');
+}
 export function renderPhone(v, el, send) {
-  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
+  if (v.phase === 'spectate') { el.innerHTML = '<h2>💃 Dance along!</h2><p class="say">You are watching this game. Freeze when the music stops!</p>'; return; }
   let h = `<p class="kidscore">⭐ ${v.score}</p>`;
   if (v.phase === 'ready') h += '<div class="huntbig ready">👀<b>Look at the TV!</b></div>';
   else if (v.phase === 'dance') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : '<div class="huntbig dancing">💃<b>Dance!</b></div><button class="kidbtn wait" data-tap>Wait for it…</button>';
-  else if (v.phase === 'freeze') h += v.early ? '<div class="huntbig">😅</div>' : v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>Frozen!</b></div>` : '<button class="kidbtn freeze" data-tap>🧊 FREEZE!</button>';
-  else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? '🏆 You won!' : '🎉 Great dancing!'}</h2>`;
+  else if (v.phase === 'freeze') h += v.early ? '<div class="huntbig">😅<b>Too early! Wait for next time.</b></div>' : v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>Frozen!</b></div>` : '<button class="kidbtn freeze" data-tap>🧊 FREEZE!</button>';
+  else if (v.phase === 'result') h += v.tapped ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>+${v.pts}</b></div>` : v.early ? '<div class="huntbig">😅<b>Too early this time</b></div>' : '<div class="huntbig">🐢<b>Too slow this time</b></div>';
+  else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great dancing!'}</h2>${v.final === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h;
   el.querySelector('[data-tap]')?.addEventListener('pointerdown', e => { e.preventDefault(); try { navigator.vibrate?.(60); } catch {} send({ type: 'tap' }); });
 }

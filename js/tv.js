@@ -176,7 +176,7 @@ const MOMENTS = {
   bingo: v => v.phase === 'roundEnd' && v.winners.map(n => [n, 'wow', 1]),   // 7 Dec review: a BINGO had no reaction
   rps: v => v.phase === 'result' && v.settled && (c => (c ? c.names.map(n => [n, 'happy', 0]) : []))(v.cols.filter(c => c.each && c.names.length).sort((a, b) => b.each - a.each)[0]),   // the throw that earned most
   grid: v => v.phase === 'result' && v.settled && v.rows?.length && [...(v.rows[0].pts > 0 ? [[v.rows[0].name, 'wow', 1]] : []), ...v.rows.filter(r => !r.pts).map(r => [r.name, 'sad', 0])],
-  freeze: v => (v.phase === 'freeze' ? v.taps.slice(0, 3).map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]) : v.phase === 'dance' ? v.early.map(n => [n, 'sad', 0]) : []),
+  freeze: v => (v.phase === 'freeze' || v.phase === 'result' ? [...v.taps.slice(0, 3).map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]), ...(v.phase === 'result' ? v.early.map(n => [n, 'sad', 0]) : [])] : v.phase === 'dance' ? v.early.map(n => [n, 'sad', 0]) : []),
   hunt: v => (v.phase === 'go' || v.phase === 'done') && v.found.map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]),
   copycat: v => v.phase === 'result' && v.players.flatMap(p => (p.ok ? [[p.name, 'happy', 0]] : p.failed ? [[p.name, 'sad', p.hearts <= 0 ? 1 : 0]] : [])),
   memory: v => (v.phase === 'play' || v.phase === 'result') && (v.race || []).flatMap(p => (p.first ? [[p.name, 'wow', 1]] : p.done ? [[p.name, 'happy', 0]] : [])),
