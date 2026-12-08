@@ -1,5 +1,5 @@
 // Letter Lists: one letter, six categories, ninety seconds. Answers must start with the letter;
-// matching answers cancel out; the room can veto answers that don't fit. (Scattergories-style.)
+// matching answers cancel out; the room can veto answers that don't fit.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { line } from './say.js';

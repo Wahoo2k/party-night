@@ -1,4 +1,4 @@
-// Million Ladder questions: [question, correct answer, three wrong answers]. Five levels, easiest first.
+// Top Floor questions: [question, correct answer, three wrong answers]. Five levels, easiest first.
 // A question belongs in the level where about that share of a living room gets it: L1 nearly all, L5 one in five.
 // L1: a child knows it
 export const L1 = [

@@ -1,5 +1,4 @@
-// Top Floor (was Million Ladder; renamed 5 Dec, Tom, to move it away from the TV quiz it resembled; the id stays
-// `ladder`): everyone climbs the same tower at the same time, floor by floor, for points. Each question is harder than
+// Top Floor (renamed 5 Dec, Tom; the id stays `ladder`): everyone climbs the same tower at the same time, floor by floor, for points. Each question is harder than
 // the last. Right: up a floor. Wrong: down to your last safe floor. Not sure: hold your spot. Lifelines: Cross one out
 // (twice), Safety net, Double climb. Mode "Last one standing" (lobby option) is the old Last One Standing game
 // (js/games/survive.js), merged in 5 Dec.

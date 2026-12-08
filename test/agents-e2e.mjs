@@ -20,7 +20,7 @@ for (let i = 0; i < 300; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   if (await me.$('#af2')) try {
-    if (!shots.c) { await me.screenshot({ path: 'test/sa-spy.png' }); shots.c = 1; }
+    if (!shots.c) { await me.screenshot({ path: 'test/sa-captain.png' }); shots.c = 1; }
     const w = s.words.find((x, j) => !s.revealed[j]);
     await me.fill('#cw', w + 'y', { timeout: 2000 }); await me.click('#af2 button', { timeout: 2000 });
     if (!(await me.textContent('#err', { timeout: 2000 }))) errors.push('no clue error');

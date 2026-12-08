@@ -1,4 +1,4 @@
-// Don't Say It (once called Taboo Talk; renamed because the old name used another company's trademark): two teams. The clue-giver describes the word on their phone without saying any of the
+// Don't Say It: two teams. The clue-giver describes the word on their phone without saying any of the
 // forbidden words; their team shouts guesses. The other team watches the card and can buzz a slip.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
@@ -203,8 +203,8 @@ export const TIMES = { ready: 20000, turn: 60000, turnEnd: 7000 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 5 Dec (Tom, to move it away from the board game it resembles): each card shows three forbidden words, and before
-// every turn the other team bans one more word of their own for the whole turn (four in all, never five).
+// 5 Dec (Tom): each card shows three forbidden words, and before
+// every turn the other team bans one more word of their own for the whole turn (four in all).
 export const PRINTED = 3;
 const cardOf = (s) => (s.card === null ? null : [...CARDS[s.card].slice(0, 1 + PRINTED), ...(s.turnBan ? [s.turnBan] : [])]);
 export function cleanBan(t) { const w = String(t || '').trim().replace(/[^A-Za-z'-]/g, ''); return w.length >= 2 && w.length <= 16 && !isRude(w) ? w.toLowerCase() : null; }

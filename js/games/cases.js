@@ -1,8 +1,6 @@
 // Crack the Safe (was Pick a Case; renamed 5 Dec, Tom): everybody keeps a numbered safe. The rest are opened a few at a time (players take turns choosing
-// which), and after each batch the appraiser slides a written offer across to everyone still holding (5 Dec, Tom:
-// safes and an on-screen appraiser instead of cases and a buyer who phones in). Each player decides in secret:
-// deal, or keep going? At the end every player's own safe is opened.
-// Our own name, look and phrasing.
+// which), and after each batch the appraiser slides a written offer across to everyone still holding (5 Dec, Tom).
+// Each player decides in secret: deal, or keep going? At the end every player's own safe is opened.
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { audPick, audMine, audTally } from './aud.js';

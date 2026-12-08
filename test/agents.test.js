@@ -26,13 +26,13 @@ for (let g = 0; g < 1500; g++) {
 // real players never see the key unless spymaster; TV never shows it mid-game
 const ps = [0, 1, 2, 3, 4].map(i => ({ pid: 'p' + i, name: 'P' + i }));
 const s = G.setup(ps);
-const guesser = ps.find(p => !s.spy.includes(p.pid)).pid;
+const guesser = ps.find(p => !s.captain.includes(p.pid)).pid;
 assert.ok(G.phoneView(s, guesser).board.every(b => b.k === null));
-assert.ok(G.phoneView(s, s.spy[0]).board.every(b => b.k !== null));
+assert.ok(G.phoneView(s, s.captain[0]).board.every(b => b.k !== null));
 assert.ok(G.tvView(s).board.every(b => b.k === null));
 // only the spymaster on turn can clue; guesses only by guessers on turn
-G.act(s, s.spy[1 - s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s.phase, 'clue');
-G.act(s, s.spy[s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s.phase, 'guess'); assert.equal(s.guessesLeft, 3);
+G.act(s, s.captain[1 - s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s.phase, 'clue');
+G.act(s, s.captain[s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s.phase, 'guess'); assert.equal(s.guessesLeft, 3);
 const offTeam = ps.find(p => s.teamOf[p.pid] !== s.turn).pid;
 G.act(s, offTeam, { type: 'vote', i: 0 }); assert.ok(!s.revealed[0]);
 console.log('fails', fails, out);

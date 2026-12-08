@@ -17,10 +17,10 @@ for (let g = 0; g < 800; g++) {
 // humans never see the target unless mind reader; TV doesn't until reveal
 const ps = [0, 1, 2].map(i => ({ pid: 'p' + i, name: 'P' + i }));
 const s = G.setup(ps);
-for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.target !== undefined, p.pid === s.psychic); }
+for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.target !== undefined, p.pid === s.reader); }
 assert.equal(G.tvView(s).target, undefined);
-G.act(s, s.psychic, { type: 'clue', text: 'A warm bath' });
-const others = ps.filter(p => p.pid !== s.psychic);
+G.act(s, s.reader, { type: 'clue', text: 'A warm bath' });
+const others = ps.filter(p => p.pid !== s.reader);
 G.act(s, others[0].pid, { type: 'lock', v: s.target }); assert.equal(s.phase, 'guess');
 G.act(s, others[1].pid, { type: 'dial', v: 0 }); G.act(s, others[1].pid, { type: 'lock', v: 0 }); assert.equal(s.phase, 'reveal');
 assert.equal(s.scores[others[0].pid], 10);

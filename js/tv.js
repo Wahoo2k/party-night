@@ -1724,7 +1724,7 @@ function coopCeremony() {
 // the other side beside it, each player's character in a row.
 function teamPods(v) {
   if (!teamEnd() || !Array.isArray(v.teams) || v.teams.length < 2) return null;
-  const memb = t => [...new Set([t.spy, ...(t.members || []), ...(t.players || []).map(x => x.name || x)].filter(n => typeof n === 'string' && n))];
+  const memb = t => [...new Set([t.captain, ...(t.members || []), ...(t.players || []).map(x => x.name || x)].filter(n => typeof n === 'string' && n))];
   let order;
   if (typeof v.winner === 'number' && v.teams[v.winner]) order = [v.winner, ...v.teams.map((_, i) => i).filter(i => i !== v.winner)];
   else if (v.teams.every(t => typeof t.score === 'number')) order = v.teams.map((_, i) => i).sort((a, b) => v.teams[b].score - v.teams[a].score);

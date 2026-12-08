@@ -20,7 +20,7 @@ for (let i = 0; i < 300; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   try {
-    if (await me.$('#mf')) { if (!shots.p) { await me.screenshot({ path: 'test/mm-psychic.png' }); shots.p = 1; } await me.fill('#mc', 'A warm bath'); await me.click('#mf button'); }
+    if (await me.$('#mf')) { if (!shots.p) { await me.screenshot({ path: 'test/mm-reader.png' }); shots.p = 1; } await me.fill('#mc', 'A warm bath'); await me.click('#mf button'); }
     else if (await me.$('#md')) { await me.$eval('#md', el => { el.value = 70; el.dispatchEvent(new Event('input')); }); if (!shots.d) { await me.screenshot({ path: 'test/mm-dial.png' }); shots.d = 1; } await me.click('#lock'); }
   } catch (e) { }
   if (s.phase === 'reveal' && !shots.r) { await tv.waitForTimeout(1800); await tv.screenshot({ path: 'test/mm-tv-reveal.png' }); shots.r = 1; }

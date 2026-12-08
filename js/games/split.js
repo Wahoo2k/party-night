@@ -1,4 +1,4 @@
-// House Divided (once called Split the Room; renamed because another company's game has that name): finish a what-if question so the room splits as close to 50/50 as possible.
+// House Divided: finish a what-if question so the room splits as close to 50/50 as possible.
 // "You can fly, but ____. Do you take the power?" Everyone votes; the closer to a tie, the more you score.
 import { askSpelling } from '../tidy.js';
 import { voterFaces } from '../reveal.js';

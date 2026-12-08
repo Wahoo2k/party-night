@@ -7,7 +7,7 @@ import { audFav, audPick } from '../js/games/aud.js';
 const ps = ['a', 'b', 'c'].map(pid => ({ pid, name: pid.toUpperCase() }));
 // a tie in the audience is nobody's favorite
 { const s = {}; audPick(s, 'k', 'x', 1); audPick(s, 'k', 'y', 2); assert.equal(audFav(s, 'k'), null); audPick(s, 'k', 'z', 2); assert.equal(audFav(s, 'k'), '2'); audPick(s, 'other', 'x', 5); assert.equal(audFav(s, 'k'), null, 'a new key starts clean'); }
-// Million Ladder: the audience answers along, cannot move a player, and is marked once
+// Top Floor: the audience answers along, cannot move a player, and is marked once
 {
   const s = L.setup(ps); let t = Date.now() + 1e5; L.tick(s, t);
   assert.equal(L.audienceView(s, 'x').closed, false);

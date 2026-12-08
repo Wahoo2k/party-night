@@ -1,12 +1,12 @@
 // Mind Meld: one player secretly sees a spot on a scale like "Cold ↔ Hot" and gives a one-line clue.
-// Everyone else sets a dial on their phone at the same time. Closer = more points. (Wavelength-style.)
+// Everyone else sets a dial on their phone at the same time. Closer = more points.
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 import { botClue } from './meld-clues.js';
 import { deal } from './say.js';
 
-export const REV = '2026-12-05-distance';
+export const REV = '2026-12-08-reader';
 export const meta = {
   id: 'meld',
   name: 'Mind Meld',
@@ -60,21 +60,21 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'meld', seenIdx: fo.seenIdx, players: order, turns, turn: 0, round: 0,
     scales: fo.order.slice(0, turns),
     scores: Object.fromEntries(order.map(p => [p.pid, 0])),
-    psychic: null, target: 0, clue: null, dial: {}, locked: {}, result: null, phase: 'clue', deadline: 0,
+    reader: null, target: 0, clue: null, dial: {}, locked: {}, result: null, phase: 'clue', deadline: 0,
   };
   startTurn(s, Date.now(), rnd);
   return s;
 }
 
 function startTurn(s, now, rnd) {
-  s.psychic = s.players[s.turn % s.players.length].pid;
+  s.reader = s.players[s.turn % s.players.length].pid;
   s.target = 5 + Math.floor(rnd() * 91);
   s.clue = null; s.dial = {}; s.locked = {}; s.result = null;
   s.phase = 'clue'; s.round++;
   s.deadline = now + TIMES.clue;
 }
 
-const guessers = s => s.players.filter(p => p.pid !== s.psychic).map(p => p.pid);
+const guessers = s => s.players.filter(p => p.pid !== s.reader).map(p => p.pid);
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const scale = s => SCALES[s.scales[s.turn]];
 
@@ -83,7 +83,7 @@ function reveal(s, now) {
   list.forEach(x => (s.scores[x.pid] += x.pts));
   const avg = list.length ? list.reduce((a, x) => a + x.pts, 0) / list.length : 0;
   const psy = Math.round(avg);
-  s.scores[s.psychic] += psy;
+  s.scores[s.reader] += psy;
   const meld = list.length > 0 && list.every(x => x.pts >= 6);
   s.result = { list, psy, meld };
   s.phase = 'reveal'; s.round++;
@@ -98,11 +98,11 @@ function next(s, now, rnd) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
-  if (s.phase === 'clue' && a.type === 'clue' && pid === s.psychic) {
+  if (s.phase === 'clue' && a.type === 'clue' && pid === s.reader) {
     const r = cleanClue(a.text);
     if (!r.ok) return s;
     s.clue = r.text; s.phase = 'guess'; s.round++; s.deadline = now + TIMES.guess;
-  } else if (s.phase === 'guess' && pid !== s.psychic && !s.locked[pid]) {
+  } else if (s.phase === 'guess' && pid !== s.reader && !s.locked[pid]) {
     const v = Math.max(0, Math.min(100, Math.round(Number(a.v))));
     if (a.type === 'dial' && Number.isFinite(Number(a.v))) s.dial[pid] = v;
     if (a.type === 'lock' && Number.isFinite(Number(a.v))) { s.dial[pid] = v; s.locked[pid] = true; }
@@ -113,7 +113,7 @@ export function act(s, pid, a, now = Date.now()) {
 
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'clue') next(s, now, rnd);           // skip this psychic
+  if (s.phase === 'clue') next(s, now, rnd);           // skip this reader
   else if (s.phase === 'guess') reveal(s, now);
   else if (s.phase === 'reveal') next(s, now, rnd);
   return s;
@@ -131,7 +131,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 
 export function narration(s) {
   const [L, R] = scale(s) || [];
-  if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Mind Meld! ${nameOf(s, s.psychic)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.psychic)}, you're the mind reader. ${L} to ${R}.`;
+  if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Mind Meld! ${nameOf(s, s.reader)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.reader)}, you're the mind reader. ${L} to ${R}.`;
   if (s.phase === 'guess') return `The clue is: ${s.clue}. ${s.turn === 0 ? 'Set your dials!' : deal('meld:dial', ['Set your dials!', 'Dials, please.', 'Where does it land?', 'Find the spot.', 'Turn your dials.', 'Read that mind.'])}`;
   if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? `Bullseye for ${s.result.list.filter(x => x.pts >= 9).map(x => x.name).join(' and ')}!` : '');
   if (s.phase === 'over') return `${ranking(s)[0].name} reads minds best!`;
@@ -139,7 +139,7 @@ export function narration(s) {
 }
 
 export function cue(s) {
-  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Mind Meld' : nameOf(s, s.psychic), sub: s.turn === 0 ? 'Read the mind reader' : 'is the mind reader' };
+  if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Mind Meld' : nameOf(s, s.reader), sub: s.turn === 0 ? 'Read the mind reader' : 'is the mind reader' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return { sound: 'drumroll', after: s.result.meld ? 'win' : 'safe', wait: 1700, fx: s.result.meld ? 'confetti' : null, react: s.result.meld ? 'cheer' : null, flash: s.result.meld ? 'gold' : null, flashAt: 1700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
@@ -148,13 +148,13 @@ export function cue(s) {
 
 // Bots know the target (they're for testing) and miss by a bit.
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'clue' && v.isPsychic) return { type: 'clue', text: botClue(v.scale, v.target) || 'Somewhere in the middle' };
-  if (v.phase === 'guess' && !v.isPsychic && !v.locked && v._t !== undefined) return { type: 'lock', v: Math.max(0, Math.min(100, v._t + Math.round((rnd() - 0.5) * 40))) };
+  if (v.phase === 'clue' && v.isReader) return { type: 'clue', text: botClue(v.scale, v.target) || 'Somewhere in the middle' };
+  if (v.phase === 'guess' && !v.isReader && !v.locked && v._t !== undefined) return { type: 'lock', v: Math.max(0, Math.min(100, v._t + Math.round((rnd() - 0.5) * 40))) };
   return null;
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, scale: scale(s), turn: s.turn + 1, turns: s.turns, psychic: nameOf(s, s.psychic), clue: s.clue, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const v = { phase: s.phase, scale: scale(s), turn: s.turn + 1, turns: s.turns, reader: nameOf(s, s.reader), clue: s.clue, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'guess') { v.locked = guessers(s).filter(g => s.locked[g]).length; v.total = guessers(s).length; const d = guessers(s).map(g => s.dial[g]).filter(x => x !== undefined); if (d.length >= 2) { v.avg = Math.round(d.reduce((a, b) => a + b, 0) / d.length); v.spread = Math.round(Math.max(...d) - Math.min(...d)); } }
   if (s.phase === 'reveal') { v.target = s.target; v.result = s.result; }
   return v;
@@ -163,10 +163,10 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const bot = String(pid).startsWith('bot-');
-  const v = { phase: s.phase, round: s.round, scale: scale(s), isPsychic: pid === s.psychic, psychic: nameOf(s, s.psychic), clue: s.clue, score: s.scores[pid] };
-  if (s.phase === 'clue' && v.isPsychic) v.target = s.target;
+  const v = { phase: s.phase, round: s.round, scale: scale(s), isReader: pid === s.reader, reader: nameOf(s, s.reader), clue: s.clue, score: s.scores[pid] };
+  if (s.phase === 'clue' && v.isReader) v.target = s.target;
   if (s.phase === 'guess') { v.locked = !!s.locked[pid]; if (bot) v._t = s.target; }
-  if (s.phase === 'reveal') { const me = s.result.list.find(x => x.pid === pid); v.pts = v.isPsychic ? s.result.psy : me?.pts || 0; v.target = s.target; v.mine = me?.g; }
+  if (s.phase === 'reveal') { const me = s.result.list.find(x => x.pid === pid); v.pts = v.isReader ? s.result.psy : me?.pts || 0; v.target = s.target; v.mine = me?.g; }
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
   return v;
 }
@@ -183,10 +183,10 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.psychic)} is the mind reader</h2>${bar(v.scale, { big: true })}<p class="say">${esc(v.psychic)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
+  if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} is the mind reader</h2>${bar(v.scale, { big: true })}<p class="say">${esc(v.reader)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
     <div class="how"><h3>How to play</h3><ol><li>The mind reader sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their dial on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The mind reader scores when the room gets close.</li></ol></div>`;
-  if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.psychic)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
-  if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.psychic)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Mind meld!</b> ' : ''}${esc(v.psychic)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
+  if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
+  if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Mind meld!</b> ' : ''}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} reads minds best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -195,14 +195,14 @@ let dial = { round: -1, v: 50 };
 let dialTimer = null;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  if (v.phase === 'clue' && v.isPsychic) {
+  if (v.phase === 'clue' && v.isReader) {
     el.innerHTML = `<h2>You're the mind reader</h2><p class="muted">Only you can see the spot. Give a clue that belongs right there.</p><p class="muted small">Example: on <b>Cold ↔ Hot</b>, a spot far right could be "lava", the middle "a warm bath", far left "the North Pole".</p>${bar(v.scale, { target: v.target })}<form id="mf"><input id="mc" maxlength="40" autocomplete="off" placeholder="A thing, a place, a person…"><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;
     const f = el.querySelector('#mf');
     f.onsubmit = e => { e.preventDefault(); const r = cleanClue(f.querySelector('#mc').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'clue', text: r.text }); };
     return;
   }
-  if (v.phase === 'clue') { el.innerHTML = `<h2>${esc(v.psychic)} is thinking…</h2>${bar(v.scale)}<p class="muted">Get ready to read their mind.</p>`; return; }
-  if (v.phase === 'guess' && v.isPsychic) { el.innerHTML = `<h2>Your clue: “${esc(v.clue)}”</h2><p class="say">No hints! Poker face.</p>`; return; }
+  if (v.phase === 'clue') { el.innerHTML = `<h2>${esc(v.reader)} is thinking…</h2>${bar(v.scale)}<p class="muted">Get ready to read their mind.</p>`; return; }
+  if (v.phase === 'guess' && v.isReader) { el.innerHTML = `<h2>Your clue: “${esc(v.clue)}”</h2><p class="say">No hints! Poker face.</p>`; return; }
   if (v.phase === 'guess') {
     if (v.locked) { el.innerHTML = '<h2>Locked in!</h2><p class="say">Watch the TV.</p>'; return; }
     if (dial.round !== v.round) dial = { round: v.round, v: 50 };

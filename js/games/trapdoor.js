@@ -1,4 +1,4 @@
-// Trapdoor (5 Dec, from looking at TV game shows; our own format and name): a question with four answers, each
+// Trapdoor (5 Dec): a question with four answers, each
 // standing on a trapdoor. Everyone spreads ten coins across the answers on their phone, all at once, and must leave at
 // least one door empty. Then the wrong doors drop open one at a time and their coins fall through. Coins left on the
 // right answer score. Nobody waits: every player places coins on every question.

@@ -3436,3 +3436,15 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     serves only the new code).
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080, a Sketch tie on screen, Salad Bowl's call wait with
   real people.
+
+## 8 Dec 2026 · Naming clean-up in comments and internal names (held games)
+- Code comments in Top Floor, Crack the Safe, Trapdoor, Word Turf, Don't Say It, Mind Meld, Letter Lists and House
+  Divided, and CSS comments, now use only the games' current names.
+- Internal names: Word Turf's clue-giver is `captain` in the code (was a different word), and Mind Meld's is `reader`,
+  matching what players already see ("Captain", "mind reader"). The team podium in js/tv.js reads the new key. Both
+  games' `REV` bumped so phones with an older copy fetch the TV's.
+- Nothing a player sees or hears changed.
+- **Checked:** all unit tests; whole games at 5 players in the browser, start to podium and next-game vote with no
+  page errors, for Word Turf, Mind Meld, Top Floor, Crack the Safe, Trapdoor and Don't Say It; Mind Meld's and Word Turf's browser tests.
+- **Not checked:** a real TV or phone; a game in progress on a TV during the update (a held game resumed mid-game from
+  before this change would not find its clue-giver: admin screens only).
