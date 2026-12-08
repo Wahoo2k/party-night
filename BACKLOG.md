@@ -3868,7 +3868,8 @@ Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
   "Everyone survived!" (recorded; "A quiet night." was not). Everyone on the winning side now gets tonight's points (no
   one did). At the end with a big village the story spans the screen and the roles under the houses are bigger.
 - **Werewolf and Quick Night phones:** name lists go two across from 5 names and three across from 11 (night, vote,
-  ghost guess). 8 players at 375×667: night and vote 0 px (were 84 and 199).
+  ghost guess). 8 players at 375×667: night and vote 0 px (were 84 and 199). The ghost screen drops its own "watch
+  quietly" line (the bar says it) and the hint gives way: 16 players, 0 px (was 224).
 - **Mystery Manor:** the thief's own card looks like everyone's (it was red). The title card says "The truth" with no
   name or outcome; each guest's accusation comes as answer cards, six at a time; then the truth and "Case closed!" or
   "The thief got away!", then the votes, then the points. Phones wait during the reveal (they showed +N and the answer
