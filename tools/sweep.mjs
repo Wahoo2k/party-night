@@ -20,17 +20,19 @@ const tvCheck = () => {
   for (const el of document.querySelectorAll('#app *')) {
     if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
-    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.2) continue;
+    const cs = getComputedStyle(el); let op = 1; for (let p = el; p && op >= 0.2; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (cs.visibility === 'hidden' || op < 0.2) continue;   // a parent still faded out (waiting to animate in) hides it too
     if (el.closest('.sgain,.leadflag,.callouts,.cshout,.scalls,.fxflash,.ttl,.titlecard,[aria-hidden=true],.fireflies')) continue;
     const t = el.textContent.trim().slice(0, 30);
     if (r.right > W + 4 || r.bottom > H + 4 || r.left < -4 || r.top < -4) out.push('off screen: ' + t);
     if (el.scrollWidth > el.clientWidth + 6 && cs.textOverflow === 'ellipsis') out.push('cut short: ' + t);
-    boxes.push({ el, r, t });
+    // The text itself, line by line (a sentence that wraps is not one big box), cut to its box when that clips.
+    const clip = cs.overflow !== 'visible', rs = [];
+    for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) { const x = clip ? { left: Math.max(q.left, r.left), right: Math.min(q.right, r.right), top: Math.max(q.top, r.top), bottom: Math.min(q.bottom, r.bottom) } : q; if (x.right - x.left > 1 && x.bottom - x.top > 1) rs.push(x); } }
+    boxes.push({ el, r, t, rs });
   }
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], c = boxes[j]; if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
-    const w = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left), h = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top);
-    if (w > 6 && h > 6 && w * h > 0.25 * Math.min(a.r.width * a.r.height, c.r.width * c.r.height)) out.push(`overlap: "${a.t}" / "${c.t}"`);
+    if (a.rs.some(p => c.rs.some(q => { const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); return w > 6 && h > 6 && w * h > 0.25 * Math.min((p.right - p.left) * (p.bottom - p.top), (q.right - q.left) * (q.bottom - q.top)); }))) out.push(`overlap: "${a.t}" / "${c.t}"`);
   }
   return [...new Set(out)].slice(0, 6);
 };
@@ -75,7 +77,7 @@ async function run(id) {
       if (Date.now() - lastChange > 30000) { await tv.click('[data-host=next]').catch(() => {}); lastChange = Date.now(); }
       await tv.waitForTimeout(400);
     }
-    if (r.over) { try { await tv.waitForSelector('#endscreen .after', { timeout: 40000 }); r.end = true; const e = await tv.evaluate(tvCheck); if (e.length) { r.tvIssues.endscreen = e; } await tv.screenshot({ path: `${out}/${id}-endscreen.png` }); } catch { await tv.screenshot({ path: `${out}/${id}-noend.png` }); } }
+    if (r.over) { try { await tv.waitForSelector('#endscreen .after, #app .after', { timeout: 40000 }); r.end = true; const e = await tv.evaluate(tvCheck); if (e.length) { r.tvIssues.endscreen = e; } await tv.screenshot({ path: `${out}/${id}-endscreen.png` }); } catch { await tv.screenshot({ path: `${out}/${id}-noend.png` }); } }
   } catch (e) { r.errs.push('harness ' + e.message.slice(0, 140)); }
   if (!r.phases.length) r.errs.unshift('harness: the game did not start (no card in the launcher?)');   // not a clean result
   else if (!r.over) r.errs.unshift(`harness: stopped at the ${Math.round(CAP / 1000)} s cap before the end (raise CAP, in ms)`);
