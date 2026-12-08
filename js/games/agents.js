@@ -280,16 +280,28 @@ export function renderTV(v, el) {
 
 export function renderPhone(v, el, send) {
   let h = '';
-  const grid = clickable => `<div class="agrid small">${v.board.map(b => `<button class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : v.isCaptain || v.phase === 'over' ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.myVote === b.i ? 'mine' : ''}${b.w.length >= 8 ? ' w8' : b.w.length >= 7 ? ' w7' : ''}" ${clickable && !b.revealed ? `data-v="${b.i}"` : 'disabled'}><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.length}</small>` : ''}</button>`).join('')}</div>`;
+  // The captain sees the colours while giving the clue; the rest of the game they sit under a hold button, like a role
+  // card (8 Dec: the whole key was on the captain's phone while teammates guessed beside them).
+  const keyOn = v.phase === 'over' || (v.isCaptain && v.phase === 'clue' && v.myTurn), keyHeld = v.isCaptain && !keyOn;
+  const grid = clickable => `<div class="agrid small">${v.board.map(b => `<button class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : keyOn ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.myVote === b.i ? 'mine' : ''}${b.w.length >= 8 ? ' w8' : b.w.length >= 7 ? ' w7' : ''}" ${clickable && !b.revealed ? `data-v="${b.i}"` : 'disabled'}${keyHeld && !b.revealed && KEY_CLASS(b.k) ? ` data-k="${KEY_CLASS(b.k)}"` : ''}><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.length}</small>` : ''}</button>`).join('')}</div>`;
   const head = `<p class="muted"><b class="tc${v.team}">${esc(v.teamName || '')}</b>${v.isCaptain ? ' · <b>Captain</b>' : ''} · words left: ${esc(v.names?.[0] || 'Sun')} ${v.left?.[0]} · ${esc(v.names?.[1] || 'Moon')} ${v.left?.[1]}</p>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'over') h = `${head}<h2 class="${v.winner === v.team ? 'win' : 'lose'}">${v.winner === v.team ? 'Your team won!' : 'Your team lost'}</h2>${grid(false)}`;
   else if (v.isCaptain && v.phase === 'clue' && v.myTurn) h = `${head}<h2>You give the clue</h2><div class="ahelp"><p>Only you can see the colors. Your team must find the words in <b class="tc${v.team}">your color</b>.</p><p>Type <b>one word</b> that links some of them, and <b>how many</b> it links. Example: <i>ocean 2</i> for CORAL and SHELL.</p><p>Don't lead them to the <b>black trap</b>: picking it costs your team its next turn.</p></div>${grid(false)}<form id="af2"><div class="row"><input id="cw" maxlength="20" placeholder="One word" autocomplete="off" required><input id="cn" type="number" inputmode="numeric" min="1" max="9" value="2" class="num" required></div><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;
-  else if (v.isCaptain) h = `${head}<h2>${v.myTurn ? 'Your team is guessing' : `${esc(v.turnName)}'s turn`}</h2>${v.clue ? `<p class="say">Clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}<p class="muted">No hints, no faces!</p>${grid(false)}`;
+  else if (v.isCaptain) h = `${head}<h2>${v.myTurn ? 'Your team is guessing' : `${esc(v.turnName)}'s turn`}</h2>${v.clue ? `<p class="say">Clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}<p class="muted">No hints, no faces!</p>${grid(false)}<button class="btn ghost" id="holdkey" data-opt>👁 Hold to see the colours</button>`;
   else if (v.phase === 'guess' && v.myTurn) h = `${head}<div class="clueline small"><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i></div><div class="ahelp"><p>${esc(v.captainName)} says <b>${v.clue.n}</b> word${v.clue.n === 1 ? '' : 's'} on the board go${v.clue.n === 1 ? 'es' : ''} with “<b>${esc(v.clue.word)}</b>”. <b>Tap the one you think it is.</b></p><p>${v.need > 1 ? `It is picked when ${v.need} teammates tap the same word.` : 'Your tap picks it.'} Right: keep going (${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left). Wrong: your turn ends.</p></div>${grid(true)}<button class="btn ghost ${v.myVote === 'end' ? 'on' : ''}" data-v="end">Stop guessing</button>`;
   else h = `${head}<h2>${v.myTurn ? `${esc(v.captainName)} is thinking of a clue…` : `${esc(v.turnName)}'s turn`}</h2><p class="muted">${v.myTurn ? 'Next you will get a one-word clue and tap the words that match it.' : 'Nothing to do until it is your team\'s turn.'}</p>${v.clue && !v.myTurn ? `<p class="say">Their clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}${grid(false)}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', i: b.dataset.v === 'end' ? 'end' : Number(b.dataset.v) })));
+  const hk = el.querySelector('#holdkey');
+  if (hk) {
+    const show = on => e => { e?.preventDefault?.(); el.querySelectorAll('[data-k]').forEach(c => { c.classList.toggle('peek', on); c.classList.toggle(c.dataset.k, on); }); };
+    hk.addEventListener('pointerdown', show(true));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => hk.addEventListener(t, show(false)));
+    hk.addEventListener('keydown', e => (e.key === ' ' || e.key === 'Enter') && show(true)(e));
+    hk.addEventListener('keyup', show(false));
+    hk.addEventListener('contextmenu', e => e.preventDefault());
+  }
   const f = el.querySelector('#af2');
   if (f) f.onsubmit = e => {
     e.preventDefault();

@@ -157,7 +157,7 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, of: s.rounds, t: s.t + 1, tasks: tasksFor(s), kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (['talk', 'vote', 'result'].includes(s.phase)) v.text = s.text;
   if (s.phase === 'vote') { v.n = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts }; if (r.last) v.faker = nameOf(s, s.faker); }
+  if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts }; if (r.last) v.faker = nameOf(s, s.faker); if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
   if (s.phase === 'go') v.goNow = !!s.goNow;
   return v;
 }
@@ -200,18 +200,20 @@ export function renderPhone(v, el, send) {
   let h = '';
   // Every card is the same colour (review 7 Dec: the faker's maroon card could be spotted across the couch).
   if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p><div class="fkcard">${v.fake ? '<b>🤫 You are the faker</b>' : ''}<p>${esc(v.text)}</p></div><p class="muted">${v.goNow ? 'Do it NOW and hold it!' : 'Wait for GO on the TV.'}</p>`;
-  else if (v.phase === 'talk') h = `<h2>Hold it!</h2><p class="say">${v.fake ? 'Stay calm. Blame someone else.' : 'Look around. Who is faking?'}</p>`;
+  // From here every phone reads the same until the TV shows the result (8 Dec: the faker's own line, and a green "Still
+  // hidden…" after a missed vote, gave them away to anyone glancing at their phone).
+  else if (v.phase === 'talk') h = '<h2>Hold it!</h2><p class="say">Look around. Who is faking?</p>';
   else if (v.phase === 'vote') h = v.voted ? '<h2>Voted ✓</h2>' : `<h2>Who is the faker?</h2><div class="opts fkvote">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
-  else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${v.fake ? (v.caught ? 'You got caught!' : v.last ? 'You got away with it!' : 'Still hidden…') : v.spotted ? 'You spotted the faker! 🎯' : v.caught ? 'Faker caught!' : v.last ? 'The faker escaped' : 'Not yet… one more try'}</h2>`;
+  else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${!v.caught && !v.last ? '' : v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${!v.caught && !v.last ? 'Not yet… one more try' : v.fake ? (v.caught ? 'You got caught!' : 'You got away with it!') : v.spotted ? 'You spotted the faker! 🎯' : v.caught ? 'Faker caught!' : v.last ? 'The faker escaped' : 'Not yet… one more try'}</h2>`;
   else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score}</p>`;
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', pick: b.dataset.v })));
 }
 // The line at the top of the phone (DESIGN rule 7): what to do now.
 export function phoneHelp(v) {
-  if (v.phase === 'read') return { wait: true, calm: true, now: v.fake ? "Don't show anyone. Wait for GO." : 'Keep it secret. Wait for GO.' };
+  if (v.phase === 'read') return { wait: true, calm: true, now: 'Keep it secret. Wait for GO.' };
   if (v.phase === 'go') return { wait: true, calm: true, now: v.goNow ? 'Do it now, and hold it!' : 'Get ready…' };
-  if (v.phase === 'talk') return { wait: true, now: v.fake ? 'Stay calm. Blame someone else.' : 'Look around. Who is faking?' };
+  if (v.phase === 'talk') return { wait: true, now: 'Look around. Who is faking?' };
   if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think is faking.' };
   return v.phase === 'result' ? { wait: true } : null;
 }

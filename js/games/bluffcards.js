@@ -261,7 +261,8 @@ export function renderPhone(v, el, send) {
   const hand = clickable => `<div class="pcrow bchand">${v.hand.map(c => cardFace(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${(c.r === v.rank || c.joker) && clickable ? 'match' : ''}`, clickable ? `data-id="${c.id}"` : '')).join('')}</div>`;
   const top = `<p class="muted">Round ${v.n} of ${v.of} · ${v.hand.length} card${v.hand.length === 1 ? '' : 's'} · ${v.score.toLocaleString()} pts</p>`;
   let h = top;
-  if (v.phase === 'play' && !v.played) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1 to ${MAX_PLAY} cards. ${v.hand.some(c => c.r === v.rank || c.joker) ? 'Your real ones (and jokers) glow.' : 'You have none. Time to bluff!'}</p>${hand(true)}<button class="btn bcgo" id="go" disabled>Tap cards to choose</button>`;
+  // One line for every hand (8 Dec: "You have none. Time to bluff!" told anyone glancing at the phone who was bluffing).
+  if (v.phase === 'play' && !v.played) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1 to ${MAX_PLAY} cards. Real ones and jokers glow. None glowing? Bluff!</p>${hand(true)}<button class="btn bcgo" id="go" disabled>Tap cards to choose</button>`;
   else if (v.phase === 'play') h += `<h2>${v.played} down as ${esc(rw(v, v.played))} 🔒</h2><p class="say">Keep a straight face.</p>${hand(false)}`;
   else if (v.phase === 'call' && v.called === null) h += `<h2>Who's lying?</h2><p class="muted">You said ${v.mine} ${esc(rw(v, v.mine))}.</p><div class="opts bcopts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}"><span class="bcsir">🚨 </span>${esc(o.name)} says <b>${o.n} ${esc(rw(v, o.n))}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone</button></div>${hand(false)}`;
   else if (v.phase === 'call') h += `<h2>${v.calledName ? `You called ${esc(v.calledName)}` : 'You trust everyone'}</h2><p class="say">Watch the TV.</p>${hand(false)}`;
