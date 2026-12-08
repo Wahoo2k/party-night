@@ -4,6 +4,7 @@
 // clever ones get through. The whole room shares one score.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
+import { nth } from './say.js';   // only wordings with a recording are said
 import { WORDS as TURF_WORDS } from './agents.js';
 import { WORDS as CARD_WORDS } from './imposter.js';
 // Both old games' secret words, each once.
@@ -106,8 +107,8 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 
 export function narration(s) {
   if (s.phase === 'clue') return s.i === 0 ? 'Welcome to Clue Crew! Everyone is on the same team. Give one-word clues, but matching clues cancel out.' : say(['Next word.', 'New word, same team.', 'Clues, please.', 'One word each. Make it count.'], s.i);
-  if (s.phase === 'guess') return s.kept && !s.kept.length ? 'Every clue cancelled out! Take a wild guess.' : say(['Here are your clues. What is the word?', 'Your team has spoken. One guess.', 'The clues are in. What is it?'], s.i);
-  if (s.phase === 'result') { const r = s.result; return `${r.right ? say(['Got it!', 'Yes! Nice work, team.', 'Correct!'], s.i) : r.guess ? say(['Not quite.', 'So close.', 'Not this time.'], s.i) : 'A pass.'} The word was ${s.words[s.i]}.`; }
+  if (s.phase === 'guess') return s.kept && !Object.values(s.kept).some(Boolean) ? 'Every clue cancelled out! Take a wild guess.' : nth(['The clues are in. What is it?', 'Here are your clues. What is the word?', 'Your team has spoken. One guess.', 'What is it?', 'Moment of truth.'], s.i);
+  if (s.phase === 'result') { const r = s.result; return `${r.right ? say(['Got it!', 'Yes! Nice work, team.', 'Correct!'], s.i) : r.guess ? say(['Not quite.', 'So close.', 'Not this time.'], s.i) : nth(['A pass.', 'Good try.', 'Not this time.'], s.i)} The word was ${s.words[s.i]}.`; }
   if (s.phase === 'over') return 'That\'s the game. Nice work, team!';
   return '';
 }
@@ -218,8 +219,9 @@ export function renderPhone(v, el, send) {
   el.querySelector('#owpass').onclick = () => send({ type: 'pass' });
 }
 
-// The guess, big, then right or wrong (js/callouts.js).
+// The guess, big, then right or wrong (js/callouts.js). Only once the game's own reveal (clues, then the guess, then
+// the word) has played: as the first beat it showed the answer before a single clue had turned (8 Dec).
 export function callouts(v) {
-  if (v.phase !== 'result') return null;
+  if (v.phase !== 'result' || !v.settled) return null;
   return [{ who: v.guesser, text: v.guess || 'No guess', ok: !!v.right, res: v.right ? '✓ Got it!' : `✕ It was ${v.word}` }];
 }
