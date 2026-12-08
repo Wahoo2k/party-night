@@ -1,5 +1,5 @@
 // Salad Bowl: everyone secretly adds names to the bowl. Two teams play three rounds with the same names:
-// 1) describe it, 2) one word only, 3) act it out. (Fishbowl / Celebrity-style.)
+// 1) describe it, 2) one word only, 3) act it out. (The old parlour game.)
 import { esc, resultBeat } from '../ui.js';
 import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
 import { isRude } from '../names.js';
