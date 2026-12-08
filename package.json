@@ -12,5 +12,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
 }

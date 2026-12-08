@@ -1,7 +1,7 @@
 // One screen, no scrolling: every game is played by bots inside the page and each phase's TV picture is measured
 // at laptop-browser and TV sizes, before and after the automatic fit.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+import { chromium, CHROME } from '../tools/pw.mjs';
+const b = await chromium.launch({ executablePath: CHROME });
 const SIZES = [[1366, 625], [1280, 720], [1920, 1080], [1024, 600]];
 const worst = {}; let fails = 0; const errors = [];
 for (const [w, h] of SIZES) {

@@ -2,12 +2,12 @@
 // players on a computer slowed down 6× (roughly a cheap TV box), frames counted for 5 s at two moments.
 // Numbers are for comparing games and before/after, not the TV's real rate. Needs the local server.
 // Usage: node tools/perf.mjs [out.json] [ids...]
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from './pw.mjs';
 import { INFO } from '../js/games/list.js';
 import fs from 'node:fs';
 const [out = '/tmp/perf.json', ...only] = process.argv.slice(2);
 const ids = only.length ? only : Object.keys(INFO);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await chromium.launch({ executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
 const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : {};
 const measure = tv => tv.evaluate(() => new Promise(r => { const ts = []; const t0 = performance.now(); const f = t => { ts.push(t); if (t - t0 < 5000) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); r({ fps: +(ts.length / 5).toFixed(1), p95: Math.round(d[Math.floor(d.length * .95)] || 0) }); } }; requestAnimationFrame(f); }));
 const anims = tv => tv.evaluate(() => { const m = {}; document.getAnimations().forEach(a => { if (a.playState !== 'running') return; const n = a.animationName || a.transitionProperty || '?'; m[n] = (m[n] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k}×${v}`).join(' '); });

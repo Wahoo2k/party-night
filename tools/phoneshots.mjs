@@ -2,11 +2,11 @@
 // measurements (scrolls, small or covered tap targets, things under the notch or home bar). The notch's numbers are
 // put in for env(safe-area-inset-*). Usage: node tools/phoneshots.mjs <outdir> <id...>   (local server on :8765)
 // Env: PHONE=390x844  INSETS=47,34  CAP=70000  AT_ONCE=3. Then look at the pictures; <outdir>/<id>.json has the numbers.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
 const out = process.argv[2], ids = process.argv.slice(3), base = process.env.BASE || 'http://localhost:8765/', CAP = +process.env.CAP || 110000;
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const OWN = JSON.stringify({ linked: true, packs: [], pass: true, admin: true, at: Date.now() });
 const [W, H] = (process.env.PHONE || '390x844').split('x').map(Number), [IT, IB] = (process.env.INSETS || '47,34').split(',').map(Number);
 const measure = ([IT, IB]) => {

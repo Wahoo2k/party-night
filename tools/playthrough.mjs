@@ -6,7 +6,7 @@
 //   node tools/playthrough.mjs <outdir> <players|min|max> [ids...]      (local server on :8765; all games if no ids)
 // Env: REAL=2 (real phones; the rest are bots)  SET='{"short":true}' (Settings)  OPT='{"mode":"last"}' (game options)
 //      CAP=1500000 (ms per game)  AT_ONCE=2  INTRO=1 (walkthrough and team picking)  TAG=name (suffix for the folder)
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
 const out = process.argv[2], size = process.argv[3] || '5', base = process.env.BASE || 'http://localhost:8765/';
 const CAP = +process.env.CAP || 1500000, REAL = +(process.env.REAL ?? 1), INTRO = process.env.INTRO === '1';
@@ -14,7 +14,7 @@ const SET = JSON.parse(process.env.SET || '{}'), OPT = JSON.parse(process.env.OP
 const { INFO } = await import('../js/games/list.js');
 let ids = process.argv.slice(4); if (!ids.length) ids = Object.keys(INFO);
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+const b = await chromium.launch({ executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 const OWN = JSON.stringify({ linked: true, packs: [], pass: true, admin: true, at: Date.now() });
 const PHONES = [[390, 844, 47, 34], [375, 667, 20, 0], [360, 740, 24, 0]], PH0 = +process.env.PH0 || 0;   // PH0=1: the first real phone is the small one
 

@@ -1,7 +1,7 @@
 // A phone that goes quiet: marked away, then dropped from the lobby; and the phone's action bar and how-to sheet.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 const out = process.env.SHOTS || 'test';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const errors = []; const ok = (c, m) => { if (!c) errors.push(m); };
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));

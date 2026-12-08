@@ -1,7 +1,7 @@
 // Full game in one browser: TV tab + 6 phone tabs over BroadcastChannel (?local=1).
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 const base = 'http://localhost:8765/';
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const browser = await chromium.launch({ executablePath: CHROME });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 const watch = (p, tag) => { p.on('pageerror', e => errors.push(tag + ': ' + e.message)); p.on('console', m => m.type() === 'error' && !/fonts|jsdelivr|ERR_|status of 404/.test(m.text()) && errors.push(tag + ' console: ' + m.text())); };

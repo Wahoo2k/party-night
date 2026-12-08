@@ -3,12 +3,12 @@
 //  - leaving a paid game early does not use the try; finishing it does, and the game then locks;
 //  - the lock screen shows the prices from js/packs.js and a code to scan;
 //  - inside a store app (?app=1) the same lock screen shows no price and nothing about buying, only "Link this screen".
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { freshCustomer } from './_setup.mjs';
 import { PRICES, FREE } from '../js/packs.js';
 const base = 'http://localhost:8765/', errors = [], notes = [];
 const ok = (c, m) => { notes.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const money = n => '$' + n.toFixed(2);
 async function screen(q) {
   const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await freshCustomer(ctx);

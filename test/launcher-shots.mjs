@@ -1,9 +1,9 @@
 // Screenshots of the TV launcher with a night's tally and a "played most" row, at TV size. Local server on :8765.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 const base = 'http://localhost:8765/';
 const out = process.argv[2] || '/tmp';
 const w = +(process.argv[3] || 1920), h = +(process.argv[4] || 1080);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: w, height: h } });
 const errors = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));

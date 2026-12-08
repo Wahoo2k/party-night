@@ -2975,3 +2975,20 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   reveals wait for Next, twists, character reactions, podium, recorded host lines, own format / attorney list).
   CLAUDE.md points to all of DESIGN.md. The cc-polish-check, cc-new-game and cc-playtest-fixes skills now point here
   instead of keeping their own copies. Docs only; no code changed. Unit tests run before the push.
+
+## 7 Dec 2026: polish review of the free games and Game Night; review tools run on a Mac
+- **Review only, nothing in the games changed** (Tom: "Don't fix anything yet"). 21 games (the free shelf, Quick games,
+  Kids' corner, classics and Game Night) played to the podium at their minimum and maximum counts on Tom's Mac, one
+  reviewer per game against cc-polish-check and the cc-new-game checklist. Report: `polish/review-2026-12-07.md`
+  (verdict table, shared issues to fix once, decisions waiting on Tom, attorney list, each game's must-fixes).
+  None at the headliner bar; 11 close, 10 not yet. Not checked: a real TV, sound by ear, real phones, 1920×1080,
+  tester flags and usage (the database read was blocked). The frame-rate sweep gave 57–60 fps for all 21, but this
+  Mac is too fast for the 6× slowdown to stand in for the onn box: rerun it in the cloud container.
+- **Browser scripts run on a Mac too.** `tools/pw.mjs` finds Playwright and Chrome in the cloud container or on a Mac
+  (`npm i` once; `playwright-core` is now a dev dependency; it uses the installed Google Chrome). All 82 scripts that
+  had the container's paths written in (e2e tests, playthrough, phoneshots, perf, covers, promo) import it.
+  Checked on the Mac: `test/quick-e2e.mjs` passes, playthrough/perf ran all 21 games, all 85 unit tests pass.
+  Not checked: the cloud container after the change (it should take the `/opt/npm-tools` path first, as before).
+- **`tools/serve.py`** replaces `python3 -m http.server` for local runs: that server queues only 5 connections and
+  reset pages when several play-throughs loaded at once. `.claude/launch.json` starts it as "couch-local".
+- The local checkout had been 344 commits behind `main`; CLAUDE.md now says to pull first.

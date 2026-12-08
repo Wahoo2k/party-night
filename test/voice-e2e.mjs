@@ -1,9 +1,9 @@
 // Recorded narrator: with clips available the TV plays them sentence by sentence and never uses the browser voice;
 // sentences with a player's name are skipped; with no clips at all the narrator is silent.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import fs from 'node:fs';
 const rows = fs.readFileSync('audio/record-list.csv', 'utf8').split('\n').slice(1).filter(Boolean).map(l => { const m = l.match(/^([^,]+),([^,]+),([^,]*),([^,]*),"(.*)"$/); return m && { id: m[1], voice: m[2], game: m[3], text: m[5].replace(/""/g, '"') }; }).filter(Boolean);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const errors = []; const ok = (c, m) => { if (!c) errors.push(m); };
 async function run(have, gameId) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });

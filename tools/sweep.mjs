@@ -5,13 +5,13 @@
 //   rebuilds    phases where the idle phone's screen was rebuilt over and over (loses typing, drawing, pinching)
 //   end         whether the end screen (podium and what's next) appeared after the game
 // Usage: node tools/sweep.mjs <outdir> [ids...] (all games if none). Needs the local server. Runs 4 games at a time.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
 const out = process.argv[2], base = 'http://localhost:8765/', CAP = +process.env.CAP || 240000, AT_ONCE = +process.env.AT_ONCE || 4;
 let ids = process.argv.slice(3);
 if (!ids.length) { const { INFO } = await import('../js/games/list.js'); ids = Object.keys(INFO); }
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const OWN = JSON.stringify({ linked: true, packs: [], pass: true, admin: true, at: Date.now() });
 
 // Text that is off screen, cut short with "…", or overlapping other text (ignoring things meant to sit on top: pop-ups).

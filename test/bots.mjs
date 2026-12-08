@@ -1,7 +1,7 @@
 // One human phone + 4 bots, real timers (night min 15 s), local mode.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 const base = 'http://localhost:8765/';
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const browser = await chromium.launch({ executablePath: CHROME });
 const ctx = await browser.newContext();
 const errors = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));

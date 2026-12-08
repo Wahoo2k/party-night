@@ -1,9 +1,9 @@
 // Line Up on a TV with a real phone: move cards with the arrows, lock in, watch the order turn over, get scored.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything } from './_setup.mjs';
 import { SETS } from '../js/games/lineup.js';
 const base = 'http://localhost:8765/', errs = [], out = process.argv[2];
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
 for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');

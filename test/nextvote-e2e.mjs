@@ -1,9 +1,9 @@
 // Next-game vote in a local browser: TV, two phones and a bot. Ends a Spin & Solve game by editing the TV's saved
 // state, then votes from one phone and picks from the Picker's phone. Run with the local server on :8765.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 const base = 'http://localhost:8765/';
 const out = process.argv[2] || '/tmp';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));

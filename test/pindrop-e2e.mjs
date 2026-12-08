@@ -1,11 +1,11 @@
 // Pin Drop in a browser: region option, the phone map, a two-finger pinch (zooms, drops no pin), tap, lock, reveal.
 // node test/pindrop-e2e.mjs <dir for pictures> <clicks on the Map option: 0 world, 1 usa, 2 europe> <tag>
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { listened } from './_setup.mjs';
 import fs from 'node:fs';
 const out = process.argv[2] || '/tmp/pindrop-e2e', clicks = +process.argv[3] || 0, tag = process.argv[4] || 'world', errs = [];
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: false }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto('http://localhost:8765/tv.html?local=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
 const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 780 }); ph.on('pageerror', e => errs.push('ph ' + e.message));

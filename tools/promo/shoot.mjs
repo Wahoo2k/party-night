@@ -1,8 +1,8 @@
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../pw.mjs';
 import { fonts } from './fontroute.mjs';
 import fs from 'fs';
 const mode = process.argv[2], out = process.argv[3];
-const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); await fonts(ctx);
+const b = await chromium.launch({ executablePath: CHROME }); const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); await fonts(ctx);
 const p = await ctx.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
 await p.goto('file://' + process.cwd() + '/promo.html'); await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready);
 await p.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));

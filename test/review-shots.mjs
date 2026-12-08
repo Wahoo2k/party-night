@@ -1,8 +1,8 @@
 // Review capture: plays every game with 4 bots and one real phone, and saves the TV and phone picture at each new phase.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import fs from 'fs';
 const out = process.env.SHOTS; const ids = process.argv[2].split(',');
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const log = {};
 async function run(id) {
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const errs = [];

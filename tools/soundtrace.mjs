@@ -7,7 +7,7 @@
 //   python3 tools/soundmix.py <outdir>/<game>
 //
 // Nothing in the game's code changes: the notes come from watching the browser's own audio calls.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from './pw.mjs';
 import fs from 'node:fs';
 
 const [out = '/tmp/trace', game = 'funny', secs = '240', nbots = '5'] = process.argv.slice(2);
@@ -55,7 +55,7 @@ const hook = () => {
   O.start = function (...a) { log.push({ t: t(), ev: 'synth' }); return os.apply(this, a); };
 };
 
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await chromium.launch({ executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 await ctx.addInitScript(hook);
 const tv = await ctx.newPage();

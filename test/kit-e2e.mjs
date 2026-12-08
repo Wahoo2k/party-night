@@ -1,9 +1,9 @@
 // (About 13 minutes for the whole list: give it a long timeout, or pass one game id.)
 // The shared kit: timer bar, reaction sounds wired, winners' ceremony, and a few signature moments. Bots only.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything, pickGame } from './_setup.mjs';
 const out = process.env.SHOTS || 'test';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const errors = [];
 async function run(id, steps) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(ctx);

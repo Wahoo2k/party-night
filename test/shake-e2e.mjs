@@ -1,9 +1,9 @@
 // Shake It with three phones. Two get pretend movement readings (one shakes fast, one slowly); the third has no sensor
 // and taps instead. Checks the race order, the held-back scores, and the tap stand-in.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything } from './_setup.mjs';
 const base = 'http://localhost:8765/', errs = [], out = process.argv[2];
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
 const phones = {};

@@ -3,7 +3,8 @@
 Jackbox-style party games: `tv.html` is the host screen, `play.html` the phone, `site/` the marketing site. Live at
 https://couchcommotion.com (GitHub Pages from `main`: a push is a release). Owner: Tom, Toolshed Apps LLC.
 
-Read the end of `BACKLOG.md` before starting: it is the dated log of what changed and what was and was not verified.
+Start with `git pull -q --rebase`: a local checkout can be far behind `main` (on 7 Dec Tom's Mac was 344 commits
+behind). Then read the end of `BACKLOG.md`: it is the dated log of what changed and what was and was not verified.
 Add an entry there for anything you ship.
 
 ## Rules
@@ -19,8 +20,13 @@ Add an entry there for anything you ship.
 
 ## Commands
 - Tests: `for t in test/*.test.js; do timeout 200 node $t; done` (all must pass before a push).
-- Local run: `python3 -m http.server 8765`, then `tv.html?local=1` and `play.html?local=1` in the same browser.
-  `&plainbots=1` names bots without "Bot" (for screenshots).
+- Local run: `python3 tools/serve.py` (port 8765; the desktop app's "couch-local" in `.claude/launch.json`), then
+  `tv.html?local=1` and `play.html?local=1` in the same browser. `&plainbots=1` names bots without "Bot" (for
+  screenshots). Not `python3 -m http.server`: it queues only 5 connections and drops pages when several load at once.
+- Browser scripts (e2e tests, play-throughs, phoneshots, perf, covers) get Playwright and Chrome from `tools/pw.mjs`,
+  which finds them in the cloud container or on a Mac. On a Mac run `npm i` once (playwright-core); it uses the
+  installed Google Chrome. On a Mac a play-through can run `AT_ONCE=4` games in one browser, and a min and a max pass
+  side by side.
 - Quality sweep before a big release: `node tools/sweep.mjs /tmp/sweep [ids]` (local server; ~1 h for all games): text off
   screen/overlapping at TV-app size, phone screens that scroll, phones redrawn over and over, end screens.
   `test/steady.test.js` (in the normal tests) fails any phone view that changes with time alone.

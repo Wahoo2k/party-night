@@ -1,10 +1,10 @@
 // A to Boom in a browser: a word the game doesn't know is put to the room. Three real phones: one types nonsense,
 // the others strike it (the bomb goes off, that player is out); the next unknown word is voted in and the bomb moves on.
 // Pictures of the TV and the phones go to /tmp/potato-*.png. Local server on 8765.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { listened, pickGame } from './_setup.mjs';
 const base = 'http://localhost:8765/';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
 const errs = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));

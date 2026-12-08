@@ -1,11 +1,11 @@
 // Screenshots of one game, phase by phase: the TV (960×540, the TV app's size) and one real phone that plays along
 // with autoplay. For looking at a new or changed game. Usage: node tools/shots.mjs <outdir> <id> [bots=4] [secs=240]
 // Needs the local server (python3 -m http.server 8765).
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
 const [out, id, nb = '4', cap = '240'] = process.argv.slice(2), base = 'http://localhost:8765/';
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
 const errs = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message.slice(0, 200)));

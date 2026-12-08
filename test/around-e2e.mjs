@@ -3,11 +3,11 @@
 //     a setting keeps the focus where it was; Escape goes back to the games.
 //  B. Joining: a wrong code says so within a few seconds and offers the way back; two phones with one name; a full room
 //     (Hearts takes four) puts the fifth in the audience; the spectator page also recovers from a wrong code.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { freshCustomer } from './_setup.mjs';
 const base = 'http://localhost:8765/', errors = [], notes = [];
 const ok = (c, m) => { notes.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await freshCustomer(ctx);
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code'); await tv.waitForTimeout(5500);   // past the logo

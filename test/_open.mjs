@@ -1,10 +1,10 @@
 // Shared opening for the new-game browser tests: a TV, three phones, pick a game, start it.
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything, setOption } from './_setup.mjs';
 // opts: lobby options to set before starting, e.g. { mode: 'last' } for Top Floor's Last one standing.
 export async function open(game, names = ['Ana', 'Raj', 'Mia'], opts = {}) {
   const base = 'http://localhost:8765/', errs = [];
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const b = await chromium.launch({ executablePath: CHROME });
   const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx);   // held-back packs on the launcher, nothing locked
   const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
   await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();

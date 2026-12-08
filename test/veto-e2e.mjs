@@ -1,6 +1,6 @@
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, CHROME } from '../tools/pw.mjs';
 const base = 'http://localhost:8765/';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 const tv = await ctx.newPage(); tv.setDefaultTimeout(6000); tv.on('pageerror', e => errors.push('tv ' + e.message));
