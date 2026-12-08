@@ -48,4 +48,12 @@ for (let k = 0; k < 200; k++) {
   G.act(y, 'b', { type: 'call', who: 'c' }, now); assert.equal(y.calls.b, undefined, 'only the showdown claim can be called');
   ['b', 'c', 'd'].forEach(p => G.act(y, p, { type: 'call', who: 'a' }, now)); assert.equal(y.phase, 'reveal');
 }
+// Fast flips (C115): tiles nobody called take FAST, called ones STEP; 12 players with nobody called is short.
+{
+  const rows = Array.from({ length: 12 }, (_, i) => ({ callers: i === 11 ? ['x'] : [] }));
+  const st = G.steps(rows);
+  assert.equal(st[11].at, 11 * G.FAST); assert.equal(st[11].dur, G.STEP);
+  assert.ok(G.revealMs(rows) < 20000, 'a quiet 12-player reveal is under 20 s');
+  assert.ok(G.revealMs(rows.map(() => ({ callers: ['x'] }))) > 30000);
+}
 console.log('ok straight');

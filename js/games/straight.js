@@ -18,11 +18,11 @@ export const meta = {
     { phase: 'claim', text: 'Your phone shows your secret number, one to nine. Claim any number you like. A bigger claim scores more.' },
     { phase: 'call', text: 'Now every claim is on the TV. Think someone is lying? Call them. Or trust everyone.' },
     { phase: 'reveal', text: 'The real numbers flip over. A liar who gets called scores nothing, and the callers get paid. Call an honest player and you pay them.' },
-    { text: 'Watch for special cards, back your calls with chips, claim fast for a bonus, and in the final round, it is a showdown.' },
+    { text: 'Back a call with up to three chips: each chip multiplies what the call wins or costs. Watch for special cards, claim fast for a bonus, and in the final round, it is a showdown.' },
   ],
 };
 
-export const REV = '2026-12-01-chips';
+export const REV = '2026-12-01-chips';   // unchanged 8 Dec: fast flips change only the TV
 export const ROUNDS = 5, PTS = 100, CATCH = 300, WRONG = 100, HONEST_BONUS = 200, QUICK = 100;
 // Added 1 Dec (Tom: "this has potential, what else?"), all four of his picks:
 //  · Chips: a call is backed with 1, 2 or 3 chips. A caught liar pays the caller CATCH per chip; a wrong call pays the
@@ -95,10 +95,14 @@ function reveal(s, now) {
   // 2 Dec (Tom): one player at a time: the claim, who called it, the real card turning over, then LIAR or HONEST.
   // Smallest claim first so the boldest one comes last.
   s.result.rows.sort((a, b) => a.claim - b.claim);
-  s.revealAt = now; s.phase = 'reveal'; s.round++; s.deadline = now + revealMs(s.result.rows.length);
+  s.revealAt = now; s.phase = 'reveal'; s.round++; s.deadline = now + revealMs(s.result.rows);
 }
-export const STEP = 2.8;   // seconds per player in the reveal
-export const revealMs = n => Math.max(TIMES.reveal, 1500 + n * STEP * 1000 + 3500);
+export const STEP = 2.8;   // seconds per called player in the reveal
+export const FAST = 1.0;   // seconds per tile nobody called: it just flips (C115: 12 players took about 38 s)
+// When each tile's moment starts and how long it lasts, in seconds from the first tile. Rows need only `callers`.
+export const steps = rows => { let t = 0; return rows.map(r => { const at = t, dur = r.callers.length ? STEP : FAST; t += dur; return { at, dur }; }); };
+const stepsEnd = rows => { const st = steps(rows), l = st[st.length - 1]; return l ? l.at + l.dur : 0; };
+export const revealMs = rows => Math.max(TIMES.reveal, 1500 + stepsEnd(rows) * 1000 + 3500);
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'claim' && a.type === 'claim' && s.claims[pid] === undefined) {
@@ -143,7 +147,7 @@ export function cue(s) {
   if (s.phase === 'call') return s.showdown ? { sound: 'drumroll', wait: 1400, title: 'Showdown', sub: `${nameOf(s, s.showdown)} claims ${s.claims[s.showdown]}` } : { sound: 'join', wait: 600, title: 'Any bluffers?', sub: 'Call one on your phone' };
   // The line sums the round up ("Caught red-handed!"), so it waits for the last tile (review 8 Dec: it came as the reveal
   // started and gave it away).
-  if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1400, sayAt: Math.round((1.5 + (s.result.rows.length - 1) * STEP + 2.3) * 1000) };
+  if (s.phase === 'reveal') { const st = steps(s.result.rows), l = st[st.length - 1] || { at: 0, dur: STEP }; return { sound: 'drumroll', wait: 1400, sayAt: Math.round((1.5 + l.at + 2.3 * l.dur / STEP) * 1000) }; }
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
@@ -191,12 +195,13 @@ export function renderTV(v, el) {
   if (v.phase === 'call' && v.showdown) h = `${head}<h2>Showdown!</h2><div class="sfshow"><i class="sfsface" data-face="${esc(v.showdown.name)}"></i><div><b>${esc(v.showdown.name)}</b><span>claims</span><b class="sfnum big">${v.showdown.claim}</b></div></div><p class="say">Only the biggest claim can be called. Believe it, or call it and back your call with chips.</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.filter(p => p.name !== v.showdown.name).map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Reveal now</button>`;
   else if (v.phase === 'call') h = `${head}<h2>Any bluffers?</h2><p class="say">Call one player's claim on your phone, or trust them all.</p><div class="sfgrid">${v.players.map(p => `<div class="sftile ${p.done ? 'in' : ''}"><b class="sfnum">${p.claim}</b><span>${esc(p.name)}</span>${p.done ? '<small>✓ decided</small>' : '<small>thinking…</small>'}</div>`).join('')}</div><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Reveal now</button>`;
   if (v.phase === 'reveal') {
-    const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = 1.5 - ago, d = (i, k) => `animation-delay:${(t0 + i * STEP + k).toFixed(2)}s`;
-    bustMoments(v, t0);
+    // Called tiles get the full moment (STEP); tiles nobody called flip fast, their beats squeezed into FAST (C115).
+    const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = 1.5 - ago, st = steps(v.rows), d = (i, k) => `animation-delay:${(t0 + st[i].at + k * st[i].dur / STEP).toFixed(2)}s`;
+    bustMoments(v, t0, st);
     // The chips wait for the last tile's points and its BUSTED moment (review 8 Dec: they landed after 2.6 s, before
     // most tiles had turned).
-    const doneMs = Math.max(1, Math.round((t0 + (v.rows.length - 1) * STEP + 3.1) * 1000));
-    h = `${head}<h2>The real numbers</h2><div class="sfgrid sfseq" data-scorewait="${doneMs}">${v.rows.map((r, i) => `<div class="sftile seq ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="--on:${(t0 + i * STEP).toFixed(2)}s;--dur:${STEP}s"><span class="sfwho"><i class="sfmini" data-face="${esc(r.name)}"></i>${esc(r.name)}${r.special ? ` <i class="sfbadge" title="${SPECIALS[r.special][1]}">${SPECIALS[r.special][0]}</i>` : ''}${r.quick ? ' <i class="sfbadge">⚡</i>' : ''}</span><small class="sfsaid">said <b>${r.claim}</b></small><div class="sfcallers" style="${d(i, .6)}">${r.callerNames.length ? `${r.callerNames.map((n, j) => `<i class="sfmini sffly" style="--j:${j};--fx:${((j % 2 ? 1 : -1) * (40 + j * 25))}px" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}<small>${r.callers.length === 1 ? `${esc(r.callers[0])} called it` : `${r.callers.length} called it`}</small>` : '<small>nobody called</small>'}</div><div class="sfcard" style="${d(i, 1.3)}"><b class="back">?</b><b class="sfnum front">${r.card}</b></div><div class="sfverdict" style="${d(i, 1.9)}">${r.lied ? (r.callers.length ? 'Caught!' : 'Got away!') : 'Honest'}${r.special === 'wild' ? ' <small>(wild)</small>' : ''}</div><em class="${r.gain < 0 ? 'neg' : ''}" style="${d(i, 2.2)}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+    const lastSt = st[st.length - 1] || { at: 0, dur: STEP }, doneMs = Math.max(1, Math.round((t0 + lastSt.at + 3.1 * lastSt.dur / STEP) * 1000));
+    h = `${head}<h2>The real numbers</h2><div class="sfgrid sfseq" data-scorewait="${doneMs}">${v.rows.map((r, i) => `<div class="sftile seq ${r.lied ? 'liar' : 'honest'} ${r.lied && r.callers.length ? 'caught' : ''}" style="--on:${(t0 + st[i].at).toFixed(2)}s;--dur:${st[i].dur}s"><span class="sfwho"><i class="sfmini" data-face="${esc(r.name)}"></i>${esc(r.name)}${r.special ? ` <i class="sfbadge" title="${SPECIALS[r.special][1]}">${SPECIALS[r.special][0]}</i>` : ''}${r.quick ? ' <i class="sfbadge">⚡</i>' : ''}</span><small class="sfsaid">said <b>${r.claim}</b></small><div class="sfcallers" style="${d(i, .6)}">${r.callerNames.length ? `${r.callerNames.map((n, j) => `<i class="sfmini sffly" style="--j:${j};--fx:${((j % 2 ? 1 : -1) * (40 + j * 25))}px" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}<small>${r.callers.length === 1 ? `${esc(r.callers[0])} called it` : `${r.callers.length} called it`}</small>` : '<small>nobody called</small>'}</div><div class="sfcard" style="${d(i, 1.3)}"><b class="back">?</b><b class="sfnum front">${r.card}</b></div><div class="sfverdict" style="${d(i, 1.9)}">${r.lied ? (r.callers.length ? 'Caught!' : 'Got away!') : 'Honest'}${r.special === 'wild' ? ' <small>(wild)</small>' : ''}</div><em class="${r.gain < 0 ? 'neg' : ''}" style="${d(i, 2.2)}">${signed(r.gain)}</em></div>`).join('')}</div>${v.trusted.length ? `<p class="muted">Trusted everyone: ${v.trusted.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sf">${h}</div>${scores}</div>`;
@@ -206,12 +211,12 @@ export function renderTV(v, el) {
 // number, BUSTED slamming down and the callers' characters piling in. Someone honest who was wrongly called gets a
 // shorter TRUTH stamp. Booked once per round; the tile reveal underneath carries on as before.
 let bustKey = '', bustTimers = [];
-function bustMoments(v, t0) {
+function bustMoments(v, t0, st) {
   const key = 'b' + v.n + ':' + (v.revealAt || 0); if (bustKey === key) return; bustKey = key;
   bustTimers.forEach(clearTimeout); bustTimers = [];
   v.rows.forEach((r, i) => {
     if (!r.callerNames.length) return;
-    const at = (t0 + i * STEP + 0.85) * 1000; if (at < -300) return;
+    const at = (t0 + st[i].at + 0.85) * 1000; if (at < -300) return;
     bustTimers.push(setTimeout(() => {
       document.getElementById('sfbust')?.remove();
       const caught = r.lied, box = document.createElement('div'); box.id = 'sfbust'; box.className = caught ? 'caught' : 'truth';
