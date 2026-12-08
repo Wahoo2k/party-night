@@ -3,6 +3,9 @@
 // show a decoy clock that runs at the wrong speed. Stop times are measured on the TV, so every phone is judged alike.
 import { esc } from '../ui.js';
 import { slowmoHtml } from '../reveal.js';
+import { line, deal, winnerLine, topNames } from './say.js';
+
+export const REV = '2026-12-08';   // the phone reads new view fields (what to do now, results)
 
 export const meta = {
   id: 'clock',
@@ -36,7 +39,10 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const cur = s => s.rounds[s.i];
 const last = s => s.i === s.rounds.length - 1;
 function toReady(s, now) { s.stops = {}; s.result = null; s.settled = false; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
-function toRun(s, now) { s.phase = 'run'; s.round++; s.goAt = now; s.deadline = now + cur(s).target * 1000 * 2 + 4000; }
+// The round ends 6 s after the target (review 7 Dec: it waited for twice the target plus 4 s, so one player who never
+// tapped held everyone for up to 24 s).
+const LATE_MS = 6000, LAST_ONE_MS = 4000;
+function toRun(s, now) { s.phase = 'run'; s.round++; s.goAt = now; s.deadline = now + cur(s).target * 1000 + LATE_MS; }
 // Who came where. off = how far from the target, in ms (negative is early). The last round pays double.
 export function standings(s) {
   const target = cur(s).target * 1000, k = last(s) ? 2 : 1;
@@ -62,6 +68,8 @@ export function act(s, pid, a, now = Date.now()) {
   // time is nudged by up to 0.7 seconds either way so it reads like a person's.
   s.stops[pid] = Math.max(0, now - s.goAt + (String(pid).startsWith('bot-') && typeof a.jit !== 'number' ? Math.round((Math.random() - 0.5) * 1400) : 0));
   if (s.players.every(p => s.stops[p.pid] !== undefined)) result(s, now);
+  // Everyone but one has stopped: the last one gets 4 s more, but never less than a moment past the target.
+  else if (s.players.length > 2 && s.players.filter(p => s.stops[p.pid] === undefined).length === 1) s.deadline = Math.min(s.deadline, Math.max(now + LAST_ONE_MS, s.goAt + cur(s).target * 1000 + 2000));
   return s;
 }
 export function hostAct(s, a, now = Date.now()) {
@@ -78,13 +86,15 @@ export function tick(s, now = Date.now()) {
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
-const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
+const CLOSE = ['So close.', 'Not quite!', 'Not quite.', 'Good try.'];   // nobody spot on
 const SECS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 export function narration(s) {
   const r = cur(s);
-  if (s.phase === 'ready') return `${s.i === 0 ? 'Welcome to Inner Clock! Stop the clock at exactly the right moment. It will not stay on screen for long.' : last(s) ? 'Final round. Double points!' : r.twist === 'blind' ? 'Blind round. No clock at all.' : r.twist === 'decoy' ? 'Decoy round. The clock on screen is lying.' : say(['Next round.', 'Again.', 'Count carefully.'], s.i)} Stop at ${SECS[r.target] || r.target} seconds.`;
-  if (s.phase === 'result') { const rows = s.result.rows.filter(x => x.off !== null), spot = rows.some(x => x.spot); return !rows.length ? 'Nobody stopped the clock!' : spot ? say(['Spot on!', 'Somebody has a clock in their head.'], s.i) : say(['Here is how close you were.', 'Not bad. Not perfect.', 'Time is harder than it looks.'], s.i); }
+  // Lines said every round come from the shared pools, which only deal wordings that have a clip (review 7 Dec: five
+  // of this game's own lines had none, so those moments were silent).
+  if (s.phase === 'ready') return `${s.i === 0 ? 'Welcome to Inner Clock! Stop the clock at exactly the right moment. It will not stay on screen for long.' : last(s) ? 'Final round. Double points!' : r.twist === 'blind' ? 'Blind round. No clock at all.' : r.twist === 'decoy' ? 'Decoy round. The clock on screen is lying.' : line('next')} Stop at ${SECS[r.target] || r.target} seconds.`;
+  if (s.phase === 'result') { const rows = s.result.rows.filter(x => x.off !== null), spot = rows.some(x => x.spot); return !rows.length ? 'Nobody stopped the clock!' : spot ? line('right') : deal('clock:close', CLOSE); }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
@@ -92,7 +102,7 @@ export function cue(s) {
   if (s.phase === 'ready') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Inner Clock', sub: 'Count in your head' } : { sound: 'join', wait: 900, title: last(s) ? 'Final Round' : TWISTS[cur(s).twist].name, sub: last(s) ? 'Double points' : `Round ${s.i + 1} of ${s.rounds.length}` };
   if (s.phase === 'run') return { sound: 'whoosh', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 // Bots stop somewhere near the target. They are sent how long the clock has been running, which real phones are not.
@@ -117,14 +127,14 @@ export function phoneView(s, pid) {
   const r = cur(s), v = { phase: s.phase, n: s.i + 1, of: s.rounds.length, twist: r.twist, target: r.target, score: s.scores[pid] };
   if (s.phase === 'run') { v.stopped = s.stops[pid] !== undefined; if (String(pid).startsWith('bot-')) v.since = Date.now() - s.goAt; }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const x = s.result.rows.find(y => y.pid === pid); Object.assign(v, { ms: x.ms, off: x.off, rank: x.rank, pts: x.pts, spot: x.spot }); } else v.score = s.result.before[pid]; }
-  if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; v.winner = k[0].name; }
+  if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.winLine = winnerLine(k); v.tied = topNames(k).length > 1; }
   return v;
 }
 
 // ---------- renderers ----------
 const secs = ms => (ms / 1000).toFixed(2);
 const offText = off => (off === null ? 'never stopped' : Math.abs(off) <= SPOT_MS ? 'spot on!' : `${secs(Math.abs(off))} ${off < 0 ? 'too early' : 'too late'}`);
-let raf = 0, resKey = '';
+let raf = 0;
 // The running clock is drawn many times a second, between the game's own redraws.
 function face(goAt, twist, speed) {
   const real = Date.now() - goAt, hide = twist === 'blind' || (twist === 'plain' && real > SHOWN_MS), lie = twist === 'decoy' && real > SHOWN_MS;
@@ -149,24 +159,34 @@ export function renderTV(v, el) {
   const f = v.phase === 'run' ? face(v.goAt, v.twist, v.speed) : null;   // drawn right from the first frame, so a redraw never flashes zero
   if (v.phase === 'run') h = `${head}<div class="ckface ${f.hide ? 'hid' : ''} ${f.lie ? 'lie' : ''}" data-go="${v.goAt}" data-twist="${v.twist}" data-speed="${v.speed}">${f.text}</div><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">End the round</button>`;
   if (v.phase === 'result') {
-    const key = 'r' + v.n, n = v.rows.length;
-    if (resKey !== key) { resKey = key; import('../sfx.js').then(m => { v.rows.forEach((r, i) => setTimeout(() => m.play(r.spot ? 'win' : i === 0 && r.pts ? 'points' : r.pts ? 'pop' : 'groan'), 500 + (n - 1 - i) * 450)); if (v.rows[0]?.pts) setTimeout(() => m.play('cheer'), 700 + n * 450); }).catch(() => {}); }
+    const n = v.rows.length;
+    // No sounds of its own here: the answer cards (js/callouts.js) play one per card (review 7 Dec: two sets at once).
     // the list fills from the bottom, so the closest lands last
-    h = `${head}<div class="shrows">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * 450) / 1000}s`, 'closer')}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+    // A full room reads in two or three columns, and the list fills within about 2.5 s (review 7 Dec: at 20 players it
+    // was one thin strip that took 9 s, on top of the answer cards).
+    const cols = n > 14 ? 3 : n > 6 ? 2 : 1, step = Math.min(450, Math.round(2500 / Math.max(1, n)));
+    h = `${head}<div class="shrows c${cols}" style="--rows:${Math.ceil(n / cols)}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * step}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * step) / 1000}s`, 'closer')}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  // The shared end screen draws the podium (a second one sat hidden underneath).
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ck">${h}</div>${scores}</div>`;
   if (v.phase === 'run') runClock();
 }
+// What to do now (review 7 Dec): wait for GO with your thumb ready, then one tap.
+export function phoneHelp(v) {
+  if (v.phase === 'ready') return { wait: true, calm: true, now: 'Get your thumb over STOP. Wait for GO.' };
+  if (v.phase === 'run') return v.stopped ? { wait: true, now: 'Stopped. Watch the TV.' } : { calm: true, now: `Count to ${v.target} in your head, then tap STOP.` };
+  return null;
+}
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winLine)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.rank === 0 || v.spot ? 'win' : ''}">${v.ms === null ? 'You never stopped it' : `${secs(v.ms)}s · ${offText(v.off)}`}</h2><p class="say">${v.pts ? `${['Closest', '2nd closest', '3rd closest'][v.rank] || v.rank + 1 + 'th closest'} · +${v.pts}` : 'No points this round.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const head = `<p class="tq small">Stop the clock at <b>${v.target} seconds</b></p>`;
   if (v.phase === 'ready') { el.innerHTML = `${head}<button class="btn shbtn wait" disabled>STOP</button><p class="muted">Don't tap yet. ${esc(TWISTS[v.twist].how)}</p>`; return; }
   if (v.stopped) { el.innerHTML = `${head}<h2>Stopped ✋</h2><p class="say">Watch the TV to see how close you were.</p>`; return; }
   el.innerHTML = `${head}<button class="btn shbtn ckstop" id="ckstop">STOP</button><p class="muted">Count in your head. One tap only.</p>`;
-  el.querySelector('#ckstop').onpointerdown = e => { e.preventDefault(); e.currentTarget.disabled = true; send({ type: 'stop' }); };
+  el.querySelector('#ckstop').onpointerdown = e => { e.preventDefault(); e.currentTarget.disabled = true; try { navigator.vibrate?.(40); } catch {} send({ type: 'stop' }); };
 }
 
 // Answers one at a time on the TV (js/callouts.js): when each player stopped, then how far off, from the furthest in.
