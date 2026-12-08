@@ -549,6 +549,10 @@ body.phone .panel.tight .ahelp{margin:4px 0 6px;padding:6px 10px}body.phone .pan
 body.phone .panel.tighter .ahelp p:not(:last-child){display:none}body.phone .panel.tightest .ahelp{display:none}
 body.phone[data-g=agents] .panel.tight>h2{font-size:26px;line-height:1.1;margin-block:4px}body.phone .panel.tight .agrid.small{margin:6px 0}body.phone .panel.tight .agrid.small .acard{min-height:46px}
 body.phone[data-g=agents] .panel.tighter>p.muted:not(:first-of-type){display:none}body.phone .panel.tighter .agrid.small .acard{min-height:44px}
+/* 8 Dec: the captain's clue screen ran 80 px past a 375×667 phone once the host stopped talking (board, word box, number
+   box, Send). The word and the number share a row, and at the last step the captain's tiles (read, not tapped) get shorter. */
+body.phone[data-g=agents] #af2 .row{flex-wrap:nowrap;gap:8px;margin-top:10px}body.phone[data-g=agents] #af2 #cw{flex:1;min-width:0}body.phone[data-g=agents] #af2 #cn{flex:0 0 76px;width:76px}body.phone[data-g=agents] #af2 #err:empty{display:none}
+body.phone .panel.tightest:has(#af2) .agrid.small .acard{min-height:36px}
 /* 8 Dec sweep: words broke mid-word on phone tiles ("HAMMOC / K", "WINDO / W"); all 416 fit on one line at 360–390 px. */
 .agrid.small .acard{word-break:normal;overflow-wrap:normal;padding-inline:1px}.agrid.small .acard.w7{letter-spacing:-.03em}.agrid.small .acard.w8{letter-spacing:-.05em}
 /* Don't Say It: the watching team's line under "Watch for slips" goes before the ban box and the call do */
