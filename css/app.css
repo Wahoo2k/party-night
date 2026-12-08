@@ -5505,6 +5505,7 @@ body:has(.walkbar) #skiphold{display:none}
 .endbeat .ebby{font:700 clamp(18px,calc(2.2*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif;display:flex;align-items:center;gap:12px}
 .endbeat .ebby .lchip{width:clamp(40px,calc(5*var(--vw,1vw)),84px);height:clamp(40px,calc(5*var(--vw,1vw)),84px);font-size:clamp(24px,calc(3*var(--vw,1vw)),48px)}
 .endbeat .ebhearts{font:900 clamp(30px,calc(4.4*var(--vw,1vw)),72px)/1 var(--display);color:#ff6b8b;margin-top:2vh;animation:cerin .5s 1.1s both,sbump .6s 1.1s}
+.endbeat .fbsolo{display:grid;justify-items:center;gap:1vh;font:800 clamp(22px,calc(2.6*var(--vw,1vw)),44px)/1.1 Outfit,sans-serif;color:#fff}.endbeat .fbsolo b{font:900 clamp(60px,calc(9*var(--vw,1vw)),160px)/1 var(--display);color:#7dffb0;animation:cerin .5s .3s both}.endbeat .fbsolo span{animation:cerin .5s .6s both}.endbeat .fbsolo em{font-style:normal;color:#ffd166;animation:cerin .5s 1.1s both}   /* Fact or Fib, one player */
 body[data-game=ladder]:not(.phone) .callouts.paged .co{left:calc(var(--cx) * 24vw);width:22vw;min-width:0;max-width:none;padding-left:1vw;padding-right:1vw}
 body[data-game=ladder]:not(.phone) .callouts.paged .co b{font-size:clamp(16px,2.4vw,46px)}
 

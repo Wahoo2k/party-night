@@ -1112,7 +1112,8 @@ function trackScores() {
     if (list.some(x => x.score)) stands[p.pid] = { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, score: row.score };   // shown on the idle phone
     // Tied players share a place (review 5 Dec: the TV said "dead heat" while a phone said 2nd); a game where nobody
     // pulled ahead tells every phone so instead of crowning each of them "1st with 0 points".
-    if (over && !coopOn() && !ownEnd()) places[p.pid] = list.some(x => x.score !== list[0].score)
+    // One player alone gets no place (7 Dec: a solo Fact or Fib phone said "A dead heat! Everyone finished level.").
+    if (over && !coopOn() && !ownEnd() && list.length > 1) places[p.pid] = list.some(x => x.score !== list[0].score)
       ? { n: list.filter(x => ahead(x.score, row.score)).length + 1, of: list.length, ...(list.filter(x => x.score === row.score).length > 1 ? { tie: true } : {}) }
       : { even: true, ...(list[0].score ? {} : { zero: true }) };
   });

@@ -47,7 +47,7 @@ function reveal(s, now) {
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: got[pid] > 0, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
   s.result = { before, was, got, picks: { ...s.picks } };
-  s.settled = false; s.settleAt = now + TIMES.settle;
+  s.settled = false; s.drum = false; s.settleAt = now + TIMES.settle;
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
 export function act(s, pid, a, now = Date.now()) {
@@ -65,7 +65,10 @@ export function hostAct(s, a, now = Date.now()) {
   return s;
 }
 export function tick(s, now = Date.now()) {
-  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
+  // The reveal in order (review 7 Dec): the answer cards, then a drumroll, then the verdict with the host's line. The
+  // shared shell moves settleAt later by the time the cards take, so the drumroll starts as the cards finish.
+  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; s.lastEvent = 'settle'; s.eventId = (s.eventId || 0) + 1; return s; }
+  if (s.phase === 'reveal' && !s.settled && !s.drum && now >= s.settleAt - TIMES.settle) { s.drum = true; s.lastEvent = 'drum'; s.eventId = (s.eventId || 0) + 1; return s; }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s;
 }
 
@@ -77,17 +80,24 @@ export function narration(s) {
     const lead = s.n === 1 ? 'Welcome to Fact or Fib! True or false? Keep getting them right to build a streak.' : twSayAsk(s) ? twSayAsk(s) : s.n === s.max ? 'Last one. Streaks still count.' : say(['Next one.', 'Try this.', 'How about this one?', 'Here we go.', 'True or false?'], s.n);
     return `${lead} ${STATEMENTS[s.q][0]}`;
   }
-  if (s.phase === 'reveal') {
-    const [, truth, note] = STATEMENTS[s.q], got = Object.values(s.result.got), right = got.filter(x => x > 0).length;
-    const verdict = truth ? say(['Fact!', 'True!', 'That is a fact.'], s.n) : say(['Fib!', 'False!', 'Nope. A fib.'], s.n);
-    return `${verdict} ${note}${twSayReveal(s) ? ' ' + twSayReveal(s) : ''}${got.length > 2 && !right ? ' Nobody got that one.' : got.length > 2 && right === got.length ? ' Too easy.' : ''}`;
-  }
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
+// The verdict is said when the tiles turn (cueEvent 'settle'), not when the reveal starts.
+function verdictLine(s) {
+  const [, truth, note] = STATEMENTS[s.q], got = Object.values(s.result.got), right = got.filter(x => x > 0).length;
+  const verdict = truth ? say(['Fact!', 'True!', 'That is a fact.'], s.n) : say(['Fib!', 'False!', 'Nope. A fib.'], s.n);
+  return `${verdict} ${note}${twSayReveal(s) ? ' ' + twSayReveal(s) : ''}${got.length > 2 && !right ? ' Nobody got that one.' : got.length > 2 && right === got.length ? ' Too easy.' : ''}`;
+}
+export function cueEvent(s) {
+  if (s.phase !== 'reveal' || !s.eventId) return null;
+  if (s.lastEvent === 'drum' && !s.settled) return { id: s.eventId, sound: 'drumroll' };
+  if (s.lastEvent === 'settle' && s.settled) return { id: s.eventId, say: verdictLine(s) };
+  return null;
+}
 export function cue(s) {
   if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Fact or Fib', sub: 'True or false?' } : s.tw?.double && s.n !== s.max ? { sound: 'twist', wait: 700 } : s.n === s.max ? { sound: 'sting-show', wait: 1200, title: 'Last One', sub: 'Streaks still count' } : { sound: 'vote', wait: 300 };
-  if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };   // the host gives the verdict as the answer lights up
+  if (s.phase === 'reveal') return null;   // the drumroll and the verdict come after the answer cards (cueEvent)
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
@@ -126,6 +136,12 @@ export function phoneView(s, pid, now = Date.now()) {
 }
 
 // What to do now (review 7 Dec): once you've answered, the side bet still has a button, which made the bar say "Your move".
+// One player: the end screen is the shared "your score" page, so the game's own tally (how many right, best streak)
+// comes up first as an end beat (review 7 Dec: the solo end screen was a bare number).
+export function endBeat(v) {
+  if (v.phase !== 'over' || !v.solo) return null;
+  return { title: 'Your game', ms: 5000, html: `<div class="fbsolo"><b>${v.solo.right} of ${v.solo.of}</b><span>right</span><em>Best streak ${v.solo.best}</em></div>` };
+}
 export function phoneHelp(v) {
   if (v.phase !== 'ask' || v.pick === null || v.pick === undefined) return null;
   const bet = v.tw && !v.tw.used && v.tw.open && v.tw.bet > 0 && v.tw.targets?.length > 1;
