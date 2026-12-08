@@ -14,21 +14,27 @@
 // A game calls twInit in setup, twRound when a round opens, twAct for phone actions, twFrozen before taking an answer,
 // and twSettle once the round's own points are in s.scores. Steal and Freeze can be switched off (opts.sharp === false),
 // and the whole kit with opts.twists === false; then s.tw is never created and every helper does nothing.
+// A game can take only some of the kit (cfg.kinds) and leave out double rounds (cfg.doubles === false). DOWN_ONLY is
+// the double down on its own, for games where you stake your own answer on the room's vote (8 Dec, C073/C077/C102):
+// the game opens the window by calling twRound and passing answered = false, and shuts it with twClose before the
+// votes are counted. res[pid].right is whatever the game's bar is (won your matchup, fooled someone…).
 import { esc } from './ui.js';
 
 export const TW = { downs: 2, steals: 1, freezes: 1, bets: 2, chance: 0.2, freezeMs: 5000 };
 export const TW_ICON = { down: '⚡', steal: '🎯', freeze: '🧊', bet: '🎲' };
+export const DOWN_ONLY = { kinds: ['down'], doubles: false };
 
 // cfg.bar: in a few words, what a player must do for a Double down to pay ("a pin worth 800 or more").
 export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, cfg = {}) {
   if (opts.twists === false) return;
-  const sharp = opts.sharp !== false, each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
+  const kinds = cfg.kinds || ['down', 'steal', 'freeze', 'bet'], has = k => kinds.includes(k);
+  const sharp = opts.sharp !== false && has('steal'), each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
   s.tw = {
-    unit, rounds, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && s.players.length > 2, bar: cfg.bar || 'the right answer',
-    doubles: Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
-    down: each(TW.downs), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && s.players.length > 2 ? TW.freezes : 0), bet: each(cfg.bets !== false && s.players.length > 2 ? TW.bets : 0),   // cfg.bets false: no side bets in this game
+    unit, rounds, kinds, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'the right answer',
+    doubles: cfg.doubles === false ? [] : Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
+    down: each(has('down') ? cfg.downs ?? TW.downs : 0), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && has('freeze') && s.players.length > 2 ? TW.freezes : 0), bet: each(cfg.bets !== false && has('bet') && s.players.length > 2 ? TW.bets : 0),   // cfg.bets false: no side bets in this game
     grudge: {},   // victim pid -> { thief pid: true }: a steal the other way takes double
-    underdog: null, boosted: false, rights: null,
+    underdog: null, boosted: false, rights: null, closed: false,
     use: {},      // this round: pid -> { kind, target }. One per player, and it cannot be taken back.
     plays: [],    // the same, in the order they were played, for the TV to announce
     next: {},     // freezes set this round, for the next one: targetPid -> byPid
@@ -39,9 +45,9 @@ export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, 
 
 export function twRound(s, n, now) {
   const t = s.tw; if (!t) return;
-  t.n = n; t.at = now; t.double = t.doubles.includes(n); t.use = {}; t.plays = []; t.frozen = t.next; t.next = {}; t.events = []; t.underdog = null; t.rights = null;
+  t.n = n; t.at = now; t.double = t.doubles.includes(n); t.use = {}; t.plays = []; t.frozen = t.next; t.next = {}; t.events = []; t.underdog = null; t.rights = null; t.closed = false;
   // The underdog boost: once, on the first round of the second half, for a player who is alone at the bottom.
-  if (!t.boosted && s.players.length > 2 && t.rounds > 3 && n === Math.floor(t.rounds / 2) + 1 && s.scores) {
+  if (!t.boosted && t.kinds.includes('down') && s.players.length > 2 && t.rounds > 3 && n === Math.floor(t.rounds / 2) + 1 && s.scores) {
     const by = [...s.players].sort((a, b) => (s.scores[a.pid] || 0) - (s.scores[b.pid] || 0));
     if ((s.scores[by[0].pid] || 0) < (s.scores[by[1].pid] || 0)) { t.boosted = true; t.underdog = by[0].pid; t.down[by[0].pid]++; if (t.sharp) t.steal[by[0].pid]++; }
   }
@@ -50,7 +56,7 @@ export function twRound(s, n, now) {
 // A phone's twist action. Returns true when the action was a twist (handled or refused), false when it is the game's.
 export function twAct(s, pid, a, answered) {
   if (!a || a.type !== 'twist') return false;
-  const t = s.tw; if (!t || t.rights || (answered && a.kind !== 'bet') || !s.players.some(p => p.pid === pid)) return true;
+  const t = s.tw; if (!t || t.rights || t.closed || (answered && a.kind !== 'bet') || !s.players.some(p => p.pid === pid)) return true;
   if (t.use[pid]) return true;                                   // one a round, and no taking it back
   const rival = a.target !== pid && s.players.some(p => p.pid === a.target), left = { down: t.down, steal: t.steal, freeze: t.freeze, bet: t.bet }[a.kind];
   if (!left || !(left[pid] > 0)) return true;
@@ -62,6 +68,9 @@ export function twAct(s, pid, a, answered) {
   if (a.kind === 'freeze') t.next[a.target] = pid;
   return true;
 }
+
+// Shut this round's window (a vote game: the votes are about to be counted). Nothing more can be played until twRound.
+export function twClose(s) { if (s.tw) s.tw.closed = true; }
 
 export const twFrozen = (s, pid, now) => !!(s.tw && s.tw.frozen[pid] && now < s.tw.at + TW.freezeMs);
 
@@ -122,7 +131,7 @@ export function twTv(s, now = Date.now()) {
 }
 export function twPhone(s, pid, now = Date.now(), answered = false) {
   const t = s.tw; if (!t || !s.players.some(p => p.pid === pid)) return null;
-  const u = t.use[pid] || null, open = !t.rights;
+  const u = t.use[pid] || null, open = !t.rights && !t.closed;
   return {
     n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
     used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '' } : null,

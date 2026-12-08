@@ -1,6 +1,6 @@
 // The shared twist kit: one twist per player per round, final and public; double rounds, double down, steal, freeze, side bet.
 import assert from 'node:assert';
-import { twInit, twRound, twAct, twFrozen, twSettle, twPhone, twTv, TW } from '../js/twists.js';
+import { twInit, twRound, twAct, twFrozen, twSettle, twPhone, twTv, twClose, twBot, TW, DOWN_ONLY } from '../js/twists.js';
 const mk = (n = 4, opts = {}) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500)); twInit(s, opts, () => 0.99, 8, 100, { bar: 'the right answer' }); return s; };
 // res(s, { p0: 100 }): who scored what this round; anything above zero counts as right.
 const res = (s, got) => { const r = Object.fromEntries(s.players.map(p => [p.pid, { right: (got[p.pid] || 0) > 0, pts: got[p.pid] || 0 }])); s.players.forEach(p => (s.scores[p.pid] += r[p.pid].pts)); return r; };
@@ -47,4 +47,19 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
   twRound(s, 2, 10000); assert.ok(twFrozen(s, 'p1', 10000 + TW.freezeMs - 1)); assert.ok(!twFrozen(s, 'p1', 10000 + TW.freezeMs)); assert.ok(!twFrozen(s, 'p0', 10001));
   assert.equal(twPhone(s, 'p1', 12000).frozenMs, 5000, 'steady while frozen'); assert.equal(twPhone(s, 'p1', 99000).frozenMs, 0); assert.equal(twTv(s, 12000).frozen[0].name, 'P1');
   twRound(s, 3, 20000); assert.ok(!twFrozen(s, 'p1', 20001)); }
+// DOWN_ONLY: the double down on its own, for vote games (stake your own answer). No steal, freeze, bet or double rounds;
+// played after your answer is in (the game passes answered = false), shut by twClose before the votes are counted.
+{ const s = { players: Array.from({ length: 6 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500));
+  twInit(s, {}, () => 0, 3, 100, { ...DOWN_ONLY, bar: 'win your matchup' });
+  assert.deepEqual(s.tw.doubles, [], 'no double rounds'); assert.equal(s.tw.steal.p0, 0); assert.equal(s.tw.freeze.p0, 0); assert.equal(s.tw.bet.p0, 0); assert.equal(s.tw.down.p0, TW.downs);
+  assert.equal(s.tw.sharp, false); assert.equal(s.tw.canFreeze, false);
+  twRound(s, 1, 0);
+  twAct(s, 'p0', T('steal', 'p1')); twAct(s, 'p0', T('bet', 'p1'), true); assert.ok(!s.tw.use.p0, 'only the double down');
+  twAct(s, 'p0', T('down'), false); twAct(s, 'p1', T('down'), false); assert.equal(s.tw.use.p0.kind, 'down');
+  twClose(s); twAct(s, 'p2', T('down'), false); assert.ok(!s.tw.use.p2, 'shut once the votes are counted'); assert.equal(twPhone(s, 'p2', 0).open, false);
+  for (let i = 0; i < 200; i++) { const b = twBot({ ...twPhone(s, 'p3', 0), open: true }, Math.random); assert.ok(!b || b.kind === 'down'); }
+  twSettle(s, res(s, { p0: 200 })); assert.equal(s.scores.p0, 900, 'won: points double'); assert.equal(s.scores.p1, 400, 'lost: a unit');
+  twRound(s, 2, 0); assert.equal(twPhone(s, 'p2', 0).open, true, 'open again next round'); }
+// a custom number of double downs
+{ const s = { players: [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], scores: { a: 0, b: 0 } }; twInit(s, {}, () => 0, 3, 100, { ...DOWN_ONLY, downs: 1 }); assert.equal(s.tw.down.a, 1); }
 console.log('ok twists');
