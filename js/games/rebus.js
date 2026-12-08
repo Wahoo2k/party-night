@@ -2,6 +2,7 @@
 // phrases, anagrams, say-it-out-loud sound-alikes, and mystery pictures that start blurred or zoomed in and slowly
 // clear. Everyone types the answer. Faster is worth more. A hint appears halfway through.
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = { id: 'rebus', name: 'Brain Teasers', min: 1, max: 20, blurb: 'Word pictures, emoji phrases, anagrams, sound-alikes and mystery pictures. Fastest answer wins.' };
@@ -152,7 +153,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const fresh = pool.filter(i => !seen.has(i));
   pool = fresh.length >= n ? fresh : pool;
   // Deal one of each kind in turn, so a mixed game really is mixed.
-  const byKind = {}; shuffle(pool, rnd).forEach(i => (byKind[PUZZLES[i].k] = byKind[PUZZLES[i].k] || []).push(i));
+  const byKind = {}, said = new Set();
+  shuffle(pool, rnd).forEach(i => { const a = norm(PUZZLES[i].a); if (said.has(a)) return; said.add(a); (byKind[PUZZLES[i].k] = byKind[PUZZLES[i].k] || []).push(i); });
   const kinds = shuffle(Object.keys(byKind), rnd), list = [];
   for (let k = 0; list.length < n && kinds.some(x => byKind[x].length); k++) { const pile = byKind[kinds[k % kinds.length]]; if (pile.length) list.push(pile.pop()); }
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-330) };
@@ -199,14 +201,14 @@ export function narration(s) {
   if (s.phase === 'ready') return s.r === 0 ? 'Brain Teasers! A different kind of puzzle every round. Type your answer. Faster is better.' : '';
   if (s.phase === 'solve') return `${twSayAsk(s)} ${P(s).ask}.`.trim();
   if (s.phase === 'reveal') return `${P(s).a}!${s.solved.length ? ` ${nameOf(s, s.solved[0])} got it first.` : ' Nobody got that one.'}`;
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins Brain Teasers!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins Brain Teasers!`);
   return '';
 }
 export function cue(s) {
   if (s.phase === 'ready') return { sound: 'join', wait: 500, title: s.r === 0 ? 'Brain Teasers' : `Puzzle ${s.r + 1}`, sub: s.r === 0 ? 'A new kind of puzzle every round' : '' };
   if (s.phase === 'solve') return { sound: 'whoosh', wait: 200 };
   if (s.phase === 'reveal') return { sound: 'drumroll', after: s.solved.length ? 'win' : 'lose', wait: 1300, react: s.solved.length ? 'cheer' : 'groan' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) { return s.eventId && s.phase === 'solve' ? { id: s.eventId, sound: 'points', say: s.solved.length === 1 ? (s.fastFirst ? FAST[(s.r + s.eventId) % FAST.length] : `${nameOf(s, s.solved[0])} has it!`) : '' } : null; }
@@ -226,6 +228,7 @@ export function phoneView(s, pid, now = Date.now()) {
   const v = { phase: s.phase, round: s.round, score: s.scores[pid], solved: s.solved.includes(pid), gained: s.gained[pid] || 0, tries: s.tries[pid] || 0 };
   if (s.phase === 'solve') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.hint = hinted(s, now) ? hint(P(s).a) : null; if (pid.startsWith('bot-')) v._answer = P(s).a; }
   if (s.phase === 'reveal') v.answer = P(s).a;
+  if (s.phase === 'over') { const r = ranking(s); v.first = r[0].score === s.scores[pid] && r[0].score > 0; v.tied = v.first && topNames(r).length > 1; v.winLine = winnerLine(r); }
   if (s.phase === 'solve' || s.phase === 'reveal') v.tw = twPhone(s, pid, now, s.solved.includes(pid) || s.phase === 'reveal');
   return v;
 }
@@ -236,8 +239,9 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Puzzle ${v.r} of ${v.of}</p>`;
   if (v.phase === 'ready') h += `<div class="rbbox"><span class="rb-big">?</span></div><div class="how"><h3>How to play</h3><ol><li>Every round is a different puzzle: a word picture, emoji, scrambled letters, a phrase to say out loud, or a mystery picture that slowly clears.</li><li>Type what it says on your phone. Guess as often as you like.</li><li>Faster answers score more. A hint appears halfway through.</li></ol></div>`;
   const secs = Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1);
-  if (v.phase === 'solve' || v.phase === 'reveal') h += `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox ${v.phase === 'reveal' ? 'done' : ''}" style="--el:${secs}s">${v.h}</div>${v.phase === 'reveal' ? `<div class="rbanswer">${esc(v.answer)}</div>` : `<p class="rbhint">${v.hint ? esc(v.hint) : '&nbsp;'}</p><p class="center"><span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>`}<div class="huntfound">${v.solved.map((x, i) => `<span data-pop="rb${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(x.name)}${v.phase === 'reveal' ? ` +${x.pts}` : ''}</span>`).join('')}</div>${twTvHtml(v.tw, v.phase === 'reveal')}${v.phase === 'solve' ? '<button class="btn ghost" data-host="next">Show the answer</button>' : '<button class="btn" data-host="next">Next puzzle</button>'}`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'solve' || v.phase === 'reveal') h += `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox ${v.phase === 'reveal' ? 'done' : ''}" style="--el:${secs}s">${v.h}</div>${v.phase === 'reveal' ? `<div class="rbanswer" data-beat="1">${esc(v.answer)}</div>` : `<p class="rbhint">${v.hint ? esc(v.hint) : '&nbsp;'}</p><p class="center"><span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>`}<div class="huntfound">${v.solved.map((x, i) => `<span data-pop="rb${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(x.name)}${v.phase === 'reveal' ? ` +${x.pts}` : ''}</span>`).join('')}</div>${twTvHtml(v.tw, v.phase === 'reveal')}${v.phase === 'solve' ? '<button class="btn ghost" data-host="next">Show the answer</button>' : '<button class="btn" data-host="next">Next puzzle</button>'}`;
+  // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 let wrongAt = 0;
@@ -247,12 +251,17 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'ready') h = '<h2>Get ready…</h2>';
   else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>${twPhoneHtml(v.tw)}` : `<p class="rbask">${esc(v.ask || '')}</p>${twPhoneHtml(v.tw)}<div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="What does it say?" required><button class="btn">Guess</button></form>${v.tries && Date.now() - wrongAt < 2500 ? '<p class="lose">Not that. Try again!</p>' : ''}`;
   else if (v.phase === 'reveal') h = `<h2 class="${v.solved ? 'win' : ''}">${esc(v.answer)}</h2><p class="say">${v.solved ? `+${v.gained}` : v.gained < 0 ? `${v.gained}` : 'Next time!'}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}`;
-  else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
+  else if (v.phase === 'over') h = `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || 'Thanks for playing!')}</h2>`;
   el.innerHTML = h + `<p class="muted small">Score: ${v.score.toLocaleString()}</p>`;
   const f = el.querySelector('#rf');
   twBind(el, send, () => renderPhone(v, el, send));
   if (f && twFrozenLeft(v.tw) > 0) f.querySelectorAll('input,button').forEach(x => (x.disabled = true));
   if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); const t = f.querySelector('input').value.trim(); if (t) { wrongAt = Date.now(); send({ type: 'guess', text: t }); f.querySelector('input').value = ''; } }; }
+}
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'solve') return v.solved ? { wait: true } : { now: 'Type what the puzzle says. Guess as often as you like.' };
+  return v.phase === 'ready' || v.phase === 'reveal' ? { wait: true } : null;
 }
 meta.options = [{ id: 'kind', name: 'Puzzles', choices: [['mix', 'a bit of everything'], ['pics', 'pictures only (kids)'], ['words', 'word pictures'], ['emoji', 'emoji phrases'], ['anagram', 'anagrams'], ['sound', 'say it out loud']] }];
 EXTRA_LINES.push(...FAST);
