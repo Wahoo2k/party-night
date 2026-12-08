@@ -280,7 +280,7 @@ export function renderTV(v, el) {
 
 export function renderPhone(v, el, send) {
   let h = '';
-  const grid = clickable => `<div class="agrid small">${v.board.map(b => `<button class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : v.isCaptain || v.phase === 'over' ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.myVote === b.i ? 'mine' : ''}" ${clickable && !b.revealed ? `data-v="${b.i}"` : 'disabled'}><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.length}</small>` : ''}</button>`).join('')}</div>`;
+  const grid = clickable => `<div class="agrid small">${v.board.map(b => `<button class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : v.isCaptain || v.phase === 'over' ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.myVote === b.i ? 'mine' : ''}${b.w.length >= 8 ? ' w8' : b.w.length >= 7 ? ' w7' : ''}" ${clickable && !b.revealed ? `data-v="${b.i}"` : 'disabled'}><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.length}</small>` : ''}</button>`).join('')}</div>`;
   const head = `<p class="muted"><b class="tc${v.team}">${esc(v.teamName || '')}</b>${v.isCaptain ? ' · <b>Captain</b>' : ''} · words left: ${esc(v.names?.[0] || 'Sun')} ${v.left?.[0]} · ${esc(v.names?.[1] || 'Moon')} ${v.left?.[1]}</p>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'over') h = `${head}<h2 class="${v.winner === v.team ? 'win' : 'lose'}">${v.winner === v.team ? 'Your team won!' : 'Your team lost'}</h2>${grid(false)}`;

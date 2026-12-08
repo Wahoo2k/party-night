@@ -539,6 +539,16 @@ button.case:disabled{opacity:.5}
 @keyframes aflip{0%{transform:rotateY(90deg)}100%{transform:none}}
 .agrid.small{gap:4px}.agrid.small .acard{min-height:52px;font-size:11px;border-radius:8px;padding:3px;word-break:break-word}
 .agrid.small .acard small{font-size:10px;bottom:1px;color:#0e1230}
+/* Word Turf phone grid: long words get a smaller size so they never split mid-word; the help gives way on short phones */
+.agrid.small .acard.w7{font-size:10px}.agrid.small .acard.w8{font-size:9px;letter-spacing:-.02em}
+body.phone .panel.tight .ahelp{margin:4px 0 6px;padding:6px 10px}body.phone .panel.tight .ahelp p{font-size:13px;margin-bottom:3px}
+body.phone .panel.tighter .ahelp p:not(:last-child){display:none}body.phone .panel.tightest .ahelp{display:none}
+body.phone[data-g=agents] .panel.tight>h2{font-size:26px;line-height:1.1;margin-block:4px}body.phone .panel.tight .agrid.small{margin:6px 0}body.phone .panel.tight .agrid.small .acard{min-height:46px}
+body.phone[data-g=agents] .panel.tighter>p.muted:not(:first-of-type){display:none}body.phone .panel.tighter .agrid.small .acard{min-height:44px}
+/* Don't Say It: the watching team's line under "Watch for slips" goes before the ban box and the call do */
+body.phone[data-g=taboo] .panel.tighter>h2+p.say{display:none}
+body.phone[data-g=taboo] .panel.tight .tcard2{margin:6px 0}body.phone[data-g=taboo] .panel.tight .tword{padding:8px;font-size:30px}body.phone[data-g=taboo] .panel.tight .tban span{padding:4px;font-size:19px}
+@media (max-height:820px){body.phone .panel.tight .buzz:not(.bingo){font-size:26px;margin:6px auto}body.phone .panel.tighter .buzz:not(.bingo){font-size:22px}}
 .agrid.small .acard.mine{outline:3px solid var(--moon);outline-offset:1px}
 .clueline{display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap;margin:6px 0}
 .clueline b{font:900 clamp(30px,calc(4*var(--vw,1vw)),56px)/1 Outfit,sans-serif;letter-spacing:.04em}
@@ -3484,6 +3494,9 @@ body.finaldouble:not(.phone)::after{content:'FINAL · DOUBLE'}
 .typedticker span{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:600}
 .callit{margin-top:16px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center}
 .callit .row{justify-content:center;gap:10px}
+/* The Over/Under call and the ban box give way before the screen scrolls (Don't Say It ran 61 px past a 390×844 phone, 8 Dec) */
+body.phone .panel.tight .callit{margin-top:8px;padding:8px}body.phone .panel.tight .callit>p.small{display:none}body.phone .panel.tight .banform{margin:6px 0;padding:8px}
+body.phone .panel.tighter .callit h3{margin:2px 0 6px;font-size:17px}body.phone .panel.tightest .callit>p.muted:first-child{display:none}body.phone .panel.tighter .banform>label{font-size:14px}
 .callres{margin:8px 0}
 .moments{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:12px 0 4px}
 .moments .mom{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.08);text-align:left}
@@ -5265,6 +5278,13 @@ body.phone .panel.tight .bsq{aspect-ratio:1/.84}
 body.phone .panel.tighter .bsq,body.phone .panel.tightest .bsq{aspect-ratio:1/.72}
 body.phone .panel.tight .buzz.bingo{padding:12px 0;margin:8px 0;font-size:30px}
 body.phone .panel .buzz.bingo{max-width:none;margin-inline:0}   /* the short-phone cap is for round buzzers, not the full-width BINGO! bar (7 Dec) */
+/* A round buzzer gives way before the screen scrolls (Don't Say It's card + buzzer ran 166 px past a 390×844 phone, 8 Dec). */
+/* Shorter phones already cap the buzzer by height (the max-height:820px rules). */
+@media (min-height:821px){
+  body.phone .panel.tight .buzz:not(.bingo){max-width:240px;margin:8px auto;font-size:36px}
+  body.phone .panel.tighter .buzz:not(.bingo){max-width:180px;font-size:28px}
+  body.phone .panel.tightest .buzz:not(.bingo){max-width:140px;font-size:22px}
+}
 body.phone .panel.tight .bcard-head b{font-size:19px}
 /* Noise Complaint's Mash-up pick (8 Dec): a long secret plus six sound cards ran 124 px past a 390x844 phone. The cards
    go to three across and the secret gets smaller before anything scrolls. */
