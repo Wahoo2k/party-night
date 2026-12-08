@@ -812,6 +812,9 @@ function releaseReveal() {
   revealShown = Date.now() + 1500; setTimeout(() => { lastSent = {}; sendViews(true); }, 1550);
 }
 // A game's own overlay outside the game screen asks for its characters with this event (Last One Standing's lost lives).
+// A game can ask for a redraw the moment its view changes with time (GOAT Toss: the goats come to rest), instead of
+// waiting up to a second for the tick.
+document.addEventListener('cc-redraw', () => { if (host.state && !host.paused && viewKey(tvView()) !== lastViewKey) render(); });
 document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', 'sad'); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
