@@ -135,7 +135,7 @@ export function narration(s) {
   // A recorded line opens each result (review 8 Dec: every match result was silent; the answers are typed, so unvoiced).
   if (s.phase === 'result') { const m = cur(s); return `${line('in')} ${s.answers[m.win]} moves on${m.tie ? ', on a coin flip' : ''}.`; }
   if (s.phase === 'champ') return `The champion is ${s.answers[s.champ]}, by ${nameOf(s, s.champ)}!${s.right.length ? ` ${s.right.map(p => nameOf(s, p)).join(' and ')} called it.` : ' Nobody saw that coming.'}`;
-  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins Bracket Battle!`);
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 export function cue(s) {

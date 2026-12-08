@@ -201,7 +201,7 @@ export function narration(s) {
   if (s.phase === 'ready') return s.r === 0 ? 'Brain Teasers! A different kind of puzzle every round. Type your answer. Faster is better.' : '';
   if (s.phase === 'solve') return `${twSayAsk(s)} ${P(s).ask}.`.trim();
   if (s.phase === 'reveal') return `${P(s).a}!${s.solved.length ? ` ${nameOf(s, s.solved[0])} got it first.` : ' Nobody got that one.'}`;
-  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins Brain Teasers!`);
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 export function cue(s) {

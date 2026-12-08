@@ -771,6 +771,7 @@ p.center .clock{display:inline-block;font-size:1em;margin:0 0 0 8px;padding:2px 
 /* midnight wolves */
 .mwcard{display:inline-grid;justify-items:center;gap:4px;padding:10px 12px;border-radius:12px;background:#f4e9c1;color:#0e1230;min-width:92px}
 .mwcard span{font-size:34px;line-height:1}.mwcard b{font-size:13px}
+body.phone .panel.tight .mwcard:not(.big){grid-auto-flow:column;align-items:center;padding:6px 10px}body.phone .panel.tight .mwcard:not(.big) span{font-size:22px}
 .mwcard.wolf{background:#5a1f2a;color:#ffd7d7;opacity:1}
 .mwcard.big{padding:24px;margin:10px auto;display:grid;max-width:220px}.mwcard.big span{font-size:90px}.mwcard.big b{font-size:24px}
 .mwroles{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.mwroles p{width:100%;margin:0}
