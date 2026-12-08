@@ -3698,3 +3698,20 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Phones at 390×844 and 375×667: 0 px of scrolling in play after the fixes.
   - Frame rate before and after (8 players, computer slowed 6×).
 - **Not checked:** a real TV or phone, sound by ear, a remote player.
+
+## 8 Dec 2026 · Quiet Night end checks; the 3 a.m. prompt; sweep tool
+- **Crowd Pleaser / Top Spot:** the host's sentence splitter cut "Wide awake at 3 a.m., you…" at "a.", so it played as
+  three clips ("Wide awake at 3 a." / "m." / ", you…"). Now "Wide awake at 3 in the morning, you…": no clip yet, so it
+  is silent until recorded. Every other a.m., Jr. or Mt. in the banks is only shown (bot answers, secret situations,
+  accepted spellings), never spoken; Mr., Mrs., Ms., Dr., St. and vs. were already kept whole.
+- **Letter Lists:** on the TV board a long answer ran under its corner badge (✓ = ✗ 👎); it now stops short of it.
+- **tools/sweep.mjs:**
+  - Held games had no launcher card, so the sweep reported them clean with no phase played. It now keeps the test
+    admin link (as perf, phoneshots and play-through do) and lists "did not start" or "stopped at the cap".
+  - The next-game menu drawn in the game page (Clue Crew) counts as the end screen.
+  - Overlaps are measured on visible text, line by line: text still faded out before its entrance, or a sentence that
+    wraps, no longer counts. A real overlap is still caught.
+- **Checked:** sweep of Clue Crew, Letter Lists, Yes No Maybe, Silly Story, Top Spot (CAP 10 min): every game to the
+  end screen; no TV text off screen, cut or overlapping at 960×540; no phone scrolling at 375×667; no repeated redraws;
+  no errors. All unit tests.
+- **Not checked:** a real TV or phone, sound by ear.
