@@ -2980,7 +2980,9 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - **Review only, nothing in the games changed** (Tom: "Don't fix anything yet"). 21 games (the free shelf, Quick games,
   Kids' corner, classics and Game Night) played to the podium at their minimum and maximum counts on Tom's Mac, one
   reviewer per game against cc-polish-check and the cc-new-game checklist. Report: `polish/review-2026-12-07.md`
-  (verdict table, shared issues to fix once, decisions waiting on Tom, attorney list, each game's must-fixes).
+  on Tom's Mac only (verdict table, shared issues to fix once, decisions waiting on Tom, attorney list, each game's
+  must-fixes). It was pushed, then taken off the site the same night on Tom's word ("Remove it"): GitHub Pages serves
+  every file in the repo, so `polish/` is now in .gitignore and review reports stay local.
   None at the headliner bar; 11 close, 10 not yet. Not checked: a real TV, sound by ear, real phones, 1920×1080,
   tester flags and usage (the database read was blocked). The frame-rate sweep gave 57–60 fps for all 21, but this
   Mac is too fast for the 6× slowdown to stand in for the onn box: rerun it in the cloud container.

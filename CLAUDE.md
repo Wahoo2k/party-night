@@ -58,6 +58,8 @@ Add an entry there for anything you ship.
   `audio/SCRIPT.md` and `audio/record-list.csv`, push, and start the recording:
   `gh api -X POST repos/Wahoo2k/party-night/actions/workflows/audio.yml/dispatches -f ref=main -f 'inputs[job]=voice'`
   (`job=sfx` for sound effects listed in `audio/SFX.md`).
+- Every committed file is public on couchcommotion.com (Pages serves the whole repo). Polish reports and the
+  tracker stay in `polish/`, which is git-ignored (Tom, 7 Dec): never commit them.
 - `git pull -q --rebase` before every push. Run one Chromium at a time in a cloud container.
 
 ## Map of the code
