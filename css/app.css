@@ -549,6 +549,8 @@ body.phone .panel.tight .ahelp{margin:4px 0 6px;padding:6px 10px}body.phone .pan
 body.phone .panel.tighter .ahelp p:not(:last-child){display:none}body.phone .panel.tightest .ahelp{display:none}
 body.phone[data-g=agents] .panel.tight>h2{font-size:26px;line-height:1.1;margin-block:4px}body.phone .panel.tight .agrid.small{margin:6px 0}body.phone .panel.tight .agrid.small .acard{min-height:46px}
 body.phone[data-g=agents] .panel.tighter>p.muted:not(:first-of-type){display:none}body.phone .panel.tighter .agrid.small .acard{min-height:44px}
+/* 8 Dec sweep: words broke mid-word on phone tiles ("HAMMOC / K", "WINDO / W"); all 416 fit on one line at 360–390 px. */
+.agrid.small .acard{word-break:normal;overflow-wrap:normal;padding-inline:1px}.agrid.small .acard.w7{letter-spacing:-.03em}.agrid.small .acard.w8{letter-spacing:-.05em}
 /* Don't Say It: the watching team's line under "Watch for slips" goes before the ban box and the call do */
 body.phone[data-g=taboo] .panel.tighter>h2+p.say{display:none}
 body.phone[data-g=taboo] .panel.tight .tcard2{margin:6px 0}body.phone[data-g=taboo] .panel.tight .tword{padding:8px;font-size:30px}body.phone[data-g=taboo] .panel.tight .tban span{padding:4px;font-size:19px}
@@ -3920,9 +3922,10 @@ body.phone #app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .listenbar{padding:8px 12px;font-size:15px}
 .twbar.slim{gap:6px;margin:0 0 6px}.twbar.slim .twb{padding:6px 4px;font-size:13px;border-radius:12px}
 .twnote{margin:0 0 6px!important;font-size:12px!important}
-/* Sweep fixes (1 Dec): Top Floor hides names when three or more share a rung (they piled on top of each other);
+/* Sweep fixes (1 Dec): Top Floor hides names when two or more share a rung (they piled on top of each other; at two
+   since 8 Dec: "Bot Ava" and "Bot Cleo" ran into each other at every TV size);
    Picture Charades cards let a long answer take two lines instead of "Watering …". */
-.rung em:has(> .lwho:nth-child(3)) .lwho small{display:none}
+.rung em:has(> .lwho:nth-child(2)) .lwho small{display:none}
 .chcard b{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.1}
 /* 🚩 Flag this (testers' phones, 1 Dec) */
 #flagbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:31;width:44px;height:44px;border-radius:50%;border:2px solid #ff5a4e;background:#0e1230ee;font-size:20px;box-shadow:0 6px 16px #0008}
@@ -4031,6 +4034,9 @@ body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 
 .ipstamp{position:absolute;left:50%;bottom:10%;transform:translateX(-50%) rotate(-12deg);padding:.15em .5em;border:5px solid currentColor;border-radius:10px;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),46px)/1 Outfit,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:#fffc;animation:ipstamp .35s 2.1s cubic-bezier(.3,1.6,.5,1) both;z-index:3}
 .ipreveal.caught .ipstamp{color:#1f8f4e}.ipreveal.escaped .ipstamp,.ipreveal.stole .ipstamp{color:#d33a2c}
 @keyframes ipstamp{from{opacity:0;transform:translateX(-50%) rotate(-12deg) scale(2.2)}to{opacity:1;transform:translateX(-50%) rotate(-12deg) scale(1)}}
+/* The small card that stays on screen: face and name sit higher so the stamp lands below them, not over the name
+   (it hid "was the imposter" and half the name at every size, 8 Dec). The big reveal card is unchanged. */
+.ipreveal:not(.big) .ipback{align-content:start;padding-top:9%}.ipreveal:not(.big) .ipback .ipbig{width:48%}.ipreveal:not(.big) .ipstamp{bottom:6%}
 .cluerow:has(> .ipface){grid-template-columns:auto minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
 .cluerow .ipface{margin-right:0}
 .ipover > div:last-child .secret{margin-top:10px}
