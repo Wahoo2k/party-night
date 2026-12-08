@@ -1,7 +1,7 @@
 // Blackjack: everyone plays their own hand against the TV dealer at the same time. Points, never money.
 import { esc } from '../ui.js';
 import { makeStd, face, RANKS } from './cards.js';
-import { line } from './say.js';
+import { line, winnerLine, winnerSay } from './say.js';
 
 export const meta = {
   id: 'blackjack',
@@ -119,7 +119,7 @@ export function narration(s) {
   if (s.phase === 'play') return rot(['The cards are out. Hit or stand?', 'Hit or stand?', 'Your move. Hit or stand?', 'Check your cards. Hit or stand?'], s.hand);
   if (s.phase === 'dealer') return rot(["Dealer's turn.", 'Now the dealer plays.', 'The dealer turns over the hidden card.'], s.hand);
   if (s.phase === 'results') { const d = total(s.dealer).t; return d > 21 ? rot(['Dealer busts! Everyone still in gets paid.', 'Dealer busts!', 'Too many! The dealer busts.'], s.hand) : `Dealer has ${d}.`; }
-  if (s.phase === 'over') return `The table is closed! ${ranking(s)[0].name} leaves with the most chips!`;
+  if (s.phase === 'over') return `The table is closed! ${winnerSay(ranking(s), p => p.chips, `${ranking(s)[0].name} leaves with the most chips!`)}`;
   return '';
 }
 
@@ -128,7 +128,7 @@ export function cue(s) {
   if (s.phase === 'play') return { sound: 'vote', wait: 200 };
   if (s.phase === 'dealer') return { sound: 'drumroll', wait: 300 };
   if (s.phase === 'results') return { sound: total(s.dealer).t > 21 ? 'win' : 'safe', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Table closed', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Table closed', sub: winnerLine(ranking(s), p => p.chips, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) { return s.phase === 'dealer' && s.eventId ? { id: s.eventId, sound: 'tick', say: '' } : null; }
@@ -162,7 +162,7 @@ const DONE = { bust: 'Bust', stand: 'Stands', double: 'Doubled', bj: 'Blackjack!
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   if (v.phase === 'over') {
-    el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel"><h2 class="win">${esc(v.scores[0].name)} wins with ${v.scores[0].chips} chips!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.chips}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div></div></div>`;
+    el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel"><h2 class="win">${esc(winnerLine(v.scores, p => p.chips, n => `${n} wins with ${v.scores[0].chips} chips!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div></div></div>`;
     return;
   }
   const dealer = `<div class="bjdealer"><p class="cat">Dealer${v.dealerTotal !== null ? ` · ${v.dealerTotal}${v.dealerTotal > 21 ? ' BUST' : ''}` : ''}</p><div class="pcrow">${v.dealer.map(c => face(c, 'big')).join('') || '<span class="muted">Waiting for bets…</span>'}</div></div>`;

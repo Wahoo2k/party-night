@@ -62,14 +62,14 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     s.hands[target] = s.hands[target].filter(c => c.r !== r);
     s.hands[pid].push(...got);
     const made = makeBooks(s, pid);
-    note(s, `${nameOf(s, pid)} got ${got.length} ${word}${got.length > 1 ? 's' : ''} ${emoji} from ${nameOf(s, target)}!${made.length ? ' A set!' : ''}`, made.length ? 'set' : 'got', { r });
+    note(s, `${nameOf(s, pid)} got ${got.length} ${word}${got.length > 1 ? 's' : ''} ${emoji} from ${nameOf(s, target)}!${made.length ? ' A set!' : ''}`, made.length ? 'set' : 'got', { r, who: nameOf(s, pid), from: nameOf(s, target) });
     return advance(s, now, true), s;
   }
   const fish = s.deck.pop();
   if (fish) s.hands[pid].push(fish);
   const lucky = fish && fish.r === r;
   const made = makeBooks(s, pid);
-  note(s, `${nameOf(s, pid)} asked ${nameOf(s, target)} for a ${word} ${emoji}. Go Fish! ${lucky ? `${nameOf(s, pid)} fished up a ${word} ${emoji}!` : ''}${made.length ? ' A set!' : ''}`, lucky ? 'lucky' : 'fish', { r });
+  note(s, `${nameOf(s, pid)} asked ${nameOf(s, target)} for a ${word} ${emoji}. Go Fish! ${lucky ? `${nameOf(s, pid)} fished up a ${word} ${emoji}!` : ''}${made.length ? ' A set!' : ''}`, lucky ? 'lucky' : 'fish', { r, who: nameOf(s, pid), from: nameOf(s, target) });
   advance(s, now, lucky);
   return s;
 }
@@ -136,7 +136,7 @@ export function phoneView(s, pid) {
 const animal = r => `<span class="gfa" title="${ANIMALS[r][1]}">${pic(ANIMALS[r][0])}</span>`;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
-  const seats = `<div class="gfseats">${v.seats.map(p => `<div class="gfseat ${p.turn ? 'on' : ''}"><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 14) }, () => '<i></i>').join('')}</div><small>${p.count} card${p.count === 1 ? '' : 's'}</small><div class="gfbooks">${p.books.map(animal).join('') || '<small class="muted">no sets yet</small>'}</div></div>`).join('')}</div>`;
+  const seats = `<div class="gfseats">${v.seats.map(p => `<div class="gfseat ${p.turn ? 'on' : ''}"${p.turn ? ` data-turn="${esc(p.name)}"` : ''}><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 14) }, () => '<i></i>').join('')}</div><small>${p.count} card${p.count === 1 ? '' : 's'}</small><div class="gfbooks">${p.books.map(animal).join('') || '<small class="muted">no sets yet</small>'}</div></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'play') h = `${seats}<div class="gfpond"><span>🌊</span><b>${v.pond}</b><small>in the pond</small></div>${v.last ? `<p class="say center gflast">${esc(v.last.text)}</p>` : ''}<p class="center"><b>${esc(v.current)}</b>'s turn <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Ask for them</button>${v.first ? '<div class="how"><h3>How to play</h3><ol><li>On your turn, tap an animal you have, then tap who to ask.</li><li>If they have any, they hand them all over and you go again.</li><li>If not: Go Fish! Take one from the pond.</li><li>Collect all four of an animal to make a set. Most sets wins.</li></ol></div>' : ''}`;
   if (v.phase === 'over') h = `<h2 class="win">${v.scores[0].books === v.scores[1]?.books ? "It's a tie!" : `${esc(v.scores[0].name)} wins!`}</h2>${seats}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;

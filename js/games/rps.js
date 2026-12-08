@@ -1,6 +1,8 @@
 // Rock Paper Showdown: everyone throws at once. You score for every player your throw beats, and a throw that beats
 // nobody scores nothing, so the trick is guessing what the whole room is about to do. The last round pays double.
 import { esc } from '../ui.js';
+import { winnerLine, topNames } from './say.js';
+export const REV = '2026-12-07-tie';   // the phone's end screen reads winLine / tied
 
 export const meta = {
   id: 'rps',
@@ -67,7 +69,7 @@ export function narration(s) {
 export function cue(s) {
   if (s.phase === 'throw') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Rock Paper Showdown', sub: 'Everyone throws at once' } : last(s) ? { sound: 'sting-kids', wait: 1100, title: 'Last Throw', sub: 'Double points' } : { sound: 'join', wait: 300 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) { return v.phase === 'throw' && !v.pick && rnd() < 0.6 ? { type: 'throw', t: Object.keys(THROWS)[Math.floor(rnd() * 3)] } : null; }
@@ -89,7 +91,7 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, n: s.n, max: s.max, double: last(s), score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'throw') v.pick = s.picks[pid] || null;
   if (s.phase === 'result') { v.settled = !!s.settled; v.pick = s.result.picks[pid] || null; if (s.settled) { v.got = s.result.got[pid]; v.beat = v.pick ? s.result.count[THROWS[v.pick][2]] : 0; v.lostTo = v.pick ? s.result.count[Object.keys(THROWS).find(t => THROWS[t][2] === v.pick)] : 0; } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; v.winLine = winnerLine(r); v.tied = topNames(r).length > 1; }
   return v;
 }
 
@@ -125,12 +127,13 @@ export function renderTV(v, el) {
       <p class="rppay" style="animation-delay:${2100 - el0}ms">${c.names.length ? (c.each ? `beats ${v.count[c.beats]} ${THROWS[c.beats][1].toLowerCase()} · <b>+${c.each}</b> each` : `no ${THROWS[c.beats][1].toLowerCase()} to beat`) : ''}</p></div>`).join('')}</div>
       ${v.none.length ? `<p class="shearly">No throw: ${v.none.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.n < v.max ? 'Next throw' : 'Finish'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  // The shared end screen draws the podium (its own sat hidden underneath; review 7 Dec).
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel rp">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'throw') {
     el.innerHTML = v.pick ? `<div class="rpmine">${ART[v.pick]}</div><h2>${THROWS[v.pick][1]}!</h2><p class="say">Locked in. Watch the TV.</p>` : `<p class="muted">Throw ${v.n} of ${v.max}${v.double ? ' · double points' : ''}</p><h2>Pick your throw</h2><div class="rpbtns">${Object.keys(THROWS).map(t => `<button class="btn" data-t="${t}"><i>${ART[t]}</i>${THROWS[t][1]}</button>`).join('')}</div><p class="muted">You score for every player you beat.</p>`;
     el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => send({ type: 'throw', t: b.dataset.t })));

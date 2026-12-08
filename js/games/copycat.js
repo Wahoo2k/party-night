@@ -1,6 +1,7 @@
 // Copy Cat: the TV lights up a pattern of pictures and sounds. Everyone copies it on their phone.
 // Each round the pattern gets one longer. Three hearts each. No reading needed.
 import { esc } from '../ui.js';
+import { winnerLine, topNames } from './say.js';
 
 export const meta = {
   id: 'copycat',
@@ -72,14 +73,14 @@ export function narration(s) {
   if (s.phase === 'show') return s.r === 1 ? 'Welcome to Copy Cat! Watch the TV and listen. Then copy the pattern on your phone!' : rot(['Watch carefully!', 'One longer. Watch!', 'Here it comes again, plus one.', 'Eyes on the TV!', 'It keeps growing. Watch closely.'], s.r);
   if (s.phase === 'input') return rot(['Your turn! Copy the pattern.', 'Now you. Copy it!', 'Go! Tap it back.', 'Your turn.'], s.r);
   if (s.phase === 'result') { const n = Object.keys(s.failed || {}).length; return !n ? rot(['Everybody got it!', 'A clean round. Nobody slipped!', 'All correct!'], s.r) : n >= s.players.length ? rot(['Oh no. Nobody got that one!', 'That one fooled everybody.'], s.r) : rot(['Not everyone made it.', 'A few slips that time.', 'Somebody lost a heart.'], s.r); }
-  if (s.phase === 'over') return `That is the game! ${ranking(s)[0].name} has the best memory! ${ranking(s)[0].score} in a row!`;
+  if (s.phase === 'over') return topNames(ranking(s)).length > 1 ? "That is the game! It's a tie!" : `That is the game! ${ranking(s)[0].name} has the best memory! ${ranking(s)[0].score} in a row!`;
   return '';
 }
 export function cue(s) {
   if (s.phase === 'show') return { sound: 'join', wait: 500, title: s.r === 1 ? 'Copy Cat' : `Round ${s.r}`, sub: '👀 Watch!' };
   if (s.phase === 'input') return { sound: 'vote', wait: 200 };
   if (s.phase === 'result') return { sound: Object.keys(s.failed).length ? 'lose' : 'win', wait: 300, fx: Object.keys(s.failed).length ? null : 'confetti', flash: Object.keys(s.failed).length ? 'buzz' : 'gold' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -112,7 +113,7 @@ export function renderTV(v, el) {
   if (v.phase === 'show') h += `<h2>👀 Watch and listen!</h2>${pads()}`;
   if (v.phase === 'input') h += `<h2>👉 Copy it on your phone!</h2>${pads()}<p class="center"><span class="clock">${v.left}</span></p>`;
   if (v.phase === 'result') h += `<h2>The pattern was</h2><div class="ccseq">${v.pattern.map(k => `<span style="--c:${PADS[k].c}">${PADS[k].e}</span>`).join('')}</div>`;
-  if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(winnerLine(v.scores))}</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel">${h}${v.phase !== 'over' ? who : ''}</div></div>`;
   if (v.phase === 'show' && v.fresh !== false) {
     // Light up each pad in turn and play its note.

@@ -237,6 +237,13 @@ const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const round = s => s.rounds[s.n];
 export const REV = '2026-12-05-meter';
+// "Most likely to…" titles go to the shared ceremony (js/tv.js endAwards; review 7 Dec: they were drawn on the game's own
+// end screen, which the ceremony covers, and read "Most likely more likely to…"). The most-earned title first, one per player.
+export function endAwards(s) {
+  return Object.entries(s.titles || {}).map(([pid, t]) => [pid, t]).filter(([, t]) => t?.length).sort((a, b) => b[1].length - a[1].length)
+    .map(([pid, t]) => { const what = String(t[t.length - 1]).replace(/^(most|more) likely\s+/i, ''); return ['🗳️ Most likely ' + what, s.players.find(p => p.pid === pid)?.name, t.length > 1 ? `the room said so ${t.length} times` : 'the room has spoken']; })
+    .filter(a => a[1]);
+}
 // Your friend this round: someone else, a different one each round (everyone is read by exactly one player).
 export function friendOf(s, pid) {
   const L = s.players.length, i = s.players.findIndex(p => p.pid === pid);

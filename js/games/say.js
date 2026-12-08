@@ -67,3 +67,22 @@ export function nth(pool, i) {
 export const toName = (name, t) => `${name}, ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
 // For tests: forget every deck.
 export const resetLines = () => { for (const k of Object.keys(bags)) delete bags[k]; for (const k of Object.keys(lastSaid)) delete lastSaid[k]; };
+
+// Who won, for a game's end screen, cue and narration (review 7 Dec: six games crowned whoever was listed first in a
+// tie). list is best first; val reads the number that decides it (points by default).
+export function topNames(list, val = p => p.score) {
+  if (!list?.length) return [];
+  const best = val(list[0]);
+  return list.filter(p => val(p) === best).map(p => p.name);
+}
+const WAYS = ['', '', 'two', 'three', 'four', 'five', 'six'];
+// "Ana wins!" (or the game's own wording, one(name)), "Ana and Ben tie!", "A three-way tie!", "A dead heat!".
+export function winnerLine(list, val, one = n => `${n} wins!`) {
+  const top = topNames(list, val);
+  if (!top.length) return '';
+  if (top.length === 1) return one(top[0]);
+  if (top.length === list.length && list.length > 2) return 'A dead heat!';
+  return top.length === 2 ? `${top[0]} and ${top[1]} tie!` : `A ${WAYS[top.length] || top.length}-way tie!`;
+}
+// Said aloud: a tie is "It's a tie!" (recorded); otherwise the game's own winner line.
+export const winnerSay = (list, val, win = '') => (topNames(list, val).length > 1 ? "It's a tie!" : win);

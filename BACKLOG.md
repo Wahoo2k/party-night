@@ -3040,3 +3040,60 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - **Known flag:** the play-through flags overlaps on the end screens. They come from the game screen hidden under the
   ceremony and appear in older runs of this game and of Crowd Says too.
 - **Not checked:** a real TV, real phones, sound by ear, and perf on the slow onn box.
+## 7 Dec 2026, night · Shared fixes from the 7 Dec review (TV shell, phone shell, sounds, how-to facts)
+- **Scores and ties:**
+  - Held chips keep their old order until the points land.
+  - A chip that comes on screen late is held too.
+  - Points also wait for a view's `busyUntil` and a title card.
+  - Phones no longer get the result before the TV lands it (the release timer fired at the wait, not the hold's end).
+  - Night points, podium steps, the last-place cap and hats go by rank: equal scores share the place and points.
+  - A one-player game, or one where nobody scored, crowns nobody.
+  - The ceremony and awards read real final scores.
+  - Comeback award only for a real comeback: 4+ players, 3+ rounds, top finish.
+- **Tie lines:**
+  - `winnerLine`/`winnerSay` in say.js ("A and B tie!"; the narrator's "It's a tie!" has a clip).
+  - Used in Fill in the Funny, Act Natural, Sketch Telephone, Copy Cat, Rock Paper Showdown, Memory Match, A to Boom,
+    Tall Tales and Blackjack.
+  - The hidden podiums under the shared ending are gone from the last four.
+- **Ceremony hooks:**
+  - A game can add its own awards (`endAwards`): Show of Hands' "Most likely…" titles.
+  - A game can add a full-screen moment before the podium (`endBeat`): Sketch Telephone's most-loved drawing.
+- **Result in beats:** shared `resultBeat()` (js/ui.js): character large, then the line, then big points, then the
+  chip. Used in A to Boom's round end and Memory Match's round result.
+- **Answer cards in big rooms:**
+  - Past six they come up to six at a time. A 20-player Fact or Fib went from about 33 s of cards to about 14 s.
+  - The narrator waits for the cards by default (`afterCards: false` to speak over them).
+- **TV:**
+  - The corner QR no longer covers the first chip at 10+ players (stage fit used the wrong vertical offset).
+  - "Hide an answer" shows only once someone has typed.
+  - End-vote box art keeps its 4:3 shape.
+  - Coloured emoji circles no longer draw as white symbols (fonts.css).
+  - Turn banner reads `data-turn` (Go Fish).
+  - More avatar moments: Tall Tales, Hearts, Go Fish, Word Grid, Freeze Dance, Hunt, Copy Cat, Memory Match, Show of
+    Hands.
+  - The remote's focus never lands on a ghost "End/Stop the round".
+- **Phones:**
+  - Lobby: survey under the team picker, tighter, and the sticky Start steps aside while typing.
+  - Team name: Rename beside the box at 44 px.
+  - Cheer buttons 44 px. A game can turn the cheer pad off (`_nocheer`): Memory Match while memorising.
+  - "1 pt".
+  - Optional buttons don't make "Your move". No second "Watch the TV" heading under the bar.
+  - Phones get the time left in Word Grid and Rock Paper Showdown.
+  - No "Time's up" or clock after a BINGO.
+  - The comeback box opens only on a calm screen (a reveal, scores, round end), never over a secret card or a bomb
+    turn.
+  - Tight phones: the BINGO! bar keeps its width; long answer lists wrap to two lines instead of "…"; Bingo's letter
+    row stays on its card; after a game the vote no longer hides your drawing or Save buttons.
+- **Bots and sound:**
+  - A bot's failed coin flip no longer restarts its wait, and bots act before the clock runs out.
+  - Made sounds (ding and others) vary in pitch, and event sounds rotate like cue sounds.
+- **How-to facts:**
+  - Player counts and lengths fixed for nine games.
+  - New `test/guidefacts.test.js`: "Best with" must sit inside each game's own player range.
+- **Changes how Crowd Says, Light It Up and Trivia Board behave** (shared code only, none of their files touched):
+  - Held chips.
+  - Narration waiting for answer cards.
+  - Cards paged past six.
+  - Ties by rank.
+  - Comeback box timing at their finals.
+  - Bots beating the clock.

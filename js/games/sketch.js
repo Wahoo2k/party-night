@@ -4,6 +4,7 @@ import { askSpelling } from '../tidy.js';
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { botArt } from './bot-art.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'sketch',
@@ -219,7 +220,7 @@ export function cue(s) {
   if (s.phase === 'draw') return { sound: 'vote', wait: 500, title: 'Draw it!', sub: s.step === 1 ? 'No letters, no numbers' : '' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 500, title: 'What is it?', sub: 'Describe the drawing' };
   if (s.phase === 'reveal') return s.show.k === 0 && s.show.c === 0 ? { sound: 'drumroll', wait: 1800, title: 'The Big Reveal', tone: 'night' } : null;
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Most Loved', sub: scores(s)[0].name, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Most Loved', sub: winnerLine(scores(s), p => p.hearts, n => n), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -314,6 +315,11 @@ export function phoneView(s, pid) {
 
 // ---------- drawing ----------
 // animate = true redraws the picture stroke by stroke, in the order it was drawn (about 4 seconds at most).
+// The most-loved drawing gets its own moment before the podium (js/tv.js endBeat; review 7 Dec: the ceremony covered it).
+export function endBeat(v) {
+  if (v.phase !== 'over' || !v.best) return null;
+  return { title: 'Most loved drawing', ms: 6500, html: `<div class="skbest endbest">${svgFor(v.best.strokes)}<div>${v.best.from ? `<p class="say">“${esc(v.best.from)}”</p>` : ''}<p class="ebby"><i class="lchip" data-face="${esc(v.best.name)}"></i> by <b>${esc(v.best.name)}</b></p><p class="ebhearts">❤️ ${v.best.hearts}</p></div></div>` };
+}
 export function svgFor(strokes, cls = '', animate = false) {
   const list = strokes || [];
   // Replays redraw line by line like the player drew them (Tom, 30 Nov): longer lines take longer; about 7 s in all.
@@ -353,7 +359,7 @@ export function renderTV(v, el) {
     h = `<p class="cat">Chain ${v.c + 1} of ${v.chains} · started by ${esc(v.owner)}</p><div class="chainrow">${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 ? 'newest' : ''} ${e.kind}">${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · ❤️ ${e.hearts}` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last ? 'now' : ''}">${v.last ? `❤️ Vote now! Tap the hearts on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has voted</small>'}` : '❤️ Tap the hearts on your phone for your favorites. Most hearts wins.'}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ ${esc(v.owner)} taps <b>Next</b> on their phone when everyone's done laughing</p>`;
   }
   if (v.phase === 'over') {
-    h = `<h2 class="win">${v.scores[0].hearts ? `🏆 ${esc(v.scores[0].name)} wins with ❤️ ${v.scores[0].hearts}!` : 'Nobody voted, so nobody wins. What a masterpiece of chaos!'}</h2><p class="muted center">The winner is whoever got the most hearts from the other players.</p>${v.best ? `<div class="skbest">${svgFor(v.best.strokes)}<div><p class="cat">Most loved drawing</p><p class="say">${v.best.from ? `“${esc(v.best.from)}”` : ''}</p><p>by <b>${esc(v.best.name)}</b> · ❤️ ${v.best.hearts}</p></div></div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+    h = `<h2 class="win">${v.scores[0].hearts ? `🏆 ${esc(winnerLine(v.scores, p => p.hearts, n => `${n} wins with ❤️ ${v.scores[0].hearts}!`))}` : 'Nobody voted, so nobody wins. What a masterpiece of chaos!'}</h2><p class="muted center">The winner is whoever got the most hearts from the other players.</p>${v.best ? `<div class="skbest">${svgFor(v.best.strokes)}<div><p class="cat">Most loved drawing</p><p class="say">${v.best.from ? `“${esc(v.best.from)}”` : ''}</p><p>by <b>${esc(v.best.name)}</b> · ❤️ ${v.best.hearts}</p></div></div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   }
   const side = v.scores ? `<div class="scores"><h3>Hearts</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>❤️ ${p.hearts}</b></div>`).join('')}</div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''} ${side ? '' : 'solo'}"><div class="panel">${h}</div>${side}</div>`;

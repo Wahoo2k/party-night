@@ -5,7 +5,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
 import { matchCase, askSpelling } from '../tidy.js';
-import { line, deal } from './say.js';
+import { line, deal, winnerLine } from './say.js';
 
 export const meta = {
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Score for finding the truth, and for every player your lie fools.'],
@@ -313,7 +313,7 @@ export function renderTV(v, el) {
       if (cur.pts && cur.fooled.length) at(stamp + 900, () => m.play('points'));
     }).catch(() => {});
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><p class="say">The master of lies, with ${pts(v.scores[0]?.score || 0)} points.</p><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${pts(p.score)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><p class="say">The master of lies, with ${pts(v.scores[0]?.score || 0)} points.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 

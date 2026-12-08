@@ -2,8 +2,9 @@
 // for a few seconds, then every phone gets the same cards face down and everyone hunts for pairs on their own phone at
 // the same time. The TV shows the race. Two rounds; a pair is a point, clearing the board first is two more.
 // All pictures, so kids who can't read yet can play.
-import { esc } from '../ui.js';
+import { esc, resultBeat } from '../ui.js';
 import { pic } from '../art.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'memory',
@@ -84,7 +85,7 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'look') return { sound: 'join', wait: 600, title: s.r === 0 ? 'Memory Match' : 'Round 2', sub: 'Look closely!' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'All matched!', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'All matched!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) {
@@ -112,6 +113,7 @@ export function phoneView(s, pid) {
   const me = s.b[pid];
   const v = { phase: s.phase, r: s.r + 1, cols: s.cols, mine: s.scores[pid], pairs: pairsOf(s, pid), of: s.cards.length / 2, done: cleared(s, pid), peeking: !!me.peekUntil };
   if (s.phase === 'play') v.cards = s.cards.map((p, i) => { const got = me.got.includes(i), up = got || me.open.includes(i); return { i, got, up, pic: up ? p : null }; });
+  if (s.phase === 'look') v._nocheer = 1;   // memorising: a calm screen, no cheer pad pulling eyes off the TV
   if (String(pid).startsWith('bot-')) v._seen = me.seen;
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
   return v;
@@ -123,10 +125,15 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Pairs</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   const race = () => `<div class="mmrace">${v.race.map(p => `<div class="mmrow ${p.done ? 'done' : ''}"><i class="mmface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><span class="mmbar"><span style="width:${(200 * p.pairs) / v.n}%"></span></span><em>${p.first ? '🏆' : p.done ? '✓' : `${p.pairs}/${v.n / 2}`}</em></div>`).join('')}</div>`;
   let h;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else if (v.phase === 'look') h = `<p class="cat">Round ${v.r} of ${v.rounds}</p><h2>Look closely! <span class="clock small">${v.left}</span></h2>${grid(v)}`;
   else if (v.phase === 'play') h = `<p class="cat">Round ${v.r} of ${v.rounds} · find the pairs on your phone</p><h2>Go! <span class="clock small ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></h2>${race()}<button class="btn ghost" data-host="next">Stop the round</button>`;
-  else h = `<p class="cat">Round ${v.r} of ${v.rounds}</p>${race()}${grid(v)}<button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`;
+  else {
+    // The round's result in beats (js/ui.js resultBeat): who cleared first (or found the most) large, then the line.
+    const first = v.race.find(p => p.first), most = Math.max(0, ...v.race.map(p => p.pairs)), tops = most ? v.race.filter(p => p.pairs === most).map(p => p.name) : [];
+    const rb = first ? resultBeat({ kick: `Round ${v.r} of ${v.rounds}`, who: first.name, line: 'Found them all first!' }) : tops.length ? resultBeat({ kick: `Round ${v.r} of ${v.rounds} · time's up`, who: tops, line: tops.length > 1 ? 'Most pairs, together!' : 'Most pairs!' }) : `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
+    h = `${rb}${race()}<button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`;
+  }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {

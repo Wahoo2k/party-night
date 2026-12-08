@@ -2,7 +2,7 @@
 // in the room: hands up, point at someone, hold up fingers. The faker has to guess and blend in. Then vote.
 import { revealCard } from '../reveal.js';
 import { esc } from '../ui.js';
-import { line } from './say.js';
+import { line, winnerLine, winnerSay } from './say.js';
 
 export const meta = { id: 'faker', name: 'Act Natural', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Hands up, point, hold up fingers. Spot the faker!' };
 
@@ -117,7 +117,7 @@ export function narration(s) {
   if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who looked unsure?`;
   if (s.phase === 'vote') return 'Vote for the faker.';
   if (s.phase === 'result') return s.result.caught ? `Caught! ${nameOf(s, s.faker)} was faking it.` : s.result.last ? `The faker got away with it all round. It was ${nameOf(s, s.faker)}!` : 'The faker is still hiding. One more try.';
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins!`);
   return '';
 }
 export function cue(s) {
@@ -127,7 +127,7 @@ export function cue(s) {
   if (s.phase === 'talk') return { sound: 'vote', wait: 500 };
   if (s.phase === 'vote') return { sound: 'vote', wait: 400, title: 'Vote!', sub: 'Who is faking?' };
   if (s.phase === 'result') return s.result.caught ? { sound: 'win', wait: 900, fx: 'confetti', flash: 'gold' } : { sound: 'lose', wait: 900, react: 'gasp' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) { return v.phase === 'vote' && !v.voted ? { type: 'vote', pick: v.others[Math.floor(rnd() * v.others.length)].pid } : null; }
@@ -161,7 +161,7 @@ export function renderTV(v, el) {
   if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the faker on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'result' && (v.result.caught || v.result.last)) h += `<div class="ipside">${revealCard(v.faker, v.result.caught ? 'Caught' : 'Got away', v.result.caught, undefined, 'was faking it')}</div>`;
   if (v.phase === 'result') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${v.result.caught ? `Caught! It was ${esc(v.faker)}` : v.result.last ? `Got away! It was ${esc(v.faker)}` : 'The faker is still hiding…'}</h2><div class="tally">${v.result.counts.map(c => `<div><i class="lchip" data-face="${esc(c.name)}"></i><b>${c.n}</b> ${esc(c.name)}</div>`).join('') || '<div>No votes</div>'}</div>${v.result.right.length && v.result.last ? `<p class="say">Spotted by: <b class="win">${v.result.right.map(esc).join(', ')}</b></p>` : ''}<button class="btn" data-host="next">Next</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {

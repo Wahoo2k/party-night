@@ -6,7 +6,8 @@
 // takes the round. Points for every answer (later letters are worth more) and a bonus for surviving.
 // Typed on phones, so remote players can play. The look is a late-night game show: dark stage, one spotlight, a
 // lit fuse, a clock that ticks faster.
-import { esc } from '../ui.js';
+import { esc, resultBeat } from '../ui.js';
+import { winnerLine } from './say.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord, knownWords } from './potato-bots.js';
@@ -302,7 +303,7 @@ export function cue(s) {
   if (s.phase === 'ready') return { sound: 'rise', wait: 400, title: cat(s), sub: `Round ${s.r + 1} of ${s.cats.length} · A to Z` };
   if (s.phase === 'boom') return { sound: 'boom', wait: 100, flash: 'boom', react: 'gasp' };
   if (s.phase === 'roundEnd') return { sound: 'fanfare', wait: 600 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 const letterLine = L => `Letter ${L}.`;
@@ -385,8 +386,9 @@ export function renderTV(v, el) {
   if (v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${worth(v.li, v.deadline - Date.now())}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
   if (v.phase === 'check' && v.check) h = `<p class="pkick">${esc(v.cat)}</p><div class="pcheck"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b><h2>Does it fit?</h2><p class="say">Everyone else: vote on your phone. <span class="pcheckn">${v.check.in} of ${v.check.of} in</span></p></div>${ladder}${seats}`;
   if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><div class="kocard"><i class="ipbig" data-face="${esc(v.out.name)}"></i><b>${esc(v.out.name)}</b><span class="kostamp">Out</span></div><h2>${v.out.word ? `“${esc(v.out.word)}” doesn't fit. ` : ''}${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2></div>${ladder}${seats}`;
-  if (v.phase === 'roundEnd') h = `<p class="pkick">${esc(v.cat)}</p><h1 class="win">${v.survivor ? `${esc(v.survivor)} is the last one standing` : 'All the way to Z!'}</h1>${v.survivor ? `<p class="say">+${SURVIVE} for surviving</p>` : ''}${ladder}${words}<button class="btn" data-host="next">Next round</button>`;
-  if (v.phase === 'over') h = `<h1 class="win">${esc(v.scores[0].name)} wins</h1>${ladder}`;
+  // The round's result in beats (js/ui.js resultBeat): the survivor large, the line, then +500 before it lands on the chip.
+  if (v.phase === 'roundEnd') h = `${v.survivor ? resultBeat({ kick: v.cat, who: v.survivor, line: 'Last one standing!', pts: SURVIVE }) : `<p class="pkick">${esc(v.cat)}</p><h1 class="win">All the way to Z!</h1>`}${ladder}${words}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'over') h = `<h1 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} wins`))}</h1>${ladder}`;
   const scores = `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   el.innerHTML = `<div class="stage potatostage ${v.phase}"><div class="panel">${h}</div>${scores}</div>`;
   // Keep the fuse and the clock moving between redraws.
