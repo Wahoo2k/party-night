@@ -3144,3 +3144,83 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     `spin-solve-e2e` and `topspot-e2e`;
   - the TV and phone pictures from those runs.
 - **Not checked:** a real TV, real phones, sounds by ear, and the slow onn box.
+## 7 Dec 2026, night · Free light games: per-game fixes from the 7 Dec review (Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Fact or Fib)
+
+- **Fill in the Funny:**
+  - The final result comes in beats. The answers come up lowest first (writer, voter faces, "+N"), then clear, and
+    the funniest answer (or a tie) fills the screen with a big "+N" before the chips land. Drumroll under the lower
+    answers; win sound, confetti and a gold flash as the winner lands. The host says "The room has spoken." or "It's
+    a tie!".
+  - Round 3 of a long game says "triple points" (it said "double" and "Round two"), with the recorded line "Round
+    three, triple stakes. Get writing!".
+  - Writing screens: ✓/✏️ ticks on the score chips instead of a "Still writing" list and a meter.
+  - A tied matchup gets a TIE! stamp on both cards.
+  - "Stuck? Give me one" gives an answer written for that prompt.
+  - The phone says "Tied for funniest!" to everyone tied at the top.
+  - The final vote with 9 answers shows whole answers without scrolling: one column on tall phones, two columns on
+    short ones.
+  - Bots have 10 answers for each final prompt.
+- **GOAT Toss:**
+  - The result waits for the goats to land, in both modes. The chips, "This turn" and the phones keep the
+    before-toss numbers while the goats fly, and the TV redraws the moment they land (the call used to come 1–2 s
+    late, or show early).
+  - 2-player podium shows the real final score (it showed the score before the winning bank).
+  - "This turn" is the biggest number on screen.
+  - The ready chip sits under the name in the pens.
+  - Phone: no second "Your turn!", the rules line shows only before the first toss, and a smaller toss pad and turn
+    bar on short phones (it scrolled at 375×667).
+- **Show of Hands:**
+  - The reveals come in beats with a big "+N". The Face-off and Most Likely reveals use recorded lines without names
+    ("The room has spoken.", "Dead even. The room can't decide!").
+  - The reveal holds for Next.
+  - ✓ ticks on the chips while voting (the meter is gone).
+  - Most Likely bars in result order.
+  - The chips keep a steady order in big rooms (a 20-player game leaked a score).
+  - The phone reveal says "The room picked…" and drops the duplicate points line.
+  - The blurb fits Hot Take, and the end screen no longer reads "Most likely more likely…".
+- **A to Boom:**
+  - Bigger word lists: 195 categories grown, none under 30 answers (142 were); the median category covers 21 letters
+    (was 13). Every category has words for A to D (18 had no A word, so those rounds opened with a chain of booms).
+  - Bots don't vote in the room check.
+  - One boom sound, not two at once.
+  - The letter ladder stays on one line.
+- **Fact or Fib:**
+  - In order: the answer cards, then the drumroll, then the tiles turn with a FACT!/FIB! stamp while the host says the
+    verdict (the drumroll played under the cards and the host spoke before the tiles turned).
+  - The statement is bigger than the TRUE/FALSE tiles.
+  - After you answer, the phone says "Answer locked", with "you can bet…" when the side bet is open, instead of
+    "Your move".
+  - "Worth N, more if you're quick."
+  - A broken streak gets 💔 on the TV.
+  - A one-player game ends with "N of 10 right · best streak N", on the TV (an end beat) and the phone.
+- **Shared:**
+  - `resultBeat` takes `at` (start beat) and `sub` (markup shown with the line).
+  - A cue can time its confetti (`fxAt`).
+  - A game can ask the TV to redraw now (the `cc-redraw` event).
+  - `tools/phoneshots.mjs` takes `BOTS`.
+  - A player alone gets no place on the phone at the end (every one-player game said "A dead heat! Everyone finished
+    level.").
+  - Crowd Pleaser, Light It Up and Trivia Board: unchanged (the new options are opt-in, and they need 2 or more
+    players, so the one-player change never reaches them).
+- **Checked:**
+  - All 86 unit tests.
+  - e2e for funny, ducks, quick, potato and fib (fib again after the reveal-order change): all passed, no page
+    errors.
+  - Whole games at the smallest and largest counts, to the podium and the next-game vote: Fill in the Funny 3 and 10,
+    GOAT Toss 2 and 10, Show of Hands 3 and 20, A to Boom 3 and 12, Fact or Fib 1 and 20. No errors and no missing
+    clips. The only silent lines are GOAT Toss's winner and dare lines (not recorded yet).
+  - Pictures of the reveals, scores and podiums, including:
+    - Fill in the Funny's final at 3 and 10 (a tie and a single winner); a three-way tie shares the top step.
+    - GOAT Toss's 2-player podium score.
+    - Show of Hands' "Most likely to…" titles on the ceremony.
+    - A to Boom's ladder at 960×540.
+    - Fact or Fib's order measured on the TV: cards about 8 s, drumroll, the stamp 3.6 s later.
+  - Phone pictures at 375×667 for all five games (390×844 for Fill in the Funny): every game step 0 px of scrolling.
+  - Frame rate after: all five at 60 fps. No before numbers for funny, ducks or quick (the server here serves only
+    the new code); potato and fib were 60 before too.
+- **Not checked:**
+  - A real TV or phone.
+  - GOAT Toss's goats-in-the-air moment frame by frame in together mode (seen only in play-through pictures).
+  - Fact or Fib's one-player end beat on screen (the code path, and the phone's line, only).
+  - The play-throughs' real phone can't answer in A to Boom categories that have no bot list, so it always booms
+    there (the test phone only; the TV has the full lists).
