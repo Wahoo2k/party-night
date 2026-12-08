@@ -6068,3 +6068,9 @@ body.phone .panel.tighter .callh+.say{font-size:15px;line-height:1.25;margin:2px
 .peekchip.mwpeek{min-height:160px}.peekchip.mwpeek.on{padding:10px}
 .ceremony.endbeat .wwend{max-width:min(1100px,90vw);text-align:left}.ceremony.endbeat .wwend .wwstory{max-height:calc(62*var(--vh,1vh));overflow:hidden}
 body.endwait #endscreen{visibility:hidden}
+
+/* Crowd Pleaser: the waiting team's call on the answer that stays hidden longest (C119). Each button shows the slot's
+   number and its bar's length, as on the TV. */
+.crbets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crbets .crbetb{min-height:48px;display:flex;align-items:center;gap:10px;padding:8px 12px;text-align:left}
+.crbets .crbetb span{flex:1;height:12px;border-radius:6px;background:linear-gradient(90deg,#2ec4b6 var(--len),#2ec4b633 var(--len))}

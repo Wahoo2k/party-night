@@ -67,4 +67,24 @@ assert.ok(wins[0] > 500 && wins[1] > 500, 'teams win about equally ' + wins);
   G.tick(z, z.deadline + 1); assert.equal(z.phase, 'roundEnd'); assert.ok(G.cue(z).sayAt > 0, 'the result line waits for its beat');
 }
 console.log('fails', fails, 'sun/moon/tie', wins);
+
+// The waiting team's call (C119): only the team not guessing, only hidden answers, the team's most-picked answer,
+// right if still hidden at the end (+10, double in the last round).
+{
+  const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p }));
+  const s = G.setup(ps); const t = Date.now();
+  const q = QUESTIONS[s.qs[s.r]];
+  const sun = ps.filter(p => s.teamOf[p.pid] === 0).map(p => p.pid), moon = ps.filter(p => s.teamOf[p.pid] === 1).map(p => p.pid);
+  G.act(s, sun[0], { type: 'answer', text: q.a[0][0] }, t); for (const p of [...sun.slice(1), ...moon]) G.act(s, p, { type: 'answer', text: 'zzzz' }, t);
+  assert.equal(s.phase, 'play'); assert.equal(s.control, 0);
+  G.act(s, sun[0], { type: 'bet', idx: 3 }, t); assert.equal(s.bets[sun[0]], undefined);      // the guessing team can't call
+  G.act(s, moon[0], { type: 'bet', idx: 0 }, t); assert.equal(s.bets[moon[0]], undefined);    // already on the board
+  const last = q.a.length - 1;
+  G.act(s, moon[0], { type: 'bet', idx: last }, t); G.act(s, moon[1], { type: 'bet', idx: last }, t);
+  assert.ok(G.phoneView(s, moon[0]).canBet && !G.phoneView(s, sun[0]).canBet);
+  const before = [...s.teamScore];
+  G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.phase, 'scramble');
+  G.hostAct(s, 'next', t); assert.equal(s.phase, 'roundEnd');
+  assert.ok(s.betCall.right); assert.equal(s.teamScore[1] - before[1], G.BET_PTS);
+}
 process.exit(fails ? 1 : 0);
