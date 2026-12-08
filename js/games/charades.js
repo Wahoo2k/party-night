@@ -221,7 +221,7 @@ export function tvView(s, now = Date.now()) {
 
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, isActor: acting(s, pid), actor: both(actorNames(s)), partners: acting(s, pid) ? group(s).filter(p => p !== pid).map(p => nameOf(s, p)) : [], score: s.scores[pid], passes: Math.max(0, PASSES - s.log.filter(l => !l.by).length) };
+  const v = { phase: s.phase, isActor: acting(s, pid), actor: both(actorNames(s)), pair: group(s).length > 1, partners: acting(s, pid) ? group(s).filter(p => p !== pid).map(p => nameOf(s, p)) : [], score: s.scores[pid], passes: Math.max(0, PASSES - s.log.filter(l => !l.by).length) };
   if (s.phase === 'turn' && v.isActor && s.card !== null) {
     v.card = CARDS[s.card]; v.cardId = s.card;
     v.others = s.players.filter(p => !acting(s, p.pid)).map(p => ({ pid: p.pid, name: p.name }));
@@ -253,9 +253,9 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
-  if (v.phase === 'ready') h += v.isActor ? `<h2>You're acting${v.partners.length ? ` with ${esc(v.partners.join(' & '))}` : ''}!</h2><p class="say">Act out each picture${v.partners.length ? ' together' : ''}. No talking! When someone gets it, tap their name.</p><button class="btn" data-start>Start (50 seconds)</button>` : `<h2>${esc(v.actor)} is up</h2><p class="say">Watch and shout your guesses!</p>`;
+  if (v.phase === 'ready') h += v.isActor ? `<h2>You're acting${v.partners.length ? ` with ${esc(v.partners.join(' & '))}` : ''}!</h2><p class="say">Act out each picture${v.partners.length ? ' together' : ''}. No talking! When someone gets it, tap their name.</p><button class="btn" data-start>Start (50 seconds)</button>` : `<h2>${esc(v.actor)} ${v.pair ? 'are' : 'is'} up</h2><p class="say">Watch and shout your guesses!</p>`;
   else if (v.phase === 'turn' && v.card) h += `<div class="chbig"><span>${v.card[0]}</span><b>${esc(v.card[1])}</b></div><p class="muted">Who guessed it?</p><div class="chwho">${v.others.map(o => `<button class="btn" data-by="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" data-skip ${v.passes ? '' : 'disabled'}>${v.passes ? `Pass (${v.passes} left)` : 'No passes left'}</button>`;
-  else if (v.phase === 'turn') h += `<h2>Guess out loud!</h2><p class="say">${esc(v.actor)} is acting. No peeking at their phone!</p>${typeHtml(v)}`;
+  else if (v.phase === 'turn') h += `<h2>Guess out loud!</h2><p class="say">${esc(v.actor)} ${v.pair ? 'are' : 'is'} acting. No peeking at their ${v.pair ? 'phones' : 'phone'}!</p>${typeHtml(v)}`;
   else if (v.phase === 'turnEnd') h += '<h2>Time!</h2><p class="say">Check the TV.</p>';
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
