@@ -1,6 +1,6 @@
 // Face Down, everyone at once (5 Dec, Tom chose it: the turn-by-turn card game dragged, three people watched one).
-// Each round the TV names a rank. Every player at the same time puts 1 to 3 cards face down and says they are all that
-// rank (jokers are wild). Then everyone calls one player a liar, or trusts them all. The called players turn their cards
+// Each round the TV names a rank. Every player at the same time puts 1 to 4 cards face down and says they are all that
+// rank (one joker in the deck, wild; our own numbers, C045). Then everyone calls one player a liar, or trusts them all. The called players turn their cards
 // over one at a time: a caught liar takes their cards back plus a card for each caller (two at most); a wrong call
 // costs the caller a card. Points for every card you get rid of and every liar you catch; empty your hand to end the game with a bonus.
 import { esc } from '../ui.js';
@@ -12,21 +12,21 @@ export const meta = {
   name: 'Face Down',
   min: 3,
   max: 8,
-  blurb: 'Everyone plays at once: put cards down face down, claim anything, call out the liars. Jokers are wild.',
+  blurb: 'Everyone plays at once: put cards down face down, claim anything, call out the liars. One joker, and it is wild.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
-export const REV = '2026-12-08-one';   // phones get the rank's one-card word ("1 Ace")
+export const REV = '2026-12-08-four';   // up to 4 cards, one joker (C045)
 export const WORDS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings'];
 export const ONE = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
 export const TIMES = { play: 20000, call: 12000, step: 2800, tail: 2600, after: 5000 };
-export const HAND = 7, MAX_PLAY = 3, ROUNDS = 8, SHORT = 6;
+export const HAND = 7, MAX_PLAY = 4, ROUNDS = 8, SHORT = 6;
 export const CARD_PTS = 100, CATCH_PTS = 200, OUT_PTS = 500;
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const ps = players.map(p => ({ pid: p.pid, name: p.name }));
-  // Two jokers: a joker always counts as the rank called, so playing one is never a lie.
-  const deck = shuffle([...makeStd(rnd), { id: 900, s: 9, r: 99, joker: true }, { id: 901, s: 9, r: 99, joker: true }], rnd);
+  // One joker (C045): it always counts as the rank called, so playing it is never a lie.
+  const deck = shuffle([...makeStd(rnd), { id: 900, s: 9, r: 99, joker: true }], rnd);
   const each = Math.min(HAND, Math.floor((deck.length - 8) / ps.length));   // leave a few in the stock for penalty cards
   const hands = Object.fromEntries(ps.map(p => [p.pid, deck.splice(0, each)]));
   const s = {
@@ -238,7 +238,7 @@ export function renderTV(v, el) {
   };
   const rankCard = `<div class="ldrank"><small>Round ${v.n} of ${v.of}</small><b>${esc(v.rank)}</b></div>`;
   let mid = '', foot = '';
-  if (v.phase === 'play') { mid = `${rankCard}<p class="ldsay">Everyone at once: put down 1 to 3 cards and say they're all <b>${esc(v.rank)}</b>. Jokers are wild. <span class="clock">${v.left}</span></p>`; foot = '<button class="btn ghost" data-host="next">Time\'s up</button>'; }
+  if (v.phase === 'play') { mid = `${rankCard}<p class="ldsay">Everyone at once: put down 1 to ${MAX_PLAY} cards and say they're all <b>${esc(v.rank)}</b>. The joker is wild. <span class="clock">${v.left}</span></p>`; foot = '<button class="btn ghost" data-host="next">Time\'s up</button>'; }
   if (v.phase === 'call') { mid = `${rankCard}<p class="ldsay"><b class="lose">Who's lying?</b> Call one player on your phone, or trust them all. <span class="clock">${v.left}</span></p><p class="muted">Catch a liar: +${CATCH_PTS}. Call an honest player: you take a card.</p>`; foot = '<button class="btn ghost" data-host="next">Reveal now</button>'; }
   if (v.phase === 'reveal') {
     lmoments(v);
@@ -246,7 +246,7 @@ export function renderTV(v, el) {
     foot = `<button class="btn" data-host="next">${v.last ? 'Finish' : 'Next round'}</button>`;
   }
   if (v.phase === 'over') mid = `<h2 class="win">${esc(v.winner)}</h2>${v.outWin.length ? `<p class="ldsay">${v.outWin.map(esc).join(' & ')} emptied their hand.</p>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  const how = v.phase === 'play' && v.n === 1 ? '<div class="how ldhow"><h3>How to play</h3><ol><li>Everyone plays at once: 1 to 3 cards face down, claimed as the rank on the TV.</li><li>Don\'t have it? Bluff. Jokers are wild.</li><li>Then call one player a liar, or trust them all.</li><li>Caught liars take their cards back plus one per caller (two at most). A wrong call costs you a card.</li><li>Points for every card you get rid of and every liar you catch. Empty your hand for a bonus.</li></ol></div>' : '';
+  const how = v.phase === 'play' && v.n === 1 ? '<div class="how ldhow"><h3>How to play</h3><ol><li>Everyone plays at once: 1 to 4 cards face down, claimed as the rank on the TV.</li><li>Don\'t have it? Bluff. The one joker is wild.</li><li>Then call one player a liar, or trust them all.</li><li>Caught liars take their cards back plus one per caller (two at most). A wrong call costs you a card.</li><li>Points for every card you get rid of and every liar you catch. Empty your hand for a bonus.</li></ol></div>' : '';
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ldwrap"><div class="ldmid">${mid}</div>${how}<div class="ldseats">${v.seats.map(seat).join('')}</div><div class="row center">${foot}</div></div>${scores}</div>`;
 }
@@ -262,7 +262,7 @@ export function renderPhone(v, el, send) {
   const top = `<p class="muted">Round ${v.n} of ${v.of} · ${v.hand.length} card${v.hand.length === 1 ? '' : 's'} · ${v.score.toLocaleString()} pts</p>`;
   let h = top;
   // One line for every hand (8 Dec: "You have none. Time to bluff!" told anyone glancing at the phone who was bluffing).
-  if (v.phase === 'play' && !v.played) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1 to ${MAX_PLAY} cards. Real ones and jokers glow. None glowing? Bluff!</p>${hand(true)}<button class="btn bcgo" id="go" disabled>Tap cards to choose</button>`;
+  if (v.phase === 'play' && !v.played) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1 to ${MAX_PLAY} cards. Real ones and the joker glow. None glowing? Bluff!</p>${hand(true)}<button class="btn bcgo" id="go" disabled>Tap cards to choose</button>`;
   else if (v.phase === 'play') h += `<h2>${v.played} down as ${esc(rw(v, v.played))} 🔒</h2><p class="say">Keep a straight face.</p>${hand(false)}`;
   else if (v.phase === 'call' && v.called === null) h += `<h2>Who's lying?</h2><p class="muted">You said ${v.mine} ${esc(rw(v, v.mine))}.</p><div class="opts bcopts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}"><span class="bcsir">🚨 </span>${esc(o.name)} says <b>${o.n} ${esc(rw(v, o.n))}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone</button></div>${hand(false)}`;
   else if (v.phase === 'call') h += `<h2>${v.calledName ? `You called ${esc(v.calledName)}` : 'You trust everyone'}</h2><p class="say">Watch the TV.</p>${hand(false)}`;

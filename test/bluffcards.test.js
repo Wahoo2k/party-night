@@ -9,7 +9,7 @@ for (let g = 0; g < 600; g++) {
   while (s.phase !== 'over' && guard++ < 5000) {
     for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
     if (s.phase === 'reveal' && seen !== s.n) { seen = s.n; rounds++; caught += s.result.steps.filter(x => x.lied).length; wrong += s.result.steps.filter(x => !x.lied).length; outs += s.result.out.length; }
-    assert.equal(total(s), 54);
+    assert.equal(total(s), 53);   // 52 and one joker (C045)
     JSON.stringify(G.tvView(s, t));
     t += 1500; G.tick(s, t);
   }
@@ -22,7 +22,7 @@ const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
   const s = G.setup(ps), t = Date.now();
   const card = s.hands.a[0];
   G.act(s, 'a', { type: 'play', ids: [card.id] }, t); assert.equal(s.phase, 'play');
-  G.act(s, 'b', { type: 'play', ids: [s.hands.b[0].id, s.hands.b[1].id, s.hands.b[2].id, s.hands.b[3].id] }, t); assert.equal(s.table.b.length, 3);   // at most 3
+  G.act(s, 'b', { type: 'play', ids: [s.hands.b[0].id, s.hands.b[1].id, s.hands.b[2].id, s.hands.b[3].id, s.hands.b[4].id] }, t); assert.equal(s.table.b.length, 4);   // at most 4 (C045)
   G.act(s, 'c', { type: 'play', ids: [s.hands.c[0].id] }, t); assert.equal(s.phase, 'call');
   for (const p of ['b', 'c']) assert.ok(!JSON.stringify(G.phoneView(s, p)).includes(`"id":${card.id},`));
   assert.ok(!JSON.stringify(G.tvView(s, t)).includes('"r":'));
