@@ -148,6 +148,8 @@ const boards = s => ({
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, act: s.act + 1, actName: ACTS[s.act], pub: s.pub, ...boards(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), cast: s.players.map(p => ({ name: p.name, char: CHARACTERS[s.char[p.pid]] })), n: Object.keys(s.votes).length, total: s.players.length };
   if (s.phase === 'reveal' || s.phase === 'over') v.truth = { thief: nameOf(s, s.thief), char: CHARACTERS[s.char[s.thief]], room: ROOMS[s.room], item: ITEMS[s.item], caught: s.caught, votes: s.players.map(p => ({ name: p.name, n: s.count[p.pid] || 0, pts: s.points[p.pid] })) };
+  // The shared end screen's podium reads these (review 8 Dec: with no scores listed the game ended with no podium, rule 27).
+  if (s.phase === 'over') v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.points[p.pid] || 0 })).sort((a, b) => b.score - a.score);
   return v;
 }
 export function phoneView(s, pid) {
@@ -169,7 +171,10 @@ export function renderTV(v, el) {
   if (v.phase === 'roles') h = `<h2>💎 The Moon Diamond is missing!</h2><p class="say">During dinner the lights went out. When they came back on, the diamond was gone. One of you is the thief. Check your phone to meet your character.</p>${cast}<button class="btn" data-host="next">Begin Act 1</button><div class="how"><h3>How to play</h3><ol><li>Everyone plays a character. One of you is secretly the thief.</li><li>Each act, the TV shows clues for everyone, and your phone shows clues only you know.</li><li>Share what you know. The thief will lie!</li><li>At the end, accuse: who, where, and how. The thief wins if the group gets it wrong.</li></ol></div>`;
   if (v.phase === 'act') h = `<p class="cat">Act ${v.act} of 3</p><h2>${esc(v.actName)}</h2><div class="mmclues">${v.pub.map((c, i) => `<p style="animation-delay:${i * 0.1}s">${esc(c)}</p>`).join('')}</div>${grid(v)}<p class="clock ${v.left <= 20 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${cast}<button class="btn ghost" data-host="next">${v.act < 3 ? 'Next act' : 'Time to accuse'}</button>`;
   if (v.phase === 'accuse') h = `<h2>🔍 Accuse!</h2><p class="say">Who did it, where, and how? Vote on your phone.</p>${grid(v)}<div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><p class="muted center">${v.n} of ${v.total} <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Reveal the truth</button>`;
-  if (v.phase === 'reveal' || v.phase === 'over') h = `<h2 class="${v.truth.caught ? 'win' : 'lose'}">${v.truth.caught ? 'Case closed!' : 'The thief got away!'}</h2><div class="mmtruth"><span>${v.truth.char[1]}</span><p><b>${esc(v.truth.thief)}</b>, ${esc(v.truth.char[0])},<br>in the <b>${esc(v.truth.room)}</b> with the <b>${esc(v.truth.item)}</b>.</p></div><div class="mmvotes">${v.truth.votes.sort((a, b) => b.pts - a.pts).map(x => `<div class="mmv"><i data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><small>${x.n ? `${x.n} vote${x.n === 1 ? '' : 's'} against` : 'nobody accused them'}</small><em>+${x.pts}</em></div>`).join('')}</div>${v.phase === 'reveal' ? '<div class="row"><button class="btn ghost" data-host="next">Finish</button></div>' : ''}`;
+  // In beats (DESIGN rules 1 and 3; review 8 Dec: the answer, every vote and every point came in one frame): the truth,
+  // then the votes against each guest, then the points landing.
+  const bt = n => (v.phase === 'reveal' ? ` data-beat="${n}"` : '');
+  if (v.phase === 'reveal' || v.phase === 'over') h = `<h2 class="${v.truth.caught ? 'win' : 'lose'}">${v.truth.caught ? 'Case closed!' : 'The thief got away!'}</h2><div class="mmtruth"${bt(1)}><span>${v.truth.char[1]}</span><p><b>${esc(v.truth.thief)}</b>, ${esc(v.truth.char[0])},<br>in the <b>${esc(v.truth.room)}</b> with the <b>${esc(v.truth.item)}</b>.</p></div><div class="mmvotes"${bt(2)}>${v.truth.votes.sort((a, b) => b.pts - a.pts).map(x => `<div class="mmv"><i data-face="${esc(x.name)}"></i><b>${esc(x.name)}</b><small>${x.n ? `${x.n} vote${x.n === 1 ? '' : 's'} against` : 'nobody accused them'}</small><em${bt(3)}${x.pts && v.phase === 'reveal' ? ` data-gain="+${x.pts}" data-gain-key="mm-${esc(v.truth.thief + v.truth.room + v.truth.item + x.name)}"` : ''}>+${x.pts}</em></div>`).join('')}</div>${v.phase === 'reveal' ? '<div class="row"><button class="btn ghost" data-host="next">Finish</button></div>' : ''}`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel mmpanel">${h}</div></div>`;
 }
 
@@ -185,9 +190,19 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'accuse' && v.voted) h += '<h2>Accusation in!</h2>';
   else if (v.phase === 'accuse') {
     const row = (key, list, label) => `<h3>${label}</h3><div class="mmpick">${list.map(x => `<button class="${pick[key] === (x.pid ?? x.i) ? 'on' : ''} ${x.out || x.clear ? 'dim' : ''}" data-k="${key}" data-v="${esc(String(x.pid ?? x.i))}">${esc(x.name)}${x.char ? `<small>${esc(x.char)}</small>` : ''}</button>`).join('')}</div>`;
-    h += row('suspect', v.suspects, 'Who?') + row('room', v.rooms, 'Where?') + row('item', v.items, 'How?') + `<button class="btn" id="acc" ${pick.suspect !== null && pick.room !== null && pick.item !== null ? '' : 'disabled'}>Accuse!</button><details><summary>My clues</summary>${clues}</details>`;
+    // One screen, no scrolling (review 8 Dec: at 10 players it ran 260 px past the bottom of a 390×844 phone): the
+    // character card steps aside, every list is three across, and the characters' titles give way on a short phone.
+    h = '<div class="mmacc">' + row('suspect', v.suspects, 'Who?') + row('room', v.rooms, 'Where?') + row('item', v.items, 'How?') + '</div>' + `<button class="btn" id="acc" ${pick.suspect !== null && pick.room !== null && pick.item !== null ? '' : 'disabled'}>Accuse!</button><details><summary>My clues</summary>${clues}</details>`;
   } else h += `<h2 class="${v.points ? 'win' : ''}">+${v.points}</h2><p class="say">${esc(v.truth)}</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { const k = b.dataset.k; pick[k] = k === 'suspect' ? b.dataset.v : Number(b.dataset.v); renderPhone(v, el, send); }));
   el.querySelector('#acc')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'accuse', suspect: pick.suspect, room: pick.room, item: pick.item }); });
+}
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'roles') return { wait: true, now: 'Read your card. Keep it to yourself.' };
+  if (v.phase === 'act') return { wait: true, now: 'Talk it over out loud.' };   // the same for the thief, so nobody can read it off a neighbour's phone
+  if (v.phase === 'accuse') return v.voted ? { wait: true } : { now: 'Pick who, where and how, then tap Accuse.' };
+  return v.phase === 'reveal' ? { wait: true } : null;
 }
