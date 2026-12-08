@@ -3645,3 +3645,32 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - **Verified:** unit tests 87/87; the GOAT Toss browser test; phone pictures at 390×844 and 375×667 (0 px of
   scrolling in play; the lobby is the shared one).
 - **Not checked:** a real TV or phone; the two-player turn screen's hint was checked in code only.
+
+## 8 Dec 2026 · Showtime (held): first polish pass (Deep Cut, Caption This, Mystery Manor, Line Up)
+- **All four:** ties on the end screen, the Game Over card and phones ("A and B tie!", "Tied for first!") from the
+  shared winner lines; the games' own podiums, hidden under the shared end screen, are gone. Phone help lines on
+  every step.
+- **Deep Cut:** at 20 players the reveal listed a row per player (16 rows): the panel grew so tall the whole TV screen
+  shrank to half size, and the same answer came up again and again for 15 s. Now one row per answer with everyone who
+  said it ("Dax, Lu, Oz", "3 said it: half", "+5 each"), two columns past 7 answers, one beat per answer.
+- **Caption This:** the vote phone at 10 players scrolled (up to 147 px at 375×667): "Not your own." moved to the top
+  bar; the heading, then the picture, give way on a short phone. The host says "Final round, double points!"
+  (recorded) on the last picture.
+- **Mystery Manor:**
+  - The accuse phone ran 262 px past the bottom at 390×844 at 10 players: the character card steps aside and all three
+    lists are three across (44 px buttons); on a short phone the characters' titles, then rooms and tools already
+    ruled out, give way. The act screens' clue list tightens too.
+  - It ended with no podium (the game listed no scores): the end screen now gets each player's points.
+  - The reveal in beats: the truth, then the votes against each guest, then the points landing.
+- **Line Up:** the ordering phone scrolled 10–17 px at 375×667 with the twist row and long names: the list, then the
+  round line, then the type size give way. "Time's up!" (recorded) when nobody sent a line (the old line had no clip).
+- **Checked:**
+  - All unit tests; the e2e tests of all four, no page errors.
+  - Whole games to the podium and the next-game vote at the most players (Deep Cut 20, Caption This 10, Mystery Manor
+    10, Line Up 20) before and after the fixes, and at the fewest (2, 3, 4, 2) after. No errors, no missing clips, no
+    silent lines after the fixes.
+  - Phones at 390×844 and 375×667 (10 players): game steps 0 px of scrolling after the fixes (the lobby is the shared one).
+  - Frame rate before and after (8 players, computer slowed 6×): 59.6–60.4 fps both times. The frame-rate script now
+    keeps the TV's test admin link, so held games can be measured (it measured the lobby before).
+- **Not checked:** a real TV or phone, sound by ear, 1920×1080 pictures, a remote player, Mystery Manor with real
+  people talking.
