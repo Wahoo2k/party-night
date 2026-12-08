@@ -4739,6 +4739,8 @@ body[data-game=ducks]:not(.phone),.pvbox[data-game=ducks]{--panel:#1b330f;--line
 .tcard.tg-ducks h2{color:#fade89}.ceremony[data-game=ducks] h2,.standings[data-game=ducks] h2{color:#fade89}
 body[data-game=quick]:not(.phone),.pvbox[data-game=quick]{--panel:#330f27;--line:#e949b4;--moon:#fae789;--dim:#ebcbe1;--pat:linear-gradient(#290a1fb8,#310c255c 38%,#210818e6),url(../art/quick-art.jpg) center/cover}
 .pvstage[data-game=quick],body.phone[data-g=quick]{--panel:#330f27;--line:#e949b4;--moon:#fae789;--dim:#ebcbe1}
+body.phone[data-g=quick] h2.qgot{color:#7dffb0;animation:none;text-shadow:0 0 18px #2fbf7188}   /* what you scored, bright (review 7 Dec) */
+.rbsub .reads{margin-top:0}
 .tcard.tg-quick h2{color:#fae789}.ceremony[data-game=quick] h2,.standings[data-game=quick] h2{color:#fae789}
 body[data-game=potato]:not(.phone),.pvbox[data-game=potato]{--panel:#33210f;--line:#e99949;--moon:#89e7fa;--dim:#ebdbcb;--pat:linear-gradient(#291a0ab8,#311f0c5c 38%,#211408e6),url(../art/potato-art.jpg) center/cover}
 .pvstage[data-game=potato],body.phone[data-g=potato]{--panel:#33210f;--line:#e99949;--moon:#89e7fa;--dim:#ebdbcb}
