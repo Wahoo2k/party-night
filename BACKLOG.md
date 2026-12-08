@@ -3097,3 +3097,16 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Ties by rank.
   - Comeback box timing at their finals.
   - Bots beating the clock.
+- **Checked:**
+  - All 86 unit tests.
+  - e2e, one at a time where possible: fib, funny, bluff, bowl, bingo, hearts, potato, rps, clock, quick, ducks,
+    sketch, grid. All passed with no page errors. Bowl, bingo, hearts and potato also had one overlapping run, which
+    passed too. bluff-e2e ends mid-game on the old code as well.
+  - Fact or Fib at 20 players: the paged cards.
+  - A to Boom at 4: the round result in beats, then the chip landing.
+  - The Rock Paper Showdown end screen: tied 2nd place shares the step and points; the box art.
+  - Phone pictures of the lobby and Memory Match at 375×667 and 390×844: the cheer pad is gone while memorising and
+    the cheer buttons are 44 px tall. Bingo phone pictures at 390×844 (only the opening screens).
+  - Frame rate after: potato, fib and memory at 60 fps. Not compared with before, since 60 is the most it measures.
+- **Not checked:** a real TV or phone; Sketch Telephone's end beat on screen (the sketch e2e ends before the end of
+  the game); Show of Hands' awards on the ceremony; a 20-player Crowd Says, Light It Up or Trivia Board with paged cards.
