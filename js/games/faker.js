@@ -137,7 +137,7 @@ export function narration(s) {
   if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who looked unsure?`;
   if (s.phase === 'vote') return 'Vote for the faker.';
   if (s.phase === 'result') return s.result.caught ? `Caught! ${nameOf(s, s.faker)} was faking it.` : s.result.last ? `The faker got away with it all round. It was ${nameOf(s, s.faker)}!` : 'The faker is still hiding. One more try.';   // said on the last beat (cue sayAt)
-  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins!`);
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');
   return '';
 }
 export function cue(s) {

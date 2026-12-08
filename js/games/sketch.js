@@ -211,7 +211,7 @@ export function narration(s) {
   if (s.phase === 'draw') return s.step === 1 ? 'Now draw what you picked. No letters or numbers!' : rot(['Draw it!', 'New words. Draw what they say!', 'Draw what you see on your phone!'], s.step);
   if (s.phase === 'guess') return s.step === 2 ? 'What is that drawing? Describe it in a few words.' : rot(['Guess the drawing!', 'What is that supposed to be? Describe it.', 'Another drawing. What is it?'], s.step);
   if (s.phase === 'reveal' && s.show.c === 0 && s.show.k === 0) return 'Time for the big reveal! Tap the hearts on your phone for your favorites. The most hearts wins.';
-  if (s.phase === 'over') { const sc = scores(s), top = sc[0]; return top.hearts ? winnerSay(sc, p => p.hearts, `${top.name} got the most hearts!`) : 'What a mess. Great job, everyone!'; }
+  if (s.phase === 'over') { const sc = scores(s), top = sc[0]; return top.hearts ? winnerSay(sc, p => p.hearts, 'We have a winner.') : 'What a mess. Great job, everyone!'; }
   return '';
 }
 

@@ -131,7 +131,7 @@ export function narration(s) {
   }
   // One player is playing the house, not a table (review 7 Dec: "You won the table!" even when you finished on 25).
   if (s.phase === 'over' && solo(s)) { const d = s.chips[s.players[0].pid] - START; return `The table is closed! ${d > 0 ? 'Well done!' : d < 0 ? 'Not this time.' : 'So close.'}`; }
-  if (s.phase === 'over') return `The table is closed! ${winnerSay(ranking(s), p => p.chips, `${ranking(s)[0].name} leaves with the most chips!`)}`;
+  if (s.phase === 'over') return `The table is closed! ${winnerSay(ranking(s), p => p.chips, 'We have a winner.')}`;
   return '';
 }
 

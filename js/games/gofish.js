@@ -105,7 +105,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, books: s.books[p.pid].length })).sort((a, b) => b.books - a.books);
 const FISH = ['Go fish!', 'Nope. Go fish!', 'Go fish! Draw a card.', 'Not this time. Go fish!', 'No. Go fish!', 'Afraid not. Draw a card.', 'Go fish!', 'Not quite. Go fish!', 'So close. Draw a card.'];   // every sentence already has a clip
 export function narration(s) {
-  if (s.phase === 'over') { const r = ranking(s); return winnerSay(r, p => p.books, `All the sets are made! ${r[0].name} wins with ${r[0].books} sets!`); }
+  if (s.phase === 'over') { const r = ranking(s); return `All the sets are made! ${winnerSay(r, p => p.books, 'We have a winner.')}`; }
   if (s.moves === 0) return `Let's play Go Fish! Ask someone for an animal you have. Get all four to make a set. ${nameOf(s, cur(s))} goes first.`;
   return '';
 }

@@ -186,7 +186,7 @@ export function narration(s) {
   }
   if (s.phase === 'handEnd' || s.phase === 'over') {
     const moon = s.moon ? `Somebody shot the moon! It was ${nameOf(s, s.moon)}. ` : '';
-    return s.phase === 'over' ? `${moon}${winnerSay(ranking(s), undefined, `${ranking(s)[0].name} wins with the lowest score!`)}` : `${moon}${['End of the hand.', 'That is the hand. Check the scores.', 'Hand over. Who took the hearts?'][s.handNo % 3]}`;
+    return s.phase === 'over' ? `${moon}${winnerSay(ranking(s), undefined, 'We have a winner.')}` : `${moon}${['End of the hand.', 'That is the hand. Check the scores.', 'Hand over. Who took the hearts?'][s.handNo % 3]}`;
   }
   return '';
 }
