@@ -1,7 +1,7 @@
 // Top Spot on a TV with a real phone: one guess lands on the board, the reveal plays, and the Sweep race takes several answers.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything } from './_setup.mjs';
-const base = 'http://localhost:8765/', errs = [];
+const base = (process.env.BASE || 'http://localhost:8765/'), errs = [];
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();

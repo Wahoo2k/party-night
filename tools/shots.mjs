@@ -3,7 +3,7 @@
 // Needs the local server (python3 -m http.server 8765).
 import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
-const [out, id, nb = '4', cap = '240'] = process.argv.slice(2), base = 'http://localhost:8765/';
+const [out, id, nb = '4', cap = '240'] = process.argv.slice(2), base = (process.env.BASE || 'http://localhost:8765/');
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });

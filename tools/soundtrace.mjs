@@ -12,7 +12,7 @@ import fs from 'node:fs';
 
 const [out = '/tmp/trace', game = 'funny', secs = '240', nbots = '5'] = process.argv.slice(2);
 const dir = `${out}/${game}`; fs.mkdirSync(dir, { recursive: true });
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 
 const hook = () => {
   const T0 = performance.now(), log = (window.__snd = []);

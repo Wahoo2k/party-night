@@ -1,6 +1,6 @@
 import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
-const out = process.argv[2], ids = process.argv.slice(3), base = 'http://localhost:8765/', CAP = 330000;
+const out = process.argv[2], ids = process.argv.slice(3), base = (process.env.BASE || 'http://localhost:8765/'), CAP = 330000;
 const b = await chromium.launch({ executablePath: CHROME });
 for (const id of ids) {
   const r = { id, phases: [], shots: [], errs: [], over: false, secs: 0, issues: [], minFont: 99 };

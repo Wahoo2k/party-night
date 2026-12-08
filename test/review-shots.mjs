@@ -7,10 +7,10 @@ const log = {};
 async function run(id) {
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const errs = [];
   const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push(e.message.slice(0, 120)));
-  await tv.goto('http://localhost:8765/tv.html?local=1&intro'); await tv.waitForSelector('.code');
+  await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1&intro'); await tv.waitForSelector('.code');
   const code = (await tv.textContent('.code')).trim();
   const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 780 }); ph.on('pageerror', e => errs.push('phone ' + e.message.slice(0, 120)));
-  await ph.goto(`http://localhost:8765/play.html?local=1&code=${code}`); await ph.fill('#name', 'Tom'); await ph.click('#join');
+  await ph.goto(`${process.env.BASE || "http://localhost:8765/"}play.html?local=1&code=${code}`); await ph.fill('#name', 'Tom'); await ph.click('#join');
   for (let i = 0; i < 4; i++) await tv.click('[data-host=addbot]');
   await tv.click(`[data-game=${id}]`); await tv.click('[data-host=start]');
   const st = () => tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); return { intro: !!h.intro, s: h.state && { phase: h.state.phase, round: h.state.round } }; });

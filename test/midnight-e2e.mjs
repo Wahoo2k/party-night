@@ -1,6 +1,6 @@
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { pickGame } from './_setup.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
 const errors = [];

@@ -7,7 +7,7 @@
 // Usage: node tools/sweep.mjs <outdir> [ids...] (all games if none). Needs the local server. Runs 4 games at a time.
 import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
-const out = process.argv[2], base = 'http://localhost:8765/', CAP = +process.env.CAP || 240000, AT_ONCE = +process.env.AT_ONCE || 4;
+const out = process.argv[2], base = (process.env.BASE || 'http://localhost:8765/'), CAP = +process.env.CAP || 240000, AT_ONCE = +process.env.AT_ONCE || 4;
 let ids = process.argv.slice(3);
 if (!ids.length) { const { INFO } = await import('../js/games/list.js'); ids = Object.keys(INFO); }
 fs.mkdirSync(out, { recursive: true });

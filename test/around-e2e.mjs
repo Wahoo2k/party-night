@@ -5,7 +5,7 @@
 //     (Hearts takes four) puts the fifth in the audience; the spectator page also recovers from a wrong code.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { freshCustomer } from './_setup.mjs';
-const base = 'http://localhost:8765/', errors = [], notes = [];
+const base = (process.env.BASE || 'http://localhost:8765/'), errors = [], notes = [];
 const ok = (c, m) => { notes.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await freshCustomer(ctx);

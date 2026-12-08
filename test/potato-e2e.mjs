@@ -3,7 +3,7 @@
 // Pictures of the TV and the phones go to /tmp/potato-*.png. Local server on 8765.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { listened, pickGame } from './_setup.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const b = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
 const errs = [];

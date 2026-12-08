@@ -1,7 +1,7 @@
 // Top Floor's "Last one standing" mode (a game of its own until 5 Dec) with three real phones: one right, one wrong, one silent. Lives and scores wait for the reveal on the TV.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything, setOption } from './_setup.mjs';
-const base = 'http://localhost:8765/', errs = [], out = process.argv[2];
+const base = (process.env.BASE || 'http://localhost:8765/'), errs = [], out = process.argv[2];
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 } }); await ownEverything(ctx); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1&lite=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();

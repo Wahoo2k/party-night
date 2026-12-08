@@ -1,6 +1,6 @@
 // Full game in one browser: TV tab + 6 phone tabs over BroadcastChannel (?local=1).
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const browser = await chromium.launch({ executablePath: CHROME });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const errors = [];

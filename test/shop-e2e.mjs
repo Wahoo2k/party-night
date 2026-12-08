@@ -6,7 +6,7 @@
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { freshCustomer } from './_setup.mjs';
 import { PRICES, FREE } from '../js/packs.js';
-const base = 'http://localhost:8765/', errors = [], notes = [];
+const base = (process.env.BASE || 'http://localhost:8765/'), errors = [], notes = [];
 const ok = (c, m) => { notes.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
 const b = await chromium.launch({ executablePath: CHROME });
 const money = n => '$' + n.toFixed(2);

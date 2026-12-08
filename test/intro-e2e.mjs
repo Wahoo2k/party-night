@@ -5,10 +5,10 @@ const b = await chromium.launch({ executablePath: CHROME });
 const errors = []; const ok = (c, m) => { if (!c) errors.push(m); };
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));
-await tv.goto('http://localhost:8765/tv.html?local=1&intro=1'); await tv.waitForSelector('.gcard');
+await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1&intro=1'); await tv.waitForSelector('.gcard');
 for (let i = 0; i < 4; i++) await tv.click('[data-host=addbot]');
 const code = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).code);
-const join = async name => { const p = await ctx.newPage(); await p.setViewportSize({ width: 390, height: 780 }); p.on('pageerror', e => errors.push('phone ' + e.message)); await p.goto('http://localhost:8765/play.html?local=1'); await p.fill('#code', code); await p.fill('#name', name); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
+const join = async name => { const p = await ctx.newPage(); await p.setViewportSize({ width: 390, height: 780 }); p.on('pageerror', e => errors.push('phone ' + e.message)); await p.goto((process.env.BASE || 'http://localhost:8765/') + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', name); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
 const a = await join('Ann'), c = await join('Cy');
 await tv.evaluate(() => document.querySelector('.gcard[data-game=werewolf]').click()); await tv.click('[data-host=start]');
 // Since 1 Dec a game with a walkthrough plays it first ("A quick look at how a round goes"); Skip leads to the rules.

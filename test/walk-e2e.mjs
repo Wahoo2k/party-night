@@ -3,8 +3,8 @@ import { chromium, CHROME } from '../tools/pw.mjs';
 const out = process.argv[2], game = process.argv[3] || 'werewolf', errs = [];
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push(e.message));
-await tv.goto('http://localhost:8765/tv.html?local=1&intro=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
-const ph = await ctx.newPage(); await ph.goto('http://localhost:8765/play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join');
+await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1&intro=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
+const ph = await ctx.newPage(); await ph.goto((process.env.BASE || 'http://localhost:8765/') + 'play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join');
 await tv.waitForTimeout(500);
 await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), game); await tv.waitForTimeout(600);
 for (let i = 0; i < 4; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }

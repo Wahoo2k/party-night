@@ -1,6 +1,6 @@
 // Phone remote, player-written prompts, following the TV to a new room, streamer mode.
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 const errors = [];

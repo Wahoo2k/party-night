@@ -14,7 +14,7 @@ const anims = tv => tv.evaluate(() => { const m = {}; document.getAnimations().f
 for (const id of ids) {
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
   try {
-    const tv = await ctx.newPage(); await tv.goto('http://localhost:8765/tv.html?local=1&plainbots=1'); await tv.waitForSelector('.code');
+    const tv = await ctx.newPage(); await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1&plainbots=1'); await tv.waitForSelector('.code');
     const n = Math.min(8, INFO[id][2]); for (let i = 0; i < n; i++) await tv.click('[data-host=addbot]').catch(() => {});
     await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), id); await tv.waitForTimeout(700);
     await tv.click('[data-host=start]', { timeout: 3000 }).catch(() => {});

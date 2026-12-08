@@ -14,7 +14,7 @@ async function run(have, gameId) {
     try { const sp = window.speechSynthesis; const orig = sp.speak.bind(sp); sp.speak = u => { window.__tts++; }; } catch {}
   });
   const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(e.message));
-  await tv.goto('http://localhost:8765/tv.html?local=1'); await tv.waitForSelector('.code');
+  await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1'); await tv.waitForSelector('.code');
   for (let i = 0; i < 5; i++) await tv.click('[data-host=addbot]');
   await tv.click(`[data-game=${gameId}]`); await tv.click('[data-host=start]');
   await tv.waitForTimeout(9000);

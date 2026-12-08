@@ -7,7 +7,7 @@ const worst = {}; let fails = 0; const errors = [];
 for (const [w, h] of SIZES) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
-  await p.goto('http://localhost:8765/watch.html?local=1'); await p.waitForSelector('#wf');
+  await p.goto((process.env.BASE || 'http://localhost:8765/') + 'watch.html?local=1'); await p.waitForSelector('#wf');
   const res = await p.evaluate(async () => {
     const { GAMES } = await import('./js/games/index.js'); const { fitScreen } = await import('./js/ui.js');
     const app = document.getElementById('app'); const out = [];

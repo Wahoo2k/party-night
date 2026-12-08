@@ -8,7 +8,7 @@ const errors = [];
 async function run(id, steps) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(ctx);
   const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(id + ' ' + e.message));
-  await tv.goto('http://localhost:8765/tv.html?local=1'); await tv.waitForSelector('.code');
+  await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1'); await tv.waitForSelector('.code');
   for (let i = 0; i < 5; i++) await tv.click('[data-host=addbot]');
   await pickGame(tv, id); await tv.click('[data-host=start]');
   const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);

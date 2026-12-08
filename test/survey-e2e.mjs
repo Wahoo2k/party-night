@@ -1,7 +1,7 @@
 // Waiting-room survey in a local browser: two phones answer the first question in the lobby, then Crowd Says should
 // open with that question. Run with the local server on :8765.
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const out = process.argv[2] || '/tmp';
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });

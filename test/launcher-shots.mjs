@@ -1,6 +1,6 @@
 // Screenshots of the TV launcher with a night's tally and a "played most" row, at TV size. Local server on :8765.
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const out = process.argv[2] || '/tmp';
 const w = +(process.argv[3] || 1920), h = +(process.argv[4] || 1080);
 const b = await chromium.launch({ executablePath: CHROME });

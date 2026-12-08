@@ -7,9 +7,9 @@ const out = process.argv[2] || '/tmp/pindrop-e2e', clicks = +process.argv[3] || 
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: false }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('tv ' + e.message));
-await tv.goto('http://localhost:8765/tv.html?local=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
+await tv.goto((process.env.BASE || 'http://localhost:8765/') + 'tv.html?local=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();
 const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 780 }); ph.on('pageerror', e => errs.push('ph ' + e.message));
-await ph.goto('http://localhost:8765/play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join'); await tv.waitForTimeout(500);
+await ph.goto((process.env.BASE || 'http://localhost:8765/') + 'play.html?local=1'); await ph.fill('#code', code); await ph.fill('#name', 'Tom'); await ph.click('#join'); await tv.waitForTimeout(500);
 await tv.evaluate(() => document.querySelector('.gcard[data-game=pindrop]')?.click()); await tv.waitForTimeout(600);
 for (let i = 0; i < clicks; i++) { await tv.click('[data-host="opt:where"]'); await tv.waitForTimeout(200); }
 for (let i = 0; i < 3; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }

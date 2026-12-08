@@ -1,7 +1,7 @@
 // No-TV play: one phone hosts (the TV page runs unseen inside it), a second phone joins with the code, the host picks
 // a game and starts it, both answer, and both phones show the board's picture above their controls.
 import { chromium, devices, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/', errs = [], out = process.argv[2];
+const base = (process.env.BASE || 'http://localhost:8765/'), errs = [], out = process.argv[2];
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ ...devices['iPhone 13'] });
 const phone = async n => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(n + ' ' + e.message)); await p.goto(base + 'play.html?local=1'); return p; };

@@ -1,7 +1,7 @@
 // Team games: players choose sides on the join screen, can switch, and the game starts with those teams.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything } from './_setup.mjs';
-const base = 'http://localhost:8765/', errors = [];
+const base = (process.env.BASE || 'http://localhost:8765/'), errors = [];
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await ownEverything(ctx);
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push(e.message));

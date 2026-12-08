@@ -1,7 +1,7 @@
 // The keepsake: after a game has been played, a phone in the lobby can save tonight's results as a picture.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import fs from 'node:fs';
-const base = 'http://localhost:8765/', out = process.argv[2] || 'test';
+const base = (process.env.BASE || 'http://localhost:8765/'), out = process.argv[2] || 'test';
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
 const errors = [];

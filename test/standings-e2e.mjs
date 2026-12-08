@@ -1,6 +1,6 @@
 // The standings screen comes up between results in a points game, holds the game, and a press skips it.
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/', errs = [], shotDir = process.argv[2];
+const base = (process.env.BASE || 'http://localhost:8765/'), errs = [], shotDir = process.argv[2];
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push(e.message));
 await tv.goto(base + 'tv.html?local=1&standgap=1'); await tv.waitForSelector('.code'); const code = (await tv.textContent('.code')).trim();

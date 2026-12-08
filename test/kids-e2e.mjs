@@ -1,5 +1,5 @@
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const b = await chromium.launch({ executablePath: CHROME });
 const errors = [];
 for (const game of ['memory', 'copycat', 'hunt', 'freeze']) {

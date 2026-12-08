@@ -1,6 +1,6 @@
 // One human phone + 4 bots, real timers (night min 15 s), local mode.
 import { chromium, CHROME } from '../tools/pw.mjs';
-const base = 'http://localhost:8765/';
+const base = (process.env.BASE || 'http://localhost:8765/');
 const browser = await chromium.launch({ executablePath: CHROME });
 const ctx = await browser.newContext();
 const errors = [];

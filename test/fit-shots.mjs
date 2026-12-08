@@ -9,7 +9,7 @@ for (const p of process.argv[2].split(',')) for (const [w,h,n,t,bt] of sizes) {
   const ctx = await b.newContext({ viewport:{width:w,height:h}, deviceScaleFactor:2, isMobile:true, hasTouch:true,
     userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile CouchCommotionApp/1 PartyNightPhone' });
   await ctx.addInitScript(() => { window.ReactNativeWebView = { postMessage(){} }; });
-  const pg = await ctx.newPage(); await pg.goto('http://localhost:8765/'+p);
+  const pg = await ctx.newPage(); await pg.goto((process.env.BASE || 'http://localhost:8765/')+p);
   // Chrome has no notch: swap env(safe-area-inset-*) for the device's numbers in every stylesheet and inline style.
   await pg.evaluate(([t,bt]) => { const fix = css => css.replace(/env\(safe-area-inset-top(,[^)]*)?\)/g, t+'px').replace(/env\(safe-area-inset-bottom(,[^)]*)?\)/g, bt+'px');
     for (const st of document.querySelectorAll('style')) st.textContent = fix(st.textContent);
