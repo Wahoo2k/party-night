@@ -353,7 +353,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const t = s.teamOf[pid];
-  const v = { phase: s.phase, team: T(s)[t], teamIdx: t, playing: playing(s), isGiver: pid === giver(s), giver: nameOf(s, giver(s)), scores: [...s.teamScore], got: s.log.filter(l => l.result === 'got').length };
+  const v = { phase: s.phase, team: T(s)[t], names: T(s), teamIdx: t, playing: playing(s), isGiver: pid === giver(s), giver: nameOf(s, giver(s)), scores: [...s.teamScore], got: s.log.filter(l => l.result === 'got').length };
   // The card goes to the clue-giver and to the other team (who watch for slips), never to the guessers.
   if (s.phase === 'turn' && (v.isGiver || t !== playing(s)) && s.card !== null) { v.card = cardOf(s); v.cardId = s.card; v.banned = s.turnBan; }
   if (s.phase === 'ready' && t !== playing(s)) { v.canBan = !s.ban; v.ban = s.ban ? { word: s.ban.word, by: nameOf(s, s.ban.by) } : null; }
@@ -379,8 +379,9 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
 }
 
+const teamShort = n => String(n).replace(/^Team\s+/i, '');   // the score line names the teams the players chose
 export function renderPhone(v, el, send) {
-  let h = `<p class="muted"><b class="tc${v.teamIdx}">${esc(v.team || '')}</b> · Sun ${v.scores?.[0] ?? 0} · Moon ${v.scores?.[1] ?? 0}</p>`;
+  let h =`<p class="muted"><b class="tc${v.teamIdx}">${esc(v.team || '')}</b> · ${esc(teamShort(v.names?.[0] || 'Sun'))} ${v.scores?.[0] ?? 0} · ${esc(teamShort(v.names?.[1] || 'Moon'))} ${v.scores?.[1] ?? 0}</p>`;
   const card = () => `<div class="tcard2"><div class="tword">${esc(v.card[0])}</div><div class="tban">${v.card.slice(1).map(w => `<span class="${v.banned && w === v.banned ? 'teamban' : ''}">${esc(w)}${v.banned && w === v.banned ? ' <small>(their ban)</small>' : ''}</span>`).join('')}</div></div>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'over') h += `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Your team won!' : v.scores[0] === v.scores[1] ? 'It\'s a tie!' : 'Your team lost'}</h2>`;
