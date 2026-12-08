@@ -4,6 +4,7 @@
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { audPick, audMine, audTally } from './aud.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'cases',
@@ -221,7 +222,7 @@ export function phoneView(s, pid) {
   };
   if (s.phase === 'dealt') v.took = s.took.includes(pid);
   if (s.phase === 'finale') { const p = s.fin[s.fi]; v.fin = { name: nameOf(s, p), me: p === pid, value: s.cases[s.own[p]], deal: s.deals[p] ?? null }; }
-  if (s.phase === 'over') { const r = [...s.players].sort((a, b) => s.scores[b.pid] - s.scores[a.pid]); v.rank = r.findIndex(p => p.pid === pid) + 1; v.of = r.length; v.myValue = s.cases[s.own[pid]]; }
+  if (s.phase === 'over') { const me = s.scores[pid]; v.rank = s.players.filter(p => s.scores[p.pid] > me).length + 1; v.tied = s.players.filter(p => s.scores[p.pid] === me).length > 1; v.of = s.players.length; v.myValue = s.cases[s.own[pid]]; }
   return v;
 }
 
@@ -242,7 +243,7 @@ export function renderTV(v, el) {
   if (v.phase === 'dealt') h += `<h2>${v.took.length ? 'Deal!' : 'No deal!'}</h2>${v.took.length ? `<p class="say">Sold for <b>${money(v.offer)}</b>:</p>${chips(v.took.map(esc), 'locked')}` : '<p class="say">Nobody sells. Everybody keeps going.</p>'}${v.stay.length && v.took.length ? `<p class="say" data-beat="1">Still holding:</p><div data-beat="1">${chips(v.stay.map(esc))}</div>` : ''}`;
   if (v.phase === 'finale') h += momentStage(`${v.fin.name}'s safe`, '<span class="ipemoji">🔐</span>', `<i class="ipbig" data-face="${esc(v.fin.name)}"></i><b class="ipmoney">${money(v.fin.value)}</b>`, v.fin.deal === null ? 'Held on' : v.fin.deal >= v.fin.value ? 'Good deal' : 'Sold too soon', v.fin.deal === null || v.fin.deal >= v.fin.value, true);
   if (v.phase === 'finale') h += `<h2><b>${esc(v.fin.name)}</b>'s safe: <span class="win">${money(v.fin.value)}</span></h2><p class="say">${v.fin.deal === null ? `${esc(v.fin.name)} held on and wins ${money(v.fin.value)}.` : v.fin.deal >= v.fin.value ? `Sold for ${money(v.fin.deal)}. Good deal!` : `Sold for ${money(v.fin.deal)}. Sold too soon!`}</p>${grid}`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${money(p.score)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const scores = `<div class="scores"><h3>Scores</h3>${v.people.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.deal !== null ? money(p.deal) : v.scores.find(x => x.name === p.name)?.score ? money(v.scores.find(x => x.name === p.name).score) : '🔐'}</b></div>`).join('')}</div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${v.phase === 'over' ? h : `<div class="casewrap"><div>${h}</div>${board}</div>`}</div>${scores}</div>`;
 }
@@ -252,7 +253,7 @@ export function renderPhone(v, el, send) {
   const grid = (attr, ok) => `<div class="casegrid small">${v.cases.map(c => `<button class="case ${c.opened ? 'open' : ''} ${c.mine ? 'own' : c.owner ? 'taken' : ''}" ${ok(c) ? `data-${attr}="${c.i}"` : 'disabled'}><b>${c.n}</b>${c.value !== null ? `<span>${short(c.value)}</span>` : ''}</button>`).join('')}</div>`;
   const mine = v.mine !== null && v.mine !== undefined ? `<p class="muted center">Your safe: #${v.mine + 1}${v.deal !== null ? ` · sold for ${money(v.deal)}` : ''}</p>` : '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
-  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${money(v.score)} points</p><p class="muted">Your safe held ${money(v.myValue)}.</p>`;
+  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2><p class="say">${money(v.score)} points</p><p class="muted">Your safe held ${money(v.myValue)}.</p>`;
   else if (v.phase === 'pick') h = v.mine === null ? `<h2>Pick the safe you'll keep</h2>${grid('own', c => !c.owner)}` : `<h2>Safe #${v.mine + 1} is yours</h2><p class="say">Waiting for the others…</p>`;
   else if (v.phase === 'open') h = v.myTurn ? `<h2>Your pick: open a safe</h2><p class="muted">Still in play: ${money(v.low)} to ${money(v.high)}</p>${grid('open', c => !c.opened && !c.owner)}` : `<h2>${esc(v.opener)} is opening a safe</h2><p class="say">Watch the TV!</p>${mine}`;
   else if (v.phase === 'reveal') h = `<h2>Safe ${v.lastOpened.i + 1}: ${money(v.lastOpened.value)}</h2>${mine}`;
