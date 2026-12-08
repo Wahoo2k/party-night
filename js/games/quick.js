@@ -8,6 +8,7 @@
 import { esc, resultBeat } from '../ui.js';
 import { winnerLine } from './say.js';
 import { versusStage } from '../reveal.js';
+import { twInit, twRound, twAct, twSettle, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, DOWN_ONLY } from '../twists.js';
 import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
 import { HOLIDAY, WINTER_HOT, WINTER_WYR, WINTER_MLT } from '../season.js';
 import { QUESTIONS as METER } from './meter-bank.js';
@@ -34,8 +35,8 @@ export const HOT = [
   { q: 'Best pie?', o: ['Pumpkin', 'Apple', 'Pecan', 'Pizza (it counts)'] },
   { q: 'Worst chore?', o: ['Dishes', 'Laundry', 'Bathrooms', 'Yard work'] },
   { q: 'Best ice cream flavor?', o: ['Chocolate', 'Vanilla', 'Cookie dough', 'Mint chip'] },
-  { q: 'Best way to spend a rainy day?', o: ['Movie marathon', 'Board games', 'Nap', 'Splash in puddles'] },
-  { q: 'Best superpower?', o: ['Flying', 'Invisibility', 'Teleporting', 'Super strength'] },
+  { q: 'Best way to spend a rainy day?', o: ['Movie marathon', 'Board games', 'Nap', 'Cook something big'] },
+  { q: 'Worst thing a coworker can do?', o: ['Loud phone calls', 'Reply all', 'Microwave fish', 'Book a meeting at 5'] },
   { q: 'Best sandwich?', o: ['Grilled cheese', 'PB&J', 'Turkey club', 'BLT'] },
   { q: 'How do you squeeze the toothpaste?', o: ['From the bottom', 'From the middle', 'Whatever works', 'Someone else buys it'] },
   { q: 'Best Thanksgiving side?', o: ['Stuffing', 'Mashed potatoes', 'Mac and cheese', 'Cranberry sauce'] },
@@ -49,7 +50,7 @@ export const HOT = [
   { q: 'Best thing at a cookout?', o: ['Burgers', 'Hot dogs', 'The sides', 'Dessert'] },
   { q: 'Best fast food side?', o: ['Fries', 'Onion rings', 'Tater tots', 'Mozzarella sticks'] },
   { q: 'Best way to eat eggs?', o: ['Scrambled', 'Fried', 'Omelet', 'No eggs, thanks'] },
-  { q: 'Best candy?', o: ['Chocolate', 'Gummy', 'Sour', 'Hard candy'] },
+  { q: 'Your group chat style?', o: ['Replies at once', 'Reads and vanishes', 'Sends voice notes', 'Muted forever'] },
   { q: 'Best day of the week?', o: ['Friday', 'Saturday', 'Sunday', 'Any day off'] },
   { q: 'Best place to sit at the movies?', o: ['Front', 'Middle', 'Back row', 'Aisle'] },
   { q: 'Worst vegetable?', o: ['Brussels sprouts', 'Beets', 'Mushrooms', 'Okra'] },
@@ -61,8 +62,8 @@ export const HOT = [
   { q: 'Best party snack?', o: ['Chips and dip', 'Pizza rolls', 'Cheese board', 'Wings'] },
   { q: 'Toilet paper: over or under?', o: ['Over', 'Under', 'Whatever fits', 'Never noticed'] },
   { q: 'Best dip for fries?', o: ['Ketchup', 'Ranch', 'Mayo', 'Nothing'] },
-  { q: 'Best cereal style?', o: ['Sugary', 'Healthy', 'Granola', 'No cereal'] },
-  { q: 'Best way to cool off?', o: ['Pool', 'Ice cream', 'Air conditioning', 'Sprinkler'] },
+  { q: 'How do you answer an unknown number?', o: ['Pick up', 'Let it ring', 'Text: who is this?', 'Block it'] },
+  { q: 'Best part of a day off?', o: ['Sleeping in', 'A long lunch', 'Doing nothing at all', 'Getting chores done'] },
   { q: 'Best kind of movie?', o: ['Comedy', 'Action', 'Scary', 'Animated'] },
   { q: 'Best bagel?', o: ['Plain', 'Everything', 'Cinnamon raisin', 'Blueberry'] },
   { q: 'Best thing about fall?', o: ['Leaves', 'Sweaters', 'Football', 'Pumpkin everything'] },
@@ -72,26 +73,26 @@ export const HOT = [
 
 export const WYR = [
   ['Be able to fly', 'Be able to breathe underwater'],
-  ['Have a pet dragon', 'Have a pet unicorn'],
+  ['Work four ten-hour days', 'Work five eight-hour days'],
   ['Only eat pizza forever', 'Never eat pizza again'],
   ['Live where it\'s always summer', 'Live where it\'s always winter'],
   ['Be really fast', 'Be really strong'],
   ['Talk to animals', 'Speak every language'],
-  ['Have no homework ever', 'Have no chores ever'],
+  ['Never do laundry again', 'Never do dishes again'],
   ['Go to the past', 'Go to the future'],
   ['Be a famous singer', 'Be a famous athlete'],
-  ['Live in a treehouse', 'Live in a castle'],
+  ['Live in the city with no car', 'Live in the country with no internet'],
   ['Never use your phone again', 'Never watch TV again'],
-  ['Eat a bug', 'Lick a doorknob'],
+  ['Know what your friends really think of you', 'Never find out'],
   ['Have a rewind button for life', 'Have a pause button for life'],
   ['Always be 10 minutes late', 'Always be 20 minutes early'],
   ['Have a personal chef', 'Have a personal driver'],
   ['Only whisper', 'Only shout'],
   ['Explore space', 'Explore the deep ocean'],
-  ['Have spaghetti for hair', 'Sweat maple syrup'],
+  ['Give a wedding toast with no notes', 'Sing at the wedding'],
   ['Never be cold again', 'Never be hot again'],
   ['Be invisible', 'Read minds'],
-  ['Have a pet dragon the size of a cat', 'Have a pet cat the size of a dragon'], ['Never wait in a line again', 'Never hit a red light again'],
+  ['Have your dream job with a long commute', 'Have an okay job next door'], ['Never wait in a line again', 'Never hit a red light again'],
   ['Live on a houseboat', 'Live in a lighthouse'],
   ['Eat only breakfast foods', 'Eat only dinner foods'], 
   ['Give up dessert', 'Give up pizza'],
@@ -101,24 +102,24 @@ export const WYR = [
   ['Have free ice cream for life', 'Have free tacos for life'],
   ['Live on the beach', 'Live in the mountains'],
   ['Meet a dinosaur', 'Meet an alien'],
-  ['Have a slide instead of stairs', 'Have a trampoline for a floor'],
+  ['Retire at 40 with a little', 'Retire at 70 with a lot'],
   ['Never need to sleep', 'Never need to eat'],
-  ['Be a kid for a day', 'Be the boss for a day'],
+  ['Be your own boss', 'Have a great boss'],
   ['Have hiccups for a week', 'Sneeze every ten minutes for a day'],
   ['Know every song by heart', 'Know every movie line by heart'],
   ['Give up cheese', 'Give up chocolate'],
-  ['Have a tail', 'Have wings that do not work'],
-  ['Always wear a cape', 'Always wear a crown'],
+  ['Always know the right thing to say', 'Always know when to stay quiet'],
+  ['Have a house with a great kitchen', 'Have a house with a great yard'],
   ['Win a gold medal', 'Win a best actor award'],
-  ['Ride a giant turtle to work', 'Ride a tiny horse to work'],
-  ['Have a snow day', 'Have a beach day'],
+  ['Only ever text', 'Only ever call'],
+  ['Plan every detail of a trip', 'Wing the whole trip'],
   ['Be able to teleport', 'Be able to stop time'],
   ['Only eat sweet food', 'Only eat salty food'],
   ['Camp in a tent', 'Stay in a fancy hotel'],
-  ['Have a giant slide into a pool', 'Have a zip line across the yard'],
+  ['Have dinner with your hero', 'Have dinner with your great-grandparents'],
   ['Lose your phone for a week', 'Lose your shoes for a week'],
   ['Host the party', 'Be the last guest to leave'],
-  ['Have a parrot that repeats everything', 'Have a dog that sings along to music'],
+  ['Sleep perfectly every night', 'Never catch a cold again'],
 ];
 
 export const MLT = [
@@ -218,13 +219,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   // About the room (Tom, 1 Dec: the game felt weak): every set opens with a Head to Head between two players in the room,
   // then a Hot Take or Would You Rather, then Most Likely To. Everyone gets their turn in a Head to Head.
   const duel = pick('duel', per * 3, MLT).filter(d => !mlt.some(m => m.i === d.i)).slice(0, per), seats = shuffle(players.map(p => p.pid), rnd);
-  const pair = k => { const L = seats.length, a = seats[(2 * k) % L], b = seats[(2 * k + 1) % L]; return a === b ? [a, seats[(2 * k + 2) % L]] : [a, b]; };
+  // Wider Head to Heads (8 Dec, C078): two players in a small room, up to four in a big one, so more of the room gets
+  // its turn on the spot (it reached only six players).
+  const size = Math.max(2, Math.min(4, Math.ceil(seats.length / per)));
+  const pair = k => [...new Set(Array.from({ length: size }, (_, j) => seats[(size * k + j) % seats.length]))];
   const rounds = [];
   // The middle round of each set: a Hot Take, then a Room Meter, then a Would You Rather (5 Dec).
   for (let k = 0; k < per; k++) rounds.push({ ...duel[k], pids: pair(k) }, k % 3 === 1 ? meter[k] : k % 3 === 2 ? wyr[k] : hot[k], mlt[k]);
   const scores = {};
   players.forEach(p => (scores[p.pid] = prev?.scores?.[p.pid] || 0));
-  return {
+  const s = {
     game: 'quick',
     phase: 'vote',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
@@ -234,12 +238,17 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     used: [...used, ...rounds.map(r => r.kind + r.i)].slice(-120),
     deadline: Date.now() + TIMES.vote,
   };
+  // Double down on your read (8 Dec, C077): stake a round; score in it and its points double, miss and lose 100.
+  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind) });
+  twRound(s, 1, Date.now());
+  return s;
 }
+const barOf = kind => (kind === 'meter' ? 'guess the right share' : kind === 'mlt' || kind === 'duel' ? 'side with the room' : 'read your friend right');
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 const round = s => s.rounds[s.n];
-export const REV = '2026-12-08-beats';
+export const REV = '2026-12-08-double';
 // "Most likely to…" titles go to the shared ceremony (js/tv.js endAwards; review 7 Dec: they were drawn on the game's own
 // end screen, which the ceremony covers, and read "Most likely more likely to…"). The most-earned title first, one per player.
 export function endAwards(s) {
@@ -258,7 +267,7 @@ function prompt(s) {
   if (r.kind === 'hot') return { kind: r.kind, label: 'Hot Take', q: HOT[r.i].q, options: HOT[r.i].o };
   if (r.kind === 'wyr') return { kind: r.kind, label: 'Would You Rather', q: 'Would you rather…', options: WYR[r.i] };
   if (r.kind === 'meter') return { kind: 'meter', label: 'Room Meter', q: `How many of us ${METER[r.i]}?`, options: ['Yes, me', 'Not me'], buckets: BUCKETS, line: METER[r.i] };
-  if (r.kind === 'duel') { const ids = r.pids.filter(pid => P(s, pid)); const pids = ids.length === 2 ? ids : s.players.slice(0, 2).map(p => p.pid); return { kind: 'duel', label: 'Head to Head', q: MLT[r.i].replace(/^Who is most likely to /, 'Who is more likely to '), options: pids.map(pid => nameOf(s, pid)), pids }; }
+  if (r.kind === 'duel') { const ids = r.pids.filter(pid => P(s, pid)); const pids = ids.length >= 2 ? ids : s.players.slice(0, 2).map(p => p.pid); return { kind: 'duel', label: 'Head to Head', q: pids.length === 2 ? MLT[r.i].replace(/^Who is most likely to /, 'Who is more likely to ') : MLT[r.i], options: pids.map(pid => nameOf(s, pid)), pids }; }
   return { kind: r.kind, label: 'Most Likely To', q: MLT[r.i], options: s.players.map(p => p.name), pids: s.players.map(p => p.pid) };
 }
 const needsGuess = s => !['mlt', 'duel'].includes(round(s).kind);
@@ -297,7 +306,11 @@ function reveal(s, now) {
   // The last round is worth double.
   if (s.n === s.rounds.length - 1) Object.keys(g).forEach(pid => (g[pid] *= 2));
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
+  const extra = twSettle(s, Object.fromEntries(s.players.map(p => [p.pid, { right: g[p.pid] > 0, pts: g[p.pid] }])));
+  Object.entries(extra).forEach(([pid, n]) => (g[pid] += n));
   s.gained = g;
+  // The twists' outcomes wait for the reveal (the shared shell moves settleAt later by the time the answer cards take).
+  s.settled = !s.tw; s.settleAt = now + 2600;
   s.winners = round(s).kind === 'meter' ? [] : winners;
   s.phase = 'reveal';
   s.deadline = now + TIMES.reveal;
@@ -309,10 +322,12 @@ function next(s, now) {
   s.picks = {}; s.guesses = {}; s.gained = {}; s.winners = []; s.reads = [];
   s.phase = 'vote';
   s.deadline = now + TIMES.vote;
+  twRound(s, s.n + 1, now); if (s.tw) s.tw.bar = barOf(round(s).kind);
 }
 
 export function act(s, pid, a, now = Date.now()) {
   if (s.phase !== 'vote' || !P(s, pid) || !a) return s;
+  if (twAct(s, pid, a, false)) return s;
   const pr = prompt(s), n = (a.type === 'guess' && pr.buckets ? pr.buckets : pr.options).length;
   const i = Number(a.i);
   if (!(i >= 0 && i < n)) return s;
@@ -332,6 +347,7 @@ export function hostAct(s, a, now = Date.now()) {
 }
 
 export function tick(s, now = Date.now()) {
+  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
   if (now < s.deadline) return s;
   return hostAct(s, 'next', now);
 }
@@ -364,6 +380,7 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'vote') return null;
+  const t = twBot(v.tw, rnd); if (t) return t;
   const choices = v.options.map((_, i) => i).filter(i => !(v.kind === 'mlt' && v.self === i));
   // Bots lean toward the first options, so there's usually a clear majority.
   const lean = () => choices[Math.min(choices.length - 1, Math.floor(rnd() * rnd() * choices.length))];
@@ -381,16 +398,19 @@ const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid] ||
 export function tvView(s, now = Date.now()) {
   const pr = prompt(s);
   const v = { phase: s.phase, n: s.n + 1, total: s.rounds.length, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, buckets: pr.buckets, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  if (s.tw && s.phase !== 'over') { v.tw = twTv(s, now); v.settled = s.phase !== 'reveal' || !!s.settled; }
   if (s.phase === 'vote') { v.done = s.players.filter(p => doneFor(s, p.pid)).length; v.need = s.players.length; v.ticks = s.players.map(p => ({ name: p.name, done: doneFor(s, p.pid) })); }
   if (s.phase === 'reveal') { v.reads = (s.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.friend), guess: r.guess, pick: r.pick, right: r.right })); v.counts = counts(s); v.winners = s.winners; v.meter = s.meter; v.voters = pr.kind === 'meter' ? [] : pr.options.map((_, i) => Object.entries(s.picks).filter(([, x]) => x === i).map(([pid]) => nameOf(s, pid))); v.pts = PTS * (s.n === s.rounds.length - 1 ? 2 : 1); v.scored = Object.values(s.gained || {}).filter(n => n > 0).length; }
   if (s.phase === 'over') v.titles = Object.entries(s.titles).map(([pid, t]) => ({ name: nameOf(s, pid), title: t[t.length - 1], count: t.length })).sort((a, b) => b.count - a.count).slice(0, 4);
   return v;
 }
 
-export function phoneView(s, pid) {
+export function phoneView(s, pid, now = Date.now()) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const pr = prompt(s);
   const v = { phase: s.phase, kind: pr.kind, label: pr.label, q: pr.q, options: pr.options, buckets: pr.buckets, picked: s.picks[pid] ?? null, guessed: s.guesses[pid] ?? null, score: s.scores[pid] || 0 };
+  if (s.tw && s.phase === 'vote') v.tw = twPhone(s, pid, now, false);
+  if (s.tw && s.phase === 'reveal' && s.settled) v.twMine = twPhone(s, pid, now)?.mine || [];
   if (pr.kind === 'mlt' || pr.kind === 'duel') v.self = pr.pids.indexOf(pid);
   else { v.friend = nameOf(s, friendOf(s, pid)); if (s.phase === 'reveal') { const r = (s.reads || []).find(x => x.pid === pid); if (r) v.read = { pick: r.pick ?? null, right: r.right }; } }
   if (s.phase === 'reveal') { v.gained = s.gained[pid] || 0; v.winners = s.winners; if (s.meter) v.meter = { truth: s.meter.truth, bucket: s.meter.bucket }; }
@@ -405,6 +425,15 @@ const COLORS = ['#e2483d', '#7fc8a9', '#a9b8ff', '#ffcf6b'];
 // chip: at 20 players the chips are the top dozen).
 const ticks = v => { const on = new Set(v.scores.slice(0, 12).map(p => p.name)), t = (v.ticks || []).filter(x => on.has(x.name)); return t.length ? `<div class="roster">${t.map(x => `<span class="chip ${x.done ? '' : 'waiting'}">${x.done ? '✓' : '✏️'} ${esc(x.name)}</span>`).join('')}</div>` : ''; };
 const mltShown = v => v.options.map((_, i) => i).filter(i => v.counts[i]).sort((a, b) => v.counts[b] - v.counts[a] || a - b).slice(0, 8);
+// Hot Take and Would You Rather (8 Dec, C076): each voter's face slams onto their bar, one at a time; then who read
+// whom comes up one card each, six at a time in a full room (callouts below).
+const SLAM = { at: 450, span: 2200, max: 230 };
+const slamStep = v => Math.min(SLAM.max, SLAM.span / Math.max(1, v.counts.reduce((a, b) => a + b, 0)));
+export function callouts(v) {
+  if (v.phase !== 'reveal' || !['hot', 'wyr'].includes(v.kind) || !v.reads?.length) return null;
+  const n = v.counts.reduce((a, b) => a + b, 0), after = SLAM.at + n * slamStep(v) + 300;
+  return v.reads.map((r, i) => ({ ...(i ? {} : { after }), who: r.name, text: r.guess === undefined || r.guess === null ? 'No guess' : v.options[r.guess], ok: r.right, res: r.right ? `✓ Read ${r.friend}: +${v.pts}` : `✕ ${r.friend} picked ${r.pick === undefined || r.pick === null ? 'nothing' : v.options[r.pick]}`, pts: r.right ? v.pts : 0 }));
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'vote');
   const scores = `<div class="scores"><h3>Reading the room</h3>${v.scores.slice(0, 12).map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${p.gained && v.phase === 'reveal' ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
@@ -412,10 +441,10 @@ export function renderTV(v, el) {
   if (v.phase === 'vote') {
     h += v.kind === 'wyr'
       ? `<div class="wyr"><div style="--c:${COLORS[0]}">${esc(v.options[0])}</div><b>or</b><div style="--c:${COLORS[1]}">${esc(v.options[1])}</div></div>`
-      : v.kind === 'duel' ? `${versusStage(v.options[0], v.options[1], 'Head to head!')}<div class="cq">${esc(v.q)}</div><div class="qduel">${v.options.map((o, i) => `<div class="qd" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b></div>`).join('<em>or</em>')}</div>`
+      : v.kind === 'duel' ? `${v.options.length === 2 ? versusStage(v.options[0], v.options[1], 'Head to head!') : ''}<div class="cq">${esc(v.q)}</div><div class="qduel">${v.options.map((o, i) => `<div class="qd" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b></div>`).join('<em>or</em>')}</div>`
       : v.kind === 'meter' ? `<div class="cq">${esc(v.q)}</div><div class="qmscale">${v.buckets.map(b => `<span>${esc(b)}</span>`).join('')}</div>`
       : `<div class="cq">${esc(v.q)}</div>${v.kind === 'hot' ? `<div class="answers">${v.options.map((o, i) => `<div class="ans" style="border-left:6px solid ${COLORS[i]}">${esc(o)}</div>`).join('')}</div>` : ''}`;
-    h += `<p class="say">${v.kind === 'duel' ? 'Vote on your phone, even if it\'s you. Score if you side with the room!' : v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : v.kind === 'meter' ? 'Yes or no about you (nobody sees it), then guess what share of the room said yes.' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p>${ticks(v)}<button class="btn ghost" data-host="next">Reveal now</button>`;
+    h += `<p class="say">${v.kind === 'duel' ? 'Vote on your phone, even if it\'s you. Score if you side with the room!' : v.kind === 'mlt' ? 'Vote on your phone. Score if you pick who the room picks!' : v.kind === 'meter' ? 'Yes or no about you (nobody sees it), then guess what share of the room said yes.' : 'Pick yours, then guess how your friend answered. Your phone says who.'}</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p>${ticks(v)}${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Reveal now</button>`;
   }
   // The reveal in beats (review 7 Dec, DESIGN 1–3): the bars or the head to head land first, then who voted, then what it
   // was worth: one big "+N" for everyone who scored, and only then do the chips move (js/tv.js holdScores).
@@ -425,12 +454,12 @@ export function renderTV(v, el) {
     else if (v.kind === 'duel') h += `<div class="cq">${esc(v.q)}</div><div class="qduel rev">${v.options.map((o, i) => `<div class="qd" data-beat="2" data-beat-class="${v.winners.includes(i) ? 'top' : 'lost'}" style="--c:${COLORS[i]}"><i class="qdface" data-face="${esc(o)}"></i><b>${esc(o)}</b><span class="qdn" data-beat="2">${v.counts[i]}</span><div class="qdvoters">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${600 + k * 260}ms" title="${esc(n)}"></i>`).join('')}</div></div>`).join('<em>vs</em>')}</div>${resultBeat({ at: 2, line: k ? `${k} sided with the room` : 'Nobody sided with the room', pts: k ? v.pts : 0 })}<button class="btn" data-host="next">Next</button>`;
     else {
       // Most Likely To in vote order, the most votes first (it was in join order: "Tom 4" above "Ava 5").
-      const rows = v.kind === 'mlt' ? mltShown(v) : v.options.map((_, i) => i), mine = v.reads?.length;
+      const rows = v.kind === 'mlt' ? mltShown(v) : v.options.map((_, i) => i), mine = v.reads?.length, order = rows.flatMap(i => v.voters[i]);
       const split = (() => { const top = [...v.counts].sort((a, b) => b - a); return top[0] && top[0] === top[1]; })();
       const rb = v.kind === 'mlt'
         ? resultBeat({ at: 1, who: v.winners.map(i => v.options[i]).slice(0, 4), line: k ? `${k} sided with the room` : 'Nobody sided with the room', pts: k ? v.pts : 0 })
-        : resultBeat({ at: 2, line: k ? `${k} of ${mine} read their friend` : 'Nobody read their friend', sub: mine ? `<div class="reads">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>` : '', pts: k ? v.pts : 0 });
-      h += `<div class="cq">${esc(v.kind === 'wyr' ? 'Would you rather…' : v.q)}</div><div class="bars">${rows.map(i => { const o = v.options[i]; return `<div class="barrow ${v.winners.includes(i) ? 'top' : ''}"><span class="bl">${esc(o)}</span><div class="bt"><span style="width:${(100 * v.counts[i]) / max}%;background:${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}"></span></div><b>${v.counts[i]}</b>${v.kind === 'mlt' ? `<span class="qdvoters small">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${400 + k * 200}ms"></i>`).join('')}</span>` : `<small class="muted">${v.voters[i].map(esc).join(', ')}</small>`}</div>`; }).join('')}</div>${split ? '<p class="say splitroom" data-beat="2">⚡ The room is split!</p>' : ''}${rb}<button class="btn" data-host="next">Next</button>`;
+        : resultBeat({ at: 1, line: k ? `${k} of ${mine} read their friend` : 'Nobody read their friend', pts: k ? v.pts : 0 });   // who read whom: one card each, before this (callouts)
+      h += `<div class="cq">${esc(v.kind === 'wyr' ? 'Would you rather…' : v.q)}</div><div class="bars">${rows.map(i => { const o = v.options[i]; return `<div class="barrow ${v.winners.includes(i) ? 'top' : ''}"><span class="bl">${esc(o)}</span><div class="bt"><span style="width:${(100 * v.counts[i]) / max}%;background:${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}"></span></div><b>${v.counts[i]}</b>${v.kind === 'mlt' ? `<span class="qdvoters small">${v.voters[i].map((n, k) => `<i class="qdv" data-face="${esc(n)}" style="animation-delay:${400 + k * 200}ms"></i>`).join('')}</span>` : `<span class="qdvoters small qslam">${v.voters[i].map(n => `<i class="qdv" data-face="${esc(n)}" title="${esc(n)}" style="animation-delay:${SLAM.at + order.indexOf(n) * slamStep(v)}ms"></i>`).join('')}</span>`}</div>`; }).join('')}</div>${split ? '<p class="say splitroom" data-beat="2">⚡ The room is split!</p>' : ''}${rb}<button class="btn" data-host="next">Next</button>`;
     }
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} read the room best!`))}</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div>${v.titles.length ? `<div class="awards">${v.titles.map(t => `<div><small>Most likely ${esc(String(t.title).replace(/^(most|more) likely\s+/i, ''))}</small><b>${esc(t.name)}</b></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -442,7 +471,7 @@ export function renderPhone(v, el, send) {
   const opts = (type, chosen, hide) => `<div class="opts">${v.options.map((o, i) => (hide === i ? '' : `<button class="opt ${chosen === i ? 'on' : ''}" data-${type}="${i}" style="border-left:6px solid ${v.kind === 'mlt' ? '#ffcf6b' : COLORS[i % 4]}">${esc(o)}</button>`)).join('')}</div>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'vote') {
-    h = `<p class="muted">${esc(v.label)}</p><p class="tq small">${esc(v.q)}</p>`;
+    h = `<p class="muted">${esc(v.label)}</p><p class="tq small">${esc(v.q)}</p>${twPhoneHtml(v.tw)}`;
     if (v.kind === 'duel') h += v.picked === null ? `${v.self >= 0 ? '<p class="say">You\'re in this one! Vote honestly…</p>' : ''}${opts('pick', null, -1)}` : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
     else if (v.kind === 'mlt') h += v.picked === null ? opts('pick', null, v.options.length > 2 ? v.self : -1) : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
     else if (v.kind === 'meter') h += v.picked === null ? `<h2>Is this you?</h2><p class="muted">Nobody sees your answer.</p>${opts('pick', null)}` : v.guessed === null ? `<h2>What share of the room said yes?</h2><div class="opts">${v.buckets.map((b, i) => `<button class="opt" data-guess="${i}">${esc(b)}</button>`).join('')}</div>` : `<h2>Locked in</h2><p class="muted">Your guess: <b>${esc(v.buckets[v.guessed])}</b></p>`;
@@ -452,11 +481,12 @@ export function renderPhone(v, el, send) {
   // The phone's reveal (review 7 Dec): what you scored, bright; what the room picked, labelled; your score is in the
   // shell's header already.
   } else if (v.phase === 'reveal' && v.kind === 'meter') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'qgot' : ''}">${v.gained ? `+${v.gained}! You read the room.` : 'Not this time'}</h2><p class="muted">The room said yes</p><p class="say">${v.meter ? v.meter.truth : 0}%</p>`;
-  else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained ? 'qgot' : ''}">${v.gained ? `+${v.gained}! ${v.friend && v.kind !== 'mlt' && v.kind !== 'duel' ? `You read ${esc(v.friend)}.` : 'You read the room.'}` : 'Not this time'}</h2>${v.read && v.kind !== 'mlt' ? `<p class="muted">${esc(v.friend)} picked <b>${v.read.pick === null ? 'nothing' : esc(v.options[v.read.pick])}</b></p>` : ''}<p class="muted">${v.kind === 'mlt' || v.kind === 'duel' ? 'The room picked' : 'Most of the room picked'}</p><p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p>`;
+  else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p>${(v.twMine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<h2 class="${v.gained ? 'qgot' : ''}">${v.gained ? `+${v.gained}! ${v.friend && v.kind !== 'mlt' && v.kind !== 'duel' ? `You read ${esc(v.friend)}.` : 'You read the room.'}` : 'Not this time'}</h2>${v.read && v.kind !== 'mlt' ? `<p class="muted">${esc(v.friend)} picked <b>${v.read.pick === null ? 'nothing' : esc(v.options[v.read.pick])}</b></p>` : ''}<p class="muted">${v.kind === 'mlt' || v.kind === 'duel' ? 'The room picked' : 'Most of the room picked'}</p><p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for reading the room best!' : 'You read the room best!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>${v.titles.length ? `<p class="say">The room says you're most likely ${esc(v.titles[v.titles.length - 1].replace(/^most likely /, ''))}.</p>` : ''}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', i: Number(b.dataset.pick) })));
   el.querySelectorAll('[data-guess]').forEach(b => (b.onclick = () => send({ type: 'guess', i: Number(b.dataset.guess) })));
+  if (v.phase === 'vote') twBind(el, send, () => renderPhone(v, el, send));
 }
 
 // A latecomer can take a seat mid-game, starting from zero.

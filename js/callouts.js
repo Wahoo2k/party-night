@@ -8,8 +8,10 @@ export const CO = { first: 500, show: 950, hit: 1150, miss: 1450, gap: 180 };
 // Big rooms (review 7 Dec: 20 cards one at a time ran 30–45 s): past six answers the cards come a page at a time, up to
 // six together (DESIGN rule 23). A page lands at once, its results turn over in quick order, then it clears.
 export const PAGE = 6;
+// The first item may carry `after` (ms): the cards wait that long, so a game's own first beat (faces landing on bars)
+// plays before them.
 export function calloutPlan(items) {
-  let t = CO.first;
+  let t = CO.first + (items[0]?.after || 0);
   if (items.length <= PAGE) {
     const list = items.map(it => {
       const o = { ...it, start: t, x: t + CO.show };
