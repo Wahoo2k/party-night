@@ -2968,3 +2968,10 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Host-line list rebuilt (audio/SCRIPT.md, audio/record-list.csv): 358 lines have no clip, 357 of them Haunted Quiz in
   the night narrator's voice (11,344 characters: the new lines and the shared bank's questions and "The answer is…").
   The recording was NOT started; it waits for Tom's yes.
+
+## 2026-12-07 evening · Tom: "sure" (taste rules in one place)
+- DESIGN.md gets rules 18–29, Tom's standing look, play and sound rules gathered from claude/02-decisions.md
+  (never childish, own look per game, smoothness over decoration, drawn game boxes, nobody watches, min/max/remote,
+  reveals wait for Next, twists, character reactions, podium, recorded host lines, own format / attorney list).
+  CLAUDE.md points to all of DESIGN.md. The cc-polish-check, cc-new-game and cc-playtest-fixes skills now point here
+  instead of keeping their own copies. Docs only; no code changed. Unit tests run before the push.

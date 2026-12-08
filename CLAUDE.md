@@ -37,6 +37,8 @@ Add an entry there for anything you ship.
   `page` = 'flag <phase> r<round>'; read them on the admin page or `party.events where kind='report'`.
 - After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a
   time from `js/games/list.js`; a test fails if it is stale).
+- Every game follows DESIGN.md: rules 1–10 (reveals, points, turns), 11–17 (phone screens) and 18–29 (Tom's look,
+  play and sound rules). Check a change against them.
 - Phone screens follow DESIGN.md rules 11–17 (read at the top, tap at the bottom; nothing floats over the game; one
   message; 44 px buttons; header below the notch; lobby order; give way before scrolling). They are shared
   (`fitReach`, `afterRender`, `polish` in js/play.js; the last blocks of css/app.css): fix a phone layout problem

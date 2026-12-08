@@ -60,3 +60,35 @@ game gets them without doing anything.
 
 To look at every phone screen of a game: `node tools/phoneshots.mjs <outdir> <id...>` (pictures step by step at
 390×844 with the notch's numbers in, plus measurements in `<id>.json`).
+
+## Look, play and sound (7 Dec 2026, Tom's standing taste rules)
+
+Gathered from Tom's decisions (`claude/02-decisions.md` in the project) so every game and every review uses one list.
+The cc-polish-check, cc-new-game and cc-playtest-fixes skills point here.
+
+18. **Family-friendly, never childish.** Adults must want to play. No balloon backgrounds, storybook-cute art or plain
+    animal-emoji characters. Grown-up games use the dark stage look. *Per game.*
+19. **Each game has its own look.** Its own colours, layout and motion, not a shared frame (`tools/looks.py`). Card
+    games share the felt table; Werewolf keeps its own. *Per game.*
+20. **Smoothness beats decoration** (Tom, 2 Dec). No blur or full-screen moving layers over a game being played;
+    motion belongs to reveals, menus and the time between games. Run `tools/perf.mjs` before and after a visual
+    change. *Shared* for Smooth mode (`js/smooth.js`); *per game* for everything else.
+21. **Covers are drawn game boxes.** One emblem, the title lettered on the box, a tagline, the logo and a spine
+    (`tools/boxes.json`). No player counts, no coloured dots, no name written over the picture in the launcher.
+22. **Nobody sits and watches.** Everyone plays at once. If a player has nothing to do for more than a few seconds,
+    give them something (a guess, a bet, a vote). *Per game.*
+23. **Works for the whole room.** At the game's minimum and maximum player count, for a remote player, and with an
+    audience past the cap where it fits. A full-room reveal shows six at a time. *Per game.*
+24. **Rounds run themselves.** Big reveals wait for the remote's Next, up to 20 s, so people can laugh. *Shared* for
+    the wait; *per game* for marking which screens are reveals.
+25. **Twists can't be missed.** When one is played, something flies between characters; the phone shows how many are
+    left and greys the button out when they are spent. *Shared* (`js/twists.js`).
+26. **Characters react.** Each character reacts to the game's key moments with its own sound. *Per game* for which
+    moments count.
+27. **Every game ends on the podium.** Top three on stands (a team podium for team games), then tonight's standings.
+    The how-to is short and "Show me a round" works. *Shared.*
+28. **The host is recorded, and stays in character.** Recorded clips only; no player's name or the product name in a
+    line; dry, teasing, never mean. A line said every round comes from `js/games/say.js`. Hover and focus sounds stay
+    subtle. *Shared* for the pools; *per game* for its own lines.
+29. **Our own format.** A game that drifts toward a TV show's or another product's look, board, prop or name goes on
+    the attorney list before it ships. Own names and art only. *Per game.*
