@@ -20,9 +20,11 @@ const c = await me.$('#card'); const bb = await c.boundingBox(); await me.mouse.
 await me.click('[data-ready]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 let shotClue = false, shotBoard = false;
-for (let i = 0; i < 120; i++) {
+for (let i = 0; i < 400; i++) {
   const s = await st();
   if (s.phase === 'over') break;
+  if (s.phase === 'roles' && await me.$('[data-ready]:not([disabled])')) await me.click('[data-ready]');
+  if (s.phase === 'result' && await tv.$('.stage [data-host=next]')) { await tv.waitForTimeout(3000); await tv.click('.stage [data-host=next]').catch(() => {}); }
   if (s.phase === 'clues' && await me.$('#cf')) {
     if (!shotClue) { await me.screenshot({ path: 'test/i-myturn.png' }); shotClue = true; }
     await me.fill('#clue', s.imposter === 'x' ? 'hmm' : (s.word === 'Cold' ? 'brr' : 'Fuzzy')); await me.click('#cf .btn');
@@ -30,14 +32,14 @@ for (let i = 0; i < 120; i++) {
   if (s.phase === 'clues' && s.turn > 4 && !shotBoard) { await tv.screenshot({ path: 'test/i-tv-clues.png' }); shotBoard = true; }
   if (s.phase === 'discuss') { await tv.screenshot({ path: 'test/i-tv-discuss.png' }); await me.screenshot({ path: 'test/i-discuss.png' }); await tv.click('[data-host=next]'); }
   if (s.phase === 'vote') { const o = await me.$('[data-vote]'); if (o && !(await me.$('.opt.on'))) await o.click(); }
-  if (s.phase === 'guess' && await me.$('#gf')) { await me.fill('#guess', 'Penguin'); await me.click('#gf .btn'); }
+  if (s.phase === 'guess' && await me.$('[data-six]')) { await me.screenshot({ path: 'test/i-six.png' }); await me.click('[data-six]'); }
   await tv.waitForTimeout(800);
 }
 await tv.waitForTimeout(3500);
 const s = await st();
-console.log(s.phase, s.result, s.word, 'imposter', s.imposter.startsWith('bot') ? 'bot' : 'Tom', s.clues.map(c => c.text).join(','));
+console.log(s.phase, 'rounds', s.rnd, 'of', s.rounds, s.result, s.word, 'imposter', s.imposter.startsWith('bot') ? 'bot' : 'Tom', s.clues.map(c => c.text).join(','));
 await tv.screenshot({ path: 'test/i-tv-over.png' }); await me.screenshot({ path: 'test/i-over.png' });
 await tv.click('.endcard[data-host=again]'); await tv.waitForTimeout(500);
-const s2 = await st(); console.log('round2', s2.round, s2.phase, 'scores kept', JSON.stringify(s2.scores));
+const s2 = await st(); console.log('again', s2.round, s2.phase, s2.rnd, 'scores reset', JSON.stringify(s2.scores));
 console.log('errors', errors);
 await b.close();

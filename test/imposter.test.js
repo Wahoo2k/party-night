@@ -1,29 +1,46 @@
 import * as G from '../js/games/imposter.js';
 import assert from 'node:assert';
 for (const [c, ws] of Object.entries(G.WORDS)) for (const [w, hints] of Object.entries(ws)) { assert.ok(hints.length >= 3, w); for (const h of hints) assert.ok(G.cleanClue(h, w).ok, `bad hint ${h} for ${w}`); }
-let res = { caught: 0, escaped: 0, stole: 0 }, fails = 0;
+let res = { caught: 0, escaped: 0, guessed: 0 }, fails = 0;
 let prev = null;
-for (let g = 0; g < 3000; g++) {
+for (let g = 0; g < 1500; g++) {
   const n = 4 + (g % 9);
   const players = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
-  const s = G.setup(players, Math.random, g % 5 ? prev : null);
+  const s = G.setup(players, Math.random, g % 5 ? prev : null, { short: g % 3 === 0 });
   if (prev && g % 5) assert.notEqual(s.imposter, prev.imposter);
-  let t = 0, guard = 0;
-  while (s.phase !== 'over' && guard++ < 500) {
+  assert.equal(s.fast, n >= G.FAST_FROM, 'everyone types at once from 5 (C130)');
+  let t = 0, guard = 0; const imps = [];
+  while (s.phase !== 'over' && guard++ < 2000) {
+    if (s.phase === 'roles' && imps[imps.length - 1] !== s.imposter + s.rnd) imps.push(s.imposter + s.rnd);
     for (const p of players) {
       const v = G.phoneView(s, p.pid);
-      if (p.pid === s.imposter) assert.equal(v.word, null);
+      if (p.pid === s.imposter && s.phase !== 'result') assert.equal(v.word, null);
+      if (s.phase === 'guess' && p.pid === s.imposter) { assert.equal(v.six.length, Math.min(6, Object.keys(G.WORDS[s.category]).length)); assert.ok(v.six.includes(s.word)); }
       const a = G.botAct(v);
       if (a) G.act(s, p.pid, a, t);
     }
     t += 1000; G.tick(s, t);
     if (s.phase === 'discuss') { t += 61000; G.tick(s, t); }
+    if (s.phase === 'result') { assert.equal(s.clues.length, n * 2); res[s.result]++; G.hostAct(s, 'next', t); }
   }
   if (s.phase !== 'over') { fails++; console.log('stuck', s.phase); }
-  assert.equal(s.clues.length, n * 2);
-  res[s.result]++;
-  // TV never reveals word or imposter before the end
+  assert.equal(imps.length, s.rounds, 'one imposter per round');
+  assert.equal(new Set(imps.map(x => x.slice(0, -1))).size, s.rounds, 'a new imposter each round');
+  assert.ok(Object.values(s.scores).some(x => x > 0));
   prev = s;
+}
+// A guess outside the six is ignored; the right pick scores the imposter and the crew keeps its catch.
+{
+  const players = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(players, Math.random); G.hostAct(s, 'next', 0);
+  while (s.phase === 'clues') G.hostAct(s, 'next', 0);
+  G.hostAct(s, 'next', 0);
+  players.forEach(p => G.act(s, p.pid, { type: 'vote', target: p.pid === s.imposter ? players.find(x => x.pid !== p.pid).pid : s.imposter }, 0));
+  assert.equal(s.phase, 'guess');
+  G.act(s, s.imposter, { type: 'guess', text: 'Definitely not a word' }, 0); assert.equal(s.phase, 'guess');
+  G.act(s, s.imposter, { type: 'guess', text: s.word }, 0);
+  assert.equal(s.result, 'guessed'); assert.equal(s.gained[s.imposter], G.PTS.guessed);
+  players.filter(p => p.pid !== s.imposter).forEach(p => assert.equal(s.gained[p.pid], G.PTS.crew + G.PTS.vote));
 }
 assert.equal(G.cleanClue('penguin', 'Penguin').ok, false);
 assert.equal(G.cleanClue('penguins!', 'Penguin').ok, false);
