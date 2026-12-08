@@ -27,4 +27,14 @@ G.act(s, others[1], { type: 'guess', text: w }, t + 40000); assert.equal(s.phase
 G.hostAct(s, 'next', t + 70000); assert.equal(s.phase, 'result'); assert.equal(s.scores[art], 100); assert.equal(s.scores[others[2]], 0);
 assert.equal(G.tvView(s, t).scores.every(x => x.score === 0), true); assert.equal(G.phoneView(s, art).word, undefined);
 G.tick(s, t + 73000); assert.equal(G.phoneView(s, art).pts, 100); assert.equal(G.tvView(s, t).word, w);
+// Everyone draws, 45 s turns from 9 players (C133); a finder's bet pays +50 when right (C134).
+{ const ps = Array.from({ length: 12 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), s = G.setup(ps); assert.equal(s.order.length, 12); assert.equal(s.drawMs, G.BIG_DRAW);
+  const t = Date.now(); G.act(s, s.order[0], { type: 'word', i: 0 }, t); assert.equal(s.deadline - t, G.BIG_DRAW);
+  const guessers = ps.map(p => p.pid).filter(p => p !== s.order[0]);
+  G.act(s, guessers[0], { type: 'bet', all: false }, t); assert.equal(s.bets[guessers[0]], undefined, 'only a finder bets');
+  G.act(s, guessers[0], { type: 'guess', text: s.word }, t + 1000); G.act(s, guessers[0], { type: 'bet', all: false }, t + 1000);
+  G.act(s, guessers[1], { type: 'guess', text: s.word }, t + 1000); G.act(s, guessers[1], { type: 'bet', all: true }, t + 1000);
+  const b0 = s.scores[guessers[0]];
+  G.hostAct(s, 'next', t + 5000); assert.equal(s.result.all, false); assert.deepEqual(s.result.betWon, [guessers[0]]);
+  assert.equal(s.scores[guessers[0]] - b0, s.got[guessers[0]].pts + G.BET); }
 console.log('ok dash');
