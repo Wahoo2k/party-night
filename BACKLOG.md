@@ -3913,3 +3913,11 @@ Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
 - **Not checked:** a real TV or phone, sound by ear, a remote player, TV pictures at 1920×1080.
 - **Seen, not changed (shared):** the reveal card's big stamp covers the names when there are 3-4 of them (Inside
   Job's traitors; Imposter uses the same card).
+## 8 Dec 2026 · Werewolf: the turned card no longer covers text (lane A)
+- The OUT stamp on Werewolf's turned card (morning and verdict) sat over the player's name; it now lands on the picture.
+  The heading, story and clock beside the card keep to their side of it (their boxes ran under it, which the sweep
+  counted as overlaps). Werewolf's own card only; the shared reveal card (Imposter, Inside Job, the wolves at the end) is
+  a different one and is unchanged.
+- **Checked:** 8 and 16 players at 960×540 and 1920×1080, morning and verdict: stamp, name, role and the text beside
+  the card no longer meet. Frame rate the same before and after (perf, werewolf). Werewolf e2e; all unit tests.
+- **Not checked:** a real TV.

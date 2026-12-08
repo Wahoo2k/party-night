@@ -4364,8 +4364,11 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 .kocard b{font:900 clamp(18px,calc(2*var(--vw,1vw)),36px)/1 Rubik,Outfit,sans-serif;color:#fff}
 .kocard .kostamp{position:absolute;left:50%;top:42%;translate:-50% -50%;rotate:-12deg;padding:4px 14px;border:5px solid #ff3b30;border-radius:10px;color:#ff3b30;background:#1a0608e6;font:900 clamp(20px,calc(2.4*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;animation:lostamp .45s .6s cubic-bezier(.3,1.6,.5,1) both}
 .reveal-card{position:relative}
-.reveal-card .rcko{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-12deg;padding:4px 14px;border:5px solid #ff3b30;border-radius:10px;color:#ff3b30;background:#1a0608e6;font:900 clamp(20px,calc(2.4*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;animation:lostamp .45s 1.6s cubic-bezier(.3,1.6,.5,1) both;z-index:3}
+.reveal-card .rcko{position:absolute;left:50%;top:34%;translate:-50% -50%;rotate:-12deg;padding:4px 14px;border:5px solid #ff3b30;border-radius:10px;color:#ff3b30;background:#1a0608e6;font:900 clamp(20px,calc(2.4*var(--vw,1vw)),44px)/1 Rubik,Outfit,sans-serif;text-transform:uppercase;animation:lostamp .45s 1.6s cubic-bezier(.3,1.6,.5,1) both;z-index:3}
 .reveal-card.shown .rcko{animation:none}
+/* Werewolf's turned card (review 8 Dec): the OUT stamp lands on the picture, not over the name, and the heading, story
+   and clock beside the card keep to their side of it (their boxes ran under the card). */
+.panel:has(> .reveal-card)>:is(h2,.say,.clock){display:flow-root}
 .gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
 .gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}
 /* Smooth mode (slow TVs): loops that repaint every frame stand still. */
