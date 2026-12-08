@@ -3144,6 +3144,9 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     `spin-solve-e2e` and `topspot-e2e`;
   - the TV and phone pictures from those runs.
 - **Not checked:** a real TV, real phones, sounds by ear, and the slow onn box.
+- **Recorded 8 Dec (Tom: yes):** the 103 new host lines (83 rewritten prompts shared with Top Spot, 8 Crowd Pleaser, 12
+  Light It Up) in two runs filtered to `--game crowd` and `--game spin`, 2,807 credits, 0 failed. All 103 are in the live
+  manifest and two clips fetched from couchcommotion.com match the committed files. Not heard by ear.
 ## 7 Dec 2026, night · Free light games: per-game fixes from the 7 Dec review (Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Fact or Fib)
 
 - **Fill in the Funny:**
