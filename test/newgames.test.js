@@ -41,4 +41,26 @@ for (const nm of ['bracket', 'faker', 'rebus']) {
   assert.ok(!JSON.stringify(G.phoneView({ ...s, phase: 'solve', start: t, deadline: t + 40000 }, 'a', t)).toLowerCase().includes('"' + G.PUZZLES[s.list[0]].a.toLowerCase() + '"'), 'answer not sent to phones');
   console.log('rebus puzzles', G.PUZZLES.length);
 }
+{
+  // Bracket Battle (C123, C034): 4/8/16-slot trees with byes spread over both halves; an underdog beating the favorite earns 250.
+  const G = await import('../js/games/bracket.js');
+  for (const [n, size] of [[3, 4], [4, 4], [5, 8], [8, 8], [9, 16], [13, 16], [16, 16]]) {
+    const players = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+    const s = G.setup(players, Math.random); const t = Date.now();
+    players.forEach((p, i) => G.act(s, p.pid, { type: 'answer', text: 'Answer ' + i }, t));
+    assert.equal(s.size, size); assert.equal(s.slots[0].filter(Boolean).length, n, 'everyone is in the draw');
+    const half = s.slots[0].slice(0, size / 2).filter(Boolean).length; assert.ok(Math.abs(half - (n - half)) <= 1, 'byes spread over both halves');
+    for (let k = 0; k < size; k += 2) assert.ok(s.slots[0][k] || s.slots[0][k + 1], 'no empty match');
+  }
+  const players = Array.from({ length: 5 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(players, () => 0.3); const t = Date.now();
+  players.forEach((p, i) => G.act(s, p.pid, { type: 'answer', text: 'A' + i }, t));
+  const m = s.queue[0];
+  players.forEach(p => { if (p.pid !== m.a) G.act(s, p.pid, { type: 'pick', pick: m.a }, t); else G.act(s, p.pid, { type: 'pick', pick: m.b }, t); });
+  const before = s.scores[m.b];
+  players.forEach(p => G.act(s, p.pid, { type: 'vote', pick: m.b }, t));
+  assert.equal(s.phase, 'result'); assert.equal(m.win, m.b); assert.ok(m.under);
+  assert.equal(s.scores[m.b] - before, m.count[m.b] * 100 + G.UNDERDOG);
+  console.log('bracket trees ok');
+}
 console.log('fails', fails); process.exit(fails ? 1 : 0);
