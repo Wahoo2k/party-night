@@ -30,12 +30,24 @@ G.act(s, s.picker, { type: 'pick', c: 0, r: 0 }, 0);
 assert.equal(G.phoneView(s, 'abc')._a, undefined);
 // buzz during reading is ignored; first buzz wins after
 if (s.phase === 'read') { G.act(s, 'abc', { type: 'buzz' }, 10); assert.equal(s.buzzer, null); G.tick(s, 99999); G.act(s, 'abc', { type: 'buzz' }, 100000); G.act(s, 'bot-1', { type: 'buzz' }, 100001); assert.equal(s.buzzer, 'abc'); G.act(s, 'abc', { type: 'answer', text: 'lion?' }, 100002); console.log('judged', s.lastAnswer); }
-// twist: the hidden double tile pays twice for a right answer, a miss costs face value
+// twist: the hidden double tile pays twice for a right answer; a miss costs nothing (no minus points, C017)
 {
   const b = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }]); b.every = { c: 3, r: 3 }; b.bonus = { c: 1, r: 2 };
   G.act(b, b.picker, { type: 'pick', c: 1, r: 2 }, 0); assert.equal(b.phase, 'read'); assert.equal(b.lastEvent, 'bonusTile'); assert.ok(G.tvView(b, 0).bonus);
-  G.tick(b, 99999); G.act(b, 'x', { type: 'buzz' }, 100000); G.act(b, 'x', { type: 'answer', text: 'zzzz nope' }, 100001); assert.equal(b.scores.x, -G.VALUES[2]);
+  G.tick(b, 99999); G.act(b, 'x', { type: 'buzz' }, 100000); G.act(b, 'x', { type: 'answer', text: 'zzzz nope' }, 100001); assert.equal(b.scores.x, 0);
   G.act(b, 'y', { type: 'buzz' }, 100002); G.act(b, 'y', { type: 'answer', text: CATEGORIES[b.cats[1]].clues[2].a[0] }, 100003); assert.equal(b.scores.y, 2 * G.VALUES[2]);
+}
+// The category call (C120): others call the category while one picks; a right call is +CALL_PTS, the picker can't call.
+{
+  const c = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]); c.every = { c: 4, r: 4 }; c.bonus = { c: 4, r: 3 };
+  const pk = c.picker, others = ['x', 'y', 'z'].filter(p => p !== pk);
+  G.act(c, pk, { type: 'call', c: 1 }, 0); assert.equal(c.calls[pk], undefined, 'the picker does not call');
+  G.act(c, others[0], { type: 'call', c: 0 }, 1); G.act(c, others[0], { type: 'call', c: 1 }, 2); G.act(c, others[1], { type: 'call', c: 2 }, 3);
+  assert.equal(G.phoneView(c, others[0]).myCall, 1); assert.equal(G.phoneView(c, others[1]).callCats.length, c.cats.length); assert.equal(G.phoneView(c, pk).callCats, undefined);
+  assert.equal(G.tvView(c, 3).callsIn, 2);
+  G.act(c, pk, { type: 'pick', c: 1, r: 0 }, 10);
+  assert.equal(c.scores[others[0]], G.CALL_PTS); assert.equal(c.scores[others[1]], 0); assert.deepEqual(G.tvView(c, 10).called, ['XYZ'[['x', 'y', 'z'].indexOf(others[0])]]);
+  assert.ok(G.phoneView(c, others[0]).calledIt); assert.deepEqual(c.calls, {});
 }
 // The Everybody card (7 Dec): everyone answers at once; right scores the value, wrong costs nothing; fastest right picks next.
 {
@@ -96,4 +108,16 @@ console.log('trivia levels ok');
   assert.equal(G.phoneView(sp, 'a').spots, 0, 'a used spot shows as used');
 }
 console.log('trivia beats ok');
+// C121: past six players two Last Card rows turn over each step; both show as answer cards.
+{
+  const eight = 'abcdefgh'.split('').map(p => ({ pid: p, name: p.toUpperCase() }));
+  const f = G.setup(eight, Math.random); f.tiles = f.tiles.map(c => c.map(() => false));
+  f.phase = 'reveal'; G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalAnswer');
+  eight.forEach((p, i) => G.act(f, p.pid, { type: 'answer', text: i % 2 ? 'nope' : FINALS[f.finalIdx].a[0] }, 1));
+  if (f.phase === 'finalAnswer') G.hostAct(f, 'next', 1); assert.equal(f.phase, 'finalBet');
+  eight.forEach(p => G.act(f, p.pid, { type: 'bet', amount: 0 }, 2));
+  if (f.phase === 'finalBet') G.hostAct(f, 'next', 3); let steps = 0;
+  while (f.phase === 'finalReveal' && steps < 20) { G.hostAct(f, 'next', 10 + steps); steps++; if (f.phase === 'finalReveal') assert.equal(G.callouts(G.tvView(f, 10 + steps)).length, 2); }
+  assert.ok(steps <= 5, `8 rows in ${steps} steps`); assert.equal(G.finalPer(6), 1); assert.equal(G.finalPer(7), 2);
+}
 process.exit(fails ? 1 : 0);

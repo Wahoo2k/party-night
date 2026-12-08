@@ -25,7 +25,9 @@ const COLS = 4;
 export const SPOTS = 1;
 // The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
 export const TIMESUP = ['buzz', 'answer', 'every', 'finalAnswer', 'finalBet'];
-export const REV = '2026-12-08-beats';
+export const REV = '2026-12-08-call';   // category call for the others; no minus points; Last Card two rows a step past 6
+// The category call (Tom, 8 Dec, C120): while one player picks, everyone else calls which category it will be.
+export const CALL_PTS = 50;
 export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 5500, every: 20000, finalAnswer: 35000, finalBet: 25000, finalStep: 3000 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -71,10 +73,12 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
   // The Everybody card hides somewhere outside the cheapest row: everyone answers it at once.
   const every = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
-  // Twist: one more hidden card pays double for a right answer (a miss still costs only the face value).
+  // Twist: one more hidden card pays double for a right answer (a miss costs nothing, as everywhere: C017).
   let bonus = every; while (bonus.c === every.c && bonus.r === every.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
-  let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
-  if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i);
+  // The Last Card matches the board's level (C122: 45 cards across the levels; it was 15, all easy).
+  const finalFits = i => (!opts.noUS || !FINALS[i].us) && (level === 'mixed' || FINALS[i].lv === level);
+  let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && finalFits(i));
+  if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   return {
@@ -88,7 +92,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     buzzer: null,
     locked: [],             // pids who already missed this clue
     lastAnswer: null,       // {pid, text, right}
-    everyAns: {}, everyRes: null,
+    everyAns: {}, everyRes: null, calls: {}, called: [],
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
     usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-110),
@@ -114,6 +118,7 @@ const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 function toPick(s, now) {
   s.cur = null; s.buzzer = null; s.locked = []; s.everyRes = null;
   if (!left(s)) return startFinal(s, now);
+  s.calls = {};
   s.phase = 'pick';
   s.deadline = now + TIMES.pick;
 }
@@ -122,6 +127,10 @@ function choose(s, c, r, now) {
   if (!s.tiles[c]?.[r]) return;
   s.tiles[c][r] = false;
   s.cur = { c, r };
+  // Right calls score as the card comes up.
+  s.called = Object.entries(s.calls || {}).filter(([pid, k]) => k === c && pid !== s.picker && P(s, pid)).map(([pid]) => pid);
+  s.called.forEach(pid => (s.scores[pid] += CALL_PTS));
+  s.calls = {};
   s.locked = []; s.buzzer = null; s.lastAnswer = null; s.attempts = [];
   if (isEvery(s, c, r)) { s.phase = 'every'; s.everyAns = {}; s.deadline = now + readTime(clue(s).q) + TIMES.every; event(s, 'everyCard'); }
   else { s.phase = 'read'; s.deadline = now + readTime(clue(s).q) + (isBonus(s) ? 1800 : 0); if (isBonus(s)) event(s, 'bonusTile'); }
@@ -140,7 +149,7 @@ function judge(s, pid, text, now) {
   const spot = s.spot && s.spot.target === pid ? s.spot : null;
   s.spot = null;
   if (spot && !right) { const half = Math.round(value(s) / 2); s.scores[spot.by] += half; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: 0, spotBy: spot.by, half }; }
-  else { const kid = (s.kids || []).includes(pid); s.scores[pid] += right ? amt : kid ? 0 : -amt; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: !right && kid ? 0 : amt, spotBy: spot?.by }; }   // kid mode: no penalty
+  else { s.scores[pid] += right ? amt : 0; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: right ? amt : 0, spotBy: spot?.by }; }   // no minus points for a wrong answer (Tom, 8 Dec, C017)
   if (ak) audMark(s, ak, right ? 'y' : 'n');
   s.attempts = [...(s.attempts || []), s.lastAnswer];
   event(s, right ? 'right' : 'wrong');
@@ -193,14 +202,21 @@ function startFinalReveal(s, now) {
   s.deadline = now + 1500;
 }
 
+// Past six players two rows turn over each step (Tom, 8 Dec, C121: twelve rows one at a time took about 70 s).
+export const finalPer = n => (n > 6 ? 2 : 1);
 function finalNext(s, now) {
   if (s.finalStep + 1 >= s.finalOrder.length) { s.phase = 'over'; return; }
-  s.finalStep++; s.step = (s.step || 0) + 1;   // each row is its own moment (answer card, then held points)
-  const pid = s.finalOrder[s.finalStep];
-  const right = isRight(s.finalAnswers[pid], final(s).a);
-  s.scores[pid] += right ? s.finalBets[pid] : -s.finalBets[pid];
-  s.finalRight = { ...(s.finalRight || {}), [pid]: right };
-  event(s, right ? 'right' : 'wrong');
+  s.step = (s.step || 0) + 1;   // each step is its own moment (answer cards, then held points)
+  let any = false; s.finalNew = 0;
+  for (let k = 0; k < finalPer(s.finalOrder.length) && s.finalStep + 1 < s.finalOrder.length; k++) {
+    s.finalStep++; s.finalNew++;
+    const pid = s.finalOrder[s.finalStep];
+    const right = isRight(s.finalAnswers[pid], final(s).a);
+    s.scores[pid] += right ? s.finalBets[pid] : -s.finalBets[pid];
+    s.finalRight = { ...(s.finalRight || {}), [pid]: right };
+    any ||= right;
+  }
+  event(s, any ? 'right' : 'wrong');
   s.deadline = now + TIMES.finalStep;
 }
 
@@ -208,6 +224,7 @@ function finalNext(s, now) {
 export function act(s, pid, a, now = Date.now()) {
   if (!P(s, pid) || !a) return s;
   if (s.phase === 'pick' && a.type === 'pick' && pid === s.picker) choose(s, a.c, a.r, now);
+  else if (s.phase === 'pick' && a.type === 'call' && pid !== s.picker && s.tiles[a.c]?.some(Boolean)) s.calls = { ...(s.calls || {}), [pid]: a.c };   // can change it until the pick
   else if ((s.phase === 'buzz' || s.phase === 'read') && a.type === 'buzz') {
     if (s.phase === 'read') { s.early = { ...(s.early || {}), [pid]: now }; return s; }    // too early: ignored
     if (s.locked.includes(pid) || s.buzzer) return s;
@@ -243,10 +260,10 @@ export function act(s, pid, a, now = Date.now()) {
 
 export function hostAct(s, a, now = Date.now()) {
   if (a === 'overrule' && s.phase === 'reveal' && s.lastAnswer && !s.lastAnswer.right) {
-    // The room says the answer should count: undo the penalty and award it.
-    const { pid, amt, half, spotBy } = s.lastAnswer;
+    // The room says the answer should count: award it (a wrong answer cost nothing, so there is nothing to undo).
+    const { pid, half, spotBy } = s.lastAnswer, amt = value(s) * (isBonus(s) ? 2 : 1);
     if (half) { s.scores[spotBy] -= half; s.scores[pid] += value(s); s.lastAnswer.amt = value(s); s.lastAnswer.half = 0; }   // on the spot: the caller's half goes back
-    else s.scores[pid] += amt * 2;
+    else { s.scores[pid] += amt; s.lastAnswer.amt = amt; }
     s.lastAnswer.right = true; s.lastAnswer.overruled = true;
     s.picker = pid;
     s.revealRight = true;
@@ -330,14 +347,15 @@ export function cueEvent(s) {
 // land one at a time (six at a time past six), each with its verdict and points; the chips wait for them.
 export function callouts(v) {
   if (v.phase === 'reveal' && v.everyRes) return v.everyRes.map(r => ({ who: r.name, text: r.text, ok: r.right, res: r.right ? `+${pts(v.value)}` : 'No points', pts: r.right ? v.value : 0 }));
-  if (v.phase === 'reveal' && v.last) { const l = v.last; return [{ who: l.name, text: l.text || '…', ok: l.right, res: l.right ? `+${pts(l.amt)}` : l.half ? `On the spot · ${l.byName} +${pts(l.half)}` : l.amt ? `−${pts(l.amt)}` : 'No points lost', pts: l.right ? l.amt : 0 }]; }
-  if (v.phase === 'finalReveal' && v.finalShown?.length) { const f = v.finalShown[v.finalShown.length - 1]; return [{ who: f.name, text: f.text, ok: f.right, res: f.bet ? `${f.right ? '+' : '−'}${pts(f.bet)}` : 'No bet', pts: f.right ? f.bet : 0 }]; }
+  if (v.phase === 'reveal' && v.last) { const l = v.last; return [{ who: l.name, text: l.text || '…', ok: l.right, res: l.right ? `+${pts(l.amt)}` : l.half ? `On the spot · ${l.byName} +${pts(l.half)}` : 'No points lost', pts: l.right ? l.amt : 0 }]; }
+  if (v.phase === 'finalReveal' && v.finalShown?.length) return v.finalShown.slice(-(v.finalNew || 1)).map(f => ({ who: f.name, text: f.text, ok: f.right, res: f.bet ? `${f.right ? '+' : '−'}${pts(f.bet)}` : 'No bet', pts: f.right ? f.bet : 0 }));
   return null;
 }
 
 // Bots: buzz sometimes, answer right more often on cheap clues.
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'pick' && v.isPicker) { const open = v.open || []; const t = open[Math.floor(rnd() * open.length)]; return t ? { type: 'pick', c: t.c, r: t.r } : null; }
+  if (v.phase === 'pick' && v.callCats && v.myCall == null && rnd() < 0.5) { const ok = v.callCats.filter(x => x.open); const t = ok[Math.floor(rnd() * ok.length)]; return t ? { type: 'call', c: t.c } : null; }
   if (v.phase === 'buzz' && !v.locked && rnd() < 0.5) return { type: 'buzz' };
   if (v.phase === 'answer' && v.isBuzzer) return { type: 'answer', text: rnd() < 0.85 - v.row * 0.12 ? v._a : 'no idea' };
   if (v.phase === 'every' && v.canAnswer && rnd() < 0.4) return { type: 'answer', text: rnd() < 0.8 - v.row * 0.12 ? v._a : 'no idea' };
@@ -361,6 +379,8 @@ export function tvView(s, now = Date.now()) {
   };
   if (s.cur) Object.assign(v, { cur: s.cur, cat: CATEGORIES[s.cats[s.cur.c]].name, value: value(s), q: clue(s).q, everyCard: isEvery(s, s.cur.c, s.cur.r), bonus: isBonus(s) });
   if (s.phase === 'every') { v.answersIn = Object.keys(s.everyAns).length; v.total = s.players.length; }
+  if (s.phase === 'pick') { v.callsIn = Object.keys(s.calls || {}).length; v.callers = s.players.length - 1; }
+  if (s.phase === 'read' || s.phase === 'every') v.called = (s.called || []).map(p => nameOf(s, p));
   if (s.phase === 'buzz' || s.phase === 'answer') v.lockedNames = s.locked.map(p => nameOf(s, p));
   if (s.phase === 'buzz' && s.lastAnswer && !s.lastAnswer.right) { const m = s.lastAnswer; v.miss = { id: s.eventId, name: nameOf(s, m.pid), text: m.text, amt: m.amt, half: m.half || 0, byName: m.spotBy ? nameOf(s, m.spotBy) : '' }; }
   if (s.phase === 'answer') { v.buzzer = nameOf(s, s.buzzer); if (s.spot) v.spotBy = nameOf(s, s.spot.by); }
@@ -373,7 +393,7 @@ export function tvView(s, now = Date.now()) {
     if (s.phase === 'finalReveal' || s.phase === 'over') {
       const upto = s.phase === 'over' ? s.finalOrder.length : s.finalStep + 1;
       v.finalShown = s.finalOrder.slice(0, upto).map(pid => ({ name: nameOf(s, pid), text: s.finalAnswers[pid] || '(no answer)', bet: s.finalBets[pid] || 0, right: !!s.finalRight?.[pid] }));
-      v.finalSlots = s.finalOrder.length;
+      v.finalSlots = s.finalOrder.length; v.finalNew = s.phase === 'finalReveal' ? s.finalNew || 1 : 0;
     }
   }
   return v;
@@ -387,6 +407,8 @@ export function phoneView(s, pid) {
     v.tiles = s.tiles; v.values = VALUES;
     v.open = []; s.tiles.forEach((col, c) => col.forEach((on, r) => on && v.open.push({ c, r })));
   }
+  if (s.phase === 'pick' && !v.isPicker) { v.callCats = s.cats.map((i, c) => ({ c, name: CATEGORIES[i].name, open: s.tiles[c].some(Boolean) })); v.myCall = s.calls?.[pid] ?? null; }
+  if ((s.phase === 'read' || s.phase === 'every') && (s.called || []).includes(pid)) v.calledIt = true;
   if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = value(s); v.row = s.cur.r; v.bonus = isBonus(s); v.q = clue(s).q; v.num = isNum(clue(s).a); }
   if (s.phase === 'every') { v.mine = s.everyAns[pid]?.text; v.canAnswer = !v.mine; }
   if (s.phase === 'buzz' || s.phase === 'read') { v.locked = s.locked.includes(pid); v.spots = Math.max(0, SPOTS - (s.spotsUsed?.[pid] || 0)); if (v.spots > 0 && !v.locked) v.targets = s.players.filter(p => p.pid !== pid && !s.locked.includes(p.pid)).map(p => ({ pid: p.pid, name: p.name })); }
@@ -424,17 +446,18 @@ export function renderTV(v, el) {
   let h = '';
   const card = (inner, cls = '') => `<div class="tclue ${cls}"><p class="tcl-cat">${esc(v.cat || '')} · ${pts(v.value)}${v.everyCard ? ' <span class="tevery">Everybody card</span>' : ''}${v.bonus ? ' <span class="gtwist dbl">✨ Double if right</span>' : ''}</p>${inner}</div>`;
   const meter = (n, of) => `<div class="meter"><span style="width:${(100 * n) / Math.max(1, of)}%"></span></div><p class="muted">${n} of ${of} in</p>`;
-  if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone.</p>${boardHtml(v)}`;
-  if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div><p class="muted">Get ready to buzz…</p>`, 'zoom');
+  if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone. Everyone else: call the category on yours for +${CALL_PTS}${v.callsIn ? ` (${v.callsIn} of ${v.callers} in)` : ''}.</p>${boardHtml(v)}`;
+  const calledLine = v.called?.length ? `<p class="tcalled">🎯 Called it: ${v.called.length > 4 ? `${v.called.length} players` : v.called.map(esc).join(', ')} <b>+${CALL_PTS}${v.called.length > 1 ? ' each' : ''}</b></p>` : '';
+  if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}<p class="muted">Get ready to buzz…</p>`, 'zoom');
   // A miss gets its own moment on the card (review 7 Dec): who, what they said, the stamp and the points, while the
   // buzzers reopen for everyone else.
-  const missHtml = m => `<div class="tmiss" data-k="m${m.id}"><i class="tface" data-face="${esc(m.name)}"></i><span class="tmwho">${esc(m.name)}</span><b>“${esc(m.text || '…')}”</b><span class="tstamp no">✗</span><em>${m.half ? `on the spot · ${esc(m.byName)} +${pts(m.half)}` : m.amt ? `−${pts(m.amt)}` : 'no points lost'}</em></div>`;
+  const missHtml = m => `<div class="tmiss" data-k="m${m.id}"><i class="tface" data-face="${esc(m.name)}"></i><span class="tmwho">${esc(m.name)}</span><b>“${esc(m.text || '…')}”</b><span class="tstamp no">✗</span><em>${m.half ? `on the spot · ${esc(m.byName)} +${pts(m.half)}` : 'no points lost'}</em></div>`;
   if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div>${v.miss ? missHtml(v.miss) : ''}<p class="say buzzopen">${v.miss ? 'Still open! Buzz in now!' : 'Buzz in now!'} <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
   if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div>${v.spotBy ? `<p class="spotby">🎯 ${esc(v.spotBy)} put</p>` : ''}<div class="buzzed"><i class="tface" data-face="${esc(v.buzzer)}"></i>${esc(v.buzzer)}</div><p class="say">${v.spotBy ? 'on the spot! Wrong costs them nothing; ' + esc(v.spotBy) + ' gets half.' : 'is answering…'} <span class="clock">${v.left}</span></p>`);
-  if (v.phase === 'every') h = card(`<div class="tq">${esc(v.q)}</div><p class="say">Everyone answers on their phone. Right scores ${pts(v.value)}; wrong costs nothing. <span class="clock">${v.left}</span></p>${meter(v.answersIn, v.total)}`, 'zoom');
+  if (v.phase === 'every') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}<p class="say">Everyone answers on their phone. Right scores ${pts(v.value)}; wrong costs nothing. <span class="clock">${v.left}</span></p>${meter(v.answersIn, v.total)}`, 'zoom');
   // Reveals in beats (rule 1): the answer cards first (js/tv.js), then the list and, last and biggest, the answer.
   if (v.phase === 'reveal' && v.everyRes) h = card(`<div class="tq small">${esc(v.q)}</div><div class="everyres" data-beat="1">${v.everyRes.map(r => `<div class="judge small ${r.right ? 'win' : 'lose'}">${esc(r.name)}: “${esc(r.text)}” ${r.right ? `✓ +${pts(v.value)}` : '✗'}</div>`).join('') || '<div class="judge">Nobody answered.</div>'}</div><div class="tanswer big" data-beat="2">Answer: <b>${esc(v.answer)}</b></div><button class="btn" data-host="next">Continue</button>`);
-  else if (v.phase === 'reveal') h = card(`<div class="tq small">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ${a.half ? `✗ on the spot · ${esc(a.byName || '')} +${pts(a.half)}` : `✗ −${pts(a.amt)}`}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}" data-beat="1">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : v.last.half ? `✗ on the spot · ${esc(v.last.byName || '')} +${pts(v.last.half)}` : `✗ −${pts(v.last.amt)}`}</div>` : '<div class="judge tnobody" data-beat="1">Nobody got it.</div>'}<div class="tanswer big" data-beat="${v.last ? 1 : 2}">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
+  else if (v.phase === 'reveal') h = card(`<div class="tq small">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ${a.half ? `✗ on the spot · ${esc(a.byName || '')} +${pts(a.half)}` : '✗'}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}" data-beat="1">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : v.last.half ? `✗ on the spot · ${esc(v.last.byName || '')} +${pts(v.last.half)}` : '✗ no points lost'}</div>` : '<div class="judge tnobody" data-beat="1">Nobody got it.</div>'}<div class="tanswer big" data-beat="${v.last ? 1 : 2}">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
   if (v.phase === 'finalAnswer') h = `<div class="tclue zoom"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone. Then you bet. <span class="clock">${mmss(v.left)}</span></p>${meter(v.answersIn, v.total)}</div>`;
   if (v.phase === 'finalBet') h = `<div class="tclue"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><p class="say">Answers are in. How sure are you? Bet on your phone: up to your score, or up to 600. <span class="clock">${mmss(v.left)}</span></p>${meter(v.betsIn, v.total)}</div>`;
   if (v.phase === 'finalReveal' || v.phase === 'over') {
@@ -451,10 +474,10 @@ export function renderPhone(v, el, send) {
   const top = v.cat ? `<p class="muted">${esc(v.cat)} · ${pts(v.value)}</p>` : '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'pick' && v.isPicker) h = `<h2>Pick a clue</h2>${boardHtml(v, true)}`;
-  else if (v.phase === 'pick') h = `<h2>${esc(v.picker)} is picking</h2><p class="say">Get your buzzer finger ready.</p><p class="muted">Your score: ${pts(v.score)}</p>`;
+  else if (v.phase === 'pick') h = `<h2>${esc(v.picker)} is picking</h2><p class="say">Which category will they pick? Call it for +${CALL_PTS}.</p><div class="opts tcall">${(v.callCats || []).filter(x => x.open).map(x => `<button class="opt ${v.myCall === x.c ? 'on' : ''}" data-call="${x.c}">${esc(x.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'read' || v.phase === 'buzz') {
     const ready = v.phase === 'buzz' && !v.locked;
-    h = `${top}<p class="tq small">${esc(v.q)}</p><button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length ? `<details class="spotpick" ${spotOpen ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(${v.spots} left this game)</span></summary><p class="muted small">They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : v.spots === 0 && !v.locked ? '<p class="muted small spotused">🎯 On the spot: used this game</p>' : ''}`;
+    h = `${top}<p class="tq small">${esc(v.q)}</p>${v.calledIt ? `<p class="win small">🎯 You called it! +${CALL_PTS}</p>` : ''}<button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length ? `<details class="spotpick" ${spotOpen ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(${v.spots} left this game)</span></summary><p class="muted small">They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : v.spots === 0 && !v.locked ? '<p class="muted small spotused">🎯 On the spot: used this game</p>' : ''}`;
   } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.spotBy ? `🎯 ${esc(v.spotBy)} put you on the spot! Your answer` : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Answer</button></form>`;
   else if (v.phase === 'answer' && v.spotBy) h = `${top}<h2>🎯 ${esc(v.buzzer)} is on the spot</h2><p class="say">${v.mySpot ? 'Your call! Half the points to you if they miss.' : `${esc(v.spotBy)} picked them.`}</p>`;
   else if (v.phase === 'answer') h = `${top}<h2>${esc(v.buzzer)} buzzed in</h2><p class="say">Fingers crossed they're wrong…</p>`;
@@ -468,6 +491,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'finalReveal') h = '<h2>Watch the TV!</h2>';
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won!') : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
   el.innerHTML = h;
+  el.querySelectorAll('[data-call]').forEach(b => (b.onclick = () => send({ type: 'call', c: Number(b.dataset.call) })));
   el.querySelectorAll('[data-tile]').forEach(b => (b.onclick = () => { const [c, r] = b.dataset.tile.split(',').map(Number); send({ type: 'pick', c, r }); }));
   const bz = el.querySelector('[data-buzz]');
   if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.classList.add('hit'); try { navigator.vibrate?.(60); } catch {} send({ type: 'buzz' }); });

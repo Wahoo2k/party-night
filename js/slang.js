@@ -67,10 +67,10 @@ export const SLANG_MLT = [
 
 // Trivia Board category, easiest first.
 export const SLANG_TRIVIA = { name: 'Do You Speak Teen?', clues: [
-  { q: 'Teens say this two-word phrase to mean "no lie" or "for real."', a: ['No cap', 'No capping'] },
-  { q: 'This short word means average or "just okay."', a: ['Mid'] },
-  { q: 'This word for charm or flirting skill comes from the middle of "charisma."', a: ['Rizz'] },
-  { q: 'Short for "delusional," it describes hopeless but hopeful dreaming.', a: ['Delulu'] },
+  { q: 'What two-word phrase do teens say to mean "no lie" or "for real"?', a: ['No cap', 'No capping'] },
+  { q: 'What short word means average or "just okay"?', a: ['Mid'] },
+  { q: 'What word for charm or flirting skill comes from the middle of "charisma"?', a: ['Rizz'] },
+  { q: 'What word, short for "delusional," describes hopeless but hopeful dreaming?', a: ['Delulu'] },
 ] };
 
 // More jokes that aren't slang, mixed into the shared host lines (Tom: "more jokes and funny stuff").
