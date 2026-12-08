@@ -3365,3 +3365,9 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Phones at 390×844 and 375×667: every game step 0 px of scrolling, Hearts' pass step included.
   - Frame rate before and after (8 players, computer slowed 6×).
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080, Copy Cat team mode on screen, Memory Match with no TV.
+
+## 8 Dec 2026 · Naming clean-up in comments and one label
+- Naming clean-up in code comments (js/games/ducks.js header, js/tv.js section comment).
+- Fill in the Funny's end screen: the best-answer card is now headed "Line of the night" (same card, same meaning).
+- **Checked:** all unit tests. **Not checked:** the end screen in a browser (one word in a label; no layout change
+  expected), a real TV.

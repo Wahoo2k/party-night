@@ -1681,7 +1681,7 @@ try { menuAt = JSON.parse(sessionStorage.getItem('pg-menu-at')); } catch {}   //
 let introArt = false;   // the first title card of each game carries its cover art
 let ceremonyOff = null;
 // The winners' ceremony, shared by every game that ends with a score table: third, second, then a drumroll and first.
-// ---------- Everyone vs. the TV (Tom, 30 Nov; co-op like Jackbox's team games) ----------
+// ---------- Everyone vs. the TV (Tom, 30 Nov; everyone on one team) ----------
 // A launcher switch. The whole room's points add up to one team total, racing a target the TV sets from this TV's
 // past totals for the game at this table size (10% above the average); the first time, the room sets the record.
 // No podium: the room wins or the TV does. A win is +2 night points for everyone.

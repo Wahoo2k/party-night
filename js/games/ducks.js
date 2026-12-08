@@ -1,6 +1,6 @@
 // GOAT Toss: a press-your-luck tossing game. Toss two little goats, score by how they land,
 // keep tossing to build your turn, or bank before they butt heads and wipe it out. First to the target is the
-// Greatest Of All Time. Our own pieces, landing names and scoring (not affiliated with any commercial dice game).
+// Greatest Of All Time.
 // (The file and game id are still "ducks" from the first version, so saved rooms and links keep working.)
 import { esc } from '../ui.js';
 
