@@ -222,7 +222,7 @@ export function tick(s, now = Date.now()) {
 
 export function narration(s) {
   switch (s.phase) {
-    case 'open': return s.openTry === 0 ? `${s.r === 0 ? 'Welcome! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Everyone, answer on your phone.` : 'Nobody matched. One more try, everyone.';
+    case 'open': return s.openTry === 0 ? `${s.r === 0 ? 'Welcome! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Everyone, answer on your phone.` : 'One more try.';   // recorded; the TV says nobody matched
     case 'scramble': return `${TEAMS[1 - s.control]}, scramble! Grab every answer you can.`;
     case 'roundEnd': return s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`;
     case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins the game!`;

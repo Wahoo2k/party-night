@@ -3792,6 +3792,8 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - **Host lines at the end of a game held a player's name, so they played silent:** Sketch Telephone ("Ava got the most
   hearts!"), Blackjack, Act Natural, Hearts and Go Fish. Each now says the recorded "We have a winner." ("It's a tie!"
   on a tie as before); Blackjack keeps "The table is closed!" and Go Fish "All the sets are made!".
+- **Crowd Pleaser:** "Nobody matched. One more try, everyone." had no clip and played silent; the host now says the
+  recorded "One more try." (the TV still says nobody matched).
 - **Checked:**
   - tools/sweep.mjs (CAP 10 min, 25 for the long ones) on bingo blackjack bluff bowl bracket charades clock copycat
     crowd doodle ducks faker fib freeze funny gofish grid hearts hunt memory pindrop potato quick rebus rps shade sketch
