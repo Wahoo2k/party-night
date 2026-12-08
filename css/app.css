@@ -4071,6 +4071,15 @@ body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 
 /* The small card that stays on screen: face and name sit higher so the stamp lands below them, not over the name
    (it hid "was the imposter" and half the name at every size, 8 Dec). The big reveal card is unchanged. */
 .ipreveal:not(.big) .ipback{align-content:start;padding-top:9%}.ipreveal:not(.big) .ipback .ipbig{width:48%}.ipreveal:not(.big) .ipstamp{bottom:6%}
+/* …and with three or four names (review 8 Dec: Inside Job's traitors, Werewolf's wolves) the names are smaller, so the
+   faces, names and "were the traitors" all end above the stamp. The stamp may use the card's width (placed at the
+   middle it only had half, so "GOT AWAY" broke in two and stood twice as tall); on the small card it is a little
+   smaller, so it stays on one line inside the card. */
+.ipreveal .ipstamp{width:max-content;max-width:92%}
+.ipreveal:not(.big) .ipstamp{font-size:clamp(15px,calc(1.8*var(--vw,1vw)),32px)}
+.ipreveal:not(.big) .ipback:has(.ipfew .ipbig:nth-child(3)){padding-top:7%;gap:4px}
+.ipreveal:not(.big) .ipback:has(.ipfew .ipbig:nth-child(3)) b{font-size:clamp(13px,calc(1.35*var(--vw,1vw)),24px);line-height:1.05}
+.ipreveal:not(.big) .ipback:has(.ipfew .ipbig:nth-child(3)) small{font-size:clamp(11px,calc(1.1*var(--vw,1vw)),19px)}
 .cluerow:has(> .ipface){grid-template-columns:auto minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
 .cluerow .ipface{margin-right:0}
 .ipover > div:last-child .secret{margin-top:10px}

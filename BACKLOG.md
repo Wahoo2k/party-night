@@ -3943,3 +3943,14 @@ before the reveal.
   fixes); phone pictures at 375×667 of the three changed games; their e2e tests; all unit tests.
 - **Not checked:** a real phone across a real couch; Pull It Off's play-through (a side game never starts on its own;
   its e2e covers it).
+## 8 Dec 2026 · Shared reveal card: the stamp clears three or four names (lane A)
+- On the small reveal card that stays on screen (Inside Job's traitors; every game using js/reveal.js), three or four
+  names ran down into the stamp and hid "were the traitors". With three or more faces the names and line are smaller
+  and start higher, so they end above the stamp. The stamp can use the card's width (it had half, so "GOT AWAY" broke
+  in two and stood twice as tall) and on the small card it is a little smaller, one line, inside the card. The big
+  full-screen card is unchanged; it already cleared the names.
+- **Checked:** the card alone with 1–4 names (short and long) at 960×540 and 1920×1080: stamp clear of faces, names and
+  the line in every case. Inside Job at 10 players (4 traitors), Imposter at 12, Werewolf's "Who were the wolves?" at 16
+  (3 wolves), each at both sizes: clear. Frame rate the same before and after (perf, missions). e2e of Inside Job,
+  Imposter and Werewolf; all unit tests.
+- **Not checked:** a real TV.
