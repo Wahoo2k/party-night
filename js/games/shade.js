@@ -3,6 +3,7 @@
 // everybody knows (a school bus, a flamingo) is shown blank. Memory: a few seconds to look, then a part goes grey. The closer your color, the more you score.
 // The drawings are ours (shade-art.js) and their colors are picked fresh every round.
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay } from './say.js';
 import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
@@ -94,7 +95,7 @@ function reveal(s, now) {
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: match[pid] >= CLOSE, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
   s.result = { before, match, got, best, top };
-  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, 7000 + s.players.length * 1100);   // long enough for every score to count up, one player at a time
+  s.phase = 'reveal'; s.round++; s.deadline = now + Math.max(TIMES.reveal, 7000 + (s.players.length > PAGED ? 2 * Math.ceil(s.players.length / PER_PAGE) + 3 : s.players.length) * 1100);   // long enough for every score to count up, one player at a time
 }
 
 export function act(s, pid, a, now = Date.now()) {
@@ -131,14 +132,14 @@ export function narration(s) {
     const line = top >= 97 ? rot(['Wow. That is almost perfect!', 'A near-perfect match!'], s.r) : top >= CLOSE ? rot(['Very close!', 'Good eye!', 'That is a close one.'], s.r) : top >= 60 ? rot(['Not bad. Not great.', 'Close enough to count. Barely.', 'Somebody was in the right neighborhood.'], s.r) : rot(['Nobody nailed it, but close still counts.', 'Not quite anybody\'s color. A few points for trying.', 'Way off, all of you. Some points anyway.'], s.r);
     return `${line} ${twSayReveal(s)}`.trim();
   }
-  if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'And that is the game. Thanks for playing!');
   return '';
 }
 export function cue(s) {
   if (s.phase === 'look') return { sound: 'sting-show', wait: 900, title: 'Memory Round', sub: 'Remember the colors' };
   if (s.phase === 'match') return s.r === 1 ? { sound: 'fanfare', wait: 1500, title: 'Hue Knew?', sub: 'Mix the exact color' } : s.tw?.double ? { sound: 'twist', wait: 700 } : { sound: 'whoosh', wait: 300 };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 1500 };   // the scores then count up one by one (countUp below), and the cheer waits for the last of them
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -166,7 +167,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid, now = Date.now()) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, r: s.r, of: s.rounds, score: s.scores[pid] };
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; return v; }
+  if (s.phase === 'over') { { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); } return v; }
   v.part = part(s); v.what = what(s); v.memory = s.memory; v.kind = s.kind;
   if (s.phase === 'match') { v.matchMs = TIMES.match; v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
   if (s.phase === 'reveal') { v.tw = twPhone(s, pid, now, true); v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.target = css(s.colors[s.target]); v.match = s.result.match[pid]; v.got = s.result.got[pid]; v.best = s.result.best.includes(pid); }
@@ -174,20 +175,32 @@ export function phoneView(s, pid, now = Date.now()) {
 }
 
 // ---------- drawing the screens ----------
+// The players' matches. Up to eight: one row each, furthest off first (data-beat). A full room (9 to 20) comes six at a
+// time (DESIGN rule 23; review 8 Dec: 20 rows in two columns were too small to read from the couch): the pages come up
+// furthest off first, each over the last, two beats apart, and the closest six end it.
+export const PAGED = 8, PER_PAGE = 6;
+const picksTop = v => (v.picks.length > PAGED ? 2 * Math.ceil(v.picks.length / PER_PAGE) - 1 : v.picks.length);
+function picksHtml(v) {
+  const row = (p, i, beat) => `<div class="shpk ${p.best ? 'best' : ''}" ${beat ? `data-beat="${beat}"` : ''} data-k="${v.r}|${esc(p.name)}" data-m="${p.color ? p.match : -1}" data-last="${i === 0 ? 1 : 0}"><i style="background:${p.color || 'repeating-linear-gradient(45deg,#c3c6d8 0 8px,#d9dbe8 8px 16px)'}"></i><span>${esc(p.name)}</span><b>${p.color ? '0%' : '–'}</b><em>${p.got > 0 ? '+' + p.got : p.got < 0 ? p.got : ''}</em><u></u></div>`;
+  if (v.picks.length <= PAGED) return `<div class="shpicks">${v.picks.map((p, i) => row(p, i, v.picks.length - i)).join('')}</div>`;
+  const pages = [];
+  for (let k = 0; k * PER_PAGE < v.picks.length; k++) pages.push(v.picks.slice(k * PER_PAGE, (k + 1) * PER_PAGE));
+  return `<div class="shpages">${pages.map((pg, k) => `<div class="shpicks shpage" data-beat="${1 + 2 * (pages.length - 1 - k)}">${pg.map((p, j) => row(p, k * PER_PAGE + j, 0)).join('')}</div>`).reverse().join('')}</div>`;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const pic = `<div class="shpic">${v.kind === 'known' ? knownDrawing(v.known, v.colors[0]) : drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide)}</div>`;
     const lead = v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the';
     const head = `<p class="cat">Round ${v.r} of ${v.of} · ${v.kind === 'known' ? 'you know this one' : v.memory ? 'from memory' : 'match it by eye'} ${v.phase !== 'reveal' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
     if (v.phase === 'look') h = `${head}<div class="shrow">${pic}<div class="shside"><h2 class="shq">Memory round</h2><p class="say">Remember the colors of this ${esc(v.what)}. One of them is about to disappear.</p></div></div><button class="btn ghost" data-host="next">Ready</button>`;
     else if (v.phase === 'match') h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${lead}</p><h2 class="shq">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twTvHtml(v.tw, false)}<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the color</button>`;
-    else h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${v.kind === 'known' ? `${esc(v.part[0].toUpperCase() + v.part.slice(1))} is` : `The ${esc(v.part)} was`}</p><div class="shreal" style="background:${v.target}"></div>
-        <div class="shpicks">${v.picks.map((p, i) => `<div class="shpk ${p.best ? 'best' : ''}" data-beat="${v.picks.length - i}" data-k="${v.r}|${esc(p.name)}" data-m="${p.color ? p.match : -1}" data-last="${i === 0 ? 1 : 0}"><i style="background:${p.color || 'repeating-linear-gradient(45deg,#c3c6d8 0 8px,#d9dbe8 8px 16px)'}"></i><span>${esc(p.name)}</span><b>${p.color ? '0%' : '–'}</b><em>${p.got > 0 ? '+' + p.got : p.got < 0 ? p.got : ''}</em><u></u></div>`).join('')}</div>
-        <p class="shwin" data-beat="${v.picks.length + 2}">${v.picks[0]?.color ? `🎯 Closest: <b>${v.picks.filter(p => p.best).map(p => esc(p.name)).join(' and ') || esc(v.picks[0].name)}</b> with ${v.picks[0].match}%` : 'Nobody mixed a color in time.'}</p><div data-beat="${v.picks.length + 3}">${twTvHtml(v.tw, true)}</div></div></div><button class="btn ghost" data-host="next">${v.r >= v.of ? 'Finish' : 'Next drawing'}</button>`;
+    else h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${v.kind === 'known' ? `${esc(v.part[0].toUpperCase() + v.part.slice(1))} is` : `The ${esc(v.part)} ${/s$/.test(v.part) && !/cactus$/.test(v.part) ? 'were' : 'was'}`}</p><div class="shreal" style="background:${v.target}"></div>
+        ${picksHtml(v)}
+        <p class="shwin" data-beat="${picksTop(v) + 2}">${v.picks[0]?.color ? `🎯 Closest: <b>${v.picks.filter(p => p.best).map(p => esc(p.name)).join(' and ') || esc(v.picks[0].name)}</b> with ${v.picks[0].match}%` : 'Nobody mixed a color in time.'}</p><div data-beat="${picksTop(v) + 3}">${twTvHtml(v.tw, true)}</div></div></div><button class="btn ghost" data-host="next">${v.r >= v.of ? 'Finish' : 'Next drawing'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sh">${h}</div>${scores}</div>`;
   if (v.phase === 'reveal') countUp(el, v);
@@ -208,7 +221,7 @@ function countUp(el, v) {
     let busy = false;
     for (const r of rows) {
       const k = r.dataset.k, m = +r.dataset.m, last = r.dataset.last === '1', b = r.querySelector('b'), bar = r.querySelector('u');
-      if (r.classList.contains('beat-off')) { busy = true; continue; }
+      if (r.closest('.beat-off')) { busy = true; continue; }
       const st = (started[k] = started[k] || { at: Date.now(), tick: -1, done: false });
       const dur = m < 0 ? 0 : last ? 1900 : 900, t = dur ? Math.min(1, (Date.now() - st.at) / dur) : 1;
       const eased = last ? 1 - Math.pow(1 - t, 3) : 1 - Math.pow(1 - t, 2), shown = m < 0 ? -1 : Math.round(m * eased);
@@ -228,11 +241,12 @@ function countUp(el, v) {
 }
 
 // The phone's mixer keeps its sliders between redraws; a new round starts it fresh.
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 let mix = { key: '', h: 0, s: 80, l: 55 };
 let shClock = 0;
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${ord(v.place)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'look') { el.innerHTML = `<h2>👀 Memory round</h2><p class="say">Look at the TV and remember the colors of the ${esc(v.what)}.</p>`; return; }
   if (v.phase === 'reveal') {
     el.innerHTML = `<h2 class="${v.match >= CLOSE ? 'win' : ''}">${v.pick ? `${v.match}% match` : 'Too slow'}${v.best ? ' 🏅' : ''}</h2><div class="shcmp"><div><i style="background:${v.target}"></i><small>${v.kind === 'known' ? esc(v.part) : `The ${esc(v.part)}`}</small></div><div><i style="background:${v.pick || '#c3c6d8'}"></i><small>Yours</small></div></div>${v.pick && v.match < CLOSE ? `<p class="say">${offBy(v.target, v.pick)}</p>` : ''}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.got > 0 ? '+' + v.got : v.got} this round · ${v.score.toLocaleString()} points</p>`;
@@ -247,7 +261,7 @@ export function renderPhone(v, el, send) {
       <label>Strength<input type="range" id="shs" min="0" max="100" value="${mix.s}"></label>
       <label>Light<input type="range" id="shl" min="5" max="95" value="${mix.l}"></label>
     </div>
-    <p class="shclock" id="shclock"></p><button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
+    <p class="shclock" id="shclock"></p><button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small shhint">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
   const sw = el.querySelector('#shsw'), H = el.querySelector('#shh'), S = el.querySelector('#shs'), L = el.querySelector('#shl');
   const paint = () => {
     mix.h = +H.value; mix.s = +S.value; mix.l = +L.value;

@@ -2950,8 +2950,9 @@ body:has(.walkbar) #joinqr,body:has(.walkbar) #vetobar{display:none!important}
 .shpk.done{animation:shland .35s cubic-bezier(.3,1.7,.5,1)}
 .shpk.best.done{background:#ffe38a;box-shadow:0 0 0 4px #f2b21d;animation:shwin .7s cubic-bezier(.3,1.7,.5,1)}.shpk.best.done u{background:#ffd24a}
 @keyframes shland{50%{transform:scale(1.04)}}@keyframes shwin{40%{transform:scale(1.12) rotate(-1.5deg)}}
+.shpages{display:grid;width:100%}.shpages>.shpage{grid-area:1/1;align-content:start;background:var(--panel,#1b0f33);position:relative;z-index:0;isolation:isolate;grid-template-columns:minmax(0,1fr);gap:6px}   /* Hue Knew? full room: six at a time, each page over the last (8 Dec) */
 .shwin{margin:6px 0 0;font:800 clamp(18px,calc(2.1*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif;color:#fff4e0}.shwin b{color:#ffc83d}
-.shpart{margin:0 0 8px;text-transform:capitalize}
+.shpart{margin:0 0 8px}.shpart::first-letter{text-transform:uppercase}   /* "A sunflower's petals?", not "A Sunflower's Petals?" (8 Dec) */
 .shmix{display:grid;gap:8px;margin:6px 0 10px}
 .shmix .shswatch{height:64px;margin:0;border:4px solid #fff}
 .shmix label{display:grid;gap:4px;font:700 14px/1 'DM Sans',sans-serif;color:var(--dim)}
@@ -5270,6 +5271,20 @@ body.phone .panel.tight .nch{padding:8px 4px;font-size:13px;border-radius:12px}
 body.phone .panel.tight .nch i{font-size:26px}
 body.phone .panel.tighter .ncpq{font-size:18px}
 body.phone .panel.tighter .nchint{display:none}
+/* Hue Knew? on a short phone (8 Dec): a long "what color is…" plus a twist note ran 65 px past a 390x844 phone. */
+body.phone .panel.tight .shpart{font-size:24px;margin-bottom:4px}
+body.phone .panel.tight .shmix{gap:5px;margin:4px 0 6px}
+body.phone .panel.tight .shmix .shswatch{height:42px}
+body.phone .panel.tight .shclock{margin:2px 0 0}
+body.phone .panel.tighter .shhint{display:none}
+body.phone .panel.tighter .shmix .shswatch{height:32px}
+body.phone .panel.tight .shmix label{gap:2px;font-size:13px}
+body.phone .panel.tighter .shmix input[type=range]{height:26px}
+body.phone .panel.tighter .shmix input[type=range]::-webkit-slider-thumb{height:36px;width:28px}
+body.phone .panel.tighter .shpart~.twd{display:none}   /* "Double points on this one!": the Lock it in button says it too */
+/* A played twist's note gives way on a short phone too (every twist game; 8 Dec, Hue Knew? at 375x667 ran 64 px long). */
+body.phone .panel.tight .twused{padding:8px 12px;margin-bottom:6px;font-size:15px}
+body.phone .panel.tight .twused small{display:none}
 /* Straight Face's claim pad on a short phone (8 Dec: 81 px past a 375x667 screen with a special card). */
 body.phone .panel.tight .sfmine{padding:8px;margin:4px 0 6px}
 body.phone .panel.tight .sfmine b{font-size:52px}

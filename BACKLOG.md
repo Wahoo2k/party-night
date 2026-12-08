@@ -3448,3 +3448,36 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   page errors, for Word Turf, Mind Meld, Top Floor, Crack the Safe, Trapdoor and Don't Say It; Mind Meld's and Word Turf's browser tests.
 - **Not checked:** a real TV or phone; a game in progress on a TV during the update (a held game resumed mid-game from
   before this change would not find its clue-giver: admin screens only).
+
+## 7 Dec 2026, night · Family Night: first polish pass (Doodle Bluff, Picture Charades, Straight Face, Noise Complaint, Hue Knew?)
+- **All five:** ties on the end screen, the Game Over card and phones ("A and B tie!", "Tied for first!", "You came 2
+  (tied) of 5"); the host says "It's a tie!" on a tie. Doodle Bluff and Picture Charades ended on a line with a name
+  (never recorded, so silent): now "We have a winner." (recorded). The games' own hidden podiums are gone (the
+  ceremony covers that screen).
+- **Doodle Bluff:** writing the exact title (+500) landed on the chip while everyone was still voting; it now lands
+  with the reveal. Naming clean-up in a comment.
+- **Straight Face:**
+  - The chips and phones showed the round's points 2.6 s into the reveal, before most tiles had turned. The reveal now
+    tells the TV when its last tile and BUSTED moment are done.
+  - The host's round line ("Caught red-handed!") waits for the last tile instead of coming as the reveal starts.
+  - Short phones: the secret number, the claim pad and the special card give way before scrolling (81 px at 375×667);
+    the three chip choices share one row.
+- **Noise Complaint:** the reveal comes in beats: the guesses' faces slam onto the options, then the right one lights up
+  with its own ding or groan, then whose noise it was with their character, then the points. The line waits for the
+  right answer, the panel keeps the guessing screen's size and the voters' faces sit off the text. The Mash-up's pick
+  screen (124 px too long on a 390×844 phone) puts the sounds three across and shrinks the secret first.
+- **Hue Knew?:**
+  - Past 8 players the matches come six at a time (furthest off first, the closest six last), one column, each page
+    over the last. At 20 they were 20 small rows in two columns. The reveal is about 19 s at 20 (was 29).
+  - "The cushions were" (was "was") for parts named in the plural; "A sunflower's petals?" (was "A Sunflower's Petals?").
+  - The mixing screen gives way on short phones (title, swatch, slider labels, the hint, the double-points note).
+- **Shared:** a played twist's note on the phone gives way on a short phone (every twist game).
+- **Checked:**
+  - All unit tests.
+  - Whole games to the podium and next-game vote at the fewest and most players (3/12 Doodle Bluff, 3/20 Charades,
+    3/12 Straight Face, 3/10 Noise Complaint, 2/20 Hue Knew?), and again at the most after the fixes for Straight
+    Face, Noise Complaint and Hue Knew?. No errors, no missing clips; the only silent lines held names (now replaced).
+  - Phones at 390×844 and 375×667 (12 players): every game step 0 px of scrolling after the fixes (the lobby is the
+    shared one).
+  - Frame rate after (8 players, computer slowed 6×); no "before" numbers.
+- **Not checked:** a real TV or phone, sound by ear, 1920×1080, a remote player, the audience past the cap.
