@@ -171,7 +171,9 @@ const MOMENTS = {
   // 7 Dec review: these games had no moments, so their characters never reacted.
   bluff: v => v.phase === 'reveal' && v.items?.length && (it => (it.truth ? it.fooled.map(n => [n, 'happy', 0]) : it.fooled.length ? [...it.authors.map(n => [n, 'wow', 1]), ...it.fooled.map(n => [n, 'sad', 0])] : it.authors.map(n => [n, 'sad', 0])))(v.items[v.items.length - 1]),
   hearts: v => (v.phase === 'trick' ? v.seats.filter(x => x.won).map(x => [x.name, 'wow', 0]) : v.phase === 'handEnd' && v.moon ? [[v.moon, 'wow', 1]] : []),
-  gofish: v => v.phase === 'play' && v.last?.who ? (v.last.kind === 'set' ? [[v.last.who, 'wow', 1], [v.last.from, 'sad', 0]] : v.last.kind === 'got' ? [[v.last.who, 'happy', 0], [v.last.from, 'sad', 0]] : v.last.kind === 'lucky' ? [[v.last.who, 'wow', 0]] : [[v.last.who, 'sad', 0]]) : [],
+  gofish: v => v.phase === 'play' && v.last?.who ? (v.last.kind === 'set' ? [[v.last.who, 'wow', 1], ...(v.last.fished ? [] : [[v.last.from, 'sad', 0]])] : v.last.kind === 'got' ? [[v.last.who, 'happy', 0], [v.last.from, 'sad', 0]] : v.last.kind === 'lucky' ? [[v.last.who, 'wow', 0]] : [[v.last.who, 'sad', 0]]) : [],
+  bingo: v => v.phase === 'roundEnd' && v.winners.map(n => [n, 'wow', 1]),   // 7 Dec review: a BINGO had no reaction
+  rps: v => v.phase === 'result' && v.settled && (c => (c ? c.names.map(n => [n, 'happy', 0]) : []))(v.cols.filter(c => c.each && c.names.length).sort((a, b) => b.each - a.each)[0]),   // the throw that earned most
   grid: v => v.phase === 'result' && v.settled && v.rows?.length && [...(v.rows[0].pts > 0 ? [[v.rows[0].name, 'wow', 1]] : []), ...v.rows.filter(r => !r.pts).map(r => [r.name, 'sad', 0])],
   freeze: v => (v.phase === 'freeze' ? v.taps.slice(0, 3).map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]) : v.phase === 'dance' ? v.early.map(n => [n, 'sad', 0]) : []),
   hunt: v => (v.phase === 'go' || v.phase === 'done') && v.found.map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]),
@@ -269,7 +271,8 @@ function finalCount() {
   // A full room doesn't fit in one column (play-through, 6 Dec: ten players ran off the top and bottom): two or three columns, read downwards.
   const cols = rows.length > 12 ? 3 : rows.length > 6 ? 2 : 1;
   const el = document.createElement('div'); el.className = 'finalcount' + (cols > 1 ? ' many' : ''); el.style.setProperty('--fcn', Math.ceil(rows.length / cols)); el.style.setProperty('--fcc', cols);
-  el.innerHTML = `<h2>Final scores</h2><div class="fcrows">${rows.map(r => { const f = faceOf(r.name), d = r.score - r.from; return `<div class="fcrow ${d ? 'moved' : ''}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', d > 0 ? 'wow' : 'happy')}</i><b>${esc(r.name)}</b><span data-from="${r.from}" data-to="${r.score}">${r.from.toLocaleString()}</span>${d ? `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()}</em>` : ''}</div>`; }).join('')}</div>`;
+  // In a lowest-wins game (Hearts) points gained are bad news: red and a sad face (review 7 Dec: "+24" showed teal and happy).
+  el.innerHTML = `<h2>Final scores</h2><div class="fcrows">${rows.map(r => { const f = faceOf(r.name), d = r.score - r.from, good = lowWins() ? d < 0 : d > 0; return `<div class="fcrow ${d ? 'moved' : ''}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', d ? (good ? 'wow' : 'sad') : 'happy')}</i><b>${esc(r.name)}</b><span data-from="${r.from}" data-to="${r.score}">${r.from.toLocaleString()}</span>${d ? `<em class="${good ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()}</em>` : ''}</div>`; }).join('')}</div>`;
   document.body.append(el);
   const t0 = performance.now() + 500, dur = 1600;
   const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
@@ -493,7 +496,7 @@ function runBeats() {
   beats.last = beats.start + BEAT_FIRST + (top - 1) * BEAT_GAP;
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = beats.start + BEAT_FIRST + (n - 1) * BEAT_GAP, cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (sfx.on) play(n === top ? 'lockin' : 'pop'); shareScreen(); } };
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (sfx.on) play(n === top ? 'lockin' : 'pop'); shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
@@ -834,7 +837,7 @@ function decorate() {
     info.forEach(x => { find(x.name).classList.add(x.done ? 'sdone' : 'swait'); if (x.done && !doneSeen.names.has(x.name)) { doneSeen.names.add(x.name); if (!(moods[x.name]?.until > Date.now())) feel(x.name, 'happy', 1300); } });
     r.classList.add('asbadge');
   });
-  app.querySelectorAll('.srow > span:first-child, .pod > b, .roster .chip, .ccseat > b, .gfseat > b, .hseat > b, .bjseat > b, .mmcast b, .ccplayers b').forEach(el => {
+  app.querySelectorAll('.srow > span:first-child, .pod > b, .roster .chip, .ccseat > b, .gfseat > b, .hseat > b, .bjseat > b, .mmcast b, .ccplayers b, .rpnames span:not(.none)').forEach(el => {
     if (el.querySelector('.pface')) return;
     const text = el.textContent.replace(/^[^\p{L}\p{N}]+/u, '');
     const p = list.find(x => text === x.name || text.startsWith(x.name + ' ') || text.startsWith(x.name));
@@ -1398,7 +1401,8 @@ function announce() {
   // Since 7 Dec every line waits for the cards (review: the host said the answer before the cards showed it); a cue
   // with afterCards: false speaks over them.
   const wait4 = c?.afterCards !== false;
-  sayTimer = setTimeout(() => { const more = wait4 ? coLeft() : 0; if (more > 0) sayTimer = setTimeout(speak, more + 200); else speak(); }, Math.max(wait4 ? 150 : 0, c && sfx.on ? c.wait || 0 : 0));
+  // sayAt (ms) holds the line for a later reveal beat (Hearts: "Somebody shot the moon!" lands with its own beat).
+  sayTimer = setTimeout(() => { const more = wait4 ? coLeft() : 0; if (more > 0) sayTimer = setTimeout(speak, more + 200); else speak(); }, Math.max(wait4 ? 150 : 0, c && sfx.on ? c.wait || 0 : 0, +c?.sayAt || 0));
 }
 
 // A game's own last moment before the podium (review 7 Dec: Sketch Telephone's most-loved drawing sat on its end
@@ -1606,6 +1610,33 @@ function pops(isFresh) {
     if (sfx.on && Date.now() - lastPop > 120) { lastPop = Date.now(); play(el.dataset.snd || 'pop'); }
   });
 }
+
+// Points that land on a seat (review 7 Dec: the card tables have no score strip, so a win was one line of small text).
+// A game marks the thing that earned them with data-gain="+10" (data-gain-key: what makes this moment unique;
+// data-gain-tone: up, down, or bad for a gain that hurts, like Hearts' points). A big number rises off it with a sound,
+// once. On an element with data-beat (or data-beat-class) it lands with that beat.
+const gained = new Set();
+let lastGainSnd = 0;
+const gainKey = el => host.gameId + ':' + (el.dataset.gainKey || '') + ':' + el.dataset.gain;
+function gainFx(el) {
+  const k = gainKey(el); if (gained.has(k)) return; gained.add(k);
+  // Measured once the stage has been fitted to the screen; data-gain-delay waits for a move to finish (Hearts' cards
+  // sliding to the seat that took them). A redraw in between leaves a twin with the same key to measure.
+  const ms = +el.dataset.gainDelay || 0, sel = `[data-gain-key="${CSS.escape(el.dataset.gainKey || '')}"]`;
+  const go = () => gainFly(el.isConnected || !el.dataset.gainKey ? el : app.querySelector(sel) || el);
+  ms ? setTimeout(go, ms) : requestAnimationFrame(go);
+}
+function gainFly(el) {
+  const r = el.isConnected ? el.getBoundingClientRect() : null; if (!r?.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const tone = el.dataset.gainTone || (/^[−-]/.test(el.dataset.gain) ? 'down' : 'up');
+  const f = Object.assign(document.createElement('div'), { className: 'seatgain ' + tone, textContent: el.dataset.gain });
+  f.setAttribute('aria-hidden', 'true');
+  f.style.left = (r.left + r.width / 2).toFixed(0) + 'px'; f.style.top = (r.top + r.height * 0.4).toFixed(0) + 'px';
+  document.body.append(f); setTimeout(() => f.remove(), 2100);
+  replayClass(el, 'gainbump');
+  if (sfx.on && Date.now() - lastGainSnd > 150) { lastGainSnd = Date.now(); play(el.dataset.gainSnd || (tone === 'up' ? 'points' : 'thud')); }
+}
+const seatGains = () => app.querySelectorAll('.stage [data-gain]:not([data-beat])').forEach(gainFx);
 
 // A first-game coach: the first time a room plays one of the trickier games, a tip sits on screen for each step.
 function guideTip() {
@@ -2719,6 +2750,7 @@ function render() {
   vb.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   app.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   runBeats();
+  if (host.state) seatGains();
   autoNext();
   app.querySelectorAll('[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); flash('wipe'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));

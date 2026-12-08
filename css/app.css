@@ -393,7 +393,7 @@ button.chip.on{outline:3px solid var(--moon)}
 .calledgrid.pics span{height:clamp(34px,calc(4.4*var(--vh,1vh)),48px);font-size:clamp(20px,calc(2*var(--vw,1vw)),28px);color:inherit;opacity:.3}
 .calledgrid.pics span.on{opacity:1}
 .speed .btn{min-height:40px;padding:0 14px;font-size:15px}
-.speed .btn.on{border-color:var(--moss);color:var(--moss)}
+.speed .btn.on{border-color:var(--moss);color:#0e1230}
 .lastcall{padding:10px 14px;border-radius:12px;background:#f4e9c1;color:#1b1b2f;font-size:18px;margin:8px 0 10px}
 .bcard-head,.bcard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .bcard-head b{text-align:center;font-size:24px;color:#e2483d}
@@ -5525,6 +5525,126 @@ body[data-game=ladder]:not(.phone) .callouts.paged .co b{font-size:clamp(16px,2.
 .rbpts.beat-in{animation:rbslam .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes rbjump{0%{transform:scale(.4) translateY(30px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes rbslam{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}
+/* Points landing on a seat (js/tv.js gainFx, 8 Dec): the card tables have no score strip, so a big number rises off
+   the seat that earned it. Transform and opacity only. */
+.seatgain{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);font:900 clamp(34px,calc(5.6*var(--vw,1vw)),104px)/1 var(--display,Rubik),sans-serif;color:#3ee08a;text-shadow:0 4px 0 #0009,0 0 18px #0008;white-space:nowrap;animation:seatgain 1.9s cubic-bezier(.2,1.4,.4,1) both}
+.seatgain.down,.seatgain.bad{color:#ff6a5e}
+.seatgain.gold{color:#ffd166}
+@keyframes seatgain{0%{transform:translate(-50%,-30%) scale(.3);opacity:0}18%{transform:translate(-50%,-60%) scale(1.15);opacity:1}35%{transform:translate(-50%,-70%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-140%) scale(.95);opacity:0}}
+.gainbump{animation:gainbump .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes gainbump{40%{transform:scale(1.08)}}
+/* Blackjack seats (8 Dec): one size all hand, the cards fanned inside, two rows of four from five players. When the
+   hand settles each seat gets its stamp in turn (data-beat-class) and its chips rise off it. */
+.bjseats{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:12px;max-width:100%}
+.bjseat{position:relative;min-width:0}
+.bjseat .pcrow{flex-wrap:nowrap;justify-content:center;gap:0;margin:4px 0}
+.bjseat .pcrow .pc+.pc{margin-left:-26px}
+.bjseat .bjt{font-size:1.1em}
+.bjseat .post{display:none}
+.bjseat.settled .pre{display:none}
+.bjseat.settled .post{display:block;font-weight:800;opacity:1}
+.bjstamp{display:none;position:absolute;left:50%;top:46%;z-index:3;padding:.12em .4em;border:4px solid currentColor;border-radius:10px;background:#0b0d26e6;font:900 1.45em/1 var(--display,Rubik),sans-serif;font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transform:translate(-50%,-50%) rotate(-8deg)}
+.bjseat.settled .bjstamp{display:block;animation:bjstamp .45s cubic-bezier(.2,1.6,.4,1) both}
+.bjseat.win .bjstamp{color:#3ee08a}.bjseat.bj .bjstamp{color:#ffd166}.bjseat.lose .bjstamp{color:#ff6a5e}.bjseat.push .bjstamp{color:#c8c3ff}
+body.onstage[data-game=blackjack] .bjseat.settled:is(.win,.bj){box-shadow:0 0 0 4px #3ee08a}
+.bjseat.settled.lose{opacity:.8}
+@keyframes bjstamp{0%{transform:translate(-50%,-50%) rotate(-8deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1);opacity:1}}
+.bjtable.many .bjdealer{margin-bottom:6px}.bjtable.many .bjdealer .cat{margin:0}.bjtable.many .bjdealer .pcrow{margin:2px 0}
+.bjtable.many .bjseat{padding:8px 10px;gap:2px}.bjtable.many .bjseat .pcrow{margin:2px 0}
+body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat).on :is(.pc,.pc *){color:#1d1f2e}
+body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is(.gfseat,.hseat,.bjseat).on :is(.pc.red,.pc.red *){color:#d23a2e}
+/* Hearts (8 Dec): the trick sits inside the middle of the table, clear of the seats; a taken trick slides to its seat */
+.htable .hcenter{height:350px}
+.htable .hplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.htable .hplay.n{left:50%;top:50%;transform:translate(-50%,calc(-50% - 74px))}
+.htable .hplay.s{left:50%;top:50%;transform:translate(-50%,calc(-50% + 74px))}
+.htable .hplay.w{left:50%;top:50%;transform:translate(calc(-50% - 106px),-50%)}
+.htable .hplay.e{left:50%;top:50%;transform:translate(calc(-50% + 106px),-50%)}
+.htable .hplay .pc.big{width:94px}
+.htable .hled{position:absolute;left:50%;top:-12px;transform:translateX(-50%);z-index:3;padding:1px 9px;border-radius:99px;background:#ffd166;color:#0b0d26;font:800 14px/1.3 Outfit,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em}
+.htable.taken .hplay .pc{animation:hgather .6s 1.4s cubic-bezier(.5,0,.8,.4) both}
+.htable.taken .hled{animation:hfade .3s 1.3s both}
+@keyframes hgather{to{transform:translate(var(--gx),var(--gy)) scale(.4);opacity:0}}
+@keyframes hfade{to{opacity:0}}
+.hseat{position:relative}
+.hseat .hpts{font:900 1.45em/1 var(--display,Rubik),sans-serif}.hseat .hpts small{font:700 .5em Outfit,sans-serif;opacity:.8}
+.htag{position:absolute;top:-14px;right:-12px;padding:2px 10px;border-radius:99px;background:#ffd166;color:#0b0d26!important;font:800 15px/1.3 Outfit,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.htag.won{background:#fff}
+.hseat .hdone{font:900 1.2em/1 Outfit,sans-serif;font-style:normal;color:#c8c3ff}.hseat .hdone.ok{color:#3ee08a}
+body.onstage[data-game=hearts] .hseat.won{box-shadow:0 0 0 4px #fff}
+body.onstage[data-game=hearts] .hseat.won.hurt{box-shadow:0 0 0 4px #ff6a5e}
+body.onstage[data-game=hearts] .hseat.won.hurt .htag{background:#ff6a5e;color:#fff!important}
+.hrows{display:grid;gap:10px;width:min(100%,760px);margin:12px auto}
+.hrow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:18px;padding:8px 20px;border-radius:18px;background:#0b0d26cc;font:800 28px/1.1 Outfit,sans-serif;text-align:left}
+.hrow .hface{display:block;width:60px;height:60px}.hrow .hface :is(img,svg){width:100%;height:100%;display:block;object-fit:contain}
+.hrow em{font:900 1.7em/1 var(--display,Rubik),sans-serif;font-style:normal;color:#3ee08a}.hrow.bad em{color:#ff6a5e}
+.hrow span{min-width:3.6em;text-align:right}.hrow span small{font-size:.55em;opacity:.75}
+.hrow.beat-in{animation:rbjump .55s cubic-bezier(.3,1.6,.5,1)}
+.hmoon{margin:6px 0 0;color:#ffd166;font-size:40px}.hmoon.beat-in{animation:rbslam .5s cubic-bezier(.2,1.6,.4,1)}
+.htrick{display:flex;align-items:center;gap:10px;margin:4px 0}.htrick .pcrow{margin:0}.htrick .pc{width:34px}
+/* Go Fish (8 Dec): each ask acted out over the pond (question, then answer), sets counted big on the seats */
+.gfmid{position:relative;display:grid;place-items:center}
+.gfsets{font:700 .85em/1 Outfit,sans-serif}.gfsets b{font:900 1.6em/1 var(--display,Rubik),sans-serif;color:#ffd166}
+.gfseat.on .gfsets b{color:#ffd166}
+.gfpond.dry{background:radial-gradient(#8a7a5c,#4d4230);opacity:.8}
+.gfask{position:absolute;left:50%;top:50%;z-index:5;display:grid;justify-items:center;gap:10px;width:max-content;min-width:520px;padding:16px 34px 20px;border-radius:28px;background:#0b0d26f0;color:#fff;box-shadow:0 18px 50px #000a,0 0 0 4px #ffffff22;transform:translate(-50%,-50%);animation:gfshow 3s ease both}
+.gfq p{display:flex;align-items:center;justify-content:center;gap:14px;margin:0;font:800 30px/1.1 Outfit,sans-serif}.gfq p small{font-weight:600;opacity:.7}
+.gfface{display:block;width:62px;height:62px}.gfface :is(img,svg){width:100%;height:100%;display:block;object-fit:contain}
+.gfqcard{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:8px}.gfqcard b{font:900 52px/1 var(--display,Rubik),sans-serif;color:#ffd166}
+.gfbig{display:grid;place-items:center;width:96px;height:96px;border-radius:16px;background:#f4e9c1;font-size:62px;overflow:hidden;box-shadow:0 6px 14px #0007;flex:none}
+.gfbig.gfback{background:radial-gradient(#4aa3df,#1f5f9e)}
+.gfqcard .gfbig{animation:gfcardin .45s .15s cubic-bezier(.3,1.6,.5,1) both}
+.gfans{display:grid;justify-items:center;gap:6px;animation:gfans .5s 1s cubic-bezier(.2,1.6,.4,1) both}
+.gfans b{font:900 64px/1 var(--display,Rubik),sans-serif;color:#3ee08a;text-shadow:0 4px 0 #0008}
+.gfans.fish b,.gfans.dry b{color:#6ec3ff}.gfans.dry small{font:700 24px Outfit,sans-serif;opacity:.85}
+.gfans.set b{color:#ffd166;font-size:84px;transform:rotate(-6deg)}
+.gffan{display:flex;justify-content:center}.gffan .gfbig{width:84px;height:84px;font-size:54px}.gffan .gfbig+.gfbig{margin-left:-30px}
+.gfans.set .gffan .gfbig:nth-child(1){transform:rotate(-14deg)}.gfans.set .gffan .gfbig:nth-child(2){transform:rotate(-5deg) translateY(-6px)}.gfans.set .gffan .gfbig:nth-child(3){transform:rotate(5deg) translateY(-6px)}.gfans.set .gffan .gfbig:nth-child(4){transform:rotate(14deg)}
+.gffan.rise .gfbig{animation:gfrise .6s 1.05s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes gfshow{0%{opacity:0;transform:translate(-50%,-50%) scale(.85)}8%{opacity:1;transform:translate(-50%,-50%) scale(1)}86%{opacity:1}100%{opacity:0}}
+@keyframes gfcardin{0%{transform:scale(.3) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes gfans{0%{transform:scale(2);opacity:0}100%{transform:none;opacity:1}}
+@keyframes gfrise{0%{transform:translateY(70px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.gfhand.many{grid-template-columns:repeat(4,1fr);gap:6px}.gfhand.many .gfcard{padding:6px 2px}.gfhand.many .gfcard span{font-size:32px}.gfhand.many .gfcard span:has(.picimg){width:52px;height:52px}
+/* Bingo (8 Dec): the pattern as a picture and in big type; the win as the winning cards lighting up, then a stamp */
+.bphead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin:0 0 10px;text-align:left}
+.bphead .cat{margin:0}
+.bpname{margin:2px 0;font-size:clamp(26px,calc(3.2*var(--vw,1vw)),54px);color:var(--moon)}
+.bphint{margin:0;font:700 clamp(15px,calc(1.6*var(--vw,1vw)),26px)/1.2 Outfit,sans-serif;opacity:.85}
+.bpat{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:clamp(56px,calc(6*var(--vw,1vw)),96px);aspect-ratio:1;padding:5px;border-radius:10px;background:#f4e9c1}
+.bpat i{border-radius:3px;background:#1b205233}.bpat i.on{background:#e2483d}
+.bcount{margin:6px 0;font:800 clamp(18px,calc(2*var(--vw,1vw)),34px)/1.1 Outfit,sans-serif}.bcount b{color:var(--moon);font-size:1.3em}
+.bbig,.oneaway{font-size:clamp(20px,calc(2.2*var(--vw,1vw)),38px)!important}
+.bwins{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,calc(1.6*var(--vw,1vw)),26px);margin:8px 0}
+.bwin{position:relative;display:grid;justify-items:center;gap:6px}
+.bwname{font:800 clamp(18px,calc(2*var(--vw,1vw)),34px)/1 Outfit,sans-serif}
+.bwcard{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:clamp(170px,calc(20*var(--vw,1vw)),330px);padding:8px;border-radius:14px;background:#f4e9c1;color:#1b1b2f}
+.bwins.n3 .bwcard,.bwins.n4 .bwcard{width:clamp(130px,calc(15*var(--vw,1vw)),250px)}
+.bwins.n5 .bwcard,.bwins.n6 .bwcard{width:clamp(100px,calc(11*var(--vw,1vw)),190px)}
+.bwcard u{text-decoration:none;text-align:center;font:900 clamp(14px,calc(1.6*var(--vw,1vw)),28px)/1 Outfit,sans-serif;color:#e2483d}
+.bwcard span{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background:#fff;font:800 clamp(11px,calc(1.3*var(--vw,1vw)),24px)/1 Outfit,sans-serif}
+.bwcard.pictures span{font-size:clamp(14px,calc(1.7*var(--vw,1vw)),30px)}
+.bwcard span.free{background:#ffcf6b;color:#7d1b14}
+.bwcard span.lit{animation:bwlit .35s calc(.4s + var(--k) * var(--step)) cubic-bezier(.3,1.6,.5,1) both}
+@keyframes bwlit{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1);background:#e2483d;color:#fff}}
+.bwstamp{position:absolute;left:50%;top:6%;z-index:2;padding:.1em .4em;border:5px solid #e2483d;border-radius:12px;background:#fffdf6;color:#e2483d;font:900 clamp(22px,calc(2.8*var(--vw,1vw)),50px)/1 var(--display,Rubik),sans-serif;font-style:normal;white-space:nowrap;transform:translate(-50%,-50%) rotate(-10deg);box-shadow:0 8px 20px #0007}
+.bwstamp.beat-in{animation:bwstamp .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes bwstamp{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}100%{transform:translate(-50%,-50%) rotate(-10deg) scale(1);opacity:1}}
+.bround{margin:10px 0;text-align:center;font-size:clamp(24px,calc(3*var(--vw,1vw)),52px)}
+.bround.beat-in{animation:rbjump .5s cubic-bezier(.3,1.6,.5,1)}
+.bsq:disabled{opacity:1;cursor:default}
+/* Rock Paper Showdown (8 Dec): points land big on each winning column in turn; a bigger fight; last time's count readable */
+.rpplus{display:block;margin:6px 0 0;font:900 clamp(36px,calc(5.4*var(--vw,1vw)),100px)/1 var(--display,Rubik),sans-serif;color:#ffd60a;text-shadow:0 5px 0 #0008;animation:rbslam .5s cubic-bezier(.2,1.6,.4,1) both}
+.rplast{margin:4px 0 8px;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif}.rplast b{color:var(--moon);font-size:1.2em}
+body.onstage[data-game=rps] .rpfight{width:min(760px,80%);height:clamp(140px,calc(19*var(--vh,1vh)),270px)}
+body.onstage[data-game=rps] .rpfight .rpf{width:clamp(110px,calc(14*var(--vh,1vh)),210px)}
+.rpfight p small{font-size:.6em;opacity:.8}
+.shrows.c2,.shrows.c3{grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);max-width:none;gap:6px 10px}
+.shrows.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.shrows.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shrows:is(.c2,.c3) .pdrow{padding:6px 12px}
+.rpnames span{display:inline-flex;align-items:center}
+.rpnames .pface,.rpnames .pface:has(> img.av){width:1.5em;height:1.5em;margin:0 .25em 0 -.35em;font-size:1em}
+.bjvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bjvs .pcrow{flex-wrap:nowrap}.bjvs .pc+.pc{margin-left:-18px}
 /* Light It Up's neon sign (7 Dec, Tom's pick): the puzzle is an unlit neon sign on a brick wall. A letter's tube warms
    up, then the letter flickers on once and stays lit. No tiles, no frame, nothing turns over. */
 .pboard.neon{background:linear-gradient(#0000 0 46%,#0000003d 46% 50%,#0000 50% 96%,#0000003d 96%) 0 0/100% 44px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 0 0/88px 22px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 44px 22px/88px 22px,#4a2219;box-shadow:inset 0 0 60px #000c,0 8px 24px #0008;border-radius:10px}
