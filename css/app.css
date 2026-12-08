@@ -681,6 +681,7 @@ svg.sk.phone{max-width:340px;margin:8px auto}
 .chipbtn{aspect-ratio:1;border-radius:50%;border:6px dashed #fffdf6;background:#e2473b;color:#fff;font:900 30px/1 Outfit,sans-serif;cursor:pointer;box-shadow:0 6px 14px #0007}
 .chipbtn:nth-child(2){background:#3f7fe0}.chipbtn:nth-child(3){background:#3fa34d}.chipbtn:nth-child(4){background:#1d1f2e}
 .chipbtn:disabled{opacity:.3}
+@media (max-height:700px){.bjbets{grid-template-columns:repeat(2,min(40vw,128px));justify-content:center}}   /* the chips filled the width and scrolled at 375×667 (8 Dec) */
 .bjbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bjbtns .btn:first-child{grid-column:1/-1;min-height:64px;font-size:24px}
 .pc b{white-space:nowrap;letter-spacing:-.04em;grid-auto-flow:row}
 /* go fish */
@@ -5645,6 +5646,7 @@ body.onstage[data-game=rps] .rpfight .rpf{width:clamp(110px,calc(14*var(--vh,1vh
 .rpnames span{display:inline-flex;align-items:center}
 .rpnames .pface,.rpnames .pface:has(> img.av){width:1.5em;height:1.5em;margin:0 .25em 0 -.35em;font-size:1em}
 .bjvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bjvs .pcrow{flex-wrap:nowrap}.bjvs .pc+.pc{margin-left:-18px}
+.bjvs.play{grid-template-columns:auto minmax(0,1fr);gap:14px}.bjvs.play .pcrow:not(.small){flex-wrap:wrap;row-gap:6px}
 /* Light It Up's neon sign (7 Dec, Tom's pick): the puzzle is an unlit neon sign on a brick wall. A letter's tube warms
    up, then the letter flickers on once and stays lit. No tiles, no frame, nothing turns over. */
 .pboard.neon{background:linear-gradient(#0000 0 46%,#0000003d 46% 50%,#0000 50% 96%,#0000003d 96%) 0 0/100% 44px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 0 0/88px 22px,linear-gradient(90deg,#0000 0 48%,#0000003d 48% 50%,#0000 50%) 44px 22px/88px 22px,#4a2219;box-shadow:inset 0 0 60px #000c,0 8px 24px #0008;border-radius:10px}

@@ -208,13 +208,20 @@ function why(v) {
   if (r.out === 'Win') return d > 21 ? 'The dealer went over 21.' : `Your ${r.t} beats the dealer's ${d}.`;
   return `The dealer's ${d} beats your ${r.t}.`;
 }
+// What to do now, in the bar at the top (review 7 Dec: the play phone never said what Hit and Stand do; a line under the
+// buttons made the screen scroll at 375×667 when Double down was offered).
+export function phoneHelp(v) {
+  if (v.phase === 'play' && !v.done && v.cards?.length) return { now: `Hit takes another card. Stand keeps ${v.total}.` };
+  return null;
+}
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.chips} chips</p>`;
   if (v.phase === 'bet') h += v.bet ? `<h2>Bet ${v.bet}</h2><p class="say">Waiting for the deal…</p>` : `<h2>Place your bet</h2><div class="bjbets">${v.chips < BETS[0] ? `<button class="chipbtn" data-bet="${v.chips}">All in · ${v.chips}</button>` : BETS.map(b => `<button class="chipbtn" data-bet="${b}" ${b > v.chips ? 'disabled' : ''}>${b}</button>`).join('')}</div>`;
   else if (v.phase === 'play' || v.phase === 'dealer') {
-    h += `<p class="muted">Dealer shows</p><div class="pcrow small">${face(v.up)}${face(null)}</div><p class="muted">You · bet ${v.bet}</p><div class="pcrow">${v.cards.map(c => face(c)).join('')}</div><h2>${v.total}${v.total > 21 ? ' · Bust!' : v.done === 'bj' ? ' · Blackjack!' : ''}</h2>`;
-    if (v.phase === 'play' && !v.done) h += `<div class="bjbtns"><button class="btn" data-a="hit">Hit</button><button class="btn ghost" data-a="stand">Stand</button>${v.canDouble ? '<button class="btn ghost" data-a="double">Double down</button>' : ''}</div><p class="muted small">Hit takes another card. Stand keeps ${v.total}.${v.canDouble ? ' Double down: twice the bet, one more card.' : ''}</p>`;
+    // Dealer and you side by side (it scrolled at 375×667 once a third card came, stacked one above the other).
+    h += `<div class="bjvs play"><div><p class="muted">Dealer shows</p><div class="pcrow small">${face(v.up)}${face(null)}</div></div><div><p class="muted">You · bet ${v.bet}</p><div class="pcrow">${v.cards.map(c => face(c)).join('')}</div></div></div><h2>${v.total}${v.total > 21 ? ' · Bust!' : v.done === 'bj' ? ' · Blackjack!' : ''}</h2>`;
+    if (v.phase === 'play' && !v.done) h += `<div class="bjbtns"><button class="btn" data-a="hit">Hit</button><button class="btn ghost" data-a="stand">Stand</button>${v.canDouble ? '<button class="btn ghost" data-a="double">Double down</button>' : ''}</div>`;
     else h += '<p class="say">Watch the dealer on the TV…</p>';
   } else if (v.phase === 'results') {
     const r = v.res;
