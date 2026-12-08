@@ -55,8 +55,9 @@ function toGuess(s, now, rnd) {
 }
 function startGuess(s, now, rnd) {
   const pid = s.order[s.at], used = new Set(Object.values(s.secret)), decoys = [];
-  // three other situations: other players' secrets first (so nobody can rule them out), then the pool
-  for (const p of shuffle(s.order.filter(x => x !== pid), rnd)) if (decoys.length < OPTIONS - 1) decoys.push(s.secret[p]);
+  // three other situations (C116): one other player's secret (so nobody can rule the room's secrets out), then two
+  // from the pool, so a small room doesn't see the same decoys on every turn
+  for (const p of shuffle(s.order.filter(x => x !== pid), rnd)) if (decoys.length < 1 && s.secret[p] !== s.secret[pid]) decoys.push(s.secret[p]);
   while (decoys.length < OPTIONS - 1) { const k = Math.floor(rnd() * PROMPTS.length); if (k !== s.secret[pid] && !decoys.includes(k) && !used.has(k)) decoys.push(k); }
   s.options = shuffle([s.secret[pid], ...decoys], rnd);
   s.guesses = {}; s.result = null;

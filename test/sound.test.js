@@ -9,7 +9,7 @@ for (let g = 0; g < 150; g++) {
   const ps = Array.from({ length: 3 + (g % 8) }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i })), s = G.setup(ps, Math.random, null, { short: g % 2 === 0 }); let t = Date.now(), n = 0;
   while (s.phase !== 'over' && n++ < 4000) {
     const tv = JSON.stringify(G.tvView(s, t));
-    if (s.phase === 'guess') { assert.equal(new Set(s.options).size, G.OPTIONS); assert.ok(s.options.includes(s.secret[s.order[s.at]])); assert.ok(!tv.includes('"right"')); }
+    if (s.phase === 'guess') { assert.equal(new Set(s.options).size, G.OPTIONS); assert.ok(s.options.includes(s.secret[s.order[s.at]])); assert.ok(s.options.filter(k => Object.values(s.secret).includes(k)).length <= 2); /* C116: one other secret from the room at most */ assert.ok(!tv.includes('"right"')); }
     for (const p of ps) { const hand = s.hands[p.pid]; assert.equal(new Set(hand).size, hand.length); const v = G.phoneView(s, p.pid, t); if (s.phase === 'pick') assert.ok(!JSON.stringify(v).includes(PROMPTS[s.secret[ps.find(q => q.pid !== p.pid).pid]]) || s.secret[p.pid] === s.secret[ps.find(q => q.pid !== p.pid).pid]); const a = G.botAct(v); if (a) G.act(s, p.pid, a, t); }
     t += 700; G.tick(s, t);
   }
