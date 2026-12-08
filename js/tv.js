@@ -232,9 +232,10 @@ let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
 // Hearts is won by the lowest score (meta.lowWins): its final count-up, the places on phones and the photo finish all
 // read upside down before (play-through, 5 Dec: the winner's phone said "4th of 4").
 const lowWins = () => !!game().meta.lowWins;
-// Games that end on their own result with no podium, no places and no single winner: Category Crasher, and Hint Squad, where
-// the whole room is one team (meta.ownEnd; Tom, 6 Dec: it crowned one player after saying "All on one team").
-const ownEnd = () => host.gameId === 'imposter' || !!game().meta.ownEnd;
+// Games that end on their own result with no podium, no places and no single winner: Hint Squad, where the whole room is
+// one team (meta.ownEnd; Tom, 6 Dec: it crowned one player after saying "All on one team"). Category Crasher plays
+// several rounds and ends on the podium since 8 Dec (C046).
+const ownEnd = () => !!game().meta.ownEnd;
 // Games that end on the team podium: the team games, and Crowd Pleaser, which plays in two teams without the team-picking
 // step (meta.teamEnd; play-through, 5 Dec: it ended on a bare "Game Over" with no podium or final results).
 const teamEnd = () => !!game().meta.teams || !!game().meta.teamEnd;
@@ -1099,12 +1100,13 @@ function sixSevenMoment(name) {
   banter('sixseven');
 }
 // A game can mark elements with data-ding="<ms>" inside an element carrying data-dingkey: the TV plays a ding at each
-// time, once per key (Spin & Solve's letter tiles lighting up one by one).
+// time, once per key (Flicker Phrase's letter tiles lighting up one by one). data-dingsound on the box names another
+// sound (Flicker Phrase's own neon flicker, C018).
 let dingKey = '';
 function dings() {
   const box = app.querySelector('[data-dingkey]'); if (!box || box.dataset.dingkey === dingKey) return;
   dingKey = box.dataset.dingkey;
-  box.querySelectorAll('[data-ding]').forEach(t => setTimeout(() => { if (sfx.on && !host.paused) play('ding'); }, +t.dataset.ding || 0));
+  box.querySelectorAll('[data-ding]').forEach(t => setTimeout(() => { if (sfx.on && !host.paused) play(box.dataset.dingsound || 'ding'); }, +t.dataset.ding || 0));
   // Any sound at a set moment: data-sfx="name" data-sfxat="ms" (and data-sfx2 / data-sfxat2), anywhere on the screen.
   app.querySelectorAll('[data-sfx],[data-sfx2]').forEach(t => ['', '2'].forEach(k => { const n = t.dataset['sfx' + k]; if (n) setTimeout(() => { if (sfx.on && !host.paused) play(n); }, +t.dataset['sfxat' + k] || 0); }));
   // Money flying from a tile to whoever earned it (Tom, 1 Dec: Spin & Solve): data-coin="<name>|<name>" with data-coinat.
@@ -1937,6 +1939,7 @@ function countNight() {
   else if (typeof v.winner === 'string' && host.players.some(p => p.name === v.winner)) winners = [v.winner];
   else if (Array.isArray(v.winners)) winners = v.winners.filter(n => host.players.some(p => p.name === n));
   winners.forEach(n => { row(n).wins++; row(n).pts = (row(n).pts || 0) + 3; });
+  if (Array.isArray(v.nightBonus)) v.nightBonus.filter(n => host.players.some(p => p.name === n)).forEach(n => { row(n).pts = (row(n).pts || 0) + 1; });   // a game's small extra (Werewolf's right ghost guesses, C142)
   if (host.sock && t.by[host.sock] && host.settings.sock !== false) t.by[host.sock].pts = Math.max(0, (t.by[host.sock].pts || 0) - 1);   // the Odd Sock costs a night point
   if (list && !ownEnd() && !alone && !nobody) list.forEach((p, i) => { if (!winners.includes(p.name) && place[i] <= 3 && place[i] > 1) row(p.name).pts = (row(p.name).pts || 0) + (place[i] === 2 ? 2 : 1); });   // tied places share the points
   t.games.push({ game: game().meta.name, winners });
@@ -1946,7 +1949,7 @@ function countNight() {
   const top = s.top; if (top?.text && host.players.some(p => p.name && String(top.by || '').includes(p.name))) t.moments = [...(t.moments || []), { game: game().meta.name, label: top.label, text: top.text, by: top.by }].slice(-8);
   // The crown and the dunce cap go to this game's winner and its last place, and stay on into the next game.
   const hk = list && ['score', 'chips', 'hearts', 'books', 'burns'].find(k => typeof list[0][k] === 'number');
-  host.hats = host.gameId === 'imposter' || (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && !alone ? list.map(p => ({ name: p.name, val: p[hk] })) : null, winners);
+  host.hats = (list && !hk) ? { crown: winners.length === 1 ? winners[0] : null, cap: null } : hatsFor(list && !alone ? list.map(p => ({ name: p.name, val: p[hk] })) : null, winners);
   // The silly awards, from what everyone got up to. They also go on tonight's keepsake.
   if (list && !ownEnd() && host.stats) {
     host.stats.fans = Object.fromEntries(host.audience.filter(a => host.fans?.[a.pid]).map(a => [a.pid, host.fans[a.pid]]));
