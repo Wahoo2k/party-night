@@ -3,7 +3,7 @@ import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
-import { esc, store as localStore, uid, cleanCode, drawScene } from './ui.js';
+import { esc, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
 import { buzz } from './sfx.js';
 import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
@@ -522,15 +522,22 @@ function surveyCard(v) {
   // Under who is here (the team picker when there is one, then the players), before the other extras (DESIGN rule 16).
   const put = () => { const r = panel.querySelector('.teampick') || panel.querySelector('.roster'); if (r) r.after(box); else panel.append(box); };
   if (sv.done) { box.innerHTML = '<p class="muted small">📋 Thanks! Your survey answers are in. Watch for them in Crowd Pleaser.</p>'; put(); return; }
-  if (surveyText.i !== sv.i) surveyText = { i: sv.i, t: '' };
-  box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" ${/^(how many|how much|how old|how long|what year|what age)/i.test(sv.q) ? 'inputmode="decimal"' : ''} value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Says.</p></form>`;
+  if (surveyText.i !== sv.i) surveyText = { i: sv.i, t: '', open: surveyText.open };
+  // Folded to one line you tap to open (8 Dec, Tom: decision C065), so the lobby stays short. It stays open once opened.
+  if (!surveyText.open) {
+    box.classList.add('closed');
+    box.innerHTML = `<button class="svopen" type="button">📋 Quick survey <span class="muted small">· tap to answer</span></button>`;
+    put(); box.querySelector('.svopen').onclick = () => { surveyText.open = true; surveyText.focus = true; surveyCard(v); box.remove(); };
+    return;
+  }
+  box.innerHTML = `<p class="svhead">📋 Quick survey <span class="muted small">${sv.n} of ${sv.of} · while we wait</span></p><form id="svf"><label for="svt">${esc(sv.q)}</label><input id="svt" maxlength="40" autocomplete="off" placeholder="Your answer" ${/^(how many|how much|how old|how long|what year|what age)/i.test(sv.q) ? 'inputmode="decimal"' : ''} value="${esc(surveyText.t)}"><div class="row"><button class="btn" type="submit" ${surveyText.t.trim() ? '' : 'disabled'}>Send</button><button class="btn ghost" type="button" data-svskip>Skip</button></div><p class="muted small">No names. Your room's answers turn up in Crowd Pleaser.</p></form>`;
   put();
   const inp = box.querySelector('#svt'), sub = box.querySelector('[type=submit]'), had = surveyText.focus;
   inp.oninput = () => { surveyText.t = inp.value; sub.disabled = !inp.value.trim(); };
   inp.onfocus = () => (surveyText.focus = true); inp.onblur = () => (surveyText.focus = false);
   if (had) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
-  box.querySelector('#svf').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; surveyText = { i: -1, t: '' }; send({ type: 'survey', i: sv.i, text: t }); };
-  box.querySelector('[data-svskip]').onclick = () => { surveyText = { i: -1, t: '' }; send({ type: 'survey', i: sv.i, text: '' }); };
+  box.querySelector('#svf').onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; surveyText = { i: -1, t: '', open: true }; send({ type: 'survey', i: sv.i, text: t }); };
+  box.querySelector('[data-svskip]').onclick = () => { surveyText = { i: -1, t: '', open: true }; send({ type: 'survey', i: sv.i, text: '' }); };
 }
 
 // What's next? (next-game vote, js/tv.js): vote for a card or suggest any game this TV can play. The Picker's tap
@@ -743,6 +750,7 @@ function afterRender() {
   if (bar && !hb0) { hb0 = document.createElement('div'); hb0.id = 'hostbar'; hb0.setAttribute('aria-hidden', 'true'); b.append(hb0); } else if (!bar) hb0?.remove();
   const lf = document.getElementById('leavefab'), hb = lf?.querySelector('#lfhelp');
   if (hb) { hb.hidden = !helpOpen; hb.onclick = () => { lf.classList.remove('open'); helpOpen?.(); }; }
+  wirePeeks(app);
   fitReach();
 }
 addEventListener('resize', () => setTimeout(fitReach, 60));

@@ -1355,13 +1355,18 @@ function twWatch() {
     twSeen.add(ek);
     // Everyone right or everyone wrong earns a remark from the host (when the twists themselves had nothing to say).
     if (t.rights && t.rights.of >= 3 && !t.events.length && ((t.rights.right === 0 && !t.rights.scored) || t.rights.right === t.rights.of)) { const line = t.rights.right ? 'allright' : 'allwrong'; setTimeout(() => banter(line, 0.7), 2600); }   // read now: the next round clears t.rights before the timer fires
-    for (const e of t.events) {
-      noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
+    // At most two announcements over a reveal (8 Dec, Tom: decision C069; at 20 players they piled up over the answer).
+    // The biggest swing goes first; past two, the second slot sums up the rest. Every twist still counts in the stats.
+    for (const e of t.events) noteTwist(host.stats, { ...e, from: nm(e.pid), to: nm(e.target) });
+    const big = [...t.events].sort((x, y) => (y.n || 0) - (x.n || 0) || (y.ok ? 1 : 0) - (x.ok ? 1 : 0));
+    const show = big.length > 2 ? big.slice(0, 1) : big;
+    for (const e of show) {
       if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : (e.n ? `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}` : `${nm(e.pid)} backed the wrong horse`), tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
       else if (e.revenge) shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
       else if (e.kind === 'down') shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
       else shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok && !e.n ? `${nm(e.pid)} beat ${nm(e.target)}, who had nothing to steal` : e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
     }
+    if (big.length > 2) shot({ hold: 1600, self: true, icon: '🎲', text: `…and ${big.length - 1} more twists settled. Check the scores!`, land: 'coins' });
   }
 }
 
@@ -1396,7 +1401,12 @@ function announce() {
     const go = () => { if (host.state?.phase !== 'over') return; if (!ceremony()) { say(maskLine(line, host.hidden)); return; }
       sayTimer = setTimeout(() => say(maskLine(line, host.hidden)), 4200);
       const l = bestFirst(scoreList()); setTimeout(() => { if (host.state?.phase === 'over') banter(l && numOf(l[0]) === numOf(l[1]) ? 'tie' : 'winner'); }, 8000); };
-    if (!endBeat(counted)) counted();
+    // The last big card (Werewolf's "Who were the wolves?", Inside Job's traitors) turns and clears before anything
+    // else covers it (8 Dec, Tom: decision C143). It waits for the hold, then for the card to leave; 25 s at most.
+    // The end screen (drawn under it all) stays hidden until the next overlay has faded in, or it would show in the gap.
+    const t0 = Date.now(); document.body.classList.add('endwait');
+    const afterCard = () => { if (host.state?.phase !== 'over') return document.body.classList.remove('endwait'); if ((revealHold || document.getElementById('bigreveal')) && Date.now() - t0 < 25000) return setTimeout(afterCard, 300); if (!endBeat(counted)) counted(); setTimeout(() => document.body.classList.remove('endwait'), 700); };
+    setTimeout(afterCard, 80);   // the card is hoisted by the render that follows this announcement
     return;
   }
   if (s.phase === 'over') setTimeout(() => { if (host.state?.phase === 'over') banter('gameover'); }, 4500);
@@ -1747,12 +1757,12 @@ function coopCeremony() {
 function teamPods(v) {
   if (!teamEnd() || !Array.isArray(v.teams) || v.teams.length < 2) return null;
   const memb = t => [...new Set([t.captain, ...(t.members || []), ...(t.players || []).map(x => x.name || x)].filter(n => typeof n === 'string' && n))];
-  let order;
-  if (typeof v.winner === 'number' && v.teams[v.winner]) order = [v.winner, ...v.teams.map((_, i) => i).filter(i => i !== v.winner)];
+  let order; const win = typeof v.teamWin === 'number' ? v.teamWin : v.winner;   // teamWin: a game whose own winner field isn't an index (Werewolf's 'V'/'W')
+  if (typeof win === 'number' && v.teams[win]) order = [win, ...v.teams.map((_, i) => i).filter(i => i !== win)];
   else if (v.teams.every(t => typeof t.score === 'number')) order = v.teams.map((_, i) => i).sort((a, b) => v.teams[b].score - v.teams[a].score);
   else return null;
   // Tied teams share a step (8 Dec: a 0–0 Crowd Pleaser crowned the first team listed while the host said "It's a tie!").
-  const placeOf = (i, k) => typeof v.winner === 'number' ? k + 1 : 1 + v.teams.filter(t => t.score > v.teams[i].score).length;
+  const placeOf = (i, k) => typeof win === 'number' ? k + 1 : 1 + v.teams.filter(t => t.score > v.teams[i].score).length;
   return order.map((i, k) => ({ name: v.teams[i].name, who: memb(v.teams[i]), place: placeOf(i, k), label: typeof v.teams[i].score === 'number' ? v.teams[i].score.toLocaleString() : k === 0 ? 'Winners' : '' }));
 }
 function teamCeremony(v) {

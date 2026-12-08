@@ -1,7 +1,7 @@
 // Imposter: everyone gets the same secret word except one player, who only knows the category.
 // Players take turns typing a one-word clue, then vote on who's faking.
 // If the imposter is caught, they get one guess at the word to steal the win.
-import { esc } from '../ui.js';
+import { esc, peekChip } from '../ui.js';
 import { isRude } from '../names.js';
 
 export const meta = {
@@ -523,16 +523,18 @@ export function renderTV(v, el) {
 }
 
 export function renderPhone(v, el, send) {
-  const wordCard = () => `<div class="card" id="card" tabindex="0" style="--rc:${v.isImposter ? '#e2483d' : '#7fc8a9'}"><div class="face"><p class="say">Hold to see the word</p></div></div>`;
+  // The word (or "you're the imposter") sits under a hold-to-peek chip all round, the same chip on every phone (C129).
+  const peek = (imp) => `<p class="muted">Category: <b>${esc(v.category)}</b></p>${peekChip('Hold to see your word', v.isImposter ? `<b class="lose">${imp}</b>` : `Word: <b>${esc(v.word)}</b>`)}`;
+  const wordCard = () => `<div class="card" id="card" tabindex="0" style="--rc:#7fc8a9"><div class="face"><p class="say">Hold to see the word</p></div></div>`;
   let h = '';
   if (v.phase === 'spectate') h = `<h2>Round in progress</h2><p>You'll join the next round.</p>`;
   else if (v.phase === 'roles') h = `<h2>Your secret word</h2><p class="muted">Press and hold. Keep it hidden.</p>${wordCard()}<button class="btn" data-ready ${v.ready ? 'disabled' : ''}>${v.ready ? 'Waiting for others' : "I've seen it"}</button>`;
-  else if (v.phase === 'clues' && v.myTurn) h = `<h2>Your turn!</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">You\'re the imposter. Bluff!</span>' : `Word: <b>${esc(v.word)}</b>`}</p>
+  else if (v.phase === 'clues' && v.myTurn) h = `<h2>Your turn!</h2>${peek('You\'re the imposter. Bluff!')}
     <form id="cf"><label for="clue">One-word clue</label><input id="clue" maxlength="20" autocomplete="off" autocapitalize="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>
     ${v.recent.length ? `<p class="muted">Clues so far: ${v.recent.map(c => `${esc(c.name)}: <b>${esc(c.text)}</b>`).join(' · ')}</p>` : ''}`;
-  else if (v.phase === 'clues') h = `<h2>${v.fast ? 'Clue sent!' : `${esc(v.turnName)} is thinking…`}</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">You\'re the imposter</span>' : `Word: <b>${esc(v.word)}</b>`}</p>${v.myClues.length ? `<p>Your clue${v.myClues.length > 1 ? 's' : ''}: <b>${v.myClues.map(esc).join(', ')}</b></p>` : '<p>Get your clue ready. Not too obvious!</p>'}${v.recent.length ? `<div class="recent">${v.recent.map(c => `<div><span>${esc(c.name)}</span><b>${esc(c.text)}</b></div>`).join('')}</div>` : ''}`;
-  else if (v.phase === 'discuss') h = `<h2>Discuss</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">Act natural. Listen for the word!</span>' : `Word: <b>${esc(v.word)}</b>`}</p><div class="recent">${v.all.map(p => `<div><span>${esc(p.name)}</span><b>${p.clues.map(esc).join(', ')}</b></div>`).join('')}</div>${v.readyVote ? `<p class="say">✓ Ready. Waiting for the others (${v.readyN} of ${v.of}).</p>` : '<button class="btn" data-readyvote>🗳️ Ready to vote</button>'}`;
-  else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2>${v.isImposter ? '<p class="muted">Vote for someone else to blend in.</p>' : ''}<div class="opts ipvote">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
+  else if (v.phase === 'clues') h = `<h2>${v.fast ? 'Clue sent!' : `${esc(v.turnName)} is thinking…`}</h2>${peek('You\'re the imposter')}${v.myClues.length ? `<p>Your clue${v.myClues.length > 1 ? 's' : ''}: <b>${v.myClues.map(esc).join(', ')}</b></p>` : '<p>Get your clue ready. Not too obvious!</p>'}${v.recent.length ? `<div class="recent">${v.recent.map(c => `<div><span>${esc(c.name)}</span><b>${esc(c.text)}</b></div>`).join('')}</div>` : ''}`;
+  else if (v.phase === 'discuss') h = `<h2>Discuss</h2>${peek('You\'re the imposter. Blend in and listen for the word!')}<div class="recent">${v.all.map(p => `<div><span>${esc(p.name)}</span><b>${p.clues.map(esc).join(', ')}</b></div>`).join('')}</div>${v.readyVote ? `<p class="say">✓ Ready. Waiting for the others (${v.readyN} of ${v.of}).</p>` : '<button class="btn" data-readyvote>🗳️ Ready to vote</button>'}`;
+  else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2><div class="opts ipvote">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
   else if (v.phase === 'guess' && v.isImposter) h = `<h2>You've been caught!</h2><p class="say">Guess the secret word to steal the win.</p><p class="muted">Category: <b>${esc(v.category)}</b></p><form id="gf"><label for="guess">Your guess</label><input id="guess" maxlength="30" autocomplete="off" required><button class="btn" type="submit">Guess</button></form>`;
   else if (v.phase === 'guess') h = `<h2>${esc(v.imposterName)} was caught!</h2><p class="say">They're guessing the word now. Fingers crossed…</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : 'lose'}">${v.won ? 'You won!' : 'You lost'}</h2><p>The word was <b>${esc(v.word)}</b>.</p><p class="say">+${v.gained} point${v.gained === 1 ? '' : 's'} · ${v.score} total</p>`;

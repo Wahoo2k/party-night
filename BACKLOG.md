@@ -3966,3 +3966,24 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
 - **site/compare.html:** no other company or product is named; the columns are kinds of service (C022).
 - **CLAUDE.md** opens with "Party games for the TV" (C015).
 - **Checked:** all unit tests (87/87). **Not checked:** the compare page in a browser; the Top Spot box (not redrawn yet).
+
+## 8 Dec 2026 · Decisions batch, lane 1: shared code
+- **Lobby (C065):** the survey folds to one line, "📋 Quick survey · tap to answer", until tapped; once opened it stays
+  open for the next questions. Its footnote said "Crowd Says" (an old name): now Crowd Pleaser.
+- **Twists (C069):** at most two announcements over a reveal. With three or more twists settled in a round, the biggest
+  swing flies, then one line sums up the rest ("…and 4 more twists settled"). Every twist still counts in the stats.
+- **Hold-to-peek chip (C129, C125):** `peekChip` / `wirePeeks` in js/ui.js (wired after every phone draw). The same
+  dashed chip on every phone; the secret shows only while held. Used for Imposter's word (clues, your turn, discuss),
+  Act Natural's card (read and go) and Quick Night's first look. Also in Imposter: the role card had a red border for
+  the imposter before it was held, and only the imposter's vote screen had an extra line; both gone.
+- **Werewolf's end (C143):** Werewolf now ends on the team podium (Village / Wolves). The shared ending waits for the
+  last big card ("Who were the wolves?", any held card) to turn and clear, then the story ("How it happened") gets its
+  own beat, then the podium, then the final results. The end screen stays hidden until the next overlay is up.
+- **Hue Knew? (C117):** the phone's clock follows the TV's deadline (it counted the full time from when the phone saw
+  the round, so a title card or a twist made it end 2-3 s early). REV bumped.
+- **Checked:** all unit tests (87/87); e2e of the survey (updated for the fold), Imposter, Quick Night, Hue Knew? and
+  Inside Job; phone pictures at 390×844 of the folded survey and of the chip closed and held in Imposter, Act Natural
+  and Quick Night; Hue Knew?'s phone and TV clocks side by side for two rounds (same second); whole Werewolf games at
+  5 players three times (card, story beat, podium, final results, next-game vote) and Inside Job at 5.
+- **Not checked:** a real TV or phone; Werewolf at 16; a twist-heavy round at 20 players on screen (the cap is by code
+  only). The play-through's overlap check counts Werewolf's board under the end screen (which covers it); not real.

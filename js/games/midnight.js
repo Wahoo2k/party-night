@@ -2,7 +2,7 @@
 // the middle. At night some roles peek at or swap cards, so you may not be what you started as!
 // Then everyone talks and votes once. Village wins if a wolf is voted out.
 import { revealStage } from '../reveal.js';
-import { esc } from '../ui.js';
+import { esc, peekChip } from '../ui.js';
 
 // Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
 export const REV = 2;
@@ -206,7 +206,8 @@ export function renderPhone(v, el, send) {
   if (sel.round !== v.round) sel = { round: v.round, list: [] };
   const R = ROLES[v.role];
   let h = '';
-  if (v.phase === 'look') h = `<p class="muted">Your card (keep it secret!)</p>${card(v.role, true)}<p class="say">${esc(R.how)}</p>`;
+  // Behind a hold from the first look too (8 Dec, Tom: decision C125): a role card shown openly can be read across the room.
+  if (v.phase === 'look') h = `<p class="muted">Your card (keep it secret!)</p>${peekChip('Hold to see your card', `${card(v.role, true)}<p class="say">${esc(R.how)}</p>`, 'mwpeek')}`;
   else if (v.phase === 'night' && v.acted) h = '<h2>Done. Sleep tight…</h2>';
   else if (v.phase === 'night') {
     const players = (n, label) => `<p class="muted">${label}</p><div class="opts">${v.others.map(o => `<button class="opt ${sel.list.includes(o.pid) ? 'on' : ''}" data-p="${esc(o.pid)}" data-n="${n}">${esc(o.name)}</button>`).join('')}</div>`;

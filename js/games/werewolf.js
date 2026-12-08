@@ -7,6 +7,7 @@ import { esc } from '../ui.js';
 export const REV = 2;
 export const meta = {
   readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
+  teamEnd: true,   // ends on the team podium, after "Who were the wolves?" and the story (8 Dec, Tom: decision C143)
   id: 'werewolf',
   name: 'Werewolf',
   min: 5,
@@ -259,6 +260,9 @@ export function tvView(s, now = Date.now()) {
   base.ghosts = s.players.filter(p => !p.alive && p.role !== 'W').length;
   if (s.phase === 'over') {
     base.winner = s.winner; base.log = s.log;
+    // The two sides for the team podium (js/tv.js teamPods): the village is everyone who isn't a wolf.
+    base.teams = [{ name: 'Village', members: s.players.filter(p => p.role !== 'W').map(p => p.name) }, { name: 'Wolves', members: s.players.filter(p => p.role === 'W').map(p => p.name) }];
+    base.teamWin = s.winner === 'V' ? 0 : 1;
     // Everyone on the winning side gets tonight's points (js/tv.js countNight; review 8 Dec: nobody did).
     base.winners = s.players.filter(p => (p.role === 'W') === (s.winner === 'W')).map(p => p.name);
     base.ghostRight = s.players.filter(p => !p.alive && p.role !== 'W' && (P(s, (s.ghost || {})[p.pid]) || {}).role === 'W').map(p => p.name);
@@ -322,6 +326,13 @@ const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 // "How it happened" on the end screen. A long game (a dozen nights at 16 players) made it 25 lines and shrank the whole
 // screen to unreadable (review 8 Dec): past 8 lines the nights and days where nothing happened go, and it splits in two.
+// The end (8 Dec, Tom: decision C143): once "Who were the wolves?" has turned, the story gets its own beat before the
+// podium (js/tv.js endBeat), so the ceremony no longer covers it.
+export function endBeat(v) {
+  if (v.phase !== 'over' || !v.log?.length) return null;
+  const ghosts = v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : '';
+  return { title: v.winner === 'V' ? 'The village wins' : 'The werewolves win', ms: 9000, html: `<div class="wwend">${story(v.log)}${ghosts}</div>` };
+}
 const story = log => {
   const keep = log.length > 8 ? log.filter(l => !/nobody was voted out|Everyone survived/.test(l)) : log;
   return `<div class="wwstory ${keep.length > 8 ? 'two' : ''}"><h3>How it happened</h3>${keep.map(l => `<p>${esc(l)}</p>`).join('')}</div>`;

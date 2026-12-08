@@ -3,6 +3,21 @@ import { rec, clipLines, voiceFor } from './recorded.js';
 // Shared helpers for the TV and phone pages.
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+// A secret on a phone, under a hold (8 Dec, Tom: decision C129). Every phone shows the same chip, so a glance across the
+// couch gives nothing away; holding it shows what's inside until the finger lifts. js/play.js wires it after each draw.
+export const peekChip = (label, secretHtml, cls = '') => `<div class="peekchip ${cls}" role="button" tabindex="0" data-peek="${esc(secretHtml)}"><span class="pklabel">👁 ${esc(label)}</span></div>`;
+export function wirePeeks(root = document) {
+  root.querySelectorAll('.peekchip:not([data-wired])').forEach(c => {
+    c.dataset.wired = 1; const shut = c.innerHTML;
+    const show = e => { e?.preventDefault?.(); c.classList.add('on'); c.innerHTML = c.dataset.peek; };
+    const hide = () => { if (!c.classList.contains('on')) return; c.classList.remove('on'); c.innerHTML = shut; };
+    c.addEventListener('pointerdown', show);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => c.addEventListener(k, hide));
+    c.addEventListener('keydown', e => (e.key === ' ' || e.key === 'Enter') && show(e));
+    c.addEventListener('keyup', hide);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  });
+}
 
 // Demo mode (?demo=<game> on the TV page, used by the website): bots play one game on a loop. Nothing is saved or
 // read from this browser, and it makes no sound, so it can't disturb a real room on the same device.

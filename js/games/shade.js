@@ -8,7 +8,7 @@ import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones draw the picture by number, so a phone with an older copy must fetch the TV's when pictures are added.
-export const REV = '2026-12-06-draft';
+export const REV = '2026-12-08-clock';
 export const meta = {
   id: 'shade',
   name: 'Hue Knew?',
@@ -164,12 +164,16 @@ export function tvView(s, now = Date.now()) {
   }
   return v;
 }
+let clockSeen = { k: '', ms: 0 };   // TV side: time left when a deadline was first seen (phoneView)
 export function phoneView(s, pid, now = Date.now()) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, r: s.r, of: s.rounds, score: s.scores[pid] };
   if (s.phase === 'over') { { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); } return v; }
   v.part = part(s); v.what = what(s); v.memory = s.memory; v.kind = s.kind;
-  if (s.phase === 'match') { v.matchMs = TIMES.match; v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
+  // The phone's clock follows the TV's deadline (8 Dec, Tom: decision C117; it counted the full time from when the phone
+  // saw the round, so a title card or a twist that moved the deadline made it end 2-3 s early). The time left is taken
+  // once per deadline, so the view doesn't change every second; a moved deadline is a new key and the phone resets.
+  if (s.phase === 'match') { const ck = s.round + '|' + s.deadline; if (clockSeen.k !== ck) clockSeen = { k: ck, ms: Math.max(0, (s.deadline || now) - now) }; v.matchMs = clockSeen.ms; v.clockK = ck; v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.tw = twPhone(s, pid, now, !!s.picks[pid]); if (String(pid).startsWith('bot-')) v.hint = s.colors[s.target]; }
   if (s.phase === 'reveal') { v.tw = twPhone(s, pid, now, true); v.pick = s.picks[pid] ? css(s.picks[pid]) : null; v.target = css(s.colors[s.target]); v.match = s.result.match[pid]; v.got = s.result.got[pid]; v.best = s.result.best.includes(pid); }
   return v;
 }
@@ -254,6 +258,7 @@ export function renderPhone(v, el, send) {
   }
   if (v.pick) { el.innerHTML = `<h2>Locked in</h2><div class="shswatch" style="background:${v.pick}"></div>${twPhoneHtml(v.tw)}<p class="say">Watch the TV.</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55, seen: Date.now(), touched: false };
+  if (v.clockK && mix.ck !== v.clockK) { mix.ck = v.clockK; mix.seen = Date.now(); }
   const iced = twFrozenLeft(v.tw) > 0;
   el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
     <div class="shmix"><div class="shswatch" id="shsw"></div>

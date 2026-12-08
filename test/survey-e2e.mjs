@@ -12,13 +12,16 @@ await tv.evaluate(() => localStorage.clear()); await tv.reload(); await tv.waitF
 const code = (await tv.textContent('.code')).trim();
 const join = async n => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(n + ' ' + e.message)); await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + 'play.html?local=1'); await p.fill('#code', code); await p.fill('#name', n); await p.click('#join'); await p.waitForSelector("text=You're in"); return p; };
 const tom = await join('Tom'), ann = await join('Ann');
-await tom.waitForSelector('.survey #svt', { timeout: 10000 });
+// Folded to one line until tapped (8 Dec, C065).
+await tom.waitForSelector('.survey .svopen', { timeout: 10000 }); await tom.screenshot({ path: out + '/sv-folded.png' });
+const folded = await tom.evaluate(() => document.querySelector('.survey').getBoundingClientRect().height); console.log('folded height', folded); if (folded > 70) throw new Error('survey not folded: ' + folded);
+await tom.click('.survey .svopen'); await tom.waitForSelector('.survey #svt', { timeout: 5000 });
 const q = await tom.textContent('.survey label'); console.log('question', q);
 console.log('send off before typing', await tom.isDisabled('.survey [type=submit]'));
 await tom.type('#svt', 'Pepperoni', { delay: 20 });
 await tom.screenshot({ path: out + '/sv-tom.png' });
 await tom.click('.survey [type=submit]');
-await ann.waitForSelector('.survey #svt'); await ann.fill('#svt', 'Cheese'); await ann.click('.survey [type=submit]');
+await ann.click('.survey .svopen'); await ann.waitForSelector('.survey #svt'); await ann.fill('#svt', 'Cheese'); await ann.click('.survey [type=submit]');
 await tom.waitForTimeout(800); console.log('next question for Tom', await tom.textContent('.survey label'));
 const h = await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')));
 console.log('tv kept', JSON.stringify(h.survey));

@@ -1,6 +1,6 @@
 // Act Natural: every phone shows the same instruction except one. On "GO!" everyone does it at once, for real,
 // in the room: hands up, point at someone, hold up fingers. The faker has to guess and blend in. Then vote.
-import { esc, resultBeat } from '../ui.js';
+import { esc, resultBeat, peekChip } from '../ui.js';
 import { voterFaces } from '../reveal.js';
 import { line, winnerLine, winnerSay } from './say.js';
 
@@ -199,7 +199,8 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = '';
   // Every card is the same colour (review 7 Dec: the faker's maroon card could be spotted across the couch).
-  if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p><div class="fkcard">${v.fake ? '<b>🤫 You are the faker</b>' : ''}<p>${esc(v.text)}</p></div><p class="muted">${v.goNow ? 'Do it NOW and hold it!' : 'Wait for GO on the TV.'}</p>`;
+  // The card sits under a hold (C129): every phone shows the same chip, so the faker's card can't be read over a shoulder.
+  if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${peekChip(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again', `<div class="fkcard">${v.fake ? '<b>🤫 You are the faker</b>' : ''}<p>${esc(v.text)}</p></div>`, 'fkpeek')}<p class="muted">${v.goNow ? 'Do it NOW and hold it!' : 'Wait for GO on the TV.'}</p>`;
   // From here every phone reads the same until the TV shows the result (8 Dec: the faker's own line, and a green "Still
   // hidden…" after a missed vote, gave them away to anyone glancing at their phone).
   else if (v.phase === 'talk') h = '<h2>Hold it!</h2><p class="say">Look around. Who is faking?</p>';
