@@ -291,7 +291,7 @@ export function narration(s) {
     case 'reveal': return s.revealRight ? '' : `The answer was ${clue(s).a[0]}.`;
     case 'finalAnswer': return `Time for the Last Card. The category is ${final(s).cat}. ${final(s).q}`;
     case 'finalBet': return 'How sure are you? Everyone, place your bet on your phone.';
-    case 'over': { const b = board(s); return winnerSay(b, undefined, `${b[0].name} wins Trivia Board!`); }
+    case 'over': { const b = board(s); return winnerSay(b, undefined, 'We have a winner.'); }   // a line with a name is never recorded
   }
   return '';
 }

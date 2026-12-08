@@ -5856,3 +5856,13 @@ body.phone .skcolors .skc,body.phone .panel.tight .skcolors .skc{height:44px}
 /* Tall Tales: a full room's hearts fit without scrolling (8 Dec: 10 lies scrolled 113 px at 390×844) */
 .likegrid.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .likes .likegrid.two .opt{margin:0;min-height:44px;padding:6px 10px;font-size:15px;line-height:1.15}
+/* Light It Up: the letter pad gives way before scrolling (8 Dec: a missed solve above it scrolled 70 px at 390×844) */
+body.phone .panel.tight .solvemiss{margin:4px 0;padding:6px 10px;font-size:15px;line-height:1.25}
+body.phone .panel.tight .keys{gap:4px;margin:4px 0}body.phone .panel.tight .keys .key{min-height:44px}
+body.phone .panel.tighter .pattern{font-size:17px;line-height:1.35;margin:2px 0}
+body.phone .panel.tighter .keys+.muted{margin:2px 0;font-size:14px}
+body.phone .panel.tight .callh{font-size:24px;line-height:1.1;margin-block:4px}
+body.phone .panel.tighter .callh{font-size:21px}body.phone .panel.tighter .ptotal{display:none}
+body.phone .panel.tightest .solvedone{display:none}
+body.phone .panel.tight .solvedone{margin:4px 0;padding:6px 10px;font-size:15px}
+body.phone .panel.tighter .callh+.say{font-size:15px;line-height:1.25;margin:2px 0}

@@ -380,7 +380,7 @@ export function narration(s) {
     return hits >= 3 || roll(s, 3) % 10 < 4 ? pick(HIT_LINES, s) : '';
   }
   if (s.phase === 'roundEnd') return s.solvedBy.length ? pick(['Everybody banks what they won.', 'Bank it, everybody.', 'And those points are yours to keep.'], s) : 'The board is full. Everybody banks.';
-  if (s.phase === 'over') return winnerSay(ranking(s), undefined, `${nameOf(s, winner(s))} wins Light It Up!`);   // a tie is "It's a tie!" (review 7 Dec, shared)
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a tie is "It's a tie!"; a line with a name is never recorded
   return '';
 }
 const winner = s => [...s.players].sort((a, b) => s.total[b.pid] - s.total[a.pid])[0].pid;
@@ -650,7 +650,7 @@ export function phoneHelp(v) {
 }
 export function renderPhone(v, el, send) {
   const pat = `<p class="pattern">${esc(v.pattern || '')}</p>`;
-  const money2 = `<p class="muted">Your total: <b>${money((v.total ?? 0) + (v.cash ?? 0))}</b>${v.cash ? ` (+${money(v.cash)} this puzzle)` : ''}</p>`;
+  const money2 = `<p class="muted ptotal">Your total: <b>${money((v.total ?? 0) + (v.cash ?? 0))}</b>${v.cash ? ` (+${money(v.cash)} this puzzle)` : ''}</p>`;
   const top = `<p class="muted">${esc(v.cat)} ${phClock(v)}</p>${missLine(v.missed, v.missed?.mine)}${pat}`;
   let h = '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
@@ -676,7 +676,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'spin') h = v.mySpin ? `${top}<h2>Your turn to send the light!</h2><div class="spinpad chasepad" id="spinpad" data-pad><div class="minichase">${WEDGES.slice(0, 9).map((w, i) => `<i class="${i === 4 ? 'lit' : ''}"></i>`).join('')}</div><b>Swipe sideways to send the light</b><small>harder goes further · or tap</small></div>${solveBtn(v)}` : `${top}${solveBtn(v)}<h2>${esc(v.spinner)} sends the light</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
   else if (v.phase === 'spinning') h = `<p class="muted">${esc(v.cat)}</p>${pat}${solveBtn(v)}<h2>The light is running…</h2><p class="say">Watch the TV!</p>`;
   else if (v.phase === 'call' && v.picked) h = `${top}${solveBtn(v)}<h2>${v.picked.type === 'letter' ? `You called ${v.picked.letter}` : v.picked.type === 'vowel' ? `You called ${v.picked.letter}` : 'You passed'}</h2><p class="say">Watch the board.</p>${money2}`;
-  else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2>${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s points.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Call a vowel, or solve it</h2>'}
+  else if (v.phase === 'call') h = `${top}${solveBtn(v)}${v.canCall ? `<h2 class="callh">${wedgeLabel(v.wedge)} a letter</h2>${v.wedge === 'wipe' ? '<p class="say">Careful: a miss loses this puzzle\'s points.</p>' : ''}<div class="keys">${'BCDFGHJKLMNPQRSTVWXYZ'.split('').map(l => `<button class="key" data-l="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '<h2>Call a vowel, or solve it</h2>'}
       ${v.vowelsLeft ? `<p class="muted">Or call a vowel: free, pays ${money(halfPay(typeof v.wedge === 'number' ? v.wedge : v.wedge ? 1000 : 0))} a letter</p><div class="keys vowels">${VOWELS.map(l => `<button class="key" data-v="${l}" ${v.guessed.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}
       <div class="row"><button class="btn ghost" data-pass>Pass</button></div>${money2}`;
   else if (v.phase === 'reveal') { const r = v.mine || {}; h = `<h2 class="${r.right || r.gain > 0 ? 'win' : r.gain < 0 || r.wiped || (r.type === 'letter' && !r.n) ? 'lose' : ''}">${r.right ? 'You solved it! +2,000' : r.type === 'letter' ? (r.n ? `${r.n} ${r.letter}${r.n > 1 ? "'s" : ''}! +${money(r.gain)}` : r.wiped ? `No ${r.letter}. Wiped out!` : `No ${r.letter}`) : r.type === 'vowel' ? (r.n ? `${r.n} ${r.letter}${r.n === 1 ? '' : "'s"}! +${money(r.gain)}` : `No ${r.letter}`) : r.type === 'solve' ? 'Not quite (−500)' : 'Passed'}</h2>${v.solvedBy?.length && !r.right ? `<p class="say">${esc(v.solvedBy.join(' & '))} solved it.</p>` : ''}${pat}${v.solvedBy?.length || r.right ? '' : '<button class="btn solvebig" disabled>💡 Solve it</button><p class="muted center solvewait">Solve after the letters</p>'}${money2}`; }   // the button stays in its place, greyed, while the letters are shown (Tom, 7 Dec)
