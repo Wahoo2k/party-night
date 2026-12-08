@@ -3762,3 +3762,18 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   TV pictures at 1920×1080, a remote player.
 - **Seen, not changed (shared):** the winner's phone on a 375×667 phone scrolls 34 px at the end (pose picker plus
   next-game list).
+
+## 8 Dec 2026 · Phones: the end of a game gives way before it scrolls
+- On a 375×667 phone the winner's end screen (victory pose, standing, next-game vote, share button) ran 84 px past
+  the bottom; Word Turf's end board 60 px and Sketch Telephone's drawing 134 px under the vote. The end screen now
+  gives way in the usual steps: closer cards and shorter vote buttons (still 44 px), then the standing goes (the pose
+  card already says you won; rule 17's "no standing"), then the game's own board or drawing under the vote gets
+  smaller. Every game's end screen (css/app.css, next to the next-vote rules).
+- Sweep of Shake It, Ten Tower, Point Taken, Draw What I Say, Mix-Up Monster, Control Room, Haunted Quiz (CAP 10 min):
+  every game reached its end screen; no TV text off screen, cut or overlapping at 960×540; the only phone scroll was
+  this end screen (Shake It's winner); no errors. Shake It's "go" showed 0.9 redraws a second: the test phone plays
+  (its own shake count); an idle phone in each of the ten events redraws 0-0.3 times a second.
+- **Checked:** the end screens of Shake It (the real phone made the winner), Word Turf, Sketch Telephone and Crowd
+  Pleaser at 375×667 and 390×844: 0 px of scrolling (whole games to the next-game vote with a phone of each size). All
+  unit tests.
+- **Not checked:** a real phone; TV frame rate (phone-only change).

@@ -5500,6 +5500,17 @@ body.phone[data-g=funny].ingame .panel .opts:has(> .opt:nth-child(9))>.opt{font-
 /* 7 Dec: what gives way is the game's leftover text; its pictures and buttons (your drawing, Save my drawing) stay. */
 body.phone .panel.tight .nextvote ~ :not(.sharebtn):not(.reachgap):not(.nextvote):not(:has(button, svg, canvas, img)):not(button, svg, canvas, img){display:none}
 body.phone .panel.tighter .nextvote .nvmore{display:none}
+/* The end of a game on a short phone (8 Dec: at 375×667 the winner's pose card, place, next-game vote and share button
+   ran 84 px past the bottom; Word Turf's board 60 px, Sketch Telephone's drawing 134 px): closer cards, then the
+   standing goes (the pose card already says you won), then the game's own picture or board shrinks. */
+body.phone .panel.tight .posecard{padding:8px 10px;margin-bottom:6px}body.phone .panel.tight .posecard>p{font-size:14px;margin:0}body.phone .panel.tight .poses{margin-top:6px}
+body.phone .panel.tight .myplace{padding:6px 12px;margin-bottom:6px}body.phone .panel.tight .myplace b{font-size:28px}
+body.phone .panel.tight .nextvote{margin:6px 0 8px;padding:8px 12px}body.phone .panel.tight .nextvote h3{font-size:19px}
+body.phone .panel.tighter .posebtn span{font-size:24px}body.phone .panel.tighter .posecard~.myplace{display:none}
+body.phone .panel.tighter .nextvote>p.muted{margin:0}body.phone .panel.tighter .nvopts{gap:4px;margin:6px 0 0}
+body.phone .panel.tightest .myplace{display:none}body.phone .panel.tightest .nvopt{padding:6px 12px;min-height:44px}
+body.phone .panel.tightest .nextvote~.agrid.small{gap:3px;margin:4px 0}body.phone .panel.tightest .nextvote~.agrid.small .acard{min-height:32px}
+body.phone .panel.tightest .nextvote~.mydraw{max-width:110px;margin:4px auto}
 
 /* A to Boom, "Does it fit?" (6 Dec): a word the game doesn't know is put to the room. TV: the word big on a card.
    Phones: the word at the top, two thumb-sized buttons side by side at the bottom. */
