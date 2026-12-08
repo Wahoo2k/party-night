@@ -1,6 +1,7 @@
 // Top Floor (renamed 5 Dec, Tom; the id stays `ladder`): everyone climbs the same tower at the same time, floor by floor, for points. Each question is harder than
-// the last. Right: up a floor. Wrong: down to your last safe floor. Not sure: hold your spot. Lifelines: Cross one out
-// (twice), Safety net, Double climb. Mode "Last one standing" (lobby option) is the old Last One Standing game
+// the last. Right: up a floor. Wrong: down two floors (no safe floors; 8 Dec, C027). Not sure: hold your spot. Boosts:
+// Clear one (twice), Safety net, Double climb. The tower shows floors only, no values beside it; answers are four copper
+// lift buttons. Mode "Last one standing" (lobby option) is the old Last One Standing game
 // (js/games/survive.js), merged in 5 Dec.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
@@ -18,14 +19,14 @@ export const meta = {
 };
 
 export const RUNGS = [100, 200, 300, 500, 800, 1200, 1800, 2500, 3500, 5000];   // points per floor
-export const SAFE = [2, 5];                    // floor indexes that lock in (floors 3 and 6)
+export const DROP = 2;                         // a wrong answer drops two floors (no safe floors, C027)
 export const QUESTIONS = 10;
 export const BONUS = 10;                        // per right answer, on top of your floor
 export const LEVEL = n => Math.min(LEVELS.length - 1, Math.floor(n / 2));   // two questions per level, easiest first
 const LEVEL_NAME = ['Warm-up', 'Easy', 'Tricky', 'Hard', 'Expert'];
 export const TIMES = { intro: 9000, question: 30000, lock: 2600, result: 7000 };
-export const LIFE = { fifty: 'Cross one out', net: 'Safety net', double: 'Double climb' };
-export const CROSS = 2;   // Cross one out can be used twice (one wrong answer gone each time)
+export const LIFE = { fifty: 'Clear one', net: 'Safety net', double: 'Double climb' };   // the Boosts (keys kept for phones' messages)
+export const CROSS = 2;   // Clear one can be used twice (one wrong answer gone each time)
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -46,7 +47,7 @@ function climb_setup(players, rnd = Math.random, prev = null, opts = {}) {
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
 const worth = pos => (pos ? RUNGS[pos - 1] : 0);
-const floorOf = pos => { let v = 0; SAFE.forEach(i => { if (pos > i) v = i + 1; }); return v; };
+const floorOf = pos => Math.max(0, pos - DROP);   // where a wrong answer lands you
 
 function draw(s, now, rnd) {
   s.n++; s.round = s.n + 1;
@@ -111,7 +112,7 @@ const money = n => n.toLocaleString();
 const NTH = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'The last question'];
 function climb_narration(s) {
   switch (s.phase) {
-    case 'intro': return 'Welcome to Top Floor! Everyone climbs at once. Right goes up a floor. Wrong drops you to your last safe floor. Not sure? Hold your spot.';
+    case 'intro': return 'Everyone climbs at once. Right goes up a floor. Wrong drops you two. Not sure? Hold your spot.';
     case 'question': return `${s.n === QUESTIONS - 1 ? 'The last question.' : `Question ${NTH[s.n].toLowerCase()}.`} ${s.q.q}`;
     case 'lock': return s.n === 0 ? 'Answers are in. Let\'s see…' : line('in');
     case 'result': { const r = Object.values(s.res), up = r.filter(x => x.how === 'up').length, fell = r.filter(x => x.how === 'fell').length; return `The answer was ${s.q.options[s.q.answer]}. ${fell && !up ? 'Ouch. Nobody climbs.' : fell ? 'Some climb, some fall.' : up ? 'Up you go.' : 'Nobody moves.'}`; }
@@ -149,7 +150,7 @@ function climb_botAct(v, rnd = Math.random) {
 // ---------- views ----------
 function climb_tvView(s, now = Date.now()) {
   const v = {
-    phase: s.phase, n: s.n + 1, of: QUESTIONS, level: s.n >= 0 ? LEVEL_NAME[LEVEL(s.n)] : '', rungs: RUNGS, safe: SAFE,
+    phase: s.phase, n: s.n + 1, of: QUESTIONS, level: s.n >= 0 ? LEVEL_NAME[LEVEL(s.n)] : '', rungs: RUNGS,
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     climbers: s.players.map(p => ({ name: p.name, pos: s.pos[p.pid], in: s.picks ? s.picks[p.pid] !== undefined : false, use: s.use?.[p.pid] || null })),
     scores: s.players.map(p => ({ name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score),
@@ -167,7 +168,7 @@ function climb_tvView(s, now = Date.now()) {
 function climb_phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const pos = s.pos[pid];
-  const v = { phase: s.phase, n: s.n + 1, of: QUESTIONS, level: LEVEL(Math.max(0, s.n)), levelName: LEVEL_NAME[LEVEL(Math.max(0, s.n))], pos, worth: worth(pos), next: worth(Math.min(RUNGS.length, pos + 1)), floor: worth(floorOf(pos)), atRisk: floorOf(pos) < pos, life: s.life[pid], score: s.scores[pid] };
+  const v = { phase: s.phase, n: s.n + 1, of: QUESTIONS, level: LEVEL(Math.max(0, s.n)), levelName: LEVEL_NAME[LEVEL(Math.max(0, s.n))], pos, worth: worth(pos), down: floorOf(pos), atRisk: floorOf(pos) < pos, life: s.life[pid], score: s.scores[pid] };
   if (s.phase === 'question' || s.phase === 'lock' || s.phase === 'result') Object.assign(v, { q: s.q.q, options: s.q.options, hidden: s.hidden[pid] || [], pick: s.picks[pid] ?? null, use: s.use[pid] || null });
   if (s.phase === 'result') Object.assign(v, { answer: s.q.answer, res: s.res[pid] });
   if (String(pid).startsWith('bot-') && s.q) v._ans = s.q.answer;
@@ -188,13 +189,13 @@ function climb_renderTV(v, el) {
   const at = i => v.climbers.filter(c => posOf(c) === i + 1);
   const chip = c => `<span class="lwho ${v.phase === 'question' ? (c.in ? 'in' : 'busy') : ''}" data-n="${esc(c.name)}" data-to="${c.pos}"><i class="lchip" data-face="${esc(c.name)}"></i><small>${esc(c.name)}</small></span>`;
   const ground = v.climbers.filter(c => posOf(c) === 0);
-  const ladder = `<div class="ladder lall tower">${v.rungs.map((r, i) => `<div data-rung="${i + 1}" class="rung ${at(i).length ? 'has' : ''} ${v.safe.includes(i) ? 'safe' : ''}"><span>${i + 1}</span><b>${money(r)}</b><i class="twin"></i><em>${at(i).map(chip).join('')}</em></div>`).reverse().join('')}<div class="rung ground" data-rung="0"><span></span><b>Lobby</b><em>${ground.map(chip).join('')}</em></div></div>`;
+  const ladder = `<div class="ladder lall tower">${v.rungs.map((_, i) => `<div data-rung="${i + 1}" class="rung ${at(i).length ? 'has' : ''}"><span>${i + 1}</span><i class="twin"></i><em>${at(i).map(chip).join('')}</em></div>`).reverse().join('')}<div class="rung ground" data-rung="0"><span></span><b>Lobby</b><em>${ground.map(chip).join('')}</em></div></div>`;
   let h = '';
-  if (v.phase === 'intro') h = `<p class="cat">Ten questions, each harder than the last</p><h2>Everyone climbs at once</h2><div class="lrules"><p><b>Right</b> Up one floor.</p><p><b>Wrong</b> Down to your last safe floor: floor 3 or floor 6.</p><p><b>Not sure</b> Hold your spot and stay where you are.</p><p><b>Ties</b> Every right answer adds 10.</p><p><b>Lifelines</b> Cross one out (twice), Safety net and Double climb (once each).</p></div><button class="btn" data-host="next">Start</button>`;
+  if (v.phase === 'intro') h = `<p class="cat">Ten questions, each harder than the last</p><h2>Everyone climbs at once</h2><div class="lrules"><p><b>Right</b> Up one floor.</p><p><b>Wrong</b> Down two floors.</p><p><b>Not sure</b> Hold your spot and stay where you are.</p><p><b>Ties</b> Every right answer adds 10.</p><p><b>Boosts</b> Clear one (twice), Safety net and Double climb (once each).</p></div><button class="btn" data-host="next">Start</button>`;
   else if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const R = v.phase === 'result';
-    const opt = i => `<div class="lopt ${R && i === v.answer ? 'right' : R ? 'gone' : ''}"><b>${L[i]}</b><span>${esc(v.options[i])}</span>${R ? `<small>${v.counts[i]} 👥</small>` : ''}</div>`;
+    const opt = i => `<div class="lopt lift ${R && i === v.answer ? 'right' : R ? 'gone' : ''}"><b>${L[i]}</b><span>${esc(v.options[i])}</span>${R ? `<small>${v.counts[i]} 👥</small>` : ''}</div>`;
     const used = v.climbers.filter(c => c.use);
     const lifes = used.length ? `<div class="lifes">${used.map(c => `<span class="life">${esc(c.name)}: ${LIFE[c.use]}</span>`).join('')}</div>` : '';
     const moves = R ? `<div class="lmoves">${v.moves.map((m, i) => `<span class="lmove ${m.how}" data-beat="${Math.min(3, 1 + Math.floor(i / 3))}"><b>${esc(m.name)}</b> ${HOW[m.how]}${m.how === 'up' || m.how === 'fell' ? ` to ${m.to ? 'floor ' + m.to : 'the lobby'}` : ''}${m.use === 'double' && m.how === 'up' ? ' (double climb)' : ''}</span>`).join('')}</div><button class="btn" data-host="next">${v.n >= v.of ? 'Final scores' : 'Next question'}</button>` : '';
@@ -211,19 +212,19 @@ function climb_renderPhone(v, el, send) {
   const key = v.q || '';
   if (sel.key !== key) sel = { key, i: null };
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
-  else if (v.phase === 'intro') h = '<h2>Everyone climbs at once</h2><p class="say">Right: up a floor. Wrong: down to your last safe floor. Not sure: hold your spot.</p>';
+  else if (v.phase === 'intro') h = '<h2>Everyone climbs at once</h2><p class="say">Right: up a floor. Wrong: down two floors. Not sure: hold your spot.</p>';
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2><p class="say">${money(v.score)} points</p>`;
   else {
     const Q = v.phase === 'question', open = Q && v.pick === null;
-    const top = `<p class="muted lhead">Q${v.n} · ${v.levelName} · Floor ${v.pos} · ${money(v.worth)} pts</p><p class="tq small">${esc(v.q)}</p>`;
+    const top = `<p class="muted lhead">Q${v.n} · ${v.levelName} · ${v.pos ? `Floor ${v.pos}` : 'Lobby'}</p><p class="tq small">${esc(v.q)}</p>`;
     const mine = typeof v.pick === 'number' ? v.pick : sel.i;
-    const btns = v.options.map((o, i) => (v.hidden.includes(i) ? '' : `<button class="opt ${mine === i ? 'on' : ''} ${v.phase === 'result' && i === v.answer ? 'rightopt' : ''} ${v.phase === 'result' && mine === i && i !== v.answer ? 'wrongopt' : ''}" data-i="${i}" ${open ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button>`)).join('');
+    const btns = v.options.map((o, i) => (v.hidden.includes(i) ? '' : `<button class="opt lift ${mine === i ? 'on' : ''} ${v.phase === 'result' && i === v.answer ? 'rightopt' : ''} ${v.phase === 'result' && mine === i && i !== v.answer ? 'wrongopt' : ''}" data-i="${i}" ${open ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button>`)).join('');
     h = `${top}<div class="opts lpopts">${btns}</div>`;
-    if (v.use && v.phase !== 'result') h += `<p class="say center lused">${v.use === 'fifty' ? 'Crossed out: one wrong answer is gone.' : v.use === 'net' ? 'Safety net is on: a wrong answer won\'t drop you.' : 'Double climb is on: right goes up two rungs.'}</p>`;
+    if (v.use && v.phase !== 'result') h += `<p class="say center lused">${v.use === 'fifty' ? 'Clear one: one wrong answer is gone.' : v.use === 'net' ? 'Safety net is on: a wrong answer won\'t drop you.' : 'Double climb is on: right goes up two floors.'}</p>`;
     if (open && sel.i !== null) h += `<button class="btn" data-lock>Lock in ${L[sel.i]}</button>`;
     if (open) {
-      if (!v.use) h += `<div class="row lifebtns">${Object.entries(LIFE).map(([k, t]) => `<button class="btn ghost" data-life="${k}" ${v.life[k] ? '' : 'disabled'}>${t}${k === 'fifty' ? ` ×${Number(v.life[k]) || 0}` : ''}</button>`).join('')}</div>${v.atRisk ? `<button class="btn ghost" data-hold>Hold my spot at ${money(v.worth)}</button>` : ''}`;
-      h += `<p class="muted center">${v.atRisk ? `Wrong drops you to ${v.floor ? 'a safe floor' : 'the lobby'}.` : 'Nothing to lose on this one.'}</p>`;
+      if (!v.use) h += `<div class="row lifebtns">${Object.entries(LIFE).map(([k, t]) => `<button class="btn ghost" data-life="${k}" ${v.life[k] ? '' : 'disabled'}>${t}${k === 'fifty' ? ` ×${Number(v.life[k]) || 0}` : ''}</button>`).join('')}</div>${v.atRisk ? `<button class="btn ghost" data-hold>Hold my spot on floor ${v.pos}</button>` : ''}`;
+      h += `<p class="muted center">${v.atRisk ? `Wrong drops you to ${v.down ? 'floor ' + v.down : 'the lobby'}.` : 'Nothing to lose on this one.'}</p>`;
     } else if (Q || v.phase === 'lock') h += `<p class="say center">${v.pick === 'hold' ? 'Holding your spot.' : 'Locked in…'}</p>`;
     if (v.phase === 'result' && v.res) { const r = v.res; h += `<p class="say ${r.how === 'up' || r.how === 'top' ? 'win' : r.how === 'fell' ? 'lose' : ''}">${r.how === 'up' ? `Correct! Up to floor ${v.pos}.` : r.how === 'top' ? 'Correct! You\'re at the top.' : r.how === 'fell' ? `Wrong. Down to floor ${v.pos}.` : r.how === 'missed' ? 'Wrong, but you had nothing to lose.' : r.how === 'saved' ? 'Wrong, but the net caught you.' : `You held on floor ${v.pos}.`}</p>`; }
   }
@@ -281,7 +282,7 @@ if (typeof document !== 'undefined') {
 // Climb (Top Floor) or Last one standing (js/games/survive.js), picked in the lobby. The state says which.
 let mode = 'climb';   // the mode of the game this TV last set up, for the shell's ownReveal check
 Object.defineProperty(meta, 'ownReveal', { get: () => mode === 'last', enumerable: true });
-export const REV = '2026-12-05-topfloor';
+export const REV = '2026-12-08-topfloor';
 const last = s => s?.mode === 'last';
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   mode = opts?.mode === 'last' ? 'last' : 'climb';

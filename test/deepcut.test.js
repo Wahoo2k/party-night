@@ -3,7 +3,7 @@ import * as G from '../js/games/deepcut.js';
 import { PROMPTS, TIERS, POINTS } from '../js/games/deepcut-bank.js';
 import assert from 'node:assert';
 // the bank: six lists per prompt, nothing listed twice in a prompt, every answer finds itself
-assert.equal(TIERS.length, 6); assert.equal(POINTS.length, 6); assert.ok(PROMPTS.length >= 24);
+assert.equal(TIERS.length, 5); assert.equal(POINTS.length, 5); assert.deepEqual(TIERS, ['Topsoil', 'Clay', 'Bones', 'Fossils', 'Gems']); assert.ok(PROMPTS.length >= 24);
 for (const [pi, p] of PROMPTS.entries()) {
   assert.equal(p.t.length, 6, p.q); assert.ok(p.q.startsWith('Name '), p.q);
   const seen = new Map();
@@ -27,7 +27,7 @@ G.hostAct(s, 'next', t); assert.equal(s.phase, 'reveal');
 assert.equal(s.scores.a, 5); assert.equal(s.scores.b, 5); assert.equal(s.scores.c, 100); assert.equal(s.scores.d, 0);
 const held = G.tvView(s, t); assert.ok(!held.settled); assert.ok(held.scores.every(x => x.score === 0), 'scores wait for the reveal'); assert.equal(held.rows[held.rows.length - 1].answer, 'Hoopoe'); assert.equal(held.missed[0], 'D');
 G.tick(s, s.settleAt + 1); assert.ok(s.settled); const done = G.tvView(s, s.settleAt + 1); assert.equal(done.scores[0].score, 100); assert.ok(done.deep.length >= 1);
-assert.equal(G.phoneView(s, 'c', t).label, 'Buried treasure');
+assert.equal(G.phoneView(s, 'c', t).label, 'Gems'); assert.ok(!/ ft\b|feet/.test(JSON.stringify(G.tvView(s, s.settleAt + 1))));
 // bots finish games of every size, twists on
 let fails = 0;
 for (let g = 0; g < 200; g++) {

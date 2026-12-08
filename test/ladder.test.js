@@ -28,25 +28,27 @@ for (let g = 0; g < 2000; g++) {
 const s = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }]);
 let t = Date.now(); const next = () => { t += 1e5; G.tick(s, t); };
 next(); assert.equal(s.phase, 'question');
-// Cross one out hides one wrong answer for that player only; it can be used twice in a game
+// Clear one hides one wrong answer for that player only; it can be used twice in a game
 G.act(s, 'a', { type: 'life', name: 'fifty' }, t); assert.equal(s.hidden.a.length, 1); assert.equal(s.life.a.fifty, 1); assert.ok(!s.hidden.a.includes(s.q.answer)); assert.equal(s.hidden.b, undefined);
-G.act(s, 'a', { type: 'life', name: 'net' }, t); assert.equal(s.life.a.net, true, 'one lifeline per question');
+G.act(s, 'a', { type: 'life', name: 'net' }, t); assert.equal(s.life.a.net, true, 'one boost per question');
 G.act(s, 'a', { type: 'answer', i: s.hidden.a[0] }, t); assert.equal(s.picks.a, undefined, 'a hidden answer cannot be picked');
 G.act(s, 'a', { type: 'answer', i: s.q.answer }, t); G.act(s, 'a', { type: 'answer', i: 0 }, t); assert.equal(s.picks.a, s.q.answer, 'final');
 G.act(s, 'b', { type: 'answer', i: (s.q.answer + 1) % 4 }, t); assert.equal(s.phase, 'question');
 G.act(s, 'c', { type: 'hold' }, t); assert.equal(s.phase, 'lock', 'everyone in ends the question');
 next(); assert.equal(s.phase, 'result'); assert.deepEqual([s.pos.a, s.pos.b, s.pos.c], [1, 0, 0]); assert.equal(s.res.b.how, 'missed'); assert.equal(s.res.c.how, 'held');
 assert.equal(G.phoneView(s, 'a')._ans, undefined);
-// a climbs to rung 4, then: wrong drops to 3 (5,000); net saves; double climbs two
+// a climbs to floor 4, then: net saves; double climbs two; wrong drops two floors (no safe floors, C027)
 const right = pid => G.act(s, pid, { type: 'answer', i: s.q.answer }, t), wrong = pid => G.act(s, pid, { type: 'answer', i: (s.q.answer + 1) % 4 }, t);
 for (let k = 0; k < 3; k++) { next(); right('a'); right('b'); G.act(s, 'c', { type: 'hold' }, t); next(); }
 assert.deepEqual([s.pos.a, s.pos.b], [4, 3]);
 next(); G.act(s, 'a', { type: 'life', name: 'net' }, t); wrong('a'); G.act(s, 'b', { type: 'life', name: 'double' }, t); right('b'); wrong('c'); next();
 assert.equal(s.res.a.how, 'saved'); assert.equal(s.pos.a, 4); assert.equal(s.pos.b, 5);
 next(); wrong('a'); wrong('b'); G.act(s, 'c', { type: 'hold' }, t); next();
-assert.equal(s.pos.a, 3); assert.equal(s.scores.a, G.RUNGS[2] + s.rights.a * G.BONUS); assert.equal(s.res.a.how, 'fell'); assert.equal(s.pos.b, 3);
+assert.equal(s.pos.a, 2); assert.equal(s.scores.a, G.RUNGS[1] + s.rights.a * G.BONUS); assert.equal(s.res.a.how, 'fell'); assert.equal(s.pos.b, 3);
 // no answer by the bell counts as holding
-next(); right('a'); t += 1e5; G.tick(s, t); assert.equal(s.phase, 'lock'); next(); assert.equal(s.res.b.how, 'held'); assert.equal(s.pos.a, 4);
+next(); right('a'); t += 1e5; G.tick(s, t); assert.equal(s.phase, 'lock'); next(); assert.equal(s.res.b.how, 'held'); assert.equal(s.pos.a, 3);
+// from floor 1 a wrong answer lands in the lobby
+{ const q = G.setup([{ pid: 'x', name: 'X' }]); let u = Date.now(); const nx = () => { u += 1e5; G.tick(q, u); }; nx(); G.act(q, 'x', { type: 'answer', i: q.q.answer }, u); nx(); nx(); G.act(q, 'x', { type: 'answer', i: (q.q.answer + 1) % 4 }, u); nx(); assert.equal(q.pos.x, 0); assert.equal(q.res.x.how, 'fell'); }
 const tv = G.tvView(s, t); assert.equal(tv.climbers.length, 3); assert.ok(tv.moves);
 console.log('fails', fails, 'avg rung', (sum / cnt).toFixed(1), 'reached the top', (tops / cnt).toFixed(3));
 process.exit(fails ? 1 : 0);

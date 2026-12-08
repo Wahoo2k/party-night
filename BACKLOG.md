@@ -4068,3 +4068,41 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
   lines of text); Straight Face timings on a real TV (by the play-through's step times: a 12-player reveal-to-next-claim
   is about 20 s). Lines with players' names (a pair's "Hana & Lu, you're up!") are silent by rule, as single
   names were.
+## 8 Dec 2026 · Decisions batch, lane 8: Showtime
+- **Top Floor (C027):** no safe floors: a wrong answer drops two floors (to the lobby from floors 1–2); Safety net still
+  stops a fall. The four answers are copper lift buttons on a brass plate (TV and phone; the letter is the button, the
+  right one lights up gold). Lifelines are now **Boosts** and Cross one out is **Clear one** (still twice). The tower
+  shows floor numbers only, no values beside it; the phone's header says the floor ("Floor 4" or "Lobby"), not points,
+  and "Hold my spot on floor 4". Scores are unchanged (floor value + 10 per right answer). REV bumped.
+- **Deep Cut (C049):** five named layers, Topsoil, Clay, Bones, Fossils, Gems, each shown with one to five gems (◆) in
+  place of feet. The bank keeps its six lists per prompt; the middle two share Clay (`LAYER` in deepcut-bank.js).
+  Points: 10, 25, 50, 75, 100 (was 10, 20, 40, 60, 80, 100). No "ft" anywhere; scores are points. REV added.
+- **Slip of the Tongue (C031):** the buzzer dome and the hourglass are painted out of `art/dontsay-art.jpg` (in code: the
+  table's grain carried across, the sweater filled and given its knit, the shelf carried in behind the hourglass). The
+  TV's line during a turn is "No pointing, no rhymes, none of the red words." C144 (the word on the other team's
+  phones) stays as it is, Tom's pick.
+- **The Moon Diamond (C048, C137, C140):** the accusation is **who took it, what they hid it in (Teapot, Hatbox,
+  Flowerpot, Birthday cake, Piano, Fishbowl) and when (Soup, Toast, Song, Magic trick, Dessert, Fireworks)**; no room
+  or weapon. The manor's rooms are our own (Boathouse, Music Room, Attic, Sun Porch, Map Room, Boot Room) and appear only
+  in alibis and the thief's cover story. Points ×100: thief 500 for getting away; 300 for who, 100 each for what and
+  when. Every phone has a **notebook** during the acts: the other guests as chips, tap to cross one off; private (kept
+  on the TV, never shown there), and the accuse screen dims whoever is crossed off. The thief has one too. Bots use it.
+  Written cases stay on hold (C136). REV 3.
+- **Line Up** kept as is (C138, C139); Picture Punchline was rename only (lane 2).
+- **Silent until the recording:** Top Floor's welcome line; The Moon Diamond's opening, accuse and reveal lines (36
+  moment × hiding-place sentences), the walkthrough lines that changed, and the guide text. No new sound effects.
+- **Checked:** all unit tests (Top Floor: drop two, lobby from floor 1, Boosts; Deep Cut: five layers, no feet; The Moon
+  Diamond: truth never ruled out, notebook private and read by the accuse screen, points in hundreds, bots use the
+  notebook); e2e of The Moon Diamond (a notebook mark shows on the phone) and Slip of the Tongue; phone pictures at 390×844
+  of Top Floor, Deep Cut, The Moon Diamond and Slip of the Tongue, looked at; whole games to the podium and next-game vote
+  at the fewest and most players (Top Floor 2 and 12, Deep Cut 2 and 20, The Moon Diamond 4 and 10, Slip of the Tongue 4
+  and 16): no errors, no phone scrolls in the games. Frame rate before/after (8 players, 6× slower), back to back on a
+  machine shared with seven other lanes: Top Floor 59–60 both; Deep Cut 57 → 57–60; The Moon Diamond 60 → 56–60.
+- **Found and fixed:** at 20 players Deep Cut's two-column reveal cut answers short once the gems were added to the
+  layer label; in two columns the gems now give way (the picture and the layer's name stay).
+- **Not checked / open:** a real TV or phone. Deep Cut at 20 still cuts a few long answers or name lists short in the
+  two-column reveal ("Ben, Cleo, Max, 18", "Grasshopper"); not compared with the version before this change. The
+  play-through's end-screen overlaps are the board under the end screen, as before. Slip of the Tongue's "Team Sun
+  wins Slip of the Tongue!" is silent (from the rename, lane 2). The painted-out backdrop is an edit in code of the
+  existing picture: from close up the sweater behind the old buzzer is smoother than the rest; a repaint is Tom's
+  call, not needed for the decision.
