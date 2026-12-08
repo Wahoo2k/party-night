@@ -4,7 +4,7 @@ import { revealStage } from '../reveal.js';
 import { esc } from '../ui.js';
 
 // Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
-export const REV = 2;
+export const REV = 3;
 export const meta = {
   readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
   teamEnd: true,   // ends on the team podium, after "Who were the wolves?" and the story (8 Dec, Tom: decision C143)
@@ -156,10 +156,11 @@ function resolveVote(s, now) {
 export function act(s, pid, a, now = Date.now()) {
   const me = P(s, pid);
   if (!me || !a) return s;
-  // Ghosts (dead villagers) keep playing: they guess who the wolves are. Right guesses are shown at the end.
-  if (!me.alive && me.role !== 'W' && a.type === 'ghost' && s.phase !== 'over') {
+  // Ghosts keep playing: dead villagers guess a wolf, dead wolves guess the Seer (C142). Right guesses are shown at the
+  // end and earn a night point.
+  if (!me.alive && a.type === 'ghost' && s.phase !== 'over') {
     const t = P(s, a.target);
-    if (t && t.alive) { s.ghost = s.ghost || {}; s.ghost[pid] = a.target; }
+    if (t && t.alive && t.pid !== pid && !(me.role === 'W' && t.role === 'W')) { s.ghost = s.ghost || {}; s.ghost[pid] = a.target; }
     return s;
   }
   if (s.phase === 'roles' && a.type === 'ready') s.ready[pid] = true;
@@ -257,7 +258,7 @@ export function tvView(s, now = Date.now()) {
   base.total = s.phase === 'roles' ? s.players.length : a.length;
   if (s.phase === 'day') { base.morning = s.morning; base.reveal = s.reveal || null; }
   if (s.phase === 'verdict') { base.verdict = s.verdict; base.reveal = s.verdict.name ? { name: s.verdict.name, role: s.verdict.role } : null; }
-  base.ghosts = s.players.filter(p => !p.alive && p.role !== 'W').length;
+  base.ghosts = s.players.filter(p => !p.alive).length;
   if (s.phase === 'over') {
     base.winner = s.winner; base.log = s.log;
     // The two sides for the team podium (js/tv.js teamPods): the village is everyone who isn't a wolf.
@@ -266,6 +267,8 @@ export function tvView(s, now = Date.now()) {
     // Everyone on the winning side gets tonight's points (js/tv.js countNight; review 8 Dec: nobody did).
     base.winners = s.players.filter(p => (p.role === 'W') === (s.winner === 'W')).map(p => p.name);
     base.ghostRight = s.players.filter(p => !p.alive && p.role !== 'W' && (P(s, (s.ghost || {})[p.pid]) || {}).role === 'W').map(p => p.name);
+    base.ghostSeer = s.players.filter(p => !p.alive && p.role === 'W' && (P(s, (s.ghost || {})[p.pid]) || {}).role === 'S').map(p => p.name);
+    base.nightBonus = [...base.ghostRight, ...base.ghostSeer];   // a right ghost guess is worth a night point (js/tv.js countNight)
   }
   return base;
 }
@@ -277,7 +280,10 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, round: s.round, role: me.role, alive: me.alive || (s.phase === 'verdict' && s.verdict?.pid === pid) };
   const others = alive(s).filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name }));
   if (me.role === 'W') v.pack = s.players.filter(p => p.role === 'W' && p.pid !== pid).map(p => p.name);
-  if (!v.alive && me.role !== 'W' && s.phase !== 'over') { v.ghostOptions = others; v.ghostPick = (s.ghost || {})[pid] || null; }
+  if (!v.alive && s.phase !== 'over') {
+    v.ghostOptions = me.role === 'W' ? others.filter(o => P(s, o.pid).role !== 'W') : others; v.ghostPick = (s.ghost || {})[pid] || null;
+    v.ghostAsk = me.role === 'W' ? 'S' : 'W';
+  }
   if (s.phase === 'roles') v.ready = !!s.ready[pid];
   if (s.phase === 'night' && me.alive) {
     v.picked = s.night.picks[pid] || null;
@@ -307,7 +313,7 @@ export function phoneView(s, pid) {
 // What a bot player does with its phone view. Returns an action or null. Bots pick at random.
 export function botAct(v, rnd = Math.random) {
   const any = list => list[Math.floor(rnd() * list.length)];
-  if (!v.alive) return null;
+  if (!v.alive) return v.ghostOptions?.length && !v.ghostPick && rnd() < 0.5 ? { type: 'ghost', target: any(v.ghostOptions).pid } : null;   // test games: ghosts guess too
   if (v.phase === 'roles' && !v.ready) return { type: 'ready' };
   if (v.phase === 'night' && v.options && v.options.length && !v.picked) return { type: 'pick', target: any(v.options).pid };
   if (v.phase === 'vote' && v.options && v.options.length && !v.voted) return { type: 'vote', target: any(v.options).pid };
@@ -330,7 +336,8 @@ const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // podium (js/tv.js endBeat), so the ceremony no longer covers it.
 export function endBeat(v) {
   if (v.phase !== 'over' || !v.log?.length) return null;
-  const ghosts = v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : '';
+  const ghosts = (v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b> (+1 night point)</p>` : '') +
+    (v.ghostSeer?.length ? `<p class="say">👻 Wolf ghosts who found the Seer: <b>${v.ghostSeer.map(esc).join(', ')}</b> (+1 night point)</p>` : '');
   return { title: v.winner === 'V' ? 'The village wins' : 'The werewolves win', ms: 9000, html: `<div class="wwend">${story(v.log)}${ghosts}</div>` };
 }
 const story = log => {
@@ -366,7 +373,7 @@ export function renderPhone(v, el, send) {
   let h = '';
   if (v.phase === 'spectate') h = `<h2>Game in progress</h2><p>You'll join the next round.</p>`;
   // The bar above says to watch quietly (one message, rule 13; review 8 Dec: 16 players ran 224 px past a 375×667 phone).
-  else if (!v.alive && v.phase !== 'over') h = `<h2>You're out</h2>${v.ghostOptions ? `<h3>👻 Ghost guess: who's a wolf?</h3><p class="muted ghosthint">Change it any time. Right guesses are shown at the end.</p><div class="opts ghostopts">${v.ghostOptions.map(o => `<button class="opt ${v.ghostPick === o.pid ? 'on' : ''}" data-ghost="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>` : ''}<div class="ghostcard">${card(v.role)}</div>`;
+  else if (!v.alive && v.phase !== 'over') h = `<h2>You're out</h2>${v.ghostOptions ? `<h3>👻 Ghost guess: ${v.ghostAsk === 'S' ? "who's the Seer?" : "who's a wolf?"}</h3><p class="muted ghosthint">Change it any time. A right guess earns a night point at the end.</p><div class="opts ghostopts">${v.ghostOptions.map(o => `<button class="opt ${v.ghostPick === o.pid ? 'on' : ''}" data-ghost="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>` : ''}<div class="ghostcard">${card(v.role)}</div>`;
   else if (v.phase === 'roles') h = `<h2>Your secret role</h2><p class="muted">Press and hold the card. Keep your screen hidden from others.</p>${card(v.role)}<button class="btn" data-ready ${v.ready ? 'disabled' : ''}>${v.ready ? 'Waiting for others' : "I've seen it"}</button>`;
   else if (v.phase === 'night') {
     h = `<h2>Night ${v.round}</h2><p>${esc(v.prompt)}</p>`;
