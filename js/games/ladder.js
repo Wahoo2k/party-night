@@ -6,7 +6,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { LEVELS, usIdx, askedLast } from './ladder-bank.js';
 import * as LS from './survive.js';
-import { line } from './say.js';
+import { line, winnerLine } from './say.js';
 
 export const meta = {
   id: 'ladder',
@@ -126,7 +126,7 @@ function climb_cue(s) {
     case 'question': return { sound: 'vote', wait: 500 };
     case 'lock': return { sound: 'drumroll', wait: 300 };
     case 'result': { const r = Object.values(s.res), top = r.some(x => x.to === RUNGS.length && x.how === 'up'); return top ? { sound: 'win', wait: 400, fx: 'confetti', afterCards: true } : r.some(x => x.how === 'up') ? { sound: 'safe', wait: 400, afterCards: true } : { sound: 'death', wait: 400, afterCards: true }; }
-    case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Who climbed highest?', tone: 'dawn', fx: 'confetti' };
+    case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: winnerLine(s.players.map(p => ({ name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score)), tone: 'dawn', fx: 'confetti' };
   }
   return null;
 }
@@ -171,7 +171,7 @@ function climb_phoneView(s, pid) {
   if (s.phase === 'question' || s.phase === 'lock' || s.phase === 'result') Object.assign(v, { q: s.q.q, options: s.q.options, hidden: s.hidden[pid] || [], pick: s.picks[pid] ?? null, use: s.use[pid] || null });
   if (s.phase === 'result') Object.assign(v, { answer: s.q.answer, res: s.res[pid] });
   if (String(pid).startsWith('bot-') && s.q) v._ans = s.q.answer;
-  if (s.phase === 'over') { const r = [...s.players].sort((a, b) => s.scores[b.pid] - s.scores[a.pid]); v.rank = r.findIndex(p => p.pid === pid) + 1; v.of = r.length; }
+  if (s.phase === 'over') { const me = s.scores[pid]; v.rank = s.players.filter(p => s.scores[p.pid] > me).length + 1; v.tied = s.players.filter(p => s.scores[p.pid] === me).length > 1; v.of = s.players.length; }
   return v;
 }
 
@@ -191,7 +191,7 @@ function climb_renderTV(v, el) {
   const ladder = `<div class="ladder lall tower">${v.rungs.map((r, i) => `<div data-rung="${i + 1}" class="rung ${at(i).length ? 'has' : ''} ${v.safe.includes(i) ? 'safe' : ''}"><span>${i + 1}</span><b>${money(r)}</b><i class="twin"></i><em>${at(i).map(chip).join('')}</em></div>`).reverse().join('')}<div class="rung ground" data-rung="0"><span></span><b>Lobby</b><em>${ground.map(chip).join('')}</em></div></div>`;
   let h = '';
   if (v.phase === 'intro') h = `<p class="cat">Ten questions, each harder than the last</p><h2>Everyone climbs at once</h2><div class="lrules"><p><b>Right</b> Up one floor.</p><p><b>Wrong</b> Down to your last safe floor: floor 3 or floor 6.</p><p><b>Not sure</b> Hold your spot and stay where you are.</p><p><b>Ties</b> Every right answer adds 10.</p><p><b>Lifelines</b> Cross one out (twice), Safety net and Double climb (once each).</p></div><button class="btn" data-host="next">Start</button>`;
-  else if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${money(p.score)}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  else if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const R = v.phase === 'result';
     const opt = i => `<div class="lopt ${R && i === v.answer ? 'right' : R ? 'gone' : ''}"><b>${L[i]}</b><span>${esc(v.options[i])}</span>${R ? `<small>${v.counts[i]} 👥</small>` : ''}</div>`;
@@ -212,7 +212,7 @@ function climb_renderPhone(v, el, send) {
   if (sel.key !== key) sel = { key, i: null };
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'intro') h = '<h2>Everyone climbs at once</h2><p class="say">Right: up a floor. Wrong: down to your last safe floor. Not sure: hold your spot.</p>';
-  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${money(v.score)} points</p>`;
+  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2><p class="say">${money(v.score)} points</p>`;
   else {
     const Q = v.phase === 'question', open = Q && v.pick === null;
     const top = `<p class="muted lhead">Q${v.n} · ${v.levelName} · Floor ${v.pos} · ${money(v.worth)} pts</p><p class="tq small">${esc(v.q)}</p>`;
