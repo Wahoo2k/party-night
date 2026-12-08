@@ -1,4 +1,4 @@
-import { FREE, CLASSICS, KIDS_CORNER, QUICK, PACKS, EXTRAS, SHOW_LATER } from '../packs.js';
+import { FREE, CLASSICS, KIDS_CORNER, QUICK, PACKS, EXTRAS, SHOW_LATER, SHELVED } from '../packs.js';
 // Game registry. Every game module exports:
 //   meta {id, name, min, max, blurb}
 //   setup(players) -> state          act(state, pid, action) -> state
@@ -18,7 +18,6 @@ import * as crowd from './crowd.js';
 import * as bingo from './bingo.js';
 import * as quick from './quick.js';
 import * as ladder from './ladder.js';
-import * as cases from './cases.js';
 import * as funny from './funny.js';
 import * as letters from './letters.js';
 import * as dontsay from './dontsay.js';
@@ -35,7 +34,6 @@ import * as hearts from './hearts.js';
 import * as shade from './shade.js';
 import * as estimate from './estimate.js';
 import * as wordhunt from './wordhunt.js';
-import * as midnight from './midnight.js';
 import * as missions from './missions.js';
 import * as dares from './dares.js';
 import * as split from './split.js';
@@ -74,7 +72,9 @@ import * as debate from './debate.js';
 import * as tower from './tower.js';
 import * as trapdoor from './trapdoor.js';
 
-export const GAMES = { deepcut, pindrop, topspot, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, cases, funny, letters, dontsay, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, wordhunt, midnight, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+const ALL = { deepcut, pindrop, topspot, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, funny, letters, dontsay, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, wordhunt, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+// Shelved games (js/packs.js SHELVED) keep their code but are left out of everything that lists games.
+export const GAMES = Object.fromEntries(Object.entries(ALL).filter(([id]) => !SHELVED.includes(id)));
 
 // Intro steps and card facts live in one file (guide.js) and are folded into each game's meta here.
 for (const [id, G] of Object.entries(GAMES)) {
@@ -111,7 +111,7 @@ export const COMING_SOON = [
 // One-tap game nights: a short list of games played in order.
 // Games that play well with exactly two people (Tom, 5 Dec): picked by hand, not everything that allows two. The TV
 // shows them as a row of their own while two players are in the room; the website's Games page has a filter for them.
-export const FOR_TWO = ['ducks', 'trivia', 'spin', 'grid', 'pindrop', 'shade', 'rebus', 'fib', 'gofish', 'blackjack'];
+export const FOR_TWO = ['ducks', 'trivia', 'spin', 'grid', 'pindrop', 'shade', 'rebus', 'fib', 'gofish', 'blackjack'].filter(id => GAMES[id]);
 export const NIGHTS = [
   // Game Show Night (5 Dec): three short rounds picked from these at random, rising stakes, then the Big Final
   // (Cold Feet with your bank as coins). The TV picks the actual games (js/tv.js startShow); these are for the card.
@@ -120,5 +120,5 @@ export const NIGHTS = [
   { id: 'two', name: 'Night for Two', icon: '💞', blurb: 'Head to head, best of three', games: ['ducks', 'fib', 'trivia'] },
   { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'doodle', 'crowd'] },
   { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bluff', 'faker'] },
-  { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'bingo', 'copycat'] },
+  { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'freeze', 'copycat'] },   // Freeze Dance in for Bingo (shelved 8 Dec)
 ];

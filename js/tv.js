@@ -28,8 +28,9 @@ import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, PO
 const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
-// Werewolf's two lengths share one card: the join screen switches between them.
-const GAME_MODES = { werewolf: { to: 'midnight', label: '🌙 Quick night: 10 min, 3+ players', say: 'Short on time or people?' }, midnight: { to: 'werewolf', label: '🐺 Full night: 25 min, 5+ players', say: 'This is the ten-minute version.' } };
+// A game with two lengths on one card: the join screen switches between them. None now (Werewolf's Quick Night was
+// removed, Tom 8 Dec).
+const GAME_MODES = {};
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
 keepFitted(app);

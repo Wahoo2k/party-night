@@ -1,8 +1,8 @@
 // Everything around the games (5 Dec launch-readiness run): Settings with only a remote, and the joining edge cases.
 //  A. Settings: opens with the focus on its first row (on screen); every control can be reached with the arrows; changing
 //     a setting keeps the focus where it was; Escape goes back to the games.
-//  B. Joining: a wrong code says so within a few seconds and offers the way back; two phones with one name; a full room
-//     (Hearts takes four) puts the fifth in the audience; the spectator page also recovers from a wrong code.
+//  B. Joining: a wrong code says so within a few seconds and offers the way back; two phones with one name; the spectator page also
+//     recovers from a wrong code. (The full-room check used Hearts, the only four-seat game; it left with Hearts, shelved 8 Dec.)
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { freshCustomer } from './_setup.mjs';
 const base = (process.env.BASE || 'http://localhost:8765/'), errors = [], notes = [];
@@ -54,11 +54,6 @@ ok(/ann 2/.test(await T(p2)) && /already had that name/.test(await T(p2)), 'a se
 const p3 = await phone('&code=' + code); ok((await p3.inputValue('#code')) === code, 'the TV\'s QR link fills in the room code');
 await p3.fill('#name', 'Cy'); await p3.click('#join'); await p3.waitForSelector("text=You're in");
 const p4 = await phone(); await p4.fill('#code', code); await p4.fill('#name', 'Dee'); await p4.click('#join'); await p4.waitForSelector("text=You're in");
-await tv.evaluate(() => document.querySelector('.gcard[data-game=hearts]').click()); await tv.waitForTimeout(600);
-ok(/\b4 players\b/.test(await tv.evaluate(() => document.body.innerText)) && !/4.4 players|4 to 4/.test(await tv.evaluate(() => document.body.innerText)), 'Hearts reads "4 players", not "4–4 players"');
-const p5 = await phone(); await p5.fill('#code', code); await p5.fill('#name', 'Late'); await p5.click('#join'); await p5.waitForTimeout(1500);
-ok(/audience/i.test(await T(p5)) && /room is full/i.test(await T(p5)), 'the fifth phone for a four-player game is told the room is full and waits in the audience');
-ok((await H()).players.length === 4 && (await H()).audience.some(a => a.name === 'Late'), 'four seats and one in the audience');
 const sp = await ctx.newPage(); await sp.setViewportSize({ width: 1280, height: 720 }); sp.on('pageerror', e => errors.push('watch ' + e.message));
 await sp.goto(base + 'watch.html?local=1'); await sp.fill('#wc', wrong); await sp.click('#wf button');
 await sp.waitForSelector('#wback', { timeout: 9000 }).catch(() => {});

@@ -1,3 +1,4 @@
+// Shelved 8 Dec: take 'gofish' out of SHELVED in js/packs.js before running this.
 import { chromium, CHROME } from '../tools/pw.mjs';
 const base = (process.env.BASE || 'http://localhost:8765/');
 const b = await chromium.launch({ executablePath: CHROME });

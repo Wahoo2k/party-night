@@ -13,7 +13,13 @@
 // Mystery Night and Quiet Night back to six.
 // 8 Dec (Tom, decision C135): Crooked Crew to Mystery Night (hidden traitors fit "someone is lying"), Sketch Sprint to
 // High Stakes.
-export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'];   // card classics: free, on their own shelf
+// 8 Dec (Tom, chopping block): Crack the Safe and Werewolf: Quick Night removed from the product; Bingo, Go Fish and
+// Hearts shelved (SHELVED below). High Stakes is down to five.
+// Shelved (Tom, 8 Dec): finished games kept in the code (js/games and their tests) but off every shelf, the website,
+// the game list and the free count. Take an id out of this list to bring the game back.
+export const SHELVED = ['bingo', 'gofish', 'hearts'];
+const onShelf = id => !SHELVED.includes(id);
+export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
 // on the website ("N party games" counts real games only). Inner Clock left Hot Takes for it.
 export const QUICK = ['rps', 'clock'];
@@ -30,7 +36,7 @@ export const PACKS = [
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'missions'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'dontsay', 'mystery', 'lineup'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt', 'story', 'topspot'] },
-  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['cases', 'gold', 'auction', 'estimate', 'dash', 'bomb'] },
+  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['gold', 'auction', 'estimate', 'dash', 'bomb'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
@@ -40,9 +46,9 @@ export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the w
 export const SHOW_LATER = false;
 export const PRICES = { pack: 11.99, bundle: 29.99, passYear: 39.99, passYearFirst: 29.99, passNight: 4.99 };
 export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
-// Modes: a game that lives inside another game's card (Werewolf's ten-minute Quick Night). It belongs to that game's
-// pack, has no card of its own in the launcher or on the website, and shares its free try.
-export const MODES = { midnight: 'werewolf' };
+// Modes: a game that lives inside another game's card. It belongs to that game's pack, has no card of its own in the
+// launcher or on the website, and shares its free try. None now: Werewolf's Quick Night was removed (Tom, 8 Dec).
+export const MODES = {};
 export const baseOf = id => MODES[id] || id;
 export const packOf = id => (id = baseOf(id), FREE.includes(id) ? { id: 'free', name: 'Free' } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
 

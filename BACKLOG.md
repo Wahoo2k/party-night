@@ -4012,3 +4012,21 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
   1366×625, 1280×720 and 1024×600, depending on the bots' tales); the pushed version before this change fails the same
   way, so it is not from the renames. Lane 5 rebuilds that reveal and must fix it. **Not checked:** a real TV or phone; the saved-data move on a TV that
   played Don't Say It (by code only).
+
+## 2026-12-08 · Chopping block: Crack the Safe and Werewolf: Quick Night removed; Bingo, Go Fish and Hearts shelved (Tom)
+- **Removed from the product:** Crack the Safe (`cases`, High Stakes; Deal or No Deal look-alike, mostly luck) and
+  Werewolf: Quick Night (`midnight`; the "one night" look-alike risk). Game files and their tests deleted; gone from the
+  game list, how-to text and Werewolf's join screen (no Quick night switch; Werewolf's how-to no longer points to it;
+  `MODES` and `GAME_MODES` are empty). Boxes, art, CSS and recorded clips are left in place, unused.
+  **High Stakes is down to five** (held pack, not on sale); re-dealing it is Tom's call.
+- **Shelved:** Bingo, Go Fish and Hearts. New `SHELVED` list in js/packs.js: the code and unit tests stay, but the games
+  are left out of `GAMES` (so the launcher, website, game list and free count) and of Night for Two's filter. Take an
+  id out of `SHELVED` (and run `node tools/gamelist.mjs`) to bring a game back. Their e2e scripts say so on line 1.
+  Classics shelf is now Blackjack alone; in the store apps (no Blackjack) the row is gone (checked with `?app=1`).
+- "Just the kids" night: Freeze Dance in for Bingo. around-e2e drops the full-room check (it used Hearts, the only
+  four-seat game). guidefacts skips shelved games.
+- **Website:** 6 free games (was 9), 24 out now (was 27); the plain-text fallbacks and the pricing free list match.
+  holiday.html: Show of Hands in for Bingo ("Grandparents too"), and no "ten-minute Quick Night" on Werewolf.
+- **Checked:** all unit tests (85/85); in the browser as a customer: launcher rows (none of the five, Classics shows
+  Blackjack), Werewolf's join screen with no mode button and no console errors, pricing (6 free, 24) and the games page.
+  **Not checked:** a real TV or phone; e2e scripts not run.
