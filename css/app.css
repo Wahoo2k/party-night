@@ -5749,6 +5749,7 @@ body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{mar
 .fkres .fktop:has(.fkstamp:not(.beat-off)){outline:4px solid #c0392b;outline-offset:2px}.fkres .fkis:has(.fkstamp:not(.beat-off)){outline-color:#1e9e5a}
 .fkstamp{position:absolute;bottom:2px;left:50%;transform:translateX(-50%) rotate(-10deg);padding:.1em .45em;border:4px solid currentColor;border-radius:10px;background:#fffdf5ee;color:#c0392b;font:900 clamp(16px,calc(1.9*var(--vw,1vw)),32px)/1 Outfit,sans-serif;white-space:nowrap;font-style:normal}
 .fkis .fkstamp{color:#1e9e5a}
+.fksus.tied .fkstamp{white-space:normal;width:max-content;max-width:110%;text-align:center;font-size:clamp(13px,calc(1.4*var(--vw,1vw)),24px)}
 .fkstamp.beat-in{animation:slam .5s both}
 body.onstage[data-game=faker] .fkres .rbeat .rbline{display:block;background:none;padding:0;margin:0;font-size:clamp(24px,calc(3.4*var(--vw,1vw)),60px);color:#ffd166}
 body.phone .opts.fkvote{display:grid;grid-template-columns:1fr 1fr;gap:8px}

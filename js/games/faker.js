@@ -184,8 +184,8 @@ export function renderTV(v, el) {
   if (v.phase === 'result') {
     // In beats (rule 1): each suspect lands with the characters who voted for them, fewest votes first; then the top
     // suspect gets its stamp; then who scored and the points, large (resultBeat). The chips land after the last beat.
-    const r = v.result, lv = levels(r), m = lv.length, stamp = () => (r.caught ? 'FAKER!' : r.tie ? 'A TIE: NO CATCH' : 'NOT THE FAKER');
-    const rows = m ? `<div class="tally fksus">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}" style="--i:${i}" class="${c.top ? `fktop ${r.caught ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp()}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
+    const r = v.result, lv = levels(r), m = lv.length, stamp = () => (r.caught ? 'FAKER!' : r.tie ? 'TIE: NO CATCH' : 'NOT THE FAKER');
+    const rows = m ? `<div class="tally fksus${r.tie ? ' tied' : ''}">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}" style="--i:${i}" class="${c.top ? `fktop ${r.caught ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp()}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
     const at = m ? m + 1 : 0;
     const beat = !r.last ? resultBeat({ at, line: 'The faker is still hiding…' })
       : r.caught ? resultBeat({ at, who: r.right, line: `Caught! It was ${v.faker}`, pts: r.pts })
