@@ -3363,7 +3363,8 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Copy Cat round 1: the first pad lit after the directions finished. Panel size measured the same in every phase of
     Copy Cat and Freeze Dance at 960×540.
   - Phones at 390×844 and 375×667: every game step 0 px of scrolling, Hearts' pass step included.
-  - Frame rate before and after (8 players, computer slowed 6×).
+  - Frame rate before and after (8 players, computer slowed 6×): 59-60 fps and a slow frame of 17 ms in every game,
+    before and after.
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080, Copy Cat team mode on screen, Memory Match with no TV.
 
 ## 8 Dec 2026 · Naming clean-up in comments and one label
@@ -3696,7 +3697,8 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Whole games to the podium and next-game vote at the fewest and most (Clue Crew 3/12, Letter Lists 2/12, Yes No
     Maybe 4/12, Silly Story 2/12, Top Spot 2/20). No errors, no missing files.
   - Phones at 390×844 and 375×667: 0 px of scrolling in play after the fixes.
-  - Frame rate before and after (8 players, computer slowed 6×).
+  - Frame rate before and after (8 players, computer slowed 6×): 59-60 fps and a slow frame of 17 ms in every game,
+    before and after.
 - **Not checked:** a real TV or phone, sound by ear, a remote player.
 
 ## 8 Dec 2026 · Quiet Night end checks; the 3 a.m. prompt; sweep tool
@@ -3879,3 +3881,35 @@ Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
 - **Phones (every game):** the cheer buttons are 44 px wide at 375 (were 39).
 - **Considered, not done:** the team podium for Werewolf. The ceremony would cover the "Who were the wolves?" card and
   the story; it needs the ceremony to wait for the held card first.
+
+## 8 Dec 2026 · Five more games: ties, reveals that wait for the TV, phones that fit
+- Gold Rush, Going Once, Estimate & Bet: a tie at the end crowned whoever was listed first. Now "A and B tie!" on the
+  TV and the "Game Over" card, "Tied for first!" or "2nd (tied)" on phones (REV bumped). Gold Rush's and Estimate &
+  Bet's own podium under the ceremony is gone. Going Once's final card shows every tied builder with a "Tie" stamp.
+- Estimate & Bet: phones said the answer and the points while the TV was still turning the guesses. They now say
+  "Watch the TV…" and keep the old score until the TV's cards have played; the TV's score list waits too (REV
+  bumped; the unit test checks it). The winner's line had no clip; now "We have a winner." or "It's a tie!".
+- Gold Rush: each reveal line shows the player's character; a hole in an empty bag no longer reads "−0".
+- Inside Job: the traitor's role card had no style (its class had no rule): now the purple card beside the crew's
+  blue one. The leader's pick at 9-10 players ran 18 px past a 390×844 phone: the role card gives way first.
+- Going Once's bid screen (108-115 px) and Estimate & Bet's bet at 5-8 players (89 px) ran past a 375×667 phone:
+  the three raises go side by side, the bets two across (buttons stay 48 px).
+- Bomb Squad: with 2-3 players one phone holds all five rules and ran 41-82 px past a 390×844 phone; the rules give
+  way (wire buttons keep their size). "Three strikes" after 4-5 bombs had no clip: now "So close!".
+- Shared: a phone's standing waits while the TV still has a hold-to-reveal card to turn (Going Once's phone said
+  "3rd" under the winner card), and the next-game vote waits for the last card (Inside Job's "Who was it?") (js/play.js,
+  js/tv.js). Only games with hold-to-reveal cards are affected.
+- **Checked:**
+  - All unit tests (Estimate & Bet's test now checks the phone waits for the TV); the browser tests for Gold Rush,
+    Estimate & Bet, Inside Job and Bomb Squad (Going Once has none).
+  - Whole games to the end and the next-game vote at the fewest and most players (Gold Rush 2/12, Going Once 3/8,
+    Estimate & Bet 2/20, Inside Job 5/10, Bomb Squad 2/8): no errors, no missing or silent lines. A tie seen on
+    screen in Estimate & Bet. The Estimate & Bet phone seen waiting 12 s through four cards, then "+3" for 8 s.
+  - Sweep of all five (CAP 10 min): every game reached its end screen, no phone scroll, no redraws, no errors.
+  - Phones at 390×844 and 375×667 for every step the tools reach: 0 px of scrolling after the fixes (the lobby's
+    survey aside). Inside Job's pick as leader (crew and traitor) checked by rebuilding the screen at both sizes.
+  - Frame rate before and after (8 players, computer slowed 6×): 59-60 fps and a slow frame of 17 ms in every game,
+    before and after.
+- **Not checked:** a real TV or phone, sound by ear, a remote player, TV pictures at 1920×1080.
+- **Seen, not changed (shared):** the reveal card's big stamp covers the names when there are 3-4 of them (Inside
+  Job's traitors; Imposter uses the same card).

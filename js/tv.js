@@ -454,6 +454,7 @@ function surveyAct(pid, a) {
 }
 function nextFor(pid) {
   if (!nextVote || host.state?.phase !== 'over' || String(pid).startsWith('bot-')) return {};
+  if (revealHold) return {};   // a last card still to turn (Inside Job's traitors): the vote comes after it (8 Dec)
   const nv = nextVote;
   return { _next: { opts: nv.options, ok: Object.keys(GAMES).filter(canNext), mine: nv.votes[pid] || null, picker: nv.picker === pid, pickerName: host.players.find(p => p.pid === nv.picker)?.name || '', tally: voteTally(), until: nv.until, same: host.gameId } };
 }

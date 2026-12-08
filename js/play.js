@@ -431,7 +431,7 @@ function polish(v, wrap, isNew) {
     // Nothing to tap: show where you stand and let you cheer, instead of an empty screen. A game turns the pad off for
     // a screen with `_nocheer` in its phone view or `calm` from phoneHelp (Memory Match while memorising, 7 Dec).
     if (!go && !v._nocheer && !help?.calm) {
-      const st = v._stand, nth = st && (['', '1st', '2nd', '3rd'][st.n] || st.n + 'th');
+      const st = v._revealWait ? null : v._stand, nth = st && (['', '1st', '2nd', '3rd'][st.n] || st.n + 'th');   // a card still to turn on the TV: no standing yet (8 Dec: Going Once's said "3rd" under the winner card)
       wrap.insertAdjacentHTML('beforeend', `<div class="idle">${st ? `<div class="idlestand"><b>${nth}</b><span>of ${st.of}</span><em>${st.score.toLocaleString()} ${st.score === 1 ? 'pt' : 'pts'}</em></div>` : ''}<p class="muted small">Cheer on the TV</p><div class="reacts">${(v._reacts || []).map(e => `<button class="reactbtn" data-e="${e}">${e}</button>`).join('')}</div></div>`);
       if (v._others?.length) {
         if (!v._others.includes(aimAt)) aimAt = '';

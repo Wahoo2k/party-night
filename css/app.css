@@ -815,7 +815,11 @@ body.phone .panel.tight .mwcard:not(.big){grid-auto-flow:column;align-items:cent
 .mscard{display:grid;place-items:center;width:120px;aspect-ratio:5/7;border-radius:12px;border:0;font:900 18px/1 Outfit,sans-serif;color:#fff;animation:ccdrop .5s both;cursor:pointer}
 .mscard.ok{background:#3fa34d}.mscard.fail{background:#a8261c}
 .role.crew{padding:16px;border-radius:16px;background:#1f3a5a;border:2px solid #7fb4ff;margin-top:12px}
-.role.mole{margin-top:12px}
+.role.mole,.role.insider{margin-top:12px}
+.role.insider{padding:16px;border-radius:16px;background:#3a2050;border:2px solid #c48fff}   /* the traitor's card had no style: the phones' class is insider (8 Dec) */
+/* the leader's pick at 9-10 players ran 18 px past a 390x844 phone (8 Dec): the role card gives way first */
+body.phone[data-g=missions] .panel.tight .role{padding:10px 14px;margin-top:8px}body.phone[data-g=missions] .panel.tight .role p{margin:4px 0 0}
+body.phone[data-g=missions] .panel.tighter>h2{font-size:26px}body.phone[data-g=missions] .panel.tightest .role>b{display:inline;margin-right:6px}body.phone[data-g=missions] .panel.tightest .role{padding:7px 12px}body.phone[data-g=missions] .panel.tightest .role p{display:inline;font-size:14px;line-height:1.3}
 /* secret missions */
 .dclaim{padding:12px 16px;margin:10px 0;border-radius:14px;background:#ffcf6b;color:#0e1230;animation:rise .4s both}
 .dclaim small{display:block;margin-top:4px;font-weight:700}
@@ -898,6 +902,11 @@ button.bwire{cursor:pointer;padding:8px 0}button.bwire span{height:22px}
 .brules{display:grid;gap:8px;margin:10px 0}
 .brules div{padding:12px 14px;border-radius:12px;background:#f4e9c1;color:#0e1230;font:700 17px/1.3 Outfit,sans-serif}
 .brules b{display:block;font-size:13px;color:#a8261c;margin-bottom:2px}
+/* A short phone, or all five rules on one phone (2-3 players: 41-82 px past the bottom of a 390×844 phone, 8 Dec):
+   closer rule cards, then each rule's number beside its text and the reading tip goes, then smaller type. */
+body.phone .panel.tight .brules{gap:5px;margin:6px 0}body.phone .panel.tight .brules div{padding:7px 12px;font-size:16px;line-height:1.25}
+body.phone .panel.tighter .brules b{display:inline;margin-right:6px}body.phone[data-g=bomb] .panel.tighter>h2{font-size:24px}body.phone[data-g=bomb] .panel.tighter>h2+p.muted{display:none}
+body.phone .panel.tightest .brules{gap:4px}body.phone .panel.tightest .brules div{padding:5px 10px;font-size:14px}
 /* lobby shelves */
 .shelves{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px;grid-column:1/-1}
 .shelf{padding:8px 14px;border-radius:99px;border:2px solid var(--line);background:transparent;color:var(--ink);font:700 15px/1 system-ui,sans-serif;cursor:pointer}
@@ -2837,6 +2846,7 @@ body.onstage[data-game=oneword] .panel.ts{background:none;box-shadow:none;border
 .grevents{display:grid;gap:8px;max-width:1000px;margin:6px auto 12px}
 .grev{display:flex;align-items:center;gap:14px;padding:8px 18px;border-radius:16px;background:#0e1230;border:3px solid #4b56b0;font:700 clamp(18px,calc(2.2*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif;text-align:left;animation:slam .5s both}
 .grev i{font-style:normal;font-size:1.5em}.grev em{font-style:normal;color:#ffd60a;font-weight:800}.grev em.neg{color:#ff7a8a}.grev b{color:#fff}
+.grev .tface{font-size:1.4em;margin:0;flex:none}   /* who it happened to: their character (8 Dec, rule 26) */
 .grev.steal,.grev.swap{border-color:#ff4d6d;background:#3a1030}.grev.jackpot{border-color:#ffd60a;background:#3a2f08}.grev.hole{opacity:.9}
 .grpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.grpick .btn{font-size:54px;min-height:120px;padding:0}
 /* Tonight's standings, in the menu's top bar */
@@ -3226,6 +3236,9 @@ body.twhold #app{filter:brightness(.45) saturate(.7);transition:filter .25s}
 .goduel.win{border-color:#ffc83d;background:#3a2f0e;box-shadow:0 0 0 4px #ffc83d55;transform:scale(1.02)}.goduel.lose{opacity:.55}
 .gonow{margin:8px 0;padding:10px 14px;border-radius:14px;background:#1b1850;font:700 18px/1.25 Outfit,sans-serif;text-align:center}.gonow b{font-size:1.3em;color:#ffc83d}.gonow.mine{background:#3a2f0e;box-shadow:0 0 0 2px #ffc83d}
 .goraise{display:grid;gap:10px;margin:8px 0 12px}.goraise .btn{font-size:20px;padding:16px}
+/* A 375x667 phone: the bid screen ran 108-115 px past the bottom (8 Dec). Closer first, then the three raises side by side. */
+body.phone .panel.tight .goraise{gap:6px;margin:6px 0 8px}body.phone .panel.tight .goraise .btn{padding:10px 12px;font-size:18px}body.phone .panel.tight .gonow{margin:6px 0;padding:6px 12px}body.phone .panel.tight .gotags{margin:4px 0 6px}
+body.phone .panel.tighter .goraise{grid-template-columns:repeat(3,minmax(0,1fr))}body.phone .panel.tighter .goraise .btn{min-height:48px;padding:6px 4px;font-size:16px;white-space:nowrap}
 .godueltotal{margin:0;text-align:center;font:900 clamp(34px,calc(4.4*var(--vw,1vw)),80px)/1 var(--display,Outfit),sans-serif;color:#ffc83d}.goduelvotes b{font-size:1.3em}
 
 /* Top Floor: everyone on the tower at once */
@@ -5536,6 +5549,8 @@ body[data-game=werewolf] .endscene{max-height:calc(20*var(--vh,1vh))}
 body.phone .opts:has(> .opt:nth-child(9)){grid-template-columns:1fr 1fr;gap:6px}
 body.phone.ingame .panel .opts:has(> .opt:nth-child(9))>.opt{min-height:44px;padding:2px 10px;margin-block:0;font-size:16px;line-height:1.1;overflow:hidden;white-space:normal;overflow-wrap:anywhere}   /* two lines, not cut with "…" (7 Dec) */
 body.phone .opts:has(> .opt:nth-child(15)){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:4px}
+/* Estimate & Bet's bet at 5-8 players on a 375x667 phone ran 89 px past the bottom (8 Dec): two across a step earlier. */
+body.phone[data-g=estimate] .panel.tighter .opts:not(:has(> .opt:nth-child(9))){grid-template-columns:1fr 1fr;gap:6px}body.phone[data-g=estimate].ingame .panel.tighter .opts>.opt{margin-block:0;min-height:48px;padding:2px 10px}
 body.phone.ingame .panel .opts:has(> .opt:nth-child(15))>.opt{font-size:15px;padding:0 6px 0 8px}
 /* Fill in the Funny's final vote (up to 9 answers of 45 letters), each answer whole (review 7 Dec): two columns, an
    answer wraps to three lines instead of "…" (one column scrolled on a 390×844 phone). */

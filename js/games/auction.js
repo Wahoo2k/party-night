@@ -7,8 +7,9 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { momentStage } from '../reveal.js';
 import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
-import { deal } from './say.js';
+import { deal, winnerLine } from './say.js';
 
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const meta = {
   id: 'auction',
   name: 'Going Once',
@@ -145,7 +146,7 @@ export function cue(s) {
   if (s.phase === 'duel') return s.d === 0 ? { sound: 'fanfare', wait: 2200, title: 'Head to Head', sub: 'Two builds. One vote.' } : { sound: 'whoosh', wait: 400 };
   if (s.phase === 'duelEnd') return { sound: s.duelRes.win ? 'cheer' : 'stamp', wait: 500 };
   if (s.phase === 'final') return { sound: 'drumroll', wait: 1600 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 // Sounds for things that happen inside the bidding without changing the screen: a new bid, and the count.
@@ -195,7 +196,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'sold') { v.won = s.sold.to === pid; v.to = s.sold.to ? nameOf(s, s.sold.to) : ''; v.paid = s.sold.paid; v.lot = pub(s, s.lots[s.n]); }
   if (s.phase === 'inspect') { v.who = nameOf(s, s.order[s.at]); v.me = s.order[s.at] === pid; }
   if (s.phase === 'duel' || s.phase === 'duelEnd') { v.d = s.d + 1; v.duels = s.duels.length; v.canVote = !s.duels[s.d].includes(pid); v.inIt = !v.canVote; v.voted = !!s.votes[pid]; v.sides = s.duels[s.d].map(q => ({ key: q, name: nameOf(s, q), items: haul(s, q), on: s.votes[pid] === q })); if (s.phase === 'duelEnd') v.won = s.duelRes.win === pid; }
-  if (s.phase === 'final' || s.phase === 'over') { const i = s.final.findIndex(r => r.pid === pid), r = s.final[i]; v.place = i + 1; v.stars = r.stars; v.votes = r.votes; v.wins = r.wins; v.total = r.total; v.winner = nameOf(s, s.final[0].pid); }
+  if (s.phase === 'final' || s.phase === 'over') { const i = s.final.findIndex(r => r.pid === pid), r = s.final[i]; v.place = s.final.filter(x => x.total > r.total).length + 1; v.tied = s.final.filter(x => x.total === r.total).length > 1; v.stars = r.stars; v.votes = r.votes; v.wins = r.wins; v.total = r.total; v.winner = winnerLine(s.final.map(x => ({ name: nameOf(s, x.pid), score: x.total }))); }
   return v;
 }
 
@@ -210,7 +211,7 @@ export function renderTV(v, el) {
   const side = v.wallets ? `<div class="scores gowal"><h3>Builders</h3>${v.wallets.map(p => `<div class="srow ${p.done ? 'done' : ''} ${p.top ? 'gotop' : ''} ${p.out ? 'goout' : ''}"><span>${esc(p.name)}${p.done ? ' ✓' : ''}${p.top ? ' 🔨' : ''}${p.out ? ' <small>out</small>' : ''}<em>${haulHtml(p.items)}</em></span><b>${$(p.cash)}</b></div>`).join('')}</div>` : `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   const table = rows => `<div class="gofinal">${rows.map((r, i) => `<div class="gorow ${i === 0 ? 'win' : ''}" data-beat="${rows.length - i}"><b>${esc(r.name)}</b><span class="gohaul">${haulHtml(r.items)}</span><em>${r.stars} ★${r.wins ? ` · ${r.wins} matchup${r.wins === 1 ? '' : 's'} won` : ''}${r.votes ? ` · ${r.votes} vote${r.votes === 1 ? '' : 's'}` : ''}${r.cash ? ` · ${$(r.cash * CASH_PER_PT)} left` : ''}</em><strong>${r.total.toLocaleString()}</strong></div>`).join('')}</div>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.rows[0].name)} built the best ${esc(v.brief.build.replace(/^(an?|the) /, ''))}!</h2>${table(v.rows).replace(/ data-beat="\d+"/g, '')}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.rows.map(r => ({ name: r.name, score: r.total })), undefined, n => `${n} built the best ${v.brief.build.replace(/^(an?|the) /, '')}!`))}</h2>${table(v.rows).replace(/ data-beat="\d+"/g, '')}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else if (v.phase === 'brief') h = `<p class="cat">The job</p><h2 class="gotitle">Build ${esc(v.brief.build)}</h2>${briefHtml(v.brief)}<p class="tsrule"><b>Everyone has ${$(START)}. ${v.of} lots are coming up, sold to the highest bidder.</b><span>Stars for quality and for each thing the client asked for. Some lots are junk in disguise. Do not miss the must-have. Then the builds go head to head.</span></p><button class="btn ghost" data-host="next">Start the sale</button>`;
   else if (v.phase === 'bid') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<div class="golive ${v.call ? 'call' + v.call : ''}" data-k="${v.n}.${v.raises}">${v.high ? `<b class="goprice">${$(v.high.amount)}</b><span class="gohigh">🔨 ${esc(v.high.name)} has it</span><em class="gocall">${v.call === 2 ? 'Going twice…' : v.call === 1 ? 'Going once…' : 'Any more bids?'}</em>` : `<b class="goprice dim">${$(STEP)}</b><span class="gohigh">to open</span><em class="gocall">Who will start the bidding? <span class="clock small ${v.left <= 4 ? 'hurry' : ''}">${v.left}</span></em>`}</div>${briefHtml(v.brief)}<button class="btn ghost" data-host="next">Bring the hammer down</button>`;
   else if (v.phase === 'sold') h = `<p class="cat">Lot ${v.n} of ${v.of}</p>${lotHtml(v.lot)}<p class="ausold">${v.to ? `SOLD to ${esc(v.to)} for ${$(v.paid)}` : 'No bids. Nobody wanted it.'}</p>${v.to && v.raises > 3 ? `<p class="muted center">${v.raises} bids. That one got heated.</p>` : ''}<button class="btn ghost" data-host="next">${v.n < v.of ? 'Next lot' : 'To the inspection'}</button>`;
@@ -223,12 +224,13 @@ export function renderTV(v, el) {
     const R = v.res, sideHtml = (b, i) => `<div class="goduel ${R ? (R.win === i ? 'win' : R.win >= 0 ? 'lose' : '') : ''}"><h3>${esc(b.name)}</h3><div class="goduelitems">${b.items.length ? b.items.map(x => `<span class="${x.core ? 'core' : ''}"><i>${x.icon}</i>${esc(x.name)}</span>`).join('') : '<span>Nothing at all</span>'}</div><p class="goduelstars">${b.stars} ★ from the client</p>${R ? `<p class="goduelvotes" data-beat="1">+ <b>${R.votes[i]}</b> vote${R.votes[i] === 1 ? '' : 's'} × ${VOTE_STARS}${R.who[i].length ? `<small>${R.who[i].map(esc).join(', ')}</small>` : ''}</p><p class="godueltotal" data-beat="2">${R.totals[i]}</p>` : ''}</div>`;
     h = `<p class="cat">Head to head ${v.d} of ${v.duels} ${R ? '' : `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>`}</p><h2 class="gotitle">${R ? (R.win >= 0 ? `${esc(v.sides[R.win].name)} takes it!` : 'A dead heat') : `Which ${esc(v.brief.build.replace(/^(an?|the) /, ''))} would you rather have?`}</h2><div class="goduels">${sideHtml(v.sides[0], 0)}<b class="govs">VS</b>${sideHtml(v.sides[1], 1)}</div>${R ? '' : `<p class="skvote now">${v.voters ? `🗳️ Everyone else: vote on your phone. Each vote adds ${VOTE_STARS} ★` : 'Nobody is free to vote, so the client\'s stars decide'}</p>`}<button class="btn ghost" data-host="next">${R ? 'Next' : 'Count the votes'}</button>`;
   }
-  else if (v.phase === 'final') h = `${v.rows[0] ? momentStage('The client picks…', '<span class="ipemoji">🏆</span>', `<i class="ipbig" data-face="${esc(v.rows[0].name)}"></i><b>${esc(v.rows[0].name)}</b><small>${v.rows[0].total.toLocaleString()} points</small>`, 'Winner', true) : ''}<p class="cat">The client has decided</p><h2 class="gotitle">The final bill</h2>${table(v.rows)}<button class="btn ghost" data-host="next">Finish</button>`;
+  else if (v.phase === 'final') { const top = v.rows.filter(r => r.total === v.rows[0]?.total), faces = top.length > 1 ? `<div class="ipfew">${top.slice(0, 3).map(r => `<i class="ipbig" data-face="${esc(r.name)}"></i>`).join('')}</div>` : top[0] ? `<i class="ipbig" data-face="${esc(top[0].name)}"></i>` : '';   // a tie: everyone on top (8 Dec)
+    h = `${top[0] ? momentStage('The client picks…', '<span class="ipemoji">🏆</span>', `${faces}<b>${esc(top.length > 1 ? winnerLine(top.map(r => ({ name: r.name, score: r.total }))) : top[0].name)}</b><small>${top[0].total.toLocaleString()} points</small>`, top.length > 1 ? 'Tie' : 'Winner', true) : ''}<p class="cat">The client has decided</p><h2 class="gotitle">The final bill</h2>${table(v.rows)}<button class="btn ghost" data-host="next">Finish</button>`; }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel au go">${h}</div>${side}</div>`;
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over' || v.phase === 'final') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'The client loves it! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}: ${v.stars} ★, ${v.wins} matchup${v.wins === 1 ? '' : 's'} won, ${v.total.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over' || v.phase === 'final') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'The client loves it! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''}: ${v.stars} ★, ${v.wins} matchup${v.wins === 1 ? '' : 's'} won, ${v.total.toLocaleString()} points.</p>`; return; }
   const purse = `<p class="muted">💵 ${$(v.cash)} left · your build: <span class="gohaul">${haulHtml(v.mine)}</span></p>`, want = `<p class="gowant">${v.brief.wants.map(w => `${w.icon} ${esc(w.text)}`).join(' · ')}</p>`;
   if (v.phase === 'brief') { el.innerHTML = `<h2>Build ${esc(v.brief.build)}</h2><p class="say">The client: ${esc(v.brief.client)}. It should be:</p>${want}<p class="muted">You have ${$(v.cash)}. Bidding starts in a moment.</p>`; return; }
   if (v.phase === 'sold') { el.innerHTML = `${purse}<h2 class="${v.won ? 'win' : ''}">${v.won ? `Yours for ${$(v.paid)}!` : v.to ? `${esc(v.to)} got it for ${$(v.paid)}` : 'Nobody wanted it'}</h2><p class="say">${v.lot.icon} ${esc(v.lot.name)}</p>`; return; }

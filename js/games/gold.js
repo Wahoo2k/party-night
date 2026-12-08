@@ -4,7 +4,9 @@ import { esc } from '../ui.js';
 import { pageOf } from '../reveal.js';
 import { EASY, MEDIUM, usOk, askedLast } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
+import { winnerLine } from './say.js';
 
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const meta = {
   id: 'gold',
   name: 'Gold Rush',
@@ -103,6 +105,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
+const richest = r => winnerLine(r, undefined, n => `${n} is the richest!`);   // a tie names everyone on top
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
@@ -116,7 +119,7 @@ export function cue(s) {
   if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Gold Rush', sub: 'Answer right. Open a chest.' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'chest') return { sound: 'chest', wait: 0 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: winners(s).length ? 'drumroll' : 'groan', wait: 0 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} is the richest!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: richest(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -151,19 +154,19 @@ export function phoneView(s, pid) {
     if (c) { v.chest = { i: c.i, kind: c.kind, amount: c.amount, target: c.target ? nameOf(s, c.target) : null, skip: !!c.skip }; if (needsTarget(c)) v.targets = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, gold: s.scores[p.pid] })).sort((a, b) => b.gold - a.gold); }
   }
   if (s.phase === 'reveal') { v.settled = !!s.settled; v.right = s.picks[pid] === s.q.answer; v.answer = s.q.options[s.q.answer]; if (s.settled) { v.delta = s.scores[pid] - s.result.before[pid]; v.robbed = s.events.filter(e => e.target === pid).map(e => ({ by: nameOf(s, e.pid), kind: e.kind })); } }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
 // ---------- renderers ----------
 const ICON = { gold: '💰', jackpot: '💎', hole: '🕳️', steal: '🏴‍☠️', swap: '🔄', keep: '🤝', none: '⏰' };
-const line = e => (e.kind === 'gold' ? `<b>${esc(e.name)}</b> finds <em>+${e.amount}</em>` : e.kind === 'jackpot' ? `<b>${esc(e.name)}</b> hits the JACKPOT <em>+${e.amount}</em>` : e.kind === 'hole' ? `<b>${esc(e.name)}</b> has a hole in the bag <em class="neg">−${e.amount}</em>` : e.kind === 'steal' ? `<b>${esc(e.name)}</b> steals <em>${e.amount}</em> from <b>${esc(e.target)}</b>!` : e.kind === 'swap' ? `<b>${esc(e.name)}</b> swaps gold with <b>${esc(e.target)}</b>!` : e.kind === 'keep' ? `<b>${esc(e.name)}</b> could swap, and keeps their own` : `<b>${esc(e.name)}</b> never opened a chest`);
+const line = e => (e.kind === 'gold' ? `<b>${esc(e.name)}</b> finds <em>+${e.amount}</em>` : e.kind === 'jackpot' ? `<b>${esc(e.name)}</b> hits the JACKPOT <em>+${e.amount}</em>` : e.kind === 'hole' ? (e.amount ? `<b>${esc(e.name)}</b> has a hole in the bag <em class="neg">−${e.amount}</em>` : `<b>${esc(e.name)}</b> has a hole in an empty bag`) : e.kind === 'steal' ? `<b>${esc(e.name)}</b> steals <em>${e.amount}</em> from <b>${esc(e.target)}</b>!` : e.kind === 'swap' ? `<b>${esc(e.name)}</b> swaps gold with <b>${esc(e.target)}</b>!` : e.kind === 'keep' ? `<b>${esc(e.name)}</b> could swap, and keeps their own` : `<b>${esc(e.name)}</b> never opened a chest`);
 let revKey = '', revAt = 0;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Gold</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} is the richest!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(richest(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const shown = v.phase !== 'ask';
     const opts = `<div class="loopts ${shown ? 'rev' : ''}">${v.options.map((o, i) => `<div class="loopt ${shown && i === v.answer ? 'right' : ''} ${shown && i !== v.answer ? 'dim' : ''}" style="animation-delay:-2s"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`;
@@ -173,7 +176,7 @@ export function renderTV(v, el) {
     if (v.phase === 'reveal') {
       const key = 'q' + v.n; if (revKey !== key) { revKey = key; revAt = Date.now(); import('../sfx.js').then(m => v.events.forEach((e, i) => setTimeout(() => m.play({ gold: 'coins', jackpot: 'win', hole: 'groan', steal: 'swoosh-steal', swap: 'gasp', keep: 'pop', none: 'pop' }[e.kind]), 1500 + i * 1500))).catch(() => {}); }
       const el0 = Date.now() - revAt;
-      const ev = (e, i) => `<div class="grev ${e.kind}" style="animation-delay:${1500 + i * 1500 - el0}ms"><i>${ICON[e.kind]}</i><span>${line(e)}</span></div>`;
+      const ev = (e, i) => `<div class="grev ${e.kind}" style="animation-delay:${1500 + i * 1500 - el0}ms"><i>${ICON[e.kind]}</i><i class="tface" data-face="${esc(e.name)}"></i><span>${line(e)}</span></div>`;
       const pages = pageOf(v.events.length);   // a full room: six at a time, so each line stays big
       body = !v.events.length ? '<p class="tsrule"><b>Nobody got it. No chests this time.</b></p>'
         : pages.length < 2 ? `<div class="grevents">${v.events.map(ev).join('')}</div>`
@@ -185,7 +188,7 @@ export function renderTV(v, el) {
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You are the richest! 💰' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} gold.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You are the richest! 💰') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} gold.</p>`; return; }
   const purse = `<p class="muted">💰 ${v.score.toLocaleString()} gold</p>`;
   if (v.phase === 'ask') {
     el.innerHTML = `${purse}<p class="tq small">${esc(v.q)}</p><div class="opts">${v.options.map((o, i) => `<button class="opt ${v.pick === i ? 'on' : ''}" data-i="${i}" ${v.pick !== null ? 'disabled' : ''}><b>${L[i]}</b> ${esc(o)}</button>`).join('')}</div>${v.pick !== null ? '<p class="say center">Locked in.</p>' : '<p class="muted">Get it right to open a chest.</p>'}`;

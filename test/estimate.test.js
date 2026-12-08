@@ -11,6 +11,8 @@ for (let g = 0; g < 800; g++) {
     for (const p of players) if (Math.random() < 0.9) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
     t += 3000; G.tick(s, t);
     if (s.phase === 'answer') assert.equal(G.tvView(s).result, undefined);
+    // Phones wait for the TV's reveal (8 Dec): no answer or points until it has settled.
+    if (s.phase === 'reveal' && !s.settled) { const v = G.phoneView(s, players[0].pid); assert.equal(v.answer, undefined); assert.equal(v.score, s.result.before[players[0].pid]); }
   }
   if (s.phase !== 'over') fails++;
 }
