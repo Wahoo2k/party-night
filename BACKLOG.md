@@ -3921,3 +3921,25 @@ Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
 - **Checked:** 8 and 16 players at 960×540 and 1920×1080, morning and verdict: stamp, name, role and the text beside
   the card no longer meet. Frame rate the same before and after (perf, werewolf). Werewolf e2e; all unit tests.
 - **Not checked:** a real TV.
+
+## 8 Dec 2026 · Secret games: phones that gave a role or a verdict away (lane B)
+Checked Act Natural, Pull It Off, Liar's Deck, House Divided, Word Turf and Don't Say It with two real phones each, for
+a phone that shows a role or secret at a glance after the secret is dealt, and a TV or phone that shows who was caught
+before the reveal.
+- **Act Natural:** after the card, the faker's phone said "Stay calm. Blame someone else." (everyone else: "Look around.
+  Who is faking?"), and after a missed vote a green "Still hidden…" (everyone else: "Not yet… one more try"). Every
+  phone now reads the same until the TV shows the result; the top line while reading the card is the same too.
+  At the faker's last try the points reached phones under "Here it comes…" (a right vote's +2 told the voter the
+  faker was caught): the points now wait for the reveal on the TV and on phones.
+- **Liar's Deck:** the play line said "You have none. Time to bluff!" on a hand with no real cards. Every hand now gets
+  the same line.
+- **Word Turf:** the captain's phone showed the whole colour key all game, also while teammates guessed beside them.
+  The colours now show while the captain gives the clue (and at the end); the rest of the time they sit under a
+  "Hold to see the colours" button (not a move: the top line still says to watch the TV).
+- **No change needed:** Pull It Off (missions only inside the 🕵️ sheet, which closes), House Divided (no roles; votes
+  appear on the result), Don't Say It (guessers never get the card; the giver and the other team do, by design).
+  Verdicts: the TV rosters and phones held the result until the reveal in all six.
+- **Checked:** play-throughs with two real phones of all six (Act Natural, Liar's Deck and Word Turf again after the
+  fixes); phone pictures at 375×667 of the three changed games; their e2e tests; all unit tests.
+- **Not checked:** a real phone across a real couch; Pull It Off's play-through (a side game never starts on its own;
+  its e2e covers it).
