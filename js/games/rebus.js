@@ -32,7 +32,7 @@ export const PUZZLES = [
   L('<span class="rb-big">STA4NCE</span>', 'For instance'), L('<span class="rb-big">TIM&nbsp;&nbsp;&nbsp;&nbsp;ING</span>', 'Split second timing', 'split timing', 'split-second timing'),
   L('<span class="rb-big">GIVE GET GIVE GET<br>GIVE GET GIVE GET</span>', 'Forgive and forget', 'forgive & forget'), L('<span class="rb-big">HISTORY HISTORY HISTORY</span>', 'History repeats itself', 'history repeating', 'history repeats'),
   L('<span class="rb-big">STEP PETS PETS</span>', 'One step forward two steps back', 'one step forward, two steps back', '1 step forward 2 steps back'),
-  L('<span class="rb-huge">DEAL</span>', 'Big deal', 'a big deal'), L('<span class="rb-tiny">TALK</span>', 'Small talk'), L('<span class="rb-tiny">WORLD</span>', 'Small world', 'its a small world', 'it\'s a small world'),
+  L('<span class="rb-huge">DEAL</span>', 'Big deal', 'a big deal'), L('<span class="rb-tiny">TALK</span>', 'Small talk'), 
   L('<span class="rb-vert">T<br>O<br>W<br>N</span>', 'Downtown', 'down town'), L('<div class="rb-top">SECRET</div>', 'Top secret'), L('<div class="rb-top">CHAIR</div>', 'High chair', 'highchair'),
   L('<span class="rb-grow"><i>P</i><i>A</i><i>I</i><i>N</i><i>S</i></span>', 'Growing pains'), L('<span class="rb-big">M<b class="rb-blue">ONCE</b>OON</span>', 'Once in a blue moon'),
   L('<span class="rb-lines">R|E|A|D|I|N|G</span>', 'Reading between the lines', 'read between the lines'),
@@ -47,9 +47,11 @@ export const PUZZLES = [
   AN('PIZZA', 'a food'), AN('GUITAR', 'an instrument'), AN('DOLPHIN', 'an animal'), AN('VOLCANO', 'in nature'), AN('BIRTHDAY', 'a celebration'), AN('SANDWICH', 'a food'), AN('ELEPHANT', 'an animal'),
   AN('PYRAMID', 'a landmark'), AN('KITCHEN', 'a room'), AN('BLANKET', 'on a bed'), AN('PENGUIN', 'an animal'), AN('MUSTARD', 'on a hot dog'), AN('TORNADO', 'weather'), AN('LIBRARY', 'a place'),
   AN('POPCORN', 'a snack'), AN('DIAMOND', 'a gem'), AN('SOCCER', 'a sport'), AN('CAMPFIRE', 'outdoors'), AN('UMBRELLA', 'for rain'), AN('BACKPACK', 'for school'),
+  SA('KEN TUCK HE', 'Kentucky'), SA('PEN SILL', 'Pencil'), SA('HAM BURR GURR', 'Hamburger'), SA('TUBE OR KNOT<br>TWO BEE', 'To be or not to be'),
+  SA('AWE STRAY LEE UH', 'Australia'), SA('GNOME ATTER WATT', 'No matter what'), SA('MUSH RUM', 'Mushroom', 'mushrooms'),
   SA('ISLE OF VIEW', 'I love you'), SA('PEA NUT BUDDER<br>ANNE JELLY', 'Peanut butter and jelly', 'peanut butter & jelly', 'pb and j', 'pbj'), SA('HOLE EEK OW', 'Holy cow'), SA('MAY DINN<br>CHAI NAH', 'Made in China'),
   SA('SUM WEAR OH VERDE<br>RAIN BEAU', 'Somewhere over the rainbow'), SA('HAPPY BIRD DAY<br>TWO EWE', 'Happy birthday to you', 'happy birthday'), SA('TEA WRECKS', 'T. rex', 't rex', 'trex', 'tyrannosaurus rex', 't-rex'),
-  SA('PLEA STUMP<br>EAT CHEW', 'Pleased to meet you', 'please to meet you'), SA('ALLEY GATE HER', 'Alligator'), SA('CHEWS DAY', 'Tuesday'), SA('GRAY TMINDS<br>THIN CALLOW HIKE', 'Great minds think alike'),
+  SA('PLEA STUMP<br>EAT CHEW', 'Pleased to meet you', 'please to meet you'), SA('CHEWS DAY', 'Tuesday'), SA('GRAY TMINDS<br>THIN CALLOW HIKE', 'Great minds think alike'),
   SA('LEMON EIGHT', 'Lemonade'), SA('MACK A RONY<br>ANN CHEESE', 'Macaroni and cheese', 'mac and cheese', 'macaroni & cheese', 'mac n cheese'), SA('APE EASE<br>UH CAKE', 'A piece of cake', 'piece of cake'),
   SA('BUCK ALL UP', 'Buckle up'), SA('KNOT MY<br>PROB LIMB', 'Not my problem'), SA('BREAK FUSSED<br>INN BED', 'Breakfast in bed'), SA('EYE SCREAM<br>SUN DAY', 'Ice cream sundae', 'icecream sundae', 'ice cream sunday'),
   SA('SHOCK LIT<br>CHIP COOK EASE', 'Chocolate chip cookies', 'chocolate chip cookie'), SA('GOOD KNIGHT<br>SLEEP TIE TEA', 'Good night sleep tight', 'goodnight sleep tight'),
@@ -82,19 +84,19 @@ export const PUZZLES = [
   AN('BLIZZARD', 'weather'), AN('SUNSHINE', 'weather'), AN('LIGHTNING', 'weather'), AN('BICYCLE', 'a thing'),
   AN('CAMERA', 'a thing'), AN('LANTERN', 'a thing'), AN('PUZZLE', 'a thing'), AN('TREASURE', 'a thing'), AN('SUITCASE', 'a thing'),
   AN('ROCKET', 'a thing'), AN('BALLOON', 'a thing'),
-  SA('EYES CREAM<br>SAND WITCH', 'Ice cream sandwich'), SA('SAND TACK LAWS', 'Santa Claus'),
-  SA('CHALK LIT CHIP<br>COOK KEY', 'Chocolate chip cookie'), SA('AISLE HOE SHOE', 'I\'ll show you'),
+  SA('SAND TACK LAWS', 'Santa Claus'),
+  SA('AISLE HOE SHOE', 'I\'ll show you'),
   SA('SUE PURR MARK IT', 'Supermarket'), SA('HOLLOW WEAN', 'Halloween'),
   SA('WASH SHIN<br>MASH SHEEN', 'Washing machine'),
   SA('LAY TEA BUG', 'Ladybug'), SA('CAT TURF PILL HER', 'Caterpillar'),
   SA('SPY DOOR WEB', 'Spider web'), SA('FOUR TUNE COOK KEY', 'Fortune cookie'),
   SA('MOW TORSO EYE KILL', 'Motorcycle'), 
-  SA('SIP PURR', 'Zipper'), SA('GOOD KNIGHT<br>SLEEP TIE T', 'Good night, sleep tight', 'goodnight sleep tight'),
+  SA('SIP PURR', 'Zipper'), 
   SA('PIZZA DELI VERY', 'Pizza delivery'), SA('WONDER FULL WHIRLED', 'Wonderful world'),
   SA('HAPPILY EVE RAFTER', 'Happily ever after'), SA('NEVER MINED', 'Never mind', 'nevermind'),
   SA('SEA YULE ATE HER<br>ALLEY GATE HER', 'See you later, alligator', 'see you later alligator', 'see ya later alligator'), 
   SA('PRINTS CHARM MING', 'Prince Charming'), SA('BAY BEE SIT HER', 'Babysitter', 'baby sitter'),
-  SA('LEM ON AID STAND', 'Lemonade stand'), SA('RUB BURR DUCK KEY', 'Rubber ducky', 'rubber duckie', 'rubber duck'),
+  SA('RUB BURR DUCK KEY', 'Rubber ducky', 'rubber duckie', 'rubber duck'),
   
   SA('PARA CHEW T', 'Parachute'),
   SA('SNOW BORE DING', 'Snowboarding'), 
@@ -105,21 +107,30 @@ export const PUZZLES = [
   L(over('COVER', 'COP'), 'Undercover cop', 'under cover cop'), L(over('GET', 'IT'), 'Get over it'),
   L(over('PRESSURE', 'WORKING'), 'Working under pressure', 'under pressure'), L(over('CONTROL', 'EVERYTHING'), 'Everything under control', 'everything is under control', 'everythings under control'), L(over('THE STARS', 'SLEEPING'), 'Sleeping under the stars'),
   L(over('WATER', 'SWIMMING'), 'Swimming underwater', 'swimming under water'), L(over('JUMP', 'THE MOON'), 'Jump over the moon', 'jumped over the moon'), L(over('THE BRIDGE', 'WATER'), 'Water under the bridge'),
-  L(over('BEND', 'BACKWARDS'), 'Bend over backwards', 'bending over backwards', 'bend over backward'), L('<span class="rb-vert">P<br>O<br>U<br>R</span>', 'Downpour', 'down pour'), L('<span class="rb-vert">L<br>O<br>A<br>D</span>', 'Download', 'down load'),
-  L('<span class="rb-vert">S<br>I<br>T</span>', 'Sit down', 'sitdown'), L('<span class="rb-vert">T<br>I<br>M<br>E</span>', 'Downtime', 'down time'), L('<span class="rb-big">LOOK KOOL</span>', 'Look both ways'),
+  L(over('BEND', 'BACKWARDS'), 'Bend over backwards', 'bending over backwards', 'bend over backward'), L('<span class="rb-vert">P<br>O<br>U<br>R</span>', 'Downpour', 'down pour'), 
+  L('<span class="rb-vert">S<br>I<br>T</span>', 'Sit down', 'sitdown'), L('<span class="rb-big">LOOK KOOL</span>', 'Look both ways'),
   L('<span class="rb-big">NAFISH NAFISH</span>', 'Tuna fish', 'tuna', 'two na fish'), L('<span class="rb-big">YYY MEN</span>', 'Three wise men', '3 wise men', 'wise men'), L('<span class="rb-big">XQQQME</span>', 'Excuse me'),
   L('<span class="rb-big">ME QUIT</span>', 'Quit following me', 'stop following me'), L('<span class="rb-big">DEATH LIFE</span>', 'Life after death'), L('<span class="rb-big">T_RN</span>', 'No U-turn', 'no u turn', 'no uturn'),
   L('<span class="rb-big">MOMANON</span>', 'Man in the moon', 'the man in the moon'), L('<span class="rb-big">DO12"OR</span>', 'A foot in the door', 'foot in the door'), L('<span class="rb-big">NEFRIENDED</span>', 'Friend in need', 'a friend in need'),
-  L('<span class="rb-tiny">CHANGE</span>', 'Small change'), L('<span class="rb-tiny">FRY</span>', 'Small fry'), L('<span class="rb-tiny">PRINT</span>', 'Small print', 'fine print', 'the small print'),
+  L('<span class="rb-tiny">PRINT</span>', 'Small print', 'fine print', 'the small print'),
   L('<span class="rb-huge">FOOT</span>', 'Bigfoot', 'big foot'), L('<span class="rb-huge">TOP</span>', 'Big top', 'the big top'), L('<span class="rb-huge">APPLE</span>', 'Big Apple', 'the big apple'),
-  L('<span class="rb-huge">BEN</span>', 'Big Ben'), L('<span class="rb-huge">IDEA</span>', 'Big idea', 'a big idea'), L('<div class="rb-top">HAT</div>', 'Top hat'),
-  L('<div class="rb-top">FIVE</div>', 'High five'), L('<div class="rb-top">NOON</div>', 'High noon'), L('<div class="rb-top">DOG</div>', 'Top dog'),
-  L('<div class="rb-top">SCORE</div>', 'High score', 'top score'), L('<span class="rb-big"><b class="rb-blue">BERRY</b></span>', 'Blueberry', 'blue berry'), L('<span class="rb-big"><b class="rb-blue">JEANS</b></span>', 'Blue jeans'),
-  L('<span class="rb-big"><b class="rb-blue">WHALE</b></span>', 'Blue whale'), L('<span class="rb-big"><b class="rb-blue">FEELING</b></span>', 'Feeling blue'), L('<span class="rb-big">ROOD</span>', 'Back door', 'backdoor'),
-  L('<span class="rb-big">DRAY</span>', 'Backyard', 'back yard'), L('<span class="rb-big">ECAPS</span>', 'Backspace', 'back space'), L('<span class="rb-big">ENOB</span>', 'Backbone', 'back bone'),
-  L('<span class="rb-big">AGENT AGENT</span>', 'Double agent'), L('<span class="rb-big">DECKER DECKER</span>', 'Double decker', 'double-decker'), L('<span class="rb-big">TROUBLE TROUBLE</span>', 'Double trouble'),
-  L('<span class="rb-big">VISION VISION</span>', 'Double vision'), L('<span class="rb-big">PLETS PLETS PLETS</span>', 'Triplets'), L('<span class="rb-big">ANGLE ANGLE ANGLE</span>', 'Triangle'),
-  L('<span class="rb-big">POD POD POD</span>', 'Tripod'),
+  L('<div class="rb-top">HAT</div>', 'Top hat'),
+  L('<div class="rb-top">FIVE</div>', 'High five'), 
+  
+  L('<span class="rb-big"><b class="rb-blue">WHALE</b></span>', 'Blue whale'), L('<span class="rb-big"><b class="rb-blue">FEELING</b></span>', 'Feeling blue'), 
+  L('<span class="rb-big">DRAY</span>', 'Backyard', 'back yard'), L('<span class="rb-big">ENOB</span>', 'Backbone', 'back bone'),
+  L('<span class="rb-big">TROUBLE TROUBLE</span>', 'Double trouble'),
+  L('<span class="rb-big">VISION VISION</span>', 'Double vision'), L('<span class="rb-big">ANGLE ANGLE ANGLE</span>', 'Triangle'),
+  L('<span class="rb-big">HE\'S HIMSELF</span>', 'He\'s beside himself', 'he is beside himself', 'beside himself'), L('<span class="rb-big">NEC<b>PAIN</b>K</span>', 'Pain in the neck', 'a pain in the neck'),
+  L('<span class="rb-big" style="font-size:.7em;white-space:nowrap">CLOUD CLOUD CLOUD<br>CLOUD CLOUD CLOUD<br>CLOUD CLOUD CLOUD</span>', 'On cloud nine', 'cloud nine', 'cloud 9', 'on cloud 9'),
+  L('<span class="rb-big" style="color:#e8423a">TOWN</span>', 'Paint the town red', 'painting the town red', 'painted the town red'),
+  L(over('HANDS HANDS HANDS', 'DECK'), 'All hands on deck', 'hands on deck'), L('<span class="rb-big">SK<b>PIE</b>Y</span>', 'Pie in the sky'),
+  L('<span class="rb-big">HO1LE</span>', 'Hole in one', 'hole in 1'), L('<span class="rb-tiny">LATE LATE</span>', 'Too little too late', 'too little, too late'),
+  L('<span class="rb-big" style="border:6px solid currentColor;padding:0 .3em">MEAL</span>', 'Square meal', 'a square meal'),
+  L('<span class="rb-big">HE&nbsp;&nbsp;&nbsp;&nbsp;ART</span>', 'Broken heart', 'a broken heart', 'heartbreak'), L('<span class="rb-big">FEELNIGS</span>', 'Mixed feelings'),
+  L('<span class="rb-big">SPELING</span>', 'Bad spelling', 'misspelling', 'spelling mistake'), L('<span class="rb-big">MCE MCE MCE</span>', 'Three blind mice', '3 blind mice'),
+  L('<span class="rb-big" style="display:inline-block;transform:rotate(90deg)">KICK</span>', 'Sidekick', 'side kick'),
+  
   SA('ACHE OLD SHOW HER', 'A cold shower', 'cold shower'), SA('THUMB OWN AH LEES AH', 'The Mona Lisa', 'mona lisa'),
   SA('FOUGHT TOE GRAPH', 'Photograph'), SA('CANNED HE CAIN', 'Candy cane'),
   SA('TREE SHORE ISLE AND', 'Treasure island'), SA('JIN GULL BELLS', 'Jingle bells'),
@@ -145,6 +156,11 @@ export const isRight = (p, text) => { const n = norm(text); return !!n && [p.a, 
 // The hint: first letter of each word, the rest as blanks.
 const hint = a => a.split(' ').map(w => w[0] + w.slice(1).replace(/[A-Za-z0-9]/g, '_')).join('   ');
 
+// A puzzle's family: the shared part of its answer (house, ball, small, under…), so a game never deals two alike.
+const STEMS = ['house', 'ball', 'rain', 'sun', 'fire', 'fly', 'fish', 'cake', 'honey', 'tooth', 'key', 'moon', 'snow', 'small', 'big',
+  'top', 'high', 'blue', 'back', 'double', 'tri', 'down', 'under', 'over', 'cookie', 'treasure', 'ice', 'lemon', 'alligator', 'water',
+  'star', 'egg', 'sea', 'apple', 'time', 'sleep', 'night', 'chocolate', 'pizza', 'split', 'light', 'bread', 'cheese', 'butter', 'birthday'];
+export const family = p => { const w = String(p.a).toLowerCase().replace(/[^a-z ]/g, '').split(' '); return STEMS.filter(t => w.some(x => x.startsWith(t) || (x.length > t.length + 2 && x.endsWith(t)))); };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const seen = new Set(prev?.seen || []);
   const want = { pics: p => p.pic, words: p => p.k === 'rebus', anagram: p => p.k === 'anagram', sound: p => p.k === 'sound', emoji: p => p.k === 'emoji' }[opts.kind] || (() => true);
@@ -153,10 +169,15 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const fresh = pool.filter(i => !seen.has(i));
   pool = fresh.length >= n ? fresh : pool;
   // Deal one of each kind in turn, so a mixed game really is mixed.
+  // Never two of one family in a game (C126): no Firehouse after Doghouse, no Small print after Small talk.
   const byKind = {}, said = new Set();
   shuffle(pool, rnd).forEach(i => { const a = norm(PUZZLES[i].a); if (said.has(a)) return; said.add(a); (byKind[PUZZLES[i].k] = byKind[PUZZLES[i].k] || []).push(i); });
-  const kinds = shuffle(Object.keys(byKind), rnd), list = [];
-  for (let k = 0; list.length < n && kinds.some(x => byKind[x].length); k++) { const pile = byKind[kinds[k % kinds.length]]; if (pile.length) list.push(pile.pop()); }
+  const kinds = shuffle(Object.keys(byKind), rnd), list = [], fams = new Set();
+  for (let k = 0; list.length < n && kinds.some(x => byKind[x].length); k++) {
+    const pile = byKind[kinds[k % kinds.length]];
+    while (pile.length) { const i = pile.pop(), f = family(PUZZLES[i]); if (f.some(x => fams.has(x))) continue; f.forEach(x => fams.add(x)); list.push(i); break; }
+  }
+  if (list.length < n) pool.filter(i => !list.includes(i)).slice(0, n - list.length).forEach(i => list.push(i));   // a tiny filtered pool
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-330) };
   s.seen.push(...s.list);
   s.players.forEach(p => (s.scores[p.pid] = 0));
