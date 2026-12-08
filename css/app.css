@@ -5565,6 +5565,7 @@ body.onstage:is([data-game=gofish],[data-game=hearts],[data-game=blackjack]) :is
 .htable .hled{position:absolute;left:50%;top:-12px;transform:translateX(-50%);z-index:3;padding:1px 9px;border-radius:99px;background:#ffd166;color:#0b0d26;font:800 14px/1.3 Outfit,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em}
 .htable.taken .hplay .pc{animation:hgather .6s 1.4s cubic-bezier(.5,0,.8,.4) both}
 .htable.taken .hled{animation:hfade .3s 1.3s both}
+.htable .hplay.s .hled{top:auto;bottom:-12px}   /* the north card covers the top edge of the south one */
 @keyframes hgather{to{transform:translate(var(--gx),var(--gy)) scale(.4);opacity:0}}
 @keyframes hfade{to{opacity:0}}
 .hseat{position:relative}
