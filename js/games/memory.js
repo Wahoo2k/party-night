@@ -4,7 +4,7 @@
 // All pictures, so kids who can't read yet can play.
 import { esc, resultBeat } from '../ui.js';
 import { pic } from '../art.js';
-import { winnerLine } from './say.js';
+import { winnerLine, topNames, LINES, nth } from './say.js';
 
 export const meta = {
   id: 'memory',
@@ -15,7 +15,7 @@ export const meta = {
   blurb: 'Look, remember, then everyone races to find the animal pairs on their own phone. All pictures!',
   kids: true,
 };
-export const REV = '2026-12-05-race';
+export const REV = '2026-12-08-backs';
 
 export const PICS = ['🐶', '🐱', '🐸', '🐷', '🐮', '🐵', '🦁', '🐧', '🐢', '🐙', '🦄', '🐝', '🦖', '🐰', '🦊'];
 export const NAMES = { '🐶': 'dog', '🐱': 'cat', '🐸': 'frog', '🐷': 'pig', '🐮': 'cow', '🐵': 'monkey', '🦁': 'lion', '🐧': 'penguin', '🐢': 'turtle', '🐙': 'octopus', '🦄': 'unicorn', '🐝': 'bee', '🦖': 'dinosaur', '🐰': 'bunny', '🦊': 'fox' };
@@ -36,12 +36,12 @@ function deal(s, now, rnd) {
   s.cols = 4;
   s.b = {}; s.players.forEach(p => (s.b[p.pid] = { got: [], open: [], peekUntil: 0, seen: {}, doneAt: 0 }));
   s.firstDone = null;
-  s.phase = 'look'; s.round++; s.deadline = now + TIMES.look;
+  s.phase = 'look'; s.round++; s.deadline = now + TIMES.look + (pairs - 6) * 1000;   // the bigger board gets longer to look
 }
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const pairsOf = (s, pid) => s.b[pid].got.length / 2;
 const cleared = (s, pid) => s.b[pid].got.length === s.cards.length;
-function endRound(s, now) { s.phase = 'result'; s.round++; s.deadline = now + TIMES.after; }
+function endRound(s, now) { s.allClear = s.players.every(p => cleared(s, p.pid)); s.phase = 'result'; s.round++; s.deadline = now + TIMES.after; }
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'play' || !s.b[pid] || a.type !== 'flip') return s;
@@ -53,9 +53,9 @@ export function act(s, pid, a, now = Date.now()) {
     const [x, y] = me.open;
     if (s.cards[x] === s.cards[y]) {
       me.got.push(x, y); me.open = []; s.scores[pid]++; s.eventId++; s.last = { pid, pic: s.cards[x] };
-      if (cleared(s, pid)) { me.doneAt = now; if (!s.firstDone) { s.firstDone = pid; s.scores[pid] += FIRST; } }
+      if (cleared(s, pid)) { me.doneAt = now; s.last.clear = true; if (!s.firstDone) { s.firstDone = pid; s.scores[pid] += FIRST; s.last.first = true; } }
       if (s.players.every(p => cleared(s, p.pid))) endRound(s, now);
-    } else me.peekUntil = now + TIMES.peek;
+    } else { me.peekUntil = now + TIMES.peek; me.misses = (me.misses || 0) + 1; }
   }
   return s;
 }
@@ -79,51 +79,68 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 export function narration(s) {
   if (s.phase === 'look') return s.r === 0 ? "Let's play Memory Match! Find two animals that are the same." : 'Find two animals that are the same.';
   if (s.phase === 'play') return 'Go!';
-  if (s.phase === 'result') return s.players.every(p => cleared(s, p.pid)) ? 'Every pair is found! What a memory!' : "Time's up!";
-  if (s.phase === 'over') { const r = ranking(s); return r[1] && r[0].score === r[1].score ? "It's a tie! Great memory, everyone!" : 'What a memory!'; }
+  if (s.phase === 'result') return s.allClear ? 'What a memory!' : "Time's up!";   // "Every pair is found!" had no clip
+  if (s.phase === 'over') { const r = ranking(s); return r[1] && r[0].score === r[1].score ? "It's a tie! Great memory, everyone!" : 'Great memory, everyone!'; }
   return '';
 }
 export function cue(s) {
   if (s.phase === 'look') return { sound: 'join', wait: 600, title: s.r === 0 ? 'Memory Match' : 'Round 2', sub: 'Look closely!' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'All matched!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
+  // "All matched!" only when every board was cleared (review 7 Dec: it said so when time ran out too).
+  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: s.allClear ? 'All matched!' : 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) {
+  // A pair pops; a cleared board dings; the first to clear gets a fanfare and a line (review 7 Dec: the TV was dead).
   if (!s.eventId || !s.last) return null;
-  return { id: s.eventId, sound: 'pop', say: '' };
+  return { id: s.eventId, sound: s.last.first ? 'fanfare' : s.last.clear ? 'ding' : 'pop', say: s.last.first && s.players.length > 1 ? nth(LINES.found, s.eventId) : '' };
 }
 
+// Bots pace their own flips (_now skips the shared 2-8 s thinking pause, which with a coin flip on top made about one
+// flip in 10 s: no bot ever found a pair, review 7 Dec). About a flip every 1.7 s, and they remember some of what they saw.
 export function botAct(v, rnd = Math.random) {
-  if (v.phase !== 'play' || v.done || v.peeking || rnd() < 0.55) return null;   // bots take their time
-  const free = v.cards.filter(c => !c.got && !c.up);
+  if (v.phase !== 'play' || v.done || v.peeking || rnd() < 0.4) return null;
+  const free = v.cards.filter(c => !c.got && !c.up), seen = v._seen || {};
   const up = v.cards.find(c => c.up && !c.got);
-  if (up && rnd() < 0.5) { const twin = free.find(c => v._seen[c.i] === up.pic); if (twin) return { type: 'flip', i: twin.i }; }
+  if (up && rnd() < 0.6) { const twin = free.find(c => seen[c.i] === up.pic); if (twin) return { type: 'flip', i: twin.i, _now: true }; }
+  if (!up && rnd() < 0.4) { const known = free.find(c => seen[c.i] && free.some(d => d.i !== c.i && seen[d.i] === seen[c.i])); if (known) return { type: 'flip', i: known.i, _now: true }; }
   const c = free[Math.floor(rnd() * free.length)];
-  return c ? { type: 'flip', i: c.i } : null;
+  return c ? { type: 'flip', i: c.i, _now: true } : null;
 }
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, rounds: s.rounds, cols: s.cols, n: s.cards.length, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'look' || s.phase === 'result') v.cards = s.cards.map((p, i) => ({ i, up: true, pic: p }));
-  if (s.phase === 'play' || s.phase === 'result') v.race = s.players.map(p => ({ name: p.name, pairs: pairsOf(s, p.pid), done: cleared(s, p.pid), first: s.firstDone === p.pid }));
+  if (s.phase === 'play' || s.phase === 'result') v.race = s.players.map(p => { const g = s.b[p.pid].got; return { name: p.name, pairs: pairsOf(s, p.pid), done: cleared(s, p.pid), first: s.firstDone === p.pid, last: g.length ? s.cards[g[g.length - 1]] : null }; });
   return v;
 }
 export function phoneView(s, pid) {
   if (!s.b?.[pid]) return { phase: 'spectate' };
   const me = s.b[pid];
-  const v = { phase: s.phase, r: s.r + 1, cols: s.cols, mine: s.scores[pid], pairs: pairsOf(s, pid), of: s.cards.length / 2, done: cleared(s, pid), peeking: !!me.peekUntil };
+  const v = { phase: s.phase, r: s.r + 1, cols: s.cols, mine: s.scores[pid], pairs: pairsOf(s, pid), of: s.cards.length / 2, done: cleared(s, pid), peeking: !!me.peekUntil, misses: me.misses || 0 };
+  if (s.phase === 'play' || s.phase === 'result') v.found = me.got.filter((_, k) => k % 2 === 0).map(i => s.cards[i]);   // the animals you've matched, in order
   if (s.phase === 'play') v.cards = s.cards.map((p, i) => { const got = me.got.includes(i), up = got || me.open.includes(i); return { i, got, up, pic: up ? p : null }; });
   if (s.phase === 'look') v._nocheer = 1;   // memorising: a calm screen, no cheer pad pulling eyes off the TV
   if (String(pid).startsWith('bot-')) v._seen = me.seen;
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
   return v;
 }
+// The line at the top of the phone (DESIGN rule 13). Memorising is a calm screen (no cheer pad, see _nocheer).
+export function phoneHelp(v) {
+  if (v.phase === 'look') return { wait: true, calm: true, now: 'Remember where the animals are.' };
+  if (v.phase === 'play') return v.done ? { wait: true } : { now: 'Tap two cards to find a pair.' };
+  if (v.phase === 'result') return { wait: true };
+  return null;
+}
 
-const grid = (v, tap) => `<div class="mmgrid" style="--cols:${v.cols};--rows:${Math.ceil(v.cards.length / v.cols)}">${v.cards.map(c => `<button class="mmcard ${c.up ? 'up' : ''} ${c.got ? 'got' : ''}" ${tap && !c.up ? `data-i="${c.i}"` : 'disabled'}><span>${c.up ? pic(c.pic) : '⭐'}</span></button>`).join('')}</div>`;
+// Face-down cards show a patterned back with no picture (review 7 Dec: a ⭐ back was also the pair count).
+const grid = (v, tap) => `<div class="mmgrid" style="--cols:${v.cols};--rows:${Math.ceil(v.cards.length / v.cols)}">${v.cards.map(c => `<button class="mmcard ${c.up ? 'up' : ''} ${c.got ? 'got' : ''}" ${tap && !c.up ? `data-i="${c.i}"` : 'disabled'}><span>${c.up ? pic(c.pic) : ''}</span></button>`).join('')}</div>`;
+// The animals a phone has matched, small, in a row that keeps its height (empty before the first pair).
+const gotRow = v => `<p class="mmgot">${(v.found || []).map(p => `<span>${pic(p)}</span>`).join('')}</p>`;
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Pairs</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
-  const race = () => `<div class="mmrace">${v.race.map(p => `<div class="mmrow ${p.done ? 'done' : ''}"><i class="mmface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><span class="mmbar"><span style="width:${(200 * p.pairs) / v.n}%"></span></span><em>${p.first ? '🏆' : p.done ? '✓' : `${p.pairs}/${v.n / 2}`}</em></div>`).join('')}</div>`;
+  // Each pair found pops the animal onto that player's row and their face bounces (review 7 Dec: the TV was dead).
+  const race = () => `<div class="mmrace">${v.race.map(p => { const k = `m${v.r}-${esc(p.name)}-${p.pairs}`; return `<div class="mmrow ${p.done ? 'done' : ''}"><i class="mmface" data-face="${esc(p.name)}" ${p.pairs && v.phase === 'play' ? `data-pop="${k}f" data-snd="none"` : ''}></i><b>${esc(p.name)}</b><span class="mmbar"><span style="width:${(200 * p.pairs) / v.n}%"></span></span><span class="mmlast" ${p.last ? `data-pop="${k}" data-snd="none"` : ''}>${p.last ? pic(p.last) : ''}</span><em>${p.first ? '🏆' : p.done ? '✓' : `${p.pairs}/${v.n / 2}`}</em></div>`; }).join('')}</div>`;
   let h;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else if (v.phase === 'look') h = `<p class="cat">Round ${v.r} of ${v.rounds}</p><h2>Look closely! <span class="clock small">${v.left}</span></h2>${grid(v)}`;
@@ -131,17 +148,20 @@ export function renderTV(v, el) {
   else {
     // The round's result in beats (js/ui.js resultBeat): who cleared first (or found the most) large, then the line.
     const first = v.race.find(p => p.first), most = Math.max(0, ...v.race.map(p => p.pairs)), tops = most ? v.race.filter(p => p.pairs === most).map(p => p.name) : [];
-    const rb = first ? resultBeat({ kick: `Round ${v.r} of ${v.rounds}`, who: first.name, line: 'Found them all first!' }) : tops.length ? resultBeat({ kick: `Round ${v.r} of ${v.rounds} · time's up`, who: tops, line: tops.length > 1 ? 'Most pairs, together!' : 'Most pairs!' }) : `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
+    const rb = first ? resultBeat({ kick: `Round ${v.r} of ${v.rounds}`, who: first.name, line: 'Found them all first!', pts: FIRST }) : tops.length ? resultBeat({ kick: `Round ${v.r} of ${v.rounds} · time's up`, who: tops, line: tops.length > 1 ? 'Most pairs, together!' : 'Most pairs!' }) : `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
     h = `${rb}${race()}<button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
+let lastMiss = 0;
 export function renderPhone(v, el, send) {
-  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
-  if (v.phase === 'look') { el.innerHTML = '<h2 class="kidturn">👀 Look at the TV!</h2><p class="say">Remember where the animals are.</p>'; return; }
-  if (v.phase === 'result') { el.innerHTML = `<h2>${v.done ? '🎉 You found them all!' : '⏰ Time!'}</h2><p class="kidscore">${'⭐'.repeat(v.pairs) || '—'}</p>`; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? '🏆 You won!' : '🎉 Great job!'}</h2><p class="kidscore">${v.mine} ⭐</p>`; return; }
-  if (v.done) { el.innerHTML = '<h2 class="win">🎉 All pairs found!</h2><p class="say">Watch the others on the TV.</p>'; return; }
-  el.innerHTML = `<h2 class="kidturn">👉 Find the pairs!</h2><p class="kidscore">${'⭐'.repeat(v.pairs) || '—'}</p>${grid(v, true)}`;
+  if (v.phase === 'spectate') { el.innerHTML = '<h2>🧩 Remember along!</h2><p class="say">You are watching this game. Try to remember the animals too!</p>'; return; }
+  // A miss: a short double buzz as the cards turn back (review 7 Dec: no feel on a miss).
+  if (v.phase === 'play' && v.peeking && v.misses !== lastMiss) { lastMiss = v.misses; import('../sfx.js').then(m => m.buzz([90, 60, 90])).catch(() => {}); }
+  if (v.phase === 'look') { el.innerHTML = '<div class="huntbig ready mmlook">👀</div>'; return; }
+  if (v.phase === 'result') { el.innerHTML = `<h2>${v.done ? '🎉 You found them all!' : '⏰ Time!'}</h2>${gotRow(v)}`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great job!'}</h2><p class="kidscore">⭐ ${v.mine}</p>`; return; }
+  if (v.done) { el.innerHTML = `<h2 class="win">🎉 All pairs found!</h2>${gotRow(v)}`; return; }
+  el.innerHTML = `${gotRow(v)}${grid(v, true)}`;
   el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => { b.classList.add('up'); send({ type: 'flip', i: Number(b.dataset.i) }); }));
 }
