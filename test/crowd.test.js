@@ -58,5 +58,13 @@ assert.ok(!JSON.stringify(G.tvView(s).board).includes('Towel') || s.qs[0] !== 0)
   G.tick(z, z.deadline + 1); assert.equal(z.phase, 'roundEnd'); assert.equal(z.roundWinner, null);
 }
 assert.ok(wins[0] > 500 && wins[1] > 500, 'teams win about equally ' + wins);
+// 8 Dec: the opener's second try is a new step for the TV (its line and sound play again), and a round's result line
+// waits for its beat.
+{
+  const z = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], Math.random);
+  const r0 = z.round; G.act(z, 'a', { type: 'answer', text: 'zzzqx' }, 1); G.act(z, 'b', { type: 'answer', text: 'qqqzx' }, 2);
+  assert.equal(z.phase, 'open'); assert.equal(z.round, r0 + 1, 'the retry is a new step');
+  G.tick(z, z.deadline + 1); assert.equal(z.phase, 'roundEnd'); assert.ok(G.cue(z).sayAt > 0, 'the result line waits for its beat');
+}
 console.log('fails', fails, 'sun/moon/tie', wins);
 process.exit(fails ? 1 : 0);

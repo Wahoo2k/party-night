@@ -17,7 +17,7 @@ export const meta = {
 };
 
 const ROUNDS = 4;            // last round is worth double
-export const TIMES = { open: 20000, guess: 25000, scramble: 15000, roundEnd: 7000, flash: 1800 };
+export const TIMES = { open: 20000, guess: 25000, scramble: 15000, roundEnd: 9500, flash: 1800 };   // roundEnd: the missed answers turn over, then the points land (8 Dec)
 export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 export const REV = '2026-12-07-scramble';
@@ -91,6 +91,7 @@ const mult = s => (s.r === s.qs.length - 1 ? 2 : 1);
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function startRound(s, now) {
+  s.round = (s.round || 0) + 1;   // the TV shell keys cues, beats and held points on phase + round (8 Dec: the retry's line never played)
   s.phase = 'open';
   s.revealed = [];
   s.foundBy = {};            // answer index -> team that found it; each team banks its own finds
@@ -137,6 +138,7 @@ function resolveOpen(s, now) {
   event(s, 'strike');
   s.openTry++;
   if (s.openTry >= 2) return endRound(s, now);
+  s.round++;
   s.op = {};
   s.deadline = now + TIMES.open;
 }
@@ -233,7 +235,7 @@ export function cue(s) {
     case 'open': return s.openTry === 0 ? { sound: 'join', wait: 900, title: s.r === s.qs.length - 1 ? 'Final Round' : `Round ${s.r + 1}`, sub: s.r === s.qs.length - 1 ? 'Double points!' : 'Everyone answers!' } : { sound: 'vote', wait: 500 };
     case 'play': return { sound: 'safe', wait: 600 };
     case 'scramble': return { sound: 'twist', wait: 1200, title: 'Scramble!', sub: `${TEAMS[1 - s.control]}: grab what's left`, tone: 'blood' };
-    case 'roundEnd': return { sound: s.roundWinner === null ? 'death' : 'win', wait: 900 };
+    case 'roundEnd': return { sound: s.roundWinner === null ? 'death' : 'win', wait: 900, sayAt: RESULT_AT };   // the line lands with the result beat (rule 2)
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins!`, tone: 'dawn', fx: 'confetti' };
   }
   return null;
@@ -309,6 +311,9 @@ export function phoneView(s, pid) {
 // ---------- renderers ----------
 // The guess hangs on screen this long, then the board answers it: a slot flips, or a giant red X slams down.
 export const SHOUT_MS = 1600;
+// A round's result comes in beats (8 Dec, rules 1–3): the answers nobody found turn over first, then (beat 4) each
+// team's points for the round in big type, then (beat 5) they land on the team boxes.
+const RESULT_BEAT = 4, RESULT_AT = 900 + (RESULT_BEAT - 1) * 1100;
 // A right guess: the card fades away first, then the slot turns over on a clear board (Tom, 1 Dec: the card sometimes
 // sat over the answer as it appeared).
 export const FLIP_MS = SHOUT_MS + 450;
@@ -337,20 +342,22 @@ export function renderTV(v, el) {
     return `<div class="cslot cbar ${cls}${b.by !== undefined ? ' by' + b.by : ''}" style="${st}${st ? ';' : ''}--len:${Math.max(28, b.len || 0)}%"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
   const boardHtml = `<div class="cboard cbars" data-dingkey="shout-${shoutAt}"><div>${v.board.map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes nopes">${Array.from({ length: MISSES }, (_, i) => `<span class="${i < v.strikes ? 'on' : ''}">NOPE</span>`).join('')}</div>`;
-  const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3><div class="tscore">${t.score}</div><p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
+  // At a round's end each team box shows its old total until the points land (beat 5), then counts the new one in.
+  const tscore = (t, i) => v.phase === 'roundEnd' && v.got?.[i] ? `<div class="tscore tsswap" data-beat="${RESULT_BEAT + 1}" data-beat-class="landed" data-gain="+${v.got[i]}" data-gain-key="cr${v.r}-${i}"><u>${t.score - v.got[i]}</u><u>${t.score}</u></div>` : `<div class="tscore">${t.score}</div>`;
+  const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3>${tscore(t, i)}<p class="muted small cmems">${t.members.map(n => `<span class="cmem"><i class="tface" data-face="${esc(n)}"></i>${esc(n)}</span>`).join(' ')}</p></div>`).join('')}</div>`;   // each player's character in their team box (8 Dec)
   let status = '';
   if (v.phase === 'open') status = `<p class="say">${v.tryAgain ? 'Nobody matched. One more try! ' : ''}Everyone, type the most popular answer on your phone.</p><p class="muted">The team with the better-ranked answer takes the board. <b>${v.inN} of ${v.of}</b> in</p>`;
   if (v.phase === 'play') status = `<p class="say"><b class="tc${v.control}">${esc(v.teams[v.control].name)}</b> · <b>${esc(v.guesser)}</b>'s guess</p>${strikes}`;
   if (v.phase === 'scramble') status = `${v.lastMiss ? `<p class="muted">${esc(v.lastMiss.name)}: “${esc(v.lastMiss.text || '…')}”. Nope, that's two.</p>` : ''}<p class="say"><b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>, scramble! Type every answer you can. Each one you find is yours.</p><p class="muted">${v.scrHits} grabbed · ${v.scrN} tried</p>`;
-  if (v.phase === 'roundEnd') status = `<p class="say">${v.roundWinner === null ? 'No points this round.' : v.got.map((n, t) => `<b class="tc${t}">${esc(v.teams[t].name)}</b> +<b>${n}</b>`).join(' · ')}</p>${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'roundEnd') status = `<p class="say crres" data-beat="${RESULT_BEAT}">${v.roundWinner === null ? 'No points this round.' : v.got.map((n, t) => `<b class="tc${t}">${esc(v.teams[t].name)}</b> <em>+${n}</em>`).join(' · ')}</p>${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') status = `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
   const timer = ['open', 'play', 'scramble'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
   const h = `<p class="cat">Round ${v.r} of ${v.rounds}${v.double ? ' · <b>Double points</b>' : ''} · This round: <b class="tc0">${v.got[0]}</b> · <b class="tc1">${v.got[1]}</b> ${timer}</p><div class="cq">${esc(v.q)}</div>${boardHtml}${status}${log}${['open', 'play', 'scramble'].includes(v.phase) ? '<button class="btn ghost" data-host="next">Time\'s up</button>' : ''}`;
-  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small>${esc(g.name)}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
+  const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small><i class="tface" data-face="${esc(g.name)}"></i>${esc(g.name)}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
   if (fresh) shoutSeen = fresh.id;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
-  if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
+  if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box })); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
 }
 
 export function renderPhone(v, el, send) {

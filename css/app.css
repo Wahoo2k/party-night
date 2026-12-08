@@ -2001,6 +2001,11 @@ body.onstage[data-game=crowd] .cboard>div{gap:12px}
 body.onstage[data-game=crowd] .cslot{min-height:72px;font-size:30px;border-radius:12px}
 body.onstage[data-game=crowd] .cslot.hid .cnum{width:50px;height:50px;font-size:26px}
 body.onstage[data-game=crowd] .strikes{font-size:60px}
+/* 8 Dec: a round's points land in beats; the team box keeps its old total until then */
+body.onstage[data-game=crowd] .crres{font-size:40px;font-weight:800;margin:14px 0 8px}
+body.onstage[data-game=crowd] .crres em{font-style:normal;font-size:56px;color:#ffd166}
+.cmem{white-space:nowrap;margin:0 .35em;display:inline-block}.cmems{line-height:1.6}
+.tsswap u{text-decoration:none}.tsswap u+u,.tsswap.landed u:first-child{display:none}.tsswap.landed u+u{display:inline}
 
 /* ===== Brain Teasers ===== */
 body.onstage[data-game=rebus] .rbbox{min-height:330px;font-size:1.25em;box-shadow:0 14px 30px #0007}
