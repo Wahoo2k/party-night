@@ -3827,3 +3827,31 @@ Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
   redraws, no errors. Pull It Off is a side game (it never starts on its own), so the sweep cannot play it; its e2e
   test covers it. e2e tests of the ten games that have one, one at a time. All unit tests.
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080 by eye.
+
+## 8 Dec 2026 · Crowd Pleaser, Imposter and Clue Crew: fresh-eyes fixes (lane B)
+- **Team podium, every team game (Word Turf, Salad Bowl, Don't Say It, Crowd Pleaser):** tied teams share the top
+  step and the title reads "It's a tie!" (a 0–0 game crowned the first team listed while the host said it was a tie).
+- **Crowd Pleaser:**
+  - Round end: phones keep the old totals until the next round (they showed the new score while the TV box still read
+    0), and the header's running "This round" tally leaves at the round's end, so the points first appear on their beat.
+  - Scramble: the 15 s clock starts after the "Scramble!" title card (it covered about 3 s of it).
+  - Team member names on the TV are bigger (about 7 px at 960×540 with 16 players).
+- **Imposter:**
+  - With 7 or more players, a phone that had sent its clue showed "Clue sent!" over "Get your clue ready": the sent
+    clue now counts as given.
+  - The vote result comes in steps: the tally, then "Caught: …", then the line and clock.
+  - The end shows the vote tally (it was never on the TV when the imposter escaped) and the points rise from each
+    player's row once the big reveal has gone. No podium is on purpose (6 Dec).
+  - The small reveal card stayed face down after the big reveal (a redraw built it again): a redraw now carries on from
+    where it was. Shared: every game with the small reveal card.
+- **Clue Crew:**
+  - Everyone guesses at least once: 11 and 12 players get 11 and 12 words (was 10, so two never guessed); about 2–3
+    minutes more at 12 players.
+  - When every clue cancels, one card says so ("Every clue cancelled out!" with "All 4 matched each other"), not that
+    card plus a second "4 clues cancelled out" line.
+  - More room between the clue cards and the "The word was" card.
+- **Checked:** play-throughs at the fewest and most players of all three (2 and 16, 4 and 12, 3 and 12; two real
+  phones at the most): every game to its end, no errors, Clue Crew at 12 ran 12 words, Imposter's card stays face up
+  to the end and its points rise after the reveal. Phone pictures at 375×667 of Crowd Pleaser and Imposter: no game
+  screen scrolls. e2e of all three; all unit tests.
+- **Not checked:** a real 0–0 Crowd Pleaser end (code only; no tie came up), a real TV or phone, sound by ear.
