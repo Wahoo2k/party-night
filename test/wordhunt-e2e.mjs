@@ -21,7 +21,7 @@ for (let i = 0; i < 400; i++) {
   if (s.phase === 'over') break;
   try {
     if (await me.$('[data-w]')) await me.click('[data-w]', { timeout: 1500 });
-    else if (await me.$('[data-t]')) { await me.click('[data-t=yes]', { timeout: 1500 }); await me.click('[data-t=close]', { timeout: 1500 }); if (!shots.h) { await me.screenshot({ path: 'test/wh-host.png' }); shots.h = 1; } await me.click('#got', { timeout: 1500 }); }
+    else if (await me.$('[data-t]')) { await me.click('[data-t=yes]', { timeout: 1500 }); await me.click('[data-t=warmer]', { timeout: 1500 }); if (!shots.h) { await me.screenshot({ path: 'test/wh-host.png' }); shots.h = 1; } await me.click('#got', { timeout: 1500 }); }
     else if (await me.$('[data-by]')) await me.click('[data-by]', { timeout: 1500 });
     else if (await me.$('[data-v]')) await me.click('[data-v]', { timeout: 1500 });
   } catch (e) { }

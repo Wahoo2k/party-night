@@ -17,5 +17,12 @@ const ps = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }));
 const s = G.setup(ps);
 assert.notEqual(s.host, s.mole);
 assert.equal(JSON.stringify(G.tvView(s)).includes(s.options[0].word), false);
+// the Host answers Yes, No, Warmer or Colder; the old answers are not taken; the TV log is newest first
+{ const ps = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i })), t = G.setup(ps), now = Date.now();
+  assert.deepEqual(Object.keys(G.TOKENS), ['yes', 'no', 'warmer', 'colder']);
+  G.act(t, t.host, { type: 'word', i: 0 }, now);
+  for (const k of ['yes', 'maybe', 'warmer', 'off', 'colder', 'close', 'warmer']) G.act(t, t.host, { type: 'token', t: k }, now);
+  assert.deepEqual(t.log, ['yes', 'warmer', 'colder', 'warmer']); assert.equal(t.tokens.warmer, 2);
+  G.act(t, ps.find(p => p.pid !== t.host).pid, { type: 'token', t: 'yes' }, now); assert.equal(t.log.length, 4, 'only the Host answers'); }
 console.log('fails', fails, { caught, escaped, lost });
 process.exit(fails ? 1 : 0);

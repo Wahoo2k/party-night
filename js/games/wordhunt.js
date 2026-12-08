@@ -14,7 +14,9 @@ export const meta = {
   blurb: 'Yes-or-no questions to find the word. Someone already knows it…',
 };
 
-export const TOKENS = { yes: 'Yes', no: 'No', maybe: 'Maybe', close: 'So close!', off: 'Way off' };
+// The Host's four answers (8 Dec, C052): yes and no for the question, warmer and colder for where the room is heading.
+export const TOKENS = { yes: 'Yes', no: 'No', warmer: 'Warmer', colder: 'Colder' };
+export const REV = '2026-12-08-warmer';   // the Host's phone sends the new answers
 export const TIMES = { pick: 30000, ask: 240000, vote: 45000, end: 10000 };
 const POOL = Object.entries(WORDS).flatMap(([cat, w]) => Object.keys(w).map(word => ({ cat, word })));
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -31,7 +33,7 @@ function start(s, now, rnd) {
   const others = s.players.filter(p => p.pid !== s.host);
   s.mole = others[Math.floor(rnd() * others.length)].pid;
   s.options = shuffle([...POOL], rnd).slice(0, 3);
-  s.word = null; s.tokens = { yes: 0, no: 0, maybe: 0, close: 0, off: 0 }; s.log = [];
+  s.word = null; s.tokens = { yes: 0, no: 0, warmer: 0, colder: 0 }; s.log = [];
   s.found = null; s.votes = {}; s.result = null;
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
@@ -66,7 +68,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'pick' && pid === s.host && a.type === 'word' && s.options[a.i]) {
     s.word = s.options[a.i]; s.phase = 'ask'; s.round++; s.deadline = now + TIMES.ask;
   } else if (s.phase === 'ask' && pid === s.host) {
-    if (a.type === 'token' && TOKENS[a.t]) { s.tokens[a.t]++; s.log.push(a.t); s.log = s.log.slice(-12); s.eventId = (s.eventId || 0) + 1; }
+    if (a.type === 'token' && TOKENS[a.t]) { s.tokens[a.t]++; s.log.push(a.t); s.log = s.log.slice(-14); s.eventId = (s.eventId || 0) + 1; }
     if (a.type === 'found' && a.by !== s.host && s.scores.hasOwnProperty(a.by)) { s.found = a.by; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
   } else if (s.phase === 'vote' && a.type === 'vote' && a.target !== pid && s.scores.hasOwnProperty(a.target)) {
     s.votes[pid] = a.target;
@@ -105,12 +107,12 @@ export function cue(s) {
 export function cueEvent(s) {
   if (s.phase !== 'ask' || !s.eventId) return null;
   const t = s.log[s.log.length - 1];
-  return { id: s.eventId, sound: t === 'yes' || t === 'close' ? 'safe' : t === 'no' || t === 'off' ? 'tick' : 'vote', say: '' };
+  return { id: s.eventId, sound: t === 'yes' || t === 'warmer' ? 'safe' : 'tick', say: '' };
 }
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'pick' && v.role === 'host') return { type: 'word', i: Math.floor(rnd() * 3) };
-  if (v.phase === 'ask' && v.role === 'host') { if (v.asked > 6 && rnd() < 0.25) return { type: 'found', by: v.others[Math.floor(rnd() * v.others.length)].pid }; return { type: 'token', t: ['yes', 'no', 'no', 'maybe', 'close', 'off'][Math.floor(rnd() * 6)] }; }
+  if (v.phase === 'ask' && v.role === 'host') { if (v.asked > 6 && rnd() < 0.25) return { type: 'found', by: v.others[Math.floor(rnd() * v.others.length)].pid }; return { type: 'token', t: ['yes', 'no', 'no', 'warmer', 'colder'][Math.floor(rnd() * 5)] }; }
   if (v.phase === 'vote' && !v.voted) { const c = v.others.filter(o => o.pid !== v.found || rnd() < 0.5); const pick = (c.length ? c : v.others)[Math.floor(rnd() * (c.length || v.others.length))]; return { type: 'vote', target: pick.pid }; }
   return null;
 }
@@ -135,12 +137,18 @@ export function phoneView(s, pid) {
   return v;
 }
 
-const tokenRow = (t, log) => `<div class="whtokens">${Object.entries(TOKENS).map(([k, label]) => `<div class="wht ${k}"><b>${t[k]}</b><small>${label}</small></div>`).join('')}</div>${log.length ? `<div class="whlog">${log.map(k => `<span class="wht ${k}">${TOKENS[k]}</span>`).join('')}</div>` : ''}`;
+// The Host's answers as tiles (8 Dec, C146): the newest big, the ones before it smaller and fainter, each numbered.
+const tokenRow = (t, log) => {
+  const total = Object.values(t).reduce((a, b) => a + b, 0), recent = [...log].reverse();
+  if (!recent.length) return `<div class="whlog2 empty"><div class="wht big none"><b>?</b><small>The Host's answers land here</small></div></div>`;
+  return `<div class="whlog2">${recent.map((k, i) => `<div class="wht ${k} ${i === 0 ? 'big' : ''}" style="--o:${Math.max(0.35, 1 - i * 0.06).toFixed(2)}"><b>${TOKENS[k]}</b><small>#${total - i}</small></div>`).join('')}</div>
+    <p class="whcount">${Object.entries(TOKENS).map(([k, label]) => `<span class="${k}">${label} <b>${t[k]}</b></span>`).join('')}</p>`;
+};
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'vote' || v.phase === 'over' || (v.phase === 'end' && v.result?.caught));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${v.r} of ${v.rounds}</p>`;
-  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Warmer Colder, So close, or Way off.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
+  if (v.phase === 'pick') h += `<h2>${esc(v.host)} is the Host</h2><p class="say">Everyone, check your phone. One of you is secretly the <b>Mole</b> and will see the word too. Act natural!</p><button class="btn ghost" data-host="next">Pick a word for them</button><div class="how"><h3>How to play</h3><ol><li>The Host picks a secret word and answers your questions by tapping Yes or No, and Warmer or Colder as you get nearer or further.</li><li>Ask yes-or-no questions out loud. Find the word before time runs out!</li><li>The Mole knows the word too. They want you to find it, without getting caught.</li><li>When someone says the word, vote on who the Mole was.</li></ol></div>`;
   if (v.phase === 'ask') h += `<p class="cat">Category</p><div class="cq">${esc(v.cat)}</div><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say center">Ask <b>${esc(v.host)}</b> yes-or-no questions out loud!</p>${tokenRow(v.tokens, v.log)}<button class="btn ghost" data-host="next">Give up</button>`;
   if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'end' && v.result.found) h += revealStageQ(v.mole, v.result.caught ? 'Caught' : 'Got away', v.result.caught, '<span class="ipemoji">🕵️</span>', 'was the Mole');

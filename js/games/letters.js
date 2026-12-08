@@ -3,7 +3,9 @@
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { line, winnerLine } from './say.js';
+import { BOT_BANK } from './letters-bank.js';
 
+export const REV = '2026-12-08-wild';   // phones show the wild round's two letters
 export const meta = {
   id: 'letters',
   name: 'Letter Lists',
@@ -32,7 +34,10 @@ export const CATEGORIES = [
   'A name for a pet', 'A name for a boat', 'A word that describes a monster', 'A thing at a sleepover',
   'A thing in a pirate\'s chest', 'A dance or a dance move', 'A game you play outside', 'Something a superhero needs',
 ];
-const LETTERS = 'ABCDEFGHIJKLMNOPRSTW';
+// Our own letter set (8 Dec, C051): Y is in, and one round is a wild round with two letters ("B or T").
+export const LETTERS = 'ABCDEFGHIJKLMNOPRSTWY';
+export const WILD_ROUND = 2;   // the third round, when a game has three or more
+export const showLetter = L => [...L].join(' or ');
 const PER_ROUND = 6;
 // 5 Dec (Tom): the whole board of everyone's answers shows at once, matches and rejects marked
 // with an icon; one starred category per round counts double; play to a target score instead of a fixed three rounds.
@@ -40,7 +45,7 @@ export const TARGET = 15, MAX_ROUNDS = 5;
 export const TIMES = { write: 90000, review: 30000, scores: 8000 };
 
 // What bots type (5 Dec: their answers should fit the category, for the website demo): a word per letter for the
-// commonest categories, in the order of LETTERS. A bot leaves the other categories blank.
+// commonest categories, in the order of L20 (the old 20-letter set).
 const L20 = 'ABCDEFGHIJKLMNOPRSTW';
 const BANK = {
   'A fruit': 'Apple Banana Cherry Date Elderberry Fig Grape Honeydew - Jackfruit Kiwi Lemon Mango Nectarine Orange Peach Raspberry Strawberry Tangerine Watermelon',
@@ -56,12 +61,16 @@ const BANK = {
   'A vegetable': 'Asparagus Broccoli Carrot - Eggplant Fennel Garlic - - - Kale Lettuce Mushroom - Onion Potato Radish Spinach Tomato -',
   'A musical instrument': 'Accordion Banjo Cello Drum - Flute Guitar Harp - - Keyboard Lute Mandolin - Oboe Piano Recorder Saxophone Trumpet Whistle',
 };
-const botWord = (cat, L) => { const w = (BANK[cat] || '').replace('Apple pie', 'Apple_pie').split(' ')[L20.indexOf(L)]; return w && w !== '-' ? w.replace(/_/g, ' ') : ''; };
+// 8 Dec (C148): every category has a bank (letters-bank.js); a bot picks at random among the answers for its letter
+// (either letter in the wild round), so two bots seldom type the same thing.
+const bankFor = cat => [...new Set([...(BOT_BANK[cat] || '').split(' '), ...(BANK[cat] || '').replace('Apple pie', 'Apple_pie').split(' ')].filter(w => w && w !== '-').map(w => w.replace(/_/g, ' ')))];
+export const botWords = (cat, L) => bankFor(cat).filter(w => startsWith(w, L));
+const botWord = (cat, L, rnd = Math.random) => { const ws = botWords(cat, L); return ws.length ? ws[Math.floor(rnd() * ws.length)] : ''; };
 
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '').replace(/ies$/, 'y').replace(/s$/, '').replace(/e$/, '');
-const startsWith = (t, L) => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^\s*(a|an|the)\s+/, '').trim().startsWith(L.toLowerCase());
+const startsWith = (t, L) => { const w = String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^\s*(a|an|the)\s+/, '').trim(); return [...L].some(l => w.startsWith(l.toLowerCase())); };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const scores = {};
@@ -73,7 +82,10 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     target: short ? 10 : long ? 25 : TARGET, maxRounds: short ? 3 : long ? 8 : MAX_ROUNDS,
     round: 0, scores, gained: {},
   };
-  s.letters = shuffle(LETTERS.split(''), rnd).slice(0, s.maxRounds);
+  // One letter a round, none twice; the wild round's two letters are two more from the set.
+  const deck = shuffle(LETTERS.split(''), rnd);
+  s.letters = deck.slice(0, s.maxRounds);
+  if (s.maxRounds > WILD_ROUND) s.letters[WILD_ROUND] = deck.slice(s.maxRounds, s.maxRounds + 2).sort().join('');
   startRound(s, Date.now(), rnd);
   return s;
 }
@@ -155,6 +167,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 export function narration(s) {
+  if (s.phase === 'write' && letter(s).length > 1) return `Wild round! Two letters this time: ${showLetter(letter(s))}. ${line('go')}`;
   if (s.phase === 'write') return `${s.round === 0 ? 'Welcome to Letter Lists! First to the target wins. ' : ''}Your letter is ${letter(s)}. ${s.round === 0 ? 'Six categories, ninety seconds. The starred one counts double. Go!' : line('go')}`;
   if (s.phase === 'review') return ['Here is the whole board. Anything that doesn\'t fit? Thumbs down on your phone.', 'Pencils down. Check the board for anything fishy.', 'All the answers are up. Matches cancel out. Judge the rest.'][s.round % 3];
   if (s.phase === 'scores') return reached(s) ? 'We have reached the target!' : '';
@@ -163,7 +176,7 @@ export function narration(s) {
 }
 
 export function cue(s) {
-  if (s.phase === 'write') return { sound: 'join', wait: 800, title: `Letter ${letter(s)}`, sub: `First to ${s.target} points wins` };
+  if (s.phase === 'write') return letter(s).length > 1 ? { sound: 'join', wait: 800, title: 'Wild round', sub: `Start with ${showLetter(letter(s))}` } : { sound: 'join', wait: 800, title: `Letter ${letter(s)}`, sub: `First to ${s.target} points wins` };
   if (s.phase === 'review') return { sound: 'drumroll', wait: 900, title: 'The board', sub: 'Matches cancel out' };
   if (s.phase === 'scores') return { sound: 'safe', wait: 300 };
   if (s.phase === 'over') return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Quickest thinker wins', tone: 'dawn', fx: 'confetti' };
@@ -172,7 +185,7 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.done) {
-    return { type: 'answers', final: true, list: v.categories.map(c => (rnd() < 0.85 ? botWord(c, v.letter) : '')) };
+    return { type: 'answers', final: true, list: v.categories.map(c => (rnd() < 0.85 ? botWord(c, v.letter, rnd) : '')) };
   }
   if (v.phase === 'review' && !v.vetoed) {
     const odd = (v.grid || []).flatMap((col, c) => col.filter(o => o.status === 'ok' && o.text.length <= 2).map(o => ({ c, who: o.pid })));
@@ -212,17 +225,19 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
-const STEP = 0.32;   // seconds between rows landing on the board
+const STEP = 0.32;
+// The letter tile: one letter, or the wild round's two ("B or T").
+const tile = (cls, L) => `<div class="${cls} ${L.length > 1 ? 'wild' : ''}">${[...L].map(esc).join('<small>or</small>')}</div>`;   // seconds between rows landing on the board
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'write');
   const scores = `<div class="scores"><h3>To ${v.target}</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${v.phase === 'scores' && p.gained ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
   const star = i => (i === v.star ? '<i class="llstar" title="Double points">★</i>' : '');
   let h = '';
-  if (v.phase === 'write') h = `<p class="cat">Round ${v.round} · first to ${v.target} wins</p><div class="bigletter">${esc(v.letter)}</div><ol class="catlist">${v.categories.map((c, i) => `<li class="${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="muted">${v.doneCount} of ${v.total} finished · ★ counts double · matching answers don't count</p><button class="btn ghost" data-host="next">Pencils down</button>`;
+  if (v.phase === 'write') h = `<p class="cat">${v.letter.length > 1 ? `Wild round · answers can start with either letter` : `Round ${v.round}`} · first to ${v.target} wins</p>${tile('bigletter', v.letter)}<ol class="catlist">${v.categories.map((c, i) => `<li class="${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="muted">${v.doneCount} of ${v.total} finished · ★ counts double · matching answers don't count</p><button class="btn ghost" data-host="next">Pencils down</button>`;
   if (v.phase === 'review' || v.phase === 'scores') {
     const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = v.phase === 'review' ? 0.6 - ago : -99;
     const totals = v.phase === 'scores' ? Object.fromEntries(v.scores.map(p => [p.name, p.gained])) : null;
-    h = `<p class="cat">Letter <b>${esc(v.letter)}</b> · ✓ point · <b>=</b> match · ✗ wrong letter · 👎 thumbs down · ★ double</p>
+    h = `<p class="cat">Letter <b>${esc(showLetter(v.letter))}</b> · ✓ point · <b>=</b> match · ✗ wrong letter · 👎 thumbs down · ★ double</p>
       <div class="llgrid ${totals ? 'tot' : ''} ${v.rows.length > 8 ? 'many' : ''}" style="--cols:${v.categories.length};--rows:${v.rows.length}">
         <div class="llh"></div>${v.categories.map((c, i) => `<div class="llh ${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</div>`).join('')}${totals ? '<div class="llh">Round</div>' : ''}
         ${v.rows.map((r, j) => `<div class="llname" style="--on:${(t0 + j * STEP).toFixed(2)}s"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map((c, i) => `<div class="llcell ${c.st} ${i === v.star ? 'starred' : ''}" style="--on:${(t0 + j * STEP + 0.05 * i).toFixed(2)}s"><span>${esc(c.text || '—')}</span>${ICON[c.st] ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`).join('')}${totals ? `<div class="lltot">+${totals[r.name] || 0}</div>` : ''}`).join('')}
@@ -243,7 +258,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'write' && !v.done) {
     const key = v.letter + v.categories.join('|');
     if (draft.key !== key) draft = { key, list: v.mine.length ? [...v.mine] : v.categories.map(() => '') };
-    el.innerHTML = `<div class="phoneletter">${esc(v.letter)}</div><form id="lf2">${v.categories.map((c, i) => `<label for="c${i}">${esc(c)}${star(i)}</label><input id="c${i}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(draft.list[i] || '')}" placeholder="${esc(v.letter)}…">`).join('')}<button class="btn" type="submit">I'm done</button></form>`;
+    el.innerHTML = `${tile('phoneletter', v.letter)}<form id="lf2">${v.categories.map((c, i) => `<label for="c${i}">${esc(c)}${star(i)}</label><input id="c${i}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(draft.list[i] || '')}" placeholder="${esc(showLetter(v.letter))}…">`).join('')}<button class="btn" type="submit">I'm done</button></form>`;
     const f = el.querySelector('#lf2');
     const list = () => [...f.querySelectorAll('input')].map(i => i.value);
     f.querySelectorAll('input').forEach((inp, i) => (inp.oninput = () => { draft.list[i] = inp.value; }));
@@ -252,12 +267,12 @@ export function renderPhone(v, el, send) {
     f.onsubmit = e => { e.preventDefault(); f.querySelector('button').disabled = true; send({ type: 'answers', list: list(), final: true }); };
     return;
   }
-  if (v.phase === 'write') h = `<div class="phoneletter">${esc(v.letter)}</div><h2>Done!</h2><p class="say">Waiting for everyone…</p>`;
+  if (v.phase === 'write') h = `${tile('phoneletter', v.letter)}<h2>Done!</h2><p class="say">Waiting for everyone…</p>`;
   else if (v.phase === 'review') {
     const key = v.letter + v.categories.join('|');
     if (judging.key !== key) judging = { key, c: 0 };
     const c = judging.c, col = v.grid[c] || [];
-    h = `<p class="muted">Letter ${esc(v.letter)} · judge every category</p>
+    h = `<p class="muted">Letter ${esc(showLetter(v.letter))} · judge every category</p>
       <div class="lltabs">${v.categories.map((x, i) => `<button class="chip ${i === c ? 'on' : ''}" data-tab="${i}">${i + 1}${i === v.star ? '★' : ''}${v.grid[i].some(o => o.mine) ? '👎' : ''}</button>`).join('')}</div>
       <p class="tq small">${esc(v.categories[c])}${star(c)}</p>
       <p>Yours: <b>${esc(v.mine[c] || '—')}</b> <span class="muted">${ICON[v.myStatus[c]] || ''} ${STATUS[v.myStatus[c]]}</span></p>

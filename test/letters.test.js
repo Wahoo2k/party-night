@@ -26,6 +26,17 @@ s.star = 1; G.hostAct(s, 'next'); assert.equal(s.phase, 'scores'); assert.equal(
 s.scores.p3 = s.target; G.hostAct(s, 'next'); assert.equal(s.phase, 'over');
 // the board shows every player's row and every category at once
 { const t = G.setup(players); t.phase = 'review'; const v = G.tvView(t); assert.equal(v.rows.length, 4); assert.equal(v.rows[0].cells.length, 6); assert.ok(v.star >= 0 && v.star < 6); }
+// our own letter set with Y, and a wild round of two letters in the third round
+assert.ok(G.LETTERS.includes('Y'));
+{ const w = G.setup(players); assert.equal(w.letters[G.WILD_ROUND].length, 2); assert.equal(new Set(w.letters.join('')).size, w.letters.join('').length, 'no letter twice in a game');
+  w.round = G.WILD_ROUND; const [a, b] = w.letters[G.WILD_ROUND]; w.answers = { p0: [a + 'xa', b + 'xb', 'q', '', '', ''] };
+  assert.equal(G.judge(w, 0, 'p0'), 'ok'); assert.equal(G.judge(w, 1, 'p0'), 'ok'); assert.equal(G.tvView(w).letter, a + b); }
+// every category has bot answers for most letters, and bots on one letter give varied answers
+for (const c of G.CATEGORIES) {
+  const have = [...G.LETTERS].filter(L => G.botWords(c, L).length);
+  assert.ok(have.length >= 10, `${c}: bot answers for only ${have.length} letters`);
+  for (const L of have) for (const w of G.botWords(c, L)) assert.ok(w.toLowerCase().startsWith(L.toLowerCase()), `${c}: ${w} for ${L}`);
+}
 let fails = 0;
 for (let g = 0; g < 1500; g++) {
   const n = 2 + (g % 11);

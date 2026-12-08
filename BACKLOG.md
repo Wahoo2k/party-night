@@ -4106,3 +4106,47 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
   wins Slip of the Tongue!" is silent (from the rename, lane 2). The painted-out backdrop is an edit in code of the
   existing picture: from close up the sweater behind the old buzzer is smoother than the rest; a repaint is Tom's
   call, not needed for the decision.
+
+## 8 Dec 2026 · Decisions batch, lane 9: Quiet Night
+- **Dial It In (C032):** a dial dead on (10 points) says "Dead on!": on its callout, on the reveal line ("Dead on:
+  Ava!") and on the player's phone. The room-wide bonus line said "Mind meld!" (the game's old name): now "Everyone
+  was close!" (recorded). The host's "Dead on!" has no clip yet, so until the recording the host says one of the
+  recorded "Spot on!" / "Nailed it!".
+- **Hint Squad (C050, C155, C156, C147):** a rule of our own. Matching clues no longer cancel: they merge into one
+  echo card (×2, the names of everyone who typed it) and each echo costs the room a point. The room now scores points:
+  a word guessed is 3, less one per echo, never below 1 ("2 points · 1 of 8 guessed"). While the clues are typed the
+  guesser picks one of three face-down hint cards (Category, First letter, Length); the TV and the guesser's phone show
+  it. While the guesser thinks, everyone else calls it on their phone ("They'll get it" / "They'll miss"); a right call
+  is a point on Helped most, and the TV names who called it after the word turns. Categories for the 416 Crooked Crew
+  board words are in the new js/games/crew-cats.js (Category Crasher's words keep their own lists). Short stays at
+  6 words (C156). "The word was X." is gone from the narration (C147). REV 3.
+- **Letter Lists (C051, C148):** our own letter set: Y is in (21 letters), and the third round is a wild round with
+  two letters ("B or T"; an answer may start with either). The painted hourglass is gone from the backdrop
+  (art/letters-art.jpg, painted out in Chrome's canvas: wall and table carried across, a light wood grain) and the box
+  is redrawn from it. Bots answer every category: js/games/letters-bank.js, about 18 of 21 letters per category with
+  2-3 answers a letter, picked at random per bot (no brands; generic answers for TV shows, movies, board games, famous
+  people). REV added.
+- **Warmer Colder (C052, C146):** the Host answers Yes, No, Warmer or Colder (Maybe, So close and Way off are gone).
+  The TV shows the answers as a log of numbered tiles, the newest big, older ones smaller and fainter, with a count
+  line under them. The guide and the TV's how-to said "tapping Warmer Colder, So close or Way off" (the rename had
+  replaced "Yes, No, Maybe"): fixed. REV added.
+- **Top Spot (C060):** the painted answer board is out of the backdrop: art/topspot-art.jpg is now the same sunburst
+  with nothing on it (redrawn in canvas from the old colours). The box is redrawn from it.
+- **Silly Story (C149):** the painted story on the backdrop's card is blurred and faded into the card in the file
+  (art/story-art.jpg; no live blur), so only the real story card reads. The box keeps its sharp picture.
+- **Silent until the recording:** "Dead on!"; Hint Squad's new welcome ("…matching clues cost a point."), "Great minds
+  think alike. That costs a point." / "An echo! That costs a point."; Letter Lists' "Wild round! Two letters this
+  time: B or T." and "Your letter is Y."; the changed guide lines of all four games.
+- **Checked:** all unit tests; e2e of Hint Squad (hint card on the TV, echo ×2 card, 2 points, the caller named),
+  Dial It In, Warmer Colder and Letter Lists; phone pictures at 390×844 of all four (and of the hint card, the
+  prediction and the guess screens) and TV pictures of the Warmer Colder log and the wild round; the three images and
+  two boxes by eye; play-throughs of all six games at min and max players (Hint Squad 3 and 12, Dial It In 2 and 20,
+  Letter Lists 2 and 12, Warmer Colder 4 and 12, Top Spot 2 and 20, Silly Story 2 and 12): every one reached the end
+  and the next-game vote with no page errors. The Mac was shared with seven other lanes.
+- **Seen in the play-throughs, not from this lane:** Silly Story's story card overlaps its own lines on the TV at 2 and
+  12 players (the overlap check, same before the art change); Dial It In at 20 players stacks pins over the reveal line
+  (the pins were already crowded). Hint Squad's word list (Category Crasher's) has "Super bowl", a trademark: worth a
+  swap by the lane that owns those words.
+- **Boxes:** tools/boxes.mjs needs PIL, which this Mac has not; the Letter Lists and Top Spot boxes were drawn with the
+  same page and saved with `sips`.
+- **Not checked:** a real TV or phone; perf before and after (only static images and small TV elements changed).

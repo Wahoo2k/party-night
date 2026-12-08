@@ -133,8 +133,9 @@ export function narration(s) {
   const [L, R] = scale(s) || [];
   if (s.phase === 'clue') return s.turn === 0 ? `Welcome to Dial It In! ${nameOf(s, s.reader)} is the mind reader. They see a secret spot between ${L} and ${R}.` : `${nameOf(s, s.reader)}, you're the mind reader. ${L} to ${R}.`;
   if (s.phase === 'guess') return `The clue is: ${s.clue}. ${s.turn === 0 ? 'Set your dials!' : deal('meld:dial', ['Set your dials!', 'Dials, please.', 'Where does it land?', 'Find the spot.', 'Turn your dials.', 'Read that mind.'])}`;
-  // A line with a name is never recorded: a dial dead on gets a recorded "Spot on!" (the TV shows who).
-  if (s.phase === 'reveal') return s.result.meld ? 'Mind meld! Everyone was close!' : (s.result.list.find(x => x.pts >= 9) ? nth(['Spot on!', 'Nailed it!', 'Exactly right.'], s.round) : '');
+  // A line with a name is never recorded: a dial dead on gets "Dead on!" (the TV shows who). Until "Dead on!" has a
+  // clip, nth() falls back to the recorded wordings.
+  if (s.phase === 'reveal') return s.result.meld ? 'Everyone was close!' : (s.result.list.find(x => x.pts >= MAXPTS) ? nth(['Dead on!', 'Spot on!', 'Nailed it!'], s.round) : s.result.list.find(x => x.pts >= 9) ? nth(['So close.', 'Nailed it!', 'Exactly right.'], s.round) : '');
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');
   return '';
 }
@@ -187,7 +188,7 @@ export function renderTV(v, el) {
   if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} is the mind reader</h2>${bar(v.scale, { big: true })}<p class="say">${esc(v.reader)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
     <div class="how"><h3>How to play</h3><ol><li>The mind reader sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their dial on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The mind reader scores when the room gets close.</li></ol></div>`;
   if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
-  if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Mind meld!</b> ' : ''}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
+  if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Everyone was close!</b> ' : ''}${(d => d.length ? `<b class="win">Dead on: ${esc(d.join(', '))}!</b> ` : '')(v.result.list.filter(x => x.pts >= 10).map(x => x.name))}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} reads minds best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -213,7 +214,7 @@ export function renderPhone(v, el, send) {
     el.querySelector('#lock').onclick = e => { clearTimeout(dialTimer); e.target.disabled = true; send({ type: 'lock', v: dial.v }); };
     return;
   }
-  if (v.phase === 'reveal') { el.innerHTML = `<h2 class="${v.pts ? 'win' : ''}">+${v.pts}</h2>${bar(v.scale, { target: v.target, marks: v.mine !== undefined ? [{ g: v.mine, label: 'You' }] : [] })}<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`; return; }
+  if (v.phase === 'reveal') { el.innerHTML = `<h2 class="${v.pts ? 'win' : ''}">${!v.isReader && v.pts >= MAXPTS ? 'Dead on! ' : ''}+${v.pts}</h2>${bar(v.scale, { target: v.target, marks: v.mine !== undefined ? [{ g: v.mine, label: 'You' }] : [] })}<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`; return; }
   if (v.phase === 'over') el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You read minds best!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2><p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
 }
 
@@ -225,5 +226,5 @@ export function guide(s) {
 // Answers one at a time on the TV (js/callouts.js): where each dial landed, then how close it was.
 export function callouts(v) {
   if (v.phase !== 'reveal' || !v.result?.list) return null;
-  return v.result.list.map(x => ({ who: x.name, text: x.g === undefined ? 'No guess' : x.g < 42 ? `${Math.round(100 - x.g)}% ${v.scale[0]}` : x.g > 58 ? `${Math.round(x.g)}% ${v.scale[1]}` : 'Right in the middle', ok: x.pts >= 3 ? true : x.pts ? null : false, res: x.pts ? `${x.pts >= 3 ? '✓ ' : ''}+${x.pts}` : '✕ Way off', pts: x.pts }));
+  return v.result.list.map(x => ({ who: x.name, text: x.g === undefined ? 'No guess' : x.g < 42 ? `${Math.round(100 - x.g)}% ${v.scale[0]}` : x.g > 58 ? `${Math.round(x.g)}% ${v.scale[1]}` : 'Right in the middle', ok: x.pts >= 3 ? true : x.pts ? null : false, res: x.pts >= MAXPTS ? `🎯 Dead on! +${x.pts}` : x.pts ? `${x.pts >= 3 ? '✓ ' : ''}+${x.pts}` : '✕ Way off', pts: x.pts }));
 }

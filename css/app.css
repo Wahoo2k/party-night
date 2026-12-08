@@ -782,11 +782,18 @@ p.center .clock{display:inline-block;font-size:1em;margin:0 0 0 8px;padding:2px 
 .whtokens{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
 .wht{display:grid;justify-items:center;gap:2px;padding:10px 16px;border-radius:14px;font-weight:800;color:#0e1230;border:0}
 .wht b{font:900 clamp(26px,calc(2.6*var(--vw,1vw)),40px)/1 Outfit,sans-serif}
-.wht.yes{background:#7fc8a9}.wht.no{background:#e2473b;color:#fff}.wht.maybe{background:#f4e9c1}.wht.close{background:#ffcf6b}.wht.off{background:#8a8fb8;color:#fff}
+.wht.yes{background:#7fc8a9}.wht.no{background:#e2473b;color:#fff}.wht.warmer{background:#ff9f43}.wht.colder{background:#7cc4ff}
+/* Warmer Colder: the Host's answers as a running log, newest big */
+.whlog2{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:12px auto 6px;max-width:1100px}
+.whlog2 .wht{opacity:var(--o,1);padding:6px 12px}.whlog2 .wht b{font-size:clamp(18px,calc(1.6*var(--vw,1vw)),26px)}.whlog2 .wht small{font-size:12px;opacity:.75}
+.whlog2 .wht.big{flex-basis:100%;max-width:420px;margin:0 auto 6px;padding:14px 26px;box-shadow:6px 6px 0 #0e1230}
+.whlog2 .wht.big b{font-size:clamp(44px,calc(5*var(--vw,1vw)),76px)}.whlog2 .wht.big small{font-size:16px}
+.whlog2 .wht.none{background:#ffffff22;color:#fff;box-shadow:none}
+.whcount{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:4px 0 10px;font-weight:700;opacity:.85}
 .whlog{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.whlog .wht{padding:4px 10px;font-size:13px}
 .whlog .wht:last-child{outline:3px solid #fff}
 .whbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.whbtns .wht{padding:20px 6px;font-size:20px;cursor:pointer}.whbtns .wht.yes{grid-column:1}.whbtns .wht.off{grid-column:1/-1}
+.whbtns .wht{padding:20px 6px;font-size:20px;cursor:pointer}
 .role.mole{padding:16px;border-radius:16px;background:#3a2050;border:2px solid #c48fff}
 /* midnight wolves */
 .mwcard{display:inline-grid;justify-items:center;gap:4px;padding:10px 12px;border-radius:12px;background:#f4e9c1;color:#0e1230;min-width:92px}
@@ -2267,6 +2274,10 @@ body.onstage[data-game=ladder] .life{font-size:22px;padding:8px 16px}
 
 /* Letter Lists */
 body.onstage[data-game=letters] .bigletter{width:170px;font-size:120px}
+/* Letter Lists' wild round: two letters on one tile */
+.bigletter.wild,body.onstage[data-game=letters] .bigletter.wild{display:flex;gap:.12em;align-items:center;justify-content:center;width:fit-content;aspect-ratio:auto;padding:.08em .3em;font-size:clamp(60px,calc(7*var(--vw,1vw)),100px)}
+.bigletter.wild small,.phoneletter.wild small{font-size:.28em;color:#0e1230;opacity:.6}
+.phoneletter.wild,body.phone .panel.tight .phoneletter.wild,body.phone .panel.tightest .phoneletter.wild{display:flex;gap:4px;align-items:center;width:auto;padding:0 10px}
 body.onstage[data-game=letters] .catlist{font-size:28px;line-height:1.5}
 body.onstage[data-game=letters] .lrow{font-size:24px}
 
@@ -2794,6 +2805,15 @@ body.onstage[data-game=lineup] .panel.ts{background:none;box-shadow:none;border:
 .owword.right{background:#0f5a35f2}.owword.wrong{background:#8f1d1df2}.owword em{font-style:normal;font-weight:800;font-size:22px}
 .owsecret{font-size:40px;color:#ffd60a;margin:0 0 6px}
 .owlist{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.owlist span{padding:8px 14px;border-radius:12px;background:#fffbe6;color:#12203c;font-weight:800;font-size:20px}
+/* Hint Squad: echo cards (matching clues merged, ×2), the guesser's hint card, predictions */
+.owclue{position:relative}.owclue.echo{background:#ffe3a3}
+.owclue i{position:absolute;top:-14px;right:-12px;padding:2px 10px;border-radius:99px;background:#c2410c;color:#fff;font:800 22px/1.2 Outfit,sans-serif;font-style:normal;box-shadow:3px 3px 0 #12203c}
+.owlist i{font-style:normal;color:#c2410c}
+.owhint{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;width:fit-content;max-width:100%;margin:4px auto 10px;padding:8px 18px;border-radius:14px;background:#fffbe6;color:#12203c;box-shadow:4px 4px 0 #12203c}
+.owhint span{font-weight:800;opacity:.75}.owhint b{font:800 clamp(22px,calc(2.4*var(--vw,1vw)),38px)/1.1 Outfit,sans-serif}
+.owhint.wait{background:#12203ccc;color:#fff;box-shadow:none}
+.owcalled{margin:0 0 8px;color:#fff;font-weight:800;font-size:clamp(18px,calc(1.8*var(--vw,1vw)),28px);text-shadow:0 2px 0 #12203c;animation:pop .4s backwards}
+.owpick{display:grid;gap:10px;margin-top:8px}
 body.onstage[data-game=oneword] .panel.ts{background:none;box-shadow:none;border:0;padding:0;text-align:center}
 /* Silly Story */
 .stitle{margin:2px 0 8px;font:800 clamp(26px,calc(3.2*var(--vw,1vw)),50px)/1.05 Outfit,sans-serif;color:#fff;text-shadow:0 3px 0 #1b1147}
