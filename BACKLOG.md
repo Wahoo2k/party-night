@@ -4185,3 +4185,30 @@ played in a browser.
   Content: a rock, a sheet of paper and a pair of scissors flying at each other mid-throw, in the flat style of the
   in-game throws (grey stone, cream paper, silver scissors with a coloured handle), on the box's teal-to-navy; keep the
   three objects in the top 40% (the title panel covers the middle); no hands, no emoji look.
+## 8 Dec: Game Night lane (Spin a Yarn, Odd Hand Out, Tile Trail, Salad Bowl, Sketch Telephone, Trivia Board)
+- **Spin a Yarn** (C008/C101/C102 partly): points are now truth 300, each player fooled 200, each heart 50 (no
+  round multiplier). The last round is **Bet the Tale**: pick the truth, then bet 0 to 3 chips (200 each) on it; a right
+  bet wins the chips, a wrong one loses them (a score never goes below 0). The reveal is rebuilt in the Doodle Bluff
+  style: every tale stays on the board, untouched lies are stamped first and quickly, then picked lies from fewest
+  pickers, the truth last; with more than 6 tales they go in pages of 6. fit-e2e passes (it failed at 8 players before).
+  Double down (C102) waits for lane 3's shared twist; see below.
+- **Odd Hand Out** (C010/C110): the three kinds are now Thumbs (40 new "thumbs up, sideways or down" prompts), Stand or
+  Sit, and Look At. One round per player, up to 8 (short games 4).
+- **Tile Trail** (C013/C109): every word scores 100 per letter past two (3 letters 100, 5 letters 300, 8 letters 600);
+  the boards are 5×4 and 6×5 (were 4×4 and 5×5). Raindrop tiles and a cloud that hides a tile for a moment. Each grid has
+  a par (a quarter of all its points, to the nearest 100) and the TV keeps a personal best per board size. The phone ticks
+  your words up one by one on the result. New backdrop art in code (the old one spelled the old name).
+- **Salad Bowl** (C104/C105): a "Toughest names tonight" beat at the end shows the three most skipped names. Bots never
+  give clues when a person is on the team; they only guess.
+- **Sketch Telephone** (C062/C106/C107/C108): after each chain, the room votes on where it went wrong (a 💥 on the
+  link that broke); the newest card shows large; one heart per chain; no "Add a bot" on a real night (bots stay in
+  `?local` for testing).
+- **Trivia Board** (C017/C120/C121/C122/C016): a wrong answer costs nothing (it took the value away). While one
+  player picks, everyone else calls which category it will be: a right call is +50 ("Called it" on the TV). Past 6
+  players two Last Card rows turn over each step. 30 more Last Cards (45 in all: 18 easy, 13 standard, 14 hard) and the
+  Last Card now matches the board's level. Every clue is rewritten as a question (627; answers unchanged; none gives
+  its answer away). The "The answer was…" lines are kept.
+- **REV** bumped in bluff, faker, grid, bowl, sketch, trivia.
+- **Narration, silent until the next recording:** Bet the Tale lines ("Last one. This time you bet on it…", "Pick the
+  truth, then bet on it."); Odd Hand Out's new instructions and kind names; Sketch Telephone's verdict lines; every
+  Trivia Board clue and the 30 new Last Cards (the rewritten clues no longer match their clips). No audio job started.
