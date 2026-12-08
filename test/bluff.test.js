@@ -39,14 +39,18 @@ console.log('facts', FACTS.length, 'fails', fails, 'sample scores', prev.scores)
   // One pick in the final too (Tom, 1 Dec), worth triple.
   G.act(s, 'a', { type: 'pick', id: T }, 0); assert.equal(s.picks.a.length, 1);
   G.act(s, 'b', { type: 'pick', id: liesNotMine('b')[0].id }, 0);
-  G.act(s, 'c', { type: 'pick', id: liesNotMine('c')[0].id }, 0);
+  G.act(s, 'c', { type: 'pick', id: s.options.find(o => o.authors.includes('b')).id }, 0);
   assert.equal(s.phase, 'reveal');
   assert.equal(s.gained.a >= 3000, true, 'the truth pays triple');
   const before = s.scores.b, bLie = s.options.find(o => o.authors.includes('b')).id;
+  // Hearts only for lies the TV has turned over (review 7 Dec), and they pay as the scores come up.
+  s.step = s.reveal.indexOf(bLie) - 1; G.act(s, 'a', { type: 'like', id: bLie }, 0); assert.equal(s.likes?.a, undefined, 'no heart before the card is shown');
+  s.step = s.reveal.indexOf(bLie);
   G.act(s, 'a', { type: 'like', id: bLie }, 0); G.act(s, 'c', { type: 'like', id: bLie }, 0);
   G.act(s, 'b', { type: 'like', id: bLie }, 0); assert.equal(s.likes.b, undefined, 'no heart for your own lie');
-  s.phase = 'scores'; G.hostAct(s, 'next', 0);
-  assert.equal(s.phase, 'over'); assert.equal(s.scores.b - before, 2 * 100 * 3, 'two hearts, triple');
+  G.hostAct(s, 'next', 0); assert.equal(s.phase, 'scores');
+  assert.equal(s.scores.b - before, 2 * 100 * 3, 'two hearts, triple'); assert.equal(s.bestLie?.n, 2);
+  G.hostAct(s, 'next', 0); assert.equal(s.phase, 'over');
 }
 console.log('ok final tale');
 process.exit(fails ? 1 : 0);

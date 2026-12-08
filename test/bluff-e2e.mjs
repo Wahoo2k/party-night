@@ -15,7 +15,9 @@ for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
 await tv.evaluate(() => document.querySelector('.gcard[data-game=bluff]').click()); await tv.click('[data-host=start]');
 const st = () => tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).state);
 const shots = {};
-for (let i = 0; i < 200; i++) {
+// A whole game: six facts with every card turned over takes several minutes (it used to stop after 200 polls, mid-game).
+const until = Date.now() + 9 * 60000;
+while (Date.now() < until) {
   const s = await st();
   if (s.phase === 'over') break;
   const key = s.phase + s.n;
@@ -27,7 +29,7 @@ for (let i = 0; i < 200; i++) {
     if (!shots.p) { await tv.waitForTimeout(3500); await tv.screenshot({ path: 'test/b-tv-pick.png' }); await me.screenshot({ path: 'test/b-pick.png' }); shots.p = 1; }
     const o = await me.$('[data-pick]'); if (o && !(await me.$('.opt.on'))) await o.click();
   }
-  if (s.phase === 'scores') { if (!shots.s) { await tv.screenshot({ path: 'test/b-tv-reveal.png' }); await me.screenshot({ path: 'test/b-reveal.png' }); shots.s = 1; } await tv.click('[data-host=next]'); }
+  if (s.phase === 'scores') { if (!shots.s) { await tv.screenshot({ path: 'test/b-tv-reveal.png' }); await me.screenshot({ path: 'test/b-reveal.png' }); shots.s = 1; } await tv.click('[data-host=next]', { timeout: 5000 }).catch(() => {}); }
   await tv.waitForTimeout(700);
 }
 await tv.waitForTimeout(3000);

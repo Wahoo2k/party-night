@@ -3450,6 +3450,9 @@ body.onstage[data-game=spin] .stage .solvebox .say{font-size:24px;margin:10px 0}
 .pused{font-size:15px;margin:4px 0}.pused b{display:inline-block;padding:0 6px;border-radius:6px;background:#ffffff22;margin:0 1px}
 /* Tall Tales: best lie hearts, Final Tale */
 .bestlie{margin:6px 0 10px;padding:8px 14px;border-radius:14px;background:#ff5a8a22;border:2px solid #ff5a8a66;font-weight:700}
+.stage .bestlie{font-size:clamp(22px,calc(2*var(--vw,1vw)),34px);text-align:center;margin:10px auto 6px;max-width:92%}
+.stage .bestlie b{font:900 1.35em Outfit,sans-serif;color:#ff5a8a;margin-left:6px}
+.bestlie.slot,.nextslot{visibility:hidden;pointer-events:none}
 .rv-tag .hearts{display:inline-block;margin-left:8px;padding:0 10px;border-radius:99px;background:#ff5a8a;color:#fff;font-weight:900}
 .likes{margin-top:14px;padding-top:10px;border-top:1px solid #ffffff22}
 .likes .opt{width:100%;margin:4px 0;text-align:left}
@@ -5718,3 +5721,13 @@ body.onstage[data-game=copycat] .ccpad span{font-size:clamp(60px,calc(13*var(--v
 .mmgot{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:38px;margin:0 0 8px}
 .mmgot span{display:block;width:34px;height:34px;border-radius:8px;overflow:hidden;font-size:28px;line-height:34px;text-align:center}
 .huntbig.mmlook{font-size:110px}
+/* Tall Tales: ideas to tap on the writing screen (DESIGN rule 10, 8 Dec) */
+.bideas{margin-top:10px}.bideas>div{display:flex;flex-wrap:wrap;gap:6px}
+.bideas .opt.small{flex:1 1 auto;width:auto;min-height:44px;margin:0;padding:6px 12px}
+body.phone .panel.tight .bideas>p{display:none}
+/* Tall Tales' pick fits a short phone: short answers in two columns; the heading goes first when it's tight (the bar says it). */
+body.phone .opts.bpick.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}body.phone .opts.bpick.two .opt{margin:0;width:auto}
+body.phone .panel.tight .bpickh{display:none}body.phone .panel.tight .bideas{margin-top:6px}
+/* Tall Tales: a full room's hearts fit without scrolling (8 Dec: 10 lies scrolled 113 px at 390×844) */
+.likegrid.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.likes .likegrid.two .opt{margin:0;min-height:44px;padding:6px 10px;font-size:15px;line-height:1.15}

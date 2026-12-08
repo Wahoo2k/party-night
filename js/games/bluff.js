@@ -10,7 +10,6 @@ import { line, deal, winnerLine } from './say.js';
 export const meta = {
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Score for finding the truth, and for every player your lie fools.'],
   id: 'bluff',
-  ownReveal: true,   // this game holds its scores back itself until its reveal has played
   name: 'Tall Tales',
   min: 3,
   max: 12,
@@ -19,6 +18,7 @@ export const meta = {
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = [];   // Tom, 5 Dec: Tall Tales moves on to the next fact by itself (was: waits for the remote's Next)
+export const REV = '2026-12-08-hearts';   // hearts only for lies already on the TV; ideas to tap
 export const TIMES = { write: 60000, pick: 30000, step: 6000, scores: 10000 };
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is the Final Tale: triple points
 const LIKE_PTS = 100;               // each heart on your lie (best lie bonus), times the fact's multiplier
@@ -69,9 +69,13 @@ const isFinal = s => s.n === s.facts.length - 1;
 const mult = s => (isFinal(s) ? 3 : 1);
 const picksOf = (s, pid) => s.picks[pid] || [];
 const need = s => 1;   // one pick every round; the Final Tale is triple points (Tom, 1 Dec: no more two picks)
+// Lies already turned over on the TV (only these can get a heart).
+const shownLies = s => (s.phase === 'reveal' ? s.reveal.slice(0, s.step + 1) : s.phase === 'scores' ? s.reveal : []).filter(id => id !== 'T');
+// Three ideas to tap on the writing screen (DESIGN rule 10), different for each player where the list allows.
+const ideasFor = (s, pid) => { const d = fact(s).decoys || [], i = Math.max(0, s.players.findIndex(p => p.pid === pid)); return d.length ? [0, 1, 2].map(k => d[(i * 3 + k + s.n) % d.length]).filter((x, k, a) => a.indexOf(x) === k) : []; };
 const doneFor = (s, pid, opts = s.options) => picksOf(s, pid).length >= Math.min(need(s), opts.filter(o => !o.authors.includes(pid)).length);
 
-function startWrite(s, now) { s.phase = 'write'; s.lies = {}; s.picks = {}; s.likes = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; }
+function startWrite(s, now) { s.phase = 'write'; s.bestLie = null; s.lies = {}; s.picks = {}; s.likes = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; }
 
 function buildOptions(s, rnd) {
   const f = fact(s);
@@ -121,11 +125,18 @@ function payLikes(s) {
   for (const id of Object.values(s.likes || {})) count[id] = (count[id] || 0) + 1;
   let best = null;
   for (const [id, n] of Object.entries(count)) { const o = s.options.find(x => x.id === id); if (!o || o.truth || o.house) continue; o.authors.forEach(a => (s.scores[a] = (s.scores[a] || 0) + n * LIKE_PTS * m)); if (!best || n > best.n) best = { text: o.text, by: o.authors.map(a => nameOf(s, a)), n, pts: n * LIKE_PTS * m }; }
-  s.bestLie = best; s.likes = {};
+  s.bestLie = best;
   if (best) topMoment(s, best.text, best.by.join(' & '), best.n, 'Best lie');
 }
-function nextPrompt(s, now) {
+// The reveal is over: hearts close and pay, and the scores show it as their own beat (review 7 Dec: they paid silently
+// between facts, on lies nobody had seen yet).
+function startScores(s, now) {
+  s.phase = 'scores'; s.deadline = now + TIMES.scores;
+  const before = { ...s.scores };
   payLikes(s);
+  for (const p of s.players) s.gained[p.pid] = (s.gained[p.pid] || 0) + (s.scores[p.pid] || 0) - (before[p.pid] || 0);
+}
+function nextPrompt(s, now) {
   if (s.n + 1 >= s.facts.length) { s.phase = 'over'; return; }
   s.n++;
   startWrite(s, now);
@@ -137,7 +148,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     // "Help me": a stock lie nobody else has used yet.
     const taken = new Set(Object.values(s.lies).map(x => x.toLowerCase()));
     const pool = (fact(s).decoys || []).filter(d => !taken.has(d.toLowerCase()));
-    s.lies[pid] = pool.length ? pool[Math.floor(rnd() * pool.length)] : 'a very confused goose';
+    // When every stock lie is taken (a full room of bots), share one rather than a lie that fits no fact.
+    const all = fact(s).decoys || [];
+    s.lies[pid] = pool.length ? pool[Math.floor(rnd() * pool.length)] : all.length ? all[Math.floor(rnd() * all.length)] : 'a very confused goose';
     if (s.players.every(p => s.lies[p.pid])) startPick(s, now, rnd);
   } else if (s.phase === 'write' && a.type === 'lie') {
     const c = cleanLie(a.text, fact(s));
@@ -152,9 +165,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     else if (mine.includes(o.id)) s.picks[pid] = mine.filter(x => x !== o.id);   // tap again to take it back
     else if (mine.length < 2) s.picks[pid] = [...mine, o.id];
     if (s.players.every(p => doneFor(s, p.pid))) startReveal(s, now);
-  } else if ((s.phase === 'reveal' || s.phase === 'scores') && a.type === 'like') {
+  } else if (s.phase === 'reveal' && a.type === 'like') {
     const o = s.options.find(x => x.id === a.id);
-    if (!o || o.truth || o.house || o.authors.includes(pid)) return s;
+    if (!o || o.truth || o.house || o.authors.includes(pid) || !shownLies(s).includes(o.id)) return s;
     (s.likes ||= {})[pid] = s.likes[pid] === o.id ? undefined : o.id;   // one heart each; tap again to take it back
     if (!s.likes[pid]) delete s.likes[pid];
   }
@@ -165,7 +178,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'write') startPick(s, now, rnd);
   else if (s.phase === 'pick') startReveal(s, now);
-  else if (s.phase === 'reveal') { s.phase = 'scores'; s.deadline = now + TIMES.scores; }
+  else if (s.phase === 'reveal') startScores(s, now);
   else if (s.phase === 'scores') nextPrompt(s, now);
   return s;
 }
@@ -176,7 +189,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
   else if (s.phase === 'pick') startReveal(s, now);
   else if (s.phase === 'reveal') {
     if (s.step + 1 < s.reveal.length) { s.step++; s.deadline = now + TIMES.step; }
-    else { s.phase = 'scores'; s.deadline = now + TIMES.scores; }
+    else startScores(s, now);
   } else if (s.phase === 'scores') nextPrompt(s, now);
   return s;
 }
@@ -189,7 +202,7 @@ export function narration(s) {
       ? `Here's a strange but true fact. ${spoken} Write a fake answer so convincing that everyone else picks it.`
       : isFinal(s) ? `The Final Tale! Triple points. ${spoken}` : `${line('next')} ${spoken}`;
     case 'pick': return isFinal(s) ? 'Last one. Triple points. Find the truth.' : s.n === 0 ? 'Now find the truth. One of these is real.' : deal('bluff:pick', ['Now find the truth.', 'One of these is real.', 'Find the truth.', 'Do not get fooled.', 'Which one is real?', 'Spot the real one.', 'Only one of these is true.']);
-    case 'reveal': return '';
+    case 'reveal': return s.step === 0 ? line('in') : '';
     case 'scores': return '';
     case 'over': return 'That\'s the game! The master of lies is on the board.';
   }
@@ -208,12 +221,9 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   const any = a => a[Math.floor(rnd() * a.length)];
-  if (v.phase === 'write' && !v.myLie) {
-    const f = FACTS.find(x => x.q === v.q);
-    return { type: 'lie', text: any(f?.decoys?.length ? f.decoys : ['pancakes', 'seven', 'socks']) };
-  }
+  if (v.phase === 'write' && !v.myLie) return { type: 'safety' };   // a stock lie nobody else has used (they merged into one card)
   if (v.phase === 'pick' && (v.picked || []).length < (v.need || 1) && v.options?.length) { const left = v.options.filter(o => !(v.picked || []).includes(o.id)); return left.length ? { type: 'pick', id: any(left).id } : null; }
-  if ((v.phase === 'reveal' || v.phase === 'scores') && !v.liked && v.lies?.length && rnd() < 0.3) return { type: 'like', id: any(v.lies).id };
+  if (v.phase === 'reveal' && !v.liked && v.lies?.length && rnd() < 0.3) return { type: 'like', id: any(v.lies).id };
   return null;
 }
 
@@ -223,7 +233,7 @@ const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid] ||
 export function tvView(s, now = Date.now()) {
   const f = fact(s);
   const v = {
-    phase: s.phase, n: s.n, total: s.facts.length, final: isFinal(s), q: f.q, best: s.phase === 'write' && s.bestLie ? s.bestLie : null,
+    phase: s.phase, n: s.n, total: s.facts.length, final: isFinal(s), q: f.q, best: s.phase === 'scores' && s.bestLie ? s.bestLie : null,
     left: Math.max(0, Math.ceil(((s.deadline || 0) - now) / 1000)),
     scores: board(s),
   };
@@ -255,15 +265,23 @@ export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const f = fact(s);
   const v = { phase: s.phase, n: s.n, total: s.facts.length, final: isFinal(s), q: f.q, myLie: s.lies[pid] || null, score: s.scores[pid] || 0 };
+  if (s.phase === 'write' && !v.myLie) v.ideas = ideasFor(s, pid);
   if (s.phase === 'pick') {
     v.options = s.options.filter(o => !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text }));
     v.picked = picksOf(s, pid); v.need = Math.min(need(s), v.options.length);
   }
-  if (s.phase === 'reveal' || s.phase === 'scores' || s.phase === 'over') {
+  // While the cards are turned over the phone says nothing about how you did (review 7 Dec: "You found the truth!" on
+  // the first lie card); it offers a heart for each lie the TV has shown, and the result comes with the scores.
+  if (s.phase === 'reveal') {
+    v.truthNext = s.reveal[s.step] === 'T';
+    v.lies = shownLies(s).map(id => s.options.find(o => o.id === id)).filter(o => o && !o.house && !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text }));
+    v.liked = s.likes?.[pid] || null;
+  }
+  if (s.phase === 'scores' || s.phase === 'over') {
     const mine = s.options.find(o => o.authors.includes(pid));
     v.fooled = mine ? Object.entries(s.picks).filter(([, x]) => x.includes(mine.id)).map(([p]) => nameOf(s, p)) : [];
     v.foundTruth = picksOf(s, pid).includes('T');
-    if (s.phase !== 'over') { v.lies = s.options.filter(o => !o.truth && !o.house && !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text })); v.liked = s.likes?.[pid] || null; }
+    if (s.phase === 'scores') { const l = s.options.find(o => o.id === s.likes?.[pid]); v.liked = l ? l.text : null; v.hearts = mine ? Object.values(s.likes || {}).filter(x => x === mine.id).length : 0; }
     v.gained = s.gained[pid] || 0;
     v.answer = f.a;
     if (s.phase === 'over') {
@@ -279,6 +297,7 @@ export function phoneView(s, pid) {
 const blank = q => esc(q).replace('____', '<span class="blank">_____</span>');
 const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const pts = n => n.toLocaleString();
+const byNames = a => (a.length > 2 ? `${a.length} players` : a.map(esc).join(' & '));   // a full room's names ran off the card (review 7 Dec)
 
 let revealKey = '', revealAt = 0, revealTimers = [], fooledTurn = 0;
 const FOOLED_SOUNDS = ['laugh', 'gasp', 'laugh', 'groan'];   // no slide-whistle sting (Tom, 3 Dec: he liked the laugh, not the whistle)   // a different reaction each time someone is fooled
@@ -288,7 +307,7 @@ export function renderTV(v, el) {
   const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>The Final Tale: triple points</b>' : ''}</p><div class="fact">${blank(v.q)}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
   let h = '';
-  if (v.phase === 'write') h = `${head}${v.best ? `<p class="bestlie">❤ Best lie last time: “${esc(v.best.text)}” by ${v.best.by.map(esc).join(' & ')} <b>+${pts(v.best.pts)}</b></p>` : ''}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop writing</button>`;
+  if (v.phase === 'write') h = `${head}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop writing</button>`;
   if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? 'The Final Tale: triple points. Which one is the truth?' : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close picks</button>`;
   if (v.phase === 'reveal' || v.phase === 'scores') {
     // Each card plays out in beats: the answer lands, the people who picked it pop in one by one, and only then
@@ -296,13 +315,15 @@ export function renderTV(v, el) {
     const key = `${v.n}.${v.current}`, playing = v.current >= 0 && key !== revealKey;
     if (key !== revealKey) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el = Date.now() - revealAt;   // a redraw part-way through a card picks up where it was, instead of starting over or jumping to the end
+    // Room for the best lie and Next is kept from the first card, so the fact doesn't jump when they come (rule 4).
+    const b = v.best, bestBeat = b ? `<p class="bestlie" data-beat="1" data-gain="+${pts(b.pts)}" data-gain-key="best${v.n}">❤ Best lie: “${esc(b.text)}” by ${byNames(b.by)} · ${b.n} ${b.n === 1 ? 'heart' : 'hearts'} <b>+${pts(b.pts)}</b></p>` : `<p class="bestlie slot" ${v.phase === 'scores' ? 'data-scorewait="700"' : ''}>&nbsp;</p>`;
     const cur = v.items[v.current], gap = cur ? Math.min(380, 2400 / Math.max(1, cur.fooled.length)) : 0, stamp = cur ? 900 + cur.fooled.length * gap + 900 : 0;
     h = `${head}<div class="reveals">${v.items.map((it, i) => `<div class="rv ${it.truth ? 'truth' : 'lie'} ${i === v.current ? 'now' : ''} ${i === v.current ? 'play' : ''}" style="--stamp:${stamp - el}ms;--el:${el}ms">
         <div class="rv-text">${esc(it.text)}</div>
         <div class="rv-votes">${it.fooled.length ? `<small>Picked by</small>${it.fooled.map((n, k) => `<i class="sfmini fa-slam dbslam" style="animation-delay:${900 + k * gap - el}ms" data-face="${esc(n)}" title="${esc(n)}"></i>`).join('')}` : '<small>Nobody picked it!</small>'}</div>
-        <div class="rv-tag">${it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `Lie by ${it.authors.map(esc).join(' & ')}`}${it.hearts ? ` <span class="hearts">❤ ${it.hearts}</span>` : ''}</div>
-        ${it.pts && it.fooled.length ? `<div class="rv-pts">+${pts(it.pts)}<small>${it.truth ? (it.fooled.length > 1 ? 'each' : `for ${esc(it.fooled[0] || '')}`) : `for ${it.authors.map(esc).join(' & ')}`}</small></div>` : ''}
-      </div>`).concat(Array.from({ length: Math.max(0, (v.slots || 0) - v.items.length) }, () => '<div class="rv slot"><div class="rv-text">&nbsp;</div><div class="rv-votes"><small>&nbsp;</small><span class="chip">&nbsp;</span></div><div class="rv-tag">&nbsp;</div><div class="rv-pts">&nbsp;</div></div>')).join('')}</div>${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : ''}`;
+        <div class="rv-tag">${it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `Lie by ${byNames(it.authors)}`}${it.hearts ? ` <span class="hearts">❤ ${it.hearts}</span>` : ''}</div>
+        ${it.pts && it.fooled.length ? `<div class="rv-pts">+${pts(it.pts)}<small>${it.truth ? (it.fooled.length > 1 ? 'each' : `for ${esc(it.fooled[0] || '')}`) : it.authors.length > 1 ? 'each' : `for ${esc(it.authors[0] || '')}`}</small></div>` : ''}
+      </div>`).concat(Array.from({ length: Math.max(0, (v.slots || 0) - v.items.length) }, () => '<div class="rv slot"><div class="rv-text">&nbsp;</div><div class="rv-votes"><small>&nbsp;</small><span class="chip">&nbsp;</span></div><div class="rv-tag">&nbsp;</div><div class="rv-pts">&nbsp;</div></div>')).join('')}</div>${bestBeat}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
     if (playing && cur) import('../sfx.js').then(m => {
       const at = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
       at(0, () => m.play('whoosh'));
@@ -321,13 +342,15 @@ export function renderPhone(v, el, send) {
   let h = '';
   const top = `<p class="muted">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>The Final Tale: triple points</b>' : ''}</p><div class="fact small">${blank(v.q)}</div>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
-  else if (v.phase === 'write' && !v.myLie) h = `${top}<form id="lf"><label for="lie">Your fake answer</label><input id="lie" maxlength="30" autocomplete="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Submit lie</button></form><button class="btn ghost" id="safety">💡 Stuck? Give me one</button><p class="muted">Tip: match the style. A number for a number, a short word for a word.</p>`;
+  else if (v.phase === 'write' && !v.myLie) h = `${top}<form id="lf"><label for="lie">Your fake answer</label><input id="lie" maxlength="30" autocomplete="off" required placeholder="Match the style: a number for a number…"><p class="lose" id="err"></p><button class="btn" type="submit">Submit lie</button></form>${v.ideas?.length ? `<div class="bideas"><p class="muted small">💡 Stuck? Tap an idea, then change it or send it</p><div>${v.ideas.map(t => `<button class="opt small" data-opt data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}`;
   else if (v.phase === 'write') h = `${top}<h2>Lie locked in</h2><p class="say">"${esc(v.myLie)}"</p><p class="muted">Waiting for everyone else…</p>`;
-  else if (v.phase === 'pick') h = `${top}<h2>${v.final ? 'Find the truth · triple points' : 'Find the truth'}</h2>${v.final ? `<p class="muted">${v.picked.length} of ${v.need} picked. Tap again to change.</p>` : ''}<div class="opts">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${v.picked.length >= v.need ? '<p class="muted">Locked in. Waiting for everyone…</p>' : ''}`;
-  else if (v.phase === 'reveal' || v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'Watch the TV…'}</h2>${v.shown ? `<p class="say">The answer: <b>${esc(v.answer)}</b></p>` : '<p class="say">The lies come out first…</p>'}${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.</p>` : ''}${v.phase === 'scores' ? `<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>` : ''}`;
+  else if (v.phase === 'pick') h = `${top}<h2 class="bpickh">${v.final ? 'Find the truth · triple points' : 'Find the truth'}</h2>${v.final ? `<p class="muted">${v.picked.length} of ${v.need} picked. Tap again to change.</p>` : ''}<div class="opts bpick ${v.options.length > 3 && v.options.every(o => o.text.length <= 14) ? 'two' : ''}">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${v.picked.length >= v.need ? '<p class="muted">Locked in. Waiting for everyone…</p>' : ''}`;
+  else if (v.phase === 'reveal') h = `${top}<h2>${v.truthNext ? 'Here comes the truth…' : 'The lies come out first…'}</h2>`;
+  else if (v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'The truth got away'}</h2><p class="say">The answer: <b>${esc(v.answer)}</b></p>${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.${v.hearts ? ` ❤ ${v.hearts}` : ''}</p>` : ''}<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
-  // Best lie: a heart for the lie you liked most (not your own). It pays its writer when the game moves on.
-  if ((v.phase === 'reveal' || v.phase === 'scores') && v.lies?.length) h += `<div class="likes"><p class="muted small">❤ Give a heart to the best lie</p>${v.lies.map(o => `<button class="opt small ${v.liked === o.id ? 'on' : ''}" data-like="${esc(o.id)}">${v.liked === o.id ? '❤' : '♡'} ${esc(o.text)}</button>`).join('')}</div>`;
+  // Best lie: a heart for the lie you liked most (not your own), from the lies the TV has shown. It pays its writer
+  // when the cards are all turned over, as the first beat of the scores.
+  if (v.phase === 'reveal' && v.lies?.length) h += `<div class="likes"><p class="muted small">❤ Give a heart to the best lie</p><div class="likegrid ${v.lies.length > 4 ? 'two' : ''}">${v.lies.map(o => `<button class="opt small ${v.liked === o.id ? 'on' : ''}" data-opt data-like="${esc(o.id)}">${v.liked === o.id ? '❤' : '♡'} ${esc(o.text)}</button>`).join('')}</div></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-like]').forEach(b => (b.onclick = () => send({ type: 'like', id: b.dataset.like })));
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', id: b.dataset.pick })));
@@ -348,7 +371,16 @@ export function renderPhone(v, el, send) {
       return;
     };
   }
-  el.querySelector('#safety')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'safety' }); });
+  el.querySelectorAll('[data-idea]').forEach(b => (b.onclick = () => { const i = el.querySelector('#lie'); if (i) { i.value = b.dataset.idea; i.focus(); } }));
+}
+
+// The line at the top of the phone (DESIGN rule 7): what to do now, in one sentence.
+export function phoneHelp(v) {
+  if (v.phase === 'write') return v.myLie ? { wait: true } : { now: 'Write a fake answer that sounds true.' };
+  if (v.phase === 'pick') return (v.picked || []).length >= (v.need || 1) ? { wait: true } : { now: 'Tap the one you think is true.' };
+  if (v.phase === 'reveal') return { wait: true, ...(v.lies?.length ? { now: 'Heart the lie you liked best.', calm: v.lies.length > 3 } : {}) };
+  if (v.phase === 'scores') return { wait: true };
+  return null;
 }
 
 // The audience (5 Dec): people beyond the player limit hunt for the real answer too and keep their own count.
