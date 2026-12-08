@@ -2270,6 +2270,7 @@ body.demo #backdrop{display:none!important}
 .gl .glpic .gspr{width:46px}
 body.phone .ducks-mini .gspr{width:84px}
 .ducks-mini{display:flex;justify-content:center;gap:8px}
+@media (max-height:740px){body.phone .swipe{margin:8px 0;padding:12px 16px;gap:2px}body.phone .swipe b{font-size:20px}body.phone .ducks-mini .gspr{width:64px}body.phone .ducks-mini .goatpic{width:56px}body.phone .turnbar{margin:6px 0}body.phone .turnbar div{padding:5px 8px}body.phone .turnbar b{font-size:24px}}   /* GOAT Toss on a short phone: Bank above the home bar (review 7 Dec: 375×667 scrolled) */
 .gtable.g3d{perspective-origin:50% -85%}
 .g3d .gworld{top:95%}
 .g3d>.gtop{top:calc(95% - 900px)}.g3d>.glip{top:95%}
