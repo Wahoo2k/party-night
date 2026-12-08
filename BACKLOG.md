@@ -3533,3 +3533,31 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Phones at 390×844 and 375×667: every game step 0 px of scrolling after the fixes (the lobby is the shared one).
   - Frame rate after (8 players, computer slowed 6×): 56–60 fps, Pin Drop's placing step the lowest (56.4).
 - **Not checked:** a real TV or phone, sound by ear, 1920×1080, a 16-player game with real people.
+
+## 7 Dec 2026, night · Held games, first polish pass (Top Floor, Crack the Safe, Trapdoor, Word Turf, Don't Say It, Mind Meld)
+- **Ties (Top Floor, Crack the Safe, Trapdoor, Mind Meld):** the end screen crowned whoever was listed first. Now the
+  shared `winnerLine` ("A and B tie!") on the end screen and the Game Over card; phones say "Tied for first!" or
+  "(tied)". The games' own hidden podiums are gone (the ceremony covers that screen).
+- **Mind Meld:**
+  - Content clean-up: 16 scales replaced by new ones, with bot clues (plain opposites like Cold/Hot stay). Their
+    "X to Y" lines have no clip yet, so they are silent until recorded.
+  - The end line held a name (never recorded, so silent): now "We have a winner." or "It's a tie!". A dial dead on
+    gets a recorded "Spot on!" / "Nailed it!" / "Exactly right." instead of a line with names.
+- **Word Turf:**
+  - Content clean-up: a new board word list (416 concrete words, many with two meanings). REV bumped.
+  - A three-letter board word (Ant, Ink) blocks only itself and its plural, so clues like "giant" or "pink" go through.
+  - The captain's phone ran 220 px past a 390×844 phone and split long words mid-word: seven- and eight-letter words
+    get a smaller size, and the help gives way (closer, then only the trap warning, then none) before scrolling.
+- **Don't Say It:** the phone's score line says the teams' own names (it said Sun/Moon whatever they were called). The
+  watching team's card + buzzer (166 px too long on 390×844) and the ban + Over/Under screen (61 px) now fit at 390×844
+  and 375×667.
+- **Shared:** a round buzzer, the Over/Under call box and the ban box give way before a phone scrolls (only when the
+  screen would otherwise scroll). The play-through and phone-shot scripts keep the TV's test admin link so held games
+  can be played through.
+- **Checked:**
+  - All unit tests.
+  - Whole games to the podium and next-game vote at the fewest players (2 Top Floor, 2 Crack the Safe, 1 Trapdoor,
+    4 Word Turf, 4 Don't Say It, 2 Mind Meld; a Mind Meld tie came out as "It's a tie!" and "Ava and Tom tie!") and at
+    the most. No errors. Silent lines: the safe values "1" and "5", and the host reading a Word Turf clue aloud.
+  - Phones for Word Turf and Don't Say It at 390×844 and 375×667: 0 px of scrolling in play after the fixes.
+- **Not checked:** a real TV or phone, sound by ear, frame rate (no TV change), the e2e tests of these games.
