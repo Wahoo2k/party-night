@@ -36,7 +36,9 @@ const DEATH_LINES = [
   'The wolves feasted well. {n} has been taken.',
 ];
 
-export const TIMES = { nightMin: 15000, discuss: 180000, verdict: 15000 };
+// nightFirst: the first night's directions run about 20 s, so that night never ends under them (review 8 Dec: the
+// morning came while the narrator was still saying who taps what).
+export const TIMES = { nightMin: 15000, nightFirst: 26000, discuss: 180000, verdict: 15000 };
 
 const wolfCount = n => (n <= 6 ? 1 : n <= 10 ? 2 : 3);
 
@@ -89,7 +91,7 @@ function startNight(s, now) {
 
 function nightDone(s, now) {
   const everyone = alive(s).every(p => s.night.picks[p.pid] !== undefined);
-  return everyone && now - s.night.start >= TIMES.nightMin;
+  return everyone && now - s.night.start >= (s.round === 1 ? TIMES.nightFirst : TIMES.nightMin);
 }
 
 function resolveNight(s, now, rnd) {
@@ -212,7 +214,7 @@ export function cue(s) {
     case 'night': return { sound: 'night', wait: 2600, ambient: true, title: `Night ${s.round}`, sub: 'The village sleeps', tone: 'night' };
     case 'day': return { sound: 'dawn', after: s.died ? 'death' : 'safe', wait: 2400, title: `Morning ${s.round}`, sub: s.died ? 'Someone didn\'t wake up…' : 'Everyone made it through', tone: 'dawn' };
     case 'vote': return { sound: 'vote', wait: 500, title: 'The Vote', sub: 'Choose on your phone' };
-    case 'verdict': return { sound: 'drumroll', after: s.verdict.role ? 'death' : 'safe', wait: 2300 };
+    case 'verdict': return { sound: 'drumroll', after: s.verdict.role ? 'death' : 'safe', wait: 2300, sayAt: 3300 };   // the line with its beat (the tally, then the verdict)
     case 'over': return s.winner === 'V'
       ? { sound: 'win', wait: 1600, title: 'The Village Wins', sub: 'Every wolf has been found', tone: 'dawn', fx: 'confetti' }
       : { sound: 'lose', wait: 1600, title: 'The Wolves Win', sub: 'The village has fallen', tone: 'blood', fx: 'claws' };
@@ -312,6 +314,12 @@ const roleIcon = r => ({
 
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+// "How it happened" on the end screen. A long game (a dozen nights at 16 players) made it 25 lines and shrank the whole
+// screen to unreadable (review 8 Dec): past 8 lines the nights and days where nothing happened go, and it splits in two.
+const story = log => {
+  const keep = log.length > 8 ? log.filter(l => !/nobody was voted out|Everyone survived/.test(l)) : log;
+  return `<div class="wwstory ${keep.length > 8 ? 'two' : ''}"><h3>How it happened</h3>${keep.map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
+};
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['day', 'vote', 'verdict'].includes(v.phase));
   const roster = `<div class="roster">${v.players.map(p => `<div class="chip ${p.alive ? '' : 'out'}" ${p.role ? `style="--rc:${ROLES[p.role].color}"` : ''}><i class="lchip wwf" data-face="${esc(p.name)}"></i><span class="nm">${esc(p.name)}</span>${p.role ? `<small>${ROLES[p.role].name}</small>` : ''}</div>`).join('')}</div>`;
@@ -328,8 +336,9 @@ export function renderTV(v, el) {
   if (v.phase === 'night') h = `<h2>Night ${v.round}</h2><p class="say">Shh. Eyes on your own phone only. Everyone makes a choice.</p>${progress}<p class="muted">Tip: tap at the same pace as everyone else, and keep a straight face.</p><button class="btn ghost" data-host="next">Force the night to end</button>`;
   if (v.phase === 'day') h = `<h2>Morning ${v.round}</h2><p class="say">${esc(v.morning)}</p><p class="clock">${mmss(v.left)}</p><p class="muted">Talk it over. Who's been too quiet? Who's pointing fingers? Your phone has tips for your role. Voting starts when the clock runs out.</p><button class="btn" data-host="next">Start the vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote</h2><p class="say">Vote on your phone for who leaves the village. Most votes is out. A tie means nobody leaves.</p>${progress}<button class="btn ghost" data-host="next">Close the vote</button>`;
-  if (v.phase === 'verdict') h = `<h2>The verdict</h2><p class="say">${esc(v.verdict.text)}</p><div class="tally">${v.verdict.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('') || '<div>No votes</div>'}</div><button class="btn" data-host="next">Continue</button>`;
-  if (v.phase === 'over') h = `${revealStageQ(v.players.filter(p => p.role === 'W').map(p => p.name), v.winner === 'V' ? 'Caught' : 'Got away', v.winner === 'V', '<span class="ipemoji">🐺</span>', 'were the werewolves')}<img class="endscene" src="art/werewolf-${v.winner === 'V' ? 'village' : 'wolves'}.jpg" alt="" onerror="this.remove()"><h2 class="${v.winner === 'V' ? 'win' : 'lose'}">${v.winner === 'V' ? 'The village wins' : 'The werewolves win'}</h2>${v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : ''}<div class="wwstory"><h3>How it happened</h3>${v.log.map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  // The verdict in beats (DESIGN rule 1): the votes, then who leaves as the role card turns over (its flip runs 2.2–3.6 s).
+  if (v.phase === 'verdict') h = `<h2>The verdict</h2><div class="tally" data-beat="1">${v.verdict.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('') || '<div>No votes</div>'}</div><p class="say" data-beat="3">${esc(v.verdict.text)}</p><button class="btn" data-host="next">Continue</button>`;
+  if (v.phase === 'over') h = `${revealStageQ(v.players.filter(p => p.role === 'W').map(p => p.name), v.winner === 'V' ? 'Caught' : 'Got away', v.winner === 'V', '<span class="ipemoji">🐺</span>', 'were the werewolves')}<img class="endscene" src="art/werewolf-${v.winner === 'V' ? 'village' : 'wolves'}.jpg" alt="" onerror="this.remove()"><h2 class="${v.winner === 'V' ? 'win' : 'lose'}">${v.winner === 'V' ? 'The village wins' : 'The werewolves win'}</h2>${v.ghostRight?.length ? `<p class="say">👻 Ghosts who guessed a wolf: <b>${v.ghostRight.map(esc).join(', ')}</b></p>` : ''}${story(v.log)}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const reveal = v.reveal ? `<div class="reveal-card ${v.fresh ? 'flip' : 'shown'}" style="--rc:${ROLES[v.reveal.role].color}"><div class="rc-inner"><div class="rc-back"></div><div class="rc-front"><svg viewBox="0 0 100 100">${roleIcon(v.reveal.role)}</svg><b>${esc(v.reveal.name)}</b><span>${ROLES[v.reveal.role].name}</span></div></div><span class="kostamp rcko">Out</span></div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'night' ? 'dim' : ''}">${reveal}${h}</div>${roster}</div>`;
 }
@@ -372,7 +381,7 @@ export function renderPhone(v, el, send) {
 
 // First-game coach lines, one per step.
 export function guide(s) {
-  return { roles: 'Look at your phone in secret. Wolves want to outnumber the village; everyone else wants to find the wolves.', night: 'Everyone keeps their eyes on their own phone. Wolves pick someone, the Seer checks someone, the Doctor protects someone. Everyone else taps too, so nobody can tell who has a power.', day: 'Talk it out! Who is acting odd? The Seer may want to hint at what they learned without painting a target on themselves.', vote: 'Vote on your phone for who to send away. The most votes goes. A tie means nobody goes.', verdict: 'Their role is revealed. Then night falls again. Keep going until one side wins.' }[s.phase] || '';
+  return { roles: 'Look at your phone in secret. Wolves want to outnumber the village; everyone else wants to find the wolves.', night: 'Everyone keeps their eyes on their own phone. Wolves pick someone, the Seer checks someone, the Doctor protects someone. Everyone else taps too, so nobody can tell who has a power.', day: 'Talk it out! Who is acting odd? The Seer may want to hint at what they learned without painting a target on themselves.', vote: 'Vote on your phone for who to send away. The most votes goes. A tie means nobody goes.', verdict: s.verdict?.name ? 'Their role is revealed. Then night falls again. Keep going until one side wins.' : 'Nobody leaves this time. Night falls again. Keep going until one side wins.' }[s.phase] || '';
 }
 
 // What this player should be doing right now, and what they are trying to achieve, in plain words for the phone.
