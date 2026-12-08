@@ -593,8 +593,8 @@
 "trivia": {
 "small": "TRIVIA",
 "big": "BOARD",
-"tag": "Pick a square. Buzz in first.",
-"art": "../art/trivia-art.jpg",
+"tag": "Pick a card. Buzz in first.",
+"art": "../art/trivia-box.jpg",
 "spine": "#b87d1d",
 "top": "#e6af55",
 "accent": "#2ED3B7",

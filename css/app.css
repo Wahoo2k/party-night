@@ -287,29 +287,38 @@ button.chip.on{outline:3px solid var(--moon)}
 .legend .srow{font-size:15px}
 .legend .srow.lose b{color:var(--red)}
 
-/* trivia board */
-.tboard{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px;margin:12px 0}
-.tcat{display:grid;place-items:center;text-align:center;min-height:64px;padding:8px;border-radius:10px;background:#2a2f6b;font-weight:800;font-size:clamp(14px,calc(1.3*var(--vw,1vw)),20px);line-height:1.15}
-.tile{display:grid;place-items:center;min-height:clamp(54px,calc(8*var(--vh,1vh)),84px);border-radius:10px;background:linear-gradient(#20286a,#171c50);border:1px solid #3a4290;font:800 clamp(22px,calc(2.4*var(--vw,1vw)),40px)/1 Outfit,sans-serif;color:#ffcf6b;text-shadow:0 2px 0 #0006;transition:transform .2s}
-.tile.gone{background:#121640;border-color:#1b2052;color:transparent}
-.tile.sel{animation:pulse 1s infinite;box-shadow:0 0 0 3px var(--moon)}
-.tboard.small{gap:6px}
-.tboard.small .tcat{min-height:48px;font-size:12px;padding:4px}
-.tboard.small .tile{min-height:54px;font-size:20px;cursor:pointer}
+/* Trivia Board (7 Dec, Tom's pick): index cards pinned to a cork board. Cards are lined paper with typed values; the
+   clue is a big index card. No blue grid. Everything is still (no looping animation), so a slow TV only paints on change. */
+.tboard{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px 14px;margin:12px 0;padding:16px;border-radius:14px;
+  background:radial-gradient(circle at 20% 30%,#a5764a 0 1.5px,#0000 2.5px) 0 0/11px 11px,radial-gradient(circle at 70% 60%,#d4a571 0 1.5px,#0000 2.5px) 0 0/17px 17px,#bf8f5c;
+  border:10px solid #6b4426;box-shadow:inset 0 0 24px #5a3a1a88,0 12px 30px #0008}
+.tcat{position:relative;display:grid;place-items:center;text-align:center;min-height:64px;padding:10px 8px 8px;border-radius:3px;background:#fffdf6;color:#1d2a3a;border-top:8px solid #2ec4b6;
+  font-weight:800;font-size:clamp(14px,calc(1.3*var(--vw,1vw)),20px);line-height:1.15;box-shadow:0 4px 8px #0005}
+.tboard .tcat:nth-child(4n+2){border-top-color:#ff8c42}.tboard .tcat:nth-child(4n+3){border-top-color:#9b5de5}.tboard .tcat:nth-child(4n+4){border-top-color:#f9c80e}
+.tile{position:relative;display:grid;place-items:center;min-height:clamp(54px,calc(8*var(--vh,1vh)),84px);border:0;border-radius:3px;color:#1d2a3a;transform:rotate(var(--tilt,0deg));
+  background:repeating-linear-gradient(#fffdf3 0 15px,#d8e6f5 15px 16px);box-shadow:0 3px 6px #0004;font:400 clamp(24px,calc(2.6*var(--vw,1vw)),44px)/1 'Special Elite','Courier New',monospace}
+.tcat::before,.tile::before{content:'';position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9b8a,#c0392b);box-shadow:0 2px 3px #0006}
+.tile.gone{background:none;box-shadow:none;outline:2px dashed #7a553099;outline-offset:-2px;color:transparent;transform:none}
+.tile.gone::before{display:none}
+.tile.sel{transform:scale(1.1) rotate(0);box-shadow:0 0 0 4px #ffd166,0 12px 24px #0008;z-index:1}
+.tboard.small{gap:9px 8px;padding:10px;border-width:6px}
+.tboard.small .tcat{min-height:48px;font-size:12px;padding:8px 3px 4px;border-top-width:5px}
+.tboard.small .tile{min-height:54px;font-size:22px;cursor:pointer}
 .tboard.small .tile:not(.gone):active{transform:scale(.94)}
-.tclue{padding:clamp(18px,calc(3*var(--vw,1vw)),40px);border-radius:18px;background:radial-gradient(ellipse at top,#2a3480,#171c50);border:1px solid #3a4290;text-align:center}
+.tclue{position:relative;padding:clamp(22px,calc(3*var(--vw,1vw)),44px);border-radius:4px;text-align:center;color:#1d2a3a;
+  background:linear-gradient(90deg,#0000 calc(6% - 1px),#e8858599 calc(6% - 1px) 6%,#0000 6%),repeating-linear-gradient(#fffdf3 0 37px,#d8e6f5 37px 38px);box-shadow:0 16px 40px #0009}
+.tclue::before{content:'';position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9b8a,#c0392b);box-shadow:0 3px 4px #0006}
 .tclue.zoom{animation:tzoomin .6s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes tzoomin{from{transform:scale(.3);opacity:0}}
-.tcl-cat{margin:0 0 10px;color:#ffcf6b;font-weight:800;letter-spacing:.02em;font-size:clamp(16px,calc(1.4*var(--vw,1vw)),22px)}
+.tcl-cat{margin:0 0 10px;color:#b5651d;font-family:'Special Elite','Courier New',monospace;font-weight:400;letter-spacing:.02em;font-size:clamp(16px,calc(1.4*var(--vw,1vw)),22px)}
 .tq{font:700 clamp(26px,calc(3*var(--vw,1vw)),46px)/1.25 Outfit,sans-serif;margin:6px 0 18px}
 .tq.small{font-size:clamp(20px,calc(2*var(--vw,1vw)),28px)}
 .buzzopen{color:var(--moss)}
 .buzzed{font:var(--dw) clamp(44px,calc(6*var(--vw,1vw)),90px)/1 var(--display);color:var(--moon);animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
 .judge{font-size:clamp(20px,calc(2*var(--vw,1vw)),30px);font-weight:700;margin:6px 0}
 .tanswer{font-size:clamp(20px,calc(2*var(--vw,1vw)),30px);margin:10px 0 16px}
-.tanswer b{color:#ffcf6b}
+.tanswer b{color:#b5651d}
 .tclue .btn{margin:6px}
-.wagercard h2{color:#ffcf6b;font-size:clamp(48px,calc(6*var(--vw,1vw)),90px)}
 .buzz{display:block;width:100%;aspect-ratio:1;max-width:320px;margin:18px auto;border-radius:50%;border:0;background:#3a3f6b;color:#fff;font:800 44px/1 Outfit,sans-serif;box-shadow:0 10px 0 #23264a,0 14px 30px #0006;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .buzz.live{background:radial-gradient(circle at 35% 30%,#ff7a6e,#e2483d 55%,#a8261c);box-shadow:0 10px 0 #7d1b14,0 14px 30px #e2483d66;animation:breathe 1.2s ease-in-out infinite}
 .buzz.hit{transform:translateY(8px);box-shadow:0 2px 0 #7d1b14}
@@ -1844,21 +1853,33 @@ body.onstage[data-game=taboo] .tscore{font-size:84px}
 
 /* ===== Trivia Board: a real category board; the clue fills the stage ===== */
 body.onstage[data-game=trivia] .stage .panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
-body.onstage[data-game=trivia] .stage .panel>h2{display:inline-block;margin:0 12px 8px 0;padding:8px 22px;border-radius:14px;background:#1a0f3d;color:#ffd166;font:800 34px/1.1 Outfit,sans-serif}
+body.onstage[data-game=trivia] .stage .panel>h2{display:inline-block;margin:0 12px 10px 0;padding:8px 22px;border-radius:4px;background:#fffdf6;color:#1d2a3a;font:800 32px/1.1 Outfit,sans-serif;transform:rotate(-1.5deg);box-shadow:0 4px 10px #0007}
 body.onstage[data-game=trivia] .stage .panel>.muted{display:inline-block;color:#fff}
-body.onstage[data-game=trivia] .tboard{gap:10px;margin:6px 0 0;padding:14px;border-radius:20px;background:#120a2e;box-shadow:0 16px 40px #0008,inset 0 0 0 3px #ffd16655}
-body.onstage[data-game=trivia] .tcat{min-height:78px;border-radius:10px;background:linear-gradient(#5a2fb8,#3a1c85);color:#fff;font-size:20px;text-transform:uppercase;letter-spacing:.04em;box-shadow:inset 0 -4px 0 #0004}
-body.onstage[data-game=trivia] .tboard .tile{display:grid;place-items:center;min-height:74px;border-radius:10px;background:linear-gradient(#2b3ea8,#1b2670);color:#ffd166;font:900 38px/1 Outfit,sans-serif;text-shadow:0 3px 0 #0006;box-shadow:inset 0 -4px 0 #0005}
-body.onstage[data-game=trivia] .tboard .tile.gone{background:#150d33;box-shadow:none}
-body.onstage[data-game=trivia] .tboard .tile.sel{background:#ffd166;color:#1a0f3d;transform:scale(1.08);box-shadow:0 0 30px #ffd166}
-body.onstage[data-game=trivia] .tclue{padding:44px 50px;border-radius:24px;background:linear-gradient(#2b3ea8,#1b2670);border:5px solid #ffd166;box-shadow:0 16px 40px #0008}
-body.onstage[data-game=trivia] .tcl-cat{font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:#ffd166}
-body.onstage[data-game=trivia] .tq{font-size:56px;line-height:1.15;margin:10px 0 22px}
+body.onstage[data-game=trivia] .tboard{gap:16px 20px;margin:6px 0 0;padding:20px 22px 22px;border-width:14px}
+body.onstage[data-game=trivia] .tcat{min-height:74px;font-size:19px;text-transform:uppercase;letter-spacing:.03em}
+body.onstage[data-game=trivia] .tboard .tile{min-height:70px;font-size:42px}
+body.onstage[data-game=trivia] .tclue{padding:40px 56px 34px}
+body.onstage[data-game=trivia] .tcl-cat{font-size:26px;letter-spacing:.04em;text-transform:uppercase}
+body.onstage[data-game=trivia] .tq{font-size:54px;line-height:1.15;margin:10px 0 22px;color:#16202e}
 body.onstage[data-game=trivia] .tq.small{font-size:32px}
-body.onstage[data-game=trivia] .buzzed{font-size:54px}
-body.onstage[data-game=trivia] .say,body.onstage[data-game=trivia] .tclue .muted{font-size:28px}
+body.onstage[data-game=trivia] .buzzed{font-size:54px;color:#b5651d}
+body.onstage[data-game=trivia] .say,body.onstage[data-game=trivia] .tclue .muted{font-size:28px;color:#3b4656}
+body.onstage[data-game=trivia] .tclue .buzzopen{color:#1f8a4c}
+body.onstage[data-game=trivia] .tclue .spotby{color:#b5651d}
 body.onstage[data-game=trivia] .tanswer{font-size:38px}
 body.onstage[data-game=trivia] .judge{font-size:26px}
+body.onstage[data-game=trivia] .tclue .judge.win{color:#1f8a4c}body.onstage[data-game=trivia] .tclue .judge.lose{color:#c0392b}
+body.onstage[data-game=trivia] .tclue .btn.ghost{color:#1d2a3a;border-color:#1d2a3a66}
+body.onstage[data-game=trivia] .tclue .meter{background:#1d2a3a22;max-width:520px;margin:8px auto 2px}
+body.onstage[data-game=trivia] .tclue .meter span{background:#2ec4b6;box-shadow:none}
+body.onstage[data-game=trivia] .tevery{display:inline-block;margin-left:8px;padding:2px 10px;background:#ffe866;color:#1d2a3a;font:800 20px/1.3 Outfit,sans-serif;text-transform:none;letter-spacing:0;transform:rotate(-2deg)}
+body.onstage[data-game=trivia] .everyres{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2px 20px;max-width:1000px;margin:0 auto 10px;text-align:left}
+body.onstage[data-game=trivia] .everyres .judge{font-size:24px;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.onstage[data-game=trivia] .tclue .rv{background:#1d2a3a0d;color:#1d2a3a;animation:none}
+body.onstage[data-game=trivia] .tclue .rv.truth{background:#1f8a4c1a}body.onstage[data-game=trivia] .tclue .rv.truth .rv-tag{color:#1f8a4c}
+body.onstage[data-game=trivia] .tclue .rv.lie .rv-tag{color:#c0392b}
+body.onstage[data-game=trivia] .tclue .rv.rvwait{border-left-color:#1d2a3a33;color:#1d2a3a66}
+.tbets{gap:8px;margin:4px 0 8px}.tbets .btn{flex:1;min-height:44px}
 
 /* ===== Light It Up: the light chase beside the letter board ===== */
 body.onstage[data-game=spin] .stage{--stage-w:1260}
@@ -4688,8 +4709,8 @@ body[data-game=potato]:not(.phone),.pvbox[data-game=potato]{--panel:#33210f;--li
 body[data-game=bluff]:not(.phone),.pvbox[data-game=bluff]{--panel:#330f15;--line:#e94964;--moon:#fad889;--dim:#ebcbd1;--pat:linear-gradient(#290a0fb8,#310c125c 38%,#21080ce6),url(../art/bluff-art.jpg) center/cover}
 .pvstage[data-game=bluff],body.phone[data-g=bluff]{--panel:#330f15;--line:#e94964;--moon:#fad889;--dim:#ebcbd1}
 .tcard.tg-bluff h2{color:#fad889}.ceremony[data-game=bluff] h2,.standings[data-game=bluff] h2{color:#fad889}
-body[data-game=trivia]:not(.phone),.pvbox[data-game=trivia]{--panel:#0f1533;--line:#4964e9;--moon:#fade89;--dim:#cbd1eb;--pat:linear-gradient(#0a0f29b8,#0c12315c 38%,#080c21e6),url(../art/trivia-art.jpg) center/cover}
-.pvstage[data-game=trivia],body.phone[data-g=trivia]{--panel:#0f1533;--line:#4964e9;--moon:#fade89;--dim:#cbd1eb}
+body[data-game=trivia]:not(.phone),.pvbox[data-game=trivia]{--panel:#331e0f;--line:#e98949;--moon:#fade89;--dim:#ebd8cb;--pat:linear-gradient(#29160ab8,#311b0c5c 38%,#211208e6),url(../art/trivia-box.jpg) center/cover}
+.pvstage[data-game=trivia],body.phone[data-g=trivia]{--panel:#331e0f;--line:#e98949;--moon:#fade89;--dim:#ebd8cb}
 .tcard.tg-trivia h2{color:#fade89}.ceremony[data-game=trivia] h2,.standings[data-game=trivia] h2{color:#fade89}
 body[data-game=sketch]:not(.phone),.pvbox[data-game=sketch]{--panel:#0f332d;--line:#49e9ce;--moon:#fad589;--dim:#cbebe6;--pat:linear-gradient(#0a2924b8,#0c312b5c 38%,#08211de6),url(../art/sketch-art.jpg) center/cover}
 .pvstage[data-game=sketch],body.phone[data-g=sketch]{--panel:#0f332d;--line:#49e9ce;--moon:#fad589;--dim:#cbebe6}

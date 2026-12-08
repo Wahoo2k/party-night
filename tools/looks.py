@@ -12,7 +12,7 @@ GAMES += LATER
 # Hand-picked so no two launch games share a color: (main hue, headline hue) in degrees. A game not listed here
 # takes both from its cover painting (most covers are warm, so the picked ones are spread around the wheel).
 FIX = {'clash': (0, 48), 'whosaid': (15, 175), 'potato': (30, 190), 'charades': (45, 200), 'bowl': (62, 20), 'ducks': (100, 45), 'faker': (128, 70),
-       'fib': (152, 355), 'sketch': (170, 40), 'sound': (186, 345), 'pindrop': (201, 30), 'crowd': (215, 335), 'trivia': (230, 45), 'rebus': (246, 325),
+       'fib': (152, 355), 'sketch': (170, 40), 'sound': (186, 345), 'pindrop': (201, 30), 'crowd': (215, 335), 'trivia': (24, 45), 'rebus': (246, 325),
        'shade': (260, 320), 'spin': (275, 45), 'doodle': (290, 165), 'bracket': (305, 40), 'quick': (320, 50), 'funny': (335, 52), 'bluff': (350, 42),
        # later packs: spread round the wheel inside each pack
        'imposter': (0, 215), 'agents': (72, 287), 'straight': (144, 359), 'truths': (216, 71), 'survive': (288, 143), 'ladder': (17, 232), 'deepcut': (77, 292),

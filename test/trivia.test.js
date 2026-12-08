@@ -32,10 +32,36 @@ assert.equal(G.phoneView(s, 'abc')._a, undefined);
 if (s.phase === 'read') { G.act(s, 'abc', { type: 'buzz' }, 10); assert.equal(s.buzzer, null); G.tick(s, 99999); G.act(s, 'abc', { type: 'buzz' }, 100000); G.act(s, 'bot-1', { type: 'buzz' }, 100001); assert.equal(s.buzzer, 'abc'); G.act(s, 'abc', { type: 'answer', text: 'lion?' }, 100002); console.log('judged', s.lastAnswer); }
 // twist: the hidden double tile pays twice for a right answer, a miss costs face value
 {
-  const b = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }]); b.wager = { c: 3, r: 3 }; b.bonus = { c: 1, r: 2 };
+  const b = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }]); b.every = { c: 3, r: 3 }; b.bonus = { c: 1, r: 2 };
   G.act(b, b.picker, { type: 'pick', c: 1, r: 2 }, 0); assert.equal(b.phase, 'read'); assert.equal(b.lastEvent, 'bonusTile'); assert.ok(G.tvView(b, 0).bonus);
   G.tick(b, 99999); G.act(b, 'x', { type: 'buzz' }, 100000); G.act(b, 'x', { type: 'answer', text: 'zzzz nope' }, 100001); assert.equal(b.scores.x, -G.VALUES[2]);
   G.act(b, 'y', { type: 'buzz' }, 100002); G.act(b, 'y', { type: 'answer', text: CATEGORIES[b.cats[1]].clues[2].a[0] }, 100003); assert.equal(b.scores.y, 2 * G.VALUES[2]);
+}
+// The Everybody card (7 Dec): everyone answers at once; right scores the value, wrong costs nothing; fastest right picks next.
+{
+  const e = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]); e.every = { c: 2, r: 1 }; e.bonus = { c: 0, r: 0 };
+  G.act(e, e.picker, { type: 'pick', c: 2, r: 1 }, 0); assert.equal(e.phase, 'every'); assert.equal(e.lastEvent, 'everyCard');
+  const ans = CATEGORIES[e.cats[2]].clues[1].a[0];
+  G.act(e, 'x', { type: 'answer', text: 'zzzz nope' }, 100); G.act(e, 'z', { type: 'answer', text: ans }, 200); G.act(e, 'z', { type: 'answer', text: 'changed' }, 250);
+  assert.equal(e.phase, 'every'); assert.equal(G.phoneView(e, 'z').canAnswer, false);
+  G.act(e, 'y', { type: 'answer', text: ans }, 300);
+  assert.equal(e.phase, 'reveal'); assert.deepEqual([e.scores.x, e.scores.y, e.scores.z], [0, G.VALUES[1], G.VALUES[1]]); assert.equal(e.picker, 'z');
+  assert.equal(G.tvView(e, 300).everyRes.length, 3);
+}
+// The Last Card (7 Dec): answer first, then bet; no answer, no bet; anyone short can still bet up to 600.
+{
+  const f = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]);
+  f.tiles = f.tiles.map(c => c.map(() => false)); f.scores = { x: 1000, y: -300, z: 0 };
+  f.phase = 'reveal'; G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalAnswer');
+  const fa = FINALS[f.finalIdx].a[0];
+  G.act(f, 'x', { type: 'answer', text: fa }, 1); G.act(f, 'y', { type: 'answer', text: 'nope' }, 2);
+  G.act(f, 'x', { type: 'bet', amount: 500 }, 3); assert.equal(f.finalBets.x, undefined, 'no betting before the bet step');
+  G.hostAct(f, 'next', 4); assert.equal(f.phase, 'finalBet'); assert.equal(f.finalBets.z, 0, 'no answer, no bet');
+  assert.equal(G.phoneView(f, 'z').canBet, false); assert.equal(G.phoneView(f, 'y').maxBet, 600);
+  G.act(f, 'x', { type: 'bet', amount: 5000 }, 5); assert.equal(f.finalBets.x, 1000);
+  G.act(f, 'y', { type: 'bet', amount: 600 }, 6); assert.equal(f.phase, 'finalReveal');
+  for (let i = 0; i < 5 && f.phase !== 'over'; i++) G.hostAct(f, 'next', 10 + i);
+  assert.equal(f.phase, 'over'); assert.deepEqual([f.scores.x, f.scores.y, f.scores.z], [2000, -900, 0]);
 }
 console.log('fails', fails, 'avg game minutes (bot pace)', (total / 1500 / 60000).toFixed(1));
 // Levels and the US-content filter (5 Dec): every clue marked; boards stay in their level; noUS leaves out U.S.-only categories

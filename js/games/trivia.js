@@ -1,6 +1,7 @@
-// Trivia Board: pick a category and point value, race to buzz in on your phone, type your answer.
-// One hidden Hot Tile, then a Last Call round for everyone. Our own name, look and phrasing. 5 Dec (Tom): our own
-// point steps (150 to 600) and our own names for the bet tile (Hot Tile) and the final (Last Call).
+// Trivia Board: index cards pinned to a cork board. Pick a card, race to buzz in on your phone, type your answer.
+// 5 Dec (Tom): our own point steps (150 to 600). 7 Dec (Tom's picks): the cork pinboard look; a hidden Everybody card
+// that everyone answers at once (no bet); and the final, the Last Card, where everyone answers first and then bets on
+// how sure they are.
 import { esc } from '../ui.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
@@ -23,9 +24,9 @@ const COLS = 4;
 // Right: they get the points as usual. Wrong: they lose nothing, and the caller gets half the clue's value.
 export const SPOTS = 1;
 // The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
-export const TIMESUP = ['buzz', 'answer', 'finalAnswer', 'finalWager'];
-export const REV = '2026-12-05-hottile';
-export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 4500, wager: 20000, finalWager: 30000, finalAnswer: 35000, finalStep: 4500 };
+export const TIMESUP = ['buzz', 'answer', 'every', 'finalAnswer', 'finalBet'];
+export const REV = '2026-12-07-pinboard';
+export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 4500, every: 20000, finalAnswer: 35000, finalBet: 25000, finalStep: 4500 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -68,10 +69,10 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const old = [...recent].filter(i => all.includes(i));   // played before, oldest first: only used when fresh ones run short
   const cats = [...shuffle(pool, rnd), ...old].slice(0, cols);
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
-  // The Hot Tile hides somewhere outside the cheapest row.
-  const wager = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
-  // Twist: one more hidden tile pays double for a right answer (a miss still costs only the face value).
-  let bonus = wager; while (bonus.c === wager.c && bonus.r === wager.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
+  // The Everybody card hides somewhere outside the cheapest row: everyone answers it at once.
+  const every = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
+  // Twist: one more hidden card pays double for a right answer (a miss still costs only the face value).
+  let bonus = every; while (bonus.c === every.c && bonus.r === every.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
   let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
   if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i);
   const scores = {};
@@ -80,14 +81,14 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'trivia',
     phase: 'pick',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    cats, tiles, wager, bonus,
+    cats, tiles, every, bonus,
     finalIdx: finalsLeft[Math.floor(rnd() * finalsLeft.length)],
     picker: players[Math.floor(rnd() * players.length)].pid,
     cur: null,              // {c, r}
     buzzer: null,
     locked: [],             // pids who already missed this clue
     lastAnswer: null,       // {pid, text, right}
-    bet: 0,
+    everyAns: {}, everyRes: null,
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
     usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-110),
@@ -103,7 +104,7 @@ const clue = s => s.cur && CATEGORIES[s.cats[s.cur.c]].clues[s.cur.r];
 // A number answer opens the phone's number pad (Tom, 1 Dec).
 const isNum = a => (Array.isArray(a) ? a : [a]).some(x => /^\d[\d,.]*$/.test(String(x).trim()));
 const value = s => (s.cur ? VALUES[s.cur.r] : 0);
-const isWager = (s, c, r) => s.wager.c === c && s.wager.r === r;
+const isEvery = (s, c, r) => !!s.every && s.every.c === c && s.every.r === r;
 const isBonus = s => !!s.cur && !!s.bonus && s.bonus.c === s.cur.c && s.bonus.r === s.cur.r;
 const left = s => s.tiles.flat().filter(Boolean).length;
 const final = s => FINALS[s.finalIdx];
@@ -111,7 +112,7 @@ const readTime = text => Math.max(TIMES.readMin, text.length * TIMES.perChar);
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function toPick(s, now) {
-  s.cur = null; s.buzzer = null; s.locked = []; s.bet = 0;
+  s.cur = null; s.buzzer = null; s.locked = []; s.everyRes = null;
   if (!left(s)) return startFinal(s, now);
   s.phase = 'pick';
   s.deadline = now + TIMES.pick;
@@ -122,7 +123,7 @@ function choose(s, c, r, now) {
   s.tiles[c][r] = false;
   s.cur = { c, r };
   s.locked = []; s.buzzer = null; s.lastAnswer = null; s.attempts = [];
-  if (isWager(s, c, r)) { s.phase = 'wager'; s.deadline = now + TIMES.wager; event(s, 'wagerTile'); }
+  if (isEvery(s, c, r)) { s.phase = 'every'; s.everyAns = {}; s.deadline = now + readTime(clue(s).q) + TIMES.every; event(s, 'everyCard'); }
   else { s.phase = 'read'; s.deadline = now + readTime(clue(s).q) + (isBonus(s) ? 1800 : 0); if (isBonus(s)) event(s, 'bonusTile'); }
 }
 
@@ -135,7 +136,7 @@ function reveal(s, now, right) {
 function judge(s, pid, text, now) {
   const ak = s.cur ? `t${s.cur.c}.${s.cur.r}.${pid}` : '';
   const right = isRight(text, clue(s).a);
-  const amt = s.bet || value(s) * (right && isBonus(s) ? 2 : 1);
+  const amt = value(s) * (right && isBonus(s) ? 2 : 1);
   const spot = s.spot && s.spot.target === pid ? s.spot : null;
   s.spot = null;
   if (spot && !right) { const half = Math.round(value(s) / 2); s.scores[spot.by] += half; s.lastAnswer = { pid, text: String(text || '').slice(0, 40), right, amt: 0, spotBy: spot.by, half }; }
@@ -144,7 +145,6 @@ function judge(s, pid, text, now) {
   s.attempts = [...(s.attempts || []), s.lastAnswer];
   event(s, right ? 'right' : 'wrong');
   if (right) { s.picker = pid; return reveal(s, now, true); }
-  if (s.bet) return reveal(s, now, false);                                  // wager tile: only one try
   s.locked.push(pid);
   s.buzzer = null;
   if (s.players.every(p => s.locked.includes(p.pid))) return reveal(s, now, false);
@@ -152,23 +152,40 @@ function judge(s, pid, text, now) {
   s.deadline = now + TIMES.rebuzz;
 }
 
+// The Everybody card: every answer counts at once. Right scores the card's value; wrong costs nothing. The fastest
+// right answer picks next.
+function everyReveal(s, now) {
+  const res = s.players.filter(p => s.everyAns[p.pid]).map(p => ({ pid: p.pid, ...s.everyAns[p.pid], right: isRight(s.everyAns[p.pid].text, clue(s).a) }));
+  res.forEach(r => { if (r.right) s.scores[r.pid] += value(s); });
+  res.sort((a, b) => (b.right - a.right) || (a.at - b.at));
+  s.everyRes = res;
+  s.attempts = []; s.lastAnswer = null;
+  if (res[0]?.right) s.picker = res[0].pid;
+  event(s, res.some(r => r.right) ? 'right' : 'wrong');
+  reveal(s, now, res.some(r => r.right));
+  s.deadline = now + TIMES.reveal + 350 * res.length;
+}
+
+// The Last Card: everyone answers first, then bets on how sure they are (up to their score, or up to 600 for anyone
+// with less, so nobody plays for nothing). No answer, no bet.
 function startFinal(s, now) {
   s.cur = null;
-  s.phase = 'finalWager';
+  s.phase = 'finalAnswer';
   s.finalBets = {}; s.finalAnswers = {};
-  s.deadline = now + TIMES.finalWager;
-  // Anyone at zero or below still plays, but can only bet 0.
+  s.deadline = now + TIMES.finalAnswer;
 }
 const finalists = s => s.players;
-const maxBet = (s, pid) => Math.max(0, s.scores[pid]);
+export const maxBet = (s, pid) => Math.max(s.scores[pid], VALUES[VALUES.length - 1]);
 
-function startFinalAnswer(s, now) {
-  finalists(s).forEach(p => { if (s.finalBets[p.pid] === undefined) s.finalBets[p.pid] = 0; });
-  s.phase = 'finalAnswer';
-  s.deadline = now + TIMES.finalAnswer;
+function startFinalBet(s, now) {
+  finalists(s).forEach(p => { if (s.finalAnswers[p.pid] === undefined) s.finalBets[p.pid] = 0; });
+  s.phase = 'finalBet';
+  s.deadline = now + TIMES.finalBet;
+  if (finalists(s).every(p => s.finalBets[p.pid] !== undefined)) startFinalReveal(s, now);
 }
 
 function startFinalReveal(s, now) {
+  finalists(s).forEach(p => { if (s.finalBets[p.pid] === undefined) s.finalBets[p.pid] = 0; });
   // Reveal from lowest score to highest, for suspense.
   s.finalOrder = finalists(s).map(p => p.pid).sort((a, b) => s.scores[a] - s.scores[b]);
   s.finalStep = -1;
@@ -209,18 +226,17 @@ export function act(s, pid, a, now = Date.now()) {
     s.phase = 'answer';
     event(s, 'spot');
   } else if (s.phase === 'answer' && a.type === 'answer' && pid === s.buzzer) judge(s, pid, a.text, now);
-  else if (s.phase === 'wager' && a.type === 'bet' && pid === s.picker) {
-    const max = Math.max(s.scores[pid], VALUES[VALUES.length - 1]);
-    s.bet = Math.max(5, Math.min(max, Math.round(Number(a.amount) || 0)));
-    s.buzzer = pid;
-    s.phase = 'answer';
-    s.deadline = now + readTime(clue(s).q) + TIMES.answer;
-  } else if (s.phase === 'finalWager' && a.type === 'bet') {
-    s.finalBets[pid] = Math.max(0, Math.min(maxBet(s, pid), Math.round(Number(a.amount) || 0)));
-    if (finalists(s).every(p => s.finalBets[p.pid] !== undefined)) startFinalAnswer(s, now);
-  } else if (s.phase === 'finalAnswer' && a.type === 'answer') {
+  else if (s.phase === 'every' && a.type === 'answer' && !s.everyAns[pid]) {
+    const text = String(a.text || '').trim().slice(0, 40);
+    if (!text) return s;
+    s.everyAns[pid] = { text, at: now };
+    if (s.players.every(p => s.everyAns[p.pid])) everyReveal(s, now);
+  } else if (s.phase === 'finalAnswer' && a.type === 'answer' && s.finalAnswers[pid] === undefined) {
     s.finalAnswers[pid] = String(a.text || '').slice(0, 40);
-    if (finalists(s).every(p => s.finalAnswers[p.pid] !== undefined)) startFinalReveal(s, now);
+    if (finalists(s).every(p => s.finalAnswers[p.pid] !== undefined)) startFinalBet(s, now);
+  } else if (s.phase === 'finalBet' && a.type === 'bet' && s.finalAnswers[pid] !== undefined && s.finalBets[pid] === undefined) {
+    s.finalBets[pid] = Math.max(0, Math.min(maxBet(s, pid), Math.round(Number(a.amount) || 0)));
+    if (finalists(s).every(p => s.finalBets[p.pid] !== undefined)) startFinalReveal(s, now);
   }
   return s;
 }
@@ -242,10 +258,10 @@ export function hostAct(s, a, now = Date.now()) {
   else if (s.phase === 'read') { s.phase = 'buzz'; s.deadline = now + TIMES.buzz; }
   else if (s.phase === 'buzz') reveal(s, now, false);
   else if (s.phase === 'answer') judge(s, s.buzzer, '', now);
-  else if (s.phase === 'wager') act(s, s.picker, { type: 'bet', amount: 100 }, now);
+  else if (s.phase === 'every') everyReveal(s, now);
   else if (s.phase === 'reveal') toPick(s, now);
-  else if (s.phase === 'finalWager') startFinalAnswer(s, now);
-  else if (s.phase === 'finalAnswer') startFinalReveal(s, now);
+  else if (s.phase === 'finalAnswer') startFinalBet(s, now);
+  else if (s.phase === 'finalBet') startFinalReveal(s, now);
   else if (s.phase === 'finalReveal') finalNext(s, now);
   return s;
 }
@@ -256,10 +272,10 @@ export function tick(s, now = Date.now()) {
   else if (s.phase === 'read') { s.phase = 'buzz'; s.deadline = now + TIMES.buzz; }
   else if (s.phase === 'buzz') reveal(s, now, false);
   else if (s.phase === 'answer') judge(s, s.buzzer, '', now);
-  else if (s.phase === 'wager') act(s, s.picker, { type: 'bet', amount: 100 }, now);
+  else if (s.phase === 'every') everyReveal(s, now);
   else if (s.phase === 'reveal') toPick(s, now);
-  else if (s.phase === 'finalWager') startFinalAnswer(s, now);
-  else if (s.phase === 'finalAnswer') startFinalReveal(s, now);
+  else if (s.phase === 'finalAnswer') startFinalBet(s, now);
+  else if (s.phase === 'finalBet') startFinalReveal(s, now);
   else if (s.phase === 'finalReveal') finalNext(s, now);
   return s;
 }
@@ -270,10 +286,10 @@ export function narration(s) {
   switch (s.phase) {
     case 'pick': return left(s) === s.cats.length * VALUES.length ? `Welcome to Trivia Board! ${nameOf(s, s.picker)}, pick a category on your phone.` : (left(s) % 3 === 1 ? '' : `${nameOf(s, s.picker)}, ${PICK_LINES[left(s) % PICK_LINES.length]}`);   // varied, and not every time (Tom's flag, 1 Dec)
     case 'read': return clue(s).q;
-    case 'wager': return `You found the Hot Tile! ${nameOf(s, s.picker)}, how much will you bet?`;
+    case 'every': return `The Everybody card! Everyone answers this one. ${clue(s).q}`;
     case 'reveal': return s.revealRight ? '' : `The answer was ${clue(s).a[0]}.`;
-    case 'finalWager': return `Time for the Last Call. The category is ${final(s).cat}. Everyone, place your bet on your phone.`;
-    case 'finalAnswer': return final(s).q;
+    case 'finalAnswer': return `Time for the Last Card. The category is ${final(s).cat}. ${final(s).q}`;
+    case 'finalBet': return 'How sure are you? Everyone, place your bet on your phone.';
     case 'over': { const w = [...s.players].sort((a, b) => s.scores[b.pid] - s.scores[a.pid])[0]; return `${w.name} wins Trivia Board!`; }
   }
   return '';
@@ -283,9 +299,9 @@ export function cue(s) {
   switch (s.phase) {
     case 'pick': return left(s) === s.cats.length * VALUES.length ? { sound: 'join', wait: 800, title: 'Trivia Board', sub: 'Buzz in on your phone' } : null;
     case 'read': return { sound: 'vote', wait: 300 };
-    case 'wager': return { sound: 'win', wait: 1200, title: 'Hot Tile!', sub: 'Bet it all?', tone: 'dawn' };
-    case 'finalWager': return { sound: 'drumroll', wait: 2000, title: 'Last Call', sub: final(s).cat, tone: 'night' };
-    case 'finalAnswer': return { sound: 'vote', wait: 400 };
+    case 'every': return { sound: 'win', wait: 1200, title: 'Everybody card!', sub: 'Everyone answers this one', tone: 'dawn' };
+    case 'finalAnswer': return { sound: 'drumroll', wait: 2000, title: 'Last Card', sub: final(s).cat, tone: 'night' };
+    case 'finalBet': return { sound: 'vote', wait: 400 };
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'Trivia champion', tone: 'dawn', fx: 'confetti' };
   }
   return null;
@@ -306,9 +322,9 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'pick' && v.isPicker) { const open = v.open || []; const t = open[Math.floor(rnd() * open.length)]; return t ? { type: 'pick', c: t.c, r: t.r } : null; }
   if (v.phase === 'buzz' && !v.locked && rnd() < 0.5) return { type: 'buzz' };
   if (v.phase === 'answer' && v.isBuzzer) return { type: 'answer', text: rnd() < 0.85 - v.row * 0.12 ? v._a : 'no idea' };
-  if (v.phase === 'wager' && v.isPicker) return { type: 'bet', amount: Math.max(100, Math.round(v.score / 2 / 100) * 100) };
-  if (v.phase === 'finalWager' && v.bet === undefined) return { type: 'bet', amount: Math.floor(v.maxBet / 2) };
+  if (v.phase === 'every' && v.canAnswer && rnd() < 0.4) return { type: 'answer', text: rnd() < 0.8 - v.row * 0.12 ? v._a : 'no idea' };
   if (v.phase === 'finalAnswer' && v.answered === undefined) return { type: 'answer', text: rnd() < 0.5 ? v._a : 'no idea' };
+  if (v.phase === 'finalBet' && v.canBet) return { type: 'bet', amount: v.answered === v._a ? v.maxBet : Math.floor(v.maxBet * rnd() / 3) };
   return null;
 }
 
@@ -325,17 +341,20 @@ export function tvView(s, now = Date.now()) {
     scores: board(s),
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
   };
-  if (s.cur) Object.assign(v, { cur: s.cur, cat: CATEGORIES[s.cats[s.cur.c]].name, value: s.bet || value(s), q: s.phase === 'wager' ? null : clue(s).q, wagerTile: isWager(s, s.cur.c, s.cur.r), bonus: isBonus(s) });
+  if (s.cur) Object.assign(v, { cur: s.cur, cat: CATEGORIES[s.cats[s.cur.c]].name, value: value(s), q: clue(s).q, everyCard: isEvery(s, s.cur.c, s.cur.r), bonus: isBonus(s) });
+  if (s.phase === 'every') { v.answersIn = Object.keys(s.everyAns).length; v.total = s.players.length; }
   if (s.phase === 'buzz' || s.phase === 'answer') v.lockedNames = s.locked.map(p => nameOf(s, p));
   if (s.phase === 'answer') { v.buzzer = nameOf(s, s.buzzer); if (s.spot) v.spotBy = nameOf(s, s.spot.by); }
+  if (s.phase === 'reveal' && s.everyRes) v.everyRes = s.everyRes.map(r => ({ name: nameOf(s, r.pid), text: r.text, right: r.right }));
   if (s.phase === 'reveal') Object.assign(v, { attempts: (s.attempts || []).slice(0, -1).map(a => ({ ...a, name: nameOf(s, a.pid), byName: a.spotBy ? nameOf(s, a.spotBy) : '' })), answer: clue(s).a[0], last: s.lastAnswer ? { ...s.lastAnswer, name: nameOf(s, s.lastAnswer.pid), byName: s.lastAnswer.spotBy ? nameOf(s, s.lastAnswer.spotBy) : '' } : null, right: s.revealRight });
   if (s.phase.startsWith('final') || s.phase === 'over') {
     const f = final(s);
-    v.final = { cat: f.cat, q: s.phase === 'finalWager' ? null : f.q, answer: s.phase === 'finalReveal' || s.phase === 'over' ? f.a[0] : null };
+    v.final = { cat: f.cat, q: f.q, answer: s.phase === 'finalReveal' || s.phase === 'over' ? f.a[0] : null };
     v.betsIn = Object.keys(s.finalBets).length; v.answersIn = Object.keys(s.finalAnswers).length; v.total = s.players.length;
     if (s.phase === 'finalReveal' || s.phase === 'over') {
       const upto = s.phase === 'over' ? s.finalOrder.length : s.finalStep + 1;
       v.finalShown = s.finalOrder.slice(0, upto).map(pid => ({ name: nameOf(s, pid), text: s.finalAnswers[pid] || '(no answer)', bet: s.finalBets[pid] || 0, right: !!s.finalRight?.[pid] }));
+      v.finalSlots = s.finalOrder.length;
     }
   }
   return v;
@@ -349,17 +368,18 @@ export function phoneView(s, pid) {
     v.tiles = s.tiles; v.values = VALUES;
     v.open = []; s.tiles.forEach((col, c) => col.forEach((on, r) => on && v.open.push({ c, r })));
   }
-  if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = s.bet || value(s); v.row = s.cur.r; v.bonus = isBonus(s); if (s.phase !== 'wager') { v.q = clue(s).q; v.num = isNum(clue(s).a); } }
+  if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = value(s); v.row = s.cur.r; v.bonus = isBonus(s); v.q = clue(s).q; v.num = isNum(clue(s).a); }
+  if (s.phase === 'every') { v.mine = s.everyAns[pid]?.text; v.canAnswer = !v.mine; }
   if (s.phase === 'buzz' || s.phase === 'read') { v.locked = s.locked.includes(pid); v.spots = SPOTS - (s.spotsUsed?.[pid] || 0); if (v.spots > 0 && !v.locked) v.targets = s.players.filter(p => p.pid !== pid && !s.locked.includes(p.pid)).map(p => ({ pid: p.pid, name: p.name })); }
   if (s.phase === 'answer') { v.isBuzzer = s.buzzer === pid; v.buzzer = nameOf(s, s.buzzer); if (s.spot) { v.spotBy = nameOf(s, s.spot.by); v.mySpot = s.spot.by === pid; } }
-  if (s.phase === 'wager') v.maxBet = Math.max(s.scores[pid], VALUES[VALUES.length - 1]);
-  if (s.phase === 'reveal') { v.answer = clue(s).a[0]; v.last = s.lastAnswer && s.lastAnswer.pid === pid ? s.lastAnswer : null; }
+  if (s.phase === 'reveal') { v.answer = clue(s).a[0]; v.last = s.lastAnswer && s.lastAnswer.pid === pid ? s.lastAnswer : null; const e = s.everyRes?.find(r => r.pid === pid); if (e) v.last = { right: e.right, amt: e.right ? value(s) : 0, every: true }; else if (s.everyRes) v.every = true; }
   if (s.phase.startsWith('final')) {
     v.fcat = final(s).cat;
     v.maxBet = maxBet(s, pid);
     v.bet = s.finalBets[pid];
     v.answered = s.finalAnswers[pid];
-    if (s.phase !== 'finalWager') { v.q = final(s).q; v.num = isNum(final(s).a); }
+    v.q = final(s).q; v.num = isNum(final(s).a);
+    v.canBet = s.phase === 'finalBet' && v.answered !== undefined && v.bet === undefined;
   }
   if (s.phase === 'over') { const r = board(s); v.rank = r.findIndex(x => x.name === nameOf(s, pid)) + 1; v.of = r.length; }
   // Bots only (the TV strips nothing here, but phones never show it): the answer, so bots can sometimes be right.
@@ -374,8 +394,8 @@ const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 function boardHtml(v, small) {
   return `<div class="tboard ${small ? 'small' : ''}" style="--cols:${v.cats.length}">${v.cats.map(c => `<div class="tcat">${esc(c)}</div>`).join('')}${v.values.map((val, r) => v.cats.map((_, c) => {
     const on = v.tiles[c][r];
-    const sel = v.cur && v.cur.c === c && v.cur.r === r;
-    return small ? `<button class="tile ${on ? '' : 'gone'}" ${on ? `data-tile="${c},${r}"` : 'disabled'}>${on ? val : ''}</button>` : `<div class="tile ${on ? '' : 'gone'} ${sel ? 'sel' : ''}">${on ? val : ''}</div>`;
+    const sel = v.cur && v.cur.c === c && v.cur.r === r, tilt = `style="--tilt:${(((c * 7 + r * 3) % 5) - 2) * 0.7}deg"`;   // pinned by hand
+    return small ? `<button class="tile ${on ? '' : 'gone'}" ${tilt} ${on ? `data-tile="${c},${r}"` : 'disabled'}>${on ? val : ''}</button>` : `<div class="tile ${on ? '' : 'gone'} ${sel ? 'sel' : ''}" ${tilt}>${on ? val : ''}</div>`;
   }).join('')).join('')}</div>`;
 }
 
@@ -383,17 +403,20 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b class="${p.score < 0 ? 'lose' : ''}">${pts(p.score)}</b></div>`).join('')}</div>`;
   let h = '';
-  const card = (inner, cls = '') => `<div class="tclue ${cls}"><p class="tcl-cat">${esc(v.cat || '')} · ${v.wagerTile ? `Wager ${pts(v.value)}` : pts(v.value)}${v.bonus ? ' <span class="gtwist dbl">✨ Double if right</span>' : ''}</p>${inner}</div>`;
+  const card = (inner, cls = '') => `<div class="tclue ${cls}"><p class="tcl-cat">${esc(v.cat || '')} · ${pts(v.value)}${v.everyCard ? ' <span class="tevery">Everybody card</span>' : ''}${v.bonus ? ' <span class="gtwist dbl">✨ Double if right</span>' : ''}</p>${inner}</div>`;
+  const meter = (n, of) => `<div class="meter"><span style="width:${(100 * n) / Math.max(1, of)}%"></span></div><p class="muted">${n} of ${of} in</p>`;
   if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone.</p>${boardHtml(v)}`;
   if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div><p class="muted">Get ready to buzz…</p>`, 'zoom');
   if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div><p class="say buzzopen">Buzz in now! <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
   if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div>${v.spotBy ? `<p class="spotby">🎯 ${esc(v.spotBy)} put</p>` : ''}<div class="buzzed">${esc(v.buzzer)}</div><p class="say">${v.spotBy ? 'on the spot! Wrong costs them nothing; ' + esc(v.spotBy) + ' gets half.' : 'is answering…'} <span class="clock">${v.left}</span></p>`);
-  if (v.phase === 'wager') h = `<div class="tclue zoom wagercard"><h2>Hot Tile!</h2><p class="say">${esc(v.picker)} is placing a bet on <b>${esc(v.cat)}</b>.</p><p class="clock">${mmss(v.left)}</p></div>`;
-  if (v.phase === 'reveal') h = card(`<div class="tq">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ${a.half ? `✗ on the spot · ${esc(a.byName || '')} +${pts(a.half)}` : `✗ −${pts(a.amt)}`}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : v.last.half ? `✗ on the spot · ${esc(v.last.byName || '')} +${pts(v.last.half)}` : `✗ −${pts(v.last.amt)}`}</div>` : '<div class="judge">Nobody got it.</div>'}<div class="tanswer">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
-  if (v.phase === 'finalWager') h = `<div class="tclue zoom"><p class="tcl-cat">Last Call</p><div class="tq">${esc(v.final.cat)}</div><p class="say">Everyone bet on your phone, from 0 up to your score.</p><div class="meter"><span style="width:${(100 * v.betsIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
-  if (v.phase === 'finalAnswer') h = `<div class="tclue"><p class="tcl-cat">Last Call · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone.</p><div class="meter"><span style="width:${(100 * v.answersIn) / v.total}%"></span></div><p class="clock">${mmss(v.left)}</p></div>`;
+  if (v.phase === 'every') h = card(`<div class="tq">${esc(v.q)}</div><p class="say">Everyone answers on their phone. Right scores ${pts(v.value)}; wrong costs nothing. <span class="clock">${v.left}</span></p>${meter(v.answersIn, v.total)}`, 'zoom');
+  if (v.phase === 'reveal' && v.everyRes) h = card(`<div class="tq small">${esc(v.q)}</div><div class="tanswer">Answer: <b>${esc(v.answer)}</b></div><div class="everyres">${v.everyRes.map(r => `<div class="judge small ${r.right ? 'win' : 'lose'}">${esc(r.name)}: “${esc(r.text)}” ${r.right ? `✓ +${pts(v.value)}` : '✗'}</div>`).join('') || '<div class="judge">Nobody answered.</div>'}</div><button class="btn" data-host="next">Continue</button>`);
+  else if (v.phase === 'reveal') h = card(`<div class="tq">${esc(v.q)}</div>${v.attempts.map(a => `<div class="judge lose small">${esc(a.name)}: “${esc(a.text || '…')}” ${a.half ? `✗ on the spot · ${esc(a.byName || '')} +${pts(a.half)}` : `✗ −${pts(a.amt)}`}</div>`).join('')}${v.last ? `<div class="judge ${v.last.right ? 'win' : 'lose'}">${esc(v.last.name)}: “${esc(v.last.text || '…')}” ${v.last.right ? `✓ +${pts(v.last.amt)}${v.last.overruled ? ' (counted by the room)' : ''}` : v.last.half ? `✗ on the spot · ${esc(v.last.byName || '')} +${pts(v.last.half)}` : `✗ −${pts(v.last.amt)}`}</div>` : '<div class="judge">Nobody got it.</div>'}<div class="tanswer">Answer: <b>${esc(v.answer)}</b></div>${v.last && !v.last.right ? '<button class="btn ghost" data-host="overrule">That should count</button>' : ''}<button class="btn" data-host="next">Continue</button>`);
+  if (v.phase === 'finalAnswer') h = `<div class="tclue zoom"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone. Then you bet. <span class="clock">${mmss(v.left)}</span></p>${meter(v.answersIn, v.total)}</div>`;
+  if (v.phase === 'finalBet') h = `<div class="tclue"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><p class="say">Answers are in. How sure are you? Bet on your phone: up to your score, or up to 600. <span class="clock">${mmss(v.left)}</span></p>${meter(v.betsIn, v.total)}</div>`;
   if (v.phase === 'finalReveal' || v.phase === 'over') {
-    h = `<div class="tclue"><p class="tcl-cat">Last Call · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="tanswer">Answer: <b>${esc(v.final.answer)}</b></div><div class="reveals">${(v.finalShown || []).map(f => `<div class="rv ${f.right ? 'truth' : 'lie'}"><div class="rv-text">${esc(f.name)}: “${esc(f.text)}”</div><div class="rv-tag">${f.right ? '+' : '−'}${pts(f.bet)}</div></div>`).join('')}</div></div>`;
+    const shown = v.finalShown || [], done = v.phase === 'over' || shown.length >= (v.finalSlots || 0);
+    h = `<div class="tclue"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="reveals">${shown.map(f => `<div class="rv ${f.right ? 'truth' : 'lie'}"><div class="rv-text">${esc(f.name)}: “${esc(f.text)}”</div><div class="rv-tag">${f.bet ? `${f.right ? '+' : '−'}${pts(f.bet)}` : 'no bet'}</div></div>`).join('')}${Array.from({ length: Math.max(0, (v.finalSlots || 0) - shown.length) }, () => '<div class="rv rvwait"><div class="rv-text">…</div></div>').join('')}</div>${done ? `<div class="tanswer">Answer: <b>${esc(v.final.answer)}</b></div>` : ''}</div>`;
     if (v.phase === 'over') h += `<h2 class="win">${esc(v.scores[0]?.name || '')} wins!</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
     else h += '<button class="btn ghost" data-host="next">Next</button>';
   }
@@ -413,13 +436,13 @@ export function renderPhone(v, el, send) {
   } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.value && v.isPicker && v.phase === 'answer' ? 'Your answer' : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Answer</button></form>`;
   else if (v.phase === 'answer' && v.spotBy) h = `${top}<h2>🎯 ${esc(v.buzzer)} is on the spot</h2><p class="say">${v.mySpot ? 'Your call! Half the points to you if they miss.' : `${esc(v.spotBy)} picked them.`}</p>`;
   else if (v.phase === 'answer') h = `${top}<h2>${esc(v.buzzer)} buzzed in</h2><p class="say">Fingers crossed they're wrong…</p>`;
-  else if (v.phase === 'wager' && v.isPicker) h = `<h2>Hot Tile!</h2><p class="say">Category: <b>${esc(v.cat)}</b></p><form id="wf"><label for="bet">Bet 5 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="5" max="${v.maxBet}" step="5" value="${Math.min(v.maxBet, Math.max(100, Math.round(v.score / 2 / 100) * 100))}" required><button class="btn" type="submit">Lock in bet</button></form>`;
-  else if (v.phase === 'wager') h = `<h2>Hot Tile!</h2><p class="say">${esc(v.picker)} is betting.</p>`;
-  else if (v.phase === 'reveal') h = `${top}<h2>${v.last ? (v.last.right ? '<span class="win">Correct!</span>' : '<span class="lose">Not quite</span>') : 'Answer'}</h2><p class="say">${esc(v.answer)}</p><p class="muted">Your score: ${pts(v.score)}</p>`;
-  else if (v.phase === 'finalWager' && v.bet === undefined) h = `<h2>Last Call</h2><p class="say">Category: <b>${esc(v.fcat)}</b></p><form id="fw"><label for="bet">Bet 0 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="5" value="${Math.floor(v.maxBet / 2)}" required><button class="btn" type="submit">Lock in bet</button></form>`;
-  else if (v.phase === 'finalWager') h = `<h2>Bet locked: ${pts(v.bet)}</h2><p class="say">Waiting for everyone…</p>`;
-  else if (v.phase === 'finalAnswer' && v.answered === undefined) h = `<p class="muted">Last Call · ${esc(v.fcat)} · you bet ${pts(v.bet)}</p><p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Your answer</label><input id="ans" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Lock it in</button></form>`;
-  else if (v.phase === 'finalAnswer') h = `<h2>Answer locked</h2><p class="say">“${esc(v.answered)}”</p>`;
+  else if (v.phase === 'every' && v.canAnswer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Everybody card! Your answer</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Lock it in</button></form>`;
+  else if (v.phase === 'every') h = `${top}<h2>Answer locked</h2><p class="say">“${esc(v.mine)}”</p><p class="muted">Waiting for everyone…</p>`;
+  else if (v.phase === 'reveal') h = `${top}<h2>${v.last ? (v.last.right ? '<span class="win">Correct!</span>' : '<span class="lose">Not quite</span>') : v.every ? 'You sat this one out' : 'Answer'}</h2><p class="say">${esc(v.answer)}</p><p class="muted">Your score: ${pts(v.score)}</p>`;
+  else if (v.phase === 'finalAnswer' && v.answered === undefined) h = `<p class="muted">Last Card · ${esc(v.fcat)}</p><p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">Your answer (you bet after)</label><input id="ans" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Lock it in</button></form>`;
+  else if (v.phase === 'finalAnswer') h = `<h2>Answer locked</h2><p class="say">“${esc(v.answered)}”</p><p class="muted">Next: how sure are you?</p>`;
+  else if (v.phase === 'finalBet' && v.canBet) h = `<p class="muted">Last Card · your answer: “${esc(v.answered)}”</p><h2>How sure are you?</h2><form id="fw"><label for="bet">Bet 0 to ${pts(v.maxBet)}</label><input id="bet" type="number" inputmode="numeric" min="0" max="${v.maxBet}" step="5" value="${Math.floor(v.maxBet / 2)}" required><div class="row tbets"><button type="button" class="btn ghost" data-betset="0">None</button><button type="button" class="btn ghost" data-betset="${Math.floor(v.maxBet / 2)}">Half</button><button type="button" class="btn ghost" data-betset="${v.maxBet}">All</button></div><button class="btn" type="submit">Lock in bet</button></form>`;
+  else if (v.phase === 'finalBet') h = v.answered === undefined ? '<h2>No answer, no bet</h2><p class="say">Watch the TV!</p>' : `<h2>Bet locked: ${pts(v.bet)}</h2><p class="say">Waiting for everyone…</p>`;
   else if (v.phase === 'finalReveal') h = '<h2>Watch the TV!</h2>';
   else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
   el.innerHTML = h;
@@ -430,7 +453,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-spot]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-spot]').forEach(x => (x.disabled = true)); send({ type: 'spot', target: b.dataset.spot }); }));
   const tf = el.querySelector('#tf');
   if (tf) { tf.querySelector('input').focus(); tf.onsubmit = e => { e.preventDefault(); tf.querySelector('button').disabled = true; send({ type: 'answer', text: tf.querySelector('input').value.trim() }); }; }
-  const wf = el.querySelector('#wf') || el.querySelector('#fw');
+  el.querySelectorAll('[data-betset]').forEach(b => (b.onclick = () => { const i = el.querySelector('#bet'); if (i) i.value = b.dataset.betset; }));
+  const wf = el.querySelector('#fw');
   if (wf) wf.onsubmit = e => { e.preventDefault(); wf.querySelector('button').disabled = true; send({ type: 'bet', amount: Number(wf.querySelector('input').value) }); };
 }
 

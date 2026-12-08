@@ -3012,3 +3012,31 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   spin-e2e caught a removed helper the chase still used; put back); the chase screens in the e2e pictures; play-throughs
   of all three at 2 players. Not checked: a real TV or phone. No visual change, so no perf run.
 - Note: macOS has no `timeout`, so the test loop in CLAUDE.md fails every test there; `perl -e 'alarm 200; exec @ARGV' node $t` works.
+
+## 7 Dec 2026, night · Trivia Board reworked (Tom's picks): cork pinboard, Everybody card, Last Card
+- **Look:** the board is now a cork pinboard. Categories are white cards with coloured tape, and values are typed on
+  lined index cards held by pins at slight tilts. The clue is a lined index card. The backdrop is warm (hue 24) instead
+  of blue, and the box, thumbnail and launcher picture are redrawn (`art/trivia-box.jpg`, `tools/boxart.html`).
+- **Everybody card** replaces the hidden bet card. One card per game, never in the cheapest row. When it is picked,
+  everyone answers on their phone within 20 s. A right answer scores the card's value and a wrong one costs nothing.
+  The fastest right answer picks next. The reveal shows each answer in turn.
+- **Last Card** replaces the old final. Everyone answers first (35 s), then bets on how sure they are (25 s): None,
+  Half or All, up to their score or 600, whichever is higher. A player who didn't answer bets 0. The reveal fills
+  reserved rows one by one and shows the answer last.
+- Unchanged: picking any category and value, buzz-in, and minus points for a wrong buzz.
+- **Launcher pictures:** `art/trivia-art.jpg`, `art/crowd-art.jpg` and `art/spin-art.jpg` now use the box art, which
+  retires three old paintings that looked too much like the shows' sets.
+- `REV` bumped, so phones with an older copy fetch the new one. Guide text is rewritten, and its player count now
+  reads 2 to 12, as the game allows.
+- **Host lines:** four new lines are listed in `audio/SCRIPT.md` but not recorded yet, so they stay silent until Tom
+  says go. They are the Everybody-card and Last Card openers and "How sure are you?".
+- **Checked:**
+  - all 85 unit tests;
+  - `trivia.test.js`, including 1,500 bot games (0 stuck) and new Everybody-card and Last Card tests;
+  - `trivia-e2e`, which now fails if any new step is never seen;
+  - phoneshots of the new phone steps (bet buttons are 44 px);
+  - a 12-player play-through to the podium and vote with 0 errors;
+  - perf: 60.4 and 60.2 fps on this Mac.
+- **Known flag:** the play-through flags overlaps on the end screens. They come from the game screen hidden under the
+  ceremony and appear in older runs of this game and of Crowd Says too.
+- **Not checked:** a real TV, real phones, sound by ear, and perf on the slow onn box.
