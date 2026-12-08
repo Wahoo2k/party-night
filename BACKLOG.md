@@ -3805,3 +3805,25 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     Telephone). Phone pictures at 390×844 of Picture Charades, Fill in the Funny, Brain Teasers and GOAT Toss: 0 px.
 - **Not checked:** a real TV or phone, sound by ear, a real 20-player game of Picture Charades. Werewolf: Quick Night
   can't be swept on its own: it is a mode on the Werewolf card, so the sweep has no card to start. Its e2e passes.
+
+## 8 Dec 2026 · End checks of 15 held games (lane B sweep)
+Imposter, Liar's Deck, House Divided, Pull It Off, Doodle Dash, Word Turf, Deep Cut, Caption This, Mystery Manor, Line Up, Top Floor,
+Don't Say It, Mind Meld, Crack the Safe, Trapdoor.
+- **Reveal card:** on the small card that stays on screen (Imposter, and every game that uses the shared reveal card)
+  the stamp sat over the name and hid "was the imposter" at every TV size. Face and name now sit higher and the stamp
+  lands below them; the big reveal is unchanged.
+- **Phones, the winner who is also the host:** pose, place and the next-game picker together ran past a 375×667 phone
+  (Crack the Safe, Mystery Manor); closed by the shared end-of-game give-way above (83ba60a1).
+- **Top Floor:** two players on one floor had their names run into each other ("Bot ABot Cleo"). Names hide from two
+  players on a floor (was three); faces stay.
+- **Word Turf phones:** words broke mid-word on the board ("HAMMOC / K", "WINDO / W"). All 416 words fit on one line at
+  360–390 px. (The end screen running past the phone is closed by 83ba60a1.)
+  The captain's clue screen ran 80 px past a 375×667 phone once the host stopped talking (board, word box, number box,
+  Send): the word and number share a row, and at the last step the captain's tiles (read, not tapped) get shorter. 0 px,
+  Send in reach. The host reading the clue ("Ocean, 2.") stays silent: players type the clue, so it has no recording.
+- **tools/sweep.mjs:** text lines are measured inside their own box (a big word under a small label is not an overlap).
+- **Checked:** sweep of all 15 with CAP 10 min (TV 960×540, phone 375×667), then the six with findings again after the
+  fixes: every game to its end screen, no TV text off screen, cut or overlapping, no phone scrolling, no repeated
+  redraws, no errors. Pull It Off is a side game (it never starts on its own), so the sweep cannot play it; its e2e
+  test covers it. e2e tests of the ten games that have one, one at a time. All unit tests.
+- **Not checked:** a real TV or phone, sound by ear, 1920×1080 by eye.
