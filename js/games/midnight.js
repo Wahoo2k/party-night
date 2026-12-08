@@ -95,7 +95,9 @@ function tally(s) {
   const wolvesNow = s.players.filter(p => s.final[p.pid] === 'wolf').map(p => p.pid);
   const wolfDied = out.some(pid => s.final[pid] === 'wolf');
   const village = wolfDied || (!wolvesNow.length && !out.length);
-  s.result = { out, village, wolvesNow, count };
+  // No wolf among the players and someone voted out anyway: nobody wins (it said "The werewolves win!" with no wolves).
+  const nobody = !wolvesNow.length && out.length > 0;
+  s.result = { out, village, wolvesNow, count, nobody };
 }
 
 export function act(s, pid, a, now = Date.now()) {
@@ -130,7 +132,7 @@ export function narration(s) {
   if (s.phase === 'morning') return 'The sun rises. Check what you learned in the night.';
   if (s.phase === 'day') return 'Now talk! Who is a wolf? Remember, your card may have changed in the night. You have three minutes.';
   if (s.phase === 'vote') return 'Time to vote! Point at the wolf on your phone.';
-  if (s.phase === 'over') return s.result.village ? 'The village wins!' : 'The werewolves win!';
+  if (s.phase === 'over') return s.result.village ? 'The village wins!' : s.result.nobody ? 'Nobody expected that. Nobody wins.' : 'The werewolves win!';
   return '';
 }
 export function cue(s) {
@@ -139,7 +141,7 @@ export function cue(s) {
   if (s.phase === 'morning') return { sound: 'dawn', wait: 1500, title: 'Morning', tone: 'dawn' };
   if (s.phase === 'day') return { sound: 'join', wait: 500 };
   if (s.phase === 'vote') return { sound: 'vote', wait: 500, title: 'Vote!' };
-  if (s.phase === 'over') return { sound: s.result.village ? 'win' : 'death', wait: 1500, title: s.result.village ? 'Village wins!' : 'Wolves win!', tone: s.result.village ? 'dawn' : 'blood', fx: s.result.village ? 'confetti' : 'claws' };
+  if (s.phase === 'over') return s.result.nobody ? { sound: 'lose', wait: 1500, title: 'Nobody wins', sub: 'No wolves, and an innocent voted out', tone: 'blood' } : { sound: s.result.village ? 'win' : 'death', wait: 1500, title: s.result.village ? 'Village wins!' : 'Wolves win!', tone: s.result.village ? 'dawn' : 'blood', fx: s.result.village ? 'confetti' : 'claws' };
   return null;
 }
 
@@ -192,7 +194,7 @@ export function renderTV(v, el) {
   if (v.phase === 'morning') h = `<h2>☀️ Morning</h2><p class="say">Read what you learned. Then the talking starts.</p><button class="btn" data-host="next">Start talking</button>`;
   if (v.phase === 'day') h = `<h2>Who is the wolf?</h2><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say">Claim a role, ask questions, catch the liars. Remember: your card may have changed!</p>${inPlay}<button class="btn" data-host="next">Vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote!</h2><p class="say center">Tap who you think is a wolf. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.count}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
-  if (v.phase === 'over') h = `${v.result.wolvesNow.length ? revealStageQ(v.result.wolvesNow, v.result.village ? 'Caught' : 'Got away', v.result.village, '<span class="ipemoji">🐺</span>', v.result.wolvesNow.length > 1 ? 'were the werewolves' : 'was the werewolf') : ''}<h2 class="${v.result.village ? 'win' : 'lose'}">${v.result.village ? 'The village wins!' : 'The werewolves win!'}</h2><p class="say">${v.result.out.length ? `Voted out: <b>${v.result.out.map(esc).join(' and ')}</b>.` : 'Nobody got enough votes.'} ${v.result.wolvesNow.length ? `Wolves at dawn: ${v.result.wolvesNow.map(esc).join(', ')}.` : 'There were no wolves among the players!'}</p>${v.winners.length ? `<div class="mwwin"><small>Winners</small><div class="roster">${v.winners.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div></div>` : ''}<div class="mwtable ${v.table.length > 6 ? 'two' : ''}">${v.table.map(t => `<div class="mwrow ${t.start !== t.final ? 'swapped' : ''}"><b>${esc(t.name)}</b>${card(t.start)}<span>→</span>${card(t.final)}<small>${t.votes} vote${t.votes === 1 ? '' : 's'}</small></div>`).join('')}</div><p class="muted">Middle: ${v.center.map(r => `${ROLES[r].icon} ${esc(ROLES[r].name)}`).join(' · ')}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `${v.result.wolvesNow.length ? revealStageQ(v.result.wolvesNow, v.result.village ? 'Caught' : 'Got away', v.result.village, '<span class="ipemoji">🐺</span>', v.result.wolvesNow.length > 1 ? 'were the werewolves' : 'was the werewolf') : ''}<h2 class="${v.result.village ? 'win' : 'lose'}">${v.result.village ? 'The village wins!' : v.result.nobody ? 'Nobody wins!' : 'The werewolves win!'}</h2><p class="say">${v.result.out.length ? `Voted out: <b>${v.result.out.map(esc).join(' and ')}</b>.` : 'Nobody got enough votes.'} ${v.result.wolvesNow.length ? `Wolves at dawn: ${v.result.wolvesNow.map(esc).join(', ')}.` : v.result.nobody ? 'There were no wolves among the players, so voting anyone out loses.' : 'There were no wolves among the players!'}</p>${v.winners.length ? `<div class="mwwin"><small>Winners</small><div class="roster">${v.winners.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div></div>` : ''}<div class="mwtable ${v.table.length > 6 ? 'two' : ''}">${v.table.map(t => `<div class="mwrow ${t.start !== t.final ? 'swapped' : ''}"><b>${esc(t.name)}</b>${card(t.start)}<span>→</span>${card(t.final)}<small>${t.votes} vote${t.votes === 1 ? '' : 's'}</small></div>`).join('')}</div><p class="muted">Middle: ${v.center.map(r => `${ROLES[r].icon} ${esc(ROLES[r].name)}`).join(' · ')}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div></div>`;
 }
 
@@ -236,6 +238,17 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => tap('c' + b.dataset.c, Number(b.dataset.n))));
   el.querySelector('[data-skip]')?.addEventListener('click', () => send({ type: 'night' }));
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', target: b.dataset.v })));
+}
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (!v || v.phase === 'spectate') return null;
+  if (v.phase === 'look') return { wait: true, now: 'Remember your card. Keep it hidden.' };
+  if (v.phase === 'night') return v.acted ? { wait: true } : { now: ['seer', 'robber', 'trouble', 'drunk', 'wolf'].includes(v.role) ? 'Use your night power below.' : 'Tap Sleep. Everyone taps something.' };
+  if (v.phase === 'morning') return { wait: true, now: 'Read what you learned in the night.' };
+  if (v.phase === 'day') return { wait: true, now: 'Talk: say what you were and what you did.' };
+  if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think is a wolf.' };
+  return null;
 }
 
 // First-game coach lines, one per step.
