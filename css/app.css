@@ -5690,3 +5690,12 @@ body.onstage[data-game=copycat] .stage .ccpanel,body.onstage:is([data-game=freez
    the same height (unless a big room needs more), and so the same size. */
 body.onstage[data-game=freeze] .stage>.panel{min-height:calc(76*var(--vh,1vh));display:flex;flex-direction:column;justify-content:center}
 body.onstage[data-game=freeze] .stage>.panel>.cat{position:absolute;top:28px;left:30px;margin:0}
+/* Color Hunt: a light card (white, yellow) gets dark writing; colour hunts show a plain swatch; Stop and undo in one row. */
+.huntbig.light{color:#1d1f2e;text-shadow:none}
+.hswatch{display:block;width:1em;height:1em;border-radius:50%;background:var(--c);border:.06em solid #fff;box-shadow:0 .04em .12em #0008}
+.huntbig.light .hswatch{border-color:#1d1f2e}
+.hbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:6px}
+.hbtns .clock{margin:0}
+/* Color Hunt on the TV: a slightly smaller call card leaves room for the medal places under it. */
+body.onstage[data-game=hunt] .huntbig{padding:30px 26px;font-size:130px}
+body.onstage[data-game=hunt] .huntbig b{font-size:62px}

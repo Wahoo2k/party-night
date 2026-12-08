@@ -2,7 +2,7 @@
 // First three back score. Gets everyone up and moving. No reading needed.
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
-import { line } from './say.js';
+import { line, winnerLine, topNames } from './say.js';
 
 export const meta = {
   id: 'hunt',
@@ -17,7 +17,7 @@ export const HUNTS = [
   { say: 'Find something RED!', e: '🔴', c: '#e2473b' }, { say: 'Find something BLUE!', e: '🔵', c: '#3f7fe0' }, { say: 'Find something GREEN!', e: '🟢', c: '#3fa34d' },
   { say: 'Find something YELLOW!', e: '🟡', c: '#f2b21d' }, { say: 'Find something ORANGE!', e: '🟠', c: '#f28a1d' }, { say: 'Find something PURPLE!', e: '🟣', c: '#8a4fd1' },
   { say: 'Find something WHITE!', e: '⚪', c: '#fffdf6' }, { say: 'Find something BLACK!', e: '⚫', c: '#1d1f2e' }, { say: 'Find something PINK!', e: '💗', c: '#f27fb2' },
-  { say: 'Find something BROWN!', e: '🟤', c: '#8b5a2b' }, { say: 'Find something ROUND, like a ball!', e: '⚽', c: '#5a6fd8' }, { say: 'Find something SOFT, like a pillow!', e: '🧸', c: '#c88e4a' },
+  { say: 'Find something BROWN!', e: '🟤', c: '#8b5a2b' }, { say: 'Find something ROUND, like a ball!', e: '⚽', c: '#5a6fd8' }, { say: 'Find something SOFT, like a pillow!', e: '🐑', c: '#c88e4a' },
   { say: 'Find a SHOE!', e: '👟', c: '#5a6fd8' }, { say: 'Find a BOOK!', e: '📚', c: '#5a6fd8' }, { say: 'Find a SPOON!', e: '🥄', c: '#8a8fb8' },
   { say: 'Find something with a STAR on it!', e: '⭐', c: '#f2b21d' }, { say: 'Find something SQUARE, like a box!', e: '📦', c: '#c88e4a' }, { say: 'Touch your NOSE, then find a CHAIR!', e: '🪑', c: '#8b5a2b' },
   { say: 'Find something GRAY!', e: '🐘', c: '#8a8fb8' }, { say: 'Find something SHINY!', e: '✨', c: '#f2b21d' }, { say: 'Find something STRIPED!', e: '🦓', c: '#1d1f2e' },
@@ -33,7 +33,7 @@ export const HUNTS = [
   { say: 'Find a TOWEL!', e: '🧻', c: '#3f7fe0' },
   { say: 'Find something you can SIT on!', e: '🛋️', c: '#c88e4a' },
   { say: 'Find something with a SCREEN!', e: '📱', c: '#5a6fd8' },
-  { say: 'Find something that BENDS!', e: '🪢', c: '#3fa34d' },
+  { say: 'Find something that BENDS!', e: '🧵', c: '#3fa34d' },
   { say: 'Find something HEAVY (carefully)!', e: '🧱', c: '#8b5a2b' },
   { say: 'Find something LIGHT as a feather!', e: '🪶', c: '#8a8fb8' },
   { say: 'Find something with a PICTURE of an animal!', e: '🐻', c: '#8b5a2b' },
@@ -41,9 +41,9 @@ export const HUNTS = [
   { say: 'Find something SEE-THROUGH!', e: '🫧', c: '#3f7fe0' },
   { say: 'Find something with POCKETS!', e: '👖', c: '#3f7fe0' },
   { say: 'Find a PLATE or a BOWL!', e: '🥣', c: '#f28a1d' },
-  { say: 'Find something that STRETCHES!', e: '🧤', c: '#e2473b' },
+  { say: 'Find something that STRETCHES!', e: '🎈', c: '#e2473b' },
   { say: 'Find something OLDER than you!', e: '🕰️', c: '#8b5a2b' },
-  { say: 'Find something with a STRING or a LACE!', e: '👟', c: '#5a6fd8' },
+  { say: 'Find something with a STRING or a LACE!', e: '🎀', c: '#5a6fd8' },
   { say: 'Find something GOLD or SILVER!', e: '🥇', c: '#f2b21d' },
   { say: 'Find something that starts with the letter B!', e: '🅱️', c: '#e2473b' },
   { say: 'Find something that starts with the letter S!', e: '🐍', c: '#3fa34d' },
@@ -53,14 +53,15 @@ export const HUNTS = [
   { say: 'Find something with a HOLE in it!', e: '🍩', c: '#f27fb2' },
   { say: 'Find something that comes in a PAIR!', e: '🧤', c: '#3fa34d' },
   { say: 'Find TWO things that are the SAME color!', e: '🎨', c: '#8a4fd1' },
-  { say: 'Find something you can STACK!', e: '🧱', c: '#e2473b' },
+  { say: 'Find something you can STACK!', e: '🥞', c: '#e2473b' },
   { say: 'March like a robot, then find something METAL!', e: '🤖', c: '#8a8fb8' },
   { say: 'Find something with a FLOWER or a LEAF on it!', e: '🍃', c: '#3fa34d' },
   { say: 'Find something that keeps you WARM!', e: '🧣', c: '#e2473b' },
   { say: 'Find something with a CORNER!', e: '📐', c: '#3f7fe0' },
 ];
 export const ROUNDS = 8;
-export const TIMES = { get: 3500, go: 30000, done: 5000 };
+export const TIMES = { get: 3500, go: 30000, done: 5000, last: 10000 };
+export const PTS = [3, 2, 1];   // first, second and third back; everyone else who finds one gets 1
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
@@ -77,14 +78,16 @@ const H = s => HUNTS[s.list[s.r]];
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'go' || a.type !== 'found' || s.scores[pid] === undefined || s.found.includes(pid)) return s;
   s.found.push(pid);
-  s.scores[pid] += [3, 2, 1][s.found.length - 1] || 1;
+  s.scores[pid] += PTS[s.found.length - 1] || 1;
   s.eventId = (s.eventId || 0) + 1;
   if (s.found.length === s.players.length) { s.phase = 'done'; s.round++; s.deadline = now + TIMES.done; }
+  // The medals are gone once three are back: the rest get ten seconds, not the whole clock (review 7 Dec: 38 s idle at 20).
+  else if (s.found.length === 3) s.deadline = Math.min(s.deadline, now + TIMES.last);
   return s;
 }
 export function hostAct(s, a, now = Date.now()) {
   // A grown-up can take back the last "found it" if it didn't count.
-  if (a === 'undo' && ['go', 'done'].includes(s.phase) && s.found.length) { const pid = s.found.pop(); s.scores[pid] -= [3, 2, 1][s.found.length] || 1; if (s.phase === 'done') { s.phase = 'go'; s.round++; s.deadline = now + 8000; } return s; }
+  if (a === 'undo' && ['go', 'done'].includes(s.phase) && s.found.length) { const pid = s.found.pop(); s.scores[pid] -= PTS[s.found.length] || 1; if (s.phase === 'done') { s.phase = 'go'; s.round++; s.deadline = now + 8000; } return s; }
   if (a !== 'next') return s;
   if (s.phase === 'get') { s.phase = 'go'; s.round++; s.deadline = now + TIMES.go; }
   else if (s.phase === 'go') { s.phase = 'done'; s.round++; s.deadline = now + TIMES.done; }
@@ -98,46 +101,75 @@ export function narration(s) {
   if (s.phase === 'get') return s.r === 0 ? 'Color Hunt! When I say go, run and touch it, then tap your phone. Ready?' : line('ready');
   if (s.phase === 'go') return `${H(s).say} ${s.r === 0 ? 'Go go go!' : line('go')}`;
   if (s.phase === 'done') return s.found.length ? `${s.r === 0 ? 'Found it! Great hunting!' : line('found')} ${nameOf(s, s.found[0])} was first.` : line('time');
-  if (s.phase === 'over') return `${ranking(s)[0].name} is the hunt champion!`;
+  // Recorded sentences, then the name alone (silent, captioned): "X is the hunt champion!" had no clip.
+  if (s.phase === 'over') return topNames(ranking(s)).length > 1 ? "Great hunting! It's a tie!" : `Great hunting! We have a champion. ${ranking(s)[0].name}!`;
   return '';
 }
 export function cue(s) {
   if (s.phase === 'get') return { sound: 'drumroll', wait: 400, title: s.r === 0 ? 'Color Hunt' : `Hunt ${s.r + 1}`, sub: 'Get ready…' };
   if (s.phase === 'go') return { sound: 'join', wait: 200 };
   if (s.phase === 'done') return { sound: 'win', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Hunt over!', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Hunt over!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function cueEvent(s) { return s.eventId && s.phase === 'go' ? { id: s.eventId, sound: 'safe', say: s.found.length <= 3 ? nameOf(s, s.found[s.found.length - 1]) : '' } : null; }
+// A find. The last one back ends the round at once, so 'done' carries it too (review 7 Dec: it was skipped and came out
+// at the next hunt as a chime and "Someone"). The top three's sound comes from their medal landing (renderTV).
+export function cueEvent(s) {
+  if (!s.eventId || !s.found.length || (s.phase !== 'go' && s.phase !== 'done')) return null;
+  return { id: s.eventId, sound: s.found.length > 3 ? 'pop' : '', say: s.found.length <= 3 ? nameOf(s, s.found[s.found.length - 1]) : '' };
+}
 export function botAct(v, rnd = Math.random) { return v.phase === 'go' && !v.found && rnd() < 0.15 ? { type: 'found' } : null; }
 
 export function tvView(s, now = Date.now()) {
-  return { phase: s.phase, r: s.r + 1, of: s.list.length, hunt: s.phase === 'go' || s.phase === 'done' ? H(s) : null, found: s.found.map(p => nameOf(s, p)), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  return { phase: s.phase, r: s.r + 1, of: s.list.length, hunt: s.phase === 'go' || s.phase === 'done' ? H(s) : null, found: s.found.map(p => nameOf(s, p)), n: s.players.length, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, hunt: s.phase === 'go' ? H(s) : null, found: s.found.includes(pid), place: s.found.indexOf(pid) + 1, score: s.scores[pid] };
-  if (s.phase === 'over') v.final = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const k = ranking(s); v.final = k.findIndex(x => x.pid === pid) + 1; if (v.final > 1 && k[v.final - 1].score === k[0].score) v.final = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
   return v;
 }
+// The line at the top of the phone (DESIGN rule 13).
+export function phoneHelp(v) {
+  if (v.phase === 'get') return { wait: true, calm: true, now: 'Get ready to run!' };
+  if (v.phase === 'go') return v.found ? { wait: true } : { now: 'Find it, touch it, then tap!' };
+  if (v.phase === 'done') return { wait: true };
+  return null;
+}
+
+// The colour hunts show a plain swatch (a coloured circle emoji drew as a white symbol on some TVs, review 7 Dec), and
+// light cards (white, yellow) get dark writing.
+const SWATCH = ['🔴', '🔵', '🟢', '🟡', '🟠', '🟣', '⚪', '⚫', '🟤'];
+const light = c => { const n = parseInt(String(c).slice(1), 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 > 0.65; };
+const card = (h, words = true) => `<div class="huntbig ${light(h.c) ? 'light' : ''}" style="--c:${h.c}">${SWATCH.includes(h.e) ? '<span class="hswatch"></span>' : `<span>${h.e}</span>`}${words ? `<b>${esc(h.say)}</b>` : ''}</div>`;
 
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Stars</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Hunt ${v.r} of ${v.of}</p>`;
   if (v.phase === 'get') h += '<div class="huntbig ready">👀<b>Ready…</b></div>';
-  if (v.phase === 'go' || v.phase === 'done') h += `<div class="huntbig" style="--c:${v.hunt.c}"><span>${v.hunt.e}</span><b>${esc(v.hunt.say)}</b></div>${v.phase === 'go' ? `<p class="center"><span class="clock">${v.left}</span></p>` : ''}<div class="huntfound">${v.found.map((n, i) => `<span data-pop="f${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(n)}</span>`).join('')}</div>${v.phase === 'go' ? '<button class="btn ghost" data-host="next">Stop</button>' : '<button class="btn" data-host="next">Next hunt</button>'}`;
-  if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  if (['go', 'done'].includes(v.phase) && v.found.length) h += `<button class="btn ghost small" data-host="undo">Didn't count: undo ${esc(v.found[v.found.length - 1])}</button>`;
+  if (v.phase === 'go' || v.phase === 'done') {
+    // Three medal places wait on screen; each find drops that player in big with their points and a sound of its own
+    // (review 7 Dec: a 22 px line of names). At 'done' the medals come up again one beat at a time, third to first.
+    const done = v.phase === 'done', top = v.found.slice(0, 3);
+    const slot = i => top[i] ? `<div class="hslot p${i + 1} in" ${done ? `data-beat="${top.length - i}"` : ''} data-gain="+${PTS[i]}" data-gain-key="h${v.r}-${i}" data-gain-snd="${['fanfare', 'ding', 'pop'][i]}"><i class="rbface" data-face="${esc(top[i])}"></i><b>${esc(top[i])}</b><em>${['🥇', '🥈', '🥉'][i]} +${PTS[i]}</em></div>` : `<div class="hslot p${i + 1}"><i class="hmedal">${['🥇', '🥈', '🥉'][i]}</i><b>&nbsp;</b><em>+${PTS[i]}</em></div>`;
+    // Everyone after the top three: a tick on their score chip (js/tv.js decorate).
+    const rest = v.found.slice(3);
+    h += `${card(v.hunt)}<div class="hslots">${slot(1)}${slot(0)}${slot(2)}</div>${rest.length ? `<div class="roster">${rest.map(n => `<span class="chip">✓ ${esc(n)}</span>`).join('')}</div>` : ''}`
+      + (done && !v.found.length ? '<h2 class="rbline" data-beat="1">Nobody found one in time!</h2>' : '')
+      + `<div class="row hbtns">${!done ? `<span class="clock">${v.left}</span><button class="btn ghost" data-host="next">Stop</button>` : '<button class="btn" data-host="next">Next hunt</button>'}${v.found.length ? `<button class="btn ghost small" data-host="undo">Didn't count: undo ${esc(v.found[v.found.length - 1])}</button>` : ''}</div>`;
+  }
+  // The shared end screen draws the podium; this is what sits under it.
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {
-  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
+  if (v.phase === 'spectate') { el.innerHTML = '<h2>🔎 Hunt along!</h2><p class="say">You are watching this game. Listen for what to find!</p>'; return; }
   let h = `<p class="kidscore">⭐ ${v.score}</p>`;
-  if (v.phase === 'get') h += '<div class="huntbig ready">👀<b>Look at the TV!</b></div>';
-  else if (v.phase === 'go' && !v.found) h += `<div class="huntbig" style="--c:${v.hunt.c}"><span>${v.hunt.e}</span></div><button class="kidbtn" data-found>👆 I found it!</button>`;
-  else if (v.phase === 'go' || v.phase === 'done') h += v.found ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>${v.place <= 3 ? 'Super fast!' : 'You found it!'}</b></div>` : '<h2>⏰ Time!</h2>';
-  else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? '🏆 You won!' : '🎉 Great hunting!'}</h2>`;
+  if (v.phase === 'get') h += '<div class="huntbig ready">👀<b>Ready…</b></div>';
+  else if (v.phase === 'go' && !v.found) h += `${card(v.hunt, false)}<button class="kidbtn" data-found>👆 I found it!</button>`;
+  else if (v.phase === 'go' || v.phase === 'done') h += v.found ? `<div class="huntbig">${['🥇', '🥈', '🥉'][v.place - 1] || '✅'}<b>${v.place <= 3 ? `Super fast! +${PTS[v.place - 1]}` : 'You found it! +1'}</b></div>` : '<div class="huntbig">⏰<b>Time!</b></div>';
+  else if (v.phase === 'over') h += `<h2 class="${v.final === 1 ? 'win' : ''}">${v.final === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Great hunting!'}</h2>${v.final === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h;
   el.querySelector('[data-found]')?.addEventListener('pointerdown', e => { e.preventDefault(); try { navigator.vibrate?.(60); } catch {} send({ type: 'found' }); });
 }

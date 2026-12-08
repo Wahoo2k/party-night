@@ -16,5 +16,9 @@ freeze.act(s, 'a', { type: 'tap' }); freeze.act(s, 'b', { type: 'tap' });
 assert.equal(s.scores.b, 0, 'points wait for the result');
 freeze.hostAct(s, 'next'); assert.equal(s.phase, 'result');
 assert.equal(s.scores.a, 0); assert.equal(s.scores.b, 3);
+// hunt: the last find ends the round and its event still plays (it used to come out at the next hunt as "Someone")
+const h = hunt.setup([{ pid: 'a', name: 'A' }]); hunt.hostAct(h, 'next'); hunt.act(h, 'a', { type: 'found' });
+assert.equal(h.phase, 'done'); assert.equal(hunt.cueEvent(h)?.say, 'A');
+hunt.hostAct(h, 'next'); hunt.hostAct(h, 'next'); assert.equal(h.phase, 'go'); assert.equal(hunt.cueEvent(h), null);
 console.log('fails', fails);
 process.exit(fails ? 1 : 0);
