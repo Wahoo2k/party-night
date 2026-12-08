@@ -42,7 +42,7 @@ function makeBooks(s, pid) {
   return made;
 }
 
-function note(s, text, kind, extra = {}) { s.last = { text, kind, ...extra }; s.eventId++; }
+function note(s, text, kind, extra = {}) { s.last = { text, kind, at: Date.now(), ...extra }; s.eventId++; }
 
 // Move to the next player who can still play (refilling an empty hand from the pond).
 function advance(s, now, same = false) {
@@ -124,6 +124,7 @@ export function cueEvent(s) {
 // asks dragged the empty-pond endgame on for minutes).
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'play' || !v.myTurn || !v.groups.length) return null;
+  if (v.last?.at && Date.now() - v.last.at < SHOW_MS) return null;   // let the TV finish acting out the last ask (it was cut short)
   const others = v.others.filter(o => o.count);
   if (!others.length) return null;
   const known = v.groups.map(g => ({ r: g.r, o: others.find(o => o.pid === v.asked?.[g.r]) })).filter(x => x.o);
@@ -149,7 +150,8 @@ export function phoneView(s, pid) {
     phase: s.phase, myTurn: s.phase === 'play' && cur(s) === pid, current: nameOf(s, cur(s)), groups, books: s.books[pid], last: s.last, eventId: s.eventId,
     others: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, count: s.hands[p.pid].length })),
     asked: s.asked || {}, robbed: robbed ? { who: s.last.who, r: s.last.r, n: s.last.n } : null,
-    place: s.phase === 'over' ? ranking(s).filter(x => x.books > s.books[pid].length).length + 1 : 0,   // ties share a place tied: s.phase === 'over' && topNames(ranking(s), p => p.books).length > 1,
+    place: s.phase === 'over' ? ranking(s).filter(x => x.books > s.books[pid].length).length + 1 : 0,   /* ties share a place */
+    tied: s.phase === 'over' && topNames(ranking(s), p => p.books).length > 1,
   };
 }
 
