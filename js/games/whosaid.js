@@ -249,7 +249,7 @@ export function narration(s) {
   switch (s.phase) {
     case 'answer': return 'Answer the questions on your phone. Be honest, or be sneaky. Nobody will know it\'s you... yet.';
     case 'guess': return s.i === 0 ? `${QUESTIONS[item(s).q].q} Someone answered: ${item(s).text}. Who said that?` : `Someone said: ${item(s).text}. ${deal('whosaid:who', ['Who was it?', 'Who said that?', 'Who is it?', 'Whose answer is this?', 'Any guesses?', 'Who would say that?'])}`;
-    case 'reveal': { const h = s.history[s.history.length - 1] || { right: [], wrong: [] }; return `${!h.right.length && h.wrong.length ? 'Nobody saw that coming.' : !h.wrong.length && h.right.length > 1 ? 'Too easy.' : ''} It was ${nameOf(s, item(s).pid)}!`.trim(); }
+    case 'reveal': { const h = s.history[s.history.length - 1] || { right: [], wrong: [] }; return `${!h.right.length && h.wrong.length ? 'Nobody saw that coming.' : !h.wrong.length && h.right.length > 1 ? 'Too easy.' : ''} It was…`.trim(); }   // a sting without the name, just before the name lands on the TV (C128; recorded with the next run)
     case 'lie': return ['Which one is the lie?', 'Two of these are true. Which one is the lie?', 'Spot the lie!', 'One of these never happened. Which one?'][s.j % 4];
     case 'liereveal': return 'Here it comes.';
     case 'over': return 'That\'s the game! Turns out you don\'t know each other as well as you thought.';
