@@ -3371,3 +3371,68 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
 - Fill in the Funny's end screen: the best-answer card is now headed "Line of the night" (same card, same meaning).
 - **Checked:** all unit tests. **Not checked:** the end screen in a browser (one word in a label; no layout change
   expected), a real TV.
+
+## 7 Dec 2026, night · Game Night: per-game fixes from the 7 Dec review (Tall Tales, Salad Bowl, Sketch Telephone, Word Storm, Act Natural)
+
+- **Tall Tales:**
+  - Phones no longer give the reveal away: during the cards they say "The lies come out first…" then "Here comes the
+    truth…"; whether you found the truth, who your lie fooled and your points come with the scores.
+  - Hearts only for lies already turned over on the TV. They pay at the start of the scores as their own beat (the
+    best lie in large type with its +N), and the chips land after it. The small "best lie last time" line is gone.
+  - Room is kept for the scores' Next button and the best-lie line, so the fact no longer jumps when they come. The
+    game uses the shared score hold again.
+  - A lie written by three or more players says "Lie by N players" and "+500 each".
+  - Every fact has 7–9 decoys (was 3): 110 facts have 9, 12 have 8, 2 have 7. Decoys that might be true or didn't fit
+    the sentence were taken out. The writing screen offers three ideas to tap (different per player); a tap fills the
+    box. Bots use a stock lie nobody else picked, so a 12-player game no longer merges their lies.
+  - Short phones: the pick puts short answers in two columns, and the pick's heading and the ideas' hint give way.
+  - The reveal opens with a recorded "answers are in" line. Phone help lines for each step.
+- **Word Storm:**
+  - The Word Wall keeps a column for every length that has a card; a small haul is padded to three columns with the
+    nearest lengths (the padding pushed out the long columns, so long words and missed words had nowhere to go).
+  - Solo: no "double for a word nobody else finds" rule, and "You missed…".
+  - Wall chips fit 12 players; card points are bigger and never pushed off the card; finder names shrink first.
+  - While the clock runs, each score chip shows the words found; the 12-row list is gone and the grid is bigger.
+  - The verdict is said when the wall has finished. Ties on the end title, line and phone. "No words yet".
+  - Phone: the letter grid sizes to the screen's height, so Enter stays on a 375×667 screen (it scrolled 101 px).
+- **Act Natural:**
+  - Points wait for the faker's last try (no chip moves between tries, which gave the faker away). A faker nobody voted
+    for earns nothing for that try.
+  - Every phone's card is the same colour; the faker's says so in small type.
+  - The phone says "Do it NOW" when the TV says GO, not three seconds early.
+  - Vote: two columns of 48 px buttons.
+  - The result in beats: suspects land with the faces of who voted for them, one beat per vote count, the top suspect
+    gets a stamp (at the card's foot; a tie's stamps wrap to fit), then the spotters (or the faker) big with the line
+    and +N. Drumroll, win or lose sound, confetti and the host's line on the last beat. Phones say "Here it comes…" until then.
+  - "Try 1 of 1" hidden at 4 players; the talk step has its own sound; phone help lines; hidden podium removed.
+- **Salad Bowl:**
+  - The round card only on a round's first turn.
+  - The turn result in beats: the names, the Over/Under call (its point lands on that team's score), then the
+    clue-giver big with "<team> got N" and +N. A round's end shows each team's tally for the round. Result screens
+    stay 8 s (turn) and 10 s (round).
+  - "Team Sun, you're up." (recorded) in place of a line with the clue-giver's name, which was silent.
+  - The phone header uses the teams' names. Start waits for the other team's call (all in, or 8 s); the host's "Start
+    now" still works. The clue-giver's face beside their name.
+- **Sketch Telephone:**
+  - Phone reveal buttons show a small picture of each drawing; the chain owner's Next sits at the bottom.
+  - Ties: "It's a tie!" and "Tied for most loved!" on the phone.
+  - The guess screen's drawing sizes to the screen's height (375×667 scrolled 147 px).
+  - Pad colour keys 44 px tall; reveal text no longer breaks words with hyphens, and the heart count never wraps.
+- **Shared:** the team win flash says "Team Sun wins!" (was "win!") for team names that start with "Team".
+- **Checked:**
+  - All 87 unit tests (new faker test: no points before the last try, phones wait for the beats; bluff test: hearts
+    only for shown lies, paid at the scores).
+  - The e2e tests of all five, no page errors; bluff-e2e now plays to the end (it stopped after 200 polls).
+  - Whole games to the podium and the next-game vote at the most and fewest players: Word Storm 12 and 1, Tall
+    Tales 12 and 3, Sketch Telephone 12 and 4, Act Natural 12 and 4, Salad Bowl 20 and 4. No errors, no missing
+    clips; silent lines: "Plenty of words got away." (no clip) and lines that hold a name. Harness Nexts only where
+    a game waits on a person (Sketch's chain owner, Salad Bowl's 45 s turns).
+  - Pictures of the reveals, results and podiums of all five, including the best-lie beat, the Word Wall at 12 and
+    solo, Sketch's most-loved drawing before the podium, Act Natural's result beats and Salad Bowl's turn and round
+    results at 20.
+  - Phones at 390×844 and 375×667 with 4 and 12 players: every step 0 px of scrolling except Sketch's drawing pad
+    at 375×667 (81 px; about the same before).
+  - Frame rate after: all five at 59.6–60.4 fps (8 players, computer slowed 6×; no before numbers: the server here
+    serves only the new code).
+- **Not checked:** a real TV or phone, sound by ear, 1920×1080, a Sketch tie on screen, Salad Bowl's call wait with
+  real people.
