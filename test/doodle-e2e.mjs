@@ -22,6 +22,8 @@ for (let i = 0; i < 400; i++) {
     if (await me.$('#skc')) { const box = await (await me.$('#skc')).boundingBox(); await me.mouse.move(box.x + 60, box.y + 60); await me.mouse.down(); for (let j = 0; j < 20; j++) await me.mouse.move(box.x + 60 + j * 10, box.y + 80 + Math.sin(j) * 40); await me.mouse.up(); await me.click('#skdone'); }
     else if (await me.$('#dbf')) { await me.fill('#dbt', 'A grumpy toaster'); await me.click('#dbf button'); }
     else if (await me.$('[data-o]') && !(await me.$('.opt.on'))) await me.click('[data-o]');
+    else if (await me.$('[data-bet]')) { shots.bet = 1; await me.screenshot({ path: 'test/db-bet.png' }); await me.click('[data-bet]'); }
+    else if (await me.$('[data-cur]')) { shots.cur = 1; await me.screenshot({ path: 'test/db-cur.png' }); await me.click('[data-cur]'); }
   } catch (e) { }
   if (s.phase === 'reveal' && !shots.r) { await tv.waitForTimeout(1500); await tv.screenshot({ path: 'test/db-tv.png' }); shots.r = 1; }
   if (s.phase === 'reveal') await tv.click('[data-host=next]', { timeout: 800 }).catch(() => {});
