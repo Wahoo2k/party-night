@@ -2,6 +2,7 @@
 // that multiplies the points (x2, then x3), and one wrong answer resets it.
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
+import { winnerLine } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
 
@@ -41,7 +42,7 @@ function reveal(s, now) {
   const truth = STATEMENTS[s.q][1], before = { ...s.scores }, was = { ...s.streak }, got = {};
   s.players.forEach(({ pid }) => {
     // Speed bonus (3 Dec, from Last One Standing): a right answer earns up to half again, more the sooner it came in.
-    if (s.picks[pid] === truth) { s.streak[pid]++; const base = 100 * multOf(s.streak[pid]); got[pid] = base + Math.round((base * 0.5 * ((s.pickLeft || {})[pid] || 0)) / 10) * 10; s.scores[pid] += got[pid]; } else { s.streak[pid] = 0; got[pid] = 0; }
+    if (s.picks[pid] === truth) { s.streak[pid]++; (s.rightN ||= {})[pid] = (s.rightN[pid] || 0) + 1; (s.best ||= {})[pid] = Math.max(s.best[pid] || 0, s.streak[pid]); const base = 100 * multOf(s.streak[pid]); got[pid] = base + Math.round((base * 0.5 * ((s.pickLeft || {})[pid] || 0)) / 10) * 10; s.scores[pid] += got[pid]; } else { s.streak[pid] = 0; got[pid] = 0; }
   });
   const extra = twSettle(s, Object.fromEntries(s.players.map(({ pid }) => [pid, { right: got[pid] > 0, pts: got[pid] }])));
   s.players.forEach(({ pid }) => (got[pid] += extra[pid]));
@@ -87,7 +88,7 @@ export function narration(s) {
 export function cue(s) {
   if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Fact or Fib', sub: 'True or false?' } : s.tw?.double && s.n !== s.max ? { sound: 'twist', wait: 700 } : s.n === s.max ? { sound: 'sting-show', wait: 1200, title: 'Last One', sub: 'Streaks still count' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: TIMES.settle - 400 };   // the host gives the verdict as the answer lights up
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -101,10 +102,12 @@ export function tvView(s, now = Date.now()) {
   const held = s.phase === 'reveal' && !s.settled;
   const sc = held ? s.result.before : s.scores, st = held ? s.result.was : s.streak;
   const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score) };
+  // One player alone: their own tally on the end screen (no podium for one).
+  if (s.phase === 'over' && s.players.length === 1) { const pid = s.players[0].pid; v.solo = { right: s.rightN?.[pid] || 0, of: s.max, best: s.best?.[pid] || 0 }; }
   if (s.phase !== 'over') { v.tw = twTv(s, now); v.text = STATEMENTS[s.q][0]; v.players = s.players.map(p => ({ name: p.name, done: s.picks[p.pid] !== undefined, streak: st[p.pid] })); }
   if (s.phase === 'reveal') {
     const r = s.result; v.truth = STATEMENTS[s.q][1]; v.note = STATEMENTS[s.q][2]; v.settled = !!s.settled;
-    const side = val => s.players.filter(p => r.picks[p.pid] === val).map(p => ({ name: p.name, got: r.got[p.pid], streak: s.streak[p.pid] }));
+    const side = val => s.players.filter(p => r.picks[p.pid] === val).map(p => ({ name: p.name, got: r.got[p.pid], streak: s.streak[p.pid], broke: r.was[p.pid] >= 3 && !(r.got[p.pid] > 0) ? r.was[p.pid] : 0 }));
     v.yes = side(true); v.no = side(false); v.none = s.players.filter(p => r.picks[p.pid] === undefined).map(p => p.name);
   }
   return v;
@@ -118,8 +121,15 @@ export function phoneView(s, pid, now = Date.now()) {
     v.settled = !!s.settled; v.pick = s.result.picks[pid] ?? null;
     if (!s.settled) { v.score = s.result.before[pid]; v.streak = s.result.was[pid]; } else { v.truth = STATEMENTS[s.q][1]; v.note = STATEMENTS[s.q][2]; v.got = s.result.got[pid]; v.lost = s.result.was[pid] >= 2 && !(v.got > 0); }
   }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); v.solo = s.players.length === 1 ? { right: s.rightN?.[pid] || 0, of: s.max, best: s.best?.[pid] || 0 } : null; }
   return v;
+}
+
+// What to do now (review 7 Dec): once you've answered, the side bet still has a button, which made the bar say "Your move".
+export function phoneHelp(v) {
+  if (v.phase !== 'ask' || v.pick === null || v.pick === undefined) return null;
+  const bet = v.tw && !v.tw.used && v.tw.open && v.tw.bet > 0 && v.tw.targets?.length > 1;
+  return bet ? { wait: true, calm: true, now: 'Answer locked. While you wait, you can bet on who tops the round.' } : { wait: true, now: 'Answer locked. Watch the TV.' };
 }
 
 // ---------- renderers ----------
@@ -129,30 +139,35 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over' && v.solo) h = `<h2 class="win">${v.scores[0].score.toLocaleString()} points</h2><p class="say">${v.solo.right} of ${v.solo.of} right · best streak ${v.solo.best}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  else if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
-    const rev = v.phase === 'reveal', key = 'q' + v.n;
-    if (rev && revKey !== key) {
+    // The tiles give their verdict once the answer cards have been read and the drumroll has played (v.settled), never
+    // under the cards (review 7 Dec: the stamp and its sounds came 1.9 s in, under the cards, and could show the answer
+    // early). Then FACT! or FIB! lands, big.
+    const rev = v.phase === 'reveal', done = rev && v.settled, key = 'q' + v.n;
+    if (done && revKey !== key) {
       revKey = key; revAt = Date.now();
-      import('../sfx.js').then(m => { setTimeout(() => m.play('stamp'), 1900); const right = v.truth ? v.yes : v.no; setTimeout(() => m.play(right.length ? (right.some(p => p.streak >= 3) ? 'cheer' : 'points') : 'buzzer'), 2500); }).catch(() => {});
+      import('../sfx.js').then(m => { m.play('stamp'); const right = v.truth ? v.yes : v.no; setTimeout(() => m.play(right.length ? (right.some(p => p.streak >= 3) ? 'cheer' : 'points') : 'buzzer'), 600); }).catch(() => {});
     }
-    const el0 = rev ? Date.now() - revAt : 0;   // a redraw part-way through carries on where it was
-    const names = (list, right) => list.map((p, i) => `<span class="${right ? 'ok' : 'bad'}" style="animation-delay:${300 + i * 180 - el0}ms">${esc(p.name)}${right && p.streak >= 2 ? ` <i>🔥${p.streak}</i>` : ''}${right ? `<b style="animation-delay:${2500 - el0}ms">+${p.got}</b>` : p.got < 0 ? `<b class="neg" style="animation-delay:${2500 - el0}ms">${p.got}</b>` : ''}</span>`).join('');
-    const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${rev ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${1900 - el0}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${rev ? `<div class="fbnames">${names(val ? v.yes : v.no, v.truth === val)}</div>` : ''}</div>`;
+    const el0 = done ? Date.now() - revAt : 0;   // a redraw part-way through carries on where it was
+    const names = (list, right) => list.map((p, i) => `<span class="${right ? 'ok' : 'bad'}" style="animation-delay:${200 + i * 120 - el0}ms">${esc(p.name)}${right && p.streak >= 2 ? ` <i>🔥${p.streak}</i>` : ''}${!right && p.broke ? ` <i>💔${p.broke}</i>` : ''}${right ? `<b style="animation-delay:${600 - el0}ms">+${p.got}</b>` : p.got < 0 ? `<b class="neg" style="animation-delay:${600 - el0}ms">${p.got}</b>` : ''}</span>`).join('');
+    const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${done ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${-el0}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${done ? `<div class="fbnames">${names(val ? v.yes : v.no, v.truth === val)}</div>` : ''}</div>`;
     h = `<p class="cat">Statement ${v.n} of ${v.max} ${!rev ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="fbq">${esc(v.text)}</div>
       <div class="fbtiles ${rev ? 'rev' : ''}">${tile(true)}${tile(false)}</div>${twTvHtml(v.tw, rev && v.settled)}
-      ${rev ? `<p class="fbnote" style="animation-delay:${2300 - el0}ms"><b>${v.truth ? 'Fact.' : 'Fib!'}</b> ${esc(v.note)}</p>` : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}${fire(p.streak)}</div>`).join('')}</div>`}
+      ${done ? `<div class="fbverdict ${v.truth ? 'yes' : 'no'}" style="animation-delay:${-el0}ms">${v.truth ? 'FACT!' : 'FIB!'}</div><p class="fbnote" style="animation-delay:${400 - el0}ms">${esc(v.note)}</p>` : rev ? '' : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}${fire(p.streak)}</div>`).join('')}</div>`}
       <button class="btn ghost" data-host="next">${rev ? (v.n >= v.max ? 'Finish' : 'Next') : 'Show the answer'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel fb">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over' && v.solo) { el.innerHTML = `<h2 class="win">${v.score.toLocaleString()} points</h2><p class="say">${v.solo.right} of ${v.solo.of} right · best streak ${v.solo.best}</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const streak = v.streak >= 1 ? `<p class="muted">🔥 ${v.streak} in a row</p>` : '';
   if (v.phase === 'ask') {
     const iced = twFrozenLeft(v.tw) > 0;
-    el.innerHTML = `${streak}<p class="tq small">${esc(v.text)}</p>${twPhoneHtml(v.tw)}${v.pick === null ? `<div class="fbbtns"><button class="btn fbyes" data-v="1" ${iced ? 'disabled' : ''}>TRUE</button><button class="btn fbno" data-v="0" ${iced ? 'disabled' : ''}>FALSE</button></div><p class="muted">Worth ${v.worth}. One tap, no changing.</p>` : `<h2>You said ${v.pick ? 'TRUE' : 'FALSE'}</h2><p class="say">Watch the TV.</p>`}`;
+    el.innerHTML = `${streak}<p class="tq small">${esc(v.text)}</p>${twPhoneHtml(v.tw)}${v.pick === null ? `<div class="fbbtns"><button class="btn fbyes" data-v="1" ${iced ? 'disabled' : ''}>TRUE</button><button class="btn fbno" data-v="0" ${iced ? 'disabled' : ''}>FALSE</button></div><p class="muted">Worth ${v.worth}, more if you're quick. One tap, no changing.</p>` : `<h2>You said ${v.pick ? 'TRUE' : 'FALSE'}</h2>`}`;
     el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'pick', v: b.dataset.v === '1' })));
     twBind(el, send, () => renderPhone(v, el, send));
     return;

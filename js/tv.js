@@ -158,7 +158,7 @@ const MOMENTS = {
   gold: v => v.phase === 'reveal' && v.settled && v.events.flatMap(e => (e.kind === 'jackpot' ? [[e.name, 'wow', 1]] : e.kind === 'hole' ? [[e.name, 'sad', 1]] : e.kind === 'steal' ? [[e.name, 'happy', 1], [e.target, 'sad', 1]] : e.kind === 'swap' ? [[e.name, 'happy', 1], [e.target, 'wow', 1]] : [])),
   survive: v => v.phase === 'reveal' && v.settled && v.players.filter(p => p.lost || p.out).map(p => [p.name, 'sad', p.out ? 1 : 0]),
   auction: v => v.phase === 'sold' && v.to && [[v.to, 'wow', 1]],
-  fib: v => v.phase === 'reveal' && v.settled && [...v.yes, ...v.no].filter(p => p.got && p.streak >= 3).map(p => [p.name, 'wow', 1]),
+  fib: v => v.phase === 'reveal' && v.settled && [...[...v.yes, ...v.no].filter(p => p.got && p.streak >= 3).map(p => [p.name, 'wow', 1]), ...[...v.yes, ...v.no].filter(p => p.broke).map(p => [p.name, 'sad', 0])],   // a streak of 3+ broken: they slump (review 7 Dec)
   clock: v => v.phase === 'result' && v.settled && v.rows.flatMap(r => (r.spot ? [[r.name, 'wow', 1]] : r.off === null ? [[r.name, 'sad', 0]] : [])),
   dash: v => v.phase === 'result' && v.settled && [...v.rows.slice(0, 1).map(r => [r.name, 'wow', 1]), ...v.missed.map(n => [n, 'sad', 0])],
   ladder: v => v.phase === 'result' && v.fell && v.fell.map(n => [n, 'sad', 1]),
