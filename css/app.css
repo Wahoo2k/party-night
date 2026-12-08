@@ -5659,3 +5659,6 @@ body.onstage[data-game=rps] .rpfight .rpf{width:clamp(110px,calc(14*var(--vh,1vh
 @keyframes nwarm{from{border-color:#ff5fb23a}to{border-color:#ff5fb2}}
 @keyframes nflick{0%,12%,30%{color:transparent;text-shadow:none}8%,22%{color:#ffd6ec;text-shadow:0 0 6px #ff5fb2}45%,100%{color:#fff5fb;text-shadow:0 0 4px #ff5fb2,0 0 12px #ff5fb2,0 0 22px #ff2f8f}}
 body.onstage[data-game=spin] .pboard.neon .ptile{border-radius:10px}
+
+/* "Listen to the host" stays one line on a phone that has to give way (8 Dec: two lines made Hearts' pass scroll at 375×667). */
+body.phone .panel.tight .listenbar .lbmore{display:none}

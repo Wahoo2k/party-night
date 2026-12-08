@@ -39,7 +39,7 @@ let myFace = null;
 // The host is still explaining: the card says so, and its controls wait.
 function listenMark(wrap) {
   wrap.classList.add('listening');
-  if (!wrap.querySelector('.listenbar')) wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host… you can play when he’s done.</p>');
+  if (!wrap.querySelector('.listenbar')) wrap.insertAdjacentHTML('afterbegin', '<p class="listenbar">🎙 Listen to the host…<span class="lbmore"> you can play when he’s done.</span></p>');
   wrap.querySelectorAll('button, input, select').forEach(b => (b.disabled = true));
   // A game that fills its card a moment later (Pin Drop loads its map first) wipes the notice: put it back.
   if (!wrap._listenWatch) { wrap._listenWatch = new MutationObserver(() => { if (wrap.classList.contains('listening') && !wrap.querySelector('.listenbar')) listenMark(wrap); }); wrap._listenWatch.observe(wrap, { childList: true }); }

@@ -77,7 +77,8 @@ host.settings = { relaxed: false, howto: true, kids: false, music: true, ...(hos
 host.hidden = host.hidden || [];
 let recentTexts = [], typedNow = false;   // typedNow: someone typed an answer in this game (shows "Hide an answer")
 let vetoOpen = false;
-const tvView = () => maskView(game().tvView(host.state, Date.now()), host.hidden);
+// _listen: the host is still giving the opening directions and the game's clock waits (Copy Cat holds its pattern).
+const tvView = () => { const v = maskView(game().tvView(host.state, Date.now()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
 let lastSent = {};
 // The TV's key pair for private messages (kept across refreshes and new rooms).
