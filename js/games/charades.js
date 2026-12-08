@@ -4,7 +4,7 @@ import { esc } from '../ui.js';
 import { typedMatch, logTyped, typeHtml, wireType, tickerHtml } from './watch.js';
 
 import { freshOrder } from './cards.js';
-import { line, toName } from './say.js';
+import { line, toName, winnerLine, winnerSay } from './say.js';
 export const meta = {
   id: 'charades',
   name: 'Picture Charades',
@@ -180,7 +180,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 export function narration(s) {
   if (s.phase === 'ready') return `${s.turn === 0 ? 'Welcome to Picture Charades! No talking, just acting. ' : ''}${s.turn === 0 ? `${nameOf(s, actor(s))}, you're up!` : toName(nameOf(s, actor(s)), line('turn'))}${s.turn < 2 ? " Press start when you're ready." : ''}`;
   if (s.phase === 'turnEnd') { const n = s.lastTurn.log.filter(l => l.by).length; return `${line('time')} ${n} guessed.`; }
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins Picture Charades!`;
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 
@@ -188,7 +188,7 @@ export function cue(s) {
   if (s.phase === 'ready') return { sound: 'join', wait: 700, title: nameOf(s, actor(s)), sub: 'is acting' };
   if (s.phase === 'turn') return { sound: 'vote', wait: 200 };
   if (s.phase === 'turnEnd') return { sound: 'drumroll', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -222,7 +222,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'turn' && !v.isActor) { v.canType = false;   // out loud only (Tom, 3 Dec): the clue-giver taps who got it
     v.myLast = [...(s.typed || [])].reverse().find(x => x.name === nameOf(s, pid)) || null; }
   if (s.phase === 'turn' && v.isActor) v.typed = s.typed || [];
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -233,7 +233,7 @@ export function renderTV(v, el) {
   if (v.phase === 'ready') h += `<h2>${esc(v.actor)} is up!</h2><p class="say">${esc(v.actor)} acts out the picture on their phone. <b>No talking, no sounds, no pointing at things!</b> Shout out your guesses. When you get it, ${esc(v.actor)} taps your name and you both get a point.</p><button class="btn ghost" data-host="next">Start now</button>`;
   if (v.phase === 'turn') h += `<h2>🎭 ${esc(v.actor)} is acting…</h2><div class="tabooclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>${esc(v.lastGot.by)} got it!</small><b>${v.lastGot.emoji} ${esc(v.lastGot.word)}</b></div>` : ''}<p class="say center">Guessed so far: <b class="win">${v.got}</b></p><p class="muted center">No talking! Shout your guesses out loud.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
   if (v.phase === 'turnEnd') h += `<h2>${esc(v.lastTurn.actor)}: ${v.lastTurn.log.filter(l => l.by).length} guessed</h2><div class="chcards">${v.lastTurn.log.map(l => `<div class="chcard ${l.by ? '' : 'skipped'}"><span>${l.emoji}</span><b>${esc(l.word)}</b><small>${l.by ? `got it: ${esc(l.by)}` : 'skipped'}</small></div>`).join('') || '<p class="muted">No cards this turn</p>'}</div><button class="btn" data-host="next">Next actor</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -244,7 +244,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'turn' && v.card) h += `<div class="chbig"><span>${v.card[0]}</span><b>${esc(v.card[1])}</b></div><p class="muted">Who guessed it?</p><div class="chwho">${v.others.map(o => `<button class="btn" data-by="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" data-skip ${v.passes ? '' : 'disabled'}>${v.passes ? `Pass (${v.passes} left)` : 'No passes left'}</button>`;
   else if (v.phase === 'turn') h += `<h2>Guess out loud!</h2><p class="say">${esc(v.actor)} is acting. No peeking at their phone!</p>${typeHtml(v)}`;
   else if (v.phase === 'turnEnd') h += '<h2>Time!</h2><p class="say">Check the TV.</p>';
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
+  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   wireType(el, send);
   el.querySelector('[data-start]')?.addEventListener('click', () => send({ type: 'start' }));
