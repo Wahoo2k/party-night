@@ -1,10 +1,11 @@
 // Pin Drop: the TV names a place. Everyone drops a pin on a world map on their phone. The closer the pin, the more
 // points. (A where-in-the-world guessing game with our own name, map and look.)
 import { esc } from '../ui.js';
+import { winnerLine, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
-// Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec.
-export const REV = '2026-12-01-map5';
+// Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec; ties on the end screen 8 Dec.
+export const REV = '2026-12-08-tie';
 export const meta = {
   id: 'pindrop',
   name: 'Pin Drop',
@@ -599,7 +600,7 @@ export function narration(s) {
 export function cue(s) {
   if (s.phase === 'place') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Pin Drop' : `Place ${s.i + 1}`, sub: s.i === 0 ? (s.where === 'usa' ? 'Where in the USA?' : s.where === 'europe' ? 'Where in Europe?' : 'Where in the world?') : `of ${s.order.length}` };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} knows the world`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} knows the world`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -629,7 +630,7 @@ export function phoneView(s, pid, now = Date.now()) {
   if (s.phase === 'place' || (s.phase === 'reveal' && s.settled)) v.tw = twPhone(s, pid, now, !!s.pins[pid] || s.phase === 'reveal');
   if (s.phase === 'place') { v.pinned = !!s.pins[pid]; if (String(pid).startsWith('bot-')) v._t = [p[3], p[2]]; }
   if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.where = p[6] ? 'the middle of the map pin' : p[1]; v.area = !!p[6]; v.mi = r && r.d !== null ? miles(r.d) : null; v.pts = r ? r.pts : 0; } }
-  if (s.phase === 'over') { const r = ranking(s); v.rank = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s); v.rank = r.filter(x => x.score > s.scores[pid]).length + 1; v.winner = r[0].name; v.tied = v.rank === 1 && topNames(r).length > 1; v.winLine = winnerLine(r); }
   return v;
 }
 
@@ -702,7 +703,8 @@ export function renderTV(v, el) {
       if (v.pins.some(p => p.pts >= 900)) at(tAt + 900, () => m.play('cheer'));
     }).catch(() => {});
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} knows the world!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} knows the world!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pd">${h}</div>${scores}</div>`;
 }
 
@@ -710,7 +712,7 @@ export function renderTV(v, el) {
 let pad = { key: '', box: [0, 0, 1000, 500], pin: null };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You know the world!' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.rank - 1] || v.rank + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You know the world!') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.rank - 1] || v.rank + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Here come the pins.</p>'
       : `${v.area ? `<h2>${esc(v.what[0].toUpperCase() + v.what.slice(1))}</h2><p class="muted">See it on the TV.</p>` : `<p class="muted">${esc(v.what[0].toUpperCase() + v.what.slice(1))} is in</p><h2>${esc(v.where)}</h2>`}<p class="say ${v.pts >= 800 ? 'win' : ''}">${v.mi === null ? 'You did not drop a pin.' : `You were <b>${v.mi.toLocaleString()} miles</b> away. <b>${v.pts >= 0 ? '+' : ''}${v.pts.toLocaleString()}</b>`}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
@@ -771,7 +773,8 @@ export function renderPhone(v, el, send) {
       <div class="pdchips">${CHIPS.map((c, i) => `<button type="button" class="chip" data-jump="${i}">${c[0]}</button>`).join('')}<button type="button" class="chip ${namesOn() ? 'on' : ''}" id="pdnames" aria-pressed="${namesOn()}">🏷️ Names</button></div>
       <div class="pdpad" id="pdpad" data-key="${esc(key)}" data-tw="${esc(twPhoneHtml(v.tw))}">${mapSvg(pad.box, '<g id="pdlbl" class="pdlbl"></g><g id="pdpin"></g>', 'phone' + (v.where0 !== 'world' ? ' region' : ''))}<div class="pdzoom"><button type="button" id="zin" aria-label="Zoom in">＋</button><button type="button" id="zout" aria-label="Zoom out">－</button></div><div class="pdloupe" id="pdloupe" hidden>${mapSvg([0, 0, 10, 10], '<g class="pdlbl"></g>', 'loupe' + (v.where0 !== 'world' ? ' region' : ''))}<i></i></div><p class="pdhint">Tap to drop your pin · hold for a close-up · pinch or double-tap to zoom</p><button class="btn pdlockbtn" id="pdlock" data-autolock disabled>Tap the map first</button></div>`;
     // The map takes exactly the room left above the floating buttons, whatever sits above it (twists, the question).
-    { const pd = el.querySelector('#pdpad'), top = pd.getBoundingClientRect().top + (scrollY || 0); pd.style.height = Math.max(230, Math.min(pd.clientWidth * 1.15, innerHeight - top - 66)) + 'px'; }
+    // Measured again a frame later: the shell puts its Your move bar above the screen after the game draws it.
+    { const pd = el.querySelector('#pdpad'), fit = () => { if (!pd.isConnected) return; const top = pd.getBoundingClientRect().top + (scrollY || 0); pd.style.height = Math.max(230, Math.min(pd.clientWidth * 1.15, innerHeight - top - 66)) + 'px'; }; fit(); requestAnimationFrame(fit); }
     el.querySelector('#pdnames')?.addEventListener('click', e => { const on = !namesOn(); try { localStorage.setItem('pd-names', on ? '1' : '0'); } catch {} e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', on); update(); });
     const svg = el.querySelector('#pdpad svg'), loupe = el.querySelector('#pdloupe'), lsvg = loupe.querySelector('svg');
     // Screen point -> map point, and the scale (screen px per map unit).
@@ -822,6 +825,12 @@ export function renderPhone(v, el, send) {
     update();
   };
   draw();
+}
+
+// The bar at the top of the phone (DESIGN rule 7).
+export function phoneHelp(v) {
+  if (v.phase === 'place') return v.pinned ? { wait: true } : {};
+  return v.phase === 'reveal' ? { wait: true } : null;
 }
 
 meta.options = [{ id: 'where', name: 'Map', choices: [['world', 'the whole world'], ['usa', 'United States only'], ['europe', 'Europe only']] }, { id: 'what', name: 'Places', choices: Object.entries(KINDS) }];
