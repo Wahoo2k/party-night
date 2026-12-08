@@ -334,7 +334,7 @@
 "small": "MATCH",
 "big": "MATES",
 "tag": "Flip two. Find the pair.",
-"art": "../art/memory-art.jpg",
+"art": "../art/memory-box.svg",
 "spine": "#b87e1d",
 "top": "#e6b055",
 "accent": "#FF5A4E",

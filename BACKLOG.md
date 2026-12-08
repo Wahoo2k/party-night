@@ -5842,3 +5842,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Waiting on Tom: the golden floe in small games (with 3-4 players every floe holds 1, so "double if alone" is just
   double; 48% of 8-player gold rounds too). Proposal: the gold floe always holds at least 2 and pays double only
   to a skater alone on it.
+
+## 17 Dec: Match Mates look (lane 4, C098-C100), Tom's OK
+- Our own flat animals (js/games/critters.js, 15) in place of the storybook paintings; cream cards on a card table
+  drawn in code (art/memory-bg.svg: wood, green mat, spare cards); the box redrawn without the wine picnic
+  (art/memory-box.svg). Once someone clears their board the rest get 15 s (C098). A kid's board starts with 2 pairs
+  (round 2: 3) found and counted (C099). REV '2026-12-08-critters'. Tom approved the look (pictures sent 8 Dec).
+- Checked: unit tests, play-through at min and max players on 17 Dec's main.
