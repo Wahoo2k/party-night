@@ -3315,3 +3315,50 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Hearts' shoot-the-moon beat on screen (no moon came up).
   - Bingo and Go Fish mid-game phones in phoneshots (it only catches the first step of a one-phase game); seen in the
     play-throughs' 390×844 phone instead.
+
+## 7 Dec 2026, night · Kids' corner: per-game fixes from the 7 Dec review (Freeze Dance, Color Hunt, Copy Cat, Memory Match)
+
+- **Freeze Dance:**
+  - Each freeze now has a result: third, second and first place come up one beat at a time with the character big,
+    the medal and +3/+2/+1 (a photo finish is replayed first), everyone else who froze gets "+1", and early tappers
+    wobble under "Too early". The points are added when the result comes up, so the chips land on it (they landed
+    under the next round's title card).
+  - Who has frozen is a tick on their score chip instead of a list that grew in the middle.
+  - Phone: "Dance! Don't tap yet." over the wait button (it said "Your move" and chimed), "Get ready to dance!",
+    "Too early! Sit this one out.", and a result card with your medal and points.
+  - One panel size on every screen of a round; DANCE! is bigger. Ties are called as ties; the game's own hidden podium
+    is gone (the shared end screen has one).
+- **Color Hunt:**
+  - Three medal places wait under the call; the first three back drop in big with 🥇+3 / 🥈+2 / 🥉+1 and their own
+    sound, and come up again a beat at a time when the hunt ends. Later finds tick their score chips.
+  - The find that ends the round is called then (it came out at the next hunt as a chime and "Someone").
+  - Colour hunts show a big swatch with a white ring on a dark card (black and blue were hard to see); picture cards in white and yellow have dark writing. Once three are back the rest get 10 s.
+  - Stop, the clock and undo share one row, so nothing moves. The big phone button gives way on short phones.
+  - Five pictures that were used twice are replaced. The end line is recorded ("Great hunting! We have a champion.")
+    then the name; ties; hidden podium removed.
+- **Copy Cat:**
+  - The pattern waits for the host: its start is in the game state, so the title card, the opening directions and a
+    pause all move it (round 1 played under the welcome).
+  - The screen keeps one size for the pattern, the copying and the result. Pads dim their colour, not the pictures, and keep their full width.
+  - The result comes in beats (pattern, who lost a heart, the line). A wrong tap buzzes. Watching the pattern is a
+    calm phone screen (no cheer pad). Ties on the phone; hidden podium removed.
+- **Memory Match:**
+  - Bots pace their own flips and remember some cards (all bots ended every round on 0 pairs before).
+  - A pair pops the animal onto that player's row on the TV and their face hops; the first to clear gets a fanfare, a
+    line and a big +2 on the result.
+  - "All matched!" only when every board was cleared. Amber striped card backs; the phone shows the animals you've
+    matched (the star was both the card back and the count) and buzzes on a miss. The 16-card board gets 8 s to look.
+- **Shared:** the TV's game view says when the opening directions are still holding the clock (`_listen`); the phone's
+  "Listen to the host" bar drops its second half when the screen has to give way.
+- **Checked:**
+  - All 86 unit tests (kids test: Freeze Dance points land with the result; Color Hunt's last find is called in
+    'done' and not again at the next hunt).
+  - The kids' e2e test, no page errors.
+  - Whole games to the podium and the next-game vote at the most and fewest players: Freeze Dance 20 and 1, Color Hunt
+    20 and 1, Copy Cat 20 and 1, Memory Match 8 and 1. No errors, no missing clips; the only silent lines hold names.
+    Memory Match's harness pressed Next twice after 30 s of play (its rounds run 75 s; not a stall).
+  - Copy Cat round 1: the first pad lit after the directions finished. Panel size measured the same in every phase of
+    Copy Cat and Freeze Dance at 960×540.
+  - Phones at 390×844 and 375×667: every game step 0 px of scrolling, Hearts' pass step included.
+  - Frame rate before and after (8 players, computer slowed 6×).
+- **Not checked:** a real TV or phone, sound by ear, 1920×1080, Copy Cat team mode on screen, Memory Match with no TV.
