@@ -1,6 +1,6 @@
-// Tile Trail: a 4x4 (or 5x5) grid of letters on the TV and on every phone. Trace words through touching letters (sideways,
-// up and down, and diagonally), using each tile once per word. Longer words score more, and a word nobody else found
-// scores double. The word list (about 44,000 everyday words) is loaded only when this game starts.
+// Tile Trail: a 5x4 (or 6x5) board of raindrop letters on the TV and on every phone. Trace words through touching letters
+// (sideways, up and down, and diagonally), using each tile once per word. Every letter past the second scores 100, and a
+// word nobody else found scores double. Playing alone, beat the grid's par and your own best. The word list (about 44,000 everyday words) is loaded only when this game starts.
 import { esc } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
 
@@ -12,22 +12,24 @@ export const meta = {
   blurb: 'Find words in a grid of letters. Longer is better, and words nobody else spots count double.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
-export const REV = '2026-12-08-ties';
-// Difficulty (Tom, 5 Dec): one simple choice before the game. Classic is the game as it was.
-export const LEVELS = { classic: { n: 4, min: 3, play: 75000 }, quick: { n: 4, min: 3, play: 60000 }, big: { n: 5, min: 4, play: 90000 } };
-meta.options = [{ id: 'level', name: 'Grid', choices: [['classic', 'Classic · 4×4'], ['quick', 'Quick · 4×4, 60 s'], ['big', 'Big · 5×5, 4+ letters']] }];
+export const REV = '2026-12-08-rain';   // 5x4 / 6x5 boards, per-letter points, par, your words on the phone during the wall
+// Difficulty (Tom, 5 Dec): one simple choice before the game. Our own boards (Tom, 8 Dec, C013): 5x4 and 6x5.
+export const LEVELS = { classic: { c: 5, r: 4, min: 3, play: 75000 }, quick: { c: 5, r: 4, min: 3, play: 60000 }, big: { c: 6, r: 5, min: 4, play: 90000 } };
+meta.options = [{ id: 'level', name: 'Grid', choices: [['classic', 'Classic · 5×4'], ['quick', 'Quick · 5×4, 60 s'], ['big', 'Big · 6×5, 4+ letters']] }];
 
 export const TIMES = { ready: 6000, play: 75000, settle: 3000, after: 9000 };
-export const SIZE = 4;   // the classic size; a grid's own size is the square root of its length
+export const SIZE = 5;   // the classic board's width; a board's shape comes from its length (dims)
 // How often each letter turns up (roughly as in English, with Q left out and a few extra vowels).
 const BAG = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooouuuunnnnnnrrrrrrttttttllllssssssddddgggbbccmmppffhhhvwwyykjxz';
-export const pointsFor = len => (len <= 4 ? 100 : len === 5 ? 200 : len === 6 ? 300 : len === 7 ? 500 : 1100);
+export const pointsFor = len => 100 * Math.max(1, len - 2);   // 100 for each letter past the second (C013)
 let DICT = null, loading = null;
 // The word list arrives a moment after the game starts; everything that needs it waits for this.
 export const warm = () => ready().catch(() => {});   // load-ahead: the dictionary, fetched in the lobby
 export function ready() { return (loading = loading || import('./grid-dict.js').then(m => { DICT = new Set(m.default.split(' ')); return DICT; })); }
 
-const sideOf = grid => Math.round(Math.sqrt(grid.length)) || SIZE;
+// Board shapes by tile count: 20 is 5 wide by 4 tall, 30 is 6 by 5; any square still works (older saved games).
+export const dims = len => ({ 20: [5, 4], 30: [6, 5] })[len] || [Math.round(Math.sqrt(len)) || 4, Math.round(Math.sqrt(len)) || 4];
+const sideOf = grid => dims(grid.length)[0];
 const near = (a, b, n = SIZE) => a !== b && Math.abs((a % n) - (b % n)) <= 1 && Math.abs(Math.floor(a / n) - Math.floor(b / n)) <= 1;
 // Can this word be traced through the grid, each tile used once? Returns the path of tiles, or null.
 export function trace(grid, word) {
@@ -36,42 +38,47 @@ export function trace(grid, word) {
   return null;
 }
 export function allWords(grid, min = 3) { if (!DICT) return []; const have = new Set(grid); return [...DICT].filter(w => w.length >= min && w.length <= grid.length && [...w].every(ch => have.has(ch)) && trace(grid, w)); }
-// A fair board (Tom's flag 125: a row of four E's): no letter more than twice on a 4x4 (three times on a 5x5), never
-// three of the same letter side by side in a row or column, and at most one of the hard letters (j k v w x y z).
-export function fair(g, n = sideOf(g)) {
-  const count = {}; for (const ch of g) count[ch] = (count[ch] || 0) + 1;
-  if (Object.values(count).some(c => c > (n === 5 ? 3 : 2))) return false;
-  if (g.filter(ch => 'jkvwxyz'.includes(ch)).length > (n === 5 ? 2 : 1)) return false;
-  for (let r = 0; r < n; r++) for (let c = 0; c + 2 < n; c++) { const a = g[r * n + c]; if (a === g[r * n + c + 1] && a === g[r * n + c + 2]) return false; const b = g[c * n + r]; if (b === g[(c + 1) * n + r] && b === g[(c + 2) * n + r]) return false; }
+// A fair board (Tom's flag 125: a row of four E's): no letter more than twice on a small board (three times on a big
+// one), never three of the same letter side by side in a row or column, and at most one of the hard letters
+// (j k v w x y z) on a small board, two on a big one.
+export function fair(g) {
+  const [w, h] = dims(g.length), big = g.length >= 25, count = {}; for (const ch of g) count[ch] = (count[ch] || 0) + 1;
+  if (Object.values(count).some(c => c > (big ? 3 : 2))) return false;
+  if (g.filter(ch => 'jkvwxyz'.includes(ch)).length > (big ? 2 : 1)) return false;
+  for (let r = 0; r < h; r++) for (let c = 0; c + 2 < w; c++) { const a = g[r * w + c]; if (a === g[r * w + c + 1] && a === g[r * w + c + 2]) return false; }
+  for (let c = 0; c < w; c++) for (let r = 0; r + 2 < h; r++) { const b = g[r * w + c]; if (b === g[(r + 1) * w + c] && b === g[(r + 2) * w + c]) return false; }
   return true;
 }
-export function makeGrid(rnd, n = SIZE) {
-  const lo = Math.round(n * n * 0.31), hi = Math.round(n * n * 0.5);   // 5 to 8 vowels on a 4x4, 8 to 12 on a 5x5
+export function makeGrid(rnd, w = SIZE, h = w === 6 ? 5 : w === 5 ? 4 : w) {
+  const n = w * h, lo = Math.round(n * 0.31), hi = Math.round(n * 0.5);   // 6 to 10 vowels on a 5x4, 9 to 15 on a 6x5
   for (let tries = 0; tries < 2000; tries++) {
-    const g = Array.from({ length: n * n }, () => BAG[Math.floor(rnd() * BAG.length)]), vowels = g.filter(ch => 'aeiou'.includes(ch)).length;
-    if (vowels >= lo && vowels <= hi && fair(g, n)) return g;
+    const g = Array.from({ length: n }, () => BAG[Math.floor(rnd() * BAG.length)]), vowels = g.filter(ch => 'aeiou'.includes(ch)).length;
+    if (vowels >= lo && vowels <= hi && fair(g)) return g;
   }
-  return n === 5 ? [...'tapeslornigeducmhatersiale'] : [...'tapeslornigeducm'];
+  return n === 30 ? [...'tapeslornigeducmhatrsialebonuk'] : [...'tapeslornigeducmhatr'];
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   ready().catch(() => {});
   const level = LEVELS[opts.level] ? opts.level : 'classic', L = LEVELS[level];
   return {
-    level, side: L.n, min: L.min, playMs: L.play,
+    level, side: L.c, rows: L.r, min: L.min, playMs: L.play,
     game: 'grid', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    max: opts.short ? 1 : opts.long ? 3 : 2, n: 1, grid: makeGrid(rnd, L.n), checked: false, all: [], words: {}, last: {}, result: null, settled: false, settleAt: 0,
+    max: opts.short ? 1 : opts.long ? 3 : 2, n: 1, grid: makeGrid(rnd, L.c, L.r), checked: false, all: [], words: {}, last: {}, result: null, settled: false, settleAt: 0,
     phase: 'ready', deadline: Date.now() + TIMES.ready,
   };
 }
 // Once the word list is in, make sure the grid is a generous one (at least 40 words to find).
 function check(s, rnd) {
   if (s.checked || !DICT) return;
-  const n = s.side || SIZE, min = s.min || 3;
-  for (let k = 0; k < 12; k++) { s.all = allWords(s.grid, min); if (s.all.length >= 40) break; s.grid = makeGrid(rnd, n); }
+  const min = s.min || 3, [w, h] = dims(s.grid.length);
+  for (let k = 0; k < 12; k++) { s.all = allWords(s.grid, min); if (s.all.length >= 40) break; s.grid = makeGrid(rnd, w, h); }
   s.all = allWords(s.grid, min); s.checked = true; s.round++;
+  s.par = parFor(s.all);
 }
+// Par (C109): a goal for a player on their own, a quarter of every point the grid holds, to the nearest 100.
+export const parFor = all => Math.max(300, Math.round(all.reduce((a, w) => a + pointsFor(w.length), 0) / 4 / 100) * 100);
 function toPlay(s, now) { s.words = Object.fromEntries(s.players.map(p => [p.pid, []])); s.last = {}; s.phase = 'play'; s.round++; s.deadline = now + (s.playMs || TIMES.play); }
 function result(s, now) {
   const before = { ...s.scores }, count = {};
@@ -125,7 +132,7 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ready') { check(s, rnd); toPlay(s, now); }
   else if (s.phase === 'play') result(s, now);
-  else if (s.phase === 'result') { if (s.n >= s.max) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.n++; s.grid = makeGrid(rnd, s.side || SIZE); s.checked = false; s.all = []; s.result = null; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; check(s, rnd); } }
+  else if (s.phase === 'result') { if (s.n >= s.max) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.n++; s.grid = makeGrid(rnd, ...dims(s.grid.length)); s.checked = false; s.all = []; s.result = null; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; check(s, rnd); } }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
@@ -164,8 +171,9 @@ export function tvView(s, now = Date.now()) {
   const held = s.phase === 'result' && !s.settled;
   const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, held ? s.result.before : s.scores) };
   if (s.phase === 'over') return v;
-  v.grid = s.grid; v.side = s.side || SIZE; v.min = s.min || 3;
-  if (s.phase === 'ready') { v.total = s.checked ? s.all.length : 0; v.solo = s.players.length < 2; }
+  v.grid = s.grid; v.side = sideOf(s.grid); v.min = s.min || 3; v.solo = s.players.length < 2; v.level = s.level || 'classic';
+  if (v.solo && s.par) v.par = s.par;
+  if (s.phase === 'ready') { v.total = s.checked ? s.all.length : 0; }
   if (s.phase === 'play') { v.total = s.all.length; v.players = s.players.map(p => ({ name: p.name, n: s.words[p.pid].length })).sort((a, b) => b.n - a.n); }
   if (s.phase === 'result') { const r = s.result; v.settled = !!s.settled; v.rows = r.rows.map(x => ({ name: nameOf(s, x.pid), pts: x.pts, n: x.n, only: x.only, best: x.best })); v.missed = r.missed; v.total = r.total; v.found = r.found; v.path = r.rows[0]?.best[0] ? trace(s.grid, r.rows[0].best[0].w) : null;
     v.wall = (r.wall || []).map(c => ({ w: c.w, who: c.ps.map(pid => nameOf(s, pid)), only: c.only, pts: c.pts, path: trace(s.grid, c.w) }));
@@ -178,21 +186,23 @@ export function phoneView(s, pid) {
   const held = s.phase === 'result' && !s.settled;
   const v = { phase: s.phase, n: s.n, max: s.max, score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'ready') v.grid = null;   // no head start: the letters appear for everyone at once
-  if (s.phase === 'play') { v.grid = s.grid; v.side = s.side || SIZE; v.min = s.min || 3; v.words = s.words[pid]; v.last = s.last[pid] || null; if (String(pid).startsWith('bot-')) v._words = s.all.filter(w => !s.words[pid].includes(w)).slice(0, 30); }
-  if (s.phase === 'result' && s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pts = r.pts; v.count = r.n; v.only = r.only; v.best = r.best; }
+  if (s.phase === 'play') { v.grid = s.grid; v.side = sideOf(s.grid); v.min = s.min || 3; v.words = s.words[pid]; v.last = s.last[pid] || null; if (String(pid).startsWith('bot-')) v._words = s.all.filter(w => !s.words[pid].includes(w)).slice(0, 30); }
+  if (s.phase === 'result' && s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pts = r.pts; v.count = r.n; v.only = r.only; v.best = r.best; if (s.players.length < 2 && s.par) v.par = s.par; }
+  // While the Word Wall plays, your own words tick in on the phone as the TV lands them (C109: phones sat idle).
+  if (s.phase === 'result' && !s.settled) { let t = 1400; const mine = new Set(s.words[pid] || []); v.tick = []; for (const st of wallPlan(s.result.wall || [])) { for (const c of st.cards) if (mine.has(c.w)) v.tick.push({ w: c.w, pts: c.pts, only: c.only, at: t }); t += st.d; } }
   if (s.phase === 'result') v.settled = !!s.settled;
   if (s.phase === 'over') { const r = ranking(s), me = r.find(x => x.pid === pid); v.place = r.filter(x => x.score > me.score).length + 1; v.tied = r.filter(x => x.score === me.score).length > 1; v.winner = winnerLine(r); v.solo = r.length < 2; }
   return v;
 }
 
 // ---------- renderers ----------
-const gridHtml = (grid, path, cls = '') => `<div class="wsgrid ${cls}" style="--n:${sideOf(grid)}">${grid.map((ch, i) => `<i class="${path?.includes(i) ? 'lit' : ''}" ${path?.includes(i) ? `style="animation-delay:${1200 + path.indexOf(i) * 160}ms"` : ''}>${ch.toUpperCase()}</i>`).join('')}</div>`;
+const gridHtml = (grid, path, cls = '') => `<div class="wsgrid ${cls}" style="--n:${dims(grid.length)[0]};--r:${dims(grid.length)[1]}">${grid.map((ch, i) => `<i class="${path?.includes(i) ? 'lit' : ''}" ${path?.includes(i) ? `style="animation-delay:${1200 + path.indexOf(i) * 160}ms"` : ''}>${ch.toUpperCase()}</i>`).join('')}</div>`;
 
 // ---------- the Word Wall (Tom's flag 121, preview approved 5 Dec) ----------
 // Columns by length, cards land longest first; each card lights its path on the grid and ticks up its finders' scores.
 // Gold ×2 cards: only one player found it. Then the longest few nobody found, dashed, and a spotlight on the longest.
 // The wall is one element built once per grid and carried across the TV's redraws, so nothing replays.
-const COLS = [['8+', l => l >= 8, 1100], ['7', l => l === 7, 500], ['6', l => l === 6, 300], ['5', l => l === 5, 200], ['4', l => l === 4, 100], ['3', l => l === 3, 100]];
+const COLS = [['8+', l => l >= 8, '600+'], ['7', l => l === 7, '500'], ['6', l => l === 6, '400'], ['5', l => l === 5, '300'], ['4', l => l === 4, '200'], ['3', l => l === 3, '100']];
 let wall = null;   // { key, el, timers }
 const colOf = (w, cols) => cols.findIndex(c => c[1](w.length));
 function stopWall() { if (wall) wall.timers.forEach(clearTimeout); wall = null; }
@@ -217,7 +227,7 @@ function buildWall(v, key) {
   }
   const el = document.createElement('div'); el.className = 'wwall' + (v.people.length > 4 ? ' many' : ''); el.style.setProperty('--cols', cols.length);
   el.innerHTML = `<div class="wwside">${gridHtml(v.grid, null, 'wwgrid')}<div class="wwchips">${v.people.map(p => `<div class="wwchip" data-n="${esc(p.name)}"><i class="sfmini" data-face="${esc(p.name)}"></i><span>${esc(p.name)}</span><b>${(p.before || 0).toLocaleString()}</b></div>`).join('')}</div></div>
-    <div class="wwcols" style="grid-template-columns:${['1.45fr', '1.25fr', '1.12fr', ...cols.slice(3).map(() => 'minmax(0,1fr)')].join(' ')}">${cols.map(c => `<div class="wwcol"><h3>${c[0]}<small>${c[2].toLocaleString()} each</small></h3><div class="wwvp"><div class="wwstack"></div></div></div>`).join('')}</div>
+    <div class="wwcols" style="grid-template-columns:${['1.45fr', '1.25fr', '1.12fr', ...cols.slice(3).map(() => 'minmax(0,1fr)')].join(' ')}">${cols.map(c => `<div class="wwcol"><h3>${c[0]}<small>${c[2]} each</small></h3><div class="wwvp"><div class="wwstack"></div></div></div>`).join('')}</div>
     <div class="wwspot"><div><p>${v.people.length > 1 ? 'Everyone missed…' : 'You missed…'}</p><strong></strong><em></em></div></div>`;
   const tiles = () => el.querySelectorAll('.wwgrid i'), chips = [...el.querySelectorAll('.wwchip')], score = Object.fromEntries(v.people.map(p => [p.name, p.before || 0]));
   const light = (path, cls = 'lit') => { const ts = tiles(); ts.forEach(t => t.classList.remove('lit', 'miss')); (path || []).forEach(i => ts[i]?.classList.add(cls)); };
@@ -260,12 +270,17 @@ export function renderTV(v, el) {
   const found = v.phase === 'play' ? Object.fromEntries((v.players || []).map(p => [p.name, p.n])) : null;
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span>${found ? `<em class="wsn">${found[p.name] || 0} ${found[p.name] === 1 ? 'word' : 'words'}</em>` : ''}<b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'ready') h = `<p class="cat">Grid ${v.n} of ${v.max}</p><div class="wsrow"><div class="wsgrid hide" style="--n:${v.side || 4}">${v.grid.map(() => '<i>?</i>').join('')}</div><div class="wsside"><h2 class="wshead">${v.left <= 3 ? v.left || 'GO' : 'Get ready'}</h2><p class="wsrule">Trace words through letters that touch, in any direction. Each tile once per word.</p><p class="wsrule">${v.min > 3 ? 'Four' : 'Three'} letters or more. Longer words score more.${v.solo ? '' : ' A word nobody else finds scores <b>double</b>.'}</p></div></div>`;
-  if (v.phase === 'play') h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.total} words hiding in here${v.min > 3 ? ' · 4+ letters' : ''} <span class="clock small ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p><div class="wsrow wsplay">${gridHtml(v.grid)}</div><button class="btn ghost" data-host="next">Stop the clock</button>`;
+  // Playing alone (C109): the grid's par, and your best grid on this TV at this level.
+  const pb = v.solo ? bestOf(v.level) : 0, goal = v.solo && v.par ? `<span class="wsgoal">Par <b>${v.par.toLocaleString()}</b>${pb ? ` · Your best <b>${pb.toLocaleString()}</b>` : ''}</span>` : '';
+  if (v.phase === 'ready') h = `<p class="cat">Grid ${v.n} of ${v.max}</p><div class="wsrow"><div class="wsgrid hide" style="--n:${v.side || 5};--r:${dims(v.grid.length)[1]}">${v.grid.map(() => '<i>?</i>').join('')}</div><div class="wsside"><h2 class="wshead">${v.left <= 3 ? v.left || 'GO' : 'Get ready'}</h2><p class="wsrule">Trace words through letters that touch, in any direction. Each tile once per word.</p><p class="wsrule">${v.min > 3 ? 'Four' : 'Three'} letters or more. Every letter past the second scores 100.${v.solo ? '' : ' A word nobody else finds scores <b>double</b>.'}</p>${goal ? `<p class="wsrule">${goal}</p>` : ''}</div></div>`;
+  if (v.phase === 'play') h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.total} words hiding in here${v.min > 3 ? ' · 4+ letters' : ''}${goal ? ' · ' + goal : ''} <span class="clock small ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p><div class="wsrow wsplay"><div class="wsrain">${gridHtml(v.grid)}<div class="wsstorm" aria-hidden="true"></div></div></div><button class="btn ghost" data-host="next">Stop the clock</button>`;
   if (v.phase === 'result') {
     const key = 'w' + v.n + ':' + v.grid.join('');
     if (wall?.key !== key) { stopWall(); wall = buildWall(v, key); }
-    h = `<p class="cat">Grid ${v.n} of ${v.max} · the room found <b id="wsnf">${wall.n}</b> of ${v.total} words</p><div id="wwhere"></div><button class="btn" data-host="next">${v.n < v.max ? 'Next grid' : 'Finish'}</button>`;
+    // Alone: once the wall has finished, how the grid went against par and your best (kept on this TV).
+    let solo = '';
+    if (v.solo && v.par && v.settled) { const pts = v.people[0]?.pts || 0, pb = bestOf(v.level), isNew = pts > 0 && pts >= pb && saveBest(v.level, pts, key); solo = ` · <span class="wsgoal ${pts >= v.par ? 'made' : ''}">${pts >= v.par ? 'Beat par' : 'Par'} <b>${v.par.toLocaleString()}</b>${isNew ? ' · <b class="wspb">New personal best!</b>' : pb ? ` · Your best <b>${pb.toLocaleString()}</b>` : ''}</span>`; }
+    h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.solo ? 'you' : 'the room'} found <b id="wsnf">${wall.n}</b> of ${v.total} words${solo}</p><div id="wwhere"></div><button class="btn" data-host="next">${v.n < v.max ? 'Next grid' : 'Finish'}</button>`;
     el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ws wsw">${h}</div></div>`;
     el.querySelector('#wwhere').replaceWith(wall.el);
     return;
@@ -274,6 +289,12 @@ export function renderTV(v, el) {
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ws">${h}</div>${scores}</div>`;
 }
+
+// Personal best per level, kept on this TV (no names, nothing sent anywhere). A grid counts once: a redraw of the same
+// result reads it back as the new best it already saved.
+const PB = lvl => 'cc-grid-best-' + (lvl || 'classic');
+function bestOf(lvl) { try { return +(JSON.parse(localStorage.getItem(PB(lvl)) || '{}').pts || 0); } catch { return 0; } }
+function saveBest(lvl, pts, key) { try { const o = JSON.parse(localStorage.getItem(PB(lvl)) || '{}'); if (o.key === key) return true; if (pts > (o.pts || 0)) { localStorage.setItem(PB(lvl), JSON.stringify({ pts, key })); return true; } } catch {} return false; }
 
 // A big pop-up for every word entered (Tom's flag 122): green with the points and a ding, or a red shake with the reason.
 // It sits over the screen for a moment, outside the game's own drawing, so redraws don't cut it short.
@@ -287,17 +308,21 @@ function wordPop(last) {
   } catch {}
 }
 // The phone keeps the word being traced between redraws.
-let cur = { key: '', path: [], lastK: 0 };
+let cur = { key: '', path: [], lastK: 0 }, tickAt = { key: '', t: 0 };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = v.solo ? `<h2>Game over</h2><p class="say">You scored ${v.score.toLocaleString()} points.</p>` : `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'ready') { el.innerHTML = '<h2>Get ready…</h2><p class="say">The letters appear on GO. Drag or tap through letters that touch.</p>'; return; }
-  if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Time! Watch the TV…</h2>' : `<h2 class="${v.pts ? 'win' : ''}">${v.count} word${v.count === 1 ? '' : 's'} · +${v.pts.toLocaleString()}</h2><p class="say">${v.only ? `${v.only} that nobody else found.` : ''} ${v.best[0] ? `Best: ${esc(v.best[0].w.toUpperCase())}` : ''}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
+  if (v.phase === 'result') {
+    // Your words land on the phone as the TV's wall lands them (C109), timed from when this screen first came up.
+    if (!v.settled) { const k = 'r' + v.n; if (tickAt.key !== k) tickAt = { key: k, t: Date.now() }; const el0 = Date.now() - tickAt.t;
+      el.innerHTML = `<h2>Time! Watch the TV…</h2>${v.tick?.length ? `<p class="muted small">Your words, as they land:</p><div class="wstick">${v.tick.map(x => `<span class="${x.only ? 'gold' : ''}" style="animation-delay:${x.at - el0}ms">${esc(x.w.toUpperCase())} <b>+${x.pts.toLocaleString()}</b></span>`).join('')}</div>` : '<p class="say">No words this time.</p>'}`; return; }
+    el.innerHTML = `<h2 class="${v.pts ? 'win' : ''}">${v.count} word${v.count === 1 ? '' : 's'} · +${v.pts.toLocaleString()}</h2><p class="say">${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.only ? `${v.only} that nobody else found.` : ''} ${v.best[0] ? `Best: ${esc(v.best[0].w.toUpperCase())}` : ''}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const key = 'g' + v.n; if (cur.key !== key) cur = { key, path: [], lastK: v.last?.k || 0 };
   const n = v.side || SIZE, min = v.min || 3;
   if (v.last && v.last.k > cur.lastK) { cur.lastK = v.last.k; wordPop(v.last); }
   const word = () => cur.path.map(i => v.grid[i]).join('');
-  el.innerHTML = `<div class="wsword" id="wsw"></div><div class="wsgrid phone" id="wsg" style="--n:${n}">${v.grid.map((ch, i) => `<i data-i="${i}">${ch.toUpperCase()}</i>`).join('')}</div>
+  el.innerHTML = `<div class="wsword" id="wsw"></div><div class="wsgrid phone" id="wsg" style="--n:${n};--r:${dims(v.grid.length)[1]}">${v.grid.map((ch, i) => `<i data-i="${i}">${ch.toUpperCase()}</i>`).join('')}</div>
     <div class="row"><button class="btn ghost" id="wsc">Clear</button><button class="btn" id="wss">Enter word</button></div><p id="wsm" class="${v.last?.ok ? 'win' : 'lose'}">${v.last ? (v.last.ok ? `✓ ${esc(v.last.w.toUpperCase())} +${pointsFor(v.last.w.length)}` : `${esc(v.last.w.toUpperCase())}: ${esc(v.last.why)}`) : ''}</p>
     <p class="muted">${v.words.length ? `${v.words.length} found: ${v.words.slice().reverse().slice(0, 14).map(esc).join(', ')}` : 'No words yet'}</p>`;
   const g = el.querySelector('#wsg'), show = () => { el.querySelector('#wsw').textContent = word().toUpperCase() || ' '; g.querySelectorAll('i').forEach(t => t.classList.toggle('on', cur.path.includes(+t.dataset.i))); };

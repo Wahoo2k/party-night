@@ -19,3 +19,13 @@ for (let g = 0; g < 300; g++) {
   assert.equal(s.phase, 'over', 'game ends');
 }
 console.log('ok faker');
+// A round per player up to 8 (C110), each faker a different player; our own three kinds (C010).
+for (const n of [4, 6, 8, 12]) {
+  const ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(ps, Math.random, null, {});
+  assert.equal(s.rounds, Math.min(n, 8));
+  assert.equal(new Set(s.fakers.slice(0, s.rounds)).size, s.rounds, 'no one fakes twice');
+}
+assert.deepEqual(Object.keys(G.TASKS).sort(), ['look', 'sit', 'thumbs']);
+for (const t of Object.values(G.TASKS)) assert.ok(t.list.length >= 30 && t.list.every(x => !/raise your hand|point at|fingers/i.test(x)));
+console.log('ok faker rounds and kinds');

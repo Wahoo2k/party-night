@@ -28,7 +28,10 @@ while (Date.now() < until) {
   if (s.phase === 'pick') {
     if (!shots.p) { await tv.waitForTimeout(3500); await tv.screenshot({ path: 'test/b-tv-pick.png' }); await me.screenshot({ path: 'test/b-pick.png' }); shots.p = 1; }
     const o = await me.$('[data-pick]'); if (o && !(await me.$('.opt.on'))) await o.click();
+    const bet = await me.$('[data-bet="2"]'); if (bet && !(await me.$('[data-bet].btn:not(.ghost)'))) { await bet.click(); if (!shots.bet) { await tv.waitForTimeout(800); await me.screenshot({ path: 'test/b-bet.png' }); shots.bet = 1; } }
   }
+  if (s.phase === 'reveal' && !shots.r && s.step >= 1) { await tv.screenshot({ path: 'test/b-tv-reveal-mid.png' }); shots.r = 1; }
+  if (s.phase === 'scores' && s.n === 5 && !shots.fs) { await tv.waitForTimeout(3000); await tv.screenshot({ path: 'test/b-tv-final-scores.png' }); await me.screenshot({ path: 'test/b-final-scores.png' }); shots.fs = 1; }
   if (s.phase === 'scores') { if (!shots.s) { await tv.screenshot({ path: 'test/b-tv-reveal.png' }); await me.screenshot({ path: 'test/b-reveal.png' }); shots.s = 1; } await tv.click('[data-host=next]', { timeout: 5000 }).catch(() => {}); }
   await tv.waitForTimeout(700);
 }
@@ -36,5 +39,6 @@ await tv.waitForTimeout(3000);
 const s = await st();
 console.log(s.phase, JSON.stringify(s.scores));
 await tv.screenshot({ path: 'test/b-tv-over.png' });
-console.log('errors', errors);
+console.log('bet shot', !!shots.bet, 'errors', errors);
+if (errors.length || s.phase !== 'over' || !shots.bet) process.exitCode = 1;
 await b.close();

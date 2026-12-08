@@ -26,31 +26,49 @@ const s = G.setup([0,1,2].map(i => ({ pid: 'p'+i, name: 'P'+i })));
 assert.ok(!JSON.stringify(G.tvView(s)).includes('"answer"'));
 assert.ok(!JSON.stringify(G.phoneView(s, 'p0')).includes(FACTS[s.facts[0]].a) || FACTS[s.facts[0]].q.includes(FACTS[s.facts[0]].a));
 console.log('facts', FACTS.length, 'fails', fails, 'sample scores', prev.scores);
-// Final Tale (30 Nov): 6 facts, the last is triple (one pick since 1 Dec); hearts pay the best lie.
+// Bet the Tale (8 Dec, C008): 6 facts; truth 300, each fooled 200, hearts 50; in the last one a bet of 0-3 chips
+// (200 each) rides on the pick. The reveal is timed; hearts open only for lies already stamped.
 {
   const G = await import('../js/games/bluff.js');
   const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
   const s = G.setup(ps, Math.random, null, {}); assert.equal(s.facts.length, 6);
   assert.equal(G.setup(ps, Math.random, null, { short: true }).facts.length, 4);
-  s.n = 5; G.hostAct(s, 'next', 0);   // write → pick (no lies: house lies only)
-  s.phase = 'write'; s.lies = { a: 'zebra stripes', b: 'moon dust', c: 'old socks' }; G.hostAct(s, 'next', 0);
+  s.n = 5; s.phase = 'write'; s.lies = { a: 'zebra stripes', b: 'moon dust', c: 'old socks' }; G.hostAct(s, 'next', 0);
   assert.equal(s.phase, 'pick');
+  assert.equal(G.phoneView(s, 'a').betting, true);
   const T = s.options.find(o => o.truth).id, liesNotMine = pid => s.options.filter(o => !o.truth && !o.authors.includes(pid));
-  // One pick in the final too (Tom, 1 Dec), worth triple.
-  G.act(s, 'a', { type: 'pick', id: T }, 0); assert.equal(s.picks.a.length, 1);
-  G.act(s, 'b', { type: 'pick', id: liesNotMine('b')[0].id }, 0);
+  G.act(s, 'a', { type: 'bet', n: 3 }, 0); assert.equal(s.bets?.a, undefined, 'pick before you bet');
+  G.act(s, 'a', { type: 'pick', id: T }, 0); G.act(s, 'a', { type: 'bet', n: 3 }, 0);
+  G.act(s, 'b', { type: 'pick', id: s.options.find(o => o.authors.includes('c')).id }, 0); G.act(s, 'b', { type: 'bet', n: 2 }, 0);
   G.act(s, 'c', { type: 'pick', id: s.options.find(o => o.authors.includes('b')).id }, 0);
+  assert.equal(s.phase, 'pick', 'waits for the last bet');
+  G.act(s, 'c', { type: 'bet', n: 9 }, 0); assert.equal(s.phase, 'pick', 'no bet past 3');
+  G.act(s, 'c', { type: 'bet', n: 0 }, 0);
   assert.equal(s.phase, 'reveal');
-  assert.equal(s.gained.a >= 3000, true, 'the truth pays triple');
-  const before = s.scores.b, bLie = s.options.find(o => o.authors.includes('b')).id;
-  // Hearts only for lies the TV has turned over (review 7 Dec), and they pay as the scores come up.
-  s.step = s.reveal.indexOf(bLie) - 1; G.act(s, 'a', { type: 'like', id: bLie }, 0); assert.equal(s.likes?.a, undefined, 'no heart before the card is shown');
-  s.step = s.reveal.indexOf(bLie);
-  G.act(s, 'a', { type: 'like', id: bLie }, 0); G.act(s, 'c', { type: 'like', id: bLie }, 0);
-  G.act(s, 'b', { type: 'like', id: bLie }, 0); assert.equal(s.likes.b, undefined, 'no heart for your own lie');
-  G.hostAct(s, 'next', 0); assert.equal(s.phase, 'scores');
-  assert.equal(s.scores.b - before, 2 * 100 * 3, 'two hearts, triple'); assert.equal(s.bestLie?.n, 2);
+  assert.equal(s.gained.a, 300 + 3 * 200, 'truth plus three chips');
+  assert.equal(s.scores.b, 0, 'fooled C for 200, lost 400 on the bet: stops at zero');
+  assert.equal(s.betWon.b, -400);
+  const tv = G.tvView(s, 0); assert.equal(tv.items.length, s.options.length, 'every answer is on the TV');
+  assert.ok(!JSON.stringify(G.phoneView(s, 'a')).includes('foundTruth'), 'phones wait for the stamps');
+  const bLie = s.options.find(o => o.authors.includes('b')).id;
+  G.act(s, 'a', { type: 'like', id: bLie }, 0); assert.equal(s.likes?.a, undefined, 'no heart before the card is stamped');
+  const plan = G.beats(s.options.map(o => ({ truth: o.truth, pickers: Object.entries(s.picks).filter(([, x]) => x.includes(o.id)).map(([p]) => p) })));
+  const when = plan.at[s.options.findIndex(o => o.id === bLie)].stamp;
+  G.tick(s, when + 1); assert.ok(s.reveal.slice(0, s.step + 1).includes(bLie));
+  G.act(s, 'a', { type: 'like', id: bLie }, when + 1); G.act(s, 'c', { type: 'like', id: bLie }, when + 1);
+  G.act(s, 'b', { type: 'like', id: bLie }, when + 1); assert.equal(s.likes.b, undefined, 'no heart for your own lie');
+  const before = s.scores.b;
+  G.tick(s, s.deadline + 1); assert.equal(s.phase, 'scores');
+  assert.equal(s.scores.b - before, 2 * 50, 'two hearts'); assert.equal(s.bestLie?.n, 2);
+  assert.equal(G.phoneView(s, 'a').betWon, 600);
   G.hostAct(s, 'next', 0); assert.equal(s.phase, 'over');
+}
+// Paging: a full room never shows more than six answers on one page.
+{
+  const G = await import('../js/games/bluff.js');
+  const opts = Array.from({ length: 13 }, (_, i) => ({ truth: i === 4, pickers: i % 3 ? ['x'] : [] }));
+  const b = G.beats(opts); assert.ok(b.pages.every(p => p.length <= 6)); assert.equal(b.seq[b.seq.length - 1], 4, 'truth last');
+  assert.equal(new Set(b.seq).size, 13);
 }
 console.log('ok final tale');
 process.exit(fails ? 1 : 0);

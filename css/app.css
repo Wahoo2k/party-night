@@ -1923,6 +1923,15 @@ body.onstage[data-game=sketch] .chainrow .link svg{width:100%;height:auto;backgr
 body.onstage[data-game=sketch] .chainrow .link.newest{transform:none;box-shadow:0 0 0 5px #f08a4b,0 0 30px #f08a4b99}
 body.onstage[data-game=sketch] .chainrow .link small{color:#4a5066;font-size:15px}
 body.onstage[data-game=sketch] .chainrow .arrow{display:none}
+/* Sketch Telephone (8 Dec): the newest card is the big one (C107); the step the room blamed gets a stamp (C062). */
+body.onstage[data-game=sketch] .chainrow .link.newest{flex:2.6 1 0}
+body.onstage[data-game=sketch] .chainrow .link.newest small{font-size:19px}
+body.onstage[data-game=sketch] .chainrow .link.newest .sktext{font-size:clamp(20px,calc(2.4*var(--vw,1vw)),44px)}
+.chainrow .link{position:relative}
+.chainrow .link.wrong{flex:2.2 1 0;box-shadow:0 0 0 5px #e2473b,0 0 30px #e2473b99}
+.skwrongst{position:absolute;left:50%;top:-18px;z-index:2;white-space:nowrap;padding:4px 12px;border:3px solid #e2473b;border-radius:8px;background:#fff;color:#e2473b;font:900 clamp(14px,calc(1.4*var(--vw,1vw)),24px) Outfit,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.04em;transform:translateX(-50%) rotate(-4deg);animation:stampin .5s .3s both}
+.skpair{display:flex;gap:6px;align-items:stretch}.skpair>.opt:first-child{flex:1;min-width:0}
+.skpair .skw8{flex:none;width:52px;margin:0;padding:0;font-size:22px}.skpair .skw8.on{background:#e2473b;border-color:#e2473b}
 body.onstage[data-game=sketch] .sktext{min-height:150px;background:#fff3c9;font-size:24px;border-radius:4px}
 body.onstage[data-game=sketch] .muted.center{display:inline-block;padding:6px 18px;border-radius:99px;background:#2d3142;color:#fff;font-size:20px}
 
@@ -1993,6 +2002,8 @@ body.onstage[data-game=trivia] .tclue{padding:40px 56px 34px}
 body.onstage[data-game=trivia] .tcl-cat{font-size:26px;letter-spacing:.04em;text-transform:uppercase}
 body.onstage[data-game=trivia] .tq{font-size:54px;line-height:1.15;margin:10px 0 22px;color:#16202e}
 body.onstage[data-game=trivia] .tq.small{font-size:32px}
+.tcalled{font:700 26px/1.2 Outfit,sans-serif;color:#1f7a4a;margin:-8px 0 14px}.tcalled b{color:#16202e}
+.opts.tcall .opt.on{outline:3px solid var(--accent,#ffb000);font-weight:800}
 body.onstage[data-game=trivia] .buzzed{font-size:54px;color:#b5651d}
 body.onstage[data-game=trivia] .say,body.onstage[data-game=trivia] .tclue .muted{font-size:28px;color:#3b4656}
 body.onstage[data-game=trivia] .tclue .buzzopen{color:#1f8a4c}
@@ -2983,6 +2994,24 @@ body:not(.hubmode) #nightline,body.phone #nightline{display:none}
 .wsgrid.phone{width:100%;max-width:min(360px,max(210px,calc(100svh - 460px)));margin:8px auto;gap:7px;touch-action:none}.wsgrid.phone i{font-size:calc(136px/var(--n,4));border-radius:12px}.wsgrid.phone i.on{background:#ffd60a;transform:scale(.94)}
 body.phone .panel.tight .wsgrid.phone{margin:4px auto}body.phone .panel.tight #wsm+p.muted{display:none}
 .wsword{min-height:44px;text-align:center;font:800 32px/44px Outfit,sans-serif;letter-spacing:.08em}
+/* Tile Trail's own board (8 Dec, C013): 5x4 or 6x5, letters on raindrops; before GO the board is cloud, and a storm
+   rolls over the letters once as they appear. Transform and opacity only; nothing loops. */
+.wsgrid{aspect-ratio:var(--n,4)/var(--r,var(--n,4));width:min(calc(56*var(--vh,1vh)*var(--n,4)/var(--r,var(--n,4))),calc(44*var(--vw,1vw)))}
+.wsrow.wsplay .wsgrid{width:min(calc(62*var(--vh,1vh)*var(--n,4)/var(--r,var(--n,4))),calc(58*var(--vw,1vw)))}
+body[data-game=grid] .wsgrid i,.pvbox[data-game=grid] .wsgrid i{border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:radial-gradient(circle at 34% 30%,#fff 0 7%,#e4f4ff 8% 22%,#a9d8fb 60%,#6fb2ea);color:#0d2a4d;box-shadow:inset 0 -6px 10px #3f86c955,0 4px 0 #2d6aa8}
+body[data-game=grid] .wsgrid.hide i{border-radius:44%;background:radial-gradient(circle at 30% 62%,#d7deea 0 26%,#0000 27%),radial-gradient(circle at 56% 40%,#e6ebf3 0 32%,#0000 33%),radial-gradient(circle at 76% 64%,#c9d1df 0 24%,#0000 25%),#8d9ab3;color:#53607a;box-shadow:0 4px 0 #59647c}
+body[data-game=grid] .wsgrid i.lit,body[data-game=grid] .wwgrid i.lit{background:radial-gradient(circle at 34% 30%,#fff 0 7%,#fff3b0 8% 22%,#ffd60a 70%)}
+body[data-game=grid] .wwgrid i.miss{background:radial-gradient(circle at 34% 30%,#fff 0 7%,#ffd2cb 8% 22%,#ff8a7a 70%)}
+body.phone[data-g=grid] .wsgrid.phone i{border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:radial-gradient(circle at 34% 30%,#fff 0 7%,#e4f4ff 8% 22%,#a9d8fb 60%,#6fb2ea);color:#0d2a4d;box-shadow:inset 0 -5px 8px #3f86c955,0 3px 0 #2d6aa8}
+body.phone[data-g=grid] .wsgrid.phone i.on{background:radial-gradient(circle at 34% 30%,#fff 0 7%,#fff3b0 8% 22%,#ffd60a 70%)}
+.wsrain{position:relative;overflow:hidden;border-radius:18px;padding:6px}
+.wsstorm{position:absolute;inset:-10% -60%;pointer-events:none;background:radial-gradient(ellipse 22% 38% at 30% 50%,#4a5878ee,#0000 70%),radial-gradient(ellipse 18% 30% at 46% 40%,#5d6b8bdd,#0000 70%),radial-gradient(ellipse 20% 34% at 60% 58%,#3f4c6aee,#0000 70%);animation:wsstorm 1.6s cubic-bezier(.4,0,.3,1) both}
+@keyframes wsstorm{from{transform:translateX(-35%)}to{transform:translateX(75%);opacity:0}}
+body.lite .wsstorm{display:none}
+.wsgoal{white-space:nowrap}.wsgoal b{color:#ffd60a}.wsgoal.made b{color:#89faba}.wsgoal .wspb{color:#89faba}
+.wstick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.wstick span{padding:6px 12px;border-radius:99px;background:#12203c;color:#fff;font:800 18px/1.2 Outfit,sans-serif;animation:pop .35s cubic-bezier(.3,1.6,.5,1) both}
+.wstick span.gold{background:#ffd60a;color:#2a1d05}.wstick b{color:#89faba}.wstick span.gold b{color:#5a3b00}
 /* Game covers carry their own name: a wash of the game's color along the bottom, the name set big over it */
 .gcard .gimg{position:relative}
 .gwash{position:absolute;inset:0;background:linear-gradient(to top,var(--t) 6%,color-mix(in srgb,var(--t) 80%,transparent) 36%,transparent 76%);pointer-events:none}
@@ -4406,6 +4435,7 @@ body.phone .panel.listening :is(.opts, button:not(.keep), form, input, textarea,
 @keyframes gotfly{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(2deg)}22%,62%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(10vw,22vh) scale(.12) rotate(25deg)}}
 /* Names nobody got, turned over one by one at the end */
 .leftover{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:10px 0 18px}
+.btough .leftover{margin:4px 0 10px}.btough .cat{margin:6px 0 0}.leftover .locardf small{display:block;margin-top:4px;font:700 .55em Outfit,sans-serif;opacity:.7}
 .leftover .locardf{padding:12px 18px;border-radius:14px;background:#fff6df;color:#14123a;font:800 clamp(16px,calc(1.8*var(--vw,1vw)),32px)/1.1 Rubik,Outfit,sans-serif;animation:loflip .6s calc(.5s + var(--i) * .35s) cubic-bezier(.3,1.4,.5,1) both}
 @keyframes loflip{from{opacity:0;transform:perspective(600px) rotateY(90deg) scale(.8)}to{opacity:1;transform:none}}
 /* Salad Bowl phone: the name to describe is a card you read, the buttons are clearly buttons (Tom, 3 Dec) */
@@ -4538,6 +4568,27 @@ body.onstage[data-game=bluff] .wrline{display:flex;align-items:center;gap:14px;f
 body.onstage[data-game=bluff] .wrline .say{margin:0}
 body.onstage[data-game=bluff] .wrline .clock{margin:0;font-size:30px;line-height:1.25;min-width:3.4em;text-align:center;animation:none}
 body.onstage[data-game=bluff] .wrline .clock.hurry{color:#ff8a7a}
+/* Spin a Yarn's reveal, Doodle Bluff's way (8 Dec, C008/C101): every answer on the TV at once, dimmed; each in turn
+   comes forward, its pickers slam on, the stamp lands. Pages of up to six. Transform and opacity only. */
+.ybopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:6px 0}
+.ybpages{display:grid}.ybpages>.ybpage{grid-area:1/1;animation:pgin .35s var(--pin) both,pgout .3s var(--pout) forwards}
+.ybpage .dbpgno{grid-column:1/-1}
+.yb{position:relative;padding:12px 16px;border-radius:6px;background:#fdf6e3;color:#22323a;border-top:8px solid #c0392b;box-shadow:0 6px 14px #0005;transform-origin:30% 50%;animation:dbwait .01s both,dbon .4s var(--on) cubic-bezier(.3,1.4,.5,1) both,dboff .45s var(--off) ease forwards}
+.yb.truth{border-top-color:#1e9e5a;animation:dbwait .01s both,dbon .4s var(--on) cubic-bezier(.3,1.4,.5,1) both,ybtruth .5s var(--stamp) both,dboff .45s var(--off) ease forwards}
+.yb.none{animation:dbwait .01s both,ybnone .3s var(--stamp) both}
+.ybtext{font:800 clamp(18px,calc(1.9*var(--vw,1vw)),32px)/1.12 Outfit,sans-serif;overflow-wrap:anywhere}
+.ybpick{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:0}
+.ybp{position:relative;display:inline-block}
+.ybpick .dbslam{width:clamp(30px,calc(3*var(--vw,1vw)),52px);animation:faslam .45s cubic-bezier(.3,1.6,.5,1) both}
+.ybchip{position:absolute;right:-10px;bottom:-6px;padding:0 5px;border-radius:99px;background:#ffc83d;color:#5a3b00;font:900 15px/1.3 Outfit,sans-serif;animation:faslam .45s cubic-bezier(.3,1.6,.5,1) both}
+.ybtag{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font:800 clamp(13px,calc(1.1*var(--vw,1vw)),18px) Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#c0392b;animation:stampin .45s var(--stamp) both}
+.ybtag b{font-size:1.7em;letter-spacing:0}
+.yb.truth .ybtag{color:#1e9e5a}
+.ybbets{margin:4px auto;text-align:center;font:700 clamp(18px,calc(1.6*var(--vw,1vw)),28px) Outfit,sans-serif}.ybbets b{color:#ffc83d}.ybbets.slot{visibility:hidden}
+@keyframes ybtruth{0%{background:#fdf6e3}50%{transform:scale(1.1)}100%{background:#e6f7ec;box-shadow:0 0 0 5px #1e9e5a,0 0 40px #7fe0a888}}
+@keyframes ybnone{to{opacity:.55}}
+body.onstage[data-game=bluff] .ybtext{font-size:clamp(20px,calc(2*var(--vw,1vw)),34px)}
+body.phone .ybet .row .btn{min-height:44px;padding:6px 4px;font-size:16px}
 
 /* End screen, calmer (5 Dec): four choices in one row, recap and prizes as small buttons. */
 .after.full .aftcards.four{flex-wrap:nowrap}.after.full .aftcards.four .endcard{flex:1 1 0;min-width:0}

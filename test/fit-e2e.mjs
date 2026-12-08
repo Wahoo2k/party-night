@@ -8,12 +8,13 @@ for (const [w, h] of SIZES) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
   await p.goto((process.env.BASE || 'http://localhost:8765/') + 'watch.html?local=1'); await p.waitForSelector('#wf');
-  const res = await p.evaluate(async () => {
+  const res = await p.evaluate(async only => {
     const { GAMES } = await import('./js/games/index.js'); const { fitScreen } = await import('./js/ui.js');
     const app = document.getElementById('app'); const out = [];
     const THEME = { funny: 'comic', bracket: 'comic', split: 'comic', dares: 'comic', bluffcards: 'comic', bluff: 'paper', truths: 'paper', whosaid: 'paper', meter: 'paper', letters: 'paper', sketch: 'sketch', doodle: 'sketch', shade: 'sketch', hunt: 'kids', freeze: 'kids', copycat: 'kids', memory: 'kids', ducks: 'kids', potato: 'kids', bingo: 'kids', charades: 'kids', gofish: 'kids', trivia: 'show', spin: 'show', crowd: 'show', ladder: 'show', cases: 'show', quick: 'show', estimate: 'show', rebus: 'show', imposter: 'noir', faker: 'noir', wordhunt: 'noir', agents: 'noir', missions: 'noir', mystery: 'noir', bomb: 'noir', dontsay: 'teams', bowl: 'teams', crew: 'teams', meld: 'teams', clash: 'felt', blackjack: 'felt', hearts: 'felt' };
     const names = ['Alexandria', 'Bo', 'Christopher', 'Dee', 'Evangeline', 'Finn', 'Gwendolyn', 'Hal'];
     for (const [id, G] of Object.entries(GAMES)) {
+      if (only.length && !only.includes(id)) continue;   // IDS=bluff,grid: only these games
       const row = { id, raw: 0, zoom: 1, left: 0, phase: '', n: 0 };
       for (const count of [G.meta.min, Math.min(G.meta.max, 8)]) for (let g = 0; g < 2; g++) {
         try {
@@ -37,7 +38,7 @@ for (const [w, h] of SIZES) {
       out.push(row);
     }
     return out;
-  });
+  }, (process.env.IDS || '').split(',').filter(Boolean));
   for (const r of res) { const k = r.id; worst[k] = worst[k] || {}; worst[k][w + 'x' + h] = r; if (r.left > 2) fails++; }
   await ctx.close();
 }
