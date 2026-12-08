@@ -3224,3 +3224,94 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   - Fact or Fib's one-player end beat on screen (the code path, and the phone's line, only).
   - The play-throughs' real phone can't answer in A to Boom categories that have no bot list, so it always booms
     there (the test phone only; the TV has the full lists).
+
+## 7 Dec 2026, night · Classics and Quick games: per-game fixes from the 7 Dec review (Bingo, Go Fish, Hearts, Blackjack, Rock Paper Showdown, Inner Clock)
+
+- **Bingo:**
+  - The win is a reveal: each winner's card comes up on the TV, the winning squares light one at a time, then a BINGO
+    stamp, then the line. The winners' characters react.
+  - The pattern is shown as a small 5×5 picture beside its name, and the pattern, the call count and "N players are
+    one away!" are big. The one-away gasp plays at most twice a round, not on every call.
+  - The host says "Bingo! Well done!" when two or more win (the line with two names was silent), "Nobody takes the
+    points this round." when nobody does, and "Not quite, X." on a false call ("Keep playing!" and "Out of calls!"
+    had no clip). The end line ties.
+  - Phone: a "what to do now" line (which square to tap, when to tap BINGO!, "Watch the TV" while it is decided); the
+    squares can't be tapped outside the calling; "Me too!" only for players who have the pattern; marks survive a
+    reload; late joiners are told they get a card in the next game (they were promised one next round).
+  - The selected speed button has dark text.
+- **Go Fish:**
+  - Every ask is two beats over the table: the asker's face, "Any Turtles?" with the card big, then the answer: the
+    cards handed over, GO FISH!, a lucky catch, or a SET! stamp with all four. The next turn is called after it.
+  - A set is a "+1 set" that rises off the seat, and the seats show the set count big. Sets in the opening hand are
+    announced.
+  - An empty pond says so ("The pond is empty", with "Nope." / "Not this time.") instead of "Go fish!".
+  - A set made from the pond gets the set sound and line.
+  - Bots remember who asked for what (they ask that player most of the time), so the empty-pond endgame is shorter.
+  - Phone: a "what to do now" line; "Ava took your Frogs!" big with a buzz when you are robbed; "1 card"; four
+    columns of animals (the hand scrolled at 375×667 with 8 or more).
+  - "an Octopus"; the host button says "Skip: ask at random"; tied places share first.
+- **Hearts:**
+  - A trick is held 2.8 s, the cards slide to whoever took it, then "+N ♥" (or "+13 ♠Q") rises off that seat in red.
+    A "led" tag on the first card, "takes it" and "to play" tags on the seats (the turn mark, lighter than a banner).
+  - The cards sit inside the table, so they no longer cover the north and south seats, and the ♥ status is in the
+    top line.
+  - End of a hand: the seats come up one at a time, this hand's points big, worst hand last, and shooting the moon
+    gets its own beat (the confetti and the line wait for it).
+  - The fourth hand opens with a "Hand 4 · No passing this hand" card. "Hand 4." has a clip; "No passing this hand."
+    is silent until recorded.
+  - "after N hands" follows Short; pass shows ✓ or …; the phone labels the trick "On the table".
+  - Final scores: in a lowest-wins game a gain is red with a sad face (shared).
+- **Blackjack:**
+  - Seats settle one at a time with a big stamp (Bust, Win, Push, Blackjack, Lose) and the chips won or lost
+    rising off the seat; the results hold longer with more seats.
+  - Seats keep their place: a fixed grid (4×2 at 5–8 players) with the cards fanned inside. A ring marks who is still
+    deciding.
+  - One player: "You beat the house by N!" / "The house wins by N" / "Even with the house", on the TV, the host's
+    card and the phone (it said "You won the table!" whatever happened).
+  - Results phone: the dealer's cards next to yours and why ("Tie: you keep your 5"). Play phone: "Hit takes another
+    card. Stand keeps 19." in the top bar, and the dealer's cards beside yours; smaller chips on short phones (the
+    play and bet screens scrolled 18–94 px at 375×667).
+  - With fewer than 5 chips you can bet them all (every chip button was disabled). The bet line no longer deals "Who
+    do you trust?". When everyone busts, the host says "Ouch." or similar (the "Dealer has N." lines had no clip).
+- **Rock Paper Showdown:**
+  - Bots always throw (a third of them skipped every round).
+  - The fight acts out the throw that earned most ("and everybody beats somebody" when all three scored); it always
+    showed rock at 20 players. The TV says "crushes", like the clip.
+  - A big "+N" lands on each winning column in turn with a sound; the names show faces and the winners react.
+  - "Last time: …" is readable. A tie no longer crowns one player.
+- **Inner Clock:**
+  - The round ends 6 s after the target, or 4 s after everyone but one has stopped (one player who never tapped held
+    everyone up to 24 s).
+  - The host's round lines come from the shared recorded pools (five of the game's own lines had no clip).
+  - One set of sounds on the result (the game played its own over the answer cards).
+  - A full room's result reads in two or three columns and fills in about 2.5 s.
+  - Phone: "Get your thumb over STOP. Wait for GO." then "Count to N in your head, then tap STOP."; a buzz on STOP;
+    the end line ties.
+  - The game's own hidden podium is gone (the shared end screen draws it).
+- **Shared:**
+  - Seat gain: a game marks what earned points with `data-gain="+10"` and a big number rises off it with a sound,
+    once (with its reveal beat when it has one). Used by Blackjack, Hearts and Go Fish.
+  - A cue can hold its line for a later beat (`sayAt`).
+  - Avatar reactions for Bingo and Rock Paper Showdown; Go Fish no longer makes the asked player sad when the set
+    came from the pond.
+  - Crowd Pleaser, Light It Up and Trivia Board: unchanged (the new options are opt-in; the final-score colour change
+    applies only to lowest-wins games).
+- **Checked:**
+  - All 86 unit tests (Rock Paper Showdown's test now covers which throw the fight shows).
+  - e2e for bingo, gofish, hearts, blackjack, rps and clock: all passed, no page errors (gofish again after its last
+    change: bots wait for the ask to finish).
+  - Whole games to the podium and the next-game vote: Bingo 40, Go Fish 6, Hearts 4 (four hands), Blackjack 8 and 1,
+    Rock Paper Showdown 20, Inner Clock 20. No errors and no missing clips. The only silent line is Hearts' "X wins
+    with the lowest score!" (it holds a name). Inner Clock at 20 needed no Next (it needed 8 before).
+  - Pictures of the results and podiums, including Bingo's winning card at 40 players, Blackjack's stamps at 8 and
+    its one-player end, Hearts' trick taken and hand end, Go Fish's ask, the 20-player Rock Paper Showdown result
+    and Inner Clock's 20-player result.
+  - Phone pictures at 390×844 and 375×667 for all six: every game step 0 px of scrolling, except the Hearts pass step
+    at 375×667 (17 px while the two-line "Listen to the host" bar shows).
+  - Frame rate after: all six at 59–60 fps (8 players, computer slowed 6×; no before numbers: the server here serves
+    only the new code).
+- **Not checked:**
+  - A real TV or phone, sound by ear, 1920×1080.
+  - Hearts' shoot-the-moon beat on screen (no moon came up).
+  - Bingo and Go Fish mid-game phones in phoneshots (it only catches the first step of a one-phase game); seen in the
+    play-throughs' 390×844 phone instead.
