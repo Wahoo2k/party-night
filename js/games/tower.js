@@ -6,7 +6,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { LISTS } from './tower-bank.js';
 import { freshOrder } from './cards.js';
-import { line } from './say.js';
+import { line, winnerLine } from './say.js';
 
 export const meta = {
   id: 'tower',
@@ -20,7 +20,7 @@ export const meta = {
     { phase: 'reveal', text: 'Then the tower lights up from the tenth floor. Lower floors pay more, and an answer only you found pays double.' },
   ],
 };
-export const REV = '2026-12-05';
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const STRIKES = 3, FINAL = 2;
 export const TIMES = { type: 60000, step: 1300, result: 6000 };
 export const worth = k => 50 + 50 * (k + 1);   // floor 1 (top) 100 … floor 10 550
@@ -107,7 +107,7 @@ export function narration(s) {
   if (s.phase === 'type') return s.i === 0 ? `Welcome to Ten Tower! ${L(s).title}. Type every one you can think of. Three wrong guesses and you're out. Go!`
     : last(s) ? `Final list, double points. ${L(s).title}. ${line('go')}` : `Next list. ${L(s).title}. ${line('go')}`;
   if (s.phase === 'reveal' && s.step === 0) return pick(['Let\'s light up the tower, from the bottom.', 'Pens down. Here comes the tower.', 'Time to see who climbed highest.'], s.i);
-  if (s.phase === 'result') { const all = s.players.reduce((a, p) => a + (s.found[p.pid] || []).length, 0); return all === 0 ? 'Not a single floor. The tower is embarrassed for you.' : pick(['There\'s your tower.', 'Not bad, team.', 'Some impressive climbing.'], s.i); }
+  if (s.phase === 'result') { const all = s.players.reduce((a, p) => a + (s.found[p.pid] || []).length, 0); return all === 0 ? line('wrong') : pick(['There\'s your tower.', 'Not bad, team.', 'Some impressive climbing.'], s.i); }
   if (s.phase === 'over') return 'That\'s Ten Tower. Top marks, all round.';
   return '';
 }
@@ -115,7 +115,7 @@ export function cue(s) {
   if (s.phase === 'type') return s.i === 0 ? { sound: 'fanfare', wait: 1400, title: 'Ten Tower', sub: L(s).title } : { sound: last(s) ? 'drumroll' : 'join', wait: 900, title: last(s) ? 'Final list' : `List ${s.i + 1}`, sub: L(s).title };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 400 };
   if (s.phase === 'result') return { sound: 'safe', wait: 200 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) {
@@ -152,7 +152,7 @@ export function phoneView(s, pid) {
   v.myAnswers = v.mine.map(k => ({ k, a: l.items[k][0] }));   // only what this player found themselves
   if (s.phase === 'type' && String(pid).startsWith('bot-')) v._items = l.items.map(x => x[0]);
   if (s.phase === 'result') { v.gain = s.result.gain[pid]; v.all = l.items.map(x => x[0]); }
-  if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; v.winner = k[0].name; }
+  if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; v.winner = winnerLine(k); }
   return v;
 }
 
@@ -170,13 +170,13 @@ export function renderTV(v, el) {
     h = `${head}<div class="twrow">${tower(k => { const f = v.floors[k]; return f ? `<div class="twfloor open ${f.who.length ? 'got' : 'miss'} ${f.now ? 'now' : ''} ${f.who.length === 1 && v.scores.length > 1 ? 'solo' : ''}"><b>${k + 1}</b><span>${esc(f.a)}</span><div class="twwho">${f.who.slice(0, 8).map(n => `<i class="sfmini" data-face="${esc(n)}"></i>`).join('')}${f.who.length > 8 ? `<small>+${f.who.length - 8}</small>` : ''}</div><em>${f.who.length ? `${f.who.length === 1 && v.scores.length > 1 ? '×2 ' : ''}${f.pts}` : 'nobody'}</em></div>` : `<div class="twfloor dark"><b>${k + 1}</b><span></span></div>`; })}
       ${v.phase === 'result' ? `<div class="twside"><div class="twplayers res">${v.rows.map(r => `<div><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.n}</b><em>+${r.gain.toLocaleString()}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next list' : 'Finish'}</button></div>` : '<div class="twside"><button class="btn ghost" data-host="next">Skip ahead</button></div>'}</div>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel tw">${h}</div>${scores}</div>`;
 }
 let typed = { key: '', t: '', keep: false };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const mine = `<div class="twmine">${Array.from({ length: 10 }, (_, k) => { const a = v.myAnswers.find(x => x.k === k); return `<div class="${a ? 'got' : ''}"><b>${k + 1}</b><span>${a ? esc(a.a) : ''}</span></div>`; }).join('')}</div>`;
   const strikes = `<p class="twstrikes">${'<i class="x">✕</i>'.repeat(v.misses)}${'<i>✕</i>'.repeat(Math.max(0, STRIKES - v.misses))}</p>`;
   if (v.phase === 'type' && !v.out) {

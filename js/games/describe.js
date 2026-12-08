@@ -5,6 +5,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } fro
 import { esc } from '../ui.js';
 import { svgFor, cleanStrokes, mountPad } from './sketch.js';
 import { voterFaces } from '../reveal.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'describe',
@@ -18,7 +19,7 @@ export const meta = {
     { phase: 'vote', text: 'Then the real picture goes up next to every copy. Vote for the closest one.' },
   ],
 };
-export const REV = '2026-12-05';
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const TIMES = { describe: 75000, vote: 25000, result: 8000 };
 export const PTS = { vote: 100, describer: 100 };
 
@@ -117,7 +118,7 @@ export function cue(s) {
   if (s.phase === 'describe') return { sound: s.i === 0 ? 'fanfare' : 'join', wait: 1200, title: s.i === 0 ? 'Draw What I Say' : `Picture ${s.i + 1}`, sub: `${nameOf(s, describer(s))} describes` };
   if (s.phase === 'vote') return { sound: 'drumroll', wait: 600 };
   if (s.phase === 'result') return { sound: 'applause', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 // Bots copy the picture with wobbly hands, sometimes missing a shape.
@@ -144,7 +145,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'describe') { if (me) v.pic = pictureStrokes(s.pic, 0, () => 0.5); else { v.done = !!s.done[pid]; v.key = `d${s.i}`; if (String(pid).startsWith('bot-')) v._pic = s.pic; } }
   if (s.phase === 'vote') { v.gallery = s.gallery.map((g, k) => ({ pid: g, k: k + 1, mine: g === pid })); v.voted = s.votes[pid] || null; }
   if (s.phase === 'result') { v.gain = s.result.gain[pid] || 0; v.votes = s.result.tally[pid] ?? null; }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -158,12 +159,12 @@ export function renderTV(v, el) {
     h = `<p class="cat">Picture ${v.n} of ${v.of} · described by ${esc(v.describer)}</p><div class="dwgal"><div class="dworig"><b>The real one</b>${svgFor(v.pic)}</div><div class="dwcopies" style="--n:${v.gallery.length}">${v.gallery.map((g, k) => `<div class="dwcopy ${v.phase === 'result' && g.votes === top && top > 0 ? 'best' : ''}" style="--k:${k}"><span class="dwnum">${k + 1}</span>${svgFor(g.strokes, '', v.phase === 'vote')}<small>${v.phase === 'result' ? `${esc(g.name)} · ${g.votes} vote${g.votes === 1 ? '' : 's'}` : '&nbsp;'}</small>${v.phase === 'result' ? voterFaces(g.voters, `${0.3 + k * 0.15}s`) : ''}</div>`).join('')}</div></div>
       ${v.phase === 'vote' ? `<p class="muted">Vote on your phone for the closest copy. ${v.voted} voted. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Show the votes</button>` : `<p class="say">${v.best ? `${esc(v.describer)} scores ${v.descGain} for the best copy.` : 'No votes this time.'}</p><button class="btn" data-host="next">${v.n < v.of ? 'Next picture' : 'Finish'}</button>`}`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel dw">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'describe') {
     if (v.role === 'describe') {
       el.innerHTML = `<h2>Describe this out loud</h2><p class="muted">Don't show anyone. Say where things are and how big: "a small star in the top left corner".</p><div class="mydraw">${svgFor(v.pic)}</div><button class="btn ghost" id="dwstop">Everyone's done</button>`;

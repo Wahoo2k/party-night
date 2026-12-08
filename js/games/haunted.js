@@ -8,6 +8,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } fro
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { LEVELS, usIdx, askedLast } from './ladder-bank.js';
+import { winnerLine, topNames } from './say.js';
 
 export const meta = {
   id: 'haunted',
@@ -63,8 +64,10 @@ export const QUESTIONS = [
   ['Which continent is the Sahara Desert on?', ['Africa', 'Asia', 'Australia', 'South America']], ['What is the name of the galaxy we live in?', ['The Milky Way', 'Andromeda', 'Orion', 'The Big Dipper']],
   ['Which animal can sleep standing up?', ['Horse', 'Dog', 'Cat', 'Rabbit']], ['Who painted the Mona Lisa?', ['Leonardo da Vinci', 'Pablo Picasso', 'Vincent van Gogh', 'Michelangelo']],
 ];
+// Phones with an older copy fetch the TV's (js/games/lazy.js): phones wait for the TV's search reveal (8 Dec).
+export const REV = '2026-12-08-settle';
 export const PER_GAME = 8;
-export const TIMES = { question: 20000, reveal: 6000, search: 16000, searchReveal: 9000 };
+export const TIMES = { question: 20000, reveal: 6000, search: 16000, searchReveal: 9000, settle: 5200 };   // settle: the TV has opened the last spot
 export const SPOTS = 4;
 export const LOOT = { big: 300, small: 150, ghost: 100 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -139,6 +142,7 @@ function toSearch(s, now, rnd) {
 }
 function endSearch(s, now) {
   const b = s.search, m = mult(s), out = {};
+  b.before = { ...s.scores };
   for (let i = 0; i < SPOTS; i++) {
     const who = s.players.filter(p => b.picks[p.pid] === i).map(p => p.pid), kind = b.hold[i];
     // treasure is shared by everyone at the same spot (to the nearest 10); the ghost scares every one of them
@@ -149,6 +153,8 @@ function endSearch(s, now) {
     }
   }
   b.out = out;
+  // Phones keep what was found to themselves until the TV has opened every spot (the ghost's last).
+  s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'searchReveal'; s.round++; s.deadline = now + TIMES.searchReveal;
 }
 function next(s, now, rnd) {
@@ -178,7 +184,10 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   else if (s.phase === 'searchReveal') next(s, now, rnd);
   return s;
 }
-export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
+export function tick(s, now = Date.now(), rnd = Math.random) {
+  if (s.phase === 'searchReveal' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
+  return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
+}
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const lit = s => s.players.filter(p => s.lantern[p.pid]).length;
@@ -188,7 +197,7 @@ export function narration(s) {
   if (s.phase === 'reveal') return `The answer is ${Q(s)[1][0]}. ${lit(s) === s.players.length ? 'Lanterns for everyone.' : lit(s) ? 'Lanterns for some. The rest go in blind.' : 'No lanterns. Everyone goes in blind.'}`;
   if (s.phase === 'search') return `${ROOMS[s.search.room][0]}. ${lastRoom(s) ? 'Everything up here is worth double. ' : ''}Pick a spot to search.`;
   if (s.phase === 'searchReveal') return spooked(s) ? 'Boo! Somebody found the ghost.' : 'Nobody found the ghost. This time.';
-  if (s.phase === 'over') return `${ranking(s)[0].name} wins the Haunted Quiz!`;
+  if (s.phase === 'over') return `The night is over. ${topNames(ranking(s)).length > 1 ? 'A tie.' : 'A winner.'}`;   // recorded in the night voice; a name would be silent
   return '';
 }
 export function cue(s) {
@@ -196,7 +205,7 @@ export function cue(s) {
   if (s.phase === 'reveal') return { sound: lit(s) ? 'safe' : 'death', wait: 500 };
   if (s.phase === 'search') return { sound: 'night', wait: 1500, title: ROOMS[s.search.room][0], sub: lastRoom(s) ? 'Everything is worth double' : 'Pick a spot to search', tone: 'night' };
   if (s.phase === 'searchReveal') return { sound: 'night', wait: 5200 };   // the line comes once the last spot (the ghost's) has opened
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Dawn breaks', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Dawn breaks', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -221,8 +230,8 @@ export function phoneView(s, pid) {
   if (s.phase === 'question') { v.opts = s.order.map(i => Q(s)[1][i]); v.mine = s.answers[pid] ?? null; if (String(pid).startsWith('bot-')) v._r = s.order.indexOf(0); }
   if (s.phase === 'reveal') { v.right = !!s.lantern[pid]; }
   if (s.phase === 'search') { const b = s.search; v.room = ROOMS[b.room][0]; v.spots = ROOMS[b.room][1]; v.double = lastRoom(s); v.picked = b.picks[pid] ?? null; v.lantern = !!s.lantern[pid]; if (v.lantern) v.ghostAt = b.hold.indexOf('ghost'); }   // only a lantern shows the ghost
-  if (s.phase === 'searchReveal') { const b = s.search, o = b.out[pid]; v.out = o ? { kind: o.kind, pts: o.pts, spot: ROOMS[b.room][1][o.spot][1] } : null; }
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'searchReveal') { const b = s.search, o = b.out[pid]; if (!s.settled) { v.wait = true; v.score = b.before?.[pid] ?? v.score; } else v.out = o ? { kind: o.kind, pts: o.pts, spot: ROOMS[b.room][1][o.spot][1] } : null; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; }
   return v;
 }
 
@@ -240,7 +249,7 @@ export function renderTV(v, el) {
     const beat = k => 1 + OPEN.indexOf(k);
     h += `<h2 class="hroom">${esc(v.room)}</h2><div class="hspots open">${v.spots.map(([e, n], i) => { const k = v.hold[i], w = v.who[i]; return `<div class="hspot k-${k}" data-beat="${beat(k)}" data-beat-class="shown"><i>${e}</i><b>${esc(n)}</b><div class="hsin"><i>${INSIDE[k][0]}</i><em>${INSIDE[k][1]}</em><div class="hswho">${w.length ? w.map(x => `<span>${face(x.name)}<small>${esc(x.name)}</small>${x.pts ? `<u class="${x.pts < 0 ? 'neg' : ''}">${x.pts > 0 ? '+' : '−'}${Math.abs(x.pts)}</u>` : ''}</span>`).join('') : '<em class="hsnone">Nobody looked</em>'}</div></div></div>`; }).join('')}</div>${v.frozen.length ? `<p class="muted center">Too scared to look: ${v.frozen.map(esc).join(', ')}</p>` : ''}<button class="btn" data-host="next">${v.q >= v.of ? 'Final scores' : 'Next question'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel hqpanel">${h}</div>${scores}</div>`;
 }
 export function renderPhone(v, el, send) {
@@ -250,8 +259,8 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'reveal') h += `<h2 class="${v.right ? 'win' : 'lose'}">${v.right ? '🏮 Correct! Your lantern is lit.' : 'Wrong. No lantern for you.'}</h2><p class="say">${v.right ? 'It will show you where the ghost is hiding.' : 'You search the next room in the dark.'}</p>`;
   else if (v.phase === 'search' && v.picked === null) h += `<h2>${esc(v.room)}</h2><p class="say">${v.lantern ? `🏮 Your lantern shows a ghost in the <b>${esc(v.spots[v.ghostAt][1])}</b>. Search somewhere else!` : 'No lantern: you can\'t see where the ghost is.'}${v.double ? ' Everything is worth double.' : ''}</p><div class="hqbtns hsbtns">${v.spots.map(([e, n], i) => `<button class="hqbtn ${i === v.ghostAt ? 'hsghost' : ''}" data-v="${i}" ${i === v.ghostAt ? 'disabled' : ''}><b>${i === v.ghostAt ? '👻' : e}</b>${esc(n)}</button>`).join('')}</div>`;
   else if (v.phase === 'search') h += `<h2>Searching the ${esc(v.spots[v.picked][1].toLowerCase())}…</h2><p class="say">Watch the TV.</p>`;
-  else if (v.phase === 'searchReveal') h += !v.out ? '<h2>You stayed in the doorway.</h2><p class="say">Nothing found, nothing lost.</p>' : v.out.kind === 'ghost' ? `<h2 class="lose">👻 BOO!</h2><p class="say">The ghost was in the ${esc(v.out.spot.toLowerCase())}.${v.out.pts ? ` You dropped ${-v.out.pts} points.` : ''}</p>` : v.out.pts ? `<h2 class="win">💰 +${v.out.pts}</h2><p class="say">Treasure in the ${esc(v.out.spot.toLowerCase())}.</p>` : `<h2>🕸️ Just dust</h2><p class="say">Nothing in the ${esc(v.out.spot.toLowerCase())}.</p>`;
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
+  else if (v.phase === 'searchReveal') h += v.wait ? '<h2>Watch the TV…</h2><p class="say">The spots are opening.</p>' : !v.out ? '<h2>You stayed in the doorway.</h2><p class="say">Nothing found, nothing lost.</p>' : v.out.kind === 'ghost' ? `<h2 class="lose">👻 BOO!</h2><p class="say">The ghost was in the ${esc(v.out.spot.toLowerCase())}.${v.out.pts ? ` You dropped ${-v.out.pts} points.` : ''}</p>` : v.out.pts ? `<h2 class="win">💰 +${v.out.pts}</h2><p class="say">Treasure in the ${esc(v.out.spot.toLowerCase())}.</p>` : `<h2>🕸️ Just dust</h2><p class="say">Nothing in the ${esc(v.out.spot.toLowerCase())}.</p>`;
+  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => send({ type: 'answer', i: Number(b.dataset.i) })));
   el.querySelectorAll('[data-v]:not([disabled])').forEach(b => (b.onclick = () => send({ type: 'pick', v: Number(b.dataset.v) })));

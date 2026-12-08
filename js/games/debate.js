@@ -1,10 +1,11 @@
 // Point Taken (5 Dec, from the "Hot Takes" idea; renamed because Hot Takes is already a pack): two players argue a
 // silly topic one typed line at a time, both writing at once. After each pair of lines, everyone else pulls a tug-of-war
 // rope toward the line they liked, tapping as fast as they like. The rope's position after three lines decides it.
-// Every player debates once; while two debate, everyone else is pulling, so nobody just watches.
+// Pairs take turns (up to five debates a game, so not everyone debates past ten players); while two debate, everyone else is pulling, so nobody just watches.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { versusStage } from '../reveal.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'debate',
@@ -18,7 +19,7 @@ export const meta = {
     { phase: 'pull', text: 'Then everyone else picks a side and taps as fast as they can to pull the rope. Three lines each, then the rope decides.' },
   ],
 };
-export const REV = '2026-12-05';
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const LINES = 3;
 export const TIMES = { topic: 6000, write: 40000, pull: 8000, after: 4000, verdict: 7000 };
 export const PTS = { line: 200, win: 500, crowd: 100 };
@@ -334,7 +335,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
   // The topic is on the screen; the host doesn't read it (one recorded line per topic would be 60+ clips).
-  if (s.phase === 'topic') return s.i === 0 ? 'Welcome to Point Taken! Two debaters, one silly topic. Here it is.' : last(s) ? 'Final debate. Here\'s the topic.' : pick(['Next debate. New topic, new victims.', 'Fresh debaters. Fresh topic.'], s.i);
+  if (s.phase === 'topic') return s.i === 0 ? 'Welcome to Point Taken! Two debaters, one silly topic. Here it is.' : last(s) ? 'Final debate. Here\'s the topic.' : pick(['Fresh topic.', 'Fresh debaters. Fresh topic.'], s.i);
   if (s.phase === 'write') return s.line === 0 ? 'Debaters, your opening line. Everyone else, get ready to pull.' : s.line === LINES - 1 ? 'Closing arguments. Make it count.' : pick(['Next line. Fight back.', 'Your rebuttal, please.'], s.line + s.i);
   if (s.phase === 'pull') return pick(['Pull!', 'Pick a side and pull!', 'Tap, tap, tap!'], s.line + s.i);
   if (s.phase === 'verdict') return s.result.side < 0 ? 'Dead even. The rope refuses to choose.' : pick(['Point taken!', 'And the rope has spoken.', 'The room has decided.'], s.i);
@@ -346,7 +347,7 @@ export function cue(s) {
   if (s.phase === 'pull') return { sound: 'whoosh', wait: 300 };
   if (s.phase === 'after') return { sound: s.lastLine?.side >= 0 ? 'cheer' : 'groan', wait: 200 };
   if (s.phase === 'verdict') return { sound: 'gavel', wait: 400, react: 'applause' };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -372,7 +373,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'pull') { v.said = s.lines[s.lines.length - 1].map(x => x.text); if (String(pid).startsWith('bot-')) v.myPull = s.pulls[pid] || null; v.key = `${s.i}.${s.line}`; }
   if (s.phase === 'after') v.lastLine = s.lastLine;
   if (s.phase === 'verdict') { v.winner = s.result.side; v.rope = s.rope; }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winnerName = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winnerName = winnerLine(r); }
   return v;
 }
 
@@ -392,14 +393,14 @@ export function renderTV(v, el) {
   if (v.phase === 'pull') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v.rope, v.live)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="ptpull">PULL! <small>${v.live.l} ⟵ taps ⟶ ${v.live.r}</small> <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`; }
   if (v.phase === 'after') { const L2 = v.lastLine; h = `${head.replace(/line \d+/, `line ${v.line}`)}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, v.said[v.said.length - 1][0], L2.side === 0 ? 'won' : 'lost')}${sideCard(1, v.said[v.said.length - 1][1], L2.side === 1 ? 'won' : 'lost')}</div><p class="say center">${L2.side < 0 ? 'A dead heat!' : `${esc(v.names[L2.side])} takes that line (${L2.side ? L2.r : L2.l} taps to ${L2.side ? L2.l : L2.r})`}</p>`; }
   if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${ropeHtml(v.rope)}<div class="ptvs verdict">${sideCard(0, undefined, v.winner === 0 ? 'won' : 'lost')}<b class="ptvsx">VS</b>${sideCard(1, undefined, v.winner === 1 ? 'won' : 'lost')}</div><h2 class="win center">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2><button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pt">${h}</div>${scores}</div>`;
 }
 // Taps are counted on the phone and sent about once a second, so the TV and the server aren't flooded.
 let pull = { key: '', l: 0, r: 0, sentL: 0, sentR: 0, timer: 0 }, draft = { key: '', t: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winnerName)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winnerName)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const topic = `<p class="tq small">${esc(v.topic)}</p>`;
   if (v.phase === 'topic') { el.innerHTML = `${topic}${v.debater ? `<h2>You're debating!</h2><p class="say">You argue: <b>${esc(v.sides[v.side])}</b>. Against ${esc(v.names[1 - v.side])}.</p>` : `<p class="say">${esc(v.names[0])} (${esc(v.sides[0])}) vs. ${esc(v.names[1])} (${esc(v.sides[1])}). Get ready to pull!</p>`}`; return; }
   if (v.phase === 'write') {

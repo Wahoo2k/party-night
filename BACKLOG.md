@@ -3715,3 +3715,50 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
   end screen; no TV text off screen, cut or overlapping at 960×540; no phone scrolling at 375×667; no repeated redraws;
   no errors. All unit tests.
 - **Not checked:** a real TV or phone, sound by ear.
+
+## 8 Dec 2026 · Wild Night and Haunted Quiz polish: Shake It, Ten Tower, Point Taken, Draw What I Say, Mix-Up Monster, Control Room, Haunted Quiz
+- **Ends, all seven:** the end screen, title card and phones crowned whoever was listed first in a tie. Now "A and B
+  tie!" (or "A three-way tie!") on the TV and title card, "Tied for first!" / "You finished 2nd (tied)" on phones. In
+  Shake It's Duels the last one standing is still the winner. The games' own podiums under the ceremony are gone.
+  REV bumped in all seven.
+- **Haunted Quiz:**
+  - Phones showed what you found (treasure, dust, BOO!) and the new points as the TV started opening the spots one at
+    a time, the ghost's last. Phones now say "Watch the TV…" and keep the old points until the last spot has opened.
+  - The end line held a name (silent): now "The night is over. A winner." / "A tie." (recorded in the night voice).
+  - On a 375×667 phone the four spots ran 114 px past the bottom: they go two to a row when the screen has to give way.
+- **Control Room:** after a shift where the ship fell apart, every later shift was called "Hull breach!" and got the
+  broken-ship line, however it went. Each shift starts with a whole ship again. The phone panel at six controls gives
+  way before it scrolls (closer controls, then levers and dials with their name beside the buttons). "We survived.
+  Barely." had no clip: now a recorded wording.
+- **Ten Tower:**
+  - The answer box was squeezed to a sliver beside Go on every phone (the shared full-width form button): the box now
+    takes the row and Go sits at its end.
+  - On a 375×667 phone the list of ten packs closer and the "three wrong guesses" reminder steps aside (the three ✕
+    stay).
+  - "Not a single floor. The tower is embarrassed for you." had no clip (silent): a list nobody found anything on now
+    gets a recorded line from the shared pool.
+- **Draw What I Say:** with one or two copies, each copy was drawn bigger than the real picture; copies now take a
+  third of the row at most. The describer's picture gets smaller in steps on a short phone (102 px too long at 375×667).
+- **Mix-Up Monster:** three host lines with no clip switched to recorded wordings. On a 375×667 phone the drawing
+  pad's tip and canvas give way (body and legs ran 78-103 px past the bottom).
+- **Point Taken:** "Next debate. New topic, new victims." had no clip: now "Fresh topic." The how-to said everyone gets
+  a turn to debate; a game has up to five debates, so past ten players not everyone does. The how-to and a comment
+  now say so.
+- **Shake It:** Tilt Maze's board gets smaller in steps on a short phone (125 px too long at 375×667).
+- **Shared (css/app.css):** the drawing pad (Draw What I Say, Mix-Up Monster, Doodle Dash, Doodle Bluff, Sketch
+  Telephone) gets a smaller canvas and tip only at the last give-way step, when a screen would otherwise scroll.
+- **Checked:**
+  - All unit tests (Haunted Quiz's test now checks the phone waits for the TV); the browser tests for Shake It and
+    Haunted Quiz.
+  - Whole games to the podium and next-game vote at the fewest and most players (Shake It 2/10, Ten Tower 1/16, Point
+    Taken 3/16, Draw What I Say 3/10, Mix-Up Monster 3/10, Control Room 2/8, Haunted Quiz 2/10): no errors, no missing
+    clips; silent lines only Haunted Quiz's night voice (not recorded yet). Again on a 375×667 phone after the fixes:
+    Draw What I Say 3, Shake It 2 with Tilt Maze, Control Room 8 (six controls in the third shift).
+  - Phones at 390×844 and 375×667: every game step 0 px of scrolling after the fixes, except Mix-Up Monster's vote for
+    a moment while the host speaks (0 once he is done).
+  - Frame rate before and after (8 players, computer slowed 6×): 58-60 fps and a slow frame of 17 ms in every game,
+    before and after.
+- **Not checked:** a real TV or phone, sound by ear, real phone motion in Shake It (the tools send made-up readings),
+  TV pictures at 1920×1080, a remote player.
+- **Seen, not changed (shared):** the winner's phone on a 375×667 phone scrolls 34 px at the end (pose picker plus
+  next-game list).

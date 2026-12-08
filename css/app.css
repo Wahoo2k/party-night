@@ -4527,7 +4527,8 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .twplayers span{overflow:hidden;white-space:nowrap}
 .twplayers b{color:#2ED3B7}.twplayers em{font-style:normal;color:#FF5A4E;letter-spacing:.1em}
 .twplayers.res em{color:#2ED3B7;letter-spacing:0;font-weight:800}
-.twform{display:flex;gap:8px}.twform input{flex:1;min-width:0}
+/* The shared `form .btn` (full width, 22 px above) squeezed the answer field to a sliver beside Go (8 Dec). */
+.twform{display:flex;gap:8px;align-items:stretch}.twform input{flex:1 1 auto;width:auto;min-width:0;margin:0}.twform .btn{flex:none;width:auto;margin:0;padding-left:22px;padding-right:22px}
 .twlast{margin:6px 0;font-weight:700;min-height:1.4em}.twlast.ok{color:#2ED3B7}.twlast.no{color:#FF5A4E}
 .twstrikes{margin:2px 0 6px;display:flex;gap:6px}.twstrikes i{font-style:normal;font-weight:900;color:#ffffff33}.twstrikes i.x{color:#FF5A4E}
 .twmine{display:grid;grid-template-columns:1fr 1fr;gap:4px}
@@ -4567,7 +4568,7 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .dworig{display:flex;flex-direction:column;gap:6px;align-items:center}.dworig b{color:#FFC83D}
 .dworig svg.sk,.dwcopy svg.sk{width:100%;height:auto;border-radius:12px;box-shadow:0 6px 20px #0006}
 .dworig svg.sk{outline:4px solid #FFC83D}
-.dwcopies{display:grid;grid-template-columns:repeat(min(var(--n),5),minmax(0,1fr));gap:8px}
+.dwcopies{display:grid;grid-template-columns:repeat(max(min(var(--n),5),3),minmax(0,1fr));gap:8px}   /* at least three columns: one or two copies were drawn bigger than the real one (8 Dec) */
 .dwcopy{position:relative;display:flex;flex-direction:column;gap:2px;align-items:center;animation:llin .4s calc(var(--k) * .12s) both}
 .dwcopy small{font-size:.8em;color:var(--dim);white-space:nowrap;overflow:hidden;max-width:100%}
 .dwcopy.best svg.sk{outline:4px solid #2ED3B7}
@@ -5327,6 +5328,24 @@ body.phone.ingame .panel.tighter .ipvote{display:grid;grid-template-columns:repe
 /* Liar's Deck on a short phone (88 px too long at 8 players): smaller call buttons, then your hand gives way (it isn't needed to call). */
 body.phone.ingame .panel.tighter .bcopts .opt{font-size:14px;padding-inline:6px}body.phone.ingame .panel.tightest .bcopts~.bchand,body.phone.ingame .panel.tightest .bcsir{display:none}
 body.phone.ingame .panel.tighter .lulist{margin:4px 0;gap:4px}body.phone.ingame .panel.tighter .luitem{padding-block:2px}body.phone[data-game=lineup] .panel.tightest>p.muted:first-child{display:none}body.phone[data-game=lineup] .panel.tightest .luitem b{font-size:15px}body.phone[data-game=lineup] .panel.tightest .luitem i{width:26px;height:26px}   /* Line Up at 375×667 with the twist row (review 8 Dec: 15 px) */
+/* Control Room's panel at six controls (8 Dec: 11 px past the bottom on a 390×844 phone): closer controls, then the
+   levers and dials put their name beside the buttons. */
+body.phone.ingame .panel.tight .crpanel{gap:6px}body.phone.ingame .panel.tight .crctl{padding:5px 8px;gap:3px}
+body.phone.ingame .panel.tight .crorder{padding:8px 12px;margin-bottom:6px}body.phone.ingame .panel.tight .crorder b{font-size:20px;margin:1px 0 6px}
+body.phone.ingame .panel.tighter .crctl.lever,body.phone.ingame .panel.tighter .crctl.dial{flex-direction:row;align-items:center;gap:8px}
+body.phone.ingame .panel.tighter .crctl.lever small,body.phone.ingame .panel.tighter .crctl.dial small{flex:0 0 28%;font-size:12px}body.phone.ingame .panel.tighter .crsteps{flex:1}
+body.phone.ingame .panel.tightest .crbtn{width:46px;height:46px}body.phone.ingame .panel.tightest .crorder b{font-size:18px}
+/* Short phones, 8 Dec (375×667): Haunted Quiz's four spots (114 px too long) go two to a row; Shake It's Tilt Maze
+   (125 px) and the describer's picture in Draw What I Say (102 px) get smaller in steps; the drawing pad's tip and
+   canvas give way when a game's tip runs to three lines (Mix-Up Monster, 103 px); Ten Tower's list of ten (17 px)
+   packs closer, and its "three wrong guesses" reminder steps aside (the three ✕ stay). */
+body.phone.ingame .panel.tight .hqbtns{gap:6px;margin:6px 0}body.phone.ingame .panel.tight .hqbtn{padding:10px 14px}
+body.phone.ingame .panel.tighter .hsbtns{grid-template-columns:1fr 1fr}body.phone.ingame .panel.tighter .hsbtns .hqbtn{flex-direction:column;gap:4px;text-align:center;font-size:17px}
+body.phone.ingame .panel.tight canvas.mzc{max-width:270px;margin:4px auto}body.phone.ingame .panel.tighter canvas.mzc{max-width:230px}body.phone.ingame .panel.tightest canvas.mzc{max-width:200px}
+body.phone.ingame .panel.tight .mydraw{max-width:260px;margin:6px auto}body.phone.ingame .panel.tighter .mydraw{max-width:210px}body.phone.ingame .panel.tightest .mydraw{max-width:170px}
+body.phone.ingame .panel.tighter #skc{margin:4px auto}body.phone.ingame .panel.tighter #skc~.sktools{gap:4px}
+body.phone.ingame .panel.tightest #skc{max-width:136px}body.phone.ingame .panel.tightest>p.muted:has(~ #skc){font-size:14px;line-height:1.25;margin:0 0 2px}
+body.phone.ingame .panel.tight .twmine{gap:3px}body.phone.ingame .panel.tight .twmine div{min-height:1.6em;padding:2px 8px}body.phone.ingame .panel.tight .twlast{margin:3px 0}body.phone.ingame .panel.tighter .twform input{padding:10px 12px}body.phone.ingame .panel.tighter .twstrikes{margin:0 0 3px}body.phone.ingame .panel.tightest .twmine{gap:2px}body.phone.ingame .panel.tightest .twmine div{min-height:1.45em}body.phone.ingame .panel.tightest .twlast:not(.ok):not(.no){display:none}
 /* The podium's heading sat under the caption strip ("That's the game!" printed over "And the winner is…", play-through 5 Dec):
    the whole ceremony starts below it. */
 .ceremony{padding-top:calc(8*var(--vh,1vh));box-sizing:border-box}

@@ -3,6 +3,7 @@
 // Gravy Pump to three!" Done in time: points for both. Too slow: the ship takes a hit. Three shifts, each busier than
 // the last. Everyone plays all the time; best in the same room.
 import { esc } from '../ui.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'control',
@@ -16,7 +17,7 @@ export const meta = {
     { phase: 'shift', text: 'Every order done in time scores for you both. Too slow, and the ship takes a hit. Three shifts, each one busier.' },
   ],
 };
-export const REV = '2026-12-05';
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const SHIFTS = [{ controls: 4, order: 15000 }, { controls: 5, order: 12500 }, { controls: 6, order: 10500 }];
 export const TIMES = { shift: 60000, brief: 7000, debrief: 7000 };
 export const PTS = { done: 100 };
@@ -39,7 +40,7 @@ function brief(s, now, rnd = Math.random) {
   const cfg = SHIFTS[Math.min(s.sh, SHIFTS.length - 1)], names = shuffle([...NAMES], rnd), kinds = Object.keys(KINDS);
   s.panels = {}; let k = 0;
   for (const p of s.players) s.panels[p.pid] = Array.from({ length: cfg.controls }, (_, i) => { const kind = i === 0 ? 'switch' : i === 1 ? 'button' : kinds[Math.floor(rnd() * kinds.length)]; return { id: `c${k}`, name: names[k++ % names.length], kind, v: kind === 'switch' ? 0 : kind === 'button' ? 0 : 1 }; });
-  s.orders = {}; s.hull = 4 + s.players.length; s.maxHull = s.hull; s.shiftDone = 0; s.shiftFail = 0;
+  s.orders = {}; s.hull = 4 + s.players.length; s.maxHull = s.hull; s.shiftDone = 0; s.shiftFail = 0; s.broke = false;   // a new ship each shift
   s.phase = 'brief'; s.round++; s.deadline = now + TIMES.brief;
 }
 const cfgOf = s => SHIFTS[Math.min(s.sh, SHIFTS.length - 1)];
@@ -106,7 +107,7 @@ const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.len
 export function narration(s) {
   if (s.phase === 'brief') return s.sh === 0 ? 'Welcome to the Control Room. Your phone is your panel. Your orders are for someone else\'s panel. Shout them out, and listen for yours.' : s.sh === s.shifts - 1 ? 'Final shift. More controls, faster orders. Good luck.' : 'Next shift. New controls. Don\'t panic.';
   if (s.phase === 'shift') return s.sh === 0 ? 'Shift starting. Shout!' : pick(['Go go go!', 'Here we go. Shout it out!'], s.sh);
-  if (s.phase === 'debrief') return s.broke ? 'The ship fell apart. Impressive, in a way.' : s.shiftFail === 0 ? 'A perfect shift! Not one order missed.' : s.shiftDone > s.shiftFail * 2 ? 'Good shift. The ship is mostly in one piece.' : 'We survived. Barely.';
+  if (s.phase === 'debrief') return s.broke ? 'The ship fell apart. Impressive, in a way.' : s.shiftFail === 0 ? 'A perfect shift! Not one order missed.' : s.shiftDone > s.shiftFail * 2 ? 'Good shift. The ship is mostly in one piece.' : 'The ship is mostly in one piece. Barely.';
   if (s.phase === 'over') return 'That\'s the end of the shift. Please return your thumbs to their upright position.';
   return '';
 }
@@ -114,7 +115,7 @@ export function cue(s) {
   if (s.phase === 'brief') return { sound: s.sh === 0 ? 'fanfare' : 'join', wait: 1200, title: s.sh === 0 ? 'Control Room' : `Shift ${s.sh + 1}`, sub: `${cfgOf(s).controls} controls each` };
   if (s.phase === 'shift') return { sound: 'lockin', wait: 200 };
   if (s.phase === 'debrief') return { sound: s.broke ? 'lose' : 'safe', wait: 400 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) { return s.phase === 'shift' && s.log.last ? { id: `cr${s.log.done}.${s.log.fail}`, sound: s.log.last === 'done' ? 'board-ding' : 'buzzer' } : null; }
@@ -136,7 +137,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'brief' || s.phase === 'shift') v.panel = s.panels[pid].map(c => ({ id: c.id, name: c.name, kind: c.kind, v: c.kind === 'button' ? 0 : c.v }));
   if (s.phase === 'shift') { const o = s.orders[pid]; v.order = o ? { text: o.text, n: o.n, ms: o.ms } : null; if (String(pid).startsWith('bot-')) v._wanted = Object.values(s.orders).filter(o => o.owner === pid).map(o => ({ id: o.id, want: o.want })); }
   if (s.phase === 'debrief') { v.done = s.shiftDone; v.fail = s.shiftFail; v.broke = !!s.broke; }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -153,7 +154,7 @@ export function renderTV(v, el) {
       <p class="crshout">SHOUT YOUR ORDERS!</p><button class="btn ghost" data-host="next">End the shift</button>`;
   }
   if (v.phase === 'debrief') h = `<p class="cat">Shift ${v.sh} of ${v.of}</p><h2 class="${v.broke ? 'lose' : 'win'}">${v.broke ? 'Hull breach!' : v.fail === 0 ? 'Perfect shift!' : 'Shift over'}</h2><div class="crtop big"><div class="crcount"><b>${v.done}</b><small>orders done</small></div><div class="crcount bad"><b>${v.fail}</b><small>missed</small></div></div><button class="btn" data-host="next">${v.sh < v.of ? 'Next shift' : 'Finish'}</button>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><p class="say">The crew did ${v.total.done} orders and missed ${v.total.fail}.</p><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><p class="say">The crew did ${v.total.done} orders and missed ${v.total.fail}.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel cr">${h}</div>${scores}</div>`;
 }
 // The panel answers at once on the phone (the TV catches up), and the order's countdown runs on the phone's own clock.
@@ -165,7 +166,7 @@ const controlHtml = c => {
 };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'debrief') { el.innerHTML = `<h2>${v.broke ? 'Hull breach!' : 'Shift over'}</h2><p class="say">${v.done} done, ${v.fail} missed.</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const panel = `<div class="crpanel">${v.panel.map(c => `<div class="crctl ${c.kind}"><small>${esc(c.name)}</small>${controlHtml(c)}</div>`).join('')}</div>`;
   if (v.phase === 'brief') { el.innerHTML = `<h2>Your panel</h2><p class="muted">Learn your controls. Orders will ask for these by name.</p>${panel}`; return; }

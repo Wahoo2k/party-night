@@ -30,6 +30,8 @@ G.act(s, 'a', { type: 'pick', v: big }); G.act(s, 'c', { type: 'pick', v: big })
 G.act(s, 'b', { type: 'pick', v: ghost }); assert.equal(s.phase, 'searchReveal');
 assert.equal(s.scores.a - before.a, G.LOOT.big / 2); assert.equal(s.scores.c - before.c, G.LOOT.big / 2);   // shared treasure
 assert.equal(s.scores.b, 0); assert.equal(s.frights.b, 1);   // the ghost can't take what you don't have
+assert.equal(G.phoneView(s, 'b').out, undefined); assert.equal(G.phoneView(s, 'b').score, before.b);   // nothing on the phone until the TV has opened every spot
+G.tick(s, Date.now() + G.TIMES.settle + 50); assert.equal(s.phase, 'searchReveal');
 assert.equal(G.phoneView(s, 'b').out.kind, 'ghost');
 // harder as the night goes on, from the shared bank; Settings -> Kids keeps the house's own easy list
 const lv = G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]).qs.map(q => q[0]);

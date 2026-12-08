@@ -7,6 +7,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, mountPad, botDoodle } from './sketch.js';
 import { voterFaces } from '../reveal.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'monster',
@@ -20,7 +21,7 @@ export const meta = {
     { phase: 'vote', text: 'Then the monsters parade across the screen. Vote for your favorite.' },
   ],
 };
-export const REV = '2026-12-05';
+export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const PARTS = ['head', 'body', 'legs'];
 export const TIMES = { head: 50000, body: 50000, legs: 50000, name: 30000, vote: 25000, result: 9000 };
 export const PTS = { namer: 100, artist: 50 };
@@ -106,12 +107,12 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
-  if (s.phase === 'head') return s.r === 0 ? 'Welcome to Mix-Up Monster! First, everyone draws a head. Any kind of head. Line the neck up with the marks at the bottom.' : 'Round two. Fresh heads, please.';
+  if (s.phase === 'head') return s.r === 0 ? 'Welcome to Mix-Up Monster! First, everyone draws a head. Any kind of head. Line the neck up with the marks at the bottom.' : 'Round two. First, everyone draws a head.';
   if (s.phase === 'body') return 'Now a body. Join the neck at the top and the waist at the bottom. Don\'t worry about the head. You can\'t see it anyway.';
   if (s.phase === 'legs') return 'And finally, legs. Or tentacles. Or wheels. Start at the marks at the top.';
   if (s.phase === 'name') return 'The monsters have been stitched together. Give yours a name.';
-  if (s.phase === 'vote') return pick(['Here comes the parade! Vote for your favorite.', 'Please welcome our monsters. Vote for the best one.'], s.r);
-  if (s.phase === 'result') return pick(['A worthy champion.', 'Frankly, they\'re all terrifying.', 'The crowd has chosen.'], s.r);
+  if (s.phase === 'vote') return pick(['Here comes the parade! Vote for your favorite.', 'Here comes the parade! Vote for the best one.'], s.r);
+  if (s.phase === 'result') return pick(['A worthy champion.', 'And the results!', 'Here is how you did.'], s.r);
   if (s.phase === 'over') return 'That\'s Mix-Up Monster. Please don\'t feed them after midnight.';
   return '';
 }
@@ -122,7 +123,7 @@ export function cue(s) {
   if (s.phase === 'name') return { sound: 'twist', wait: 600 };
   if (s.phase === 'vote') return { sound: 'fanfare', wait: 400 };
   if (s.phase === 'result') return { sound: 'applause', wait: 300 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
 const BOT_NAMES = ['Gary', 'Sir Wobbles', 'The Thing From Tuesday', 'Big Kevin', 'Noodle Knees', 'Captain Lumps', 'Mrs. Fangs', 'Trevor the Terrible', 'Snorkel', 'Duchess Drool'];
@@ -151,7 +152,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'name') { const m = monsters(s).find(x => x.namer === pid); v.toName = m ? monsterView(s, m) : null; v.named = m ? !!s.names[m.k] : true; }
   if (s.phase === 'vote') { v.votable = myVotable(s, pid).map(m => m.k); v.list = monsters(s).map(m => ({ k: m.k, name: s.names[m.k].text })); v.voted = s.votes[pid] ?? null; }
   if (s.phase === 'result') v.gain = s.result.gain[pid] || 0;
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -169,13 +170,13 @@ export function renderTV(v, el) {
     h = `<h2>${v.phase === 'vote' ? 'The monster parade' : 'The crowd favorite'}</h2><div class="mmparade" style="--n:${v.monsters.length}">${v.monsters.map((m, i) => `<div class="mmslot ${v.phase === 'result' && m.votes === top && top > 0 ? 'best' : ''}" style="--i:${i}"><span class="dwnum">${i + 1}</span>${monsterHtml(m, v.phase === 'vote' ? 'walk' : '')}<b>${esc(m.name)}</b><small>${v.phase === 'result' ? `${m.votes} vote${m.votes === 1 ? '' : 's'} · named by ${esc(m.namer)}` : `by ${m.by.map(esc).join(', ')}`}</small>${v.phase === 'result' ? voterFaces(m.voters, `${0.3 + i * 0.12}s`) : ''}</div>`).join('')}</div>
       ${v.phase === 'vote' ? `<p class="muted">Vote for your favorite on your phone. ${v.voted} voted. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn ghost" data-host="next">Count the votes</button>` : `<p class="muted">Each vote: +${PTS.namer} for the name, +${PTS.artist} for each artist.</p><button class="btn" data-host="next">${v.r < v.rounds ? 'Next round' : 'Finish'}</button>`}`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel mm">${h}</div>${scores}</div>`;
 }
 let nameDraft = { key: '', t: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (PARTS.includes(v.phase)) {
     if (v.done) { el.innerHTML = `<h2>Nice ${v.phase}!</h2><p class="say">Waiting for the others…</p>`; return; }
     const tip = { head: 'Draw a head. The neck goes between the two marks at the bottom.', body: 'Draw a body. Neck between the top marks, waist between the bottom marks.', legs: 'Draw legs (or anything that walks). Start between the two marks at the top.' };
