@@ -811,6 +811,7 @@ function releaseReveal() {
   if (card) card.style.animation = 'ipflip 1s .15s cubic-bezier(.5,0,.3,1.2) both';
   if (stamp) { stamp.style.animationDelay = '1.25s'; stamp.style.animationPlayState = 'running'; }
   if (sfx.on) { play('whoosh'); setTimeout(() => play('stamp'), 1250); }
+  if (h.then) setTimeout(h.then, 1700);   // the line held back while the card was face down, once the stamp has landed
   setTimeout(() => box.remove(), 4200);
   lastSent = {}; sendViews(true);   // the picked phone loses its button now; the result reaches phones when the card has turned
   revealShown = Date.now() + 1500; setTimeout(() => { lastSent = {}; sendViews(true); }, 1550);
@@ -1398,7 +1399,9 @@ function announce() {
   // follows quickly on a longer line, like Spin & Solve's "call a letter" right after the category).
   // A cue marked afterCards holds its line until the answer cards have been read (Top Floor: "The answer was…" was
   // said while the wrong answers were still being shown; flag 147).
-  const speak = () => say(maskLine(line, host.hidden), false, !!c?.waitTurn);
+  // A full-screen card waiting for a player to hold the button (holdReveal) keeps its line until it has turned: the host
+  // said "The imposter got away!" over a face-down card (8 Dec).
+  const speak = () => { if (revealHold) { const k = lastPhase; revealHold.then = () => { if (lastPhase === k) speak(); }; return; } say(maskLine(line, host.hidden), false, !!c?.waitTurn); };
   // Since 7 Dec every line waits for the cards (review: the host said the answer before the cards showed it); a cue
   // with afterCards: false speaks over them.
   const wait4 = c?.afterCards !== false;
@@ -2010,9 +2013,9 @@ function startSide() {
 function endSide() {
   if (!host.side) return;
   SIDE().hostAct(host.side, 'next', Date.now());
-  const top = SIDE().ranking0(host.side)[0];
+  const all = SIDE().ranking0(host.side), top = all[0], tops = all.filter(p => top && p.score === top.score).map(p => p.name);   // a tie names everyone on top (8 Dec)
   host.sidePrev = { seenIdx: host.side.seenIdx }; host.side = null; save();
-  sideToast(top && top.score ? `🕵️ Missions over. Top agent: ${top.name}, ${top.score} point${top.score === 1 ? '' : 's'}!` : '🕵️ Secret missions are over.');
+  sideToast(top && top.score ? `🕵️ Missions over. Top agent${tops.length > 1 ? 's' : ''}: ${tops.length > 3 ? `${tops.length} tied` : tops.join(' & ')}, ${top.score} point${top.score === 1 ? '' : 's'}!` : '🕵️ Secret missions are over.');
   if (sfx.on) play('win'); document.getElementById('sidebox')?.remove(); lastSent = {}; changed();
 }
 const sideFor = pid => (host.side?.hands?.[pid] ? { _side: SIDE().phoneView(host.side, pid) } : {});

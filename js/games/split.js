@@ -3,6 +3,7 @@
 import { askSpelling } from '../tidy.js';
 import { voterFaces } from '../reveal.js';
 import { esc } from '../ui.js';
+import { winnerLine, winnerSay, nth } from './say.js';
 import { isRude } from '../names.js';
 
 import { freshOrder } from './cards.js';
@@ -205,15 +206,16 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 export function narration(s) {
   if (s.phase === 'write') return s.r === 0 ? 'Welcome to House Divided! Finish your what-if question so the room splits right down the middle. A perfect fifty-fifty scores the most!' : 'Round two! Points count double. Just kidding. Same rules.';
   if (s.phase === 'vote') return full(s, item(s));
-  if (s.phase === 'result') return s.result.yes === s.result.no && s.result.yes ? 'A perfect split!' : s.result.yes && s.result.no ? '' : 'Everyone agreed. No points!';
-  if (s.phase === 'over') return `${ranking(s)[0].name} splits the room best!`;
+  if (s.phase === 'result') return s.result.yes === s.result.no && s.result.yes ? nth(['A perfect split!', 'Perfect.', 'Spot on!', 'Nailed it!'], s.round) : s.result.yes && s.result.no ? '' : 'Everyone agreed. No points!';
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
 }
 export function cue(s) {
   if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'House Divided' : 'Round 2', sub: 'Aim for 50/50' };
   if (s.phase === 'vote') return { sound: 'vote', wait: 400 };
-  if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, fx: s.result.yes && s.result.yes === s.result.no ? 'confetti' : null };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins`, tone: 'dawn', fx: 'confetti' };
+  // The line and the confetti wait for the points beat (data-beat 2), not the start of the reveal (8 Dec).
+  if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, sayAt: 2000, fx: s.result.yes && s.result.yes === s.result.no ? 'confetti' : null, fxAt: 2000 };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function botAct(v, rnd = Math.random) {
@@ -236,7 +238,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; }
   if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; const f = friendOf(s, pid); if (f) { v.friend = nameOf(s, f); v.read = s.reads?.[pid] ?? null; } }
   if (s.phase === 'result') { v.mine = item(s).pid === pid; v.result = s.result; const r = (s.result.reads || []).find(x => x.pid === pid); if (r) v.myRead = { friend: nameOf(s, r.f), right: r.right }; }
-  if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; }
   return v;
 }
 
@@ -250,8 +252,8 @@ export function renderTV(v, el) {
     if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
     else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div></div><div class="spwho"><div>${voterFaces(v.yesBy, '1.3s')}</div><div>${voterFaces(v.noBy, '1.3s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.yes === v.result.no && v.result.yes ? ' · Perfect split!' : ''}</h2><p class="muted center">${Math.round((100 * v.result.yes) / t)}% yes</p><button class="btn" data-host="next">Next</button>`; }
   }
-  if (v.phase === 'result' && v.reads?.length) h += `<div class="reads">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} splits the room best!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'result' && v.reads?.length) h += `<div class="reads" data-beat="2">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} splits the room best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
@@ -268,7 +270,7 @@ export function renderPhone(v, el, send) {
   }
   if (v.phase === 'vote') h += v.mine ? '<h2>That\'s yours!</h2><p class="say">Fingers crossed for 50/50.</p>' : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
   if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${v.result.pts.toLocaleString()}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
-  if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
+  if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#spf');
   if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { inp.value = FILL[Math.floor(Math.random() * FILL.length)]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fill', text: t }); }); }; }

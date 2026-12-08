@@ -371,9 +371,10 @@ export function cue(s) {
     case 'discuss': return { sound: 'dawn', wait: 1800, title: 'Discuss', sub: 'Who doesn\'t know the word?', tone: 'dawn' };
     case 'vote': return { sound: 'vote', wait: 500, title: 'The Vote', sub: 'Choose on your phone' };
     case 'guess': return { sound: 'drumroll', after: 'death', wait: 2300, react: 'gasp', flash: 'buzz', flashAt: 1800 };
-    case 'over': return s.result === 'caught'
-      ? { sound: 'win', wait: 1600, title: 'Caught!', sub: `The word was ${s.word}`, tone: 'dawn', fx: 'confetti' }
-      : { sound: 'lose', wait: 1600, title: s.result === 'stole' ? 'Stolen!' : 'Got Away!', sub: `The word was ${s.word}`, tone: 'blood' };
+    // The full-screen card (renderTV's .ipstage) is the moment: no title card, win or lose sound, or line before its
+    // stamp lands (8 Dec: they gave the result away while the card was still face down). A held card keeps the line
+    // until it turns (js/tv.js).
+    case 'over': return { wait: 3000, sayAt: 3000 };
   }
   return null;
 }
@@ -499,7 +500,8 @@ export function renderTV(v, el) {
   if (v.phase === 'clues') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>${v.fast ? 'Everyone, type your clue!' : `${esc(v.turnName)}'s turn`}</h2><p class="say">${v.fast ? `All clues appear together. Round ${v.lap} of 2.${v.waiting.length && v.waiting.length <= 4 ? ` Waiting for ${v.waiting.map(esc).join(', ')}.` : ''}` : `Type one clue on your phone. Round ${v.lap} of 2.`}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<button class="btn ghost" data-host="next">${v.fast ? 'Show the clues' : 'Skip this player'}</button>`;
   if (v.phase === 'discuss') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>Who's faking it?</h2><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<p class="muted">Whose clues don't quite fit? Voting starts when the clock runs out, or when everyone taps Ready on their phone.</p><button class="btn" data-host="next">Start the vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote</h2><p class="say">Vote on your phone for the imposter. A tie means the imposter escapes!</p>${progress}${board}<button class="btn ghost" data-host="next">Close the vote</button>`;
-  if (v.phase === 'guess') h = `<h2>Caught: ${esc(v.imposterName)}!</h2><p class="say">But it's not over. If they guess the secret word, they steal the win.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="tally">${v.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('')}</div>`;
+  // The caught imposter's character, so the spotlight has someone to fall on (8 Dec: it found nobody and stayed off).
+  if (v.phase === 'guess') h = `<i class="ipguessface" data-face="${esc(v.imposterName)}"></i><h2>Caught: ${esc(v.imposterName)}!</h2><p class="say">But it's not over. If they guess the secret word, they steal the win.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="tally">${v.tally.map(t => `<div><b>${t.count}</b> ${esc(t.name)}</div>`).join('')}</div>`;
   if (v.phase === 'over') {
     const head = v.result === 'caught' ? `<h2 class="win">Imposter caught!</h2><p class="say">${esc(v.imposterName)} was the imposter${v.guess ? ` and guessed "${esc(v.guess)}"` : ''}.</p>`
       : v.result === 'stole' ? `<h2 class="lose">Stolen!</h2><p class="say">${esc(v.imposterName)} was caught but guessed the word!</p>`
@@ -524,7 +526,7 @@ export function renderPhone(v, el, send) {
     ${v.recent.length ? `<p class="muted">Clues so far: ${v.recent.map(c => `${esc(c.name)}: <b>${esc(c.text)}</b>`).join(' · ')}</p>` : ''}`;
   else if (v.phase === 'clues') h = `<h2>${v.fast ? 'Clue sent!' : `${esc(v.turnName)} is thinking…`}</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">You\'re the imposter</span>' : `Word: <b>${esc(v.word)}</b>`}</p>${v.myClues.length ? `<p>Your clue${v.myClues.length > 1 ? 's' : ''}: <b>${v.myClues.map(esc).join(', ')}</b></p>` : '<p>Get your clue ready. Not too obvious!</p>'}${v.recent.length ? `<div class="recent">${v.recent.map(c => `<div><span>${esc(c.name)}</span><b>${esc(c.text)}</b></div>`).join('')}</div>` : ''}`;
   else if (v.phase === 'discuss') h = `<h2>Discuss</h2><p class="muted">Category: <b>${esc(v.category)}</b> · ${v.isImposter ? '<span class="lose">Act natural. Listen for the word!</span>' : `Word: <b>${esc(v.word)}</b>`}</p><div class="recent">${v.all.map(p => `<div><span>${esc(p.name)}</span><b>${p.clues.map(esc).join(', ')}</b></div>`).join('')}</div>${v.readyVote ? `<p class="say">✓ Ready. Waiting for the others (${v.readyN} of ${v.of}).</p>` : '<button class="btn" data-readyvote>🗳️ Ready to vote</button>'}`;
-  else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2>${v.isImposter ? '<p class="muted">Vote for someone else to blend in.</p>' : ''}<div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
+  else if (v.phase === 'vote') h = `<h2>Who's the imposter?</h2>${v.isImposter ? '<p class="muted">Vote for someone else to blend in.</p>' : ''}<div class="opts ipvote">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-vote="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
   else if (v.phase === 'guess' && v.isImposter) h = `<h2>You've been caught!</h2><p class="say">Guess the secret word to steal the win.</p><p class="muted">Category: <b>${esc(v.category)}</b></p><form id="gf"><label for="guess">Your guess</label><input id="guess" maxlength="30" autocomplete="off" required><button class="btn" type="submit">Guess</button></form>`;
   else if (v.phase === 'guess') h = `<h2>${esc(v.imposterName)} was caught!</h2><p class="say">They're guessing the word now. Fingers crossed…</p>`;
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : 'lose'}">${v.won ? 'You won!' : 'You lost'}</h2><p>The word was <b>${esc(v.word)}</b>.</p><p class="say">+${v.gained} point${v.gained === 1 ? '' : 's'} · ${v.score} total</p>`;

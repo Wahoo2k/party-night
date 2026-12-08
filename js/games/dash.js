@@ -1,6 +1,7 @@
 // Doodle Dash: one player draws a word on their phone and the drawing appears live on the TV. Everyone else races to
 // type what it is. The faster you get it, the more you score, and the artist scores for every player who gets it.
 import { esc } from '../ui.js';
+import { winnerLine } from './say.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
 import { botArt, artFor } from './bot-art.js';
@@ -122,7 +123,7 @@ export function cue(s) {
   if (s.phase === 'pick') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Doodle Dash', sub: 'Draw it. Guess it. Fast.' } : { sound: 'join', wait: 600 };
   if (s.phase === 'draw') return { sound: 'scribble', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'stamp', wait: TIMES.settle - 400 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: `${ranking(s)[0].name} wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 export function cueEvent(s) { const f = s.feed[s.feed.length - 1]; return s.phase === 'draw' && f?.ok ? { id: 'g' + s.i + '.' + Object.keys(s.got).length, sound: 'points' } : null; }
@@ -159,7 +160,7 @@ export function phoneView(s, pid) {
     else { v.got = s.got[pid] ? s.got[pid].pts : 0; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : 'wrong') : ''; v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
   }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.word = s.word; v.pts = mine ? s.result.artistPts : s.got[pid]?.pts || 0; } else v.score = s.result.before[pid]; }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
 
@@ -179,18 +180,18 @@ export function renderTV(v, el) {
     const key = 'r' + v.n;
     if (resKey !== key) { resKey = key; import('../sfx.js').then(m => { v.rows.forEach((_, i) => setTimeout(() => m.play(i === 0 ? 'win' : 'points'), 700 + i * 350)); if (!v.rows.length) setTimeout(() => m.play('groan'), 700); }).catch(() => {}); }
     h = `<p class="cat">Drawing ${v.n} of ${v.of} · by ${esc(v.artist)}</p><div class="ddrow"><div class="ddpic">${svgFor(v.strokes)}</div><div class="ddside"><h2 class="ddword">${esc(v.word)}</h2>
-      <div class="ddrows">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 ? 'best' : ''}" style="animation-delay:${700 + i * 350}ms"><b>${esc(r.name)}</b><span>${r.secs}s</span><em>+${r.pts}</em></div>`).join('') || '<p class="tsrule"><b>Nobody got it!</b></p>'}
+      <div class="ddrows ${v.rows.length > 5 ? 'many' : ''}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 ? 'best' : ''}" style="animation-delay:${700 + i * 350}ms"><b>${esc(r.name)}</b><span>${r.secs}s</span><em>+${r.pts}</em></div>`).join('') || '<p class="tsrule"><b>Nobody got it!</b></p>'}
       ${v.artistPts ? `<div class="pdrow art" style="animation-delay:${700 + v.rows.length * 350}ms"><b>🎨 ${esc(v.artist)}</b><span>for drawing it</span><em>+${v.artistPts}</em></div>` : ''}</div>
       ${v.missed.length && v.rows.length ? `<p class="ddmeta">Stumped: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div><button class="btn" data-host="next">${v.n < v.of ? 'Next drawing' : 'Finish'}</button>`;
   }
-  if (v.phase === 'over') h = `<h2 class="win">${esc(v.scores[0].name)} wins!</h2><div class="podium">${v.scores.slice(0, 3).map((p, i) => `<div class="pod p${i + 1}"><b>${esc(p.name)}</b><span>${p.score.toLocaleString()}</span></div>`).join('')}</div><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel dd">${h}</div>${scores}</div>`;
 }
 
 let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.pts ? 'win' : ''}">It was “${esc(v.word)}”</h2><p class="say">${v.pts ? `+${v.pts}` : v.artist ? 'Nobody got it this time.' : 'No points this time.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   if (v.phase === 'pick') {
     if (!v.artist) { el.innerHTML = `<h2>${esc(v.artistName)} is choosing a word</h2><p class="say">Get ready to guess.</p>`; return; }

@@ -3595,3 +3595,44 @@ against a casual host. Three options (tune it, a wall of games, ask first); Tom 
     no clip yet (the questions all do but one).
   - Frame rate before and after (8 players, computer slowed 6×): all about 60 fps, p95 17 ms, both times.
 - **Not checked:** a real TV or phone, sound by ear, the slow TV box, 1920×1080.
+
+## 8 Dec 2026 · Mystery Night polish: Imposter, Liar's Deck, House Divided, Pull It Off, Doodle Dash
+- **Imposter:**
+  - The end card waits face down until a player holds their button, but the "Caught!"/"Got Away!" title card, the
+    win or lose sound and the host's line all came over the face-down card. Now the card is the moment, and the line
+    waits until it has turned (shared, below).
+  - The guess screen ("Caught: …") now shows the caught player's character, so the spotlight has someone to land on.
+  - Phone discuss screen at 12 players (216 px past the bottom on a 390×844 phone): the clue list closes up, then goes
+    two to a row, before the screen scrolls. On a 375×667 phone the vote puts names three to a row (was 55 px too long).
+- **Liar's Deck:**
+  - During the reveal, phones showed the new points and the cards a caught liar takes back while the TV was still
+    turning the first stack. Phones keep the points and hand from before the reveal until the TV is done.
+  - Ties: fewer cards left still breaks a points tie; the same points and cards now read "A and B tie!" on the TV and
+    title card, "Tied for first!" on phones.
+  - The call list (170 px too long at 7-8 players) puts the buttons two to a row once the screen has to give way; on a
+    375×667 phone the text gets smaller, then the siren and your own hand give way (your hand isn't needed to call).
+  - "1 Ace" (was "1 Aces") on phones. REV bumped.
+  - Called players now keep "Caught!" or "Honest" on their seat after their moment (only uncalled ones kept a tag).
+  - How-to, guide and a comment: a caught liar takes one card per caller, two at most (as the code does).
+- **House Divided:** the end line held a name (silent) and ties crowned whoever was listed first: now "We have a
+  winner."/"It's a tie!" (recorded), ties named on the TV and title card, "Tied for first!" / "You came 2 (tied) of 3"
+  on phones; its own podium under the ceremony is gone. The perfect-split line deals from four (three recorded), and it,
+  the confetti and the friend reads land with the points instead of before the YES/NO bar. New line to record:
+  "A perfect split!".
+- **Doodle Dash:** ties on the TV, title card and phones; its own podium under the ceremony is gone. From six finders
+  the result rows sit two to a row so 12 players fit the panel.
+- **Pull It Off:** the end message names everyone on top in a tie ("Top agents: A & B").
+- **Shared (js/tv.js):** a held full-screen card (hold to reveal) keeps the host's line until it has turned, about
+  1.7 s after. Every game whose full-screen reveal card waits for a hold (Imposter, Act Natural and 16 others).
+- **Checked:**
+  - All unit tests.
+  - Whole games to the podium and next-game vote at the fewest and most players (4/12 Imposter, 3/8 Liar's Deck,
+    3/16 House Divided, 3/12 Doodle Dash), the most again after the fixes: no errors, no missing clips, no silent lines.
+    An Imposter round forced to a catch: the line comes after the card turns, the character shows on the guess screen.
+  - The browser tests for Imposter, Liar's Deck, Doodle Dash and Pull It Off (House Divided has none).
+  - Phones at 390×844 and 375×667: every game step 0 px of scrolling after the fixes (the lobby is
+    the shared one).
+  - Frame rate before and after (8 players, computer slowed 6×) at the moments that changed (Liar's Deck reveal,
+    Doodle Dash result, Imposter guess screen): 60 fps both, no change.
+- **Not checked:** a real TV or phone, sound by ear, TV pictures at 1920×1080, a remote player, a Liar's Deck tie on screen (code
+  only), an Imposter round where the imposter steals it.

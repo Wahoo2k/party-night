@@ -1,10 +1,11 @@
 // Liar's Deck, everyone at once (5 Dec, Tom chose it: the turn-by-turn card game dragged, three people watched one).
 // Each round the TV names a rank. Every player at the same time puts 1 to 3 cards face down and says they are all that
 // rank (jokers are wild). Then everyone calls one player a liar, or trusts them all. The called players turn their cards
-// over one at a time: a caught liar takes their cards back plus a card for each caller; a wrong call costs the caller a
-// card. Points for every card you get rid of and every liar you catch; empty your hand to end the game with a bonus.
+// over one at a time: a caught liar takes their cards back plus a card for each caller (two at most); a wrong call
+// costs the caller a card. Points for every card you get rid of and every liar you catch; empty your hand to end the game with a bonus.
 import { esc } from '../ui.js';
 import { makeStd, face, shuffle } from './cards.js';
+import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'bluffcards',
@@ -15,7 +16,7 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
-export const REV = '2026-12-05-allatonce';
+export const REV = '2026-12-08-one';   // phones get the rank's one-card word ("1 Ace")
 export const WORDS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings'];
 export const ONE = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
 export const TIMES = { play: 20000, call: 12000, step: 2800, tail: 2600, after: 5000 };
@@ -123,6 +124,9 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 }
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid], cards: s.hands[p.pid].length })).sort((a, b) => b.score - a.score || a.cards - b.cards);
+// Fewer cards left breaks a tie on points; the same points and the same cards is a real tie (8 Dec: the first listed won).
+const rankKey = p => p.score + '|' + p.cards;
+const winLine = s => winnerLine(ranking(s), rankKey);
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
   if (s.phase === 'play') return `${s.n === 1 ? 'Welcome to Liar\'s Deck! Everyone plays at once. ' : ''}This round: ${WORDS[s.rank]}.`;
@@ -134,7 +138,7 @@ export function cue(s) {
   if (s.phase === 'play') return { sound: s.n === 1 ? 'join' : 'page', wait: 700, title: s.n === 1 ? 'Liar\'s Deck' : `Round ${s.n} of ${s.max}`, sub: `This round: ${WORDS[s.rank]}` };
   if (s.phase === 'call') return { sound: 'vote', wait: 300 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: 600 };
-  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: `${nameOf(s, s.winner)} Wins!`, tone: 'dawn', fx: 'confetti' };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winLine(s), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
@@ -174,19 +178,22 @@ export function tvView(s, now = Date.now()) {
     v.free = r.free.map(f => ({ name: nameOf(s, f.pid), n: f.cards.length, lied: f.lied }));
     v.out = r.out.map(p => nameOf(s, p));
   }
-  if (s.phase === 'over') { v.winner = nameOf(s, s.winner); v.outWin = s.result?.out?.length ? s.result.out.map(p => nameOf(s, p)) : []; }
+  if (s.phase === 'over') { v.winner = winLine(s); v.outWin = s.result?.out?.length ? s.result.out.map(p => nameOf(s, p)) : []; }
   return v;
 }
 export function phoneView(s, pid) {
   if (!s.hands[pid]) return { phase: 'spectate' };
-  const v = { phase: s.phase, n: s.n, of: s.max, rank: s.rank, rankWord: WORDS[s.rank], hand: s.hands[pid].slice().sort((a, b) => a.r - b.r || a.s - b.s), score: s.scores[pid] };
+  const v = { phase: s.phase, n: s.n, of: s.max, rank: s.rank, rankWord: WORDS[s.rank], one: ONE[s.rank], hand: s.hands[pid].slice().sort((a, b) => a.r - b.r || a.s - b.s), score: s.scores[pid] };
   if (s.phase === 'play') { v.played = s.table[pid] ? s.table[pid].length : 0; }
   if (s.phase === 'call') { v.mine = (s.table[pid] || []).length; v.called = s.calls[pid] ?? null; v.calledName = v.called && v.called !== 'none' ? nameOf(s, v.called) : null; v.others = s.players.filter(p => p.pid !== pid && s.table[p.pid]).map(p => ({ pid: p.pid, name: p.name, n: s.table[p.pid].length })); }
   if (s.phase === 'reveal') {
     v.settled = !!s.settled;
+    // While the TV plays the reveal the phone keeps the points and hand from before it (8 Dec: "100 pts" and the cards
+    // taken back showed on the phone before the TV had turned anything over). Cards a player takes go on the end.
+    if (!s.settled) { const took = s.result.took[pid] || 0; v.score = s.result.before[pid]; if (took) v.hand = s.hands[pid].slice(0, s.hands[pid].length - took).sort((a, b) => a.r - b.r || a.s - b.s); }
     if (s.settled) { const r = s.result; v.gain = r.gain[pid]; v.took = r.took[pid]; const me = r.steps.find(x => x.pid === pid); v.caught = !!(me && me.lied); v.wrongly = !!(me && !me.lied); v.got = (r.steps.filter(x => x.lied && x.by.includes(pid)).length); v.missed = r.steps.some(x => !x.lied && x.by.includes(pid)); v.out = r.out.includes(pid); }
   }
-  if (s.phase === 'over') { const r = ranking(s); v.place = r.findIndex(x => x.pid === pid) + 1; v.winner = r[0].name; }
+  if (s.phase === 'over') { const r = ranking(s), me = r.find(x => x.pid === pid), k = rankKey(me); v.place = r.findIndex(x => rankKey(x) === k) + 1; v.tied = r.filter(x => rankKey(x) === k).length > 1; v.winner = winLine(s); }
   return v;
 }
 
@@ -218,10 +225,14 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'over');
   const ago = v.revealAt ? Date.now() - v.revealAt : 0, tailAt = 1200 + (v.steps?.length || 0) * TIMES.step;
   const freeOf = name => v.free?.find(f => f.name === name);
+  // A called player keeps a tag on their seat once their full-screen moment is over (8 Dec: only the players nobody
+  // called kept one, so the called players' results vanished with their moment).
+  const stepOf = name => v.steps?.findIndex(x => x.name === name) ?? -1;
   const seat = p => {
-    const f = v.phase === 'reveal' ? freeOf(p.name) : null;
+    const f = v.phase === 'reveal' ? freeOf(p.name) : null, k = v.phase === 'reveal' ? stepOf(p.name) : -1, st = k >= 0 ? v.steps[k] : null;
     const stack = v.phase === 'call' && p.played ? `<div class="ldstack">${Array.from({ length: p.played }, (_, k) => back('', `--k:${k}`)).join('')}<b>${p.played}</b></div>`
       : v.phase === 'play' && p.played ? '<div class="ldstack ready">✓</div>'
+      : st ? `<div class="ldgot ${st.lied ? 'lie' : 'true'}" style="animation-delay:${1200 + (k + 1) * TIMES.step - 150 - ago}ms">${st.lied ? 'Caught!' : 'Honest'}</div>`
       : f ? `<div class="ldgot ${f.lied ? 'lie' : 'true'}" style="animation-delay:${tailAt - ago}ms">${f.lied ? 'Got away!' : 'Honest'}</div>` : '';
     return `<div class="ldseat ${v.phase === 'play' && p.played ? 'in' : ''} ${p.count <= 1 ? 'low' : ''}"><i class="ldsface" data-face="${esc(p.name)}"></i><b>${esc(p.name)}</b><div class="ccfan">${Array.from({ length: Math.min(p.count, 10) }, () => '<i></i>').join('')}</div><span>${p.count} card${p.count === 1 ? '' : 's'}</span>${stack}</div>`;
   };
@@ -234,24 +245,25 @@ export function renderTV(v, el) {
     mid = `${rankCard}<p class="ldsay">${v.steps.length ? `${v.steps.length} player${v.steps.length === 1 ? '' : 's'} called…` : 'Nobody called anyone!'}</p>${v.out.length ? `<p class="win" style="animation:fadein .4s ${tailAt + 400 - ago}ms both">${v.out.map(esc).join(' & ')} ${v.out.length === 1 ? 'is' : 'are'} out of cards! +${OUT_PTS}</p>` : ''}`;
     foot = `<button class="btn" data-host="next">${v.last ? 'Finish' : 'Next round'}</button>`;
   }
-  if (v.phase === 'over') mid = `<h2 class="win">${esc(v.winner)} wins!</h2>${v.outWin.length ? `<p class="ldsay">${v.outWin.map(esc).join(' & ')} emptied their hand.</p>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  const how = v.phase === 'play' && v.n === 1 ? '<div class="how ldhow"><h3>How to play</h3><ol><li>Everyone plays at once: 1 to 3 cards face down, claimed as the rank on the TV.</li><li>Don\'t have it? Bluff. Jokers are wild.</li><li>Then call one player a liar, or trust them all.</li><li>Caught liars take their cards back plus one per caller. A wrong call costs you a card.</li><li>Points for every card you get rid of and every liar you catch. Empty your hand for a bonus.</li></ol></div>' : '';
+  if (v.phase === 'over') mid = `<h2 class="win">${esc(v.winner)}</h2>${v.outWin.length ? `<p class="ldsay">${v.outWin.map(esc).join(' & ')} emptied their hand.</p>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  const how = v.phase === 'play' && v.n === 1 ? '<div class="how ldhow"><h3>How to play</h3><ol><li>Everyone plays at once: 1 to 3 cards face down, claimed as the rank on the TV.</li><li>Don\'t have it? Bluff. Jokers are wild.</li><li>Then call one player a liar, or trust them all.</li><li>Caught liars take their cards back plus one per caller (two at most). A wrong call costs you a card.</li><li>Points for every card you get rid of and every liar you catch. Empty your hand for a bonus.</li></ol></div>' : '';
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ldwrap"><div class="ldmid">${mid}</div>${how}<div class="ldseats">${v.seats.map(seat).join('')}</div><div class="row center">${foot}</div></div>${scores}</div>`;
 }
 
 // ---------- phone ----------
 let sel = { key: '', ids: [] };
+const rw = (v, n) => (n === 1 && v.one ? v.one : v.rankWord);   // "1 Ace", "2 Aces" (an older TV sends no v.one)
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
-  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won! 🏆' : `${esc(v.winner)} wins`}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const key = v.n + v.phase; if (sel.key !== key) sel = { key, ids: [] };
   const hand = clickable => `<div class="pcrow bchand">${v.hand.map(c => cardFace(c, `${sel.ids.includes(c.id) ? 'sel' : ''} ${(c.r === v.rank || c.joker) && clickable ? 'match' : ''}`, clickable ? `data-id="${c.id}"` : '')).join('')}</div>`;
   const top = `<p class="muted">Round ${v.n} of ${v.of} · ${v.hand.length} card${v.hand.length === 1 ? '' : 's'} · ${v.score.toLocaleString()} pts</p>`;
   let h = top;
   if (v.phase === 'play' && !v.played) h += `<h2>Play ${esc(v.rankWord)}</h2><p class="muted">Tap 1 to ${MAX_PLAY} cards. ${v.hand.some(c => c.r === v.rank || c.joker) ? 'Your real ones (and jokers) glow.' : 'You have none. Time to bluff!'}</p>${hand(true)}<button class="btn bcgo" id="go" disabled>Tap cards to choose</button>`;
-  else if (v.phase === 'play') h += `<h2>${v.played} down as ${esc(v.rankWord)} 🔒</h2><p class="say">Keep a straight face.</p>${hand(false)}`;
-  else if (v.phase === 'call' && v.called === null) h += `<h2>Who's lying?</h2><p class="muted">You said ${v.mine} ${esc(v.rankWord)}.</p><div class="opts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}">🚨 ${esc(o.name)} says <b>${o.n} ${esc(v.rankWord)}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone</button></div>${hand(false)}`;
+  else if (v.phase === 'play') h += `<h2>${v.played} down as ${esc(rw(v, v.played))} 🔒</h2><p class="say">Keep a straight face.</p>${hand(false)}`;
+  else if (v.phase === 'call' && v.called === null) h += `<h2>Who's lying?</h2><p class="muted">You said ${v.mine} ${esc(rw(v, v.mine))}.</p><div class="opts bcopts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}"><span class="bcsir">🚨 </span>${esc(o.name)} says <b>${o.n} ${esc(rw(v, o.n))}</b></button>`).join('')}<button class="opt" data-w="none">🤝 I believe everyone</button></div>${hand(false)}`;
   else if (v.phase === 'call') h += `<h2>${v.calledName ? `You called ${esc(v.calledName)}` : 'You trust everyone'}</h2><p class="say">Watch the TV.</p>${hand(false)}`;
   else if (v.phase === 'reveal' && !v.settled) h += `<h2>Watch the TV…</h2>${hand(false)}`;
   else if (v.phase === 'reveal') {
@@ -260,7 +272,7 @@ export function renderPhone(v, el, send) {
   }
   el.innerHTML = h;
   const go = el.querySelector('#go');
-  const syncGo = () => { if (!go) return; go.disabled = !sel.ids.length; go.textContent = sel.ids.length ? `Play ${sel.ids.length} as ${v.rankWord} ▶` : 'Tap cards to choose'; };
+  const syncGo = () => { if (!go) return; go.disabled = !sel.ids.length; go.textContent = sel.ids.length ? `Play ${sel.ids.length} as ${rw(v, sel.ids.length)} ▶` : 'Tap cards to choose'; };
   el.querySelectorAll('[data-id]').forEach(b => (b.onclick = () => { const id = Number(b.dataset.id); sel.ids = sel.ids.includes(id) ? sel.ids.filter(x => x !== id) : sel.ids.length < MAX_PLAY ? [...sel.ids, id] : sel.ids; b.classList.toggle('sel', sel.ids.includes(id)); try { navigator.vibrate?.(15); } catch {} syncGo(); }));
   syncGo();
   go?.addEventListener('click', () => { go.disabled = true; send({ type: 'play', ids: sel.ids }); });
