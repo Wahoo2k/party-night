@@ -843,7 +843,7 @@ body.phone[data-g=missions] .panel.tighter>h2{font-size:26px}body.phone[data-g=m
 /* House Divided's target split (C047): a chip with the target, a marker on the result bar, the writer's yes-count call (C132) */
 .spbar{position:relative;overflow:visible}.spbar .yes{border-radius:14px 0 0 14px}.spbar .no{border-radius:0 14px 14px 0}
 .spaim{position:absolute;top:-10px;bottom:-10px;width:0;border-left:4px dashed #ffe66d}.spaim b{position:absolute;top:-30px;left:0;transform:translateX(-50%);white-space:nowrap;font:800 18px/1 Outfit,sans-serif;color:#ffe66d}
-.sptgt{justify-self:center;width:max-content;max-width:100%;margin:10px auto;padding:6px 16px;border-radius:99px;background:#1b1147;color:#ffe66d;font:700 20px Outfit,sans-serif;text-align:center}.sptgt.big{font-size:30px;padding:10px 22px}
+.sptgt{justify-self:center;width:max-content;max-width:100%;margin:10px auto 36px;padding:6px 16px;border-radius:99px;background:#1b1147;color:#ffe66d;font:700 20px Outfit,sans-serif;text-align:center}.sptgt.big{font-size:30px;padding:10px 22px}
 body.phone .sppred{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}body.phone .sppred .btn{margin:0;min-height:44px}
 /* doodle bluff */
 .dbrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
