@@ -22,6 +22,9 @@ const tvCheck = () => {
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
     const cs = getComputedStyle(el); let op = 1; for (let p = el; p && op >= 0.2; p = p.parentElement) op *= +getComputedStyle(p).opacity; if (cs.visibility === 'hidden' || op < 0.2) continue;   // a parent still faded out (waiting to animate in) hides it too
     if (el.closest('.sgain,.leadflag,.callouts,.cshout,.scalls,.fxflash,.ttl,.titlecard,[aria-hidden=true],.fireflies')) continue;
+    // Stamps are meant to land on what they judge (a card, a picture), and the two faces of a flip card share one box
+    // with one face turned away (8 Dec: Blackjack's "Lose" on the cards, Straight Face's "?" over the number): skip them.
+    if (el.closest('[class*=stamp]') || cs.backfaceVisibility === 'hidden') continue;
     const t = el.textContent.trim().slice(0, 30);
     if (r.right > W + 4 || r.bottom > H + 4 || r.left < -4 || r.top < -4) out.push('off screen: ' + t);
     if (el.scrollWidth > el.clientWidth + 6 && cs.textOverflow === 'ellipsis') out.push('cut short: ' + t);

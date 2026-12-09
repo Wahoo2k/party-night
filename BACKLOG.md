@@ -4375,3 +4375,34 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   lanes changed in place today (backdrops, boxes).
 - **Checked:** unit tests; nothing in the code asks for media with a changing `?` (only `goats.png?v=2`), so nothing
   is kept twice. **Not checked:** a real TV picking up the new worker (it should on its next page load).
+
+## 8 Dec 2026 · After the lanes: sweep and frame-rate sweep of every game, fixes
+- **Frame rate** (`tools/perf.mjs`, 8 players, computer slowed 6×, all 60 games it measures): every game 55+ fps with
+  the slowest frames at 25 ms or less after lanes 3–10. No game lost smoothness.
+- **Quality sweep** (`tools/sweep.mjs`, all 61): fixed what it found.
+  - Bracket Battle: the small tree under a match cut entries short ("A sneeze in c…"); entries now wrap to two lines
+    (slightly taller rows in the small tree).
+  - Tile Trail: a word card with one finder cut the name to "Bot…"; the points move to a second line before the name
+    is cut.
+  - Letter Lists: the review screen scrolled on a 375×667 phone when several answers matched. Only answers that could
+    still score are buttons now; matches and wrong letters fold into one line ("No points anyway: Nougat ×4 ·
+    match"), since a thumbs down on them changed nothing.
+  - Flicker Phrase: phones watching a solve were rebuilt on every letter typed; the letters are now written in place
+    (`patchPhone`).
+  - Sweep checker: stamps (they sit on the cards on purpose: Blackjack's Lose) and the hidden face of a flip card
+    (Straight Face's "?") no longer count as overlaps.
+  - A to Boom's "+500" overlap was the number mid-slam; at rest it clears. Pull It Off is a side game the sweep can't
+    start; its e2e passes.
+- **Small leftovers from the polish review:** the "Aim at" chips under the cheers are 44 px (were 34); Map Dart's header
+  comment no longer describes it by another game's title.
+- **Test:** grid-e2e expected the old Tile Trail points (Raj 300); since C013 a lone four-letter word is 400, so 500.
+- **Painting for Tom (Picture Charades backdrop, open since 3 Dec):** `art/charades-art.jpg`, 1280×965 JPG, replacing
+  the storybook family with a toddler in pyjamas (it reads young next to the grown-up clapperboard box). A living room
+  at night, warm lamp light: three or four adults on a sofa and floor cushions laughing and pointing, guessing, while
+  one person mimes in front of a home-made curtain (a bedsheet on a string), mid-gesture; popcorn, a coffee table.
+  Painterly, warm, our own characters, no text, nothing known. Leave the middle third calm (the TV puts the game
+  over it).
+- **Checked:** unit tests; e2e of Tile Trail, Letter Lists, A to Boom, Flicker Phrase (spin, solve, final) and Pull It
+  Off; a re-sweep of Bracket Battle, Tile Trail, Letter Lists, Straight Face and Blackjack (clean to the end screen);
+  Letter Lists phone pictures at 390×844. **Not checked yet:** the 36 games that ran past the sweep's 4-minute cap
+  (re-run with a longer cap next), every other e2e after the lanes, a real TV or phone.

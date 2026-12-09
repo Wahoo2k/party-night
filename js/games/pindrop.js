@@ -1,5 +1,5 @@
 // Map Dart: the TV names a place. Everyone drops a pin on a world map on their phone. The closer the pin, the more
-// points. (A where-in-the-world guessing game with our own name, map and look.)
+// points.
 import { esc } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';

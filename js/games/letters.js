@@ -272,12 +272,17 @@ export function renderPhone(v, el, send) {
     const key = v.letter + v.categories.join('|');
     if (judging.key !== key) judging = { key, c: 0 };
     const c = judging.c, col = v.grid[c] || [];
+    // Only an answer that would score can be voted down: a match or a wrong letter scores nothing either way, so those
+    // fold into one line (sweep 8 Dec: five matching answers made the phone scroll). A thumbs down already given stays
+    // a button, so it can be taken back.
+    const live = col.filter(o => o.status === 'ok' || o.status === 'veto' || o.mine), out = [];
+    for (const o of col) if (!live.includes(o)) { const g = out.find(x => x.text.toLowerCase() === o.text.toLowerCase() && x.status === o.status); if (g) g.names.push(o.name); else out.push({ text: o.text, status: o.status, names: [o.name] }); }
     h = `<p class="muted">Letter ${esc(showLetter(v.letter))} · judge every category</p>
       <div class="lltabs">${v.categories.map((x, i) => `<button class="chip ${i === c ? 'on' : ''}" data-tab="${i}">${i + 1}${i === v.star ? '★' : ''}${v.grid[i].some(o => o.mine) ? '👎' : ''}</button>`).join('')}</div>
       <p class="tq small">${esc(v.categories[c])}${star(c)}</p>
       <p>Yours: <b>${esc(v.mine[c] || '—')}</b> <span class="muted">${ICON[v.myStatus[c]] || ''} ${STATUS[v.myStatus[c]]}</span></p>
-      <div class="opts llopts">${col.map(o => `<button class="opt ${o.mine ? 'on' : ''}" data-veto="${esc(o.pid)}"><b>${esc(o.text)}</b> <small class="muted">${esc(o.name)}${o.status !== 'ok' ? ' · ' + STATUS[o.status] : ''}</small> ${o.mine ? '👎' : ''}</button>`).join('') || '<p class="muted">No other answers here.</p>'}</div>
-      <p class="muted">Tap an answer that doesn't fit. ${c + 1 < v.categories.length ? '' : 'That\'s the last one.'}</p>
+      <div class="opts llopts">${live.map(o => `<button class="opt ${o.mine ? 'on' : ''}" data-veto="${esc(o.pid)}"><b>${esc(o.text)}</b> <small class="muted">${esc(o.name)}${o.status !== 'ok' ? ' · ' + STATUS[o.status] : ''}</small> ${o.mine ? '👎' : ''}</button>`).join('') || `<p class="muted">${col.length ? 'Nothing to judge here.' : 'No other answers here.'}</p>`}</div>${out.length ? `<p class="muted small llout">No points anyway: ${out.map(g => `<b>${esc(g.text)}</b> ${g.names.length > 1 ? `×${g.names.length}` : esc(g.names[0])} · ${STATUS[g.status]}`).join(' · ')}</p>` : ''}
+      <p class="muted">${live.length ? 'Tap an answer that doesn\'t fit. ' : ''}${c + 1 < v.categories.length ? '' : 'That\'s the last one.'}</p>
       ${c + 1 < v.categories.length ? `<button class="btn ghost" data-tab="${c + 1}">Next category ›</button>` : ''}`;
   }
   else if (v.phase === 'scores') h = `<h2 class="win">+${v.gained}</h2><p class="say">${v.score} of ${v.target} points</p>`;

@@ -633,6 +633,15 @@ export function patchPhone(v, el) {
     const c = ff.querySelector('[data-ends]'); if (c) c.dataset.ends = v.ends;
     return true;
   }
+  // Everyone else watching a solve: only the solver's letters change, so they are written into the box in place (sweep
+  // 8 Dec: the whole phone was rebuilt on every letter typed).
+  const w = el.querySelector('[data-watch]');
+  if (w && v.phase === 'solving' && !v.mySolve && +w.dataset.watch === v.sid) {
+    const t = w.firstChild?.nodeType === 3 ? w.firstChild : w.insertBefore(document.createTextNode(''), w.firstChild);
+    if (t.nodeValue !== (v.text || '')) t.nodeValue = v.text || '';
+    const c = el.querySelector('[data-ends]'); if (c) c.dataset.ends = v.ends;
+    return true;
+  }
   const f = el.querySelector('#sf');
   if (!f || v.phase !== 'solving' || !v.mySolve || +f.dataset.sid !== v.sid) return false;
   const c = f.querySelector('[data-ends]'); if (c) c.dataset.ends = v.ends;
@@ -672,7 +681,7 @@ export function renderPhone(v, el, send) {
     if (typed.sid !== v.sid) typed = { sid: v.sid, text: '' };
     h = `<p class="muted">${esc(v.cat)}</p>${pat}<form id="sf" class="solveform" data-sid="${v.sid}"><label for="sol">Solve it! <span class="pclock big" data-ends="${v.ends}"></span></label><input id="sol" value="${esc(typed.text)}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" maxlength="60" placeholder="Type the answer"><button class="btn solvebig" type="submit" ${typed.text.replace(/[^a-z]/gi, '').length >= 2 ? '' : 'disabled'}>Lock in my answer</button><p class="muted small">Everyone can see what you type. Right: +2,000. Wrong: −500.</p></form>`;
   }
-  else if (v.phase === 'solving') h = `<p class="muted">${esc(v.cat)}</p><h2>💡 ${esc(v.solver)} is solving!</h2><div class="solvetext ph">${esc(v.text || '')}<i class="caret"></i></div><p class="say">Hands off. <span class="pclock" data-ends="${v.ends}"></span></p>${pat}`;
+  else if (v.phase === 'solving') h = `<p class="muted">${esc(v.cat)}</p><h2>💡 ${esc(v.solver)} is solving!</h2><div class="solvetext ph" data-watch="${v.sid}">${esc(v.text || '')}<i class="caret"></i></div><p class="say">Hands off. <span class="pclock" data-ends="${v.ends}"></span></p>${pat}`;
   else if (v.phase === 'spin') h = v.mySpin ? `${top}<h2>Your turn to send the light!</h2><div class="spinpad chasepad" id="spinpad" data-pad><div class="minichase">${WEDGES.slice(0, 9).map((w, i) => `<i class="${i === 4 ? 'lit' : ''}"></i>`).join('')}</div><b>Swipe sideways to send the light</b><small>harder goes further · or tap</small></div>${solveBtn(v)}` : `${top}${solveBtn(v)}<h2>${esc(v.spinner)} sends the light</h2><p class="say">Get a letter ready. You'll all pick at once.</p>${money2}`;
   else if (v.phase === 'spinning') h = `<p class="muted">${esc(v.cat)}</p>${pat}${solveBtn(v)}<h2>The light is running…</h2><p class="say">Watch the TV!</p>`;
   else if (v.phase === 'call' && v.picked) h = `${top}${solveBtn(v)}<h2>${v.picked.type === 'letter' ? `You called ${v.picked.letter}` : v.picked.type === 'vowel' ? `You called ${v.picked.letter}` : 'You passed'}</h2><p class="say">Watch the board.</p>${money2}`;

@@ -12,6 +12,7 @@ if (out) { await tv.screenshot({ path: out + '-play.png' }); await phones.Raj.sc
 const mid = await state((s, by) => by(s.words));
 await tv.click('[data-host=next]'); await until(() => state(s => s.settled)); await tv.waitForTimeout(2500); if (out) { await tv.screenshot({ path: out + '-res.png' }); await phones.Raj.screenshot({ path: out + '-phone2.png' }); }
 const end = await state((s, by) => by(s.scores));
-const ok = noHeadStart && info.total >= 40 && mid.Ana.join() === info.w3 && mid.Raj.join() === [info.w3, info.w4].join() && msgRaj.includes(info.w4.toUpperCase()) && end.Ana === 100 && end.Raj === 300 && end.Mia === 0 && !errs.length;
+// Raj: ACE 100 + ACTS 400 (200 for four letters since C013, doubled as only Raj found it).
+const ok = noHeadStart && info.total >= 40 && mid.Ana.join() === info.w3 && mid.Raj.join() === [info.w3, info.w4].join() && msgRaj.includes(info.w4.toUpperCase()) && end.Ana === 100 && end.Raj === 500 && end.Mia === 0 && !errs.length;
 console.log(ok ? 'ok grid-e2e' : 'FAIL', JSON.stringify({ noHeadStart, info, mid, msgRaj, end, errs }));
 await b.close(); process.exit(ok ? 0 : 1);
