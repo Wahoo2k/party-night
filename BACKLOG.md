@@ -4433,8 +4433,18 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   heard as "are"). Two sounded wrong and were recorded again: "The answer is Sargasso Sea." and "The answer is
   Brasília." The retake of Brasília now reads right; Sargasso Sea still reads as "our gas O.C." to the checker, so
   give it a listen. Loudness, length and silence: nothing flagged in the 357.
-- Not recorded (not part of this ask): 104 other lines still without a clip (83 Top Floor crowd, 12 Spin, 8 crowd,
-  1 quick). The ElevenLabs key can't read the account balance (missing user_read), so credits left are unknown.
+- Correction: the "104 other lines without a clip" were a misread of the list's stale "recorded" column; they had
+  clips. The real gap was bigger: the list hadn't been rebuilt since the 8 Dec renames. Tom: "Yes" to recording all of
+  it. Rebuilt (`node test/narration-script.mjs`): 1,337 lines without a clip, 59,556 characters, none with a name.
+- Recorded 691 of them (every renamed game's welcome, GOAT Toss, Fill in the Funny, Who's Faking, Letter Lists, Quick
+  Picks, Moon Diamond and more) before ElevenLabs ran out: quota 351,000 credits, 5 left. Also Quick Picks' three-way
+  tie line, and Sargasso Sea retaken twice (now reads right to the checker).
+- Still silent, 646 lines, about 31,100 credits: Trivia Board's 600 clues, Cold Feet 25, Top of the List 9, a few in
+  Split, Straight Up, Top Spot, Sketch Telephone, Flicker Phrase, Who Said That and Warmer Colder. To finish once
+  credits are back: dispatch audio.yml with job=voice (it skips what exists).
+- Sound check of the 691: loudness, length, silence all fine. Speech-to-text: 33 differ, nearly all spelling
+  ("Hornstand", "+" read as "plus", "Ropa Point"). Worth a listen: "Encore!" (heard "Uncle"), "Odd Hand Out!" (heard
+  "On hand out"), "Claim jumped!", "Quarter-final.", "Hooves up + Horn stand + On all fours!".
 - Checked: unit tests; files and list seen on couchcommotion.com. Not checked: by ear, on the TV.
 
 ## 9 Dec 2026 · Held packs: Party Pass first, one a month (Tom picked option A)
