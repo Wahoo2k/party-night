@@ -4424,3 +4424,14 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   settings, and "other games open on a screen linked to your account". No prices or buying words. Name and short
   description unchanged. Sent for Google's review from Publishing overview (review can take up to 7 days).
 - **Not done:** the four TV screenshots still show the launcher before the 5 Dec "calmer launcher".
+
+## 2026-12-09 · Haunted Quiz host lines recorded (Tom: "Let's do 3-5", item 3)
+- Recorded the 357 Haunted Quiz lines in the night narrator's voice (`voice --game haunted`): the welcome, lantern,
+  room, Attic, search and ghost lines, and the shared quiz bank's questions and "The answer is…" lines. 11,344
+  characters, 357 made, none failed. Clips are found by their words and voice, so no game code changed.
+- Sound check (speech-to-text): 9 of 357 read differently, 7 of them spelling only (U.S./US, $20, Morningstar, "R."
+  heard as "are"). Two sounded wrong and were recorded again: "The answer is Sargasso Sea." and "The answer is
+  Brasília." Loudness, length and silence: nothing flagged in the 357.
+- Not recorded (not part of this ask): 104 other lines still without a clip (83 Top Floor crowd, 12 Spin, 8 crowd,
+  1 quick). The ElevenLabs key can't read the account balance (missing user_read), so credits left are unknown.
+- Checked: unit tests; files and list seen on couchcommotion.com. Not checked: by ear, on the TV.
