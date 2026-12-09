@@ -79,7 +79,7 @@ export const HOT = [
   { q: 'Socks with sandals?', o: ['Never', 'Comfy, so yes', 'Only at home', 'Only grandpas'] },
   { q: 'Worst move at a restaurant?', o: ['Sending food back', 'Splitting the check 8 ways', 'Chatting up the waiter', 'Ordering for everyone'] },
   { q: 'Where do lost socks go?', o: ['The dryer eats them', 'Under the bed', 'The dog', 'Another dimension'] },
-  { q: 'Too late to call someone?', o: ['8 p.m.', '9 p.m.', '10 p.m.', 'Just text'] },
+  { q: 'Too late to call someone?', o: ['8 at night', '9 at night', '10 at night', 'Just text'] },
 ];
 
 export const WYR = [
@@ -137,7 +137,7 @@ export const WYR = [
   ['Accidentally text your boss', 'Accidentally like a photo from five years ago'],
   ['Wear wet socks for a day', 'Have a pebble in your shoe for a day'],
   ['Sit in the middle seat on every flight', 'Sit by the bathroom on every flight'],
-  ['Have a neighbor who mows at 7 a.m.', 'Have a neighbor who parties every Friday'],
+  ['Have a neighbor who mows at 7 in the morning', 'Have a neighbor who parties every Friday'],
   ['Build furniture with no instructions', 'Build it with half the screws missing'],
   ['Always get stuck behind a slow walker', 'Always pick the slowest checkout line'],
   ['Have your search history read aloud', 'Have your texts shown on the TV'],
