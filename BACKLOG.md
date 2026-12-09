@@ -4365,3 +4365,13 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   Crooked Crew's door labels were unreadable, Cold Feet's penguins drew as coins and spilled off the floe.
 - **Not checked:** a real TV or phone; frame-rate (perf.mjs) not run, the machine was shared with other lanes;
   Crack the Safe dropped (cut from main on 8 Dec).
+
+## 8 Dec 2026 · Old pictures kept on devices (Tom: the goats still had spots)
+- Tom's TV showed GOAT Toss's goats with the brown spot, which was painted out of `art/goats.png` on 7 Dec. The live
+  file is the spot-free one; the device's service worker had kept the old picture, because `sw.js` stored pictures
+  and sounds by their path alone, so the `?v=2` meant to fetch the new one was ignored.
+- `sw.js` now keeps media by the whole address (a new `?v=` fetches fresh), and the cache is `cc-media-4`, so every
+  device throws away its kept pictures and sounds once and fetches them again. This also covers the pictures the
+  lanes changed in place today (backdrops, boxes).
+- **Checked:** unit tests; nothing in the code asks for media with a changing `?` (only `goats.png?v=2`), so nothing
+  is kept twice. **Not checked:** a real TV picking up the new worker (it should on its next page load).
