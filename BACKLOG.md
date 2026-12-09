@@ -4431,7 +4431,8 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   characters, 357 made, none failed. Clips are found by their words and voice, so no game code changed.
 - Sound check (speech-to-text): 9 of 357 read differently, 7 of them spelling only (U.S./US, $20, Morningstar, "R."
   heard as "are"). Two sounded wrong and were recorded again: "The answer is Sargasso Sea." and "The answer is
-  Brasília." Loudness, length and silence: nothing flagged in the 357.
+  Brasília." The retake of Brasília now reads right; Sargasso Sea still reads as "our gas O.C." to the checker, so
+  give it a listen. Loudness, length and silence: nothing flagged in the 357.
 - Not recorded (not part of this ask): 104 other lines still without a clip (83 Top Floor crowd, 12 Spin, 8 crowd,
   1 quick). The ElevenLabs key can't read the account balance (missing user_read), so credits left are unknown.
 - Checked: unit tests; files and list seen on couchcommotion.com. Not checked: by ear, on the TV.
