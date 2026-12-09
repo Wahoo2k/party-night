@@ -5414,6 +5414,13 @@ body.onstage[data-game=crowd] .cboard.cbars .cslot{min-height:56px;font-size:26p
 .cboard.cbars .cslot.cflipin{animation:cfill .55s cubic-bezier(.3,.9,.4,1) var(--cd) both;transform-origin:0 50%}
 @keyframes cfill{0%{clip-path:inset(0 100% 0 0);transform:none}80%{clip-path:inset(0 0 0 0);transform:scale(1)}90%{transform:scale(1.04)}100%{clip-path:inset(0 0 0 0);transform:scale(1)}}
 .cboard.cbars .cslot.on.by0{box-shadow:inset 8px 0 0 #ffcf6b}.cboard.cbars .cslot.on.by1{box-shadow:inset 8px 0 0 #a9b8ff}
+/* Answer bars (Tom, 9 Dec: a lower answer's bar was longer than the one above it, because each bar grew to fit its words).
+   The coloured fill is now exactly the answer's share; the words and the number sit on the row over it, so the
+   bars always shrink down the list. */
+.cboard.cbars .cslot.on,.cboard.cbars .cslot.missed{width:100%;min-width:0;max-width:none;position:relative;isolation:isolate;background:none;color:#fff;text-shadow:0 2px 3px #000a}
+.cboard.cbars .cslot.on::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--len,100%);border-radius:inherit;background:linear-gradient(90deg,#ff9a7e,#f2664c);z-index:-1}
+.cboard.cbars .cslot.missed::before{background:linear-gradient(90deg,#5f8984,#3f6662)}
+.cboard.cbars .cslot.on .ctext{flex:0 1 auto}.cboard.cbars .cslot.on .cpts{margin-left:auto;background:#0006;color:#fff;text-shadow:none}
 body.onstage[data-game=crowd] .cq{color:#ff9a7e}
 .cshout .cs1{border-color:#2ec4b6}
 .strikes.nopes span{width:auto;padding:0 12px;height:40px;font:900 20px/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;color:#3a4290;transform:rotate(-6deg)}
@@ -6337,3 +6344,7 @@ body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.p
 .ocall .ocright{flex:1 1 100%;margin:0}
 .pcalled{margin:8px 0 0;color:#ffd60a;font:700 clamp(18px,calc(2.2*var(--vw,1vw)),34px)/1.2 Outfit,sans-serif}
 .pcalled b{color:#fff}
+/* Hue Knew?: the part to match, outlined by a glow (js/games/shade-art.js drawing mark). Still, never animated. */
+.shart .shmark{pointer-events:none;filter:drop-shadow(0 0 4px #ffd84d) drop-shadow(0 0 10px #ffd84d)}
+.shart .shmark :not(g){display:none}
+.shart .shmark [fill="#fe01fe"],.shart .shmark [fill="#fe01fe"] *{display:inline;stroke:#fff;stroke-width:5px;stroke-dasharray:12 8;stroke-linecap:round;fill-opacity:0}

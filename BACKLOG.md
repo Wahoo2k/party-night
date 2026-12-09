@@ -4570,3 +4570,19 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   through the sound engine; only after that, or with the engine down, an audio player. Buzzer, thud, bleat and
   cup-shake joined the effects loaded up front; memory cap 120 s of sound (`js/sfx.js`).
 - **Test:** all unit tests; fib e2e; Chrome check (first use of a take plays through the engine). **Not checked:** iPad.
+
+## 9 Dec 2026 · Tom's iPad playtest notes: GOAT Toss narrator, Survey Says bars and last miss, Hue Knew? part
+- **GOAT Toss, everybody-at-once mode** (Tom: lines collided, naming one player's roll among several was overload;
+  his choice "just say one of them (the highest one) or none"): on a landing the host names only the best roll, and
+  only for a double or herd ("Herd: hooves up!", no points number); ordinary landings are silent (sounds stay).
+  "Toss again, or bank?" only the first time it comes up. Bust and goat-pile lines unchanged.
+- **Survey board bars** (`crowd`): each bar grew to fit its words, so a lower answer could be longer than the one above.
+  Now the coloured fill is exactly the answer's share (min 5%) and the words and number sit on the row over it
+  (`css/app.css`, answer bars block). Hidden bars min 14%.
+- **Second miss** (`crowd`, REV bumped): the last miss is shown and stamped NOPE like the first before the Scramble card
+  (it went straight to the other team). `s.toScramble` holds the play phase SHOUT_MS + 1.7 s; nobody can guess then.
+- **Hue Knew? by eye** (Tom: "not clear what leaves are"; the colors aren't the real ones): the part to match has a
+  dashed white edge and a still glow on the TV picture (`drawing(..., mark)` in shade-art.js). Not in memory or
+  "you know this one" rounds.
+- **Test:** all unit tests (crowd and ducks tests updated); playthroughs of crowd and shade at 4 players; pictures of the
+  survey reveal and 12 drawings with each part marked looked at. **Not checked:** the iPad or a real TV.

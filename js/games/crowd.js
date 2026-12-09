@@ -29,7 +29,7 @@ export const TIMES = { open: 20000, guess: 25000, scramble: 15000, roundEnd: 950
 export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 const SCRAMBLE_CARD = 3000;   // the "Scramble!" title card covers the board for about 3 s: the 15 s start after it (8 Dec)
-export const REV = '2026-12-08-hidden';   // the waiting team calls the answer that stays hidden longest (C119)
+export const REV = '2026-12-09-lastmiss';   // the waiting team calls the answer that stays hidden longest (C119)
 export const BET_PTS = 10;   // the waiting team's call, if right (times the round's multiplier): a small bonus
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -105,7 +105,7 @@ function startRound(s, now) {
   s.phase = 'open';
   s.revealed = [];
   s.foundBy = {};            // answer index -> team that found it; each team banks its own finds
-  s.strikes = 0;
+  s.strikes = 0; s.toScramble = false;
   s.control = null;
   s.openTry = 0;
   s.op = {};                 // pid -> {text, idx, at}: everyone's opening answer
@@ -171,7 +171,9 @@ function guess(s, pid, text, now) {
   } else {
     s.strikes++;
     event(s, 'strike');
-    if (s.strikes >= MISSES) { s.phase = 'scramble'; s.deadline = now + TIMES.scramble + SCRAMBLE_CARD; }
+    // The last miss is shown and stamped NOPE like the first before the Scramble card covers the board (Tom, 9 Dec:
+    // on the second miss it went straight to the other team without saying it was wrong).
+    if (s.strikes >= MISSES) { s.toScramble = true; s.deadline = now + SHOUT_MS + 1700; }
     else s.deadline = now + TIMES.guess;
   }
 }
@@ -232,7 +234,7 @@ export function act(s, pid, a, now = Date.now()) {
   if (s.phase === 'open' && !s.op[pid] && text) {
     s.op[pid] = { text: text.slice(0, 30), idx: match(text, question(s).a), at: now };
     if (s.players.every(p => s.op[p.pid])) resolveOpen(s, now);
-  } else if (s.phase === 'play' && pid === guesser(s)) guess(s, pid, text, now);
+  } else if (s.phase === 'play' && !s.toScramble && pid === guesser(s)) guess(s, pid, text, now);
   else if (s.phase === 'scramble' && s.teamOf[pid] === 1 - s.control && text && s.scr.filter(x => x.pid === pid).length < 20) scramble(s, pid, text, now);
   return s;
 }
@@ -240,6 +242,7 @@ export function act(s, pid, a, now = Date.now()) {
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
   if (s.phase === 'open') resolveOpen(s, now);
+  else if (s.phase === 'play' && s.toScramble) { s.toScramble = false; s.phase = 'scramble'; s.deadline = now + TIMES.scramble + SCRAMBLE_CARD; }
   else if (s.phase === 'play') guess(s, guesser(s), '', now);
   else if (s.phase === 'scramble') endRound(s, now);
   else if (s.phase === 'roundEnd') nextRound(s, now);
@@ -334,7 +337,7 @@ export function phoneView(s, pid) {
   const t = s.teamOf[pid];
   const v = { phase: s.phase, q: question(s).q, team: TEAMS[t], teamIdx: t, strikes: s.strikes, control: s.control, revealedText: s.revealed.map(i => question(s).a[i][0]), revealed: [...s.revealed], scores: s.phase === 'roundEnd' && s.got ? s.teamScore.map((x, i) => x - (s.got[i] || 0)) : [...s.teamScore] };   // the round's points reach phones with the next round, after the TV has landed them (8 Dec: phones said Sun 10 while the TV still read 0)
   if (s.phase === 'open') { v.done = !!s.op[pid]; v.mine = s.op[pid]?.text || ''; v.canAnswer = !v.done; v.tryAgain = s.openTry > 0; }
-  if (s.phase === 'play') { v.myTurn = guesser(s) === pid; v.guesser = nameOf(s, guesser(s)); v.canAnswer = v.myTurn; v.onControl = t === s.control;
+  if (s.phase === 'play') { v.myTurn = guesser(s) === pid; v.guesser = nameOf(s, guesser(s)); v.canAnswer = v.myTurn && !s.toScramble; v.onControl = t === s.control;
     if (!v.onControl) { const top = Math.max(1, ...question(s).a.map(a => a[1])); v.canBet = true; v.myBet = s.bets?.[pid]?.idx ?? null; v.hidden = question(s).a.map((a, i) => ({ i, len: Math.round((100 * a[1]) / top) })).filter(h => !s.revealed.includes(h.i)); v.betPts = BET_PTS * mult(s); } }
   if (s.phase === 'scramble') { v.canAnswer = t === 1 - s.control; v.scrambling = v.canAnswer; v.mineN = s.scr.filter(x => x.pid === pid && x.hit).length; v.k = s.scr.filter(x => x.pid === pid).length; }
   if (s.phase === 'over') v.won = s.teamScore[t] > s.teamScore[1 - t];
@@ -373,7 +376,7 @@ export function renderTV(v, el) {
   const slot = b => { const flip = !b.hidden && b.shown !== false && flips.includes(b.i), miss = b.shown === false;
     const cls = b.hidden ? 'hid' : `on ${miss ? 'missed' : flip ? 'cflipin' : 'still'}`;
     const st = flip ? `--cd:${wait + (flipGap[b.i] || 0)}ms` : miss ? `animation-delay:${wait + 700 + (missedK++) * 350}ms` : '';
-    return `<div class="cslot cbar ${cls}${b.by !== undefined ? ' by' + b.by : ''}" style="${st}${st ? ';' : ''}--len:${Math.max(28, b.len || 0)}%"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
+    return `<div class="cslot cbar ${cls}${b.by !== undefined ? ' by' + b.by : ''}" style="${st}${st ? ';' : ''}--len:${Math.max(b.hidden ? 14 : 5, b.len || 0)}%"${flip && shoutBy[b.i] && since < FLIP_MS + 2000 ? ` data-coin="${esc(shoutBy[b.i])}" data-coinat="${Math.max(0, wait + (flipGap[b.i] || 0)) + 350}"` : ''}><span class="cnum">${b.i + 1}</span>${b.hidden ? '' : `<span class="ctext">${esc(b.text)}</span><span class="cpts">${b.pts}</span>`}</div>`; };
   const boardHtml = `<div class="cboard cbars" data-dingkey="shout-${shoutAt}"><div>${v.board.map(slot).join('')}</div></div>`;
   const strikes = `<div class="strikes nopes">${Array.from({ length: MISSES }, (_, i) => `<span class="${i < v.strikes ? 'on' : ''}">NOPE</span>`).join('')}</div>`;
   // At a round's end each team box shows its old total until the points land (beat 5), then counts the new one in.

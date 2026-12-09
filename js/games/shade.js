@@ -164,6 +164,7 @@ export function tvView(s, now = Date.now()) {
   v.kind = s.kind; v.what = what(s); v.part = part(s); v.memory = s.memory;
   if (s.kind === 'known') { v.known = s.known; v.colors = [s.phase === 'reveal' ? css(s.colors[0]) : null]; v.hide = 0; }
   else { v.art = s.art; v.hide = hidden ? s.target : -1; v.colors = s.colors.map((c, i) => (hidden && i === s.target ? null : css(c))); }
+  if (s.phase === 'match' && s.kind !== 'known' && !s.memory) v.mark = s.target;
   if (s.phase === 'match') { v.players = s.players.map(p => ({ name: p.name, done: !!s.picks[p.pid] })); v.tw = twTv(s, now); }
   if (s.phase === 'reveal') {
     v.tw = twTv(s, now); v.target = css(s.colors[s.target]);
@@ -204,7 +205,7 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
-    const pic = `<div class="shpic">${v.kind === 'known' ? knownDrawing(v.known, v.colors[0]) : drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide)}</div>`;
+    const pic = `<div class="shpic">${v.kind === 'known' ? knownDrawing(v.known, v.colors[0]) : drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide, v.phase === 'match' && !v.memory ? v.mark ?? -1 : -1)}</div>`;
     const lead = v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the';
     const head = `<p class="cat">Round ${v.r} of ${v.of} · ${v.kind === 'known' ? 'you know this one' : v.memory ? 'from memory' : 'match it by eye'} ${v.phase !== 'reveal' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
     if (v.phase === 'look') h = `${head}<div class="shrow">${pic}<div class="shside"><h2 class="shq">Memory round</h2><p class="say">Remember the colors of this ${esc(v.what)}. One of them is about to disappear.</p></div></div><button class="btn ghost" data-host="next">Ready</button>`;

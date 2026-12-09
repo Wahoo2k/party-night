@@ -41,6 +41,8 @@ assert.ok(!JSON.stringify(G.tvView(s).board).includes('Towel') || s.qs[0] !== 0)
   G.act(o, g1, { type: 'answer', text: 'pickles' }, 5);
   const g2 = ['c', 'd'].find(p => G.phoneView(o, p).canAnswer);
   G.act(o, g2, { type: 'answer', text: 'socks' }, 6);
+  // the last miss is shown first (Tom, 9 Dec); nobody can guess while it is
+  assert.equal(o.phase, 'play'); assert.ok(o.toScramble && !G.phoneView(o, g1).canAnswer && !G.phoneView(o, g2).canAnswer); G.tick(o, o.deadline);
   assert.equal(o.phase, 'scramble'); assert.ok(G.phoneView(o, 'a').canAnswer); assert.ok(!G.phoneView(o, 'c').canAnswer);
   G.act(o, 'a', { type: 'answer', text: 'towel' }, 7); G.act(o, 'a', { type: 'answer', text: 'cooler' }, 8); G.act(o, 'b', { type: 'answer', text: 'nope' }, 9);
   assert.equal(o.phase, 'scramble');
@@ -83,7 +85,7 @@ console.log('fails', fails, 'sun/moon/tie', wins);
   G.act(s, moon[0], { type: 'bet', idx: last }, t); G.act(s, moon[1], { type: 'bet', idx: last }, t);
   assert.ok(G.phoneView(s, moon[0]).canBet && !G.phoneView(s, sun[0]).canBet);
   const before = [...s.teamScore];
-  G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.phase, 'scramble');
+  G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.phase, 'play'); G.hostAct(s, 'next', t); assert.equal(s.phase, 'scramble');
   G.hostAct(s, 'next', t); assert.equal(s.phase, 'roundEnd');
   assert.ok(s.betCall.right); assert.equal(s.teamScore[1] - before[1], G.BET_PTS);
 }

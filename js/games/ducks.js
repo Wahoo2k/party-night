@@ -174,15 +174,18 @@ function tgCue(s) {
   if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
   if (s.lastEvent === 'tgDare' && s.dare) return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: pick('One more toss! Back in you go.', 'Not so fast. One more toss!'), delay: 0, shot: { from: nameOf(s, s.dare.by), to: nameOf(s, s.dare.to), icon: '🔁', text: `${nameOf(s, s.dare.by)} makes ${nameOf(s, s.dare.to)} toss again!`, land: 'thud' } };
   if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'join', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
-  if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Who is brave enough to toss again?', 'Bank it, or risk it?'), delay: 0 };
+  // Everybody tosses at once, so the host says less (Tom, 9 Dec: lines ran into each other, and naming one player's
+  // roll among several was overload). "Toss again, or bank?" only the first time it comes up; after that the sound.
+  if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: g.round === 1 && g.wave === 2 ? pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Bank it, or risk it?') : '', delay: 0 };
   if (s.lastEvent === 'tgRoundEnd') return { id: s.eventId, sound: 'points', say: pick('Round over. Check the scores!', 'Everybody is done. Look at that board.', 'That is the round!'), delay: 0 };
   if (s.lastEvent === 'tgLand') {
     const rs = s.order.map(pid => g.pens[pid]).filter(p => p.tossed), busts = rs.filter(p => p.last.bust).length, best = rs.map(p => p.last).sort((a, b) => b.pts - a.pts)[0];
     if (rs.some(p => p.last.pile)) return { id: s.eventId, sound: 'death', react: 'groan', fx: 'shake', say: 'Goat pile! There goes a whole score!', delay: TG.anim };
     if (busts === rs.length) return { id: s.eventId, sound: 'lose', react: 'groan', fx: 'shake', say: rs.length > 1 ? pick('They all butt heads!', 'Butt heads everywhere! Nobody survives that one.') : 'They butt heads! Turn over.', delay: TG.anim };
-    if (best.double) return { id: s.eventId, sound: 'win', react: 'cheer', fx: 'gold', say: `${best.name}! ${best.pts} points!`, delay: TG.anim };
+    // Only the one best roll of the toss is named, and only a double or a herd; ordinary rolls are left to the screen.
+    if (best.double) return { id: s.eventId, sound: 'win', react: 'cheer', fx: 'gold', say: `${best.name}!`.replace(/!!$/, '!'), delay: TG.anim };
     if (busts) return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: pick('Butt heads! Somebody is out.', 'Ouch. Not everyone survived that.', 'Some goats butt heads!'), delay: TG.anim };
-    return { id: s.eventId, sound: best.pts >= 20 ? 'points' : 'pop', react: best.pts >= 30 ? 'cheer' : null, say: best.pts >= 20 ? `${best.name}! ${best.pts}!` : pick('Everybody is still in!', '', 'Safe, all of you.', ''), delay: TG.anim };
+    return { id: s.eventId, sound: best.pts >= 20 ? 'points' : 'pop', react: best.pts >= 30 ? 'cheer' : null, say: '', delay: TG.anim };
   }
   return null;
 }

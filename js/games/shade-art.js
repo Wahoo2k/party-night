@@ -348,10 +348,14 @@ export const ART = [
 ];
 
 // The drawing as an SVG. colors: three css colors; hide: index of the part to grey out (or -1).
-export function drawing(i, colors, hide = -1) {
+// mark: the part to match glows white round its edge, so "the leaves" can't be mistaken for another part when the
+// colors are not the real ones (Tom, 9 Dec: yellow leaves on a green trunk, "not clear what leaves are"). The part is
+// drawn again on top in a marker color that app.css shows as a dashed white edge with a still glow; every other
+// shape of that copy (other parts, fixed details like windows and wheels) is hidden.
+export function drawing(i, colors, hide = -1, mark = -1) {
   const a = ART[i]; if (!a) return '';
   const f = k => (k === hide ? 'url(#shq)' : colors[k]);
-  return `<svg class="shart" viewBox="0 0 400 400" role="img" aria-label="${a.name}"><defs><pattern id="shq" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="26" height="26" fill="#d9dbe8"/><rect width="13" height="26" fill="#c3c6d8"/></pattern></defs>${a.draw(f)}</svg>`;
+  return `<svg class="shart" viewBox="0 0 400 400" role="img" aria-label="${a.name}"><defs><pattern id="shq" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="26" height="26" fill="#d9dbe8"/><rect width="13" height="26" fill="#c3c6d8"/></pattern></defs>${a.draw(f)}${mark >= 0 ? `<g class="shmark">${a.draw(k => (k === mark ? '#fe01fe' : 'none'))}</g>` : ''}</svg>`;
 }
 
 // "You know this one" rounds: things whose color everybody knows, with that part left blank. The color is the

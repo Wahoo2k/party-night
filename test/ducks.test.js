@@ -70,7 +70,7 @@ console.log('games ok, fails', fails, 'avg turns/game', (turns / 2000).toFixed(1
   // rnd: 0.5 (no pile), then poses: 0.5 -> back three times => a Herd of hooves up, 9 + 30 = 39 points for everyone
   for (const p of ps) G.act(s, p.pid, { type: 'toss' }, t, seq([0.5, 0.5, 0.5, 0.5]));
   assert.equal(s.tg.step, 'land'); for (const p of ps) assert.equal(s.tg.pens[p.pid].pts, 39);
-  assert.equal(G.tvView(s, t).pens.length, 4); assert.ok(G.cueEvent(s).say.includes('39'));
+  assert.equal(G.tvView(s, t).pens.length, 4); assert.equal(G.cueEvent(s).say, 'Herd: hooves up!');   // together mode names only the best roll, no points (Tom, 9 Dec)
   t += G.TG.anim + G.TG.show + 10; G.tick(s, t); assert.equal(s.tg.step, 'wave'); assert.equal(s.tg.wave, 2);
   // a and b bank, c tosses and butts heads (0.1 left, 0.3 right), d walks away and is banked for
   G.act(s, 'a', { type: 'bank' }, t); G.act(s, 'b', { type: 'bank' }, t); assert.equal(s.scores.a, 0, 'hidden until everyone has chosen');
