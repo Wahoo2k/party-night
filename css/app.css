@@ -6348,3 +6348,7 @@ body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.p
 .shart .shmark{pointer-events:none;filter:drop-shadow(0 0 4px #ffd84d) drop-shadow(0 0 10px #ffd84d)}
 .shart .shmark :not(g){display:none}
 .shart .shmark [fill="#fe01fe"],.shart .shmark [fill="#fe01fe"] *{display:inline;stroke:#fff;stroke-width:5px;stroke-dasharray:12 8;stroke-linecap:round;fill-opacity:0}
+/* Frame-rate readout on our own test screens only (js/fpsmeter.js). Laid out apart from the page so updating it
+   once a second costs nothing. */
+#fpsmeter{position:fixed;left:8px;top:14px;z-index:9000;contain:strict;width:11.5em;height:1.7em;padding:0 .5em;border-radius:6px;background:#000b;color:#7be0b5;font:700 13px/1.7em ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;pointer-events:none;opacity:.8}
+#fpsmeter.meh{color:#ffd166}#fpsmeter.bad{color:#ff6b6b}

@@ -16,6 +16,9 @@ const gname = id => (INFO[id] ? INFO[id][0] : id || '?');
 const packOfGame = id => (FREE.includes(id) ? 'Free' : ALL_PACKS.find(p => p.games.includes(id))?.name || 'Extra');
 const ITEM = { gamenight: 'Game Night', family: 'Family Night', bignight: 'Big Night In', bundle: 'Launch bundle', everything: 'Every pack', pass_night: 'Weekend pass', pass_year: 'Party Pass (year)', pass_gift: 'Gift pass', pass_month: 'Party Pass (month)' };
 const iname = id => ITEM[id] || ALL_PACKS.find(p => p.id === id)?.name || id;
+// Fire TV model codes we know for sure; anything else shows its code as sent.
+const BOX = { AFTM: 'Fire TV Stick (1st gen)', AFTT: 'Fire TV Stick (2nd gen)', AFTMM: 'Fire TV Stick 4K', AFTSSS: 'Fire TV Stick (3rd gen)', AFTSS: 'Fire TV Stick Lite' };
+const boxName = m => (BOX[m] ? `${BOX[m]} <span class="dim">${m}</span>` : esc(m));
 const when = t => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 const dayOf = t => (t ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '–');
@@ -133,6 +136,10 @@ function draw() {
     <h2>Problems <small>errors on screens and phones, and reports from players</small></h2>
     ${table([['Last seen'], ['Where'], ['Game'], ['Device'], ['Error'], ['Times', 'n'], ['Screens', 'n']], d.errors.map(r => [esc(when(r.last)), esc(r.place), esc(r.game ? gname(r.game) : ''), esc(`${r.os} · ${APP[r.app] || r.app}`), `<code>${esc(r.message)}</code>`, num(r.n), num(r.screens)]), 'No errors reported.')}
     ${table([['When'], ['Report'], ['Game'], ['Device']], d.reports.map(r => [esc(when(r.at)), esc(r.text), esc(r.game ? gname(r.game) : ''), esc(`${r.os || ''} · ${APP[r.app] || r.app || ''}`)]), 'No reports from players.')}
+
+    <h2>Frame rate <small>your linked screens only, each game step on each box, slowest first</small></h2>
+    <p class="fine">Frames a second on average, and the worst one-second stretch. A freeze is a single frame stuck over a tenth of a second. 50 or more looks smooth; under 30 looks choppy.</p>
+    ${table([['Game'], ['Step'], ['Box'], ['Avg', 'n'], ['Low', 'n'], ['Freezes', 'n'], ['Minutes', 'n'], ['Last']], (d.fps || []).slice(0, 80).map(r => { const lo = num(r.low), av = num(r.avg); return [esc(r.game === 'menu' ? 'Menu' : gname(r.game)), esc(r.step), boxName(r.box), `<span class="${av < 30 ? 'bad' : av >= 50 ? 'good' : ''}">${av}</span>`, `<span class="${lo < 30 ? 'bad' : lo >= 50 ? 'good' : ''}">${r.low ?? ''}</span>`, num(r.freezes) || '', (num(r.secs) / 60).toFixed(1), esc(when(r.last))]; }), 'Nothing yet. Play on a screen linked to an admin account and the numbers show up here a few minutes later.')}
 
     <h2>Tester flags <small>🚩 from phones on your linked TVs, with a picture of the TV</small></h2>
     <div id="tflags"><p class="dim">Loading…</p></div>

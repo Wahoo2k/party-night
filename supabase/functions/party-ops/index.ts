@@ -11,7 +11,7 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 const TZ = "America/New_York";
 const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com"];
-const KINDS = ["view", "click", "signin", "unlock", "checkout", "bought", "tv_open", "start", "end", "quit", "try", "lock", "join", "error", "report"];
+const KINDS = ["view", "click", "signin", "unlock", "checkout", "bought", "tv_open", "start", "end", "quit", "try", "lock", "join", "error", "report", "fps"];
 const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "quiet", "stakes", "wild"];
 const CENTS: Record<string, number> = { gamenight: 1199, family: 1199, bignight: 1199, bundle: 2999, pass_night: 499, pass_year: 3999 };
 
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
       const mine = sql`(select u.id from auth.users u join party.admins a on lower(u.email) = a.email)`;
       const pu = who === "team" ? sql`and user_id in ${mine}` : who === "customers" ? sql`and user_id not in ${mine}` : sql``;
       const us = who === "team" ? sql`where m.user_id in ${mine}` : who === "customers" ? sql`where m.user_id not in ${mine}` : sql``;
-      const [funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share, errors, reports, users, purchases, fl, totals] = await Promise.all([
+      const [funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share, errors, reports, users, purchases, fl, totals, fps] = await Promise.all([
         sql`select ${day} as day, count(distinct sid) filter (where kind = 'view') as visitors, count(distinct sid) filter (where kind = 'tv_open') as screens,
                    count(distinct sid) filter (where kind = 'signin') as signins, count(*) filter (where kind = 'checkout') as checkouts
             from party.events where at > ${since} ${ev} and kind in ('view','tv_open','signin','checkout') group by 1 order by 1 desc`,
@@ -120,10 +120,18 @@ Deno.serve(async (req) => {
         sql`select count(*) as n from party.purchases where livemode and stripe_session is not null ${pu}`,
         flags(),
         sql`select count(*) as events, min(at) as first, count(*) filter (where team) as team from party.events`,
+        // Frame rates from our own test screens (js/fpsmeter.js): each game step on each kind of box, slowest first.
+        // Only admin-linked screens send these, so the "whose counts" switch doesn't apply.
+        sql`select game, page as step, coalesce(data->>'m', os, '?') as box, app,
+                   round(sum((data->>'f')::numeric) * 1000 / nullif(sum((data->>'ms')::numeric), 0)) as avg,
+                   min((data->>'low')::numeric) as low, sum((data->>'st')::int) as freezes,
+                   round(sum((data->>'ms')::numeric) / 1000) as secs, count(distinct sid) as screens, max(at) as last
+            from party.events where kind = 'fps' and at > ${since} and (data->>'ms')::numeric > 0
+            group by 1, 2, 3, 4 order by 6 asc nulls last, 5 asc limit 300`,
       ]);
       // Old counts are dropped after a year.
       sql`delete from party.events where at < now() - interval '365 days'`.catch(() => {});
-      return json(req, { days, who, email: admin.email, funnel: funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share: share[0]?.n || 0, errors, reports, users, allSales: purchases[0]?.n || 0, flags: fl, totals: totals[0], stripe: STRIPE ? (/_test_/.test(STRIPE) ? "test" : "live") : "off", packs: PACKS, cents: CENTS });
+      return json(req, { days, who, email: admin.email, funnel: funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share: share[0]?.n || 0, errors, reports, users, allSales: purchases[0]?.n || 0, flags: fl, totals: totals[0], fps, stripe: STRIPE ? (/_test_/.test(STRIPE) ? "test" : "live") : "off", packs: PACKS, cents: CENTS });
     }
 
     if (b.action === "setflags") {

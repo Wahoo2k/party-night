@@ -9,6 +9,7 @@ import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, packOf, FREE, saleDay, packStat
 import { track, watchErrors, flags, markTeam } from './track.js';
 import { setVoiceRate, captions, vol, setVol } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
+import { startMeter } from './fpsmeter.js';
 import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
@@ -2919,6 +2920,11 @@ document.body.classList.toggle('calm', !!host.settings.calm);   // Less motion (
 const noTimerTag = Object.assign(document.createElement('div'), { id: 'notimer', textContent: 'No timers · Next moves on' }); document.body.append(noTimerTag);
 setInterval(() => document.body.classList.toggle('noclock', !!host.state && clockHeld() && !host.paused), 500);
 watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
+// Frame-rate readout and log, on screens linked to an admin account only (js/fpsmeter.js; 9 Dec, Tom). ?fps shows the
+// readout without recording. The link can arrive after the page opens, so look again now and then until it does.
+{ const where = () => (host.state ? [host.gameId, String(host.state.phase || '?')] : ['menu', String(host.screen || 'menu')]);
+  const tryMeter = () => { if (owned().admin) startMeter(where, true); else if (tq.has('fps')) startMeter(where, false); return startMeter.on; };
+  if (!tryMeter()) { const iv = setInterval(() => { if (tryMeter()) clearInterval(iv); }, 10000); } }
 function applyTwist() {
   const k = twistNow();
   document.body.classList.toggle('bigheads', k === 'bigheads');

@@ -4627,3 +4627,24 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - Sound check of the 890: loudness, length, silence fine. Speech-to-text: 18 differ, all spelling except the p.m. lines.
 - Quick Picks' "Most of you picked X and Y!" ties are endless combinations; a rebuild finds a few new ones each time.
 - Checked: unit tests; clips, list and quick.js seen on couchcommotion.com. Not checked: by ear, TV, real phone.
+
+## 9 Dec 2026 · Frame-rate log and readout on our own test screens (Tom: "record the frame rates when I'm playing")
+- Before this nothing was recorded: Smooth mode measured frames every 4 s only to decide whether to turn itself on.
+- New `js/fpsmeter.js`, started from `js/tv.js` only on a screen linked to an admin account (`owned().admin`; looked
+  for again every 10 s until the link arrives). `?fps` shows the readout without recording. Customers' screens run
+  nothing.
+- Readout: top-left corner, "58 fps · low 41" (now, and the worst one-second stretch of this game), green/yellow/red.
+  `contain: strict`, one text change a second; no blur, no animation.
+- Log: every frame counts toward the game and step on screen (`host.state.phase`, or the menu/lobby). Each step's
+  totals go out as `fps` events in `party.events`: game, `page` = step, `n` = average, `d` = frames `f`, time `ms`,
+  lowest one-second rate `low`, freezes `st` (a single frame over 100 ms) and the box model `m` (Fire TV code like
+  AFTMM, or the Android model name like "onn. 4K Pro"). Sent when the game changes, every 3 minutes, and when the
+  page hides. No names, nothing typed, no game content. Customers' counts are unchanged, so the privacy page stays true.
+- Admin page: new "Frame rate" table (each game step on each box, slowest first). `party-ops` v4 deployed with the
+  new kind and query; this also brought the live function up to the repo's pack list and prices (v3 still had the
+  old ones, see 5 Dec).
+- To rank stutter later: `select game, page, data->>'m' box, sum((data->>'f')::numeric)*1000/sum((data->>'ms')::numeric) avg,
+  min((data->>'low')::numeric) low, sum((data->>'st')::int) freezes from party.events where kind='fps' group by 1,2,3 order by low`.
+- **Checked:** all unit tests (new `test/fpsmeter.test.js`: model from four browser descriptions, the totals sent);
+  the readout in local Chrome at 1280×720 with `?fps`, and no readout without it; the admin query run on the database.
+  **Not checked:** a real TV box (onn or Fire TV), the readout's cost there, events arriving from a live admin screen.
