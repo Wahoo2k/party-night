@@ -4615,3 +4615,15 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   passed); a contact sheet of every new drawing, plain and with each part marked, looked at (taco swapped for crown,
   dragon wings, sandwich and fox redrawn). **Not checked:** a real TV or phone; Noise Complaint in a browser (unit
   test plays whole 3-round games with bots).
+
+## 2026-12-09 evening · the rest of the silent host lines (Tom added 50k ElevenLabs credits)
+- List rebuilt from main (after the sample-round captions and how-to lines): 890 silent lines, 43,594 credits. All
+  recorded, none failed: Trivia Board's clues, Cold Feet, Top of the List, the sample-round captions and the rest.
+- The speech check caught Quick Picks cutting "8 p.m." and "7 a.m." in half ("Most of you picked 10 p."). The choices
+  now read "8 at night" and "7 in the morning"; 25 lines recorded for them.
+- Hue Knew? said "What color was the wings?" for plural parts (TV, phone and host): now "were" (cactus stays "was").
+  The list was rebuilt again (also picks up the 19:00 Trivia Board and Noise Complaint changes, which already had
+  clips): 146 more lines, about 4,400 credits. Phone picture at 390×844 looked at (match step).
+- Sound check of the 890: loudness, length, silence fine. Speech-to-text: 18 differ, all spelling except the p.m. lines.
+- Quick Picks' "Most of you picked X and Y!" ties are endless combinations; a rebuild finds a few new ones each time.
+- Checked: unit tests; clips, list and quick.js seen on couchcommotion.com. Not checked: by ear, TV, real phone.
