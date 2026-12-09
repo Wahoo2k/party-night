@@ -4501,3 +4501,19 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - Checked each at full size and zoomed into anything that could be lettering (scissors blade, book spines): none
   readable. tools/boxes.mjs's last step needs Pillow, which this Mac lacks; the JPEG and thumb were made from its PNG with
   ffmpeg instead. **Not checked:** on the TV or a phone.
+
+## 9 Dec 2026 · Sound effects on iPad and iPhone (Tom: few effects on an iPad TV with AirPods, GOAT Toss and Map Dart)
+- Cause (shared, `js/sfx.js`), most likely two things together: (1) Safari puts the sound engine in an "interrupted"
+  state when the sound route changes (AirPods connecting or switching, a notification, Siri) and it was only ever woken
+  from "suspended", so after one interruption every effect stayed silent; every effect, recorded ones too, waited for
+  the engine. (2) Recorded effects each started a new audio player that loaded its file then; iOS Safari can refuse a
+  player started by something other than a tap, and over Bluetooth a late one comes after the moment.
+- Fix: the engine is woken from any state but running (next press, page back in front, any effect asked for, and three
+  tries after an interruption). Recorded effects play from memory through the engine (22 everyday ones loaded as soon
+  as sound starts, others the first time they are used; short ones only, about 90 s of sound in all). When the engine
+  is down, an effect is still tried the old way instead of skipped. Safari 16.4+: `audioSession.type = 'playback'`
+  so made sounds are not muted by the ring switch. Both games only use shared effects (pop, stamp, cheer, points, win,
+  lose, death, cup-shake, stampede, bleat…); nothing was missing for them.
+- **Test:** all unit tests; ducks and pindrop e2e; a Chrome check that effects play from memory on the second use and
+  that a suspended engine wakes when an effect is asked for. **Not checked:** a real iPad, iPhone or AirPods, by ear.
+  Narration and music loops still use audio players (not changed).

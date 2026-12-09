@@ -15,15 +15,36 @@ let ambient = null;
 const readyFns = [];
 export const onAudioReady = fn => { readyFns.push(fn); if (ready()) fn(); };
 const fireReady = () => { if (ready()) readyFns.forEach(f => { try { f(); } catch {} }); };
+let hushed = false;   // the page is hidden (see hush below): the engine stays paused until it is back
+// iPad and iPhone (9 Dec, Tom on an iPad TV with AirPods: few effects played): Safari puts the engine in an
+// "interrupted" state when the sound route changes (AirPods connecting or switching, a call, Siri, a notification)
+// and never brings it back by itself. It used to be woken only from "suspended", so after one interruption every
+// effect stayed silent for the rest of the night. Now any state but running is woken: at the next press, when the
+// page comes back, when an effect is asked for, and a few times after the interruption ends.
+let lastWake = 0;
+function wake(force) {
+  if (!ctx || hushed || ctx.state === 'running' || ctx.state === 'closed') return;
+  if (!force && Date.now() - lastWake < 1500) return;
+  lastWake = Date.now();
+  try { ctx.resume().then(fireReady, () => {}); } catch {}
+}
 function unlock() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume().then(fireReady, () => {}); return; }
+  if (ctx) return wake(true);
   try {
+    // Safari 16.4+: play through the speakers or headphones even with the ring switch on silent, like the recorded
+    // clips already did (made sounds go through Web Audio, which iOS otherwise mutes with the switch).
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
     master.gain.value = 0.55;
     master.connect(ctx.destination);
-    ctx.onstatechange = fireReady;
+    ctx.onstatechange = () => {
+      fireReady();
+      if (ctx.state === 'running') warmCore();
+      else if (ctx.state !== 'closed' && !hushed) [800, 2500, 6000].forEach(ms => setTimeout(() => wake(true), ms));
+    };
     if (ctx.state === 'suspended') ctx.resume().then(fireReady, () => {});
+    else setTimeout(warmCore, 0);   // after the module has finished loading
   } catch { ctx = null; }
 }
 ['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, unlock, { passive: true }));
@@ -146,11 +167,39 @@ const SOUNDS = {
   lose() { howl(0, 1.1, 0.35); [392, 370, 349, 330].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 0.6 + i * 0.35, dur: 0.6, vol: 0.2 })); },
 };
 
+// Recorded effects kept decoded in memory, so they play at once and need no new audio player each time.
+// Short effects only, and about a minute and a half of sound in all (some 30 MB), so a small TV stick keeps its memory;
+// anything past that plays the old way.
+const bufs = {}, loading = {}, KEEP_S = 90;
+let kept = 0;
+function loadBuf(n) {
+  if (!ctx || bufs[n] || loading[n] || !rec.sfx.has(n)) return loading[n];
+  return (loading[n] = fetch(`audio/sfx/${n}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(raw => new Promise((ok, no) => { const p = ctx.decodeAudioData(raw, ok, no); p?.catch?.(no); }))
+    .then(b => { if (b.duration <= 6 && kept + b.duration <= KEEP_S) { bufs[n] = b; kept += b.duration; } }).catch(() => {}).finally(() => { delete loading[n]; }));
+}
+function playBuf(buf, vol, rate) {
+  try {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = vol;
+    src.connect(g).connect(ctx.destination); src.start();
+  } catch {}
+}
+// The everyday effects (first take; the others load when first used), ready as soon as the engine runs.
+const CORE = ['pop', 'ding', 'stamp', 'lockin', 'points', 'safe', 'win', 'lose', 'death', 'cheer', 'groan', 'gasp', 'laugh', 'whoosh', 'tick', 'vote', 'join', 'twist', 'fanfare', 'drumroll', 'boom', 'sting-comic'];
+let coreWarm = false;
+function warmCore() {
+  if (coreWarm || !ctx || !rec.loaded) { if (!rec.loaded && ctx) setTimeout(warmCore, 1500); return; }
+  coreWarm = true;
+  CORE.forEach(n => loadBuf(n));
+}
+
 const lastTake = {};
 const VARY = new Set(['pop', 'ding', 'flicker', 'stamp', 'tick', 'lockin', 'points', 'vote', 'join', 'safe', 'whoosh', 'lose', 'death', 'thud', 'bleat', 'cup-shake']);
 export function play(name, opt = {}) {
   if (!quiet.on) tap.fn?.('play', [name]);
-  if (!ready()) return;
+  if (!on || hushed) return;
+  if (ctx && ctx.state !== 'running') wake();
   // A recorded effect, when one has been made for this name; the synthesized one otherwise.
   if (rec.sfx.has(name)) {
     // A sound can have extra takes on file (fanfare-2, fanfare-3…). One is picked at random, never the same twice running.
@@ -161,8 +210,16 @@ export function play(name, opt = {}) {
     // Short effects also shift a little in pitch and speed each time, so a pop heard twenty times is never quite
     // the same pop. Longer, musical pieces (fanfares, stings, crowd sounds) are left as recorded.
     // While the host talks, effects come in under him (5 Dec, Tom: drumrolls and pops were as loud as his lines).
-    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = (opt.loud ? 1 : ducked ? 0.4 : 0.8) * volOf('fx'); if (VARY.has(name)) { a.preservesPitch = false; a.playbackRate = 0.9 + Math.random() * 0.22; } a.play().catch(() => {}); return; } catch {}
+    const vol = (opt.loud ? 1 : ducked ? 0.4 : 0.8) * volOf('fx'), rate = VARY.has(name) ? 0.9 + Math.random() * 0.22 : 1;
+    // Played from memory through the sound engine when it is running (9 Dec): iPad and iPhone Safari often refuse a
+    // new audio player started by something other than a tap (a goat landing, a pin dropping), and each one also had
+    // to load its file first, which over AirPods came late or not at all. The first time a sound is needed, or while
+    // the engine is down, it is played the old way and kept in memory for next time.
+    if (ready() && bufs[pick]) return playBuf(bufs[pick], vol, rate);
+    loadBuf(pick);
+    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = vol; if (rate !== 1) { a.preservesPitch = false; a.playbackRate = rate; } a.play().catch(() => {}); return; } catch {}
   }
+  if (!ready()) return;
   // A plain clay character with no recording yet gets a little voice of its own, made here: three quick notes whose
   // pitch, shape and rhythm come from its number, so all twenty are different.
   const pc = /^char-p(\d+)$/.exec(name);
@@ -304,7 +361,7 @@ export async function warmTheme(id) {
 }
 // Other recordings a game is about to use (its sting, its thinking music): fetched once so they are on the device.
 const warmed = new Set();
-export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); fetch(`audio/sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
+export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`audio/sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
 export function hasTheme(id) { return rec.sfx.has('theme-' + id); }
 export async function startTheme(id, mode = 'calm') {
   if (!ready() || quiet.on || !hasTheme(id)) return false;
@@ -370,10 +427,9 @@ tap.duck = duck;
 
 // When the TV app goes to the background (another app is opened) or the page is hidden, everything goes silent:
 // music and beds pause, effects and the narrator stop. It all picks up again when the page is back in front.
-let hushed = false;
 export function hush(on) {
   if (!!on === hushed) return; hushed = !!on;
-  try { if (ctx) (on ? ctx.suspend() : ctx.resume())?.catch?.(() => {}); } catch {}
+  try { if (ctx) (on ? ctx.suspend() : ctx.resume())?.then?.(fireReady, () => {}); } catch {}
   for (const a of Object.values(loops)) { try { on ? a.pause() : a.play().catch(() => {}); } catch {} }
   const v = window.__voiceNow; try { if (v && !v.ended) on ? v.pause() : v.play().catch(() => {}); } catch {}
 }
