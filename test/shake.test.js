@@ -86,11 +86,15 @@ const s3 = G.setup(ps, Math.random, null, { events: ['shake', 'draw'] }); G.host
   assert.equal(w.phase, 'over'); assert.ok(w.champ); assert.equal(w.alive.length, 1); assert.ok(w.scores[w.champ] >= G.CHAMP + G.DUEL_WIN);
   assert.ok(G.cue(w).title === 'Champion!');
   const g2 = G.setup(ps.slice(0, 2), Math.random, null, { format: 'duel' }); assert.equal(g2.duel, false, 'two players play the normal way'); }
-{ const s4 = G.setup(['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), Math.random, null, { format: 'duel', events: ['shake'] }); let t = 9e6; G.hostAct(s4, 'next', t); G.hostAct(s4, 'next', t);
+{ const s4 = G.setup(['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), Math.random, null, { format: 'duel', events: ['shake', 'shake'] }); let t = 9e6; G.hostAct(s4, 'next', t); G.hostAct(s4, 'next', t);
   const [x, y] = s4.pairs[0]; G.act(s4, x, { type: 'tap', n: 5 }, t + 1000); G.act(s4, y, { type: 'tap', n: 9 }, t + 1000);
   G.hostAct(s4, 'next', t + 2000); assert.ok(s4.alive.includes(y) && !s4.alive.includes(x)); const before = s4.scores[x];
-  G.hostAct(s4, 'next', t + 9000); assert.equal(s4.phase, 'ready'); G.hostAct(s4, 'next', t + 9000); G.act(s4, x, { type: 'tap', n: 50 }, t + 12000); assert.equal(s4.n[x], undefined, 'knocked out: watching');
-  assert.equal(G.phoneView(s4, x).out, true); assert.equal(s4.scores[x], before); }
+  G.hostAct(s4, 'next', t + 9000); assert.equal(s4.phase, 'ready'); G.hostAct(s4, 'next', t + 9000); G.act(s4, x, { type: 'tap', n: 30 }, t + 12000); assert.equal(s4.n[x], 30, 'knocked out: plays along (C153)');
+  assert.equal(G.phoneView(s4, x).out, true); const o2 = ['a', 'b', 'c', 'd'].find(p => p !== x && !s4.alive.includes(p)); G.act(s4, o2, { type: 'tap', n: 20 }, t + 12000);
+  s4.alive.forEach(p => G.act(s4, p, { type: 'tap', n: 10 }, t + 12000)); G.hostAct(s4, 'next', t + 30000); assert.equal(s4.phase, 'result');
+  const rx = s4.result.rows.find(r => r.pid === x), ro = s4.result.rows.find(r => r.pid === o2);
+  assert.ok(rx.shadow && ro.shadow, 'shadow rows'); assert.equal(rx.pts, G.SHADOW[0]); assert.equal(ro.pts, G.SHADOW[1]); assert.equal(s4.scores[x], before + G.SHADOW[0]);
+  assert.ok(!s4.alive.includes(x), 'shadow points never bring a player back'); assert.equal(G.tvView(s4).rows.find(r => r.pts === G.SHADOW[0]).shadow, true); }
 assert.equal(G.poseOf(0, 0), 'up'); assert.equal(G.poseOf(178, 3), 'down'); assert.equal(G.poseOf(90, 0), 'upright'); assert.equal(G.poseOf(5, -70), 'left'); assert.equal(G.poseOf(5, 70), 'right');
 console.log('fails', fails);
 if (fails) process.exit(1);

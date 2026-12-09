@@ -17,8 +17,10 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 // Duels (5 Dec): every event is played in pairs; win your match or you are out, last one standing is the champion.
+// 8 Dec (Tom, C153): knocked-out players keep playing every event in the shadow league: the best three of them each
+// event earn shadow points (60, 40, 20), so nobody just watches. They can never get back in.
 meta.options = [{ id: 'format', name: 'Format', choices: [['all', 'Everyone at once'], ['duel', 'Duels (knockout)']] }];
-export const DUEL_WIN = 200, DUEL_BYE = 100, CHAMP = 500;
+export const DUEL_WIN = 200, DUEL_BYE = 100, CHAMP = 500, SHADOW = [60, 40, 20];
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): new events and the pose message (1 Dec).
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
@@ -80,8 +82,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 }
 const kind = s => s.events[s.i];
 function shuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-// Who plays this event: everyone, or in Duels only the players still in.
-const playing = s => (s.duel ? s.players.filter(p => s.alive.includes(p.pid)) : s.players);
+// Who plays this event: everyone (in Duels the knocked-out play along in the shadow league).
+const playing = s => s.players;
 function toReady(s, now, rnd) {
   s.lvl = {}; s.shot = {}; s.qi = -1;
   if (s.duel) {   // pair up who is still in; an odd one out gets a bye
@@ -141,6 +143,9 @@ export function duelResults(s, rows) {
     const win = at(pr[0]) <= at(pr[1]) ? pr[0] : pr[1]; duels.push({ a: pr[0], b: pr[1], win }); alive.push(win);
   }
   rows.forEach(r => { const d = duels.find(x => x.a === r.pid || x.b === r.pid); r.pts = !d ? 0 : d.b === null ? DUEL_BYE : d.win === r.pid ? DUEL_WIN : 0; r.out = !!d && d.win !== r.pid; });
+  // The shadow league: whoever was already out, in the order they placed (rows are sorted best first). Ties share.
+  let k = -1, lastKey = null;
+  rows.filter(r => !duels.some(x => x.a === r.pid || x.b === r.pid)).forEach(r => { r.shadow = true; if (!r.in) return; const key = r.key ?? r.value; if (key !== lastKey) { k++; lastKey = key; } r.pts = SHADOW[k] || 0; });
   return { duels, alive };
 }
 function result(s, now) {
@@ -158,7 +163,6 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'setup' && a.type === 'ready') { s.ok[pid] = 1; if (s.players.every(p => s.ok[p.pid])) toReady(s, now, rnd); return s; }
   const k = kind(s);
   if (s.phase === 'go' && k === 'simon' && a.type === 'pose') {
-    if (s.duel && !s.alive.includes(pid)) return s;
     step(s, now);
     const c = s.calls[s.ci], i = s.ci; s.msgs[pid] = (s.msgs[pid] || 0) + 1;
     if (!c || a.p !== c.pose || +a.ci !== i) return s;
@@ -167,7 +171,6 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     return s;
   }
   if (a.type !== 'tap') return s;
-  if (s.duel && s.phase !== 'setup' && !s.alive.includes(pid)) return s;   // knocked out: watching now
   if (s.phase === 'go' && k === 'drive') {
     if (s.shot[pid]) return s;
     const pow = Math.max(0, Math.min(1, +a.pow || 0)), aim = Math.max(-1, Math.min(1, +a.aim || 0));
@@ -292,7 +295,7 @@ export function tvView(s, now = Date.now()) {
   }
   if (s.phase === 'result') {
     v.settled = !!s.settled;
-    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), value: r.value, rank: r.rank, pts: r.pts, early: !!r.early, drop: r.drop ?? null, off: r.off ?? null, prog: r.prog ?? null, rough: !!r.rough, aim: r.aim ?? 0, spill: !!r.spill, out: !!r.out })); v.target = s.target; v.line = Math.round(s.pourTarget * 100);
+    v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), value: r.value, rank: r.rank, pts: r.pts, early: !!r.early, drop: r.drop ?? null, off: r.off ?? null, prog: r.prog ?? null, rough: !!r.rough, aim: r.aim ?? 0, spill: !!r.spill, out: !!r.out, shadow: !!r.shadow })); v.target = s.target; v.line = Math.round(s.pourTarget * 100);
     if (s.result.duels) { v.duels = s.result.duels.map(d => ({ a: nameOf(s, d.a), b: d.b ? nameOf(s, d.b) : null, win: nameOf(s, d.win) })); v.champ = s.champ ? nameOf(s, s.champ) : null; v.left = s.alive.length; }
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
   }
@@ -304,7 +307,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'setup') v.ok = !!s.ok[pid];
   if (s.phase === 'ready' || s.phase === 'go') {
     v.early = !!s.early[pid]; v.hit = s.hit[pid] !== undefined;
-    if (s.duel) { v.duel = true; v.out = !s.alive.includes(pid); const pr = s.pairs.find(x => x.includes(pid)); if (pr) v.vs = pr.length > 1 ? nameOf(s, pr.find(x => x !== pid)) : ''; }
+    if (s.duel) { v.duel = true; v.out = !s.alive.includes(pid); v.shadow = v.out; const pr = s.pairs.find(x => x.includes(pid)); if (pr) v.vs = pr.length > 1 ? nameOf(s, pr.find(x => x !== pid)) : ''; }
     if (k === 'drive') v.swung = !!s.shot[pid];
     if (k === 'pour') { v.target = s.pourTarget; if (s.lvl[pid] !== undefined) v.mine = s.lvl[pid]; }
     if (k === 'poker' && s.phase === 'go') v.q = s.qs[s.qi] || '';
@@ -314,7 +317,7 @@ export function phoneView(s, pid) {
     if (k === 'waiter') { v.dropped = s.drop[pid] !== undefined; if (s.phase === 'go') v.order = ORDERS[s.oi]; }
     if (k === 'simon' && s.phase === 'go' && s.calls[s.ci]) v.call = { i: s.ci, ...s.calls[s.ci], line: callLine(s.calls[s.ci]) };
   }
-  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); if (!r) { v.rank = null; v.pts = 0; v.watched = true; } else { v.rank = r.rank; v.pts = r.pts; v.early = !!r.early; v.value = r.value; v.out = !!r.out; v.duel = !!s.duel; v.champ = s.champ === pid; } } else v.score = s.result.before[pid]; }
+  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); if (!r) { v.rank = null; v.pts = 0; v.watched = true; } else { v.rank = r.rank; v.pts = r.pts; v.early = !!r.early; v.value = r.value; v.out = !!r.out; v.shadow = !!r.shadow; v.duel = !!s.duel; v.champ = s.champ === pid; } } else v.score = s.result.before[pid]; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = s.champ ? (s.champ === pid ? 1 : r.filter(x => x.pid !== s.champ && x.score > me).length + 2) : r.filter(x => x.score > me).length + 1; v.tied = !s.champ && r.filter(x => x.score === me).length > 1; v.winner = winLine(s); }
   return v;
 }
@@ -352,7 +355,7 @@ export function renderTV(v, el) {
     // Long Drive: every ball on one fairway, distance across and the swing's aim up and down (the rough outside the band).
     const fair = v.kind === 'drive' ? `<div class="shfair"><div class="band"></div>${v.rows.filter(r => r.value !== null).map((r, i) => `<span class="ball ${r.rough ? 'rough' : ''}" style="left:${Math.round(100 * r.value / DRIVE_MAX)}%;top:${Math.round(50 + 42 * Math.max(-1, Math.min(1, r.aim)))}%;animation-delay:${300 + i * 120}ms"><b>${esc(r.name)}</b></span>`).join('')}<em>${DRIVE_MAX} yd</em></div>` : '';
     const duels = v.duels ? `<div class="shduels">${v.duels.map(d => `<span>${d.b ? `<b>${esc(d.win)}</b> beats ${esc(d.win === d.a ? d.b : d.a)}` : `<b>${esc(d.a)}</b> goes through on a bye`}</span>`).join('')}</div>${v.champ ? `<h2 class="win shchamp">🏆 ${esc(v.champ)} is the champion! +${CHAMP}</h2>` : `<p class="cat">${v.left} still in</p>`}` : '';
-    h = `<p class="cat">${ev.icon} ${ev.name}</p>${fair}${duels}<div class="shrows ${fair || duels ? 'two' : ''}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450 - (Date.now() - resAt)}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}</b><span>${unit(v.kind, r, v)}${r.out ? ' · knocked out' : ''}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.duel ? (v.champ ? 'Finish' : 'Next duel') : v.n < v.of ? 'Next event' : 'Finish'}</button>`;
+    h = `<p class="cat">${ev.icon} ${ev.name}</p>${fair}${duels}<div class="shrows ${fair || duels ? 'two' : ''}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * 450 - (Date.now() - resAt)}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}</b><span>${unit(v.kind, r, v)}${r.out ? ' · knocked out' : r.shadow ? ' · shadow' : ''}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.duel ? (v.champ ? 'Finish' : 'Next duel') : v.n < v.of ? 'Next event' : 'Finish'}</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(v.winner)}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel sh">${h}</div>${scores}</div>`;
@@ -525,7 +528,7 @@ function mazeStart(el, v) {
 }
 
 export function renderPhone(v, el, send) {
-  M.cur = (v.phase === 'ready' || v.phase === 'go') && !v.out ? { phase: v.phase, kind: v.kind, key: 'e' + v.n, early: v.early, hit: v.hit, dropped: v.dropped, call: v.call, swung: v.swung, send } : null;
+  M.cur = (v.phase === 'ready' || v.phase === 'go') ? { phase: v.phase, kind: v.kind, key: 'e' + v.n, early: v.early, hit: v.hit, dropped: v.dropped, call: v.call, swung: v.swung, send } : null;
   if (M.cur && M.cur.key !== M.lastKey) { M.lastKey = M.cur.key; M.count = 0; M.taps = 0; M.sentN = -1; M.tiltAt = 0; M.sentPose = ''; M.peak = 0; M.peakAt = 0; M.peakAim = 0; }
   if (M.cur && M.cur.kind === 'pour' && P.key !== M.cur.key) Object.assign(P, { key: M.cur.key, lvl: 0, last: 0, hold: false, sent: -1 });
   if (!M.timer && typeof window !== 'undefined') M.timer = setInterval(flush, 400);
@@ -539,13 +542,12 @@ export function renderPhone(v, el, send) {
     return;
   }
   const ev = EVENTS[v.kind];
-  if (v.phase === 'result' && v.settled && v.duel) { el.innerHTML = `<h2 class="${v.out ? 'lose' : 'win'}">${v.champ ? '🏆 Champion!' : v.out ? 'Knocked out' : v.watched ? 'Watch the duels' : 'You go through! ⚔️'}</h2><p class="say">${v.pts ? '+' + v.pts + ' · ' : ''}${v.score.toLocaleString()} points</p>`; return; }
+  if (v.phase === 'result' && v.settled && v.duel) { el.innerHTML = `<h2 class="${v.out && !v.shadow ? 'lose' : 'win'}">${v.champ ? '🏆 Champion!' : v.shadow ? (v.pts ? `Shadow league: +${v.pts}` : 'Shadow league: no points this time') : v.out ? 'Knocked out' : v.watched ? 'Watch the duels' : 'You go through! ⚔️'}</h2><p class="say">${v.out && !v.shadow ? 'You keep playing every event in the shadow league, for points. ' : ''}${v.pts && !v.shadow ? '+' + v.pts + ' · ' : ''}${v.score.toLocaleString()} points</p>`; return; }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.rank === 0 ? 'win' : ''}">${v.early ? 'Too early! 🙈' : v.rank === null ? 'No score this time' : v.rank === 0 ? `You won ${ev.name}! +${v.pts}` : `${['1st', '2nd', '3rd'][v.rank] || v.rank + 1 + 'th'} · +${v.pts}`}</h2><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
-  if (v.out) { el.innerHTML = `<h2>Knocked out</h2><p class="say">Cheer on the duels. ${v.score.toLocaleString()} points.</p>`; return; }
   if (!M.on && !M.asked) { M.asked = true; startMotion(); }   // joined late or reloaded: try quietly (works without a tap on most Android phones)
   const sensor = M.live;
   if (v.kind === 'drive' && v.phase === 'go' && !v.swung && !sensor && M.meterKey !== 'e' + v.n) { M.meterKey = 'e' + v.n; M.meterAt = performance.now(); }
-  let h = `<p class="muted">${ev.icon} ${ev.name}${v.duel && v.vs ? ` · vs ${esc(v.vs)}` : v.duel ? ' · bye' : ''}</p>`;
+  let h = `<p class="muted">${ev.icon} ${ev.name}${v.shadow ? ' · shadow league (60 / 40 / 20)' : v.duel && v.vs ? ` · vs ${esc(v.vs)}` : v.duel ? ' · bye' : ''}</p>`;
   if (v.kind === 'draw') {
     if (v.early) h += '<h2 class="lose">Too early! 🙈</h2><p class="say">You are out of this one.</p>';
     else if (v.hit) h += '<h2 class="win">Bang! 🤠</h2><p class="say">Watch the TV.</p>';

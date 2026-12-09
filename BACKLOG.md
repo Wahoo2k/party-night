@@ -4346,3 +4346,15 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   picture. REV.
 - **Rope a Point (C150):** one debate per pair up to 8 debates (2 with Short games).
 - **Draw What I Say (C151):** everyone describes; at 7+ players a picture gets 60 seconds.
+- **Shake It (C153):** knocked-out players keep playing every event in a shadow league: the best three of them get
+  60/40/20. Shadow points never bring anyone back into the duels; the TV marks their rows "shadow". REV.
+- **Silent until the recording:** the changed narration in Gold Rush, Cold Feet, Control Room, Top of the List,
+  Crooked Crew and Estimate & Bet. No audio job was started.
+- **Paintings for Tom** (the current pictures stay until then):
+  - `art/gold-art.jpg` (TV backdrop, 1920×1080) and `art/gold.jpg` box art: a gold pan by a mountain river with
+    nuggets glinting, a pickaxe and a claim post; no chest, no pirate flag.
+  - `art/agents-art.jpg` (the Word Turf box picture; the TV no longer uses it): a grass pitch seen from above with
+    word cards on it in Sun (gold) and Moon (blue) colours; no cats in hats, no spies.
+- **Boxes drawn in code:** Cold Feet (penguins on floes, ×3), Top of the List (camps up a mountain trail) and
+  Control Room (ON AIR lamp) in `tools/boxart.html`; boxes rebuilt. Crooked Crew's and Snip Snip's paintings (a crew
+  at a round vault doorway; a cartoon device with wires) still fit.
