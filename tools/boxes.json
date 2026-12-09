@@ -283,7 +283,7 @@
 "gold": {
 "small": "GOLD",
 "big": "RUSH",
-"tag": "Open chests. Steal from friends.",
+"tag": "Pan for gold. Jump a friend's claim.",
 "art": "../art/gold-art.jpg",
 "spine": "#371db8",
 "top": "#6d55e6",

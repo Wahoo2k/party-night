@@ -2961,7 +2961,16 @@ body.onstage[data-game=oneword] .panel.ts{background:none;box-shadow:none;border
 .grev{display:flex;align-items:center;gap:14px;padding:8px 18px;border-radius:16px;background:#0e1230;border:3px solid #4b56b0;font:700 clamp(18px,calc(2.2*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif;text-align:left;animation:slam .5s both}
 .grev i{font-style:normal;font-size:1.5em}.grev em{font-style:normal;color:#ffd60a;font-weight:800}.grev em.neg{color:#ff7a8a}.grev b{color:#fff}
 .grev .tface{font-size:1.4em;margin:0;flex:none}   /* who it happened to: their character (8 Dec, rule 26) */
-.grev.steal,.grev.swap{border-color:#ff4d6d;background:#3a1030}.grev.jackpot{border-color:#ffd60a;background:#3a2f08}.grev.hole{opacity:.9}
+.grev.jump{border-color:#ff4d6d;background:#3a1030}.grev.lode{border-color:#ffd60a;background:#3a2f08}.grev.share{border-color:#5fd38d;background:#0f3324}.grev.bet{border-color:#7ab8ff}.grev.fools{opacity:.9}
+/* Gold Rush (8 Dec, C054): the gold pan, drawn. A steel rim, wet river gravel, a few flecks of gold. Still: no endless motion. */
+.grpan{position:relative;width:clamp(150px,calc(17*var(--vw,1vw)),280px);aspect-ratio:1;margin:6px auto;border-radius:50%;background:radial-gradient(circle at 50% 45%,#5a6470 0 54%,#3b434d 56% 63%,#8a96a3 65% 69%,#2a3038 71%);box-shadow:0 10px 0 #0006,inset 0 0 0 3px #0005}
+.grpan .grgravel{position:absolute;inset:20%;border-radius:50%;background:radial-gradient(circle at 30% 40%,#7c6a52 0 6%,transparent 7%),radial-gradient(circle at 62% 30%,#6a5a46 0 5%,transparent 6%),radial-gradient(circle at 48% 66%,#8a7a62 0 7%,transparent 8%),radial-gradient(circle at 72% 58%,#5e5040 0 5%,transparent 6%),radial-gradient(circle at 26% 70%,#6f604c 0 4%,transparent 5%),radial-gradient(circle at 50% 50%,#3c4a57,#2b3640)}
+.grpan .grfleck{position:absolute;width:7%;aspect-ratio:1;border-radius:40% 60% 50% 50%;background:radial-gradient(circle at 35% 35%,#fff6c4,#ffcf3a 55%,#b8860b);box-shadow:0 0 10px #ffd60a99}
+.grpan .f1{left:38%;top:44%}.grpan .f2{left:55%;top:52%;width:5%}.grpan .f3{left:46%;top:60%;width:9%}.grpan .f4{left:60%;top:36%;width:4%}
+.opts.grbets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts.grbets .opt{min-height:44px;padding:8px 10px;font-size:1rem;margin:0}
+.grpanbtn{display:grid;justify-items:center;gap:8px;width:100%;min-height:44px;padding:12px;border:0;border-radius:18px;background:linear-gradient(#2c3a4a,#1d2632);color:#fff;font:800 22px Outfit,sans-serif;box-shadow:0 5px 0 #0007}
+.grpanbtn .grpan{width:150px;margin:0}.grpanbtn:active .grpan{transform:rotate(-14deg)}
 .grpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.grpick .btn{font-size:54px;min-height:120px;padding:0}
 /* Tonight's standings, in the menu's top bar */
 #nightline{position:absolute;left:clamp(200px,24vw,420px);right:clamp(220px,22vw,340px);top:9px;height:36px;overflow:hidden;border-radius:99px;background:#0007;white-space:nowrap}

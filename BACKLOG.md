@@ -4312,3 +4312,12 @@ played in a browser.
 - **Not checked:** a real TV or phone; the writer's yes-count buttons in House Divided by picture (the play-through's
   phone was never the writer on a vote step; unit test only); Bracket's 16-slot small map cuts long entries short with
   "…" (full text is on the face-off).
+## 8 Dec 2026 · Decisions batch, lane 10: High Stakes + Wild Night
+Pushed game by game. The machine was shared with seven other lanes running browsers, so no perf numbers here.
+- **Gold Rush (C054, C157):** a gold pan (drawn in CSS) in place of three chests: one tap swirls it. Our own finds:
+  a nugget (+120/170/230/310, 45%), the mother lode (+650, 10%), fool's gold (−15%, 10%), a claim to jump (take a
+  fixed 150 from someone you pick, 20%) and a rich seam to share (you and a partner +150 each, 15%). Swap and the
+  quarter-steal are gone. Whoever got the question wrong makes a side bet while the others pan: who comes out of the
+  pan richest (+50 if right; only when two or more pan). The bet is the last line of the reveal. REV. Box tag "Pan
+  for gold. Jump a friend's claim." (box redrawn; the box picture and the TV backdrop still show a red chest and a
+  pirate flag: **painting for Tom**, below).
