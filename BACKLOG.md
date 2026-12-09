@@ -4345,3 +4345,4 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   TV backdrop is drawn in code (mown stripes, halfway line and circle in Sun and Moon tints) instead of the old
   picture. REV.
 - **Rope a Point (C150):** one debate per pair up to 8 debates (2 with Short games).
+- **Draw What I Say (C151):** everyone describes; at 7+ players a picture gets 60 seconds.

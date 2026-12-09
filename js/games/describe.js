@@ -1,6 +1,7 @@
 // Draw What I Say (5 Dec): one player sees a simple picture of shapes on their phone and describes it out loud; everyone
 // else draws it at the same time on their own phone. Then the original goes up next to every copy and the room votes
-// for the closest one. The describer takes turns, so everyone describes once (up to the round limit).
+// for the closest one. The describer takes turns, so everyone describes once (8 Dec, Tom, C151: everyone, all ten; it
+// was five), with 60 s pictures from seven players so a big game stays short.
 import { audPick, audMark, audQuiz, audQuizLine, audCount, audMine, audFav } from './aud.js';
 import { esc } from '../ui.js';
 import { svgFor, cleanStrokes, mountPad } from './sketch.js';
@@ -20,7 +21,8 @@ export const meta = {
   ],
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
-export const TIMES = { describe: 75000, vote: 25000, result: 8000 };
+export const TIMES = { describe: 75000, describeBig: 60000, vote: 25000, result: 8000 };
+export const BIG = 7;   // from this many players a picture gets TIMES.describeBig
 export const PTS = { vote: 100, describer: 100 };
 
 // ---------- the pictures: a few shapes in a 3×3 grid, drawn as the same strokes a phone makes ----------
@@ -57,16 +59,16 @@ export const pictureStrokes = (pic, jitter = 0, rnd = Math.random) => cleanStrok
 // ---------- the game ----------
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const cap = opts.short ? 3 : opts.long ? 8 : 5;
+  const cap = opts.short ? 3 : players.length;   // everyone describes once (C151)
   const order = shuffle(players.map(p => p.pid), rnd).slice(0, Math.min(players.length, cap));
-  const s = { game: 'describe', players: players.map(p => ({ pid: p.pid, name: p.name })), order, i: 0, round: 0, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };
+  const s = { game: 'describe', players: players.map(p => ({ pid: p.pid, name: p.name })), order, i: 0, round: 0, dtime: players.length >= BIG ? TIMES.describeBig : TIMES.describe, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };
   begin(s, Date.now(), rnd);
   return s;
 }
 const describer = s => s.order[s.i];
 const last = s => s.i === s.order.length - 1;
 const drawers = s => s.players.filter(p => p.pid !== describer(s)).map(p => p.pid);
-function begin(s, now, rnd = Math.random) { s.pic = makePicture(rnd); s.draws = {}; s.done = {}; s.votes = {}; s.result = null; s.phase = 'describe'; s.round++; s.deadline = now + TIMES.describe; }
+function begin(s, now, rnd = Math.random) { s.pic = makePicture(rnd); s.draws = {}; s.done = {}; s.votes = {}; s.result = null; s.phase = 'describe'; s.round++; s.deadline = now + (s.dtime || TIMES.describe); }
 function toVote(s, now, rnd = Math.random) {
   s.gallery = shuffle(drawers(s).filter(pid => s.draws[pid]?.length), rnd);
   s.phase = s.gallery.length ? 'vote' : 'result'; s.round++; s.deadline = now + (s.gallery.length ? TIMES.vote : TIMES.result);
