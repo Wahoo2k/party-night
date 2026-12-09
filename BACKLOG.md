@@ -4517,3 +4517,12 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Test:** all unit tests; ducks and pindrop e2e; a Chrome check that effects play from memory on the second use and
   that a suspended engine wakes when an effect is asked for. **Not checked:** a real iPad, iPhone or AirPods, by ear.
   Narration and music loops still use audio players (not changed).
+## 9 Dec: long words no longer split on the TV (Tom's photo: "Thanksgivin / g" on a Hot Take reveal card)
+- New `js/fitwords.js` `fitWords(root)`: any TV text box holding a word of 8+ letters is measured, and if its longest
+  word is wider than the box, the box's font shrinks until it fits (down to 45% at most; `overflow-wrap:anywhere`
+  stays as the very last resort). Runs after every TV redraw (`render` in js/tv.js) and on the answer cards
+  (`runCallouts`), so every game's big text is covered from one place.
+- Checked every game played by bots at 960×540 and 1920×1080, with the answer cards forced to "Before Thanksgiving" and
+  "Extraordinarily Uncomfortable": without the fix 12 games split words on the cards (topspot, fib, clock, gold, whosaid,
+  trivia, quick, ladder, meld, estimate, mystery, plus Fill in the Funny's vote cards at 1920×1080); with it, none.
+  Card screenshots at both sizes looked at. **Test:** all unit tests, e2e and quick e2e. **Not checked:** a real TV.

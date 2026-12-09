@@ -24,6 +24,7 @@ import { TW_ICON } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
+import { fitWords } from './fitwords.js';
 import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
@@ -556,7 +557,7 @@ function runCallouts(v) {
   const face = name => { const p = host.players.find(x => x.name === name); return p?.face ? `<i class="coface">${faceHtml(p.face, '', 'happy')}</i>` : ''; };
   // A card can carry several players who gave the same answer (who: [names], pts: { name: points }).
   const whoOf = it => (Array.isArray(it.who) ? it.who : [it.who]), ptsOf = (it, n) => (typeof it.pts === 'object' && it.pts ? it.pts[n] || 0 : it.pts || 0);
-  co.box = calloutBox(plan, face); document.body.append(co.box); document.body.classList.add('calling');
+  co.box = calloutBox(plan, face); document.body.append(co.box); fitWords(co.box); document.body.classList.add('calling');
   plan.items.forEach((it, i) => {
     if (!it.sub) co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));   // one whoosh per page
     co.timers.push(setTimeout(() => {
@@ -2774,7 +2775,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.
