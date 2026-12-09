@@ -4586,3 +4586,11 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   "you know this one" rounds.
 - **Test:** all unit tests (crowd and ducks tests updated); playthroughs of crowd and shade at 4 players; pictures of the
   survey reveal and 12 drawings with each part marked looked at. **Not checked:** the iPad or a real TV.
+
+## 9 Dec 2026 · Straight Face: no pile-ups on one secret number
+- Tom asked whether the starting numbers should avoid repeating. Each number was rolled on its own, so three or four
+  players could hold the same one. Now they come off a shuffled deck with two of each of 1 to 9 (`dealCards`,
+  `COPIES = 2` in `js/games/straight.js`); 12 players still fit. Tom picked two-of-each over all-different: with every
+  number different, the holder of a number knows for sure any other claim of it is a lie, which hands out free catches.
+- **Test:** all unit tests (new deck check in `test/straight.test.js`: no number more than twice, 3 to 12 players).
+  **Not checked:** a real TV or phone. Only dealing changed; screens and what phones send are the same (REV unchanged).

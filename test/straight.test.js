@@ -57,3 +57,13 @@ for (let k = 0; k < 200; k++) {
   assert.ok(G.revealMs(rows.map(() => ({ callers: ['x'] }))) > 30000);
 }
 console.log('ok straight');
+
+// 9 Dec: numbers come off a deck, so no number is dealt more than COPIES times (12 players fit in an 18-card deck).
+for (let n = 3; n <= 12; n++) for (let t = 0; t < 200; t++) {
+  const hand = G.dealCards(n); assert.equal(hand.length, n);
+  const count = {}; hand.forEach(c => { assert.ok(c >= 1 && c <= 9); count[c] = (count[c] || 0) + 1; });
+  assert.ok(Object.values(count).every(k => k <= G.COPIES), `no number more than ${G.COPIES} times`);
+}
+{ const big = G.setup(Array.from({ length: 12 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })));
+  const count = {}; Object.values(big.cards).forEach(c => (count[c] = (count[c] || 0) + 1));
+  assert.ok(Object.values(count).every(k => k <= G.COPIES)); }

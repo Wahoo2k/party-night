@@ -46,7 +46,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return s;
 }
 function deal(s, rnd, now) {
-  s.cards = Object.fromEntries(s.players.map(p => [p.pid, 1 + Math.floor(rnd() * 9)]));
+  const hand = dealCards(s.players.length, rnd);
+  s.cards = Object.fromEntries(s.players.map((p, i) => [p.pid, hand[i]]));
   s.claims = {}; s.calls = {}; s.chips = {}; s.quick = {}; s.result = null; s.showdown = null;
   s.special = null;
   if (s.players.length >= 3 && rnd() < 0.65) {
@@ -55,6 +56,16 @@ function deal(s, rnd, now) {
     s.special = { pid: who, kind, ...(kind === 'peek' ? { peek: others[Math.floor(rnd() * others.length)].pid } : {}) };
   }
   s.phase = 'claim'; s.round++; s.deadline = now + TIMES.claim;
+}
+// Numbers come off a shuffled deck holding COPIES of each of 1 to 9 (9 Dec, Tom: numbers shouldn't pile up on one
+// value). Two of each, not one: with every number different, whoever holds a 9 would know for sure that any other 9
+// claim is a lie, which hands out free catches. Exported for tests.
+export const COPIES = 2;
+export function dealCards(n, rnd = Math.random) {
+  const deck = [];
+  while (deck.length < n) for (let c = 0; c < COPIES; c++) for (let k = 1; k <= 9; k++) deck.push(k);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  return deck.slice(0, n);
 }
 const last = s => s.i === s.rounds - 1;
 const mult = s => (last(s) ? 2 : 1);
