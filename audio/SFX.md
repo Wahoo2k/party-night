@@ -300,4 +300,5 @@ Nothing here is synthesized except the two thinking beds and the night ambience;
 | sting-noir | Spy and mystery games | Sneaky 3 second upright bass, finger snaps and muted trumpet sting |
 | sting-teams | Team games | Sporty 3 second whistle, drumline and crowd-shout sting |
 | sting-felt | Card games | Smooth 3 second lounge piano and shuffled-cards sting |
+| sting-fuse | A to Boom's title card (its own look, 8 Dec; plays sting-show until recorded) | Tense 3 second sting: a match strike, a fizzing fuse running up a plucked bass line, and a muffled cartoon thump at the end |
 | sting-night | Night games | Dark 3 second low strings swell with a wolf howl |

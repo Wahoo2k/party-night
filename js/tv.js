@@ -164,7 +164,7 @@ const MOMENTS = {
   clock: v => v.phase === 'result' && v.settled && v.rows.flatMap(r => (r.spot ? [[r.name, 'wow', 1]] : r.off === null ? [[r.name, 'sad', 0]] : [])),
   dash: v => v.phase === 'result' && v.settled && [...v.rows.slice(0, 1).map(r => [r.name, 'wow', 1]), ...v.missed.map(n => [n, 'sad', 0])],
   ladder: v => v.phase === 'result' && v.fell && v.fell.map(n => [n, 'sad', 1]),
-  potato: v => v.phase === 'boom' && v.out && [[v.out.name, 'sad', 1]],
+  potato: v => v.lanes ? (b => b.length && b)(v.lanes.filter(L => L.phase === 'boom' && L.out).map(L => [L.out.name, 'sad', 1])) : v.phase === 'boom' && v.out && [[v.out.name, 'sad', 1]],
   werewolf: v => (v.phase === 'day' || v.phase === 'verdict') && v.reveal?.name && [[v.reveal.name, 'sad', 1]],
   midnight: v => v.phase === 'over' && v.result?.out?.map(n => [n, 'sad', 1]),
   imposter: v => v.phase === 'guess' && v.imposterName && [[v.imposterName, 'wow', 1]],
@@ -2335,10 +2335,10 @@ const THEME_OF = {};
 Object.entries({
   comic: ['debate', 'funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['monster', 'describe', 'sketch', 'doodle', 'shade', 'dash'],
   kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['control', 'tower', 'trapdoor', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
-  noir: ['potato', 'straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'],
+  noir: ['straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'], fuse: ['potato'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.
-const TINT = { night: '#1b2a6b', comic: '#b0185a', paper: '#a8231c', sketch: '#0a6f7a', kids: '#1c6b46', show: '#4a1ba8', noir: '#1c2433', teams: '#a04c08', felt: '#14532d' };
+const TINT = { night: '#1b2a6b', comic: '#b0185a', paper: '#a8231c', sketch: '#0a6f7a', kids: '#1c6b46', show: '#4a1ba8', noir: '#1c2433', teams: '#a04c08', felt: '#14532d', fuse: '#6b3410' };
 // Headlines arrive a word at a time.
 function wordsIn() {
   app.querySelectorAll('.stage.enter .panel > h2, .stage.enter .panel > .cq').forEach(el => {

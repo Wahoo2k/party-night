@@ -1628,6 +1628,18 @@ body.hubmode:not(.phone) #app{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px}
 .tcard.th-noir::before,.tcard.th-noir::after{content:"";position:absolute;left:0;right:0;height:calc(11*var(--vh,1vh));background:#000}.tcard.th-noir::before{top:0}.tcard.th-noir::after{bottom:0}
 .tcard.th-noir h2{font-family:'Special Elite','Courier New',monospace;color:#b9ffcf;text-shadow:0 0 .3em #5dff9b88;letter-spacing:.06em}
 .tcard.th-noir p{color:#9fcfb3}
+/* A to Boom's own world (C081, 8 Dec): a lit fuse in a dark workshop, drawn here in the box's colors (no painting) */
+[data-theme=fuse]{--panel:#1d130b;--line:#e99949;--ink:#fff4e0;--moon:#ffc83d;--red:#ff5a4e;--moss:#89e7fa;--dim:#ebdbcb;--hfont:'Rubik','Outfit',sans-serif;--hsp:-.01em;--pat:radial-gradient(ellipse 50% 55% at 50% 30%,#3a2c1f,#17120f 45%,#050508)}
+[data-theme=fuse] .cq,[data-theme=fuse] .panel>h2{color:#fff4e0;text-shadow:0 0 18px #ff8a3d55}
+.ceremony[data-theme=fuse]{background:radial-gradient(circle at 50% 120%,#ff8a3d55,#0000 55%),repeating-linear-gradient(115deg,#0000 0 38px,#ffffff06 38px 40px),radial-gradient(ellipse at 50% 35%,#3a2614,#120c07 70%)}
+.tcard.th-fuse{background:radial-gradient(ellipse at 50% 45%,#3a2614,#0c0805 75%)}
+.tcard.th-fuse::before{content:"";position:absolute;left:8%;right:8%;bottom:calc(2.4*var(--vh,1vh));height:6px;border-radius:3px;background:linear-gradient(90deg,#3a2a1a 0 50%,#c8a37a 50%) 100% 0/200% 100%;animation:tfuse 2.6s linear both}
+.tcard.th-fuse::after{content:"";position:absolute;bottom:calc(2.4*var(--vh,1vh) - 9px);left:8%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(#fff3b0,#ffc83d 40%,#ff8a3d00 70%);animation:tspark 2.6s linear both}
+@keyframes tfuse{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes tspark{from{left:8%}to{left:92%}}
+.tcard.th-fuse h2{font-family:Rubik,'Outfit',sans-serif;font-weight:900;color:#fff4e0;text-shadow:0 0 .4em #ff8a3d88}
+.tcard.th-fuse p{color:#e9c9a0}
+body.phone[data-theme=fuse]{--pat:radial-gradient(ellipse at 50% 0%,#3a2614,#120c07 70%)}
 .tcard.th-teams{animation-name:tcsplit;background:linear-gradient(115deg,#ff8a3c 0 50%,#1fb5a8 50% 100%)}
 .tcard.th-teams h2{font-family:'Righteous','Outfit',sans-serif;color:#fff;text-shadow:0 .07em 0 #1d2440}
 .tcard.th-teams p{color:#1d2440;font-weight:800;opacity:1}
@@ -5758,6 +5770,29 @@ body.phone.ingame .panel .chwho:has(> :nth-child(13)) .btn{font-size:13px}
 .pfit{display:flex;gap:10px}
 .pfit .btn{flex:1 1 0;min-height:56px;font-size:18px;margin:0}
 body[data-game=potato]:not(.phone) .potatostage .pcheck b{font:900 4.4rem/1.05 Rubik,system-ui!important;color:#fff4e0}
+/* A to Boom at 7+: two tables side by side (C080, 8 Dec) */
+.potatostage .planes{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px}
+.potatostage .plane{background:#ffffff08;border:1px solid #c8a37a44;border-radius:22px;padding:14px 16px;min-width:0}
+.potatostage .plane.live{border-color:#ffc83d88}
+.potatostage .plane .pnow{grid-template-columns:auto 1fr auto;gap:14px;margin:2px 0 6px}
+.potatostage .plane .pletter{font-size:5.6rem}
+.potatostage .plane .pwho b{font-size:2.2rem!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.potatostage .plane .pwho .pclock{font-size:2.2rem!important}
+.potatostage .plane .pbomb{width:96px;height:106px}
+.potatostage .plane .plast b{font-size:2.4rem!important}
+.potatostage .plane .pcheck b{font-size:2.6rem!important}
+.potatostage .plane h3{margin:6px 0;font:800 1.5rem/1.15 Rubik,system-ui;color:#fff4e0}
+.potatostage .plane .pblast h1.lose{font-size:4.6rem!important}
+.potatostage .plane .pdone small{display:block;letter-spacing:.2em;text-transform:uppercase;color:#c8a37a;font-weight:700}
+.potatostage .plane .pdone b{display:block;font:900 2.6rem/1.1 Rubik,system-ui;color:#fff4e0;margin:4px 0}
+.potatostage .plane .pdone em{font-style:normal;font-weight:900;color:#2ed3b7;font-size:1.6rem}
+.potatostage .plane .pseats span{font-size:.95rem;padding:4px 10px}
+.potatostage .pladder.mini{gap:3px;margin:6px 0}
+.potatostage .pladder.mini i{height:26px;font-size:.8rem;border-radius:5px}.potatostage .pladder.mini i.now{transform:scale(1.15)}
+.potatostage .pladder i.skip{opacity:.5;text-decoration:line-through;text-decoration-color:#ff5a4e;text-decoration-thickness:3px}
+.potatostage .ptables{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:14px 0}
+.potatostage .ptables small{display:block;letter-spacing:.2em;text-transform:uppercase;color:#c8a37a;font-weight:700;margin-bottom:6px}
+.potatostage .rbeat .rbkick{color:#c8a37a}
 .pfit .btn{white-space:nowrap;padding-left:6px;padding-right:6px;font-size:17px}
 
 /* ---- The launcher shows two rows of games (Tom, 6 Dec: "do option 1" of the launcher review) ----

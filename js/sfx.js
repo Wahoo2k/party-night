@@ -173,7 +173,7 @@ export function play(name, opt = {}) {
     return;
   }
   // New sounds fall back to a close relative until their own recording exists.
-  const kin = { 'board-ding': 'ding', twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh' }[name];
+  const kin = { 'board-ding': 'ding', twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh', 'sting-fuse': 'sting-show' }[name];
   if (kin) return play(kin);
   if (!SOUNDS[name]) return;
   if (VARY.has(name)) pitchK = 0.91 + Math.random() * 0.2;

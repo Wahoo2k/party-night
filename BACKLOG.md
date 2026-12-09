@@ -4224,3 +4224,40 @@ played in a browser.
 - **Not checked:** a real TV or phone; frame rate (the machine was shared by other lanes' play-throughs all evening, so
   numbers would not compare; the new animations are one-shot transforms and opacity, no filters).
 - **Art for Tom:** none needed.
+
+## 2026-12-08 · Lane 3, the Free shelf: double down twist, Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Real or Rubbish
+- **Twists (js/twists.js):** `DOWN_ONLY` gives a game the double down on its own (C073, C077; Spin a Yarn uses it in
+  lane 5). Also `twClose` (shuts a round's window), `each` + `twSettleOne` (settle one stake when its answer comes up;
+  the TV announces it `each` ms later) and `on` (which answer a down is staked on).
+- **Fill in the Funny:** trios instead of pairs, everyone votes (never their own), 100 a vote in every round (no ×2/×3),
+  a clean sweep +100, the crowd favourite +50 (C007). Encore final: the top answer of the night comes back with a
+  follow-up prompt (46 of them) and everyone writes again (C072). Double down on one answer not yet up (C073). 4 to 10
+  players (C071). Its own trio vote screen with A/B/C cards, ink tallies and a stamp.
+- **GOAT Toss:** three goats; two alike +10, three alike a Herd +30; new odds (C011), first to 120. "One more!" (C075):
+  at 3+ players anyone can send a player who just banked back in for one forced toss, once a game.
+- **Show of Hands:** faces slam onto the bars, then the reads come up one card at a time, six at a time (C076). Double
+  down per round kind (C077). Head to Head rounds take 2 to 4 players at once; 14 childish Would You Rather and 5 Hot
+  Take prompts replaced with grown-up ones (C078).
+- **A to Boom:** a letter that goes off twice is skipped (C079). At 7+ two bombs go round two tables at once, each with
+  its own ladder and its own last one standing (+500 each); players already out judge the words put to the room, once
+  there are two of them (C080). Its own look family `fuse` (C081): out of the spy-desk family, title card with a
+  burning fuse, ceremony and colors drawn in CSS from the box. "Hand it on" on the phone and "hand the bomb on" in the
+  how-to (C014). REV bumped.
+- **Real or Rubbish:** one reveal card per answer, wrong ones first, the right one last with each player's points (C082).
+- **Commits:** 36b70447 (twists), 6b883ae8 (Fill in the Funny), fce0c4d7 (GOAT Toss), f1fc631f (Show of Hands),
+  8270a3c8 (Real or Rubbish), then A to Boom with this entry.
+- **Checked:** all unit tests before each push (new: test/potato-lanes.test.js; more in twists, funny, ducks, quick, fib);
+  e2e for funny, ducks, quick, fib and potato (all ok, no page errors); phoneshots for funny, ducks, quick and potato,
+  looked at; play-throughs at min and max for each game (funny 4/10, ducks 2/10, quick 3/20, fib 1/20, potato 3/12,
+  plus potato at 8 short): all reached the podium and the next-game vote with 0 errors. Flags left: overlaps on the
+  shared end screens (same in every game, not this lane) and the host phone's lobby scrolling at 10+ (shared lobby).
+  Fixed from what the runs showed: Funny's stamp off the answer text, GOAT Toss legend on one row with Herd, Head to
+  Head faces fitting 3 or 4 cards, A to Boom's title-card fuse below the text and both survivors' faces at round end.
+- **Silent until the recording:** Fill in the Funny's new how-to and round lines and the Encore lines (narration reads
+  the follow-up prompt; 46 of them); GOAT Toss's how-to line, "First to 120" lines and the two "One more toss!" lines;
+  the Show of Hands and A to Boom how-to lines ("hand the bomb on", C014). A to Boom's skip calls the next letter with
+  the "Letter X." clips already recorded. New sound in `audio/SFX.md`: `sting-fuse` (plays sting-show until made).
+- **Art:** none for Tom; A to Boom's look is drawn in CSS.
+- **Not checked:** a real TV or phone; frame-rate (perf.mjs) not run, the machine was shared with up to six other
+  lanes' browsers all session; Show of Hands' 3- and 4-way Head to Head card fix seen only in code after the 20-player
+  run (the run before the fix showed the faces too big for the cards).
