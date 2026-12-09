@@ -4416,3 +4416,11 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   locking in (five answers pushed Double down off screen). Its answers now give way at tighter/tightest (46 px, 6 px
   gap); re-swept clean. The rest of the long sweep is still running.
 - Not checked: a real TV, real phones, sound by ear.
+
+## 9 Dec 2026 · Google Play listing brought up to date
+- The live Play full description still had the 30 Nov text ("Hot Potato", "card classics", "2 to 10 players"). Replaced
+  with the text now in `tvapp/STORE.md`: 23 party games (what the store app shows: the free games and the three
+  launch packs, without Blackjack), the five free games by current name, quick games, Kids' corner, Kid mode and
+  settings, and "other games open on a screen linked to your account". No prices or buying words. Name and short
+  description unchanged. Sent for Google's review from Publishing overview (review can take up to 7 days).
+- **Not done:** the four TV screenshots still show the launcher before the 5 Dec "calmer launcher".

@@ -66,30 +66,42 @@ scanner, no camera permission), and `couchcommotion://join?code=ABCD` links. TVs
 Free developer account (Tom). Upload `app-release.apk`, target Fire TV and Fire tablets, same listing text and
 images. No Google services are used, so nothing needs changing.
 
-## Listing draft
+## Listing (current text, 9 Dec 2026)
+Counts are what the store app shows: the free games and the three launch packs, without Blackjack (left out of the
+store apps). Today that is 23 party games, 5 of them free, plus two quick games and a four-game Kids' corner. The
+website says 24 because it includes Blackjack. Held-back packs are not mentioned until they go on sale. Recount from
+`js/packs.js` whenever a pack goes on sale, a game is renamed, or one is shelved.
+
 - **Name:** Couch Commotion
 - **Short description (80 max):** Party games for the TV. Everyone plays along on their own phone.
 - **Full description:**
-  Couch Commotion turns the TV into game night. Put a game on the big screen, and everyone joins from their own
-  phone by scanning a code. No controllers, and nothing for players to install.
 
-  • Drawing, bluffing, trivia, voting and quick-reaction games, most for 3 to 12 players
-  • A host voice that keeps the night moving
-  • Family-friendly choices, a kids setting, and settings for volume, less motion and no timers
-  • Free games to start, including Fill in the Funny, GOAT Toss, Show of Hands, A to Boom, Real or Rubbish, card
-    classics, quick games and a Kids' corner
-  • Works on Google TV and Android TV, and on phones and tablets as a second screen or a player's controller
+```
+Couch Commotion turns the TV into game night. Put a game on the big screen and everyone joins from their own phone by scanning a code. No controllers, and nothing for players to install.
 
-  Players need a phone with a web browser and the same game code. An internet connection is required.
+Everyone plays at once, so nobody sits and watches.
+
+• 23 party games: drawing, bluffing, trivia, word games, voting and quick reactions. Most take 3 to 12 players, and some take up to 20.
+• Five free games to start: Fill in the Funny, GOAT Toss, Show of Hands, A to Boom and Real or Rubbish.
+• Two one-minute quick games, and a Kids' corner of four short games with no reading.
+• A recorded host voice that keeps the night moving.
+• Family-friendly, with Kid mode and settings for volume, less motion and no timers.
+• Other games open on a screen linked to your Couch Commotion account.
+• Works on Google TV and Android TV, and on phones and tablets as the shared screen or a player's controller.
+
+Players need a phone with a web browser and the game code. An internet connection is required.
+```
+
 - **Category:** Games > Party (or Casual). **Tags:** party, family, trivia, drawing.
 - **Contact:** support@toolshedapps.com, https://couchcommotion.com
 
-Do not use other companies' game names in the listing or keywords.
+Do not use other companies' game names in the listing or keywords, and never "One Night" or "Ultimate Werewolf".
+No prices, no "buy", no link to the shop in the listing (the store's rules for an app with no in-app billing).
 
-Updated 5 Dec 2026 for the merges and renames (Top Floor, Crack the Safe, Light It Up; Color Clash removed), and on 8 Dec
-for more renames (Fact or Fib is now Real or Rubbish; Light It Up is now Flicker Phrase). The live
-Play listing still has the 30 Nov text (with "Hot Potato"): paste this draft at the next listing update, after 1.0.12 is
-approved. The four TV screenshots show the launcher before the 5 Dec "calmer launcher"; retake them then too.
+History: 30 Nov text (with "Hot Potato") was live until 9 Dec. 5 and 8 Dec renames (Top Floor, Crack the Safe,
+Light It Up, then Real or Rubbish, Flicker Phrase; Color Clash and Crack the Safe removed; card classics shelved
+except Blackjack, which the store apps hide) are folded into the text above.
+The four TV screenshots show the launcher before the 5 Dec "calmer launcher"; retake them at the next update.
 
 ## Data safety answers (match the privacy page)
 - Collected: app activity (which games start and end, page opens, button presses), diagnostics (error messages),
