@@ -4358,3 +4358,10 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Boxes drawn in code:** Cold Feet (penguins on floes, ×3), Top of the List (camps up a mountain trail) and
   Control Room (ON AIR lamp) in `tools/boxart.html`; boxes rebuilt. Crooked Crew's and Snip Snip's paintings (a crew
   at a round vault doorway; a cartoon device with wires) still fit.
+- **Checked:** all unit tests; e2e of Gold Rush, Estimate & Bet, Crooked Crew, Snip Snip, Word Turf and Shake It;
+  phoneshots of eight changed games (looked at; nothing in a game scrolls); play-throughs at min and max players for
+  every changed game (Shake It's max pass in the duel format, so the shadow league ran). All reached the end and the
+  next-game vote with no errors. Fixed from them: Gold Rush's side bet scrolled at 12 players (now two columns),
+  Crooked Crew's door labels were unreadable, Cold Feet's penguins drew as coins and spilled off the floe.
+- **Not checked:** a real TV or phone; frame-rate (perf.mjs) not run, the machine was shared with other lanes;
+  Crack the Safe dropped (cut from main on 8 Dec).
