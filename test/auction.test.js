@@ -28,4 +28,12 @@ assert.equal(s.duels.length, 4); ps.forEach(p => assert.equal(s.duels.filter(d =
 { const [x, y] = s.duels[0], free = ps.map(p => p.pid).filter(p => p !== x && p !== y);
   G.act(s, x, { type: 'vote', for: x }, t); assert.ok(!s.votes[x]);
   free.forEach(p => G.act(s, p, { type: 'vote', for: y }, t)); assert.equal(s.phase, 'duelEnd'); assert.equal(s.duelVotes[y], 2); assert.equal(s.duelRes.tb, G.inspect(s, y).stars + 2 * G.VOTE_STARS); assert.equal(s.duelRes.win, s.duelRes.ta === s.duelRes.tb ? y : s.duelRes.ta > s.duelRes.tb ? x : y); }
+// 8 Dec (C158): at 7-8 players, 12 lots and each build meets once; with 7 the build left over meets one again, and
+// only it scores from that matchup
+for (const n of [7, 8]) { const qs = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), s3 = G.setup(qs); assert.equal(s3.lots.length, 12);
+  let t3 = Date.now(); while (s3.phase !== 'duel') G.hostAct(s3, 'next', t3);
+  assert.equal(s3.duels.length, Math.ceil(n / 2)); qs.forEach(p => assert.ok(s3.duels.filter(d => d.includes(p.pid)).length >= 1));
+  if (n === 7) { const last = s3.duels.length - 1, [left, again] = s3.duels[last]; assert.equal(s3.only[last], left);
+    const before = s3.duelVotes[again]; s3.d = last; qs.filter(p => !s3.duels[last].includes(p.pid)).forEach(p => G.act(s3, p.pid, { type: 'vote', for: again }, t3));
+    assert.equal(s3.duelVotes[again], before, 'the rematch does not count for the build met again'); assert.equal(s3.duelWins[again], 0); } }
 console.log('ok auction');

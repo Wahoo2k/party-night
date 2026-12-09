@@ -4331,3 +4331,5 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Snip Snip (C057):** our own device: an orange, grey or olive casing, a dial (1–9) and a sticker (star, moon,
   ring), all on the TV and each phone; 4–8 wires; seven new rule shapes that read those facts; phones say "rules",
   never "manual". REV. The new rules are not recorded (they are read, not narrated).
+- **Going Once (C158):** 12 lots at 7–8 players and each builder meets every other once at most; with an odd
+  number the leftover builder plays a rematch that only counts for them (the TV says so). REV.

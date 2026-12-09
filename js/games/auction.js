@@ -9,7 +9,7 @@ import { esc } from '../ui.js';
 import { THEMES } from './auction-bank.js';
 import { deal, winnerLine } from './say.js';
 
-export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
+export const REV = '2026-12-08-meetonce';   // 8 Dec: at 7-8 players each build meets once
 export const meta = {
   id: 'auction',
   name: 'Going Once',
@@ -18,6 +18,7 @@ export const meta = {
   blurb: 'Same money for everyone. Outbid the room live, then put your build head to head with theirs.',
 };
 
+export const BIG = 7;   // 8 Dec (Tom, C158): from this many players, 12 lots and each build meets once (about 13 min was too long)
 export const START = 1000, STEP = 10, RAISES = [10, 50, 100], STAR_PTS = 100, VOTE_PTS = 100, WIN_PTS = 100, VOTE_STARS = 2, CASH_PER_PT = 10, NO_CORE = -3, FLAW = -2, COMBO = 2;
 // open: how long a lot waits for a first bid. going: the count after each bid (once at 2/3, twice at 1/3).
 export const TIMES = { brief: 9000, open: 11000, going: 7500, sold: 4200, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
@@ -32,7 +33,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   let themes = (prev?.themes || []).slice(); if (!themes.length) themes = shuffle(THEMES.map((_, i) => i), rnd);
   const ti = themes.shift(), T = THEMES[ti], n = players.length;
   const cores = shuffle(T.core.map((_, i) => ({ i, core: true })), rnd).slice(0, Math.max(2, Math.min(T.core.length, Math.ceil(n / 2) + 1)));
-  const count = Math.max(8, Math.min(opts.short ? 9 : 14, n * 2 + 2));
+  const count = Math.max(8, Math.min(opts.short ? 9 : n >= BIG ? 12 : 14, n * 2 + 2));   // C158: 12 lots at 7-8 players
   const rest = shuffle(T.lots.map((_, i) => ({ i })), rnd).slice(0, count - cores.length);
   // The must-have lots are spread through the sale, never first and never last, so people have to decide when to pounce.
   const lots = rest.slice(); cores.forEach((c, k) => lots.splice(1 + Math.floor(((k + 0.5) / cores.length) * (lots.length - 1)), 0, c));
@@ -67,11 +68,17 @@ function close(s, now) {
 }
 const inspectMs = (s, pid) => 900 + (inspect(s, pid).lines.length + 1) * TIMES.lineMs + TIMES.hold;
 function toInspect(s, now, rnd) { s.order = shuffle(s.players.map(p => p.pid), rnd); s.at = 0; s.phase = 'inspect'; s.round++; s.deadline = now + inspectMs(s, s.order[0]); }
-// Head to head: every build meets two others (its neighbors in a shuffled ring), so everyone is in two matchups.
-// With three players that is three matchups; with two there is just the one.
+// Head to head, up to six players: every build meets two others (its neighbors in a shuffled ring), so everyone is
+// in two matchups. With three players that is three matchups; with two there is just the one.
+// From seven players each build meets once (C158): pairs, and with an odd count the build left over meets the first
+// one again, and only the build left over scores from that matchup.
 function toDuels(s, now, rnd) {
   const ring = shuffle(s.players.map(p => p.pid), rnd);
-  s.duels = ring.length === 2 ? [[ring[0], ring[1]]] : ring.map((pid, i) => [pid, ring[(i + 1) % ring.length]]);
+  s.only = {};
+  if (ring.length >= BIG) {
+    s.duels = []; for (let i = 0; i + 1 < ring.length; i += 2) s.duels.push([ring[i], ring[i + 1]]);
+    if (ring.length % 2) { s.only[s.duels.length] = ring.at(-1); s.duels.push([ring.at(-1), ring[0]]); }
+  } else s.duels = ring.length === 2 ? [[ring[0], ring[1]]] : ring.map((pid, i) => [pid, ring[(i + 1) % ring.length]]);
   s.d = 0; openDuel(s, now);
 }
 function openDuel(s, now) { s.votes = {}; s.duelRes = null; s.phase = 'duel'; s.round++; s.deadline = now + TIMES.duel; }
@@ -81,7 +88,8 @@ function closeDuel(s, now) {
   // A matchup is settled by the build's underlying score (the client's stars) plus the room: each vote is worth
   // VOTE_STARS stars. So a clearly better build usually wins, but the room can swing a close one.
   const sa = inspect(s, a).stars, sb = inspect(s, b).stars, ta = sa + va * VOTE_STARS, tb = sb + vb * VOTE_STARS, win = ta !== tb ? (ta > tb ? a : b) : va !== vb ? (va > vb ? a : b) : null;
-  s.duelVotes[a] += va; s.duelVotes[b] += vb; if (win) s.duelWins[win]++;
+  const counts = pid => !s.only?.[s.d] || s.only[s.d] === pid;   // the replayed build's second matchup does not count for it
+  if (counts(a)) s.duelVotes[a] += va; if (counts(b)) s.duelVotes[b] += vb; if (win && counts(win)) s.duelWins[win]++;
   s.duelRes = { a, b, va, vb, ta, tb, win, crowd: crowd === a || crowd === b ? crowd : null };
   s.phase = 'duelEnd'; s.round++; s.deadline = now + TIMES.duelEnd;
 }
@@ -183,7 +191,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'inspect') { const pid = s.order[s.at]; v.at = s.at + 1; v.count = s.order.length; v.who = nameOf(s, pid); v.cash = s.cash[pid]; v.result = inspect(s, pid); }
   if (s.phase === 'duel' || s.phase === 'duelEnd') {
     const side = pid => ({ name: nameOf(s, pid), items: haul(s, pid), stars: inspect(s, pid).stars });
-    v.d = s.d + 1; v.duels = s.duels.length; v.sides = s.duels[s.d].map(side); v.voters = voters(s).length;
+    v.d = s.d + 1; v.duels = s.duels.length; v.sides = s.duels[s.d].map(side); v.voters = voters(s).length; v.only = s.only?.[s.d] ? nameOf(s, s.only[s.d]) : null;
     if (s.phase === 'duelEnd') { const r = s.duelRes; v.res = { votes: [r.va, r.vb], totals: [r.ta, r.tb], win: r.win ? (r.win === r.a ? 0 : 1) : -1, who: [voters(s).filter(p => s.votes[p.pid] === r.a).map(p => p.name), voters(s).filter(p => s.votes[p.pid] === r.b).map(p => p.name)] }; }
   }
   if (s.phase === 'final') v.rows = s.final.map(r => ({ ...r, name: nameOf(s, r.pid), pid: undefined, items: haul(s, r.pid) }));
@@ -222,7 +230,7 @@ export function renderTV(v, el) {
   }
   else if (v.phase === 'duel' || v.phase === 'duelEnd') {
     const R = v.res, sideHtml = (b, i) => `<div class="goduel ${R ? (R.win === i ? 'win' : R.win >= 0 ? 'lose' : '') : ''}"><h3>${esc(b.name)}</h3><div class="goduelitems">${b.items.length ? b.items.map(x => `<span class="${x.core ? 'core' : ''}"><i>${x.icon}</i>${esc(x.name)}</span>`).join('') : '<span>Nothing at all</span>'}</div><p class="goduelstars">${b.stars} ★ from the client</p>${R ? `<p class="goduelvotes" data-beat="1">+ <b>${R.votes[i]}</b> vote${R.votes[i] === 1 ? '' : 's'} × ${VOTE_STARS}${R.who[i].length ? `<small>${R.who[i].map(esc).join(', ')}</small>` : ''}</p><p class="godueltotal" data-beat="2">${R.totals[i]}</p>` : ''}</div>`;
-    h = `<p class="cat">Head to head ${v.d} of ${v.duels} ${R ? '' : `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>`}</p><h2 class="gotitle">${R ? (R.win >= 0 ? `${esc(v.sides[R.win].name)} takes it!` : 'A dead heat') : `Which ${esc(v.brief.build.replace(/^(an?|the) /, ''))} would you rather have?`}</h2><div class="goduels">${sideHtml(v.sides[0], 0)}<b class="govs">VS</b>${sideHtml(v.sides[1], 1)}</div>${R ? '' : `<p class="skvote now">${v.voters ? `🗳️ Everyone else: vote on your phone. Each vote adds ${VOTE_STARS} ★` : 'Nobody is free to vote, so the client\'s stars decide'}</p>`}<button class="btn ghost" data-host="next">${R ? 'Next' : 'Count the votes'}</button>`;
+    h = `<p class="cat">Head to head ${v.d} of ${v.duels} ${R ? '' : `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>`}</p><h2 class="gotitle">${R ? (R.win >= 0 ? `${esc(v.sides[R.win].name)} takes it!` : 'A dead heat') : `Which ${esc(v.brief.build.replace(/^(an?|the) /, ''))} would you rather have?`}</h2>${v.only ? `<p class="muted center">An odd number of builds: this one counts for ${esc(v.only)} only.</p>` : ''}<div class="goduels">${sideHtml(v.sides[0], 0)}<b class="govs">VS</b>${sideHtml(v.sides[1], 1)}</div>${R ? '' : `<p class="skvote now">${v.voters ? `🗳️ Everyone else: vote on your phone. Each vote adds ${VOTE_STARS} ★` : 'Nobody is free to vote, so the client\'s stars decide'}</p>`}<button class="btn ghost" data-host="next">${R ? 'Next' : 'Count the votes'}</button>`;
   }
   else if (v.phase === 'final') { const top = v.rows.filter(r => r.total === v.rows[0]?.total), faces = top.length > 1 ? `<div class="ipfew">${top.slice(0, 3).map(r => `<i class="ipbig" data-face="${esc(r.name)}"></i>`).join('')}</div>` : top[0] ? `<i class="ipbig" data-face="${esc(top[0].name)}"></i>` : '';   // a tie: everyone on top (8 Dec)
     h = `${top[0] ? momentStage('The client picks…', '<span class="ipemoji">🏆</span>', `${faces}<b>${esc(top.length > 1 ? winnerLine(top.map(r => ({ name: r.name, score: r.total }))) : top[0].name)}</b><small>${top[0].total.toLocaleString()} points</small>`, top.length > 1 ? 'Tie' : 'Winner', true) : ''}<p class="cat">The client has decided</p><h2 class="gotitle">The final bill</h2>${table(v.rows)}<button class="btn ghost" data-host="next">Finish</button>`; }
