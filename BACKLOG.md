@@ -4261,3 +4261,54 @@ played in a browser.
 - **Not checked:** a real TV or phone; frame-rate (perf.mjs) not run, the machine was shared with up to six other
   lanes' browsers all session; Show of Hands' 3- and 4-way Head to Head card fix seen only in code after the 20-player
   run (the run before the fix showed the faces too big for the cards).
+## 8 Dec 2026 · Decisions batch, lane 7: Big Night In + Mystery Night
+- **Bracket Battle:** a real two-sided bracket drawn in code (columns of slots joined by one line drawing, the match
+  being voted lit), 16 slots above 8 players (4 up to 4, 8 up to 8), byes spread over both halves so no match is empty.
+  Underdog bonus: the winner with fewer predictions than the loser earns +250 for its writer ("Underdog" and "Favorite"
+  tags on the face-off). Predict list in two columns above 7 entries. REV bumped.
+- **Brain Teasers:** content pass. 23 near-duplicates out (High noon/High score, Top dog, Blue jeans, Back door, Small
+  world, Big idea, Download…); 15 new word pictures and 7 new sound-alikes in (He's beside himself, On cloud nine, Pie in
+  the sky, Sidekick, Kentucky, To be or not to be…). A game never deals two puzzles of one family (High five + High
+  chair, Big top + Big deal): `family()` in rebus.js. 2000 dealt games: none with a pair.
+- **Flicker Phrase:** each letter lights with its own sound, `flicker` (a neon tube striking on), in place of the ding.
+  Synth in js/sfx.js now; listed in audio/SFX.md for the next sound-effects job.
+- **Who Said That:** the reveal line ends "It was…" with no name, for the sting (silent until recorded).
+- **Werewolf:** every dead player may make a ghost guess; dead wolves guess who the Seer is. A right guess earns one
+  night point at the end ("+1 night point" on the end screen; tv.js countNight reads `nightBonus`). REV 3.
+- **Category Crasher:** several rounds (2 short, 3, 5 long), a new imposter each round. A caught imposter picks the
+  word from six on the phone for points (escaped 3, guessed 2, crew 1 each, +1 for a right vote). Points add up over the
+  rounds to its own podium. REV bumped. Everyone already types at once from 5 players (C130: unchanged).
+- **Face Down:** play 1 to 4 cards; one joker, wild. REV bumped.
+- **House Divided:** the TV deals a target split (25/33/50/67/75 % yes); the writer scores for how close the room comes
+  (marker on the bar). The writer also calls how many will say yes: right is +200. REV bumped.
+- **Sketch Sprint:** everyone draws (each player one turn); 45 s turns at 9 players and up. After guessing, a one-tap bet
+  "everyone gets it / someone misses" for +50. REV bumped.
+- **Cut by Tom:** Werewolf: Quick Night (C033) is not built.
+- **C070 (each look-alike pair its own twist):** this lane's halves are Category Crasher's word-from-six guess over
+  several rounds and Face Down's shared rank with 1–4 cards and a joker. Straight Face (lane 6, landed) already plays
+  apart: secret numbers and chips. Odd Hand Out (lane 5, landed) now plays with bodies (thumbs, stand or sit, look at)
+  where Category Crasher plays with words and a guess from six, so that pair is apart too; nothing more added to faker.js.
+- **Silent until recorded:** Who Said That "It was…"; House Divided target and call lines; Category Crasher round,
+  guess and final-score lines; the new Brain Teasers answers' reveal lines ("Hamburger! … got it first"). The `flicker` sound effect (synth until the job runs).
+- **Painting for Tom (C131):** a new Category Crasher picture to replace `art/imposter-art.jpg` (and the box art
+  `art/imposter-box.jpg`, same picture): 1280×965 JPG, our own characters. A rain-soaked city street at night in film
+  noir style: three or four ordinary party guests in trench coats and hats lined up under one street lamp like a police
+  line-up, all holding the same thing (say, a slice of pizza) except one in the middle who holds a rubber duck and
+  sweats, trying to look casual. Deep shadows, venetian-blind light stripes on a brick wall, wet cobbles, red and teal
+  neon glow, a little comic, no text or signs, nothing known. Leave the centre third calm (the TV darkens it with a red
+  tint and puts the game on top). Then `node tools/boxes.mjs imposter` redraws the box.
+- **Checked:** all unit tests (after each rebase); e2e of Category Crasher, Face Down, Sketch Sprint, Who Said That,
+  Flicker Phrase (three) and kit (all pass); play-throughs at min and max of all nine lane games (Bracket 3 and 16, Brain
+  Teasers 1 and 20, Flicker Phrase 2 and 10, Who Said That 3 and 12, Werewolf 5 and 16, Category Crasher 4 and 12, Face
+  Down 3 and 8, House Divided 3 and 16, Sketch Sprint 3 and 12): every one reaches the podium and the next-game vote with
+  no errors; TV issues only the shared end screen and Who Said That's TRUE/LIE stamps (as before). Phone pictures of
+  Category Crasher, House Divided, Sketch Sprint, Face Down and Werewolf (no game screen scrolls). Bracket TV at 3, 7,
+  12 and 16 by eye; the new word pictures on TV and phone by eye. Live on couchcommotion.com (bracket.js).
+- **Frame rate** (perf.mjs, 8 players, 6× slower; before = main just before this lane, back to back on a shared Mac
+  with other sessions running): Bracket predict 60.2 → 56.4 fps, vote 60.2 → 60.2, p95 17 ms both; House Divided vote
+  59 → 60.2, p95 17 ms both.
+- **Fixed on the way:** House Divided's target chip said "about a third" at 3 players where a third of 2 voters rounds
+  to 1 (half): it now gives the count too ("4 of 11").
+- **Not checked:** a real TV or phone; the writer's yes-count buttons in House Divided by picture (the play-through's
+  phone was never the writer on a vote step; unit test only); Bracket's 16-slot small map cuts long entries short with
+  "…" (full text is on the face-off).
