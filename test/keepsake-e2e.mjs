@@ -4,6 +4,8 @@ import fs from 'node:fs';
 const base = (process.env.BASE || 'http://localhost:8765/'), out = process.argv[2] || 'test';
 const b = await chromium.launch({ executablePath: CHROME });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+// Chrome on a Mac can share files, so the phone would open the share menu; this test checks the download path.
+await ctx.addInitScript(() => { try { delete Navigator.prototype.canShare; } catch {} navigator.canShare = undefined; });
 const errors = [];
 const tv = await ctx.newPage(); tv.on('pageerror', e => errors.push('tv ' + e.message));
 await tv.goto(base + 'tv.html?local=1'); await tv.waitForSelector('.code');

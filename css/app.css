@@ -6329,3 +6329,5 @@ body.calling .lopts .lopt.lift{background:linear-gradient(#4a2a16,#2b160b)!impor
 .mmnote button small{font:600 11px/1.1 'DM Sans',sans-serif;opacity:.75}
 .mmnote button.out{opacity:.45;text-decoration:line-through;text-decoration-thickness:2px;border-style:dashed}
 body.phone .panel.tight .mmnote button small{display:none}body.phone .panel.tight .mmnoteh{margin:6px 0 2px}
+/* Spin a Yarn's five answers give way on a short phone, so the Double down button stays on screen (sweep 8 Dec night, 375×667). */
+body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.phone .panel.tightest .opts.bpick{gap:6px}body.phone .panel.tightest .opts.bpick .opt{margin-block:0}

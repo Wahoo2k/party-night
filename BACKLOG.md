@@ -4406,3 +4406,13 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   Off; a re-sweep of Bracket Battle, Tile Trail, Letter Lists, Straight Face and Blackjack (clean to the end screen);
   Letter Lists phone pictures at 390×844. **Not checked yet:** the 36 games that ran past the sweep's 4-minute cap
   (re-run with a longer cap next), every other e2e after the lanes, a real TV or phone.
+
+## 8 Dec night: full e2e run and the long sweep
+- All 71 e2e tests run after the lanes. Bingo, Go Fish and Hearts fail as expected (shelved). keepsake-e2e now checks the
+  download path with the share menu turned off (Chrome on a Mac can share files, so it opened the share menu instead).
+  kit-e2e no longer starts Werewolf: Quick Night (removed). trivia-e2e and fit-e2e failed once while the sweep ran
+  beside them and passed alone (random bot games; fit 0 screens still overflowing).
+- Long sweep (CAP 30 min) of the games the first sweep capped: Spin a Yarn's pick screen scrolled at 375×667 after
+  locking in (five answers pushed Double down off screen). Its answers now give way at tighter/tightest (46 px, 6 px
+  gap); re-swept clean. The rest of the long sweep is still running.
+- Not checked: a real TV, real phones, sound by ear.
