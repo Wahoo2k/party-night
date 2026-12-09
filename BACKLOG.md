@@ -4485,3 +4485,19 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   Boom and 40 GOAT Toss bot games); walk, intro, potato and ducks e2e. Every sample round screenshotted at 1280×720
   and looked at. Phoneshots for potato and ducks at 390×844 (call card at the bottom, 44 px buttons). **Not checked:**
   a real TV or phone, by ear.
+## 9 Dec: the five paintings (Tom: "Do the paintings")
+- Drawn with Canva's image generator in Tom's account, saved full size from each picture's Canva page (Chrome saves to
+  the Takeout folder on the Samsung drive), sized here with ffmpeg:
+  - `art/rps-art.jpg` (C001): a stone, a sheet of paper and red-handled scissors colliding mid-air on teal-to-navy, in
+    the top 40%; no hands. Box `art/rps.jpg` redrawn.
+  - `art/imposter-art.jpg` and `art/imposter-box.jpg` (C131): four men in trench coats under a street lamp on wet
+    cobbles, three holding pizza, the third from the left a rubber duck. Box redrawn.
+  - `art/gold-art.jpg` (C054, 1920×1080): a gold pan with nuggets on river stones, pickaxe, rope and claim post, a
+    mountain river behind. The box (`art/gold.jpg`) shows the mountains; its title panel covers the pan.
+  - `art/agents-art.jpg` (C030): a grass pitch from above in chalk squares with blank Sun (gold) and Moon (blue) cards.
+    Box redrawn.
+  - `art/charades-art.jpg`: grown-ups on a sofa and cushions guessing while one mimes in front of a bedsheet curtain
+    hung with pegs; popcorn on the table. The book spines (made-up lettering) are softened.
+- Checked each at full size and zoomed into anything that could be lettering (scissors blade, book spines): none
+  readable. tools/boxes.mjs's last step needs Pillow, which this Mac lacks; the JPEG and thumb were made from its PNG with
+  ffmpeg instead. **Not checked:** on the TV or a phone.
