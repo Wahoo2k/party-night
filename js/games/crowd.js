@@ -8,6 +8,14 @@ import { QUESTIONS } from './crowd-bank.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'open', text: "Two teams. Each round is a sentence to finish. Its popular answers hide as bars on the board." },
+    { phase: 'play', stay: 1, text: "Everyone types one answer at once. The team with the better-ranked answer takes the board." },
+    { phase: 'play', stay: 4, text: "That team keeps guessing, one player at a time. Two misses and the other team scrambles: 15 seconds to type every answer they can." },
+    { phase: 'roundEnd', text: "Each team keeps the points for the answers it found. The last round is worth double." },
+  ],
   id: 'crowd',
   name: 'Crowd Pleaser',
   teamEnd: true,   // two teams, so it ends on the team podium (the shell's teamEnd)

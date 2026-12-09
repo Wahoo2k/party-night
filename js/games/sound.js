@@ -10,6 +10,13 @@ import { voterFaces } from '../reveal.js';
 import { CARDS, PROMPTS } from './sound-bank.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'pick', text: "Everyone gets a secret situation on their phone. Make yours out of two sounds from your hand, in order. Everyone does this at once." },
+    { phase: 'guess', stay: 2, text: "The TV plays each player's sounds. Everyone else picks which of four situations it was." },
+    { phase: 'show', stay: 2, text: "Right guesses score, and you score for everyone who gets yours." },
+  ],
   id: 'sound',
   name: 'Noise Complaint',
   min: 3,

@@ -11,13 +11,14 @@ import { winnerLine } from './say.js';
 import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord, knownWords } from './potato-bots.js';
+import { ocFresh, ocAct, ocSettle, ocClear, ocPhone, ocHtml, ocBind, ocBot, ocTv } from '../outcall.js';
 
 // The word bank (Tom, 2 Dec: answers like "Jupiter" for a job went through). Words the room let stand are sent to
 // our server after each round (no names); words that two or more TVs have used come back as known and count as
 // on the list (see "Does it fit?" below). The TV fills BANK (onTv below); tests and bots leave it empty.
 const BANK = new Map();
 const normW = t => String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 '&.-]/g, '').replace(/\s+/g, ' ').trim();
-export const REV = '2026-12-08-two-bombs';
+export const REV = '2026-12-09-call-it';
 
 // ---------- Does it fit? (Tom, 6 Dec: "should we have a list of potential answers? My kids would just put random
 // words in there") ----------
@@ -181,6 +182,8 @@ export const pointsFor = i => 100 + 20 * i;   // an answer at A is worth up to 1
 // Faster is worth more (Tom, 1 Dec): the points burn down with the fuse, from full to 40% at the last moment.
 export const worth = (i, left) => Math.round(pointsFor(i) * (0.4 + 0.6 * Math.min(1, Math.max(0, left) / fuse(i))) / 10) * 10;
 export const SURVIVE = 500;
+// Call it (9 Dec, Tom): a player who is out calls who goes boom next. Right, before the bomb reached them: +100.
+export const CALL = 100;
 const firstLetter = t => (String(t).toUpperCase().match(/[A-Z]/) || [''])[0];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -190,7 +193,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })),
     cats: (() => { const seen = new Set(prev?.usedCats || []), fresh = [...CATEGORIES.keys()].filter(i => !seen.has(i)); return seasonFirst(shuffle(fresh.length >= ROUNDS ? fresh : [...CATEGORIES.keys()], rnd), WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS); })(),
-    r: 0, round: 0, scores: {}, outs: {}, eventId: 0, lastEvent: null,
+    r: 0, round: 0, scores: {}, outs: {}, eventId: 0, lastEvent: null, oc: ocFresh(),
   };
   loadWords();
   s.usedCats = [...(prev?.usedCats || []), ...s.cats].slice(-(CATEGORIES.length - ROUNDS));   // categories don't come back until most have been played (TV keeps this across games)
@@ -214,10 +217,13 @@ function ready(s, now, rnd) {
   const order = shuffle(s.players.map(p => p.pid), rnd);
   if (order.length >= LANES_AT) { s.lanes = [0, 1].map(k => freshLane({ k, phase: 'wait', round: 0, deadline: 0 }, order.filter((_, i) => i % 2 === k))); s.order = order; s.alive = [...order]; }
   else { delete s.lanes; freshLane(s, order); }
-  s.survivor = null; s.survivors = []; s.out = null;
+  s.survivor = null; s.survivors = []; s.out = null; ocClear(s);
   s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
 }
 const holder = L => L.alive[L.turn % L.alive.length];
+// Who can still go boom (a table that is done has nobody left to call), and so who is out and calling.
+const openOf = s => lanesOf(s).filter(L => L.phase !== 'done').flatMap(L => L.alive);
+const calling = s => ['live', 'check', 'boom'].includes(s.phase);
 // The game's clock is the soonest lane's (js/tv.js ticks every game; this is only what tick looks at).
 function sync(s) { if (s.lanes && s.phase === 'live') { const d = s.lanes.filter(L => L.phase !== 'done').map(L => L.deadline); s.deadline = d.length ? Math.min(...d) : s.deadline; s.alive = s.lanes.flatMap(L => L.alive); } }
 function event(s, L, kind) { s.lastEvent = kind; s.eventId++; s.evL = L.k || 0; }
@@ -252,6 +258,7 @@ function settle(s, L, now) {
 }
 function boom(s, L, now) {
   const pid = holder(L);
+  ocSettle(s, [pid], L.since ?? now, CALL, (p, n) => { s.scores[p] += n; });
   L.out = { pid, letter: LETTERS[L.li % 26] }; s.outs[pid]++; L.lb++;
   L.alive = L.alive.filter(p => p !== pid);
   if (L.turn >= L.alive.length) L.turn = 0;   // the next player in order takes the same letter
@@ -288,6 +295,7 @@ function laneNext(s, L, now) {
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.scores[pid] === undefined) return s;
+  if (a?.type === 'ocall') { const open = openOf(s); ocAct(s, pid, a, open, calling(s) && !open.includes(pid), now); return s; }
   const playing = L => (s.lanes ? s.phase === 'live' : true) && L.phase;
   // "Doesn't fit" (Tom's flag, 1 Dec: donut was taken for a thing with a motor): while a word is the latest one, the
   // other players can call it out. If half of them do, it is struck: crossed out on the TV and its points taken back.
@@ -381,6 +389,7 @@ export function cueEvent(s) {
 }
 // Bots: fine early on, shakier further down the alphabet, mostly stumped by the hard letters.
 export function botAct(v, rnd = Math.random) {
+  if (v.oc && v.phase !== 'check') { const c = ocBot(v.oc, rnd); if (c) return c; }
   if (v.phase === 'check') return null;   // the people in the room judge a word, not the bots
   if (!(v.phase === 'live' && v.holding && v.held > 1 + rnd() * 2)) return null;
   const miss = HARD.includes(v.letter) ? 0.55 : 0.03 + v.li * 0.012, roll = (((v.round * 31 + v.li) * 9301 + 49297) % 233280) / 233280;   // one roll per turn
@@ -397,7 +406,7 @@ function laneView(s, L) {
     order: L.order.map(pid => ({ name: nameOf(s, pid), out: !L.alive.includes(pid), on: pid === h && L.phase === 'live' })),
     words: L.words.slice(-7).map(w => ({ name: w.name, text: w.text, L: w.L, pts: w.pts, struck: !!w.struck, voted: !!w.voted, n: (w.nopes || []).length })),
     check: L.check ? { text: L.check.text, name: L.check.name, in: L.check.yes.length + L.check.no.length, of: voters(s, L).length } : null, since: L.since, deadline: L.deadline, fuse: L.phase === 'live' ? fuse(L.li) : 0,
-    out: L.out ? { name: nameOf(s, L.out.pid), letter: L.out.letter, word: L.out.word || '' } : null, survivor: L.survivor ? nameOf(s, L.survivor) : null,
+    out: L.out ? { name: nameOf(s, L.out.pid), letter: L.out.letter, word: L.out.word || '', called: L.phase === 'boom' && s.oc?.last?.targets.includes(L.out.pid) ? ocTv(s, q => nameOf(s, q)) : null } : null, survivor: L.survivor ? nameOf(s, L.survivor) : null,
   };
 }
 export function tvView(s, now = Date.now()) {
@@ -432,6 +441,8 @@ export function phoneView(s, pid, now = Date.now()) {
     ...(s.lanes ? { k: L.k, two: true, done: L.phase === 'done' } : {}),
   };
   if (s.phase === 'over') v.place = ranking(s).findIndex(x => x.pid === pid) + 1;
+  if (calling(s) && !openOf(s).includes(pid)) v.oc = ocPhone(s, pid, openOf(s), q => nameOf(s, q), CALL, 'Call it: who goes boom next?');
+  if (v.oc && !lanesOf(s).some(L => L.phase === 'boom')) v.oc.lastRight = false;   // "You called it!" shows while the boom is on screen
   if (isBot(pid) && v.holding) v.held = (now - L.since) / 1000;
   return v;
 }
@@ -453,6 +464,7 @@ function bombSvg(frac, lit) {
 }
 // The A-to-Z ladder: letters done, the one now, and any skipped after two booms (crossed through).
 const ladderHtml = (li, skips = [], on = true, mini = false) => `<div class="pladder${mini ? ' mini' : ''}">${LETTERS.map((l, i) => `<i class="${i < li ? (skips.includes(i) ? 'skip' : 'done') : i === li && on ? 'now' : ''} ${HARD.includes(l) ? 'hard' : ''}">${l}</i>`).join('')}</div>`;
+const calledHtml = c => c ? `<p class="pcalled">🎯 Called it: ${c.who.map(esc).join(', ')} <b>+${c.pts}</b></p>` : '';
 const lastHtml = w => w ? `<div class="plast ${w.struck ? 'struck' : ''}"><b>${esc(w.text)}</b><small>${w.struck ? `Doesn't fit! ${esc(w.name)}${w.voted ? ' is out' : ` −${w.pts}`}` : `${esc(w.name)}${w.voted ? ' · <em class="podd">✓ fits</em>' : ''}`}</small></div>` : '';
 // One of the two tables (7+ players): its bomb, its letter, its ladder and its seats, side by side with the other.
 function laneHtml(L) {
@@ -460,7 +472,7 @@ function laneHtml(L) {
   let body = '';
   if (L.phase === 'live') body = `<div class="pnow"><div class="pletter">${L.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(L.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((L.deadline - Date.now()) / 1000))}</span></div>${bombSvg(Math.max(0, (L.deadline - Date.now()) / L.fuse), true)}</div>`;
   else if (L.phase === 'check' && L.check) body = `<div class="pcheck"><small>${esc(L.check.name)} says</small><b>${esc(L.check.text)}</b><h3>Does it fit?</h3><p class="say">Vote on your phones · <span class="pcheckn">${L.check.in} of ${L.check.of} in</span></p></div>`;
-  else if (L.phase === 'boom' && L.out) body = `<div class="pblast"><h1 class="lose">BOOM</h1><h3>${L.out.word ? `“${esc(L.out.word)}” doesn't fit. ` : ''}${esc(L.out.name)} is out on <b>${L.out.letter}</b></h3></div>`;
+  else if (L.phase === 'boom' && L.out) body = `<div class="pblast"><h1 class="lose">BOOM</h1><h3>${L.out.word ? `“${esc(L.out.word)}” doesn't fit. ` : ''}${esc(L.out.name)} is out on <b>${L.out.letter}</b></h3>${calledHtml(L.out.called)}</div>`;
   else if (L.phase === 'done') body = `<div class="pdone">${L.survivor ? `<small>Last one standing</small><b>${esc(L.survivor)}</b><em>+${SURVIVE}</em>` : '<b>All the way to Z!</b>'}</div>`;
   return `<section class="plane ${L.phase}" data-k="${L.k}"><p class="pkick">Bomb ${L.k + 1}</p>${body}${ladderHtml(L.li, L.skips, L.phase !== 'done', true)}${L.phase === 'live' || L.phase === 'done' ? lastHtml(L.words[L.words.length - 1]) : ''}${seats}</section>`;
 }
@@ -477,7 +489,7 @@ export function renderTV(v, el) {
   if (v.lanes && v.phase === 'live') h = `<p class="pkick">${esc(v.cat)}</p><div class="planes">${v.lanes.map(laneHtml).join('')}</div>`;
   if (v.phase === 'live' && !v.lanes) h = `<p class="pkick">${esc(v.cat)}</p><div class="pnow"><div class="pletter">${v.letter}</div><div class="pwho"><small>Holding the bomb</small><b>${esc(v.holder)}</b><span class="pclock">${Math.max(0, Math.ceil((v.deadline - Date.now()) / 1000))}</span><span class="clock" hidden></span><em>+${worth(v.li, v.deadline - Date.now())}</em></div>${bombSvg(Math.max(0, (v.deadline - Date.now()) / v.fuse), true)}</div>${ladder}${words}${seats}`;
   if (v.phase === 'check' && v.check) h = `<p class="pkick">${esc(v.cat)}</p><div class="pcheck"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b><h2>Does it fit?</h2><p class="say">Everyone else: vote on your phone. <span class="pcheckn">${v.check.in} of ${v.check.of} in</span></p></div>${ladder}${seats}`;
-  if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><div class="kocard"><i class="ipbig" data-face="${esc(v.out.name)}"></i><b>${esc(v.out.name)}</b><span class="kostamp">Out</span></div><h2>${v.out.word ? `“${esc(v.out.word)}” doesn't fit. ` : ''}${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2></div>${ladder}${seats}`;
+  if (v.phase === 'boom') h = `<div class="pblast"><div class="pflash"></div><h1 class="lose">BOOM</h1><div class="kocard"><i class="ipbig" data-face="${esc(v.out.name)}"></i><b>${esc(v.out.name)}</b><span class="kostamp">Out</span></div><h2>${v.out.word ? `“${esc(v.out.word)}” doesn't fit. ` : ''}${esc(v.out.name)} is out on <b>${v.out.letter}</b></h2>${calledHtml(v.out.called)}</div>${ladder}${seats}`;
   // The round's result in beats (js/ui.js resultBeat): the survivor large, the line, then +500 before it lands on the chip.
   if (v.phase === 'roundEnd') h = `${v.survivor ? resultBeat({ kick: v.cat, who: v.survivors?.length ? v.survivors : v.survivor, line: v.survivors?.length > 1 ? 'Last ones standing!' : 'Last one standing!', pts: SURVIVE }) : `<p class="pkick">${esc(v.cat)}</p><h1 class="win">All the way to Z!</h1>`}${v.lanes ? '' : ladder + words}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h1 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} wins`))}</h1>${ladder}`;
@@ -516,21 +528,21 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score} points</p>`;
   if (v.phase === 'ready') h += `<p class="pkick">${esc(v.cat)}</p><h2>A to Z, one letter each</h2><p class="say">When the bomb comes to you, type something starting with the letter on the screen.</p>`;
-  else if (v.phase === 'live' && v.done) h += `<p class="pkick">${esc(v.cat)}</p><h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing at your table! +' + SURVIVE : 'Your table is done'}</h2><p class="say">The other bomb is still going. Watch the TV.</p>`;
+  else if (v.phase === 'live' && v.done) h += `<p class="pkick">${esc(v.cat)}</p><h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing at your table! +' + SURVIVE : 'Your table is done'}</h2><p class="say">The other bomb is still going.</p>${ocHtml(v.oc)}`;
   else if (v.phase === 'live' && v.holding) {
     if (typedFor !== v.round) { typedFor = v.round; typed = ''; turnGot = Date.now(); }
     h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div>
       <form id="pf" class="pform"><input id="pt" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Something starting with ${v.letter}…" value="${esc(typed)}"><button class="btn solvebig" type="submit">Hand it on ▶</button></form>
       ${v.reject ? `<p class="lose small">${esc(v.reject.why)}</p>` : ''}<p class="pptsline">Worth <b id="ppts">+${worth(v.li, v.liveLeft - (Date.now() - turnGot))}</b> right now. Faster is more.</p><p class="muted small">Next up: ${esc(v.next)}</p>`;
   } else if (v.phase === 'live') {
-    h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has ${v.two ? `bomb ${v.k + 1}` : 'the bomb'}</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : `<p class="say">You're out this round.${v.two ? ' You judge the words put to the room.' : ' Enjoy the show.'}</p>`}`;
+    h += `<p class="pkick">${esc(v.cat)}</p><div class="pletter small">${v.letter}</div><h2>${esc(v.holder)} has ${v.two ? `bomb ${v.k + 1}` : 'the bomb'}</h2>${v.alive ? `<p class="puntil ${v.until === 1 ? 'soon' : ''}">${v.until === 1 ? 'You\'re next! Get a word ready.' : v.until > 1 ? `<b>${v.until}</b> turns until it reaches you` : ''}</p>` : `<p class="say">You're out this round.${v.two ? ' You judge the words put to the room.' : ''}</p>${ocHtml(v.oc)}`}`;
     if (v.last && !v.last.mine && (v.last.struck || v.last.free)) h += v.last.struck ? `<p class="lose small">“${esc(v.last.text)}” was struck.</p>` : `<div class="pnope"><span>“${esc(v.last.text)}”</span><button class="btn ghost ${v.last.noped ? 'on' : ''}" data-nope="${v.last.i}" ${v.last.noped ? 'disabled' : ''}>${v.last.noped ? '❌ Called out' : '❌ Doesn\'t fit'}</button></div><p class="pnopehow">Doesn't belong in the category? Call it out. If half the room agrees, it's crossed out and they lose those points.</p>`;
   } else if (v.phase === 'check' && v.check) {
     h += `<p class="pkick">${esc(v.cat)}</p>`;
     if (v.check.mine) h += `<div class="pcheckw"><small>You said</small><b>${esc(v.check.text)}</b></div><h2>The room is deciding…</h2><p class="say">If they say it doesn't fit, the bomb goes off and you're out this round.</p>`;
     else if (v.check.voted) h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>${v.check.voted === 'yes' ? '✓ You said it fits' : '✗ You said it doesn\'t fit'}</h2><p class="say">Waiting for the others.</p>`;
     else h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>Does it fit?</h2><div class="pfit"><button class="btn" data-fit="1">✓ Fits</button><button class="btn ghost" data-fit="0">✗ Doesn't fit</button></div>`;
-  } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>${v.outWord ? `<p class="say">The room said “${esc(v.outWord)}” doesn't fit.</p>` : ''}`;
+  } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>${v.outWord ? `<p class="say">The room said “${esc(v.outWord)}” doesn't fit.</p>` : ''}${ocHtml(v.oc)}`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;
   el.innerHTML = h;
@@ -538,6 +550,7 @@ export function renderPhone(v, el, send) {
   const pp = el.querySelector('#ppts');
   if (pp) phoneTimer = setInterval(() => { if (!pp.isConnected) return clearInterval(phoneTimer); pp.textContent = '+' + worth(v.li, v.liveLeft - (Date.now() - turnGot)); }, 200);
   if (v.holding) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+  ocBind(el, send);
   el.querySelectorAll('[data-fit]').forEach(b => (b.onclick = () => send({ type: 'fit', ok: b.dataset.fit === '1', k: v.check?.k || 0 })));
   el.querySelector('[data-nope]')?.addEventListener('click', e => send({ type: 'nope', i: +e.currentTarget.dataset.nope, k: v.k || 0 }));
   const inp = el.querySelector('#pt'), f = el.querySelector('#pf');

@@ -58,7 +58,7 @@ for (const [id, G] of Object.entries(GAMES)) for (const line of G.EXTRA_LINES ||
 // The one-sentence reminders said when a game starts without its How-to (js/games/guide.js REMIND).
 for (const [id, line] of Object.entries(REMIND)) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
 // The walkthroughs' captions, read by each game's own narrator.
-for (const [id, G] of Object.entries(GAMES)) for (const b of G.meta.walk || []) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
+for (const [id, G] of Object.entries(GAMES)) for (const b of [...(G.meta.walk || []), ...(G.meta.sample || [])]) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
 // The shared game moments (js/games/say.js): every wording, whether or not a bot game happened to draw it.
 for (const pool of Object.values(LINES)) for (const line of pool) for (const x of sentences(line, [])) add('host', x, 'shared');
 // Host banter and the platform's own lines.

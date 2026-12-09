@@ -6,6 +6,13 @@ import { typedMatch, logTyped, typeHtml, wireType, tickerHtml } from './watch.js
 import { freshOrder } from './cards.js';
 import { line, toName, winnerLine, winnerSay } from './say.js';
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'ready', text: "The actor's phone shows a picture, like a monkey or someone brushing their teeth." },
+    { phase: 'turn', stay: 3, text: "Act it out. No talking, no sounds, and no pointing at things in the room." },
+    { phase: 'turnEnd', text: "Everyone else shouts guesses. When someone gets it, the actor taps that player's name and both score a point." },
+  ],
   id: 'charades',
   name: 'Picture Charades',
   min: 3,

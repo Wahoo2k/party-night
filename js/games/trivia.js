@@ -8,6 +8,14 @@ import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audT
 import { LINES, nth, winnerLine, winnerSay, topNames } from './say.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'pick', text: "Question cards are pinned to the board. Pick a category and a point value. Harder questions are worth more." },
+    { phase: 'buzz', stay: 1, text: "Race to buzz in on your phone, then type your answer." },
+    { phase: 'reveal', text: "Right adds the points. Wrong costs nothing, and someone else can buzz." },
+    { phase: 'pick', text: "While one player picks, everyone else calls which category it will be. A right call is worth 50." },
+  ],
   id: 'trivia',
   name: 'Trivia Board',
   min: 2,

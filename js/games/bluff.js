@@ -9,6 +9,14 @@ import { line, deal, winnerLine } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'write', text: "The TV shows a strange fact with a word missing. Make up a fake answer on your phone that sounds real." },
+    { phase: 'pick', text: "All the fakes are shown with the truth mixed in. Pick the one you think is real." },
+    { phase: 'reveal', stay: 4, text: "Finding the truth scores 300, and every player your lie fools scores you 200." },
+    { phase: 'scores', text: "Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200." },
+  ],
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.'],
   id: 'bluff',
   name: 'Spin a Yarn',

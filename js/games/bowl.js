@@ -5,6 +5,14 @@ import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callRes
 import { isRude } from '../names.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'submit', text: "Everyone adds a few names to the bowl: people, places, characters, anything the room will know." },
+    { phase: 'ready', text: "While a team gets ready, the other team calls Over or Under on how many they will get; a right call is a point." },
+    { phase: 'turn', stay: 5, text: "Teams take turns. The clue-giver gets names one at a time and their team guesses as many as they can." },
+    { phase: 'roundEnd', text: "Round 1: describe it. Round 2: one word only. Round 3: act it out, no talking. It is the same names every round, so pay attention to the other team too." },
+  ],
   id: 'bowl',
   teams: true,   // players choose their side on the join screen
   name: 'Salad Bowl',

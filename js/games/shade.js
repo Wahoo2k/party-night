@@ -10,6 +10,13 @@ import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv
 // Phones draw the picture by number, so a phone with an older copy must fetch the TV's when pictures are added.
 export const REV = '2026-12-08-clock';
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'match', stay: 1, text: "A drawing appears on the TV and one part of it is named. Mix that exact color on your phone with the three sliders, then lock it in." },
+    { phase: 'reveal', stay: 2, text: "The closer your color, the more you score. The closest match gets a bonus." },
+    { phase: 'look', text: "Some rounds you match it by eye, some are from memory, and some show a blank school bus or flamingo: you just have to know." },
+  ],
   id: 'shade',
   name: 'Hue Knew?',
   min: 2,

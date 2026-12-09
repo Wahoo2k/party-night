@@ -960,13 +960,17 @@ const WALK_NAMES = ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay', 'Gus', 'Hana'];
 // here showing what an example round would look like"): the same sample game for every title. A game without its own
 // `meta.walk` steps gets them made here: the title card, then each new screen of the sample game in turn up to the
 // end of its first round (six screens at most), with the How-to lines as captions.
-const walkSteps = () => walk.steps || game().meta.walk || [];
+// A game can also write its own sample round (`meta.sample`, 9 Dec: the auto-made one stopped on title cards and
+// half-drawn screens, captioned with How-to lines that didn't match). Same steps as `meta.walk` (`phase` stops at a
+// phase; `stay` plays that many more beats inside it, so a reveal shows its answers), but it only plays on request.
+const walkSteps = () => walk.steps || game().meta.walk || game().meta.sample || [];
 function walkStart() {
   const G = game(), n = Math.max(G.meta.min, Math.min(G.meta.max, 6));
   walk = { on: true, i: -1, t: Date.now(), timer: 0, players: WALK_NAMES.slice(0, n).map((name, k) => ({ pid: 'bot-w' + k, name })), steps: null, seen: [] };
   const opts = G.meta.teams ? { teams: Object.fromEntries(walk.players.map((p, k) => [p.pid, k % 2])), teamNames: [teamName(0), teamName(1)] } : {};
   try { walk.s = G.setup(walk.players, Math.random, null, opts); } catch { walk.on = false; return false; }
-  if (!G.meta.walk) { const r = rulesFor(host.gameId); walk.steps = [{ text: r[0] || G.meta.blurb || '', title: 'A quick look at how a round goes' }, ...Array.from({ length: 6 }, (_, k) => ({ auto: true, text: r[k + 1] || '' }))]; }
+  walk.sample = !G.meta.walk;
+  if (!G.meta.walk && !G.meta.sample) { const r = rulesFor(host.gameId); walk.steps = [{ text: r[0] || G.meta.blurb || '', title: 'A quick look at how a round goes' }, ...Array.from({ length: 6 }, (_, k) => ({ auto: true, text: r[k + 1] || '' }))]; }
   walkNext(); return true;
 }
 // The next new screen of the sample game: false when its first round is over (the first screen came round again), the
@@ -996,14 +1000,26 @@ function walkTo(phase) {
   } catch { return false; }
   return s.phase === phase;
 }
+// A few more beats inside the phase the sample game is in, so the screen shows the step under way (votes in, pins down).
+function walkStay(n) {
+  const G = game(), s = walk.s, ph = s.phase;
+  try {
+    for (let k = 0; k < n && s.phase === ph; k++) {
+      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      walk.t += 1500; G.tick?.(s, walk.t, Math.random);
+    }
+  } catch {}
+}
 function walkNext() {
   clearTimeout(walk.timer);
   const W = walkSteps();
   walk.i++;
   if (!walk.on || walk.i >= W.length) return walkEnd();
   const b = W[walk.i];
+  walk.t = Math.max(walk.t, Date.now());   // the sample game's clock never falls behind the TV's, or a reveal has already played out (and paged away) before it is drawn
   if (b.auto && !walkAuto()) return walkEnd();
   if (b.phase && !walkTo(b.phase)) return walkNext();   // that step did not come up in this sample game: move on
+  if (b.stay) walkStay(b.stay);
   render();
   if (sfx.on) play(walk.i ? 'page' : 'join');
   if (b.text) say(b.text);
@@ -1021,12 +1037,16 @@ function walkEnd() {
 }
 function renderWalk() {
   const G = game(), W = walkSteps(), b = W[walk.i];
+  // The TV redraws whenever a phone checks in; the sample step on screen stays as it is (drawing it again restarted its
+  // entrance, so a step could sit see-through for as long as phones kept talking).
+  if (walk.drawn === walk.i && app.querySelector('.stage')) return;
+  walk.drawn = walk.i;
   if (b.phase || b.auto) { try { const v = G.tvView(walk.s, walk.t); v.fresh = true; G.renderTV(v, app); } catch { return walkEnd(); } }
   else app.innerHTML = `<div class="stage"><div class="panel walkcard">${G.WALK_ART || art(host.gameId, ICONS[host.gameId])}<h2>${esc(G.meta.name)}</h2><p class="say">${esc(b.title || 'A quick look at how a round goes')}</p></div></div>`;
   app.querySelectorAll('[data-host]').forEach(x => x.remove());   // the sample game's own buttons do nothing here
   let bar = document.querySelector('.walkbar');
   if (!bar) { bar = document.createElement('div'); bar.className = 'walkbar'; document.body.append(bar); }
-  bar.innerHTML = `<small>${walk.steps ? 'Sample round' : `How to play · ${walk.i + 1} of ${W.length}`}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
+  bar.innerHTML = `<small>${walk.sample ? 'Sample round' : `How to play · ${walk.i + 1} of ${W.length}`}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
   bar.querySelector('p').textContent = b.text;
   const sk = bar.querySelector('button'); sk.onclick = () => hostAction('skipwalk'); sk.focus?.();
 }

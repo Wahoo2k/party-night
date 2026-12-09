@@ -4,7 +4,15 @@ import { esc, resultBeat, peekChip } from '../ui.js';
 import { voterFaces } from '../reveal.js';
 import { line, winnerLine, winnerSay } from './say.js';
 
-export const meta = { id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Stand or sit, look at someone, thumbs up or down. Spot the faker!' };
+export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'read', text: "Every phone shows the same instruction, like \"Stand up if you can whistle.\" The faker's phone only says what kind of thing to do." },
+    { phase: 'go', text: "On GO, everyone does it at the same time, out in the open. The faker has to guess what is happening and blend in." },
+    { phase: 'talk', text: "Then the TV shows the instruction. Talk it over and vote for the faker." },
+    { phase: 'result', stay: 2, text: "Play this one in the same room: you need to see each other." },
+  ], id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Stand or sit, look at someone, thumbs up or down. Spot the faker!' };
 
 // kind, what the TV calls it, what the faker is told, and the real instructions.
 // Our own three kinds (Tom, 8 Dec, C010): Thumbs, Stand or Sit and Look At replace Hands Up, Point and Fingers.

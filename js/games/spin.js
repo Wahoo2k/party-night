@@ -11,6 +11,14 @@ import { winnerLine, winnerSay, topNames } from './say.js';
 export const REV = '2026-12-08-tie';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'spin', text: "A hidden phrase is on the TV, an unlit neon sign. Each turn one player swipes sideways to send the light around the value tiles." },
+    { phase: 'call', stay: 1, text: "Then everyone at once calls a consonant on their phone: you earn the points for each time your letter appears. Or call a vowel: it is free and pays half the tile for each one." },
+    { phase: 'reveal', stay: 2, text: "Two people can call the same letter." },
+    { phase: 'spin', text: "Know it? Hit Solve it any time. Everything stops and the room watches you type." },
+  ],
   id: 'spin',
   name: 'Flicker Phrase',
   min: 2,

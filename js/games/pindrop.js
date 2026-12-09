@@ -7,6 +7,13 @@ import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec; ties on the end screen 8 Dec.
 export const REV = '2026-12-08-tie';
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'place', text: "The TV names a place, like the Eiffel Tower." },
+    { phase: 'place', text: "On your phone, tap the map where you think it is. Pinch to zoom in, drag to move the map, then lock it in." },
+    { phase: 'reveal', stay: 1, text: "Everyone's pins land on the TV, then the real spot is shown. The closer your pin, the more points: up to 1,000 for a bullseye." },
+  ],
   id: 'pindrop',
   name: 'Map Dart',
   min: 2,

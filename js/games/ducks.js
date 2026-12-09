@@ -3,9 +3,10 @@
 // Greatest Of All Time.
 // (The file and game id are still "ducks" from the first version, so saved rooms and links keep working.)
 import { esc } from '../ui.js';
+import { ocAct, ocSettle, ocClear, ocPhone, ocHtml, ocBind, ocBot } from '../outcall.js';
 
 export const meta = {
-  how: ['Swipe up on your phone to toss three goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up 3, on all fours 6, a nose dive 12, a horn stand 25. Two alike earn 10 more; all three alike is a Herd, 30 more.', 'Keep tossing to build your turn, or bank your points to keep them.', "If two goats land lying down facing each other, they butt heads and you lose the turn's points. First to 120 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make someone who banked toss again.'],
+  how: ['Swipe up on your phone to toss three goats onto the table. With two players you take turns, head to head. With three or more, everybody tosses at the same time.', 'How they land scores points: hooves up 3, on all fours 6, a nose dive 12, a horn stand 25. Two alike earn 10 more; all three alike is a Herd, 30 more.', 'Keep tossing to build your turn, or bank your points to keep them.', "If two goats land lying down facing each other, they butt heads and you lose the turn's points. First to 120 is the G.O.A.T.", 'Twists: now and then a turn is double or nothing, and once a game each player can shout "one more!" to make someone who banked toss again.', 'Banked or out? Call who butts heads next on your phone: a right call scores 5.'],
   id: 'ducks',
   name: 'GOAT Toss',
   min: 2,
@@ -15,7 +16,9 @@ export const meta = {
 };
 
 export const TARGET = 120;
-export const REV = '2026-12-08-three';   // three goats and the everyone-at-once dare: phones with an older copy fetch this one
+// Call it (9 Dec, Tom): a player who has banked or butted heads calls who butts heads next. Right: +5.
+export const CALL = 5;
+export const REV = '2026-12-09-call-it';   // three goats and the everyone-at-once dare: phones with an older copy fetch this one
 export const TIMES = { anim: 3000, endTurn: 3400, idle: 30000 };
 
 // How one goat lands. Lying down it faces left or right: two facing each other butt heads; three lying the same way nap.
@@ -106,7 +109,7 @@ const newPen = () => ({ pts: 0, state: 'in', choice: null, last: null, got: 0, l
 const tgIn = s => s.order.filter(pid => s.tg.pens[pid].state === 'in');
 const tgEvent = (s, name) => { s.eventId++; s.lastEvent = name; };
 function tgStartRound(s, now, rnd = Math.random) {
-  const g = s.tg; g.round++; g.wave = 1; g.step = 'wave';
+  const g = s.tg; g.round++; g.wave = 1; g.step = 'wave'; ocClear(s);
   for (const pid of s.order) g.pens[pid] = newPen();
   s.twist = rnd() < DOUBLE_CHANCE ? 'double' : null;
   s.busyUntil = 0; s.deadline = now + TG.first;
@@ -132,6 +135,9 @@ function tgResolve(s, now, rnd = Math.random) {
       if (s.twist === 'double') { const cost = Math.min(DOUBLE_COST, s.scores[pid]); s.scores[pid] -= cost; pen.lost += cost; }
     } else pen.pts += r.pts;
   }
+  const went = s.order.filter(pid => g.pens[pid].tossed && (g.pens[pid].state === 'bust' || g.pens[pid].state === 'pile'));
+  if (went.length) ocSettle(s, went, now, CALL, (p, n) => { s.scores[p] += n; });
+  if (s.oc) for (const [p, c] of Object.entries(s.oc.picks)) if (g.pens[c.target]?.state !== 'in') delete s.oc.picks[p];   // banked: that call is used up
   if (!tossed) { g.pre = null; return tgRoundEnd(s, now); }
   g.step = 'land'; s.busyUntil = now + TG.anim; s.deadline = now + TG.anim + TG.show; tgEvent(s, 'tgLand');
 }
@@ -150,6 +156,7 @@ const tgBankKey = (s, now) => { const g = s.tg; return g.step === 'land' && now 
 const tgDareable = (s, pid, now) => { const k = tgBankKey(s, now); return !k || s.phase !== 'turn' || !(s.dares?.[pid] > 0) ? [] : s.order.filter(q => q !== pid && s.tg.pens[q].state === 'banked' && s.tg.pens[q].bankKey === k && !s.tg.pens[q].dared); };
 function tgAct(s, pid, a, now, rnd) {
   const g = s.tg, pen = g.pens[pid];
+  if (a.type === 'ocall') { ocAct(s, pid, a, tgIn(s), s.phase === 'turn' && (g.step === 'wave' || g.step === 'land') && !!pen && pen.state !== 'in', now); return s; }
   if (a.type === 'dare') {
     if (!tgDareable(s, pid, now).includes(a.target)) return s;
     const t = g.pens[a.target];
@@ -306,6 +313,7 @@ export function cueEvent(s) {
 
 export function botAct(v, rnd = Math.random) {
   if (v.tg && v.tg.dareAt?.length && rnd() < 0.15) return { type: 'dare', target: v.tg.dareAt[Math.floor(rnd() * v.tg.dareAt.length)].pid };
+  if (v.tg?.oc) { const c = ocBot(v.tg.oc, rnd); if (c) return c; }
   if (v.tg) { if (v.phase !== 'turn' || v.tg.step !== 'wave' || v.tg.state !== 'in' || v.tg.chosen) return null; if (v.tg.wave === 1) return { type: 'toss' }; const m = v.twist === 'double' ? 2 : 1; return v.score + v.tg.pts * m >= TARGET || v.tg.pts >= 20 + Math.floor(rnd() * 12) ? { type: 'bank' } : { type: 'toss' }; }
   if (v.phase === 'turn' && !v.myTurn && v.canDare && !v.busy && v.theirTurnPts >= 20 && rnd() < 0.12) return { type: 'dare' };
   if (v.phase !== 'turn' || !v.myTurn || v.busy || v.ending) return null;
@@ -354,9 +362,15 @@ export function phoneView(s, pid, now = Date.now()) {
   if (!P(s, pid)) return { phase: 'spectate' };
   if (s.mode === 'together') {
     const g = s.tg, p = g.pens[pid], held = p.tossed && g.pre && now < g.pre.until;   // in the air: what you had before the toss
-    return { phase: s.phase, target: TARGET, score: held ? g.pre.scores[pid] : s.scores[pid], twist: s.twist || null, eventId: s.eventId, busy: now < s.busyUntil,
+    const v = { phase: s.phase, target: TARGET, score: held ? g.pre.scores[pid] : s.scores[pid], twist: s.twist || null, eventId: s.eventId, busy: now < s.busyUntil,
       tg: { step: g.step, wave: g.wave, round: g.round, state: p.state, chosen: !!p.choice, choice: p.choice, dares: s.dares?.[pid] || 0, dareAt: tgDareable(s, pid, now).map(q => ({ pid: q, name: nameOf(s, q), got: g.pens[q].got })), daredBy: p.dared ? nameOf(s, p.dared) : '', pts: held ? g.pre.pts[pid] : p.pts, got: p.got, lost: p.lost, kept: p.kept, tossed: p.tossed, last: p.last && { name: p.last.name, pts: p.last.pts, bust: !!p.last.bust, pile: !!p.last.pile } },
       won: s.winner === pid, winner: s.winner ? nameOf(s, s.winner) : null };
+    // Call it (9 Dec): banked or out, call who butts heads next while the others keep tossing.
+    if (s.phase === 'turn' && (g.step === 'wave' || g.step === 'land') && p.state !== 'in' && tgIn(s).length) {
+      v.tg.oc = ocPhone(s, pid, tgIn(s), q => nameOf(s, q), CALL, 'Call it: who butts heads next?');
+      if (!(g.step === 'land' && now >= s.busyUntil)) v.tg.oc.lastRight = false;   // "You called it!" once the goats are down
+    }
+    return v;
   }
   const hold = s.pre && now < s.pre.until;
   return {
@@ -565,8 +579,8 @@ export function renderPhone(v, el, send) {
     const bar = `<div class="turnbar"><div><small>This round</small><b>${t.pts}</b></div><div><small>Banked</small><b>${v.score}</b></div><div><small>Need</small><b>${Math.max(0, v.target - v.score - t.pts * mult)}</b></div></div>`;
     // "One more!" (C075): for anyone not deciding right now, while someone who just banked can be sent back in.
     const dare = t.dareAt?.length && (t.state !== 'in' || t.chosen || t.step === 'land') ? `<div class="twlist gdare"><small>🔁 One more! Make someone who just banked toss again. Once a game.</small>${t.dareAt.map(x => `<button class="twt" data-dareat="${esc(x.pid)}">${esc(x.name)} <small>(banked ${x.got})</small></button>`).join('')}</div>` : '';
-    if (t.state === 'banked') h = `<h2 class="win">Banked +${t.got}</h2><p class="say">You are safe${t.dares ? ', unless somebody shouts "one more!"' : ''}. Watch the others push their luck.</p>${bar}${dare}`;
-    else if (t.state === 'bust' || t.state === 'pile') h = v.busy ? `<h2>Goats in the air…</h2>${bar}` : `<h2 class="lose">${t.state === 'pile' ? 'Goat pile!' : 'Butt heads!'}</h2><p class="say">${t.state === 'pile' ? 'Back to zero. Ouch.' : t.kept ? `You keep ${t.kept} as the underdog.` : 'You are out until the next round.'}</p>${bar}${dare}`;
+    if (t.state === 'banked') h = `<h2 class="win">Banked +${t.got}</h2><p class="say">You are safe${t.dares ? ', unless somebody shouts "one more!"' : ''}. Watch the others push their luck.</p>${bar}${dare}${ocHtml(t.oc)}`;
+    else if (t.state === 'bust' || t.state === 'pile') h = v.busy ? `<h2>Goats in the air…</h2>${bar}` : `<h2 class="lose">${t.state === 'pile' ? 'Goat pile!' : 'Butt heads!'}</h2><p class="say">${t.state === 'pile' ? 'Back to zero. Ouch.' : t.kept ? `You keep ${t.kept} as the underdog.` : 'You are out until the next round.'}</p>${bar}${dare}${ocHtml(t.oc)}`;
     else if (t.step === 'land' || t.chosen) h = `<h2>${t.step === 'land' ? (v.busy ? 'Goats in the air…' : `${esc(t.last?.name || '')}${t.last?.pts ? ` +${t.last.pts}` : ''}`) : t.daredBy ? `🔁 ${esc(t.daredBy)} says one more!` : t.choice === 'bank' ? 'Banking…' : 'Ready to toss!'}</h2><p class="say">${t.daredBy && t.step === 'wave' ? 'Your bank is off. Your goats go up again with this wave.' : t.step === 'land' ? 'Watch the TV.' : 'Waiting for the others.'}</p>${dbl}${bar}${dare}`;
     else if (t.step === 'roundEnd') h = `<h2>Round over</h2>${bar}`;
     else h = `<h2>${t.wave === 1 ? 'Toss your goats!' : 'Toss again, or bank?'}</h2>${dbl}${t.last ? `<p class="say">${esc(t.last.name)}${t.last.pts ? ` +${t.last.pts}` : ''}</p>` : ''}
@@ -587,6 +601,7 @@ export function renderPhone(v, el, send) {
   el.innerHTML = h;
   el.querySelector('[data-bank]')?.addEventListener('click', () => send({ type: 'bank' }));
   el.querySelector('[data-dare]')?.addEventListener('click', () => send({ type: 'dare' }));
+  ocBind(el, send);
   el.querySelectorAll('[data-dareat]').forEach(b => b.addEventListener('click', () => { b.disabled = true; send({ type: 'dare', target: b.dataset.dareat }); }));
   const sw = el.querySelector('#swipe');
   if (sw && !sw.classList.contains('locked')) {

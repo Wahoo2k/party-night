@@ -5,6 +5,13 @@ import { esc } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'ready', text: "A grid of letters appears on the TV and on your phone." },
+    { phase: 'play', stay: 6, text: "Make words by dragging or tapping through letters that touch, in any direction. Use each tile once per word." },
+    { phase: 'result', stay: 2, text: "Three letters or more. Longer words score more. A word that nobody else found scores double." },
+  ],
   id: 'grid',
   name: 'Tile Trail',
   min: 1,

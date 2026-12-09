@@ -5,7 +5,14 @@ import { esc } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
-export const meta = { id: 'rebus', name: 'Brain Teasers', min: 1, max: 20, blurb: 'Word pictures, emoji phrases, anagrams, sound-alikes and mystery pictures. Fastest answer wins.' };
+export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'solve', stay: 2, text: "Every round is a different puzzle: a word picture, emoji, scrambled letters, or a picture that slowly clears." },
+    { phase: 'solve', stay: 4, text: "Type what it says on your phone. Guess as often as you like. A hint appears halfway through." },
+    { phase: 'reveal', stay: 1, text: "Faster answers score more." },
+  ], id: 'rebus', name: 'Brain Teasers', min: 1, max: 20, blurb: 'Word pictures, emoji phrases, anagrams, sound-alikes and mystery pictures. Fastest answer wins.' };
 
 // Word-layout puzzles: h is trusted markup written here (never player text). a is the answer, alt other accepted wordings.
 const L = (h, a, ...alt) => ({ k: 'rebus', ask: 'What does it say?', h, a, alt });

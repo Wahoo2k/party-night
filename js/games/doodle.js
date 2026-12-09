@@ -10,6 +10,14 @@ import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
 import { botArt } from './bot-art.js';
 
 export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'draw', text: "Your phone gives you a strange title. Draw it as well as you can." },
+    { phase: 'fake', text: "For each drawing, everyone else writes a fake title that could be the real one." },
+    { phase: 'pick', text: "Then pick the title you think is real." },
+    { phase: 'reveal', stay: 3, text: "Score for finding the real title, and for every player your fake fools." },
+  ],
   id: 'doodle',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
   name: 'Doodle Bluff',

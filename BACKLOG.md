@@ -4468,3 +4468,20 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 ## 9 Dec 2026 · Cold Feet to High Stakes (Tom)
 - Cold Feet (`trapdoor`) moves from Wild Night to High Stakes, so both held packs have six games. Not released yet.
 - **Test:** all unit tests. **Not checked:** a real TV.
+
+## 9 Dec 2026 · Call it, and sample rounds for 16 games (Tom: "Good with all this")
+- **Call it** (`js/outcall.js`, shared): a player who is out of the round taps who goes out next on their phone. A to
+  Boom: who goes boom next, +100 if right (a call made after the bomb reached that player earns nothing). GOAT Toss:
+  who butts heads or piles next, +5; calls on someone who banks are dropped. The TV shows "🎯 Called it: names +pts" on
+  the boom / bust. Both games `REV='2026-12-09-call-it'`. Bots call too. Shake It duels needed no change (nobody sits
+  out there). New how-to lines in guide.js for both.
+- **Sample rounds** (`meta.sample`, played only from "▶ Show me a round"): bluff, trivia, sketch, faker, grid, bowl,
+  doodle, crowd, charades, sound, shade, whosaid, spin, bracket, rebus, pindrop. Steps are `{ phase, stay?, text }`;
+  `stay` lets the bots act for a few ticks. Bar reads "Sample round". Pull It Off has no button on purpose (no round).
+- Sample-round engine fixes in `js/tv.js`: the virtual clock now catches up with real time at each step (reveals were
+  paging away before they were drawn), and the panel no longer restarts its entrance animation on every redraw (it was
+  stuck invisible). `test/narration-script.mjs` now lists sample captions too. They are **silent until recorded**.
+- **Test:** all unit tests (new `test/outcall.test.js`: right call, late call, players still in can't call, 60 A to
+  Boom and 40 GOAT Toss bot games); walk, intro, potato and ducks e2e. Every sample round screenshotted at 1280×720
+  and looked at. Phoneshots for potato and ducks at 390×844 (call card at the bottom, 44 px buttons). **Not checked:**
+  a real TV or phone, by ear.

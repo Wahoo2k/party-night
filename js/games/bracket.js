@@ -6,7 +6,16 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { winnerLine, winnerSay, topNames, line } from './say.js';
 
 export const REV = '2026-12-08-tree';
-export const meta = { id: 'bracket', name: 'Bracket Battle', min: 3, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
+export const meta = {
+  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
+  sample: [
+    { text: "Here is how a round goes." },
+    { phase: 'write', text: "Everyone answers the same prompt, like \"The worst thing to say at a wedding.\"" },
+    { phase: 'predict', text: "Predict which answer will win the whole bracket. You can't pick your own." },
+    { phase: 'vote', stay: 1, text: "Answers face off two at a time and the room votes. Winners move on." },
+    { phase: 'result', stay: 1, text: "Score for every vote your answer gets. Beat the favorite (the answer more people predicted) for an underdog bonus." },
+    { phase: 'champ', stay: 1, text: "A bonus for the champion, and a big bonus for predicting it." },
+  ], id: 'bracket', name: 'Bracket Battle', min: 3, max: 16, blurb: 'Your answers fight it out in a knockout bracket. The room votes every match.' };
 
 export const PROMPTS = [
   'The best thing to bring to a deserted island', 'The worst possible pizza topping', 'The best excuse for being late', 'The greatest snack of all time', 'The worst name for a boat',
