@@ -4752,10 +4752,11 @@ body.lite .tdstack,body.lite .tdflap{transition-duration:.2s}
 .panel.td .tddoor.open .tdpit::after{content:'';position:absolute;left:30%;bottom:8px;width:6px;height:58%;background:#061626;transform:skewX(-14deg)}
 .panel.td .tddoor.right .tdpit{box-shadow:inset 0 0 0 3px #7fe3ff,0 0 24px #7fe3ff66}
 .panel.td .tdempty{color:#ffffff40;padding-top:20%}
-.tdpeng{display:inline-block;vertical-align:-3px;width:.95em;height:1.25em;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:radial-gradient(ellipse 34% 42% at 50% 62%,#fff 0 96%,transparent 100%),radial-gradient(circle at 36% 26%,#fff 0 7%,transparent 8%),radial-gradient(circle at 64% 26%,#fff 0 7%,transparent 8%),linear-gradient(#22252f,#11131a);position:relative}
+.tdpeng,.tdcoins i.tdpeng{display:inline-block;vertical-align:-3px;box-shadow:none;width:.95em;height:1.25em;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:radial-gradient(ellipse 34% 42% at 50% 62%,#fff 0 96%,transparent 100%),radial-gradient(circle at 36% 26%,#fff 0 7%,transparent 8%),radial-gradient(circle at 64% 26%,#fff 0 7%,transparent 8%),linear-gradient(#22252f,#11131a);position:relative}
 .tdpeng::after{content:'';position:absolute;left:50%;top:34%;width:28%;height:14%;margin-left:-14%;background:#f29a1f;clip-path:polygon(0 0,100% 0,50% 100%)}
 .tdcoins .tdpeng{width:clamp(11px,calc(1.2*var(--vw,1vw)),19px);height:clamp(15px,calc(1.6*var(--vw,1vw)),25px)}
 .tdcoins i:not(.tdpeng){display:none}
+.tdres div b{white-space:nowrap}.tdres div span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Top of the List (5 Dec): a tower of ten floors; floors light as they're found (answers hidden), then light up from the
    tenth floor with the answer and who found it. */
 .twq{font-size:clamp(20px,calc(2.2*var(--vw,1vw)),34px)}

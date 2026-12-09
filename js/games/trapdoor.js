@@ -173,7 +173,7 @@ export function audienceTv(s) { return s.phase === 'result' ? audQuizLine(s, 't'
 const L = ['A', 'B', 'C', 'D'];
 // A penguin, drawn (black back, white front, orange beak): never an emoji (rule 18).
 const PENG = '<i class="tdpeng"></i>';
-const coinRow = n => `<span class="tdcoins">${PENG.repeat(Math.min(n, 30))}</span>`;
+const coinRow = n => `<span class="tdcoins">${PENG.repeat(Math.min(n, 12))}</span>`;
 const bonus = m => (m > 1 ? ` ×${m}` : '');
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
