@@ -4553,3 +4553,13 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - Deploying `party` also ships the held-pack `SALE_FROM` gate from the earlier 9 Dec entry (no live change: nothing
   is released).
 - **Test:** all unit tests.
+## 9 Dec 2026 · Narrator on iPad (Tom: Map Dart's host spoke once all game, Real or Rubbish not at all, same iPad)
+- Not missing recordings: all 802 Map Dart and 322 Real or Rubbish host lines are on file, and a Chrome run of Map Dart
+  speaks every round. The lines are dropped on the iPad. Each narrator sentence started a new audio player; iPad
+  Safari can refuse one that no tap started, and another player starting (thinking music, an effect) can pause it.
+  The reveal line, which comes when the thinking music stops, was the one that got through.
+- Fix (`js/sfx.js` `tap.clip`, used by the narrator in `js/ui.js`): when the sound engine runs, each clip is loaded
+  and played through it (pause, resume, volume, speed and "ended" work as before; nothing is kept once played). With
+  the engine down it falls back to an audio player as before.
+- **Test:** all unit tests; fib, pindrop and intro e2e; a Chrome run of Map Dart with bots logging every clip: every
+  sentence plays through the engine, in order, none through an audio player. **Not checked:** a real iPad, by ear.

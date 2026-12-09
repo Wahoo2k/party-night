@@ -139,7 +139,7 @@ function pump() {
       if (current !== item) return;
       if (i >= item.clips.length) { caption(''); return done(); }
       const c = item.clips[i++]; caption(c.text);
-      const a = (item.audio = new Audio(c.src));
+      const a = (item.audio = tap.clip?.(c.src) || new Audio(c.src));   // through the sound engine when it runs (sfx.js)
       a.volume = volOf('voice');
       if (voiceRate !== 1) { a.preservesPitch = false; a.playbackRate = voiceRate; }
       window.__voiceNow = a;   // so the page can pause the narrator when it is hidden (see hush in sfx.js)

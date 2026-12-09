@@ -185,6 +185,40 @@ function playBuf(buf, vol, rate) {
     src.connect(g).connect(ctx.destination); src.start();
   } catch {}
 }
+// The narrator's clips through the sound engine too (9 Dec, Tom on an iPad: Map Dart's host spoke once all game, Real
+// or Rubbish not at all). Each clip used to be a new audio player; iPad Safari can refuse one that no tap started, and
+// another player starting (music, an effect) can pause it. When the engine is running, ui.js gets this player instead:
+// the same few things an audio player does (play, pause, volume, speed, ended, onended, onerror), with nothing kept
+// in memory once the clip has played. When the engine is down it gets nothing and uses an audio player as before.
+class EngineClip {
+  constructor(src) { this.src = src; this.ended = false; this.paused = true; this.onended = null; this.onerror = null; this._vol = 1; this.playbackRate = 1; this.preservesPitch = true; this._at = 0; this._node = null; this._buf = null; }
+  set volume(v) { this._vol = v; if (this._g) try { this._g.gain.value = v; } catch {} }
+  get volume() { return this._vol; }
+  async play() {
+    if (!this.paused || this.ended) return;
+    this.paused = false;
+    try {
+      if (!this._buf) {
+        const raw = await fetch(this.src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+        this._buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(raw, ok, no); p?.catch?.(no); });
+      }
+    } catch (e) { this.paused = true; this.onerror?.(e); throw e; }
+    if (this.paused) return;   // paused while loading
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = this._buf; src.playbackRate.value = this.playbackRate; g.gain.value = this._vol;
+    src.connect(g).connect(ctx.destination);
+    src.onended = () => { if (this._node !== src) return; this._node = null; this.ended = true; this.paused = true; this.onended?.(); };
+    this._node = src; this._g = g; this._t0 = ctx.currentTime;
+    src.start(0, Math.min(this._at, Math.max(0, this._buf.duration - 0.01)));
+  }
+  pause() {
+    if (this.paused) return; this.paused = true;
+    const n = this._node; this._node = null;
+    if (n) { this._at += (ctx.currentTime - this._t0) * this.playbackRate; try { n.stop(); } catch {} }
+  }
+}
+tap.clip = src => (ready() && !hushed ? new EngineClip(src) : null);
+
 // The everyday effects (first take; the others load when first used), ready as soon as the engine runs.
 const CORE = ['pop', 'ding', 'stamp', 'lockin', 'points', 'safe', 'win', 'lose', 'death', 'cheer', 'groan', 'gasp', 'laugh', 'whoosh', 'tick', 'vote', 'join', 'twist', 'fanfare', 'drumroll', 'boom', 'sting-comic'];
 let coreWarm = false;
