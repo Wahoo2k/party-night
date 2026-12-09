@@ -4454,3 +4454,7 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Test:** new `test/release.test.js` (states and dates, server lists every pack, server sale dates match). All unit
   tests; shop-e2e. With Wild Night released for a local run: TV launcher row, lock screen (web and `?app=1`), home,
   pricing and games pages checked by picture and text, then set back. **Not checked:** a real TV or phone.
+
+## 9 Dec 2026 · Cold Feet to High Stakes (Tom)
+- Cold Feet (`trapdoor`) moves from Wild Night to High Stakes, so both held packs have six games. Not released yet.
+- **Test:** all unit tests. **Not checked:** a real TV.

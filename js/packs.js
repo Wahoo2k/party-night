@@ -15,6 +15,7 @@
 // High Stakes.
 // 8 Dec (Tom, chopping block): Crack the Safe and Werewolf: Quick Night removed from the product; Bingo, Go Fish and
 // Hearts shelved (SHELVED below). High Stakes is down to five.
+// 9 Dec (Tom): Cold Feet moves from Wild Night to High Stakes (coins and nerve; it is Game Show Night's final). Both six.
 // Shelved (Tom, 8 Dec): finished games kept in the code (js/games and their tests) but off every shelf, the website,
 // the game list and the free count. Take an id out of this list to bring the game back.
 export const SHELVED = ['bingo', 'gofish', 'hearts'];
@@ -36,8 +37,8 @@ export const PACKS = [
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'missions'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'dontsay', 'mystery', 'lineup'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt', 'story', 'topspot'] },
-  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['gold', 'auction', 'estimate', 'dash', 'bomb'] },
-  { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
+  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['gold', 'auction', 'estimate', 'dash', 'bomb', 'trapdoor'] },
+  { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'tower', 'debate', 'describe', 'monster', 'control'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): Party Pass first, one pack a month. Give a held pack `release: 'YYYY-MM-DD'`
