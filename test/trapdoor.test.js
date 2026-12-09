@@ -1,9 +1,10 @@
-// Cold Feet: coins on the right door score, at least one door must stay empty, the drop runs one door at a time, and
+// Cold Feet: penguins on the right floe score times the spread bonus (8 Dec, C029: ×3 one floe, ×2 two, ×1 more), the drop runs one door at a time, and
 // bots play many full games without getting stuck.
 import assert from 'node:assert';
 import * as G from '../js/games/trapdoor.js';
 assert.equal(G.cleanBet([10, 0, 0, 0]).join(), '10,0,0,0');
-assert.equal(G.cleanBet([3, 3, 3, 1]), null);          // every door covered: not allowed
+assert.equal(G.cleanBet([3, 3, 3, 1]).join(), '3,3,3,1');   // every floe covered: allowed now (C029)
+assert.deepEqual([G.spread([10, 0, 0, 0]), G.spread([5, 5, 0, 0]), G.spread([4, 3, 3, 0]), G.spread([3, 3, 3, 1]), G.spread([0, 0, 0, 0])], [3, 2, 1, 1, 0]);
 assert.equal(G.cleanBet([6, 6, 0, 0]), null);          // more than ten
 assert.equal(G.cleanBet([2, 2, 0]), null);
 const players = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
@@ -19,7 +20,7 @@ assert.ok(!JSON.stringify(G.phoneView({ ...s, phase: 'place' }, 'a')).includes('
 assert.equal(G.tvView(s, t).right, null, 'the right door is not shown before the wrong ones drop');
 for (let i = 0; i < 5 && s.phase === 'drop'; i++) { t += 3000; G.tick(s, t); }
 assert.equal(s.phase, 'result');
-assert.deepEqual([s.scores.a, s.scores.b, s.scores.c], [1000, 400, 0]);
+assert.deepEqual([s.scores.a, s.scores.b, s.scores.c], [3000, 800, 0]);   // all on one ×3; two floes ×2
 assert.equal(s.result.order.length, 3); assert.ok(!s.result.order.includes(r));
 assert.equal(s.result.order[2], w, 'the door with the most coins drops last');
 let fails = 0;

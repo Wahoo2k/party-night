@@ -4333,3 +4333,8 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   never "manual". REV. The new rules are not recorded (they are read, not narrated).
 - **Going Once (C158):** 12 lots at 7–8 players and each builder meets every other once at most; with an odd
   number the leftover builder plays a rematch that only counts for them (the TV says so). REV.
+- **Top of the List (C058):** the tower is a mountain trail: camps zig-zag up a drawn mountain with a dashed trail
+  and a pennant at the top. Narration lines changed (silent until the recording).
+- **Cold Feet (C029):** ice floes and penguins instead of trapdoors and coins (drawn in CSS). Leave-one-empty is
+  gone: a spread bonus pays ×3 with all penguins on one floe, ×2 on two, ×1 on three or four. REV. Box tag
+  "Penguins out. Mind the thin ice."; TV icon 🧊.

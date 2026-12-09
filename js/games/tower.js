@@ -2,6 +2,7 @@
 // types answers at the same time. Each right answer lights its floor of the tower (the answer itself stays hidden until
 // the end, so nobody can copy). Three wrong guesses and you're out for that list. Then the tower is revealed from the
 // tenth floor up: lower floors pay more, and an answer only you found pays double.
+// 8 Dec (Tom, C058): on screen the tower is a mountain trail with ten camps, camp 1 at the summit (a floor in the code).
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { LISTS } from './tower-bank.js';
@@ -16,8 +17,8 @@ export const meta = {
   blurb: 'Name the top ten. The rarer the answer, the bigger the points.',
   walk: [
     { text: 'Top of the List. Every round is a top-ten list, like the ten biggest moons in the solar system.' },
-    { phase: 'type', text: 'Type as many answers as you can on your phone, all at the same time. A right one lights its floor of the tower. Three wrong guesses and you are out for that list.' },
-    { phase: 'reveal', text: 'Then the tower lights up from the tenth floor. Lower floors pay more, and an answer only you found pays double.' },
+    { phase: 'type', text: 'Type as many answers as you can on your phone, all at the same time. A right one lights its camp on the mountain trail. Three wrong guesses and you are out for that list.' },
+    { phase: 'reveal', text: 'Then the trail lights up from camp ten, at the foot of the mountain. Camps lower down pay more, and an answer only you found pays double.' },
   ],
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
@@ -106,8 +107,8 @@ const litFloor = s => 10 - s.step;
 export function narration(s) {
   if (s.phase === 'type') return s.i === 0 ? `Welcome to Top of the List! ${L(s).title}. Type every one you can think of. Three wrong guesses and you're out. Go!`
     : last(s) ? `Final list, double points. ${L(s).title}. ${line('go')}` : `Next list. ${L(s).title}. ${line('go')}`;
-  if (s.phase === 'reveal' && s.step === 0) return pick(['Let\'s light up the tower, from the bottom.', 'Pens down. Here comes the tower.', 'Time to see who climbed highest.'], s.i);
-  if (s.phase === 'result') { const all = s.players.reduce((a, p) => a + (s.found[p.pid] || []).length, 0); return all === 0 ? line('wrong') : pick(['There\'s your tower.', 'Not bad, team.', 'Some impressive climbing.'], s.i); }
+  if (s.phase === 'reveal' && s.step === 0) return pick(['Let\'s light up the trail, from the bottom.', 'Pens down. Here comes the mountain.', 'Time to see who climbed highest.'], s.i);
+  if (s.phase === 'result') { const all = s.players.reduce((a, p) => a + (s.found[p.pid] || []).length, 0); return all === 0 ? line('wrong') : pick(['There\'s your mountain.', 'Not bad, team.', 'Some impressive climbing.'], s.i); }
   if (s.phase === 'over') return 'That\'s Top of the List. Top marks, all round.';
   return '';
 }
@@ -160,7 +161,9 @@ export function phoneView(s, pid) {
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   const head = `<p class="cat">List ${v.n} of ${v.of}${v.double ? ' · double points' : ''} · ${esc(v.hint)}</p><div class="cq twq">${esc(v.title)}</div>`;
-  const tower = floor => `<div class="twtower">${Array.from({ length: 10 }, (_, k) => floor(k)).join('')}</div>`;
+  // The mountain trail (C058): ten camps zig-zag up a drawn mountain, camp 1 at the summit. Same rows as before, so
+  // nothing moves when a camp lights.
+  const tower = floor => `<div class="twtower trail"><i class="twmount" aria-hidden="true"></i>${Array.from({ length: 10 }, (_, k) => floor(k)).join('')}</div>`;
   let h = '';
   if (v.phase === 'type') {
     h = `${head}<div class="twrow">${tower(k => `<div class="twfloor ${v.floors[k] ? 'lit' : ''}" data-pop="${v.floors[k] ? `tw${v.n}-${k}-${v.floors[k]}` : ''}"><b>${k + 1}</b><span>${v.floors[k] ? `found by ${v.floors[k]}` : ''}</span></div>`)}
@@ -195,8 +198,8 @@ export function renderPhone(v, el, send) {
     el.querySelector('#twdone').onclick = e => { e.target.disabled = true; typed.keep = false; send({ type: 'done' }); };
     return;
   }
-  if (v.phase === 'type') { el.innerHTML = `<h2>${v.misses >= STRIKES ? 'Three strikes!' : v.mine.length >= 10 ? 'All ten! 🏆' : 'Done'}</h2><p class="say">You found ${v.mine.length} of 10. Watch the tower.</p>${mine}`; return; }
-  if (v.phase === 'reveal') { el.innerHTML = `<p class="tq small">${esc(v.title)}</p><p class="say">You found ${v.mine.length}. Watch the tower light up…</p>${mine}`; return; }
+  if (v.phase === 'type') { el.innerHTML = `<h2>${v.misses >= STRIKES ? 'Three strikes!' : v.mine.length >= 10 ? 'All ten! 🏆' : 'Done'}</h2><p class="say">You found ${v.mine.length} of 10. Watch the trail.</p>${mine}`; return; }
+  if (v.phase === 'reveal') { el.innerHTML = `<p class="tq small">${esc(v.title)}</p><p class="say">You found ${v.mine.length}. Watch the camps light up…</p>${mine}`; return; }
   if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : ''}">+${v.gain.toLocaleString()}</h2><p class="muted">The full list:</p><div class="twmine">${v.all.map((a, k) => `<div class="${v.mine.includes(k) ? 'got' : ''}"><b>${k + 1}</b><span>${esc(a)}</span></div>`).join('')}</div>`;
 }
 

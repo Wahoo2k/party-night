@@ -1,7 +1,9 @@
-// Cold Feet (5 Dec): a question with four answers, each
-// standing on a trapdoor. Everyone spreads ten coins across the answers on their phone, all at once, and must leave at
-// least one door empty. Then the wrong doors drop open one at a time and their coins fall through. Coins left on the
-// right answer score. Nobody waits: every player places coins on every question.
+// Cold Feet (5 Dec): a question with four answers, each on an ice floe. Everyone sends ten penguins out onto the
+// floes on their phone, all at once. Then the wrong floes crack one at a time and their penguins go for a swim.
+// Penguins left on the right answer score, times the spread bonus. Nobody waits: everyone plays every question.
+// 8 Dec (Tom, C029): ice floes and penguins in place of trapdoors and coins, and the spread bonus in place of "leave
+// one door empty": everything on one floe ×3, on two ×2, on three or four ×1. (Penguins are `coins`, floes are doors in
+// the code.)
 import { esc } from '../ui.js';
 import { L1, L2, L3, usOk } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
@@ -12,15 +14,18 @@ export const meta = {
   name: 'Cold Feet',
   min: 1,
   max: 16,
-  blurb: 'Spread your coins across four answers. The wrong trapdoors drop.',
+  blurb: 'Send your penguins out onto four ice floes. The wrong ones crack.',
   walk: [
-    { text: 'Cold Feet. Every question has four answers, and each answer stands on a trapdoor.' },
-    { phase: 'place', text: 'Spread your ten coins across the answers on your phone. Sure? Put them all on one. Not sure? Hedge. But you must leave one door empty.' },
-    { phase: 'drop', text: 'Then the wrong doors drop, one at a time, and every coin on them falls through. Coins on the right answer score.' },
+    { text: 'Cold Feet. Every question has four answers, each one on an ice floe.' },
+    { phase: 'place', text: 'Send your ten penguins out onto the floes on your phone. Sure? Put them all on one, for triple points. Not sure? Spread them out, for less.' },
+    { phase: 'drop', text: 'Then the wrong floes crack, one at a time, and every penguin on them goes for a swim. Penguins on the right answer score.' },
   ],
 };
-export const REV = '2026-12-05';
+export const REV = '2026-12-08-floes';   // no empty floe needed; the spread bonus
 export const COINS = 10, PER_COIN = 100, FINAL = 2;
+// The spread bonus (C029): by how many floes your penguins stand on.
+export const SPREAD = [0, 3, 2, 1, 1];
+export const spread = b => SPREAD[(b || []).filter(n => n > 0).length] || 0;
 export const TIMES = { place: 30000, step: 1700, land: 2200, after: 4500 };
 // The questions: [question, right answer, three wrong]. Borrowed from the Top Floor bank, easier levels only.
 const POOL = [...L1.map(q => [q, 1]), ...L2.map(q => [q, 2]), ...L3.map(q => [q, 3])];
@@ -56,11 +61,11 @@ const last = s => s.n === s.qs.length - 1;
 const coinsOf = (s, pid) => s.coins?.[pid] ?? COINS;
 const Q = s => s.qs[s.n];
 function ask(s, now) { s.phase = 'place'; s.bets = {}; s.locked = {}; s.result = null; s.step = 0; s.round++; s.deadline = now + TIMES.place; }
-// A bet is four whole numbers adding to at most ten, with at least one door left empty.
+// A bet is four whole numbers adding to at most ten. Any floe may be used, all four included.
 export function cleanBet(b, total = COINS) {
   if (!Array.isArray(b) || b.length !== 4) return null;
   const x = b.map(n => Math.max(0, Math.min(total, Math.round(Number(n) || 0))));
-  if (x.reduce((a, n) => a + n, 0) > total || x.every(n => n > 0)) return null;
+  if (x.reduce((a, n) => a + n, 0) > total) return null;
   return x;
 }
 // The wrong doors in the order they drop: the one with the fewest coins first, so the big losses come last.
@@ -69,9 +74,9 @@ function dropOrder(s) {
   return [0, 1, 2, 3].filter(i => i !== q.right).sort((a, b) => tot[a] - tot[b] || a - b);
 }
 function toDrop(s, now) {
-  const q = Q(s), k = s.finale ? 20 : last(s) ? FINAL : 1, gain = {};   // in the finale a surviving coin doubles: $2,000
-  for (const p of s.players) gain[p.pid] = (s.bets[p.pid]?.[q.right] || 0) * PER_COIN * k;
-  s.result = { order: dropOrder(s), gain, before: { ...s.scores } };
+  const q = Q(s), k = s.finale ? 20 : last(s) ? FINAL : 1, gain = {}, mult = {};   // in the finale a surviving coin doubles: $2,000 (no spread bonus there)
+  for (const p of s.players) { mult[p.pid] = s.finale ? 1 : spread(s.bets[p.pid]); gain[p.pid] = (s.bets[p.pid]?.[q.right] || 0) * PER_COIN * k * mult[p.pid]; }
+  s.result = { order: dropOrder(s), gain, mult, before: { ...s.scores } };
   audMark(s, 't' + s.n, q.right);
   s.phase = 'drop'; s.step = 0; s.round++; s.stepAt = now + TIMES.land; s.deadline = 0;
 }
@@ -106,18 +111,18 @@ export function tick(s, now = Date.now()) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 export function narration(s) {
-  if (s.phase === 'place' && s.finale) return 'This is the big final. Your coins are your bank. One question. Leave one door empty. Coins on the right answer double. Everything else falls.';
-  if (s.phase === 'place') return s.n === 0 ? 'Welcome to Cold Feet! Ten coins. Four answers. Spread your coins, but leave at least one door empty.'
-    : last(s) ? 'Final question. Every coin counts double.' : pick(['Next question. Place your coins.', 'Here we go. Coins down.', 'New question, fresh coins.', 'Where are the coins going this time?'], s.n);
-  if (s.phase === 'drop' && s.step === 0) return pick(['Coins are down. Let\'s open some doors.', 'No more changes. Brace yourselves.', 'Doors, please.'], s.n);
+  if (s.phase === 'place' && s.finale) return 'This is the big final. Your penguins are your bank. One question. Penguins on the right answer double. Everything else gets wet.';
+  if (s.phase === 'place') return s.n === 0 ? 'Ten penguins. Four ice floes. All on one floe scores triple. Spread them out, and it scores less.'
+    : last(s) ? 'Final question. Every penguin counts double.' : pick(['Next question. Out onto the ice.', 'Here we go. Penguins out.', 'New question, fresh penguins.', 'Where are the penguins going this time?'], s.n);
+  if (s.phase === 'drop' && s.step === 0) return pick(['Penguins are out. Let\'s hear some ice crack.', 'No more changes. Brace yourselves.', 'Ice, please.'], s.n);
   if (s.phase === 'result') { const q = Q(s), all = s.players.length, sure = s.players.filter(p => (s.bets[p.pid]?.[q.right] || 0) === COINS).length, none = s.players.filter(p => !(s.bets[p.pid]?.[q.right])).length;
-    return sure && sure === all ? 'Everybody went all in, and everybody kept it. Show-offs.' : none === all ? 'Ouch. Not one coin survived that.' : sure ? pick(['All in, and right. Nerves of steel.', 'Somebody was very sure, and very right.'], s.n) : pick(['The survivors count their coins.', 'Some coins made it.', 'That door held.'], s.n); }
-  if (s.phase === 'over') return 'And that is Cold Feet. Mind the gap on your way out.';
+    return sure && sure === all ? 'Everybody went all in, and everybody kept it. Show-offs.' : none === all ? 'Ouch. Every penguin is swimming.' : sure ? pick(['All in, and right. Nerves of steel.', 'Somebody was very sure, and very right.'], s.n) : pick(['The survivors shake off the water.', 'Some penguins made it.', 'That floe held.'], s.n); }
+  if (s.phase === 'over') return 'And that is Cold Feet. Mind the ice on your way out.';
   return '';
 }
 export function cue(s) {
   if (s.phase === 'place' && s.finale) return { sound: 'drumroll', wait: 1600, title: 'The Big Final', sub: 'Bet your bank' };
-  if (s.phase === 'place') return s.n === 0 ? { sound: 'fanfare', wait: 1400, title: 'Cold Feet', sub: 'Leave one door empty' } : last(s) ? { sound: 'drumroll', wait: 1200, title: 'Final question', sub: 'Double coins' } : { sound: 'join', wait: 500 };
+  if (s.phase === 'place') return s.n === 0 ? { sound: 'fanfare', wait: 1400, title: 'Cold Feet', sub: 'All on one floe: triple' } : last(s) ? { sound: 'drumroll', wait: 1200, title: 'Final question', sub: 'Double penguins' } : { sound: 'join', wait: 500 };
   if (s.phase === 'drop') return { sound: 'coins', wait: 300 };
   if (s.phase === 'result') return { sound: 'safe', wait: 200 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
@@ -129,7 +134,7 @@ export function cueEvent(s) {
   const q = Q(s), door = s.result.order[s.step - 1], fell = s.players.reduce((a, p) => a + (s.bets[p.pid]?.[door] || 0), 0);
   return { id: `td${s.n}.${s.step}`, sound: fell ? 'thud' : 'whoosh', react: fell >= COINS ? 'crowd-ooh' : null };
 }
-// Bots: know the answer about half the time; otherwise they hedge across two or three doors.
+// Bots: know the answer about half the time; otherwise they hedge across two or three floes.
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'place' || v.locked) return null;
   const c = [0, 0, 0, 0], T = v.total || COINS;
@@ -147,7 +152,7 @@ export function tvView(s, now = Date.now()) {
     v.doors = [0, 1, 2, 3].map(i => ({ total: s.players.reduce((a, p) => a + (s.bets[p.pid]?.[i] || 0), 0), who: s.players.filter(p => s.bets[p.pid]?.[i]).map(p => ({ name: p.name, n: s.bets[p.pid][i] })).sort((a, b) => b.n - a.n) }));
     v.step = s.step;
   }
-  if (s.phase === 'result') v.rows = s.players.map(p => ({ name: p.name, kept: s.bets[p.pid]?.[q.right] || 0, gain: s.result.gain[p.pid] })).sort((a, b) => b.kept - a.kept);
+  if (s.phase === 'result') v.rows = s.players.map(p => ({ name: p.name, kept: s.bets[p.pid]?.[q.right] || 0, gain: s.result.gain[p.pid], mult: s.result.mult?.[p.pid] || 1 })).sort((a, b) => b.gain - a.gain || b.kept - a.kept);
   return v;
 }
 export function phoneView(s, pid) {
@@ -155,7 +160,7 @@ export function phoneView(s, pid) {
   const q = Q(s), v = { phase: s.phase, n: s.n + 1, of: s.qs.length, double: last(s) && !s.finale, finale: s.finale, total: coinsOf(s, pid), q: q.q, options: q.options, score: s.scores[pid], coins: s.bets[pid] || null, locked: !!s.locked[pid] };
   if (s.phase === 'place' && String(pid).startsWith('bot-')) v._r = q.right;   // bots only; real phones never get it
   if (s.phase === 'drop') { v.open = s.result.order.slice(0, s.step); v.right = s.step >= 3 ? q.right : null; }
-  if (s.phase === 'result') { v.right = q.right; v.gain = s.result.gain[pid]; v.kept = s.bets[pid]?.[q.right] || 0; }
+  if (s.phase === 'result') { v.right = q.right; v.gain = s.result.gain[pid]; v.kept = s.bets[pid]?.[q.right] || 0; v.mult = s.result.mult?.[pid] || 1; }
   if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; v.winner = winnerLine(k); }
   return v;
 }
@@ -166,19 +171,22 @@ export function audienceTv(s) { return s.phase === 'result' ? audQuizLine(s, 't'
 
 // ---------- renderers ----------
 const L = ['A', 'B', 'C', 'D'];
-const coinRow = n => `<span class="tdcoins">${'<i></i>'.repeat(Math.min(n, 30))}</span>`;
+// A penguin, drawn (black back, white front, orange beak): never an emoji (rule 18).
+const PENG = '<i class="tdpeng"></i>';
+const coinRow = n => `<span class="tdcoins">${PENG.repeat(Math.min(n, 30))}</span>`;
+const bonus = m => (m > 1 ? ` ×${m}` : '');
 export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
-  const head = `<p class="cat">${v.finale ? 'The Big Final · your coins are your bank · right answer doubles' : `Question ${v.n} of ${v.of}${v.double ? ' · coins count double' : ''}`}</p><div class="cq tdq">${esc(v.q)}</div>`;
+  const head = `<p class="cat">${v.finale ? 'The Big Final · your penguins are your bank · right answer doubles' : `Question ${v.n} of ${v.of}${v.double ? ' · penguins count double' : ''}`}</p><div class="cq tdq">${esc(v.q)}</div>`;
   const doors = (inner, cls = () => '') => `<div class="tddoors">${v.options.map((o, i) => `<div class="tddoor ${cls(i)}"><div class="tdlabel"><b>${L[i]}</b><span>${esc(o)}</span></div><div class="tdpit">${inner(i)}<div class="tdflap l"></div><div class="tdflap r"></div></div></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'place') h = `${head}${doors(() => '<div class="tdempty">?</div>')}<p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="t${v.n}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' 🔒' : ''}</div>`).join('')}</div><p class="muted">${v.finale ? 'Spread your bank on your phone.' : 'Spread ten coins on your phone.'} Leave at least one door empty.</p><button class="btn ghost" data-host="next">Drop the doors</button>`;
+  if (v.phase === 'place') h = `${head}${doors(() => '<div class="tdempty">?</div>')}<p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}" ${p.done ? `data-pop="t${v.n}-${esc(p.name)}"` : ''}>${esc(p.name)}${p.done ? ' 🔒' : ''}</div>`).join('')}</div><p class="muted">${v.finale ? 'Send your bank out onto the ice on your phone.' : 'Send ten penguins out on your phone. All on one floe ×3 · two floes ×2 · three or four ×1.'}</p><button class="btn ghost" data-host="next">Crack the ice</button>`;
   if (v.phase === 'drop' || v.phase === 'result') {
     const inner = i => `<div class="tdstack"><b>${v.doors[i].total}</b>${coinRow(v.doors[i].total)}<div class="tdwho">${v.doors[i].who.slice(0, 6).map((w, j) => `<i class="sfmini" style="--j:${j}" data-face="${esc(w.name)}" title="${esc(w.name)} · ${w.n}"></i>`).join('')}${v.doors[i].who.length > 6 ? `<small>+${v.doors[i].who.length - 6}</small>` : ''}</div></div>`;
     const cls = i => (v.open.includes(i) ? `open ${v.open[v.open.length - 1] === i && v.phase === 'drop' ? 'now' : ''}` : v.right === i ? 'right' : '');
     h = `${head}${doors(inner, cls)}`;
-    if (v.phase === 'result') h += `<div class="tdres">${v.rows.map(r => `<div class="${r.kept ? 'kept' : 'lost'}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.kept ? `${r.kept} 🪙 → ${v.finale ? '$' : '+'}${r.gain.toLocaleString()}` : 'all fell'}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next question' : 'Finish'}</button>`;
-    else h += `<p class="muted">${v.step === 0 ? 'Coins are down…' : v.step < 3 ? 'Wrong doors drop…' : 'That door holds!'}</p><button class="btn ghost" data-host="next">Skip ahead</button>`;
+    if (v.phase === 'result') h += `<div class="tdres">${v.rows.map(r => `<div class="${r.kept ? 'kept' : 'lost'}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span><b>${r.kept ? `${r.kept} ${PENG}${bonus(r.mult)} → ${v.finale ? '$' : '+'}${r.gain.toLocaleString()}` : 'all swimming'}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next question' : 'Finish'}</button>`;
+    else h += `<p class="muted">${v.step === 0 ? 'Penguins are out…' : v.step < 3 ? 'The wrong floes crack…' : 'That floe holds!'}</p><button class="btn ghost" data-host="next">Skip ahead</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel td">${h}</div>${scores}</div>`;
@@ -190,27 +198,27 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first! 🏆' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
   const key = v.n + v.q, T = v.total || COINS;
   if (mine.key !== key) mine = { key, c: v.coins ? [...v.coins] : [0, 0, 0, 0] };
-  const used = mine.c.reduce((a, n) => a + n, 0), left = T - used;
+  const used = mine.c.reduce((a, n) => a + n, 0), left = T - used, floes = mine.c.filter(n => n > 0).length;
   if (v.phase === 'place' && !v.locked) {
-    el.innerHTML = `<p class="muted">${v.finale ? 'The Big Final · each coin is $1,000 · right answer doubles' : `Question ${v.n} of ${v.of}${v.double ? ' · double' : ''}`}</p><p class="tq small">${esc(v.q)}</p>
-      <div class="tdbank"><b>${left}</b><span>coin${left === 1 ? '' : 's'} left<small>Tap an answer to add one. Leave one door empty.</small></span></div>
-      <div class="tdpicks">${v.options.map((o, i) => `<div class="tdpick ${mine.c[i] ? 'has' : ''}"><button class="tdadd" data-add="${i}" ${left && !(mine.c[i] === 0 && mine.c.filter(n => n > 0).length >= 3) ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button><span class="tdn">${mine.c[i] ? mine.c[i] + ' 🪙' : ''}</span><button class="tdminus" data-min="${i}" ${mine.c[i] ? '' : 'disabled'} aria-label="take a coin back">−</button><button class="tdall" data-all="${i}" ${left ? '' : 'disabled'}>All</button></div>`).join('')}</div>
-      <button class="btn" id="tdlock" ${used ? '' : 'disabled'}>${left ? `Lock in (${left} unplaced coin${left === 1 ? '' : 's'} fall)` : 'Lock in'}</button>`;
+    el.innerHTML = `<p class="muted">${v.finale ? 'The Big Final · each penguin is $1,000 · right answer doubles' : `Question ${v.n} of ${v.of}${v.double ? ' · double' : ''}`}</p><p class="tq small">${esc(v.q)}</p>
+      <div class="tdbank"><b>${left}</b><span>penguin${left === 1 ? '' : 's'} left<small>${v.finale ? 'Tap an answer to send one out.' : `Tap an answer to send one out. ${used ? `Now on ${floes} floe${floes === 1 ? '' : 's'}: ×${SPREAD[floes]}` : 'All on one floe ×3, two ×2, more ×1.'}`}</small></span></div>
+      <div class="tdpicks">${v.options.map((o, i) => `<div class="tdpick ${mine.c[i] ? 'has' : ''}"><button class="tdadd" data-add="${i}" ${left ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}</button><span class="tdn">${mine.c[i] ? mine.c[i] + ' ' + PENG : ''}</span><button class="tdminus" data-min="${i}" ${mine.c[i] ? '' : 'disabled'} aria-label="take a coin back">−</button><button class="tdall" data-all="${i}" ${left ? '' : 'disabled'}>All</button></div>`).join('')}</div>
+      <button class="btn" id="tdlock" ${used ? '' : 'disabled'}>${left ? `Lock in (${left} penguin${left === 1 ? '' : 's'} stay ashore)` : 'Lock in'}</button>`;
     const upd = () => { send({ type: 'bet', coins: mine.c }); renderPhone(v, el, send); };
     el.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { mine.c[+b.dataset.add]++; upd(); }));
     el.querySelectorAll('[data-min]').forEach(b => (b.onclick = () => { mine.c[+b.dataset.min]--; upd(); }));
-    el.querySelectorAll('[data-all]').forEach(b => (b.onclick = () => { const i = +b.dataset.all; if (mine.c[i] === 0 && mine.c.filter(n => n > 0).length >= 3) return; mine.c[i] += left; upd(); }));
+    el.querySelectorAll('[data-all]').forEach(b => (b.onclick = () => { mine.c[+b.dataset.all] += left; upd(); }));
     el.querySelector('#tdlock').onclick = e => { e.target.disabled = true; send({ type: 'bet', coins: mine.c, final: true }); };
     return;
   }
   const c = v.coins || [0, 0, 0, 0];
-  const rows = `<div class="tdpicks">${v.options.map((o, i) => `<div class="tdpick ${c[i] ? 'has' : ''} ${v.open?.includes(i) || (v.phase === 'result' && i !== v.right) ? 'fell' : ''} ${v.right === i ? 'right' : ''}"><span class="tdadd"><b>${L[i]}</b> ${esc(o)}</span><span class="tdn">${c[i] ? c[i] + ' 🪙' : ''}</span></div>`).join('')}</div>`;
-  if (v.phase === 'place') { el.innerHTML = `<h2>Locked in 🔒</h2>${rows}<p class="say">Watch the doors on the TV.</p>`; return; }
+  const rows = `<div class="tdpicks">${v.options.map((o, i) => `<div class="tdpick ${c[i] ? 'has' : ''} ${v.open?.includes(i) || (v.phase === 'result' && i !== v.right) ? 'fell' : ''} ${v.right === i ? 'right' : ''}"><span class="tdadd"><b>${L[i]}</b> ${esc(o)}</span><span class="tdn">${c[i] ? c[i] + ' ' + PENG : ''}</span></div>`).join('')}</div>`;
+  if (v.phase === 'place') { el.innerHTML = `<h2>Locked in 🔒</h2>${rows}<p class="say">Watch the ice on the TV.</p>`; return; }
   if (v.phase === 'drop') { el.innerHTML = `<p class="tq small">${esc(v.q)}</p>${rows}<p class="say">Hold on to something…</p>`; return; }
-  if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : 'lose'}">${v.gain ? `+${v.gain.toLocaleString()}` : 'All gone!'}</h2><p class="say">${v.kept ? `${v.kept} coin${v.kept === 1 ? '' : 's'} survived.` : 'Every coin fell through.'}</p>${rows}<p class="muted">${v.score.toLocaleString()} points</p>`;
+  if (v.phase === 'result') el.innerHTML = `<h2 class="${v.gain ? 'win' : 'lose'}">${v.gain ? `+${v.gain.toLocaleString()}` : 'All gone!'}</h2><p class="say">${v.kept ? `${v.kept} penguin${v.kept === 1 ? '' : 's'} stayed dry${v.mult > 1 ? `, ×${v.mult} for the spread` : ''}.` : 'Every penguin went for a swim.'}</p>${rows}<p class="muted">${v.score.toLocaleString()} points</p>`;
 }
 
-// The Odd Sock (5 Dec): the only player whose coins all fell.
+// The Odd Sock (5 Dec): the only player whose penguins all went for a swim.
 export function oddOne(s) {
   if (s.phase !== 'result' || s.players.length < 3) return null;
   const lost = s.players.filter(p => !s.result.gain[p.pid]);
