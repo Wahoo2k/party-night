@@ -1,7 +1,15 @@
 import * as G from '../js/games/estimate.js';
 import assert from 'node:assert';
-assert.deepEqual(G.board({ a: 10, b: 20, c: 30, d: 20 }).map(x => [x.id, x.odds]), [['low', 6], ['10', 3], ['20', 2], ['30', 3]]);
-assert.equal(G.winningSlot({ a: 10, b: 20, c: 30 }, 25), '20'); assert.equal(G.winningSlot({ a: 10 }, 5), 'low'); assert.equal(G.winningSlot({ a: 10 }, 10), '10');
+// 8 Dec (C055): closest either way; crowd odds
+assert.deepEqual(G.board({ a: 10, b: 20, c: 30, d: 20 }).map(x => x.id), ['10', '20', '30']);
+assert.deepEqual(G.winningSlots({ a: 10, b: 20, c: 30 }, 27), ['30'], 'over can win'); assert.deepEqual(G.winningSlots({ a: 10, b: 20, c: 30 }, 25), ['20', '30'], 'just as close: both');
+assert.deepEqual(G.winningSlots({ a: 10 }, 5), ['10']); assert.deepEqual(G.winningSlots({}, 5), []);
+assert.equal(G.odds({ a: '10', b: '10', c: '10', d: '20' }, '20'), 4); assert.equal(G.odds({ a: '10', b: '10', c: '10', d: '20' }, '10'), 2);
+assert.equal(G.odds({ a: '10', b: '10' }, '30'), 3, 'nobody yet: what it would pay you'); assert.equal(G.odds(Object.fromEntries([...Array(20)].map((_, i) => ['p' + i, i ? '1' : '2'])), '2'), 8, 'capped at 8');
+{ const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(ps), ans = G.QUESTIONS[s.qs[0]][1];
+  G.act(s, 'a', { type: 'guess', n: ans + 5 }); G.act(s, 'b', { type: 'guess', n: ans - 50 }); G.act(s, 'c', { type: 'guess', n: ans + 100 }); G.act(s, 'd', { type: 'guess', n: ans + 100 }); assert.equal(s.phase, 'bet');
+  const id = String(ans + 5); G.act(s, 'a', { type: 'bet', id }); G.act(s, 'b', { type: 'bet', id: String(ans - 50) }); G.act(s, 'c', { type: 'bet', id: String(ans + 100) }); G.act(s, 'd', { type: 'bet', id: String(ans + 100) });
+  assert.equal(s.phase, 'reveal'); assert.deepEqual(s.result.wins, [id]); assert.equal(s.scores.a, 3 + 4, 'closest over the answer: 3, and the lone bet pays 4 of 4'); assert.equal(s.scores.b, 0); }
 let fails = 0;
 for (let g = 0; g < 800; g++) {
   const n = 2 + (g % 19);

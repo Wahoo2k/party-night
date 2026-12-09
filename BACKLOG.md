@@ -4321,3 +4321,6 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   pan richest (+50 if right; only when two or more pan). The bet is the last line of the reveal. REV. Box tag "Pan
   for gold. Jump a friend's claim." (box redrawn; the box picture and the TV backdrop still show a red chest and a
   pirate flag: **painting for Tom**, below).
+- **Estimate & Bet (C055):** crowd odds instead of a fixed board: each guess pays all bets ÷ bets on it (2× to 8×),
+  shown live on phones ("pays 4× now · 2 backing"); the TV shows "–" for a guess nobody has backed until the
+  reveal. The closest guess wins, over or under; a tie pays both. The "lower than all" slot is gone. REV.
