@@ -9,7 +9,7 @@ for (const [pid, o] of Object.entries(s.orders)) assert.notEqual(o.owner, pid);
 assert.equal(new Set(Object.values(s.orders).map(o => o.id)).size, 3, 'no two open orders for the same control');
 const [pid, o] = Object.entries(s.orders)[0], c = s.panels[o.owner].find(x => x.id === o.id);
 G.act(s, o.owner, { type: 'set', id: c.id, v: o.want }, t);
-assert.equal(s.scores[pid], 100); assert.equal(s.scores[o.owner], 100); assert.notEqual(s.orders[pid].n, o.n);
+assert.equal(s.scores[pid], G.PTS.caller); assert.equal(s.scores[o.owner], G.PTS.doer); assert.equal(G.PTS.caller, 100); assert.equal(G.PTS.doer, 50);   // C152 assert.notEqual(s.orders[pid].n, o.n);
 const hull = s.hull; t += 20000; G.tick(s, t); assert.equal(s.hull, hull - 3, 'three missed orders');
 for (const n of [2, 5, 8]) for (let i = 0; i < 50; i++) { const st = G.setup(Array.from({ length: n }, (_, k) => ({ pid: 'p' + k, name: 'P' + k }))); const names = Object.values(st.panels).flat().map(x => x.name); assert.equal(new Set(names).size, names.length); }
 let fails = 0;

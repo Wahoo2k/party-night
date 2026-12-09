@@ -4338,3 +4338,6 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Cold Feet (C029):** ice floes and penguins instead of trapdoors and coins (drawn in CSS). Leave-one-empty is
   gone: a spread bonus pays ×3 with all penguins on one floe, ×2 on two, ×1 on three or four. REV. Box tag
   "Penguins out. Mind the thin ice."; TV icon 🧊.
+- **Control Room (C059, C152):** a live TV studio: the hull is Ratings with an ON AIR lamp, new studio panel names
+  (Laugh Track, Spin Stage…), "Off the air!" and bloopers; the caller who reads out a panel's order gets 100, the
+  doer 50. REV.
