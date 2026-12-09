@@ -32,14 +32,14 @@ assert.equal(G.phoneView(s, 'abc')._a, undefined);
 if (s.phase === 'read') { G.act(s, 'abc', { type: 'buzz' }, 10); assert.equal(s.buzzer, null); G.tick(s, 99999); G.act(s, 'abc', { type: 'buzz' }, 100000); G.act(s, 'bot-1', { type: 'buzz' }, 100001); assert.equal(s.buzzer, 'abc'); G.act(s, 'abc', { type: 'answer', text: 'lion?' }, 100002); console.log('judged', s.lastAnswer); }
 // twist: the hidden double tile pays twice for a right answer; a miss costs nothing (no minus points, C017)
 {
-  const b = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }]); b.every = { c: 3, r: 3 }; b.bonus = { c: 1, r: 2 };
+  const b = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }]); b.every = { c: 3, r: 3 }; b.every2 = null; b.bonus = { c: 1, r: 2 };
   G.act(b, b.picker, { type: 'pick', c: 1, r: 2 }, 0); assert.equal(b.phase, 'read'); assert.equal(b.lastEvent, 'bonusTile'); assert.ok(G.tvView(b, 0).bonus);
   G.tick(b, 99999); G.act(b, 'x', { type: 'buzz' }, 100000); G.act(b, 'x', { type: 'answer', text: 'zzzz nope' }, 100001); assert.equal(b.scores.x, 0);
   G.act(b, 'y', { type: 'buzz' }, 100002); G.act(b, 'y', { type: 'answer', text: CATEGORIES[b.cats[1]].clues[2].a[0] }, 100003); assert.equal(b.scores.y, 2 * G.VALUES[2]);
 }
 // The category call (C120): others call the category while one picks; a right call is +CALL_PTS, the picker can't call.
 {
-  const c = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]); c.every = { c: 4, r: 4 }; c.bonus = { c: 4, r: 3 };
+  const c = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]); c.every = { c: 4, r: 4 }; c.every2 = null; c.bonus = { c: 4, r: 3 };
   const pk = c.picker, others = ['x', 'y', 'z'].filter(p => p !== pk);
   G.act(c, pk, { type: 'call', c: 1 }, 0); assert.equal(c.calls[pk], undefined, 'the picker does not call');
   G.act(c, others[0], { type: 'call', c: 0 }, 1); G.act(c, others[0], { type: 'call', c: 1 }, 2); G.act(c, others[1], { type: 'call', c: 2 }, 3);
@@ -51,7 +51,7 @@ if (s.phase === 'read') { G.act(s, 'abc', { type: 'buzz' }, 10); assert.equal(s.
 }
 // The Everybody card (7 Dec): everyone answers at once; right scores the value, wrong costs nothing; fastest right picks next.
 {
-  const e = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]); e.every = { c: 2, r: 1 }; e.bonus = { c: 0, r: 0 };
+  const e = G.setup([{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }, { pid: 'z', name: 'Z' }]); e.every = { c: 2, r: 1 }; e.every2 = null; e.bonus = { c: 0, r: 0 };
   G.act(e, e.picker, { type: 'pick', c: 2, r: 1 }, 0); assert.equal(e.phase, 'every'); assert.equal(e.lastEvent, 'everyCard');
   const ans = CATEGORIES[e.cats[2]].clues[1].a[0];
   G.act(e, 'x', { type: 'answer', text: 'zzzz nope' }, 100); G.act(e, 'z', { type: 'answer', text: ans }, 200); G.act(e, 'z', { type: 'answer', text: 'changed' }, 250);
@@ -121,3 +121,17 @@ console.log('trivia beats ok');
   assert.ok(steps <= 5, `8 rows in ${steps} steps`); assert.equal(G.finalPer(6), 1); assert.equal(G.finalPer(7), 2);
 }
 process.exit(fails ? 1 : 0);
+
+// 9 Dec (Tom): two Everybody cards a board, in different categories, never on the cheapest row or the double card.
+{
+  const two = [{ pid: 'x', name: 'X' }, { pid: 'y', name: 'Y' }];
+  for (const opts of [{}, { short: true }, { long: true }]) for (let i = 0; i < 300; i++) {
+    const s = G.setup(two, Math.random, null, opts);
+    assert.ok(s.every && s.every2, 'two Everybody cards');
+    assert.notEqual(s.every.c, s.every2.c, 'in different categories');
+    assert.ok(s.every.r >= 1 && s.every2.r >= 1, 'not on the cheapest row');
+    assert.ok(![s.every, s.every2].some(e => e.c === s.bonus.c && e.r === s.bonus.r), 'the double card is its own');
+  }
+  const g = G.setup(two, Math.random); g.every = { c: 0, r: 2 }; g.every2 = { c: 1, r: 3 }; g.bonus = { c: 2, r: 0 };
+  G.act(g, g.picker, { type: 'pick', c: 1, r: 3 }, 0); assert.equal(g.phase, 'every', 'the second card plays as an Everybody card');
+}

@@ -33,7 +33,7 @@ const COLS = 4;
 export const SPOTS = 1;
 // The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
 export const TIMESUP = ['buzz', 'answer', 'every', 'finalAnswer', 'finalBet'];
-export const REV = '2026-12-08-call';   // category call for the others; no minus points; Last Card two rows a step past 6
+export const REV = '2026-12-09-every2';   // category call for the others; no minus points; Last Card two rows a step past 6
 // The category call (Tom, 8 Dec, C120): while one player picks, everyone else calls which category it will be.
 export const CALL_PTS = 50;
 export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 5500, every: 20000, finalAnswer: 35000, finalBet: 25000, finalStep: 3000 };
@@ -79,10 +79,13 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const old = [...recent].filter(i => all.includes(i));   // played before, oldest first: only used when fresh ones run short
   const cats = [...shuffle(pool, rnd), ...old].slice(0, cols);
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
-  // The Everybody card hides somewhere outside the cheapest row: everyone answers it at once.
+  // The Everybody cards hide somewhere outside the cheapest row: everyone answers them at once. Two a board, in
+  // different categories (Tom, 9 Dec: fast buzzers took most clues, so the slower players sat).
   const every = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
+  let every2 = every; while (every2.c === every.c && (cols > 1 || every2.r === every.r)) every2 = { c: Math.floor(rnd() * cols), r: 1 + Math.floor(rnd() * (VALUES.length - 1)) };
   // Twist: one more hidden card pays double for a right answer (a miss costs nothing, as everywhere: C017).
-  let bonus = every; while (bonus.c === every.c && bonus.r === every.r) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
+  const taken = t => (t.c === every.c && t.r === every.r) || (t.c === every2.c && t.r === every2.r);
+  let bonus = every; while (taken(bonus)) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
   // The Last Card matches the board's level (C122: 45 cards across the levels; it was 15, all easy).
   const finalFits = i => (!opts.noUS || !FINALS[i].us) && (level === 'mixed' || FINALS[i].lv === level);
   let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && finalFits(i));
@@ -93,7 +96,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'trivia',
     phase: 'pick',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    cats, tiles, every, bonus,
+    cats, tiles, every, every2, bonus,
     finalIdx: finalsLeft[Math.floor(rnd() * finalsLeft.length)],
     picker: players[Math.floor(rnd() * players.length)].pid,
     cur: null,              // {c, r}
@@ -116,7 +119,7 @@ const clue = s => s.cur && CATEGORIES[s.cats[s.cur.c]].clues[s.cur.r];
 // A number answer opens the phone's number pad (Tom, 1 Dec).
 const isNum = a => (Array.isArray(a) ? a : [a]).some(x => /^\d[\d,.]*$/.test(String(x).trim()));
 const value = s => (s.cur ? VALUES[s.cur.r] : 0);
-const isEvery = (s, c, r) => !!s.every && s.every.c === c && s.every.r === r;
+const isEvery = (s, c, r) => [s.every, s.every2].some(e => !!e && e.c === c && e.r === r);
 const isBonus = s => !!s.cur && !!s.bonus && s.bonus.c === s.cur.c && s.bonus.r === s.cur.r;
 const left = s => s.tiles.flat().filter(Boolean).length;
 const final = s => FINALS[s.finalIdx];

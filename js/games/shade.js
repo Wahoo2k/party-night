@@ -8,7 +8,7 @@ import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones draw the picture by number, so a phone with an older copy must fetch the TV's when pictures are added.
-export const REV = '2026-12-08-clock';
+export const REV = '2026-12-09-art50';
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
   sample: [

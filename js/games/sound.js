@@ -41,7 +41,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'sound', players: ps, round: 0, scores: Object.fromEntries(ps.map(p => [p.pid, 0])),
     // Situations not used in recent games on this TV come first (the TV keeps usedPrompts).
-    max: opts.short ? 1 : opts.long ? 3 : 2, n: 0, usedPrompts: (prev?.usedPrompts || []).filter(i => i < PROMPTS.length).slice(-(PROMPTS.length - 30)),
+    max: opts.short ? 1 : opts.long ? 4 : 3, n: 0,   // 9 Dec (Tom): 3 rounds (Long 4); a bot game ran under 2 minutes
+    usedPrompts: (prev?.usedPrompts || []).filter(i => i < PROMPTS.length).slice(-(PROMPTS.length - 30)),
     pool: (() => { const had = new Set(prev?.usedPrompts || []), all = shuffle(PROMPTS.map((_, i) => i), rnd); return [...all.filter(i => had.has(i)), ...all.filter(i => !had.has(i))]; })(), deck: [], hands: Object.fromEntries(ps.map(p => [p.pid, []])),
     secret: {}, picks: {}, order: [], at: 0, options: [], guesses: {}, result: null, phase: 'pick', deadline: 0, swapped: {},
   };
@@ -114,7 +115,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const rot = (list, n) => list[((n % list.length) + list.length) % list.length];
 
 export function narration(s) {
-  if (s.phase === 'pick') return s.n === 1 ? 'Welcome to Noise Complaint! Everyone has a secret situation on their phone. Make it out of two sounds.' : 'The Mash-up! A new secret, three sounds, double points.';
+  if (s.phase === 'pick') return s.n === 1 ? 'Welcome to Noise Complaint! Everyone has a secret situation on their phone. Make it out of two sounds.' : s.n >= s.max ? 'The Mash-up! A new secret, three sounds, double points.' : `${s.n === 2 ? 'Round two.' : 'New round.'} Everyone has a secret situation on their phone. Make it out of two sounds.`;
   if (s.phase === 'guess' && s.at === 0) return rot(['Ears open. What is going on here?', 'Listen closely. What is this?', 'What are we hearing?'], s.n);
   // More from the host (review #41: nine lines a game was too quiet). No names, so every line can be recorded.
   if (s.phase === 'show' && s.result) { const h = s.result.hits.length, all = h && h >= s.players.length - 1;
@@ -123,7 +124,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'pick') return s.n === 1 ? { sound: 'fanfare', wait: 2600, title: 'Noise Complaint', sub: 'Make a secret out of sounds' } : { sound: 'fanfare', wait: 1800, title: 'The Mash-up', sub: 'Three sounds · double points' };
+  if (s.phase === 'pick') return s.n === 1 ? { sound: 'fanfare', wait: 2600, title: 'Noise Complaint', sub: 'Make a secret out of sounds' } : s.n >= s.max ? { sound: 'fanfare', wait: 1800, title: 'The Mash-up', sub: 'Three sounds · double points' } : { sound: 'vote', wait: 1200, title: `Round ${s.n}`, sub: 'A new secret · two sounds' };
   // The reveal comes in beats (renderTV): the guesses' faces first, then the right one lights up with its own sound, then
   // whose noise it was and the points. The line waits for the right answer (review 8 Dec: the ding or groan and the
   // line gave it away as the screen came up).

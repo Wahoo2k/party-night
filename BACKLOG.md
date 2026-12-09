@@ -4594,3 +4594,24 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   number different, the holder of a number knows for sure any other claim of it is a lie, which hands out free catches.
 - **Test:** all unit tests (new deck check in `test/straight.test.js`: no number more than twice, 3 to 12 players).
   **Not checked:** a real TV or phone. Only dealing changed; screens and what phones send are the same (REV unchanged).
+
+## 9 Dec 2026 · Trivia Board two Everybody cards, Noise Complaint 3 rounds, Hue Knew? 50 more pictures (Tom: "I'm good with all of these")
+- **Trivia Board:** two hidden Everybody cards a board (was one), in different categories, never on the cheapest row
+  or the double card (`every2` in setup; `isEvery` checks both). The how-to says "Two hidden cards". REV bumped.
+  Fast buzzers took most clues, so slower players sat (the last "everyone busy" 3 among the launch games).
+- **Noise Complaint:** 3 rounds by default (was 2), Long 4 (was 3), Short still 1; only the last is the Mash-up. Middle
+  rounds open with "Round two." / "New round." and the recorded "Everyone has a secret situation…" lines, and a
+  "Round N" title card. A bot game ran under 2 minutes.
+- **Hue Knew?:** 32 new drawings (91 in all: watering can, sun hat, mailbox, piggy bank, rain boot, scooter, daisy,
+  bee, party hat, layer cake, skateboard, dragon, pencil, helicopter, submarine, T-shirt, milkshake, pizza slice,
+  crown, drum, caterpillar, hedgehog, baby chick, rainbow, windmill, hammer, paintbrush, necktie, sled, alien, lunch
+  box, sandwich) and 18 new "you know this one" things (62 in all: grass, pea pod, green pear, avocado, gingerbread
+  cookie, clear sky, cardboard box, brick wall, lavender, bubble gum, mustard, elephant, red fox, mint chip ice cream,
+  salmon, green traffic light, deep blue sea, butter). A standard game now goes about 20 games before a drawing comes
+  back (was about 10). Every part is its own filled shape, so the dashed "this part" edge works. REV bumped.
+- **Silent until recorded:** the changed Trivia Board how-to line. No other new narration.
+- **Checked:** all unit tests (new: two Everybody cards over 900 boards, the second plays as one; Noise Complaint round
+  counts); trivia-e2e and shade-e2e pass (trivia-e2e failed once at the lobby click before the game, on main too, then
+  passed); a contact sheet of every new drawing, plain and with each part marked, looked at (taco swapped for crown,
+  dragon wings, sandwich and fox redrawn). **Not checked:** a real TV or phone; Noise Complaint in a browser (unit
+  test plays whole 3-round games with bots).

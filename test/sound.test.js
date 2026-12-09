@@ -27,3 +27,9 @@ assert.equal(s.phase, 'show');
 assert.equal(s.scores[others[0]], G.GUESS_PTS); assert.equal(s.scores[others[1]], 0); assert.equal(s.scores[maker], G.MAKER_PTS);
 { const s2 = G.setup(ps); s2.n = s2.max; assert.equal(G.need(s2), 3); }
 console.log('ok sound');
+
+// 9 Dec (Tom): 3 rounds by default, Long 4, Short 1; only the last is the Mash-up.
+{
+  const ps3 = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }];
+  assert.equal(G.setup(ps3).max, 3); assert.equal(G.setup(ps3, Math.random, null, { long: true }).max, 4); assert.equal(G.setup(ps3, Math.random, null, { short: true }).max, 1);
+}
