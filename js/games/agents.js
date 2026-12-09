@@ -1,4 +1,5 @@
-// Word Turf: two teams, a 5x5 board of words. Each team's captain sees which words are their team's
+// Word Turf: two teams, a 4x5 board of 20 words (8 Dec, Tom, C030: 7 for the team that starts, 6 for the other, 6 that
+// are nobody's, 1 trap; it was 5x5). Each team's captain sees which words are their team's
 // and gives a one-word clue plus a number. Teammates vote on their phones to pick words. Avoid the trap: it costs
 // your team its next turn (5 Dec, Tom; it used to lose the game).
 // Word association with a captain, in our own look.
@@ -6,7 +7,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 
-export const REV = '2026-12-08-words';
+export const REV = '2026-12-08-twenty';   // 20 words on the board
 export const meta = {
   walk: [
     { text: 'Here is how Word Turf works. It takes one minute.' },
@@ -58,6 +59,7 @@ export const WORDS = [
 ];
 export const TEAMS = ['Team Sun', 'Team Moon'];
 const T = s => s.teamNames || TEAMS;   // the names the players gave their teams on the join screen, if they did
+export const BOARD = 20, FIRST = 7, SECOND = 6, NOBODY = 6;
 export const TIMES = { clue: 120000, guess: 150000, flash: 1500 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -78,14 +80,14 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const isBot = pid => String(pid).startsWith('bot-');
   const captain = [0, 1].map(t => { const real = team(t).filter(pid => !isBot(pid)), pool = real.length ? real : team(t); return pool[k % pool.length]; });
   const first = Math.floor(rnd() * 2);
-  const fo = freshOrder(WORDS.length, prev, 25, rnd);   // a board's words don't come back until most of the list has been played on this TV
-  const words = fo.order.slice(0, 25).map(i => WORDS[i]);
-  const key = shuffle([...Array(first === 0 ? 9 : 8).fill(0), ...Array(first === 1 ? 9 : 8).fill(1), ...Array(7).fill('n'), 'x'], rnd);
+  const fo = freshOrder(WORDS.length, prev, BOARD, rnd);   // a board's words don't come back until most of the list has been played on this TV
+  const words = fo.order.slice(0, BOARD).map(i => WORDS[i]);
+  const key = shuffle([...Array(first === 0 ? FIRST : SECOND).fill(0), ...Array(first === 1 ? FIRST : SECOND).fill(1), ...Array(NOBODY).fill('n'), 'x'], rnd);
   return {
     game: 'agents', seenIdx: fo.seenIdx,
     teamNames: Array.isArray(opts?.teamNames) && opts.teamNames.length === 2 ? opts.teamNames.map((n, i) => String(n || TEAMS[i]).slice(0, 18)) : null,
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    teamOf, captain, words, key, revealed: Array(25).fill(false),
+    teamOf, captain, words, key, revealed: Array(BOARD).fill(false),
     turn: first, phase: 'clue', clue: null, guessesLeft: 0,
     votes: {}, winner: null, why: null, round: k + 1,
     history: [], eventId: 0, lastEvent: null, last: null,
@@ -162,7 +164,7 @@ export function act(s, pid, a, now = Date.now()) {
     event(s, 'clue');
   } else if (s.phase === 'guess' && a.type === 'vote' && s.teamOf[pid] === s.turn && pid !== s.captain[s.turn]) {
     const v = a.i === 'end' ? 'end' : Number(a.i);
-    if (v !== 'end' && (!(v >= 0 && v < 25) || s.revealed[v])) return s;
+    if (v !== 'end' && (!(v >= 0 && v < BOARD) || s.revealed[v])) return s;
     s.votes[pid] = s.votes[pid] === v ? undefined : v;
     tally(s, now);
   }
@@ -274,7 +276,7 @@ export function renderTV(v, el) {
   const ctl = v.phase === 'over' ? '' : `<button class="btn ghost" data-host="next">End ${esc(v.teams[v.turn].name)}'s turn</button>`;
   // The card just turned shows big for a moment (3 Dec, like Salad Bowl's guessed name)
   const lk = v.last ? `${v.last.i}` : ''; if (lk && lk !== bigSeen.k) bigSeen = { k: lk, at: Date.now() };
-  const lastBig = v.last && v.phase !== 'over' && Date.now() - bigSeen.at < 2600 ? `<div class="gotfly ${KEY_CLASS(v.last.key)}" data-k="${v.last.i}"><small>${v.last.key === 'x' ? 'The trap!' : v.last.key === 'n' ? 'Bystander' : 'A team card'}</small><b>${esc(v.last.word)}</b></div>` : '';
+  const lastBig = v.last && v.phase !== 'over' && Date.now() - bigSeen.at < 2600 ? `<div class="gotfly ${KEY_CLASS(v.last.key)}" data-k="${v.last.i}"><small>${v.last.key === 'x' ? 'The trap!' : v.last.key === 'n' ? 'Nobody\'s' : 'A team card'}</small><b>${esc(v.last.word)}</b></div>` : '';
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${status}${grid}${ctl}</div>${side}</div>${lastBig}`;
 }
 

@@ -5158,7 +5158,7 @@ body[data-game=pindrop]:not(.phone),.pvbox[data-game=pindrop]{--panel:#0f2733;--
 body[data-game=imposter]:not(.phone),.pvbox[data-game=imposter]{--panel:#330f0f;--line:#e94949;--moon:#89b8fa;--dim:#ebcbcb;--pat:linear-gradient(#290a0ab8,#310c0c5c 38%,#210808e6),url(../art/imposter-art.jpg) center/cover}
 .pvstage[data-game=imposter],body.phone[data-g=imposter]{--panel:#330f0f;--line:#e94949;--moon:#89b8fa;--dim:#ebcbcb}
 .tcard.tg-imposter h2{color:#89b8fa}.ceremony[data-game=imposter] h2,.standings[data-game=imposter] h2{color:#89b8fa}
-body[data-game=agents]:not(.phone),.pvbox[data-game=agents]{--panel:#2c330f;--line:#c9e949;--moon:#e289fa;--dim:#e5ebcb;--pat:linear-gradient(#23290ab8,#2a310c5c 38%,#1c2108e6),url(../art/agents-art.jpg) center/cover}
+body[data-game=agents]:not(.phone),.pvbox[data-game=agents]{--panel:#2c330f;--line:#c9e949;--moon:#e289fa;--dim:#e5ebcb;--pat:linear-gradient(#1c2108cc,#2a310c40 38%,#1c2108e6),linear-gradient(90deg,transparent calc(50% - 3px),#f4f1e6aa calc(50% - 3px) calc(50% + 3px),transparent calc(50% + 3px)),radial-gradient(circle at 50% 50%,transparent 0 13%,#f4f1e6aa 13% calc(13% + 5px),transparent calc(13% + 5px)),linear-gradient(90deg,#e0a92e22,transparent 30% 70%,#5a6fd822),repeating-linear-gradient(90deg,#3f5a1c 0 8%,#4b6a22 8% 16%)}   /* 8 Dec (C030): a turf of our own, drawn: mown stripes, a halfway line and circle, Sun and Moon ends. Still. */
 .pvstage[data-game=agents],body.phone[data-g=agents]{--panel:#2c330f;--line:#c9e949;--moon:#e289fa;--dim:#e5ebcb}
 .tcard.tg-agents h2{color:#e289fa}.ceremony[data-game=agents] h2,.standings[data-game=agents] h2{color:#e289fa}
 body[data-game=straight]:not(.phone),.pvbox[data-game=straight]{--panel:#0f331e;--line:#49e989;--moon:#fa898b;--dim:#cbebd8}

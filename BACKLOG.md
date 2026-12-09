@@ -4341,3 +4341,6 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Control Room (C059, C152):** a live TV studio: the hull is Ratings with an ON AIR lamp, new studio panel names
   (Laugh Track, Spin Stage…), "Off the air!" and bloopers; the caller who reads out a panel's order gets 100, the
   doer 50. REV.
+- **Word Turf (C030):** a 4×5 board of 20: 7 for the side that starts, 6 for the other, 6 "Nobody's", 1 trap. The
+  TV backdrop is drawn in code (mown stripes, halfway line and circle in Sun and Moon tints) instead of the old
+  picture. REV.

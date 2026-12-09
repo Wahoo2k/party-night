@@ -23,7 +23,7 @@ for (let g = 0; g < 1500; g++) {
   const n = 4 + (g % 13);
   const players = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
   const s = G.setup(players, Math.random, prev);
-  assert.equal(s.key.filter(k => k === 0).length + s.key.filter(k => k === 1).length, 17);
+  assert.equal(s.key.length, 20); assert.equal(s.words.length, 20); assert.deepEqual([s.key.filter(k => k === 0).length, s.key.filter(k => k === 1).length].sort(), [6, 7]); assert.equal(s.key.filter(k => k === 'n').length, 6);   // C030: 4x5, 7/6/6/1
   assert.equal(s.key.filter(k => k === 'x').length, 1);
   let t = Date.now(), guard = 0;
   while (s.phase !== 'over' && guard++ < 2000) {
