@@ -36,6 +36,8 @@ const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "ye
 };
 // Sharing limits: how many screens one account may link, and how many may play paid games at the same moment.
 const MAX_SCREENS = 4, PLAY_AT_ONCE = 2;
+// Accounts in party.admins (our own testing) get far more of both; customers keep the limits above.
+const ADMIN_SCREENS = 50, ADMIN_AT_ONCE = 20;
 const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com", "https://partynight.toolshedapps.com"];
 
 const cors = (req: Request) => {
@@ -96,7 +98,8 @@ Deno.serve(async (req) => {
       const [others] = await sql`select count(*)::int as n from party.tvs where user_id = ${row.user_id} and tv_id <> ${tv} and playing_at > now() - interval '3 minutes'`;
       // A screen linked to an admin account also shows the held-back packs (for testing before their release).
       const [adm] = await sql`select 1 from party.admins a join auth.users u on lower(u.email) = a.email where u.id = ${row.user_id}`;
-      return json(req, { linked: true, admin: !!adm, ...(await owned(row.user_id)), busy: others.n >= PLAY_AT_ONCE, atOnce: PLAY_AT_ONCE });
+      const atOnce = adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE;
+      return json(req, { linked: true, admin: !!adm, ...(await owned(row.user_id)), busy: others.n >= atOnce, atOnce });
     }
     // Survey games send what real players typed, so the boards can be rebuilt from real answers. Only counts are
     // kept: the question, the answer as typed (lower case, 30 characters at most), which board answer it matched,
@@ -121,13 +124,15 @@ Deno.serve(async (req) => {
     if (b.action === "me") {
       const tvs = await sql`select tv_id, label, linked_at, seen_at from party.tvs where user_id = ${user.id} order by linked_at desc`;
       const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
-      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: MAX_SCREENS, atOnce: PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
+      return json(req, { email: user.email, admin: !!adm, ...(await owned(user.id)), tvs: tvs.map((t) => ({ id: t.tv_id.slice(0, 6), label: t.label, linked_at: t.linked_at, seen_at: t.seen_at })), maxScreens: adm ? ADMIN_SCREENS : MAX_SCREENS, atOnce: adm ? ADMIN_AT_ONCE : PLAY_AT_ONCE, selling: !!STRIPE, test: STRIPE.startsWith("sk_test_") || STRIPE.startsWith("rk_test_") });
     }
     if (b.action === "link") {
       if (!tv) return json(req, { error: "bad tv id" }, 400);
       const n = await sql`select count(*)::int as n from party.tvs where user_id = ${user.id}`;
       const [mine] = await sql`select 1 from party.tvs where tv_id = ${tv} and user_id = ${user.id}`;
-      if (!mine && n[0].n >= MAX_SCREENS) return json(req, { error: `This account already has ${MAX_SCREENS} screens linked. Remove one on your account page first.` }, 400);
+      const [adm] = await sql`select 1 from party.admins where email = ${user.email.toLowerCase()}`;
+      const max = adm ? ADMIN_SCREENS : MAX_SCREENS;
+      if (!mine && n[0].n >= max) return json(req, { error: `This account already has ${max} screens linked. Remove one on your account page first.` }, 400);
       await sql`insert into party.tvs (tv_id, user_id, label) values (${tv}, ${user.id}, ${String(b.label || "").slice(0, 40) || null}) on conflict (tv_id) do update set user_id = excluded.user_id, linked_at = now(), label = coalesce(excluded.label, party.tvs.label)`;
       return json(req, { ok: true });
     }

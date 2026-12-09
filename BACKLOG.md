@@ -4546,3 +4546,10 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   characters) are **silent until recorded**; ElevenLabs credits are out.
 - **Test:** all unit tests. **Not checked:** phoneshots (text only, options no longer than existing ones), a real TV or
   phone, by ear.
+
+## 9 Dec 2026 · More screens for admin accounts (Tom: "Allow just me to have more screens.")
+- `party` function: accounts in `party.admins` may link 50 screens (was 4) and play paid games on 20 at once (was 2).
+  Customers keep 4 and 2. The account page already shows whatever the server sends (`maxScreens`, `atOnce`).
+- Deploying `party` also ships the held-pack `SALE_FROM` gate from the earlier 9 Dec entry (no live change: nothing
+  is released).
+- **Test:** all unit tests.
