@@ -4563,3 +4563,10 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   the engine down it falls back to an audio player as before.
 - **Test:** all unit tests; fib, pindrop and intro e2e; a Chrome run of Map Dart with bots logging every clip: every
   sentence plays through the engine, in order, none through an audio player. **Not checked:** a real iPad, by ear.
+
+## 9 Dec 2026 · Real or Rubbish answer cards sometimes silent on the iPad (Tom)
+- The cards' whoosh and buzzer were the first use of a second or third take, which was not in memory yet and fell back
+  to an audio player (which the iPad can refuse). Now an effect not in memory waits up to 0.45 s to load and plays
+  through the sound engine; only after that, or with the engine down, an audio player. Buzzer, thud, bleat and
+  cup-shake joined the effects loaded up front; memory cap 120 s of sound (`js/sfx.js`).
+- **Test:** all unit tests; fib e2e; Chrome check (first use of a take plays through the engine). **Not checked:** iPad.

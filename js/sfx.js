@@ -168,9 +168,9 @@ const SOUNDS = {
 };
 
 // Recorded effects kept decoded in memory, so they play at once and need no new audio player each time.
-// Short effects only, and about a minute and a half of sound in all (some 30 MB), so a small TV stick keeps its memory;
+// Short effects only, and about two minutes of sound in all (some 40 MB), so a small TV stick keeps its memory;
 // anything past that plays the old way.
-const bufs = {}, loading = {}, KEEP_S = 90;
+const bufs = {}, loading = {}, KEEP_S = 120;
 let kept = 0;
 function loadBuf(n) {
   if (!ctx || bufs[n] || loading[n] || !rec.sfx.has(n)) return loading[n];
@@ -178,6 +178,7 @@ function loadBuf(n) {
     .then(raw => new Promise((ok, no) => { const p = ctx.decodeAudioData(raw, ok, no); p?.catch?.(no); }))
     .then(b => { if (b.duration <= 6 && kept + b.duration <= KEEP_S) { bufs[n] = b; kept += b.duration; } }).catch(() => {}).finally(() => { delete loading[n]; }));
 }
+function oldWay(n, vol, rate) { try { const a = new Audio(`audio/sfx/${n}.mp3`); a.volume = vol; if (rate !== 1) { a.preservesPitch = false; a.playbackRate = rate; } a.play().catch(() => {}); } catch {} }
 function playBuf(buf, vol, rate) {
   try {
     const src = ctx.createBufferSource(), g = ctx.createGain();
@@ -220,7 +221,7 @@ class EngineClip {
 tap.clip = src => (ready() && !hushed ? new EngineClip(src) : null);
 
 // The everyday effects (first take; the others load when first used), ready as soon as the engine runs.
-const CORE = ['pop', 'ding', 'stamp', 'lockin', 'points', 'safe', 'win', 'lose', 'death', 'cheer', 'groan', 'gasp', 'laugh', 'whoosh', 'tick', 'vote', 'join', 'twist', 'fanfare', 'drumroll', 'boom', 'sting-comic'];
+const CORE = ['pop', 'ding', 'stamp', 'lockin', 'points', 'safe', 'win', 'lose', 'death', 'cheer', 'groan', 'gasp', 'laugh', 'whoosh', 'tick', 'vote', 'join', 'twist', 'fanfare', 'drumroll', 'boom', 'sting-comic', 'buzzer', 'thud', 'bleat', 'cup-shake'];
 let coreWarm = false;
 function warmCore() {
   if (coreWarm || !ctx || !rec.loaded) { if (!rec.loaded && ctx) setTimeout(warmCore, 1500); return; }
@@ -247,11 +248,17 @@ export function play(name, opt = {}) {
     const vol = (opt.loud ? 1 : ducked ? 0.4 : 0.8) * volOf('fx'), rate = VARY.has(name) ? 0.9 + Math.random() * 0.22 : 1;
     // Played from memory through the sound engine when it is running (9 Dec): iPad and iPhone Safari often refuse a
     // new audio player started by something other than a tap (a goat landing, a pin dropping), and each one also had
-    // to load its file first, which over AirPods came late or not at all. The first time a sound is needed, or while
-    // the engine is down, it is played the old way and kept in memory for next time.
+    // to load its file first, which over AirPods came late or not at all.
     if (ready() && bufs[pick]) return playBuf(bufs[pick], vol, rate);
-    loadBuf(pick);
-    try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.volume = vol; if (rate !== 1) { a.preservesPitch = false; a.playbackRate = rate; } a.play().catch(() => {}); return; } catch {}
+    // Not in memory yet (a second or third take, a game's own sound): wait a moment for it to load and play it through
+    // the engine (Tom, 9 Dec: some of Real or Rubbish's answer cards were silent on the iPad); only if that takes too
+    // long, or the engine is down, use an audio player.
+    const asked = Date.now(), load = loadBuf(pick);
+    if (ready() && load) return void load.then(() => {
+      if (Date.now() - asked > 450) return;
+      if (bufs[pick] && ready()) playBuf(bufs[pick], vol, rate); else oldWay(pick, vol, rate);
+    });
+    return oldWay(pick, vol, rate);
   }
   if (!ready()) return;
   // A plain clay character with no recording yet gets a little voice of its own, made here: three quick notes whose
