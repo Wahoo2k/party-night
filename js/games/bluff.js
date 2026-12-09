@@ -6,9 +6,10 @@ import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
 import { matchCase, askSpelling } from '../tidy.js';
 import { line, deal, winnerLine } from './say.js';
+import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
 
 export const meta = {
-  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick.'],
+  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.'],
   id: 'bluff',
   name: 'Spin a Yarn',
   min: 3,
@@ -18,7 +19,8 @@ export const meta = {
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
-export const REV = '2026-12-08-bet';   // Bet the Tale (a bet with the last pick); hearts for lies the timed reveal has stamped
+export const REV = '2026-12-08-down';   // the double down on your own lie (C102)
+// was '2026-12-08-bet':   // Bet the Tale (a bet with the last pick); hearts for lies the timed reveal has stamped
 export const TIMES = { write: 60000, pick: 30000, settle: 1600, scores: 10000 };
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is Bet the Tale
 // Our own numbers (Tom, 8 Dec, C008): truth 300, each player your lie fools 200, each heart 50. The last fact is
@@ -44,7 +46,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const picks = shuffle(pool.length >= want ? pool : FACTS.map((f, i) => i), rnd).slice(0, want);
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
-  return {
+  const s = {
     game: 'bluff',
     phase: 'write',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
@@ -61,6 +63,11 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     deadline: Date.now() + TIMES.write,
     started: false,
   };
+  // Double down (Tom, 8 Dec, C102; the shared kit from js/twists.js): stake your own lie once it is in. If it fools at
+  // least one player its points double; if it fools nobody you lose 200. Twice a game, not in Bet the Tale.
+  twInit(s, opts, rnd, picks.length, FOOL_PTS, { ...DOWN_ONLY, bar: 'fool at least one player' });
+  twRound(s, 1, Date.now());
+  return s;
 }
 
 const P = (s, pid) => s.players.find(p => p.pid === pid);
@@ -77,7 +84,7 @@ const betOf = (s, pid) => (s.bets || {})[pid];
 const ideasFor = (s, pid) => { const d = fact(s).decoys || [], i = Math.max(0, s.players.findIndex(p => p.pid === pid)); return d.length ? [0, 1, 2].map(k => d[(i * 3 + k + s.n) % d.length]).filter((x, k, a) => a.indexOf(x) === k) : []; };
 const doneFor = (s, pid, opts = s.options) => picksOf(s, pid).length >= Math.min(need(s), opts.filter(o => !o.authors.includes(pid)).length) && (!isFinal(s) || betOf(s, pid) != null);
 
-function startWrite(s, now) { s.phase = 'write'; s.bestLie = null; s.lies = {}; s.picks = {}; s.likes = {}; s.bets = {}; s.betWon = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; }
+function startWrite(s, now) { s.phase = 'write'; s.bestLie = null; s.lies = {}; s.picks = {}; s.likes = {}; s.bets = {}; s.betWon = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; twRound(s, s.n + 1, now); if (isFinal(s)) twClose(s); }
 
 function buildOptions(s, rnd) {
   const f = fact(s);
@@ -142,6 +149,9 @@ function startReveal(s, now) {
   }
   for (const [pid, n] of Object.entries(s.betWon)) g[pid] += n;
   Object.entries(g).forEach(([pid, n]) => { const before = s.scores[pid] || 0; s.scores[pid] = Math.max(0, before + n); g[pid] = s.scores[pid] - before; });
+  // Double downs settle with the points: a lie that fooled anyone pays its fooled points again; one that fooled nobody costs 200.
+  twClose(s);
+  for (const p of s.players) if (s.tw?.use[p.pid]?.kind === 'down') { const o = s.options.find(x => x.authors.includes(p.pid)); const n = o ? pickersOf(s, o.id).filter(x => x !== p.pid).length : 0; g[p.pid] += twSettleOne(s, p.pid, { right: n > 0, pts: n * FOOL_PTS }); }
   s.gained = g;
   audMark(s, 'b' + s.n, s.options.findIndex(o => o.truth));
   const plan = revealPlan(s);
@@ -204,6 +214,8 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (!(n >= 0 && n <= MAX_CHIPS) || !picksOf(s, pid).length) return s;   // bet on a pick: pick first
     (s.bets ||= {})[pid] = n;
     if (s.players.every(p => doneFor(s, p.pid))) startReveal(s, now);
+  } else if (a.type === 'twist') {
+    if ((s.phase === 'write' || s.phase === 'pick') && s.lies[pid] && !isFinal(s)) twAct(s, pid, a, false);   // your own lie, once it is in
   } else if (s.phase === 'reveal' && a.type === 'like') {
     const o = s.options.find(x => x.id === a.id);
     if (!o || o.truth || o.house || o.authors.includes(pid) || !shownLies(s).includes(o.id)) return s;
@@ -263,6 +275,7 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write' && !v.myLie) return { type: 'safety' };   // a stock lie nobody else has used (they merged into one card)
   if (v.phase === 'pick' && (v.picked || []).length < (v.need || 1) && v.options?.length) { const left = v.options.filter(o => !(v.picked || []).includes(o.id)); return left.length ? { type: 'pick', id: any(left).id } : null; }
   if (v.phase === 'pick' && v.betting && v.bet == null && (v.picked || []).length) return { type: 'bet', n: Math.floor(rnd() * (MAX_CHIPS + 1)) };
+  if ((v.phase === 'write' || v.phase === 'pick') && v.tw?.open && !v.tw.used && v.tw.down > 0 && v.myLie && rnd() < 0.05) return { type: 'twist', kind: 'down' };
   if (v.phase === 'reveal' && !v.liked && v.lies?.length && rnd() < 0.3) return { type: 'like', id: any(v.lies).id };
   return null;
 }
@@ -278,6 +291,7 @@ export function tvView(s, now = Date.now()) {
     left: Math.max(0, Math.ceil(((s.deadline || 0) - now) / 1000)),
     scores: board(s),
   };
+  if (s.tw && s.phase !== 'over') v.tw = twTv(s, now);
   // While the cards are still being turned over, the score list shows what everyone had before this fact.
   if (s.phase === 'reveal') v.scores = v.scores.map(p => ({ ...p, score: p.score - p.gained, gained: 0 })).sort((a, b) => b.score - a.score);
   if (s.phase === 'write') { v.done = Object.keys(s.lies).length; v.need = s.players.length; v.writers = s.players.map(p => ({ name: p.name, done: !!s.lies[p.pid] })); }
@@ -285,7 +299,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'reveal' || s.phase === 'scores') {
     // Every answer, in the order it sits on the TV; the stamps follow the timed plan (beats).
     v.items = s.options.map(o => ({
-      text: o.text, truth: o.truth, house: o.house,
+      text: o.text, truth: o.truth, house: o.house, dd: o.authors.some(a => s.tw?.use[a]?.kind === 'down'),
       authors: o.authors.map(a => nameOf(s, a)),
       fooled: pickersOf(s, o.id).map(pid => nameOf(s, pid)),
       chips: isFinal(s) ? pickersOf(s, o.id).map(pid => betOf(s, pid) || 0) : null,
@@ -306,6 +320,7 @@ export function phoneView(s, pid) {
   const f = fact(s);
   const v = { phase: s.phase, n: s.n, total: s.facts.length, final: isFinal(s), q: f.q, myLie: s.lies[pid] || null, score: s.scores[pid] || 0 };
   if (s.phase === 'write' && !v.myLie) v.ideas = ideasFor(s, pid);
+  if (s.tw && (s.phase === 'write' || s.phase === 'pick' || s.phase === 'scores') && !isFinal(s)) v.tw = twPhone(s, pid, Date.now(), false);
   if (s.phase === 'pick') {
     v.options = s.options.filter(o => !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text }));
     v.picked = picksOf(s, pid); v.need = Math.min(need(s), v.options.length);
@@ -349,8 +364,8 @@ export function renderTV(v, el) {
   const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact">${blank(v.q)}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
   let h = '';
-  if (v.phase === 'write') h = `${head}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop writing</button>`;
-  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? `Pick the truth on your phone, then bet up to 3 chips on it.` : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Close picks</button>`;
+  if (v.phase === 'write') h = `${head}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
+  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? `Pick the truth on your phone, then bet up to 3 chips on it.` : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Close picks</button>`;
   if (v.phase === 'reveal' || v.phase === 'scores') {
     // Doodle Bluff's reveal (C008/C101): every answer on the TV at once, dimmed; one at a time each comes forward, its
     // pickers' characters slam on, then the stamp. The scores step shows them all finished, with the best-lie beat.
@@ -361,7 +376,7 @@ export function renderTV(v, el) {
     const b = beats(v.items.map(it => ({ truth: it.truth, pickers: it.fooled })));
     const card = (it, i) => {
       const a = b.at[i], n = it.fooled.length;
-      const tag = it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `Lie by ${byNames(it.authors)}`;
+      const tag = it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `${it.dd ? '⚡ ' : ''}Lie by ${byNames(it.authors)}`;
       const each = it.truth ? (n > 1 ? ' each' : '') : it.authors.length > 1 ? ' each' : '';
       return `<div class="yb ${it.truth ? 'truth' : ''} ${n || it.truth ? '' : 'none'}" style="--stamp:${a.stamp - el}ms;--on:${a.start - el}ms;--off:${a.stamp + 1300 - el}ms">
         <div class="ybtext">${esc(it.text)}</div>
@@ -375,7 +390,8 @@ export function renderTV(v, el) {
     // Room for the best lie, the bets and Next is kept from the start, so the fact doesn't jump when they come (rule 4).
     const bb = v.best, bestBeat = bb ? `<p class="bestlie" data-beat="1" data-gain="+${pts(bb.pts)}" data-gain-key="best${v.n}">❤ Best lie: “${esc(bb.text)}” by ${byNames(bb.by)} · ${bb.n} ${bb.n === 1 ? 'heart' : 'hearts'} <b>+${pts(bb.pts)}</b></p>` : `<p class="bestlie slot" ${v.phase === 'scores' ? 'data-scorewait="700"' : ''}>&nbsp;</p>`;
     const betLine = v.bets?.length ? (() => { const won = v.bets.filter(x => x.n > 0), lost = v.bets.filter(x => x.n < 0).reverse(), list = (a, sign) => a.slice(0, 3).map(x => `${esc(x.name)} <b>${sign}${pts(Math.abs(x.n))}</b>`).join(' · ') + (a.length > 3 ? ` · ${a.length - 3} more` : ''); return `<p class="ybbets" data-beat="${bb ? 2 : 1}">🎲 Bets ${won.length ? `won: ${list(won, '+')}` : ''}${won.length && lost.length ? ' &nbsp;|&nbsp; ' : ''}${lost.length ? `lost: ${list(lost, '−')}` : ''}</p>`; })() : v.final ? '<p class="ybbets slot">&nbsp;</p>' : '';
-    h = `${head}<div class="ybwrap" data-owntime>${list}</div>${bestBeat}${betLine}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
+    const ddLine = v.phase === 'scores' && v.tw?.events?.length ? `<div data-beat="${(bb ? 1 : 0) + (v.bets?.length ? 1 : 0) + 1}">${twTvHtml(v.tw, true)}</div>` : '';
+    h = `${head}<div class="ybwrap" data-owntime>${list}</div>${bestBeat}${betLine}${ddLine}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => { if (ms >= el - 50) revealTimers.push(setTimeout(fn, ms - el)); };
       b.seq.forEach(i => { const it = v.items[i], a = b.at[i], n = it.fooled.length;
@@ -394,21 +410,31 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
+// The double down on the phone (C102): once your lie is in, while the room writes or picks. One button, then one line.
+let ddOpen = false;
+function ddHtml(v) {
+  const t = v.tw; if (!t || !v.myLie) return '';
+  if (t.used?.kind === 'down') return `<p class="twused">⚡ You doubled down on “${esc(v.myLie)}”.<small>Fool at least one player and its points double; fool nobody and you lose ${pts(t.unit)}.</small></p>`;
+  if (!t.open || !t.down) return '';
+  if (!ddOpen) return `<div class="twbar slim"><button class="twb" data-ddopen>⚡ Double down<i>${t.down}</i></button></div>`;
+  return `<div class="twlist"><small>Stake your lie. Fool at least one player and its points double; fool nobody and you lose ${pts(t.unit)}. The TV shows it, and it can't be undone.</small><button class="twt go" data-dd>⚡ Yes, double down</button><button class="twt" data-ddopen>Not now</button></div>`;
+}
 export function renderPhone(v, el, send) {
   let h = '';
   const top = `<p class="muted">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact small">${blank(v.q)}</div>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
   else if (v.phase === 'write' && !v.myLie) h = `${top}<form id="lf"><label for="lie">Your fake answer</label><input id="lie" maxlength="30" autocomplete="off" required placeholder="Match the style: a number for a number…"><p class="lose" id="err"></p><button class="btn" type="submit">Submit lie</button></form>${v.ideas?.length ? `<div class="bideas"><p class="muted small">💡 Stuck? Tap an idea, then change it or send it</p><div>${v.ideas.map(t => `<button class="opt small" data-opt data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}`;
-  else if (v.phase === 'write') h = `${top}<h2>Lie locked in</h2><p class="say">"${esc(v.myLie)}"</p><p class="muted">Waiting for everyone else…</p>`;
+  else if (v.phase === 'write') h = `${top}<h2>Lie locked in</h2><p class="say">"${esc(v.myLie)}"</p><p class="muted">Waiting for everyone else…</p>${ddHtml(v)}`;
   else if (v.phase === 'pick') {
     // Bet the Tale (C008): in the last fact the pick comes with a bet of 0-3 chips on it.
     const betRow = v.betting && v.picked.length ? `<div class="ybet"><p class="muted small">🎲 Bet on your pick: each chip wins ${pts(v.chip)} if it's the truth and loses ${pts(v.chip)} if not</p><div class="row">${Array.from({ length: v.chips + 1 }, (_, n) => `<button class="btn ${v.bet === n ? '' : 'ghost'}" data-bet="${n}">${n ? '●'.repeat(n) : 'No bet'}</button>`).join('')}</div></div>` : '';
     const done = v.picked.length >= v.need && (!v.betting || v.bet != null);
-    h = `${top}<h2 class="bpickh">${v.betting ? (v.picked.length ? 'Now bet on it' : 'Find the truth, then bet') : 'Find the truth'}</h2><div class="opts bpick ${v.options.length > 3 && v.options.every(o => o.text.length <= 14) ? 'two' : ''}">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${betRow}${done ? `<p class="muted">Locked in${v.betting ? `: ${v.bet ? `${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}` : 'no bet'}` : ''}. Waiting for everyone…</p>` : ''}`;
+    h = `${top}<h2 class="bpickh">${v.betting ? (v.picked.length ? 'Now bet on it' : 'Find the truth, then bet') : 'Find the truth'}</h2><div class="opts bpick ${v.options.length > 3 && v.options.every(o => o.text.length <= 14) ? 'two' : ''}">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${betRow}${done ? `<p class="muted">Locked in${v.betting ? `: ${v.bet ? `${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}` : 'no bet'}` : ''}. Waiting for everyone…</p>${ddHtml(v)}` : ''}`;
   }
   else if (v.phase === 'reveal') h = `${top}<h2>${v.truthNext ? 'Here comes the truth…' : 'The lies come out first…'}</h2>`;
   else if (v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'The truth got away'}</h2><p class="say">The answer: <b>${esc(v.answer)}</b></p>${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.${v.hearts ? ` ❤ ${v.hearts}` : ''}</p>` : ''}${v.bet ? `<p>🎲 Your ${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}: <b>${v.betWon > 0 ? '+' : '−'}${pts(Math.abs(v.betWon))}</b></p>` : ''}<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>`;
-  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
+  if (v.phase === 'scores' && v.tw?.mine?.length) h += `<p class="say">${v.tw.mine.map(esc).join('<br>')}</p>`;
+  if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
   // Best lie: a heart for the lie you liked most (not your own), from the lies the TV has shown. It pays its writer
   // when the cards are all turned over, as the first beat of the scores.
   if (v.phase === 'reveal' && v.lies?.length) h += `<div class="likes"><p class="muted small">❤ Give a heart to the best lie</p><div class="likegrid ${v.lies.length > 4 ? 'two' : ''}">${v.lies.map(o => `<button class="opt small ${v.liked === o.id ? 'on' : ''}" data-opt data-like="${esc(o.id)}">${v.liked === o.id ? '❤' : '♡'} ${esc(o.text)}</button>`).join('')}</div></div>`;
@@ -416,6 +442,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-like]').forEach(b => (b.onclick = () => send({ type: 'like', id: b.dataset.like })));
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', id: b.dataset.pick })));
   el.querySelectorAll('[data-bet]').forEach(b => (b.onclick = () => send({ type: 'bet', n: +b.dataset.bet })));
+  el.querySelectorAll('[data-ddopen]').forEach(b => (b.onclick = () => { ddOpen = !ddOpen; renderPhone(v, el, send); }));
+  el.querySelectorAll('[data-dd]').forEach(b => (b.onclick = () => { ddOpen = false; b.disabled = true; send({ type: 'twist', kind: 'down' }); }));
   const lf = el.querySelector('#lf');
   if (lf) {
     lf.querySelector('#lie').focus();

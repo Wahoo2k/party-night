@@ -4191,7 +4191,9 @@ played in a browser.
   bet wins the chips, a wrong one loses them (a score never goes below 0). The reveal is rebuilt in the Doodle Bluff
   style: every tale stays on the board, untouched lies are stamped first and quickly, then picked lies from fewest
   pickers, the truth last; with more than 6 tales they go in pages of 6. fit-e2e passes (it failed at 8 players before).
-  Double down (C102) waits for lane 3's shared twist; see below.
+  **Double down** (C102, lane 3's shared kit in js/twists.js, `DOWN_ONLY`): once your lie is in, while the room writes
+  or picks, stake it. If it fools at least one player its fooled points pay again; if it fools nobody you lose 200.
+  Twice a game, not in Bet the Tale; the TV shows who staked and the outcome on the scores screen, and the card wears ⚡.
 - **Odd Hand Out** (C010/C110): the three kinds are now Thumbs (40 new "thumbs up, sideways or down" prompts), Stand or
   Sit, and Look At. One round per player, up to 8 (short games 4).
 - **Tile Trail** (C013/C109): every word scores 100 per letter past two (3 letters 100, 5 letters 300, 8 letters 600);
@@ -4212,3 +4214,13 @@ played in a browser.
 - **Narration, silent until the next recording:** Bet the Tale lines ("Last one. This time you bet on it…", "Pick the
   truth, then bet on it."); Odd Hand Out's new instructions and kind names; Sketch Telephone's verdict lines; every
   Trivia Board clue and the 30 new Last Cards (the rewritten clues no longer match their clips). No audio job started.
+- **Checked:** all unit tests (the Top of the List test fails about 1 run in 10 on its own, before and after this; not
+  touched here); e2e of Spin a Yarn, Trivia Board, Salad Bowl and Sketch Telephone (pass); fit-e2e for all six (nothing
+  overflows; Sketch Telephone's reveal at 8 players shrinks to 0.51 at 1024×600); phone shots of all six (no phone
+  scrolls; looked at the bet row, raindrop tiles, the category call, the chain vote); play-throughs at min and max for
+  all six (podium and next-game vote reached, no errors; the only phone that scrolls is the shared lobby at 12+). The
+  play-through's overlap flags on the Spin a Yarn reveal are cards caught mid-stamp; the podium flags are the shared end
+  screen. Tile Trail backdrop and box redrawn (macOS `sips`, as PIL is not on this Mac).
+- **Not checked:** a real TV or phone; frame rate (the machine was shared by other lanes' play-throughs all evening, so
+  numbers would not compare; the new animations are one-shot transforms and opacity, no filters).
+- **Art for Tom:** none needed.

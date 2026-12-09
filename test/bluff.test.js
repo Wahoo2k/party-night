@@ -71,4 +71,24 @@ console.log('facts', FACTS.length, 'fails', fails, 'sample scores', prev.scores)
   assert.equal(new Set(b.seq).size, 13);
 }
 console.log('ok final tale');
+// Double down (8 Dec, C102, the shared kit): stake your own lie once it is in; it pays its fooled points again, or
+// costs 200 if it fooled nobody. Not in Bet the Tale; public on the TV.
+{
+  const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
+  const s = G.setup(ps, Math.random, null, {}); s.scores.b = 1000;
+  G.act(s, 'c', { type: 'twist', kind: 'down' }, 0); assert.equal(s.tw.use.c, undefined, 'no stake before your lie');
+  G.act(s, 'a', { type: 'lie', text: 'zebra stripes' }, 0); G.act(s, 'a', { type: 'twist', kind: 'down' }, 0);
+  assert.equal(G.phoneView(s, 'a').tw.used.kind, 'down'); assert.equal(G.tvView(s, 0).tw.plays[0].name, 'A');
+  G.act(s, 'b', { type: 'lie', text: 'moon dust' }, 0); G.act(s, 'c', { type: 'lie', text: 'old socks' }, 0);
+  assert.equal(s.phase, 'pick'); G.act(s, 'b', { type: 'twist', kind: 'down' }, 0); assert.equal(s.tw.use.b.kind, 'down', 'still open while picking');
+  const T = s.options.find(o => o.truth).id, lieOf = p => s.options.find(o => o.authors.includes(p)).id;
+  G.act(s, 'a', { type: 'pick', id: T }, 0); G.act(s, 'b', { type: 'pick', id: lieOf('a') }, 0); G.act(s, 'c', { type: 'pick', id: T }, 0);
+  assert.equal(s.phase, 'reveal'); assert.ok(s.tw.closed);
+  assert.equal(s.scores.a, 300 + 200 + 200, 'truth + fooled b + the stake paid'); assert.equal(s.scores.b, 1000 - 200, 'fooled nobody: −200');
+  assert.ok(G.tvView(s, 0).items.find(it => it.text === 'zebra stripes').dd);
+  const f = G.setup(ps, Math.random, null, {}); f.n = 4; f.phase = 'scores'; G.hostAct(f, 'next', 0);
+  assert.equal(f.n, 5); assert.equal(f.phase, 'write');
+  G.act(f, 'a', { type: 'lie', text: 'zebra stripes' }, 0); G.act(f, 'a', { type: 'twist', kind: 'down' }, 0); assert.equal(f.tw.use.a, undefined, 'no double down in Bet the Tale');
+}
+console.log('ok double down');
 process.exit(fails ? 1 : 0);
