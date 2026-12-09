@@ -4328,3 +4328,6 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   last job needs two sabotage cards). The board is a vault door with five bolts. The Fixer: one player holds a
   wrench and may swap one person on a proposed team once per team (before the vote ends); the wrench passes to
   whoever was swapped out. REV.
+- **Snip Snip (C057):** our own device: an orange, grey or olive casing, a dial (1–9) and a sticker (star, moon,
+  ring), all on the TV and each phone; 4–8 wires; seven new rule shapes that read those facts; phones say "rules",
+  never "manual". REV. The new rules are not recorded (they are read, not narrated).
