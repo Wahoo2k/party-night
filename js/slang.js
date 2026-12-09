@@ -2,7 +2,9 @@
 // with one switch to turn it all off when it dates. General slang only: nothing that leans on a named show, character
 // or creator, nothing mean or crude. Host lines here are mixed into the shared pools in js/quips.js, so every game uses
 // them; puzzles, prompts and questions are added to Spin & Solve, Fill in the Funny, Show of Hands and Trivia Board.
-export const SLANG = true;
+// 9 Dec 2026, Tom: "Less of 67 aura and other things like that. More real but funny types of things." Switched off:
+// no slang prompts, puzzles, trivia or host lines, and no six-seven moment. The jokes below that aren't slang stay on.
+export const SLANG = false;
 
 // Mixed into QUIPS (one or two per moment, so they stay a surprise).
 export const SLANG_QUIPS = {
@@ -96,4 +98,11 @@ export const MORE_PROMPTS = [
   'What the TV really thinks of this family', 'The worst thing to hear from the back seat', 'A terrible name for the family group chat',
   'What the cat is secretly plotting', 'A rejected Thanksgiving tradition', 'The worst thing to find in your lunchbox',
   'The real reason the Wi-Fi is slow', 'A bad thing to yell during a quiet test', "Dad's next terrible business idea",
+  // 9 Dec: real-life funny, in place of the slang ones
+  'The real reason Dad is taking so long at the hardware store', 'What Grandma is really doing on her phone',
+  'The note on the fridge that started a family feud', 'The worst thing to find out at the airport',
+  'Something nobody has ever said in a waiting room', 'A text you never want from your neighbor',
+  'What the dog thinks you do all day at work', 'The worst time for the smoke alarm to start chirping',
+  'The thing every family argues about on vacation', 'What Mom actually means by "we\'ll see"',
+  'The worst thing to say on a call you thought was muted', 'A rule that only exists in your house',
 ];

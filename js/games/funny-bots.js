@@ -1,6 +1,18 @@
 // What the bots write in Fill in the Funny: a few answers that actually fit each prompt, so a bot game (and the
 // demo on the website) reads like people playing. A prompt with no entry falls back to the general lines.
 export const BOT_ANSWERS = {
+  "The real reason Dad is taking so long at the hardware store": ["He found a guy to talk to", "Comparing forty identical screws", "He forgot what he came for"],
+  "What Grandma is really doing on her phone": ["Typing Google into Google", "Calling you by accident", "Reading the whole weather report out loud"],
+  "The note on the fridge that started a family feud": ["WHO ATE IT", "Labeled food is MINE", "The milk is not decoration"],
+  "The worst thing to find out at the airport": ["Your flight was yesterday", "The sandwich costs $19", "Your suitcase is still by the front door"],
+  "Something nobody has ever said in a waiting room": ["What a great magazine", "Take your time", "I hope they call me last"],
+  "A text you never want from your neighbor": ["Is that your dog on my roof?", "We need to talk about the fence", "Quick question about your singing"],
+  "What the dog thinks you do all day at work": ["Smell other dogs", "Wait for the mailman", "Fight a bigger vacuum"],
+  "The worst time for the smoke alarm to start chirping": ["3 a.m.", "During the wedding vows", "Right after you put the ladder away"],
+  "The thing every family argues about on vacation": ["Who packed the snacks", "Whose turn it is to pick dinner", "Whether we are lost"],
+  "What Mom actually means by \"we'll see\"": ["No", "No, but slowly", "Ask your father"],
+  "The worst thing to say on a call you thought was muted": ["Is this meeting ever going to end", "Okay, who invited Greg", "Hang on, I'm putting pants on"],
+  "A rule that only exists in your house": ["No shoes past the rug", "Whoever cooks doesn't wash", "The remote lives on the table, not the couch"],
   "What the TV really thinks of this family": ["Please. Just one show without commentary", "You paused me for snacks again", "I have seen things"],
   "The worst thing to hear from the back seat": ["I think I left the stove on", "The dog ate the map", "Are we there yet times a thousand"],
   "A terrible name for the family group chat": ["Seen at 9:02", "Who Took My Charger", "Mom Has Questions"],
@@ -391,7 +403,7 @@ Object.assign(BOT_ANSWERS, {
   "A terrible thing to find in your inbox on Monday": ["A pay cut", "Reply-all chain", "Meeting at 7 a.m."],
   "The worst new word to add to the dictionary": ["Smeh", "Blorp", "Crunchy"],
   "A rejected excuse for not doing homework": ["The dog ate my laptop", "The wind took it", "I'm allergic to math"],
-  "What mice think of mousetraps": ["Rude", "We just want cheese", "Traps are sus"],
+  "What mice think of mousetraps": ["Rude", "We just want cheese", "Very suspicious"],
   "The worst thing to hear from your GPS on a cliff road": ["Turn left now", "Uh oh", "Recalculating... forever"],
   "A bad thing to say at a library book club": ["I haven't read it", "I only watched the movie", "Can I just eat snacks?"],
   "The worst question to ask at a museum": ["Can I touch it?", "Where's the bathroom?", "Is it real gold?"],

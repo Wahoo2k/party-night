@@ -4535,3 +4535,14 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Test:** measured every box every 150 ms over a minute of play with 3, 4, 6 and 8 players: one size each, and the
   board no longer moves up and down. The sideways jolt on a head-butt is the existing screen shake, left as is. All
   unit tests, ducks-e2e. **Not checked:** on the TV.
+## 9 Dec 2026 · No trend slang, real-life funny instead (Tom: "Less of 67 aura... More real but funny types of things.")
+- `SLANG = false` in `js/slang.js`: no slang Fill in the Funny prompts, Show of Hands questions, Spin & Solve slang
+  puzzles, "Do You Speak Teen?" trivia category, slang host reactions or six-seven moment. The non-slang extra jokes
+  (MORE_QUIPS, MORE_PROMPTS) stay on. Swept the other banks for slang and meme references: only a bot answer
+  ("Traps are sus") needed changing.
+- Added real-life prompts: Show of Hands 10 Hot Takes, 10 Would You Rathers, 20 Most Likely To (quick.js); Fill in the
+  Funny 12 prompts with bot answers (slang.js MORE_PROMPTS, funny-bots.js).
+- Narration list rebuilt: 148 new host lines for these (136 Show of Hands, 12 Fill in the Funny, about 7,700
+  characters) are **silent until recorded**; ElevenLabs credits are out.
+- **Test:** all unit tests. **Not checked:** phoneshots (text only, options no longer than existing ones), a real TV or
+  phone, by ear.

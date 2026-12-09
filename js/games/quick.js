@@ -69,6 +69,17 @@ export const HOT = [
   { q: 'Best thing about fall?', o: ['Leaves', 'Sweaters', 'Football', 'Pumpkin everything'] },
   { q: 'Best hot drink?', o: ['Coffee', 'Tea', 'Hot chocolate', 'Cider'] },
   { q: 'Best game night snack?', o: ['Popcorn', 'Pretzels', 'Candy', 'Nachos'] },
+  // 9 Dec, Tom: real-life funny, no slang
+  { q: 'The last slice of pizza is…', o: ['Fair game', 'Split it', 'For whoever paid', 'Nobody dares'] },
+  { q: 'Leftovers are best…', o: ['Cold from the fridge', 'Reheated', 'For breakfast', 'Forgotten in the back'] },
+  { q: 'Worst sound in the morning?', o: ['Alarm clock', 'Leaf blower', 'Garbage truck', 'Loud cereal chewing'] },
+  { q: 'Who controls the thermostat?', o: ['Whoever pays the bill', 'Whoever is cold', 'Nobody touch it', 'Majority vote'] },
+  { q: 'How many snoozes is normal?', o: ['Zero', 'One', 'Three', 'I lost count'] },
+  { q: 'Loading the dishwasher?', o: ['There is one right way', 'Just cram it in', 'Rinse first, always', 'Wait for someone else'] },
+  { q: 'Socks with sandals?', o: ['Never', 'Comfy, so yes', 'Only at home', 'Only grandpas'] },
+  { q: 'Worst move at a restaurant?', o: ['Sending food back', 'Splitting the check 8 ways', 'Chatting up the waiter', 'Ordering for everyone'] },
+  { q: 'Where do lost socks go?', o: ['The dryer eats them', 'Under the bed', 'The dog', 'Another dimension'] },
+  { q: 'Too late to call someone?', o: ['8 p.m.', '9 p.m.', '10 p.m.', 'Just text'] },
 ];
 
 export const WYR = [
@@ -120,6 +131,17 @@ export const WYR = [
   ['Lose your phone for a week', 'Lose your shoes for a week'],
   ['Host the party', 'Be the last guest to leave'],
   ['Sleep perfectly every night', 'Never catch a cold again'],
+  // 9 Dec, Tom: real-life funny, no slang
+  ['Always have a full phone battery', 'Always have a full tank of gas'],
+  ['Step on a toy brick every morning', 'Stub your toe every night'],
+  ['Accidentally text your boss', 'Accidentally like a photo from five years ago'],
+  ['Wear wet socks for a day', 'Have a pebble in your shoe for a day'],
+  ['Sit in the middle seat on every flight', 'Sit by the bathroom on every flight'],
+  ['Have a neighbor who mows at 7 a.m.', 'Have a neighbor who parties every Friday'],
+  ['Build furniture with no instructions', 'Build it with half the screws missing'],
+  ['Always get stuck behind a slow walker', 'Always pick the slowest checkout line'],
+  ['Have your search history read aloud', 'Have your texts shown on the TV'],
+  ['Have a dog that talks', 'Have a cat that listens'],
 ];
 
 export const MLT = [
@@ -194,6 +216,27 @@ export const MLT = [
   'Who is most likely to narrate their own life out loud?',
   'Who is most likely to bring a board game to a restaurant?',
   'Who is most likely to wave at a stranger by mistake?',
+  // 9 Dec, Tom: real-life funny, no slang
+  'Who is most likely to push a door that says pull?',
+  'Who is most likely to fake laugh at a joke they didn\'t hear?',
+  'Who is most likely to put back a container with one bite left?',
+  'Who is most likely to have a thousand unread emails?',
+  'Who is most likely to rehearse a phone call before making it?',
+  'Who is most likely to pretend to be on the phone to avoid someone?',
+  'Who is most likely to forget a name two seconds after hearing it?',
+  'Who is most likely to say sorry to a piece of furniture?',
+  'Who is most likely to circle the parking lot for a closer spot?',
+  'Who is most likely to take a hundred photos of the same sunset?',
+  'Who is most likely to buy something just because it was on sale?',
+  'Who is most likely to leave a voicemail longer than a minute?',
+  'Who is most likely to say "five minutes away" while still at home?',
+  'Who is most likely to sing the wrong lyrics with total confidence?',
+  'Who is most likely to keep the box for every gadget they own?',
+  'Who is most likely to argue with the GPS?',
+  'Who is most likely to clap when the plane lands?',
+  'Who is most likely to make the bed in a hotel room?',
+  'Who is most likely to open the oven every two minutes to check?',
+  'Who is most likely to have a junk drawer that is really three drawers?',
 ];
 
 const ROUNDS = 9;
