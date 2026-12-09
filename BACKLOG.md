@@ -4324,3 +4324,7 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Estimate & Bet (C055):** crowd odds instead of a fixed board: each guess pays all bets ÷ bets on it (2× to 8×),
   shown live on phones ("pays 4× now · 2 backing"); the TV shows "–" for a guess nobody has backed until the
   reveal. The closest guess wins, over or under; a tie pays both. The "lower than all" slot is gone. REV.
+- **Crooked Crew (C056):** our own team sizes per job (5 players 2-2-3-3-3 up to 10 players 4-4-4-5-5; at 8+ the
+  last job needs two sabotage cards). The board is a vault door with five bolts. The Fixer: one player holds a
+  wrench and may swap one person on a proposed team once per team (before the vote ends); the wrench passes to
+  whoever was swapped out. REV.

@@ -21,5 +21,16 @@ G.hostAct(s, 'next'); G.hostAct(s, 'next'); ps.forEach(p => G.act(s, p.pid, { ty
 assert.equal(s.phase, 'mission');
 s.team.forEach(pid => G.act(s, pid, { type: 'play', ok: false }));
 assert.equal(s.lastMission.fails, s.team.filter(p => s.traitors.includes(p)).length);
+// 8 Dec (C056): our own sizes; the Fixer swaps one person once per team, votes start again, and the wrench passes on
+for (const n of [5, 6, 7, 8, 9, 10]) { assert.equal(G.SIZES[n].length, 5); assert.ok(Math.max(...G.SIZES[n]) < n); }
+{ const s2 = G.setup(ps); G.hostAct(s2, 'next'); G.hostAct(s2, 'next'); assert.equal(s2.phase, 'vote');
+  const fx = s2.fixer, out = s2.team.find(p => p !== fx), inn = ps.map(p => p.pid).find(p => !s2.team.includes(p));
+  G.act(s2, ps.find(p => p.pid !== fx).pid, { type: 'fix', out, in: inn }); assert.equal(s2.fix, null, 'only the Fixer');
+  G.act(s2, s2.team.find(p => p !== fx) === out ? out : out, { type: 'vote', yes: true });
+  G.act(s2, fx, { type: 'fix', out, in: inn }); assert.ok(s2.team.includes(inn) && !s2.team.includes(out)); assert.equal(s2.fixer, out); assert.deepEqual(s2.votes, {});
+  const t2 = s2.team.find(p => p !== out), back = ps.map(p => p.pid).find(p => !s2.team.includes(p));
+  G.act(s2, out, { type: 'fix', out: t2, in: back }); assert.ok(s2.team.includes(t2), 'one swap per team');
+  assert.equal(G.phoneView(s2, out).canFix, false); assert.equal(G.tvView(s2).fix.out, nameOfP(out)); }
+function nameOfP(pid) { return ps.find(p => p.pid === pid).name; }
 console.log('fails', fails, w);
 process.exit(fails ? 1 : 0);

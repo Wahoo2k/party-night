@@ -814,6 +814,16 @@ body.phone .panel.tight .mwcard:not(.big){grid-auto-flow:column;align-items:cent
 .msm{display:grid;justify-items:center;gap:4px;width:clamp(80px,calc(9*var(--vw,1vw)),120px);padding:10px 6px;border-radius:50%;aspect-ratio:1;align-content:center;background:#232a5c;border:3px solid #fff2}
 .msm b{font:900 clamp(26px,calc(2.6*var(--vw,1vw)),40px)/1 Outfit,sans-serif}.msm small{font-size:11px;opacity:.8;text-align:center}
 .msm.now{border-color:var(--moon);box-shadow:0 0 20px #f4e9c160}.msm.ok{background:#3fa34d}.msm.bad{background:#a8261c}
+/* Crooked Crew (8 Dec, C056): the jobs are vault doors. Brushed steel, a ring of bolts, the team size on the dial.
+   Cracked: the door glows green with a dark gap at its edge. Jammed: red, a bar across it. */
+.msm.vault{position:relative;border:6px solid #5d6470;background:radial-gradient(circle at 50% 50%,#2b313b 0 34%,#7c8593 35% 37%,#a9b2bf 38% 60%,#6b7380 61%);box-shadow:inset 0 0 0 3px #0006,0 6px 0 #0007;color:#fff}
+.msm.vault b{position:relative;z-index:1;text-shadow:0 2px 0 #0008}.msm.vault small{position:relative;z-index:1;color:#1b1b2f;font-weight:800;opacity:1}
+.msm.vault .vbolts{position:absolute;inset:5%;border-radius:50%;background:radial-gradient(circle at 50% 4%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 50% 96%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 4% 50%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 96% 50%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 18% 18%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 82% 82%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 82% 18%,#2b313b 0 3.5%,transparent 4%),radial-gradient(circle at 18% 82%,#2b313b 0 3.5%,transparent 4%)}
+.msm.vault.now{border-color:var(--moon);box-shadow:0 0 22px #f4e9c170,0 6px 0 #0007}
+.msm.vault.ok{border-color:#3fa34d;background:radial-gradient(circle at 50% 50%,#1d5a27 0 34%,#5fd37a 35% 37%,#9be3a8 38% 60%,#3fa34d 61%);box-shadow:inset -10px 0 0 #0b1f10,0 0 24px #5fd37a80,0 6px 0 #0007}
+.msm.vault.bad{border-color:#a8261c;background:linear-gradient(transparent 44%,#3a0d09 44% 56%,transparent 56%),radial-gradient(circle at 50% 50%,#4a110c 0 34%,#d55045 35% 37%,#e8867c 38% 60%,#a8261c 61%)}
+.msrej .msfixer{margin-left:18px;font-style:normal;color:var(--dim)}.msrej .msfixer b{color:#fff}
+.msfix{display:grid;gap:6px;padding:10px;border-radius:14px;background:#0006;border:2px dashed #ffffff40}.msfix h3{margin:0}
 .msrej{display:flex;gap:6px;justify-content:center;align-items:center;font-size:14px;opacity:.85;margin-bottom:10px}
 .msrej span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#232a5c;font-size:12px}.msrej span.on{background:var(--red)}
 .msvotes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
