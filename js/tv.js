@@ -5,7 +5,7 @@ import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, FOR_TWO, NO_TV } fr
 import { hiddenHere } from './packs.js';
 import { openRoom } from './net.js';
 import { SHOP, locked, canTry, markTried, ownedGames, refreshOwn, owned, accountUrl, tooMany, isPaid, useCode, IN_APP, PARTY_FN, PARTY_KEY, tvId } from './own.js';
-import { ON_SALE as PACKS, PRICES, packOf, FREE } from './packs.js';
+import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, packOf, FREE, saleDay, packState } from './packs.js';
 import { track, watchErrors, flags, markTeam } from './track.js';
 import { setVoiceRate, captions, vol, setVol } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
@@ -2601,7 +2601,7 @@ function renderLobby() {
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
           ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, one payment</span></div>
-          <div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${PACKS.length} packs, one payment</span></div>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
+          ${LAUNCH_PACKS.some(p => p.id === pack?.id) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
           <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
           <div><b>${money(PRICES.passYearFirst)}<small> first year</small></b><span>Party Pass: every game, plus new ones (then ${money(PRICES.passYear)}/year)</span></div>
         </div>

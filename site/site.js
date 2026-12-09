@@ -2,10 +2,13 @@
 // same game list and pack list the app uses, so the site never falls out of date.
 import { track, watchErrors, flags } from '../js/track.js';
 import { HOLIDAY } from '../js/season.js';
-import { FREE, COUNTED, ON_SALE as PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, packOf as packOfAny } from '../js/packs.js';
-const LATER = ALL_PACKS.filter(p => !p.launch), OUT_NOW = FREE.filter(COUNTED).length + PACKS.reduce((n, p) => n + p.games.length, 0);   // games out today: the free ones and the packs on sale
+import { FREE, COUNTED, ON_SALE as PACKS, OUT, LAUNCH_PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, packOf as packOfAny, packState, saleDay } from '../js/packs.js';
+// Games out today: the free ones and every pack that is out (on sale, or new and open with a Party Pass).
+const LATER = ALL_PACKS.filter(p => !OUT.includes(p)), OUT_NOW = FREE.filter(COUNTED).length + OUT.reduce((n, p) => n + p.games.length, 0);
+const LATER_WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][LATER.length] || String(LATER.length);
 // Games in packs that are not out yet are shown as coming later.
-const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || PACKS.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
+const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || OUT.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
+const onDay = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
 const page = document.body.dataset.page;
 // A phone held in the hand is a controller, not the shared screen: its "Play free" goes to the page on getting the game
@@ -42,7 +45,9 @@ if (page === 'home') {
     document.querySelector('#count').textContent = OUT_NOW;
     document.querySelector('#headliners').innerHTML = HEAD.map(id => list.find(g => g.id === id)).filter(Boolean).map(card).join('');
     const name = id => list.find(g => g.id === id)?.name || id;
-    document.querySelector('#homepacks').innerHTML = PACKS.map(p => packCard(p, name)).join('');
+    document.querySelector('#homepacks').innerHTML = OUT.map(p => packCard(p, name)).join('');
+    document.querySelectorAll('[data-p=laterword]').forEach(el => (el.textContent = LATER_WORD));
+    document.querySelector('#homelater').closest('section').hidden = !LATER.length;
     document.querySelector('#homelater').innerHTML = LATER.map(p => `<div class="soon"><b>${esc(p.name)}</b><span>${esc(p.blurb)}</span></div>`).join('');
     document.querySelectorAll('[data-n=free]').forEach(el => (el.textContent = FREE.filter(COUNTED).length));
     document.querySelector('#homefree').textContent = FREE.filter(COUNTED).map(name).join(', ') + ', plus quick games and a Kids\' corner';
@@ -52,7 +57,7 @@ if (page === 'home') {
 if (page === 'games') {
   games().then(({ list, FOR_TWO }) => {
     // Out now first: the free games and the packs on sale. The packs still to come have their own filter.
-    const groups = [['out', 'Out now'], ['free', 'Free'], ...PACKS.map(p => [p.id, p.name.replace(' Pack', '')]), ['two', 'Two players'], ['later', 'Coming later'], ['all', 'All']];
+    const groups = [['out', 'Out now'], ['free', 'Free'], ...OUT.map(p => [p.id, p.name.replace(' Pack', '')]), ['two', 'Two players'], ['later', 'Coming later'], ['all', 'All']];
     const bar = document.querySelector('#filters'), grid = document.querySelector('#grid');
     let on = new URLSearchParams(location.search).get('pack') || 'out';
     const draw = () => {
@@ -67,22 +72,23 @@ if (page === 'games') {
 }
 
 // A pack as a card: its name, what kind of night it is for, all six covers and the game names.
-const packCard = (p, name, later) => `<div class="pack ${later ? 'later' : ''}"><div><h3>${esc(p.name)}${later ? ' <span class="tag">Coming later</span>' : ''}</h3><p class="lead" style="font-size:16px">${esc(p.blurb)}</p></div>
+// A pack in its Party Pass window says so and when it goes on sale.
+const packCard = (p, name, later) => { const pass = !later && packState(p) === 'pass'; return `<div class="pack ${later ? 'later' : ''}"><div><h3>${esc(p.name)}${later ? ' <span class="tag">Coming later</span>' : pass ? ' <span class="tag inpack">New with the Party Pass</span>' : ''}</h3><p class="lead" style="font-size:16px">${esc(p.blurb)}</p></div>
   <div class="thumbs six">${p.games.map(id => `<img src="../art/thumb/${id}.jpg" alt="" loading="lazy" decoding="async">`).join('')}</div>
   <ul>${p.games.map(id => `<li>${esc(name(id))}</li>`).join('')}</ul>
-  ${later ? '' : `<div class="cta"><b class="price" style="font-size:30px">${money(PRICES.pack)}</b><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>`}</div>`;
+  ${later ? '' : pass ? `<div class="cta"><span class="fine">Yours now with a Party Pass. On sale as a pack from ${onDay(saleDay(p))}.</span><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>` : `<div class="cta"><b class="price" style="font-size:30px">${money(PRICES.pack)}</b><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>`}</div>`; };
 
 if (page === 'pricing') {
-  const total = PACKS.length * PRICES.pack;
+  const total = LAUNCH_PACKS.length * PRICES.pack, bundleCount = FREE.filter(COUNTED).length + LAUNCH_PACKS.reduce((n, p) => n + p.games.length, 0);   // the bundle is the launch packs
   const best = document.querySelector('.plan.best'); if (best) best.hidden = total <= PRICES.bundle;   // a bundle that saves nothing is not offered (the page starts with it hidden, so nothing flashes)
-  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), yearfirst: money(PRICES.passYearFirst), save: money(total - PRICES.bundle), packs: PACKS.length, free: FREE.filter(COUNTED).length }))
+  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), yearfirst: money(PRICES.passYearFirst), save: money(total - PRICES.bundle), packs: PACKS.length, launch: LAUNCH_PACKS.length, bundlecount: bundleCount, laterword: LATER_WORD, free: FREE.filter(COUNTED).length }))
     document.querySelectorAll(`[data-p=${k}]`).forEach(el => (el.textContent = v));
   games().then(({ list }) => {
     const name = id => list.find(g => g.id === id)?.name || id;
     document.querySelectorAll('[data-p=count]').forEach(el => (el.textContent = OUT_NOW));
-    const later = document.querySelector('#later'); if (later) later.innerHTML = LATER.map(p => packCard(p, name, true)).join('');
+    const later = document.querySelector('#later'); if (later) { later.innerHTML = LATER.map(p => packCard(p, name, true)).join(''); later.closest('section').hidden = !LATER.length; }
     document.querySelector('#freelist').textContent = FREE.filter(COUNTED).map(name).join(', ') + ', plus quick games and a Kids\' corner';
-    document.querySelector('#packs').innerHTML = PACKS.map(p => packCard(p, name)).join('');
+    document.querySelector('#packs').innerHTML = OUT.map(p => packCard(p, name)).join('');
   }).catch(() => {});
 }
 

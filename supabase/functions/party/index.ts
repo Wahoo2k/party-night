@@ -13,12 +13,23 @@ const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "quiet", "stakes", "wild"];
 const LAUNCH = ["gamenight", "family", "bignight"];
 const NIGHT_DAYS = 3;
+// The day each held pack goes on sale as a pack ('YYYY-MM-DD', U.S. Eastern): its release day in js/packs.js RELEASE plus
+// 30 days. Before then it is not sold (a Party Pass already opens it). Set the date and deploy when Tom releases a pack.
+const SALE_FROM: Record<string, string> = {};
+const onSale = (item: string) => !PACKS.includes(item) || LAUNCH.includes(item) || (!!SALE_FROM[item] && Date.now() >= Date.parse(SALE_FROM[item] + "T00:00:00-05:00"));
 // firstOff: cents taken off the first payment only (the launch offer: first year 29.99, then 39.99), applied as a
 // one-time Stripe coupon made on first use.
 const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "year"; firstOff?: number; about: string }> = {
   gamenight: { name: "Couch Commotion: Game Night", cents: 1199, about: "Six games for any group, yours to keep." },
   family: { name: "Couch Commotion: Family Night", cents: 1199, about: "Six games for mixed ages, yours to keep." },
   bignight: { name: "Couch Commotion: Big Night In", cents: 1199, about: "Six games for a full room, yours to keep." },
+  // Held packs (Tom, 9 Dec): Party Pass first, then on sale SALE_DAYS (js/packs.js) after release. Sold only from their
+  // date in SALE_FROM.
+  mystery: { name: "Couch Commotion: Mystery Night", cents: 1199, about: "Games for a night of bluffing, yours to keep." },
+  showtime: { name: "Couch Commotion: Showtime", cents: 1199, about: "Games with big reveals, yours to keep." },
+  quiet: { name: "Couch Commotion: Quiet Night", cents: 1199, about: "Word games for a calmer night, yours to keep." },
+  stakes: { name: "Couch Commotion: High Stakes", cents: 1199, about: "Games of bets and nerve, yours to keep." },
+  wild: { name: "Couch Commotion: Wild Night", cents: 1199, about: "Loud, fast games for everyone at once, yours to keep." },
   bundle: { name: "Couch Commotion: Launch Bundle", cents: 2999, about: "All three launch packs, yours to keep." },
   pass_night: { name: "Couch Commotion: Weekend Pass", cents: 499, about: "Every game for three days. One payment, no renewal." },
   pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 3999, every: "year", firstOff: 1000, about: "Every game, plus new ones, while you subscribe." },
@@ -133,6 +144,7 @@ Deno.serve(async (req) => {
     if (b.action === "checkout") {
       const item = ITEMS[b.item];
       if (!item) return json(req, { error: "Unknown item." }, 400);
+      if (!onSale(b.item)) return json(req, { error: "This pack is not on sale yet. A Party Pass opens it now." }, 400);
       if (!STRIPE) return json(req, { error: "Buying is not open yet." }, 503);
       const back = okReturn(b.back || "");
       if (!back) return json(req, { error: "bad return address" }, 400);

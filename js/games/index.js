@@ -1,4 +1,4 @@
-import { FREE, CLASSICS, KIDS_CORNER, QUICK, PACKS, EXTRAS, SHOW_LATER, SHELVED } from '../packs.js';
+import { FREE, CLASSICS, KIDS_CORNER, QUICK, PACKS, OUT, EXTRAS, SHOW_LATER, SHELVED, packState, IN_APP } from '../packs.js';
 // Game registry. Every game module exports:
 //   meta {id, name, min, max, blurb}
 //   setup(players) -> state          act(state, pid, action) -> state
@@ -94,7 +94,9 @@ const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '
 export const SHELVES = [
   { id: 'all', name: 'All games' },
   { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id) && !KIDS_CORNER.includes(id) && !QUICK.includes(id)) },
-  ...PACKS.filter(p => p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: p.blurb, games: p.games })),
+  // Packs that are out: the launch packs, then any released one (a pack still in its Party Pass window says so, except
+  // in a store app, which never points to what is sold).
+  ...OUT.map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: packState(p) === 'pass' && !IN_APP ? 'New: yours now with a Party Pass' : p.blurb, games: p.games })),
   { id: 'classics', name: '🃏 Classics (free)', games: CLASSICS },
   { id: 'quickgames', name: '⚡ Quick games (free)', sub: 'A minute or two, between the big ones', games: QUICK },
   { id: 'kidscorner', name: "🧸 Kids' corner (free)", sub: 'Short games for little ones, no reading', games: KIDS_CORNER },
@@ -102,7 +104,7 @@ export const SHELVES = [
 ];
 // The held-back packs as launcher rows: on every screen while SHOW_LATER is on, otherwise only on a screen linked to
 // an admin account (js/tv.js adds them).
-function LATER_ROWS() { return [...PACKS.filter(p => !p.launch).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: 'Later release', later: true, games: p.games })), { id: 'extra', name: '🎃 Seasonal', sub: 'Later release', later: true, games: EXTRAS }]; }
+function LATER_ROWS() { return [...PACKS.filter(p => !OUT.includes(p)).map(p => ({ id: p.id, name: PACK_ICON[p.id] + ' ' + p.name, sub: 'Later release', later: true, games: p.games })), { id: 'extra', name: '🎃 Seasonal', sub: 'Later release', later: true, games: EXTRAS }]; }
 export const LATER_SHELVES = SHOW_LATER ? [] : LATER_ROWS();
 
 export const COMING_SOON = [

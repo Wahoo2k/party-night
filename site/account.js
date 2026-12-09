@@ -1,7 +1,7 @@
 // The account page: sign in by email, see what you own, buy a pack or the pass through Stripe, and link a TV.
 // A TV sends people here with its id in the address (?tv=…); once signed in, that TV is linked to the account.
 import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js';
-import { ON_SALE as PACKS, PRICES, NIGHT_DAYS, IN_APP } from '../js/packs.js';
+import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, NIGHT_DAYS, IN_APP } from '../js/packs.js';
 import { track } from '../js/track.js';
 
 const FN = SUPABASE_URL + '/functions/v1/party';
@@ -73,7 +73,7 @@ async function signedInNow() {
     me = await call('me');
   } catch (e) { box.innerHTML = `<p class="note bad">${esc(e.message)}</p><p><button class="btn ghost" id="out">Sign out</button></p>`; box.querySelector('#out').onclick = () => sb.auth.signOut(); return; }
   if (bought && !note) say(me.pass || me.packs.length ? 'Thank you! Your games are unlocked.' : 'Thank you! Your payment is being confirmed; this page will update in a moment.');
-  const has = id => me.packs.includes(id), all = PACKS.every(p => has(p.id));
+  const has = id => me.packs.includes(id), all = PACKS.every(p => has(p.id)), allLaunch = LAUNCH_PACKS.every(p => has(p.id));
   const buy = (item, label, disabled, why) => `<button class="btn ${disabled ? 'ghost' : ''}" data-buy="${item}" ${disabled ? 'disabled' : ''}>${esc(disabled ? why : label)}</button>`;
   const closed = !me.selling;
   box.innerHTML = `${note}
@@ -86,7 +86,7 @@ async function signedInNow() {
       <div class="plan toppick"><h3>Party Pass</h3><div class="price">${money(PRICES.passYearFirst)} <small>first year</small></div><p class="fine">Every game, plus new ones the day they arrive. Launch offer: then ${money(PRICES.passYear)} a year. Cancel any time.</p>
         <div class="cta">${buy('pass_year', 'Get the pass', me.pass || closed, me.pass ? 'Active' : 'Coming soon')}${me.pass || closed ? '' : buy('pass_night', `Weekend pass ${money(PRICES.passNight)}`)}</div>
         <p class="fine">Weekend pass: every game for ${NIGHT_DAYS} days, one payment, no renewal.</p></div>
-      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One payment, no subscription. All ${PACKS.length} packs.</p>${buy('bundle', 'Buy the bundle', all || closed, all ? 'You own this' : 'Coming soon')}</div>
+      <div class="plan best"><h3>Launch bundle</h3><div class="price">${money(PRICES.bundle)}</div><p class="fine">One payment, no subscription. All ${LAUNCH_PACKS.length} launch packs.</p>${buy('bundle', 'Buy the bundle', allLaunch || closed, allLaunch ? 'You own this' : 'Coming soon')}</div>
     </div>
     <h2 class="h">Or one pack at a time</h2>
     <div class="packs">${PACKS.map(p => `<div class="pack ${want === p.id ? 'want' : ''}"><div><h3>${esc(p.name)}</h3><p class="fine">${esc(p.blurb)} ${p.games.length} games.</p></div>

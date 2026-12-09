@@ -40,7 +40,23 @@ export const PACKS = [
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
-export const ON_SALE = PACKS.filter(p => p.launch);   // what the shop and the website offer today
+// Releasing the held packs (Tom, 9 Dec): Party Pass first, one pack a month. Give a held pack `release: 'YYYY-MM-DD'`
+// and on that day (midnight U.S. Eastern) it opens on every screen for anyone with a pass, with its free tries; SALE_DAYS
+// later it goes on sale as a pack at PRICES.pack by itself. Before its release it shows only on admin-linked screens.
+// Releasing one also needs the server to sell it from its sale day: add it to ITEMS in supabase/functions/party with
+// that `from` date and deploy (Tom's okay). The launch bundle stays the three launch packs.
+export const RELEASE = {};   // id -> 'YYYY-MM-DD'; none released yet. Tom picks the first after a TV night.
+export const SALE_DAYS = 30;
+const DAY = 864e5;
+const releaseAt = p => p.launch ? 0 : RELEASE[p.id] ? Date.parse(RELEASE[p.id] + 'T00:00:00-05:00') : Infinity;
+// What a pack is on a given day: 'on sale' (buy it, or play it with a pass), 'pass' (pass only, on sale from saleDay),
+// or 'held' (not out yet).
+export const packState = (p, now = Date.now()) => now >= releaseAt(p) + (p.launch ? 0 : SALE_DAYS * DAY) ? 'sale' : now >= releaseAt(p) ? 'pass' : 'held';
+export const saleDay = p => new Date(releaseAt(p) + SALE_DAYS * DAY);
+export const LAUNCH_PACKS = PACKS.filter(p => p.launch);   // what the launch bundle holds
+export const OUT = PACKS.filter(p => packState(p) !== 'held');   // on the launcher and the website for everyone
+export const ON_SALE = PACKS.filter(p => packState(p) === 'sale');   // what the shop offers today
+export const PASS_FIRST = OUT.filter(p => packState(p) === 'pass');   // out, but only with a pass until its sale day
 // While true every screen also shows the held-back packs (marked "later release"). Off for the public release (30 Nov):
 // only screens linked to an admin account (party.admins) still show them, so the family can keep testing.
 export const SHOW_LATER = false;

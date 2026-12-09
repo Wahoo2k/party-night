@@ -4436,3 +4436,21 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - Not recorded (not part of this ask): 104 other lines still without a clip (83 Top Floor crowd, 12 Spin, 8 crowd,
   1 quick). The ElevenLabs key can't read the account balance (missing user_read), so credits left are unknown.
 - Checked: unit tests; files and list seen on couchcommotion.com. Not checked: by ear, on the TV.
+
+## 9 Dec 2026 · Held packs: Party Pass first, one a month (Tom picked option A)
+- **Release switch** in `js/packs.js`: `RELEASE` (pack id → 'YYYY-MM-DD') and `SALE_DAYS` (30). On its release day
+  (midnight U.S. Eastern) a held pack is out on every screen: a launcher row of its own ("New: yours now with a Party
+  Pass"; a store app shows the plain blurb), free tries as usual, and a lock screen that offers the weekend pass and
+  Party Pass with "On sale as a pack from <date>". Thirty days later it is in `ON_SALE` and sells at `PRICES.pack`.
+  New exports: `packState`, `saleDay`, `OUT`, `PASS_FIRST`, `LAUNCH_PACKS`. **Nothing is released**: `RELEASE` is empty,
+  so customers see no change. Tom names the first pack after a TV night.
+- Website: packs that are out show on the home, pricing and games pages; a pass-first pack has a "New with the Party
+  Pass" tag and its sale date instead of a price. "Five more packs" now counts itself and the section hides when none
+  are left. The bundle is always the three launch packs (TV lock screen, pricing and account pages said "all N packs",
+  which would have been wrong once a fourth pack went on sale).
+- Server (`supabase/functions/party`): ITEMS lists the five held packs, sold only from their date in `SALE_FROM`
+  (empty). **Not deployed**: live behaviour is the same (held packs were already unknown items). Releasing a pack =
+  set its date in `RELEASE`, the matching sale date in `SALE_FROM`, deploy `party` (Tom's okay).
+- **Test:** new `test/release.test.js` (states and dates, server lists every pack, server sale dates match). All unit
+  tests; shop-e2e. With Wild Night released for a local run: TV launcher row, lock screen (web and `?app=1`), home,
+  pricing and games pages checked by picture and text, then set back. **Not checked:** a real TV or phone.
