@@ -126,13 +126,15 @@ export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline
 const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
 const part = s => (s.kind === 'known' ? KNOWN[s.known].q : ART[s.art].parts[s.target]);
 const what = s => (s.kind === 'known' ? KNOWN[s.known].q : ART[s.art].name);
+// "What color were the wings?": a plural part takes "were" (cactus, glass and the like stay "was").
+const wasWere = p => (/ and |[^su]s$/.test(String(p)) ? 'were' : 'was');
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 
 export function narration(s) {
   if (s.phase === 'look') return `${rot(['Memory round! Take a good look.', 'This one is from memory. Remember these colors.', 'Memory round. Study the colors while you can.'], s.r)}`;
   if (s.phase === 'match') {
     const lead = s.r === 1 ? 'Welcome to Hue Knew! Mix the color on your phone. The closer you get, the more you score.' : twSayAsk(s);
-    return `${lead} ${s.kind === 'known' ? `${rot(['You know this one.', 'No picture to copy this time.', 'From what you know.'], s.r)} What color is ${part(s)}?` : s.memory ? `What color was the ${part(s)}?` : `Match the color of the ${part(s)}.`}`.trim();
+    return `${lead} ${s.kind === 'known' ? `${rot(['You know this one.', 'No picture to copy this time.', 'From what you know.'], s.r)} What color is ${part(s)}?` : s.memory ? `What color ${wasWere(part(s))} the ${part(s)}?` : `Match the color of the ${part(s)}.`}`.trim();
   }
   if (s.phase === 'reveal') {
     const top = s.result.top;
@@ -206,7 +208,7 @@ export function renderTV(v, el) {
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const pic = `<div class="shpic">${v.kind === 'known' ? knownDrawing(v.known, v.colors[0]) : drawing(v.art, v.colors.map(c => c || '#ccc'), v.hide, v.phase === 'match' && !v.memory ? v.mark ?? -1 : -1)}</div>`;
-    const lead = v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the';
+    const lead = v.kind === 'known' ? 'What color is' : v.memory ? `What color ${wasWere(v.part)} the` : 'Match the color of the';
     const head = `<p class="cat">Round ${v.r} of ${v.of} · ${v.kind === 'known' ? 'you know this one' : v.memory ? 'from memory' : 'match it by eye'} ${v.phase !== 'reveal' ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p>`;
     if (v.phase === 'look') h = `${head}<div class="shrow">${pic}<div class="shside"><h2 class="shq">Memory round</h2><p class="say">Remember the colors of this ${esc(v.what)}. One of them is about to disappear.</p></div></div><button class="btn ghost" data-host="next">Ready</button>`;
     else if (v.phase === 'match') h = `${head}<div class="shrow">${pic}<div class="shside"><p class="shlead">${lead}</p><h2 class="shq">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twTvHtml(v.tw, false)}<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div></div></div><button class="btn ghost" data-host="next">Show the color</button>`;
@@ -268,7 +270,7 @@ export function renderPhone(v, el, send) {
   const key = 'r' + v.r; if (mix.key !== key) mix = { key, h: 0, s: 80, l: 55, seen: Date.now(), touched: false };
   if (v.clockK && mix.ck !== v.clockK) { mix.ck = v.clockK; mix.seen = Date.now(); }
   const iced = twFrozenLeft(v.tw) > 0;
-  el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? 'What color was the' : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
+  el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? `What color ${wasWere(v.part)} the` : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
     <div class="shmix"><div class="shswatch" id="shsw"></div>
       <label>Color<input type="range" id="shh" min="0" max="359" value="${mix.h}"></label>
       <label>Strength<input type="range" id="shs" min="0" max="100" value="${mix.s}"></label>
