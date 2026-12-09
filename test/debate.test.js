@@ -2,8 +2,8 @@
 // games always finish.
 import assert from 'node:assert';
 import * as G from '../js/games/debate.js';
-for (const n of [3, 4, 5, 7, 10]) {
-  const ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), s = G.setup(ps, Math.random, null, { long: true });
+for (const n of [3, 4, 5, 7, 10, 11, 15, 16]) {   // C150: everyone debates, up to 16, with the default settings
+  const ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), s = G.setup(ps, Math.random, null, {});
   const seen = new Set(s.pairs.flat()); assert.equal(seen.size, n, 'everyone debates'); assert.ok(s.pairs.every(([a, b]) => a !== b));
 }
 const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() }));

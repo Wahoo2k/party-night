@@ -4344,3 +4344,4 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Word Turf (C030):** a 4×5 board of 20: 7 for the side that starts, 6 for the other, 6 "Nobody's", 1 trap. The
   TV backdrop is drawn in code (mown stripes, halfway line and circle in Sun and Moon tints) instead of the old
   picture. REV.
+- **Rope a Point (C150):** one debate per pair up to 8 debates (2 with Short games).

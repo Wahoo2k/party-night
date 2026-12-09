@@ -1,7 +1,8 @@
 // Rope a Point (5 Dec, from the "Hot Takes" idea; renamed because Hot Takes is already a pack): two players argue a
 // silly topic one typed line at a time, both writing at once. After each pair of lines, everyone else pulls a tug-of-war
 // rope toward the line they liked, tapping as fast as they like. The rope's position after three lines decides it.
-// Pairs take turns (up to five debates a game, so not everyone debates past ten players); while two debate, everyone else is pulling, so nobody just watches.
+// Pairs take turns, one debate per pair up to eight (8 Dec, Tom, C150: so all 16 debate, about 13 minutes; it was five,
+// and six players never debated at 11-16); while two debate, everyone else is pulling, so nobody just watches.
 import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { versusStage } from '../reveal.js';
@@ -258,7 +259,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const ps = shuffle(players.map(p => p.pid), rnd), pairs = [];
   for (let i = 0; i < ps.length; i += 2) pairs.push([ps[i], ps[i + 1] ?? ps[(i + 2) % ps.length] ?? ps[0]]);
   if (pairs.length && pairs[pairs.length - 1][0] === pairs[pairs.length - 1][1]) pairs[pairs.length - 1][1] = ps.find(p => p !== pairs[pairs.length - 1][0]);
-  const cap = opts.short ? 2 : opts.long ? 8 : 5;
+  const cap = opts.short ? 2 : 8;   // one debate per pair, up to eight (C150)
   const seen = new Set(prev?.usedTopic || []);
   const order = shuffle([...TOPICS.keys()], rnd).sort((a, b) => seen.has(TOPICS[a][0]) - seen.has(TOPICS[b][0]));
   const s = {
