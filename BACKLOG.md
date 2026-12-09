@@ -4526,3 +4526,12 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   "Extraordinarily Uncomfortable": without the fix 12 games split words on the cards (topspot, fib, clock, gold, whosaid,
   trivia, quick, ladder, meld, estimate, mystery, plus Fill in the Funny's vote cards at 1920×1080); with it, none.
   Card screenshots at both sizes looked at. **Test:** all unit tests, e2e and quick e2e. **Not checked:** a real TV.
+
+## 9 Dec 2026 · GOAT Toss boxes no longer change size (Tom, TV)
+- The goat boxes in the everyone-at-once game grew and shrank between tossing and landing. Cause: the waiting goats
+  had the class `idle`, which a shared rule (`.idle`, meant for phone footers) gave 14 px of margin and 12 px of
+  padding; the "deciding… / ✓ ready" chip and the clock also came and went. Now `gpidle`, the chip's row and the
+  clock's space are kept (hidden), and the goat row has a fixed height. Not caused by Call it (no TV change there).
+- **Test:** measured every box every 150 ms over a minute of play with 3, 4, 6 and 8 players: one size each, and the
+  board no longer moves up and down. The sideways jolt on a head-butt is the existing screen shake, left as is. All
+  unit tests, ducks-e2e. **Not checked:** on the TV.
