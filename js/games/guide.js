@@ -86,9 +86,10 @@ export const FACTS = {
   straight: ['4 to 8', 10, 'Sneaky'], shade: ['2 to 10', 10, 'Quick'], split: ['5 to 10', 15, 'Silly'], wordhunt: ['5 to 8', 10, 'Sneaky'],
 };
 
-// REMIND: one sentence the host says when a game starts without its How-to (the room has played it before), so
-// regulars get a nudge without sitting through the rules (Tom, 5 Dec). Recorded clips, so a line is changed only when
-// that game's rules change. Launch and free games only for now; later packs get theirs once each game is polished.
+// REMIND: one short line per game, said by the host. It is the whole How-to screen on the TV (Tom, 10 Dec: "too many
+// words"; the host says it, the TV shows it big, the full steps stay on the phones under ⋯), and the nudge when a game
+// starts without its How-to because the room has played it before (Tom, 5 Dec). Recorded clips, so a line is changed
+// only when that game's rules change. Keep each under about fifteen words.
 export const REMIND = {
   control: "Shout the order on your phone. Hear your control? Do it fast.",
   monster: "Draw your part, name a monster you didn't draw, then vote for the best one.",
@@ -122,4 +123,36 @@ export const REMIND = {
   werewolf: 'Villagers, find the wolves. Wolves, act natural.',
   rebus: 'Type what the puzzle says. Faster answers score more.',
   pindrop: 'Drop your pin as close as you can. A bullseye is worth a thousand.',
+  imposter: "Everyone knows the word but one. Give a one-word clue, then catch the one faking.",
+  agents: "Captains, give one word and a number. Teams, find your words and stay off the trap.",
+  missions: "Pick teams you trust. One Fail ruins the job, so find the traitors.",
+  bomb: "Read your rules out loud, and tell the cutter which wire to snip.",
+  mystery: "Share your clues, then name the thief, what they hid it in, and when.",
+  straight: "Claim a number, big or small, then call out the player you think is bluffing.",
+  grid: "Drag through letters that touch to make words. A word nobody else finds scores double.",
+  ladder: "Right answers climb one floor, wrong ones fall two. Not sure? Hold your spot.",
+  letters: "One letter, six categories. Write answers nobody else will think of.",
+  dontsay: "Get your team to say the word without using any of the banned words.",
+  meld: "Give a clue for the secret spot. Everyone else, slide the dial to find it.",
+  crew: "Write one word to help the guesser. Clues that match cancel out, so be different.",
+  bluffcards: "Play your cards face down and claim the rank. Then call out the liars.",
+  estimate: "Guess the number, then bet on the guess you think is closest.",
+  wordhunt: "Ask yes or no questions to find the word. Then catch who already knew it.",
+  dares: "Pull off your secret mission without anyone noticing, then tap Done.",
+  split: "Fill in the blank so the room's vote lands right on the target.",
+  memory: "Remember where the animals are, then find the pairs on your phone.",
+  copycat: "Watch the pattern, then copy it on your phone. It gets longer every round.",
+  hunt: "Run and touch something that matches, then tap your phone. Fastest scores most.",
+  freeze: "Dance while the music plays. When it stops, freeze and tap your phone.",
+  haunted: "Answer right to light your lantern, then pick a spot to search. Mind the ghost.",
+  topspot: "Finish the sentence with an answer you think is on the board.",
+  lineup: "Put the five things in the right order, then lock it in.",
+  story: "Give your phone the words it asks for. The story will use them.",
+  shake: "Hold your phone tight. Each event is explained just before it starts.",
+  deepcut: "Name something in the category. The rarer your answer, the deeper you dig.",
+  clock: "Count in your head and tap Stop as close to the time as you can.",
+  dash: "Draw your word for the room. Everyone else, guess it fast.",
+  gold: "Answer right to pan for gold, and hope it isn't fool's gold.",
+  auction: "Bid on what the client wants and build the best one for your money.",
+  caption: "Write the funniest caption for the picture, then vote for your favorite.",
 };

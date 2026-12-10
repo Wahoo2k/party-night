@@ -4648,3 +4648,26 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Checked:** all unit tests (new `test/fpsmeter.test.js`: model from four browser descriptions, the totals sent);
   the readout in local Chrome at 1280×720 with `?fps`, and no readout without it; the admin query run on the database.
   **Not checked:** a real TV box (onn or Fire TV), the readout's cost there, events arriving from a live admin screen.
+
+## 10 Dec 2026 · How-to screen cut to one spoken line (Tom: "In some games, the narrator starts explaining the directions, others there is a bunch of words (spin a yarn). Too many words")
+- The shared How-to screen before a room's first game of a title showed every step (Spin a Yarn: five long ones,
+  about 90 words) and nobody read them out. Games with a walkthrough (`meta.walk`, 14 games) were narrated instead.
+- Now every game's How-to screen shows the cover, the name and **one short line** in big type, and the host says it
+  (`introLine` in `js/tv.js`: the game's `REMIND` line from `js/games/guide.js`, else its first step). A game that just
+  ran its walkthrough is not explained a second time. Hint under the chips: "Tap ✅ Ready on your phone. All the steps
+  are there too." "▶ Show me a round" stays.
+- Phones: the same line, and every step behind a "📖 All the steps" button (still under ⋯ during the game too).
+- `REMIND` now covers every game: 31 new lines for the games that had none (Category Crasher, Word Turf, Crooked Crew,
+  Snip Snip, The Moon Diamond, Straight Face, Tile Trail, Top Floor, Letter Lists, Slip of the Tongue, Dial It In, Hint
+  Squad, Face Down, Estimate & Bet, Warmer Colder, Pull It Off, House Divided, Match Mates, Pattern Parrot, Color Fetch,
+  Freeze Dance, Haunted Quiz, Top Spot, Line Up, Silly Story, Shake It, Deep Cut, Inner Clock, Sketch Sprint, Gold
+  Rush, Going Once, Picture Punchline). They are also the reminder said when a room plays them again.
+- **Silent until recorded:** the 31 new lines (the list has 59 silent lines now, 2,725 characters, about 2,700 ElevenLabs credits; only a few hundred were left on 9 Dec). Recording not started.
+  The screen shows them either way.
+- In-game first screens were checked for the same problem (text on the first screen of every game, and pictures of
+  Top Floor, Tile Trail, A to Boom, Hint Squad): they are short and the host reads them. Top Floor still opens with its
+  own rules table after the How-to; left as is.
+- **Checked:** all unit tests; intro-e2e and walk-e2e (updated: one line on the TV, the steps behind the button on the
+  phone); Spin a Yarn's How-to on the TV at 1280×720; the phone How-to closed and open for Spin a Yarn and Flicker Phrase
+  (390×844), Trivia Board (375×667) and GOAT Toss (360×740): no scrolling closed, 44 px button, open scrolls for long
+  rules. **Not checked:** a real TV or phone, by ear.

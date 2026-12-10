@@ -179,9 +179,9 @@ function render0(v) {
   if (v.phase === 'full') { app.innerHTML = `<div class="panel"><h2>That room is full</h2><button class="btn" id="back">Try another code</button></div>`; app.querySelector('#back').onclick = leave; return; }
   if (v.phase === 'intro') {
     leaveFab();
-    // The game is being explained on the TV: the same steps here, and a Ready button.
+    // The game is being explained on the TV: the same one line here, every step one tap away, and a Ready button.
     localStore.set('pg-seen-' + v.game, 1);
-    app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._teamsOnly ? 'Pick your team' : 'How to play'}</p><h2>${esc(v._name)}</h2>${v._teamsOnly ? '' : `<ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}${teamPickHtml(v)}${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
+    app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._teamsOnly ? 'Pick your team' : 'How to play'}</p><h2>${esc(v._name)}</h2>${v._teamsOnly ? '' : `${v._line ? `<p class="pline">${esc(v._line)}</p>` : ''}<details${v._line ? '' : ' open'}><summary>📖 All the steps</summary><ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>`}${teamPickHtml(v)}${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
     wireTeams();
     const r = app.querySelector('#rdy'); if (r) r.onclick = () => { r.disabled = true; send({ type: '_ready' }); };
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));

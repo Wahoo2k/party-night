@@ -1,4 +1,4 @@
-// The game intro: first play of a title shows the rules on the TV and phones, waits for Ready, then starts.
+// The game intro: first play of a title shows one short line on the TV and phones (all the steps on the phone), waits for Ready, then starts.
 import { chromium, CHROME } from '../tools/pw.mjs';
 const out = process.env.SHOTS || 'test';
 const b = await chromium.launch({ executablePath: CHROME });
@@ -18,8 +18,8 @@ await tv.click('[data-host=skipwalk]');
 await tv.waitForSelector('.intro');
 const st = () => tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')); return { state: !!h.state, intro: !!h.intro }; });
 ok((await st()).intro && !(await st()).state, 'intro shows before the game starts');
-ok(await tv.locator('.introsteps li').count() >= 3, 'rules are listed on the TV');
-await a.waitForSelector('#rdy'); ok(await a.locator('.pintro li').count() >= 3, 'rules are listed on the phone');
+ok((await tv.locator('.intro .introline').textContent()).trim().split(' ').length >= 4 && await tv.locator('.introsteps li').count() === 0, 'the TV shows one short line, not a list of steps');
+await a.waitForSelector('#rdy'); ok(await a.locator('.pintro .pline').count() === 1 && await a.locator('.pintro details li').count() >= 3, 'the phone shows the line, with every step one tap away');
 await tv.waitForTimeout(4500); await tv.screenshot({ path: `${out}/intro-tv.png` }); await a.screenshot({ path: `${out}/intro-phone.png` });
 await a.click('#rdy'); await tv.waitForTimeout(700);
 ok(await tv.locator('.introchip.ok').count() === 1 && !(await st()).state, 'one ready is not enough');

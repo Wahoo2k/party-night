@@ -16,7 +16,7 @@ while (Date.now() - t0 < 70000) {
   if (cap !== last) { last = cap; seen.push(cap + ' | ' + (await tv.evaluate(() => document.querySelector('.walkbar p').textContent)).slice(0, 50)); await tv.waitForTimeout(900); if (out) await tv.screenshot({ path: `${out}/walk-${game}-${seen.length}.png` }); if (seen.length === 4) { await tv.click('.walkbar [data-host=skipwalk]'); await tv.waitForTimeout(600); break; } }
   await tv.waitForTimeout(300);
 }
-const after = await tv.evaluate(() => ({ bar: !!document.querySelector('.walkbar'), intro: !!document.querySelector('.intro .introsteps') }));
+const after = await tv.evaluate(() => ({ bar: !!document.querySelector('.walkbar'), intro: !!document.querySelector('.intro .introline') }));
 const playing = await tv.evaluate(() => !!JSON.parse(sessionStorage.getItem('pg-host') || localStorage.getItem('pg-host') || '{}').state);
 const ok = seen.length >= 4 && !after.bar && after.intro && !playing && !errs.length;
 console.log((ok ? 'ok' : 'FAIL') + ' walk-e2e ' + JSON.stringify({ game, seen, after, playing, errs })); await b.close(); process.exit(ok ? 0 : 1);

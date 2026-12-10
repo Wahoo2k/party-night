@@ -1059,17 +1059,22 @@ function introTeams() {
 function renderIntro() {
   if (game().meta.walk && !host.intro.walked && !walk.on) { if (walkStart()) return; host.intro.walked = true; }
   if (walk.on) return renderWalk();
-  const id = host.intro.id, m = GAMES[id].meta, rules = rulesFor(id), first = !host.intro.shown;
+  const id = host.intro.id, m = GAMES[id].meta, line = introLine(id), first = !host.intro.shown;
   host.intro.shown = true;
+  // One short line, said by the host and shown big (Tom, 10 Dec: "too many words"). The full steps are on every phone.
+  // A game that just ran its walkthrough has already been explained out loud.
+  if (first && !host.intro.teamsOnly && !host.intro.walked) { const was = host.intro; setTimeout(() => host.intro === was && !walk.on && say(line), 700); }
   const humans = host.players.filter(p => !p.bot);
   app.innerHTML = `<div class="intro ${first ? 'enter' : ''}">
     <div class="introart">${art(id, ICONS[id])}</div>
-    <div class="introtext"><p class="introkick">${host.intro.teamsOnly ? 'Pick your teams' : 'How to play'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p>${host.intro.teamsOnly ? '' : `<ol class="introsteps">${rules.map((r, i) => `<li style="--i:${i}">${esc(r)}</li>`).join('')}</ol>`}</div>
+    <div class="introtext"><p class="introkick">${host.intro.teamsOnly ? 'Pick your teams' : 'How to play'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p>${host.intro.teamsOnly ? '' : `<p class="introline">${esc(line)}</p>`}</div>
     <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
-      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `Read the steps${game().meta.teams ? ', pick your side' : ''}, then tap <b>✅ Ready</b> on your phone.`} The game starts when everyone is ready.</p>
+      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `${game().meta.teams ? 'Pick your side, then tap' : 'Tap'} <b>✅ Ready</b> on your phone. All the steps are there too.`}</p>
       <div class="row"><button class="btn" data-host="start">Start now</button>${host.intro.teamsOnly ? '' : '<button class="btn ghost" data-host="demo">▶ Show me a round</button>'}<button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
 }
+// The one line that explains a game on its How-to screen: the host's reminder line, or the first step.
+const introLine = id => REMIND[id] || rulesFor(id)[0] || GAMES[id].meta.blurb || '';
 function howFor() {
   const li = [...app.querySelectorAll('.how li')].map(x => x.textContent.trim()).filter(Boolean);
   if (li.length) howCache[host.gameId] = li;
@@ -1093,7 +1098,7 @@ function viewFor0(pid) {
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { phase: 'intro', game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.teamsOnly ? { _teamsOnly: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
+    return { phase: 'intro', game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), _line: introLine(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.teamsOnly ? { _teamsOnly: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
