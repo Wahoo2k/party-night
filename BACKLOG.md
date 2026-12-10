@@ -4719,9 +4719,12 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   announced the ready step again; it no longer does. Popping after "Show me a round": the demo's word wall kept its
   timers after it left the screen; a wall that has left the screen stops. "Bogan": the word list now takes SCOWL's
   shared and American lists only (was also Australian, British, Canadian): 42,936 words.
-- **Every game's clock changed size each second** (Tom: Salad Bowl's box "did change size a bit"): most games draw the
-  clock as plain seconds ("38") but the TV's once-a-second update wrote "0:38" over it, so the clock (and the ring or
-  box around it) jumped between the two widths. The update now keeps the game's own format.
+- **Every game's clock changed size each second** (Tom: Salad Bowl's box "did change size a bit"). Correction to the
+  first guess above: the clock's text format was already kept by `fmtClocks`; the real cause is the last ten seconds,
+  when `.clock.hurry` and `.ringclock.hurry` pulsed by scaling (6% each, so Salad Bowl's ring grew from 152 to 161 px
+  every second). They now stay one size: the ring turns red and the numbers fade in and out (`hurryblink`, opacity
+  only). Measured: Salad Bowl, 4 bots, every 150 ms for 2.5 min: ring and clock one size each (were 19 and 30 sizes).
+  `fmtClocks` also reads the clock as of `viewNow()` (it showed 5 s too many for a moment after a twist).
 - **Running out of time** (Tom: "there should be some sort of audible warning"): at ten seconds a two-note alarm
   (`hurry`, twice), then a tick a second, louder for the last five (`tickhi`); on every timed answering step, also
   where a game draws no clock of its own. Clocks under 20 s skip the alarm.
@@ -4733,3 +4736,9 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   as 1:53; the TV's clocks now read as if the card had already cleared.
 - **Sample rounds with no voice** (Tom: Fill in the Funny's): 32 games without their own sample captions use their
   How-to steps, which were never on the recording list. Added to `test/narration-script.mjs`; silent until recorded.
+- **Twists: pause, fly, explain** (Tom: "the game should sort of pause, then the twist should move from the player
+  who sent it to the receiving player, and announce what it means"). A twist call is now three beats (`callShot` in
+  tv.js): the game dims and the TV's clock visibly stops (it used to keep counting while the deadline moved back);
+  the two faces come up and the twist's icon flies from the sender's face to the target's (onto the player's own face
+  for a double down); as it lands the host calls it and the words say what it does. 5.3 s in all, added to the
+  clock. Seen in Two Truths (fib) with 4 players: steal and double down, pictures at each beat. Not seen on a TV.

@@ -1339,12 +1339,12 @@ function nextShot() {
   const at = el => { if (!el) return mid; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const a = at(A), b = x.to ? at(B) : mid;
   // A twist being played stops the clock for a moment: every deadline moves back by the length of the announcement.
-  if (x.hold && host.state?.deadline > Date.now() && !host.paused) { shiftTimes(host.state, x.hold); save(); sendViews(); }
+  if (x.hold && host.state?.deadline > Date.now() && !host.paused) { shiftTimes(host.state, x.hold); coverUntil = Math.max(coverUntil, Date.now() + x.hold); save(); sendViews(); }   // the TV's clock stands still meanwhile (viewNow), so the pause is seen
   const faceOf = n => { const p = n && host.players.find(q => q.name === n); return p ? `<b class="twface" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', 'happy')}</b>` : ''; };
   const ban = document.createElement('div'); ban.className = 'twban ' + (x.tone || '') + (x.call ? ' call' : '');
-  ban.innerHTML = x.call ? `<div class="twcallrow">${faceOf(x.from)}<i>${x.icon}</i>${x.to ? faceOf(x.to) : ''}</div><span>${esc(x.text)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}` : `<i>${x.icon}</i><span>${esc(x.text)}</span>`;
+  ban.innerHTML = x.call ? `<div class="twcallrow">${faceOf(x.from)}<i class="twslot">${x.icon}</i>${x.to ? faceOf(x.to) : ''}</div><span>${esc(x.text)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}` : `<i>${x.icon}</i><span>${esc(x.text)}</span>`;
   document.body.appendChild(ban);
-  if (x.call) { document.body.classList.add('twhold'); if (x.line) say(x.line); }
+  if (x.call) return callShot(x, ban);
   const fly = document.createElement('div'); fly.className = 'twfly'; fly.textContent = x.icon; fly.style.left = a.x + 'px'; fly.style.top = a.y + 'px'; document.body.appendChild(fly);
   if (sfx.on) play('twist');
   if (x.from && !x.self) feel(x.from, 'happy', 2200, 'avpop');
@@ -1357,8 +1357,40 @@ function nextShot() {
   anim.onfinish = () => {
     if (x.miss) fly.animate([{ opacity: 1, transform: getComputedStyle(fly).transform }, { opacity: 0, transform: `translate(calc(-50% + ${dx + 160}px), calc(-50% + ${dy - 200}px)) rotate(1400deg)` }], { duration: 500, fill: 'forwards' });
     else { fly.classList.add('hit'); if (B) replayClass(B, 'twhit'); if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
-    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, x.call ? 2600 : x.miss ? 900 : 1300);
+    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); nextShot(); }, x.miss ? 900 : 1300);
   };
+}
+// A twist being played, in three beats (Tom, 10 Dec: "the game should sort of pause, then the twist should move from
+// the player who sent it to the receiving player, and announce what it means"): the game dims and its clock stops;
+// the two faces come up and the twist's icon flies from the sender's face to the target's (or pops onto a player's
+// own face for a double down); as it lands, the host calls it and the words say what it will do. Reading time after.
+const CALL_FLY = 1100, CALL_READ = 3400;
+function callShot(x, ban) {
+  document.body.classList.add('twhold');
+  const calm = document.body.classList.contains('calm');
+  const faces = ban.querySelectorAll('.twface'), slot = ban.querySelector('.twslot');
+  const from = faces[0], to = x.to ? faces[1] : slot;
+  setTimeout(() => {
+    const ctr = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    const a = from ? ctr(from) : ctr(slot), b = to ? ctr(to) : a;
+    const fly = document.createElement('div'); fly.className = 'twfly'; fly.textContent = x.icon; fly.style.left = a.x + 'px'; fly.style.top = a.y + 'px'; document.body.appendChild(fly);
+    if (sfx.on) play('twist');
+    if (x.from && !x.self) feel(x.from, 'happy', 2200, 'avpop');
+    const dx = b.x - a.x, dy = b.y - a.y, lift = x.self ? -180 : Math.min(-140, -Math.abs(dx) * 0.4);
+    const anim = fly.animate([
+      { transform: 'translate(-50%,-50%) scale(.5) rotate(0deg)', offset: 0 },
+      { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 + lift}px)) scale(1.6) rotate(360deg)`, offset: 0.55 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.9) rotate(720deg)`, offset: 1 },
+    ], { duration: calm ? 1 : CALL_FLY, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+    anim.onfinish = () => {
+      fly.classList.add('hit'); if (to) replayClass(to, 'twhit');
+      if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); else if (x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop');
+      if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake');
+      ban.classList.add('told'); if (x.line) say(x.line);
+      setTimeout(() => fly.remove(), 500);
+      setTimeout(() => { ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, CALL_READ);
+    };
+  }, 450);
 }
 // The shared twist kit keeps its choices secret until they land, so the TV watches the game's state for the two
 // moments to show: a freeze taking hold as a round opens, and steals and double downs when a round is scored.
@@ -1383,10 +1415,10 @@ function twWatch() {
   for (const pl of t.plays || []) {
     const k = 'p' + t.n + '.' + pl.pid; if (twSeen.has(k)) continue; twSeen.add(k);
     const A = nm(pl.pid), B = pl.target ? nm(pl.target) : '';
-    shot({ call: true, hold: 4000, from: A, to: B || undefined, self: !B, icon: TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
+    shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
   // How a double down came out, with the player's face and the goal they staked on, in words.
-  const downShot = e => ({ call: true, hold: 3300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `Goal made: ${t.bar}. Points doubled.` : `Goal missed: ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+  const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `Goal made: ${t.bar}. Points doubled.` : `Goal missed: ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
   if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
@@ -2890,7 +2922,7 @@ document.body.append(tbar);
 // between "28" and "0:28").
 function fmtClocks() {
   const s = host.state; if (!s?.deadline) return;
-  const left = Math.max(0, Math.ceil((s.deadline - Date.now()) / 1000));
+  const left = Math.max(0, Math.ceil((s.deadline - viewNow()) / 1000));
   app.querySelectorAll('.clock').forEach(c => { if (/^\d+$/.test(c.textContent.trim())) c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; });
 }
 let barFor = 0, barTotal = 1, barKey = '';

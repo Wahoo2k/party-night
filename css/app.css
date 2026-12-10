@@ -134,7 +134,9 @@ body.night::after{opacity:1}
 .chip.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes pop{from{opacity:0;transform:scale(.4)}}
 .meter span{background:linear-gradient(90deg,var(--moss),#b8f0d6);box-shadow:0 0 14px #7fc8a980}
-.clock.hurry{animation:pulse 1s infinite}
+.clock.hurry{animation:hurryblink 1s infinite}
+/* Running out, without changing size (Tom, 10 Dec: Salad Bowl's clock box "did change size a bit" as it pulsed). */
+@keyframes hurryblink{50%{opacity:.6}}
 @keyframes pulse{50%{transform:scale(1.06)}}
 .btn{transition:transform .12s,background .2s,box-shadow .2s}
 .btn:active,.opt:active{transform:scale(.96)}
@@ -527,7 +529,7 @@ body.phone .panel.tightest .phoneletter{width:40px;height:40px;font-size:26px}bo
 /* Slip of the Tongue */
 .ringclock{display:grid;place-items:center;margin:12px auto;width:clamp(140px,calc(15*var(--vw,1vw)),200px);aspect-ratio:1;border-radius:50%;border:8px solid #ffcf6b;box-shadow:0 0 30px #ffcf6b40}
 .ringclock .clock{margin:0}
-.ringclock.hurry{border-color:var(--red);animation:pulse 1s infinite}
+.ringclock.hurry{border-color:var(--red);box-shadow:0 0 30px #e2483d66}
 .tcard2{border-radius:18px;overflow:hidden;margin:10px 0;box-shadow:0 10px 24px #0006}
 .tword{padding:18px;background:#7fc8a9;color:#0e1230;text-align:center;font:900 34px/1.1 Outfit,sans-serif}
 .tban{display:grid;background:#f4f1e6}
@@ -6376,3 +6378,9 @@ body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.p
    once a second costs nothing. */
 #fpsmeter{position:fixed;left:8px;top:14px;z-index:9000;contain:strict;width:11.5em;height:1.7em;padding:0 .5em;border-radius:6px;background:#000b;color:#7be0b5;font:700 13px/1.7em ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;pointer-events:none;opacity:.8}
 #fpsmeter.meh{color:#ffd166}#fpsmeter.bad{color:#ff6b6b}
+/* A twist call: faces first, the icon flies between them, then the words (tv.js callShot). */
+.twban.call .twslot{opacity:0;transition:opacity .2s}
+.twban.call.told .twslot{opacity:1}
+.twban.call>span,.twban.call>small{opacity:0;transform:translateY(.3em);transition:opacity .3s,transform .3s}
+.twban.call.told>span,.twban.call.told>small{opacity:1;transform:none}
+.twban.call .twface.twhit{animation:twhitpop .5s both}
