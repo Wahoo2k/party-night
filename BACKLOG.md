@@ -4793,3 +4793,12 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   stays: it plays a sound already in memory and costs nothing visible. Frame-rate rows now carry `lite: 1` when Smooth
   mode was on, so readings from the plain look and the full look can be told apart. Checked: unit tests, launcher-shots,
   a 6×-slowed trace of moving through the rows in both modes. Not checked: the onn.
+- **Salad Bowl: foggy turn** (Tom chose "yes, about one turn in eight", 10 Dec). About one turn in eight (never the
+  night's first) the clue-giver's phone shows each name with about a third of its letters hidden (each word keeps
+  its first letter: "Ab_ah_m Lin_ol_"). The TV says "Foggy turn!" under the giver's name with a twist sound and a
+  shake; teammates' phones say it too. Chosen from the bowl's names and the turn number, so no random draw moves.
+  REV bumped. No host line (none recorded). Seen: the giver's card in a browser at 390 px; bowl-e2e, phoneshots.
+- **Games use more of the TV** (Tom chose "shrink the join bar during play", 10 Dec). During a game the join badge is
+  a small corner tag (`#joinqr.mini`); full size again at the end. stageFit's safe margin went from 3.5%/5% to
+  2.5%/3.5% at the sides/top. Two Truths at 960×540: the board scales 0.81 (was 0.775). The badge still keeps a
+  little room clear at the bottom left.

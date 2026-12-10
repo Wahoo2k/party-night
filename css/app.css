@@ -6407,3 +6407,10 @@ body.lite .vspot{box-shadow:none}
 
 /* Smooth mode: the rows slide without the fade at the bottom edge, which made every frame of the slide draw the rows twice (10 Dec) */
 body.lite .grows{-webkit-mask-image:none!important;mask-image:none!important}
+/* Salad Bowl's foggy turn: the banner on the TV, and the giver's card with its blanks spaced out. */
+.bfog{margin:.2em auto;padding:.25em .8em;border-radius:99px;background:#5a6b8c;color:#fff;font-weight:800;width:max-content;max-width:90%}
+.tcard2.foggy .tword{letter-spacing:.08em;background-image:repeating-linear-gradient(135deg,#0000 0 10px,#8aa0c82e 10px 20px)}
+/* During play the join badge is a small corner tag (tv.js), so stageFit keeps less room clear for it. */
+#joinqr.mini{padding:3px 8px 3px 3px;gap:6px;border-radius:10px;background:#0e1230b3;font-size:clamp(9px,calc(.7*var(--vw,1vw)),12px)}
+#joinqr.mini .qr{width:clamp(34px,calc(4.2*var(--vh,1vh)),52px);padding:2px;border-radius:5px}
+#joinqr.mini b{font-size:1.4em;letter-spacing:.1em}

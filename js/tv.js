@@ -2893,6 +2893,9 @@ function render() {
   let jq = document.getElementById('joinqr');
   if (!jq) { jq = Object.assign(document.createElement('div'), { id: 'joinqr' }); document.body.append(jq); }
   jq.hidden = !onStage || !!host.settings.streamer;
+  // During play it shrinks to a small corner tag, so the game can use the room it took (Tom, 10 Dec: "use more of the
+  // full screen"). Full size again at the end, when people come and go.
+  jq.classList.toggle('mini', !!host.state && host.state.phase !== 'over');
   if (!jq.hidden && jq.dataset.code !== host.code) { jq.dataset.code = host.code; jq.innerHTML = `<div class="qr">${qr(joinUrl())}</div><span>Join or rejoin<b>${host.code}</b></span>`; }
   let vb = document.getElementById('vetobar');
   if (!vb) { vb = Object.assign(document.createElement('div'), { id: 'vetobar' }); document.body.append(vb); }

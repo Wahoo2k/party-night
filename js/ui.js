@@ -368,7 +368,8 @@ export function stageFit(app, on, key) {
   if (!on) { stageLast = null; st.transform = ''; st.width = ''; st.maxWidth = ''; st.position = ''; st.left = ''; st.top = ''; st.transformOrigin = ''; st.removeProperty('--vw'); st.removeProperty('--vh'); return fitScreen(app); }
   document.body.classList.remove('compact');
   st.zoom = ''; st.position = 'absolute'; st.left = '50%'; st.maxWidth = 'none'; st.transformOrigin = '50% 0'; st.transform = 'translateX(-50%)';
-  const availW = innerWidth * 0.93, top = innerHeight * 0.05, availH = innerHeight * 0.9;
+  // A small safe margin all round for TVs that crop the edges; the rest is the game's (Tom, 10 Dec: use more of the screen).
+  const availW = innerWidth * 0.95, top = innerHeight * 0.035, availH = innerHeight * 0.93;
   // Sizes written in screen units (vw, vh) are measured against the design size inside the stage, not the real screen.
   const setUnits = w => { st.setProperty('--vw', w / 93 + 'px'); st.setProperty('--vh', (w / 0.93) * (innerHeight / innerWidth) / 100 + 'px'); };
   let best = null;
