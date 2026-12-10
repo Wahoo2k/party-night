@@ -427,7 +427,7 @@ function themePlay(t, mode, fade) {
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = t.buf; src.loop = true; src.loopStart = a; src.loopEnd = end;
   g.gain.value = 0; g.connect(master); src.connect(g);
-  const lvl = 0.32 * (ducked ? 0.35 : 1) * volOf('music');
+  const lvl = 0.32 * (ducked ? 0.35 : 1) * held * volOf('music');
   g.gain.linearRampToValueAtTime(lvl, ctx.currentTime + fade);
   // Calm starts from the top (the intro plays once first); intense starts at its own part.
   src.start(0, mode === 'calm' ? 0 : a);
@@ -448,8 +448,8 @@ export const themeOn = () => !!theme;
 // Recorded music. Each loop is a file in audio/sfx/ (listed in the manifest); with no file, nothing plays, except the
 // thinking bed and night ambience, which keep their synthesized versions until recorded ones exist.
 const loops = {};
-let ducked = false;
-const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1) * volOf('music');
+let ducked = false, held = 1;
+const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1) * held * volOf('music');
 export function startLoop(name) {
   if (!ready() || !rec.sfx.has(name) || loops[name]) return !!loops[name];
   // Music can have extra takes on file too (music-lobby-2, bed-think-3…): each time a loop starts it is a different one.
@@ -467,8 +467,12 @@ export function stopLoop(name) { const a = loops[name]; if (a) { try { a.pause()
 // Music drops under the narrator while a line is spoken.
 // After a volume change in Settings: loops and the theme take the new level now.
 export const relevel = () => duck(ducked);
-export function duck(on) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(0.32 * (ducked ? 0.35 : 1) * volOf('music'), ctx.currentTime, 0.15); } catch {} } }
+export function duck(on, k = 0.15) { ducked = !!on; for (const [n, a] of Object.entries(loops)) a.volume = level(n); if (theme?.gain && ctx) { try { theme.gain.gain.setTargetAtTime(0.32 * (ducked ? 0.35 : 1) * held * volOf('music'), ctx.currentTime, k); } catch {} } }
 tap.duck = duck;
+// A game's own music level for a moment (Spin a Yarn, 10 Dec: the music sits low under the reveal and drops out for
+// the drumroll before the truth, then comes back with the stamp). 1 is normal; anything a game sets is put back to 1
+// when the game's screen changes (js/tv.js).
+export function holdMusic(k = 1, fade = 0.25) { k = Math.max(0, Math.min(1, +k)); if (k === held) return; held = k; duck(ducked, fade); }
 
 // When the TV app goes to the background (another app is opened) or the page is hidden, everything goes silent:
 // music and beds pause, effects and the narrator stop. It all picks up again when the page is back in front.

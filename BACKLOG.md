@@ -4816,3 +4816,26 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   over is big: its answer lands, then it turns green or red with the bet, the points fly to the score chip, and the
   score updates. The answer lands last. Seen at 960×540 with 5 bots through the whole Last Card. trivia.test updated.
   Not run: trivia-e2e (it runs past 400 s in this container before and after this change).
+
+## 10 Dec 2026 · Spin a Yarn: full pass toward Jackbox-level reveals (Tom: "give spin a yarn the full work up")
+- Pilot for closing the gap on timing, sound, host and look, before the same approach goes to other games.
+- **Pacing.** The reveal opens on its own beat: "Who got fooled?" on a manila slip over the dimmed answers, a drumroll,
+  then a page flip into the first card (`LEAD` 2.6 s; the first card used to turn 0.9 s in, over the host's line). The
+  truth gets a held drumroll before its stamp (`TRUTH_HOLD` 1.5 s): "And the truth is…" over the card, the answer
+  slowly grows, the music drops out, the drumroll ends on the stamp. The lie that fooled the most (two or more) is
+  stamped "WHAT A YARN!" in amber with a crowd "ooh".
+- **Music per step.** Writing on the theme's calm part, picking on its tense part (`tense` hook), the reveal with the
+  music low (45%), silent for the truth's drumroll, back to full on the truth's stamp. New `holdMusic(k)` in js/sfx.js
+  (a game's own music level; js/tv.js puts it back to 1 on every new screen).
+- **Host reactions.** 20 new Spin a Yarn lines in its pools (fooled the room, one fooled, our own lie fooled someone,
+  nobody found the truth, everybody did, a truth tease said as the truth's card comes up). `EXTRA_LINES` puts every
+  wording on the recording list. Only recorded wordings are dealt, so they stay silent until recorded (417 characters).
+- **Its own look: the case file**, from the game's painting (a detective's desk at night). Title cards: a manila folder
+  under a lamp instead of the shared lined notebook. Fact: a manila folder with its tab. Answers while picking: index
+  cards with a red pin. Spotlight: a ruled index card; stamps in typewriter rubber-stamp type. Colors: walnut, manila,
+  lamp amber, stamp red. Phones: the desk backdrop, a manila fact slip, answers on index cards (picked one in amber).
+  Static backgrounds, transforms and opacity only.
+- **Checked:** all unit tests; bluff-e2e; phoneshots (390×844, every step: no scrolling, buttons 44 px+); TV pictures
+  every 0.35 s through a whole reveal with 6 bots at 960×540; frametrace of the reveal (slowed 4×): 57.6 fps before and
+  after, worst frame 117 ms both. **Not checked:** a real TV or phone, and by ear (the music levels and the drumroll
+  timing are set from file lengths, not heard). New lines need a recording run (credits).

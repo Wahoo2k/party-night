@@ -122,19 +122,22 @@ export const PAGE = 6;
 // How long an answer's spotlight stays up after its stamp lands (Tom, 10 Dec: the reveal was "very uneventful, just small
 // avatars"; each answer now takes the middle of the screen with big faces and names, then settles back into the grid).
 export const SPOT_AFTER = 1900;
+// Suspense (Tom, 10 Dec, "Jackbox-level reveals"): the reveal opens on its own beat ("Who got fooled?" with a drumroll)
+// before the first card, and the truth gets a held drumroll, the music out, before its stamp.
+export const LEAD = 2600, TRUTH_HOLD = 1500;
 export function beats(options) {
   const order = options.map((o, i) => i).filter(i => options[i].truth || options[i].pickers.length).sort((a, b) => options[a].truth - options[b].truth || options[a].pickers.length - options[b].pickers.length);
   const seq = [...options.map((o, i) => i).filter(i => !order.includes(i)), ...order];
   const per = Math.ceil(seq.length / Math.ceil(seq.length / PAGE)), pages = [];
   for (let k = 0; k < seq.length; k += per) pages.push(seq.slice(k, k + per));
-  let t = 900; const at = {}, pin = [];
+  let t = LEAD; const at = {}, pin = [];
   pages.forEach((pg, p) => {
     if (p) t += 600;   // the page turns
     pin.push(p ? t - 500 : 0);
     for (const i of pg) {
       const n = options[i].pickers.length;
       if (!n && !options[i].truth) { at[i] = { start: t, gap: 0, stamp: t + 350 }; t += 650; continue; }
-      const gap = Math.min(380, 2000 / Math.max(1, n)); at[i] = { start: t, gap, stamp: t + 500 + n * gap + 800 }; t = at[i].stamp + SPOT_AFTER + 300;
+      const gap = Math.min(380, 2000 / Math.max(1, n)); at[i] = { start: t, gap, stamp: t + 500 + n * gap + 800 + (options[i].truth ? TRUTH_HOLD : 0) }; t = at[i].stamp + SPOT_AFTER + 300;
     }
   });
   return { at, seq, total: t + 400, pages: pages.length > 1 ? pages : null, pin };
@@ -275,19 +278,36 @@ export function narration(s) {
 
 // The host reacts as each answer is stamped (Tom, 10 Dec: "maybe the announcer makes some other comments"). Only lines
 // that are already recorded for other games, picked by how the answer did; timed to land just after its stamp.
-const REVEAL_IN = ["Let's see who got fooled.", 'Who fell for a fake?', ...LINES.in];
-const SAY_ROOM = ['That one fooled the room.'], SAY_SOME = ['Ouch.', 'Oh no.'], SAY_NONE = ['Nobody got that one!', 'Nobody got it.', 'Not one of you!'], SAY_ALL = ['Everybody got it!', 'Too easy.'];
+// Spin a Yarn's own lines (10 Dec, the full pass) join each pool; until they are recorded only the recorded ones play.
+const REVEAL_IN = ["Let's see who got fooled.", 'Who fell for a fake?', 'Time to unravel these.', "Let's pull some threads.", "Let's sort fact from fiction.", ...LINES.in];
+const SAY_ROOM = ['That one fooled the room.', 'What a whopper.', 'Hook, line and sinker.', 'Convincing. A little too convincing.', 'Somebody here is a professional.'],
+  SAY_SOME = ['Ouch.', 'Oh no.', 'Got one!', 'One fell for it.'],
+  SAY_HOUSE = ['Ha! That one was ours.', 'You fell for one of ours.'],
+  SAY_NONE = ['Nobody got that one!', 'Nobody got it.', 'Not one of you!', 'Not one of you believed it.', 'The truth was too strange.'],
+  SAY_ALL = ['Everybody got it!', 'Too easy.', "You can't fool this room."],
+  // Said as the truth's card comes up, over the drumroll.
+  TEASE = ['And the truth is…', 'Now, the real answer.', "Here's what actually happened.", 'And the one true fact…'];
+// Every wording, so the recording list has them all (test/narration-script.mjs), not only the ones bots happen to reach.
+export const EXTRA_LINES = [...REVEAL_IN.slice(0, 5), ...SAY_ROOM, ...SAY_SOME, ...SAY_HOUSE, ...SAY_NONE, ...SAY_ALL, ...TEASE];
 export function cueEvent(s, now = Date.now()) {
   if (s.phase !== 'reveal' || s.step < 0 || s.revealAt == null) return null;
   const id = s.reveal[s.step], o = s.options.find(x => x.id === id); if (!o) return null;
   const n = pickersOf(s, id).length, others = s.players.length - (o.truth ? 0 : o.authors.length);
   let pool = null;
   if (o.truth) pool = !n ? SAY_NONE : n === others && n >= 3 ? SAY_ALL : null;
-  else if (n) pool = n >= 2 && n * 2 >= others ? SAY_ROOM : n === 1 && !o.house ? SAY_SOME : null;
-  if (!pool) return null;
+  else if (n && o.house) pool = SAY_HOUSE;
+  else if (n) pool = n >= 2 && n * 2 >= others ? SAY_ROOM : n === 1 ? SAY_SOME : null;
   const plan = revealPlan(s), at = plan.at[plan.seq[s.step]];
-  return { id: `yarn${s.n}.${s.step}`, sound: '', say: nth(pool, s.n + s.step), delay: Math.max(0, s.revealAt + at.stamp + 700 - now) };
+  // The card before the truth also carries the tease, so it lands as the truth's card comes up.
+  const tease = s.reveal[s.step + 1] === 'T' ? nth(TEASE, s.n) : '';
+  if (!pool && !tease) return null;
+  const said = [pool ? nth(pool, s.n + s.step) : '', tease].filter(Boolean).join(' ');
+  return { id: `yarn${s.n}.${s.step}`, sound: '', say: said, delay: Math.max(0, s.revealAt + at.stamp + (pool ? 700 : SPOT_AFTER - 300) - now) };
 }
+
+// Music per step (10 Dec): writing on the theme's calm part, picking on its tense part, the reveal on the calm part kept
+// low (renderTV), the truth's drumroll with no music at all.
+export const tense = s => s.phase === 'pick';
 
 export function cue(s) {
   switch (s.phase) {
@@ -403,6 +423,8 @@ export function renderTV(v, el) {
     if (first) { revealKey = key; revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el = playing ? Math.max(0, Date.now() - (v.revealAt || Date.now())) : 1e9;
     const b = beats(v.items.map(it => ({ truth: it.truth, pickers: it.fooled })));
+    // The lie that fooled the most (two or more), stamped "What a yarn!" with an "ooh" from the room.
+    const topLie = v.items.reduce((best, it, i) => (!it.truth && it.fooled.length >= 2 && (best < 0 || it.fooled.length >= v.items[best].fooled.length) ? i : best), -1);
     const card = (it, i) => {
       const a = b.at[i], n = it.fooled.length;
       const tag = it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `${it.dd ? '⚡ ' : ''}Lie by ${byNames(it.authors)}`;
@@ -421,10 +443,11 @@ export function renderTV(v, el) {
       const faces = !it.truth && !it.house && it.authors.length <= 2 ? it.authors.map(nm => `<i class="sfmini" data-face="${esc(nm)}"></i>`).join('') : '';
       const verdict = it.truth ? (n ? `<span>${n === 1 ? '1 player' : n + ' players'} found it${it.pts ? ` · <b>+${pts(it.pts)}</b>${n > 1 ? ' each' : ''}` : ''}</span>` : '<span>Nobody found it</span>')
         : `${faces}<span>${who}${it.dd ? ' ⚡ doubled down' : ''}</span><span>fooled ${n === 1 ? '1 player' : n + ' players'}${it.pts ? ` · <b>+${pts(it.pts)}</b>${it.authors.length > 1 ? ' each' : ''}` : ''}</span>`;
-      return `<div class="ybspot ${it.truth ? 'truth' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + SPOT_AFTER - 400 - el}ms">
+      return `<div class="ybspot ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + SPOT_AFTER - 400 - el}ms">
+        ${it.truth ? '<p class="ysphead">And the truth is…</p>' : ''}
         <div class="ysptext">${esc(it.text)}</div>
         ${n ? `<div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + 500 + k * a.gap - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
-        <div class="yspstamp">${it.truth ? 'THE TRUTH!' : 'A LIE!'}</div>
+        <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'WHAT A YARN!' : 'A LIE!'}</div>
         <p class="yspv">${verdict}</p>
       </div>`;
     };
@@ -435,16 +458,24 @@ export function renderTV(v, el) {
     const bb = v.best, bestBeat = bb ? `<p class="bestlie" data-beat="1" data-gain="+${pts(bb.pts)}" data-gain-key="best${v.n}">❤ Best lie: “${esc(bb.text)}” by ${byNames(bb.by)} · ${bb.n} ${bb.n === 1 ? 'heart' : 'hearts'} <b>+${pts(bb.pts)}</b></p>` : `<p class="bestlie slot" ${v.phase === 'scores' ? 'data-scorewait="700"' : ''}>&nbsp;</p>`;
     const betLine = v.bets?.length ? (() => { const won = v.bets.filter(x => x.n > 0), lost = v.bets.filter(x => x.n < 0).reverse(), list = (a, sign) => a.slice(0, 3).map(x => `${esc(x.name)} <b>${sign}${pts(Math.abs(x.n))}</b>`).join(' · ') + (a.length > 3 ? ` · ${a.length - 3} more` : ''); return `<p class="ybbets" data-beat="${bb ? 2 : 1}">🎲 Bets ${won.length ? `won: ${list(won, '+')}` : ''}${won.length && lost.length ? ' &nbsp;|&nbsp; ' : ''}${lost.length ? `lost: ${list(lost, '−')}` : ''}</p>`; })() : v.final ? '<p class="ybbets slot">&nbsp;</p>' : '';
     const ddLine = v.phase === 'scores' && v.tw?.events?.length ? `<div data-beat="${(bb ? 1 : 0) + (v.bets?.length ? 1 : 0) + 1}">${twTvHtml(v.tw, true)}</div>` : '';
-    h = `${head}<div class="ybwrap" data-owntime>${list}${playing ? v.items.map(spot).join('') : ''}</div>${bestBeat}${betLine}${ddLine}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
+    // The opening beat: "Who got fooled?" over the dimmed answers, with a drumroll, before the first card turns.
+    const lead = playing && el < LEAD ? `<div class="yblead" aria-hidden="true" style="--off:${LEAD - 450 - el}ms"><span>Who got fooled?</span></div>` : '';
+    h = `${head}<div class="ybwrap ${playing ? 'playing' : ''}" data-owntime>${list}${playing ? v.items.map(spot).join('') : ''}${lead}</div>${bestBeat}${betLine}${ddLine}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => { if (ms >= el - 50) revealTimers.push(setTimeout(fn, ms - el)); };
+      // Music: low under the reveal so the stamps and the host carry it, out for the truth's drumroll, back on its stamp.
+      const mus = k => { if (document.querySelector('.ybwrap.playing')) m.holdMusic(k, k ? 0.4 : 0.3); };
+      at(0, () => mus(0.45));
+      if (el < 400) at(250, () => m.play('drumroll'));
+      at(LEAD - 300, () => m.play('page'));
       b.seq.forEach(i => { const it = v.items[i], a = b.at[i], n = it.fooled.length;
         if (!n && !it.truth) { at(a.stamp, () => m.play('stamp')); return; }
         at(a.start, () => m.play('whoosh'));
         it.fooled.forEach((_, k) => at(a.start + 775 + k * a.gap, () => m.play('thud')));
+        if (it.truth) { at(a.start, () => mus(0)); at(a.stamp - 1950, () => m.play('drumroll')); }   // 2 s long: it ends on the stamp
         at(a.stamp, () => m.play('stamp'));
-        if (it.truth) { at(a.stamp + 250, () => m.play(n ? 'win' : 'groan')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
-        else at(a.stamp + 250, () => m.play(FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length]));
+        if (it.truth) { at(a.stamp, () => mus(1)); at(a.stamp + 250, () => m.play(n ? 'win' : 'groan')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
+        else at(a.stamp + 250, () => m.play(i === topLie ? 'crowd-ooh' : FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length]));
         if (it.pts && n) at(a.stamp + 900, () => m.play('points'));
       });
       if (b.pages) b.pin.slice(1).forEach(t => at(t, () => m.play('whoosh')));

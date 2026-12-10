@@ -6457,3 +6457,51 @@ body.lite .vspot{box-shadow:0 0 0 200vmax #000000b8}
 .tfscore{min-width:3.4em;text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
 .tfrow.now{font-size:clamp(24px,calc(2.8*var(--vw,1vw)),48px);transform:scale(1.02);box-shadow:0 10px 30px #0004;animation:tfnow .45s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes tfnow{from{transform:scale(.8);opacity:0}to{transform:scale(1.02);opacity:1}}
+
+/* Spin a Yarn: the case file (Tom, 10 Dec, "full Jackbox-level pass"). One look from the title card to the phones,
+   taken from the game's own painting (a detective's desk at night): a lamp-lit desk, manila case folders, index cards
+   pinned as evidence, typewriter labels and rubber stamps. Static backgrounds and transforms/opacity only, so nothing
+   new is painted every frame on a slow TV box. */
+body[data-game=bluff]:not(.phone),.pvbox[data-game=bluff],.pvstage[data-game=bluff],body.phone[data-g=bluff]{--panel:#21170f;--line:#d9b66f;--moon:#f0b44c;--dim:#ead9b8}
+body[data-game=bluff]:not(.phone),.pvbox[data-game=bluff]{--pat:radial-gradient(ellipse at 18% 30%,#f0b44c26,#0000 45%),linear-gradient(#1a1009c4,#1a10096b 38%,#0d0805ea),url(../art/bluff-art.jpg) center/cover}
+/* Title cards: the case folder on the desk, under the lamp. */
+.tcard.tg-bluff{background:radial-gradient(ellipse at 50% 30%,#6b4521 0,#2a1a0d 52%,#0b0704 100%)}
+.tcard.tg-bluff>div{padding:calc(3.4*var(--vh,1vh)) calc(5*var(--vw,1vw)) calc(3*var(--vh,1vh));border-radius:4px 14px 6px 6px;background:linear-gradient(#f2dca9,#e6c98d);box-shadow:0 18px 40px #000a,inset 0 0 0 2px #c9a560;transform:rotate(-1.4deg)}
+.tcard.tg-bluff>div::before{content:"";position:absolute;left:6%;top:calc(-2.6*var(--vh,1vh));width:24%;height:calc(2.8*var(--vh,1vh));border-radius:10px 10px 0 0;background:#f2dca9}
+.tcard.tg-bluff h2,.tcard.th-paper.tg-bluff h2{font-family:'Special Elite','Courier New',monospace;color:#2b2118;text-shadow:none}
+.tcard.tg-bluff p{color:#6b4a24;opacity:1;font-weight:700}
+.tcard.tg-bluff .tc-art{margin-bottom:calc(1.6*var(--vh,1vh))}
+/* The fact: a manila case folder with its tab ("Fact 1 of 6"). */
+body.onstage[data-game=bluff] .cat{margin:0;padding:6px 18px 4px;border-radius:10px 10px 0 0;background:#e9cf96;color:#5a3d1c;box-shadow:none}
+body.onstage[data-game=bluff] .fact{border-radius:0 10px 6px 6px;background:linear-gradient(#f2dca9,#e8cc92);color:#2b2118;transform:none;box-shadow:0 12px 26px #000a,inset 0 0 0 2px #c9a56066}
+body.onstage[data-game=bluff] .fact .blank{color:#b3261e;border-bottom-color:#b3261e}
+body.onstage[data-game=bluff] .say{background:#2b2118e6;color:#f6ecd4;box-shadow:inset 0 0 0 2px #d9b66f55}
+body.onstage[data-game=bluff] .clock{background:#2b2118;color:#f0b44c}
+/* The answers while picking: index cards pinned to the board. */
+body.onstage[data-game=bluff] .ans{position:relative;background:linear-gradient(#0000 0 18%,#b3261e55 18% calc(18% + 2px),#0000 0),#fbf5e6;color:#2b2118;border-top:0;padding-top:30px}
+body.onstage[data-game=bluff] .ans::before{content:"";position:absolute;left:50%;top:-9px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a7a,#b3261e 55%,#6e140f);box-shadow:0 3px 4px #0007}
+/* The reveal's cards and spotlight in the same index-card style; stamps in rubber-stamp type. */
+.yb{background:#fbf5e6;color:#2b2118;border-top-color:#b3261e}
+.yb.truth{border-top-color:#2e7d4f}
+.ybspot{background:repeating-linear-gradient(#0000 0 calc(3.6*var(--vh,1vh)),#7fa3c033 calc(3.6*var(--vh,1vh)) calc(3.6*var(--vh,1vh) + 2px)),#fbf5e6;color:#2b2118;border-top-color:#b3261e}
+.ybspot.truth{border-top-color:#2e7d4f}
+.yspstamp{font-family:'Special Elite','Courier New',monospace;font-weight:400;letter-spacing:.06em;background:#fbf5e6f0;border-style:double;border-width:9px}
+.ybspot.top .yspstamp{color:#a45c00}
+.ybspot.top .yspv{color:#a45c00}
+.ysphead{margin:0 0 4px;font:400 clamp(20px,calc(2.4*var(--vw,1vw)),42px) 'Special Elite','Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#6b4a24}
+/* The truth holds for a drumroll before its stamp: the answer slowly grows (one run, no loop). */
+.ybspot.truth .ysptext{animation:ysphold 1.5s calc(var(--stamp) - 1.6s) ease-in both}
+@keyframes ysphold{from{transform:none}to{transform:scale(1.08)}}
+/* The opening beat: "Who got fooled?" on a slip of manila over the dimmed answers, then the first card. */
+.yblead{position:absolute;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none}
+.yblead span{padding:.35em .9em .3em;border-radius:6px;background:linear-gradient(#f2dca9,#e6c98d);color:#2b2118;font:400 clamp(34px,calc(5.4*var(--vw,1vw)),96px)/1.05 'Special Elite','Courier New',monospace;box-shadow:0 0 0 200vmax #000000a8,0 18px 40px #000c;transform:rotate(-2deg);animation:ybleadin .55s .15s cubic-bezier(.3,1.5,.5,1) both,ybleadout .4s var(--off) ease-in forwards}
+@keyframes ybleadin{from{opacity:0;transform:scale(.35) rotate(-10deg)}to{opacity:1;transform:rotate(-2deg)}}
+@keyframes ybleadout{to{opacity:0;transform:scale(1.15) rotate(-2deg)}}
+body.lite .yblead span{box-shadow:0 0 0 200vmax #000000a8}
+/* Phones: the same desk, a manila fact slip, answers on index cards. */
+body.phone[data-g=bluff]{--pat:radial-gradient(ellipse at 50% 0,#6b452166,#0000 60%),linear-gradient(#24180f,#120b06)}
+body.phone[data-g=bluff] .fact.small{padding:12px 14px 14px;border-radius:6px;background:linear-gradient(#f2dca9,#e8cc92);color:#2b2118;font-family:'Special Elite','Courier New',monospace;font-weight:400;letter-spacing:0;box-shadow:0 6px 14px #0008}
+body.phone[data-g=bluff] .fact.small .blank{color:#b3261e;border-bottom:3px solid #b3261e}
+body.phone[data-g=bluff] .opt:not(.small),body.phone[data-g=bluff] .likegrid .opt{background:#fbf5e6;color:#2b2118;border:0;border-top:5px solid #b3261e;box-shadow:0 4px 0 #0006}
+body.phone[data-g=bluff] .opt.on:not(.small),body.phone[data-g=bluff] .likegrid .opt.on{background:#f0b44c;color:#2b2118;border-top-color:#2b2118;box-shadow:0 0 0 3px #fff,0 4px 0 #0006}
+body.phone[data-g=bluff] .bideas .opt{background:#f2dca9;color:#2b2118;border:0}

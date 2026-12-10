@@ -14,7 +14,7 @@ import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
-import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel } from './sfx.js';
+import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -1329,6 +1329,7 @@ function changed() {
     const key = host.state.phase + host.state.round;
     if (key !== lastPhase) {
       lastPhase = key; fresh = true; host.blurDraw = false;
+      holdMusic(1);   // a game's own music level (Spin a Yarn's reveal) lasts one screen
       if (/reveal|result|scores/.test(host.state.phase)) {
         // Once a game, the host remarks on a runaway leader or a very close race; otherwise an occasional lead-in.
         const l = scoreList(), a = l?.[0]?.score, b = l?.[1]?.score;
