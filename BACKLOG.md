@@ -4882,3 +4882,9 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   extra pouch"), Frisbee ashes ("a famous backyard toy"), dolphins sleep with half their brain, bats (no longer names
   the porcupine answer). Bank 219. Reworded texts are silent until recorded. Checked: one blank each, no decoy is a
   truth, no duplicates, unit tests.
+- **Reveals hide the board underneath** (Tom, 10 Dec: "blur out the cards underneath, hide them completely or blur
+  them"). Shared: Spin a Yarn's spotlight and the vote spotlight (Faker, Who Said That?) now darken the rest of the
+  screen to 96% (was 72%); the answer-card call-outs (Real or Rubbish, Trivia and the rest using `body.calling`) hide
+  the result panel completely (was 14%). No blur, which costs frames on the onn box: still one shadow and one opacity.
+  Checked: unit tests, TV pictures through a Spin a Yarn reveal (60 fps on the corner readout, desktop). Not checked:
+  a real TV.
