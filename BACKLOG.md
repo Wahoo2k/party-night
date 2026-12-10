@@ -4802,3 +4802,10 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   a small corner tag (`#joinqr.mini`); full size again at the end. stageFit's safe margin went from 3.5%/5% to
   2.5%/3.5% at the sides/top. Two Truths at 960×540: the board scales 0.81 (was 0.775). The badge still keeps a
   little room clear at the bottom left.
+- **Reveal spotlights, more dramatic** (Tom, video of Spin a Yarn: "just a pop out of the same screen… not really any
+  better for showing a larger avatar/name and slamming down"). Spin a Yarn's answer spotlight and the shared vote
+  spotlight (Faker, Who Said That?): the rest of the TV goes dark (the card's own spread shadow, nothing animated
+  behind it), the card is larger and lands with a tilt and bounce, each picker's character drops from above at
+  about twice the old size and slams down with a thud, names larger, and the stamp crashes in from 3× size. Seen in
+  Faker and Spin a Yarn with 5 bots at 960×540 (in that Spin a Yarn run nobody picked the bots' answers, so no
+  faces); not on a TV.

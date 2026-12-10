@@ -6414,3 +6414,30 @@ body.lite .grows{-webkit-mask-image:none!important;mask-image:none!important}
 #joinqr.mini{padding:3px 8px 3px 3px;gap:6px;border-radius:10px;background:#0e1230b3;font-size:clamp(9px,calc(.7*var(--vw,1vw)),12px)}
 #joinqr.mini .qr{width:clamp(34px,calc(4.2*var(--vh,1vh)),52px);padding:2px;border-radius:5px}
 #joinqr.mini b{font-size:1.4em;letter-spacing:.1em}
+/* Reveal spotlights, bigger and louder (Tom, 10 Dec, Spin a Yarn: "just a pop out of the same screen… not really any
+   better for showing a larger avatar/name and slamming down"): the rest of the screen goes dark, the card is larger,
+   each picker's character drops from above and slams down big with their name, and the stamp crashes in.
+   Opacity and transforms only; the dark surround is the card's own shadow, so nothing new is drawn each frame. */
+.ybspot{width:min(94%,1120px);border-radius:18px;padding:clamp(18px,2.4vw,40px) clamp(18px,2.6vw,44px);box-shadow:0 0 0 200vmax #000000b8,0 20px 50px #000c;transform:translate(-50%,-50%) scale(.3) rotate(-3deg)}
+@keyframes yspin{60%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(1deg)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.ysptext{font-size:clamp(36px,calc(4.8*var(--vw,1vw)),84px)}
+.ysppick{gap:10px 26px;min-height:clamp(110px,11vw,190px)}
+.ysp{animation:yspdrop .5s cubic-bezier(.3,1.5,.5,1) both}
+.ysp .sfmini{width:clamp(80px,calc(8.4*var(--vw,1vw)),150px)}
+.ysp em{font-size:clamp(18px,calc(1.9*var(--vw,1vw)),32px);max-width:9em}
+@keyframes yspdrop{0%{opacity:0;transform:translateY(-160%) scale(2.4) rotate(-14deg)}55%{opacity:1;transform:translateY(8%) scale(.9) rotate(3deg)}75%{transform:translateY(-4%) scale(1.04)}to{opacity:1;transform:none}}
+.yspstamp{top:-44px;font-size:clamp(32px,calc(4.2*var(--vw,1vw)),76px);border-width:7px;animation-name:yspcrash}
+@keyframes yspcrash{0%{opacity:0;transform:rotate(-8deg) scale(3.2)}60%{opacity:1;transform:rotate(-8deg) scale(.88)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.yspv{font-size:clamp(22px,calc(2.4*var(--vw,1vw)),42px)}
+.yspv .sfmini{width:clamp(54px,calc(5.4*var(--vw,1vw)),96px)}
+body.lite .ybspot{box-shadow:0 0 0 200vmax #000000b8}
+/* The vote spotlight (Faker, Who Said That?) in the same style. */
+.vspot{box-shadow:0 0 0 200vmax #000000b8,0 20px 60px #000c;min-width:min(70vw,860px);padding:.7em 1.4em .8em;font-size:clamp(36px,calc(5.4*var(--vw,1vw)),100px)}
+.vspface{width:2.5em;height:2.5em}
+.vspvoters{font-size:1em;gap:.15em .5em;min-height:2.6em}
+.vspvoters .sfmini{width:1.9em;height:1.9em}
+.vspvoters em{font-size:.36em}
+.vspvoters span{animation:yspdrop .5s cubic-bezier(.3,1.5,.5,1) both;opacity:1;transform:none}
+.vspcount{font-size:.4em}
+.vspstamp{font-size:.62em;border-width:7px;animation-name:yspcrash;transform:rotate(8deg)}
+body.lite .vspot{box-shadow:0 0 0 200vmax #000000b8}

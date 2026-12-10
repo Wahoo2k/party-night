@@ -441,7 +441,7 @@ export function renderTV(v, el) {
       b.seq.forEach(i => { const it = v.items[i], a = b.at[i], n = it.fooled.length;
         if (!n && !it.truth) { at(a.stamp, () => m.play('stamp')); return; }
         at(a.start, () => m.play('whoosh'));
-        it.fooled.forEach((_, k) => at(a.start + 500 + k * a.gap, () => m.play('pop')));
+        it.fooled.forEach((_, k) => at(a.start + 775 + k * a.gap, () => m.play('thud')));
         at(a.stamp, () => m.play('stamp'));
         if (it.truth) { at(a.stamp + 250, () => m.play(n ? 'win' : 'groan')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
         else at(a.stamp + 250, () => m.play(FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length]));

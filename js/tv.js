@@ -541,7 +541,7 @@ function spotRow(el) {
     <p class="vspcount" style="animation-delay:${450 + voters.length * step}ms">${d.spotUnit ? `${voters.length} ${esc(d.spotUnit)}` : voters.length === 1 ? '1 vote' : voters.length + ' votes'}</p>${d.spotStamp ? `<div class="vspstamp" style="animation-delay:${700 + voters.length * step}ms">${esc(d.spotStamp)}</div>` : ''}`;
   document.body.appendChild(box);
   box.querySelectorAll('[data-face]').forEach(f => { const p = host.players.find(x => x.name === f.dataset.face); if (!p) return; f.innerHTML = faceHtml(p.face, '🙂', 'wow'); f.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
-  voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'pop'); }, 350 + k * step));
+  voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'thud'); }, 625 + k * step));   // as each one lands
   if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'lockin'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
   setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, SPOT_GAP - 350);
 }
