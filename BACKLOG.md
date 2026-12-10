@@ -4851,3 +4851,8 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   calm part (measured), so writing → picking may still be hard to hear; if so, a different recording for picking needs
   ElevenLabs credits. Checked: unit tests, bluff-e2e, TV pictures through a reveal (the three drumroll and "ooh" takes
   are fetched before the reveal starts). Not heard.
+- **Reveals stay up longer** (Tom, 10 Dec morning: "they barely show up and then disappear too soon"). Each answer's
+  spotlight now stays 3.6 s after its stamp (was 1.9 s), the truth's 4.6 s; pickers land 0.6 s in and up to 0.55 s
+  apart (was 0.5 s and 0.38 s); 1.1 s from the last picker to the stamp (was 0.8 s); unpicked lies 0.9 s each (was
+  0.65 s). A lie's spotlight is now on screen about 5.5 s in all (was about 3.5 s). Checked: unit tests, bluff-e2e,
+  TV pictures through a reveal with 5 bots. Not seen on a TV.
