@@ -6441,3 +6441,19 @@ body.lite .ybspot{box-shadow:0 0 0 200vmax #000000b8}
 .vspcount{font-size:.4em}
 .vspstamp{font-size:.62em;border-width:7px;animation-name:yspcrash;transform:rotate(8deg)}
 body.lite .vspot{box-shadow:0 0 0 200vmax #000000b8}
+/* Trivia Board's Last Card finale (Tom, 10 Dec): one row per player, lowest score first; the row turning over is big. */
+.tfin .tfrows{display:grid;gap:8px;margin:10px 0 6px;text-align:left}
+.tfin .tfrows.many{grid-template-columns:1fr 1fr;gap:6px 12px}
+.tfrow{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:12px;padding:8px 14px;border-radius:14px;background:#ffffffb0;border:3px solid #e6dcc4;color:#22323a;font:700 clamp(16px,calc(1.7*var(--vw,1vw)),28px)/1.15 Outfit,sans-serif;transition:transform .3s}
+.tfrow.wait{opacity:.6}
+.tfrow.right{border-color:#2bb673;background:#e9fbf1}.tfrow.wrong{border-color:#e2473b;background:#fdecea}
+.tfface{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--pc,#232a5c);overflow:hidden}
+.tfface img{width:100%;height:100%;object-fit:cover}
+.tfname{font-weight:900}
+.tfans{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic}
+.tfq{opacity:.5;font-style:normal}
+.tfres{font-weight:900;white-space:nowrap}.tfres em{font-style:normal;margin-right:.25em}
+.tfrow.right .tfres{color:#1e9e5a}.tfrow.wrong .tfres{color:#c0392b}
+.tfscore{min-width:3.4em;text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+.tfrow.now{font-size:clamp(24px,calc(2.8*var(--vw,1vw)),48px);transform:scale(1.02);box-shadow:0 10px 30px #0004;animation:tfnow .45s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes tfnow{from{transform:scale(.8);opacity:0}to{transform:scale(1.02);opacity:1}}

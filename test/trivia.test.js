@@ -117,7 +117,7 @@ console.log('trivia beats ok');
   if (f.phase === 'finalAnswer') G.hostAct(f, 'next', 1); assert.equal(f.phase, 'finalBet');
   eight.forEach(p => G.act(f, p.pid, { type: 'bet', amount: 0 }, 2));
   if (f.phase === 'finalBet') G.hostAct(f, 'next', 3); let steps = 0;
-  while (f.phase === 'finalReveal' && steps < 20) { G.hostAct(f, 'next', 10 + steps); steps++; if (f.phase === 'finalReveal') assert.equal(G.callouts(G.tvView(f, 10 + steps)).length, 2); }
+  while (f.phase === 'finalReveal' && steps < 20) { G.hostAct(f, 'next', 10 + steps); steps++; if (f.phase === 'finalReveal') { const v = G.tvView(f, 10 + steps); assert.equal(G.callouts(v), null); assert.equal(v.finalNew, 2); assert.equal(v.finalRows.length, 8); } }
   assert.ok(steps <= 5, `8 rows in ${steps} steps`); assert.equal(G.finalPer(6), 1); assert.equal(G.finalPer(7), 2);
 }
 process.exit(fails ? 1 : 0);

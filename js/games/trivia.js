@@ -370,7 +370,8 @@ export function cueEvent(s) {
 export function callouts(v) {
   if (v.phase === 'reveal' && v.everyRes) return v.everyRes.map(r => ({ who: r.name, text: r.text, ok: r.right, res: r.right ? `+${pts(v.value)}` : 'No points', pts: r.right ? v.value : 0 }));
   if (v.phase === 'reveal' && v.last) { const l = v.last; return [{ who: l.name, text: l.text || '…', ok: l.right, res: l.right ? `+${pts(l.amt)}` : l.half ? `On the spot · ${l.byName} +${pts(l.half)}` : 'No points lost', pts: l.right ? l.amt : 0 }]; }
-  if (v.phase === 'finalReveal' && v.finalShown?.length) return v.finalShown.slice(-(v.finalNew || 1)).map(f => ({ who: f.name, text: f.text, ok: f.right, res: f.bet ? `${f.right ? '+' : '−'}${pts(f.bet)}` : 'No bet', pts: f.right ? f.bet : 0 }));
+  // The Last Card has no cards: its finale board shows each answer big in its own row (the cards faded the board out and
+  // left the game's backdrop showing behind them).
   return null;
 }
 
@@ -416,6 +417,9 @@ export function tvView(s, now = Date.now()) {
       const upto = s.phase === 'over' ? s.finalOrder.length : s.finalStep + 1;
       v.finalShown = s.finalOrder.slice(0, upto).map(pid => ({ name: nameOf(s, pid), text: s.finalAnswers[pid] || '(no answer)', bet: s.finalBets[pid] || 0, right: !!s.finalRight?.[pid] }));
       v.finalSlots = s.finalOrder.length; v.finalNew = s.phase === 'finalReveal' ? s.finalNew || 1 : 0;
+      // The finale board (Tom, 10 Dec: "shows a random board behind the scoring. The scoring itself doesn't look good"):
+      // everyone in reveal order, with their score as it stands now.
+      v.finalRows = s.finalOrder.map((pid, i) => ({ name: nameOf(s, pid), score: s.scores[pid], shown: i < upto, text: i < upto ? s.finalAnswers[pid] || '(no answer)' : '', bet: i < upto ? s.finalBets[pid] || 0 : 0, right: i < upto && !!s.finalRight?.[pid] }));
     }
   }
   return v;
@@ -483,8 +487,11 @@ export function renderTV(v, el) {
   if (v.phase === 'finalAnswer') h = `<div class="tclue zoom"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq">${esc(v.final.q)}</div><p class="say">Type your answer on your phone. Then you bet. <span class="clock">${mmss(v.left)}</span></p>${meter(v.answersIn, v.total)}</div>`;
   if (v.phase === 'finalBet') h = `<div class="tclue"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><p class="say">Answers are in. How sure are you? Bet on your phone: up to your score, or up to 600. <span class="clock">${mmss(v.left)}</span></p>${meter(v.betsIn, v.total)}</div>`;
   if (v.phase === 'finalReveal' || v.phase === 'over') {
-    const shown = v.finalShown || [], done = v.phase === 'over' || shown.length >= (v.finalSlots || 0);
-    h = `<div class="tclue"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="reveals ${(v.finalSlots || 0) > 6 ? 'two' : ''}">${shown.map(f => `<div class="rv ${f.right ? 'truth' : 'lie'}"><div class="rv-text">${esc(f.name)}: “${esc(f.text)}”</div><div class="rv-tag">${f.bet ? `${f.right ? '+' : '−'}${pts(f.bet)}` : 'no bet'}</div></div>`).join('')}${Array.from({ length: Math.max(0, (v.finalSlots || 0) - shown.length) }, () => '<div class="rv rvwait"><div class="rv-text">…</div></div>').join('')}</div>${done ? `<div class="tanswer big">Answer: <b>${esc(v.final.answer)}</b></div>` : ''}${v.phase === 'finalReveal' ? '<button class="btn ghost" data-host="next">Next</button>' : ''}</div>`;
+    const rows = v.finalRows || [], shown = rows.filter(r => r.shown).length, done = v.phase === 'over' || shown >= rows.length, fresh = v.phase === 'finalReveal' ? v.finalNew || 1 : 0;
+    // Lowest score first, as they turn over. The newest row is big: the answer lands, then RIGHT or WRONG and the bet.
+    const row = (r, i) => { const now = r.shown && i >= shown - fresh, d = r.bet ? `${r.right ? '+' : '−'}${pts(r.bet)}` : 'no bet';
+      return `<div class="tfrow ${r.shown && !now ? (r.right ? 'right' : 'wrong') : r.shown ? '' : 'wait'} ${now ? 'now' : ''}" ${now ? `data-beat="2" data-beat-class="${r.right ? 'right' : 'wrong'}"` : ''}><i class="tfface" data-face="${esc(r.name)}"></i><b class="tfname">${esc(r.name)}</b>${r.shown ? `<span class="tfans" ${now ? 'data-beat="1"' : ''}>“${esc(r.text)}”</span><span class="tfres" ${now ? `data-beat="2" ${r.bet ? `data-gain="${d}" data-gain-key="tf${i}"` : ''}` : ''}><em>${r.right ? '✓' : '✗'}</em>${d}</span>` : '<span class="tfans tfq">?</span><span class="tfres"></span>'}<span class="tfscore" ${now ? 'data-beat="2"' : ''}>${pts(r.score)}</span></div>`; };
+    h = `<div class="tclue tfin"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="tfrows ${rows.length > 6 ? 'many' : ''}">${rows.map(row).join('')}</div>${done ? `<div class="tanswer big" ${v.phase === 'over' ? '' : 'data-beat="3"'}>Answer: <b>${esc(v.final.answer)}</b></div>` : ''}${v.phase === 'finalReveal' ? '<button class="btn" data-host="next">Next</button>' : ''}</div>`;
     if (v.phase === 'over') h += `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;

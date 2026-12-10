@@ -4809,3 +4809,10 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   about twice the old size and slams down with a thud, names larger, and the stamp crashes in from 3× size. Seen in
   Faker and Spin a Yarn with 5 bots at 960×540 (in that Spin a Yarn run nobody picked the bots' answers, so no
   faces); not on a TV.
+- **Trivia Board's Last Card finale** (Tom: "shows a random board behind the scoring. The scoring itself doesn't look
+  good"). Cause: each Last Card row came as an answer card, and answer cards fade the game to 14% while they play, so
+  the game's backdrop art (a board of tiles) showed through. Now the Last Card has no answer cards; it has its own
+  finale board: one row per player (face, name, answer, ✓/✗ and the bet, score), lowest score first. The row turning
+  over is big: its answer lands, then it turns green or red with the bet, the points fly to the score chip, and the
+  score updates. The answer lands last. Seen at 960×540 with 5 bots through the whole Last Card. trivia.test updated.
+  Not run: trivia-e2e (it runs past 400 s in this container before and after this change).
