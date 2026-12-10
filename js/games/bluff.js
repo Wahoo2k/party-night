@@ -405,10 +405,14 @@ const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const pts = n => n.toLocaleString();
 const byNames = a => (a.length > 2 ? `${a.length} players` : a.map(esc).join(' & '));   // a full room's names ran off the card (review 7 Dec)
 
-let revealKey = '', revealTimers = [], fooledTurn = 0;
+let revealKey = '', revealTimers = [], fooledTurn = 0, warmed = -1;
+// The reveal's sounds, decoded before the first reveal so none is dropped for loading late on a slow TV box.
+const REVEAL_SOUNDS = ['drumroll', 'stamp', 'thud', 'whoosh', 'page', 'win', 'cheer', 'groan', 'crowd-ooh', 'points', 'laugh', 'gasp'];
+export function warm() { import('../sfx.js').then(m => m.preload(REVEAL_SOUNDS)).catch(() => {}); }
 const FOOLED_SOUNDS = ['laugh', 'gasp', 'laugh', 'groan'];   // no slide-whistle sting (Tom, 3 Dec: he liked the laugh, not the whistle)   // a different reaction each time someone is fooled
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['reveal', 'scores', 'over'].includes(v.phase));
+  if (warmed !== v.n && (v.phase === 'write' || v.phase === 'pick')) { warmed = v.n; warm(); }   // each fact: sound may only have come on since
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${pts(p.score)}${p.gained && ['scores', 'over'].includes(v.phase) ? `<small> +${pts(p.gained)}</small>` : ''}</b></div>`).join('')}</div>`;
   const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact">${blank(v.q)}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
@@ -423,13 +427,16 @@ export function renderTV(v, el) {
     if (first) { revealKey = key; revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el = playing ? Math.max(0, Date.now() - (v.revealAt || Date.now())) : 1e9;
     const b = beats(v.items.map(it => ({ truth: it.truth, pickers: it.fooled })));
-    // The lie that fooled the most (two or more), stamped "What a yarn!" with an "ooh" from the room.
-    const topLie = v.items.reduce((best, it, i) => (!it.truth && it.fooled.length >= 2 && (best < 0 || it.fooled.length >= v.items[best].fooled.length) ? i : best), -1);
+    // The lie that fooled the most people (Tom, 10 Dec: one player is enough when no other lie fooled as many), stamped
+    // "Fooled the most!" in gold with an "ooh" from the room, and marked with a trophy on the board after.
+    const most = Math.max(0, ...v.items.filter(it => !it.truth).map(it => it.fooled.length));
+    const tops = v.items.map((it, i) => (!it.truth && most && it.fooled.length === most ? i : -1)).filter(i => i >= 0);
+    const topLie = tops.length === 1 ? tops[0] : -1;   // only a clear winner: three lies that fooled one each have none
     const card = (it, i) => {
       const a = b.at[i], n = it.fooled.length;
-      const tag = it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `${it.dd ? '⚡ ' : ''}Lie by ${byNames(it.authors)}`;
+      const tag = `${i === topLie ? '🏆 ' : ''}${it.truth ? 'THE TRUTH' : it.house ? 'Our lie' : `${it.dd ? '⚡ ' : ''}Lie by ${byNames(it.authors)}`}`;
       const each = it.truth ? (n > 1 ? ' each' : '') : it.authors.length > 1 ? ' each' : '';
-      return `<div class="yb ${it.truth ? 'truth' : ''} ${n || it.truth ? '' : 'none'}" style="--stamp:${a.stamp - el}ms;--on:${a.start - el}ms;--off:${a.stamp + SPOT_AFTER - 200 - el}ms">
+      return `<div class="yb ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''} ${n || it.truth ? '' : 'none'}" style="--stamp:${a.stamp - el}ms;--on:${a.start - el}ms;--off:${a.stamp + SPOT_AFTER - 200 - el}ms">
         <div class="ybtext">${esc(it.text)}</div>
         ${n ? `<div class="ybpick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + 500 + k * a.gap - el}ms`; return `<span class="ybp"><i class="sfmini fa-slam dbslam" style="${d}" data-face="${esc(nm)}" title="${esc(nm)}"></i>${it.chips?.[k] ? `<b class="ybchip" style="${d}">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : ''}
         <small class="ybtag"><span>${tag}</span>${it.hearts ? ` <span class="hearts">❤ ${it.hearts}</span>` : ''}${it.pts && n ? `<b>+${pts(it.pts)}${each}</b>` : ''}</small>
@@ -447,7 +454,7 @@ export function renderTV(v, el) {
         ${it.truth ? '<p class="ysphead">And the truth is…</p>' : ''}
         <div class="ysptext">${esc(it.text)}</div>
         ${n ? `<div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + 500 + k * a.gap - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
-        <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'WHAT A YARN!' : 'A LIE!'}</div>
+        <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'FOOLED THE MOST!' : 'A LIE!'}</div>
         <p class="yspv">${verdict}</p>
       </div>`;
     };
@@ -464,18 +471,20 @@ export function renderTV(v, el) {
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => { if (ms >= el - 50) revealTimers.push(setTimeout(fn, ms - el)); };
       // Music: low under the reveal so the stamps and the host carry it, out for the truth's drumroll, back on its stamp.
+      // The opening beat has no music at all, only the drumroll, so the change of step is plain to hear (Tom, 10 Dec).
       const mus = k => { if (document.querySelector('.ybwrap.playing')) m.holdMusic(k, k ? 0.4 : 0.3); };
-      at(0, () => mus(0.45));
-      if (el < 400) at(250, () => m.play('drumroll'));
+      const loud = { loud: true };   // over the host's line, not ducked under it
+      at(0, () => mus(0)); at(LEAD - 300, () => mus(0.45));
+      if (el < LEAD - 2200) revealTimers.push(setTimeout(() => m.play('drumroll', loud), Math.max(0, 250 - el)));
       at(LEAD - 300, () => m.play('page'));
       b.seq.forEach(i => { const it = v.items[i], a = b.at[i], n = it.fooled.length;
         if (!n && !it.truth) { at(a.stamp, () => m.play('stamp')); return; }
         at(a.start, () => m.play('whoosh'));
         it.fooled.forEach((_, k) => at(a.start + 775 + k * a.gap, () => m.play('thud')));
-        if (it.truth) { at(a.start, () => mus(0)); at(a.stamp - 1950, () => m.play('drumroll')); }   // 2 s long: it ends on the stamp
-        at(a.stamp, () => m.play('stamp'));
+        if (it.truth) { at(a.start, () => mus(0)); at(a.stamp - 1950, () => m.play('drumroll', loud)); }   // 2 s long: it ends on the stamp
+        at(a.stamp, () => m.play('stamp', it.truth || i === topLie ? loud : {}));
         if (it.truth) { at(a.stamp, () => mus(1)); at(a.stamp + 250, () => m.play(n ? 'win' : 'groan')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
-        else at(a.stamp + 250, () => m.play(i === topLie ? 'crowd-ooh' : FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length]));
+        else at(a.stamp + 250, () => m.play(i === topLie ? 'crowd-ooh' : FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length], i === topLie ? loud : {}));
         if (it.pts && n) at(a.stamp + 900, () => m.play('points'));
       });
       if (b.pages) b.pin.slice(1).forEach(t => at(t, () => m.play('whoosh')));

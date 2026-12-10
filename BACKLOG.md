@@ -4839,3 +4839,15 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   every 0.35 s through a whole reveal with 6 bots at 960×540; frametrace of the reveal (slowed 4×): 57.6 fps before and
   after, worst frame 117 ms both. **Not checked:** a real TV or phone, and by ear (the music levels and the drumroll
   timing are set from file lengths, not heard). New lines need a recording run (credits).
+- **Tom's notes (10 Dec, after the TV test):** "don't like What a yarn", "not hearing drumroll", "don't see anything for
+  the lie that fooled the most", "don't hear the music by step". Changes: the stamp reads "FOOLED THE MOST!" and goes to
+  the lie that fooled the most players whenever one lie clearly did (one player is enough; a tie gets none; it was two
+  or more, which a small family game rarely reaches); that card keeps a gold ring and 🏆 on the board after its stamp.
+  Drumroll: likely cause, a sound not yet in memory is dropped if it takes more than 450 ms to load (slow TV box), and
+  effects play at half volume under the host's line; the reveal's sounds (every take) are now decoded at each fact's
+  write step (`preload` in js/sfx.js, the game's `warm`), and the drumrolls, the truth's stamp and the top lie's
+  "ooh" play at full volume over the host. Music: the opening beat now has no music at all (only the drumroll), back
+  at 45% for the cards; the truth's drumroll is silent too. Note: the theme's tense part is only 1–2 dB louder than its
+  calm part (measured), so writing → picking may still be hard to hear; if so, a different recording for picking needs
+  ElevenLabs credits. Checked: unit tests, bluff-e2e, TV pictures through a reveal (the three drumroll and "ooh" takes
+  are fetched before the reveal starts). Not heard.

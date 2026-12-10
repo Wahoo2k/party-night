@@ -6486,8 +6486,13 @@ body.onstage[data-game=bluff] .ans::before{content:"";position:absolute;left:50%
 .ybspot{background:repeating-linear-gradient(#0000 0 calc(3.6*var(--vh,1vh)),#7fa3c033 calc(3.6*var(--vh,1vh)) calc(3.6*var(--vh,1vh) + 2px)),#fbf5e6;color:#2b2118;border-top-color:#b3261e}
 .ybspot.truth{border-top-color:#2e7d4f}
 .yspstamp{font-family:'Special Elite','Courier New',monospace;font-weight:400;letter-spacing:.06em;background:#fbf5e6f0;border-style:double;border-width:9px}
-.ybspot.top .yspstamp{color:#a45c00}
+
+.ybspot.top .yspstamp{color:#a45c00;top:-58px;font-size:clamp(22px,calc(2.8*var(--vw,1vw)),50px)}
 .ybspot.top .yspv{color:#a45c00}
+/* The lie that fooled the most keeps a gold edge and a trophy on the board after its spotlight. */
+.yb.top::after{content:"";position:absolute;inset:-4px;border-radius:9px;box-shadow:0 0 0 4px #d99a1e;pointer-events:none;opacity:0;animation:ybtop .3s var(--stamp) forwards}
+@keyframes ybtop{to{opacity:1}}
+.yb.top .ybtag{color:#a45c00}
 .ysphead{margin:0 0 4px;font:400 clamp(20px,calc(2.4*var(--vw,1vw)),42px) 'Special Elite','Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#6b4a24}
 /* The truth holds for a drumroll before its stamp: the answer slowly grows (one run, no loop). */
 .ybspot.truth .ysptext{animation:ysphold 1.5s calc(var(--stamp) - 1.6s) ease-in both}

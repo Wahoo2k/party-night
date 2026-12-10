@@ -182,6 +182,9 @@ function loadBuf(n) {
     .then(raw => new Promise((ok, no) => { const p = ctx.decodeAudioData(raw, ok, no); p?.catch?.(no); }))
     .then(b => { if (b.duration <= 6 && kept + b.duration <= KEEP_S) { bufs[n] = b; kept += b.duration; } }).catch(() => {}).finally(() => { delete loading[n]; }));
 }
+// A game's key sounds, every take, decoded ahead of time (Spin a Yarn, 10 Dec: Tom heard no drumroll on the TV; a take
+// not yet in memory is dropped if it takes more than 450 ms to load, which a slow TV box often does).
+export function preload(names) { for (const n of names) { const takes = [n]; for (let i = 2; rec.sfx.has(`${n}-${i}`); i++) takes.push(`${n}-${i}`); takes.forEach(loadBuf); } }
 function oldWay(n, vol, rate) { try { const a = new Audio(`audio/sfx/${n}.mp3`); a.volume = vol; if (rate !== 1) { a.preservesPitch = false; a.playbackRate = rate; } a.play().catch(() => {}); } catch {} }
 function playBuf(buf, vol, rate) {
   try {
