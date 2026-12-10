@@ -4770,3 +4770,8 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Checked:** all unit tests; grid-e2e, bluff-e2e, joining-e2e (its "back on the game screen" check looked for "Fact|Fib",
   which Real or Rubbish no longer shows; now also TRUE/FALSE), dropin-e2e, away-e2e, e2e, launcher-shots. **Not checked:**
   the real onn box. Tom's next play on it will show in the admin page's Frame rate table whether the freezes dropped.
+- **Better bot drawings** (Tom picked "Teach bots better drawings" for Sketch Telephone, 10 Dec). `js/games/bot-art.js`:
+  58 new sketchbook drawings (pig, cow, horse, giraffe, dragon, octopus, crab, mummy, taco, hat, skateboard, bathtub…)
+  and about 70 more words that point at them. A bot now draws both things a prompt names: the first big, the second
+  beside it, or worn on its head (hat, crown, sunglasses, mustache: "a pig in a fancy hat"). 90 of the 90 bot prompts
+  now get a drawing (was 52). Looked at all 90 as pictures. Shared by Sketch Telephone, Doodle Bluff and Draw Dash.
