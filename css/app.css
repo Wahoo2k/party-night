@@ -5091,7 +5091,7 @@ body.hubmode #backdrop{display:none}
 .wwcol h3 small{display:block;font:700 clamp(10px,calc(1*var(--vw,1vw)),17px)/1 Outfit,sans-serif;color:#ffd60a;text-shadow:none}
 .wwvp{position:relative;overflow:hidden;border-radius:12px;background:#12203c40;-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}
 .wwstack{display:grid;gap:6px;padding:10px 7px 6px 6px;transition:transform .5s ease}
-.wwstack.roll{transition:none;animation:wwroll var(--t) ease-in-out 1s infinite alternate}@keyframes wwroll{from{transform:translateY(0)}to{transform:translateY(var(--d))}}
+.wwstack.roll{transition:none;animation:wwroll var(--t) ease-in-out 1s 2 alternate}   /* down and back up once, then still: an endless roll kept six masked columns redrawing every frame (frame-rate log, 10 Dec) */@keyframes wwroll{from{transform:translateY(0)}to{transform:translateY(var(--d))}}
 .wwc{position:relative;padding:5px 9px 6px;border-radius:10px;background:#fffbe6;color:#1b1147;box-shadow:0 4px 0 #c9b98a;animation:wwland .42s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes wwland{from{opacity:0;transform:translateY(-60px) scale(.55) rotate(-6deg)}to{opacity:1;transform:none}}
 .wwc.wwbig{animation:wwbig .6s cubic-bezier(.2,1.6,.4,1) both}@keyframes wwbig{0%{opacity:0;transform:scale(2.2) rotate(-4deg)}60%{opacity:1}100%{transform:none}}

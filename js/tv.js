@@ -1592,15 +1592,21 @@ function onMessage(m) {
       lastSent[m.pid] = null;
       return changed();
     }
+    let news = !!aud || !p?.face;
     if (!p && !host.state && host.players.length < game().meta.max) {
       const { name, changed } = settleName(raw, others);
       host.players.push((p = { pid: m.pid, name, asked: raw, fixed: changed, pub }));
-      play('join'); feel(name, 'wow', 2400, 'avpop');
+      play('join'); feel(name, 'wow', 2400, 'avpop'); news = true;
     } else if (p && !host.state && !p.locked && raw !== p.asked) {
       const { name, changed } = settleName(raw, others);
-      Object.assign(p, { name, asked: raw, fixed: changed });
+      Object.assign(p, { name, asked: raw, fixed: changed }); news = true;
     }
-    if (p) { lastSent[p.pid] = null; changed(); }
+    // A phone already in the room says hello every few seconds when it hasn't heard from the TV (always in a quiet
+    // lobby, and all through a reveal while phones wait). That hello changes nothing on the TV: answer it with the
+    // phone's view only. It used to redraw the whole screen, one phone after another: on the onn box a freeze every
+    // couple of seconds on the join screen and during reveals (frame-rate log, 9 Dec).
+    if (p && !news) { lastSent[p.pid] = null; sendViews(); }
+    else if (p) { lastSent[p.pid] = null; changed(); }
     else room.send({ t: 'view', to: m.pid, view: { phase: host.state ? 'spectate' : 'full' } });
   } else if (m.t === 'suggest') {
     // A player-written prompt, offered from the lobby. Three each, cleaned like any typed answer.
@@ -2820,11 +2826,14 @@ const sigOf = e => `${e.tagName}|${e.getAttribute('class') || ''}|${(e.textConte
 // had finished skips to the end, one part-way through (a card waiting its turn in a staggered row) carries on from
 // the same moment instead of starting again (Tom, 5 Dec: Line Up's cards kept redrawing; the 4 later cards of a row
 // have a delay and used to replay). Reveals that work out their own delay from the time already passed are left alone.
+// The running entrances are read in one call for the whole screen (10 Dec, frame-rate log: asking each of a few hundred
+// elements for its own was a large part of every redraw during reveals on the onn box).
 function sigsOf(root) {
-  const m = new Map();
+  const m = new Map(), own = new Map();
+  try { for (const a of root.getAnimations({ subtree: true })) { const t = a.effect?.target; if (!t || a.effect.pseudoElement || own.has(t) || a.effect.getTiming?.()?.iterations === Infinity) continue; own.set(t, a); } } catch {}
   for (const e of root.querySelectorAll('*')) {
     const k = sigOf(e); let st = null;
-    try { const a = e.getAnimations().find(x => x.effect?.getTiming?.()?.iterations !== Infinity); if (a) st = { t: a.currentTime, d: a.effect.getTiming().delay || 0, name: a.animationName || '' }; } catch {}
+    try { const a = own.get(e); if (a) st = { t: a.currentTime, d: a.effect.getTiming().delay || 0, name: a.animationName || '' }; } catch {}
     if (!m.has(k)) m.set(k, []); m.get(k).push(st);
   }
   return m;

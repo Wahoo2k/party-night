@@ -4749,3 +4749,24 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   Faker (each suspect, fewest votes first) and Who Said That? (the author, with who guessed right). Spin a Yarn has
   its own (10 Dec). Seen in Faker with 5 bots at 960×540. Not seen: Who Said That? (its e2e test was already stuck in
   the answer step before this change, on main too; to look at), and on a TV.
+
+## 10 Dec 2026 · Frame-rate fixes from the onn log (menu, lobby, Tile Trail, reveals)
+- First evening of real-TV frame rates (onn 4K Plus): menu and lobby averaged 50–59 fps but froze often (lobby 71
+  freezes in 11 min, low 12); Tile Trail's word wall averaged 43 fps with more than one freeze a second; reveals and
+  scoreboards in Spin a Yarn, Faker and Trivia Board dipped to the low 20s.
+- **Main cause, every screen:** a phone already in the room says hello every 2.5 s whenever it hasn't heard from the
+  TV for 8 s (always in a quiet lobby, and all through a reveal while phones are held). Each hello redrew the whole TV
+  screen. With 4 idle phones (measured locally): lobby 12 full redraws in 30 s, now 0; in a game 23 a minute, now 1.
+  A repeat hello now only resends that phone's view; a new player, a rename or a seat from the audience still redraws.
+- **Tile Trail word wall:** each card measured its column and restarted a chip's bump by measuring the page again; a
+  step now measures once, and the bump runs on its own (Web Animations). The columns' slow roll at the end runs down
+  and back once instead of forever (six masked columns were redrawn every frame until the next grid).
+- **Every game redraw:** the "carry entrances over" step asked each element on screen for its animations one by one;
+  it now reads them in one call.
+- New tool: `tools/frametrace.mjs <menu|lobby|load|game:<id>:<phase>>` records a Chrome trace at the TV app's size
+  (960×540 at 2×), slowed down, and prints the slow tasks and what filled them. `CSS='…'` tries a style change.
+- Looked at and left: the holiday snow and lobby shapes (the lobby's average was already 57–59 fps, so they are not
+  the freezes); the menu's live preview (no longer shown on the menu).
+- **Checked:** all unit tests; grid-e2e, bluff-e2e, joining-e2e (its "back on the game screen" check looked for "Fact|Fib",
+  which Real or Rubbish no longer shows; now also TRUE/FALSE), dropin-e2e, away-e2e, e2e, launcher-shots. **Not checked:**
+  the real onn box. Tom's next play on it will show in the admin page's Frame rate table whether the freezes dropped.

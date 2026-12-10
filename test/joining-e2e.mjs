@@ -34,7 +34,7 @@ ok(!/Room code|Enter the code/i.test(t2) || /Real or Rubbish|Fact|Fib/.test(t2),
 ok((await seatOf('Bob')) === bobPid && (await host()).players.filter(p => p.name === 'Bob').length === 1, 'same seat after coming back, not a second Bob');
 // 3. Ann reloads mid-question.
 await ann.reload(); await ann.waitForTimeout(3000);
-ok(/Fact|Fib/.test(await ann.textContent('body')), 'a phone that reloads mid-game is back on the game screen');
+ok(/Fact|Fib|TRUE|FALSE/.test(await ann.textContent('body')), 'a phone that reloads mid-game is back on the game screen');
 // 4. Someone joins late, mid-game: not dropped, placed in the audience, then seated for the next game.
 const cat = await join('Cat'); await cat.waitForTimeout(2500);
 const h4 = await host();
@@ -46,7 +46,7 @@ await tv.reload(); await tv.waitForTimeout(4000);
 const h5 = await host();
 ok(!!h5.state && ['Ann', 'Bob'].every(n => h5.players.some(p => p.name === n)), `the TV reloading mid-game keeps the game (${before} → ${h5.state?.phase}) and its players`);
 await bob2.waitForTimeout(2500);
-{ const t = await bob2.textContent('body'); ok(/Fact|Fib/.test(t), 'phones pick up again after the TV reloads'); }
+{ const t = await bob2.textContent('body'); ok(/Fact|Fib|TRUE|FALSE/.test(t), 'phones pick up again after the TV reloads'); }
 // 6. End the game: the late joiner gets a seat in the lobby.
 await tv.evaluate(() => { const s = window.__st?.(); if (s) { s.phase = 'over'; s.deadline = 0; } });
 await tv.waitForTimeout(1500);

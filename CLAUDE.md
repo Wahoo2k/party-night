@@ -40,7 +40,7 @@ Add an entry there for anything you ship.
   anything that moves, full-screen moving layers during games, many infinitely animated elements. Settings → Smooth
   mode (js/smooth.js) turns on by itself on a slow TV and hides decoration (`body.lite`).
 - Frame rates from Tom's real TVs: admin-linked screens log every game step (`js/fpsmeter.js`, `party.events where
-  kind='fps'`, admin page "Frame rate" table) and show a corner readout (`?fps` shows it anywhere, records nothing).
+  kind='fps'`, admin page "Frame rate" table) and show a corner readout (`?fps` shows it anywhere, records nothing). Where a slow step's time goes: `node tools/frametrace.mjs game:<id>:<phase>` (local server).
 - Tester flags (🚩 on phones; Settings switch, admin-linked TVs, or `?flag`): saved as `report` events with
   `page` = 'flag <phase> r<round>'; read them on the admin page or `party.events where kind='report'`.
 - After adding a game or changing a name or player count: `node tools/gamelist.mjs` (phones load games one at a

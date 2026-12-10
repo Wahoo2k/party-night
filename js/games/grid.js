@@ -238,8 +238,10 @@ function buildWall(v, key) {
     <div class="wwspot"><div><p>${v.people.length > 1 ? 'Everyone missed…' : 'You missed…'}</p><strong></strong><em></em></div></div>`;
   const tiles = () => el.querySelectorAll('.wwgrid i'), chips = [...el.querySelectorAll('.wwchip')], score = Object.fromEntries(v.people.map(p => [p.name, p.before || 0]));
   const light = (path, cls = 'lit') => { const ts = tiles(); ts.forEach(t => t.classList.remove('lit', 'miss')); (path || []).forEach(i => ts[i]?.classList.add(cls)); };
-  const follow = st => { const over = st.scrollHeight - st.parentElement.clientHeight; st.style.transform = over > 0 ? `translateY(${-over - 6}px)` : ''; };
-  const bump = (name, add) => { const c = chips.find(x => x.dataset.n === name); if (!c) return; score[name] += add; c.querySelector('b').textContent = score[name].toLocaleString(); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); };
+  // Each card step changes the page, then measures it once (10 Dec, frame-rate log: on the onn box the result step froze
+  // more than once a second; every card measured its column and restarted a chip's bump by measuring the page again).
+  const follow = sts => { const over = sts.map(st => st.scrollHeight - st.parentElement.clientHeight); sts.forEach((st, i) => (st.style.transform = over[i] > 0 ? `translateY(${-over[i] - 6}px)` : '')); };
+  const bump = (name, add) => { const c = chips.find(x => x.dataset.n === name); if (!c) return; score[name] += add; c.querySelector('b').textContent = score[name].toLocaleString(); if (!lite && c.animate) c.animate([{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 250, easing: 'ease' }); };
   const hit = names => chips.forEach(c => c.classList.toggle('hit', names.includes(c.dataset.n)));
   const lite = document.body.classList.contains('lite');
   let sfx = null, lastSound = 0; import('../sfx.js').then(m => (sfx = m)).catch(() => {});
@@ -253,14 +255,16 @@ function buildWall(v, key) {
   for (const step of wallPlan(v.wall)) {
     at(t, () => {
       const cs = step.cards, who = [...new Set(cs.flatMap(c => c.who))];
-      cs.forEach(c => { const st = el.querySelectorAll('.wwstack')[colOf(c.w, cols)]; if (!st) return; const d = wallCard(c, false, v.people.length); st.appendChild(d); document.dispatchEvent(new CustomEvent('cc-faces', { detail: d })); follow(st); c.who.forEach(nm => bump(nm, c.pts)); me.n++; });
+      const moved = new Set();
+      cs.forEach(c => { const st = el.querySelectorAll('.wwstack')[colOf(c.w, cols)]; if (!st) return; const d = wallCard(c, false, v.people.length); st.appendChild(d); document.dispatchEvent(new CustomEvent('cc-faces', { detail: d })); moved.add(st); c.who.forEach(nm => bump(nm, c.pts)); me.n++; });
+      follow([...moved]);
       light(cs.length === 1 ? cs[0].path : null); hit(who); if (nf()) nf().textContent = me.n;
       const c = cs[0]; sound(c.w.length >= 7 ? 'board-ding' : c.only ? 'coins' : 'pop', c.w.length >= 7);
     });
     t += step.d;
   }
   at(t, () => { light(null); hit([]); }); t += 600;
-  for (const g of v.gone.slice().reverse()) { at(t, () => { const st = el.querySelectorAll('.wwstack')[colOf(g.w, cols)]; if (!st) return; st.appendChild(wallCard({ w: g.w }, true)); follow(st); }); t += 170; }
+  for (const g of v.gone.slice().reverse()) { at(t, () => { const st = el.querySelectorAll('.wwstack')[colOf(g.w, cols)]; if (!st) return; st.appendChild(wallCard({ w: g.w }, true)); follow([st]); }); t += 170; }
   if (v.gone.length) {
     const g = v.gone[0];
     at(t, () => { const sp = el.querySelector('.wwspot'); sp.querySelector('strong').textContent = g.w.toUpperCase(); sp.querySelector('em').textContent = `${g.w.length} letters · worth ${pointsFor(g.w.length).toLocaleString()}`; el.classList.add('spotting'); light(g.path, 'miss'); sound('crowd-aww', true); });
