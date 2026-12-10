@@ -4873,3 +4873,12 @@ Pushed game by game. The machine was shared with seven other lanes running brows
     Not checked: a real TV or phone, and nothing heard.
 - **Spin a Yarn top-lie stamp renamed** (Tom, 10 Dec: "total whopper"): the lie that fooled the most now gets
   "TOTAL WHOPPER!" (was "FOOLED THE MOST!"). TV only; no phone or host line used the old words. Checked: unit tests.
+- **Spin a Yarn facts that gave away their answer** (Tom, 10 Dec: the pound cake fact). Removed 25: pound cake,
+  sandwich, German chocolate cake, Gorilla gorilla, moonquakes, Pig War, pink bubble gum, M&M's soldiers, Pringles can,
+  Rubik's Magic Cube, jiffy (time), sea otters holding hands, rabbits' eyes open, Saturn floating in a bathtub,
+  squirrels planting trees, dog nose print, frogs frozen solid, limes sink, Popsicle by accident, "typewriter" top row,
+  stomach digesting itself, taller in the morning, rainbow circle, "bookkeeper" double letters, Alaska easternmost
+  (also northernmost, so a lie could be true), mammoths and the Great Pyramid. Reworded 4: jeans pocket watch ("tiny
+  extra pouch"), Frisbee ashes ("a famous backyard toy"), dolphins sleep with half their brain, bats (no longer names
+  the porcupine answer). Bank 219. Reworded texts are silent until recorded. Checked: one blank each, no decoy is a
+  truth, no duplicates, unit tests.
