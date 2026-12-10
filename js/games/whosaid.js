@@ -3,6 +3,7 @@
 // round): everyone also answers one more question with a lie, and the game ends on a Two Truths & a Lie round: a few
 // players' two real answers and their lie side by side, and the room finds the lie.
 import { esc } from '../ui.js';
+import { spotRowAttrs } from '../reveal.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { deal, winnerLine, topNames } from './say.js';
@@ -371,7 +372,7 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'answer') h = `<h2>Answer on your phone</h2><p class="say">Everyone answers the same ${v.questions.length} questions about themselves. Then we guess who said what.</p><ol class="qlist">${v.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Stop answering</button>`;
   if (v.phase === 'guess' || v.phase === 'reveal') {
-    h = `<p class="cat">Answer ${v.i + 1} of ${v.total}</p><p class="muted qline">${esc(v.q)}</p><div class="quote">“${esc(v.text)}”</div><div class="roster suspects">${v.scores.map(p => `<div class="chip" ${v.phase === 'reveal' && p.name === v.author ? 'data-beat="2" data-beat-class="it"' : ''}>${esc(p.name)}${v.phase === 'reveal' ? `<span class="fa-voters" data-beat="1">${(v.guesses || []).filter(g => g.guess === p.name).map((g, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(g.name)}" title="${esc(g.name)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
+    h = `<p class="cat">Answer ${v.i + 1} of ${v.total}</p><p class="muted qline">${esc(v.q)}</p><div class="quote">“${esc(v.text)}”</div><div class="roster suspects">${v.scores.map(p => `<div class="chip" ${v.phase === 'reveal' && p.name === v.author ? `data-beat="2" data-beat-class="it" ${spotRowAttrs(p.name, `It was ${p.name}!`, { stamp: v.fooled ? `Fooled ${v.fooled / FOOL_PTS}` : 'Spotted!', good: true }, 'guessed it')}` : ''}>${esc(p.name)}${v.phase === 'reveal' ? `<span class="fa-voters" data-beat="1">${(v.guesses || []).filter(g => g.guess === p.name).map((g, j) => `<i class="sfmini fa-slam" style="--j:${j}" data-face="${esc(g.name)}" title="${esc(g.name)}"></i>`).join('')}</span>` : ''}</div>`).join('')}</div>`;
     if (v.phase === 'guess') h += `<p class="say">Who said that? Guess on your phone.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p><div class="meter"><span style="width:${v.need ? (100 * v.done) / v.need : 0}%"></span></div><button class="btn ghost" data-host="next">Reveal now</button>`;
     else h += `<div class="author" data-beat="2" ${v.fooled ? `data-gain="+${pts(v.fooled)}" data-gain-key="ws${v.i}"` : ''}>It was <b>${esc(v.author)}</b>!${v.fooled ? ` <small>fooled ${v.fooled / FOOL_PTS}</small>` : ''}</div><div class="tally" data-beat="1">${v.guesses.map(g => `<div class="${g.right ? 'win' : ''}">${esc(g.name)} → ${esc(g.guess)} ${g.right ? '✓' : ''}</div>`).join('') || '<div>No guesses</div>'}</div><button class="btn" data-host="next">Next answer</button>`;
   }

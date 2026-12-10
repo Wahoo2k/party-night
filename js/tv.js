@@ -510,14 +510,40 @@ function runBeats() {
   if (key !== beats.key) { beats.timers.forEach(clearTimeout); beats = { key, start: Date.now() + coLeft(), timers: [], last: 0 }; }   // after any answer cards
   beats.timers.forEach(clearTimeout); beats.timers = [];
   const top = Math.max(...els.map(e => +e.dataset.beat || 1));
-  beats.last = beats.start + BEAT_FIRST + (top - 1) * BEAT_GAP;
+  // A beat with a spotlit row (data-spot) gets the time to play it before the next beat lands.
+  const spotAt = new Set(els.filter(e => e.hasAttribute('data-spot')).map(e => +e.dataset.beat || 1));
+  const dueOf = n => { let t = beats.start + BEAT_FIRST; for (let k = 1; k < n; k++) t += spotAt.has(k) ? SPOT_GAP : BEAT_GAP; return t; };
+  beats.last = dueOf(top);
   for (const el of els) {
-    const n = +el.dataset.beat || 1, due = beats.start + BEAT_FIRST + (n - 1) * BEAT_GAP, cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (sfx.on) play(n === top ? 'lockin' : 'pop'); shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
+    const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on) play(n === top ? 'lockin' : 'pop'); shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
   }
+}
+
+// Vote spotlight (Tom, 10 Dec, Faker: "it just shows those small avatars. I thought we had that reveal be more exciting
+// across all games"). A result row marked data-spot takes the middle of the screen as its beat lands: who (or what)
+// was voted for, big, then each voter's character slams in with their name, the count, and a stamp if the row has
+// one (data-spot-stamp, data-spot-tone="good|bad"). Then it shrinks back into its row. Shared by every voting game:
+// mark the rows with spotRowAttrs() from js/reveal.js.
+const SPOT_GAP = 2600;
+function spotRow(el) {
+  const d = el.dataset, voters = [...el.querySelectorAll('.vslam [data-face], .fa-voters [data-face], [data-spot-voter]')].map(x => x.dataset.face || x.dataset.spotVoter).filter(Boolean);
+  if (sfx.on) play('whoosh');
+  if (document.body.classList.contains('calm')) return;
+  document.querySelectorAll('.vspot').forEach(x => x.remove());
+  const box = document.createElement('div'); box.className = 'vspot ' + (d.spotTone || ''); box.setAttribute('aria-hidden', 'true');
+  const step = Math.min(260, 1100 / Math.max(1, voters.length));
+  box.innerHTML = `${d.spotFace ? `<i class="vspface" data-face="${esc(d.spotFace)}"></i>` : ''}<b class="vsptitle">${esc(d.spot || '')}</b>
+    <div class="vspvoters">${voters.map((n, k) => `<span style="animation-delay:${350 + k * step}ms"><i class="sfmini" data-face="${esc(n)}"></i><em>${esc(n)}</em></span>`).join('') || '<span class="none">No votes</span>'}</div>
+    <p class="vspcount" style="animation-delay:${450 + voters.length * step}ms">${d.spotUnit ? `${voters.length} ${esc(d.spotUnit)}` : voters.length === 1 ? '1 vote' : voters.length + ' votes'}</p>${d.spotStamp ? `<div class="vspstamp" style="animation-delay:${700 + voters.length * step}ms">${esc(d.spotStamp)}</div>` : ''}`;
+  document.body.appendChild(box);
+  box.querySelectorAll('[data-face]').forEach(f => { const p = host.players.find(x => x.name === f.dataset.face); if (!p) return; f.innerHTML = faceHtml(p.face, '🙂', 'wow'); f.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
+  voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'pop'); }, 350 + k * step));
+  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'lockin'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
+  setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, SPOT_GAP - 350);
 }
 
 // Self-running rounds. When the TV is showing a "Next" button and nobody has anything left to do on their phone,

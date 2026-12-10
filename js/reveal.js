@@ -50,3 +50,11 @@ export function slowmoHtml(rows, close = 150, d = '0.4s', what = 'by') {
 
 // Full-room reveals (5 Dec): split n items into even pages of at most six: [[start, end], …].
 export const pageOf = (n, max = 6) => { const per = Math.ceil(n / Math.max(1, Math.ceil(n / max))), out = []; for (let a = 0; a < n; a += per) out.push([a, Math.min(n, a + per)]); return out; };
+
+// Vote spotlight (10 Dec, Tom: "make the voting reveal exciting across all games"): put these attributes on a result row
+// that has a data-beat and the voters' faces in it (voterFaces). As the row's beat lands the TV plays it big in the
+// middle of the screen (js/tv.js spotRow). face: the player voted for (or ''), title: what was voted for,
+// stamp: { stamp: 'FAKER!', good: true } for the deciding row. unit: what the count says instead of 'votes' ('guessed it').
+export function spotRowAttrs(face, title, stamp = null, unit = '') {
+  return `data-spot="${esc(title || '')}"${unit ? ` data-spot-unit="${esc(unit)}"` : ''}${face ? ` data-spot-face="${esc(face)}"` : ''}${stamp?.stamp ? ` data-spot-stamp="${esc(stamp.stamp)}" data-spot-tone="${stamp.good ? 'good' : 'bad'}"` : ''}`;
+}

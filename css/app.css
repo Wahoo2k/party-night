@@ -6384,3 +6384,23 @@ body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.p
 .twban.call>span,.twban.call>small{opacity:0;transform:translateY(.3em);transition:opacity .3s,transform .3s}
 .twban.call.told>span,.twban.call.told>small{opacity:1;transform:none}
 .twban.call .twface.twhit{animation:twhitpop .5s both}
+/* Vote spotlight (tv.js spotRow): a voted-for row takes the middle of the screen as its beat lands. Transforms and
+   opacity only; nothing blurred, nothing infinite. */
+.vspot{position:fixed;left:50%;top:46%;z-index:118;display:flex;flex-direction:column;align-items:center;gap:.25em;min-width:min(60vw,720px);max-width:90vw;padding:.6em 1.2em .7em;border-radius:32px;background:#12142ef5;color:#fff;border:6px solid #ffd60a;box-shadow:0 18px 60px #000c;text-align:center;font:800 clamp(30px,calc(4.4*var(--vw,1vw)),84px)/1.1 Outfit,'DM Sans',sans-serif;pointer-events:none;transform:translate(-50%,-50%) scale(.5);opacity:0;animation:vspin .35s cubic-bezier(.3,1.5,.5,1) forwards}
+.vspot.out{animation:vspout .35s forwards}
+@keyframes vspin{to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes vspout{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-50%) scale(.4);opacity:0}}
+.vspface{display:grid;place-items:center;width:2.4em;height:2.4em;border-radius:50%;background:var(--pc,#232a5c);box-shadow:0 0 0 6px #fff;overflow:hidden;font-size:1em}
+.vspface img,.vspvoters img{width:100%;height:100%;object-fit:cover}
+.vsptitle{max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vspvoters{display:flex;flex-wrap:wrap;justify-content:center;gap:.2em .6em;min-height:2.4em;font-size:.8em}
+.vspvoters span{display:flex;flex-direction:column;align-items:center;gap:.1em;opacity:0;transform:translateY(-1.4em) scale(1.6);animation:vspslam .3s cubic-bezier(.4,1.6,.6,1) forwards}
+.vspvoters span.none{opacity:.7;transform:none;animation:none;font-weight:600}
+.vspvoters .sfmini{width:2.2em;height:2.2em;font-size:1em}
+.vspvoters em{font:700 .42em/1 Outfit,sans-serif;font-style:normal;opacity:.9}
+@keyframes vspslam{to{opacity:1;transform:none}}
+.vspcount{margin:0;font:700 .42em/1 Outfit,sans-serif;opacity:0;animation:vspslam .25s forwards}
+.vspstamp{position:absolute;right:-.4em;top:-.5em;padding:.1em .45em;border:5px solid currentColor;border-radius:12px;color:#3ddc97;background:#12142e;font-size:.6em;transform:rotate(8deg) scale(2.2);opacity:0;animation:vspstamp .3s cubic-bezier(.4,1.4,.6,1) forwards}
+.vspot.bad .vspstamp{color:#ff5d73}.vspot.good{border-color:#3ddc97}.vspot.bad{border-color:#ff5d73}
+@keyframes vspstamp{to{opacity:1;transform:rotate(8deg) scale(1)}}
+body.lite .vspot{box-shadow:none}

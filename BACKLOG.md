@@ -4742,3 +4742,10 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   the two faces come up and the twist's icon flies from the sender's face to the target's (onto the player's own face
   for a double down); as it lands the host calls it and the words say what it does. 5.3 s in all, added to the
   clock. Seen in Two Truths (fib) with 4 players: steal and double down, pictures at each beat. Not seen on a TV.
+- **Vote spotlight** (Tom, Faker: "it just shows those small avatars. I thought we had that reveal be more exciting
+  across all games"). Shared: a result row marked with `spotRowAttrs()` (js/reveal.js) takes the middle of the TV as
+  its beat lands (tv.js `spotRow`): the player voted for, big; each voter's character slams in with their name; the
+  count; a stamp on the deciding row (FAKER! / NOT THE FAKER). Beats with a spotlight get 2.6 s instead of 1.1 s. On in
+  Faker (each suspect, fewest votes first) and Who Said That? (the author, with who guessed right). Spin a Yarn has
+  its own (10 Dec). Seen in Faker with 5 bots at 960×540. Not seen: Who Said That? (its e2e test was already stuck in
+  the answer step before this change, on main too; to look at), and on a TV.
