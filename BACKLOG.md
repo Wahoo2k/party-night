@@ -4775,3 +4775,13 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   and about 70 more words that point at them. A bot now draws both things a prompt names: the first big, the second
   beside it, or worn on its head (hat, crown, sunglasses, mustache: "a pig in a fancy hat"). 90 of the 90 bot prompts
   now get a drawing (was 52). Looked at all 90 as pictures. Shared by Sketch Telephone, Doodle Bluff and Draw Dash.
+
+## 10 Dec 2026 · iPhone app: all blue after sitting in the background
+- Tom: left open and come back later, "the screen will be all blue and can't do anything", force close needed. Cause:
+  iOS ends a web view's page process while the app is in the background (memory). The app had no handler for that, so
+  only its navy backdrop showed. `iosapp/App.js` now rebuilds the page when iOS reports it ended (right away if the
+  app is in front, otherwise on return), and on every return from the background asks the page to answer; no answer
+  in 3 s rebuilds it. It lands on the last page that loaded; play.html keeps the room code and name, so a player
+  rejoins. A pulled-down Control Center or permission alert does not trigger the check.
+- Native change: needs a new TestFlight build (iosapp/README.md "Later builds"). Checked: the file compiles, unit
+  tests pass. Not checked: a real iPhone (none here); the fault can't be made on purpose without one.

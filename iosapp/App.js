@@ -4,7 +4,7 @@
 // vibrate), sound even with the ringer switch off, a camera button to scan the code on the TV, and a screen that
 // stays awake while a game is on.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Modal, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
@@ -45,6 +45,34 @@ export default function App() {
   const scanned = useRef(false);
   const [zoom, setZoom] = useState(0);  // expo-camera zoom: 0 = no zoom, 1 = the camera's maximum
   const pinch = useRef(null);           // { dist, zoom } at the start of a two-finger pinch
+  // Coming back after a while. iOS may end the web page's process while the app sits in the background; the app then
+  // shows only its blue backdrop and nothing responds (Tom: "the screen will be all blue and can't do anything").
+  // So: rebuild the page when iOS says it ended, and on every return to the front check the page still answers.
+  const [life, setLife] = useState(0);  // bumping this throws away the web view and makes a fresh one
+  const here = useRef(START);           // the last of our pages that loaded, so a rebuild lands back on it
+  const dead = useRef(false);
+  const pong = useRef(0);
+  const revive = useCallback(() => {
+    dead.current = false; setFailed(false);
+    setUri(here.current || START); setLife(n => n + 1);
+  }, []);
+  useEffect(() => {
+    let wait, away = false;
+    const sub = AppState.addEventListener('change', s => {
+      clearTimeout(wait);
+      if (s === 'background') away = true;
+      if (s !== 'active') return;
+      if (dead.current) { away = false; return revive(); }
+      if (!away) return;  // a pulled-down Control Center or a permission alert is not a real absence
+      away = false;
+      // A live page answers at once. No answer in 3 s means the page is gone or frozen: rebuild it.
+      // (play.html keeps the room code and name, so a player lands back in their game.)
+      const asked = Date.now();
+      web.current?.injectJavaScript("try{window.ReactNativeWebView.postMessage('{\"t\":\"pong\"}')}catch(e){};true;");
+      wait = setTimeout(() => { if (pong.current < asked) revive(); }, 3000);
+    });
+    return () => { clearTimeout(wait); sub.remove(); };
+  }, [revive]);
 
   // Game sounds play even when the ringer switch is off: people expect a game they opened to make noise.
   useEffect(() => { setAudioModeAsync({ playsInSilentMode: true }).catch(() => {}); }, []);
@@ -73,7 +101,8 @@ export default function App() {
   };
   const onMessage = e => {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
-    if (m?.t === 'buzz') buzz(m.p);
+    if (m?.t === 'pong') pong.current = Date.now();
+    else if (m?.t === 'buzz') buzz(m.p);
     else if (m?.t === 'scan') startScan();
   };
   // Pinch to zoom, for a TV across the room. Spread two fingers to zoom in, pinch to zoom out.
@@ -97,6 +126,7 @@ export default function App() {
     <View style={styles.fill}>
       <StatusBar hidden />
       <WebView
+        key={life}
         ref={web}
         source={{ uri }}
         style={styles.fill}
@@ -114,6 +144,10 @@ export default function App() {
         onMessage={onMessage}
         onError={() => setFailed(true)}
         onLoad={() => setFailed(false)}
+        onNavigationStateChange={n => { if (n.url && ours(n.url)) here.current = n.url; }}
+        // iOS ended the page's process (memory, or a long time in the background). Rebuild now if the app is in
+        // front; otherwise when it comes back, since a page built in the background can be ended again.
+        onContentProcessDidTerminate={() => { dead.current = true; if (AppState.currentState === 'active') revive(); }}
         // our own pages stay in the app; anything else opens in the browser
         onShouldStartLoadWithRequest={req => { if (ours(req.url) || req.url.startsWith('about:')) return true; Linking.openURL(req.url).catch(() => {}); return false; }}
       />
