@@ -4785,3 +4785,11 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   rejoins. A pulled-down Control Center or permission alert does not trigger the check.
 - Native change: needs a new TestFlight build (iosapp/README.md "Later builds"). Checked: the file compiles, unit
   tests pass. Not checked: a real iPhone (none here); the fault can't be made on purpose without one.
+
+## 10 Dec 2026 · Menu rows slide on slow TVs
+- **Menu rows slide in Smooth mode too** (Tom, 10 Dec, on the onn: "rather than a blip change"): Smooth mode moved
+  the rows in one jump; they now slide like everywhere else (the browser scrolls them, off the page's main work). In
+  Smooth mode the fade at the bottom of the rows is dropped, so the slide draws the rows once. The tick sound per move
+  stays: it plays a sound already in memory and costs nothing visible. Frame-rate rows now carry `lite: 1` when Smooth
+  mode was on, so readings from the plain look and the full look can be told apart. Checked: unit tests, launcher-shots,
+  a 6×-slowed trace of moving through the rows in both modes. Not checked: the onn.

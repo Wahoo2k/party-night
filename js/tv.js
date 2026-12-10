@@ -2588,7 +2588,7 @@ function renderLobby() {
     const hero = app.querySelector('#hero');
     // Bring a card's row to the top of the rows area and the card itself toward the middle of its row.
     const show = (c, smooth) => {
-      const row = c.closest('.grow'), rail = c.closest('.rail'), box = app.querySelector('#grows'), behavior = smooth && !document.body.classList.contains('lite') ? 'smooth' : 'instant';
+      const row = c.closest('.grow'), rail = c.closest('.rail'), box = app.querySelector('#grows'), behavior = smooth ? 'smooth' : 'instant';   // a slide even in Smooth mode (Tom, 10 Dec: the rows jumped on the onn): the browser scrolls it off the page's main work
       box.scrollTo({ top: Math.max(0, row.offsetTop - 2), behavior });
       // Whole cards only: the row starts on a card's edge, with the focused card as near the middle as fits.
       const cards = [...rail.children], i = cards.indexOf(c), step = (cards[1]?.offsetLeft ?? c.offsetLeft + c.offsetWidth) - (cards[0]?.offsetLeft ?? 0) || c.offsetWidth;

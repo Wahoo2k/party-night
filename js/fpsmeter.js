@@ -30,7 +30,7 @@ export function summarize(buckets, mdl) {
   for (const [key, b] of Object.entries(buckets)) {
     if (b.ms < 1500) continue;   // too short a look to say anything
     const [g, step] = key.split('\u0001');
-    out.push({ k: 'fps', g, page: step.slice(0, 40), n: Math.round((b.f * 1000) / b.ms), d: { f: b.f, ms: Math.round(b.ms), low: Number.isFinite(b.low) ? Math.round(b.low) : null, st: b.st, m: mdl } });
+    out.push({ k: 'fps', g, page: step.slice(0, 40), n: Math.round((b.f * 1000) / b.ms), d: { f: b.f, ms: Math.round(b.ms), low: Number.isFinite(b.low) ? Math.round(b.low) : null, st: b.st, m: mdl, ...(b.lite ? { lite: 1 } : {}) } });
   }
   return out;
 }
@@ -60,7 +60,7 @@ export function startMeter(where, record) {
     try { [g, step] = where(); } catch {}
     if (g !== game) { if (game !== null) send(); game = g; gameLow = Infinity; }
     const b = (buckets[g + '\u0001' + step] ||= blank());
-    b.f += frames; b.ms += ms; b.st += st; b.low = Math.min(b.low, fps);
+    b.f += frames; b.ms += ms; b.st += st; b.low = Math.min(b.low, fps); if (document.body.classList.contains('lite')) b.lite = 1;   // Smooth mode was on: the readings are for the plain look
     gameLow = Math.min(gameLow, fps);
     el.textContent = `${Math.round(fps)} fps · low ${Math.round(gameLow)}`;
     el.className = fps >= 50 ? 'ok' : fps >= 30 ? 'meh' : 'bad';

@@ -6404,3 +6404,6 @@ body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.p
 .vspot.bad .vspstamp{color:#ff5d73}.vspot.good{border-color:#3ddc97}.vspot.bad{border-color:#ff5d73}
 @keyframes vspstamp{to{opacity:1;transform:rotate(8deg) scale(1)}}
 body.lite .vspot{box-shadow:none}
+
+/* Smooth mode: the rows slide without the fade at the bottom edge, which made every frame of the slide draw the rows twice (10 Dec) */
+body.lite .grows{-webkit-mask-image:none!important;mask-image:none!important}
