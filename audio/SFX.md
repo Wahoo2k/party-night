@@ -290,6 +290,7 @@ Nothing here is synthesized except the two thinking beds and the night ambience;
 | bed-intro | Under the how-to-play card and the walkthrough, looping | Light expectant getting-ready music, soft marimba, plucked bass, finger snaps and gentle shaker, friendly and unhurried, 96 bpm. Background music for a host explaining the rules over it: steady, quiet, no big build, no intro or outro, 60 seconds, seamless loop |
 | music-standings | Under the standings between rounds, once | A confident mid-tempo scoreboard groove with drums, bass, clavinet and a short brass hook, 12 seconds |
 | bed-hurry | Last ten seconds of a timer, looping | Urgent ticking quiz music, faster, rising tension, 15 seconds, seamless loop |
+| bed-reveal-bluff | Spin a Yarn's reveal, under the lies being turned over (stops for the truth's drumroll), looping | Low suspenseful noir jazz, plucked upright bass, soft brushed snare, muted trumpet hints and a ticking clock-like rimshot, sly and expectant, 84 bpm. Background music for a host reading answers over it: steady, quiet, no big build, no intro or outro, 45 seconds, seamless loop |
 | bed-night | Night phases in the night games, looping | Quiet eerie storybook night ambience, crickets, soft music box, distant wind, 60 seconds, seamless loop |
 | music-win | Under the winners' podium, once | Triumphant celebratory fanfare with drums and brass that settles into a happy groove, 10 seconds |
 | sting-comic | First title card of comic-style games | Punchy 3 second cartoon brass and slide-whistle sting |

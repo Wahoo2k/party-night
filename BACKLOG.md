@@ -4856,3 +4856,18 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   apart (was 0.5 s and 0.38 s); 1.1 s from the last picker to the stamp (was 0.8 s); unpicked lies 0.9 s each (was
   0.65 s). A lie's spotlight is now on screen about 5.5 s in all (was about 3.5 s). Checked: unit tests, bluff-e2e,
   TV pictures through a reveal with 5 bots. Not seen on a TV.
+- **Spin a Yarn, the next five (Tom, 10 Dec: "Go for all").**
+  - **Facts:** 18 flat or duplicate facts cut, 139 stranger ones added (bank 245). Each has one blank, decoys pass the
+    lie filter, none is a truth. Unsure ones checked by web search (Levi Hutchins' 4 a.m. alarm, Doritos at
+    Disneyland, Ding Dong TX, Boring and Dull). New fact texts are silent until recorded.
+  - **Payoff on your own phone:** once your lie is stamped, your phone says who it fooled and the points ("You fooled
+    X and Y! +400" or "Your lie fooled nobody."); once the truth is stamped, "You found the truth! +300" or "The truth
+    got away." One buzz per moment. `REV` bumped.
+  - **Standings after every fact:** `standingsNow` asks for the shared moving standings (rows slide, lead-change
+    sting) on each fact's scores screen except the last one.
+  - **Final round:** the last fact scores double (truth and fooling points), with the bet. Red-lamp look, a "Final
+    case · ×2" stamp, its own title card, the truth plays a fanfare and applause. Scores screen shortened to 8 s.
+  - **Reveal music:** `bed-reveal-bluff` added to audio/SFX.md (music table). Once recorded (job `sfx`, music run;
+    credits) it plays under the lies and stops for the truth's drumroll; until then the theme stays on low as before.
+  - Checked: unit tests, bluff-e2e, phone pictures at 390×844 of the payoff cards, TV pictures of a forced final.
+    Not checked: a real TV or phone, and nothing heard.

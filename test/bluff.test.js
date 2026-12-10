@@ -45,8 +45,8 @@ console.log('facts', FACTS.length, 'fails', fails, 'sample scores', prev.scores)
   G.act(s, 'c', { type: 'bet', n: 9 }, 0); assert.equal(s.phase, 'pick', 'no bet past 3');
   G.act(s, 'c', { type: 'bet', n: 0 }, 0);
   assert.equal(s.phase, 'reveal');
-  assert.equal(s.gained.a, 300 + 3 * 200, 'truth plus three chips');
-  assert.equal(s.scores.b, 0, 'fooled C for 200, lost 400 on the bet: stops at zero');
+  assert.equal(s.gained.a, 300 * G.FINAL_X + 3 * 200, 'truth (double in the final) plus three chips');
+  assert.equal(s.scores.b, 0, 'fooled C for 400 (double), lost 400 on the bet: stops at zero');
   assert.equal(s.betWon.b, -400);
   const tv = G.tvView(s, 0); assert.equal(tv.items.length, s.options.length, 'every answer is on the TV');
   assert.ok(!JSON.stringify(G.phoneView(s, 'a')).includes('foundTruth'), 'phones wait for the stamps');

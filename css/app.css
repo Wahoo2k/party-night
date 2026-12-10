@@ -6510,3 +6510,17 @@ body.phone[data-g=bluff] .fact.small .blank{color:#b3261e;border-bottom:3px soli
 body.phone[data-g=bluff] .opt:not(.small),body.phone[data-g=bluff] .likegrid .opt{background:#fbf5e6;color:#2b2118;border:0;border-top:5px solid #b3261e;box-shadow:0 4px 0 #0006}
 body.phone[data-g=bluff] .opt.on:not(.small),body.phone[data-g=bluff] .likegrid .opt.on{background:#f0b44c;color:#2b2118;border-top-color:#2b2118;box-shadow:0 0 0 3px #fff,0 4px 0 #0006}
 body.phone[data-g=bluff] .bideas .opt{background:#f2dca9;color:#2b2118;border:0}
+/* Spin a Yarn's final, Bet the Tale (Tom, 10 Dec: "a real final round"): the lamp turns red, the folder carries a
+   "Final case ×2" stamp, its title card is the red-stamped folder, and the phone's own payoff lines. Static only. */
+body.yfinal[data-game=bluff]:not(.phone){--pat:radial-gradient(ellipse at 50% 20%,#b3261e33,#0000 55%),linear-gradient(#2a0b07d0,#1a070470 38%,#0d0403ee),url(../art/bluff-art.jpg) center/cover}
+body.onstage.yfinal[data-game=bluff] .fact{position:relative;box-shadow:0 0 0 4px #b3261e,0 12px 26px #000a}
+body.onstage.yfinal[data-game=bluff] .cat{background:#b3261e;color:#fbf5e6}
+.yfstamp{position:absolute;right:14px;top:-18px;padding:2px 12px;border:5px double #b3261e;border-radius:6px;background:#fbf5e6f0;color:#b3261e;font:400 clamp(16px,calc(1.7*var(--vw,1vw)),28px) 'Special Elite','Courier New',monospace;letter-spacing:.06em;text-transform:uppercase;transform:rotate(4deg);animation:stampin .5s .6s both}
+.tcard.tg-bluff.yfinal{background:radial-gradient(ellipse at 50% 30%,#7a1c12 0,#2a0b07 52%,#0b0303 100%)}
+.tcard.tg-bluff.yfinal>div{box-shadow:0 0 0 5px #b3261e,0 18px 40px #000a}
+.tcard.tg-bluff.yfinal>div::after{content:"Final case · double points";position:absolute;right:-4%;bottom:-3.5vh;padding:4px 14px;border:6px double #b3261e;border-radius:6px;background:#fbf5e6;color:#b3261e;font:400 clamp(18px,calc(2*var(--vw,1vw)),34px) 'Special Elite','Courier New',monospace;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-5deg)}
+/* The phone's own payoff during the reveal: who your lie fooled, then whether you found the truth. */
+body.phone .ypay{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:12px 14px;border-radius:10px;background:#fbf5e6;color:#2b2118;border-top:5px solid #7a6a55;box-shadow:0 4px 0 #0006;animation:stampin .45s both}
+body.phone .ypay b{font-size:19px;line-height:1.2}
+body.phone .ypay span{font:900 24px Outfit,sans-serif;color:#2e7d4f;white-space:nowrap}
+body.phone .ypay.win{border-top-color:#2e7d4f}

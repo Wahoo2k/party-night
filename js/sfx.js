@@ -411,6 +411,7 @@ export async function warmTheme(id) {
 const warmed = new Set();
 export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`audio/sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
 export function hasTheme(id) { return rec.sfx.has('theme-' + id); }
+export const hasSound = n => rec.sfx.has(n);
 export async function startTheme(id, mode = 'calm') {
   if (!ready() || quiet.on || !hasTheme(id)) return false;
   if (theme && theme.id === id && theme.mode === mode) return true;
@@ -452,7 +453,7 @@ export const themeOn = () => !!theme;
 // thinking bed and night ambience, which keep their synthesized versions until recorded ones exist.
 const loops = {};
 let ducked = false, held = 1;
-const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1) * held * volOf('music');
+const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1) * (name.startsWith('bed-reveal') ? 1 : held) * volOf('music');   // a game's reveal music is what plays while its theme is held down
 export function startLoop(name) {
   if (!ready() || !rec.sfx.has(name) || loops[name]) return !!loops[name];
   // Music can have extra takes on file too (music-lobby-2, bed-think-3…): each time a loop starts it is a different one.

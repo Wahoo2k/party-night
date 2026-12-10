@@ -17,7 +17,7 @@ export const meta = {
     { phase: 'reveal', stay: 4, text: "Finding the truth scores 300, and every player your lie fools scores you 200." },
     { phase: 'scores', text: "Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200." },
   ],
-  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.'],
+  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.'],
   id: 'bluff',
   name: 'Spin a Yarn',
   min: 3,
@@ -27,13 +27,17 @@ export const meta = {
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
-export const REV = '2026-12-08-down';   // the double down on your own lie (C102)
+export const REV = '2026-12-10-pay';   // the phone's own payoff during the reveal
+// was '2026-12-08-down';   // the double down on your own lie (C102)
 // was '2026-12-08-bet':   // Bet the Tale (a bet with the last pick); hearts for lies the timed reveal has stamped
-export const TIMES = { write: 60000, pick: 30000, settle: 1600, scores: 10000 };
+export const TIMES = { write: 60000, pick: 30000, settle: 1600, scores: 8000 };   // scores was 10 s: the standings now follow
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is Bet the Tale
 // Our own numbers (Tom, 8 Dec, C008): truth 300, each player your lie fools 200, each heart 50. The last fact is
 // Bet the Tale: with your pick you bet 0-3 chips on it; each chip wins CHIP if you found the truth and costs CHIP if not.
 export const TRUTH_PTS = 300, FOOL_PTS = 200, LIKE_PTS = 50, CHIP = 200, MAX_CHIPS = 3;
+// Bet the Tale is the final (Tom, 10 Dec, "a real final round"): its truth and its lies score double.
+export const FINAL_X = 2;
+const mult = s => (isFinal(s) ? FINAL_X : 1);
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = w => String(w || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '');
@@ -156,8 +160,8 @@ function startReveal(s, now) {
     for (const id of ids) {
       const o = s.options.find(x => x.id === id);
       if (!o) continue;
-      if (o.truth) g[p.pid] += TRUTH_PTS;
-      else o.authors.forEach(a => { if (a !== p.pid) g[a] += FOOL_PTS; });
+      if (o.truth) g[p.pid] += TRUTH_PTS * mult(s);
+      else o.authors.forEach(a => { if (a !== p.pid) g[a] += FOOL_PTS * mult(s); });
     }
     // Bet the Tale: chips on the pick win or lose CHIP each (a loss never takes a score below zero).
     const chips = fin && ids.length ? betOf(s, p.pid) || 0 : 0;
@@ -269,7 +273,7 @@ export function narration(s) {
   switch (s.phase) {
     case 'write': return s.n === 0
       ? `Here's a strange but true fact. ${spoken} Write a fake answer so convincing that everyone else picks it.`
-      : isFinal(s) ? `Last one. This time you bet on it. ${spoken}` : `${line('next')} ${spoken}`;
+      : isFinal(s) ? `Last one. Double points on this one! This time you bet on it. ${spoken}` : `${line('next')} ${spoken}`;
     case 'pick': return isFinal(s) ? 'Pick the truth, then bet on it.' : s.n === 0 ? 'Now find the truth. One of these is real.' : deal('bluff:pick', ['Now find the truth.', 'One of these is real.', 'Find the truth.', 'Do not get fooled.', 'Which one is real?', 'Spot the real one.', 'Only one of these is true.']);
     case 'reveal': return nth(REVEAL_IN, s.n);
     case 'scores': return '';
@@ -307,13 +311,17 @@ export function cueEvent(s, now = Date.now()) {
   return { id: `yarn${s.n}.${s.step}`, sound: '', say: said, delay: Math.max(0, s.revealAt + at.stamp + (pool ? 700 : at.after - 300) - now) };
 }
 
+// The standings after every fact (Tom, 10 Dec: "standings that move"): the shared screen where the rows slide into
+// their new order and a new leader gets the lead sting (js/tv.js standings). Not after the last: the podium is next.
+export const standingsNow = s => s?.phase === 'scores' && !isFinal(s);
+
 // Music per step (10 Dec): writing on the theme's calm part, picking on its tense part, the reveal on the calm part kept
 // low (renderTV), the truth's drumroll with no music at all.
 export const tense = s => s.phase === 'pick';
 
 export function cue(s) {
   switch (s.phase) {
-    case 'write': return { sound: isFinal(s) ? 'fanfare' : 'join', wait: isFinal(s) ? 1400 : 700, title: isFinal(s) ? 'Bet the Tale' : `Fact ${s.n + 1}`, sub: isFinal(s) ? 'The last fact: you bet on your pick' : 'Write a convincing lie' };
+    case 'write': return { sound: isFinal(s) ? 'fanfare' : 'join', wait: isFinal(s) ? 1400 : 700, ...(isFinal(s) ? { tone: 'yfinal' } : {}), title: isFinal(s) ? 'Bet the Tale' : `Fact ${s.n + 1}`, sub: isFinal(s) ? 'The final fact: double points, and you bet on your pick' : 'Write a convincing lie' };
     case 'pick': return { sound: 'vote', wait: 500, title: isFinal(s) ? 'Bet the Tale' : 'Find the Truth', sub: isFinal(s) ? `Pick the truth, then bet up to ${MAX_CHIPS} chips` : 'One answer is real' };
     case 'reveal': return null;   // the reveal plays its own sounds, card by card
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: 'The master of lies', tone: 'dawn', fx: 'confetti' };
@@ -356,7 +364,7 @@ export function tvView(s, now = Date.now()) {
       chips: isFinal(s) ? pickersOf(s, o.id).map(pid => betOf(s, pid) || 0) : null,
       hearts: Object.values(s.likes || {}).filter(x => x === o.id).length,
       // What this card paid: the truth pays each finder; a lie pays its writer for everyone else it fooled.
-      pts: o.truth ? TRUTH_PTS : o.house ? 0 : FOOL_PTS * Math.max(...o.authors.map(a => pickersOf(s, o.id).filter(pid => pid !== a).length), 0),
+      pts: o.truth ? TRUTH_PTS * mult(s) : o.house ? 0 : FOOL_PTS * mult(s) * Math.max(...o.authors.map(a => pickersOf(s, o.id).filter(pid => pid !== a).length), 0),
     }));
     v.revealAt = s.phase === 'reveal' ? s.revealAt : 0;   // the TV works out how far in it is (a reload picks up there)
     v.current = s.phase === 'reveal' && s.step >= 0 ? s.options.findIndex(o => o.id === s.reveal[s.step]) : -1;
@@ -383,6 +391,11 @@ export function phoneView(s, pid) {
     v.truthNext = s.reveal[s.step + 1] === 'T' || s.reveal[s.step] === 'T';
     v.lies = shownLies(s).map(id => s.options.find(o => o.id === id)).filter(o => o && !o.house && !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text }));
     v.liked = s.likes?.[pid] || null;
+    // Your own moment, as the TV stamps it (Tom, 10 Dec: "a payoff on your own phone"): who your lie fooled and what
+    // it paid, then whether you found the truth. Nothing before the TV's stamp lands.
+    const stamped = s.reveal.slice(0, s.step + 1), mine = s.options.find(o => o.authors.includes(pid));
+    if (mine && stamped.includes(mine.id)) { const f = pickersOf(s, mine.id).filter(x => x !== pid); v.mine = { text: mine.text, fooled: f.map(x => nameOf(s, x)), pts: f.length * FOOL_PTS * mult(s) }; }
+    if (stamped.includes('T') && picksOf(s, pid).length) v.truthIn = { found: picksOf(s, pid).includes('T'), pts: TRUTH_PTS * mult(s) };
   }
   if (s.phase === 'scores' || s.phase === 'over') {
     const mine = s.options.find(o => o.authors.includes(pid));
@@ -409,18 +422,21 @@ const byNames = a => (a.length > 2 ? `${a.length} players` : a.map(esc).join(' &
 
 let revealKey = '', revealTimers = [], fooledTurn = 0, warmed = -1;
 // The reveal's sounds, decoded before the first reveal so none is dropped for loading late on a slow TV box.
+const REVEAL_BED = 'bed-reveal-bluff';
 const REVEAL_SOUNDS = ['drumroll', 'stamp', 'thud', 'whoosh', 'page', 'win', 'cheer', 'groan', 'crowd-ooh', 'points', 'laugh', 'gasp'];
 export function warm() { import('../sfx.js').then(m => m.preload(REVEAL_SOUNDS)).catch(() => {}); }
 const FOOLED_SOUNDS = ['laugh', 'gasp', 'laugh', 'groan'];   // no slide-whistle sting (Tom, 3 Dec: he liked the laugh, not the whistle)   // a different reaction each time someone is fooled
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['reveal', 'scores', 'over'].includes(v.phase));
+  if (v.phase !== 'reveal') import('../sfx.js').then(m => m.stopLoop(REVEAL_BED)).catch(() => {});
+  document.body.classList.toggle('yfinal', !!v.final && v.phase !== 'over');   // Bet the Tale's own lighting (css)
   if (warmed !== v.n && (v.phase === 'write' || v.phase === 'pick')) { warmed = v.n; warm(); }   // each fact: sound may only have come on since
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${pts(p.score)}${p.gained && ['scores', 'over'].includes(v.phase) ? `<small> +${pts(p.gained)}</small>` : ''}</b></div>`).join('')}</div>`;
-  const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact">${blank(v.q)}</div>`;
+  const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact">${blank(v.q)}${v.final ? '<span class="yfstamp" aria-hidden="true">Final case · ×2</span>' : ''}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
   let h = '';
   if (v.phase === 'write') h = `${head}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
-  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? `Pick the truth on your phone, then bet up to 3 chips on it.` : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Close picks</button>`;
+  if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? `Double points! Pick the truth on your phone, then bet up to 3 chips on it.` : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Close picks</button>`;
   if (v.phase === 'reveal' || v.phase === 'scores') {
     // Doodle Bluff's reveal (C008/C101): every answer on the TV at once, dimmed; one at a time each comes forward, its
     // pickers' characters slam on, then the stamp. The scores step shows them all finished, with the best-lie beat.
@@ -476,16 +492,19 @@ export function renderTV(v, el) {
       // The opening beat has no music at all, only the drumroll, so the change of step is plain to hear (Tom, 10 Dec).
       const mus = k => { if (document.querySelector('.ybwrap.playing')) m.holdMusic(k, k ? 0.4 : 0.3); };
       const loud = { loud: true };   // over the host's line, not ducked under it
-      at(0, () => mus(0)); at(LEAD - 300, () => mus(0.45));
+      // Spin a Yarn's own reveal music (audio/SFX.md bed-reveal-bluff) takes over from the theme once it is recorded;
+      // until then the theme plays on low. Either way it stops for the truth's drumroll.
+      const own = m.hasSound?.(REVEAL_BED) && m.themeOn(), bed = on => { if (!own) return; if (on && document.querySelector('.ybwrap.playing')) m.startLoop(REVEAL_BED); else m.stopLoop(REVEAL_BED); };
+      at(0, () => mus(0)); at(LEAD - 300, () => { if (own) bed(true); else mus(0.45); });
       if (el < LEAD - 2200) revealTimers.push(setTimeout(() => m.play('drumroll', loud), Math.max(0, 250 - el)));
       at(LEAD - 300, () => m.play('page'));
       b.seq.forEach(i => { const it = v.items[i], a = b.at[i], n = it.fooled.length;
         if (!n && !it.truth) { at(a.stamp, () => m.play('stamp')); return; }
         at(a.start, () => m.play('whoosh'));
         it.fooled.forEach((_, k) => at(a.start + SLAM_AT + 275 + k * a.gap, () => m.play('thud')));
-        if (it.truth) { at(a.start, () => mus(0)); at(a.stamp - 1950, () => m.play('drumroll', loud)); }   // 2 s long: it ends on the stamp
+        if (it.truth) { at(a.start, () => { mus(0); bed(false); }); at(a.stamp - 1950, () => m.play('drumroll', loud)); }   // 2 s long: it ends on the stamp
         at(a.stamp, () => m.play('stamp', it.truth || i === topLie ? loud : {}));
-        if (it.truth) { at(a.stamp, () => mus(1)); at(a.stamp + 250, () => m.play(n ? 'win' : 'groan')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
+        if (it.truth) { at(a.stamp, () => mus(1)); at(a.stamp + 250, () => m.play(n ? (v.final ? 'fanfare' : 'win') : 'groan', v.final ? loud : {})); if (v.final && n) at(a.stamp + 900, () => m.play('applause')); if (n) at(a.stamp + 700, () => m.play('cheer')); }
         else at(a.stamp + 250, () => m.play(i === topLie ? 'crowd-ooh' : FOOLED_SOUNDS[fooledTurn++ % FOOLED_SOUNDS.length], i === topLie ? loud : {}));
         if (it.pts && n) at(a.stamp + 900, () => m.play('points'));
       });
@@ -497,7 +516,7 @@ export function renderTV(v, el) {
 }
 
 // The double down on the phone (C102): once your lie is in, while the room writes or picks. One button, then one line.
-let ddOpen = false;
+let ddOpen = false, payKey = '';
 function ddHtml(v) {
   const t = v.tw; if (!t || !v.myLie) return '';
   if (t.used?.kind === 'down') return `<p class="twused">⚡ You doubled down on “${esc(v.myLie)}”.<small>Fool at least one player and its points double; fool nobody and you lose ${pts(t.unit)}.</small></p>`;
@@ -517,7 +536,15 @@ export function renderPhone(v, el, send) {
     const done = v.picked.length >= v.need && (!v.betting || v.bet != null);
     h = `${top}<h2 class="bpickh">${v.betting ? (v.picked.length ? 'Now bet on it' : 'Find the truth, then bet') : 'Find the truth'}</h2><div class="opts bpick ${v.options.length > 3 && v.options.every(o => o.text.length <= 14) ? 'two' : ''}">${v.options.map(o => `<button class="opt ${v.picked.includes(o.id) ? 'on' : ''}" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>${betRow}${done ? `<p class="muted">Locked in${v.betting ? `: ${v.bet ? `${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}` : 'no bet'}` : ''}. Waiting for everyone…</p>${ddHtml(v)}` : ''}`;
   }
-  else if (v.phase === 'reveal') h = `${top}<h2>${v.truthNext ? 'Here comes the truth…' : 'The lies come out first…'}</h2>`;
+  else if (v.phase === 'reveal') {
+    const names = a => (a.length > 3 ? `${a.slice(0, 2).map(esc).join(', ')} and ${a.length - 2} more` : a.length > 1 ? `${a.slice(0, -1).map(esc).join(', ')} and ${esc(a[a.length - 1])}` : esc(a[0]));
+    const mine = v.mine ? (v.mine.fooled.length ? `<div class="ypay win"><b>🎣 You fooled ${names(v.mine.fooled)}!</b><span>+${pts(v.mine.pts)}</span></div>` : `<div class="ypay"><b>Your lie fooled nobody.</b></div>`) : '';
+    const truth = v.truthIn ? (v.truthIn.found ? `<div class="ypay win"><b>🔍 You found the truth!</b><span>+${pts(v.truthIn.pts)}</span></div>` : `<div class="ypay"><b>The truth got away.</b></div>`) : '';
+    h = `${top}${truth || mine ? '' : `<h2>${v.truthNext ? 'Here comes the truth…' : 'The lies come out first…'}</h2>`}${truth}${mine}`;
+    // A buzz for each new moment of your own (once each).
+    const k = `${v.n}|${v.mine ? 'm' + v.mine.fooled.length : ''}|${v.truthIn ? 't' + v.truthIn.found : ''}`;
+    if (k !== payKey) { const fresh = (v.mine && !payKey.includes('|m')) || (v.truthIn && !payKey.includes('|t')); const good = (v.truthIn?.found && !payKey.includes('|t')) || (v.mine?.fooled.length && !payKey.includes('|m')); payKey = k; if (fresh) import('../sfx.js').then(m => m.buzz(good ? [30, 30, 30, 30, 140] : [120])).catch(() => {}); }
+  }
   else if (v.phase === 'scores') h = `${top}<h2>${v.foundTruth ? '<span class="win">You found the truth!</span>' : 'The truth got away'}</h2><p class="say">The answer: <b>${esc(v.answer)}</b></p>${v.myLie ? `<p>Your lie "${esc(v.myLie)}" fooled ${v.fooled.length ? `<b>${v.fooled.map(esc).join(', ')}</b>` : 'nobody'}.${v.hearts ? ` ❤ ${v.hearts}` : ''}</p>` : ''}${v.bet ? `<p>🎲 Your ${v.bet} ${v.bet === 1 ? 'chip' : 'chips'}: <b>${v.betWon > 0 ? '+' : '−'}${pts(Math.abs(v.betWon))}</b></p>` : ''}<p class="say">+${pts(v.gained)} · ${pts(v.score)} total</p>`;
   if (v.phase === 'scores' && v.tw?.mine?.length) h += `<p class="say">${v.tw.mine.map(esc).join('<br>')}</p>`;
   if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? 'You won!' : `You came ${v.rank} of ${v.of}`}</h2><p class="say">${pts(v.score)} points</p>`;
