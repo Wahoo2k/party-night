@@ -83,7 +83,7 @@ const lv = l => CATEGORIES.filter(c => c.lv === l).length;
 assert.ok(lv('standard') >= 18 && lv('hard') >= 14, 'enough adult categories');
 const two = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }];
 for (let g = 0; g < 200; g++) {
-  const st = G.setup(two, Math.random, null, {}); assert.ok(st.cats.every(i => CATEGORIES[i].lv === 'standard'), 'default is standard');
+  const st = G.setup(two, Math.random, null, {}); assert.equal(st.cats.filter(i => CATEGORIES[i].lv === 'easy').length, 2, 'default: half easy (10 Dec)'); assert.equal(st.cats.filter(i => CATEGORIES[i].lv === 'standard').length, 2, 'default: half standard'); assert.equal(new Set(st.cats).size, st.cats.length);
   const ea = G.setup(two, Math.random, null, { level: 'easy', noUS: true }); assert.ok(ea.cats.every(i => CATEGORIES[i].lv === 'easy' && !CATEGORIES[i].us));
   const hd = G.setup(two, Math.random, null, { level: 'hard', long: true }); assert.ok(hd.cats.every(i => CATEGORIES[i].lv === 'hard')); assert.equal(hd.cats.length, 6);
   const nf = G.setup(two, Math.random, null, { noUS: true, level: 'mixed' }); assert.ok(!FINALS[nf.finalIdx].us && nf.cats.every(i => !CATEGORIES[i].us));

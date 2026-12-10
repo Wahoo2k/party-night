@@ -288,10 +288,12 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'write') return { type: 'text', text: PROMPTS[Math.floor(rnd() * PROMPTS.length)] };
   if (v.phase === 'draw') return { type: 'draw', strokes: (v.look ? v.look : botArt(v.task, rnd)) || botDoodle(rnd) };   // from memory, a bot simply copies what it saw
   if (v.phase === 'guess') return { type: 'text', text: twist(v._a, rnd) };
-  if (v.phase === 'reveal' && v.entries) {
+  if (v.phase === 'reveal' && v.entries && v._bot) {
     const e = v.entries[v.entries.length - 1];
-    if (e && e.k > 0 && !e.mine && !v.entries.some(x => x.hearted) && rnd() < 0.3) return { type: 'heart', c: v.c, k: e.k };
-    if (v.last && !v.verdict && v.blame == null && rnd() < 0.3) return { type: 'wrong', c: v.c, k: 1 + Math.floor(rnd() * (v.entries.length - 1)) };
+    // Steady answers (Tom, 10 Dec: the Next countdown on the TV flickered and vanished while bots made up their minds):
+    // a bot always hearts the newest card it didn't make and, on the last card, always blames a step.
+    if (e && e.k > 0 && !e.mine && !v.entries.some(x => x.hearted)) return { type: 'heart', c: v.c, k: e.k };
+    if (v.last && !v.verdict && v.blame == null) return { type: 'wrong', c: v.c, k: 1 + Math.floor(rnd() * (v.entries.length - 1)) };
   }
   return null;
 }
@@ -336,6 +338,7 @@ export function phoneView(s, pid) {
     v.owner = nameOf(s, s.chains[s.show.c][0].by);
     v.last = s.show.k === s.steps - 1;
     v.myChain = s.chains[s.show.c][0].by === pid;   // this phone taps Next
+    if (bot) v._bot = true;   // hearts and blame are optional: only a bot's view offers them to botAct, so the TV's auto-Next doesn't wait on people
     v.verdict = !!s.show.verdict; if (v.last) v.blame = s.wrong?.[s.show.c]?.[pid] ?? null;
     v.entries = showList(s).map(e => ({ k: e.k, kind: e.kind, name: e.name, text: e.text, ...(e.kind === 'draw' ? { strokes: e.strokes } : {}), mine: e.by === pid, hearted: (s.hearts[s.show.c + '.' + e.k] || []).includes(pid) }));
   }
@@ -350,7 +353,8 @@ export function endBeat(v) {
   if (v.phase !== 'over' || !v.best) return null;
   return { title: 'Most loved drawing', ms: 6500, html: `<div class="skbest endbest">${svgFor(v.best.strokes)}<div>${v.best.from ? `<p class="say">“${esc(v.best.from)}”</p>` : ''}<p class="ebby"><i class="lchip" data-face="${esc(v.best.name)}"></i> by <b>${esc(v.best.name)}</b></p><p class="ebhearts">❤️ ${v.best.hearts}</p></div></div>` };
 }
-export function svgFor(strokes, cls = '', animate = false) {
+// since: seconds the replay has already been running (a redraw of the TV carries on from there instead of starting over).
+export function svgFor(strokes, cls = '', animate = false, since = 0) {
   const list = strokes || [];
   // Replays redraw line by line like the player drew them (Tom, 30 Nov): longer lines take longer; about 7 s in all.
   const len = st => Math.max(1, (st.p.length / 2) | 0), total = list.reduce((a, st) => a + len(st), 0) || 1, SPAN = Math.min(7, 1.5 + total / 40);
@@ -362,7 +366,7 @@ export function svgFor(strokes, cls = '', animate = false) {
     let d = `M${p[0]} ${p[1]}`;
     for (let i = 2; i < p.length; i += 2) d += `L${p[i]} ${p[i + 1]}`;
     if (p.length === 2) d += `L${p[0] + 0.1} ${p[1]}`;
-    return `<path d="${d}" stroke="${COLORS[st.c] || COLORS[1]}" stroke-width="${WIDTHS[st.w] || 7}"${animate ? ` pathLength="1" style="animation-duration:${Math.max(0.08, dur).toFixed(2)}s;animation-delay:${delay.toFixed(2)}s"` : ''}/>`;
+    return `<path d="${d}" stroke="${COLORS[st.c] || COLORS[1]}" stroke-width="${WIDTHS[st.w] || 7}"${animate ? ` pathLength="1" style="animation-duration:${Math.max(0.08, dur).toFixed(2)}s;animation-delay:${(delay - since).toFixed(2)}s"` : ''}/>`;
   }).join('');
   return `<svg class="sk ${cls} ${animate ? 'anim' : ''}" viewBox="0 0 256 256" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect width="256" height="256" fill="${COLORS[0]}"/>${paths}</svg>`;
 }
@@ -373,12 +377,14 @@ const clock = left => `<p class="clock ${left <= 10 ? 'hurry' : ''}">${Math.floo
 let ideas = { key: '', list: [] };
 function ideasFor(key) { if (ideas.key !== key || !ideas.list.length) { const pool = [...PROMPTS]; ideas = { key, list: Array.from({ length: 3 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]) }; } return ideas.list; }
 const TV_TITLES = { write: 'Pick something to draw', draw: 'Draw it!', guess: 'What is that drawing?' };
-let drawnKey = '';   // which drawing has already had its stroke-by-stroke replay
+let drawnKey = '', drawnAt = 0;   // which drawing has already had its stroke-by-stroke replay
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'over');
   const nowKey = v.phase === 'reveal' ? `${v.c}.${v.entries.length}` : '';
-  const replay = nowKey !== drawnKey;
-  drawnKey = nowKey;
+  // The newest drawing replays line by line. Any redraw while it plays (a heart arriving, the clock) carries on from where
+  // it was (Tom, 10 Dec: "the first picture gets drawn then reloads again or flickers": a redraw used to show it finished).
+  if (nowKey !== drawnKey) { drawnKey = nowKey; drawnAt = Date.now(); }
+  const since = (Date.now() - drawnAt) / 1000, replay = !!nowKey && since < 9;
   let h = '';
   if (['write', 'draw', 'guess'].includes(v.phase)) {
     h = `<p class="cat">Step ${v.step + 1} of ${v.steps}</p><h2>${TV_TITLES[v.phase]}</h2><p class="say">${v.phase === 'write' ? 'Choose one of the ideas on your phone, or write your own. You draw it next.' : v.phase === 'draw' ? 'Check your phone. No letters or numbers in the picture!' : 'Describe the drawing on your phone in a few words.'}</p>${clock(v.left)}
@@ -388,7 +394,7 @@ export function renderTV(v, el) {
   if (v.phase === 'reveal') {
     // The newest card is the big one (C107); a step the room blamed gets the stamp (C062).
     const wrongAt = new Set(v.verdict?.ks || []);
-    h = `<p class="cat">Chain ${v.c + 1} of ${v.chains} · started by ${esc(v.owner)}</p><div class="chainrow ${v.verdict ? 'verdict' : ''}">${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 && !v.verdict ? 'newest' : ''} ${wrongAt.has(i) ? 'wrong' : ''} ${e.kind}">${wrongAt.has(i) ? `<em class="skwrongst">💥 It went wrong here${v.verdict.n > 1 ? ` · ${v.verdict.n}` : ''}</em>` : ''}${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · <span class="skh">❤️ ${e.hearts}</span>` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last && !v.verdict ? 'now' : ''}">${v.verdict ? '💥 The room has spoken.' : v.last ? `❤️ Your favorite · 💥 where did it go wrong? Vote on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has voted</small>'}` : '❤️ One heart per chain, on your phone. Most hearts wins.'}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ ${esc(v.owner)} taps <b>Next</b> on their phone when everyone's done laughing</p>`;
+    h = `<p class="cat">Chain ${v.c + 1} of ${v.chains} · started by ${esc(v.owner)}</p><div class="chainrow ${v.verdict ? 'verdict' : ''}">${v.entries.map((e, i) => `<div class="link ${i === v.entries.length - 1 && !v.verdict ? 'newest' : ''} ${wrongAt.has(i) ? 'wrong' : ''} ${e.kind}">${wrongAt.has(i) ? `<em class="skwrongst">💥 It went wrong here${v.verdict.n > 1 ? ` · ${v.verdict.n}` : ''}</em>` : ''}${e.kind === 'draw' ? svgFor(e.strokes, '', replay && i === v.entries.length - 1, since) : `<div class="sktext">${esc(e.text)}</div>`}<small>${e.kind === 'draw' ? 'drawn' : i === 0 ? 'picked' : 'guessed'} by <b>${esc(e.name)}</b>${e.late ? ' (ran out of time)' : ''}${e.hearts && i > 0 ? ` · <span class="skh">❤️ ${e.hearts}</span>` : ''}</small></div>`).concat(Array.from({ length: Math.max(0, (v.len || 0) - v.entries.length) }, () => '<div class="link slot"><div class="sktext">&nbsp;</div><small>&nbsp;</small></div>')).join('<span class="arrow">→</span>')}</div><p class="skvote ${v.last && !v.verdict ? 'now' : ''}">${v.verdict ? '💥 Most of you say the message got lost at this step.' : v.last ? `❤️ Your favorite · 💥 Where did the message get lost? Tap that step on your phone${v.waiting.length ? ` <small>Waiting for ${v.waiting.map(esc).join(', ')}</small>` : ' <small>Everyone has voted</small>'}` : '❤️ One heart per chain, on your phone. Most hearts wins.'}</p><button class="btn ghost" data-host="next">Next</button><p class="sknext">▶ ${esc(v.owner)} taps <b>Next</b> on their phone when everyone's done laughing</p>`;
   }
   if (v.phase === 'over') {
     h = `<h2 class="win">${v.scores[0].hearts ? `🏆 ${esc(winnerLine(v.scores, p => p.hearts, n => `${n} wins with ❤️ ${v.scores[0].hearts}!`))}` : 'Nobody voted, so nobody wins. What a masterpiece of chaos!'}</h2><p class="muted center">The winner is whoever got the most hearts from the other players.</p>${v.best ? `<div class="skbest">${svgFor(v.best.strokes)}<div><p class="cat">Most loved drawing</p><p class="say">${v.best.from ? `“${esc(v.best.from)}”` : ''}</p><p>by <b>${esc(v.best.name)}</b> · ❤️ ${v.best.hearts}</p></div></div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -437,7 +443,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'reveal') {
     // One heart per chain (C108); on the last card, also 💥 the step where it went wrong (C062).
     const blame = v.last && !v.verdict, hearted = v.entries.some(e => e.hearted);
-    el.innerHTML = `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p><h2>${v.verdict ? 'Watch the TV!' : v.last ? '❤️ Vote now!' : 'Watch the TV!'}</h2><p class="${hearted ? 'muted' : 'say'}">${blame ? 'Tap ❤️ for your favorite, and 💥 where it went wrong.' : hearted ? 'Your heart is in. Tap another to move it.' : 'Tap ❤️ for your favorite. One heart per chain.'}</p><div data-multi class="opts ${blame ? 'skblame' : ''}">${v.entries.filter(e => e.k > 0).map(e => `<div class="skpair"><button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `<span class="skthumb">${svgFor(e.strokes)}</span>${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>${blame ? `<button class="opt skw8 ${v.blame === e.k ? 'on' : ''}" data-wrong="${e.k}" aria-label="It went wrong here">💥</button>` : ''}</div>`).join('')}</div>`;
+    el.innerHTML = `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p><h2>${v.verdict ? 'Watch the TV!' : v.last ? '❤️ Vote now!' : 'Watch the TV!'}</h2><p class="${hearted ? 'muted' : 'say'}">${blame ? 'Tap ❤️ for your favorite, and 💥 the step where the message got lost.' : hearted ? 'Your heart is in. Tap another to move it.' : 'Tap ❤️ for your favorite. One heart per chain.'}</p><div data-multi class="opts ${blame ? 'skblame' : ''}">${v.entries.filter(e => e.k > 0).map(e => `<div class="skpair"><button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `<span class="skthumb">${svgFor(e.strokes)}</span>${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>${blame ? `<button class="opt skw8 ${v.blame === e.k ? 'on' : ''}" data-wrong="${e.k}" aria-label="It went wrong here">💥</button>` : ''}</div>`).join('')}</div>`;
     if (v.myChain) { el.insertAdjacentHTML('beforeend', '<p class="muted small center">Your chain! Tap when everyone has had a good look.</p><button class="btn solvebig" id="sknext">Next ▶</button>'); el.querySelector('#sknext').onclick = e => { e.currentTarget.disabled = true; send({ type: 'next' }); setTimeout(() => { const b = el.querySelector('#sknext'); if (b) b.disabled = false; }, 1500); }; }
     el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'heart', c: v.c, k: Number(b.dataset.k) })));
     el.querySelectorAll('[data-wrong]').forEach(b => (b.onclick = () => send({ type: 'wrong', c: v.c, k: Number(b.dataset.wrong) })));

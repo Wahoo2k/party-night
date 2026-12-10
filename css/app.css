@@ -305,6 +305,9 @@ button.chip.on{outline:3px solid var(--moon)}
 .tboard.small .tcat{min-height:48px;font-size:12px;padding:8px 3px 4px;border-top-width:5px}
 .tboard.small .tile{min-height:54px;font-size:22px;cursor:pointer}
 .tboard.small .tile:not(.gone):active{transform:scale(.94)}
+/* While the host talks the picker's board keeps its point values, dimmed (Tom, 10 Dec: "sometimes I pick the category and
+   sometimes the point level": the values vanished under "Listen to the host" and only the category names showed). */
+body.phone .panel.listening .tboard.small .tile{display:grid!important;opacity:.45;pointer-events:none}
 .tclue{position:relative;padding:clamp(22px,calc(3*var(--vw,1vw)),44px);border-radius:4px;text-align:center;color:#1d2a3a;
   background:linear-gradient(90deg,#0000 calc(6% - 1px),#e8858599 calc(6% - 1px) 6%,#0000 6%),repeating-linear-gradient(#fffdf3 0 37px,#d8e6f5 37px 38px);box-shadow:0 16px 40px #0009}
 .tclue::before{content:'';position:absolute;top:-9px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9b8a,#c0392b);box-shadow:0 3px 4px #0006}
@@ -1959,7 +1962,7 @@ body.onstage[data-game=sketch] .chainrow .link.newest{flex:2.6 1 0}
 body.onstage[data-game=sketch] .chainrow .link.newest small{font-size:19px}
 body.onstage[data-game=sketch] .chainrow .link.newest .sktext{font-size:clamp(20px,calc(2.4*var(--vw,1vw)),44px)}
 .chainrow .link{position:relative}
-.chainrow .link.wrong{flex:2.2 1 0;box-shadow:0 0 0 5px #e2473b,0 0 30px #e2473b99}
+.chainrow .link.wrong{z-index:3;flex:2.2 1 0;box-shadow:0 0 0 5px #e2473b,0 0 30px #e2473b99}
 .skwrongst{position:absolute;left:50%;top:-18px;z-index:2;white-space:nowrap;padding:4px 12px;border:3px solid #e2473b;border-radius:8px;background:#fff;color:#e2473b;font:900 clamp(14px,calc(1.4*var(--vw,1vw)),24px) Outfit,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.04em;transform:translateX(-50%) rotate(-4deg);animation:stampin .5s .3s both}
 .skpair{display:flex;gap:6px;align-items:stretch}.skpair>.opt:first-child{flex:1;min-width:0}
 .skpair .skw8{flex:none;width:52px;margin:0;padding:0;font-size:22px}.skpair .skw8.on{background:#e2473b;border-color:#e2473b}
@@ -4627,6 +4630,27 @@ body.onstage[data-game=bluff] .wrline .clock.hurry{color:#ff8a7a}
 .ybbets{margin:4px auto;text-align:center;font:700 clamp(18px,calc(1.6*var(--vw,1vw)),28px) Outfit,sans-serif}.ybbets b{color:#ffc83d}.ybbets.slot{visibility:hidden}
 @keyframes ybtruth{0%{background:#fdf6e3}50%{transform:scale(1.1)}100%{background:#e6f7ec;box-shadow:0 0 0 5px #1e9e5a,0 0 40px #7fe0a888}}
 @keyframes ybnone{to{opacity:.55}}
+/* Spin a Yarn's spotlight (Tom, 10 Dec: "very uneventful, just small avatars"): each answer anyone picked takes the
+   middle of the screen in turn, big, with the pickers' characters and names, then its stamp. Transform and opacity only. */
+.ybwrap{position:relative}
+.ybspot{position:absolute;left:50%;top:50%;z-index:6;width:min(86%,980px);padding:clamp(14px,2vw,30px) clamp(16px,2.4vw,36px);border-radius:12px;background:#fdf6e3;color:#22323a;border-top:12px solid #c0392b;box-shadow:0 14px 34px #000b;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.6);animation:yspin .4s var(--on) cubic-bezier(.3,1.4,.5,1) forwards,yspout .35s var(--off) ease-in forwards}
+.ybspot.truth{border-top-color:#1e9e5a}
+@keyframes yspin{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes yspout{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
+.ysptext{font:800 clamp(30px,calc(3.8*var(--vw,1vw)),64px)/1.08 Outfit,sans-serif;overflow-wrap:anywhere}
+.ysppick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:clamp(10px,1.4vw,20px) 0 4px;min-height:clamp(60px,6.4vw,112px)}
+.ysppick.empty{align-items:center;font:700 clamp(18px,calc(1.8*var(--vw,1vw)),30px) Outfit,sans-serif;color:#6b7680}
+.ysp{position:relative;display:grid;justify-items:center;gap:2px;animation:faslam .45s cubic-bezier(.3,1.6,.5,1) both}
+.ysp .sfmini{width:clamp(48px,calc(5*var(--vw,1vw)),88px)}
+.ysp em{font:800 clamp(14px,calc(1.35*var(--vw,1vw)),22px) Outfit,sans-serif;font-style:normal;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ysp .ybchip{right:-6px;bottom:auto;top:-4px}
+.yspstamp{position:absolute;right:-1%;top:-34px;background:#fdf6e3;padding:2px 14px;border:5px solid currentColor;border-radius:8px;color:#c0392b;font:900 clamp(24px,calc(3*var(--vw,1vw)),52px)/1.1 Outfit,sans-serif;letter-spacing:.04em;transform:rotate(-8deg);animation:yspstamp .45s var(--stamp) both}
+.ybspot.truth .yspstamp{color:#1e9e5a}
+@keyframes yspstamp{0%{opacity:0;transform:scale(2.4) rotate(-14deg)}60%{opacity:1;transform:scale(.92) rotate(-6deg)}100%{opacity:1;transform:rotate(-8deg)}}
+.yspv{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:800 clamp(18px,calc(1.9*var(--vw,1vw)),34px) Outfit,sans-serif;color:#c0392b;animation:stampin .45s calc(var(--stamp) + .25s) both}
+.ybspot.truth .yspv{color:#1e9e5a}
+.yspv b{font-size:1.25em}
+.yspv .sfmini{width:clamp(40px,calc(4*var(--vw,1vw)),70px)}
 body.onstage[data-game=bluff] .ybtext{font-size:clamp(20px,calc(2*var(--vw,1vw)),34px)}
 body.phone .ybet .row .btn{min-height:44px;padding:6px 4px;font-size:16px}
 
@@ -5053,7 +5077,7 @@ body.hubmode #backdrop{display:none}
 .wwside{display:grid;gap:10px;align-content:start;width:min(calc(22*var(--vw,1vw)),calc(36*var(--vh,1vh)))}
 .wwgrid{width:100%;gap:6px}.wwgrid i{font-size:calc(10.8*var(--vw,1vw)/var(--n,4));border-radius:10px;box-shadow:0 4px 0 #c9b98a;transition:background .15s,transform .15s}
 .wwgrid i.lit{animation:none;background:#ffd60a;transform:scale(1.06)}.wwgrid i.miss{animation:none;background:#ff8a7a;transform:scale(1.06)}
-.wwchips{display:grid;gap:5px;max-height:calc(24*var(--vh,1vh));overflow:hidden}.wwall.many .wwchips{grid-template-columns:1fr 1fr}.wwall.many .wwchip{font-size:clamp(12px,calc(1.2*var(--vw,1vw)),22px);padding:3px 8px 3px 4px;gap:5px}.wwall.many .wwchip .sfmini{display:none}
+.wwchips{display:grid;gap:5px;max-height:calc(24*var(--vh,1vh));overflow:hidden;padding:5px;margin:-5px}   /* room for the ring and bump of a scoring chip, which the hidden overflow cut off (Tom, 10 Dec) */.wwall.many .wwchips{grid-template-columns:1fr 1fr}.wwall.many .wwchip{font-size:clamp(12px,calc(1.2*var(--vw,1vw)),22px);padding:3px 8px 3px 4px;gap:5px}.wwall.many .wwchip .sfmini{display:none}
 .wwchip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 12px 4px 6px;border-radius:12px;background:#12203cd9;color:#fff;font:700 clamp(15px,calc(1.6*var(--vw,1vw)),28px)/1.2 Outfit,sans-serif}
 .wwchip .sfmini{width:clamp(22px,calc(2.1*var(--vw,1vw)),36px)}.wwchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wwchip b{color:#ffd60a;font-variant-numeric:tabular-nums}.wwchip.bump{animation:wwbump .25s ease}@keyframes wwbump{50%{transform:scale(1.05)}}

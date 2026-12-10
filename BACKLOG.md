@@ -4671,3 +4671,36 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   phone); Spin a Yarn's How-to on the TV at 1280×720; the phone How-to closed and open for Spin a Yarn and Flicker Phrase
   (390×844), Trivia Board (375×667) and GOAT Toss (360×740): no scrolling closed, 44 px button, open scrolls for long
   rules. **Not checked:** a real TV or phone, by ear.
+
+## 10 Dec 2026 · Tom's final-check notes: Spin a Yarn, Sketch Telephone, Trivia Board
+- **Spin a Yarn reveal** ("very uneventful, just shows small avatars"): each answer anyone picked now takes the middle of
+  the screen in turn: the answer big, the pickers' characters slamming on with their names, then a stamp (A LIE! / THE
+  TRUTH!) with whose lie it was, how many it fooled and what it paid; then it settles back into the grid. A little longer
+  per answer (`SPOT_AFTER`). The host now opens the reveal ("Let's see who got fooled." etc.; it was silent: the line
+  only came at step 0, after the phase had been announced) and reacts to stamps with lines already recorded for other
+  games ("That one fooled the room.", "Ouch.", "Nobody got that one!", "Everybody got it!"), via a new `cueEvent`.
+- **Twists explained** ("they animate well but I have no idea what they are doing"): the double down banner now says the
+  game's goal in words ("Goal: fool at least one player. Made it: points double. Missed: −200.") and stays up about a
+  second longer; its result is a banner with the player's face and the goal ("Goal made: … Points doubled."). In Spin a
+  Yarn the result banner waited for nothing and flew over the first reveal cards, giving lies away: it now comes when the
+  scores show (`s.settled`).
+- **Sketch Telephone**: the clock that dropped from 1:20 to 0:52 and jumped about: a stretched clock (Relaxed, or the
+  speed-round night twist) was squeezed again every time something else moved the deadline (standings, the reveal hold,
+  answer cards). `shiftTimes` now moves the stretched mark with it. The first drawing that "gets drawn then reloads":
+  any redraw during the line-by-line replay showed it finished; the replay now carries on from where it was. "It went
+  wrong here" hid behind the next drawing (z-index); its line now says "Most of you say the message got lost at this
+  step", and the vote asks "Where did the message get lost?". The Next count that jumped and vanished: the auto-next key
+  never changed between cards of a chain, and bots' coin-flip hearts made it hold and release; it now resets per card,
+  waits for the card's minimum, and bots heart/blame every time. Bots' drawings: Tom chose "teach bots better
+  drawings" (10 Dec, over sitting them out); that is a follow-up.
+- **Trivia Board**: "Correct!" out of nowhere after the standings: an Everybody card's right/wrong (which says nothing
+  itself) was still the last event when the board came back; right/wrong now only speak during buzz/answer/reveal.
+  Easier: Standard boards are half easy-shelf categories, and the Last Card can be an easy one. Pick screens: the likely cause of
+  "sometimes I pick the category and sometimes the point level": while the host talked, the shared listening rule hid
+  every button, so the picker's board showed only category names; the values now stay, dimmed. Picker: "Your pick: tap
+  a value"; everyone else: "Name picks this one. Guess which category they'll choose". How-to hint
+  points to ▶ Show me a round.
+- **Checked:** all unit tests; Spin a Yarn and Sketch Telephone played through with 5 players; the spotlight at 1280×720
+  with 1, 3 and 12 pickers and the truth. **Not checked:** a real TV or phone, by ear, the speed-round clock on a real TV.
+- **Tile Trail** (Tom's photo, 10 Dec: "the name boxes get cut off a bit"): on the word wall, a scoring chip's ring and
+  bump were cut by the chip list's hidden overflow; the list now has 5 px of room around it.

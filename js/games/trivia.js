@@ -77,7 +77,14 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   if (level === 'hard') { const hard = all.filter(i => CATEGORIES[i].lv === 'hard' && !recent.has(i)); if (hard.length >= cols) all = hard; }
   let pool = all.filter(i => !recent.has(i));
   const old = [...recent].filter(i => all.includes(i));   // played before, oldest first: only used when fresh ones run short
-  const cats = [...shuffle(pool, rnd), ...old].slice(0, cols);
+  let cats = [...shuffle(pool, rnd), ...old].slice(0, cols);
+  // Standard is half family categories (Tom, 10 Dec: "these questions are pretty hard, even the lower point values…
+  // we need more easy questions"): the board's first half comes from the easy shelf, the rest from the standard one.
+  if (level === 'standard') {
+    const easyAll = CATEGORIES.map((c, i) => i).filter(i => CATEGORIES[i].lv === 'easy' && (!opts.noUS || !CATEGORIES[i].us));
+    const easyPick = [...shuffle(easyAll.filter(i => !recent.has(i)), rnd), ...[...recent].filter(i => easyAll.includes(i))].slice(0, Math.floor(cols / 2));
+    cats = shuffle([...easyPick, ...cats.slice(0, cols - easyPick.length)], rnd);
+  }
   const tiles = cats.map(() => VALUES.map(() => true));                   // true = still on the board
   // The Everybody cards hide somewhere outside the cheapest row: everyone answers them at once. Two a board, in
   // different categories (Tom, 9 Dec: fast buzzers took most clues, so the slower players sat).
@@ -87,7 +94,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const taken = t => (t.c === every.c && t.r === every.r) || (t.c === every2.c && t.r === every2.r);
   let bonus = every; while (taken(bonus)) bonus = { c: Math.floor(rnd() * cols), r: Math.floor(rnd() * VALUES.length) };
   // The Last Card matches the board's level (C122: 45 cards across the levels; it was 15, all easy).
-  const finalFits = i => (!opts.noUS || !FINALS[i].us) && (level === 'mixed' || FINALS[i].lv === level);
+  const finalFits = i => (!opts.noUS || !FINALS[i].us) && (level === 'mixed' || FINALS[i].lv === level || (level === 'standard' && FINALS[i].lv === 'easy'));
   let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && finalFits(i));
   if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
   const scores = {};
@@ -348,6 +355,10 @@ export function cueEvent(s) {
   if (s.lastEvent === 'bonusTile') return { id: s.eventId, sound: 'twist', say: 'Double value!' };
   // In a reveal the answer card plays the ding or buzzer itself; the host's word lands with its verdict (rule 2).
   if (s.phase === 'finalReveal' || (s.phase === 'reveal' && s.everyRes)) return null;
+  // A right or wrong belongs to the clue it judged: once the board is back (or the Last Card is up) it is old news
+  // (Tom, 10 Dec: after the standings the host said "Correct!" out of nowhere; an Everybody card's result, which says
+  // nothing itself, was still the last event when the next pick came up).
+  if (!['buzz', 'answer', 'reveal'].includes(s.phase)) return null;
   if (s.lastEvent === 'right') return s.phase === 'reveal' ? { id: s.eventId, sound: '', say: nth(LINES.right, s.eventId), delay: 1450 } : { id: s.eventId, sound: 'safe', say: nth(LINES.right, s.eventId) };
   // A miss mid-clue is its own moment (review 7 Dec: misses were invisible): the stamp and a word, then the buzzers reopen.
   if (s.lastEvent === 'wrong') return s.phase === 'reveal' ? null : { id: s.eventId, sound: 'lose', say: nth(LINES.wrong, s.eventId) };
@@ -484,8 +495,8 @@ export function renderPhone(v, el, send) {
   let h = '';
   const top = v.cat ? `<p class="muted">${esc(v.cat)} · ${pts(v.value)}</p>` : '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
-  else if (v.phase === 'pick' && v.isPicker) h = `<h2>Pick a clue</h2>${boardHtml(v, true)}`;
-  else if (v.phase === 'pick') h = `<h2>${esc(v.picker)} is picking</h2><p class="say">Which category will they pick? Call it for +${CALL_PTS}.</p><div class="opts tcall">${(v.callCats || []).filter(x => x.open).map(x => `<button class="opt ${v.myCall === x.c ? 'on' : ''}" data-call="${x.c}">${esc(x.name)}</button>`).join('')}</div>`;
+  else if (v.phase === 'pick' && v.isPicker) h = `<h2>Your pick: tap a value</h2>${boardHtml(v, true)}`;   // Tom, 10 Dec: why do I sometimes pick the category and sometimes the points?
+  else if (v.phase === 'pick') h = `<h2>${esc(v.picker)} picks this one</h2><p class="say">Guess which category they'll choose: +${CALL_PTS} if you're right.</p><div class="opts tcall">${(v.callCats || []).filter(x => x.open).map(x => `<button class="opt ${v.myCall === x.c ? 'on' : ''}" data-call="${x.c}">${esc(x.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'read' || v.phase === 'buzz') {
     const ready = v.phase === 'buzz' && !v.locked;
     h = `${top}<p class="tq small">${esc(v.q)}</p>${v.calledIt ? `<p class="win small">🎯 You called it! +${CALL_PTS}</p>` : ''}<button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length ? `<details class="spotpick" ${spotOpen ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(${v.spots} left this game)</span></summary><p class="muted small">They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : v.spots === 0 && !v.locked ? '<p class="muted small spotused">🎯 On the spot: used this game</p>' : ''}`;

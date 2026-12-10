@@ -526,9 +526,10 @@ function autoNext() {
     (G.meta.hold ? G.meta.hold.includes(s.phase) : HOLD.test(s.phase)) ||
     host.players.some(p => { try { return G.botAct?.(G.phoneView(s, p.pid, Date.now())); } catch { return false; } });
   if (hold) { auto.quiet = 0; if (btn) delete btn.dataset.count; return; }
-  const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q].join('|');
+  const key = [host.gameId, s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.show ? JSON.stringify(s.show) : ''].join('|');   // s.show: Sketch Telephone's reveal card (Tom, 10 Dec: the Next count jumped about)
   if (key !== auto.key) { const words = app.querySelector('.stage .panel')?.textContent.length || 0; auto = { key, quiet: 0, at: Date.now() + Math.min(14000, 6500 + Math.max(0, words - 120) * 30) * (host.settings.relaxed ? 1.5 : 1) }; }
   if (beats.last) auto.at = Math.max(auto.at, beats.last + 3500);
+  if (typeof s.minAt === 'number') auto.at = Math.max(auto.at, s.minAt + 500);   // the game's own shortest look at this step
   if (document.getElementById('bigreveal')) auto.at = Math.max(auto.at, Date.now() + 2500);   // a full-screen reveal is still up (or waiting to be turned)
   if (co.box) auto.at = Math.max(auto.at, co.start + co.total + 2500);   // nor before the answer cards have played   // never move on before the reveal has finished
   const left = Math.ceil((auto.at - Date.now()) / 1000);
@@ -553,7 +554,7 @@ function runCallouts(v) {
   endCallouts();
   const plan = calloutPlan(items), now = Date.now();
   co.key = key; co.start = now; co.total = plan.total;
-  if (s.deadline) s.deadline += plan.total;
+  if (s.deadline) { if (s.deadline === stretchedFor) stretchedFor += plan.total; s.deadline += plan.total; }
   if (typeof s.settleAt === 'number' && !s.settled) s.settleAt += plan.total;
   const face = name => { const p = host.players.find(x => x.name === name); return p?.face ? `<i class="coface">${faceHtml(p.face, '', 'happy')}</i>` : ''; };
   // A card can carry several players who gave the same answer (who: [names], pts: { name: points }).
@@ -1069,7 +1070,7 @@ function renderIntro() {
     <div class="introart">${art(id, ICONS[id])}</div>
     <div class="introtext"><p class="introkick">${host.intro.teamsOnly ? 'Pick your teams' : 'How to play'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p>${host.intro.teamsOnly ? '' : `<p class="introline">${esc(line)}</p>`}</div>
     <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
-      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `${game().meta.teams ? 'Pick your side, then tap' : 'Tap'} <b>✅ Ready</b> on your phone. All the steps are there too.`}</p>
+      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `${game().meta.teams ? 'Pick your side, then tap' : 'Tap'} <b>✅ Ready</b> on your phone. New to it? <b>▶ Show me a round</b> plays one on the screens.`}</p>
       <div class="row"><button class="btn" data-host="start">Start now</button>${host.intro.teamsOnly ? '' : '<button class="btn ghost" data-host="demo">▶ Show me a round</button>'}<button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
 }
@@ -1333,7 +1334,7 @@ function nextShot() {
   const at = el => { if (!el) return mid; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const a = at(A), b = x.to ? at(B) : mid;
   // A twist being played stops the clock for a moment: every deadline moves back by the length of the announcement.
-  if (x.hold && host.state?.deadline > Date.now() && !host.paused) { shiftTimes(host.state, x.hold); stretchedFor += x.hold; save(); sendViews(); }
+  if (x.hold && host.state?.deadline > Date.now() && !host.paused) { shiftTimes(host.state, x.hold); save(); sendViews(); }
   const faceOf = n => { const p = n && host.players.find(q => q.name === n); return p ? `<b class="twface" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', 'happy')}</b>` : ''; };
   const ban = document.createElement('div'); ban.className = 'twban ' + (x.tone || '') + (x.call ? ' call' : '');
   ban.innerHTML = x.call ? `<div class="twcallrow">${faceOf(x.from)}<i>${x.icon}</i>${x.to ? faceOf(x.to) : ''}</div><span>${esc(x.text)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}` : `<i>${x.icon}</i><span>${esc(x.text)}</span>`;
@@ -1351,7 +1352,7 @@ function nextShot() {
   anim.onfinish = () => {
     if (x.miss) fly.animate([{ opacity: 1, transform: getComputedStyle(fly).transform }, { opacity: 0, transform: `translate(calc(-50% + ${dx + 160}px), calc(-50% + ${dy - 200}px)) rotate(1400deg)` }], { duration: 500, fill: 'forwards' });
     else { fly.classList.add('hit'); if (B) replayClass(B, 'twhit'); if (x.to) feel(x.to, x.tone === 'win' ? 'wow' : 'sad', 2400, 'avhop'); if (x.self && x.from) feel(x.from, x.tone === 'win' ? 'happy' : 'sad', 2400, 'avpop'); if (sfx.on) play(x.land || 'stamp'); flash(x.tone === 'win' ? 'gold' : 'shake'); }
-    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, x.call ? 1500 : x.miss ? 900 : 1300);
+    setTimeout(() => { fly.remove(); ban.classList.add('out'); setTimeout(() => ban.remove(), 400); if (!shots.some(y => y.call)) document.body.classList.remove('twhold'); nextShot(); }, x.call ? 2600 : x.miss ? 900 : 1300);
   };
 }
 // The shared twist kit keeps its choices secret until they land, so the TV watches the game's state for the two
@@ -1368,7 +1369,8 @@ function twWatch() {
   if (Object.keys(t.frozen || {}).length && !twSeen.has(fk)) { twSeen.add(fk); for (const [pid, by] of Object.entries(t.frozen)) { noteTwist(host.stats, { kind: 'freeze', from: nm(by), to: nm(pid) }); shot({ from: nm(by), to: nm(pid), icon: '🧊', text: `${nm(by)} froze ${nm(pid)}!`, land: 'thud' }); } }
   // A twist the moment it is played: named out loud, with both characters, while the clock waits.
   const U = t.unit || 100, CALL = {
-    down: (A) => ({ text: `${A} doubles down!`, sub: `Beats the bar: double points. Misses: loses ${U}.`, line: 'Double down!' }),
+    // Says what the stake needs in this game (Tom, 10 Dec: "they animate well but I have no idea what they are doing").
+    down: (A) => ({ text: `${A} doubles down!`, sub: `Goal: ${t.bar}. Made it: points double. Missed: −${U}.`, line: 'Double down!' }),
     steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Out-score them this round and take ${U}.`, line: 'A steal is on!' }),
     freeze: (A, B) => ({ text: `${A} freezes ${B}!`, sub: 'Five seconds on ice at the start of the next round.', line: 'Somebody is getting frozen!' }),
     bet: (A, B) => ({ text: `${A} is backing ${B}!`, sub: `${B} tops the round: +${U}. If not: −${Math.round(U / 2)}.`, line: 'A side bet is in!' }),
@@ -1376,12 +1378,14 @@ function twWatch() {
   for (const pl of t.plays || []) {
     const k = 'p' + t.n + '.' + pl.pid; if (twSeen.has(k)) continue; twSeen.add(k);
     const A = nm(pl.pid), B = pl.target ? nm(pl.target) : '';
-    shot({ call: true, hold: 2900, from: A, to: B || undefined, self: !B, icon: TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
+    shot({ call: true, hold: 4000, from: A, to: B || undefined, self: !B, icon: TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
+  // How a double down came out, with the player's face and the goal they staked on, in words.
+  const downShot = e => ({ call: true, hold: 3300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `Goal made: ${t.bar}. Points doubled.` : `Goal missed: ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
   if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
-  if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' }), t.each); });
+  if (t.each) (t.events || []).forEach((e, i) => { const k = 'e' + t.n + '.' + i; if (twSeen.has(k)) return; twSeen.add(k); noteTwist(host.stats, { ...e, from: nm(e.pid) }); setTimeout(() => shot(downShot(e)), t.each); });
   const ek = 'e' + t.n;
   if (!t.each && ((t.events || []).length || t.rights) && s.settled !== false && !twSeen.has(ek)) {
     twSeen.add(ek);
@@ -1395,7 +1399,7 @@ function twWatch() {
     for (const e of show) {
       if (e.kind === 'bet') shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎲', text: e.ok ? `${nm(e.pid)} backed ${nm(e.target)}: +${e.n}!` : (e.n ? `${nm(e.pid)} backed ${nm(e.target)} and lost ${e.n}` : `${nm(e.pid)} backed the wrong horse`), tone: e.ok ? 'win' : 'lose', miss: !e.ok, land: 'coins' });
       else if (e.revenge) shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🔥', text: `Revenge! ${nm(e.pid)} took ${e.n} back from ${nm(e.target)}!`, land: 'coins' });
-      else if (e.kind === 'down') shot({ hold: 2300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)} doubled down: +${e.n}!` : `${nm(e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+      else if (e.kind === 'down') shot(downShot(e));
       else shot({ hold: 2300, from: nm(e.pid), to: nm(e.target), icon: '🎯', text: e.ok && !e.n ? `${nm(e.pid)} beat ${nm(e.target)}, who had nothing to steal` : e.ok ? `${nm(e.pid)} stole ${e.n} from ${nm(e.target)}!` : `${nm(e.pid)}'s steal on ${nm(e.target)} missed!`, miss: !e.ok, land: 'coins' });
     }
     if (big.length > 2) shot({ hold: 1600, self: true, icon: '🎲', text: `…and ${big.length - 1} more twists settled. Check the scores!`, land: 'coins' });
@@ -1448,7 +1452,7 @@ function announce() {
   if (c?.title) titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
-  if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); stretchedFor += 2600; }
+  if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); }
   if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
   if (c?.flash) setTimeout(() => flash(c.flash), c.flashAt || 0);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
@@ -1646,6 +1650,9 @@ function floatReaction(e, name, at = '') {
 // Pausing: every clock time stored in the game (deadlines and the like) moves later by the time spent paused.
 function shiftTimes(x, ms) {
   if (!x || typeof x !== 'object') return;
+  // A clock already stretched (Relaxed, the speed-round twist) moves with it; otherwise stretch() took the moved deadline
+  // for a new one and squeezed it again (Tom, 10 Dec: Sketch Telephone's 1:20 dropped to 0:52 and bounced about).
+  if (x === host.state && x.deadline && x.deadline === stretchedFor) stretchedFor += ms;
   for (const k of Object.keys(x)) {
     if (typeof x[k] === 'number' && x[k] > 1e12 && x[k] < 1e13) x[k] += ms;
     else if (typeof x[k] === 'object') shiftTimes(x[k], ms);
@@ -2159,7 +2166,7 @@ setInterval(() => {
   if (!openHold || openHold.pending || !host.state) return;
   const now = Date.now();
   if (!openHold.skip && (now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
-  shiftTimes(host.state, now - openHold.at); stretchedFor += now - openHold.at;
+  shiftTimes(host.state, now - openHold.at);
   openHold = null; lastSent = {}; save(); changed();
 }, 300);
 // The host's opening directions can be skipped (Tom's flag 143, 6 Dec): while he explains, "Skip the directions ▶"
@@ -2229,7 +2236,7 @@ function hostAction(a) {
   if (a === 'howto') { host.settings.howto = !host.settings.howto; save(); return render(); }
   if (a === 'pause' && host.state) {
     if (!host.paused) { host.paused = Date.now(); stopAmbient(); say(hostLine('pause')); }
-    else { const ms = Date.now() - host.paused; shiftTimes(host.state, ms); stretchedFor += ms; host.paused = 0; say(hostLine('resume')); }
+    else { const ms = Date.now() - host.paused; shiftTimes(host.state, ms); host.paused = 0; say(hostLine('resume')); }
     save(); render(); return sendViews();
   }
   if (a.startsWith('opt:')) { const o = (game().meta.options || []).find(x => x.id === a.slice(4)); if (o) { const mine = (host.opts = host.opts || {})[host.gameId] = host.opts[host.gameId] || {}; const i = o.choices.findIndex(c => c[0] === (mine[o.id] ?? o.choices[0][0])); mine[o.id] = o.choices[(i + 1) % o.choices.length][0]; save(); } return render(); }

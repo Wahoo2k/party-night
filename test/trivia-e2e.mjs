@@ -19,7 +19,7 @@ const shot = async (k, both = true) => { if (shots[k]) return; shots[k] = 1; awa
 for (let i = 0; i < 2000; i++) {
   const s = await st();
   if (s.phase === 'over') break;
-  if (s.phase === 'pick') { await tv.waitForTimeout(shots.pick ? 0 : 3500); await shot('pick', false); const t = await me.$('[data-tile]'); if (t) { await me.screenshot({ path: 'test/t-pickphone.png' }); await t.click(); } }
+  if (s.phase === 'pick') { await tv.waitForTimeout(shots.pick ? 0 : 3500); await shot('pick', false); const t = await me.$('.panel:not(.listening) [data-tile]'); /* the values show dimmed while the host talks (10 Dec) */ if (t) { await me.screenshot({ path: 'test/t-pickphone.png' }); await t.click(); } }
   if (s.phase === 'read') await shot('read');
   if (s.phase === 'buzz') { const bz = await me.$('[data-buzz]:not([disabled])'); if (bz) { await shot('buzz'); await bz.dispatchEvent('pointerdown'); } }
   if (s.phase === 'answer' && await me.$('#tf')) { await shot('answer'); await me.fill('#ans', 'Paris'); await me.click('#tf .btn'); }
