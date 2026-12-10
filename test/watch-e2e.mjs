@@ -15,6 +15,8 @@ ok(await w.evaluate(() => !!document.querySelector('.gcard')), 'watch shows the 
 await tv.waitForTimeout(1200);
 ok((await tv.textContent('#aud')).includes('remote screen'), 'tv counts the remote screen');
 ok(await tv.evaluate(() => !!document.querySelector('.sameroom')), 'same-room tag shows once a remote screen is connected');
+const tags = await tv.evaluate(() => Object.fromEntries([...document.querySelectorAll('.gcard[data-game]')].map(c => [c.dataset.game, c.querySelector('.sameroom')?.textContent || ''])));
+ok(/same room/.test(tags.faker || '') && /cameras/.test(tags.charades || '') && !tags.hunt && !tags.quick, 'room tags: ' + JSON.stringify([tags.faker, tags.charades, tags.hunt]));
 await tv.evaluate(() => document.querySelector('.gcard[data-game=quick]').click()); await tv.click('[data-host=start]');
 await w.waitForSelector('.tcard', { timeout: 5000 }).then(() => {}, () => errors.push('no title card on the remote screen'));
 await tv.waitForTimeout(6500);

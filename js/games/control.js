@@ -1,7 +1,7 @@
 // Control Room (5 Dec): every phone is a panel of silly controls (switches, buttons, levers, dials). Every player also
 // gets orders, but each order is for a control on someone else's panel, so everyone shouts at once: "Somebody set the
 // Gravy Cam to three!" Done in time: points for both. Too slow: a blooper goes out live and the ratings drop. Three
-// shifts, each busier than the last. Everyone plays all the time; best in the same room.
+// shifts, each busier than the last. Everyone plays all the time; works over a call too.
 // 8 Dec (Tom): the story is a live TV show's control room, not a ship (C059); the one who called the order scores 100
 // and the one who did it 50, so two players don't always tie (C152).
 import { esc } from '../ui.js';

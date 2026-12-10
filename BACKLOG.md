@@ -4704,3 +4704,14 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   with 1, 3 and 12 pickers and the truth. **Not checked:** a real TV or phone, by ear, the speed-round clock on a real TV.
 - **Tile Trail** (Tom's photo, 10 Dec: "the name boxes get cut off a bit"): on the word wall, a scoring chip's ring and
   bump were cut by the chip list's hidden overflow; the list now has 5 px of room around it.
+## 2026-12-09 · Far-away players: which games need one room (Tom)
+- Tom asked whether same-room games should be separate packs. Decided: no pack changes; per-game labels, made accurate.
+- `ROOM_NOTE` in js/tv.js replaces `SAME_ROOM`. With a remote screen connected the game card and lobby say
+  🏠 same room for Odd Hand Out and Freeze Dance, 📹 cameras on for Picture Charades and Salad Bowl (round 3 acts).
+  Color Fetch and Pull It Off lost the same-room tag (they work over a call).
+- How-to: Control Room and Draw What I Say no longer say "play in the same room" (both are voice only).
+- site/far-away.html: "Two games need one room" with the new lists.
+- Not done: speed-scored games (Trivia buzz-ins, Sketch Sprint, Inner Clock, A to Boom) give a far-away player up to
+  about a second of lag from the mirrored picture. Not measured.
+- **Checked:** all unit tests; watch-e2e (new check: faker tagged same room, charades cameras on, Color Fetch untagged).
+  **Not checked:** a real TV, phone or video call.

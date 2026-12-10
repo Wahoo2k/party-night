@@ -2476,7 +2476,7 @@ function renderLobby() {
     } else roomRowUp = false;
     if (seats === 2) { const two = FOR_TWO.filter(id => GAMES[id] && !offNow.has(id)); if (two.length) { rows.unshift({ id: 'two', name: '👥 Just the two of us', sub: 'These play well head to head', later: false, games: two }); if (!twoRowUp && !fits(GAMES[menuAt?.game || host.gameId].meta)) { host.gameId = two[0]; menuAt = { row: 'two', game: two[0] }; } twoRowUp = true; } } else twoRowUp = false;
     if (!menuAt || !rows.some(r => r.id === menuAt.row && r.games.includes(menuAt.game))) { const r = rows.find(x => x.games.includes(host.gameId)) || rows[0]; menuAt = { row: r.id, game: r.games.includes(host.gameId) ? host.gameId : r.games[0] }; }
-    const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `👥 ${m.min === m.max ? m.min : `${m.min}–${m.max}`}${m.mins ? ` · ${m.mins} min` : ''}` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && SAME_ROOM.includes(id) ? '<small class="sameroom">🏠 same room</small>' : ''}</button>`; };
+    const card = (id, row) => { const m = GAMES[id].meta, alt = !fits(m) && GAME_MODES[id] && fits(GAMES[GAME_MODES[id].to].meta) ? GAMES[GAME_MODES[id].to].meta : null; return `<button class="gcard ${menuAt.row === row && menuAt.game === id ? 'on' : ''} ${fits(m) || alt ? '' : 'nofit'}" data-game="${id}" data-row="${row}"><span class="gimg">${thumb(id, ICONS[id])}<i class="gwash" style="--t:${TINT[THEME_OF[id]] || TINT.night}"></i><em class="gname ${m.name.length > 15 ? 'long' : m.name.length > 10 ? 'mid' : ''}">${esc(m.name)}</em></span><b class="gunder">${esc(m.name)}</b><small class="gfacts">${alt ? `Quick night for ${alt.min}+` : fits(m) ? `👥 ${m.min === m.max ? m.min : `${m.min}–${m.max}`}${m.mins ? ` · ${m.mins} min` : ''}` : seats < m.min ? `needs ${m.min}+ players` : `up to ${m.max} players`}</small>${locked(id) ? '<small class="glock" title="Locked">🔒</small>' : canTry(id) ? '<small class="gtry">Free try</small>' : SHOP && FREE.includes(id) ? '<small class="gtry gfree">Free</small>' : ''}${m.kids ? '<small class="gbadge">🧒</small>' : ''}${watching() && ROOM_NOTE[id] ? `<small class="sameroom">${ROOM_NOTE[id][0]}</small>` : ''}</button>`; };
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prizes</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff" title="Secret missions are on: press to end them">🕵️ End missions</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
@@ -2652,7 +2652,7 @@ function renderLobby() {
       <div class="code">${host.code}</div>
       <p class="muted">or scan</p>
       <div class="qr">${qr(url)}</div>
-      <p class="muted remoteline">Someone far away? They join the same way, then tap <b>📺 Show TV</b> on their phone, or open <b>${esc(watchUrl().replace(/\?.*/, '').replace(/^https?:\/\//, ''))}</b> on a laptop.${watching() && SAME_ROOM.includes(host.gameId) ? ' <b>🏠 This game needs everyone in the same room.</b>' : ''}</p>
+      <p class="muted remoteline">Someone far away? They join the same way, then tap <b>📺 Show TV</b> on their phone, or open <b>${esc(watchUrl().replace(/\?.*/, '').replace(/^https?:\/\//, ''))}</b> on a laptop.${watching() && ROOM_NOTE[host.gameId] ? ` <b>${ROOM_NOTE[host.gameId][1]}</b>` : ''}</p>
     </section>
     <section class="panel">
       ${(() => {
@@ -2718,8 +2718,15 @@ function onScreenMsg(m) {
 }
 setInterval(() => shareScreen(), 1000);
 const watchUrl = () => { const u = new URL('watch.html', location.href); u.search = ''; u.searchParams.set('code', host.code); if (new URLSearchParams(location.search).has('local')) u.searchParams.set('local', '1'); return u.toString(); };
-// Games that only work when everyone is in the same room.
-const SAME_ROOM = ['charades', 'faker', 'freeze', 'hunt', 'dares'];
+// Games that need more than a voice call for far-away players (Tom, 9 Dec): shown on the game card and in the lobby
+// once a remote screen is connected. [card tag, lobby line]. Everything else works with the TV shared and a call for
+// the voices (Color Fetch: they find something in their own house; Pull It Off: it is all talk).
+const ROOM_NOTE = {
+  faker: ['🏠 same room', '🏠 This game needs everyone in the same room.'],
+  freeze: ['🏠 same room', '🏠 This game needs everyone in the same room.'],
+  charades: ['📹 cameras on', '📹 Far away? Turn your camera on for this one.'],
+  bowl: ['📹 cameras on', '📹 Far away? Turn your camera on: round 3 is acting.'],
+};
 
 // Load-ahead (Tom, 1 Dec): once a game is chosen and the room is gathering (or the next game of a night is known), get
 // what it will need first onto this screen: its picture, its opening sting and thinking music, its theme (chosen,
