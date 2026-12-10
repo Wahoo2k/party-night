@@ -446,7 +446,7 @@ export function renderTV(v, el) {
     const el = playing ? Math.max(0, Date.now() - (v.revealAt || Date.now())) : 1e9;
     const b = beats(v.items.map(it => ({ truth: it.truth, pickers: it.fooled })));
     // The lie that fooled the most people (Tom, 10 Dec: one player is enough when no other lie fooled as many), stamped
-    // "Fooled the most!" in gold with an "ooh" from the room, and marked with a trophy on the board after.
+    // "Total whopper!" (Tom, 10 Dec) in gold with an "ooh" from the room, and marked with a trophy on the board after.
     const most = Math.max(0, ...v.items.filter(it => !it.truth).map(it => it.fooled.length));
     const tops = v.items.map((it, i) => (!it.truth && most && it.fooled.length === most ? i : -1)).filter(i => i >= 0);
     const topLie = tops.length === 1 ? tops[0] : -1;   // only a clear winner: three lies that fooled one each have none
@@ -472,7 +472,7 @@ export function renderTV(v, el) {
         ${it.truth ? '<p class="ysphead">And the truth is…</p>' : ''}
         <div class="ysptext">${esc(it.text)}</div>
         ${n ? `<div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * a.gap - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
-        <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'FOOLED THE MOST!' : 'A LIE!'}</div>
+        <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'TOTAL WHOPPER!' : 'A LIE!'}</div>
         <p class="yspv">${verdict}</p>
       </div>`;
     };

@@ -4871,3 +4871,5 @@ Pushed game by game. The machine was shared with seven other lanes running brows
     credits) it plays under the lies and stops for the truth's drumroll; until then the theme stays on low as before.
   - Checked: unit tests, bluff-e2e, phone pictures at 390×844 of the payoff cards, TV pictures of a forced final.
     Not checked: a real TV or phone, and nothing heard.
+- **Spin a Yarn top-lie stamp renamed** (Tom, 10 Dec: "total whopper"): the lie that fooled the most now gets
+  "TOTAL WHOPPER!" (was "FOOLED THE MOST!"). TV only; no phone or host line used the old words. Checked: unit tests.
