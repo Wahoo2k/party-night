@@ -1,3 +1,4 @@
+import { claimFx, fxBusy } from './fxgate.js';
 // Little celebrations on the TV, in the spirit of platform games (Tom, 30 Nov): points you can see, a hype meter the
 // room fills with reactions, prize hats. Our own look and sounds; nothing from any other game.
 
@@ -78,7 +79,7 @@ const COLORS = ['#ff5a4e', '#ffc83d', '#2ed3b7', '#a9b8ff', '#ff8fd1', '#fff4e0'
 
 // Fireworks: rockets climb and burst into rings of sparks, a boom each.
 export function fireworks(play, n = 6) {
-  if (reduce()) return;
+  if (reduce() || !claimFx(5200 + n * 380)) return;
   const c = canvasLayer(), x = c.getContext('2d'), W = c.width, H = c.height, parts = [], rockets = [];
   for (let i = 0; i < n; i++) setTimeout(() => rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H, vy: -(H / 60) * (0.9 + Math.random() * 0.3), top: H * (0.15 + Math.random() * 0.3), col: COLORS[i % COLORS.length] }), i * 380);
   const t0 = performance.now();
@@ -97,7 +98,7 @@ export function fireworks(play, n = 6) {
 
 // Disco ball: drops from the top, spins, and throws light spots around the room for a few seconds.
 export function discoBall(play, ms = 5200) {
-  if (reduce()) return;
+  if (reduce() || !claimFx(ms)) return;
   const el = layer('disco');
   el.innerHTML = '<i class="dball"></i>' + Array.from({ length: 22 }, (_, i) => `<b style="--a:${(i * 360) / 22}deg;--c:${COLORS[i % COLORS.length]};--d:${(i % 5) * 0.2}s"></b>`).join('');
   play?.('disco');
@@ -106,7 +107,7 @@ export function discoBall(play, ms = 5200) {
 
 // Balloons float up from the bottom.
 export function balloons(play, n = 14) {
-  if (reduce()) return;
+  if (reduce() || !claimFx(6500)) return;
   const el = layer('balloons');
   el.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${4 + Math.random() * 88}%;--c:${COLORS[i % COLORS.length]};--d:${(Math.random() * 1.4).toFixed(2)}s;--s:${(0.8 + Math.random() * 0.6).toFixed(2)};--w:${(Math.random() * 40 - 20).toFixed(0)}px"></i>`).join('');
   play?.('rise');
@@ -115,7 +116,7 @@ export function balloons(play, n = 14) {
 
 // Streamers: curly ribbons rain down.
 export function streamers() {
-  if (reduce()) return;
+  if (reduce() || !claimFx(4500)) return;
   const c = canvasLayer(), x = c.getContext('2d'), W = c.width, H = c.height;
   const rib = Array.from({ length: 26 }, (_, i) => ({ x: Math.random() * W, y: -Math.random() * H * 0.5, vy: (3 + Math.random() * 3) * devicePixelRatio, ph: Math.random() * 6, col: COLORS[i % COLORS.length], len: 60 + Math.random() * 60 }));
   const t0 = performance.now();
@@ -138,6 +139,7 @@ export function spotlight(target, ms = 3500) {
 // A random big celebration (not the same twice running). Confetti comes from ui.js, passed in.
 let lastKind = '';
 export function celebrate(play, confetti, kinds = ['confetti', 'fireworks', 'balloons', 'streamers', 'disco']) {
+  if (fxBusy()) return null;   // one big celebration at a time (js/fxgate.js)
   const pool = kinds.filter(k => k !== lastKind), k = pool[Math.floor(Math.random() * pool.length)] || 'confetti';
   lastKind = k;
   if (k === 'fireworks') fireworks(play); else if (k === 'balloons') balloons(play); else if (k === 'streamers') { streamers(); confetti?.(); } else if (k === 'disco') discoBall(play); else confetti?.();

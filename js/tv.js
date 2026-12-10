@@ -26,6 +26,7 @@ import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
+import { takeFx } from './fxgate.js';
 import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
@@ -81,7 +82,11 @@ host.hidden = host.hidden || [];
 let recentTexts = [], typedNow = false;   // typedNow: someone typed an answer in this game (shows "Hide an answer")
 let vetoOpen = false;
 // _listen: the host is still giving the opening directions and the game's clock waits (Pattern Parrot holds its pattern).
-const tvView = () => { const v = maskView(game().tvView(host.state, Date.now()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
+// While a title card covers the screen the game's clock has been pushed back by the card's length; the clock on show
+// stays at the phase's own time until the card clears (Tom, 10 Dec: Fill in the Funny's 1:50 showed as 1:53).
+let coverUntil = 0;
+const viewNow = () => Math.max(Date.now(), coverUntil);
+const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
 let lastSent = {};
 // The TV's key pair for private messages (kept across refreshes and new rooms).
@@ -1232,7 +1237,7 @@ const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
 // Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
 const CLOCK_GAMES = ['potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
 const HELD = 3600e3;
-let heldKey = '', stretchedFor = 0;
+let heldKey = '', stretchedFor = 0, hurrySaid = 0;
 const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
 const clockHeld = () => !!(host.settings.notimers && host.state?.deadline && host.state.deadline - Date.now() > HELD / 2);
 function stretch() {
@@ -1452,7 +1457,7 @@ function announce() {
   if (c?.title) titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
-  if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); }
+  if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
   if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
   if (c?.flash) setTimeout(() => flash(c.flash), c.flashAt || 0);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
@@ -1862,7 +1867,7 @@ function ceremony() {
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
-  setTimeout(() => { el.classList.add('first'); confetti(); setTimeout(() => { if (el.isConnected) { fireworks(fxPlay, 5); spotlight(el.querySelector('.cpod.c1'), 3200); } }, 700); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
+  setTimeout(() => { el.classList.add('first'); /* one finale, a different one each game: fireworks, disco ball, balloons, streamers or confetti, with the spotlight on the winner (Tom, 10 Dec: more end celebrations, and never two at once) */ takeFx(); celebrate(fxPlay, confetti, ['fireworks', 'disco', 'balloons', 'streamers', 'confetti']); setTimeout(() => { if (el.isConnected) spotlight(el.querySelector('.cpod.c1'), 3600); }, 400); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
   setTimeout(close, (LONG ? 5000 + LONG : 11000) + PF);
   return true;
 }
@@ -3267,11 +3272,17 @@ setInterval(() => {
   app.querySelectorAll('[data-until]').forEach(e => { const t = String(Math.max(0, Math.ceil((+e.dataset.until - Date.now()) / 1000))); if (e.textContent !== t) e.textContent = t; });
   if (host.state.deadline) {
     const clock = app.querySelector('.clock');
-    const left = Math.max(0, Math.ceil((host.state.deadline - Date.now()) / 1000));
+    const left = Math.max(0, Math.ceil((host.state.deadline - viewNow()) / 1000));
+    // Running out (Tom, 10 Dec): an alarm at ten seconds, then a tick a second, louder for the last five. On every
+    // timed answering step, whether or not the game draws a clock of its own.
+    const timed = clock || timesUpFits(host.state.phase);
+    if (timed && left === 10 && hurrySaid !== host.state.deadline && barTotal >= 20000) { hurrySaid = host.state.deadline; play('hurry'); }
+    else if (timed && left > 0 && (left <= 10 || (clock && game().tense?.(host.state)))) play(left <= 5 ? 'tickhi' : 'tick');   // a tense moment ticks all the way down
     if (clock) {
-      clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      // In the game's own format: many games draw plain seconds ("38"); writing "0:38" over them made the clock, and the
+      // box around it, change size every second (Tom, 10 Dec: Salad Bowl's box "did change size a bit").
+      clock.textContent = /:/.test(clock.textContent) ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left);
       clock.classList.toggle('hurry', left <= 10);
-      if ((left <= 10 || game().tense?.(host.state)) && left > 0) play('tick');   // a tense moment ticks all the way down
       // "Thirty seconds" once per clock, and only for a long clock (Tom, 3 Dec: Color Clash's turns kept getting it).
       if (left === 30 && barTotal >= 60000 && thirtySaid !== host.state.deadline) { thirtySaid = host.state.deadline; say(hostLine('thirty')); }
       if (left === 5) app.querySelectorAll('.stage > .scores .srow.swait [data-who]').forEach(i => feel(i.dataset.who, 'wow', 4500));   // still not in with five seconds to go: panic

@@ -4,7 +4,7 @@ const out = process.argv[2], { b, tv, phones, errs, state, until } = await open(
 await until(() => state(s => s.phase === 'run'));
 const { t: target, g: t0 } = await state(s => ({ t: s.rounds[0].target, g: s.goAt }));
 await tv.waitForTimeout(1500); const shown = await tv.textContent('.ckface'); if (out) { await tv.screenshot({ path: out + '-run.png' }); await phones.Ana.screenshot({ path: out + '-phone.png' }); }
-await tv.waitForTimeout(2200); const hidden = await tv.textContent('.ckface'); if (out) await tv.screenshot({ path: out + '-hid.png' });
+/* goAt can land up to a second after the phase flips (start sound), so wait on the face itself, not a fixed time */ await tv.waitForFunction(() => document.querySelector('.ckface')?.textContent === '??.??', null, { timeout: 4000 }).catch(() => {}); const hidden = await tv.textContent('.ckface'); if (out) await tv.screenshot({ path: out + '-hid.png' });
 const noClockOnPhone = !/\d\d\.\d\d/.test(await phones.Ana.evaluate(() => document.body.innerText));
 const stopAt = async (p, ms) => { await tv.waitForTimeout(Math.max(0, t0 + ms - Date.now())); await p.dispatchEvent('#ckstop', 'pointerdown'); };
 await stopAt(phones.Ana, target * 1000); await stopAt(phones.Raj, target * 1000 + 1200); await stopAt(phones.Mia, target * 1000 + 2500);

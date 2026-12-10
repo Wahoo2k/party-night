@@ -85,7 +85,7 @@ console.log('ok final tale');
   G.act(s, 'a', { type: 'pick', id: T }, 0); G.act(s, 'b', { type: 'pick', id: lieOf('a') }, 0); G.act(s, 'c', { type: 'pick', id: T }, 0);
   assert.equal(s.phase, 'reveal'); assert.ok(s.tw.closed);
   assert.equal(s.scores.a, 300 + 200 + 200, 'truth + fooled b + the stake paid'); assert.equal(s.scores.b, 1000 - 200, 'fooled nobody: −200');
-  assert.ok(G.tvView(s, 0).items.find(it => it.text === 'zebra stripes').dd);
+  assert.ok(G.tvView(s, 0).items.find(it => it.text.toLowerCase() === 'zebra stripes').dd);   // lies take the truth's capitals (matchCase), so the case varies with the fact
   const f = G.setup(ps, Math.random, null, {}); f.n = 4; f.phase = 'scores'; G.hostAct(f, 'next', 0);
   assert.equal(f.n, 5); assert.equal(f.phase, 'write');
   G.act(f, 'a', { type: 'lie', text: 'zebra stripes' }, 0); G.act(f, 'a', { type: 'twist', kind: 'down' }, 0); assert.equal(f.tw.use.a, undefined, 'no double down in Bet the Tale');

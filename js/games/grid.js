@@ -81,7 +81,7 @@ function check(s, rnd) {
   if (s.checked || !DICT) return;
   const min = s.min || 3, [w, h] = dims(s.grid.length);
   for (let k = 0; k < 12; k++) { s.all = allWords(s.grid, min); if (s.all.length >= 40) break; s.grid = makeGrid(rnd, w, h); }
-  s.all = allWords(s.grid, min); s.checked = true; s.round++;
+  s.all = allWords(s.grid, min); s.checked = true;   // no new round: that announced the step again (Tom, 10 Dec: "Welcome to Tile Trail" twice)
   s.par = parFor(s.all);
 }
 // Par (C109): a goal for a player on their own, a quarter of every point the grid holds, to the nearest 100.
@@ -245,7 +245,8 @@ function buildWall(v, key) {
   let sfx = null, lastSound = 0; import('../sfx.js').then(m => (sfx = m)).catch(() => {});
   const sound = (n, force) => { const t = performance.now(); if (sfx && (force || t - lastSound > 140)) { lastSound = t; sfx.play(n); } };
   const me = { key, el, n: 0, timers: [] };
-  const at = (ms, fn) => me.timers.push(setTimeout(() => { if (wall === me) fn(); }, ms));
+  // A wall that has left the screen (the end of "Show me a round") goes quiet (Tom, 10 Dec: popping after the demo).
+  const at = (ms, fn) => me.timers.push(setTimeout(() => { if (wall !== me) return; if (me.el.isConnected) me.seen = true; else if (me.seen) return stopWall(); fn(); }, ms));
   const nf = () => document.getElementById('wsnf');
   let t = 1400;
   at(150, () => el.classList.add('on'));

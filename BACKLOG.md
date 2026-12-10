@@ -4715,3 +4715,21 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   about a second of lag from the mirrored picture. Not measured.
 - **Checked:** all unit tests; watch-e2e (new check: faker tagged same room, charades cameras on, Color Fetch untagged).
   **Not checked:** a real TV, phone or video call.
+- **Tile Trail** (Tom's notes, 10 Dec): "Welcome to Tile Trail" twice: the word-list check bumped the round, which
+  announced the ready step again; it no longer does. Popping after "Show me a round": the demo's word wall kept its
+  timers after it left the screen; a wall that has left the screen stops. "Bogan": the word list now takes SCOWL's
+  shared and American lists only (was also Australian, British, Canadian): 42,936 words.
+- **Every game's clock changed size each second** (Tom: Salad Bowl's box "did change size a bit"): most games draw the
+  clock as plain seconds ("38") but the TV's once-a-second update wrote "0:38" over it, so the clock (and the ring or
+  box around it) jumped between the two widths. The update now keeps the game's own format.
+- **Running out of time** (Tom: "there should be some sort of audible warning"): at ten seconds a two-note alarm
+  (`hurry`, twice), then a tick a second, louder for the last five (`tickhi`); on every timed answering step, also
+  where a game draws no clock of its own. Clocks under 20 s skip the alarm.
+- **One celebration at a time** (Tom: Faker's frame rate dipped with two on the TV): `js/fxgate.js`: confetti,
+  fireworks, disco ball, balloons and streamers each claim the screen while they run; another that starts meanwhile
+  is skipped. The podium used to fire confetti and fireworks together: it now plays one finale, different each game
+  (fireworks, disco ball, balloons, streamers or confetti), with the spotlight on the winner.
+- **Clock shown during a title card**: the deadline moves 2.6 s later for the card, so Fill in the Funny's 1:50 showed
+  as 1:53; the TV's clocks now read as if the card had already cleared.
+- **Sample rounds with no voice** (Tom: Fill in the Funny's): 32 games without their own sample captions use their
+  How-to steps, which were never on the recording list. Added to `test/narration-script.mjs`; silent until recorded.

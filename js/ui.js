@@ -1,4 +1,5 @@
 import { tap } from './tap.js';
+import { claimFx } from './fxgate.js';
 import { rec, clipLines, voiceFor } from './recorded.js';
 // Shared helpers for the TV and phone pages.
 
@@ -283,8 +284,9 @@ export function titleCard(title, sub = '', tone = '', picture = '') {
 
 // Confetti burst over the whole screen.
 export function confetti(colors = ['#7fc8a9', '#f4e9c1', '#a9b8ff', '#ffcf6b', '#e2483d']) {
-  tap.fn?.('confetti', []);
   if ((matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) return;
+  if (!claimFx(3200)) return;   // another celebration is still on the screen (js/fxgate.js)
+  tap.fn?.('confetti', []);
   const c = document.createElement('canvas');
   c.className = 'fx';
   document.body.append(c);

@@ -162,6 +162,10 @@ const SOUNDS = {
   vote() { tone({ type: 'square', f0: 880, dur: 0.12, vol: 0.12 }); tone({ type: 'square', f0: 660, t: 0.15, dur: 0.18, vol: 0.12 }); },
   drumroll() { for (let i = 0; i < 26; i++) noise({ t: i * 0.06, dur: 0.08, vol: 0.12 + i * 0.008, freq: 180, q: 0.7 }); noise({ t: 1.6, dur: 0.6, vol: 0.4, freq: 120, type: 'lowpass' }); },
   tick() { tone({ type: 'square', f0: 1400, dur: 0.05, vol: 0.08 }); },
+  // Ten seconds left (Tom, 10 Dec: "when the clock is running out there should be some sort of audible warning"): a
+  // clear two-note alarm, twice, then the ticks; the last five ticks are louder (tickhi).
+  hurry() { [0, 0.18, 0.5, 0.68].forEach((t, i) => tone({ type: 'square', f0: i % 2 ? 988 : 1319, t, dur: 0.14, vol: 0.12 })); },
+  tickhi() { tone({ type: 'square', f0: 1760, dur: 0.07, vol: 0.16 }); tone({ type: 'sine', f0: 880, dur: 0.09, vol: 0.12 }); },
   join() { tone({ type: 'triangle', f0: 660, dur: 0.12, vol: 0.2 }); tone({ type: 'triangle', f0: 990, t: 0.1, dur: 0.2, vol: 0.2 }); },
   win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ type: 'square', f0: f, t: i * 0.14, dur: i === 5 ? 0.9 : 0.16, vol: 0.12 })); },
   lose() { howl(0, 1.1, 0.35); [392, 370, 349, 330].forEach((f, i) => tone({ type: 'triangle', f0: f, t: 0.6 + i * 0.35, dur: 0.6, vol: 0.2 })); },

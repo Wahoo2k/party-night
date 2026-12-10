@@ -59,6 +59,9 @@ for (const [id, G] of Object.entries(GAMES)) for (const line of G.EXTRA_LINES ||
 for (const [id, line] of Object.entries(REMIND)) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
 // The walkthroughs' captions, read by each game's own narrator.
 for (const [id, G] of Object.entries(GAMES)) for (const b of [...(G.meta.walk || []), ...(G.meta.sample || [])]) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
+// A game with neither plays an automatic sample round captioned with its How-to steps (js/tv.js walkStart), read aloud
+// too (Tom, 10 Dec: Fill in the Funny's sample round had no narration; 32 games' steps were never on this list).
+for (const [id, G] of Object.entries(GAMES)) if (!G.meta.walk && !G.meta.sample) for (const t of G.meta.how || [G.meta.blurb]) for (const s of sentences(t, [])) add(voiceFor(id), s, id);
 // The shared game moments (js/games/say.js): every wording, whether or not a bot game happened to draw it.
 for (const pool of Object.values(LINES)) for (const line of pool) for (const x of sentences(line, [])) add('host', x, 'shared');
 // Host banter and the platform's own lines.
