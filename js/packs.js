@@ -16,9 +16,11 @@
 // 8 Dec (Tom, chopping block): Crack the Safe and Werewolf: Quick Night removed from the product; Bingo, Go Fish and
 // Hearts shelved (SHELVED below). High Stakes is down to five.
 // 9 Dec (Tom): Cold Feet moves from Wild Night to High Stakes (coins and nerve; it is Game Show Night's final). Both six.
+// 11 Dec (Tom, attorney-list plan): Doodle Bluff shelved (too close to a known drawing-bluff game to change far
+// enough); Sketch Sprint moves from High Stakes (held) to Family Night in its place. High Stakes is down to five.
 // Shelved (Tom, 8 Dec): finished games kept in the code (js/games and their tests) but off every shelf, the website,
 // the game list and the free count. Take an id out of this list to bring the game back.
-export const SHELVED = ['bingo', 'gofish', 'hearts'];
+export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle'];
 const onShelf = id => !SHELVED.includes(id);
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
@@ -32,12 +34,12 @@ export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ..
 export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
-  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['doodle', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
+  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['dash', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'agents', 'bluffcards', 'split', 'dares', 'missions'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['ladder', 'deepcut', 'caption', 'dontsay', 'mystery', 'lineup'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['meld', 'crew', 'letters', 'wordhunt', 'story', 'topspot'] },
-  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['gold', 'auction', 'estimate', 'dash', 'bomb', 'trapdoor'] },
+  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['gold', 'auction', 'estimate', 'bomb', 'trapdoor'] },
   { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'tower', 'debate', 'describe', 'monster', 'control'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October

@@ -127,7 +127,7 @@ export const PAGE = 6;
 // avatars"; each answer now takes the middle of the screen with big faces and names, then settles back into the grid).
 export const SPOT_AFTER = 3600, TRUTH_AFTER = 4600;   // Tom, 10 Dec morning: "keep the reveals on the screen a little longer" (was 1900)
 export const SLAM_AT = 600;   // when the first picker lands after the card comes up
-// Suspense (Tom, 10 Dec, "Jackbox-level reveals"): the reveal opens on its own beat ("Who got fooled?" with a drumroll)
+// Suspense (Tom, 10 Dec, "headliner-level reveals"): the reveal opens on its own beat ("Who got fooled?" with a drumroll)
 // before the first card, and the truth gets a held drumroll, the music out, before its stamp.
 export const LEAD = 2600, TRUTH_HOLD = 1500;
 export function beats(options) {

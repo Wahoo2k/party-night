@@ -1,5 +1,5 @@
 // Category Crasher: everyone gets the same secret word except one player, who only knows the category.
-// Players take turns typing a one-word clue (from 5 players everyone types at once), then vote on who's faking.
+// Players take turns typing a one-word clue (from 5 players everyone types at once), then vote on who the imposter is.
 // If the imposter is caught, they pick the word from six for points. A game is several rounds with a new imposter
 // each time, and ends on the podium (C046, C130; 8 Dec).
 import { esc, peekChip } from '../ui.js';
@@ -381,7 +381,7 @@ export function narration(s) {
 
 export function cue(s) {
   switch (s.phase) {
-    case 'roles': return { sound: 'join', wait: 600, title: s.rnd === 0 ? 'Category Crasher' : `Round ${s.rnd + 1} of ${s.rounds}`, sub: s.rnd === 0 ? 'One of you is faking it' : 'A new word. A new imposter.' };
+    case 'roles': return { sound: 'join', wait: 600, title: s.rnd === 0 ? 'Category Crasher' : `Round ${s.rnd + 1} of ${s.rounds}`, sub: s.rnd === 0 ? 'One of you only knows the category' : 'A new word. A new imposter.' };
     case 'clues': return s.turn === 0 ? { sound: 'vote', wait: 600, title: s.category, sub: 'Give a one-word clue' } : null;
     case 'discuss': return { sound: 'dawn', wait: 1800, title: 'Discuss', sub: 'Who doesn\'t know the word?', tone: 'dawn' };
     case 'vote': return { sound: 'vote', wait: 500, title: 'The Vote', sub: 'Choose on your phone' };
@@ -522,7 +522,7 @@ export function renderTV(v, el) {
     </ol></div><button class="btn" data-host="next">Everyone's ready, start clues</button>`;
   if (v.phase === 'roles' && v.rnd > 1) h = `<div class="iproles">${IMPOSTER_ART}<div><p class="cat">Round ${v.rnd} of ${v.rounds}</p><h2>A new word, a new imposter</h2><p class="say">Hold your card to see the secret word. One player only sees the category.</p>${progress}</div></div><button class="btn" data-host="next">Everyone's ready, start clues</button>`;
   if (v.phase === 'clues') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>${v.fast ? 'Everyone, type your clue!' : `${esc(v.turnName)}'s turn`}</h2><p class="say">${v.fast ? `All clues appear together. Round ${v.lap} of 2.${v.waiting.length && v.waiting.length <= 4 ? ` Waiting for ${v.waiting.map(esc).join(', ')}.` : ''}` : `Type one clue on your phone. Round ${v.lap} of 2.`}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<button class="btn ghost" data-host="next">${v.fast ? 'Show the clues' : 'Skip this player'}</button>`;
-  if (v.phase === 'discuss') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>Who's faking it?</h2><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<p class="muted">Whose clues don't quite fit? Voting starts when the clock runs out, or when everyone taps Ready on their phone.</p><button class="btn" data-host="next">Start the vote now</button>`;
+  if (v.phase === 'discuss') h = `<p class="cat">Category: <b>${esc(v.category)}</b></p><h2>Who's the imposter?</h2><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p>${board}<p class="muted">Whose clues don't quite fit? Voting starts when the clock runs out, or when everyone taps Ready on their phone.</p><button class="btn" data-host="next">Start the vote now</button>`;
   if (v.phase === 'vote') h = `<h2>Vote</h2><p class="say">Vote on your phone for the imposter. A tie means the imposter escapes!</p>${progress}${board}<button class="btn ghost" data-host="next">Close the vote</button>`;
   // The caught imposter's character, so the spotlight has someone to fall on (8 Dec: it found nobody and stayed off).
   // The vote result in steps (8 Dec: it all landed in one frame): the votes, then who was caught (with the sting), then the last chance.

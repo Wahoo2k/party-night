@@ -123,7 +123,7 @@ export const REMIND = {
   werewolf: 'Villagers, find the wolves. Wolves, act natural.',
   rebus: 'Type what the puzzle says. Faster answers score more.',
   pindrop: 'Drop your pin as close as you can. A bullseye is worth a thousand.',
-  imposter: "Everyone knows the word but one. Give a one-word clue, then catch the one faking.",
+  imposter: "Everyone knows the word but one. Give a one-word clue, then catch the one who is only guessing.",
   agents: "Captains, give one word and a number. Teams, find your words and stay off the trap.",
   missions: "Pick teams you trust. One Fail ruins the job, so find the traitors.",
   bomb: "Read your rules out loud, and tell the cutter which wire to snip.",

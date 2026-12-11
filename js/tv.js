@@ -215,7 +215,7 @@ const moodOf = name => (moods[name] && moods[name].until > Date.now() ? moods[na
 // Selfie characters (Tom, 1 Dec): a player can use a photo (or a cartoon of it) as their character. The picture lives
 // only in this page's memory for tonight: never saved, never sent on to other phones, never in share pictures.
 const photos = {};
-const PHOTOS_ON = () => host.settings?.photos !== false;
+const PHOTOS_ON = () => host.settings?.photos === true;   // off unless the host turns it on (Tom, 11 Dec: kids' privacy)
 const faceHtml = (f, fallback = '🙂', mood = 'neutral') => { if (f?.[3]) return PHOTOS_ON() && photos[f[3]] ? `<img class="av photo" alt="" src="${photos[f[3]]}">` : fallback; if (typeof f?.[2] === 'string' && f[2]) return drawnFace(f[2]); const n = avNum(f); return n === null ? f?.[0] || fallback : `<img class="av" alt="" src="${avatarUrl(n, mood)}">`; };
 function ensureFaces() {
   const everyone = [...host.players, ...host.audience];

@@ -84,7 +84,7 @@ for (const [id, G] of Object.entries(GAMES)) {
 
 // Lobby shelves. A game can sit on more than one.
 // The 24 games out front at launch. Everything else sits on the "More games" row at the bottom.
-export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'doodle', 'werewolf', 'agents', 'dontsay', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
+export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'dash', 'werewolf', 'agents', 'dontsay', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export { NO_TV } from './notv.js';
@@ -120,7 +120,7 @@ export const NIGHTS = [
   { id: 'show', name: 'Game Show Night', icon: '🎤', blurb: 'Three rounds, rising stakes, one big final', games: ['trivia', 'crowd', 'spin', 'trapdoor'] },
   // Night for Two (5 Dec): three head-to-head games, best of three; the TV keeps the games-won count (js/tv.js twoScore).
   { id: 'two', name: 'Night for Two', icon: '💞', blurb: 'Head to head, best of three', games: ['ducks', 'fib', 'trivia'] },
-  { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'doodle', 'crowd'] },
+  { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'dash', 'crowd'] },   // Sketch Sprint in for Doodle Bluff (shelved 11 Dec)
   { id: 'party', name: 'Party', icon: '🎉', blurb: 'Teens and adults, about an hour', games: ['quick', 'funny', 'bluff', 'faker'] },
   { id: 'kids', name: 'Just the kids', icon: '👶', blurb: 'No reading needed, about 20 minutes', games: ['ducks', 'rps', 'freeze', 'copycat'] },   // Freeze Dance in for Bingo (shelved 8 Dec)
 ];

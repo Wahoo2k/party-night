@@ -21,7 +21,6 @@ export const INFO = {
   deepcut: ["Deep Cut", 2, 20],
   describe: ["Draw What I Say", 3, 10],
   dontsay: ["Slip of the Tongue", 4, 16],
-  doodle: ["Doodle Bluff", 3, 12],
   ducks: ["GOAT Toss", 2, 10],
   estimate: ["Estimate & Bet", 2, 20],
   faker: ["Odd Hand Out", 4, 12],

@@ -6461,7 +6461,7 @@ body.lite .vspot{box-shadow:0 0 0 200vmax #07080ef6}
 .tfrow.now{font-size:clamp(24px,calc(2.8*var(--vw,1vw)),48px);transform:scale(1.02);box-shadow:0 10px 30px #0004;animation:tfnow .45s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes tfnow{from{transform:scale(.8);opacity:0}to{transform:scale(1.02);opacity:1}}
 
-/* Spin a Yarn: the case file (Tom, 10 Dec, "full Jackbox-level pass"). One look from the title card to the phones,
+/* Spin a Yarn: the case file (Tom, 10 Dec, "full headliner pass"). One look from the title card to the phones,
    taken from the game's own painting (a detective's desk at night): a lamp-lit desk, manila case folders, index cards
    pinned as evidence, typewriter labels and rubber stamps. Static backgrounds and transforms/opacity only, so nothing
    new is painted every frame on a slow TV box. */

@@ -40,7 +40,7 @@ Things decided to do later, in rough priority order within each group. Updated 2
 
 ## Puzzle ideas parked
 - **Real photos** for the mystery-picture puzzles (blurred, pixelated, zoomed). Today they use emoji; photos need licensed images.
-- **Art auction game** and **live drawing duel** (the last two of the Jackbox-favorites gaps).
+- **Art auction game** and **live drawing duel** (the last two of the gaps from the favorites review).
 
 ## Painted art
 - **Done:** painted covers for 24 games (all featured games plus Bracket Battle, Act Natural, Room Meter, Brain Teasers), and the full Werewolf set (backdrop, four role portraits, two ending scenes). Files are in `art/` at about 1600 px.
@@ -342,7 +342,7 @@ The bar for "launch worthy" and the batch order are in the road-to-launch doc. B
 - **Pin Drop upgrade** (Tom, 28 Nov): the map now has US state and Canadian province lines, Australian and Brazilian states, and the big lakes (tools/worldmap-extra.mjs, Natural Earth 1:50m, public domain); country borders are darker. New "Map" option in the lobby: the whole world, United States only, Europe only. Region games zoom the TV and phone to the region, ask four landmarks and four states or countries (48 states, 30 countries; Alaska and Hawaii are world-only), and score on a tighter scale (nothing beyond about 1,000 miles in the US, 800 in Europe). The phone map is bigger and square, and supports pinch to zoom (plus the + and − buttons and drag). Checked in a browser with a synthetic two-finger pinch (test/pindrop-e2e.mjs); not yet on a real phone. Ideas from similar games not done: place-name labels after the reveal, a photo of the place, a magnifier under the finger.
 - **Spot the Shade, third round type** (28 Nov): Tom's son's Roblox round was a known character with one part blank. Our version of that: "you know this one" rounds show a blank school bus, stop sign, flamingo and 13 more things with a well-known color (KNOWN in shade-art.js); rounds go eye, known, memory, known, eye, memory. Scoring is kinder in those rounds.
 - **Every avatar has a sound** (Tom): the twenty plain clay characters now play their own sound when picked and on a big moment. Until recordings exist (SFX.md rows char-p0 to char-p19 are written; no ElevenLabs credits) each gets a three-note voice made in the browser from its number.
-- **Twists made obvious** (Tom: "like Jackbox's screw flying from one avatar into another"): when a twist lands, its icon flies across the TV from the user's character to the victim's, the victim shakes, and a big banner says who did what ("Ana froze Ben!", "Ana stole 50 from Ben!", "Ana makes Ben toss again!"). Freeze shows as the round opens; steal and double down show when the round is scored. GOAT Toss's "One more!" is now a 🔩 and flies too. Phones always show every twist button with how many are left; a spent one is greyed out with a 0. Code: shot() and twWatch() in tv.js.
+- **Twists made obvious** (Tom: "its icon should fly from one player to another"): when a twist lands, its icon flies across the TV from the user's character to the victim's, the victim shakes, and a big banner says who did what ("Ana froze Ben!", "Ana stole 50 from Ben!", "Ana makes Ben toss again!"). Freeze shows as the round opens; steal and double down show when the round is scored. GOAT Toss's "One more!" is now a 🔩 and flies too. Phones always show every twist button with how many are left; a spent one is greyed out with a 0. Code: shot() and twWatch() in tv.js.
 - **New game: Deep Cut** (Tom asked about "Krillion", a rarest-answer game; this is our own take, name, lists and look). The TV names a category ("Name a bird"); everyone types one answer; it must be on our list (typos, plurals and "a/the" are forgiven). Six rarity bands score 10, 20, 40, 60, 80, 100; two players with the same answer get half. Answers come up one at a time, most obvious first; how rare yours is stays secret until then. 26 categories, about 3,300 answers (js/games/deepcut-bank.js). The rarity bands are our judgement, not survey data: expect arguments, and fix the list when someone is right. In the Game Show pack and menu row; uses the twist kit ("Rare" or better counts as right). No cover art yet (framed emoji); host lines unrecorded (no ElevenLabs credits). Not played by people.
 - 28 Nov evening, after Tom added credits: everything queued was made. 179 host lines (4,637 credits), 20 recorded avatar voices (char-p0 to p19), extra takes, bed-intro, music-standings, a second thinking track for all nine families, two more lobby and two more winner tracks. All 7,368 host lines on the list are recorded. Nobody has listened yet. The API key cannot read the credit balance (missing user_read).
 - **Deep Cut restyled as a dig** (Tom expected it to look more like Krillion's dive): same play (type one answer, rarer scores more), now with a depth theme of our own. Points are feet; the TV shows a slice of ground with a shaft per player and their character sinking as they score; bands are Topsoil 10, Pebble 20, Old boot 40, Fossil 60, Gem 80, Buried treasure 100. Earth, not ocean, and clay characters, not pixel art, on purpose: Krillion's sea, boat and creature names are theirs. Games can now show player characters on their own screens (an element with data-face="name" is filled in by tv.js decorate()). Host lines still say "deep cut", so nothing needed re-recording.
@@ -443,7 +443,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 
 ## 29 Nov: site hero shows real devices; Fill in the Funny cover
 - Site hero: a TV, a laptop and three phones with real screenshots from the game (site/shots/, taken with bots named plainly via tv.html?plainbots=1). Retake them when the Fill in the Funny cover changes, since it shows behind the TV shot. Small-screen header no longer overlaps the menu.
-- Fill in the Funny cover: Tom dislikes the four people on a couch. Two candidates made in Canva, not yet in the repo: objects bursting from a speech bubble (media MAHcUDWQpI4) and a laughing speech-bubble mascot (MAHcUGUSQis). Waiting for his pick. What other party games do, from Jackbox's own posts: each game gets its own mascot or motif and logo (an owl, a potato, flies), rarely people.
+- Fill in the Funny cover: Tom dislikes the four people on a couch. Two candidates made in Canva, not yet in the repo: objects bursting from a speech bubble (media MAHcUDWQpI4) and a laughing speech-bubble mascot (MAHcUGUSQis). Waiting for his pick. What other party games do: each game gets its own mascot or motif and logo (an owl, a potato, flies), rarely people.
 - Fill in the Funny cover is now a drawn game box (tools/boxcover.html renders it: open it in a browser at 1280x965 and screenshot; add ?bg=1 for the flat backdrop). art/funny-bg.jpg is the in-game backdrop. If Tom likes it, the same template can make a box for every game.
 
 ## 29 Nov: every cover is a game box
@@ -461,7 +461,7 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 - Checkout already offers whatever wallets Stripe has switched on (no payment method is forced); the phone stays signed in on the account page already. Neither was checked in Stripe or on a phone today.
 - Not tested against the real server from here (the container cannot reach it): the playing heartbeat, the "in use elsewhere" screen, the 4-screen refusal.
 - Old covers kept showing after the box art went up: the device cache (sw.js) held pictures for a day. Cache emptied (cc-media-2) and pictures are now re-checked after an hour.
-- Renamed (29 Nov, Tom chose): Split the Room → House Divided (a Jackbox game has that exact name); Taboo Talk → Don't Say It (Hasbro's trademark). In-game shout is now "You said it!" and the buzz button "THEY SAID IT!". Boxes redrawn; welcome lines need recording. No trademark search has been run on any game name.
+- Renamed (29 Nov, Tom chose): Split the Room → House Divided (another party game has that exact name); Taboo Talk → Don't Say It (another company's trademark). In-game shout is now "You said it!" and the buzz button "THEY SAID IT!". Boxes redrawn; welcome lines need recording. No trademark search has been run on any game name.
 - Site numbers no longer change after the page opens: the pages now start with the right values (27 games, 9 free, 3 packs) and the Everything plan starts hidden. A test checks the free count.
 
 ## 2026-11-29: Going Once gets live bidding, head-to-head and seven new things to build
@@ -785,10 +785,10 @@ Tom asked. Not for launch: moderation of free text and drawings, store rules for
 
 ## 2026-11-30: Spin & Solve final round
 - Tom chose: **own letters** and **bet up to everything**. After the third puzzle (and its standings), the final round:
-  a new puzzle (one where R S T L N E show less than half the letters). Everyone gets R S T L N E; on their phone each
+  a new puzzle (one where six given letters show less than half the letters). Everyone gets six given letters; on their phone each
   secretly picks 3 more consonants and a vowel (only their own phone fills those in), then bets any part of their
   money (up to $1,000 of house money if they have less; you can't go below $0). 35 seconds for both, or as soon as
-  everyone is locked in; anyone not locked in plays with R S T L N E only and bets nothing. Then 20 seconds to solve on
+  everyone is locked in; anyone not locked in plays with six given letters only and bets nothing. Then 20 seconds to solve on
   their own phone, nobody sees anyone else's typing; tense music and ticking. Then the TV reveals each player, lowest
   money first: their letters, their answer, right or wrong and the bet won or lost (5 seconds each; the board fills in
   at the first right answer or the last reveal). Then the podium.
@@ -1453,7 +1453,7 @@ Our own look, sounds and names throughout; borrowed only the feel of platform/pa
   appeared. The suggestions now draw from all the launcher's rows. Checked: Brain Teasers to its end screen in the
   browser.
 - Spin & Solve final round (Tom: "should have to wager for final round before the clue is given"): new first step
-  `finalBet`. Everyone bets with the board dark and no category; then the puzzle appears with R S T L N E and
+  `finalBet`. Everyone bets with the board dark and no category; then the puzzle appears with six given letters and
   everyone picks letters. A bet left in the box counts when the clock runs out. Two new host lines. REV bumped.
 
 ## 2026-12-01 · Pin Drop phone map (Tom chose ideas 1–4)
@@ -2352,8 +2352,8 @@ games being merged were not touched.
   background uses it. No wheel words left on the TV, phones or how-to.
 - **Vowels**: free, pay half the tile for each one (125 each when only vowels are left). No more buying.
 - **Final round**: after the bets, each player is dealt five random letters of their own (four consonants and a
-  vowel), shown only on their phone; nothing is given to everyone (no R S T L N E). A "Got it" moves on.
-- Host: lines that named the wheel or R S T L N E now stop before that sentence ("Here is the puzzle.", "Every
+  vowel), shown only on their phone; nothing is given to everyone (no six given letters). A "Got it" moves on.
+- Host: lines that named the wheel or six given letters now stop before that sentence ("Here is the puzzle.", "Every
   consonant is up."). **A line about the five dealt letters and the light chase would need a recording run.**
 - Checked: all tests (the light lands on the tile it pays, half-pay vowels, the deal); the chase, the call screen and
   the spinner's phone drawn in the browser. Not checked: a real TV, the click sound by ear, the swipe on real phones.
@@ -2436,7 +2436,7 @@ games being merged were not touched.
 ## 5 Dec 2026, about 20:40: three new website pages (Tom: "Do 1&2" after looking at Ottie Games, Luna, Volley and others)
 - **`site/far-away.html`** "Play with people in another house": the steps for what the game already does (join by code, 📺 Show TV on the phone, or `watch.html` on a laptop; a video call for voices; the four same-room games). Linked from the home page's Far-away family card, a new FAQ entry and the footer.
 - **`site/holiday.html`** "Party games for a full house": a lineup from games that exist today (Show of Hands, Fill in the Funny, Kids' corner, Bingo, Crowd Says, Werewolf, A to Boom), the winter touches, far-away family, and the weekend pass / Party Pass line (inside `data-shop`, so hidden in store apps). Names Christmas gatherings and New Year's Eve as occasions only. The home page shows a link to it during the holiday season (`[data-season]`, js/season.js).
-- **`site/compare.html`** "Party games for the TV, compared": a five-row table (cost, what runs it, joining, games, players) against Jackbox Party Packs, Netflix party games, Amazon Luna GameNight and AirConsole, with "pick this one if…" cards that say where the others are better. Facts about the others are from their own sites and news as of 5 Dec, kept general, with a dated note and a not-connected line. No logos, no prices for the others. **For the attorney's list** (naming other companies' products).
+- **`site/compare.html`** "Party games for the TV, compared": a five-row table (cost, what runs it, joining, games, players) against other kinds of TV party games (names since removed), with "pick this one if…" cards that say where the others are better. Facts about the others are from their own sites and news as of 5 Dec, kept general, with a dated note and a not-connected line. No logos, no prices for the others. **For the attorney's list** (naming other companies' products).
 - Footer: Far-away family, Holiday party, Compare. `sitemap.xml` added and named in robots.txt. Live numbers (free count, games out, prices) filled by site.js on these pages.
 - Checked: all three pages plus home and FAQ in a browser at 1280 and 390 wide: no sideways scroll, no console errors, numbers filled, footer links present. 77 of 78 tests pass; **`test/spin.test.js` fails about 1 run in 6 with or without this change** (line 90: a bot on a fresh Light It Up setup sometimes returns no move); not looked into further. Not checked: far-away play on real devices in two houses (the page describes the code as written; the "runs a moment behind" line is from how the picture is sent, not measured).
 - Research notes: project docs `claude/10-competitors-2026-12-05.md` and the Ottie section of `claude/06-ideas-from-other-games.md`.
@@ -4014,7 +4014,7 @@ From Tom's 8 Dec decisions (158 picks; build plan in the ignored polish/ folder)
   played Don't Say It (by code only).
 
 ## 2026-12-08 · Chopping block: Crack the Safe and Werewolf: Quick Night removed; Bingo, Go Fish and Hearts shelved (Tom)
-- **Removed from the product:** Crack the Safe (`cases`, High Stakes; Deal or No Deal look-alike, mostly luck) and
+- **Removed from the product:** Crack the Safe (`cases`, High Stakes; look-alike of a TV show, mostly luck) and
   Werewolf: Quick Night (`midnight`; the "one night" look-alike risk). Game files and their tests deleted; gone from the
   game list, how-to text and Werewolf's join screen (no Quick night switch; Werewolf's how-to no longer points to it;
   `MODES` and `GAME_MODES` are empty). Boxes, art, CSS and recorded clips are left in place, unused.
@@ -4817,7 +4817,7 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   score updates. The answer lands last. Seen at 960×540 with 5 bots through the whole Last Card. trivia.test updated.
   Not run: trivia-e2e (it runs past 400 s in this container before and after this change).
 
-## 10 Dec 2026 · Spin a Yarn: full pass toward Jackbox-level reveals (Tom: "give spin a yarn the full work up")
+## 10 Dec 2026 · Spin a Yarn: full pass toward headliner-level reveals (Tom: "give spin a yarn the full work up")
 - Pilot for closing the gap on timing, sound, host and look, before the same approach goes to other games.
 - **Pacing.** The reveal opens on its own beat: "Who got fooled?" on a manila slip over the dimmed answers, a drumroll,
   then a page flip into the first card (`LEAD` 2.6 s; the first card used to turn 0.9 s in, over the host's line). The
@@ -4889,7 +4889,7 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   Checked: unit tests, TV pictures through a Spin a Yarn reveal (60 fps on the corner readout, desktop). Not checked:
   a real TV.
 - **Spin a Yarn is now Nice Try** (Tom, 11 Dec, picked from three; "Fact or Fib" was turned down because it was
-  retired on 8 Dec and "Fib" sits close to Fibbage, Fib Finder and Fibber). Name in bluff.js, js/games/list.js
+  retired on 8 Dec and "Fib" sits close to other games' names). Name in bluff.js, js/games/list.js
   (`tools/gamelist.mjs`), box cover redrawn (`tools/boxes.mjs bluff`, "NICE / TRY"), tracker page. The id stays
   `bluff`. No recorded line says the name. A web search found no party game called Nice Try; not a trademark
   search (attorney list).
@@ -4940,11 +4940,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   stay quiet on a spotlit beat (one whoosh instead of a whoosh and three pops). `SPOT_GAP` now lives in js/reveal.js.
 - **Fill in the Funny:** the result is a spotlight per answer, fewest votes first and the funniest last, in its own
   look (cream card, navy ink dots with the voters' names, the red FUNNIEST / TIED stamp); no faces piling onto answers
-  (kept away from the Quiplash look, C007). Each answer holds 3 s, the winner 3.8 s; the result clock grows to fit.
+  (our own look, C007). Each answer holds 3 s, the winner 3.8 s; the result clock grows to fit.
   Double-down outcomes wait until the last spotlight has played (they covered it). Phone payoff: "Yours won! Votes from
   Ava and Ben +200", "Ben voted for yours", "Your pick won!" / "Your pick lost. The room went for …", pair-up partner
   named. 26 host reactions said as the funniest answer lands, picked by what happened (tie, by one vote, clear win, no
-  votes, double down paid or lost, pair-up), no clean-sweep line (Quiplash's signature moment). Music: tense part while
+  votes, double down paid or lost, pair-up), no clean-sweep line (C007). Music: tense part while
   voting, low under the reveal. REV bumped.
 - **Odd Hand Out:** phone payoff with points ("You got away with it! +5 · Nobody suspected you", "You spotted the odd
   one! +2", "Not them. It was Eli. You voted for Dax."). The verdict's host line and the phones now wait for the TV's
@@ -4962,3 +4962,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - With 5+ players and 3+ rounds, the last round gives two phones the twin instruction and every point counts double. Nobody is told how many phones differ ("Final round! Double points…"). Voters may name one or two suspects; ties at the cut are dropped. Per-row NOT THEM / CAUGHT stamps; lines "Both caught!", "One caught, one got away!", "Both got away!". Phone headings and payoff card have final variants; how-to and guide rule added. REV 2026-12-11-final.
 - Verified: all unit tests (new "ok faker final"), TV + phone screenshots of the final round's read and result steps (4 bots + 1 phone). Not verified: real TV, real phones, audio (new final lines are silent until recorded).
 - Odd Hand Out backdrop (Tom said yes to the recommendation, 11 Dec): `art/faker-art.jpg` is now an illustration (Canva generator; brought in with the Fetch art workflow, commit 663e699): a living room where five friends clutch their heads and one in an orange sweater stands arms crossed, grinning. It replaces the photo-style dancers. Box `art/faker.jpg` and its thumb were redrawn. Checked: TV result screen at 960×540 (text reads over it), box picture. Not checked: a real TV.
+
+## 11 Dec 2026 · Smaller attorney list (Tom: "All recommendations, US only")
+- **Doodle Bluff shelved** (added to `SHELVED` in js/packs.js; code and tests kept). Sketch Sprint moves from High Stakes
+  (held) into Family Night in its place, and into its spot on the launcher's front row and the Family night ready-made
+  night. High Stakes is down to five. `test/doodle-e2e.mjs` says on line 1 how to run it again.
+- **Selfie characters are off unless the host turns them on** (`PHOTOS_ON` in js/tv.js now needs `photos === true`;
+  a TV that never touched the switch goes from on to off). Privacy page says so; dated 11 Dec.
+- **Refund wording:** "purchases are final" becomes "we do not give refunds if you simply change your mind"; a
+  purchase that doesn't work still gets a fix or refund within 14 days (terms and FAQ). Terms dated 11 Dec.
+- **US only for now:** terms and the pricing page say packs and passes are sold only in the United States and the free
+  games play anywhere. Nothing in the checkout changed; non-US cards are to be blocked in Stripe's settings.
+- **Other companies' names out of current public files:** comments in css/app.css and bluff.js, and older entries in
+  this log, now say "headliner" or "another party game" instead. Git history still has them.
+- **Category Crasher:** the title card says "One of you only knows the category" and the talk step "Who's the imposter?"
+  (was "faking it"); the guide blurb changed with it. The recorded walkthrough line "votes for who they think is
+  faking" is unchanged so it doesn't go silent; re-word it at the next recording run.
+- **Checked:** all unit tests; imposter, shop and dash browser tests (dash failed once on which bot's guess came first,
+  then passed twice). **Not checked:** a real TV or phone; the launcher row on the TV by eye.
