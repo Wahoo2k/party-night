@@ -6,9 +6,9 @@
 import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { WINTER_PROMPTS, HOLIDAY, seasonFirst } from '../season.js';
 import { BOT_ANSWERS } from './funny-bots.js';
-import { esc, resultBeat } from '../ui.js';
+import { esc, resultBeat, payCard, nameList } from '../ui.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
-import { winnerLine } from './say.js';
+import { winnerLine, nth } from './say.js';
 import { isRude } from '../names.js';
 import { askSpelling, tidyCase } from '../tidy.js';
 
@@ -206,11 +206,31 @@ export const fillPair = (t, a, b) => { let k = 0; return t.replace(/___/g, () =>
 const ROUNDS = 2;              // trio rounds (the second is the pair-up round); then the Encore final
 const PAIR_AT = 1;             // which round is the pair-up round (11 Dec)
 const PTS = 100;               // a vote, every round (8 Dec, C007: no ×2/×3 rounds)
-export const REV = '2026-12-11-pairup';
+export const REV = '2026-12-11-spot';   // the result's spotlight order and the phone's own payoff card
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = ['result', 'finalResult'];
 export const TIMES = { write: 110000, vote: 22000, result: 8500, finalWrite: 60000, finalVote: 30000, finalResult: 9000 };
 
+// The result's spotlight (11 Dec, gap review check 5): one answer at a time in the middle of the screen, fewest votes
+// first and the funniest last, with its writer, its ink dots and the stamp. Each one holds the middle this long (ms).
+export const SPOT_CARD = 3000, SPOT_WIN = 3800, SPOT_FIRST = 900;
+// The answers of a result in the order they are spotlit: [key, ...] (a writer's pid, or a pair-up card's index).
+export function spotOrder(m) {
+  const keys = m.pair ? m.cards.map((_, ci) => ci) : [...m.w], n = k => (m.count?.[k] || 0), won = k => (m.win || []).includes(k);
+  return keys.map((k, i) => ({ k, i })).sort((a, b) => won(a.k) - won(b.k) || n(a.k) - n(b.k) || a.i - b.i).map(x => x.k);
+}
+// When each spotlight starts, from the start of the result (ms), and how long the whole result needs.
+export function spotTimes(m) {
+  const order = spotOrder(m), at = {}; let t = SPOT_FIRST;
+  for (const k of order) { at[k] = t; t += (m.win || []).includes(k) ? SPOT_WIN : SPOT_CARD; }
+  return { order, at, end: t };
+}
+function toResult(s, now) {
+  score(s); const m = s.matchups[s.m], end = spotTimes(m).end;
+  s.phase = 'result'; s.resAt = now; s.deadline = now + Math.max(TIMES.result, end + 1500);
+  // A double down's outcome is announced once the last spotlight has played, not over it (js/tv.js twWatch).
+  if (s.tw) s.tw.each = end + 200;
+}
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function cleanAnswer(t) {
@@ -426,7 +446,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     const m = s.matchups[s.m];
     if (!voters(s, m).includes(pid) || !choices(s, m, pid).includes(a.pick) || (!m.pair && !m.answers[a.pick])) return s;
     m.votes[pid] = a.pick;
-    if (voters(s, m).every(v => m.votes[v])) { score(s); s.phase = 'result'; s.deadline = now + TIMES.result; }
+    if (voters(s, m).every(v => m.votes[v])) toResult(s, now);
   } else if (s.phase === 'finalWrite' && a.type === 'answer') {
     const c = cleanAnswer(a.text);
     if (!c.ok) return s;
@@ -442,7 +462,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'write') startVote(s, now);
-  else if (s.phase === 'vote') { score(s); s.phase = 'result'; s.deadline = now + TIMES.result; }
+  else if (s.phase === 'vote') toResult(s, now);
   else if (s.phase === 'result') nextMatchup(s, now, rnd);
   else if (s.phase === 'finalWrite') { s.phase = 'finalVote'; s.deadline = now + TIMES.finalVote; }
   else if (s.phase === 'finalVote') finalScore(s, now);
@@ -486,6 +506,30 @@ export function cue(s) {
   return null;
 }
 
+// The host's word on each result (11 Dec, gap review check 4): said as the funniest answer's spotlight lands, picked by
+// what happened on that prompt. None holds a name or an answer, so every one can be recorded; silent until it is.
+export const SAY = {
+  tie: ['A tie. Nobody wants to pick a favorite.', 'Dead level. Share the glory.', 'Split right down the middle.', 'Tied. That never settles anything.'],
+  close: ['By a single vote.', "One vote in it. Somebody's sulking.", 'Close. Very close.', 'That one squeaked through.'],
+  clear: ['That one landed.', 'Not even close.', 'The room knew right away.', 'Now that is how you fill a blank.', "Somebody's been saving that one."],
+  none: ['Not a single vote. Bold choices all round.', "Nobody voted. I'll pretend that was a protest.", "Silence. That's a review in itself."],
+  ddWin: ['Doubled down, and it paid off.', 'That gamble just paid double.', 'Big bet, big laugh, big points.'],
+  ddLose: ["Doubled down, and it didn't land.", 'That double down did not go to plan.', 'Brave bet. Wrong prompt.'],
+  pair: ['Two writers, one sentence, and it worked.', "They never saw each other's half. Somehow it fits.", 'Teamwork, by accident.', "That's a partnership worth keeping."],
+};
+export const EXTRA_LINES = Object.values(SAY).flat();
+export function cueEvent(s, now = Date.now()) {
+  if (s.phase !== 'result' || s.resAt == null) return null;
+  const m = s.matchups[s.m]; if (!m?.count) return null;
+  const counts = Object.values(m.count), total = counts.reduce((a, b) => a + b, 0), sorted = [...counts].sort((a, b) => b - a);
+  const dd = Object.values(m.dd || {});
+  const pool = !total ? SAY.none : (m.win || []).length > 1 ? SAY.tie : dd.some(x => x > 0) ? SAY.ddWin : dd.some(x => x < 0) ? SAY.ddLose : m.pair ? SAY.pair : sorted[0] - (sorted[1] || 0) <= 1 ? SAY.close : SAY.clear;
+  const t = spotTimes(m), last = t.order[t.order.length - 1];
+  return { id: `ff${s.round}.${s.m}`, sound: '', say: nth(pool, s.round * 7 + s.m), delay: Math.max(0, s.resAt + t.at[last] + 1700 - now) };
+}
+// Music by step (11 Dec, check 2): the theme's tense part while the room votes; the reveal keeps it low (renderTV).
+export const tense = s => s.phase === 'vote' || s.phase === 'finalVote';
+
 // Bots draw their lines from a shuffled bag, so two bots don't hand in the same answer to one prompt.
 let botBag = [];
 const general = rnd => { if (!botBag.length) botBag = [...BOT_LINES].sort(() => rnd() - 0.5); return botBag.pop(); };
@@ -519,13 +563,15 @@ export function tvView(s, now = Date.now()) {
     const m = s.matchups[s.m], res = s.phase === 'result';
     v.pair = true; v.prompt = fillPair(PAIRS[m.sent], null, null); v.n = s.m + 1; v.of = s.matchups.length;
     // The halves stand out in each finished sentence; names stay hidden until the result.
-    v.answers = m.cards.map((c, ci) => ({ text: c.text, halves: c.fill, house: !cardReal(c), name: res ? c.w.map(pid => nameOf(s, pid)).join(' & ') : null, votes: res ? m.count[ci] : null, gained: res ? c.pts : null, win: res && m.win.includes(ci), crowd: res && m.crowd === ci, dd: null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === String(ci)).map(([p]) => nameOf(s, p)) : [] }));
+    const st = res ? spotTimes(m) : null;
+    v.answers = m.cards.map((c, ci) => ({ beat: res ? st.order.indexOf(ci) + 1 : null, text: c.text, halves: c.fill, house: !cardReal(c), name: res ? c.w.map(pid => nameOf(s, pid)).join(' & ') : null, votes: res ? m.count[ci] : null, gained: res ? c.pts : null, win: res && m.win.includes(ci), crowd: res && m.crowd === ci, dd: null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === String(ci)).map(([p]) => nameOf(s, p)) : [] }));
     v.votesIn = Object.keys(m.votes).length; v.need = voters(s, m).length;
   } else if (s.phase === 'vote' || s.phase === 'result') {
     const m = s.matchups[s.m], res = s.phase === 'result';
     // Answers are shown anonymously until the result.
     v.prompt = PT(s, m.prompt); v.n = s.m + 1; v.of = s.matchups.length;
-    v.answers = m.w.map(pid => ({ text: shown(m, pid), house: !m.answers[pid], name: res ? nameOf(s, pid) : null, votes: res ? m.count[pid] : null, gained: res ? m.gained[pid] : null, win: res && m.win.includes(pid), crowd: res && m.crowd === pid, dd: res ? m.dd?.[pid] ?? null : null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === pid).map(([p]) => nameOf(s, p)) : [] }));
+    const st = res ? spotTimes(m) : null;
+    v.answers = m.w.map(pid => ({ beat: res ? st.order.indexOf(pid) + 1 : null, text: shown(m, pid), house: !m.answers[pid], name: res ? nameOf(s, pid) : null, votes: res ? m.count[pid] : null, gained: res ? m.gained[pid] : null, win: res && m.win.includes(pid), crowd: res && m.crowd === pid, dd: res ? m.dd?.[pid] ?? null : null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === pid).map(([p]) => nameOf(s, p)) : [] }));
     v.votesIn = Object.keys(m.votes).length; v.need = voters(s, m).length;
   }
   if (s.phase.startsWith('final')) {
@@ -549,6 +595,27 @@ export function tvView(s, now = Date.now()) {
   return v;
 }
 
+// Your own result on your phone (11 Dec, check 6; the phones wait for the TV's last spotlight): who voted for yours and
+// what it paid, or whether your pick won. Names only of people in the room; the text is what the TV already showed.
+function payFor(s, m, pid) {
+  const key = `ff${s.round}.${s.m}`, by = k => Object.entries(m.votes).filter(([, x]) => String(x) === String(k)).map(([p]) => nameOf(s, p));
+  const won = k => (m.win || []).some(w => String(w) === String(k)), tie = (m.win || []).length > 1, pts = m.gained?.[pid] || 0;
+  const dd = m.dd?.[pid], ddSub = dd > 0 ? `Double down paid +${dd}` : dd < 0 ? `Double down lost ${-dd}` : '';
+  const mine = m.pair ? m.cards.map((c, ci) => ({ c, ci })).filter(x => x.c.w.includes(pid)) : m.w.includes(pid) ? [{ ci: pid }] : [];
+  if (mine.length) {
+    const best = mine.map(x => ({ ...x, v: by(x.ci) })).sort((a, b) => won(b.ci) - won(a.ci) || b.v.length - a.v.length)[0];
+    const house = m.pair ? best.c.house?.[best.c.w.indexOf(pid)] : !m.answers[pid];
+    if (house) return { key, head: m.pair ? 'Out of time: the house wrote your half.' : 'Out of time: the house wrote yours.', pts: 0 };
+    const partner = m.pair ? best.c.w.find(w => w !== pid) : null, with_ = partner ? ` with ${nameOf(s, partner)}` : '';
+    const head = won(best.ci) ? (m.pair ? `Your sentence${with_} ${tie ? 'tied for funniest' : 'won'}!` : tie ? 'Yours tied for funniest!' : 'Yours won!') : best.v.length ? `${nameList(best.v)} voted for yours.` : 'No votes for yours this time.';
+    const sub = [won(best.ci) && best.v.length ? `Votes from ${nameList(best.v)}` : m.pair && partner && !won(best.ci) ? `Written${with_}` : '', ddSub].filter(Boolean).join(' · ');
+    return { key, head, pts, good: pts > 0, sub };
+  }
+  const pick = m.votes[pid]; if (pick == null) return null;
+  if (won(pick)) return { key, head: tie ? 'Your pick tied for funniest!' : 'Your pick won!', good: true, sub: 'Good taste.' };
+  const w = (m.win || [])[0], wt = w == null ? '' : m.pair ? m.cards[w]?.text : shown(m, w);
+  return { key, head: 'Your pick lost.', sub: wt ? `The room went for “${String(wt).slice(0, 60)}”` : '' };
+}
 export function phoneView(s, pid, now = Date.now()) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const v = { me: pid, seat: s.players.findIndex(p => p.pid === pid), phase: s.phase, score: s.scores[pid], round: s.round + 1 };
@@ -563,6 +630,7 @@ export function phoneView(s, pid, now = Date.now()) {
     v.voted = m.votes[pid] || null;
     v.options = m.pair ? choices(s, m, pid).map(ci => ({ pid: ci, text: m.cards[+ci].text })) : choices(s, m, pid).map(p => ({ pid: p, text: shown(m, p), house: !m.answers[p] }));
     if (m.pair) v.pair = true;
+    if (s.phase === 'result') v.pay = payFor(s, m, pid);
     if (s.phase === 'result' && v.mineUp) { v.gained = m.gained[pid] || 0; v.won = m.pair ? m.cards.some((c, ci) => c.w.includes(pid) && m.win.includes(ci)) : m.win.includes(pid); v.dd = m.dd?.[pid] ?? null; }
   }
   if (s.phase.startsWith('final')) {
@@ -590,6 +658,9 @@ const halvesHtml = (t, h) => { let k = 0; return esc(t).replace(/___/g, () => `<
 let drawnVote = '';
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'finalResult', 'over'].includes(v.phase));
+  // The reveal keeps the music low so the stamps and the host carry it (11 Dec, check 2); js/tv.js brings it back up on
+  // the next screen.
+  if (v.phase === 'result' || v.phase === 'finalResult') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'write') h = `<p class="cat">Round ${v.round} of ${v.rounds}</p><h2>${v.pair ? 'Pair-up round' : 'Fill in your blanks'}</h2><p class="say">${v.pair ? "Check your phone. Each sentence has two blanks and two writers, and you can't see your partner's half." : 'Check your phone. Each prompt goes to three of you, and the room picks the funniest.'}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${roster(v)}${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
@@ -601,7 +672,10 @@ export function renderTV(v, el) {
     const res = v.phase === 'result', tie = res && v.answers.filter(a => a.win).length > 1;
     // Three answer cards side by side, lettered. The result in three beats: who wrote each, the votes, then the winner
     // stamped and the points (a staked answer shows its double down on that beat too).
-    const card = (a, i) => `<div class="tcard3" style="--k:${i}" ${res ? `data-beat="3" data-beat-class="${a.win ? (tie ? 'won tie' : 'won') : 'lost'}"` : ''}><em class="ttag">${TAGS[i]}</em><div class="tt">${a.halves ? halvesHtml(v.prompt, a.halves) : esc(a.text)}</div>${a.house ? '<div class="thouse">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="tby" data-beat="1">${esc(a.name)}</div><div class="ttally" data-beat="2">${tally(a.voters)}</div><div class="tpts" data-beat="3">${a.gained ? `<b>${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}</b>` : ''}${a.crowd ? '<span>👏 Crowd favorite</span>' : ''}${a.dd !== null ? `<span class="tdd ${a.dd > 0 ? 'ok' : 'no'}">⚡ ${a.dd > 0 ? `Doubled: +${a.dd}` : a.dd < 0 ? `Double down lost ${-a.dd}` : 'Doubled down'}</span>` : ''}</div>${a.win ? `<i class="tstamp">${tie ? 'TIED' : 'FUNNIEST'}</i>` : ''}` : ''}</div>`;
+    // In the result each card has its own beat (fewest votes first, the funniest last): it takes the middle of the screen
+    // with its writer, its ink dots and, for the winner, the stamp (js/tv.js spotRow), then settles back into its place.
+    const spot = a => `data-beat="${a.beat}" data-beat-class="${a.win ? (tie ? 'won tie' : 'won') : 'lost'}" data-spot="${esc(a.text)}" data-spot-ink data-spot-game="funny" data-spot-sub="${esc(a.name || '')}" data-spot-hold="${a.win ? SPOT_WIN : SPOT_CARD}"${a.win ? ` data-spot-stamp="${tie ? 'TIED' : 'FUNNIEST'}" data-spot-tone="good"` : ''}`;
+    const card = (a, i) => `<div class="tcard3" style="--k:${i}" ${res ? spot(a) : ''}>${res ? a.voters.map(n => `<i hidden data-spot-voter="${esc(n)}"></i>`).join('') : ''}<em class="ttag">${TAGS[i]}</em><div class="tt">${a.halves ? halvesHtml(v.prompt, a.halves) : esc(a.text)}</div>${a.house ? '<div class="thouse">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="tby" data-beat="${a.beat}">${esc(a.name)}</div><div class="ttally" data-beat="${a.beat}">${tally(a.voters)}</div><div class="tpts" data-beat="${a.beat}">${a.gained ? `<b>${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}</b>` : ''}${a.crowd ? '<span>👏 Crowd favorite</span>' : ''}${a.dd !== null ? `<span class="tdd ${a.dd > 0 ? 'ok' : 'no'}">⚡ ${a.dd > 0 ? `Doubled: +${a.dd}` : a.dd < 0 ? `Double down lost ${-a.dd}` : 'Doubled down'}</span>` : ''}</div>${a.win ? `<i class="tstamp">${tie ? 'TIED' : 'FUNNIEST'}</i>` : ''}` : ''}</div>`;
     h = `<p class="cat">${v.pair ? 'Pair-up' : 'Prompt'} ${v.n} of ${v.of} · Round ${v.round}</p><div class="cq">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</div><div class="trio ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map(card).join('')}</div>`;
     h += v.phase === 'vote' ? `<div class="meter"><span style="width:${v.need ? (100 * v.votesIn) / v.need : 0}%"></span></div><p class="say center">Everyone votes on their phone · not for your own</p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   }
@@ -642,7 +716,7 @@ export function renderPhone(v, el, send) {
   } else if (v.phase === 'vote') {
     const opts = `<div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}" ${o.house ? 'disabled' : ''}>${esc(o.text)}${o.house ? '<small class="ohouse">written by the house: no votes</small>' : ''}</button>`).join('')}</div>`;
     h = `<p class="tq small">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</p>${!v.canVote ? '<p class="say">Watch the TV!</p>' : v.voted ? `<h2>Vote in!</h2><p class="say">The room is still voting.</p>${stakeHtml(v)}` : v.mineUp ? `<h2>${v.pair ? 'You wrote half of one' : 'One of these is yours'}</h2><p class="say">${v.pair ? 'Vote for the funniest of the others.' : 'Vote for the funnier of the other two.'}</p>${opts}` : `<h2>Which is funniest?</h2>${opts}`}`;
-  } else if (v.phase === 'result') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Yours won! ' : ''}${v.gained > 0 ? '+' + v.gained : v.gained < 0 ? '−' + -v.gained : '+0'}</h2>${v.dd !== null && v.dd !== undefined ? `<p class="say">⚡ ${v.dd > 0 ? `Double down paid: +${v.dd}` : `Double down lost ${-v.dd}`}</p>` : ''}` : ''}<p class="muted">${v.score.toLocaleString()} points</p>${stakeHtml(v)}`;
+  } else if (v.phase === 'result') h = `<p class="tq small">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</p>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}<p class="muted">${v.score.toLocaleString()} points</p>${stakeHtml(v)}`;
   else if (v.phase === 'finalWrite') {
     const setup = v.encore ? `<p class="muted">Encore · the top answer tonight</p><p class="say"><b>“${esc(v.encore.text)}”</b> <small>(${esc(v.encore.prompt)})</small></p>` : '<p class="muted">Final round</p>';
     if (v.myFinal === null) { el.innerHTML = `${setup}<p class="tq small">${esc(v.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>`; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = stuck(v.prompt); }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', text: t }); }); }; return; }

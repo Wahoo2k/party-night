@@ -51,6 +51,9 @@ export function slowmoHtml(rows, close = 150, d = '0.4s', what = 'by') {
 // Full-room reveals (5 Dec): split n items into even pages of at most six: [[start, end], …].
 export const pageOf = (n, max = 6) => { const per = Math.ceil(n / Math.max(1, Math.ceil(n / max))), out = []; for (let a = 0; a < n; a += per) out.push([a, Math.min(n, a + per)]); return out; };
 
+// How long each spotlit row holds the middle of the screen (js/tv.js spotRow), for games that time their own phones and
+// host lines to the TV's beats.
+export const SPOT_GAP = 2600;
 // Vote spotlight (10 Dec, Tom: "make the voting reveal exciting across all games"): put these attributes on a result row
 // that has a data-beat and the voters' faces in it (voterFaces). As the row's beat lands the TV plays it big in the
 // middle of the screen (js/tv.js spotRow). face: the player voted for (or ''), title: what was voted for,

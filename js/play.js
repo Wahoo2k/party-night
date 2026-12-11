@@ -403,7 +403,7 @@ function chime() {
 // Phone polish shared by every game: a buzz and a banner when it becomes your turn to do something, a nudge to
 // watch the TV when there's nothing to tap, your points the moment you score, and your place at the end.
 let aimAt = '', lastBadge = null;   // a reaction aimed at one player (js/tv.js aimReaction)
-let couldAct = false, lastGain = 0, lastPlace = '', remoteOpen = false, lastWin = 0, lastFire = 0;
+let couldAct = false, lastGain = 0, lastPay = '', lastPlace = '', remoteOpen = false, lastWin = 0, lastFire = 0;
 function polish(v, wrap, isNew) {
   typingCheck();
   // Cards you can tap (Hearts, Color Clash) are not buttons: they carry data-id or role=button only while playable.
@@ -447,7 +447,11 @@ function polish(v, wrap, isNew) {
   couldAct = canAct;
   if (v._final && isNew) toast(typeof v._final === 'string' ? v._final : 'Final round!', 'gold');
   // Points won: a happy buzz. Points lost: two firm buzzes (sweep, 1 Dec: right and wrong should feel different).
-  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); buzz([30, 30, 30, 30, 120]); roomGlow('up'); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); buzz([160, 90, 160]); roomGlow('down'); } }
+  // Your own result card (payCard in js/ui.js): one buzz the first time each card shows. It carries the points, so the
+  // points toast doesn't buzz again on top of it.
+  const pay = wrap.querySelector('[data-pay]'), payNew = pay && pay.dataset.pay !== lastPay;
+  if (payNew) { lastPay = pay.dataset.pay; buzz(pay.hasAttribute('data-pay-good') ? [30, 30, 30, 30, 140] : [120]); }
+  if (v._gain && v._gain.id !== lastGain) { lastGain = v._gain.id; if (v._gain.n > 0) { toast('+' + v._gain.n.toLocaleString(), 'gain'); if (!pay) buzz([30, 30, 30, 30, 120]); roomGlow('up'); } else { toast('−' + Math.abs(v._gain.n).toLocaleString(), 'loss'); if (!pay) buzz([160, 90, 160]); roomGlow('down'); } }
   if (v._place?.even && v.phase === 'over') {
     // Nobody pulled ahead: say so, over whatever the game's own end screen said about places.
     const h = wrap.querySelector('h2'), say = wrap.querySelector('h2 ~ p.say, h2 ~ p.muted');

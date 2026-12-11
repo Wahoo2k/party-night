@@ -14,6 +14,7 @@ import { HOLIDAY } from './season.js';
 import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
+import { SPOT_GAP } from './reveal.js';
 import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
@@ -510,13 +511,12 @@ function runBeats() {
   if (key !== beats.key) { beats.timers.forEach(clearTimeout); beats = { key, start: Date.now() + coLeft(), timers: [], last: 0 }; }   // after any answer cards
   beats.timers.forEach(clearTimeout); beats.timers = [];
   const top = Math.max(...els.map(e => +e.dataset.beat || 1));
-  // A beat with a spotlit row (data-spot) gets the time to play it before the next beat lands.
-  const spotAt = new Set(els.filter(e => e.hasAttribute('data-spot')).map(e => +e.dataset.beat || 1));
-  const dueOf = n => { let t = beats.start + BEAT_FIRST; for (let k = 1; k < n; k++) t += spotAt.has(k) ? SPOT_GAP : BEAT_GAP; return t; };
+  // A beat with a spotlit row (data-spot) gets the time to play it before the next beat lands (beatSpan).
+  const dueOf = n => beats.start + beatSpan(els, n), spotAt = new Set(els.filter(e => e.hasAttribute('data-spot')).map(e => +e.dataset.beat || 1));
   beats.last = dueOf(top);
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on) play(n === top ? 'lockin' : 'pop'); shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'lockin' : 'pop');   /* a spotlit beat has its own sounds */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
@@ -528,22 +528,35 @@ function runBeats() {
 // was voted for, big, then each voter's character slams in with their name, the count, and a stamp if the row has
 // one (data-spot-stamp, data-spot-tone="good|bad"). Then it shrinks back into its row. Shared by every voting game:
 // mark the rows with spotRowAttrs() from js/reveal.js.
-const SPOT_GAP = 2600;
+// How long a spotlit row holds the middle of the screen: SPOT_GAP, or its own data-spot-hold (ms) for a game whose
+// results need longer to read (Fill in the Funny's answers, 11 Dec: each result holds at least 3.5 s).
+const spotHold = el => Math.max(SPOT_GAP, +el?.dataset?.spotHold || 0);
+// Milliseconds from the start of a reveal to beat n (the last beat when n is left out), with each spotlit beat's hold.
+// The score chips and the phones wait for this too, so the points never land before the last spotlight has played.
+function beatSpan(els, n) {
+  const top = Math.max(0, ...els.map(e => +e.dataset.beat || 1)); if (!top) return 0;
+  const gap = k => { const sp = els.filter(e => (+e.dataset.beat || 1) === k && e.hasAttribute('data-spot')); return sp.length ? Math.max(...sp.map(spotHold)) : BEAT_GAP; };
+  let t = BEAT_FIRST; for (let k = 1; k < (n ?? top); k++) t += gap(k); return t;
+}
 function spotRow(el) {
   const d = el.dataset, voters = [...el.querySelectorAll('.vslam [data-face], .fa-voters [data-face], [data-spot-voter]')].map(x => x.dataset.face || x.dataset.spotVoter).filter(Boolean);
   if (sfx.on) play('whoosh');
   if (document.body.classList.contains('calm')) return;
   document.querySelectorAll('.vspot').forEach(x => x.remove());
-  const box = document.createElement('div'); box.className = 'vspot ' + (d.spotTone || ''); box.setAttribute('aria-hidden', 'true');
+  // data-spot-ink: the game's own vote marks (Fill in the Funny's ink dots, 11 Dec) instead of the voters' characters,
+  // and a longer line of text (an answer) that wraps. data-spot-sub: a small line under the title (who wrote it).
+  const ink = 'spotInk' in d, hold = spotHold(el);
+  const box = document.createElement('div'); box.className = 'vspot ' + (d.spotTone || '') + (ink ? ' ink' : ''); box.setAttribute('aria-hidden', 'true');
+  if (d.spotGame) box.dataset.game = d.spotGame;
   const step = Math.min(260, 1100 / Math.max(1, voters.length));
-  box.innerHTML = `${d.spotFace ? `<i class="vspface" data-face="${esc(d.spotFace)}"></i>` : ''}<b class="vsptitle">${esc(d.spot || '')}</b>
-    <div class="vspvoters">${voters.map((n, k) => `<span style="animation-delay:${350 + k * step}ms"><i class="sfmini" data-face="${esc(n)}"></i><em>${esc(n)}</em></span>`).join('') || '<span class="none">No votes</span>'}</div>
+  box.innerHTML = `${d.spotFace ? `<i class="vspface" data-face="${esc(d.spotFace)}"></i>` : ''}<b class="vsptitle">${esc(d.spot || '')}</b>${d.spotSub ? `<small class="vspsub">${esc(d.spotSub)}</small>` : ''}
+    <div class="vspvoters">${voters.map((n, k) => `<span style="animation-delay:${350 + k * step}ms">${ink ? '<i class="vspink"></i>' : `<i class="sfmini" data-face="${esc(n)}"></i>`}<em>${esc(n)}</em></span>`).join('') || '<span class="none">No votes</span>'}</div>
     <p class="vspcount" style="animation-delay:${450 + voters.length * step}ms">${d.spotUnit ? `${voters.length} ${esc(d.spotUnit)}` : voters.length === 1 ? '1 vote' : voters.length + ' votes'}</p>${d.spotStamp ? `<div class="vspstamp" style="animation-delay:${700 + voters.length * step}ms">${esc(d.spotStamp)}</div>` : ''}`;
   document.body.appendChild(box);
   box.querySelectorAll('[data-face]').forEach(f => { const p = host.players.find(x => x.name === f.dataset.face); if (!p) return; f.innerHTML = faceHtml(p.face, '🙂', 'wow'); f.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
   voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'thud'); }, 625 + k * step));   // as each one lands
   if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'lockin'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
-  setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, SPOT_GAP - 350);
+  setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, hold - 350);
 }
 
 // Self-running rounds. When the TV is showing a "Next" button and nobody has anything left to do on their phone,
@@ -633,7 +646,7 @@ function holdScores() {
   if (changed.length && !ss.until) {
     // A reveal that runs to its own plan says how long it takes (data-scorewait, ms): Flicker Phrase's letters light up call by
     // call, and the scores used to land after 2.6 s, before most of them (Tom's flag 128, 5 Dec).
-    const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const top = Math.max(0, ...[...app.querySelectorAll('[data-beat]')].map(e => +e.dataset.beat || 1)); return top ? BEAT_FIRST + (top - 1) * BEAT_GAP + 500 : 2600; })() : 0;
+    const wait = key !== ss.key && REVEALISH.test(host.state.phase) && !game().meta.ownReveal ? (() => { const own = +app.querySelector('[data-scorewait]')?.dataset.scorewait || 0; if (own) return own; const els = [...app.querySelectorAll('[data-beat]')], last = els.find(e => +e.dataset.beat === Math.max(...els.map(x => +x.dataset.beat || 1)) && e.hasAttribute('data-spot')); return els.length ? beatSpan(els) + (last ? spotHold(last) - 400 : 500) : 2600; })() : 0;
     // Something on screen is still moving (GOAT Toss's goats in the air: a view's busyUntil), or a title card covers the
     // screen: the points wait for it, in any phase (review 7 Dec: the chips and "takes the lead" came before the goats landed).
     let busy = 0; try { const bu = +game().tvView(host.state, now)?.busyUntil || 0; if (bu > now) busy = bu - now + 400; } catch {}

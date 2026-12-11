@@ -4926,3 +4926,34 @@ Pushed game by game. The machine was shared with seven other lanes running brows
 - **Robot read-aloud removed** (Tom, 11 Dec: "leave out voice and leave written"). The switched-off code from
   24b555d is taken out (js/robovoice.js, the party-voice server function, sayClips, readAloud, its test); it was never
   deployed or turned on. Fill in the Funny's answers stay written only; narration is recorded clips only, no exception.
+
+## 11 Dec 2026 · Three hero games scored against the 16-check bar; the clear gaps closed
+Scored Nice Try, Fill in the Funny and Odd Hand Out against "The fixed bar" in the gap review (Claude Doc "Couch
+Commotion vs the best party games: every gap, ranked"; the scores are in its table). Fixed what needed no decision:
+- **Shared: your own result on your phone** (`payCard` in js/ui.js, from Nice Try's): a card with what happened to you
+  and your points; js/play.js buzzes once per new card (happy when good, one firm buzz otherwise) and the points toast
+  no longer buzzes on top of it. Used by Fill in the Funny and Odd Hand Out.
+- **Shared: spotlight timing.** A spotlit row can hold longer (`data-spot-hold`), can show the game's own vote marks
+  instead of faces (`data-spot-ink`) and a small line under the title (`data-spot-sub`). Score chips and phones now wait
+  for the whole spotlight sequence (`beatSpan` in js/tv.js): they used to land after 1.1 s a beat while each spotlit row
+  takes 2.6 s, so in Odd Hand Out and Who Said That? the points came before the last spotlights. Inner beat elements
+  stay quiet on a spotlit beat (one whoosh instead of a whoosh and three pops). `SPOT_GAP` now lives in js/reveal.js.
+- **Fill in the Funny:** the result is a spotlight per answer, fewest votes first and the funniest last, in its own
+  look (cream card, navy ink dots with the voters' names, the red FUNNIEST / TIED stamp); no faces piling onto answers
+  (kept away from the Quiplash look, C007). Each answer holds 3 s, the winner 3.8 s; the result clock grows to fit.
+  Double-down outcomes wait until the last spotlight has played (they covered it). Phone payoff: "Yours won! Votes from
+  Ava and Ben +200", "Ben voted for yours", "Your pick won!" / "Your pick lost. The room went for …", pair-up partner
+  named. 26 host reactions said as the funniest answer lands, picked by what happened (tie, by one vote, clear win, no
+  votes, double down paid or lost, pair-up), no clean-sweep line (Quiplash's signature moment). Music: tense part while
+  voting, low under the reveal. REV bumped.
+- **Odd Hand Out:** phone payoff with points ("You got away with it! +5 · Nobody suspected you", "You spotted the odd
+  one! +2", "Not them. It was Eli. You voted for Dax."). The verdict's host line and the phones now wait for the TV's
+  last beat (they came about 4 s early because each suspect row's spotlight takes 2.6 s). 16 host reactions by how the
+  vote went. The audience (past 12) votes too; the verdict says how many of them spotted it. Music: tense while voting,
+  low under the verdict. Share moment: what the odd one's phone said against the room's. REV bumped.
+- **Nice Try:** share moment: the lie that fooled the most people on a fact, with the truth.
+- **Silent until recorded:** the 42 new host lines above (waits for Tom's top-up and yes).
+- **Checked:** all 89 unit tests; funny, bluff, moments and whosaid browser tests; TV and phone pictures through Fill in
+  the Funny and Odd Hand Out results with 5 bots (spotlight order, stamps, payoff cards); phoneshots of both at 390×844
+  (no scrolling, nothing covered). **Not checked:** a real TV or phone, any sound by ear, 10 players on Fill in the
+  Funny's pair-up spotlight, frame rate on the onn (the spotlight is the shared one already measured in other games).

@@ -35,6 +35,14 @@ export function resultBeat({ who = [], line = '', pts = 0, kick = '', at = 0, su
   const big = pts ? `<div class="rbpts ${pts < 0 ? 'neg' : ''}" data-beat="${++n}">${pts > 0 ? '+' : '−'}${Math.abs(pts).toLocaleString()}</div>` : '';
   return `<div class="rbeat ${names.length > 1 ? 'many' : ''}">${kick ? `<p class="rbkick">${esc(kick)}</p>` : ''}${faces}${say}${big}</div>`;
 }
+// Your own result on your phone as it lands (gap review 10 Dec, check 6; shared since 11 Dec, from Nice Try's): a card
+// with what happened to you and your points. js/play.js buzzes once for each new card (data-pay is its key): a happy
+// buzz when good, one firm buzz otherwise. head: the line, pts: points (0 shows none), sub: a small line under it.
+export function payCard(key, head, pts = 0, good = false, sub = '') {
+  return `<div class="ypay ${good ? 'win' : ''}" data-pay="${esc(key)}"${good ? ' data-pay-good' : ''}><b>${esc(head)}${sub ? `<small>${esc(sub)}</small>` : ''}</b>${pts ? `<span>${pts > 0 ? '+' : '−'}${Math.abs(pts).toLocaleString()}</span>` : ''}</div>`;
+}
+// "Ava", "Ava and Ben", "Ava, Ben and Cleo", "Ava, Ben and 3 more".
+export const nameList = a => (a.length > 3 ? `${a.slice(0, 2).join(', ')} and ${a.length - 2} more` : a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
 export const DEMO = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('demo') : null;
 export const store = {
   get(k) { if (DEMO) return null; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },

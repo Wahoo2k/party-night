@@ -12,6 +12,18 @@ const MAKERS = {
     if (!a || !a.votes || a.text === '(no answer)') return null;
     return { kind: 'quote', ask: v.prompt, text: a.text, by: a.name, foot: `${a.votes} vote${a.votes === 1 ? '' : 's'}` };
   },
+  // Nice Try (11 Dec, check 16): the lie that fooled the most people on a fact, once the fact's scores are up.
+  bluff(v) {
+    if (v.phase !== 'scores' || !v.items) return null;
+    const lie = v.items.filter(i => !i.truth && !i.house && i.fooled?.length).sort((a, b) => b.fooled.length - a.fooled.length)[0];
+    if (!lie) return null;
+    return { kind: 'quote', ask: String(v.q || '').replace(/_{2,}/g, '___'), text: lie.text, by: (lie.authors || []).join(' & '), foot: `Fooled ${lie.fooled.length} · the truth: ${v.answer || ''}` };
+  },
+  // Odd Hand Out (11 Dec, check 16): what the odd one's phone said against the room's, once the verdict is in.
+  faker(v) {
+    if (v.phase !== 'result' || v.busyUntil || !v.twin || !v.result) return null;
+    return { kind: 'quote', ask: `Everyone else: ${v.text}`, text: v.twin, by: v.faker, foot: v.result.caught ? 'Caught!' : 'Got away with it!' };
+  },
   // Picture Punchline: the favorite caption on its picture.
   caption(v) {
     if (v.phase !== 'result' || !v.settled || !v.rows?.length || !v.rows[0].votes) return null;
