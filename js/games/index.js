@@ -17,39 +17,29 @@ import * as spin from './spin.js';
 import * as crowd from './crowd.js';
 import * as bingo from './bingo.js';
 import * as quick from './quick.js';
-import * as ladder from './ladder.js';
 import * as funny from './funny.js';
 import * as letters from './letters.js';
-import * as dontsay from './dontsay.js';
-import * as agents from './agents.js';
 import * as sketch from './sketch.js';
-import * as meld from './meld.js';
 import * as bowl from './bowl.js';
-import * as crew from './crew.js';
 import * as charades from './charades.js';
 import * as blackjack from './blackjack.js';
 import * as gofish from './gofish.js';
 import * as bluffcards from './bluffcards.js';
 import * as hearts from './hearts.js';
 import * as shade from './shade.js';
-import * as estimate from './estimate.js';
 import * as wordhunt from './wordhunt.js';
-import * as missions from './missions.js';
 import * as dares from './dares.js';
-import * as split from './split.js';
 import * as doodle from './doodle.js';
 import * as memory from './memory.js';
 import * as copycat from './copycat.js';
 import * as hunt from './hunt.js';
 import * as freeze from './freeze.js';
 import * as haunted from './haunted.js';
-import * as bomb from './bomb.js';
 import * as potato from './potato.js';
 import * as mystery from './mystery.js';
 import * as bracket from './bracket.js';
 import * as faker from './faker.js';
 import * as pindrop from './pindrop.js';
-import * as topspot from './topspot.js';
 import * as lineup from './lineup.js';
 import * as story from './story.js';
 import * as shake from './shake.js';
@@ -65,14 +55,12 @@ import * as sound from './sound.js';
 import * as caption from './caption.js';
 import * as rebus from './rebus.js';
 import * as straight from './straight.js';
-import * as control from './control.js';
 import * as monster from './monster.js';
 import * as describe from './describe.js';
 import * as debate from './debate.js';
 import * as tower from './tower.js';
-import * as trapdoor from './trapdoor.js';
 
-const ALL = { deepcut, pindrop, topspot, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, ladder, funny, letters, dontsay, agents, sketch, meld, bowl, crew, charades, blackjack, gofish, bluffcards, hearts, shade, estimate, wordhunt, missions, dares, split, doodle, memory, copycat, hunt, freeze, haunted, bomb, potato, mystery , bracket, faker, rebus, straight, trapdoor, tower, debate, describe, monster, control};
+const ALL = { deepcut, pindrop, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, funny, letters, sketch, bowl, charades, blackjack, gofish, bluffcards, hearts, shade, wordhunt, dares, doodle, memory, copycat, hunt, freeze, haunted, potato, mystery, bracket, faker, rebus, straight, tower, debate, describe, monster};
 // Shelved games (js/packs.js SHELVED) keep their code but are left out of everything that lists games.
 export const GAMES = Object.fromEntries(Object.entries(ALL).filter(([id]) => !SHELVED.includes(id)));
 
@@ -84,7 +72,7 @@ for (const [id, G] of Object.entries(GAMES)) {
 
 // Lobby shelves. A game can sit on more than one.
 // The 24 games out front at launch. Everything else sits on the "More games" row at the bottom.
-export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'dash', 'werewolf', 'agents', 'dontsay', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'meld', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
+export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 'dash', 'werewolf', 'trivia', 'spin', 'potato', 'quick', 'bracket', 'crowd', 'rebus', 'bowl', 'imposter', 'memory'];
 // Games that work with no TV at all: what you need to play is on your own phone, and the small picture of the
 // board above it is enough for the rest.
 export { NO_TV } from './notv.js';
@@ -115,9 +103,9 @@ export const COMING_SOON = [
 // shows them as a row of their own while two players are in the room; the website's Games page has a filter for them.
 export const FOR_TWO = ['ducks', 'trivia', 'spin', 'grid', 'pindrop', 'shade', 'rebus', 'fib', 'gofish', 'blackjack'].filter(id => GAMES[id]);
 export const NIGHTS = [
-  // Game Show Night (5 Dec): three short rounds picked from these at random, rising stakes, then the Big Final
-  // (Cold Feet with your bank as coins). The TV picks the actual games (js/tv.js startShow); these are for the card.
-  { id: 'show', name: 'Game Show Night', icon: '🎤', blurb: 'Three rounds, rising stakes, one big final', games: ['trivia', 'crowd', 'spin', 'trapdoor'] },
+  // Game Show Night (5 Dec): three short rounds picked from these at random, rising stakes; biggest bank wins
+  // (the Big Final game was removed 11 Dec). The TV picks the actual games (js/tv.js startShow); these are for the card.
+  { id: 'show', name: 'Game Show Night', icon: '🎤', blurb: 'Three rounds, rising stakes', games: ['trivia', 'crowd', 'spin'] },
   // Night for Two (5 Dec): three head-to-head games, best of three; the TV keeps the games-won count (js/tv.js twoScore).
   { id: 'two', name: 'Night for Two', icon: '💞', blurb: 'Head to head, best of three', games: ['ducks', 'fib', 'trivia'] },
   { id: 'family', name: 'Family night', icon: '👨‍👩‍👧‍👦', blurb: 'All ages, about 40 minutes', games: ['ducks', 'charades', 'dash', 'crowd'] },   // Sketch Sprint in for Doodle Bluff (shelved 11 Dec)

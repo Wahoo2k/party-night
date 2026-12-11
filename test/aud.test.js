@@ -1,25 +1,11 @@
 // The audience: one more vote in voting games, play-along in quiz games.
 import assert from 'node:assert';
-import * as L from '../js/games/ladder.js';
 import * as C from '../js/games/caption.js';
 import * as F from '../js/games/fib.js';
 import { audFav, audPick } from '../js/games/aud.js';
 const ps = ['a', 'b', 'c'].map(pid => ({ pid, name: pid.toUpperCase() }));
 // a tie in the audience is nobody's favorite
 { const s = {}; audPick(s, 'k', 'x', 1); audPick(s, 'k', 'y', 2); assert.equal(audFav(s, 'k'), null); audPick(s, 'k', 'z', 2); assert.equal(audFav(s, 'k'), '2'); audPick(s, 'other', 'x', 5); assert.equal(audFav(s, 'k'), null, 'a new key starts clean'); }
-// Top Floor: the audience answers along, cannot move a player, and is marked once
-{
-  const s = L.setup(ps); let t = Date.now() + 1e5; L.tick(s, t);
-  assert.equal(L.audienceView(s, 'x').closed, false);
-  L.audienceAct(s, 'x', { type: 'aud', pick: String(s.q.answer) }); L.audienceAct(s, 'y', { type: 'aud', pick: String((s.q.answer + 1) % 4) }); L.audienceAct(s, 'y', { type: 'aud', pick: '9' });
-  assert.equal(L.audienceView(s, 'x').picked, String(s.q.answer)); assert.equal(L.audienceView(s, 'x').right, null, 'no answer shown while open');
-  const pos = JSON.stringify(s.pos);
-  ps.forEach(p => L.act(s, p.pid, { type: 'hold' }, t)); t += 1e5; L.tick(s, t);
-  assert.equal(s.phase, 'result'); assert.equal(JSON.stringify(s.pos), pos);
-  assert.equal(L.audienceTv(s), 'Audience: 1 of 2 right'); assert.equal(s.audRight.x, 1); assert.equal(s.audRight.y, undefined);
-  const v = L.audienceView(s, 'x'); assert.equal(v.closed, true); assert.equal(v.right, String(s.q.answer)); assert.match(v.note, /You got it/);
-  L.audienceAct(s, 'y', { type: 'aud', pick: String(s.q.answer) }); assert.equal(s.audRight.y, undefined, 'too late');
-}
 // Real or Rubbish
 {
   const s = F.setup(ps); const v = F.audienceView(s, 'x'); assert.equal(v.options.length, 2);

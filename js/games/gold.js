@@ -1,4 +1,4 @@
-// Gold Rush: trivia where a right answer earns you a swirl of the gold pan. The pan turns up a nugget, the mother lode,
+// Nugget Hunt (was Gold Rush; renamed 11 Dec, live marks for game software): trivia where a right answer earns you a swirl of the gold pan. The pan turns up a nugget, the mother lode,
 // fool's gold, a claim to jump (take 150 from someone) or a rich seam to share. Being good at trivia helps; it does not
 // make you safe. 8 Dec (Tom, C054): our own finds and numbers, a gold pan instead of three chests. C157: whoever got it
 // wrong makes a side bet on who comes out of the pan richest (+50 if right), so nobody waits with nothing to do.
@@ -11,7 +11,7 @@ import { winnerLine } from './say.js';
 export const REV = '2026-12-08-pan';   // 8 Dec: the pan, its finds and the side bet
 export const meta = {
   id: 'gold',
-  name: 'Gold Rush',
+  name: 'Nugget Hunt',
   min: 2,
   max: 12,
   blurb: 'Answer right to pan for gold. Strike it rich, find fool\'s gold, or jump a friend\'s claim.',
@@ -132,7 +132,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Gold Rush', sub: 'Answer right. Pan for gold.' } : { sound: 'vote', wait: 300 };
+  if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Nugget Hunt', sub: 'Answer right. Pan for gold.' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'pan') return { sound: 'chest', wait: 0 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: winners(s).length ? 'drumroll' : 'groan', wait: 0 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: richest(ranking(s)), tone: 'dawn', fx: 'confetti' };

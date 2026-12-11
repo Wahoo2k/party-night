@@ -1,4 +1,4 @@
-// Line Up: the TV shows five things and a rule ("oldest to newest"). Everyone puts them in order on their phone.
+// Sort It Out (was Line Up; renamed 11 Dec, a live mark for game software): the TV shows five things and a rule ("oldest to newest"). Everyone puts them in order on their phone.
 // Each thing in exactly the right spot scores 200; a perfect line adds 500 (Tom, 5 Dec: the old 100-a-pair scoring left
 // everyone on nearly the same points).
 import { esc } from '../ui.js';
@@ -7,7 +7,7 @@ import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv
 
 export const meta = {
   id: 'lineup',
-  name: 'Line Up',
+  name: 'Sort It Out',
   min: 2,
   max: 20,
   blurb: 'Five things, one rule. Put them in the right order before time runs out.',
@@ -150,13 +150,13 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'order') return `${s.i === 0 ? 'Welcome to Line Up! Put the five things in order on your phone.' : twSayAsk(s) || say(['Next line-up.', 'Five more to sort.', 'Line them up.', 'Another one.'], s.i)} ${set(s)[0]}.`;
+  if (s.phase === 'order') return `${s.i === 0 ? 'Welcome to Sort It Out! Put the five things in order on your phone.' : twSayAsk(s) || say(['Next line-up.', 'Five more to sort.', 'Line them up.', 'Another one.'], s.i)} ${set(s)[0]}.`;
   if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.spots === N).length; return !rows.length ? "Time's up!" : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
   if (s.phase === 'over') return 'Everything is in its place. Thanks for playing!';
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'order') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Line Up' : `Round ${s.i + 1}`, sub: s.i === 0 ? 'Put them in order' : `of ${s.order.length}` };
+  if (s.phase === 'order') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Sort It Out' : `Round ${s.i + 1}`, sub: s.i === 0 ? 'Put them in order' : `of ${s.order.length}` };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} has it all lined up`), tone: 'dawn', fx: 'confetti' };
   return null;

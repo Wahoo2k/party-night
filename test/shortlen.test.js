@@ -6,7 +6,6 @@ const S = { short: true }, F = {};
 { const g = await G('hearts'); assert.equal(g.setup(P(4), Math.random, null, S).maxHands, 2); assert.equal(g.setup(P(4), Math.random, null, F).maxHands, g.MAX_HANDS); }
 { const g = await G('spin'); assert.equal(g.setup(P(4), Math.random, null, S).puzzles.length, 2); assert.equal(g.setup(P(4), Math.random, null, F).puzzles.length, 3); }
 { const g = await G('trivia'); assert.equal(g.tvView(g.setup(P(4), Math.random, null, S)).cats.length, 3); assert.equal(g.tvView(g.setup(P(4), Math.random, null, F)).cats.length, 4); }
-{ const g = await G('estimate'); assert.equal(g.setup(P(4), Math.random, null, S).qs.length, 5); assert.equal(g.setup(P(4), Math.random, null, F).qs.length, g.PER_GAME); }
 { const g = await G('blackjack'); assert.equal(g.tvView(g.setup(P(3), Math.random, null, S)).hands, 4); assert.equal(g.tvView(g.setup(P(3), Math.random, null, F)).hands, g.HANDS); }
 { const g = await G('haunted'); assert.equal(g.setup(P(3), Math.random, null, S).qs.length, 5); }
 { const g = await G('quick'); assert.equal(g.setup(P(4), Math.random, null, S).rounds.length, 6); assert.equal(g.setup(P(4), Math.random, null, F).rounds.length, 9); }

@@ -13,17 +13,13 @@ const sizes = {
   'Pull It Off missions': [(await G('dares')).MISSIONS.length, 30],
   'Brain Teasers, word pictures': [R.PUZZLES.filter(p => p.k === 'rebus').length, 8],
   'Brain Teasers, say it out loud': [R.PUZZLES.filter(p => p.k === 'sound').length, 8],
-  'House Divided prompts': [(await G('split')).PROMPTS.length, 12 * 2.5],   // 25 games
   'A to Boom, 50 games': [(await G('potato')).CATEGORIES.length, 4 * 5],
   'Rope a Point, 50 games': [(await G('debate')).TOPICS.length, 5 * 5],
   'Doodle Bluff, 50 games': [(await G('doodle')).TITLES.length, 6 * 5],
   'Noise Complaint, 25 games': [(await G('sound-bank')).PROMPTS.length, 12 * 2.5],
-  "Slip of the Tongue cards": [(await G('dontsay')).CARDS.length, 30],
   'Noise Complaint situations': [(await G('sound-bank')).PROMPTS.length, 12],
-  'Dial It In scales': [(await G('meld')).SCALES.length, 6],
   'Color Fetch': [(await G('hunt')).HUNTS.length, 8],
   'Show of Hands, Most Likely To': [Q.MLT.length, 6],
-  'Word Turf words': [(await G('agents')).WORDS.length, 25],
   'Line Up sets': [(await G('lineup')).SETS.length, 5],
   'Sketch Sprint words': [(await G('dash')).WORDS.length, 18],
   'Haunted Quiz': [(await G('haunted')).QUESTIONS.length, 8],
@@ -46,14 +42,11 @@ async function tenGames(file, pick, opts = {}, players = six, games = 10) {
 }
 await tenGames('haunted', s => s.qs);
 await tenGames('hunt', s => s.list);
-await tenGames('meld', s => s.scales);
-await tenGames('agents', s => s.words.map(w => w.word ?? w));
 await tenGames('trivia', s => s.cats);
 await tenGames('trivia', s => s.cats, { level: 'hard' });
 await tenGames('lineup', s => s.order);
 await tenGames('lineup', s => s.order, { noUS: true });
 await tenGames('doodle', s => Object.values(s.art).map(a => a.title));
-await tenGames('split', s => s.items.map(i => i.prompt), {}, six, 5);   // first round's prompts only; five games is 60 of them at least
 
 // 3. U.S. content stays out when asked
 { const h = await G('haunted'); for (let i = 0; i < 30; i++) { const s = h.setup(six, Math.random, null, { noUS: true, kidsOn: i % 2 === 0 }); const B = await import('../js/games/ladder-bank.js'); assert.ok(s.qs.every(([lv, k]) => (lv < 0 ? !h.US_ONLY.has(h.QUESTIONS[k][0]) : B.usOk(B.LEVELS[lv][k], true)))); assert.equal(s.qs.length, h.PER_GAME); } for (const q of h.US_ONLY) assert.ok(h.QUESTIONS.some(x => x[0] === q), q); }
@@ -64,5 +57,4 @@ await tenGames('split', s => s.items.map(i => i.prompt), {}, six, 5);   // first
 { let prev = null; const seen = new Set(); for (let n = 0; n < 8; n++) { const s = Q.setup(six, Math.random, prev); for (const r of s.rounds) if (r.kind === 'mlt' || r.kind === 'duel') { assert.ok(!seen.has(r.i), 'Most Likely To came back: ' + Q.MLT[r.i]); seen.add(r.i); } prev = s; } }
 
 // 5. Slip of the Tongue carries its deck on
-{ const t = await G('dontsay'); const a = t.setup(P(4), Math.random, null, {}); a.deck = a.deck.slice(0, 200); const b = t.setup(P(4), Math.random, a, {}); assert.deepEqual(b.deck, a.deck); }
 console.log('depth ok');

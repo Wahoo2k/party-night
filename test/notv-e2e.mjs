@@ -10,7 +10,7 @@ await ana.waitForSelector('.notvcode .code', { timeout: 20000 }); const code = (
 const raj = await phone('Raj'); await raj.fill('#code', code); await raj.fill('#name', 'Raj'); await raj.click('#join');
 await raj.waitForSelector('.notvcode'); const rajNoPicker = !(await raj.$('#pickgame')), anaPicker = !!(await ana.$('#pickgame'));
 // Only games on this screen's menu are offered: nothing from the held-back packs (Gold Rush, Top Floor, Category Crasher…).
-const offered = await ana.$$eval('#pickgame option', o => o.map(x => x.value)), heldOut = !['gold', 'ladder', 'imposter', 'estimate', 'lineup', 'missions'].some(g => offered.includes(g)) && offered.includes('fib') && offered.includes('werewolf');
+const offered = await ana.$$eval('#pickgame option', o => o.map(x => x.value)), heldOut = !['gold', 'auction', 'imposter', 'deepcut', 'lineup', 'letters'].some(g => offered.includes(g)) && offered.includes('fib') && offered.includes('werewolf');
 await ana.selectOption('#pickgame', 'whosaid'); await ana.waitForTimeout(600); await ana.selectOption('#pickgame', 'fib'); await ana.waitForTimeout(800);
 const rajSees = await raj.evaluate(() => document.body.innerText.includes('Real or Rubbish'));
 if (out) await ana.screenshot({ path: out + '-lobby.png' });

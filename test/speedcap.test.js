@@ -17,7 +17,7 @@ const HOUR = 3600e3;
 }
 {
   const src = (await import('node:fs')).readFileSync(new URL('../js/games/', import.meta.url).pathname + 'rebus.js', 'utf8');
-  for (const g of ['fib', 'shade', 'survive', 'rebus', 'whosaid']) {
+  for (const g of ['fib', 'shade', 'rebus', 'whosaid']) {
     const code = (await import('node:fs')).readFileSync(new URL(`../js/games/${g}.js`, import.meta.url).pathname, 'utf8');
     const lines = code.split('\n').filter(l => /deadline[^;]{0,40}\) ?\/ ?TIMES\./.test(l));
     assert.ok(lines.length, g + ': speed line found'); lines.forEach(l => assert.ok(/Math\.min\(1,/.test(l), g + ': time-left share is capped: ' + l.trim().slice(0, 90)));

@@ -1,14 +1,4 @@
 {
-"agents": {
-"small": "WORD",
-"big": "TURF",
-"tag": "One clue. Claim your words.",
-"art": "../art/agents-art.jpg",
-"spine": "#b8751d",
-"top": "#e6a755",
-"accent": "#2ED3B7",
-"motif": ""
-},
 "auction": {
 "small": "GOING",
 "big": "ONCE",
@@ -56,16 +46,6 @@
 "art": "../art/bluffcards-box.jpg",
 "spine": "#3a1220",
 "top": "#6a2438",
-"accent": "#FFC83D",
-"motif": ""
-},
-"bomb": {
-"small": "SNIP",
-"big": "SNIP",
-"tag": "Talk fast. Cut the right wire.",
-"art": "../art/bomb-art.jpg",
-"spine": "#b8591d",
-"top": "#e68d55",
 "accent": "#FFC83D",
 "motif": ""
 },
@@ -149,16 +129,6 @@
 "accent": "#2ED3B7",
 "motif": ""
 },
-"crew": {
-"small": "HINT",
-"big": "SQUAD",
-"tag": "Everyone gives a hint. Twins cancel.",
-"art": "../art/crew-art.jpg",
-"spine": "#b8611d",
-"top": "#e69455",
-"accent": "#2ED3B7",
-"motif": ""
-},
 "crowd": {
 "small": "CROWD",
 "big": "PLEASER",
@@ -219,16 +189,6 @@
 "accent": "#FF5A4E",
 "motif": ""
 },
-"estimate": {
-"small": "ESTIMATE",
-"big": "& BET",
-"tag": "Guess the number. Back the best.",
-"art": "../art/estimate-art.jpg",
-"spine": "#b85b1d",
-"top": "#e68f55",
-"accent": "#FF5A4E",
-"motif": ""
-},
 "faker": {
 "small": "ODD HAND",
 "big": "OUT",
@@ -281,8 +241,8 @@
 "motif": ""
 },
 "gold": {
-"small": "GOLD",
-"big": "RUSH",
+"small": "NUGGET",
+"big": "HUNT",
 "tag": "Pan for gold. Jump a friend's claim.",
 "art": "../art/gold-art.jpg",
 "spine": "#371db8",
@@ -340,16 +300,6 @@
 "accent": "#FF5A4E",
 "motif": ""
 },
-"ladder": {
-"small": "TOP",
-"big": "FLOOR",
-"tag": "Everyone climbs. Not everyone stays up.",
-"art": "../art/ladder-box.jpg",
-"spine": "#1d49b8",
-"top": "#557ee6",
-"accent": "#FF5A4E",
-"motif": ""
-},
 "letters": {
 "small": "LETTER",
 "big": "LISTS",
@@ -361,23 +311,13 @@
 "motif": ""
 },
 "lineup": {
-"small": "LINE",
-"big": "UP",
+"small": "SORT",
+"big": "IT OUT",
 "tag": "Five things. One right order.",
 "art": "../art/lineup-art.jpg",
 "spine": "#1d3fb8",
 "top": "#5574e6",
 "accent": "#FFC83D",
-"motif": ""
-},
-"meld": {
-"small": "DIAL",
-"big": "IT IN",
-"tag": "Can the room read your mind?",
-"art": "../art/meld-art.jpg",
-"spine": "#b8841d",
-"top": "#e6b555",
-"accent": "#FF5A4E",
 "motif": ""
 },
 "memory": {
@@ -408,16 +348,6 @@
 "spine": "#1d54b8",
 "top": "#5589e6",
 "accent": "#FF5A4E",
-"motif": ""
-},
-"missions": {
-"small": "CROOKED",
-"big": "CREW",
-"tag": "Pick the team. Trust nobody.",
-"art": "../art/missions-art.jpg",
-"spine": "#b8771d",
-"top": "#e6a955",
-"accent": "#2ED3B7",
 "motif": ""
 },
 "mystery": {
@@ -502,7 +432,7 @@
 },
 "shake": {
 "small": "SHAKE",
-"big": "IT",
+"big": "BREAK",
 "tag": "Your phone is the controller.",
 "art": "../art/shake-art.jpg",
 "spine": "#b8481d",
@@ -540,16 +470,6 @@
 "accent": "#2EC4FF",
 "motif": ""
 },
-"split": {
-"small": "HOUSE",
-"big": "DIVIDED",
-"tag": "Split them right down the middle.",
-"art": "../art/split-art.jpg",
-"spine": "#b84f1d",
-"top": "#e68455",
-"accent": "#FFC83D",
-"motif": ""
-},
 "story": {
 "small": "SILLY",
 "big": "STORY",
@@ -558,36 +478,6 @@
 "spine": "#b84d1d",
 "top": "#e68255",
 "accent": "#2ED3B7",
-"motif": ""
-},
-"survive": {
-"small": "LAST ONE",
-"big": "STANDING",
-"tag": "Three lives. No mercy.",
-"art": "../art/survive-box.jpg",
-"spine": "#2a1438",
-"top": "#4a2a62",
-"accent": "#FF5A4E",
-"motif": ""
-},
-"dontsay": {
-"small": "SLIP OF",
-"big": "THE TONGUE",
-"tag": "Describe it. Dodge the banned words.",
-"art": "../art/dontsay-box.jpg",
-"spine": "#3a2a12",
-"top": "#6a4e24",
-"accent": "#FFC83D",
-"motif": ""
-},
-"topspot": {
-"small": "TOP",
-"big": "SPOT",
-"tag": "Play it safe or chase a long shot.",
-"art": "../art/topspot-art.jpg",
-"spine": "#b81d40",
-"top": "#e65576",
-"accent": "#FFC83D",
 "motif": ""
 },
 "trivia": {
@@ -651,16 +541,6 @@
 "motif": "",
 "style": "funny"
 },
-"trapdoor": {
-"small": "COLD",
-"big": "FEET",
-"tag": "Penguins out. Mind the thin ice.",
-"art": "../art/trapdoor-box.jpg",
-"spine": "#2a1f45",
-"top": "#4d3a80",
-"accent": "#FFC83D",
-"motif": ""
-},
 "tower": {
 "small": "TOP OF",
 "big": "THE LIST",
@@ -699,16 +579,6 @@
 "spine": "#1f3a14",
 "top": "#3a6a26",
 "accent": "#FFC83D",
-"motif": ""
-},
-"control": {
-"small": "CONTROL",
-"big": "ROOM",
-"tag": "Your orders are on their phone. Shout!",
-"art": "../art/control-box.jpg",
-"spine": "#141a3a",
-"top": "#26306a",
-"accent": "#FF5A4E",
 "motif": ""
 }
 }

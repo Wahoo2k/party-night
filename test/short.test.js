@@ -1,6 +1,6 @@
 // Short game length: each supported game ends sooner and still finishes cleanly.
 import assert from 'node:assert';
-const names = ['potato', 'freeze', 'hunt', 'copycat', 'dontsay', 'crew', 'meld', 'charades', 'sketch', 'doodle'];
+const names = ['potato', 'freeze', 'hunt', 'copycat', 'charades', 'sketch'];
 let fails = 0;
 for (const nm of names) {
   const G = await import(`../js/games/${nm}.js`);

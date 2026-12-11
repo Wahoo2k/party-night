@@ -1,4 +1,4 @@
-// Shake It: mini-games played by moving the phone itself. Shake Race (shake hardest), Statue (move least),
+// Shake Break (was Shake It; renamed 11 Dec, a live mark for game software): mini-games played by moving the phone itself. Shake Race (shake hardest), Statue (move least),
 // Quick Draw (flick first when the TV says GO, but not before), and since 1 Dec (Tom chose all four): Waiter (a tray on
 // your palm while the TV gives orders), Simon Says (strike the pose, ignore the traps), Exactly Ten (shake an exact
 // count with no counter) and Tilt Maze (roll a ball through a maze on your own screen). 5 Dec (Tom: "not just a kids
@@ -10,7 +10,7 @@ import { winnerLine } from './say.js';
 
 export const meta = {
   id: 'shake',
-  name: 'Shake It',
+  name: 'Shake Break',
   min: 2,
   max: 10,
   blurb: 'Your phone is the controller. Shake it, balance a tray, strike a pose, roll a maze.',
@@ -224,7 +224,7 @@ const winLine = s => (s.champ ? `${nameOf(s, s.champ)} wins!` : winnerLine(ranki
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'setup') return s.duel ? 'Welcome to Shake It! Tonight it is duels. Win your match or you are out.' : 'Welcome to Shake It! Your phone is the controller. Hold on to it tightly.';
+  if (s.phase === 'setup') return s.duel ? 'Welcome to Shake Break! Tonight it is duels. Win your match or you are out.' : 'Welcome to Shake Break! Your phone is the controller. Hold on to it tightly.';
   if (s.phase === 'ready') { const k = kind(s); return k === 'shake' ? say(['Shake race! Shake your phone as hard as you can.', 'Shake race again. Hold on tight!'], s.i) : k === 'draw' ? say(['Quick draw! Hold still. When the TV says GO, flick your phone, and not before.', 'Quick draw again. Steady… wait for it.'], s.i) : k === 'still' ? say(['Statue! Phone flat on your open palm, arm out. Whoever moves least wins.', 'Statue again. Nobody move.'], s.i)
     : k === 'waiter' ? 'Waiter! Everybody up on your feet. Your phone is a tray of drinks, flat on your palm. Follow my orders. Tip it, and you drop the lot.'
     : k === 'simon' ? 'Simon says! Strike the pose with your phone, but only when Simon says so.'
@@ -247,7 +247,7 @@ export function cueEvent(s) {
 // Every line the new events can say, for the recording list (test/narration-script.mjs reads EXTRA_LINES).
 export const EXTRA_LINES = [...ORDERS, ...POKER_Q, ...Object.values(POSES).flatMap(p => [`Simon says: ${p}!`, `${p}!`]), ...[7, 10, 12, 13, 15].map(n => `Shake your phone exactly ${n} times. No counting out loud.`)];
 export function cue(s) {
-  if (s.phase === 'setup') return { sound: 'fanfare', wait: 1500, title: 'Shake It', sub: 'Your phone is the controller' };
+  if (s.phase === 'setup') return { sound: 'fanfare', wait: 1500, title: 'Shake Break', sub: 'Your phone is the controller' };
   if (s.phase === 'ready') return { sound: 'join', wait: 900, title: EVENTS[kind(s)].name, sub: s.duel ? `Duel round ${s.i + 1} · ${s.alive.length} left` : `Event ${s.i + 1} of ${s.events.length}` };
   if (s.phase === 'go') return { sound: kind(s) === 'still' ? 'night' : 'whoosh', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'drumroll', wait: 0 };

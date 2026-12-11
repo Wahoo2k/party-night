@@ -161,17 +161,15 @@ function feel(name, m, ms = 2000, how = 'avhop') {
   });
   paint(); clearTimeout(feelT[name]); feelT[name] = setTimeout(paint, ms + 20);
 }
-// Moments that belong to one game: robbed in Gold Rush, a life lost in Last One Standing, voted out in Werewolf…
+// Moments that belong to one game: robbed in Nugget Hunt, a time missed in Inner Clock, voted out in Werewolf…
 // Each entry reads the game's TV view and returns [name, mood, big?] rows; a row plays once, just after the result
 // has landed (so it wins over the plain "gained points" smile).
 const MOMENTS = {
   gold: v => v.phase === 'reveal' && v.settled && v.events.flatMap(e => (e.kind === 'jackpot' ? [[e.name, 'wow', 1]] : e.kind === 'hole' ? [[e.name, 'sad', 1]] : e.kind === 'steal' ? [[e.name, 'happy', 1], [e.target, 'sad', 1]] : e.kind === 'swap' ? [[e.name, 'happy', 1], [e.target, 'wow', 1]] : [])),
-  survive: v => v.phase === 'reveal' && v.settled && v.players.filter(p => p.lost || p.out).map(p => [p.name, 'sad', p.out ? 1 : 0]),
   auction: v => v.phase === 'sold' && v.to && [[v.to, 'wow', 1]],
   fib: v => v.phase === 'reveal' && v.settled && [...[...v.yes, ...v.no].filter(p => p.got && p.streak >= 3).map(p => [p.name, 'wow', 1]), ...[...v.yes, ...v.no].filter(p => p.broke).map(p => [p.name, 'sad', 0])],   // a streak of 3+ broken: they slump (review 7 Dec)
   clock: v => v.phase === 'result' && v.settled && v.rows.flatMap(r => (r.spot ? [[r.name, 'wow', 1]] : r.off === null ? [[r.name, 'sad', 0]] : [])),
   dash: v => v.phase === 'result' && v.settled && [...v.rows.slice(0, 1).map(r => [r.name, 'wow', 1]), ...v.missed.map(n => [n, 'sad', 0])],
-  ladder: v => v.phase === 'result' && v.fell && v.fell.map(n => [n, 'sad', 1]),
   potato: v => v.lanes ? (b => b.length && b)(v.lanes.filter(L => L.phase === 'boom' && L.out).map(L => [L.out.name, 'sad', 1])) : v.phase === 'boom' && v.out && [[v.out.name, 'sad', 1]],
   werewolf: v => (v.phase === 'day' || v.phase === 'verdict') && v.reveal?.name && [[v.reveal.name, 'sad', 1]],
   midnight: v => v.phase === 'over' && v.result?.out?.map(n => [n, 'sad', 1]),
@@ -240,8 +238,8 @@ let stand = { game: '', at: 0, order: [], scores: {}, el: null, timer: 0 };
 // Hearts is won by the lowest score (meta.lowWins): its final count-up, the places on phones and the photo finish all
 // read upside down before (play-through, 5 Dec: the winner's phone said "4th of 4").
 const lowWins = () => !!game().meta.lowWins;
-// Games that end on their own result with no podium, no places and no single winner: Hint Squad, where the whole room is
-// one team (meta.ownEnd; Tom, 6 Dec: it crowned one player after saying "All on one team"). Category Crasher plays
+// Games that end on their own result with no podium, no places and no single winner (meta.ownEnd): first built for a
+// whole-room team game, removed 11 Dec. Category Crasher plays
 // several rounds and ends on the podium since 8 Dec (C046).
 const ownEnd = () => !!game().meta.ownEnd;
 // Games that end on the team podium: the team games, and Crowd Pleaser, which plays in two teams without the team-picking
@@ -1319,9 +1317,9 @@ function readyTap(pid) {
   if (who.length && who.every(x => readySet.has(x) || String(x).startsWith('bot-'))) { readyKey = ''; hostAction('next'); }
   else sendViews();
 }
-// The shared quiz bank (Top Floor and its Last one standing mode, Gold Rush, Cold Feet): every question one of them asks is
-// remembered on this TV, so the next of the four doesn't ask it again soon (review #13).
-const QBANK = ['ladder', 'gold', 'trapdoor', 'haunted'];   // Haunted Quiz draws from the same bank since 7 Dec
+// The shared quiz bank (Nugget Hunt, Haunted Quiz): every question one of them asks is
+// remembered on this TV, so the next one doesn't ask it again soon (review #13).
+const QBANK = ['gold', 'haunted'];   // Haunted Quiz draws from the same bank since 7 Dec
 let lastAsked = '';
 function noteAsked() {
   const s = host.state; if (!s || !QBANK.includes(host.gameId)) return;
@@ -1952,10 +1950,9 @@ function ceremony() {
 
 // ---------- Game Show Night (5 Dec, from looking at TV game shows; our own format) ----------
 // A ready-made night of three short rounds from different games, then the Big Final. Each round pays into everyone's
-// bank by finishing place, and the stakes rise every round (×1, ×2, ×3). The Big Final is one Cold Feet question with
-// your bank as your coins: coins on the right door double, the rest fall. Biggest bank wins the show. If Cold Feet
-// isn't available on this screen, the third round is the final and the bank decides.
-const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'estimate', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'topspot', 'lineup', 'ladder', 'describe'];
+// bank by finishing place, and the stakes rise every round (×1, ×2, ×3). The finale game was removed on 11 Dec, so the
+// third round is the final and the bank decides (the finale code below stays dormant: it runs only if GAMES.trapdoor exists).
+const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'rebus', 'quick', 'funny', 'bracket', 'whosaid', 'pindrop', 'tower', 'debate', 'lineup', 'describe'];
 const SHOW_PAY = [3000, 2000, 1000];
 // Back in the lobby, people who joined during the game get their seats straight away (5 Dec, joining test pass: they
 // used to wait in the audience until the next game started).
@@ -2445,13 +2442,13 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { trapdoor: '🧊', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', survive: '❤️', story: '📖', oneword: '🤝', pindrop: '📍', topspot: '🥇', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', ladder: '🪜', cases: '💼', funny: '😂', letters: '🔤', dontsay: '🚫', agents: '🕶️', sketch: '✏️', meld: '🧿', bowl: '🥗', crew: '🤝', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', estimate: '🎯', truths: '🤞', wordhunt: '🔎', midnight: '🌙', missions: '🗝️', dares: '😈', split: '✂️', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', bomb: '💣', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
 const THEME_OF = {};
 Object.entries({
   comic: ['debate', 'funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['monster', 'describe', 'sketch', 'doodle', 'shade', 'dash'],
-  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['control', 'tower', 'trapdoor', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'ladder', 'cases', 'quick', 'estimate', 'rebus', 'survive', 'fib', 'clock', 'gold', 'auction'],
+  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['tower', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'cases', 'quick', 'rebus', 'fib', 'clock', 'gold', 'auction'],
   noir: ['straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'], fuse: ['potato'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.

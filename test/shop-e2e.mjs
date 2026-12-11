@@ -25,7 +25,7 @@ async function screen(q) {
   const { ctx, tv, badge, pick, H, text } = await screen('');
   ok(FREE.includes('funny') && (await badge('funny')) === 'free' && (await badge('fib')) === 'free', 'free games are marked Free');
   ok((await badge('trivia')) === 'try' && (await badge('werewolf')) === 'try', 'paid games are on their free try');
-  ok((await badge('gold')) === 'none' && (await badge('ladder')) === 'none', 'held-back packs are not on a customer\'s launcher');
+  ok((await badge('gold')) === 'none' && (await badge('auction')) === 'none', 'held-back packs are not on a customer\'s launcher');
   for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
   await pick('trivia');
   ok(/Free try/.test(await text()), 'the join screen says this is the free try');

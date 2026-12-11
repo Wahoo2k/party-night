@@ -1,7 +1,7 @@
 // Shared opening for the new-game browser tests: a TV, three phones, pick a game, start it.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything, setOption } from './_setup.mjs';
-// opts: lobby options to set before starting, e.g. { mode: 'last' } for Top Floor's Last one standing.
+// opts: lobby options to set before starting, e.g. { mode: 'last' }.
 export async function open(game, names = ['Ana', 'Raj', 'Mia'], opts = {}) {
   const base = (process.env.BASE || 'http://localhost:8765/'), errs = [];
   const b = await chromium.launch({ executablePath: CHROME });
