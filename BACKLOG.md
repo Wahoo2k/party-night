@@ -4923,3 +4923,6 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   scrolling in game); play-throughs of Fill in the Funny at 6 and Odd Hand Out at 5 to the podium and next-game vote,
   0 errors; the pair-up TV result, the pair-up write phone, Odd Hand Out's talk phone (hold chip) and result with the
   twin line looked at. **Not checked:** a real TV or phone; 10 players on the pair-up TV; audio.
+- **Robot read-aloud removed** (Tom, 11 Dec: "leave out voice and leave written"). The switched-off code from
+  24b555d is taken out (js/robovoice.js, the party-voice server function, sayClips, readAloud, its test); it was never
+  deployed or turned on. Fill in the Funny's answers stay written only; narration is recorded clips only, no exception.
