@@ -184,7 +184,7 @@ Object.assign(BOT_ANSWERS, {
   "The worst way to wake up on a snow day": ["A snowball through the window", "School is open after all", "The heat went out"],
   "A text you should never send at midnight on New Year's": ["Who is this again", "I ate your cake", "New year, new phone, who dis"],
   "The secret ingredient in Grandma's cookies": ["Pure love and extra butter", "Spite", "Three sticks of butter"],
-  "What goes wrong when the elves unionize": ["Toy production stops at five", "Snack breaks every hour", "They want dental"],
+  "What the elves do on their day off": ["Sleep until noon", "Build a toy for themselves", "Visit the beach, very confused"],
 });
 
 // 5 Dec 2026: answers for the 245 new prompts.

@@ -6,7 +6,7 @@
 // presidents, statehood, the Greek alphabet, prime and square numbers, the zodiac).
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-const word = n => (n < 20 ? NUM[n] : n === 100 ? 'one hundred' : TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + NUM[n % 10] : ''));
+const word = n => (n < 20 ? NUM[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + NUM[n % 10] : '') : NUM[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + word(n % 100) : ''));
 const big = list => list.map(n => [String(n), n.toLocaleString('en-US')]);
 const nums = list => list.map(n => [String(n), word(n), word(n).replace(' ', '-'), word(n).replace(' ', '')]);
 

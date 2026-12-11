@@ -108,7 +108,7 @@ export const FINAL = 2;
 export const TIMES = { write: 60000, vote: 25000, settle: 3400, after: 7000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function cleanCaption(t) { const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x.length < 2) return { ok: false, why: 'Write a few words.' }; if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' }; return { ok: true, text: x }; }
-const BOT_LINES = ['Monday again.', 'Nobody told me about this in the interview.', 'This is fine. Everything is fine.', 'And that is when I knew I had made a mistake.', 'We do not talk about last time.', 'Nailed it.', 'I was told there would be snacks.', 'Day 3. They still suspect nothing.'];
+const BOT_LINES = ['Monday again.', 'Nobody told me about this in the interview.', 'Totally under control.', 'And that is when I knew I had made a mistake.', 'We do not talk about last time.', 'Nailed it.', 'I was told there would be snacks.', 'Day 3. They still suspect nothing.'];
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const max = opts.short ? 3 : opts.long ? 6 : 4;

@@ -5013,12 +5013,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - **Checked:** all unit tests; bowl and quick browser tests. **Not checked:** a real TV or phone; phone screens by eye.
 
 ## 11 Dec 2026 · Content fact-check, launch and free games (closes check 9's "not read by a person")
-- **Read in full:** Tall Tales (219 facts and their decoys), Trivia Board (608 clues + 45 Last Cards), Odd Hand Out,
+- **Read in full:** Nice Try (219 facts and their decoys), Trivia Board (608 clues + 45 Last Cards), Odd Hand Out,
   Name Jar's suggestions, Sketch prompts, Doodle Dash words, Crowd Pleaser (79), Picture Charades (both decks),
-  the noise game's cards and 300 prompts, Who Said That?, Spin to Win, Rope a Point prompts, Brain Teasers, Pin Drop
+  Noise Complaint (130 cards, 300 prompts), Who Said That?, Flicker Phrase, Bracket Battle prompts, Brain Teasers, Map Dart
   (440 places and coordinates), Fill in the Funny (prompts, finals, encores, pair-ups, bot answers), Hands Up,
-  Real or Rubbish (152), Color Hunt, Hot Potato categories.
-- **Facts fixed (Tall Tales):** Iceland had its first wild mosquitoes in Oct 2025 ("Until 2025…"); New Zealand is
+  Real or Rubbish (152), Color Fetch, Hot Potato categories.
+- **Facts fixed (Nice Try):** Iceland had its first wild mosquitoes in Oct 2025 ("Until 2025…"); New Zealand is
   about 4.5 sheep a person now, not five; cornea is "one of the few" parts with no blood vessels, not the only one;
   babies are born without *bony* kneecaps; the first computer "bug" and the first ice cream cones are dated claims now
   (1947 moth, 1904 World's Fair). Decoys: "hobbits" (a known character) and "shells" (half true for sea otters) swapped.
@@ -5031,12 +5031,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `tools/griddict.mjs`). Silly bathroom words stay, per Tom's 30 Nov rule.
 - **Not family-friendly or other companies' characters/brands, swapped:** Crowd Pleaser's superhero, cartoon-animal and
   board-game surveys (answers were Superman, Mickey Mouse, Monopoly…) replaced with three new surveys; Who Said That?
-  suggestions (Garfield/SpongeBob, candy brands, "Bruh", "the skull"); Spin puzzles SWISS ARMY KNIFE, LAVA LAMP, BUBBLE
+  suggestions (Garfield/SpongeBob, candy brands, "Bruh", "the skull"); Flicker Phrase puzzles SWISS ARMY KNIFE, LAVA LAMP, BUBBLE
   WRAP (registered marks); Brain Teasers "six feet under" and "life after death"; Fill in the Funny's hotel nightstand
   and two funeral prompts; charades "dramatic death scene".
-- **Repeats cut:** 19 near-duplicate Fill in the Funny prompts, 8 noise-game prompts, 2 Odd Hand Out pairs, 1 Hands Up
+- **Repeats cut:** 19 near-duplicate Fill in the Funny prompts, 8 Noise Complaint prompts, 2 Odd Hand Out pairs, 1 Hands Up
   question, 1 charades card. Crowd Pleaser answer cards now read as answers ("Cold", not "It is cold").
-- Pin Drop: Jerusalem's caption says "the Middle East" (its status is political).
+- Map Dart: Jerusalem's caption says "the Middle East" (its status is political).
 - **Checked:** all unit tests. **Not checked:** a TV or phone by eye; any sound. Changed host-read lines are silent until
   recorded.
 ## 11 Dec 2026 · Security and payments review (fixes)
@@ -5053,3 +5053,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Deployed: party-ops v5, party-stripe v5, party-testflags v2. **Checked:** unit tests, deno type check, live calls
   (flags, counts with a bad number dropped, admin calls refused without sign-in, webhook refuses an unsigned call).
   **Not checked:** the admin page signed in, a real Stripe payment.
+
+
+## 11 Dec 2026 · Content fact-check, held packs (Mystery Night, Showtime, Quiet Night) and Haunted Quiz
+- **Read:** Pull It Off missions (300), Rope a Point topics and bot lines (~250), Silly Story stories (30), Category Crasher words
+  (150, also Warmer Colder), Top of the List (61 lists, every order checked), Going Once (14 builds, 280 lots), Letter
+  Rush categories and bot words, Picture Punchline pictures and bot lines, Mix-Up Monster bot names, Deep Cut (82 prompts, deep tiers),
+  Nugget Hunt / Haunted Quiz ladder (337), Sort It Out sets, winter season prompts.
+- **Facts fixed:** Sort It Out snail (about 0.03 mph) and giant tortoise (about 0.2 mph) speeds, US population (about 340
+  million), Mont Blanc (about 15,770 ft). Nugget Hunt: "frozen rain" clue now asks for hail; chameleon clue says what it
+  is known for, not what it does to hide; three ladder repeats replaced. Top of the List: typed spellings for 125–729
+  ("one hundred twenty five") were broken ("undefined five").
+- **Brands, known characters, real people:** Category Crasher "Garfield" and "Super Bowl" swapped; Rope a Point "pop-tart";
+  Going Once "Jordan Michaels, point guard with a famous-sounding name" (a real athlete's name flipped) replaced;
+  Silly Story's superhero story no longer uses the spider-bite and "speeding bullet" lines; Picture Punchline bot line "This is fine"
+  (a known comic) swapped; Deep Cut's TV-shown deep answers lose Priapus and show Hymenaios, not Hymen.
+- **Repeats cut:** 6 Pull It Off missions, 4 Rope a Point topics, 2 Letter Lists categories (new ones have bot words).
+  Winter prompt "elves unionize" swapped (politics).
+- **Checked:** all unit tests. **Not checked:** a TV or phone by eye; any sound.

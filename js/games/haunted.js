@@ -33,7 +33,7 @@ export const QUESTIONS = [
   ['Which planet has the most famous rings?', ['Saturn', 'Earth', 'Mars', 'Neptune']], ['What is a baby kangaroo called?', ['Joey', 'Kit', 'Cub', 'Calf']],
   ['How many players are on a basketball court for one team?', ['5', '6', '7', '11']], ['Which ocean is between the U.S. and Europe?', ['Atlantic', 'Pacific', 'Indian', 'Southern']],
   ['What is the main ingredient in guacamole?', ['Avocado', 'Lime', 'Tomato', 'Pepper']], ['Which star is closest to Earth?', ['The Sun', 'Polaris', 'Sirius', 'Alpha Centauri']],
-  ['What shape is a stop sign?', ['Octagon', 'Hexagon', 'Circle', 'Triangle']], ['Which animal is known for changing its color?', ['Chameleon', 'Iguana', 'Gecko', 'Frog']],
+  ['What shape is a stop sign?', ['Octagon', 'Hexagon', 'Circle', 'Triangle']], ['Which animal is known for changing its color?', ['Chameleon', 'Iguana', 'Tortoise', 'Hedgehog']],
   ['How many minutes are in an hour and a half?', ['90', '60', '120', '100']], ['What is frozen water called?', ['Ice', 'Steam', 'Dew', 'Fog']],
   ['Which country is famous for the maple leaf flag?', ['Canada', 'USA', 'Sweden', 'Norway']], ['Who wrote "Romeo and Juliet"?', ['William Shakespeare', 'Charles Dickens', 'Mark Twain', 'Jane Austen']],
   ['Which is the largest desert in the world, counting cold deserts?', ['Antarctica', 'Sahara', 'Gobi', 'Kalahari']], ['How many strings does a standard guitar have?', ['6', '4', '5', '8']],

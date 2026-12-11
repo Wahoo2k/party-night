@@ -36,7 +36,7 @@ export const WINTER_PROMPTS = [
   'The worst way to wake up on a snow day',
   'A text you should never send at midnight on New Year\'s',
   'The secret ingredient in Grandma\'s cookies',
-  'What goes wrong when the elves unionize',
+  'What the elves do on their day off',
 ];
 
 // Hands Up
