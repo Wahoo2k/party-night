@@ -29,11 +29,11 @@ async function userOf(req: Request) {
   if (!r.ok) return null;
   const u = await r.json();
   const email = String(u?.email || "").toLowerCase();
-  return u?.id && email ? { id: u.id as string, email } : null;
+  return u?.id && email ? { id: u.id as string, email, sure: !!u.email_confirmed_at } : null;
 }
 async function adminOf(req: Request) {
   const u = await userOf(req);
-  if (!u) return null;
+  if (!u || !u.sure) return null;   // admins are matched by email, so the email must be proved
   const [adm] = await sql`select 1 from party.admins where email = ${u.email}`;
   return adm ? u : null;
 }
@@ -59,7 +59,10 @@ Deno.serve(async (req) => {
       const list = Array.isArray(b.events) ? b.events.slice(0, 25) : [];
       for (const e of list) {
         if (!KINDS.includes(e?.k)) continue;
-        const data = e.d && typeof e.d === "object" && JSON.stringify(e.d).length <= 600 ? e.d : null;
+        let data = e.d && typeof e.d === "object" && !Array.isArray(e.d) && JSON.stringify(e.d).length <= 600 ? e.d : null;
+        // The admin page's queries read these as numbers; one text value would break the whole page, so drop them.
+        if (data && Object.keys(data).some((k) => ["f", "ms", "low", "st", "secs"].includes(k) && data[k] !== null && !(typeof data[k] === "number" && Number.isFinite(data[k])))) data = null;
+        if (data && data.st != null && !Number.isInteger(data.st)) data = null;
         await sql`insert into party.events (kind, sid, game, n, dev, os, app, page, label, data, team)
                   values (${e.k}, ${sid}, ${short(e.g, 24)}, ${Number.isFinite(+e.n) ? Math.round(+e.n) : null}, ${short(e.dev, 12)}, ${short(e.os, 16)}, ${short(e.app, 16)}, ${short(e.page, 40)}, ${short(e.label, e.k === "report" ? 500 : 160)}, ${data ? sql.json(data) : null}, ${e.t === 1})`.catch(() => {});
       }
@@ -85,7 +88,7 @@ Deno.serve(async (req) => {
       // count as ours.
       const who = ["all", "team"].includes(b.who) ? b.who : "customers";
       const ev = who === "team" ? sql`and team` : who === "customers" ? sql`and not team` : sql``;
-      const mine = sql`(select u.id from auth.users u join party.admins a on lower(u.email) = a.email)`;
+      const mine = sql`(select u.id from auth.users u join party.admins a on lower(u.email) = a.email where u.email_confirmed_at is not null)`;
       const pu = who === "team" ? sql`and user_id in ${mine}` : who === "customers" ? sql`and user_id not in ${mine}` : sql``;
       const us = who === "team" ? sql`where m.user_id in ${mine}` : who === "customers" ? sql`where m.user_id not in ${mine}` : sql``;
       const [funnelE, salesDay, items, games, bought, tvDev, phoneDev, pages, clicks, share, errors, reports, users, purchases, fl, totals, fps] = await Promise.all([

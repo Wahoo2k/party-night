@@ -19,8 +19,9 @@ async function adminOf(req: Request) {
   if (!token || token === ANON) return false;
   const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { Authorization: `Bearer ${token}`, apikey: ANON } });
   if (!r.ok) return false;
-  const email = String((await r.json())?.email || "").toLowerCase();
-  if (!email) return false;
+  const u = await r.json();
+  const email = String(u?.email || "").toLowerCase();
+  if (!email || !u?.email_confirmed_at) return false;   // admins are matched by email, so the email must be proved
   const [adm] = await sql`select 1 from party.admins where email = ${email}`;
   return !!adm;
 }
@@ -34,7 +35,7 @@ Deno.serve(async (req) => {
   try {
     if (b.action === "add") {
       const tv = short(b.tv, 80);
-      const [ok] = tv ? await sql`select 1 from party.tvs t join auth.users u on u.id = t.user_id join party.admins a on a.email = lower(u.email) where t.tv_id = ${tv}` : [];
+      const [ok] = tv ? await sql`select 1 from party.tvs t join auth.users u on u.id = t.user_id join party.admins a on a.email = lower(u.email) where t.tv_id = ${tv} and u.email_confirmed_at is not null` : [];
       if (!ok) return json(req, { error: "Not a tester screen" }, 403);
       const img = typeof b.img === "string" && b.img.startsWith("data:image/jpeg;base64,") && b.img.length <= 700_000 ? b.img : null;
       const tags = Array.isArray(b.tags) ? b.tags.slice(0, 4).map((t: unknown) => short(t, 20)).filter(Boolean) : [];

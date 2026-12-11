@@ -5039,3 +5039,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Pin Drop: Jerusalem's caption says "the Middle East" (its status is political).
 - **Checked:** all unit tests. **Not checked:** a TV or phone by eye; any sound. Changed host-read lines are silent until
   recorded.
+## 11 Dec 2026 · Security and payments review (fixes)
+- **Demo pages never open a real room.** `tv.html?demo=<anything>` turned the shop off, so `?demo=x` on the live
+  site was a full TV with every paid game open to real phones. `?demo` now always uses the in-browser channel like
+  `?local` (js/net.js); the website's bot demos already did.
+- **Admin page can't be broken from outside.** `party-ops` took any text in usage-count numbers; one `fps` event with
+  `ms: "x"` would have made the admin overview fail for good. Number fields that aren't numbers are now dropped.
+- **Admin by email needs a proved email** (`party-ops`, `party-testflags`): an account whose email was never
+  confirmed doesn't count as an admin. `party` (gift codes, TV admin flag) still checks email only; low risk because
+  sign-in is by emailed code, change it with the next deploy of that function.
+- **Delayed payments unlock.** `party-stripe` also records `checkout.session.async_payment_succeeded` (a bank debit
+  pays after checkout). Only matters if that event is turned on for the webhook in Stripe.
+- Deployed: party-ops v5, party-stripe v5, party-testflags v2. **Checked:** unit tests, deno type check, live calls
+  (flags, counts with a bad number dropped, admin calls refused without sign-in, webhook refuses an unsigned call).
+  **Not checked:** the admin page signed in, a real Stripe payment.

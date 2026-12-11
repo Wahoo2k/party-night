@@ -3,7 +3,9 @@
 // Add ?local=1 to the URL to use the browser's BroadcastChannel instead (same browser, several tabs) for offline testing.
 import { SUPABASE_URL, SUPABASE_KEY, CHANNEL_PREFIX } from './config.js';
 
-const isLocal = () => new URLSearchParams(location.search).has('local');
+// ?demo (the website's bot demo) is always local too: a demo screen has every game open, so real phones must never
+// reach it (11 Dec: tv.html?demo=x on the live site was a whole unlocked TV).
+const isLocal = () => { const q = new URLSearchParams(location.search); return q.has('local') || q.has('demo'); };
 
 let clientPromise;
 async function client() {

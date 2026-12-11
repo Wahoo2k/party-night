@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
   try {
     const fresh = await sql`insert into party.stripe_events (id, type) values (${ev.id}, ${ev.type}) on conflict do nothing returning id`;
     if (!fresh.length) return new Response("seen", { status: 200 });   // Stripe repeats messages; each counts once
-    if (ev.type === "checkout.session.completed" && o.payment_status !== "unpaid") {
+    // A delayed payment method (a bank debit) completes checkout unpaid and pays later in its own message.
+    if ((ev.type === "checkout.session.completed" && o.payment_status !== "unpaid") || ev.type === "checkout.session.async_payment_succeeded") {
       const item = o.metadata?.item, user = o.metadata?.user_id || o.client_reference_id;
       if (ITEMS.includes(item) && user) {
         const sub = typeof o.subscription === "string" ? o.subscription : null;
