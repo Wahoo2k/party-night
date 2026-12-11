@@ -19,6 +19,7 @@ import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
 import { tap } from './tap.js';
+import { readAloud } from './robovoice.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { quip } from './quips.js';
 import { TW_ICON } from './twists.js';
@@ -1529,12 +1530,22 @@ function announce() {
   // said while the wrong answers were still being shown; flag 147).
   // A full-screen card waiting for a player to hold the button (holdReveal) keeps its line until it has turned: the host
   // said "The imposter got away!" over a face-down card (8 Dec).
-  const speak = () => { if (revealHold) { const k = lastPhase; revealHold.then = () => { if (lastPhase === k) speak(); }; return; } say(maskLine(line, host.hidden), false, !!c?.waitTurn); };
+  const speak = () => { if (revealHold) { const k = lastPhase; revealHold.then = () => { if (lastPhase === k) speak(); }; return; } say(maskLine(line, host.hidden), false, !!c?.waitTurn); robotRead(g); };
   // Since 7 Dec every line waits for the cards (review: the host said the answer before the cards showed it); a cue
   // with afterCards: false speaks over them.
   const wait4 = c?.afterCards !== false;
   // sayAt (ms) holds the line for a later reveal beat (Hearts: "Somebody shot the moon!" lands with its own beat).
   sayTimer = setTimeout(() => { const more = wait4 ? coLeft() : 0; if (more > 0) sayTimer = setTimeout(speak, more + 200); else speak(); }, Math.max(wait4 ? 150 : 0, c && sfx.on ? c.wait || 0 : 0, +c?.sayAt || 0));
+}
+// Fill in the Funny's robot reads the answers on screen, queued after the host's line (called as the line is said) (js/robovoice.js; off until
+// the voice service is set up). An answer the host has hidden is never sent or read.
+const robotKey = () => { const v = host.state && tvView(); return v ? `${host.gameId}|${v.phase}|${v.round ?? ''}|${v.n ?? ''}|${v.prompt ?? ''}` : ''; };
+function robotRead(g) {
+  if (!g.readAloud || !voice.on) return;
+  try {
+    const texts = (g.readAloud(tvView()) || []).filter(t => t && t !== '(hidden by host)');
+    if (texts.length) { const k = robotKey(); readAloud(texts, k, kk => robotKey() === kk); }
+  } catch {}
 }
 
 // A game's own last moment before the podium (review 7 Dec: Sketch Telephone's most-loved drawing sat on its end

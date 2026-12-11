@@ -557,6 +557,10 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-dd]').forEach(b => (b.onclick = () => { ddOpen = false; b.disabled = true; send({ type: 'twist', kind: 'down', on: +b.dataset.dd }); }));
 }
 
+// The robot reads the answers on screen aloud (Tom, 11 Dec 2026: a trial in this game only; js/robovoice.js). Takes
+// the TV's view, so it reads exactly what the room sees, in order, after the host reads the prompt.
+export const readAloud = v => (v?.phase === 'vote' ? v.answers?.map(a => a.text) : v?.phase === 'finalVote' ? v.list?.map(a => a.text) : null) || null;
+
 // The audience votes on each prompt too; their favorite gets a small bonus.
 export function audienceView(s, pid) {
   if (s.phase !== 'vote') return null;

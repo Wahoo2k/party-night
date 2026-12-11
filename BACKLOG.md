@@ -4893,3 +4893,15 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   (`tools/gamelist.mjs`), box cover redrawn (`tools/boxes.mjs bluff`, "NICE / TRY"), tracker page. The id stays
   `bluff`. No recorded line says the name. A web search found no party game called Nice Try; not a trademark
   search (attorney list).
+- **Fill in the Funny reads answers aloud: built, switched off** (Tom, 11 Dec, decision card: a trial in this game
+  only; a clearly robotic second voice made on our server per answer; never the host's voice or the browser's).
+  `supabase/functions/party-voice` (not deployed): takes up to 10 answers of up to 45 characters, runs the same word
+  filter as the phones (`names.js`, a copy of js/names.js that a test keeps identical), speaks each with Google
+  text-to-speech (Standard voice, secret `GOOGLE_TTS_KEY`, not set), makes it robotic (`robot.js`: ring modulator and a
+  tin-can echo), returns WAVs. Nothing typed is stored or logged; one `party.events` row per request (kind `voice`, the
+  character count only) caps the month at `VOICE_CAP` (3.5 million, under the 4 million free). TV: `js/robovoice.js`
+  (`ROBOT_VOICE = false`; `?robot=1` for one page) asks for the trio on each vote screen and the Encore's answers, and
+  queues them after the host reads the prompt (`sayClips` in js/ui.js, through the sound engine on iPad, host volume,
+  off with the narrator switch, never in the demo; answers the host hid are not sent). Game side is one export,
+  `readAloud(view)` in funny.js. Checked: unit tests (new `robovoice.test.js`), funny-e2e. Not checked: nothing heard,
+  nothing deployed, no real TV. To turn on: Tom's key and okay, deploy, privacy page lines, flip the switch.

@@ -176,6 +176,13 @@ export function say(text, force, low) {
   }
   pump();
 }
+// The robot voice reading players' answers (Fill in the Funny only; js/robovoice.js). Its clips queue after the host's
+// line instead of replacing it, and the host's next game line still cuts them off. Each clip is { src, text }.
+export function sayClips(clips) {
+  if (DEMO || !voiceOn || !clips?.length) return;
+  queue.push({ text: clips.map(c => c.text).join(' '), clips, low: false, at: Date.now() });
+  pump();
+}
 // Stops the narrator mid-sentence (skipping a walkthrough).
 export function hushVoice() { queue.length = 0; if (current) stopCurrent(); }
 // Host banter: said only when the narrator is free.
