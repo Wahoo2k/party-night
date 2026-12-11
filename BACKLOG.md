@@ -4888,3 +4888,8 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   the result panel completely (was 14%). No blur, which costs frames on the onn box: still one shadow and one opacity.
   Checked: unit tests, TV pictures through a Spin a Yarn reveal (60 fps on the corner readout, desktop). Not checked:
   a real TV.
+- **Spin a Yarn is now Nice Try** (Tom, 11 Dec, picked from three; "Fact or Fib" was turned down because it was
+  retired on 8 Dec and "Fib" sits close to Fibbage, Fib Finder and Fibber). Name in bluff.js, js/games/list.js
+  (`tools/gamelist.mjs`), box cover redrawn (`tools/boxes.mjs bluff`, "NICE / TRY"), tracker page. The id stays
+  `bluff`. No recorded line says the name. A web search found no party game called Nice Try; not a trademark
+  search (attorney list).

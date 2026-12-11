@@ -1,4 +1,4 @@
-// Spin a Yarn (was Bluff; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
+// Nice Try (was Spin a Yarn, Tall Tales before that, Bluff first; the id is still `bluff`): a strange-but-true fact appears with a blank. Everyone writes a believable lie,
 // then everyone tries to pick the truth from the lies. Points for finding the truth and for fooling others.
 import { esc } from '../ui.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
@@ -19,7 +19,7 @@ export const meta = {
   ],
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.'],
   id: 'bluff',
-  name: 'Spin a Yarn',
+  name: 'Nice Try',
   min: 3,
   max: 12,
   blurb: 'Write a fake answer to a strange true fact, then sniff out the real one.',

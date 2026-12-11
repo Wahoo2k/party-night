@@ -3,7 +3,7 @@ export const INFO = {
   agents: ["Word Turf", 4, 16],
   auction: ["Going Once", 3, 8],
   blackjack: ["Blackjack", 1, 8],
-  bluff: ["Spin a Yarn", 3, 12],
+  bluff: ["Nice Try", 3, 12],
   bluffcards: ["Face Down", 3, 8],
   bomb: ["Snip Snip", 2, 8],
   bowl: ["Salad Bowl", 4, 20],
