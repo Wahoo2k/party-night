@@ -27,5 +27,18 @@ for (const n of [4, 6, 8, 12]) {
   assert.equal(new Set(s.fakers.slice(0, s.rounds)).size, s.rounds, 'no one fakes twice');
 }
 assert.deepEqual(Object.keys(G.TASKS).sort(), ['look', 'sit', 'thumbs']);
-for (const t of Object.values(G.TASKS)) assert.ok(t.list.length >= 30 && t.list.every(x => !/raise your hand|point at|fingers/i.test(x)));
+for (const t of Object.values(G.TASKS)) assert.ok(t.list.length >= 30 && t.list.every(x => x.length === 2 && x[0] !== x[1] && x.every(y => !/raise your hand|point at|fingers/i.test(y))));
+// Nobody knows (11 Dec): before the TV shows the room's instruction no phone is told who is odd; the odd one reads the
+// twin, everyone else the room's; from the talk on, only the odd one's phone holds a different line; one try a round.
+for (let g = 0; g < 50; g++) {
+  const ps = Array.from({ length: 6 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(ps, Math.random, null, {});
+  for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.fake, undefined); assert.equal(v.text, p.pid === s.faker ? s.twin : s.text); }
+  assert.notEqual(s.text, s.twin);
+  let t = Date.now(); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t);
+  assert.equal(s.phase, 'talk');
+  for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.fake, undefined); assert.equal(v.mine, p.pid === s.faker ? s.twin : null); }
+  G.hostAct(s, 'next', t); for (const p of ps) G.act(s, p.pid, G.botAct(G.phoneView(s, p.pid)), t);
+  assert.equal(s.phase, 'result'); assert.ok(s.result.last, 'one try a round');
+}
 console.log('ok faker rounds and kinds');

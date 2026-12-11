@@ -1338,6 +1338,7 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .fkgo{background:#e2483d}.stage.enter .fkgo{animation:pulse .5s 6}
 .fkcard{margin:10px 0;padding:18px;border-radius:16px;background:#f4e9c1;color:#0e1230;font:800 22px/1.25 Outfit,sans-serif;text-align:center}
 .fkcard b{display:block;margin-bottom:6px;font-size:.8em;opacity:.8}
+.fktwin{margin:6px 0 0;font:600 22px/1.3 Outfit,sans-serif;opacity:.9}.fktwin b{font-weight:800}
 .rmgauge{position:relative;height:clamp(40px,calc(6*var(--vh,1vh)),64px);margin:34px 0 30px;border-radius:14px;background:#0f1336;display:flex;justify-content:space-between;align-items:flex-end}
 .rmgauge span{position:relative;top:22px;font-size:13px;color:var(--dim)}
 .rmfill{position:absolute;left:0;top:0;bottom:0;border-radius:14px;background:linear-gradient(90deg,#7fc8a9,#ffcf6b);transition:width .2s}
@@ -6526,3 +6527,9 @@ body.phone .ypay{display:flex;align-items:center;justify-content:space-between;g
 body.phone .ypay b{font-size:19px;line-height:1.2}
 body.phone .ypay span{font:900 24px Outfit,sans-serif;color:#2e7d4f;white-space:nowrap}
 body.phone .ypay.win{border-top-color:#2e7d4f}
+/* Fill in the Funny (11 Dec): the blank on every prompt, and the pair-up round's two halves. */
+.fblank{display:inline-block;width:3.4em;height:.9em;vertical-align:-.1em;border-bottom:.12em solid currentColor;opacity:.75}
+.fblank.mine{opacity:1;border-bottom-color:#ffd166;width:4em}
+.fother{opacity:.55;font-weight:600;font-size:.85em}
+.fhalf{color:#ffd166}
+body.day .fhalf{color:#c2410c}

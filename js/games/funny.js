@@ -1,6 +1,8 @@
-// Fill in the Funny (once called Funny Answers): everyone writes answers to silly prompts. Each prompt goes to three
-// players, then the room votes for the funniest. Every round pays the same. The Encore final: the night's top answer
-// comes back and everyone writes what came of it (8 Dec, C007).
+// Fill in the Funny (once called Funny Answers): everyone fills in the blank on silly prompts. Each prompt goes to three
+// players, then the room votes for the funniest. Every round pays the same. Round two is the pair-up round (Tom, 11 Dec):
+// a sentence with two blanks, each filled by a different player who can't see the other's half; the room votes on the
+// finished sentences and both writers score. The Encore final: the night's top answer comes back and everyone writes
+// what came of it (8 Dec, C007).
 import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { WINTER_PROMPTS, HOLIDAY, seasonFirst } from '../season.js';
 import { BOT_ANSWERS } from './funny-bots.js';
@@ -11,7 +13,7 @@ import { isRude } from '../names.js';
 import { askSpelling, tidyCase } from '../tidy.js';
 
 export const meta = {
-  how: ['Your phone gives you three silly prompts. Type the funniest answer you can for each.', 'Three answers to the same prompt go up on the TV, and everyone votes for the funniest (never your own).', 'Every vote is 100 points. Feeling bold? Double down on one of your answers.', 'Encore: the top answer of the night comes back, and everyone writes what came of it.'],
+  how: ['Your phone gives you three silly prompts. Fill in the blank as funny as you can.', 'Three answers to the same prompt go up on the TV, and everyone votes for the funniest (never your own).', 'Pair-up round: a sentence with two blanks. You fill one, a partner fills the other, and neither sees the other\'s half. Both of you score its votes.', 'Every vote is 100 points. Feeling bold? Double down on one of your answers.', 'Encore: the top answer of the night comes back, and everyone writes what came of it.'],
   id: 'funny',
   name: 'Fill in the Funny',
   min: 4,
@@ -171,9 +173,40 @@ export const BOT_LINES = [
   'A haunted toaster', 'The world\'s smallest piano', 'Whatever is in the back of the fridge', 'Rubber duck army',
 ];
 
-const ROUNDS = 2;              // trio rounds; then the Encore final
+// The pair-up round's sentences (Tom, 11 Dec): exactly two blanks each, both fit a short noun phrase, so two halves
+// written apart still read as one sentence. The host never reads them (they hold blanks), so none need a recording.
+export const PAIRS = [
+  "My dentist just recommended ___ instead of ___.", "Breaking news: ___ has been replaced by ___.", "The secret to a happy marriage is ___ and ___.",
+  "Grandpa's two rules for life: never trust ___, and always carry ___.", "The new phone comes with ___, but you pay extra for ___.", "Tonight's dinner: ___ with a side of ___.",
+  "Scientists have proven that ___ is powered entirely by ___.", "The museum's newest exhibit: ___ made out of ___.", "The wedding was going fine until ___ showed up with ___.",
+  "My resume lists two skills: ___ and ___.", "The town festival celebrates ___ by throwing ___.", "Our vacation rental came with ___ in the bathtub and ___ in the fridge.",
+  "The detective solved the case using only ___ and ___.", "The new theme park ride is called ___ and ends in ___.", "Doctors say you should never mix ___ with ___.",
+  "The family group chat exploded when Mom sent a photo of ___ wearing ___.", "The school banned ___ after the incident with ___.", "Step one: buy ___. Step two: hide it inside ___.",
+  "The world's worst magic trick: turning ___ into ___.", "My neighbor mows the lawn wearing ___ and holding ___.", "The airline now charges extra for ___ and for ___.",
+  "My smart fridge keeps ordering ___ and ___.", "The king declared a holiday for ___ and outlawed ___.", "The cookbook's only recipe: ___ stuffed with ___.",
+  "Our team's mascot is ___ riding ___.", "The yard sale sign said: free ___ with every ___.", "My horoscope says to avoid ___ and embrace ___.",
+  "The robot learned to love ___ but still fears ___.", "The new reality show: ten strangers, one ___, and a lot of ___.", "Uncle Ray's famous party trick involves ___ and ___.",
+  "The hotel's welcome basket held ___ and a note about ___.", "My boss replaced the coffee machine with ___ that only makes ___.", "The superhero's only weakness is ___, and their sidekick is ___.",
+  "The guidebook warns tourists about ___ and ___.", "Introducing the luxury car with heated ___ and built-in ___.", "The time traveler brought back ___ and immediately regretted ___.",
+  "This year's science fair winner: a volcano full of ___ that erupts ___.", "The new gym class is just ___ while holding ___.", "Our dog's favorite toy is ___, and he's terrified of ___.",
+  "The bake-off was ruined when ___ fell into ___.", "Every road trip needs ___ in the trunk next to ___.", "The pirate's treasure chest held ___ and a map to ___.",
+  "The first thing the aliens asked about was ___, followed by ___.", "The new self-help book: How ___ Taught Me About ___.", "The game show's grand prize is ___ and a year of ___.",
+  "Chapter one of my life story: ___ meets ___.", "The fire alarm went off because of ___ and ___.", "My grandmother's will leaves me ___ and a box of ___.",
+  "The new ice cream flavor: ___ swirl with chunks of ___.", "The parade float was shaped like ___ and covered in ___.", "The Olympics just added ___ as a sport, judged on ___.",
+  "The babysitter's report: the kids ate ___ and built a fort out of ___.", "Our tiny town is famous for ___ and the yearly ___.", "Warning: this product may contain ___ or traces of ___.",
+  "The office party had karaoke, ___, and far too much ___.", "The ghost in our attic only wants ___ and ___.", "At the job interview I accidentally brought up ___ and ___.",
+  "My new hobby is collecting ___ shaped like ___.", "Today's weather: cloudy with a chance of ___ and ___.", "The instructions said to add ___, but I added ___.",
+];
+// A sentence with its two halves in (null: still blank).
+// A half reads inside the sentence: no end stop, and a leading "A", "The", "My"... in lower case.
+const SMALL = /^(a|an|the|my|your|our|his|her|their|some|any|no|one|two|three|too|way|very|just|lots|old|new|big|tiny|little|every|this|that)\b/i;
+export const halfCase = x => { const t = String(x ?? '').trim().replace(/[.!?]+$/, ''); return SMALL.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
+export const fillPair = (t, a, b) => { let k = 0; return t.replace(/___/g, () => { const x = k++ === 0 ? a : b; return x == null ? '___' : halfCase(x); }); };
+
+const ROUNDS = 2;              // trio rounds (the second is the pair-up round); then the Encore final
+const PAIR_AT = 1;             // which round is the pair-up round (11 Dec)
 const PTS = 100;               // a vote, every round (8 Dec, C007: no ×2/×3 rounds)
-export const REV = '2026-12-08-trios';
+export const REV = '2026-12-11-pairup';
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = ['result', 'finalResult'];
 export const TIMES = { write: 110000, vote: 22000, result: 8500, finalWrite: 60000, finalVote: 30000, finalResult: 9000 };
@@ -204,6 +237,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     pool: [...seasonFirst(shuffle(pool, rnd), WINTER_AT, 2, rnd), ...shuffle((opts.custom || []).slice(0, 24).map((_, i) => PROMPTS.length + i), rnd)], round: 0, scores,
     follow: Math.floor(rnd() * ENCORE.length), fallback: FINALS[Math.floor(rnd() * FINALS.length)], rounds: nR,
     usedPrompts: [...used].slice(-30),
+    pairs: shuffle(PAIRS.map((_, i) => i).filter(i => !(prev?.usedPairs || []).includes(i)), rnd), usedPairs: (prev?.usedPairs || []).slice(-30),
     eventId: 0,
   };
   // Double down on your own answer (8 Dec, C073): stake one answer a round before it comes up; win its vote and its
@@ -218,8 +252,24 @@ const nameOf = (s, pid) => (P(s, pid) || {}).name || 'Someone';
 
 // Trios (8 Dec, C007): prompt k goes to players k, k+1 and k+2 round the table, so everyone writes three answers and
 // meets a different pair each time. Everyone votes on every prompt, never for their own answer.
+export const isPairRound = s => s.round === PAIR_AT;
+// Sentence groups for the pair-up round: n cards (writer pairs k, k+1 round the table, so everyone fills two blanks:
+// the first of one card and the second of another) in groups of three, or two when the count doesn't divide.
+const groupSizes = n => (n % 3 === 0 ? Array(n / 3).fill(3) : n % 3 === 2 ? [...Array((n - 2) / 3).fill(3), 2] : [...Array((n - 4) / 3).fill(3), 2, 2]);
 function startRound(s, now, rnd) {
   const order = shuffle(s.players.map(p => p.pid), rnd), n = order.length;
+  if (isPairRound(s)) {
+    if (!s.pairs?.length) s.pairs = shuffle(PAIRS.map((_, i) => i), rnd);
+    let k = 0;
+    s.matchups = groupSizes(n).map(size => {
+      const sent = s.pairs.pop(); s.usedPairs = [...(s.usedPairs || []), sent];
+      const cards = Array.from({ length: size }, () => { const c = { w: [order[k], order[(k + 1) % n]], fill: [undefined, undefined] }; k++; return c; });
+      return { pair: true, sent, cards, w: [], answers: {}, votes: {} };
+    });
+    s.m = 0; s.phase = 'write'; s.deadline = now + TIMES.write;
+    twRound(s, s.round + 1, now);
+    return;
+  }
   s.matchups = order.map((_, k) => {
     const prompt = s.pool.pop() ?? Math.floor(rnd() * PROMPTS.length);
     s.usedPrompts.push(prompt);
@@ -232,15 +282,23 @@ function startRound(s, now, rnd) {
 }
 
 const myMatchups = (s, pid) => s.matchups.map((m, i) => ({ ...m, i })).filter(m => m.w.includes(pid));
-const allWritten = s => s.matchups.every(m => m.w.every(pid => m.answers[pid] !== undefined));
+// The pair-up round's blanks for one player: [{ i: group, c: card, slot }].
+const myBlanks = (s, pid) => s.matchups.flatMap((m, i) => (m.pair ? m.cards.flatMap((c, ci) => c.w.map((w, slot) => (w === pid ? { i, c: ci, slot } : null)).filter(Boolean)) : []));
+const allWritten = s => s.matchups.every(m => (m.pair ? m.cards.every(c => c.fill.every(f => f !== undefined)) : m.w.every(pid => m.answers[pid] !== undefined)));
+// A card a player can vote for: not one they wrote half of, and at least one half written by a player.
+const cardReal = c => c.fill.some((f, j) => f && !c.house?.[j]);
 // Everyone votes, never for their own answer, and only for an answer somebody wrote (the house's don't count).
-const choices = (s, m, pid) => m.w.filter(w => w !== pid);
-const voters = (s, m) => s.players.map(p => p.pid).filter(pid => choices(s, m, pid).some(w => m.answers[w]));
+const choices = (s, m, pid) => (m.pair ? m.cards.map((c, ci) => (!c.w.includes(pid) && cardReal(c) ? String(ci) : null)).filter(Boolean) : m.w.filter(w => w !== pid));
+const voters = (s, m) => s.players.map(p => p.pid).filter(pid => (m.pair ? choices(s, m, pid).length > 0 : choices(s, m, pid).some(w => m.answers[w])));
 
 // Nobody's answer is ever shown as a blank: when time runs out, the house writes one for them, marked as the house's.
 // A house answer earns its player nothing (votes for it don't count, and it can't win).
 function fillBlanks(s) {
-  let k = (s.matchups[0]?.prompt || 0) + s.round * 7;
+  let k = (s.matchups[0]?.prompt || s.matchups[0]?.sent || 0) + s.round * 7;
+  s.matchups.forEach(m => m.pair && m.cards.forEach(c => {
+    c.fill.forEach((f, j) => { if (!f) { c.fill[j] = BOT_LINES[k++ % BOT_LINES.length]; (c.house ||= {})[j] = true; } });
+    c.text = fillPair(PAIRS[m.sent], c.fill[0], c.fill[1]);
+  }));
   s.matchups.forEach(m => m.w.forEach(pid => {
     if (m.answers[pid] === undefined) m.answers[pid] = '';
     if (!m.answers[pid]) { m.house = m.house || {}; m.house[pid] = BOT_LINES[k++ % BOT_LINES.length]; }
@@ -252,14 +310,13 @@ function startVote(s, now) { fillBlanks(s); s.m = 0; s.phase = 'vote'; s.deadlin
 
 function score(s) {
   const m = s.matchups[s.m];
+  if (m.pair) return scorePair(s, m);
   const count = Object.fromEntries(m.w.map(pid => [pid, 0]));
   Object.values(m.votes).forEach(v => (count[v] = (count[v] || 0) + 1));
   m.w.forEach(pid => { if (!m.answers[pid]) count[pid] = 0; });
   const total = Object.values(m.votes).length, top = Math.max(0, ...m.w.map(pid => count[pid]));
   const g = Object.fromEntries(m.w.map(pid => [pid, count[pid] * PTS]));
-  // Every vote in the room: a clean sweep, worth a bonus.
-  m.sweep = m.w.find(pid => total > 1 && count[pid] === total && m.answers[pid]) || null;
-  if (m.sweep) g[m.sweep] += PTS;
+  // No bonus for taking every vote (11 Dec: dropped; every vote is worth the same).
   // The audience's favorite earns a small bonus.
   const aud = Object.values(m.aud || {}), ac = Object.fromEntries(m.w.map(pid => [pid, aud.filter(x => x === pid).length])), atop = Math.max(0, ...Object.values(ac));
   const af = m.w.filter(pid => atop && ac[pid] === atop);
@@ -271,6 +328,24 @@ function score(s) {
   m.dd = {};
   for (const pid of m.w) if (s.tw?.use[pid]?.kind === 'down' && s.tw.use[pid].on === s.m) { const x = twSettleOne(s, pid, { right: m.win.includes(pid), pts: g[pid] }); g[pid] += x; m.dd[pid] = x; }
   m.count = count; m.gained = g;
+}
+
+// The pair-up round: each card's votes pay both its writers (a half the house wrote earns its player nothing).
+function scorePair(s, m) {
+  const count = m.cards.map((_, ci) => Object.values(m.votes).filter(v => v === String(ci)).length);
+  m.cards.forEach((c, ci) => { if (!cardReal(c)) count[ci] = 0; });
+  const total = Object.values(m.votes).length, top = Math.max(0, ...count);
+  const aud = Object.values(m.aud || {}), ac = m.cards.map((_, ci) => aud.filter(x => x === String(ci)).length), atop = Math.max(0, ...ac);
+  const af = ac.map((n, ci) => (atop && n === atop ? ci : -1)).filter(ci => ci >= 0);
+  m.crowd = af.length === 1 && cardReal(m.cards[af[0]]) ? af[0] : null;
+  const g = {};
+  m.cards.forEach((c, ci) => {
+    c.pts = count[ci] * PTS + (m.crowd === ci ? 50 : 0);
+    c.w.forEach((pid, j) => { if (!c.house?.[j]) { g[pid] = (g[pid] || 0) + c.pts; s.scores[pid] += c.pts; } });
+    topMoment(s, c.text, c.w.map(pid => nameOf(s, pid)).join(' & '), count[ci], 'Funniest answer', total, 'Pair-up round');
+  });
+  m.count = count; m.gained = g; m.dd = {};
+  m.win = top ? m.cards.map((_, ci) => ci).filter(ci => count[ci] === top) : [];
 }
 
 function nextMatchup(s, now, rnd) {
@@ -313,7 +388,7 @@ function finalScore(s, now) {
 }
 
 // The answers a player can still stake this round: their own, written, and not yet up for the vote.
-const stakeable = (s, pid) => (s.phase === 'write' || s.phase === 'vote' || s.phase === 'result' ? myMatchups(s, pid).filter(m => m.answers[pid] && (s.phase === 'write' || m.i > s.m)) : []);
+const stakeable = (s, pid) => (!isPairRound(s) && (s.phase === 'write' || s.phase === 'vote' || s.phase === 'result') ? myMatchups(s, pid).filter(m => m.answers[pid] && (s.phase === 'write' || m.i > s.m)) : []);
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!P(s, pid) || !a) return s;
@@ -325,13 +400,22 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   // A new prompt, once a game each (1 Dec, carried over from Noise Complaint's swap): only while nobody has answered it.
   if (s.phase === 'write' && a.type === 'swap') {
     const m = s.matchups[a.m];
-    if (!m || !m.w.includes(pid) || Object.keys(m.answers).length || (s.swapped ||= {})[pid]) return s;
+    if (!m || m.pair || !m.w.includes(pid) || Object.keys(m.answers).length || (s.swapped ||= {})[pid]) return s;
     s.swapped[pid] = true;
     const fresh = s.pool.pop() ?? Math.floor(rnd() * PROMPTS.length);
     m.prompt = fresh; s.usedPrompts.push(fresh); m.swappedBy = pid;
     return s;
   }
-  if (s.phase === 'write' && a.type === 'answer') {
+  if (s.phase === 'write' && a.type === 'answer' && s.matchups[a.m]?.pair) {
+    const c = s.matchups[a.m].cards[a.c], j = c ? c.w.indexOf(pid) : -1;
+    // A player can hold both halves only at the seam of a tiny table; then the slot says which.
+    const slot = c && c.w[a.slot] === pid ? a.slot : j;
+    if (!c || slot < 0 || c.fill[slot] !== undefined) return s;
+    const r = cleanAnswer(a.text);
+    if (!r.ok) return s;
+    c.fill[slot] = r.text;
+    if (allWritten(s)) startVote(s, now);
+  } else if (s.phase === 'write' && a.type === 'answer') {
     const m = s.matchups[a.m];
     if (!m || !m.w.includes(pid)) return s;
     const c = cleanAnswer(a.text);
@@ -340,7 +424,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (allWritten(s)) startVote(s, now);
   } else if (s.phase === 'vote' && a.type === 'vote') {
     const m = s.matchups[s.m];
-    if (!voters(s, m).includes(pid) || !choices(s, m, pid).includes(a.pick) || !m.answers[a.pick]) return s;
+    if (!voters(s, m).includes(pid) || !choices(s, m, pid).includes(a.pick) || (!m.pair && !m.answers[a.pick])) return s;
     m.votes[pid] = a.pick;
     if (voters(s, m).every(v => m.votes[v])) { score(s); s.phase = 'result'; s.deadline = now + TIMES.result; }
   } else if (s.phase === 'finalWrite' && a.type === 'answer') {
@@ -373,8 +457,8 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 
 export function narration(s) {
   switch (s.phase) {
-    case 'write': return s.round === 0 ? 'Welcome to Fill in the Funny! Check your phone and answer your prompts. Funny beats true!' : s.round === 1 ? 'Round two. New prompts, new rivals. Get writing!' : 'Round three. One more go. Get writing!';
-    case 'vote': { const m = s.matchups[s.m]; return `${PT(s, m.prompt)}.`; }
+    case 'write': return s.round === 0 ? 'Welcome to Fill in the Funny! Check your phone and answer your prompts. Funny beats true!' : isPairRound(s) ? "Pair-up round! You each fill one blank, and you can't see your partner's. Get writing!" : 'Round three. One more go. Get writing!';
+    case 'vote': { const m = s.matchups[s.m]; return m.pair ? 'Which sentence is funniest?' : `${PT(s, m.prompt)}.`; }
     // The Encore's setup is a player's answer, so only the fixed part is read out (it never holds a player's words).
     case 'finalWrite': return s.final?.encore ? `Encore! The top answer of the night is back. ${s.final.encore.follow}` : `Final round! Everyone answers the same prompt. ${s.fallback}.`;
     case 'finalVote': return 'Vote for your favorite!';
@@ -387,11 +471,11 @@ export function narration(s) {
 
 export function cue(s) {
   switch (s.phase) {
-    case 'write': return { sound: 'join', wait: 800, title: s.round === 0 ? 'Fill in the Funny' : `Round ${s.round + 1}`, sub: s.round === 0 ? 'Three prompts each' : 'New prompts, new rivals' };
+    case 'write': return { sound: 'join', wait: 800, title: s.round === 0 ? 'Fill in the Funny' : isPairRound(s) ? 'Pair-up round' : `Round ${s.round + 1}`, sub: s.round === 0 ? 'Three prompts each' : isPairRound(s) ? "One blank each. Your partner can't see yours" : 'New prompts, new rivals' };
     case 'vote': { const k = s.m % 4; return { sound: ['stamp', 'whoosh', 'pop', 'join'][k], after: ['stamp', 'lockin', 'stamp', 'pop'][k], wait: 750 }; }   // each prompt opens with a different pair of sounds
     // The result builds: names, then the votes, and only then the winner (about 3 s in). The win sound and the crowd
     // land on that last beat, and they change from prompt to prompt.
-    case 'result': { const m = s.matchups[s.m], k = s.m % 3, tie = (m.win || []).length > 1; return { sound: 'drumroll', after: m.sweep ? 'win' : tie ? 'stamp' : ['points', 'safe', 'win'][k], wait: 3600, fx: m.sweep ? 'confetti' : null, react: m.sweep ? 'cheer' : tie ? 'gasp' : ['laugh', 'cheer', 'gasp'][k], flash: m.sweep ? 'gold' : null, flashAt: 3100 }; }
+    case 'result': { const m = s.matchups[s.m], k = s.m % 3, tie = (m.win || []).length > 1; return { sound: 'drumroll', after: tie ? 'stamp' : ['points', 'safe', 'win'][k], wait: 3600, react: tie ? 'gasp' : ['laugh', 'cheer', 'gasp'][k] }; }
     case 'finalWrite': return { sound: 'drumroll', wait: 1800, title: s.final?.encore ? 'Encore' : 'Final Round', sub: s.final?.encore ? 'The top answer is back' : 'Everyone answers one prompt', tone: 'night' };
     case 'finalVote': return { sound: 'vote', wait: 400 };
     // The final's reveal runs in beats (finalPlan): a drumroll under the lower answers, then the win sound, confetti
@@ -417,7 +501,7 @@ const botLine = (rnd, prompt, seat = 0, turn = 0, me = '') => {
 export function botAct(v, rnd = Math.random) {
   const any = a => a[Math.floor(rnd() * a.length)];
   if (v.stakes?.length && v.tw && !v.tw.used && v.tw.down > 0 && rnd() < 0.08) return { type: 'twist', kind: 'down', on: any(v.stakes).i };
-  if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, text: botLine(rnd, todo.prompt, todo.side, todo.i, v.me) } : null; }
+  if (v.phase === 'write') { const todo = v.mine.find(m => m.answer === null); return todo ? { type: 'answer', m: todo.i, c: todo.c, slot: todo.slot, text: todo.pair ? general(rnd) : botLine(rnd, todo.prompt, todo.side, todo.i, v.me) } : null; }
   if (v.phase === 'vote' && v.canVote && !v.voted) return { type: 'vote', pick: any(v.options.filter(o => !o.house)).pid };
   if (v.phase === 'finalWrite' && v.myFinal === null) return { type: 'answer', text: botLine(rnd, v.prompt, v.seat, 0, v.me) };
   if (v.phase === 'finalVote' && !v.voted && v.options?.length) return { type: 'vote', pick: any(v.options).pid };
@@ -430,12 +514,18 @@ const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid] })
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, round: s.round + 1, rounds: s.rounds || ROUNDS, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), eventId: s.eventId };
   if (s.tw && s.phase !== 'over') v.tw = twTv(s, now);
-  if (s.phase === 'write') { v.waiting = s.players.filter(p => myMatchups(s, p.pid).some(m => m.answers[p.pid] === undefined)).map(p => p.name); v.done = s.players.filter(p => !v.waiting.includes(p.name)).map(p => p.name); v.total = s.players.length; }
-  if (s.phase === 'vote' || s.phase === 'result') {
+  if (s.phase === 'write') { v.pair = isPairRound(s); v.waiting = s.players.filter(p => (v.pair ? myBlanks(s, p.pid).some(b => s.matchups[b.i].cards[b.c].fill[b.slot] === undefined) : myMatchups(s, p.pid).some(m => m.answers[p.pid] === undefined))).map(p => p.name); v.done = s.players.filter(p => !v.waiting.includes(p.name)).map(p => p.name); v.total = s.players.length; }
+  if ((s.phase === 'vote' || s.phase === 'result') && s.matchups[s.m].pair) {
+    const m = s.matchups[s.m], res = s.phase === 'result';
+    v.pair = true; v.prompt = fillPair(PAIRS[m.sent], null, null); v.n = s.m + 1; v.of = s.matchups.length;
+    // The halves stand out in each finished sentence; names stay hidden until the result.
+    v.answers = m.cards.map((c, ci) => ({ text: c.text, halves: c.fill, house: !cardReal(c), name: res ? c.w.map(pid => nameOf(s, pid)).join(' & ') : null, votes: res ? m.count[ci] : null, gained: res ? c.pts : null, win: res && m.win.includes(ci), crowd: res && m.crowd === ci, dd: null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === String(ci)).map(([p]) => nameOf(s, p)) : [] }));
+    v.votesIn = Object.keys(m.votes).length; v.need = voters(s, m).length;
+  } else if (s.phase === 'vote' || s.phase === 'result') {
     const m = s.matchups[s.m], res = s.phase === 'result';
     // Answers are shown anonymously until the result.
     v.prompt = PT(s, m.prompt); v.n = s.m + 1; v.of = s.matchups.length;
-    v.answers = m.w.map(pid => ({ text: shown(m, pid), house: !m.answers[pid], name: res ? nameOf(s, pid) : null, votes: res ? m.count[pid] : null, gained: res ? m.gained[pid] : null, win: res && m.win.includes(pid), sweep: res && m.sweep === pid, crowd: res && m.crowd === pid, dd: res ? m.dd?.[pid] ?? null : null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === pid).map(([p]) => nameOf(s, p)) : [] }));
+    v.answers = m.w.map(pid => ({ text: shown(m, pid), house: !m.answers[pid], name: res ? nameOf(s, pid) : null, votes: res ? m.count[pid] : null, gained: res ? m.gained[pid] : null, win: res && m.win.includes(pid), crowd: res && m.crowd === pid, dd: res ? m.dd?.[pid] ?? null : null, voters: res ? Object.entries(m.votes).filter(([, x]) => x === pid).map(([p]) => nameOf(s, p)) : [] }));
     v.votesIn = Object.keys(m.votes).length; v.need = voters(s, m).length;
   }
   if (s.phase.startsWith('final')) {
@@ -452,7 +542,8 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'over') {
     // The answer that won its prompt by the biggest share of votes.
     let best = null;
-    for (const m of s.matchups) { const tot = Object.keys(m.votes).length; for (const pid of m.w) { const n = m.count?.[pid] || 0; if (m.answers[pid] && tot && (!best || n / tot > best.share || (n / tot === best.share && n > best.n))) best = { share: n / tot, n, text: m.answers[pid], name: nameOf(s, pid), prompt: PT(s, m.prompt) }; } }
+    for (const m of s.matchups) { const tot = Object.keys(m.votes).length; if (m.pair) { m.cards.forEach((c, ci) => { const n = m.count?.[ci] || 0; if (cardReal(c) && tot && (!best || n / tot > best.share || (n / tot === best.share && n > best.n))) best = { share: n / tot, n, text: c.text, name: c.w.map(pid => nameOf(s, pid)).join(' & '), prompt: 'Pair-up round' }; }); continue; }
+      for (const pid of m.w) { const n = m.count?.[pid] || 0; if (m.answers[pid] && tot && (!best || n / tot > best.share || (n / tot === best.share && n > best.n))) best = { share: n / tot, n, text: m.answers[pid], name: nameOf(s, pid), prompt: PT(s, m.prompt) }; } }
     if (best && best.n) v.quip = best;
   }
   return v;
@@ -462,15 +553,17 @@ export function phoneView(s, pid, now = Date.now()) {
   if (!P(s, pid)) return { phase: 'spectate' };
   const v = { me: pid, seat: s.players.findIndex(p => p.pid === pid), phase: s.phase, score: s.scores[pid], round: s.round + 1 };
   if (s.tw && ['write', 'vote', 'result'].includes(s.phase)) { v.tw = twPhone(s, pid, now, false); v.stakes = stakeable(s, pid).map(m => ({ i: m.i, text: m.answers[pid], prompt: PT(s, m.prompt) })); const on = v.tw?.used?.on; if (on !== null && on !== undefined) v.staked = { text: s.matchups[on]?.answers[pid] || '', done: v.tw.used.done }; }
-  if (s.phase === 'write') { v.mine = myMatchups(s, pid).map(m => ({ i: m.i, side: m.w.indexOf(pid), prompt: PT(s, m.prompt), answer: m.answers[pid] ?? null, open: !Object.keys(m.answers).length })); v.canSwap = !(s.swapped || {})[pid]; }
+  if (s.phase === 'write' && isPairRound(s)) { v.pair = true; v.mine = myBlanks(s, pid).map(b => { const m = s.matchups[b.i], c = m.cards[b.c]; return { i: b.i, c: b.c, slot: b.slot, pair: true, prompt: PAIRS[m.sent], answer: c.fill[b.slot] ?? null, open: false }; }); v.canSwap = false; }
+  else if (s.phase === 'write') { v.mine = myMatchups(s, pid).map(m => ({ i: m.i, side: m.w.indexOf(pid), prompt: PT(s, m.prompt), answer: m.answers[pid] ?? null, open: !Object.keys(m.answers).length })); v.canSwap = !(s.swapped || {})[pid]; }
   if (s.phase === 'vote' || s.phase === 'result') {
     const m = s.matchups[s.m];
-    v.prompt = PT(s, m.prompt);
-    v.mineUp = m.w.includes(pid);
+    v.prompt = m.pair ? fillPair(PAIRS[m.sent], null, null) : PT(s, m.prompt);
+    v.mineUp = m.pair ? m.cards.some(c => c.w.includes(pid)) : m.w.includes(pid);
     v.canVote = voters(s, m).includes(pid);
     v.voted = m.votes[pid] || null;
-    v.options = choices(s, m, pid).map(p => ({ pid: p, text: shown(m, p), house: !m.answers[p] }));
-    if (s.phase === 'result' && v.mineUp) { v.gained = m.gained[pid]; v.won = m.win.includes(pid); v.dd = m.dd?.[pid] ?? null; }
+    v.options = m.pair ? choices(s, m, pid).map(ci => ({ pid: ci, text: m.cards[+ci].text })) : choices(s, m, pid).map(p => ({ pid: p, text: shown(m, p), house: !m.answers[p] }));
+    if (m.pair) v.pair = true;
+    if (s.phase === 'result' && v.mineUp) { v.gained = m.gained[pid] || 0; v.won = m.pair ? m.cards.some((c, ci) => c.w.includes(pid) && m.win.includes(ci)) : m.win.includes(pid); v.dd = m.dd?.[pid] ?? null; }
   }
   if (s.phase.startsWith('final')) {
     v.prompt = finalAsk(s); v.encore = s.final.encore; v.myFinal = s.final.answers[pid] ?? null; v.voted = s.final.votes[pid] || null;
@@ -489,12 +582,17 @@ const tally = names => (names.length ? `<span class="tpips">${names.map((_, j) =
 // The Encore's setup: the night's top answer, who wrote it and the prompt it answered.
 const encoreBox = e => (e ? `<div class="encore"><small>The top answer tonight · ${esc(e.prompt)}</small><b>“${esc(e.text)}”</b><span>${esc(e.by || '')}</span></div>` : '');
 const TAGS = ['A', 'B', 'C'];
+// A trio prompt is shown with its blank to fill (11 Dec); a pair-up sentence shows its two halves in bold.
+// The pair-up sentence on a writer's phone: their blank marked, the partner's hidden.
+const mySlot = (t, slot) => { let k = 0; return esc(t).replace(/___/g, () => (k++ === slot ? '<span class="fblank mine"></span>' : '<span class="fother">(partner)</span>')); };
+const blankQ = q => `${esc(q)}: <span class="fblank"></span>`;
+const halvesHtml = (t, h) => { let k = 0; return esc(t).replace(/___/g, () => `<b class="fhalf">${esc(halfCase(h[k++]))}</b>`); };
 let drawnVote = '';
 export function renderTV(v, el) {
   document.body.classList.toggle('day', ['result', 'finalResult', 'over'].includes(v.phase));
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'write') h = `<p class="cat">Round ${v.round} of ${v.rounds}</p><h2>Answer your prompts</h2><p class="say">Check your phone. Each prompt goes to three of you, and the room picks the funniest.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${roster(v)}${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
+  if (v.phase === 'write') h = `<p class="cat">Round ${v.round} of ${v.rounds}</p><h2>${v.pair ? 'Pair-up round' : 'Fill in your blanks'}</h2><p class="say">${v.pair ? "Check your phone. Each sentence has two blanks and two writers, and you can't see your partner's half." : 'Check your phone. Each prompt goes to three of you, and the room picks the funniest.'}</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p>${roster(v)}${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
   if (v.phase === 'vote' || v.phase === 'result') {
     // While votes come in, only the progress bar changes: rebuilding the cards made them jump every time someone voted.
     const vkey = `${v.round}.${v.n}`, bar = el.querySelector('.trio.vote ~ .meter span');
@@ -503,8 +601,8 @@ export function renderTV(v, el) {
     const res = v.phase === 'result', tie = res && v.answers.filter(a => a.win).length > 1;
     // Three answer cards side by side, lettered. The result in three beats: who wrote each, the votes, then the winner
     // stamped and the points (a staked answer shows its double down on that beat too).
-    const card = (a, i) => `<div class="tcard3" style="--k:${i}" ${res ? `data-beat="3" data-beat-class="${a.win ? (tie ? 'won tie' : 'won') : 'lost'}"` : ''}><em class="ttag">${TAGS[i]}</em><div class="tt">${esc(a.text)}</div>${a.house ? '<div class="thouse">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="tby" data-beat="1">${esc(a.name)}</div><div class="ttally" data-beat="2">${tally(a.voters)}</div><div class="tpts" data-beat="3">${a.gained ? `<b>${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}</b>` : ''}${a.sweep ? '<span>Clean sweep!</span>' : ''}${a.crowd ? '<span>👏 Crowd favorite</span>' : ''}${a.dd !== null ? `<span class="tdd ${a.dd > 0 ? 'ok' : 'no'}">⚡ ${a.dd > 0 ? `Doubled: +${a.dd}` : a.dd < 0 ? `Double down lost ${-a.dd}` : 'Doubled down'}</span>` : ''}</div>${a.win ? `<i class="tstamp">${tie ? 'TIED' : 'FUNNIEST'}</i>` : ''}` : ''}</div>`;
-    h = `<p class="cat">Prompt ${v.n} of ${v.of} · Round ${v.round}</p><div class="cq">${esc(v.prompt)}</div><div class="trio ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map(card).join('')}</div>`;
+    const card = (a, i) => `<div class="tcard3" style="--k:${i}" ${res ? `data-beat="3" data-beat-class="${a.win ? (tie ? 'won tie' : 'won') : 'lost'}"` : ''}><em class="ttag">${TAGS[i]}</em><div class="tt">${a.halves ? halvesHtml(v.prompt, a.halves) : esc(a.text)}</div>${a.house ? '<div class="thouse">Out of time: the house wrote this one</div>' : ''}${res ? `<div class="tby" data-beat="1">${esc(a.name)}</div><div class="ttally" data-beat="2">${tally(a.voters)}</div><div class="tpts" data-beat="3">${a.gained ? `<b>${a.gained > 0 ? '+' : '−'}${Math.abs(a.gained).toLocaleString()}</b>` : ''}${a.crowd ? '<span>👏 Crowd favorite</span>' : ''}${a.dd !== null ? `<span class="tdd ${a.dd > 0 ? 'ok' : 'no'}">⚡ ${a.dd > 0 ? `Doubled: +${a.dd}` : a.dd < 0 ? `Double down lost ${-a.dd}` : 'Doubled down'}</span>` : ''}</div>${a.win ? `<i class="tstamp">${tie ? 'TIED' : 'FUNNIEST'}</i>` : ''}` : ''}</div>`;
+    h = `<p class="cat">${v.pair ? 'Pair-up' : 'Prompt'} ${v.n} of ${v.of} · Round ${v.round}</p><div class="cq">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</div><div class="trio ${v.phase} ${tie ? 'tied' : ''}">${v.answers.map(card).join('')}</div>`;
     h += v.phase === 'vote' ? `<div class="meter"><span style="width:${v.need ? (100 * v.votesIn) / v.need : 0}%"></span></div><p class="say center">Everyone votes on their phone · not for your own</p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
   }
   if (v.phase === 'finalWrite') h = `<p class="cat">${v.encore ? 'Encore' : 'Final round'}</p>${encoreBox(v.encore)}<div class="cq">${esc(v.prompt)}</div><p class="say">Everyone answers on their phone.</p>${roster(v)}<button class="btn ghost" data-host="next">Stop writing</button>`;
@@ -539,11 +637,11 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'write') {
     const todo = v.mine.find(m => m.answer === null);
-    h = todo ? `<p class="muted">Prompt ${v.mine.indexOf(todo) + 1} of ${v.mine.length}</p><p class="tq small">${esc(todo.prompt)}</p><form id="ff"><input id="fa" maxlength="45" autocomplete="off" required placeholder="Make it funny…"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>${v.canSwap && todo.open ? `<button class="btn ghost" id="swapp" type="button">🔄 New prompt (once a game)</button>` : ''}` : `<h2>All done!</h2><p class="say">Waiting for everyone else…</p>${stakeHtml(v)}`;
-    if (todo) { el.innerHTML = h; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#swapp')?.addEventListener('click', e => { e.currentTarget.disabled = true; send({ type: 'swap', m: todo.i }); }); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = stuck(todo.prompt); }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', m: todo.i, text: t }); }); }; return; }
+    h = todo ? `<p class="muted">${todo.pair ? 'Blank' : 'Prompt'} ${v.mine.indexOf(todo) + 1} of ${v.mine.length}</p><p class="tq small">${todo.pair ? mySlot(todo.prompt, todo.slot) : blankQ(todo.prompt)}</p>${todo.pair ? '<p class="muted small">Fill the marked blank. A partner fills the other one.</p>' : ''}<form id="ff"><input id="fa" maxlength="45" autocomplete="off" required placeholder="Make it funny…"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button>${v.canSwap && todo.open ? `<button class="btn ghost" id="swapp" type="button">🔄 New prompt (once a game)</button>` : ''}` : `<h2>All done!</h2><p class="say">Waiting for everyone else…</p>${stakeHtml(v)}`;
+    if (todo) { el.innerHTML = h; const f = el.querySelector('#ff'); f.querySelector('input').focus(); el.querySelector('#swapp')?.addEventListener('click', e => { e.currentTarget.disabled = true; send({ type: 'swap', m: todo.i }); }); el.querySelector('#safety').onclick = () => { f.querySelector('input').value = stuck(todo.prompt); }; f.onsubmit = e => { e.preventDefault(); const r = cleanAnswer(f.querySelector('input').value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'answer', m: todo.i, c: todo.c, slot: todo.slot, text: t }); }); }; return; }
   } else if (v.phase === 'vote') {
     const opts = `<div class="opts">${v.options.map(o => `<button class="opt ${v.voted === o.pid ? 'on' : ''}" data-pick="${esc(o.pid)}" ${o.house ? 'disabled' : ''}>${esc(o.text)}${o.house ? '<small class="ohouse">written by the house: no votes</small>' : ''}</button>`).join('')}</div>`;
-    h = `<p class="tq small">${esc(v.prompt)}</p>${!v.canVote ? '<p class="say">Watch the TV!</p>' : v.voted ? `<h2>Vote in!</h2><p class="say">The room is still voting.</p>${stakeHtml(v)}` : v.mineUp ? `<h2>One of these is yours</h2><p class="say">Vote for the funnier of the other two.</p>${opts}` : `<h2>Which is funniest?</h2>${opts}`}`;
+    h = `<p class="tq small">${v.pair ? esc(v.prompt) : blankQ(v.prompt)}</p>${!v.canVote ? '<p class="say">Watch the TV!</p>' : v.voted ? `<h2>Vote in!</h2><p class="say">The room is still voting.</p>${stakeHtml(v)}` : v.mineUp ? `<h2>${v.pair ? 'You wrote half of one' : 'One of these is yours'}</h2><p class="say">${v.pair ? 'Vote for the funniest of the others.' : 'Vote for the funnier of the other two.'}</p>${opts}` : `<h2>Which is funniest?</h2>${opts}`}`;
   } else if (v.phase === 'result') h = `<p class="tq small">${esc(v.prompt)}</p>${v.mineUp ? `<h2 class="${v.won ? 'win' : ''}">${v.won ? 'Yours won! ' : ''}${v.gained > 0 ? '+' + v.gained : v.gained < 0 ? '−' + -v.gained : '+0'}</h2>${v.dd !== null && v.dd !== undefined ? `<p class="say">⚡ ${v.dd > 0 ? `Double down paid: +${v.dd}` : `Double down lost ${-v.dd}`}</p>` : ''}` : ''}<p class="muted">${v.score.toLocaleString()} points</p>${stakeHtml(v)}`;
   else if (v.phase === 'finalWrite') {
     const setup = v.encore ? `<p class="muted">Encore · the top answer tonight</p><p class="say"><b>“${esc(v.encore.text)}”</b> <small>(${esc(v.encore.prompt)})</small></p>` : '<p class="muted">Final round</p>';
@@ -564,14 +662,16 @@ export const readAloud = v => (v?.phase === 'vote' ? v.answers?.map(a => a.text)
 // The audience votes on each prompt too; their favorite gets a small bonus.
 export function audienceView(s, pid) {
   if (s.phase !== 'vote') return null;
-  const m = s.matchups[s.m], ok = m.w.filter(p => m.answers[p]);
+  const m = s.matchups[s.m];
+  if (m.pair) { const ok = m.cards.map((c, ci) => (cardReal(c) ? ci : -1)).filter(ci => ci >= 0); return ok.length < 2 ? null : { q: fillPair(PAIRS[m.sent], null, null), options: ok.map(ci => ({ v: String(ci), label: m.cards[ci].text })), picked: m.aud?.[pid] || null }; }
+  const ok = m.w.filter(p => m.answers[p]);
   if (ok.length < 2) return null;
   return { q: PT(s, m.prompt), options: ok.map(p => ({ v: p, label: shown(m, p) })), picked: m.aud?.[pid] || null };
 }
 export function audienceAct(s, pid, a) {
   if (s.phase !== 'vote' || a?.type !== 'aud') return;
   const m = s.matchups[s.m];
-  if (m.w.includes(a.pick) && m.answers[a.pick]) (m.aud = m.aud || {})[pid] = a.pick;
+  if (m.pair ? cardReal(m.cards[+a.pick] || { fill: [] }) : m.w.includes(a.pick) && m.answers[a.pick]) (m.aud = m.aud || {})[pid] = a.pick;
 }
 PROMPTS.push(...[...MORE_PROMPTS, ...(SLANG ? SLANG_PROMPTS : [])].filter((p, i, a) => !PROMPTS.includes(p) && a.indexOf(p) === i));   // no repeats
 const WINTER_AT = PROMPTS.length; PROMPTS.push(...WINTER_PROMPTS);   // in December, a couple per game come first (js/season.js)

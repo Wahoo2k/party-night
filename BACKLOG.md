@@ -4905,3 +4905,21 @@ Pushed game by game. The machine was shared with seven other lanes running brows
   off with the narrator switch, never in the demo; answers the host hid are not sent). Game side is one export,
   `readAloud(view)` in funny.js. Checked: unit tests (new `robovoice.test.js`), funny-e2e. Not checked: nothing heard,
   nothing deployed, no real TV. To turn on: Tom's key and okay, deploy, privacy page lines, flip the switch.
+
+## 11 Dec 2026 · Fill in the Funny pair-up round; Odd Hand Out "nobody knows" (Tom's picks)
+- **Fill in the Funny:** round two is now the **pair-up round**: a sentence with two blanks (60 of them, `PAIRS`),
+  each card's halves filled by two different players who can't see each other's; cards for one sentence go up in
+  twos or threes, the room votes on the finished sentences, and a card's votes pay both writers (a half the house
+  wrote pays its player nothing). No double down in that round. Trio rounds show each prompt with a blank to fill. The
+  clean-sweep bonus is gone (every vote is worth the same). Long game: trio, pair-up, trio, then the Encore. REV bumped.
+- **Odd Hand Out:** one phone gets a close twin of the room's instruction (120 twin pairs, either side can be the
+  room's), and nobody is told whose. On GO everyone does their own; the TV then shows the room's instruction, and each
+  phone's hold chip says privately whether yours matched. One instruction a round, a round per player up to 8. The
+  result shows what the odd one's phone said. How-to, guide and phone text updated. REV bumped.
+- **Silent until recorded (waits for Tom's yes):** Fill in the Funny's pair-up lines ("Pair-up round! …", "Which
+  sentence is funniest?"); Odd Hand Out's new intro, how-to line, "Vote for the odd one.", "Got away with it!" and the
+  120 new twin instructions where the host reads the room's instruction.
+- **Checked:** all unit tests (new pair-up and nobody-knows tests); funny-e2e; phoneshots of both (390×844, no
+  scrolling in game); play-throughs of Fill in the Funny at 6 and Odd Hand Out at 5 to the podium and next-game vote,
+  0 errors; the pair-up TV result, the pair-up write phone, Odd Hand Out's talk phone (hold chip) and result with the
+  twin line looked at. **Not checked:** a real TV or phone; 10 players on the pair-up TV; audio.

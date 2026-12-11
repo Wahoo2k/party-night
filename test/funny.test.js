@@ -15,10 +15,10 @@ for (let g = 0; g < 1500; g++) {
   let t = Date.now(), guard = 0;
   while (s.phase !== 'over' && guard++ < 1000) {
     for (const p of players) for (let k = 0; k < 2; k++) { const a = G.botAct(G.phoneView(s, p.pid, t)); if (a) G.act(s, p.pid, a, t); }
+    if (s.phase === 'result' && s.matchups[s.m].dd) staked += Object.keys(s.matchups[s.m].dd).length;
     t += 7000; G.tick(s, t);
   }
   if (s.phase !== 'over') { if (!fails) console.log('stuck', s.phase); fails++; }
-  staked += s.tw.events.length;
   prev = s;
 }
 assert.ok(staked > 0, 'bots double down now and then');
@@ -44,12 +44,38 @@ assert.ok(staked > 0, 'bots double down now and then');
 // the Encore: the night's top answer comes back as the setup
 { const s = G.setup([0, 1, 2, 3, 4].map(i => ({ pid: 'p' + i, name: 'P' + i })));
   let guard = 0; while (!s.phase.startsWith('final') && guard++ < 200) {
-    if (s.phase === 'write') s.matchups.forEach((m, i) => m.w.forEach(pid => G.act(s, pid, { type: 'answer', m: i, text: 'line ' + i + pid })));
-    else if (s.phase === 'vote') { const m = s.matchups[s.m]; for (const p of s.players) { const ch = m.w.filter(w => w !== p.pid); G.act(s, p.pid, { type: 'vote', pick: ch[0] }); } }
+    if (s.phase === 'write' && !G.isPairRound(s)) s.matchups.forEach((m, i) => m.w.forEach(pid => G.act(s, pid, { type: 'answer', m: i, text: 'line ' + i + pid })));
+    else if (s.phase === 'vote' && !s.matchups[s.m].pair) { const m = s.matchups[s.m]; for (const p of s.players) { const ch = m.w.filter(w => w !== p.pid); G.act(s, p.pid, { type: 'vote', pick: ch[0] }); } }
     else G.hostAct(s, 'next'); }
   assert.equal(s.phase, 'finalWrite'); assert.ok(s.final.encore && s.final.encore.text && G.ENCORE.includes(s.final.encore.follow));
   assert.ok(!G.narration(s).includes(s.final.encore.text), 'the host never reads a player\'s answer');
   assert.equal(G.phoneView(s, 'p0').encore.text, s.final.encore.text); }
 assert.ok(!G.cleanAnswer('shit happens').ok);
+// The pair-up round (11 Dec): round two; everyone fills two blanks, never two of one card; a card's votes pay both
+// writers; you can't vote for a card you wrote half of; no stakes; no clean-sweep bonus anywhere.
+for (const n of [4, 5, 6, 7, 8, 9, 10]) {
+  const ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(ps, Math.random);
+  while (s.round === 0) { if (s.phase === 'write') s.matchups.forEach((m, i) => m.w.forEach(pid => G.act(s, pid, { type: 'answer', m: i, text: 'x' + pid }))); else G.hostAct(s, 'next'); }
+  assert.ok(G.isPairRound(s) && s.phase === 'write');
+  const cards = s.matchups.flatMap(m => m.cards);
+  assert.equal(cards.length, n);
+  assert.ok(s.matchups.every(m => m.cards.length >= 2 && m.cards.length <= 3));
+  for (const p of ps) { const v = G.phoneView(s, p.pid); assert.equal(v.mine.length, 2); assert.equal(v.stakes.length, 0); }
+  assert.ok(cards.every(c => c.w[0] !== c.w[1]));
+  for (const p of ps) { const v = G.phoneView(s, p.pid); for (const b of v.mine) G.act(s, p.pid, { type: 'answer', m: b.i, c: b.c, slot: b.slot, text: 'The ' + p.pid + '.' }); }
+  assert.equal(s.phase, 'vote');
+  const m = s.matchups[0];
+  assert.ok(m.cards.every(c => /^[^_]*$/.test(c.text) && !/\.\./.test(c.text) && !/ The p/.test(c.text)), 'two halves make one sentence');
+  const [w0] = m.cards[0].w; G.act(s, w0, { type: 'vote', pick: '0' }); assert.ok(!m.votes[w0], 'not a card you wrote half of');
+  for (const p of ps) { const ch = G.phoneView(s, p.pid).options || []; if (ch.length) G.act(s, p.pid, { type: 'vote', pick: ch[0].pid }); }
+  if (s.phase === 'vote') G.hostAct(s, 'next');
+  assert.equal(s.phase, 'result');
+  m.cards.forEach((c, ci) => { assert.equal(c.pts, m.count[ci] * 100 + (m.crowd === ci ? 50 : 0)); });
+  const tv = G.tvView(s); assert.ok(tv.pair && tv.answers.every(a => a.name.includes(' & ')));
+}
+{ const src = (await import('node:fs')).readFileSync(new URL('../js/games/funny.js', import.meta.url), 'utf8'); assert.ok(!/sweep/i.test(src), 'no clean-sweep bonus'); }
+for (const t of G.PAIRS) assert.equal(t.split('___').length, 3, t);
+assert.ok(G.PAIRS.length >= 60);
 console.log('fails', fails, 'sample', JSON.stringify(prev.scores));
 process.exit(fails ? 1 : 0);

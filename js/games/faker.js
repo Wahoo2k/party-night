@@ -1,5 +1,7 @@
-// Odd Hand Out: every phone shows the same instruction except one. On "GO!" everyone does it at once, for real,
-// in the room: stand up or stay seated, look at someone, thumb up, sideways or down. The faker has to guess and blend in. Then vote.
+// Odd Hand Out: every phone shows the same instruction except one, which gets a close twin of it, and nobody knows
+// whose (Tom, 11 Dec). On "GO!" everyone does theirs at once, for real, in the room: stand up or stay seated, look at
+// someone, thumb up, sideways or down. Then the TV shows the room's instruction, phones say privately whether yours
+// matched, and the odd one tries to blend in while everyone talks and votes. One instruction per round.
 import { esc, resultBeat, peekChip } from '../ui.js';
 import { voterFaces, spotRowAttrs } from '../reveal.js';
 import { line, winnerLine, winnerSay } from './say.js';
@@ -8,24 +10,142 @@ export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
   sample: [
     { text: "Here is how a round goes." },
-    { phase: 'read', text: "Every phone shows the same instruction, like \"Stand up if you can whistle.\" The faker's phone only says what kind of thing to do." },
-    { phase: 'go', text: "On GO, everyone does it at the same time, out in the open. The faker has to guess what is happening and blend in." },
-    { phase: 'talk', text: "Then the TV shows the instruction. Talk it over and vote for the faker." },
+    { phase: 'read', text: "Every phone shows the same instruction except one, which says something a little different. Nobody knows whose." },
+    { phase: 'go', text: "On GO, everyone does what their phone says, at the same time, out in the open." },
+    { phase: 'talk', text: "Then the TV shows the room's instruction, and your phone tells you if yours was the odd one. Talk it over and vote." },
     { phase: 'result', stay: 2, text: "Play this one in the same room: you need to see each other." },
-  ], id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'Everyone gets an instruction except one. Stand or sit, look at someone, thumbs up or down. Spot the faker!' };
+  ], id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
 
-// kind, what the TV calls it, what the faker is told, and the real instructions.
-// Our own three kinds (Tom, 8 Dec, C010): Thumbs, Stand or Sit and Look At replace Hands Up, Point and Fingers.
+// kind, what the TV calls it, and twin instructions (Tom, 11 Dec: "nobody knows" rebuild). Each pair is two close
+// instructions of one kind; a round deals one side to every phone but one, and the other side to that one phone.
+// Our own three kinds (Tom, 8 Dec, C010): Thumbs, Stand or Sit and Look At.
 export const TASKS = {
-  sit: { name: 'Stand or Sit', icon: '🧍', faker: 'Stand up… or stay in your seat. Guess!', list: ["Stand up if you have ever fallen asleep in a movie theater", "Stand up if you have eaten dessert before dinner this week", "Stand up if you can whistle", "Stand up if you have ever broken a bone", "Stand up if you sing in the shower", "Stand up if you have been on TV", "Stand up if you are a morning person", "Stand up if you have ever locked yourself out", "Stand up if you can touch your toes", "Stand up if you have re-gifted a present", "Stand up if you talk to your pets", "Stand up if you have cried at a cartoon", "Stand up if you like pineapple on pizza", "Stand up if you have ever forgotten your own phone number", "Stand up if you have ever sent a text to the wrong person", "Stand up if you have ever eaten a whole pizza alone", "Stand up if you can roll your tongue", "Stand up if you have ever been on a roller coaster", "Stand up if you have ever won a trophy", "Stand up if you drink coffee every day", "Stand up if you have ever walked into a glass door", "Stand up if you know all the words to at least one song", "Stand up if you have ever fallen asleep in class or a meeting", "Stand up if you have ever been camping", "Stand up if you can ride a bike with no hands", "Stand up if you have ever cooked a meal that went badly wrong", "Stand up if you have ever met someone famous", "Stand up if you still sleep with a nightlight or the TV on", "Stand up if you have ever lost a phone", "Stand up if you can say hello in three languages", "Stand up if you have ever had a pet fish", "Stand up if you have ever cried laughing", "Stand up if you have ever been stung by a bee", "Stand up if you would eat a bug for a hundred dollars", "Stand up if you have ever built a snowman", "Stand up if you have ever forgotten someone's name right after hearing it", "Stand up if you have ever stayed up all night", "Stand up if you like the crust more than the pizza", "Stand up if you have ever worn two different socks by mistake", "Stand up if you have ever been lost in a store as a kid"] },
-  look: { name: 'Look At', icon: '👀', faker: 'Look at somebody. Anybody. Look sure about it.', list: ["Look at the person most likely to survive in the wild", "Look at the person who would be the worst spy", "Look at the person with the best laugh", "Look at the person most likely to talk their way out of a ticket", "Look at the person who takes the longest to get ready", "Look at the person most likely to win a game show", "Look at the person who would last longest without their phone", "Look at the best cook in the room", "Look at the person most likely to get lost", "Look at the person who gives the best advice", "Look at the person most likely to adopt ten cats", "Look at the loudest person in the room", "Look at the person most likely to become famous", "Look at the best dancer in the room", "Look at the person who would win a staring contest", "Look at the person most likely to laugh first", "Look at the person who tells the longest stories", "Look at the person who would survive longest on a desert island", "Look at the person most likely to be early", "Look at the person most likely to be late", "Look at the person who has the best poker face", "Look at the person who would make the best teacher", "Look at the person who would eat the strangest thing on a dare", "Look at the person most likely to start singing for no reason", "Look at the person who would be the best at a talent show", "Look at the person who knows the most useless facts", "Look at the person most likely to fall asleep first tonight", "Look at the person who would be the best superhero", "Look at the person who would be the funniest villain", "Look at the person who takes the most photos", "Look at the person most likely to win an argument", "Look at the person who has the neatest handwriting", "Look at the person most likely to lose their phone tonight", "Look at the person who would be the best boss", "Look at the person most likely to cry at a movie", "Look at the person who is the pickiest eater here", "Look at the person who would be the best detective", "Look at the person most likely to go skydiving", "Look at the person who gives the best hugs", "Look at the person most likely to win this whole game"] },
-  thumbs: { name: 'Thumbs', icon: '👍', faker: 'Thumb up, sideways or down. Pick one that feels safe.', list: ["Thumbs up, sideways or down: how you feel about scary movies", "Thumbs up, sideways or down: how you feel about spicy food", "Thumbs up, sideways or down: how you feel about mornings", "Thumbs up, sideways or down: how you feel about karaoke", "Thumbs up, sideways or down: how you feel about camping", "Thumbs up, sideways or down: how you feel about roller coasters", "Thumbs up, sideways or down: how you feel about pineapple on pizza", "Thumbs up, sideways or down: how you feel about board games", "Thumbs up, sideways or down: how you feel about surprises", "Thumbs up, sideways or down: how you feel about cold weather", "Thumbs up, sideways or down: how you feel about dancing in public", "Thumbs up, sideways or down: how you feel about long road trips", "Thumbs up, sideways or down: how you feel about puzzles", "Thumbs up, sideways or down: how you feel about reality TV", "Thumbs up, sideways or down: how you feel about cooking for a crowd", "Thumbs up, sideways or down: how you feel about going to the gym", "Thumbs up, sideways or down: how you feel about waiting in long lines", "Thumbs up, sideways or down: how you feel about spiders", "Thumbs up, sideways or down: how you feel about the beach", "Thumbs up, sideways or down: how you feel about musicals", "Thumbs up, sideways or down: how you feel about cats", "Thumbs up, sideways or down: how you feel about sushi", "Thumbs up, sideways or down: how you feel about early flights", "Thumbs up, sideways or down: how you feel about group chats", "Thumbs up, sideways or down: how you feel about video calls", "Thumbs up, sideways or down: how you feel about staying up late", "Thumbs up, sideways or down: how you feel about hot summers", "Thumbs up, sideways or down: how you feel about gardening", "Thumbs up, sideways or down: how you feel about doing laundry", "Thumbs up, sideways or down: how you feel about escape rooms", "Thumbs up, sideways or down: how you feel about horror video games", "Thumbs up, sideways or down: how you feel about bowling", "Thumbs up, sideways or down: how you feel about mushrooms on anything", "Thumbs up, sideways or down: how you feel about rainy days", "Thumbs up, sideways or down: how you feel about waking up to an alarm", "Thumbs up, sideways or down: how you feel about talking on the phone", "Thumbs up, sideways or down: how you feel about fireworks", "Thumbs up, sideways or down: how you feel about olives", "Thumbs up, sideways or down: how you feel about snow", "Thumbs up, sideways or down: how you feel about singing in front of people"] },
+  sit: { name: 'Stand or Sit', icon: '🧍', list: [["Stand up if you have ever fallen asleep in a movie theater","Stand up if you have fallen asleep on a plane"],
+    ["Stand up if you have eaten dessert before dinner this week","Stand up if you have skipped breakfast this week"],
+    ["Stand up if you can whistle","Stand up if you can do a cartwheel"],
+    ["Stand up if you have ever broken a bone","Stand up if you have ever had stitches"],
+    ["Stand up if you sing in the shower","Stand up if you sing in the car"],
+    ["Stand up if you have been on TV","Stand up if you have been on the radio"],
+    ["Stand up if you are a morning person","Stand up if you are a night owl"],
+    ["Stand up if you have ever locked yourself out","Stand up if you have ever lost your keys for a whole day"],
+    ["Stand up if you can touch your toes","Stand up if you can do a push-up"],
+    ["Stand up if you have re-gifted a present","Stand up if you have ever forgotten a friend's birthday"],
+    ["Stand up if you talk to your pets","Stand up if you talk to your plants"],
+    ["Stand up if you have cried at a cartoon","Stand up if you have cried at a commercial"],
+    ["Stand up if you like pineapple on pizza","Stand up if you like olives on pizza"],
+    ["Stand up if you have ever forgotten your own phone number","Stand up if you have ever forgotten where you parked"],
+    ["Stand up if you have ever sent a text to the wrong person","Stand up if you have ever replied to everyone by mistake"],
+    ["Stand up if you have ever eaten a whole pizza alone","Stand up if you have ever eaten a whole tub of ice cream alone"],
+    ["Stand up if you can roll your tongue","Stand up if you can wiggle your ears"],
+    ["Stand up if you have ever been on a roller coaster","Stand up if you have ever been on a zip line"],
+    ["Stand up if you have ever won a trophy","Stand up if you have ever won a raffle"],
+    ["Stand up if you drink coffee every day","Stand up if you drink tea every day"],
+    ["Stand up if you have ever walked into a glass door","Stand up if you have ever tripped going up the stairs"],
+    ["Stand up if you know all the words to at least one song","Stand up if you know all the words to a whole movie"],
+    ["Stand up if you have ever fallen asleep in class or a meeting","Stand up if you have ever fallen asleep on the couch with guests over"],
+    ["Stand up if you have ever been camping","Stand up if you have ever slept in a car"],
+    ["Stand up if you can ride a bike with no hands","Stand up if you can juggle"],
+    ["Stand up if you have ever cooked a meal that went badly wrong","Stand up if you have ever set off the smoke alarm cooking"],
+    ["Stand up if you have ever met someone famous","Stand up if you have ever had your photo in a newspaper"],
+    ["Stand up if you still sleep with a nightlight or the TV on","Stand up if you sleep with socks on"],
+    ["Stand up if you have ever lost a phone","Stand up if you have ever cracked a phone screen"],
+    ["Stand up if you can say hello in three languages","Stand up if you can count to ten in another language"],
+    ["Stand up if you have ever had a pet fish","Stand up if you have ever had a pet hamster"],
+    ["Stand up if you have ever cried laughing","Stand up if you have ever snorted while laughing"],
+    ["Stand up if you have ever been stung by a bee","Stand up if you have ever been chased by a goose"],
+    ["Stand up if you would eat a bug for a hundred dollars","Stand up if you would shave your head for a thousand dollars"],
+    ["Stand up if you have ever built a snowman","Stand up if you have ever had a snowball fight"],
+    ["Stand up if you have ever forgotten someone's name right after hearing it","Stand up if you have ever called a teacher Mom or Dad"],
+    ["Stand up if you have ever stayed up all night","Stand up if you have ever slept past noon"],
+    ["Stand up if you like the crust more than the pizza","Stand up if you eat the crust first"],
+    ["Stand up if you have ever worn two different socks by mistake","Stand up if you have ever worn a shirt inside out by mistake"],
+    ["Stand up if you have ever been lost in a store as a kid","Stand up if you have ever been lost at an airport"]] },
+  look: { name: 'Look At', icon: '👀', list: [["Look at the person most likely to survive in the wild","Look at the first person who would go home from a camping trip"],
+    ["Look at the person who would be the worst spy","Look at the person best at keeping a secret"],
+    ["Look at the person with the best laugh","Look at the person with the loudest sneeze"],
+    ["Look at the person most likely to talk their way out of a ticket","Look at the person most likely to get a parking ticket"],
+    ["Look at the person who takes the longest to get ready","Look at the person who gets ready the fastest"],
+    ["Look at the person most likely to win a game show","Look at the person most likely to freeze on a game show"],
+    ["Look at the person who would last longest without their phone","Look at the person who checks their phone the most"],
+    ["Look at the best cook in the room","Look at the person most likely to burn toast"],
+    ["Look at the person most likely to get lost","Look at the person with the best sense of direction"],
+    ["Look at the person who gives the best advice","Look at the person who asks for the most advice"],
+    ["Look at the person most likely to adopt ten cats","Look at the person most likely to adopt a pet snake"],
+    ["Look at the loudest person in the room","Look at the quietest person in the room"],
+    ["Look at the person most likely to become famous","Look at the person most likely to write a famous book"],
+    ["Look at the best dancer in the room","Look at the person most likely to dance when nobody asked"],
+    ["Look at the person who would win a staring contest","Look at the person who would blink first"],
+    ["Look at the person most likely to laugh first","Look at the person who would keep a straight face the longest"],
+    ["Look at the person who tells the longest stories","Look at the person who sends the shortest texts"],
+    ["Look at the person who would survive longest on a desert island","Look at the person who would build the best sandcastle"],
+    ["Look at the person most likely to be early","Look at the person most likely to forget the plan"],
+    ["Look at the person most likely to be late","Look at the person most likely to leave a party early"],
+    ["Look at the person who has the best poker face","Look at the person who is worst at hiding a surprise"],
+    ["Look at the person who would make the best teacher","Look at the person who would be the class clown"],
+    ["Look at the person who would eat the strangest thing on a dare","Look at the person most likely to dare someone else"],
+    ["Look at the person most likely to start singing for no reason","Look at the person most likely to hum without noticing"],
+    ["Look at the person who would be the best at a talent show","Look at the person who would host the talent show"],
+    ["Look at the person who knows the most useless facts","Look at the person who knows the most song lyrics"],
+    ["Look at the person most likely to fall asleep first tonight","Look at the person most likely to stay up latest tonight"],
+    ["Look at the person who would be the best superhero","Look at the person who would be the best sidekick"],
+    ["Look at the person who would be the funniest villain","Look at the person who would be the scariest villain"],
+    ["Look at the person who takes the most photos","Look at the person most likely to be in the background of photos"],
+    ["Look at the person most likely to win an argument","Look at the person most likely to apologize first"],
+    ["Look at the person who has the neatest handwriting","Look at the person with the messiest handwriting"],
+    ["Look at the person most likely to lose their phone tonight","Look at the person most likely to lose their keys tonight"],
+    ["Look at the person who would be the best boss","Look at the person most likely to quit and start a farm"],
+    ["Look at the person most likely to cry at a movie","Look at the person most likely to cheer during a movie"],
+    ["Look at the person who is the pickiest eater here","Look at the person who would eat anything"],
+    ["Look at the person who would be the best detective","Look at the person who would be the best getaway driver"],
+    ["Look at the person most likely to go skydiving","Look at the person who would never leave the ground"],
+    ["Look at the person who gives the best hugs","Look at the person who gives the best high fives"],
+    ["Look at the person most likely to win this whole game","Look at the person most likely to finish last in this game"]] },
+  thumbs: { name: 'Thumbs', icon: '👍', list: [["Thumbs up, sideways or down: how you feel about scary movies","Thumbs up, sideways or down: how you feel about cartoons"],
+    ["Thumbs up, sideways or down: how you feel about spicy food","Thumbs up, sideways or down: how you feel about sour candy"],
+    ["Thumbs up, sideways or down: how you feel about mornings","Thumbs up, sideways or down: how you feel about afternoon naps"],
+    ["Thumbs up, sideways or down: how you feel about karaoke","Thumbs up, sideways or down: how you feel about singing in the car"],
+    ["Thumbs up, sideways or down: how you feel about camping","Thumbs up, sideways or down: how you feel about fancy hotels"],
+    ["Thumbs up, sideways or down: how you feel about roller coasters","Thumbs up, sideways or down: how you feel about Ferris wheels"],
+    ["Thumbs up, sideways or down: how you feel about pineapple on pizza","Thumbs up, sideways or down: how you feel about anchovies on pizza"],
+    ["Thumbs up, sideways or down: how you feel about board games","Thumbs up, sideways or down: how you feel about card games"],
+    ["Thumbs up, sideways or down: how you feel about surprises","Thumbs up, sideways or down: how you feel about planning everything ahead"],
+    ["Thumbs up, sideways or down: how you feel about cold weather","Thumbs up, sideways or down: how you feel about hot weather"],
+    ["Thumbs up, sideways or down: how you feel about dancing in public","Thumbs up, sideways or down: how you feel about dancing at home"],
+    ["Thumbs up, sideways or down: how you feel about long road trips","Thumbs up, sideways or down: how you feel about long flights"],
+    ["Thumbs up, sideways or down: how you feel about puzzles","Thumbs up, sideways or down: how you feel about crosswords"],
+    ["Thumbs up, sideways or down: how you feel about reality TV","Thumbs up, sideways or down: how you feel about the news"],
+    ["Thumbs up, sideways or down: how you feel about cooking for a crowd","Thumbs up, sideways or down: how you feel about washing up after a party"],
+    ["Thumbs up, sideways or down: how you feel about going to the gym","Thumbs up, sideways or down: how you feel about going for a long walk"],
+    ["Thumbs up, sideways or down: how you feel about waiting in long lines","Thumbs up, sideways or down: how you feel about crowded stores"],
+    ["Thumbs up, sideways or down: how you feel about spiders","Thumbs up, sideways or down: how you feel about snakes"],
+    ["Thumbs up, sideways or down: how you feel about the beach","Thumbs up, sideways or down: how you feel about the pool"],
+    ["Thumbs up, sideways or down: how you feel about musicals","Thumbs up, sideways or down: how you feel about opera"],
+    ["Thumbs up, sideways or down: how you feel about cats","Thumbs up, sideways or down: how you feel about dogs"],
+    ["Thumbs up, sideways or down: how you feel about sushi","Thumbs up, sideways or down: how you feel about tacos"],
+    ["Thumbs up, sideways or down: how you feel about early flights","Thumbs up, sideways or down: how you feel about red-eye flights"],
+    ["Thumbs up, sideways or down: how you feel about group chats","Thumbs up, sideways or down: how you feel about voicemail"],
+    ["Thumbs up, sideways or down: how you feel about video calls","Thumbs up, sideways or down: how you feel about phone calls"],
+    ["Thumbs up, sideways or down: how you feel about staying up late","Thumbs up, sideways or down: how you feel about getting up early"],
+    ["Thumbs up, sideways or down: how you feel about hot summers","Thumbs up, sideways or down: how you feel about snowy winters"],
+    ["Thumbs up, sideways or down: how you feel about gardening","Thumbs up, sideways or down: how you feel about mowing the lawn"],
+    ["Thumbs up, sideways or down: how you feel about doing laundry","Thumbs up, sideways or down: how you feel about folding laundry"],
+    ["Thumbs up, sideways or down: how you feel about escape rooms","Thumbs up, sideways or down: how you feel about haunted houses"],
+    ["Thumbs up, sideways or down: how you feel about horror video games","Thumbs up, sideways or down: how you feel about racing video games"],
+    ["Thumbs up, sideways or down: how you feel about bowling","Thumbs up, sideways or down: how you feel about mini golf"],
+    ["Thumbs up, sideways or down: how you feel about mushrooms on anything","Thumbs up, sideways or down: how you feel about onions on anything"],
+    ["Thumbs up, sideways or down: how you feel about rainy days","Thumbs up, sideways or down: how you feel about windy days"],
+    ["Thumbs up, sideways or down: how you feel about waking up to an alarm","Thumbs up, sideways or down: how you feel about waking up without an alarm"],
+    ["Thumbs up, sideways or down: how you feel about talking on the phone","Thumbs up, sideways or down: how you feel about texting all day"],
+    ["Thumbs up, sideways or down: how you feel about fireworks","Thumbs up, sideways or down: how you feel about parades"],
+    ["Thumbs up, sideways or down: how you feel about olives","Thumbs up, sideways or down: how you feel about pickles"],
+    ["Thumbs up, sideways or down: how you feel about snow","Thumbs up, sideways or down: how you feel about sand in your shoes"],
+    ["Thumbs up, sideways or down: how you feel about singing in front of people","Thumbs up, sideways or down: how you feel about speaking in front of people"]] },
 };
+
 const KINDS = Object.keys(TASKS);
-export const REV = '2026-12-08-kinds';   // Thumbs / Stand or Sit / Look At; a round per player up to 8
+export const REV = '2026-12-11-twins';   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
 export const TIMES = { read: 9000, go: 5000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
-export const MAX_TASKS = 3;
-export const MAX_ROUNDS = 8;   // a round per player, so everyone gets to fake, up to 8 (Tom, 8 Dec, C110: was 4)
+export const MAX_ROUNDS = 8;   // a round per player, so everyone gets a turn as the odd one, up to 8 (Tom, 8 Dec, C110: was 4)
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
@@ -35,14 +155,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   newRound(s, Date.now(), rnd);
   return s;
 }
-// With four or fewer players, one wrong vote already narrows it down too much, so each faker gets a single task
-// (Tom, 3 Dec: "the same faker with only 4 people probably isn't good").
-const tasksFor = s => (s.players.length <= 4 ? 1 : MAX_TASKS);
+// One instruction a round (11 Dec): once the TV shows the room's instruction the odd one knows, so a second try
+// would be the old guess-and-blend game again.
+const tasksFor = () => 1;
 function newRound(s, now, rnd) { s.faker = s.fakers[s.r % s.fakers.length]; s.t = 0; s.caught = false; s.pend = {}; task(s, now, rnd); }
 function task(s, now, rnd) {
   const kind = KINDS[Math.floor(rnd() * KINDS.length)], list = TASKS[kind].list;
   let i = 0; for (let n = 0; n < 30; n++) { i = Math.floor(rnd() * list.length); if (!s.seen.includes(kind + i)) break; }
-  s.seen.push(kind + i); s.kind = kind; s.text = list[i]; s.votes = {}; s.result = null;
+  // Either side of a pair can be the room's: the same pair plays two ways.
+  const flip = rnd() < 0.5 ? 1 : 0;
+  s.seen.push(kind + i); s.kind = kind; s.text = list[i][flip]; s.twin = list[i][1 - flip]; s.votes = {}; s.result = null;
   s.phase = 'read'; s.round++; s.deadline = now + TIMES.read;
 }
 // The result plays in beats on the TV (rule 1): each suspect with who voted for them, fewest votes first; then the top
@@ -102,20 +224,20 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   const T = TASKS[s.kind];
-  if (s.phase === 'read') return `${s.r === 0 && s.t === 0 ? 'Odd Hand Out! One of you is faking. ' : s.t === 0 ? 'New round, new faker. ' : 'Same faker. Try again. '}${T.name}. ${s.r === 0 && s.t === 0 ? 'Read your phone, and keep it secret.' : line('secret')}`;
+  if (s.phase === 'read') return `${s.r === 0 ? 'Odd Hand Out! One phone says something a little different. Nobody knows whose. ' : 'New round. '}${T.name}. ${s.r === 0 ? 'Read your phone, and keep it secret.' : line('secret')}`;
   if (s.phase === 'go') return 'Three. Two. One. Go!';
-  if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who looked unsure?`;
-  if (s.phase === 'vote') return 'Vote for the faker.';
-  if (s.phase === 'result') return s.result.caught ? `Caught! ${nameOf(s, s.faker)} was faking it.` : s.result.last ? `The faker got away with it all round. It was ${nameOf(s, s.faker)}!` : 'The faker is still hiding. One more try.';   // said on the last beat (cue sayAt)
+  if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who did something else?`;
+  if (s.phase === 'vote') return 'Vote for the odd one.';
+  if (s.phase === 'result') return s.result.caught ? 'Caught!' : 'Got away with it!';   // said on the last beat (cue sayAt); never a name
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');
   return '';
 }
 export function cue(s) {
   const T = TASKS[s.kind];
-  if (s.phase === 'read') return { sound: 'join', wait: 700, title: s.r === 0 && s.t === 0 ? 'Odd Hand Out' : T.name, sub: s.t === 0 ? `Round ${s.r + 1}: a new faker` : 'Same faker, new task' };
+  if (s.phase === 'read') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Odd Hand Out' : T.name, sub: `Round ${s.r + 1}: one phone is different` };
   if (s.phase === 'go') return { sound: 'drumroll', after: 'stamp', wait: 3000, flash: 'gold', flashAt: 3000 };
   if (s.phase === 'talk') return { sound: 'whoosh', wait: 500 };   // rule 8: the vote's own sound comes next
-  if (s.phase === 'vote') return { sound: 'vote', wait: 400, title: 'Vote!', sub: 'Who is faking?' };
+  if (s.phase === 'vote') return { sound: 'vote', wait: 400, title: 'Vote!', sub: 'Who had the odd one?' };
   if (s.phase === 'result') { const at = BEAT_FIRST + (beatsOf(s.result) - 1) * BEAT_GAP; return s.result.caught ? { sound: 'drumroll', after: 'win', wait: at + 500, fx: 'confetti', fxAt: at, sayAt: at } : { sound: 'drumroll', after: s.result.last ? 'lose' : 'gasp', wait: at + 500, sayAt: at }; }
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
@@ -127,15 +249,19 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, of: s.rounds, t: s.t + 1, tasks: tasksFor(s), kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (['talk', 'vote', 'result'].includes(s.phase)) v.text = s.text;
   if (s.phase === 'vote') { v.n = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts }; if (r.last) v.faker = nameOf(s, s.faker); if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
+  if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts }; if (r.last) { v.faker = nameOf(s, s.faker); v.twin = s.twin; } if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
   if (s.phase === 'go') v.goNow = !!s.goNow;
   return v;
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const T = TASKS[s.kind], fake = pid === s.faker;
-  const v = { phase: s.phase, round: s.round, kind: T.name, icon: T.icon, fake, score: s.scores[pid] };
-  if (['read', 'go'].includes(s.phase)) v.text = fake ? T.faker : s.text;
+  const v = { phase: s.phase, round: s.round, kind: T.name, icon: T.icon, score: s.scores[pid] };
+  if (s.phase === 'result' || s.phase === 'over') v.fake = fake;   // never before the result: a phone view is not a secret
+  // Nobody is told before GO (11 Dec): the odd one simply reads a different instruction. From the talk on, each phone
+  // can show privately (under the hold chip) whether yours matched the room's.
+  if (['read', 'go'].includes(s.phase)) v.text = fake ? s.twin : s.text;
+  if (['talk', 'vote'].includes(s.phase)) v.mine = fake ? s.twin : null;
   if (s.phase === 'go') v.goNow = !!s.goNow;
   if (s.phase === 'vote') { v.voted = s.votes[pid] || null; v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); }
   if (s.phase === 'result') { v.shown = !!s.result.shown; if (v.shown) { v.caught = s.result.caught; v.last = s.result.last; v.spotted = s.result.last && s.result.rightIds.includes(pid); v.pts = s.result.last ? (fake ? (s.result.caught ? 0 : s.result.pts) : 0) : 0; } }
@@ -147,19 +273,20 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${v.r} of ${v.of}${v.tasks > 1 ? ` · try ${v.t} of ${v.tasks}` : ''}</p>`;
   if (v.phase === 'read') h += `<div class="huntbig ready"><span>${v.icon}</span><b>${esc(v.kind)}</b></div><p class="say center">Read your phone. Keep it hidden. Do NOT do it yet!</p><p class="center"><span class="clock">${v.left}</span></p>
-    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction, except the faker's.</li><li>On GO, everyone does it at the same time, out in the open.</li><li>The faker has to guess what to do and blend in.</li><li>Then the TV shows the instruction. Talk it over and vote. The faker gets up to three tries to stay hidden.</li></ol></div>`;
+    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li></ol></div>`;
   if (v.phase === 'go') h += `<div class="huntbig fkgo"><span>${v.icon}</span><b>${v.goNow ? 'GO! Hold it!' : 'Ready…'}</b></div>`;
-  if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Keep holding! Look around. Who hesitated? Who copied?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
-  if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the faker on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
+  if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Keep holding! Look around. Who did something else?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
+  if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the odd one on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'result') {
     // In beats (rule 1): each suspect lands with the characters who voted for them, fewest votes first; then the top
     // suspect gets its stamp; then who scored and the points, large (resultBeat). The chips land after the last beat.
-    const r = v.result, lv = levels(r), m = lv.length, stamp = () => (r.caught ? 'FAKER!' : r.tie ? 'TIE: NO CATCH' : 'NOT THE FAKER');
+    const r = v.result, lv = levels(r), m = lv.length, stamp = () => (r.caught ? 'ODD ONE!' : r.tie ? 'TIE: NO CATCH' : 'NOT THEM');
     const rows = m ? `<div class="tally fksus${r.tie ? ' tied' : ''}">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}" ${spotRowAttrs(c.name, c.name, c.top ? { stamp: stamp(), good: r.caught } : null)} style="--i:${i}" class="${c.top ? `fktop ${r.caught ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp()}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
     const at = m ? m + 1 : 0;
-    const beat = !r.last ? resultBeat({ at, line: 'The faker is still hiding…' })
-      : r.caught ? resultBeat({ at, who: r.right, line: `Caught! It was ${v.faker}`, pts: r.pts })
-      : resultBeat({ at, who: [v.faker], line: `Got away! It was ${v.faker}`, pts: r.pts });
+    // The payoff: what the odd one's phone actually said.
+    const sub = v.twin ? `<p class="fktwin">${esc(v.faker)}'s phone said: <b>${esc(v.twin)}</b></p>` : '';
+    const beat = r.caught ? resultBeat({ at, who: r.right, line: `Caught! It was ${v.faker}`, sub, pts: r.pts })
+      : resultBeat({ at, who: [v.faker], line: `Got away! It was ${v.faker}`, sub, pts: r.pts });
     h += `<div class="fkres">${rows}${beat}</div><button class="btn" data-host="next">Next</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
@@ -168,14 +295,13 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = '';
-  // Every card is the same colour (review 7 Dec: the faker's maroon card could be spotted across the couch).
-  // The card sits under a hold (C129): every phone shows the same chip, so the faker's card can't be read over a shoulder.
-  if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${peekChip(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again', `<div class="fkcard">${v.fake ? '<b>🤫 You are the faker</b>' : ''}<p>${esc(v.text)}</p></div>`, 'fkpeek')}<p class="muted">${v.goNow ? 'Do it NOW and hold it!' : 'Wait for GO on the TV.'}</p>`;
-  // From here every phone reads the same until the TV shows the result (8 Dec: the faker's own line, and a green "Still
-  // hidden…" after a missed vote, gave them away to anyone glancing at their phone).
-  else if (v.phase === 'talk') h = '<h2>Hold it!</h2><p class="say">Look around. Who is faking?</p>';
-  else if (v.phase === 'vote') h = v.voted ? '<h2>Voted ✓</h2>' : `<h2>Who is the faker?</h2><div class="opts fkvote">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
-  else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${!v.caught && !v.last ? '' : v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${!v.caught && !v.last ? 'Not yet… one more try' : v.fake ? (v.caught ? 'You got caught!' : 'You got away with it!') : v.spotted ? 'You spotted the faker! 🎯' : v.caught ? 'Faker caught!' : v.last ? 'The faker escaped' : 'Not yet… one more try'}</h2>`;
+  // Every card is the same colour and sits under a hold (review 7 Dec, C129), so no card can be read over a shoulder.
+  if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${peekChip(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again', `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek')}<p class="muted">${v.goNow ? 'Do it NOW and hold it!' : 'Wait for GO on the TV.'}</p>`;
+  // From here every phone looks the same until the TV shows the result (8 Dec: the odd one's own line gave them away
+  // to anyone glancing at their phone). Whether yours matched sits under the same hold chip on every phone.
+  else if (v.phase === 'talk') h = `<h2>Hold it!</h2>${peekChip('Hold: was yours the odd one?', v.mine ? `<div class="fkcard"><b>🤫 Yours was the odd one</b><p>Yours said: ${esc(v.mine)}</p><p>Blend in!</p></div>` : '<div class="fkcard"><b>✓ Yours matched</b><p>Find the odd one.</p></div>', 'fkpeek')}`;
+  else if (v.phase === 'vote') h = v.voted ? '<h2>Voted ✓</h2>' : `<h2>Who had the odd one?</h2><div class="opts fkvote">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
+  else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${v.fake ? (v.caught ? 'You got caught!' : 'You got away with it!') : v.spotted ? 'You spotted the odd one! 🎯' : v.caught ? 'Odd one caught!' : 'The odd one got away'}</h2>`;
   else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score}</p>`;
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', pick: b.dataset.v })));
@@ -184,7 +310,7 @@ export function renderPhone(v, el, send) {
 export function phoneHelp(v) {
   if (v.phase === 'read') return { wait: true, calm: true, now: 'Keep it secret. Wait for GO.' };
   if (v.phase === 'go') return { wait: true, calm: true, now: v.goNow ? 'Do it now, and hold it!' : 'Get ready…' };
-  if (v.phase === 'talk') return { wait: true, now: 'Look around. Who is faking?' };
-  if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think is faking.' };
+  if (v.phase === 'talk') return { wait: true, now: 'Look around. Who did something else?' };
+  if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think had the odd one.' };
   return v.phase === 'result' ? { wait: true } : null;
 }
