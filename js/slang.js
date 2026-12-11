@@ -97,7 +97,7 @@ export const MORE_QUIPS = {
 export const MORE_PROMPTS = [
   'What the TV really thinks of this family', 'The worst thing to hear from the back seat', 'A terrible name for the family group chat',
   'What the cat is secretly plotting', 'A rejected Thanksgiving tradition', 'The worst thing to find in your lunchbox',
-  'The real reason the Wi-Fi is slow', 'A bad thing to yell during a quiet test', "Dad's next terrible business idea",
+  'A bad thing to yell during a quiet test', "Dad's next terrible business idea",
   // 9 Dec: real-life funny, in place of the slang ones
   'The real reason Dad is taking so long at the hardware store', 'What Grandma is really doing on her phone',
   'The note on the fridge that started a family feud', 'The worst thing to find out at the airport',

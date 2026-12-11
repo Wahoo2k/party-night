@@ -247,7 +247,7 @@ export const PLACES = [
   ['the Seychelles', 'the Indian Ocean', -4.680, 55.492, '🏝️'],
   ['the Canary Islands', 'Spain, off northwest Africa', 28.292, -16.629, '🏝️'],
   // --- Middle East and Asia ---
-  ['the city of Jerusalem', 'Israel', 31.768, 35.214, '🕍'],
+  ['the city of Jerusalem', 'the Middle East', 31.768, 35.214, '🕍'],
   ['the city of Mecca', 'Saudi Arabia', 21.389, 39.858, '🕋'],
   ['the city of Riyadh', 'Saudi Arabia', 24.713, 46.675, '🏙️'],
   ['the city of Doha', 'Qatar', 25.285, 51.531, '🏙️'],

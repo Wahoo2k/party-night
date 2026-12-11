@@ -63,7 +63,7 @@ CARDS.push(
   // 5 Dec, content depth run
   ['🛏️', 'Fitted sheet that will not fit'], ['🧦', 'Looking for the other sock'], ['🚗', 'Parallel parking'], ['🧃', 'Straw that will not go in'],
   ['📺', 'Lost the remote'], ['🧅', 'Chopping onions'], ['🌶️', 'Ate something too spicy'], ['🍦', 'Ice cream melting too fast'],
-  ['🥤', 'Brain freeze from a milkshake'], ['🍝', 'One very long noodle'], ['🍕', 'Pizza that is too hot'], ['🥡', 'Chopsticks for the first time'],
+  ['🥤', 'Hiccups that will not stop'], ['🍝', 'One very long noodle'], ['🍕', 'Pizza that is too hot'], ['🥡', 'Chopsticks for the first time'],
   ['🫙', 'Jar that will not open'], ['🧈', 'Butter that is too cold to spread'], ['🍳', 'Flipping an egg and missing'], ['🧁', 'Blowing out candles that relight'],
   ['🎂', 'Carrying a cake very carefully'], ['☕', 'Coffee that is too hot'], ['🫖', 'Fancy tea party'], ['🍿', 'Sneaking popcorn before the movie'],
   ['🎬', 'Scary movie in the dark'], ['📽️', 'Someone tall sits in front of you'], ['🎟️', 'Lost the tickets'], ['🎤', 'Forgot the words on stage'],
@@ -97,7 +97,7 @@ CARDS.push(
   ['🏹', 'Bullseye'], ['🎯', 'Darts in the dark'], ['♟️', 'Chess player thinking'], ['🃏', 'Building a house of cards'],
   ['🧩', 'Last puzzle piece is missing'], ['🪀', 'Yo-yo tangle'], ['🪅', 'Blindfolded at a piñata'], ['🎈', 'Balloon animal'],
   ['🎪', 'Tightrope walker'], ['🤡', 'Clown car'], ['🎩', 'Rabbit out of a hat'], ['🪄', 'Sawing someone in half'],
-  ['🎭', 'Dramatic death scene'], ['📱', 'Dropped phone, cracked screen'], ['💻', 'Computer froze'], ['🖨️', 'Paper jam'],
+  ['🎭', 'Dramatic fainting scene'], ['📱', 'Dropped phone, cracked screen'], ['💻', 'Computer froze'], ['🖨️', 'Paper jam'],
   ['⌨️', 'Typing with two fingers'], ['🎧', 'Singing with headphones on'], ['🔋', 'Phone at one percent'], ['📞', 'On hold forever'],
   ['⏰', 'Hit snooze again'], ['🛒', 'Self checkout trouble'], ['🧾', 'Very long receipt'], ['💸', 'Dropped money in the wind'],
   ['🎁', 'Present you do not like'], ['🛍️', 'Too many shopping bags'], ['👟', 'Shoes that are too small'], ['👖', 'Jeans that are too tight'],

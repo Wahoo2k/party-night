@@ -41,7 +41,7 @@ export const HOT = [
   { q: 'How do you squeeze the toothpaste?', o: ['From the bottom', 'From the middle', 'Whatever works', 'Someone else buys it'] },
   { q: 'Best Thanksgiving side?', o: ['Stuffing', 'Mashed potatoes', 'Mac and cheese', 'Cranberry sauce'] },
   { q: 'Best road trip snack?', o: ['Chips', 'Candy', 'Beef jerky', 'Fruit'] },
-  { q: 'Best way to eat a potato?', o: ['Fries', 'Mashed', 'Baked', 'Chips'] },
+  { q: 'Best cheese?', o: ['Cheddar', 'Mozzarella', 'Swiss', 'Fancy and smelly'] },
   { q: 'Best board game night pick?', o: ['Strategy game', 'Party game', 'Card game', 'Puzzle'] },
   { q: 'Best seat in the car?', o: ['Driver', 'Front passenger', 'Back window', 'Way back'] },
   { q: 'Best movie snack?', o: ['Popcorn', 'Candy', 'Nachos', 'Nothing, just watch'] },

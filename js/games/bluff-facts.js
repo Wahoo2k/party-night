@@ -104,7 +104,7 @@ export const FACTS = [
   { q: 'In a drought, some land snails can seal themselves in and stay dormant for up to ____ years.', a: 'three', alt: ['3'], decoys: ['ten', 'seven', 'twelve', 'five', 'eight', 'fifteen', 'twenty', 'thirty', 'fifty'] },
   { q: 'A baby kangaroo is about the size of a ____ when it\'s born.', a: 'jelly bean', alt: ['jellybean', 'bean', 'lima bean', 'grape', 'peanut'], decoys: ['tennis ball', 'mouse', 'banana', 'golf ball', 'hamster', 'kitten', 'grain of rice', 'lemon', 'teacup'] },
   { q: 'The Great Wall of China is held together in places with sticky ____ mortar.', a: 'rice', alt: ['sticky rice'], decoys: ['honey', 'egg', 'tar', 'noodle', 'sugar', 'oat', 'corn', 'bean', 'milk'] },
-  { q: 'Sea otters have a pocket of skin under their arm for storing ____.', a: 'rocks', alt: ['a rock', 'stones', 'food', 'their favorite rock'], decoys: ['shells', 'babies', 'seaweed', 'driftwood', 'air', 'feathers', 'sticks', 'warm water', 'ice'] },
+  { q: 'Sea otters have a pocket of skin under their arm for storing ____.', a: 'rocks', alt: ['a rock', 'stones', 'food', 'their favorite rock'], decoys: ['mittens', 'babies', 'seaweed', 'driftwood', 'air', 'feathers', 'sticks', 'warm water', 'ice'] },
   { q: 'A teaspoon of a neutron star would weigh about as much as a ____.', a: 'mountain', alt: ['mountains', 'everest', 'mount everest'], decoys: ['school bus', 'blue whale', 'house', 'cruise ship', 'skyscraper', 'jumbo jet', 'small moon', 'pickup truck', 'freight train'] },
   // 10 Dec 2026 (Tom: "go for all"): stranger facts whose blank invites a funny lie; flat and duplicate ones cut.
   // animals
@@ -153,13 +153,13 @@ export const FACTS = [
   { q: 'Almonds are the seeds of a fruit closely related to the ____.', a: 'peach', alt: ['peaches', 'plum', 'apricot', 'cherry', 'plums', 'apricots', 'cherries'], decoys: ['coconut', 'avocado', 'olive', 'pear', 'fig', 'banana'] },
   { q: 'The first animals sent into space were ____.', a: 'fruit flies', alt: ['flies', 'fruit fly'], decoys: ['mice', 'frogs', 'goldfish', 'spiders', 'chickens', 'snails'] },
   { q: 'The chocolate chip cookie was invented at the ____ Inn.', a: 'Toll House', alt: ['tollhouse', 'toll'], decoys: ['Sugar Mill', 'Maple', 'Hearth', 'Old Mill', 'Cookie Jar', 'Red Barn'] },
-  { q: 'The first ice cream cones were made from rolled-up ____.', a: 'waffles', alt: ['waffle', 'zalabia'], decoys: ['pancakes', 'tortillas', 'crepes', 'newspapers', 'cookies', 'leaves'] },
+  { q: 'Ice cream cones took off at the 1904 World\'s Fair, rolled from ____.', a: 'waffles', alt: ['waffle', 'zalabia'], decoys: ['pancakes', 'tortillas', 'crepes', 'newspapers', 'cookies', 'leaves'] },
   { q: 'Pepsi was first sold under the name "Brad\'s ____."', a: 'Drink', decoys: ['Soda', 'Fizz', 'Tonic', 'Pop', 'Bubbles', 'Cola'] },
   // history and odd events
   { q: 'Napoleon was once attacked by a horde of ____.', a: 'rabbits', alt: ['bunnies', 'rabbit'], decoys: ['ducks', 'geese', 'squirrels', 'chickens', 'goats', 'pigeons'] },
   { q: 'Ancient Egyptians slept with their heads resting on ____.', a: 'stone', alt: ['stones', 'rocks', 'wood', 'headrests', 'stone headrests'], decoys: ['cats', 'bread', 'reeds', 'feathers', 'sheep', 'sand'] },
   { q: 'In 1932, Australia\'s army fought a "war" against ____, and lost.', a: 'emus', alt: ['emu'], decoys: ['kangaroos', 'rabbits', 'koalas', 'camels', 'wombats', 'ostriches'] },
-  { q: 'The first computer "bug" was a real ____.', a: 'moth', alt: ['insect', 'bug'], decoys: ['beetle', 'spider', 'cockroach', 'fly', 'ant', 'cricket'] },
+  { q: 'In 1947, a computer "bug" was traced to a real ____ stuck inside it.', a: 'moth', alt: ['insect', 'bug'], decoys: ['beetle', 'spider', 'cockroach', 'fly', 'ant', 'cricket'] },
   { q: 'LEGO is the world\'s biggest maker of ____.', a: 'tires', alt: ['tyres', 'tire', 'tyre', 'wheels'], decoys: ['magnets', 'hats', 'buttons', 'keys', 'doors', 'windows'] },
   { q: 'Barbie\'s full name is Barbara Millicent ____.', a: 'Roberts', decoys: ['Smith', 'Malone', 'Carter', 'Pinkerton', 'Sparkles', 'Dolly'] },
   { q: 'The man on the Monopoly box is called Rich Uncle ____.', a: 'Pennybags', alt: ['penny bags'], decoys: ['Moneybags', 'Bucks', 'Goldsworth', 'Cashwell', 'Dollarby', 'Coinsworth'] },
@@ -177,9 +177,9 @@ export const FACTS = [
   { q: 'The Frisbee got its name from the Frisbie ____ Company.', a: 'Pie', alt: ['pie', 'baking'], decoys: ['Plate', 'Tin', 'Toy', 'Dish', 'Saucer', 'Lid'] },
   { q: 'The first box of Crayola crayons had ____ colors.', a: 'eight', alt: ['8'], decoys: ['twelve', 'six', 'ten', 'sixteen', 'twenty', 'four'] },
   // people and the body
-  { q: 'The ____ is the only part of your body with no blood supply.', a: 'cornea', alt: ['corneas', 'eye', 'eyes'], decoys: ['earlobe', 'kneecap', 'belly button', 'eyebrow', 'pinky', 'elbow'] },
+  { q: 'The ____ is one of the few parts of your body with no blood vessels. It takes oxygen straight from the air.', a: 'cornea', alt: ['corneas', 'eye', 'eyes'], decoys: ['earlobe', 'kneecap', 'belly button', 'eyebrow', 'pinky', 'elbow'] },
   { q: 'You can\'t breathe and ____ at the same time.', a: 'swallow', alt: ['swallowing'], decoys: ['blink', 'smile', 'yawn', 'whistle', 'wink', 'wiggle your ears'] },
-  { q: 'Babies are born without ____.', a: 'kneecaps', alt: ['knee caps', 'kneecap', 'bony kneecaps'], decoys: ['elbows', 'toenails', 'wrists', 'ankles', 'earlobes', 'eyebrows'] },
+  { q: 'Babies are born without bony ____.', a: 'kneecaps', alt: ['knee caps', 'kneecap', 'bony kneecaps'], decoys: ['elbows', 'toenails', 'wrists', 'ankles', 'earlobes', 'eyebrows'] },
   { q: 'The pop when you crack your knuckles comes from ____.', a: 'bubbles', alt: ['gas bubbles', 'gas', 'air bubbles', 'air'], decoys: ['bones', 'tendons', 'muscles', 'cartilage', 'ligaments', 'nerves'] },
   { q: 'A rumbling stomach sound has a name: ____.', a: 'borborygmus', alt: ['borborygmi'], decoys: ['gurglitis', 'rumbelia', 'grumbelly', 'tummolin', 'burbulation', 'glorpitude'] },
   { q: 'The web of skin between your thumb and pointer finger is called the ____.', a: 'purlicue', decoys: ['thumbweb', 'pinchet', 'handgap', 'fingerlet', 'grippet', 'thenar'] },
@@ -209,8 +209,8 @@ export const FACTS = [
   { q: 'The first basketball hoops were ____ baskets.', a: 'peach', alt: ['peach baskets', 'fruit', 'fruit baskets'], decoys: ['laundry', 'bread', 'egg', 'picnic', 'fishing', 'flower'] },
   // places and customs
   { q: 'The town of Boring, Oregon is twinned with the Scottish village of ____.', a: 'Dull', decoys: ['Snooze', 'Drab', 'Plain', 'Yawn', 'Humdrum', 'Meh'] },
-  { q: 'New Zealand has about five times more ____ than people.', a: 'sheep', decoys: ['kiwis', 'penguins', 'hobbits', 'dolphins', 'parrots', 'goats'] },
-  { q: 'Iceland has no ____.', a: 'mosquitoes', alt: ['mosquitos', 'mosquito'], decoys: ['traffic lights', 'hot dogs', 'bicycles', 'cats', 'cows', 'sheep'] },
+  { q: 'New Zealand has more than four times as many ____ as people.', a: 'sheep', decoys: ['kiwis', 'penguins', 'llamas', 'dolphins', 'parrots', 'goats'] },
+  { q: 'Until 2025, nobody had ever found a wild ____ in Iceland.', a: 'mosquitoes', alt: ['mosquitos', 'mosquito'], decoys: ['traffic lights', 'hot dogs', 'bicycles', 'cats', 'cows', 'sheep'] },
   { q: 'In Japan, there\'s an island where ____ outnumber people.', a: 'cats', alt: ['cat'], decoys: ['deer', 'monkeys', 'goats', 'turtles', 'owls', 'crabs'] },
   { q: 'Finland hosts a world championship in carrying your ____.', a: 'wife', alt: ['wives', 'spouse', 'partner'], decoys: ['piano', 'sofa', 'sheep', 'canoe', 'neighbor', 'grandma'] },
   { q: 'Every year in England, people race down a steep hill after a rolling ____.', a: 'cheese', alt: ['wheel of cheese', 'cheese wheel'], decoys: ['pumpkin', 'tire', 'barrel', 'pie', 'egg', 'snowball'] },

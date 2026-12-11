@@ -5011,3 +5011,31 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Host lines that say the new names ("Welcome to Name Jar!", "The jar is empty!", "Welcome to Stone Face!", "Stone Face
   takes a minute to learn.") are silent until recorded. Name Jar's backdrop still shows a wooden bowl under the label.
 - **Checked:** all unit tests; bowl and quick browser tests. **Not checked:** a real TV or phone; phone screens by eye.
+
+## 11 Dec 2026 · Content fact-check, launch and free games (closes check 9's "not read by a person")
+- **Read in full:** Tall Tales (219 facts and their decoys), Trivia Board (608 clues + 45 Last Cards), Odd Hand Out,
+  Name Jar's suggestions, Sketch prompts, Doodle Dash words, Crowd Pleaser (79), Picture Charades (both decks),
+  the noise game's cards and 300 prompts, Who Said That?, Spin to Win, Rope a Point prompts, Brain Teasers, Pin Drop
+  (440 places and coordinates), Fill in the Funny (prompts, finals, encores, pair-ups, bot answers), Hands Up,
+  Real or Rubbish (152), Color Hunt, Hot Potato categories.
+- **Facts fixed (Tall Tales):** Iceland had its first wild mosquitoes in Oct 2025 ("Until 2025…"); New Zealand is
+  about 4.5 sheep a person now, not five; cornea is "one of the few" parts with no blood vessels, not the only one;
+  babies are born without *bony* kneecaps; the first computer "bug" and the first ice cream cones are dated claims now
+  (1947 moth, 1904 World's Fair). Decoys: "hobbits" (a known character) and "shells" (half true for sea otters) swapped.
+- **Trivia Board duplicates:** a standard board is half easy categories, so 38 clues could come up twice on one board
+  (Titanic three times, the Mona Lisa, Olympic rings, the largest organ…). Each repeat replaced with a new clue in
+  the same category (checked: Brazil still has the most men's World Cups after Spain won in 2026; Bolt's 100 m record
+  stands). New clues are silent until recorded.
+- **Tile Trail word list:** the result screen shows the longest words nobody found, unasked, and the SCOWL list held
+  words like ORGASM, SODOMY, STRIPPER, slurs and drug names. 229 kept out (`js/games/grid-keepout.js`, also used by
+  `tools/griddict.mjs`). Silly bathroom words stay, per Tom's 30 Nov rule.
+- **Not family-friendly or other companies' characters/brands, swapped:** Crowd Pleaser's superhero, cartoon-animal and
+  board-game surveys (answers were Superman, Mickey Mouse, Monopoly…) replaced with three new surveys; Who Said That?
+  suggestions (Garfield/SpongeBob, candy brands, "Bruh", "the skull"); Spin puzzles SWISS ARMY KNIFE, LAVA LAMP, BUBBLE
+  WRAP (registered marks); Brain Teasers "six feet under" and "life after death"; Fill in the Funny's hotel nightstand
+  and two funeral prompts; charades "dramatic death scene".
+- **Repeats cut:** 19 near-duplicate Fill in the Funny prompts, 8 noise-game prompts, 2 Odd Hand Out pairs, 1 Hands Up
+  question, 1 charades card. Crowd Pleaser answer cards now read as answers ("Cold", not "It is cold").
+- Pin Drop: Jerusalem's caption says "the Middle East" (its status is political).
+- **Checked:** all unit tests. **Not checked:** a TV or phone by eye; any sound. Changed host-read lines are silent until
+  recorded.

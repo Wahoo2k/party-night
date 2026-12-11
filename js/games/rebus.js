@@ -29,7 +29,7 @@ const MP = (e, how, a, ...alt) => ({ k: how, ask: how === 'zoom' ? 'Zoomed in. W
 const over = (x, y) => `<div class="rb-stack"><span>${x}</span><span>${y}</span></div>`;
 export const PUZZLES = [
   L(over('STAND', 'I'), 'I understand'), L(over('MIND', 'MATTER'), 'Mind over matter'), L(over('HEAD', 'HEELS'), 'Head over heels'), L(over('MAN', 'BOARD'), 'Man overboard'),
-  L(over('GROUND', 'FEET FEET FEET<br>FEET FEET FEET'), 'Six feet underground', 'six feet under ground', 'six feet under', '6 feet under', '6 feet underground'), L(over('ONCE', 'A TIME'), 'Once upon a time'),
+  L(over('COVERS', 'HIDING'), 'Hiding under the covers', 'under the covers', 'hide under the covers'), L(over('ONCE', 'A TIME'), 'Once upon a time'),
   L(over('TRAVEL', 'CCCCCCC'), 'Travel overseas', 'travel over seas', 'overseas travel'), L(over('WEAR', 'LONG'), 'Long underwear'), L(over('KNEE', 'LIGHTS'), 'Neon lights', 'neon light'),
   L(over('ARREST', 'YOU\'RE'), 'You\'re under arrest', 'you are under arrest', 'under arrest'), L(over('EGGS', 'EASY'), 'Eggs over easy'), L(over('THE WEATHER', 'FEELING'), 'Feeling under the weather', 'under the weather'),
   L('<span class="rb-big">DICE DICE</span>', 'Paradise', 'pair of dice', 'pair o dice'), L('<span class="rb-big">CYCLE CYCLE CYCLE</span>', 'Tricycle'), L('<span class="rb-big">NOON GOOD</span>', 'Good afternoon'),
@@ -117,7 +117,7 @@ export const PUZZLES = [
   L(over('BEND', 'BACKWARDS'), 'Bend over backwards', 'bending over backwards', 'bend over backward'), L('<span class="rb-vert">P<br>O<br>U<br>R</span>', 'Downpour', 'down pour'), 
   L('<span class="rb-vert">S<br>I<br>T</span>', 'Sit down', 'sitdown'), L('<span class="rb-big">LOOK KOOL</span>', 'Look both ways'),
   L('<span class="rb-big">NAFISH NAFISH</span>', 'Tuna fish', 'tuna', 'two na fish'), L('<span class="rb-big">YYY MEN</span>', 'Three wise men', '3 wise men', 'wise men'), L('<span class="rb-big">XQQQME</span>', 'Excuse me'),
-  L('<span class="rb-big">ME QUIT</span>', 'Quit following me', 'stop following me'), L('<span class="rb-big">DEATH LIFE</span>', 'Life after death'), L('<span class="rb-big">T_RN</span>', 'No U-turn', 'no u turn', 'no uturn'),
+  L('<span class="rb-big">ME QUIT</span>', 'Quit following me', 'stop following me'), L('<span class="rb-big">TOMORROW DAY</span>', 'The day after tomorrow', 'day after tomorrow'), L('<span class="rb-big">T_RN</span>', 'No U-turn', 'no u turn', 'no uturn'),
   L('<span class="rb-big">MOMANON</span>', 'Man in the moon', 'the man in the moon'), L('<span class="rb-big">DO12"OR</span>', 'A foot in the door', 'foot in the door'), L('<span class="rb-big">NEFRIENDED</span>', 'Friend in need', 'a friend in need'),
   L('<span class="rb-tiny">PRINT</span>', 'Small print', 'fine print', 'the small print'),
   L('<span class="rb-huge">FOOT</span>', 'Bigfoot', 'big foot'), L('<span class="rb-huge">TOP</span>', 'Big top', 'the big top'), L('<span class="rb-huge">APPLE</span>', 'Big Apple', 'the big apple'),
