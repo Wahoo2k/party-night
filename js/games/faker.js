@@ -143,7 +143,7 @@ export const TASKS = {
 };
 
 const KINDS = Object.keys(TASKS);
-export const REV = '2026-12-11-pay';   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
+export const REV = '2026-12-11-final';   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
 export const TIMES = { read: 9000, go: 5000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
 export const MAX_ROUNDS = 8;   // a round per player, so everyone gets a turn as the odd one, up to 8 (Tom, 8 Dec, C110: was 4)
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -158,7 +158,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 // One instruction a round (11 Dec): once the TV shows the room's instruction the odd one knows, so a second try
 // would be the old guess-and-blend game again.
 const tasksFor = () => 1;
-function newRound(s, now, rnd) { s.faker = s.fakers[s.r % s.fakers.length]; s.t = 0; s.caught = false; s.pend = {}; task(s, now, rnd); }
+// The final round (Tom, 11 Dec, decision card): the last round of a game of three or more, with five or more players,
+// gives the twin to two phones, and every point in it counts double. Nobody is told how many are odd.
+export const isFinal = s => s.rounds >= 3 && s.players.length >= 5 && s.r === s.rounds - 1;
+export const FINAL_X = 2;
+const oddOf = s => s.odd || [s.faker];
+function newRound(s, now, rnd) {
+  s.faker = s.fakers[s.r % s.fakers.length];
+  s.odd = isFinal(s) ? [s.faker, s.fakers[(s.r + 1) % s.fakers.length]] : [s.faker];
+  s.t = 0; s.caught = false; s.pend = {}; task(s, now, rnd);
+}
 function task(s, now, rnd) {
   const kind = KINDS[Math.floor(rnd() * KINDS.length)], list = TASKS[kind].list;
   let i = 0; for (let n = 0; n < 30; n++) { i = Math.floor(rnd() * list.length); if (!s.seen.includes(kind + i)) break; }
@@ -180,20 +189,25 @@ const pay = (s, pid, n) => { s.pend[pid] = (s.pend[pid] || 0) + n; };
 function tally(s, now) {
   const n = {}; Object.values(s.votes).forEach(v => (n[v] = (n[v] || 0) + 1));
   const top = Math.max(0, ...Object.values(n)), leaders = Object.keys(n).filter(k => n[k] === top);
-  const caught = leaders.length === 1 && leaders[0] === s.faker, last = caught || s.t >= tasksFor(s) - 1;
-  const right = Object.entries(s.votes).filter(([, v]) => v === s.faker).map(([p]) => p);
-  // Points are kept aside until the faker's last try (review 7 Dec: a chip that jumped after a try gave the faker away,
-  // and a right vote's +1 told the voter they were right). A faker nobody voted on earns nothing for that try.
+  const odd = oddOf(s), x = odd.length > 1 ? FINAL_X : 1, last = true;
+  // Who the room settled on: the one clear leader; in the final, the top two (a tie for a place catches nobody there).
+  let sus = leaders.length === 1 ? leaders : [];
+  if (odd.length > 1) { const desc = Object.keys(n).sort((a, b) => n[b] - n[a]), cut = desc.length > 1 ? n[desc[1]] : n[desc[0]] || 0; sus = desc.filter(k => n[k] >= cut); if (sus.length > 2) sus = desc.filter(k => n[k] > cut); }
+  const caughtIds = odd.filter(p => sus.includes(p)), caught = caughtIds.length === odd.length;
+  const right = Object.entries(s.votes).filter(([, v]) => odd.includes(v)).map(([p]) => p);
+  // Points are kept aside until the verdict (review 7 Dec: a chip that jumped early gave the odd one away). A right
+  // vote pays 2 when that odd one is caught, 1 when not; an odd one who isn't caught earns 5 (if anyone voted).
   s.pend ||= {};
-  right.forEach(p => pay(s, p, caught ? 2 : 1));
-  if (!caught && Object.keys(s.votes).length) pay(s, s.faker, 2 + (last ? 3 : 0));
-  const pts = last ? (caught ? 2 : s.pend[s.faker] || 0) : 0;
-  if (last) { for (const [pid, k] of Object.entries(s.pend)) s.scores[pid] = (s.scores[pid] || 0) + k; s.pend = {}; }
+  right.forEach(p => pay(s, p, (caughtIds.includes(s.votes[p]) ? 2 : 1) * x));
+  if (Object.keys(s.votes).length) odd.filter(p => !caughtIds.includes(p)).forEach(p => pay(s, p, 5 * x));
+  const got = { ...s.pend };
+  const pts = caught ? 2 * x : Math.max(0, ...odd.map(p => got[p] || 0));
+  for (const [pid, k] of Object.entries(s.pend)) s.scores[pid] = (s.scores[pid] || 0) + k; s.pend = {};
   s.caught = caught;
   const by = pid => Object.entries(s.votes).filter(([, v]) => v === pid).map(([p]) => nameOf(s, p));
-  s.result = { caught, counts: s.players.map(p => ({ name: p.name, n: n[p.pid] || 0, by: by(p.pid), top: !!n[p.pid] && n[p.pid] === top, faker: p.pid === s.faker && caught })).filter(x => x.n).sort((a, b) => a.n - b.n), tie: leaders.length > 1, right: right.map(p => nameOf(s, p)), rightIds: right, last, pts };
+  s.result = { caught, caughtN: caughtIds.length, oddN: odd.length, final: odd.length > 1, got, counts: s.players.map(p => ({ name: p.name, n: n[p.pid] || 0, by: by(p.pid), top: sus.includes(p.pid), faker: caughtIds.includes(p.pid) })).filter(c => c.n).sort((a, b) => a.n - b.n), tie: !sus.length && leaders.length > 1, right: right.map(p => nameOf(s, p)), rightIds: right, last, pts };
   const aud = Object.values(s.aud || {});
-  s.result.aud = aud.length ? { right: aud.filter(x => x === s.faker).length, of: aud.length } : null;
+  s.result.aud = aud.length ? { right: aud.filter(v => oddOf(s).includes(v)).length, of: aud.length } : null;
   s.result.at = now + lastBeatAt(s.result) + 500;
   s.result.shown = false;
   s.phase = 'result'; s.round++; s.deadline = s.result.at + TIMES.result - 2000;
@@ -229,6 +243,8 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   const T = TASKS[s.kind];
+  if (s.phase === 'read' && isFinal(s)) return `Final round! Double points. This time, nobody knows how many phones are different. ${T.name}. ${line('secret')}`;
+  if (s.phase === 'vote' && isFinal(s)) return 'Vote for an odd one.';
   if (s.phase === 'read') return `${s.r === 0 ? 'Odd Hand Out! One phone says something a little different. Nobody knows whose. ' : 'New round. '}${T.name}. ${s.r === 0 ? 'Read your phone, and keep it secret.' : line('secret')}`;
   if (s.phase === 'go') return 'Three. Two. One. Go!';
   if (s.phase === 'talk') return `Hold it! The instruction was: ${s.text}. Who did something else?`;
@@ -244,10 +260,15 @@ export const SAY = {
   none: ['Got away with it!', 'Nobody suspected a thing.', 'A perfect disguise.', 'Smooth. Not one vote.'],
   tie: ['A tie lets them slip away.', 'Split votes. The odd one walks.'],
   away: ['Wrong suspect. The odd one walks free.', 'So close, and so wrong.', 'The room fell for it.'],
+  // The final round's two odd ones.
+  both: ['Two odd ones, and the room caught both.', 'Both caught. Nowhere to hide.'],
+  half: ['One caught, one got away.', 'Half right. One slipped through.'],
+  neither: ['Two odd ones, and both got away.', 'Both of them blended right in.'],
 };
 export const EXTRA_LINES = Object.values(SAY).flat();
 function resultSay(s) {
   const r = s.result, k = s.r * 3 + s.round, onOdd = r.rightIds.length, others = s.players.length - 1;
+  if (r.final) return nth(r.caught ? SAY.both : r.caughtN ? SAY.half : SAY.neither, k);
   if (r.caught) return nth(onOdd >= others && others >= 3 ? SAY.all : SAY.caught, k);
   return nth(!onOdd ? SAY.none : r.tie ? SAY.tie : SAY.away, k);
 }
@@ -255,7 +276,7 @@ function resultSay(s) {
 export const tense = s => s.phase === 'vote';
 export function cue(s) {
   const T = TASKS[s.kind];
-  if (s.phase === 'read') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Odd Hand Out' : T.name, sub: `Round ${s.r + 1}: one phone is different` };
+  if (s.phase === 'read') return isFinal(s) ? { sound: 'drumroll', wait: 1400, title: 'Final round', sub: 'Double points. How many phones are different?', tone: 'night' } : { sound: 'join', wait: 700, title: s.r === 0 ? 'Odd Hand Out' : T.name, sub: `Round ${s.r + 1}: one phone is different` };
   if (s.phase === 'go') return { sound: 'drumroll', after: 'stamp', wait: 3000, flash: 'gold', flashAt: 3000 };
   if (s.phase === 'talk') return { sound: 'whoosh', wait: 500 };   // rule 8: the vote's own sound comes next
   if (s.phase === 'vote') return { sound: 'vote', wait: 400, title: 'Vote!', sub: 'Who had the odd one?' };
@@ -267,25 +288,26 @@ export function botAct(v, rnd = Math.random) { return v.phase === 'vote' && !v.v
 
 export function tvView(s, now = Date.now()) {
   const T = TASKS[s.kind];
-  const v = { phase: s.phase, r: s.r + 1, of: s.rounds, t: s.t + 1, tasks: tasksFor(s), kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, r: s.r + 1, of: s.rounds, final: isFinal(s), t: s.t + 1, tasks: tasksFor(s), kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (['talk', 'vote', 'result'].includes(s.phase)) v.text = s.text;
   if (s.phase === 'vote') { v.n = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts, aud: r.aud }; if (r.last) { v.faker = nameOf(s, s.faker); v.twin = s.twin; } if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
+  if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, caughtN: r.caughtN, final: r.final, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts, aud: r.aud }; if (r.last) { v.faker = nameList(oddOf(s).map(p => nameOf(s, p))); v.odd = oddOf(s).map(p => nameOf(s, p)); v.twin = s.twin; } if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
   if (s.phase === 'go') v.goNow = !!s.goNow;
   return v;
 }
 // Your own verdict on your phone (11 Dec, check 6), once the TV's last beat has landed: caught or not and by whom, or
 // whether your vote found the odd one, with the points.
 function payFor(s, pid) {
-  const r = s.result, key = `fk${s.r}`, fake = pid === s.faker, by = Object.entries(s.votes).filter(([, v]) => v === pid).map(([p]) => nameOf(s, p));
-  if (fake) return r.caught ? { key, head: 'You got caught!', sub: by.length ? `Spotted by ${nameList(by)}` : '' } : { key, head: 'You got away with it!', pts: r.pts, good: true, sub: by.length ? `Only ${nameList(by)} suspected you` : 'Nobody suspected you' };
+  const r = s.result, key = `fk${s.r}`, odd = oddOf(s), fake = odd.includes(pid), by = Object.entries(s.votes).filter(([, v]) => v === pid).map(([p]) => nameOf(s, p));
+  const caughtMe = r.counts.some(c => c.faker && c.name === nameOf(s, pid)), x2 = r.final ? ' (double)' : '';
+  if (fake) return caughtMe ? { key, head: 'You got caught!', sub: by.length ? `Spotted by ${nameList(by)}` : '' } : { key, head: 'You got away with it!', pts: r.got?.[pid] || 0, good: true, sub: (by.length ? `Only ${nameList(by)} suspected you` : 'Nobody suspected you') + x2 };
   const pick = s.votes[pid]; if (!pick) return null;
-  if (pick === s.faker) return { key, head: 'You spotted the odd one! 🎯', pts: r.caught ? 2 : 1, good: true, sub: r.caught ? '' : 'The room voted for someone else' };
-  return { key, head: 'Not them.', sub: `It was ${nameOf(s, s.faker)}. You voted for ${nameOf(s, pick)}.` };
+  if (odd.includes(pick)) return { key, head: 'You spotted an odd one! 🎯', pts: r.got?.[pid] || 0, good: true, sub: (r.counts.some(c => c.faker && c.name === nameOf(s, pick)) ? '' : 'The room voted for someone else') + x2 };
+  return { key, head: 'Not them.', sub: `It was ${nameList(odd.map(p => nameOf(s, p)))}. You voted for ${nameOf(s, pick)}.` };
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
-  const T = TASKS[s.kind], fake = pid === s.faker;
+  const T = TASKS[s.kind], fake = oddOf(s).includes(pid);
   const v = { phase: s.phase, round: s.round, kind: T.name, icon: T.icon, score: s.scores[pid] };
   if (s.phase === 'result' || s.phase === 'over') v.fake = fake;   // never before the result: a phone view is not a secret
   // Nobody is told before GO (11 Dec): the odd one simply reads a different instruction. From the talk on, each phone
@@ -294,7 +316,7 @@ export function phoneView(s, pid) {
   if (['talk', 'vote'].includes(s.phase)) v.mine = fake ? s.twin : null;
   if (s.phase === 'go') v.goNow = !!s.goNow;
   if (s.phase === 'vote') { v.voted = s.votes[pid] || null; v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); }
-  if (s.phase === 'result') { v.shown = !!s.result.shown; if (v.shown) { v.caught = s.result.caught; v.last = s.result.last; v.spotted = s.result.last && s.result.rightIds.includes(pid); v.pts = s.result.last ? (fake ? (s.result.caught ? 0 : s.result.pts) : 0) : 0; v.pay = payFor(s, pid); } }
+  if (s.phase === 'result') { v.shown = !!s.result.shown; if (v.shown) { v.caught = s.result.caught; v.caughtN = s.result.caughtN; v.final = s.result.final; v.last = s.result.last; v.spotted = s.result.last && s.result.rightIds.includes(pid); v.pts = s.result.last ? (fake ? (s.result.caught ? 0 : s.result.pts) : 0) : 0; v.pay = payFor(s, pid); } }
   return v;
 }
 
@@ -302,21 +324,22 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', ['talk', 'vote', 'result', 'over'].includes(v.phase));
   if (v.phase === 'result') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the verdict keeps the music low (11 Dec)
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
-  let h = `<p class="cat">Round ${v.r} of ${v.of}${v.tasks > 1 ? ` · try ${v.t} of ${v.tasks}` : ''}</p>`;
+  let h = `<p class="cat">${v.final ? 'Final round · double points · ' : ''}Round ${v.r} of ${v.of}${v.tasks > 1 ? ` · try ${v.t} of ${v.tasks}` : ''}</p>`;
   if (v.phase === 'read') h += `<div class="huntbig ready"><span>${v.icon}</span><b>${esc(v.kind)}</b></div><p class="say center">Read your phone. Keep it hidden. Do NOT do it yet!</p><p class="center"><span class="clock">${v.left}</span></p>
-    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li></ol></div>`;
+    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li><li>Final round: double points, and nobody knows how many phones are different.</li></ol></div>`;
   if (v.phase === 'go') h += `<div class="huntbig fkgo"><span>${v.icon}</span><b>${v.goNow ? 'GO! Hold it!' : 'Ready…'}</b></div>`;
   if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Keep holding! Look around. Who did something else?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
   if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the odd one on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'result') {
     // In beats (rule 1): each suspect lands with the characters who voted for them, fewest votes first; then the top
     // suspect gets its stamp; then who scored and the points, large (resultBeat). The chips land after the last beat.
-    const r = v.result, lv = levels(r), m = lv.length, stamp = () => (r.caught ? 'ODD ONE!' : r.tie ? 'TIE: NO CATCH' : 'NOT THEM');
-    const rows = m ? `<div class="tally fksus${r.tie ? ' tied' : ''}">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}" ${spotRowAttrs(c.name, c.name, c.top ? { stamp: stamp(), good: r.caught } : null)} style="--i:${i}" class="${c.top ? `fktop ${r.caught ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp()}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
+    const r = v.result, lv = levels(r), m = lv.length, hit = c => (r.final ? c.faker : r.caught), stamp = c => (hit(c) ? 'ODD ONE!' : r.tie ? 'TIE: NO CATCH' : 'NOT THEM');
+    const rows = m ? `<div class="tally fksus${r.tie ? ' tied' : ''}">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}" ${spotRowAttrs(c.name, c.name, c.top ? { stamp: stamp(c), good: hit(c) } : null)} style="--i:${i}" class="${c.top ? `fktop ${hit(c) ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp(c)}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
     const at = m ? m + 1 : 0;
     // The payoff: what the odd one's phone actually said.
-    const sub = (v.twin ? `<p class="fktwin">${esc(v.faker)}'s phone said: <b>${esc(v.twin)}</b></p>` : '') + (r.aud ? `<p class="fkaud">Audience: ${r.aud.right} of ${r.aud.of} spotted it</p>` : '');
-    const beat = r.caught ? resultBeat({ at, who: r.right, line: `Caught! It was ${v.faker}`, sub, pts: r.pts })
+    const sub = (v.twin ? `<p class="fktwin">${esc(v.faker)}'s ${v.odd?.length > 1 ? 'phones' : 'phone'} said: <b>${esc(v.twin)}</b></p>` : '') + (r.aud ? `<p class="fkaud">Audience: ${r.aud.right} of ${r.aud.of} spotted it</p>` : '');
+    const beat = r.final ? resultBeat({ at, who: v.odd, line: r.caught ? `Both caught! It was ${v.faker}` : r.caughtN ? `One caught, one got away! It was ${v.faker}` : `Both got away! It was ${v.faker}`, sub, pts: r.pts })
+      : r.caught ? resultBeat({ at, who: r.right, line: `Caught! It was ${v.faker}`, sub, pts: r.pts })
       : resultBeat({ at, who: [v.faker], line: `Got away! It was ${v.faker}`, sub, pts: r.pts });
     h += `<div class="fkres">${rows}${beat}</div><button class="btn" data-host="next">Next</button>`;
   }
@@ -332,7 +355,7 @@ export function renderPhone(v, el, send) {
   // to anyone glancing at their phone). Whether yours matched sits under the same hold chip on every phone.
   else if (v.phase === 'talk') h = `<h2>Hold it!</h2>${peekChip('Hold: was yours the odd one?', v.mine ? `<div class="fkcard"><b>🤫 Yours was the odd one</b><p>Yours said: ${esc(v.mine)}</p><p>Blend in!</p></div>` : '<div class="fkcard"><b>✓ Yours matched</b><p>Find the odd one.</p></div>', 'fkpeek')}`;
   else if (v.phase === 'vote') h = v.voted ? '<h2>Voted ✓</h2>' : `<h2>Who had the odd one?</h2><div class="opts fkvote">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
-  else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${v.caught ? 'Odd one caught!' : 'The odd one got away'}</h2>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
+  else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${v.final ? (v.caught ? 'Both odd ones caught!' : v.caughtN ? 'One caught, one got away' : 'Both odd ones got away') : v.caught ? 'Odd one caught!' : 'The odd one got away'}</h2>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
   else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
   el.innerHTML = h + `<p class="muted small">Score: ${v.score}</p>`;
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', pick: b.dataset.v })));

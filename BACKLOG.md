@@ -4957,3 +4957,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the Funny and Odd Hand Out results with 5 bots (spotlight order, stamps, payoff cards); phoneshots of both at 390×844
   (no scrolling, nothing covered). **Not checked:** a real TV or phone, any sound by ear, 10 players on Fill in the
   Funny's pair-up spotlight, frame rate on the onn (the spotlight is the shared one already measured in other games).
+
+### 11 Dec 2026: Odd Hand Out final round (Tom's pick)
+- With 5+ players and 3+ rounds, the last round gives two phones the twin instruction and every point counts double. Nobody is told how many phones differ ("Final round! Double points…"). Voters may name one or two suspects; ties at the cut are dropped. Per-row NOT THEM / CAUGHT stamps; lines "Both caught!", "One caught, one got away!", "Both got away!". Phone headings and payoff card have final variants; how-to and guide rule added. REV 2026-12-11-final.
+- Verified: all unit tests (new "ok faker final"), TV + phone screenshots of the final round's read and result steps (4 bots + 1 phone). Not verified: real TV, real phones, audio (new final lines are silent until recorded).

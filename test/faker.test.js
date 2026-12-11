@@ -42,3 +42,30 @@ for (let g = 0; g < 50; g++) {
   assert.equal(s.phase, 'result'); assert.ok(s.result.last, 'one try a round');
 }
 console.log('ok faker rounds and kinds');
+// The final round (Tom, 11 Dec): the last round gives the twin to two phones; every point in it counts double.
+for (let g = 0; g < 200; g++) {
+  const n = 5 + (g % 8), ps = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const s = G.setup(ps, Math.random, null, {}); let t = Date.now(), guard = 0;
+  while (s.phase !== 'over' && guard++ < 3000) {
+    if (s.phase === 'read') {
+      const fin = s.r === s.rounds - 1;
+      assert.equal(G.isFinal(s), fin && s.rounds >= 3);
+      assert.equal(s.odd.length, G.isFinal(s) ? 2 : 1);
+      assert.equal(new Set(s.odd).size, s.odd.length, 'two different odd ones');
+      for (const p of ps) assert.equal(G.phoneView(s, p.pid).text, s.odd.includes(p.pid) ? s.twin : s.text);
+    }
+    if (s.phase === 'vote') {
+      const before = { ...s.scores };
+      // Everyone (but the odd ones) votes for the first odd one: that one is caught, a right vote pays 2 × 2 in the final.
+      for (const p of ps) G.act(s, p.pid, { type: 'vote', pick: p.pid === s.odd[0] ? s.odd[s.odd.length - 1] === p.pid ? ps.find(q => q.pid !== p.pid).pid : s.odd[s.odd.length - 1] : s.odd[0] }, t);
+      if (s.phase === 'result') {
+        const x = s.result.final ? 2 : 1, voter = ps.find(p => !s.odd.includes(p.pid)).pid;
+        assert.equal(s.scores[voter] - before[voter], 2 * x, 'a right vote on a caught odd one');
+        assert.ok(s.result.caughtN >= 1);
+      }
+    }
+    t += 700; G.tick(s, t);
+  }
+  assert.equal(s.phase, 'over');
+}
+console.log('ok faker final');
