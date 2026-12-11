@@ -1,4 +1,4 @@
-// Nugget Hunt (was Gold Rush; renamed 11 Dec, live marks for game software): trivia where a right answer earns you a swirl of the gold pan. The pan turns up a nugget, the mother lode,
+// Nugget Hunt (was Gold Rush; renamed 11 Dec): trivia where a right answer earns you a swirl of the gold pan. The pan turns up a nugget, the mother lode,
 // fool's gold, a claim to jump (take 150 from someone) or a rich seam to share. Being good at trivia helps; it does not
 // make you safe. 8 Dec (Tom, C054): our own finds and numbers, a gold pan instead of three chests. C157: whoever got it
 // wrong makes a side bet on who comes out of the pan richest (+50 if right), so nobody waits with nothing to do.

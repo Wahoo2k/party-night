@@ -1,4 +1,4 @@
-// Straight Face rules: claims, calls, the scoring of caught liars and wrong calls, double final round, bots finish games.
+// Stone Face rules: claims, calls, the scoring of caught liars and wrong calls, double final round, bots finish games.
 import assert from 'node:assert';
 import * as G from '../js/games/straight.js';
 const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), now = Date.now();

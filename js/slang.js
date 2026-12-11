@@ -1,7 +1,7 @@
 // Fresh slang (30 Nov 2026, Tom said use all of it): a light layer of current kid and teen slang across the games,
 // with one switch to turn it all off when it dates. General slang only: nothing that leans on a named show, character
 // or creator, nothing mean or crude. Host lines here are mixed into the shared pools in js/quips.js, so every game uses
-// them; puzzles, prompts and questions are added to Spin & Solve, Fill in the Funny, Show of Hands and Trivia Board.
+// them; puzzles, prompts and questions are added to Spin & Solve, Fill in the Funny, Hands Up and Trivia Board.
 // 9 Dec 2026, Tom: "Less of 67 aura and other things like that. More real but funny types of things." Switched off:
 // no slang prompts, puzzles, trivia or host lines, and no six-seven moment. The jokes below that aren't slang stay on.
 export const SLANG = false;
@@ -50,7 +50,7 @@ export const SLANG_PROMPTS = [
   'The main character of the school cafeteria is', 'A new way to say "six seven" that will annoy teachers even more',
 ];
 
-// Show of Hands questions.
+// Hands Up questions.
 export const SLANG_HOT = [
   { q: 'Pineapple on pizza is…', o: ['Bussin', 'Mid', 'Not giving', 'A crime'] },
   { q: 'Best word for "really good"?', o: ['Fire', 'Bussin', 'Goated', 'Excellent (dad)'] },

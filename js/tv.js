@@ -638,7 +638,7 @@ function holdScores() {
   ss.real = Object.fromEntries(cur.map(c => [c.name, c.v]));   // what the chips really hold (the podium and awards read these, not the held numbers)
   if (ss.game !== host.gameId || !Object.keys(ss.vals).length || (cur.every(c => c.v === 0) && !Object.keys(co.early).length)) { clearTimeout(ss.timer); if (ss.game !== host.gameId) for (const k in fire) delete fire[k]; scoreShow = { game: host.gameId, key, vals: Object.fromEntries(cur.map(c => [c.name, c.v])), until: 0, gains: {}, timer: 0, all: allScores(), real: ss.real }; return; }
   // A chip that wasn't on screen before (a list that shows only the top dozen) starts from the score it had when points
-  // last landed, so it can't show this round's points early either (review 7 Dec: Show of Hands at 20).
+  // last landed, so it can't show this round's points early either (review 7 Dec: Hands Up at 20).
   for (const c of cur) if (ss.vals[c.name] === undefined && ss.all?.[c.name] !== undefined) ss.vals[c.name] = ss.all[c.name];
   const changed = cur.filter(c => ss.vals[c.name] !== undefined && c.v !== ss.vals[c.name]);
   if (changed.length && !ss.until) {
@@ -976,7 +976,7 @@ function rulesFor(id) {
   return howCache[id] || [GAMES[id].meta.blurb];
 }
 // The intro: before the first game of a title, the TV explains it and waits for every phone to tap Ready.
-// Team games stop before every start so players can pick sides on their phones (Tom, 30 Nov: Salad Bowl went
+// Team games stop before every start so players can pick sides on their phones (Tom, 30 Nov: Name Jar went
 // straight in from the next-game vote with random teams). A first play gets the rules too; later plays only the teams.
 const teamsStep = () => !!game().meta.teams && host.players.length >= 4 && host.players.filter(p => !p.bot).length >= 2 && (!tq.has('local') || tq.has('intro'));
 function teamsFor(pid) {
@@ -2067,7 +2067,7 @@ function countNight() {
   // The silly awards, from what everyone got up to. They also go on tonight's keepsake.
   if (list && !ownEnd() && host.stats) {
     host.stats.fans = Object.fromEntries(host.audience.filter(a => host.fans?.[a.pid]).map(a => [a.pid, host.fans[a.pid]]));
-    // A game's own awards come first (Show of Hands' "most likely to…" titles; review 7 Dec: they were drawn on the
+    // A game's own awards come first (Hands Up' "most likely to…" titles; review 7 Dec: they were drawn on the
     // game's end screen, which the ceremony covers). A game exports endAwards(state) → [[title, name, note]]; they are
     // shown with the shared ones but carry no night point (one per player, the shared ones fill up to three).
     let own = []; try { own = (game().endAwards?.(s) || []).filter(a => Array.isArray(a) && host.players.some(p => p.name === a[1])).map(a => [String(a[0]), a[1], String(a[2] || ''), 'own']); } catch {}
@@ -2967,7 +2967,7 @@ setInterval(tintBackdrop, 1500);
 const tbar = Object.assign(document.createElement('div'), { id: 'tbar' });
 tbar.innerHTML = '<span></span>';
 document.body.append(tbar);
-// Every on-screen clock reads m:ss from the moment a screen is drawn (Tom's flag, 1 Dec: Straight Face's clock flipped
+// Every on-screen clock reads m:ss from the moment a screen is drawn (Tom's flag, 1 Dec: Stone Face's clock flipped
 // between "28" and "0:28").
 function fmtClocks() {
   const s = host.state; if (!s?.deadline) return;
@@ -3361,7 +3361,7 @@ setInterval(() => {
     else if (timed && left > 0 && (left <= 10 || (clock && game().tense?.(host.state)))) play(left <= 5 ? 'tickhi' : 'tick');   // a tense moment ticks all the way down
     if (clock) {
       // In the game's own format: many games draw plain seconds ("38"); writing "0:38" over them made the clock, and the
-      // box around it, change size every second (Tom, 10 Dec: Salad Bowl's box "did change size a bit").
+      // box around it, change size every second (Tom, 10 Dec: Name Jar's box "did change size a bit").
       clock.textContent = /:/.test(clock.textContent) ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : String(left);
       clock.classList.toggle('hurry', left <= 10);
       // "Thirty seconds" once per clock, and only for a long clock (Tom, 3 Dec: Color Clash's turns kept getting it).

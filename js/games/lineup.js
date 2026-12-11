@@ -1,4 +1,4 @@
-// Sort It Out (was Line Up; renamed 11 Dec, a live mark for game software): the TV shows five things and a rule ("oldest to newest"). Everyone puts them in order on their phone.
+// Sort It Out (was Line Up; renamed 11 Dec): the TV shows five things and a rule ("oldest to newest"). Everyone puts them in order on their phone.
 // Each thing in exactly the right spot scores 200; a perfect line adds 500 (Tom, 5 Dec: the old 100-a-pair scoring left
 // everyone on nearly the same points).
 import { esc } from '../ui.js';

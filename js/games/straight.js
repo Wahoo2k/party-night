@@ -1,4 +1,4 @@
-// Straight Face: everyone gets a secret number from 1 to 9 on their phone and claims any number they like. A big claim
+// Stone Face (was Straight Face; renamed 11 Dec): everyone gets a secret number from 1 to 9 on their phone and claims any number they like. A big claim
 // scores big, unless someone calls your bluff. Then everyone, at the same time, may call one player's claim. Liars who
 // are caught score nothing and pay the callers; honest players who are called wrongly get paid by the callers.
 // Every phase is played by everyone at once (nobody waits for a turn).
@@ -9,12 +9,12 @@ import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audT
 
 export const meta = {
   id: 'straight',
-  name: 'Straight Face',
+  name: 'Stone Face',
   min: 3,
   max: 12,
   blurb: 'Everyone gets a secret number. Claim anything. Catch the bluffers before they cash in.',
   walk: [
-    { text: 'Straight Face takes a minute to learn. Everyone plays every round, all at once.' },
+    { text: 'Stone Face takes a minute to learn. Everyone plays every round, all at once.' },
     { phase: 'claim', text: 'Your phone shows your secret number, one to nine. Claim any number you like. A bigger claim scores more.' },
     { phase: 'call', text: 'Now every claim is on the TV. Think someone is lying? Call them. Or trust everyone.' },
     { phase: 'reveal', text: 'The real numbers flip over. A liar who gets called scores nothing, and the callers get paid. Call an honest player and you pay them.' },
@@ -142,7 +142,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 const pick = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];
 
 export function narration(s) {
-  if (s.phase === 'claim') return s.i === 0 ? 'Welcome to Straight Face! Check your phone for your secret number. Claim any number you like. The bigger the claim, the bigger the points, if nobody calls your bluff.'
+  if (s.phase === 'claim') return s.i === 0 ? 'Welcome to Stone Face! Check your phone for your secret number. Claim any number you like. The bigger the claim, the bigger the points, if nobody calls your bluff.'
     : last(s) ? 'Final round. Double points. Keep a straight face.' : pick(['New numbers. Claim away.', 'Fresh numbers on your phones.', 'Here we go again. Claim something believable.'], s.i);
   // A six and a seven on the board together: the host can't help himself (slang layer, js/slang.js).
   if (s.phase === 'call' && SLANG && s.sixSeven) return pick(['A six and a seven up there. I have to say it. Six, seven.', 'Six. Seven. Somebody did that on purpose.'], s.i);
@@ -154,7 +154,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'claim') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Straight Face', sub: 'Check your secret number' } : { sound: 'join', wait: 900, title: last(s) ? 'Final Round' : `Round ${s.i + 1}`, sub: last(s) ? 'Double points' : 'New numbers' };
+  if (s.phase === 'claim') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Stone Face', sub: 'Check your secret number' } : { sound: 'join', wait: 900, title: last(s) ? 'Final Round' : `Round ${s.i + 1}`, sub: last(s) ? 'Double points' : 'New numbers' };
   if (s.phase === 'call') return s.showdown ? { sound: 'drumroll', wait: 1400, title: 'Showdown', sub: `${nameOf(s, s.showdown)} claims ${s.claims[s.showdown]}` } : { sound: 'join', wait: 600, title: 'Any bluffers?', sub: 'Call one on your phone' };
   // The line sums the round up ("Caught red-handed!"), so it waits for the last tile (review 8 Dec: it came as the reveal
   // started and gave it away).

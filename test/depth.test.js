@@ -19,7 +19,7 @@ const sizes = {
   'Noise Complaint, 25 games': [(await G('sound-bank')).PROMPTS.length, 12 * 2.5],
   'Noise Complaint situations': [(await G('sound-bank')).PROMPTS.length, 12],
   'Color Fetch': [(await G('hunt')).HUNTS.length, 8],
-  'Show of Hands, Most Likely To': [Q.MLT.length, 6],
+  'Hands Up, Most Likely To': [Q.MLT.length, 6],
   'Line Up sets': [(await G('lineup')).SETS.length, 5],
   'Sketch Sprint words': [(await G('dash')).WORDS.length, 18],
   'Haunted Quiz': [(await G('haunted')).QUESTIONS.length, 8],
@@ -53,7 +53,7 @@ await tenGames('doodle', s => Object.values(s.art).map(a => a.title));
 { const l = await G('lineup'); for (const t of l.US_SETS) assert.ok(l.SETS.some(s => s[0] === t), t); for (let i = 0; i < 30; i++) assert.ok(l.setup(six, Math.random, null, { noUS: true }).order.every(k => !l.US_SETS.has(l.SETS[k][0]))); }
 { const L = await G('letters'); for (let i = 0; i < 40; i++) { const s = L.setup(six, Math.random, null, { noUS: true }); assert.ok(s.cats.every(c => !/U\.S\./.test(L.CATEGORIES[c]))); } }
 
-// 4. Show of Hands: a Head to Head and a Most Likely To never share a question across two games
+// 4. Hands Up: a Head to Head and a Most Likely To never share a question across two games
 { let prev = null; const seen = new Set(); for (let n = 0; n < 8; n++) { const s = Q.setup(six, Math.random, prev); for (const r of s.rounds) if (r.kind === 'mlt' || r.kind === 'duel') { assert.ok(!seen.has(r.i), 'Most Likely To came back: ' + Q.MLT[r.i]); seen.add(r.i); } prev = s; } }
 
 // 5. Slip of the Tongue carries its deck on

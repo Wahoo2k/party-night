@@ -31,7 +31,7 @@ for (let i = 0; i < 300; i++) {
 }
 await tv.waitForTimeout(3000); await tv.screenshot({ path: 'test/q-tv-over.png' });
 const endPhase = (await st()).phase, me0 = Object.values((await st()).scores || {}).some(v => v > 0);
-// Room Meter is a round of Show of Hands since 5 Dec.
+// Room Meter is a round of Hands Up since 5 Dec.
 const ok = endPhase === 'over' && !errors.length && kinds.has('meter') && me0;
 console.log(ok ? 'ok quick-e2e' : 'FAIL quick-e2e', endPhase, [...kinds].join(','), 'errors', errors);
 await b.close(); process.exit(ok ? 0 : 1);

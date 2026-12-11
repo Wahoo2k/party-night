@@ -12,7 +12,7 @@ assert.equal(callLine([]), 2.5); assert.equal(callLine([4, 5]), 5.5);
 assert.deepEqual(settleCall({ a: true, b: true, c: false }, ['a', 'b', 'c'], 4, 2.5).right, true);
 assert.equal(settleCall({ a: true, b: false }, ['a', 'b'], 4, 2.5).call, null);   // a split team makes no call
 
-// Salad Bowl: a teammate's typed guess counts; the other team's call pays a point.
+// Name Jar: a teammate's typed guess counts; the other team's call pays a point.
 {
   const ps = [0, 1, 2, 3].map(i => ({ pid: 'p' + i, name: 'P' + i }));
   const s = B.setup(ps, () => 0.2, null, { teams: { p0: 0, p1: 0, p2: 1, p3: 1 } });

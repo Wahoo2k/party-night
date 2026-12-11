@@ -1,4 +1,4 @@
-// Show of Hands (was Quick Games; the id is still `quick`): a mixed pack of fast opinion rounds.
+// Hands Up (was Show of Hands, renamed 11 Dec; before that Quick Games; the id is still `quick`): a mixed pack of fast opinion rounds.
 //   Hot Take:          pick your answer, then guess how your friend for the round answered.
 //   Would You Rather:  pick a side, then guess your friend's side. (Read a friend, Tom 30 Nov: the friend changes
 //                      every round, and the TV shows who read who.)
@@ -17,7 +17,7 @@ export const bucketOf = p => (p <= 20 ? 0 : p <= 40 ? 1 : p <= 60 ? 2 : p <= 80 
 
 export const meta = {
   id: 'quick',
-  name: 'Show of Hands',
+  name: 'Hands Up',
   min: 3,
   max: 20,
   blurb: 'Head-to-heads about the people in the room, hot takes, Most Likely To and the Room Meter. Read the room and your friends to score.',

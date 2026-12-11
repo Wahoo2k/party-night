@@ -1,4 +1,4 @@
-// Shake Break (was Shake It; renamed 11 Dec, a live mark for game software): mini-games played by moving the phone itself. Shake Race (shake hardest), Statue (move least),
+// Shake Break (was Shake It; renamed 11 Dec): mini-games played by moving the phone itself. Shake Race (shake hardest), Statue (move least),
 // Quick Draw (flick first when the TV says GO, but not before), and since 1 Dec (Tom chose all four): Waiter (a tray on
 // your palm while the TV gives orders), Simon Says (strike the pose, ignore the traps), Exactly Ten (shake an exact
 // count with no counter) and Tilt Maze (roll a ball through a maze on your own screen). 5 Dec (Tom: "not just a kids

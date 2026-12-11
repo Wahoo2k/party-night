@@ -50,8 +50,8 @@
 "motif": ""
 },
 "bowl": {
-"small": "SALAD",
-"big": "BOWL",
+"small": "NAME",
+"big": "JAR",
 "tag": "Describe it. One word. Act it out.",
 "art": "../art/bowl-art.jpg",
 "spine": "#b85f1d",
@@ -391,8 +391,8 @@
 "motif": ""
 },
 "quick": {
-"small": "SHOW OF",
-"big": "HANDS",
+"small": "HANDS",
+"big": "UP",
 "tag": "Guess how the room will vote.",
 "art": "../art/quick-art.jpg",
 "spine": "#b81d90",
@@ -531,7 +531,7 @@
 "motif": ""
 },
 "straight": {
-"small": "STRAIGHT",
+"small": "STONE",
 "big": "FACE",
 "tag": "Claim anything. Don't blink.",
 "art": "",

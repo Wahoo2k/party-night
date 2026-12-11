@@ -39,7 +39,7 @@ export const WINTER_PROMPTS = [
   'What goes wrong when the elves unionize',
 ];
 
-// Show of Hands
+// Hands Up
 export const WINTER_HOT = [
   { q: 'Best part of the holidays?', o: ['The food', 'Time off', 'The gifts', 'Family time'] },
   { q: 'Best winter drink?', o: ['Hot chocolate', 'Apple cider', 'Coffee', 'Eggnog'] },

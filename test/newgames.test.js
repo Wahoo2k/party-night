@@ -22,7 +22,7 @@ for (const nm of ['bracket', 'faker', 'rebus']) {
   }
   console.log(nm, 'ok, top score seen', stats.top);
 }
-// Room Meter (a round of Show of Hands since 5 Dec): the truth is the real share of yes answers; nobody's answer shown.
+// Room Meter (a round of Hands Up since 5 Dec): the truth is the real share of yes answers; nobody's answer shown.
 {
   const G = await import('../js/games/quick.js');
   const players = Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));

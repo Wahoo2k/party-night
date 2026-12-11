@@ -4988,7 +4988,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   The shared quiz bank (`ladder-bank.js`) stays: Nugget Hunt and Haunted Quiz use it.
 - **Game Show Night** now picks three rounds from Trivia Board, Crowd Pleaser and Spin to Win and ends on the bank (its
   Big Final game is gone; the finale code stays dormant behind `GAMES.trapdoor`).
-- **Renamed** (live marks for game software in the US search): Gold Rush → **Nugget Hunt**, Line Up → **Sort It Out**,
+- **Renamed** (name conflicts found in a US search): Gold Rush → **Nugget Hunt**, Line Up → **Sort It Out**,
   Shake It → **Shake Break**. Ids unchanged. Boxes redrawn. Their changed host lines are silent until recorded.
 - **Held packs are uneven now** and need re-dealing before any of them ships: Mystery 3, Showtime 4, Quiet 3, High
   Stakes 2, Wild 5.
@@ -5003,3 +5003,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - High Stakes and Wild Night closed. **Shake Break shelved** (needs motion permission on iPhone, fits no pack);
   `test/shake-e2e.mjs` line 1 says how to run it again. Haunted Quiz stays seasonal. Launch packs unchanged.
 - **Checked:** all unit tests (release test now uses Quiet Night), shop and notv browser tests.
+
+## 11 Dec 2026 · Three launch games renamed (Tom picked the names)
+- Salad Bowl → **Name Jar** (the bowl is a jar in every on-screen line), Straight Face → **Stone Face**,
+  Show of Hands → **Hands Up**. Ids unchanged. Boxes redrawn; pricing, holiday and far-away pages, and the store
+  listing text in tvapp/STORE.md updated.
+- Host lines that say the new names ("Welcome to Name Jar!", "The jar is empty!", "Welcome to Stone Face!", "Stone Face
+  takes a minute to learn.") are silent until recorded. Name Jar's backdrop still shows a wooden bowl under the label.
+- **Checked:** all unit tests; bowl and quick browser tests. **Not checked:** a real TV or phone; phone screens by eye.

@@ -1,4 +1,4 @@
-// Room Meter's questions (5 Dec: Room Meter is now a round type in Show of Hands). Each finishes "How many of us…".
+// Room Meter's questions (5 Dec: Room Meter is now a round type in Hands Up). Each finishes "How many of us…".
 export const QUESTIONS = [
   'have eaten cereal for dinner', 'have sent a text to the wrong person', 'still know their childhood phone number', 'have pretended to be on the phone to avoid someone', 'have fallen asleep in class or a meeting',
   'talk to themselves out loud', 'have sung karaoke in public', 'would eat a bug for $100', 'have binge-watched a whole season in one day', 'have cried at a commercial',

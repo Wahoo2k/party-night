@@ -82,7 +82,7 @@ Couch Commotion turns the TV into game night. Put a game on the big screen and e
 Everyone plays at once, so nobody sits and watches.
 
 • 23 party games: drawing, bluffing, trivia, word games, voting and quick reactions. Most take 3 to 12 players, and some take up to 20.
-• Five free games to start: Fill in the Funny, GOAT Toss, Show of Hands, A to Boom and Real or Rubbish.
+• Five free games to start: Fill in the Funny, GOAT Toss, Hands Up, A to Boom and Real or Rubbish.
 • Two one-minute quick games, and a Kids' corner of four short games with no reading.
 • A recorded host voice that keeps the night moving.
 • Family-friendly, with Kid mode and settings for volume, less motion and no timers.
