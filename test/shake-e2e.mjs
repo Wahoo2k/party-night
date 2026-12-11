@@ -1,4 +1,5 @@
-// Shake It with three phones. Two get pretend movement readings (one shakes fast, one slowly); the third has no sensor
+// Shelved 11 Dec: take 'shake' out of SHELVED in js/packs.js before running this.
+// Shake Break with three phones. Two get pretend movement readings (one shakes fast, one slowly); the third has no sensor
 // and taps instead. Checks the race order, the held-back scores, and the tap stand-in.
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { ownEverything } from './_setup.mjs';

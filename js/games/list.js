@@ -37,7 +37,6 @@ export const INFO = {
   rebus: ["Brain Teasers", 1, 20],
   rps: ["Rock Paper Showdown", 2, 20],
   shade: ["Hue Knew?", 2, 20],
-  shake: ["Shake Break", 2, 10],
   sketch: ["Sketch Telephone", 4, 12],
   sound: ["Noise Complaint", 3, 10],
   spin: ["Flicker Phrase", 2, 10],

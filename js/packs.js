@@ -20,10 +20,12 @@
 // enough); Sketch Sprint moves from High Stakes (held) to Family Night in its place. High Stakes is down to five.
 // 11 Dec (Tom: "fix or pull any unreleased game with concerns"): Word Turf, Crooked Crew, Snip Snip, Control Room,
 // Estimate & Bet, Hint Squad, Dial It In, House Divided, Top Floor, Cold Feet, Top Spot and Slip of the Tongue
-// removed from the product (each too close to one product's own idea to change far enough). Held packs need re-dealing.
+// removed from the product (each too close to one product's own idea to change far enough). Held packs re-dealt the same
+// day into three themed packs (Mystery Night 5, Showtime 5, Quiet Night 6); High Stakes and Wild Night closed; Shake
+// Break shelved (needs motion permission on iPhone and fits no pack).
 // Shelved (Tom, 8 Dec): finished games kept in the code (js/games and their tests) but off every shelf, the website,
 // the game list and the free count. Take an id out of this list to bring the game back.
-export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle'];
+export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake'];
 const onShelf = id => !SHELVED.includes(id);
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
@@ -39,11 +41,9 @@ export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['dash', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is lying.', games: ['imposter', 'bluffcards', 'dares'] },
-  { id: 'showtime', name: 'Showtime', blurb: 'Big stage, big reveals.', games: ['deepcut', 'caption', 'mystery', 'lineup'] },
-  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['letters', 'wordhunt', 'story'] },
-  { id: 'stakes', name: 'High Stakes', blurb: 'Bets, bids and nerve.', games: ['gold', 'auction'] },
-  { id: 'wild', name: 'Wild Night', blurb: 'Loud, fast and a little chaotic. Everyone plays at once.', games: ['shake', 'tower', 'debate', 'describe', 'monster'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares'] },
+  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'story', 'debate'] },
+  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): Party Pass first, one pack a month. Give a held pack `release: 'YYYY-MM-DD'`
