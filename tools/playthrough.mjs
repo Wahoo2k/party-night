@@ -82,6 +82,8 @@ async function run(id) {
     for (let k = 0; k < real; k++) {
       const [W, H, IT, IB] = PHONES[(k + PH0) % PHONES.length];
       const ph = await ctx.newPage(); await ph.setViewportSize({ width: W, height: H }); watch(ph, 'phone' + k);
+      // Nobody waits (check 8 of the fixed bar): twice a second, is this phone's top bar "Your move" or "Watch the TV"?
+      await ph.addInitScript(() => { const si = window.setInterval, t0 = Date.now(); window.__idle = []; si(() => { const b = document.querySelector('.actbar'); if (b) window.__idle.push([Date.now() - t0, b.classList.contains('go') ? 1 : 0]); }, 500); });
       await ph.addInitScript(() => { const si = window.setInterval; window.setInterval = (fn, ms, ...a) => { if (ms === 1500) { window.__auto = fn; return 0; } return si(fn, ms, ...a); }; });
       await ph.goto(`${base}play.html?local=1&autoplay=1&code=${code}`);
       await ph.evaluate(([t, bt]) => { const fix = css => css.replace(/env\(safe-area-inset-top(,[^)]*)?\)/g, t + 'px').replace(/env\(safe-area-inset-bottom(,[^)]*)?\)/g, bt + 'px');
@@ -142,13 +144,16 @@ async function run(id) {
       for (const { ph } of phones) { const v = await ph.$('[data-vote], [data-next], .nextvote button, .nv button'); if (v) { r.vote = true; await v.click().catch(() => {}); } }
       await tv.waitForTimeout(2500); await snap('end-vote', 'over');
     }
+    // Idle time per phone: share of the game spent on "Watch the TV", and the longest stretch of it (seconds).
+    r.idle = [];
+    for (const { ph } of phones) { const smp = await ph.evaluate(() => window.__idle || []).catch(() => []); let run = 0, longest = 0, wait = 0; for (const [, go] of smp) { if (go) run = 0; else { run += 0.5; wait += 0.5; longest = Math.max(longest, run); } } r.idle.push({ secs: smp.length / 2, waitPerMin: smp.length ? Math.round(wait / (smp.length / 2) * 60) : null, longest }); }
     r.silent = [...new Set(await tv.evaluate(() => window.__silent || []).catch(() => []))];
   } catch (e) { r.errs.push('harness ' + e.message.slice(0, 200)); }
   r.secs = Math.round((Date.now() - t0) / 1000); r.errs = [...new Set(r.errs)].slice(0, 12); r.missing = [...new Set(r.missing)].slice(0, 20);
   await ctx.close();
   fs.writeFileSync(`${dir}/run.json`, JSON.stringify(r, null, 1));
   const iss = r.steps.filter(s => s.tv?.issues?.length).length, scr = r.steps.filter(s => s.phones?.some(p => p.scroll)).length;
-  console.log(JSON.stringify({ run: name, over: r.over, end: r.end, vote: r.vote, secs: r.secs, steps: r.steps.length, tvIssues: iss, scroll: scr, nexts: r.nexts.length, slow: r.slow.length, silent: r.silent.length, missing: r.missing.length, errs: r.errs.length }));
+  console.log(JSON.stringify({ run: name, over: r.over, end: r.end, vote: r.vote, secs: r.secs, steps: r.steps.length, tvIssues: iss, scroll: scr, nexts: r.nexts.length, slow: r.slow.length, silent: r.silent.length, missing: r.missing.length, errs: r.errs.length, idle: r.idle }));
 }
 const queue = [...ids];
 await Promise.all(Array.from({ length: +process.env.AT_ONCE || 2 }, async () => { while (queue.length) await run(queue.shift()); }));

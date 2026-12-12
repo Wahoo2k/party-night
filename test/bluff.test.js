@@ -91,4 +91,36 @@ console.log('ok final tale');
   G.act(f, 'a', { type: 'lie', text: 'zebra stripes' }, 0); G.act(f, 'a', { type: 'twist', kind: 'down' }, 0); assert.equal(f.tw.use.a, undefined, 'no double down in Bet the Tale');
 }
 console.log('ok double down');
+// Last Call (12 Dec): after the last fact, quick statements from tonight's facts; right calls score, a lie of yours that
+// fools people again pays you, and you sit out your own lie.
+{
+  const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p.toUpperCase() }));
+  let lcSeen = 0;
+  for (let g = 0; g < 30; g++) {
+    const s = G.setup(ps, Math.random, null, {}); let t = 0, guard = 0;
+    while (s.phase !== 'over' && guard++ < 2000) {
+      if (s.phase === 'lastCall') {
+        lcSeen++;
+        const it = s.lc.items[s.lc.i], v = G.tvView(s, t);
+        assert.ok(v.lc.fill && v.lc.q.includes('____'), 'a statement with its blank');
+        assert.equal(v.lc.truth, undefined, 'the TV keeps the answer until the reveal');
+        for (const a of it.authors) assert.ok(G.phoneView(s, a).lc.mine, 'your own lie: you sit it out');
+      }
+      for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
+      if (s.phase === 'lastCallReveal') {
+        const it = s.lc.items[s.lc.i];
+        for (const p of ps) { const c = s.lc.calls[p.pid]; if (c === undefined) continue; assert.ok((s.gained[p.pid] || 0) >= (c === it.truth ? G.LC_PTS : 0), "a right call scores"); }
+        if (!it.truth && s.lc.res.wrong.length) for (const a of it.authors) assert.ok(s.gained[a] >= G.LC_FOOL * s.lc.res.wrong.length, 'fooled again pays the liar');
+        assert.ok(G.phoneView(s, 'a').pay, 'a result card on the phone');
+      }
+      t += 1000; G.tick(s, t);
+    }
+    assert.equal(s.phase, 'over', 'the game ends after Last Call');
+    if (s.lc) { assert.ok(s.lc.items.length >= 3 && s.lc.items.length <= G.LC.n); assert.ok(s.lc.items.some(x => x.truth)); }
+  }
+  assert.ok(lcSeen > 0, 'Last Call was played');
+  // Under three facts or three players: no Last Call.
+  const s2 = G.setup(ps.slice(0, 3), Math.random, null, { short: true }); assert.ok(s2.facts.length >= 3);
+}
+console.log('ok last call');
 process.exit(fails ? 1 : 0);

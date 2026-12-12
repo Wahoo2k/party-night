@@ -514,7 +514,7 @@ function runBeats() {
   beats.last = dueOf(top);
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'lockin' : 'pop');   /* a spotlit beat has its own sounds */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
@@ -553,7 +553,7 @@ function spotRow(el) {
   document.body.appendChild(box);
   box.querySelectorAll('[data-face]').forEach(f => { const p = host.players.find(x => x.name === f.dataset.face); if (!p) return; f.innerHTML = faceHtml(p.face, '🙂', 'wow'); f.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
   voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'thud'); }, 625 + k * step));   // as each one lands
-  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'lockin'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
+  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'reveal'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
   setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, hold - 350);
 }
 
@@ -2742,7 +2742,7 @@ function renderLobby() {
         // "Everybody's in" was covered and cut off).
         const side = Math.ceil(total / 2), spot = i => { const right = i % 2 === 0, j = Math.floor(i / 2), m = right ? side : total - side, t = m > 1 ? j / (m - 1) : 0.5, ang = (-58 + 116 * t) * Math.PI / 180; return [50 + (right ? 1 : -1) * 41 * Math.cos(ang), 50 + 40 * Math.sin(ang)]; };
         const seat = (i, inner, cls, attrs = '') => { const [sx, sy] = spot(i); return `<${attrs ? 'button' : 'div'} class="seat ${cls}" ${attrs} style="left:${sx.toFixed(1)}%;top:${sy.toFixed(1)}%;--d:${(i * 0.37) % 2}s">${inner}</${attrs ? 'button' : 'div'}>`; };
-        return `<div class="ring n${Math.min(total, 12)}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
+        return `<div class="ring n${Math.min(total, 12)}" data-game="${esc(host.gameId || '')}" data-theme="${esc(THEME_OF[host.gameId] || '')}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
           <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.short || g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p>${canTry(host.gameId) ? '<p class="trynote">🎟️ Free try: one full game on this screen, on the house.</p>' : ''}<button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
           ${Array.from({ length: total }, (_, i) => { const p = host.players[i]; return p
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
@@ -2869,6 +2869,8 @@ function settleRedraw(seen) {
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
+  sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
+  if (sfx.game) warmSounds([sfx.game + '-reveal', sfx.game + '-points']);
   // The control the remote is on keeps the focus through a redraw (5 Dec: changing a setting sent the focus to
   // "Back to games" at the bottom of Settings, off the screen).
   const hadFocus = app.contains(document.activeElement) ? document.activeElement.dataset?.host || null : null;

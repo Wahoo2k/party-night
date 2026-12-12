@@ -24,6 +24,40 @@ const MAKERS = {
     if (v.phase !== 'result' || v.busyUntil || !v.twin || !v.result) return null;
     return { kind: 'quote', ask: `Everyone else: ${v.text}`, text: v.twin, by: v.faker, foot: v.result.caught ? 'Caught!' : 'Got away with it!' };
   },
+  // Name Jar (12 Dec, check 16): a turn with a big haul, every name the clue-giver got in 45 seconds.
+  bowl(v) {
+    const lt = v.lastTurn; if (!['turnEnd', 'roundEnd'].includes(v.phase) || !lt) return null;
+    const got = lt.log.filter(l => l.result === 'got'); if (got.length < 4) return null;
+    return { kind: 'list', title: `${lt.giver} got ${got.length} in one turn`, sub: v.rounds?.[lt.round]?.name || '', rows: got.slice(0, 8).map(l => [l.name, '✓', '', '']), foot: got.length > 8 ? `and ${got.length - 8} more` : '', who: [lt.giver] };
+  },
+  // Map Dart (12 Dec, check 16): the closest pin of a place, once the reveal has played.
+  pindrop(v) {
+    if (v.phase !== 'reveal' || !v.settled || !v.pins?.length) return null;
+    const best = v.pins[v.pins.length - 1]; if (!best || best.mi > 300) return null;
+    return { kind: 'quote', ask: `Where is ${v.what}?`, text: best.mi < 1 ? 'Dead on!' : `${best.mi.toLocaleString()} miles away`, by: best.name, foot: `It is in ${v.where}` };
+  },
+  // Stone Face (12 Dec, check 16): once the numbers have turned, the boldest bluff that got away, or else the catch.
+  straight(v) {
+    if (v.phase !== 'reveal' || !v.settled || !v.rows?.length) return null;
+    const away = v.rows.filter(r => r.lied && !r.callers.length).sort((a, b) => (b.claim - b.card) - (a.claim - a.card))[0];
+    if (away && away.claim - away.card >= 3) return { kind: 'quote', ask: `Claimed ${away.claim}. The real number: ${away.card}.`, text: 'Nobody called it.', by: away.name, foot: 'Stone face' };
+    const caught = v.rows.filter(r => r.lied && r.callers.length).sort((a, b) => b.callers.length - a.callers.length)[0];
+    if (caught) return { kind: 'quote', ask: `Claimed ${caught.claim}. The real number: ${caught.card}.`, text: 'Busted!', by: caught.name, foot: `Caught by ${caught.callerNames.slice(0, 3).join(', ')}` };
+    return null;
+  },
+  // Tile Trail (12 Dec, check 16): the longest word found this grid, once the Word Wall has finished.
+  grid(v) {
+    if (v.phase !== 'result' || !v.settled || !v.wall?.length) return null;
+    const c = [...v.wall].sort((a, b) => b.w.length - a.w.length)[0]; if (c.w.length < 6) return null;
+    return { kind: 'quote', ask: 'Longest word on this grid', text: c.w.toUpperCase(), by: c.who.join(' & '), foot: `${c.w.length} letters · +${c.pts.toLocaleString()}${c.only ? ' · only one found it' : ''}` };
+  },
+  // GOAT Toss (12 Dec, check 16): at the end of an everyone-at-once round, who banked what and who butted heads.
+  ducks(v) {
+    if (v.mode !== 'together' || v.step !== 'roundEnd' || !v.pens?.length) return null;
+    const top = Math.max(0, ...v.pens.map(p => p.got || 0)); if (top < 25) return null;
+    const rows = [...v.pens].sort((a, b) => (b.got || 0) - (a.got || 0)).slice(0, 6).map(p => [p.name, p.state === 'banked' ? `+${p.got}` : 'butted heads', '', p.state === 'banked' ? '' : 'bad']);
+    return { kind: 'list', title: `Round ${v.round}`, sub: 'Bank it, or risk it?', rows, foot: `First to ${v.target}`, who: v.pens.map(p => p.name) };
+  },
   // Picture Punchline: the favorite caption on its picture.
   caption(v) {
     if (v.phase !== 'result' || !v.settled || !v.rows?.length || !v.rows[0].votes) return null;

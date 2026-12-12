@@ -3,7 +3,7 @@
 // to type as many of the answers left as they can, each one theirs. Our own name, look and phrasing (5 Dec: poll bars
 // and the NOPE stamp, two misses; 7 Dec, Tom's picks: the new name, the everyone-at-once opener, the Scramble instead
 // of a one-guess steal, our own sounds and colours, prompts as open sentences).
-import { esc } from '../ui.js';
+import { esc, payCard } from '../ui.js';
 import { QUESTIONS } from './crowd-bank.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
@@ -29,7 +29,7 @@ export const TIMES = { open: 20000, guess: 25000, scramble: 15000, roundEnd: 950
 export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 const SCRAMBLE_CARD = 3000;   // the "Scramble!" title card covers the board for about 3 s: the 15 s start after it (8 Dec)
-export const REV = '2026-12-09-lastmiss';   // the waiting team calls the answer that stays hidden longest (C119)
+export const REV = '2026-12-12-pay';   // the phone's own result card at each round's end   // the waiting team calls the answer that stays hidden longest (C119)
 export const BET_PTS = 10;   // the waiting team's call, if right (times the round's multiplier): a small bonus
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -254,11 +254,41 @@ export function tick(s, now = Date.now()) {
   return hostAct(s, 'next', now);
 }
 
+// Music by step (gap review, check 2): calm while answering, the tense part for a Scramble and for the whole final
+// round; the round's result keeps it low (renderTV).
+export const tense = s => s.phase === 'scramble' || (s.r === s.qs.length - 1 && ['open', 'play'].includes(s.phase));
+
+// Host reactions as a round's result lands (check 4), by how it went. None has a name in it; silent until recorded.
+const REACT = {
+  clean: ['Every answer on the board! The crowd is pleased.', 'They found them all. Impressive.', 'A clean board. Take a bow.'],
+  scrambleBig: ['What a scramble!', 'They grabbed the leftovers and ran.', 'That scramble paid off big.'],
+  scrambleNone: ['The scramble came up empty.', 'Not one in the scramble. Ouch.'],
+  close: ['That was close!', 'Just a few points in it.'],
+  bet: ['And the sideline call was right!', 'Good call from the other side.'],
+  hidden: ['Some answers stayed hidden. The crowd keeps its secrets.', 'Nobody thought of those?'],
+};
+const pickIn = (a, n) => a[Math.abs(n) % a.length];
+function roundReact(s) {
+  const left = question(s).a.length - (s.revealedBeforeEnd || []).length, scr = s.scr || [], hits = scr.filter(x => x.hit).length, n = s.r + (s.eventId || 0);
+  const line = !left ? pickIn(REACT.clean, n) : scr.length && hits >= 2 ? pickIn(REACT.scrambleBig, n) : scr.length && !hits ? pickIn(REACT.scrambleNone, n)
+    : s.got && Math.abs(s.got[0] - s.got[1]) <= 5 && s.got[0] + s.got[1] > 0 ? pickIn(REACT.close, n) : pickIn(REACT.hidden, n);
+  return line + (s.betCall?.right ? ' ' + pickIn(REACT.bet, n) : '');
+}
+export const REACTIONS = Object.values(REACT).flat();
+
+// Your own result on your phone as the round's points land (check 6): what your team took, and the sideline call.
+function payFor(s, pid) {
+  const t = s.teamOf[pid], got = s.got || [0, 0], mine = got[t] || 0, theirs = got[1 - t] || 0, bet = s.betCall?.team === t ? s.betCall : null;
+  const key = 'cr' + s.r, sub = bet ? (bet.right ? `Your team's call was right! +${bet.pts}` : 'Your team\'s call missed') : '';
+  if (!mine && !theirs) return { key, head: 'No points this round', pts: 0, good: false, sub };
+  return mine >= theirs ? { key, head: mine === theirs ? 'Even round!' : 'Your team took the round!', pts: mine, good: true, sub } : { key, head: `${TEAMS[1 - t]} took this one`, pts: mine, good: false, sub };
+}
+
 export function narration(s) {
   switch (s.phase) {
     case 'open': return s.openTry === 0 ? `${s.r === 0 ? 'Welcome! ' : ''}${s.r === s.qs.length - 1 ? 'Final round, double points! ' : ''}${question(s).q} Everyone, answer on your phone.` : 'One more try.';   // recorded; the TV says nobody matched
     case 'scramble': return `${TEAMS[1 - s.control]}, scramble! Grab every answer you can.`;
-    case 'roundEnd': return s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`;
+    case 'roundEnd': return (s.roundWinner === null ? 'Nobody takes the points this round.' : s.roundWinner === 'both' ? 'Both teams take the same points.' : `${TEAMS[s.roundWinner]} takes ${s.won} points!`) + ' ' + roundReact(s);
     case 'over': return s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins the game!`;
   }
   return '';
@@ -278,7 +308,7 @@ export function cue(s) {
 // Our own sounds (7 Dec): a right answer fills its bar and lands with a pop; a miss is the NOPE stamp.
 export function cueEvent(s) {
   if (!s.eventId) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'pop', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'reveal|pop', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
   if (s.lastEvent === 'grab') return { id: s.eventId, sound: 'pop', say: '', delay: 250 };
   if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'stamp', react: 'death', say: '', delay: SHOUT_MS };
   return null;
@@ -340,6 +370,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'play') { v.myTurn = guesser(s) === pid; v.guesser = nameOf(s, guesser(s)); v.canAnswer = v.myTurn && !s.toScramble; v.onControl = t === s.control;
     if (!v.onControl) { const top = Math.max(1, ...question(s).a.map(a => a[1])); v.canBet = true; v.myBet = s.bets?.[pid]?.idx ?? null; v.hidden = question(s).a.map((a, i) => ({ i, len: Math.round((100 * a[1]) / top) })).filter(h => !s.revealed.includes(h.i)); v.betPts = BET_PTS * mult(s); } }
   if (s.phase === 'scramble') { v.canAnswer = t === 1 - s.control; v.scrambling = v.canAnswer; v.mineN = s.scr.filter(x => x.pid === pid && x.hit).length; v.k = s.scr.filter(x => x.pid === pid).length; }
+  if (s.phase === 'roundEnd') v.pay = payFor(s, pid);
   if (s.phase === 'over') v.won = s.teamScore[t] > s.teamScore[1 - t];
   if (String(pid).startsWith('bot-')) v._a = question(s).a;
   return v;
@@ -356,6 +387,7 @@ const RESULT_BEAT = 4, RESULT_AT = 900 + (RESULT_BEAT - 1) * 1100;
 export const FLIP_MS = SHOUT_MS + 450;
 let grabSeen = 0, flipGap = {}, shoutSeen = 0, shoutRound = 0, shoutAt = 0, shoutFlips = [], shoutBy = {};
 export function renderTV(v, el) {
+  if (v.phase === 'roundEnd') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the result keeps the music low (check 2)
   document.body.classList.toggle('day', true);
   const half = Math.ceil(v.board.length / 2);
   // The miss that starts a Scramble shows in the status line, not as a big card: the Scramble title card is up then.
@@ -364,7 +396,7 @@ export function renderTV(v, el) {
   if (v.r !== shoutRound) { shoutRound = v.r; shoutFlips = []; shoutBy = {}; }
   // The opener: each team's best answer turns over one at a time, the lower one first, then the one that wins the board.
   if (fresh) { shoutAt = Date.now(); shoutFlips = fresh.list.filter(g => g.hit).map(g => g.idx).sort((a, b) => b - a); flipGap = Object.fromEntries(shoutFlips.map((i, k) => [i, k * 1300]));
-    if (v.lastEvent === 'control') import('../sfx.js').then(m => shoutFlips.forEach(i => setTimeout(() => m.sfx.on && m.play('pop', { loud: true }), FLIP_MS + flipGap[i]))).catch(() => {}); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
+    if (v.lastEvent === 'control') import('../sfx.js').then(m => shoutFlips.forEach(i => setTimeout(() => m.sfx.on && m.play('reveal|pop', { loud: true }), FLIP_MS + flipGap[i]))).catch(() => {}); shoutBy = Object.fromEntries(fresh.list.filter(g => g.hit).map(g => [g.idx, g.name])); }
   // A Scramble grab turns its bar over at once (no big card: answers come thick and fast).
   if (v.grab && v.grab.id !== grabSeen) { grabSeen = v.grab.id; shoutAt = Date.now() - FLIP_MS; shoutFlips = [v.grab.idx]; flipGap = {}; shoutBy = { [v.grab.idx]: v.grab.name }; }
   // Redraws during the wait (the clock ticks every second) keep the slot hidden until its moment. The timing is worked
@@ -414,7 +446,7 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'open') h = head + (v.canAnswer ? form(v.tryAgain ? 'One more try: the most popular answer?' : 'Everyone answers: the most popular answer?') : `<h2>Answer locked</h2><p class="say">“${esc(v.mine)}”</p>`);
   else if (v.phase === 'play') h = head + found + (v.canAnswer ? form(`Your guess (${v.strikes} miss${v.strikes === 1 ? '' : 'es'} of ${MISSES})`) : v.onControl ? `<h2>${esc(v.guesser)}'s guess</h2><p class="say">Help them out! You're up soon.</p>` : betHtml(v));
   else if (v.phase === 'scramble') h = head + found + (v.canAnswer ? `${form('Scramble! Send as many answers as you can')}<p class="muted">You've grabbed ${v.mineN}</p>` : '<h2>The other team is scrambling…</h2>');
-  else if (v.phase === 'roundEnd') h = `${head}<h2>Round over</h2>`;
+  else if (v.phase === 'roundEnd') h = `${head}<h2>Round over</h2>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-bet]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-bet]').forEach(x => (x.disabled = true)); send({ type: 'bet', idx: +b.dataset.bet }); }));
   const f = el.querySelector('#cf2');

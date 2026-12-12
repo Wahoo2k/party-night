@@ -1,7 +1,7 @@
 // Tile Trail: a 5x4 (or 6x5) board of raindrop letters on the TV and on every phone. Trace words through touching letters
 // (sideways, up and down, and diagonally), using each tile once per word. Every letter past the second scores 100, and a
 // word nobody else found scores double. Playing alone, beat the grid's par and your own best. The word list (about 44,000 everyday words) is loaded only when this game starts.
-import { esc } from '../ui.js';
+import { esc, payCard } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
 
 export const meta = {
@@ -19,7 +19,7 @@ export const meta = {
   blurb: 'Find words in a grid of letters. Longer is better, and words nobody else spots count double.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
-export const REV = '2026-12-08-rain';   // 5x4 / 6x5 boards, per-letter points, par, your words on the phone during the wall
+export const REV = '2026-12-12-pay';   // 5x4 / 6x5 boards, per-letter points, par, your words on the phone during the wall
 // Difficulty (Tom, 5 Dec): one simple choice before the game. Our own boards (Tom, 8 Dec, C013): 5x4 and 6x5.
 export const LEVELS = { classic: { c: 5, r: 4, min: 3, play: 75000 }, quick: { c: 5, r: 4, min: 3, play: 60000 }, big: { c: 6, r: 5, min: 4, play: 90000 } };
 meta.options = [{ id: 'level', name: 'Grid', choices: [['classic', 'Classic · 5×4'], ['quick', 'Quick · 5×4, 60 s'], ['big', 'Big · 6×5, 4+ letters']] }];
@@ -166,11 +166,32 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
+// Host lines on the round's haul (check 4), by what happened; none has a name or a found word in it (silent until
+// recorded, except the first three, which are on file).
+const HAUL = {
+  none: ['Nobody found a single word!'],
+  long: ['A seven-letter word! Somebody was paying attention.', 'Now that is a long word.', 'Big words on the wall tonight.'],
+  only: ['Lots of words only one of you found. Double points for those.', 'Some sharp eyes out there. Nobody else spotted those.'],
+  few: ['Plenty of words got away.', 'The grid kept most of its secrets.', 'So many words left on the board.'],
+  good: ['A good haul.', 'That wall is full!', 'Busy fingers tonight.', 'Nice work, word hunters.'],
+  close: ['Just a few points in it at the top.', 'Neck and neck on the scoreboard.'],
+};
+const pickIn = (a, n) => a[Math.abs(n) % a.length];
+function haulLine(s) {
+  const r = s.result, n = s.n, longest = Math.max(0, ...(r.wall || []).map(c => c.w.length)), only = (r.wall || []).filter(c => c.only).length;
+  const pts = r.rows.map(x => x.pts).sort((a, b) => b - a), close = pts.length > 1 && pts[0] > 0 && pts[0] - pts[1] <= 200;
+  if (!r.found) return HAUL.none[0];
+  const main = longest >= 7 ? pickIn(HAUL.long, n) : only >= 4 && s.players.length > 1 ? pickIn(HAUL.only, n) : r.found * 3 < r.total ? pickIn(HAUL.few, n) : pickIn(HAUL.good, n);
+  return main + (close && s.players.length > 2 ? ' ' + pickIn(HAUL.close, n) : '');
+}
+export const REACTIONS = Object.values(HAUL).flat();
+// Music by step (gap review, check 2): the last grid plays the tense part; the Word Wall keeps it low (renderTV).
+export const tense = s => s.phase === 'play' && s.n >= s.max;
 // The verdict on the haul comes once the Word Wall has finished (review 7 Dec, rule 2: it was said as the wall began).
 export function cueEvent(s) {
   if (s.phase !== 'result' || !s.settled || !s.result) return null;
   const r = s.result;
-  return { id: 'haul' + s.n, say: !r.found ? 'Nobody found a single word!' : r.found * 3 < r.total ? 'Plenty of words got away.' : 'A good haul.' };
+  return { id: 'haul' + s.n, say: haulLine(s) };
 }
 export function botAct(v, rnd = Math.random) { return v.phase === 'play' && v._words?.length && rnd() < 0.6 ? { type: 'word', w: v._words[Math.floor(rnd() * v._words.length)] } : null; }
 
@@ -259,7 +280,7 @@ function buildWall(v, key) {
       cs.forEach(c => { const st = el.querySelectorAll('.wwstack')[colOf(c.w, cols)]; if (!st) return; const d = wallCard(c, false, v.people.length); st.appendChild(d); document.dispatchEvent(new CustomEvent('cc-faces', { detail: d })); moved.add(st); c.who.forEach(nm => bump(nm, c.pts)); me.n++; });
       follow([...moved]);
       light(cs.length === 1 ? cs[0].path : null); hit(who); if (nf()) nf().textContent = me.n;
-      const c = cs[0]; sound(c.w.length >= 7 ? 'board-ding' : c.only ? 'coins' : 'pop', c.w.length >= 7);
+      const c = cs[0]; sound(c.w.length >= 7 ? 'board-ding' : c.only ? 'coins' : 'reveal|pop', c.w.length >= 7);   // 'reveal': the game's own sound once recorded (check 3)
     });
     t += step.d;
   }
@@ -277,6 +298,7 @@ function buildWall(v, key) {
   return me;
 }
 export function renderTV(v, el) {
+  if (v.phase === 'result') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the Word Wall keeps the music low (check 2)
   document.body.classList.toggle('day', true);
   // While the clock runs, each chip shows how many words that player has (rule 5: the list took half the panel).
   const found = v.phase === 'play' ? Object.fromEntries((v.players || []).map(p => [p.name, p.n])) : null;
@@ -329,7 +351,8 @@ export function renderPhone(v, el, send) {
     // Your words land on the phone as the TV's wall lands them (C109), timed from when this screen first came up.
     if (!v.settled) { const k = 'r' + v.n; if (tickAt.key !== k) tickAt = { key: k, t: Date.now() }; const el0 = Date.now() - tickAt.t;
       el.innerHTML = `<h2>Time! Watch the TV…</h2>${v.tick?.length ? `<p class="muted small">Your words, as they land:</p><div class="wstick">${v.tick.map(x => `<span class="${x.only ? 'gold' : ''}" style="animation-delay:${x.at - el0}ms">${esc(x.w.toUpperCase())} <b>+${x.pts.toLocaleString()}</b></span>`).join('')}</div>` : '<p class="say">No words this time.</p>'}`; return; }
-    el.innerHTML = `<h2 class="${v.pts ? 'win' : ''}">${v.count} word${v.count === 1 ? '' : 's'} · +${v.pts.toLocaleString()}</h2><p class="say">${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.only ? `${v.only} that nobody else found.` : ''} ${v.best[0] ? `Best: ${esc(v.best[0].w.toUpperCase())}` : ''}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
+    // Your own result card (check 6): the haul, with one buzz (js/play.js).
+    el.innerHTML = `<h2>Time!</h2>${payCard('ws' + v.n, v.count ? `${v.count} word${v.count === 1 ? '' : 's'}${v.best[0] ? ` · best: ${v.best[0].w.toUpperCase()}` : ''}` : 'No words this time', v.pts, v.pts > 0, `${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.only ? `${v.only} nobody else found (×2)` : ''}`.trim())}<p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const key = 'g' + v.n; if (cur.key !== key) cur = { key, path: [], lastK: v.last?.k || 0 };
   const n = v.side || SIZE, min = v.min || 3;
   if (v.last && v.last.k > cur.lastK) { cur.lastK = v.last.k; wordPop(v.last); }

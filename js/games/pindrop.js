@@ -1,11 +1,11 @@
 // Map Dart: the TV names a place. Everyone drops a pin on a world map on their phone. The closer the pin, the more
 // points.
-import { esc } from '../ui.js';
+import { esc, payCard } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec; ties on the end screen 8 Dec.
-export const REV = '2026-12-08-tie';
+export const REV = '2026-12-12-pay';   // the phone's own result card
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
   sample: [
@@ -594,6 +594,9 @@ export function tick(s, now = Date.now()) {
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
+// Music by step (gap review, check 2): the tense part for the double-points final place; the reveal keeps it low.
+export const tense = s => s.phase === 'place' && s.i === s.order.length - 1;
+
 export function narration(s) {
   const p = place(s);
   if (s.phase === 'place') return `${s.i === 0 ? 'Welcome to Map Dart! Drop your pin on the map. Closest wins.' : twSayAsk(s) || say(['Next stop.', 'On we go.', 'Where to now?', 'Pack your bags.'], s.i)} ${s.where === 'world' ? 'Where in the world is' : 'Where is'} ${p[0]}?`;
@@ -636,7 +639,8 @@ export function phoneView(s, pid, now = Date.now()) {
   const p = place(s), v = { phase: s.phase, where0: s.where, n: s.i + 1, of: s.order.length, what: p[0], icon: p[4], score: s.scores[pid] };
   if (s.phase === 'place' || (s.phase === 'reveal' && s.settled)) v.tw = twPhone(s, pid, now, !!s.pins[pid] || s.phase === 'reveal');
   if (s.phase === 'place') { v.pinned = !!s.pins[pid]; if (String(pid).startsWith('bot-')) v._t = [p[3], p[2]]; }
-  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.where = p[6] ? 'the middle of the map pin' : p[1]; v.area = !!p[6]; v.mi = r && r.d !== null ? miles(r.d) : null; v.pts = r ? r.pts : 0; } }
+  if (s.phase === 'reveal') { v.settled = !!s.settled; if (s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.where = p[6] ? 'the middle of the map pin' : p[1]; v.area = !!p[6]; v.mi = r && r.d !== null ? miles(r.d) : null; v.pts = r ? r.pts : 0;
+    const ds = s.result.rows.filter(x => x.d !== null).map(x => x.d); if (r && r.d !== null) { v.rank = ds.filter(d => d < r.d).length + 1; v.of2 = ds.length; v.best = v.rank === 1; } } }
   if (s.phase === 'over') { const r = ranking(s); v.rank = r.filter(x => x.score > s.scores[pid]).length + 1; v.winner = r[0].name; v.tied = v.rank === 1 && topNames(r).length > 1; v.winLine = winnerLine(r); }
   return v;
 }
@@ -691,6 +695,7 @@ export function renderTV(v, el) {
       ${twTvHtml(v.tw, false)}<p class="muted center">Drop your pin on your phone, then lock it in.</p><button class="btn ghost" data-host="next">Show the answer</button>`;
   }
   if (v.phase === 'reveal') {
+    import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the reveal keeps the music low (check 2)
     const key = 'r' + v.n, first = key !== revealKey;
     if (first) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el0 = Date.now() - revealAt, n = v.pins.length, tAt = 1200 + n * 420;   // a redraw part-way through carries on from where the reveal is
@@ -705,7 +710,7 @@ export function renderTV(v, el) {
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
       v.pins.forEach((_, k) => at(1200 + k * 420, () => m.play('pop')));
-      at(tAt, () => m.play('stamp'));
+      at(tAt, () => m.play('reveal|stamp'));   // the game's own reveal sound once recorded (check 3)
       at(tAt + 500, () => m.play(v.pins.some(p => p.pts >= 800) ? 'win' : v.pins.some(p => p.pts >= 300) ? 'safe' : 'groan'));
       if (v.pins.some(p => p.pts >= 900)) at(tAt + 900, () => m.play('cheer'));
     }).catch(() => {});
@@ -722,7 +727,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for first!' : 'You know the world!') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.rank - 1] || v.rank + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Here come the pins.</p>'
-      : `${v.area ? `<h2>${esc(v.what[0].toUpperCase() + v.what.slice(1))}</h2><p class="muted">See it on the TV.</p>` : `<p class="muted">${esc(v.what[0].toUpperCase() + v.what.slice(1))} is in</p><h2>${esc(v.where)}</h2>`}<p class="say ${v.pts >= 800 ? 'win' : ''}">${v.mi === null ? 'You did not drop a pin.' : `You were <b>${v.mi.toLocaleString()} miles</b> away. <b>${v.pts >= 0 ? '+' : ''}${v.pts.toLocaleString()}</b>`}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
+      : `${v.area ? `<h2>${esc(v.what[0].toUpperCase() + v.what.slice(1))}</h2><p class="muted">See it on the TV.</p>` : `<p class="muted">${esc(v.what[0].toUpperCase() + v.what.slice(1))} is in</p><h2>${esc(v.where)}</h2>`}${payCard('pd' + v.n, v.mi === null ? 'You did not drop a pin' : v.best ? `Closest! ${v.mi.toLocaleString()} miles away` : `${v.mi.toLocaleString()} miles away`, v.pts, v.pts >= 800 || !!v.best, v.mi === null ? '' : v.pts >= 900 ? 'Bullseye territory' : v.rank ? `${['', '1st', '2nd', '3rd'][v.rank] || v.rank + 'th'} closest of ${v.of2}` : '')}${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`;
     return;
   }
   if (v.pinned) { el.innerHTML = `<p class="muted">Place ${v.n} of ${v.of}</p><h2>Pin locked 📍</h2>${twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }

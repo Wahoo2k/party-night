@@ -3,7 +3,7 @@
 // installed Google Chrome). Override with PLAYWRIGHT=<path to index.mjs> and CHROME=<path to the browser>.
 import fs from 'node:fs';
 let pw;
-for (const p of [process.env.PLAYWRIGHT, '/opt/npm-tools/node_modules/playwright/index.mjs', 'playwright-core', 'playwright']) {
+for (const p of [process.env.PLAYWRIGHT, '/opt/npm-tools/node_modules/playwright/index.mjs', '/opt/node-tools/node_modules/playwright/index.mjs', 'playwright-core', 'playwright']) {
   if (!p) continue;
   try { pw = await import(p); break; } catch { /* try the next place */ }
 }

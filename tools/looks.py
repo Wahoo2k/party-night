@@ -52,7 +52,7 @@ for g in GAMES:
     # takes only a light wash, so the box's navy and swatches stay as drawn.
     if os.path.exists('art/%s-bg.svg' % g):
         pat = ';--pat:linear-gradient(%s,#0000 38%%,%s),url(../art/%s-bg.svg) center/cover' % (hexa(p, 60, 10, '66'), hexa(p, 60, 8, '99'), g)
-    out.append('body[data-game=%s]:not(.phone),.pvbox[data-game=%s]{%s%s}' % (g, g, vars_, pat))
+    out.append('body[data-game=%s]:not(.phone),.pvbox[data-game=%s],.ring[data-game=%s]{%s%s}' % (g, g, g, vars_, pat))   # .ring: the join screen wears the game's look (gap review, check 1)
     out.append('.pvstage[data-game=%s],body.phone[data-g=%s]{%s}' % (g, g, vars_))
     out.append('.tcard.tg-%s h2{color:%s}.ceremony[data-game=%s] h2,.standings[data-game=%s] h2{color:%s}' % (g, hexa(s, 92, 76, ''), g, g, hexa(s, 92, 76, '')))
 css = open('css/app.css').read()

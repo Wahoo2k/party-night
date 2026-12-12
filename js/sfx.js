@@ -51,6 +51,9 @@ function unlock() {
 if (!DEMO) unlock();
 
 export const sfx = {
+  // The game on screen (js/tv.js sets it): its own reveal and points sounds (<id>-reveal, <id>-points) play in place of
+  // the shared ones once they are recorded (gap review, check 3: "its own sounds").
+  game: '',
   get on() { return on; },
   set on(v) { on = v; store.set('pg-sfx', v); if (!v) stopAmbient(); },
 };
@@ -242,6 +245,10 @@ export function play(name, opt = {}) {
   if (!quiet.on) tap.fn?.('play', [name]);
   if (!on || hushed) return;
   if (ctx && ctx.state !== 'running') wake();
+  // 'reveal' and 'points' are the game's own sounds when recorded; 'reveal|pop' names what to play until then.
+  const [own, until] = String(name).split('|');
+  if ((own === 'reveal' || own === 'points') && sfx.game && rec.sfx.has(`${sfx.game}-${own}`)) name = `${sfx.game}-${own}`;
+  else if (until) name = until;
   // A recorded effect, when one has been made for this name; the synthesized one otherwise.
   if (rec.sfx.has(name)) {
     // A sound can have extra takes on file (fanfare-2, fanfare-3…). One is picked at random, never the same twice running.
@@ -278,7 +285,7 @@ export function play(name, opt = {}) {
     return;
   }
   // New sounds fall back to a close relative until their own recording exists.
-  const kin = { 'board-ding': 'ding', twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh', 'sting-fuse': 'sting-show' }[name];
+  const kin = { reveal: 'lockin', 'board-ding': 'ding', twist: 'points', applause: 'cheer', stampede: 'stamp', page: 'whoosh', rise: 'whoosh', 'sting-fuse': 'sting-show' }[name];
   if (kin) return play(kin);
   if (!SOUNDS[name]) return;
   if (VARY.has(name)) pitchK = 0.91 + Math.random() * 0.2;

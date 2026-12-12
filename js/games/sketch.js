@@ -1,7 +1,7 @@
 // Sketch Telephone: everyone writes something weird, the next person draws it, the next guesses the drawing,
 // the next draws that guess... Then the TV replays every chain so you can see how it fell apart.
 import { askSpelling } from '../tidy.js';
-import { esc } from '../ui.js';
+import { esc, payCard } from '../ui.js';
 import { isRude } from '../names.js';
 import { botArt } from './bot-art.js';
 import { winnerLine, winnerSay } from './say.js';
@@ -42,7 +42,7 @@ export const WIDTHS = [3, 7, 16];
 export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 3000, pic: 7500, gap: 2000, vote: 6000, wait: 20000 };
 // The reveal waits for a tap (Tom, 30 Nov: it went too fast to laugh at the drawings): the chain's owner (or the TV
 // remote) taps Next; each step shows at least TIMES.text/pic first, and moves on by itself after TIMES.wait.
-export const REV = '2026-12-08-wrong';   // one heart per chain; "where did it go wrong" on the last card
+export const REV = '2026-12-12-pay';   // one heart per chain; "where did it go wrong" on the last card
 const MAX_POINTS = 6000;
 const MAX_STROKES = 400;
 
@@ -242,6 +242,9 @@ export function narration(s) {
   return '';
 }
 
+// Music by step (gap review, check 2): the last step of every chain plays the tense part; the reveal keeps it low.
+export const tense = s => (s.phase === 'draw' || s.phase === 'guess') && s.step === s.steps - 1;
+
 export function cue(s) {
   if (s.phase === 'write') return { sound: 'join', wait: 800, title: 'Sketch Telephone', sub: 'Pick something to draw' };
   if (s.phase === 'draw') return { sound: 'vote', wait: 500, title: 'Draw it!', sub: s.step === 1 ? 'No letters, no numbers' : '' };
@@ -253,7 +256,7 @@ export function cue(s) {
 
 export function cueEvent(s) {
   if (s.phase !== 'reveal' || !s.show || (s.show.c === 0 && s.show.k === 0)) return null;
-  if (s.show.verdict) return { id: s.eventId, sound: 'stamp', say: rot(['Right there. That is where it went wrong.', 'And that is where it all fell apart.', 'The room has spoken. It went wrong right there.'], s.show.c), delay: 500 };
+  if (s.show.verdict) return { id: s.eventId, sound: 'reveal|stamp', say: rot(['Right there. That is where it went wrong.', 'And that is where it all fell apart.', 'The room has spoken. It went wrong right there.'], s.show.c), delay: 500 };
   const e = s.chains[s.show.c][s.show.k];
   if (s.show.k === 0) return { id: s.eventId, sound: 'join', say: `${rot(['Next one! It started like this.', 'Here is another chain.', 'On to the next. It began like this.'], s.show.c)} ${nameOf(s, e.by)} started with: ${e.text}`, delay: 400 };
   if (e.kind === 'text') return { id: s.eventId, sound: 'safe', say: `${rot(['And somebody saw this in it.', 'Which turned into this.', 'And the guess was this.', 'Close? You decide.'], s.show.c + s.show.k)} ${nameOf(s, e.by)} guessed: ${e.text}`, delay: 300 };
@@ -340,6 +343,9 @@ export function phoneView(s, pid) {
     v.myChain = s.chains[s.show.c][0].by === pid;   // this phone taps Next
     if (bot) v._bot = true;   // hearts and blame are optional: only a bot's view offers them to botAct, so the TV's auto-Next doesn't wait on people
     v.verdict = !!s.show.verdict; if (v.last) v.blame = s.wrong?.[s.show.c]?.[pid] ?? null;
+    // Your own result on this chain (check 6): once the room has blamed a step, whether it was yours, and your hearts.
+    if (v.verdict) { const bl = blamed(s, s.show.c), mineK = s.chains[s.show.c].findIndex((e, k) => k > 0 && e?.by === pid), h = mineK > 0 ? (s.hearts[s.show.c + '.' + mineK] || []).length : 0;
+      if (mineK > 0) v.pay = bl?.ks.includes(mineK) ? { key: 'skv' + s.show.c, head: 'The room blamed your step!', pts: 0, good: false, sub: h ? `Still, ${h} heart${h === 1 ? '' : 's'} for it` : 'That is where it went wrong' } : { key: 'skv' + s.show.c, head: h ? `Your step got ${h} heart${h === 1 ? '' : 's'}!` : 'Not your fault!', pts: 0, good: h > 0, sub: h ? '' : 'Somebody else lost the message' }; }
     v.entries = showList(s).map(e => ({ k: e.k, kind: e.kind, name: e.name, text: e.text, ...(e.kind === 'draw' ? { strokes: e.strokes } : {}), mine: e.by === pid, hearted: (s.hearts[s.show.c + '.' + e.k] || []).includes(pid) }));
   }
   if (s.phase === 'over') { const sc = scores(s); v.hearts = sc.find(x => x.pid === pid).hearts; v.place = sc.filter(x => x.hearts > v.hearts).length + 1; v.tied = sc.filter(x => x.hearts === v.hearts).length > 1; v.mine = s.chains.flat().find(e => e && e.kind === 'draw' && e.by === pid)?.strokes || null; v.chain = (s.chains.find(c => c[0]?.by === pid) || []).filter(Boolean).map(e => ({ kind: e.kind, text: e.text || '', strokes: e.strokes || null, name: nameOf(s, e.by) })); }
@@ -379,6 +385,7 @@ function ideasFor(key) { if (ideas.key !== key || !ideas.list.length) { const po
 const TV_TITLES = { write: 'Pick something to draw', draw: 'Draw it!', guess: 'What is that drawing?' };
 let drawnKey = '', drawnAt = 0;   // which drawing has already had its stroke-by-stroke replay
 export function renderTV(v, el) {
+  if (v.phase === 'reveal') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the replay keeps the music low (check 2)
   document.body.classList.toggle('day', v.phase === 'over');
   const nowKey = v.phase === 'reveal' ? `${v.c}.${v.entries.length}` : '';
   // The newest drawing replays line by line. Any redraw while it plays (a heart arriving, the clock) carries on from where
@@ -443,13 +450,13 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'reveal') {
     // One heart per chain (C108); on the last card, also 💥 the step where it went wrong (C062).
     const blame = v.last && !v.verdict, hearted = v.entries.some(e => e.hearted);
-    el.innerHTML = `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p><h2>${v.verdict ? 'Watch the TV!' : v.last ? '❤️ Vote now!' : 'Watch the TV!'}</h2><p class="${hearted ? 'muted' : 'say'}">${blame ? 'Tap ❤️ for your favorite, and 💥 the step where the message got lost.' : hearted ? 'Your heart is in. Tap another to move it.' : 'Tap ❤️ for your favorite. One heart per chain.'}</p><div data-multi class="opts ${blame ? 'skblame' : ''}">${v.entries.filter(e => e.k > 0).map(e => `<div class="skpair"><button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `<span class="skthumb">${svgFor(e.strokes)}</span>${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>${blame ? `<button class="opt skw8 ${v.blame === e.k ? 'on' : ''}" data-wrong="${e.k}" aria-label="It went wrong here">💥</button>` : ''}</div>`).join('')}</div>`;
+    el.innerHTML = `<p class="muted">Chain started by <b>${esc(v.owner)}</b></p>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}<h2>${v.verdict ? 'Watch the TV!' : v.last ? '❤️ Vote now!' : 'Watch the TV!'}</h2><p class="${hearted ? 'muted' : 'say'}">${blame ? 'Tap ❤️ for your favorite, and 💥 the step where the message got lost.' : hearted ? 'Your heart is in. Tap another to move it.' : 'Tap ❤️ for your favorite. One heart per chain.'}</p><div data-multi class="opts ${blame ? 'skblame' : ''}">${v.entries.filter(e => e.k > 0).map(e => `<div class="skpair"><button class="opt ${e.hearted ? 'on' : ''}" data-k="${e.k}" ${e.mine ? 'disabled' : ''}>${e.kind === 'draw' ? `<span class="skthumb">${svgFor(e.strokes)}</span>${esc(e.name)}'s drawing` : `“${esc(e.text)}” <small class="muted">${esc(e.name)}</small>`} ${e.mine ? '<small class="muted">(yours)</small>' : e.hearted ? '❤️' : '🤍'}</button>${blame ? `<button class="opt skw8 ${v.blame === e.k ? 'on' : ''}" data-wrong="${e.k}" aria-label="It went wrong here">💥</button>` : ''}</div>`).join('')}</div>`;
     if (v.myChain) { el.insertAdjacentHTML('beforeend', '<p class="muted small center">Your chain! Tap when everyone has had a good look.</p><button class="btn solvebig" id="sknext">Next ▶</button>'); el.querySelector('#sknext').onclick = e => { e.currentTarget.disabled = true; send({ type: 'next' }); setTimeout(() => { const b = el.querySelector('#sknext'); if (b) b.disabled = false; }, 1500); }; }
     el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => send({ type: 'heart', c: v.c, k: Number(b.dataset.k) })));
     el.querySelectorAll('[data-wrong]').forEach(b => (b.onclick = () => send({ type: 'wrong', c: v.c, k: Number(b.dataset.wrong) })));
     return;
   }
-  if (v.phase === 'over') el.innerHTML = `<h2 class="${v.place === 1 && v.hearts ? 'win' : ''}">${v.place === 1 && v.hearts ? (v.tied ? 'Tied for most loved!' : 'Most loved!') : 'Thanks for playing!'}</h2><p class="say">You got ❤️ ${v.hearts}.</p>${v.mine ? `<div class="mydraw">${svgFor(v.mine)}</div><button class="btn ghost" id="savedraw">Save my drawing</button>` : ''}${v.chain?.length > 1 ? '<button class="btn ghost" id="savechain">Save my whole chain</button>' : ''}`;
+  if (v.phase === 'over') el.innerHTML = `<h2 class="${v.place === 1 && v.hearts ? 'win' : ''}">${v.place === 1 && v.hearts ? (v.tied ? 'Tied for most loved!' : 'Most loved!') : 'Thanks for playing!'}</h2>${payCard('skover', `You got ${v.hearts} heart${v.hearts === 1 ? '' : 's'}`, 0, v.place === 1 && v.hearts > 0, v.place === 1 && v.hearts ? '' : `${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} most loved`)}${v.mine ? `<div class="mydraw">${svgFor(v.mine)}</div><button class="btn ghost" id="savedraw">Save my drawing</button>` : ''}${v.chain?.length > 1 ? '<button class="btn ghost" id="savechain">Save my whole chain</button>' : ''}`;
   el.querySelector('#savechain')?.addEventListener('click', () => saveChain(v.chain));
   el.querySelector('#savedraw')?.addEventListener('click', () => savePng(el.querySelector('.mydraw svg')));
 }

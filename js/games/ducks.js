@@ -331,6 +331,9 @@ const board = (s, sc = s.scores) => s.mode === 'together' ? s.order.map(pid => (
 // The final scores, best first, for the shared ending (review 7 Dec: the podium read the chips, held before the winning bank).
 const finalScores = s => s.order.map(pid => ({ name: nameOf(s, pid), score: s.scores[pid] })).sort((a, b) => b.score - a.score);
 
+// Music by step (gap review, check 2): the theme's tense part once somebody is within reach of the target.
+export const tense = s => s.phase === 'turn' && Object.values(s.scores || {}).some(x => x >= TARGET * 0.75);
+
 export function tvView(s, now = Date.now()) {
   if (s.mode === 'together') {
     const g = s.tg;

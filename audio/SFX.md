@@ -50,6 +50,26 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 | heartbreak | 1 | Last One Standing: a life is lost | A short cartoon glass crack with a sad descending two-note tone, 1 second |
 | swoosh-steal | 1 | Gold Rush: someone is robbed | A quick cartoon swipe whoosh followed by a cheeky cash-register ding, 1 second |
 | splat | 1 | Rock Paper Showdown: throws land | Three quick hand slaps on a table in a row, 1 second |
+| bluff-reveal | 1 | Nice Try: a fact is revealed (its own reveal sound, check 3) | A rubber stamp thumping onto a paper case file, then a short low upright-bass pluck, about 0.8 seconds, no voice |
+| bluff-points | 1 | Nice Try: points land (its own points sound) | A few coins sliding into a paper envelope with a soft paper rustle, under 1 second, no voice |
+| funny-reveal | 1 | Fill in the Funny: the funniest answer lands (its own reveal sound, check 3) | A quick felt-pen scribble on paper ending in a bright cartoon boing and a light snare rimshot, about 1 second, no voice |
+| funny-points | 1 | Fill in the Funny: points land (its own points sound) | A soft ink stamp tap followed by a short bright rising xylophone run, under 1 second, no voice |
+| faker-reveal | 1 | Odd Hand Out: the odd one is named (its own reveal sound, check 3) | A single plucked double-bass note under a crisp finger snap and a short sly clarinet trill, about 1 second, no voice |
+| faker-points | 1 | Odd Hand Out: points land (its own points sound) | Two quick hand claps and a soft warm chime, under 1 second, no voice |
+| bowl-reveal | 1 | Name Jar: a turn or round result (its own reveal sound, check 3) | A glass jar lid unscrewing and popping off, then a bright glass clink, about 0.8 seconds, no voice |
+| bowl-points | 1 | Name Jar: points land (its own points sound) | Folded paper slips dropping into a glass jar with a soft clink, under 1 second, no voice |
+| sketch-reveal | 1 | Sketch Telephone: a chain card is shown (its own reveal sound, check 3) | A fast pencil swoosh across paper and a crisp sketchbook page flip, about 0.8 seconds, no voice |
+| sketch-points | 1 | Sketch Telephone: hearts land (its own points sound) | A felt-tip marker squeak and a bright single harp pluck, under 1 second, no voice |
+| crowd-reveal | 1 | Crowd Pleaser: a popular answer is shown (its own reveal sound, check 3) | A quick rising whoosh ending in a bright wooden marimba hit, about 0.8 seconds, no voice, no bell |
+| crowd-points | 1 | Crowd Pleaser: points land (its own points sound) | A mechanical tally counter clicking three times and a cheerful two-note marimba, under 1 second, no voice |
+| pindrop-reveal | 1 | Map Dart: the real place is shown (its own reveal sound, check 3) | A dart thunking into a cork board with a short paper rustle, about 0.6 seconds, no voice |
+| pindrop-points | 1 | Map Dart: points land (its own points sound) | A paper map unfolding briefly and a small bright compass-like chime, under 1 second, no voice |
+| straight-reveal | 1 | Stone Face: a card is turned over (its own reveal sound, check 3) | A heavy flat stone tile flipped over onto a wooden table, a deep solid knock, about 0.6 seconds, no voice |
+| straight-points | 1 | Stone Face: points land (its own points sound) | A handful of small smooth pebbles clicking into a little pile, under 1 second, no voice |
+| grid-reveal | 1 | Tile Trail: the word wall lands (its own reveal sound, check 3) | Four water droplets plinking in a rising scale, clean and bright, about 0.8 seconds, no voice |
+| grid-points | 1 | Tile Trail: points land (its own points sound) | A small raindrop splash and a bright glass chime, under 1 second, no voice |
+| ducks-reveal | 1 | GOAT Toss: the round result (its own reveal sound, check 3) | A small brass goat bell ringing twice, cheerful, about 0.8 seconds, no voice |
+| ducks-points | 1 | GOAT Toss: points land (its own points sound) | Small wooden tokens clacking into a wooden cup with a tiny goat bell jingle, under 1 second, no voice |
 
 ## Crowd, leaders and characters
 | Name | Uses | What it is for | Prompt to generate |

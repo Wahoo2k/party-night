@@ -2,7 +2,7 @@
 // scores big, unless someone calls your bluff. Then everyone, at the same time, may call one player's claim. Liars who
 // are caught score nothing and pay the callers; honest players who are called wrongly get paid by the callers.
 // Every phase is played by everyone at once (nobody waits for a turn).
-import { esc } from '../ui.js';
+import { esc, payCard } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
 import { SLANG } from '../slang.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
@@ -22,7 +22,7 @@ export const meta = {
   ],
 };
 
-export const REV = '2026-12-01-chips';   // unchanged 8 Dec: fast flips change only the TV
+export const REV = '2026-12-12-settle';   // the phone's result waits for the TV's last tile
 export const ROUNDS = 5, PTS = 100, CATCH = 300, WRONG = 100, HONEST_BONUS = 200, QUICK = 100;
 // Added 1 Dec (Tom: "this has potential, what else?"), all four of his picks:
 //  · Chips: a call is backed with 1, 2 or 3 chips. A caught liar pays the caller CATCH per chip; a wrong call pays the
@@ -107,6 +107,10 @@ function reveal(s, now) {
   // Smallest claim first so the boldest one comes last.
   s.result.rows.sort((a, b) => a.claim - b.claim);
   s.revealAt = now; s.phase = 'reveal'; s.round++; s.deadline = now + revealMs(s.result.rows);
+  // The phones show your own result once the last tile has turned on the TV (check 6; it used to come at once and give
+  // the reveal away). Same timing as the TV's score chips (data-scorewait in renderTV).
+  const st = steps(s.result.rows), l = st[st.length - 1] || { at: 0, dur: STEP };
+  s.settled = false; s.settleAt = now + Math.round((1.5 + l.at + 3.1 * l.dur / STEP) * 1000);
 }
 export const STEP = 2.8;   // seconds per called player in the reveal
 export const FAST = 1.0;   // seconds per tile nobody called: it just flips (C115: 12 players took about 38 s)
@@ -135,7 +139,12 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   else if (s.phase === 'reveal') { if (last(s)) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.i++; deal(s, rnd, now); } }
   return s;
 }
-export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
+export function tick(s, now = Date.now()) {
+  if (s.phase === 'reveal' && s.settled === false && now >= s.settleAt) { s.settled = true; return s; }
+  return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s;
+}
+// Music by step (gap review, check 2): the tense part while the room decides whom to call; the reveal keeps it low.
+export const tense = s => s.phase === 'call';
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
@@ -180,7 +189,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'reveal') {
     v.rows = s.result.rows.map(r => ({ name: nameOf(s, r.pid), card: r.card, claim: r.claim, lied: r.lied, callers: r.callers.map(c => `${nameOf(s, c)}${(s.chips[c] || 1) > 1 ? ` ×${s.chips[c]}` : ''}`), callerNames: r.callers.map(c => nameOf(s, c)), gain: s.result.gain[r.pid], quick: r.quick, special: s.special?.pid === r.pid ? s.special.kind : null }));
     v.trusted = s.players.filter(p => s.calls[p.pid] === 'none').map(p => p.name);
-    v.revealAt = s.revealAt || 0;   // the TV works out how far the reveal has got; the view itself stays the same over time
+    v.revealAt = s.revealAt || 0; v.settled = s.settled !== false;   // the TV works out how far the reveal has got; the view itself stays the same over time
   }
   return v;
 }
@@ -190,7 +199,7 @@ export function phoneView(s, pid) {
   if (s.special?.pid === pid && s.phase !== 'over') v.special = { kind: s.special.kind, ...(s.special.peek ? { peekName: nameOf(s, s.special.peek), peekCard: s.cards[s.special.peek] } : {}) };
   v.claimMs = TIMES.claim;
   if (s.phase === 'call') { v.others = s.players.filter(p => p.pid !== pid && (!s.showdown || p.pid === s.showdown)).map(p => ({ pid: p.pid, name: p.name, claim: s.claims[p.pid] })); if (s.showdown) v.showdown = { name: nameOf(s, s.showdown), claim: s.claims[s.showdown], me: s.showdown === pid }; }
-  if (s.phase === 'reveal') { const r = s.result.rows.find(x => x.pid === pid); v.gain = s.result.gain[pid]; v.lied = r.lied; v.callers = r.callers.map(c => nameOf(s, c)); v.called = s.calls[pid]; v.calledName = s.calls[pid] && s.calls[pid] !== 'none' ? nameOf(s, s.calls[pid]) : null; v.calledLied = s.calls[pid] && s.calls[pid] !== 'none' ? s.result.rows.find(x => x.pid === s.calls[pid]).lied : null; }
+  if (s.phase === 'reveal') { v.settled = s.settled !== false; const r = s.result.rows.find(x => x.pid === pid); v.gain = s.result.gain[pid]; v.lied = r.lied; v.callers = r.callers.map(c => nameOf(s, c)); v.called = s.calls[pid]; v.calledName = s.calls[pid] && s.calls[pid] !== 'none' ? nameOf(s, s.calls[pid]) : null; v.calledLied = s.calls[pid] && s.calls[pid] !== 'none' ? s.result.rows.find(x => x.pid === s.calls[pid]).lied : null; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); }
   return v;
 }
@@ -206,6 +215,7 @@ export function renderTV(v, el) {
   if (v.phase === 'call' && v.showdown) h = `${head}<h2>Showdown!</h2><div class="sfshow"><i class="sfsface" data-face="${esc(v.showdown.name)}"></i><div><b>${esc(v.showdown.name)}</b><span>claims</span><b class="sfnum big">${v.showdown.claim}</b></div></div><p class="say">Only the biggest claim can be called. Believe it, or call it and back your call with chips.</p><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.filter(p => p.name !== v.showdown.name).map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Reveal now</button>`;
   else if (v.phase === 'call') h = `${head}<h2>Any bluffers?</h2><p class="say">Call one player's claim on your phone, or trust them all.</p><div class="sfgrid">${v.players.map(p => `<div class="sftile ${p.done ? 'in' : ''}"><b class="sfnum">${p.claim}</b><span>${esc(p.name)}</span>${p.done ? '<small>✓ decided</small>' : '<small>thinking…</small>'}</div>`).join('')}</div><p class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Reveal now</button>`;
   if (v.phase === 'reveal') {
+    import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the reveal keeps the music low (check 2)
     // Called tiles get the full moment (STEP); tiles nobody called flip fast, their beats squeezed into FAST (C115).
     const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = 1.5 - ago, st = steps(v.rows), d = (i, k) => `animation-delay:${(t0 + st[i].at + k * st[i].dur / STEP).toFixed(2)}s`;
     bustMoments(v, t0, st);
@@ -233,7 +243,7 @@ function bustMoments(v, t0, st) {
       const caught = r.lied, box = document.createElement('div'); box.id = 'sfbust'; box.className = caught ? 'caught' : 'truth';
       box.innerHTML = `<div class="sfbcard"><i class="sfbface" data-face="${esc(r.name)}"></i><b class="sfbname">${esc(r.name)}</b><span class="sfbsaid">said <b>${r.claim}</b></span><div class="sfbnum"><b class="back">${r.claim}</b><b class="front">${r.card}</b></div><div class="sfbstamp">${caught ? 'BUSTED!' : 'TRUTH!'}</div><div class="sfbcallers">${r.callerNames.map((n, j) => `<i class="sfmini" style="--j:${j}" data-face="${esc(n)}"></i>`).join('')}</div></div>`;
       document.body.append(box); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
-      import('../sfx.js').then(m => { if (!m.sfx.on) return; setTimeout(() => m.play('whoosh'), 0); setTimeout(() => m.play('stamp'), 650); setTimeout(() => m.play(caught ? 'gasp' : 'groan'), 850); }).catch(() => {});
+      import('../sfx.js').then(m => { if (!m.sfx.on) return; setTimeout(() => m.play('whoosh'), 0); setTimeout(() => m.play('reveal|stamp'), 650); setTimeout(() => m.play(caught ? 'gasp' : 'groan'), 850); }).catch(() => {});
       setTimeout(() => box.remove(), 2100);
     }, Math.max(0, at)));
   });
@@ -268,7 +278,9 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'reveal') {
     const me = v.lied ? (v.callers.length ? `Caught by ${v.callers.map(esc).join(', ')}!` : 'You got away with it.') : v.callers.length ? `${v.callers.map(esc).join(', ')} called you wrongly.` : 'Honest, and nobody doubted you.';
     const call = v.calledName ? (v.calledLied ? ` You caught ${esc(v.calledName)}.` : ` ${esc(v.calledName)} was telling the truth.`) : '';
-    el.innerHTML = `<h2 class="${v.gain > 0 ? 'win' : v.gain < 0 ? 'lose' : ''}">${signed(v.gain)}</h2><p class="say">${me}${call}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
+    if (!v.settled) { el.innerHTML = '<h2>Watch the TV…</h2><p class="say">The real numbers are turning over.</p>'; return; }
+    const head = v.lied ? (v.callers.length ? 'Caught!' : 'You got away with it!') : v.callers.length ? 'Called wrongly: paid!' : 'Honest and trusted';
+    el.innerHTML = `<h2>The real numbers</h2>${payCard('sf' + v.n, head, v.gain, v.gain > 0, (v.lied ? (v.callers.length ? `By ${v.callers.join(', ')}.` : '') : v.callers.length ? `${v.callers.join(', ')} doubted you.` : '') + (v.calledName ? (v.calledLied ? ` You caught ${v.calledName}.` : ` ${v.calledName} was telling the truth.`) : ''))}<p class="muted">${v.score.toLocaleString()} points</p>`;
   }
 }
 
