@@ -5109,3 +5109,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Units of Measure, Kitchen Chemistry. A judgment call, not tested on people.
 - **Checked:** all unit tests; a 6-player Nice Try game watched step by step (no face shows before its card's turn);
   phone shots at 390×844 for both games. **Not checked:** a real TV or phone; any sound.
+
+## 13 Dec 2026 · Website says what sets us apart (Tom said yes to idea 1 of the "stand apart" review)
+- **Home page:** a new band under the top, "One night, not a stack of separate games": No ads (free games too); Pay once,
+  keep it (packs and the bundle, nothing renews; no Party Pass mention, since the Pass is coming off sale); The night
+  keeps score (standings and the crown carry across games); Old rivals, called out (the rematch announcement).
+- **Compare page:** new rows "Ads" and "From one game to the next"; boxed packs' cost notes one maker is testing a free
+  TV app with ads (checked 13 Dec); "Pick Couch Commotion if…" says no ads and the whole night keeps score; as-of date
+  13 Dec. Comparative claims stay on the attorney list (the compare page is already there).
+- Review doc: https://claude.ai/artifact/Tw4cRWWCvn5GtBsFQUE1fi
+- **Checked:** all unit tests; both pages in a browser at 1280 and 390 wide. **Not checked:** a real phone.
