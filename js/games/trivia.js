@@ -31,9 +31,15 @@ const COLS = 4;
 // Put on the spot (Tom, 30 Nov): once a game each player can skip the buzzers and make someone else answer.
 // Right: they get the points as usual. Wrong: they lose nothing, and the caller gets half the clue's value.
 export const SPOTS = 1;
+// Choosing who goes on the spot stops the clock and the buzzers (Tom's flag 151, 13 Dec: "the clock should stop and
+// not do anything else until I finish picking"). The hold lets go by itself after HOLD_MAX so one phone can't stall.
+export const HOLD_MAX = 15000;
+// While held, the deadline is kept the same distance ahead, so every clock reads the same second.
+const holdRem = ms => Math.max(1000, Math.ceil(ms / 1000) * 1000 - 1);
+function letGo(s, now) { if (!s.hold) return; s.deadline = now + s.hold.rem; s.hold = null; }
 // The shell says "Time's up" only when one of these phases runs out (not when reading ends or a reveal moves on).
 export const TIMESUP = ['buzz', 'answer', 'every', 'finalAnswer', 'finalBet'];
-export const REV = '2026-12-09-every2';   // category call for the others; no minus points; Last Card two rows a step past 6
+export const REV = '2026-12-13-spothold';   // choosing who goes on the spot stops the clock (was '2026-12-09-every2')   // category call for the others; no minus points; Last Card two rows a step past 6
 // The category call (Tom, 8 Dec, C120): while one player picks, everyone else calls which category it will be.
 export const CALL_PTS = 50;
 export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 5500, every: 20000, finalAnswer: 35000, finalBet: 25000, finalStep: 3000 };
@@ -243,7 +249,12 @@ export function act(s, pid, a, now = Date.now()) {
   if (!P(s, pid) || !a) return s;
   if (s.phase === 'pick' && a.type === 'pick' && pid === s.picker) choose(s, a.c, a.r, now);
   else if (s.phase === 'pick' && a.type === 'call' && pid !== s.picker && s.tiles[a.c]?.some(Boolean)) s.calls = { ...(s.calls || {}), [pid]: a.c };   // can change it until the pick
+  else if ((s.phase === 'buzz' || s.phase === 'read') && a.type === 'spotHold') {
+    if (s.hold || s.buzzer || (s.spotsUsed?.[pid] || 0) >= SPOTS || s.locked.includes(pid)) return s;
+    s.hold = { by: pid, at: now, rem: holdRem(s.deadline - now) };
+  } else if (a.type === 'spotDrop' && s.hold?.by === pid) letGo(s, now);
   else if ((s.phase === 'buzz' || s.phase === 'read') && a.type === 'buzz') {
+    if (s.hold) return s;   // someone is choosing who goes on the spot: everything waits
     if (s.phase === 'read') { s.early = { ...(s.early || {}), [pid]: now }; return s; }    // too early: ignored
     if (s.locked.includes(pid) || s.buzzer) return s;
     s.buzzer = pid;
@@ -253,7 +264,9 @@ export function act(s, pid, a, now = Date.now()) {
   } else if ((s.phase === 'buzz' || s.phase === 'read') && a.type === 'spot') {
     s.spotsUsed ??= {};
     const t = a.target;
+    if (s.hold && s.hold.by !== pid) return s;
     if ((s.spotsUsed[pid] || 0) >= SPOTS || s.buzzer || t === pid || !P(s, t) || s.locked.includes(t) || s.locked.includes(pid)) return s;
+    letGo(s, now);
     s.spotsUsed[pid] = (s.spotsUsed[pid] || 0) + 1;
     s.spot = { by: pid, target: t };
     s.buzzer = t;
@@ -289,6 +302,7 @@ export function hostAct(s, a, now = Date.now()) {
     return s;
   }
   if (a !== 'next') return s;
+  letGo(s, now);
   if (s.phase === 'pick') { const open = []; s.tiles.forEach((col, c) => col.forEach((on, r) => on && open.push([c, r]))); if (open.length) choose(s, ...open[0], now); }
   else if (s.phase === 'read') { s.phase = 'buzz'; s.deadline = now + TIMES.buzz; }
   else if (s.phase === 'buzz') reveal(s, now, false);
@@ -302,6 +316,10 @@ export function hostAct(s, a, now = Date.now()) {
 }
 
 export function tick(s, now = Date.now()) {
+  if (s.hold) {
+    if (now - s.hold.at >= HOLD_MAX || (s.phase !== 'read' && s.phase !== 'buzz')) letGo(s, now);
+    else { if (s.deadline - now < s.hold.rem - 500) s.deadline = now + s.hold.rem; return s; }
+  }
   if (now < s.deadline) return s;
   if (s.phase === 'pick') hostAct(s, 'next', now);
   else if (s.phase === 'read') { s.phase = 'buzz'; s.deadline = now + TIMES.buzz; }
@@ -404,6 +422,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'every') { v.answersIn = Object.keys(s.everyAns).length; v.total = s.players.length; }
   if (s.phase === 'pick') { v.callsIn = Object.keys(s.calls || {}).length; v.callers = s.players.length - 1; }
   if (s.phase === 'read' || s.phase === 'every') v.called = (s.called || []).map(p => nameOf(s, p));
+  if (s.hold) v.holdBy = nameOf(s, s.hold.by);
   if (s.phase === 'buzz' || s.phase === 'answer') v.lockedNames = s.locked.map(p => nameOf(s, p));
   if (s.phase === 'buzz' && s.lastAnswer && !s.lastAnswer.right) { const m = s.lastAnswer; v.miss = { id: s.eventId, name: nameOf(s, m.pid), text: m.text, amt: m.amt, half: m.half || 0, byName: m.spotBy ? nameOf(s, m.spotBy) : '' }; }
   if (s.phase === 'answer') { v.buzzer = nameOf(s, s.buzzer); if (s.spot) v.spotBy = nameOf(s, s.spot.by); }
@@ -437,6 +456,7 @@ export function phoneView(s, pid) {
   if ((s.phase === 'read' || s.phase === 'every') && (s.called || []).includes(pid)) v.calledIt = true;
   if (s.cur) { v.cat = CATEGORIES[s.cats[s.cur.c]].name; v.value = value(s); v.row = s.cur.r; v.bonus = isBonus(s); v.q = clue(s).q; v.num = isNum(clue(s).a); }
   if (s.phase === 'every') { v.mine = s.everyAns[pid]?.text; v.canAnswer = !v.mine; }
+  if (s.hold) { v.holdBy = nameOf(s, s.hold.by); v.myHold = s.hold.by === pid; }
   if (s.phase === 'buzz' || s.phase === 'read') { v.locked = s.locked.includes(pid); v.spots = Math.max(0, SPOTS - (s.spotsUsed?.[pid] || 0)); if (v.spots > 0 && !v.locked) v.targets = s.players.filter(p => p.pid !== pid && !s.locked.includes(p.pid)).map(p => ({ pid: p.pid, name: p.name })); }
   if (s.phase === 'answer') { v.isBuzzer = s.buzzer === pid; v.buzzer = nameOf(s, s.buzzer); if (s.spot) { v.spotBy = nameOf(s, s.spot.by); v.mySpot = s.spot.by === pid; } }
   if (s.phase === 'reveal') { v.answer = clue(s).a[0]; v.last = s.lastAnswer && s.lastAnswer.pid === pid ? s.lastAnswer : null; const e = s.everyRes?.find(r => r.pid === pid); if (e) v.last = { right: e.right, amt: e.right ? value(s) : 0, every: true }; else if (s.everyRes) v.every = true; }
@@ -474,11 +494,12 @@ export function renderTV(v, el) {
   const meter = (n, of) => `<div class="meter"><span style="width:${(100 * n) / Math.max(1, of)}%"></span></div><p class="muted">${n} of ${of} in</p>`;
   if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone. Everyone else: call the category on yours for +${CALL_PTS}${v.callsIn ? ` (${v.callsIn} of ${v.callers} in)` : ''}.</p>${boardHtml(v)}`;
   const calledLine = v.called?.length ? `<p class="tcalled">🎯 Called it: ${v.called.length > 4 ? `${v.called.length} players` : v.called.map(esc).join(', ')} <b>+${CALL_PTS}${v.called.length > 1 ? ' each' : ''}</b></p>` : '';
-  if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}<p class="muted">Get ready to buzz…</p>`, 'zoom');
+  const holdLine = v.holdBy ? `<p class="say spothold">⏸ 🎯 ${esc(v.holdBy)} is choosing who goes on the spot…</p>` : '';
+  if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}${holdLine || '<p class="muted">Get ready to buzz…</p>'}`, 'zoom');
   // A miss gets its own moment on the card (review 7 Dec): who, what they said, the stamp and the points, while the
   // buzzers reopen for everyone else.
   const missHtml = m => `<div class="tmiss" data-k="m${m.id}"><i class="tface" data-face="${esc(m.name)}"></i><span class="tmwho">${esc(m.name)}</span><b>“${esc(m.text || '…')}”</b><span class="tstamp no">✗</span><em>${m.half ? `on the spot · ${esc(m.byName)} +${pts(m.half)}` : 'no points lost'}</em></div>`;
-  if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div>${v.miss ? missHtml(v.miss) : ''}<p class="say buzzopen">${v.miss ? 'Still open! Buzz in now!' : 'Buzz in now!'} <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
+  if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div>${v.miss ? missHtml(v.miss) : ''}${v.holdBy ? holdLine.replace('</p>', ` <span class="clock">${v.left}</span></p>`) : `<p class="say buzzopen">${v.miss ? 'Still open! Buzz in now!' : 'Buzz in now!'} <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`}${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
   if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div>${v.spotBy ? `<p class="spotby">🎯 ${esc(v.spotBy)} put</p>` : ''}<div class="buzzed"><i class="tface" data-face="${esc(v.buzzer)}"></i>${esc(v.buzzer)}</div><p class="say">${v.spotBy ? 'on the spot! Wrong costs them nothing; ' + esc(v.spotBy) + ' gets half.' : 'is answering…'} <span class="clock">${v.left}</span></p>`);
   if (v.phase === 'every') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}<p class="say">Everyone answers on their phone. Right scores ${pts(v.value)}; wrong costs nothing. <span class="clock">${v.left}</span></p>${meter(v.answersIn, v.total)}`, 'zoom');
   // Reveals in beats (rule 1): the answer cards first (js/tv.js), then the list and, last and biggest, the answer.
@@ -497,7 +518,7 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
 
-let spotOpen = false;   // the on-the-spot list stays open across redraws while the clue is up
+let spotOpen = false, heldMine = false;   // the on-the-spot list stays open across redraws while the clue is up
 export function renderPhone(v, el, send) {
   let h = '';
   const top = v.cat ? `<p class="muted">${esc(v.cat)} · ${pts(v.value)}</p>` : '';
@@ -505,8 +526,10 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'pick' && v.isPicker) h = `<h2>Your pick: tap a value</h2>${boardHtml(v, true)}`;   // Tom, 10 Dec: why do I sometimes pick the category and sometimes the points?
   else if (v.phase === 'pick') h = `<h2>${esc(v.picker)} picks this one</h2><p class="say">Guess which category they'll choose: +${CALL_PTS} if you're right.</p><div class="opts tcall">${(v.callCats || []).filter(x => x.open).map(x => `<button class="opt ${v.myCall === x.c ? 'on' : ''}" data-call="${x.c}">${esc(x.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'read' || v.phase === 'buzz') {
-    const ready = v.phase === 'buzz' && !v.locked;
-    h = `${top}<p class="tq small">${esc(v.q)}</p>${v.calledIt ? `<p class="win small">🎯 You called it! +${CALL_PTS}</p>` : ''}<button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length ? `<details class="spotpick" ${spotOpen ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(${v.spots} left this game)</span></summary><p class="muted small">They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : v.spots === 0 && !v.locked ? '<p class="muted small spotused">🎯 On the spot: used this game</p>' : ''}`;
+    if (heldMine && !v.myHold) spotOpen = false;   // the hold ran out (or was used): the list closes with it
+    heldMine = !!v.myHold;
+    const other = v.holdBy && !v.myHold, ready = v.phase === 'buzz' && !v.locked && !v.holdBy;
+    h = `${top}<p class="tq small">${esc(v.q)}</p>${v.calledIt ? `<p class="win small">🎯 You called it! +${CALL_PTS}</p>` : ''}${other ? `<p class="say spothold">⏸ ${esc(v.holdBy)} is choosing who goes on the spot…</p>` : ''}<button class="buzz ${ready ? 'live' : ''}" data-buzz ${ready ? '' : 'disabled'}>${v.locked ? 'Out on this one' : ready ? 'BUZZ' : 'Wait…'}</button>${v.targets?.length && !other ? `<details class="spotpick" ${spotOpen || v.myHold ? 'open' : ''}><summary>🎯 Put someone on the spot <span class="muted">(${v.spots} left this game)</span></summary><p class="muted small">${v.myHold ? 'The clock is stopped. ' : ''}They must answer. Right: they score. Wrong: you get half.</p><div class="row wrap">${v.targets.map(t => `<button class="btn ghost" data-spot="${esc(t.pid)}">${esc(t.name)}</button>`).join('')}</div></details>` : v.spots === 0 && !v.locked ? '<p class="muted small spotused">🎯 On the spot: used this game</p>' : ''}`;
   } else if (v.phase === 'answer' && v.isBuzzer) h = `${top}<p class="tq small">${esc(v.q)}</p><form id="tf"><label for="ans">${v.spotBy ? `🎯 ${esc(v.spotBy)} put you on the spot! Your answer` : 'You buzzed! Your answer'}</label><input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" ${v.num ? 'inputmode="decimal"' : ''} required><button class="btn" type="submit">Answer</button></form>`;
   else if (v.phase === 'answer' && v.spotBy) h = `${top}<h2>🎯 ${esc(v.buzzer)} is on the spot</h2><p class="say">${v.mySpot ? 'Your call! Half the points to you if they miss.' : `${esc(v.spotBy)} picked them.`}</p>`;
   else if (v.phase === 'answer') h = `${top}<h2>${esc(v.buzzer)} buzzed in</h2><p class="say">Fingers crossed they're wrong…</p>`;
@@ -524,7 +547,8 @@ export function renderPhone(v, el, send) {
   el.querySelectorAll('[data-tile]').forEach(b => (b.onclick = () => { const [c, r] = b.dataset.tile.split(',').map(Number); send({ type: 'pick', c, r }); }));
   const bz = el.querySelector('[data-buzz]');
   if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.classList.add('hit'); try { navigator.vibrate?.(60); } catch {} send({ type: 'buzz' }); });
-  const sp = el.querySelector('.spotpick'); if (sp) sp.ontoggle = () => (spotOpen = sp.open); else if (v.phase !== 'read' && v.phase !== 'buzz') spotOpen = false;
+  // Opening the list stops the clock for everyone; closing it without a pick starts it again.
+  const sp = el.querySelector('.spotpick'); if (sp) sp.ontoggle = () => { if (sp.open === spotOpen) return; spotOpen = sp.open; send({ type: spotOpen ? 'spotHold' : 'spotDrop' }); }; else if (v.phase !== 'read' && v.phase !== 'buzz') spotOpen = false;
   el.querySelectorAll('[data-spot]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-spot]').forEach(x => (x.disabled = true)); send({ type: 'spot', target: b.dataset.spot }); }));
   const tf = el.querySelector('#tf');
   if (tf) { tf.querySelector('input').focus(); tf.onsubmit = e => { e.preventDefault(); tf.querySelector('button').disabled = true; send({ type: 'answer', text: tf.querySelector('input').value.trim() }); }; }

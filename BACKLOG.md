@@ -5091,3 +5091,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Crowd Pleaser's format is unchanged (attorney list); only polish.
 - **Checked:** all unit tests; whole games at 6 players for all ten hero games (all finish, no errors); phone shots at
   390×844 for the seven changed games. **Not checked:** a real TV, phone or any audio; 10 and 12 player rooms.
+## 13 Dec 2026 · Tom's flags 148–152 (morning playtest: Nice Try, Trivia Board)
+- **Nice Try: faces on the small cards before the big reveal (149, "still").** Cause, shared: when a character
+  reacts (`feel` in js/tv.js: sad when fooled, happy at a lock-in) it cleared the inline `animation-delay` on every
+  face of that player and gave it a hop, so a picker's face that was waiting to slam onto a later card showed at once.
+  Faces marked `fa-slam` (waiting for their own entrance) now only change expression. Covers every reveal that slams
+  faces in later: Nice Try, Doodle Bluff, Bracket Battle, Who Said That?, the shared vote slam.
+- **Nice Try: Last Call deals fresh facts (150; Tom picked "new facts nobody saw tonight").** Five facts not played
+  tonight, each with the truth or one of its decoys (at least one of each). Nobody sits out; no fooled-again pay.
+  Host lines reworded (silent until recorded); how-to updated. REV bumped.
+- **Nice Try: number keypad (148, 10 Dec)** when the fact's answer is a number.
+- **Trivia Board: choosing who goes on the spot stops the clock (151, Tom's design in the flag).** Opening the
+  "Put someone on the spot" list sends `spotHold`: the clock stands still, buzzers and other spot picks wait, TV and
+  phones say who is choosing. Closing the list gives the clock back; the hold lets go by itself after 15 s. REV bumped.
+- **Trivia Board: "isobar" was a 150 (152).** Weather Watch now runs barometer, ozone, typhoon, isobar. A pass over all
+  152 categories' order (easiest first) also fixed Oceans & Seas, Colors, Tech Time, The Elements, Science Basics,
+  Units of Measure, Kitchen Chemistry. A judgment call, not tested on people.
+- **Checked:** all unit tests; a 6-player Nice Try game watched step by step (no face shows before its card's turn);
+  phone shots at 390×844 for both games. **Not checked:** a real TV or phone; any sound.

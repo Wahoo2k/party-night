@@ -116,7 +116,9 @@ console.log('ok double down');
       t += 1000; G.tick(s, t);
     }
     assert.equal(s.phase, 'over', 'the game ends after Last Call');
-    if (s.lc) { assert.ok(s.lc.items.length >= 3 && s.lc.items.length <= G.LC.n); assert.ok(s.lc.items.some(x => x.truth)); }
+    if (s.lc) { assert.ok(s.lc.items.length >= 3 && s.lc.items.length <= G.LC.n); assert.ok(s.lc.items.some(x => x.truth)); assert.ok(s.lc.items.some(x => !x.truth), 'at least one fake');
+      // 13 Dec (flag 150): facts nobody played tonight, so it is judging, not remembering.
+      for (const it of s.lc.items) { assert.ok(!s.facts.some(fi => FACTS[fi].q === it.q), 'a fresh fact'); assert.equal(it.authors.length, 0); if (!it.truth) assert.notEqual(it.fill, it.answer); } }
   }
   assert.ok(lcSeen > 0, 'Last Call was played');
   // Under three facts or three players: no Last Call.

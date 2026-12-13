@@ -107,6 +107,22 @@ console.log('trivia levels ok');
   const sp = G.setup(three, Math.random); sp.phase = 'read'; sp.cur = { c: 1, r: 1 }; sp.spotsUsed = { a: 1 };
   assert.equal(G.phoneView(sp, 'a').spots, 0, 'a used spot shows as used');
 }
+// Flag 151 (13 Dec): choosing who goes on the spot stops the clock and the buzzers until the pick (or HOLD_MAX).
+{
+  const three = 'abc'.split('').map(p => ({ pid: p, name: p.toUpperCase() }));
+  const h = G.setup(three, Math.random); h.phase = 'buzz'; h.cur = { c: 0, r: 1 }; h.locked = []; h.deadline = 10000;
+  G.act(h, 'a', { type: 'spotHold' }, 4000); assert.equal(h.hold?.by, 'a');
+  G.act(h, 'b', { type: 'buzz' }, 5000); assert.equal(h.buzzer ?? null, null, 'no buzzing while someone chooses');
+  G.act(h, 'b', { type: 'spot', target: 'c' }, 5000); assert.equal(h.spot ?? null, null, 'only the chooser can put someone on the spot');
+  for (let t = 5000; t <= 15000; t += 700) G.tick(h, t);
+  assert.equal(h.phase, 'buzz', 'the clock stood still'); assert.equal(G.tvView(h, 15000).left, 6); assert.equal(G.tvView(h, 15000).holdBy, 'A');
+  G.act(h, 'a', { type: 'spot', target: 'b' }, 15000); assert.equal(h.phase, 'answer'); assert.equal(h.buzzer, 'b'); assert.equal(h.hold, null);
+  const d = G.setup(three, Math.random); d.phase = 'buzz'; d.cur = { c: 0, r: 1 }; d.locked = []; d.deadline = 10000;
+  G.act(d, 'a', { type: 'spotHold' }, 4000); G.act(d, 'a', { type: 'spotDrop' }, 9000);
+  assert.equal(d.hold, null); assert.ok(d.deadline >= 14900 && d.deadline <= 15000, 'closing the list gives the clock back');
+  const x = G.setup(three, Math.random); x.phase = 'buzz'; x.cur = { c: 0, r: 1 }; x.locked = []; x.deadline = 10000;
+  G.act(x, 'a', { type: 'spotHold' }, 4000); G.tick(x, 4000 + G.HOLD_MAX); assert.equal(x.hold, null, 'a hold lets go by itself');
+}
 console.log('trivia beats ok');
 // C121: past six players two Last Card rows turn over each step; both show as answer cards.
 {

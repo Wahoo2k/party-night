@@ -79,8 +79,8 @@ export const CATEGORIES = [
   // Added 28 Nov.
   { name: 'Oceans & Seas', lv: 'easy', clues: [
     { q: 'What is the largest ocean on Earth?', a: ['Pacific', 'Pacific Ocean'], lv: 'easy', us: false },
-    { q: 'Which sea is so salty that people float easily in it?', a: ['Dead Sea', 'The Dead Sea'], lv: 'easy', us: false },
     { q: 'Which ocean lies between North America and Europe?', a: ['Atlantic', 'Atlantic Ocean'], lv: 'easy', us: false },
+    { q: 'Which sea is so salty that people float easily in it?', a: ['Dead Sea', 'The Dead Sea'], lv: 'easy', us: false },
     { q: 'Off which country does the world\'s largest coral reef system lie?', a: ['Australia'], lv: 'easy', us: false },
   ] },
   { name: 'Dinosaurs', lv: 'easy', clues: [
@@ -152,8 +152,8 @@ export const CATEGORIES = [
   { name: 'Colors', lv: 'easy', clues: [
     { q: 'What color do you get when you mix blue and yellow?', a: ['Green'], lv: 'easy', us: false },
     { q: 'What color do you get when you mix red and white?', a: ['Pink'], lv: 'easy', us: false },
-    { q: 'Which color is at the top (outside) of a rainbow?', a: ['Red'], lv: 'easy', us: false },
     { q: 'The three primary colors of paint are red, blue and what?', a: ['Yellow'], lv: 'easy', us: false },
+    { q: 'Which color is at the top (outside) of a rainbow?', a: ['Red'], lv: 'easy', us: false },
   ] },
   { name: 'Things That Go', lv: 'easy', clues: [
     { q: 'What do you call a vehicle with two wheels that you pedal?', a: ['Bicycle', 'Bike'], lv: 'easy', us: false },
@@ -283,9 +283,9 @@ export const CATEGORIES = [
   ] },
   { name: 'Tech Time', lv: 'easy', clues: [
     { q: 'Which company makes the iPhone?', a: ['Apple'], lv: 'easy', us: false },
-    { q: '"WWW" stands for World Wide what?', a: ['Web'], lv: 'easy', us: false },
     { q: 'Which key do you press to make a space between words?', a: ['Space bar', 'Spacebar', 'Space'], lv: 'easy', us: false },
     { q: 'Who is the video game plumber who wears a red cap?', a: ['Mario', 'Super Mario'], lv: 'easy', us: false },
+    { q: '"WWW" stands for World Wide what?', a: ['Web'], lv: 'easy', us: false },
   ] },
   { name: 'Flags', lv: 'easy', clues: [
     { q: 'Which country has a square red flag with a white cross?', a: ['Switzerland'], lv: 'easy', us: false },
@@ -309,10 +309,10 @@ export const CATEGORIES = [
     { q: 'Which Swiss city is the seat of the federal government?', a: ['Bern', 'Berne'], lv: 'standard', us: false },
   ] },
   { name: 'The Elements', lv: 'standard', clues: [
-    { q: 'Which element has the chemical symbol Fe?', a: ['Iron'], lv: 'standard', us: false },
     { q: 'Which element has atomic number 1?', a: ['Hydrogen'], lv: 'standard', us: false },
-    { q: 'Which element has the chemical symbol Na?', a: ['Sodium'], lv: 'standard', us: false },
     { q: 'Which element, atomic number 6, is found in all living things?', a: ['Carbon'], lv: 'standard', us: false },
+    { q: 'Which element has the chemical symbol Fe?', a: ['Iron'], lv: 'standard', us: false },
+    { q: 'Which element has the chemical symbol Na?', a: ['Sodium'], lv: 'standard', us: false },
   ] },
   { name: 'Inside the Body', lv: 'standard', clues: [
     { q: 'How many chambers does the human heart have?', a: ['4', 'Four'], lv: 'standard', us: false },
@@ -406,8 +406,8 @@ export const CATEGORIES = [
   ] },
   { name: 'Science Basics', lv: 'standard', clues: [
     { q: 'Which gas makes up most of Earth\'s air?', a: ['Nitrogen'], lv: 'standard', us: false },
-    { q: 'What is the unit of electrical resistance?', a: ['Ohm', 'Ohms'], lv: 'standard', us: false },
     { q: 'Light travels about 300,000 of which unit every second?', a: ['Kilometres', 'Kilometers', 'Kilometre', 'Kilometer', 'km'], lv: 'standard', us: false },
+    { q: 'What is the unit of electrical resistance?', a: ['Ohm', 'Ohms'], lv: 'standard', us: false },
     { q: 'What is the unit of frequency, equal to one cycle per second?', a: ['Hertz', 'Hz'], lv: 'standard', us: false },
   ] },
   { name: 'Gods and Myths', lv: 'standard', clues: [
@@ -502,10 +502,10 @@ export const CATEGORIES = [
     { q: 'What is the world\'s second-largest island, shared by two countries north of Australia?', a: ['New Guinea'], lv: 'hard', us: false },
   ] },
   { name: 'Units of Measure', lv: 'hard', clues: [
-    { q: 'What is the SI unit of force?', a: ['Newton', 'Newtons'], lv: 'hard', us: false },
-    { q: 'What is the SI unit of power?', a: ['Watt', 'Watts'], lv: 'hard', us: false },
-    { q: 'What is the SI unit of electric charge?', a: ['Coulomb', 'Coulombs'], lv: 'hard', us: false },
     { q: 'Which metric prefix means one billionth?', a: ['Nano'], lv: 'hard', us: false },
+    { q: 'What is the SI unit of power?', a: ['Watt', 'Watts'], lv: 'hard', us: false },
+    { q: 'What is the SI unit of force?', a: ['Newton', 'Newtons'], lv: 'hard', us: false },
+    { q: 'What is the SI unit of electric charge?', a: ['Coulomb', 'Coulombs'], lv: 'hard', us: false },
   ] },
   // 5 Dec, content depth run: 34 more Standard categories, so a Standard board lasts about ten games before a category returns
   { name: "Salt Water", lv: 'standard', clues: [
@@ -575,10 +575,10 @@ export const CATEGORIES = [
     { q: 'Which blood type is known as the universal donor?', a: ["O negative","O-","O","Type O","O neg"], lv: 'standard', us: false },
   ], us: false },
   { name: "Weather Watch", lv: 'standard', clues: [
-    { q: 'On a weather map, what is a line joining places with the same air pressure called?', a: ['Isobar', 'Isobars'], lv: 'standard', us: false },
     { q: 'Which instrument measures air pressure?', a: ["Barometer"], lv: 'standard', us: false },
-    { q: 'What is a hurricane in the northwest Pacific called?', a: ["Typhoon"], lv: 'standard', us: false },
     { q: 'Which layer of gas shields Earth from ultraviolet rays?', a: ["Ozone layer","Ozone","The ozone layer"], lv: 'standard', us: false },
+    { q: 'What is a hurricane in the northwest Pacific called?', a: ["Typhoon"], lv: 'standard', us: false },
+    { q: 'On a weather map, what is a line joining places with the same air pressure called?', a: ['Isobar', 'Isobars'], lv: 'standard', us: false },
   ], us: false },
   { name: "Bright Ideas", lv: 'standard', clues: [
     { q: 'What did Karl Benz build in 1885, often called the first true motor car?', a: ['Car', 'Motor car', 'Automobile', 'Motorcar'], lv: 'standard', us: false },
@@ -689,10 +689,10 @@ export const CATEGORIES = [
     { q: 'What is the coldest possible temperature, about minus 273 degrees Celsius, called?', a: ["Absolute zero"], lv: 'standard', us: false },
   ], us: false },
   { name: "Kitchen Chemistry", lv: 'standard', clues: [
-    { q: 'What is the chemical name for baking soda?', a: ['Sodium bicarbonate', 'Bicarbonate of soda', 'Sodium hydrogen carbonate', 'Bicarbonate'], lv: 'standard', us: false },
     { q: 'Which metal has the chemical symbol Au?', a: ["Gold"], lv: 'standard', us: false },
     { q: 'What is the chemical name for table salt?', a: ["Sodium chloride","NaCl"], lv: 'standard', us: false },
     { q: 'What is the pH of pure water?', a: ["7","Seven"], lv: 'standard', us: false },
+    { q: 'What is the chemical name for baking soda?', a: ['Sodium bicarbonate', 'Bicarbonate of soda', 'Sodium hydrogen carbonate', 'Bicarbonate'], lv: 'standard', us: false },
   ], us: false },
   { name: "Artists", lv: 'standard', clues: [
     { q: 'Which French sculptor made "The Thinker"?', a: ['Auguste Rodin', 'Rodin'], lv: 'standard', us: false },

@@ -156,7 +156,11 @@ function feel(name, m, ms = 2000, how = 'avhop') {
     if (i.dataset.who !== name) return;
     const img = i.querySelector('img.av'), live = moods[name].until > Date.now(); if (!img) return;
     img.src = avatarUrl(avNum(f), live ? moods[name].m : 'neutral');
-    i.classList.remove('avpop', 'avhop'); i.style.animationDelay = '';
+    // A face still waiting for its own entrance (a picker slamming onto a reveal card later) keeps that entrance: a hop
+    // here cleared its delay and showed it before its card's turn (Tom's flag 149, 13 Dec: Nice Try's small cards
+    // showed who was fooled before the big reveal). It only changes expression.
+    if (i.classList.contains('fa-slam')) return;
+    i.classList.remove('avpop', 'avhop');
     if (live) replayClass(i, moods[name].how);
   });
   paint(); clearTimeout(feelT[name]); feelT[name] = setTimeout(paint, ms + 20);
