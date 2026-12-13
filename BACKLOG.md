@@ -5112,7 +5112,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 
 ## 13 Dec 2026 · Website says what sets us apart (Tom said yes to idea 1 of the "stand apart" review)
 - **Home page:** a new band under the top, "One night, not a stack of separate games": No ads (free games too); Pay once,
-  keep it (packs and the bundle, nothing renews; no Party Pass mention, since the Pass is coming off sale); The night
+  keep it (changed the same day to "One payment, no subscription" per the 6 Dec service-promise wording; packs and the bundle, nothing renews; no Party Pass mention, since the Pass is coming off sale); The night
   keeps score (standings and the crown carry across games); Old rivals, called out (the rematch announcement).
 - **Compare page:** new rows "Ads" and "From one game to the next"; boxed packs' cost notes one maker is testing a free
   TV app with ads (checked 13 Dec); "Pick Couch Commotion if…" says no ads and the whole night keeps score; as-of date
