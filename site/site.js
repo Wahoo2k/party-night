@@ -81,7 +81,7 @@ const packCard = (p, name, later) => { const pass = !later && packState(p) === '
 if (page === 'pricing') {
   const total = LAUNCH_PACKS.length * PRICES.pack, bundleCount = FREE.filter(COUNTED).length + LAUNCH_PACKS.reduce((n, p) => n + p.games.length, 0);   // the bundle is the launch packs
   const best = document.querySelector('.plan.best'); if (best) best.hidden = total <= PRICES.bundle;   // a bundle that saves nothing is not offered (the page starts with it hidden, so nothing flashes)
-  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), yearfirst: money(PRICES.passYearFirst), save: money(total - PRICES.bundle), packs: PACKS.length, launch: LAUNCH_PACKS.length, bundlecount: bundleCount, laterword: LATER_WORD, free: FREE.filter(COUNTED).length }))
+  for (const [k, v] of Object.entries({ pack: money(PRICES.pack), bundle: money(PRICES.bundle), night: money(PRICES.passNight), year: money(PRICES.passYear), yearfirst: money(PRICES.passYearFirst), save: money(total - PRICES.bundle), sep: money(total), packs: PACKS.length, launch: LAUNCH_PACKS.length, bundlecount: bundleCount, laterword: LATER_WORD, free: FREE.filter(COUNTED).length }))
     document.querySelectorAll(`[data-p=${k}]`).forEach(el => (el.textContent = v));
   games().then(({ list }) => {
     const name = id => list.find(g => g.id === id)?.name || id;

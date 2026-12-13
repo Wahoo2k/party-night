@@ -14,7 +14,7 @@ const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "quiet"
 const LAUNCH = ["gamenight", "family", "bignight"];
 const NIGHT_DAYS = 3;
 // The day each held pack goes on sale as a pack ('YYYY-MM-DD', U.S. Eastern): its release day in js/packs.js RELEASE plus
-// 30 days. Before then it is not sold (a Party Pass already opens it). Set the date and deploy when Tom releases a pack.
+// SALE_DAYS (0 since 13 Dec). Before then it is not sold. Set the date and deploy when Tom releases a pack.
 const SALE_FROM: Record<string, string> = {};
 const onSale = (item: string) => !PACKS.includes(item) || LAUNCH.includes(item) || (!!SALE_FROM[item] && Date.now() >= Date.parse(SALE_FROM[item] + "T00:00:00-05:00"));
 // firstOff: cents taken off the first payment only (the launch offer: first year 29.99, then 39.99), applied as a
@@ -34,6 +34,9 @@ const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "ye
   pass_night: { name: "Couch Commotion: Weekend Pass", cents: 499, about: "Every game for three days. One payment, no renewal." },
   pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 3999, every: "year", firstOff: 1000, about: "Every game, plus new ones, while you subscribe." },
 };
+// Off sale (Tom, 13 Dec): the yearly Party Pass is not sold for launch, so the shop is all buy-once. Its item stays so
+// anyone who holds one keeps it, its renewals still arrive through party-stripe, and it can come back later.
+const OFF_SALE = new Set(["pass_year"]);
 // Sharing limits: how many screens one account may link, and how many may play paid games at the same moment.
 const MAX_SCREENS = 4, PLAY_AT_ONCE = 2;
 // Accounts in party.admins (our own testing) get far more of both; customers keep the limits above.
@@ -148,15 +151,15 @@ Deno.serve(async (req) => {
     }
     if (b.action === "checkout") {
       const item = ITEMS[b.item];
-      if (!item) return json(req, { error: "Unknown item." }, 400);
-      if (!onSale(b.item)) return json(req, { error: "This pack is not on sale yet. A Party Pass opens it now." }, 400);
+      if (!item || OFF_SALE.has(b.item)) return json(req, { error: "That is not on sale. Packs, the launch bundle and the weekend pass are." }, 400);
+      if (!onSale(b.item)) return json(req, { error: "This pack is not on sale yet." }, 400);
       if (!STRIPE) return json(req, { error: "Buying is not open yet." }, 503);
       const back = okReturn(b.back || "");
       if (!back) return json(req, { error: "bad return address" }, 400);
       const have = await owned(user.id);
       if (PACKS.includes(b.item) && have.packs.includes(b.item)) return json(req, { error: "You already own this pack." }, 400);
       if (b.item === "bundle" && LAUNCH.every((p) => have.packs.includes(p))) return json(req, { error: "You already own every pack in the bundle." }, 400);
-      if ((item.every || b.item === "pass_night") && have.pass) return json(req, { error: "You already have a Party Pass." }, 400);
+      if ((item.every || b.item === "pass_night") && have.pass) return json(req, { error: "You already have a pass that opens every game." }, 400);
       const form: Record<string, string> = {
         mode: item.every ? "subscription" : "payment",
         success_url: back + "?bought=" + b.item, cancel_url: back,

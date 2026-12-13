@@ -5119,3 +5119,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   13 Dec. Comparative claims stay on the attorney list (the compare page is already there).
 - Review doc: https://claude.ai/artifact/Tw4cRWWCvn5GtBsFQUE1fi
 - **Checked:** all unit tests; both pages in a browser at 1280 and 390 wide. **Not checked:** a real phone.
+
+## 13 Dec 2026 · Yearly Party Pass off sale (Tom: "Ok let's do that")
+- **Shop is all one-payment now:** packs $11.99, the launch bundle $29.99, the weekend pass $4.99. The yearly Party Pass
+  ($39.99, first year $29.99) is off sale: `PASS_ON_SALE = false` in js/packs.js, `OFF_SALE` in supabase/functions/party
+  (checkout refuses `pass_year`). Kept working in code and Stripe for anyone holding one, so it can return later with
+  monthly new games. Nobody had paid for one (party.purchases, 13 Dec: one pack, one admin gift pass).
+- **Held packs:** `SALE_DAYS` 30 → 0. A released pack goes on sale the day it comes out (there is no Pass-only window).
+- **Pages:** pricing (Party Pass card → Weekend pass card; the bundle is "Best value" with $35.97 struck through), home
+  ("On the way" text, button "See pricing"; "Pay once, keep it" → "Pay once, nothing renews", per the 6 Dec service
+  promise), holiday, compare, FAQ (bundle vs weekend pass), terms (Party Pass paragraph and "stop renewing" removed,
+  dated 13 Dec), account page (bundle and weekend pass; pass status names the kind of pass; "Receipts" unless a
+  subscription), TV lock screen (no Party Pass row), admin gift-code label. Privacy page needed no change.
+- **Checked:** all unit tests; test/shop-e2e.mjs (now also fails if the lock screen offers the Party Pass); pricing
+  page at 1300 wide. **Not checked:** a real TV or phone; a real checkout.

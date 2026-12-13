@@ -5,7 +5,7 @@
 //  - inside a store app (?app=1) the same lock screen shows no price and nothing about buying, only "Link this screen".
 import { chromium, CHROME } from '../tools/pw.mjs';
 import { freshCustomer } from './_setup.mjs';
-import { PRICES, FREE } from '../js/packs.js';
+import { PRICES, FREE, PASS_ON_SALE } from '../js/packs.js';
 const base = (process.env.BASE || 'http://localhost:8765/'), errors = [], notes = [];
 const ok = (c, m) => { notes.push((c ? 'ok: ' : 'FAIL: ') + m); if (!c) errors.push(m); };
 const b = await chromium.launch({ executablePath: CHROME });
@@ -46,7 +46,8 @@ async function screen(q) {
   await pick('trivia');
   const t = await text();
   ok(!!(await tv.$('.unlock')) && !(await H()).state, 'a locked game opens the unlock screen, not the game');
-  ok([PRICES.pack, PRICES.bundle, PRICES.passNight, PRICES.passYearFirst, PRICES.passYear].every(p => t.includes(money(p))), 'the unlock screen shows today\'s prices: ' + (t.match(/\$\d+\.\d\d/g) || []).join(' '));
+  ok([PRICES.pack, PRICES.bundle, PRICES.passNight].every(p => t.includes(money(p))), 'the unlock screen shows today\'s prices: ' + (t.match(/\$\d+\.\d\d/g) || []).join(' '));
+  ok(PASS_ON_SALE || !/Party Pass/.test(t), 'the yearly Party Pass is not offered while it is off sale (13 Dec)');
   ok(!!(await tv.$('.unlock .qr')), 'and a code to scan');
   const fits = await tv.evaluate(() => { const p = document.querySelector('.unlockinfo'), r = p.getBoundingClientRect(); return [...p.querySelectorAll('h2, .introkick, .unlockways, .btn')].every(e => { const x = e.getBoundingClientRect(); return x.top >= r.top - 1 && x.bottom <= r.bottom + 1; }); });
   ok(fits, 'everything on the unlock screen fits its panel at 960×540 (pack name at the top, Back at the bottom)');

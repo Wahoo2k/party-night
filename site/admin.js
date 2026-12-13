@@ -154,7 +154,7 @@ function draw() {
     <h2>Gift codes</h2>
     <form class="card" id="mint"><label>Make codes</label>
       <div class="ctl">
-        <select id="mg">${[['pass', 'Party Pass for…'], ['bundle', 'Launch bundle, to keep'], ['everything', 'Every pack ever, to keep'], ...ALL_PACKS.map(p => [p.id, p.name + ', to keep'])].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>
+        <select id="mg">${[['pass', 'Every game for…'], ['bundle', 'Launch bundle, to keep'], ['everything', 'Every pack ever, to keep'], ...ALL_PACKS.map(p => [p.id, p.name + ', to keep'])].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>
         <label class="fine">days <input id="md" type="number" min="1" max="3660" value="365" style="width:6em"></label>
         <label class="fine">how many <input id="mc" type="number" min="1" max="200" value="1" style="width:5em"></label>
         <label class="fine">uses each <input id="mu" type="number" min="1" max="100000" value="1" style="width:6em"></label>

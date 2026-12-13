@@ -46,13 +46,13 @@ export const PACKS = [
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
-// Releasing the held packs (Tom, 9 Dec): Party Pass first, one pack a month. Give a held pack `release: 'YYYY-MM-DD'`
+// Releasing the held packs (Tom, 9 Dec): one pack a month (since 13 Dec straight on sale; was Party Pass first). Give a held pack `release: 'YYYY-MM-DD'`
 // and on that day (midnight U.S. Eastern) it opens on every screen for anyone with a pass, with its free tries; SALE_DAYS
 // later it goes on sale as a pack at PRICES.pack by itself. Before its release it shows only on admin-linked screens.
 // Releasing one also needs the server to sell it from its sale day: add it to ITEMS in supabase/functions/party with
 // that `from` date and deploy (Tom's okay). The launch bundle stays the three launch packs.
 export const RELEASE = {};   // id -> 'YYYY-MM-DD'; none released yet. Tom picks the first after a TV night.
-export const SALE_DAYS = 30;
+export const SALE_DAYS = 0;   // was 30 while the yearly Party Pass was sold (13 Dec, Tom: Pass off sale)
 const DAY = 864e5;
 const releaseAt = p => p.launch ? 0 : RELEASE[p.id] ? Date.parse(RELEASE[p.id] + 'T00:00:00-05:00') : Infinity;
 // What a pack is on a given day: 'on sale' (buy it, or play it with a pass), 'pass' (pass only, on sale from saleDay),
@@ -66,6 +66,12 @@ export const PASS_FIRST = OUT.filter(p => packState(p) === 'pass');   // out, bu
 // While true every screen also shows the held-back packs (marked "later release"). Off for the public release (30 Nov):
 // only screens linked to an admin account (party.admins) still show them, so the family can keep testing.
 export const SHOW_LATER = false;
+// 13 Dec (Tom): the yearly Party Pass is off sale for launch, so the whole shop is "buy once and keep it": packs, the
+// launch bundle and the weekend pass. It is kept working in the code, on the server and in Stripe so it can come back
+// later with monthly new games as its reason; turn PASS_ON_SALE back on (and in supabase/functions/party) to sell it.
+// With no yearly pass, a released pack goes on sale the day it comes out (SALE_DAYS 0); the 'pass' window below only
+// matters again if the Pass returns.
+export const PASS_ON_SALE = false;
 export const PRICES = { pack: 11.99, bundle: 29.99, passYear: 39.99, passYearFirst: 29.99, passNight: 4.99 };
 export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
 // Modes: a game that lives inside another game's card. It belongs to that game's pack, has no card of its own in the
