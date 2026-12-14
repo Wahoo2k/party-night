@@ -3421,6 +3421,13 @@ function logoIntro() {
   let seen = false; try { seen = !!sessionStorage.getItem('cc-intro'); sessionStorage.setItem('cc-intro', '1'); } catch {}
   if (seen || host.state || host.intro || qs.has('demo') || qs.has('nointro') || document.body.classList.contains('demo')) return;
   const el = document.createElement('div'); el.className = 'logointro'; el.setAttribute('aria-hidden', 'true');
+  // The 3D version (14 Dec, on trial): a clip rendered ahead of time in Blender (tools/sting/), so the TV only plays a
+  // video, no live 3D. Admin-linked screens and ?sting only until Tom approves it. If the clip isn't ready to play
+  // within the same 2.5 s wait, or fails, the drawn version below runs instead.
+  if ((owned().admin || qs.has('sting')) && !qs.has('nosting') && !matchMedia('(prefers-reduced-motion: reduce)').matches) return logoSting(el, qs);
+  logoDrawn(el);
+}
+function logoDrawn(el) {
   const bits = Array.from({ length: 34 }, (_, i) => `<i style="--x:${(Math.random() * 2 - 1).toFixed(2)};--y:${(-0.3 - Math.random()).toFixed(2)};--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${(Math.random() * 0.25).toFixed(2)}s;--c:${['#FF5A4E', '#FFC83D', '#2ED3B7', '#FFF4E0'][i % 4]}"></i>`).join('');
   el.innerHTML = `<div class="lis"><img class="licouch" src="art/couch.svg" alt=""><div class="liname"><b>Couch</b><b class="g">Commotion</b></div><div class="litag">Dignity optional.</div><div class="liconf">${bits}</div></div>`;
   document.body.append(el);
@@ -3436,6 +3443,29 @@ function logoIntro() {
     new Promise(r => setTimeout(r, 2500)),
   ]).then(go);
   // The first press only starts the sound where the browser was holding it back; once the name has landed, a press skips.
+  const skip = e => { if (!started || Date.now() - started < 1700) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
+  addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
+}
+function logoSting(el, qs) {
+  el.innerHTML = '<video class="lisvid" muted playsinline preload="auto" src="art/intro/sting.mp4?v=1"></video>';
+  document.body.append(el);
+  const v = el.querySelector('video');
+  let snd = null, done = false, started = 0, fell = false;
+  const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio(AUDIO + 'sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
+  const off = () => { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); };
+  const end = () => { if (done) return; done = true; off(); el.classList.add('out'); setTimeout(() => el.remove(), 500); };
+  const fallBack = () => { if (started || done || fell) return; fell = true; off(); try { v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
+  const go = () => {
+    if (started || done || fell) return;
+    const p = v.play();
+    started = Date.now(); el.classList.add('go'); sound();
+    if (p?.catch) p.catch(() => { started = 0; fallBack(); });
+    v.onended = () => setTimeout(end, 250);
+    setTimeout(end, 5000);   // never longer than this, whatever the video does
+  };
+  v.addEventListener('canplaythrough', go, { once: true });
+  v.addEventListener('error', fallBack, { once: true });
+  setTimeout(() => { if (!started) (v.readyState >= 3 ? go() : fallBack()); }, 2500);
   const skip = e => { if (!started || Date.now() - started < 1700) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
   addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
 }

@@ -5,7 +5,7 @@
 const CACHE = 'cc-media-4', HOUR = 60 * 60 * 1000;   // bump the number to throw away every kept file at once
 // Sounds come from R2 (js/media.js) on the live site; they are kept the same way as files from this site.
 const MEDIA_HOSTS = ['media.couchcommotion.com'];
-const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|woff2)$/i;
+const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|mp4|woff2)$/i;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cc-media-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const age = r => { const d = Date.parse(r.headers.get('date') || ''); return d ? Date.now() - d : Infinity; };
