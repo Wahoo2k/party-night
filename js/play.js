@@ -3,7 +3,7 @@ import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
-import { esc, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
+import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
 import { buzz } from './sfx.js';
 import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
@@ -585,6 +585,7 @@ function phoneClock(v) {
     bar.querySelector('b').textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     bar.querySelector('i').style.width = Math.max(0, Math.min(100, (100 * left) / tlSeen.ms)) + '%';
     bar.classList.toggle('hurry', sec <= 5);
+    burnTick(app, left);   // points that count down with the clock (js/ui.js)
     if (sec <= 5 && sec >= 1 && bar.dataset.b !== String(sec)) { bar.dataset.b = sec; buzz(25); }
     if (left < 1300 && !tlSeen.locked) {
       tlSeen.locked = true;

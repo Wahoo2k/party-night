@@ -229,9 +229,10 @@ export function phoneView(s, pid) {
 // lines are one SVG stretched over the grid (column widths are known, and slots sit at the centres of equal rows).
 function drawTree(t, mini, key) {
   const D = Math.log2(t.size), W = [], cols = [];
-  for (let r = 0; r < D; r++) { cols.push({ r, side: 'l' }); W.push(r ? 1 : 1.5); }
-  cols.push({ r: D, side: 'c' }); W.push(1.15);
-  for (let r = D - 1; r >= 0; r--) { cols.push({ r, side: 'r' }); W.push(r ? 1 : 1.5); }
+  // Later rounds a little wider than before (14 Dec, flag 173): they hold the same answers and were cut off.
+  for (let r = 0; r < D; r++) { cols.push({ r, side: 'l' }); W.push(r ? 1.2 : 2); }
+  cols.push({ r: D, side: 'c' }); W.push(1.2);
+  for (let r = D - 1; r >= 0; r--) { cols.push({ r, side: 'r' }); W.push(r ? 1.2 : 2); }
   const sum = W.reduce((a, b) => a + b, 0), x0 = []; W.reduce((a, w, i) => ((x0[i] = (100 * a) / sum), a + w), 0);
   const wd = i => (100 * W[i]) / sum, PAD = 0.07;
   const slotsOf = c => { const row = t.cols[c.r]; if (c.side === 'c') return row; const h = row.length / 2; return c.side === 'l' ? row.slice(0, h) : row.slice(h); };
@@ -252,7 +253,8 @@ function drawTree(t, mini, key) {
       path += d; if (sl[j].now || sl[j + 1].now) hot += d;
     }
   });
-  const slot = (o, c, j) => o.e !== undefined ? `<i class="bk-${o.e || 'tbd'}"></i>`
+  // The final's empty slot holds a trophy, so the middle of the bracket reads as the prize (Tom, 14 Dec, flag 173).
+  const slot = (o, c, j) => o.e !== undefined ? `<i class="bk-${o.e || 'tbd'}${c.side === 'c' && !o.e ? ' bk-cup' : ''}">${c.side === 'c' && !o.e ? '🏆' : ''}</i>`
     : o.late ? `<i class="bk-tbd"></i><b class="bk-new" data-beat="3">${esc(o.t)}</b>`
     : `<b class="${o.out ? 'out' : ''}${o.now ? ' now' : ''}${o.champ ? ' champ' : ''}" ${o.lose ? 'data-beat="3" data-beat-class="out"' : ''} data-pop="${key}-${c.side}${c.r}-${j}">${esc(o.t)}</b>`;
   return `<div class="bkdraw ${mini ? 'mini' : ''} s${t.size}" style="--rows:${t.size / 2};grid-template-columns:${W.map(w => w + 'fr').join(' ')}">

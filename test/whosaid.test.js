@@ -28,5 +28,13 @@ const s = G.setup([0,1,2].map(i => ({ pid: 'p'+i, name: 'Name'+i })));
 assert.equal(s.phase, 'guess');
 assert.ok(!('author' in G.tvView(s)));
 assert.ok(!G.cleanAnswer('fuck off').ok);
+// Two Truths & a Lie asks its own three new questions (Tom, 14 Dec): nothing from the first round comes back.
+while (s.phase !== 'liewrite') G.hostAct(s, 'next', 0);
+assert.equal(G.phoneView(s, 'p0').questions.length, 3);
+assert.ok(!G.phoneView(s, 'p0').questions.some(q => G.tvView({ ...s, phase: 'answer' }).questions?.includes(q)));
+['p0','p1','p2'].forEach(p => G.act(s, p, { type: 'lies', list: ['t1 '+p, 't2 '+p, 'lie '+p] }, 0));
+assert.equal(s.phase, 'lie');
+const sv = G.tvView(s); assert.ok(sv.stmts.every(st => /^(t1|t2|lie) /.test(st.text)));
+G.hostAct(s, 'next', 0); assert.ok(/^lie /.test(G.tvView(s).stmts[G.tvView(s).lieAt].text));
 console.log('fails', fails, 'awards', JSON.stringify(G.tvView(prev).awards));
 process.exit(fails ? 1 : 0);

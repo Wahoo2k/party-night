@@ -84,14 +84,17 @@ export const SOLVE_BONUS = 2000, WRONG_SOLVE = 500, WIPE_VALUE = 1000, BONUS_VAL
 const ROUNDS = 3;
 // Everyone plays every turn (30 Nov rebuild): one player sends the light, the tile's value is for
 // everybody, then everyone at once calls a consonant, calls a vowel or solves. Nobody waits for someone else's turn.
-export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 20000, finalBet: 25000, finalLight: 3400, finalLast: 20000, finalStep: 5000 };
+export const TIMES = { spinWait: 7000, spinning: 3600, call: 20000, reveal: 6500, roundEnd: 7000, solve: 25000, finalBet: 25000, finalLight: 3400, finalLast: 20000, finalStep: 5000 };
 // Final Glow (6 Dec, Tom; named 7 Dec): one last puzzle for everyone at once. Bets first (any part of your points, or up to 1,000
 // house points), before anyone sees the category. Then the board lights one letter (every place it appears) each
-// TIMES.finalLight, in a shuffled order, leaving the last LIGHT_KEEP letters dark; TIMES.finalLast more to answer.
+// TIMES.finalLight, in a shuffled order, leaving the last darkLeft() letters dark; TIMES.finalLast more to answer.
+// 14 Dec (Tom, flag 171: with every letter lighting, picking ×3 or ×2 didn't matter, since waiting made it easy): a
+// third of the letters (at least two) never light, so waiting for ×1 is still a guess and answering early is a choice.
 // One answer each, typed on the phone, whenever you dare: locked in during the first third of the lights the bet pays
 // ×3, the middle third ×2, after that ×1. Right adds bet × pay; wrong (or no answer) loses the bet. Answers stay
 // secret until the reveal, lowest money first.
 export const HOUSE_MONEY = 1000, LIGHT_KEEP = 2;
+export const darkLeft = n => Math.max(LIGHT_KEEP, Math.ceil(n / 3));
 export const payAt = (lit, n) => (lit <= Math.ceil(n / 3) ? 3 : lit <= Math.ceil((2 * n) / 3) ? 2 : 1);
 const payNow = f => payAt(f.lit || 1, f.seq?.length || 1);
 export const halfPay = val => (val ? Math.round(val / 2 / 25) * 25 : 125);   // a vowel pays half the tile (125 with no tile)
@@ -123,9 +126,10 @@ export function callPlan(rows, answer) {
   return { groups, total: t };
 }
 export const LIGHT_MS = 950, TURN_PAUSE = 900, TURN_MS = 650;   // the letter reveal's pace (tiles light up, then turn)
-// Typing a long phrase on a phone takes a while (Tom, 30 Nov): the solve clock grows with the puzzle, about two thirds
-// of a second per letter on top of the base, up to a minute.
-export const solveTime = (a, base = TIMES.solve) => Math.min(60000, base + Math.round(String(a).replace(/[^A-Z]/g, '').length * 650 / 1000) * 1000);
+// Typing a long phrase on a phone takes a while (Tom, 30 Nov): the solve clock grows with the puzzle, a second per
+// letter on top of the base, up to a minute. 14 Dec (Tom, flag 169: "a little more time to answer that", after typing
+// BACK TO THE DRAWING BOARD): base 20 → 25 s and two thirds of a second → a whole second per letter (34 s → 46 s there).
+export const solveTime = (a, base = TIMES.solve) => Math.min(60000, base + String(a).replace(/[^A-Z]/g, '').length * 1000);
 const cleanTyped = t => String(t || '').toUpperCase().replace(/[^A-Z '&-]/g, '').replace(/\s+/g, ' ').slice(0, 60);
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -227,7 +231,7 @@ function startFinal(s, now, rnd = Math.random) {
 function toFinalSolve(s, now, rnd = Math.random) {
   const f = s.final; for (const p of s.players) if (f.bet[p.pid] == null && f.draft?.[p.pid] != null) f.bet[p.pid] = f.draft[p.pid];   // a bet still in the box counts
   const all = shuffle(letters(puzzle(s).a), rnd);
-  f.seq = all.slice(0, Math.max(1, all.length - LIGHT_KEEP)); f.lit = 1; f.next = now + TIMES.finalLight; f.mult = {};
+  f.seq = all.slice(0, Math.max(1, all.length - darkLeft(all.length))); f.lit = 1; f.next = now + TIMES.finalLight; f.mult = {};
   s.guessed = f.seq.slice(0, 1);
   s.phase = 'finalSolve'; s.round++; s.deadline = now + f.seq.length * TIMES.finalLight + TIMES.finalLast;
 }

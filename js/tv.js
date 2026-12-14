@@ -11,7 +11,7 @@ import { setVoiceRate, captions, vol, setVol } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
 import { startMeter } from './fpsmeter.js';
 import { HOLIDAY } from './season.js';
-import { esc, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
+import { esc, burnTick, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SPOT_GAP } from './reveal.js';
@@ -3357,6 +3357,7 @@ setInterval(() => {
   sendViews();
   // Small countdowns inside a screen (data-until = when they end) tick in place, so the screen isn't redrawn for them.
   app.querySelectorAll('[data-until]').forEach(e => { const t = String(Math.max(0, Math.ceil((+e.dataset.until - Date.now()) / 1000))); if (e.textContent !== t) e.textContent = t; });
+  if (host.state.deadline) burnTick(app, host.state.deadline - viewNow());   // points that count down with the clock
   if (host.state.deadline) {
     const clock = app.querySelector('.clock');
     const left = Math.max(0, Math.ceil((host.state.deadline - viewNow()) / 1000));

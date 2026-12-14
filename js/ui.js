@@ -3,6 +3,11 @@ import { claimFx } from './fxgate.js';
 import { rec, clipLines, voiceFor } from './recorded.js';
 // Shared helpers for the TV and phone pages.
 
+// Points that count down with the clock (Tom, 14 Dec, flag 177): an element marked data-burn="lo,hi,span,plus" shows
+// what a right answer is worth right now, hi with span ms or more left, falling to lo at zero, plus a flat bonus. The
+// TV and phone shells rewrite its text in place each tick, so the screen is never redrawn for it.
+export const burnPts = (spec, left) => { const [lo, hi, span, plus = 0] = String(spec).split(',').map(Number); return Math.round((lo + (hi - lo) * Math.min(1, Math.max(0, left) / span)) / 10) * 10 + plus; };
+export const burnTick = (root, left) => root.querySelectorAll('[data-burn]').forEach(e => { const t = burnPts(e.dataset.burn, left).toLocaleString(); if (e.textContent !== t) e.textContent = t; });
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // A secret on a phone, under a hold (8 Dec, Tom: decision C129). Every phone shows the same chip, so a glance across the
 // couch gives nothing away; holding it shows what's inside until the finger lifts. js/play.js wires it after each draw.

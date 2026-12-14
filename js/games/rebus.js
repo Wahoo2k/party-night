@@ -1,7 +1,7 @@
 // Brain Teasers: a mix of quick puzzles on the TV. Word pictures (rebus: "STAND over I" = "I understand"), emoji
 // phrases, anagrams, say-it-out-loud sound-alikes, and mystery pictures that start blurred or zoomed in and slowly
 // clear. Everyone types the answer. Faster is worth more. A hint appears halfway through.
-import { esc } from '../ui.js';
+import { esc, burnPts } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
@@ -188,7 +188,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-330) };
   s.seen.push(...s.list);
   s.players.forEach(p => (s.scores[p.pid] = 0));
-  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it' });
+  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it', bets: false });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
   ready(s, Date.now());
   return s;
 }
@@ -207,7 +207,7 @@ export function act(s, pid, a, now = Date.now()) {
   s.tries[pid] = (s.tries[pid] || 0) + 1;
   if (isRight(P(s), a.text)) {
     const left = Math.min(1, Math.max(0, s.deadline - now) / TIMES.solve);   // capped: Relaxed or Timers Off stretch the deadline
-    const pts = Math.round((400 + 600 * left) / 10) * 10 + (s.solved.length === 0 ? 200 : 0);
+    const pts = burnPts(worth(s), s.deadline - now);
     if (!s.solved.length) s.fastFirst = left > 0.82;   // solved in the first few seconds: the host teases them (2 Dec, Tom)
     s.solved.push(pid); s.gained[pid] = pts; s.scores[pid] += pts; s.eventId = (s.eventId || 0) + 1;
     if (s.solved.length === s.players.length) reveal(s, now);
@@ -224,6 +224,9 @@ export function hostAct(s, a, now = Date.now()) {
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
+// What a right answer is worth: 1,000 falling to 400 as the clock runs down, +200 for the first. The TV and phones show
+// it counting down (Tom, 14 Dec, flag 177), from this same spec (js/ui.js burnPts).
+const worth = s => `400,1000,${TIMES.solve},${s.solved.length ? 0 : 200}`;
 const hinted = (s, now) => s.phase === 'solve' && now - s.start > TIMES.solve / 2;
 export function narration(s) {
   if (s.phase === 'ready') return s.r === 0 ? 'Brain Teasers! A different kind of puzzle every round. Type your answer. Faster is better.' : '';
@@ -247,6 +250,7 @@ export function botAct(v, rnd = Math.random) { const tw = v.phase === 'solve' &&
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, of: s.list.length, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), eventId: s.eventId || 0 };
   if (s.phase !== 'ready' && s.phase !== 'over') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.solved = s.solved.map(p => ({ name: nameOf(s, p), pts: s.gained[p] })); v.total = s.players.length; v.hint = hinted(s, now) ? hint(P(s).a) : null; v.misses = s.miss?.n || 0; }
+  if (s.phase === 'solve') v.worth = worth(s);
   if (s.phase === 'reveal') v.answer = P(s).a;
   if (s.phase === 'solve' || s.phase === 'reveal') v.tw = twTv(s, now);
   return v;
@@ -254,7 +258,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid, now = Date.now()) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, score: s.scores[pid], solved: s.solved.includes(pid), gained: s.gained[pid] || 0, tries: s.tries[pid] || 0 };
-  if (s.phase === 'solve') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.hint = hinted(s, now) ? hint(P(s).a) : null; if (pid.startsWith('bot-')) v._answer = P(s).a; }
+  if (s.phase === 'solve') { v.h = P(s).h; v.ask = P(s).ask; v.start = s.start; v.hint = hinted(s, now) ? hint(P(s).a) : null; v.worth = worth(s); if (pid.startsWith('bot-')) v._answer = P(s).a; }
   if (s.phase === 'reveal') v.answer = P(s).a;
   if (s.phase === 'over') { const r = ranking(s); v.first = r[0].score === s.scores[pid] && r[0].score > 0; v.tied = v.first && topNames(r).length > 1; v.winLine = winnerLine(r); }
   if (s.phase === 'solve' || s.phase === 'reveal') v.tw = twPhone(s, pid, now, s.solved.includes(pid) || s.phase === 'reveal');
@@ -279,7 +283,7 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Puzzle ${v.r} of ${v.of}</p>`;
   if (v.phase === 'ready') h += `<div class="rbbox"><span class="rb-big">?</span></div><div class="how"><h3>How to play</h3><ol><li>Every round is a different puzzle: a word picture, emoji, scrambled letters, a phrase to say out loud, or a mystery picture that slowly clears.</li><li>Type what it says on your phone. Guess as often as you like.</li><li>Faster answers score more. A hint appears halfway through.</li></ol></div>`;
   const secs = Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1);
-  if (v.phase === 'solve' || v.phase === 'reveal') h += `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox ${v.phase === 'reveal' ? 'done' : ''}" style="--el:${secs}s">${v.h}</div>${v.phase === 'reveal' ? `<div class="rbanswer" data-beat="1">${esc(v.answer)}</div>` : `<p class="rbhint">${v.hint ? esc(v.hint) : '&nbsp;'}</p><p class="center"><span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>`}<div class="huntfound">${v.solved.map((x, i) => `<span data-pop="rb${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(x.name)}${v.phase === 'reveal' ? ` +${x.pts}` : ''}</span>`).join('')}</div>${twTvHtml(v.tw, v.phase === 'reveal')}${v.phase === 'solve' ? '<button class="btn ghost" data-host="next">Show the answer</button>' : '<button class="btn" data-host="next">Next puzzle</button>'}`;
+  if (v.phase === 'solve' || v.phase === 'reveal') h += `<p class="rbask">${esc(v.ask || '')}</p><div class="rbbox ${v.phase === 'reveal' ? 'done' : ''}" style="--el:${secs}s">${v.h}</div>${v.phase === 'reveal' ? `<div class="rbanswer" data-beat="1">${esc(v.answer)}</div>` : `<p class="rbhint">${v.hint ? esc(v.hint) : '&nbsp;'}</p><p class="center rbclock"><span class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span><span class="rbworth"><small>Worth</small><b data-burn="${v.worth}">${burnPts(v.worth, v.left * 1000).toLocaleString()}</b></span></p>`}<div class="huntfound">${v.solved.map((x, i) => `<span data-pop="rb${v.r}-${i}" data-snd="none">${['🥇', '🥈', '🥉'][i] || '✅'} ${esc(x.name)}${v.phase === 'reveal' ? ` +${x.pts}` : ''}</span>`).join('')}</div>${twTvHtml(v.tw, v.phase === 'reveal')}${v.phase === 'solve' ? '<button class="btn ghost" data-host="next">Show the answer</button>' : '<button class="btn" data-host="next">Next puzzle</button>'}`;
   // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
@@ -289,7 +293,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = '';
   if (v.phase === 'ready') h = '<h2>Get ready…</h2>';
-  else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>${twPhoneHtml(v.tw)}` : `<p class="rbask">${esc(v.ask || '')}</p>${twPhoneHtml(v.tw)}<div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="What does it say?" required><button class="btn">Guess</button></form>${v.tries && Date.now() - wrongAt < 2500 ? '<p class="lose">Not that. Try again!</p>' : ''}`;
+  else if (v.phase === 'solve') h = v.solved ? `<h2 class="win">Got it! +${v.gained}</h2>${twPhoneHtml(v.tw)}` : `<p class="rbask">${esc(v.ask || '')}</p>${twPhoneHtml(v.tw)}<div class="rbbox small" style="--el:${Math.max(0, (Date.now() - (v.start || Date.now())) / 1000).toFixed(1)}s">${v.h}</div>${v.hint ? `<p class="rbhint">${esc(v.hint)}</p>` : ''}<form id="rf"><input id="ra" maxlength="50" autocomplete="off" autocapitalize="off" placeholder="What does it say?" required><button class="btn">Guess <small class="rbworth">for <b data-burn="${v.worth}">${burnPts(v.worth, TIMES.solve - (Date.now() - (v.start || Date.now()))).toLocaleString()}</b></small></button></form>${v.tries && Date.now() - wrongAt < 2500 ? '<p class="lose">Not that. Try again!</p>' : ''}`;
   else if (v.phase === 'reveal') h = `<h2 class="${v.solved ? 'win' : ''}">${esc(v.answer)}</h2><p class="say">${v.solved ? `+${v.gained}` : v.gained < 0 ? `${v.gained}` : 'Next time!'}</p>${(v.tw?.mine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}`;
   else if (v.phase === 'over') h = `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || 'Thanks for playing!')}</h2>`;
   el.innerHTML = h + `<p class="muted small">Score: ${v.score.toLocaleString()}</p>`;

@@ -74,7 +74,7 @@ assert.equal(G.phoneView(s2, other).noSolve, true);
   assert.equal(f.phase, 'finalBet');
   G.hostAct(f, 'next', 0); assert.equal(f.phase, 'finalSolve', 'the clock moves on, straight to the lights: nobody picks a letter'); assert.equal(f.final.bet.bob, 400, 'a bet still in the box counts when time runs out');
   const A = G.PUZZLES[f.fz].a, distinct = [...new Set(A.replace(/[^A-Z]/g, ''))], n = f.final.seq.length;
-  assert.equal(n, distinct.length - G.LIGHT_KEEP, 'every letter but the last two will light'); assert.ok(f.final.seq.every(l => distinct.includes(l)) && new Set(f.final.seq).size === n);
+  assert.equal(n, Math.max(1, distinct.length - G.darkLeft(distinct.length)), 'a third of the letters (at least two) stay dark'); assert.ok(f.final.seq.every(l => distinct.includes(l)) && new Set(f.final.seq).size === n);
   assert.deepEqual(f.guessed, f.final.seq.slice(0, 1), 'one letter is lit to start'); assert.equal(G.tvView(f).final.pays, 3, 'the first third pays triple');
   assert.ok(!('shared' in G.phoneView(f, 'tom')) && !('myLetters' in G.phoneView(f, 'tom')), 'no letters are given or picked');
   // a letter lights every TIMES.finalLight; not before

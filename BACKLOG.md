@@ -5180,3 +5180,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - **Checked:** all unit tests (tower.test.js failed once of 44 runs, a random-list flake, not this change);
   charades-e2e; phone shots at 390×844 for Picture Charades and Top of the List; Brain Teasers' TV burst in a browser.
   **Not checked:** a real TV or phone; any sound by ear (levels measured only).
+
+## 14 Dec 2026 · Tom's flags 167–178 (14 Dec morning playtest)
+- **Who Said That?: the last round has its own questions (167, Tom).** Two Truths & a Lie used to replay the two
+  answers everyone had already seen, plus a lie. Now the first form asks only the two questions, and after the last
+  guess a new step (`liewrite`, 100 s) asks three new questions: two truths, then a lie (`lqs`, `lieAns`). The TV lists
+  them with the lie marked. REV bumped; test added.
+- **Flicker Phrase: more time to solve (169).** `solveTime` is now 25 s plus a second a letter (was 20 s plus two
+  thirds of a second): BACK TO THE DRAWING BOARD went from 34 s to 46 s. How-to updated.
+- **Flicker Phrase: Final Glow (171, my reading of Tom's note).** Every letter but two lit itself, so waiting for ×1 was
+  safe and the ×3/×2 choice meant nothing. A third of the letters (at least two) now never light (`darkLeft`), so waiting
+  is still a guess. Test updated.
+- **Bracket Battle: the bracket (173).** Bigger words on bigger cards (fixed sizes on the stage look), a pink edge on
+  the left half and teal on the right, bolder lines, the live match glows gold, a 🏆 in the final's empty slot, and later
+  rounds' columns a little wider (the small tree under a match cut answers off).
+- **Brain Teasers: no side bets (175).** `twInit(..., { bets: false })`: a bet is a tap away from a typing race. Double
+  down, Steal and Freeze stay.
+- **Brain Teasers: points count down (177, Tom).** The TV shows "Worth 1,000" beside the clock, falling to 400, and the
+  phone's Guess button reads "Guess for 870". Shared: `data-burn="lo,hi,span,plus"` with `burnPts`/`burnTick` in
+  js/ui.js, ticked in place by the TV's one-second loop and the phone's time bar, so nothing redraws. The score uses the
+  same spec.
