@@ -3,6 +3,8 @@
 // straight away. A kept file is shown at once and checked against the server in the background once it
 // is an hour old (a cheap "has it changed?" request), so new art or a re-recorded line shows on the next visit.
 const CACHE = 'cc-media-4', HOUR = 60 * 60 * 1000;   // bump the number to throw away every kept file at once
+// Sounds come from R2 (js/media.js) on the live site; they are kept the same way as files from this site.
+const MEDIA_HOSTS = ['media.couchcommotion.com'];
 const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|mp4|woff2)$/i;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cc-media-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -28,7 +30,8 @@ async function slice(req, url) {
 const CODE = /\.(js|mjs|css|html|json)$|\/$/i;
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
-  const u = new URL(req.url); if (u.origin !== location.origin) return;
+  const u = new URL(req.url); const other = u.origin !== location.origin; if (other && !MEDIA_HOSTS.includes(u.hostname)) return;
+  if (other && !MEDIA.test(u.pathname)) return;
   if (CODE.test(u.pathname) && !MEDIA.test(u.pathname)) { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => fetch(req))); return; }
   if (!MEDIA.test(u.pathname)) return;
   // Kept by the whole address, so a picture asked for with a new ?v= is fetched fresh (8 Dec: TVs kept showing the

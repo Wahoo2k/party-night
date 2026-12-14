@@ -2,6 +2,7 @@
 // moment as a few seconds of animation on a hidden canvas and records that, with our own sound effects mixed in.
 // TRIAL: only the "winning answer" moment is animated so far. The point of the trial is to learn which phones can
 // record at all and in which file format (the apps want MP4).
+import { AUDIO } from './media.js';
 import { F, T, wrap, fitText, SHOWN } from './sharecard.js';
 const W = 720, H = 1280, FPS = 30, NAVY = '#14123A', CORAL = '#FF5A4E', MUSTARD = '#FFC83D', MINT = '#2ED3B7', POP = '#FFF4E0';
 const clamp = t => Math.max(0, Math.min(1, t)), span = (t, a, b) => clamp((t - a) / (b - a));
@@ -91,7 +92,7 @@ export async function makeClip(m, { names = true, onProgress } = {}) {
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume?.();
     const dest = ac.createMediaStreamDestination(), gain = ac.createGain(); gain.gain.value = 0.9; gain.connect(dest); gain.connect(ac.destination);
-    const bufs = {}; await Promise.all([...new Set(scene.sounds.map(s => s[1]))].map(async n => { try { bufs[n] = await ac.decodeAudioData(await (await fetch(`audio/sfx/${n}.mp3`)).arrayBuffer()); } catch {} }));
+    const bufs = {}; await Promise.all([...new Set(scene.sounds.map(s => s[1]))].map(async n => { try { bufs[n] = await ac.decodeAudioData(await (await fetch(`${AUDIO}sfx/${n}.mp3`)).arrayBuffer()); } catch {} }));
     dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
     started = ac.currentTime + 0.15;
     for (const [at, n] of scene.sounds) if (bufs[n]) { const src = ac.createBufferSource(); src.buffer = bufs[n]; src.connect(gain); src.start(started + at); }

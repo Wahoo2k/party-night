@@ -5224,6 +5224,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   whosaid, shade; a headless 15-game bot run per game counting repeats. Not checked: a real TV; the TV app and a
   browser on the same TV keep separate memories (unchanged).
 
+## 14 Dec: moving to Cloudflare (Tom: make the repo private)
+- **Why.** GitHub Pages on the free plan serves only public repos, and its terms don't cover a site that sells. The
+  site moves to Cloudflare Pages (free, works from a private repo) and the recordings to Cloudflare R2, because Pages
+  allows 20,000 files per site and audio/ alone is about 15,600.
+- **Sounds.** Every sound file address now comes from `js/media.js` (`AUDIO`). With `R2 = ''` nothing changes: sounds
+  load from this site, as before. Once the bucket is filled, set `R2` to `https://media.couchcommotion.com/`; local
+  runs and `?local=1` keep using the files here. `sw.js` keeps files from media.couchcommotion.com like its own.
+- **Bucket.** `.github/workflows/media.yml` copies audio/sfx and audio/voice (mp3 only, new or changed, never deletes)
+  to the `couchcommotion-media` bucket after every push that changes them. Needs secrets R2_ACCOUNT_ID,
+  R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (Tom).
+- **Site build.** Cloudflare Pages runs `bash tools/pages-build.sh` and publishes `dist/`: the repo minus .git, .github,
+  node_modules, polish, tvapp and iosapp, and minus the recordings once `R2` is set. `_headers` sets the APK type.
+- **Android test build.** /get and /getphone now download `get/couch-commotion.apk` from the site; the TV app workflow
+  commits each test build there (it still updates the tv-test release too). Release downloads need a GitHub sign-in
+  once the repo is private.
+- **Checked:** all unit tests; the build script (16,446 files with sounds included). Not checked yet: anything on
+  Cloudflare (account being set up).
 ## 14 Dec: 3D logo sting from Blender (on trial, Tom to approve)
 - Tom: "let's try the logo first" (Blender for animation). `tools/sting/sting.py` builds the scene in Blender from
   script (the tipping couch from art/couch.svg as soft rounded 3D shapes, the name in Rubik 900, confetti, the
