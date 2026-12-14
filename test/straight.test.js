@@ -67,3 +67,9 @@ for (let n = 3; n <= 12; n++) for (let t = 0; t < 200; t++) {
 { const big = G.setup(Array.from({ length: 12 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })));
   const count = {}; Object.values(big.cards).forEach(c => (count[c] = (count[c] || 0) + 1));
   assert.ok(Object.values(count).every(k => k <= G.COPIES)); }
+// Tom's flag 166 (14 Dec): a lie nobody calls pays more than the same honest claim, more the bigger the stretch.
+{ const s = G.setup(['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }))); s.special = null; s.i = 0; s.quick = {};
+  s.cards = { a: 2, b: 9, c: 5 }; s.claims = { a: 9, b: 9, c: 6 }; s.calls = {};
+  const g = G.settle(s).gain; assert.equal(g.b, 9 * G.PTS); assert.equal(g.a, 9 * G.PTS + 7 * G.BLUFF); assert.equal(g.c, 6 * G.PTS + G.BLUFF);
+  s.calls = { b: 'a' }; assert.equal(G.settle(s).gain.a, 0, 'caught: nothing'); }
+console.log('ok bluff bonus');

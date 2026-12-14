@@ -151,6 +151,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'draw') {
     v.strokes = s.strokes; v.hint = hint(s.word, (now - s.startAt) / (s.drawMs || TIMES.draw));
     v.feed = s.feed.slice(-6).map(f => ({ name: nameOf(s, f.pid), ok: !!f.ok, close: !!f.close, text: f.text || '' }));
+    const last = Object.entries(s.got).sort((a, b) => b[1].ms - a[1].ms)[0]; if (last) v.lastGot = { name: nameOf(s, last[0]), pts: last[1].pts, first: Object.keys(s.got).length === 1 };
     v.got = Object.keys(s.got).length; v.guessers = s.players.length - 1; v.worth = pointsAt(now - s.startAt, s.drawMs); v.bets = Object.keys(s.bets || {}).length;
   }
   if (s.phase === 'result') {
@@ -176,8 +177,19 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
-let resKey = '';
+let resKey = '', gotSeen = '';
+// Somebody got it (Tom's flag 163, 14 Dec: "should be more exciting"): their name bursts onto the TV with the points and
+// a cheer, a bigger one for the first. Never the word: the others are still guessing.
+function gotBurst(v) {
+  const k = `${v.n}:${v.got}`; if (k === gotSeen) return; const was = gotSeen; gotSeen = k;
+  if (!v.lastGot || !was.startsWith(v.n + ':')) return;
+  const g = v.lastGot, t = document.createElement('div'); t.className = 'gotfly ddgot' + (g.first ? ' first' : '');
+  t.innerHTML = `<small>${g.first ? 'First to get it!' : 'Got it!'}</small><b>${esc(g.name)}</b><em>+${g.pts}</em>`;
+  document.body.append(t); setTimeout(() => t.remove(), 2500);
+  import('../sfx.js').then(m => { m.play(g.first ? 'fanfare' : 'lockin'); if (g.first) setTimeout(() => m.play('cheer'), 350); }).catch(() => {});
+}
 export function renderTV(v, el) {
+  if (v.phase === 'draw') gotBurst(v);
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';

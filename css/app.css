@@ -1389,7 +1389,7 @@ body.phone .panel.tight .rbbox.small .rb-pic:has(img){width:4em;height:4em}body.
 /* ---------- game worlds: each family of games has its own colors, background and headline type ---------- */
 [data-theme=comic]{--panel:#2b1b6b;--line:#ff5a5f;--moon:#ffe66d;--moss:#5ef2c0;--red:#ff3b5c;--dim:#d9d0ff;--hfont:'Bangers','Outfit',sans-serif;--hsp:.04em;--pat:radial-gradient(#00000022 18%,#0000 19%) 0 0/22px 22px,linear-gradient(160deg,#ffd23f,#ff9f1c)}
 [data-theme=paper]{--panel:#24434f;--line:#4f8494;--moon:#ffe9b0;--red:#e2603d;--dim:#cfe3e8;--hfont:'Righteous','Outfit',sans-serif;--hsp:0;--pat:repeating-linear-gradient(#0000 0 34px,#9bb7c455 34px 36px),linear-gradient(#efe3c8,#e3d2ad)}
-[data-theme=sketch]{--panel:#2d3142;--line:#f08a4b;--moon:#ffd9a0;--red:#f08a4b;--dim:#d5d8e6;--hfont:'Fredoka','Outfit',sans-serif;--hsp:0;--pat:linear-gradient(#5a8fd833 2px,#0000 2px) 0 0/40px 40px,linear-gradient(90deg,#5a8fd833 2px,#0000 2px) 0 0/40px 40px,#f3f6fb}
+[data-theme=sketch]{--panel:#2d3142;--line:#f08a4b;--moon:#ffd9a0;--red:#f08a4b;--dim:#d5d8e6;--hfont:'Fredoka','Outfit',sans-serif;--hsp:0;--pat:radial-gradient(120% 90% at 50% 40%,#fbfcff,#e9eef7)}   /* plain drawing paper, no graph lines (Tom's flag 160, 14 Dec) */
 [data-theme=kids]{--panel:#2a4d9b;--line:#8fbcff;--moon:#fff3a8;--red:#ff5fa2;--moss:#8dffb0;--dim:#dbe8ff;--hfont:'Fredoka','Outfit',sans-serif;--hsp:0;--pat:radial-gradient(#ffffff66 12%,#0000 13%) 0 0/60px 60px,radial-gradient(#ffffff44 8%,#0000 9%) 30px 30px/60px 60px,linear-gradient(#5cc3ff,#b9ecff)}
 [data-theme=show]{--panel:#24083f;--line:#8a4fe0;--moon:#ffd166;--red:#ff3d8b;--dim:#dcc9ff;--hfont:'Righteous','Outfit',sans-serif;--hsp:.02em;--pat:repeating-conic-gradient(from 0deg at 50% 120%,#5a1a9a 0 8deg,#3b0f6b 8deg 16deg)}
 [data-theme=noir]{--panel:#0f2419;--line:#2a7a50;--ink:#d7ffe4;--moon:#b9ffcf;--red:#ff4d4d;--moss:#5dff9b;--dim:#9fcfb3;--hfont:'Special Elite','Courier New',monospace;--hsp:0;--pat:repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px),radial-gradient(ellipse at 50% 30%,#14402a,#050d09)}
@@ -1470,7 +1470,7 @@ body[data-game=werewolf].day:not(.phone){background:linear-gradient(#ffcf8a44 0,
 /* Painted game-world backdrops (TV and lobby preview only; phones stay light) */
 body[data-theme=comic]:not(.phone),.pvbox[data-theme=comic],.ring[data-theme=comic]{--pat:linear-gradient(#2b1b6b55,#2b1b6b22 35%,#2b1b6b66),url(../art/bg-comic.jpg) center/cover}
 body[data-theme=paper]:not(.phone),.pvbox[data-theme=paper],.ring[data-theme=paper]{--pat:linear-gradient(#24434f88,#24434f33 35%,#24434f66),url(../art/bg-paper.jpg) center/cover}
-body[data-theme=sketch]:not(.phone),.pvbox[data-theme=sketch],.ring[data-theme=sketch]{--pat:linear-gradient(#2d314288,#2d314222 35%,#2d314255),url(../art/bg-sketch.jpg) center/cover}
+body[data-theme=sketch]:not(.phone),.pvbox[data-theme=sketch],.ring[data-theme=sketch]{--pat:linear-gradient(#2d314288,#2d314222 35%,#2d314255),url(../art/bg-sketch2.jpg) center/cover}
 body[data-theme=kids]:not(.phone),.pvbox[data-theme=kids],.ring[data-theme=kids]{--pat:linear-gradient(#2a4d9b66,#2a4d9b11 35%,#2a4d9b44),url(../art/bg-kids.jpg) center/cover}
 body[data-theme=show]:not(.phone),.pvbox[data-theme=show],.ring[data-theme=show]{--pat:linear-gradient(#24083f66,#24083f22 35%,#24083f77),url(../art/bg-show.jpg) center/cover}
 body[data-theme=noir]:not(.phone),.pvbox[data-theme=noir],.ring[data-theme=noir]{--pat:linear-gradient(#050d0977,#050d0933 35%,#050d0999),url(../art/bg-noir.jpg) center/cover}
@@ -1643,7 +1643,7 @@ body.hubmode:not(.phone) #app{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px}
 .tcard.th-paper{animation-name:tcslide;background:repeating-linear-gradient(#0000 0 46px,#7fa3b455 46px 48px),linear-gradient(90deg,#0000 0 9%,#e2603d66 9% 9.3%,#0000 9.3%),#f1e6cb}
 .tcard.th-paper h2{font-family:'Special Elite','Courier New',monospace;color:#24434f;text-shadow:none;letter-spacing:0}
 .tcard.th-paper p{color:#4a6b78;opacity:1}
-.tcard.th-sketch{animation-name:tcwipe;background:linear-gradient(#5a8fd833 2px,#0000 2px) 0 0/44px 44px,linear-gradient(90deg,#5a8fd833 2px,#0000 2px) 0 0/44px 44px,#f6f8fc}
+.tcard.th-sketch{animation-name:tcwipe;background:#f6f8fc url(../art/bg-sketch2.jpg) center/cover}
 .tcard.th-sketch h2{font-family:'Fredoka','Outfit',sans-serif;color:#f08a4b;text-shadow:.04em .05em 0 #2d3142}
 .tcard.th-sketch p{color:#2d3142;opacity:1}
 .tcard.th-kids{animation-name:tcdrop;background:radial-gradient(#ffffff80 12%,#0000 13%) 0 0/90px 90px,radial-gradient(#ffffff55 8%,#0000 9%) 45px 45px/90px 90px,linear-gradient(#4db8ff,#a8e6ff)}
@@ -1969,9 +1969,6 @@ body.onstage[data-game=sketch] .chainrow .link.newest small{font-size:19px}
 body.onstage[data-game=sketch] .chainrow .link.newest .sktext{font-size:clamp(20px,calc(2.4*var(--vw,1vw)),44px)}
 .chainrow .link{position:relative}
 .chainrow .link.wrong{z-index:3;flex:2.2 1 0;box-shadow:0 0 0 5px #e2473b,0 0 30px #e2473b99}
-.skwrongst{position:absolute;left:50%;top:-18px;z-index:2;white-space:nowrap;padding:4px 12px;border:3px solid #e2473b;border-radius:8px;background:#fff;color:#e2473b;font:900 clamp(14px,calc(1.4*var(--vw,1vw)),24px) Outfit,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.04em;transform:translateX(-50%) rotate(-4deg);animation:stampin .5s .3s both}
-.skpair{display:flex;gap:6px;align-items:stretch}.skpair>.opt:first-child{flex:1;min-width:0}
-.skpair .skw8{flex:none;width:52px;margin:0;padding:0;font-size:22px}.skpair .skw8.on{background:#e2473b;border-color:#e2473b}
 body.onstage[data-game=sketch] .sktext{min-height:150px;background:#fff3c9;font-size:24px;border-radius:4px}
 body.onstage[data-game=sketch] .muted.center{display:inline-block;padding:6px 18px;border-radius:99px;background:#2d3142;color:#fff;font-size:20px}
 
@@ -4172,7 +4169,7 @@ body.phone.typing #flagbtn{display:none}
 /* Phones: the light game looks (paper, sketch, comic, kids, teams) get a dark version of their pattern behind the
    card, so yellow and cream never sit on cream (Tom's flags, 1 Dec: "yellow in cream", "don't like the paper"). */
 body.phone[data-theme=paper]{--pat:repeating-linear-gradient(#0000 0 34px,#ffffff0d 34px 36px),linear-gradient(#1c3440,#14262f)}
-body.phone[data-theme=sketch]{--pat:linear-gradient(#5a8fd822 2px,#0000 2px) 0 0/40px 40px,linear-gradient(90deg,#5a8fd822 2px,#0000 2px) 0 0/40px 40px,#101a33}
+body.phone[data-theme=sketch]{--pat:radial-gradient(120% 90% at 50% 30%,#1a2547,#0d1530)}
 body.phone[data-theme=comic]{--pat:radial-gradient(#ffffff10 18%,#0000 19%) 0 0/22px 22px,linear-gradient(160deg,#3a2408,#24160a)}
 body.phone[data-theme=kids]{--pat:radial-gradient(#ffffff14 12%,#0000 13%) 0 0/60px 60px,linear-gradient(#0f3a66,#0b2747)}
 body.phone[data-theme=teams]{--pat:linear-gradient(115deg,#4a2410 0 50%,#0d3f3b 50% 100%)}
@@ -4490,6 +4487,8 @@ body.phone .panel.listening :is(.opts, button:not(.keep), form, input, textarea,
 /* Salad Bowl phone: the name to describe is a card you read, the buttons are clearly buttons (Tom, 3 Dec) */
 body.phone[data-g=bowl] .tcard2{background:#fff6df;color:#14123a;border-radius:16px;padding:18px 14px;box-shadow:inset 0 0 0 3px #e9d9b0;margin:8px 0 14px}
 body.phone[data-g=bowl] .tcard2 .tword{color:#14123a;font:900 clamp(28px,9vw,44px)/1.1 Rubik,Outfit,sans-serif;text-align:center}
+body.phone[data-g=bowl] .tcard2{min-height:9.2em;display:grid;place-items:center}body.phone[data-g=bowl] .tcard2 .tword{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}   /* flag 158: the card stays one size from name to name, so the buttons under it never move */
+body.phone[data-g=bowl] .tbtns [data-skip]{grid-column:1/-1}
 body.phone[data-g=bowl] .tbtns [data-got]{background:#2ed3b7;color:#06241f;font-size:22px;padding:18px;border-radius:999px;box-shadow:0 5px 0 #1a8f7c}
 /* Line Up phone: drag a name to reorder (Tom, 3 Dec) */
 body.phone .luitem .ludrag{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -6567,3 +6566,35 @@ body.phone[data-g=faker] .ypay.win{border-top-color:#1e9e5a}
 .lccol.right h3{color:#5fd38a}.lccol.wrong h3{color:#ff9aa6}
 .lastcall .lccol span{display:inline-flex;align-items:center;gap:6px;margin:3px 12px 3px 0;font-weight:700;font-size:22px;color:#fff;opacity:1}.lastcall .lccol span.muted{color:#fff9}
 .lcbtns{display:grid;gap:12px;margin-top:auto}.lcbtns .btn{min-height:64px;font-size:22px}
+/* Odd Hand Out's getaway (Tom's flag 157, 14 Dec): the odd one who wasn't caught runs across the screen, big, a
+   searchlight sweeping after them and missing, then peeks back in from the right edge. Transform and opacity only.
+   .fkrun and .fklight are as wide as the strip, so a translate in % crosses it. */
+.fkesc{position:relative;height:clamp(130px,24vh,270px);margin:4px 0 2px;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,#0000,#0003)}
+.fkesc .fkrun,.fkesc .fklight{position:absolute;inset:0;opacity:0}
+.fkesc .rbface{display:block;width:clamp(110px,20vh,230px)}
+.fkesc .fkrun>i,.fkesc .fkrun>b{position:absolute;top:50%;left:0;transform:translateY(-50%)}
+.fkesc .fkdust{left:-70px!important;font-size:clamp(30px,5vh,56px)}
+.fkesc .fklight::before{content:"";position:absolute;top:50%;left:0;width:clamp(130px,20vh,230px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff6c8cc 0,#fff6c855 45%,#0000 70%);transform:translate(-50%,-50%)}
+.fkesc .fkpeek2{position:absolute;top:50%;right:0;transform:translate(35%,-50%) rotate(-14deg)}
+.fkesc.beat-in .fkrun{animation:fkrun 1.9s cubic-bezier(.45,0,.55,1) both}
+.fkesc.beat-in .fkrun>i{animation:fkhop .24s ease-in-out 8 alternate}
+.fkesc.beat-in .fklight{animation:fklight 2.1s .15s ease-in-out both}
+.fkesc.beat-in .fkpeek2{animation:fkpeek .6s 2.1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes fkrun{0%{opacity:1;transform:translateX(-15%)}100%{opacity:1;transform:translateX(105%)}}
+@keyframes fkhop{from{transform:translateY(-50%)}to{transform:translateY(calc(-50% - 14px)) rotate(6deg)}}
+@keyframes fklight{0%{opacity:0;transform:translateX(0)}15%{opacity:1}80%{opacity:1;transform:translateX(70%)}100%{opacity:0;transform:translateX(74%)}}
+@keyframes fkpeek{from{transform:translate(120%,-50%) rotate(0)}to{transform:translate(35%,-50%) rotate(-14deg)}}
+/* Sketch Telephone (Tom's flags 161–162, 14 Dec): only the newest card animates in, so a new card never makes the
+   earlier ones blink; the chain's "made it" verdict is a stamp over the row. */
+.chainrow .link:not(.newest){animation:none}
+.chainrow{position:relative}
+.skmade{position:absolute;left:50%;top:50%;z-index:3;display:grid;gap:4px;padding:10px 26px;border:5px solid;border-radius:12px;background:#fffdf6;font:900 clamp(26px,calc(3.2*var(--vw,1vw)),54px)/1.05 Fredoka,Outfit,sans-serif;text-align:center;white-space:nowrap;transform:translate(-50%,-50%) rotate(-4deg);animation:stampin .5s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 14px 40px #0008}
+.skmade small{font:700 clamp(14px,calc(1.3*var(--vw,1vw)),22px) Outfit,sans-serif;color:#2d3142}
+.skmade.ok{border-color:#1e9e5a;color:#1e9e5a}.skmade.lost{border-color:#e2473b;color:#e2473b}
+.skmadebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Sketch Sprint: somebody got it (flag 163). High on the screen, so the drawing stays in view for those still guessing. */
+.gotfly.ddgot{top:16%;padding:12px 30px;border:4px solid #2ed3b7}
+.gotfly.ddgot b{font:900 clamp(30px,calc(3.4*var(--vw,1vw)),60px)/1 Outfit,sans-serif}
+.gotfly.ddgot em{font:900 clamp(22px,calc(2.2*var(--vw,1vw)),40px)/1 Outfit,sans-serif;font-style:normal;color:#1e9e5a}
+.gotfly.ddgot.first{border-color:#ffc83d;background:#fff3c4}
+.gotfly.ddgot.first small{color:#a45c00;font-weight:900;letter-spacing:.08em;text-transform:uppercase}

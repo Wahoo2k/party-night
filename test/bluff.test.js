@@ -67,10 +67,21 @@ console.log('facts', FACTS.length, 'fails', fails, 'sample scores', prev.scores)
 {
   const G = await import('../js/games/bluff.js');
   const opts = Array.from({ length: 13 }, (_, i) => ({ truth: i === 4, pickers: i % 3 ? ['x'] : [] }));
-  const b = G.beats(opts); assert.ok(b.pages.every(p => p.length <= 6)); assert.equal(b.seq[b.seq.length - 1], 4, 'truth last');
+  const b = G.beats(opts); assert.ok(b.pages.every(p => p.length <= 6)); const unpicked = opts.map((o, i) => i).filter(i => i !== 4 && !opts[i].pickers.length);
+  assert.equal(b.seq[b.seq.length - 1 - unpicked.length], 4, 'truth last of the picked'); assert.deepEqual(b.seq.slice(-unpicked.length).sort((x, y) => x - y), unpicked, 'unpicked answers after the truth (flag 154)');
   assert.equal(new Set(b.seq).size, 13);
 }
 console.log('ok final tale');
+// Typing the truth (flag 153): refused, the phone knows at once, the room hears it, a low clock gets time back once.
+{
+  const ps = ['a', 'b', 'c'].map(p => ({ pid: p, name: p.toUpperCase() }));
+  const s = G.setup(ps, Math.random, null, {}); const f = FACTS[s.facts[0]];
+  s.deadline = 5000; G.act(s, 'a', { type: 'lie', text: f.a }, 0);
+  assert.equal(s.lies.a, undefined); assert.equal(G.phoneView(s, 'a').tooTrue, 1); assert.equal(G.tvView(s, 0).truthHits, 1);
+  assert.equal(s.deadline, G.TRUTH_LOW, 'time back');
+  s.deadline = 1000; G.act(s, 'a', { type: 'lie', text: f.a }, 0); assert.equal(s.deadline, 1000, 'only once each');
+  assert.equal(G.LC.n, 3, 'Last Call is three facts (flag 155)');
+}
 // Double down (8 Dec, C102, the shared kit): stake your own lie once it is in; it pays its fooled points again, or
 // costs 200 if it fooled nobody. Not in Bet the Tale; public on the TV.
 {

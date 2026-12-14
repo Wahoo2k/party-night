@@ -18,12 +18,16 @@ export const meta = {
     { phase: 'claim', text: 'Your phone shows your secret number, one to nine. Claim any number you like. A bigger claim scores more.' },
     { phase: 'call', text: 'Now every claim is on the TV. Think someone is lying? Call them. Or trust everyone.' },
     { phase: 'reveal', text: 'The real numbers flip over. A liar who gets called scores nothing, and the callers get paid. Call an honest player and you pay them.' },
+    { text: 'Lie and get away with it, and you score a bonus for every step your claim is above your real number.' },
     { text: 'Back a call with up to three chips: each chip multiplies what the call wins or costs. Watch for special cards, claim fast for a bonus, and in the final round, it is a showdown.' },
   ],
 };
 
-export const REV = '2026-12-12-settle';   // the phone's result waits for the TV's last tile
+export const REV = '2026-12-14-bluff';   // a lie nobody calls pays a bluff bonus (flag 166); was '2026-12-12-settle'   // the phone's result waits for the TV's last tile
 export const ROUNDS = 5, PTS = 100, CATCH = 300, WRONG = 100, HONEST_BONUS = 200, QUICK = 100;
+// A lie nobody calls pays its claim plus BLUFF for every step between the real number and the claim (Tom's flag 166,
+// 14 Dec: "you should get more for lying, and maybe the magnitude of how much you are lying"). A 2 claimed as a 9: +700.
+export const BLUFF = 100;
 // Added 1 Dec (Tom: "this has potential, what else?"), all four of his picks:
 //  · Chips: a call is backed with 1, 2 or 3 chips. A caught liar pays the caller CATCH per chip; a wrong call pays the
 //    honest player HONEST_BONUS per chip and costs the caller WRONG per chip.
@@ -87,12 +91,13 @@ export function settle(s) {
     const callers = s.players.filter(q => s.calls[q.pid] === p.pid).map(q => q.pid);
     let pts = 0;
     const ch = c => Math.max(1, Math.min(3, s.chips?.[c] || 1));
-    if (!callers.length) pts = claim * PTS;                                                     // nobody called: the claim pays
+    const bluff = lied ? Math.abs(claim - card) * BLUFF : 0;
+    if (!callers.length) pts = claim * PTS + bluff;                                             // nobody called: the claim pays, and a lie its bluff bonus
     else if (lied) callers.forEach(c => (gain[c] += CATCH * ch(c)));                             // caught: nothing for the liar
     else { pts = claim * PTS; callers.forEach(c => { pts += HONEST_BONUS * ch(c); gain[c] -= WRONG * ch(c); }); }   // called wrongly
     if (s.quick?.[p.pid] && !(lied && callers.length)) pts += QUICK;                             // poker face
     gain[p.pid] += pts;
-    rows.push({ pid: p.pid, card, claim, lied, callers, wild, quick: !!s.quick?.[p.pid] });
+    rows.push({ pid: p.pid, card, claim, lied, callers, wild, quick: !!s.quick?.[p.pid], bluff: !callers.length ? bluff : 0 });
   }
   if (sp.kind === 'double' && gain[sp.pid] !== undefined) gain[sp.pid] *= 2;
   for (const pid of Object.keys(gain)) gain[pid] *= k;
@@ -199,7 +204,7 @@ export function phoneView(s, pid) {
   if (s.special?.pid === pid && s.phase !== 'over') v.special = { kind: s.special.kind, ...(s.special.peek ? { peekName: nameOf(s, s.special.peek), peekCard: s.cards[s.special.peek] } : {}) };
   v.claimMs = TIMES.claim;
   if (s.phase === 'call') { v.others = s.players.filter(p => p.pid !== pid && (!s.showdown || p.pid === s.showdown)).map(p => ({ pid: p.pid, name: p.name, claim: s.claims[p.pid] })); if (s.showdown) v.showdown = { name: nameOf(s, s.showdown), claim: s.claims[s.showdown], me: s.showdown === pid }; }
-  if (s.phase === 'reveal') { v.settled = s.settled !== false; const r = s.result.rows.find(x => x.pid === pid); v.gain = s.result.gain[pid]; v.lied = r.lied; v.callers = r.callers.map(c => nameOf(s, c)); v.called = s.calls[pid]; v.calledName = s.calls[pid] && s.calls[pid] !== 'none' ? nameOf(s, s.calls[pid]) : null; v.calledLied = s.calls[pid] && s.calls[pid] !== 'none' ? s.result.rows.find(x => x.pid === s.calls[pid]).lied : null; }
+  if (s.phase === 'reveal') { v.settled = s.settled !== false; const r = s.result.rows.find(x => x.pid === pid); v.gain = s.result.gain[pid]; v.lied = r.lied; v.bluff = r.bluff * mult(s) * (s.special?.kind === 'double' && s.special.pid === pid ? 2 : 1); v.callers = r.callers.map(c => nameOf(s, c)); v.called = s.calls[pid]; v.calledName = s.calls[pid] && s.calls[pid] !== 'none' ? nameOf(s, s.calls[pid]) : null; v.calledLied = s.calls[pid] && s.calls[pid] !== 'none' ? s.result.rows.find(x => x.pid === s.calls[pid]).lied : null; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); }
   return v;
 }
@@ -279,7 +284,7 @@ export function renderPhone(v, el, send) {
     const me = v.lied ? (v.callers.length ? `Caught by ${v.callers.map(esc).join(', ')}!` : 'You got away with it.') : v.callers.length ? `${v.callers.map(esc).join(', ')} called you wrongly.` : 'Honest, and nobody doubted you.';
     const call = v.calledName ? (v.calledLied ? ` You caught ${esc(v.calledName)}.` : ` ${esc(v.calledName)} was telling the truth.`) : '';
     if (!v.settled) { el.innerHTML = '<h2>Watch the TV…</h2><p class="say">The real numbers are turning over.</p>'; return; }
-    const head = v.lied ? (v.callers.length ? 'Caught!' : 'You got away with it!') : v.callers.length ? 'Called wrongly: paid!' : 'Honest and trusted';
+    const head = v.lied ? (v.callers.length ? 'Caught!' : `Got away with it! Bluff bonus +${(v.bluff || 0).toLocaleString()}`) : v.callers.length ? 'Called wrongly: paid!' : 'Honest and trusted';
     el.innerHTML = `<h2>The real numbers</h2>${payCard('sf' + v.n, head, v.gain, v.gain > 0, (v.lied ? (v.callers.length ? `By ${v.callers.join(', ')}.` : '') : v.callers.length ? `${v.callers.join(', ')} doubted you.` : '') + (v.calledName ? (v.calledLied ? ` You caught ${v.calledName}.` : ` ${v.calledName} was telling the truth.`) : ''))}<p class="muted">${v.score.toLocaleString()} points</p>`;
   }
 }

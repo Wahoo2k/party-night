@@ -17,7 +17,7 @@ export const meta = {
     { phase: 'reveal', stay: 4, text: "Finding the truth scores 300, and every player your lie fools scores you 200." },
     { phase: 'scores', text: "Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200." },
   ],
-  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.', 'Last Call ends the game: five quick facts nobody has seen yet, some true, some fakes. Call Truth or Nice Try. A right call scores 200.'],
+  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.', 'Last Call ends the game: three quick facts nobody has seen yet, some true, some fakes. Call Truth or Nice Try. A right call scores 200.'],
   id: 'bluff',
   name: 'Nice Try',
   min: 3,
@@ -27,9 +27,11 @@ export const meta = {
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
 export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
-export const REV = '2026-12-13-lcfresh';   // Last Call deals fresh facts (was '2026-12-12-lastcall')   // Last Call, the lightning final   // the phone's own payoff during the reveal
+export const REV = '2026-12-14-truthhit';   // typing the truth answers at once (flag 153); was '2026-12-13-lcfresh'   // Last Call deals fresh facts (was '2026-12-12-lastcall')   // Last Call, the lightning final   // the phone's own payoff during the reveal
 // was '2026-12-08-down';   // the double down on your own lie (C102)
 // was '2026-12-08-bet':   // Bet the Tale (a bet with the last pick); hearts for lies the timed reveal has stamped
+// Typing the truth gives a low clock back up to this much (flag 153).
+export const TRUTH_LOW = 15000;
 export const TIMES = { write: 60000, pick: 30000, settle: 1600, scores: 8000 };   // scores was 10 s: the standings now follow
 const PROMPTS = 6, SHORT = 4;      // facts per game (Tom, 30 Nov: was 4); the last is Bet the Tale
 // Our own numbers (Tom, 8 Dec, C008): truth 300, each player your lie fools 200, each heart 50. The last fact is
@@ -47,7 +49,7 @@ export function cleanLie(text, fact) {
   const t = String(text || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>{}\[\]\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
   if (!t) return { ok: false, why: 'Type a fake answer first.' };
   if (isRude(t)) return { ok: false, why: 'Keep it family-friendly.' };
-  if (fact && isTruth(fact, t)) return { ok: false, why: 'That\'s actually the truth! Write a lie instead.' };
+  if (fact && isTruth(fact, t)) return { ok: false, truth: true, why: 'That\'s actually the truth! Write a lie instead.' };
   return { ok: true, text: t };
 }
 
@@ -96,7 +98,7 @@ const betOf = (s, pid) => (s.bets || {})[pid];
 const ideasFor = (s, pid) => { const d = fact(s).decoys || [], i = Math.max(0, s.players.findIndex(p => p.pid === pid)); return d.length ? [0, 1, 2].map(k => d[(i * 3 + k + s.n) % d.length]).filter((x, k, a) => a.indexOf(x) === k) : []; };
 const doneFor = (s, pid, opts = s.options) => picksOf(s, pid).length >= Math.min(need(s), opts.filter(o => !o.authors.includes(pid)).length) && (!isFinal(s) || betOf(s, pid) != null);
 
-function startWrite(s, now) { s.phase = 'write'; s.bestLie = null; s.lies = {}; s.picks = {}; s.likes = {}; s.bets = {}; s.betWon = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; twRound(s, s.n + 1, now); if (isFinal(s)) twClose(s); }
+function startWrite(s, now) { s.phase = 'write'; s.truthHits = 0; s.tooTrue = {}; s.bestLie = null; s.lies = {}; s.picks = {}; s.likes = {}; s.bets = {}; s.betWon = {}; s.options = []; s.gained = {}; s.deadline = now + TIMES.write; twRound(s, s.n + 1, now); if (isFinal(s)) twClose(s); }
 
 function buildOptions(s, rnd) {
   const f = fact(s);
@@ -119,7 +121,7 @@ function startPick(s, now, rnd) { buildOptions(s, rnd); s.phase = 'pick'; s.dead
 
 // The reveal, Doodle Bluff's way (Tom, 8 Dec, C008/C101): every answer is on the TV at once, dimmed; one at a time
 // each comes forward, the people who picked it slam onto it, then the stamp says lie or truth with what it paid.
-// Answers nobody picked get a quick stamp first, then the lies that fooled people (fewest first), the truth last.
+// The lies that fooled people (fewest first), then the truth; answers nobody picked get a quick stamp after it (flag 154).
 // More than PAGE answers turn over a page at a time, so each stays big enough to read from the couch.
 // Times are ms from the start of the reveal; the TV and the game (hearts, the phones' "here comes the truth") share them.
 export const PAGE = 6;
@@ -132,7 +134,9 @@ export const SLAM_AT = 600;   // when the first picker lands after the card come
 export const LEAD = 2600, TRUTH_HOLD = 1500;
 export function beats(options) {
   const order = options.map((o, i) => i).filter(i => options[i].truth || options[i].pickers.length).sort((a, b) => options[a].truth - options[b].truth || options[a].pickers.length - options[b].pickers.length);
-  const seq = [...options.map((o, i) => i).filter(i => !order.includes(i)), ...order];
+  // Answers nobody picked are stamped last, after the truth (Tom's flag 154, 14 Dec): stamped first, on a bright board,
+  // they named their writers and crossed answers off before the first spotlight, which spoiled the surprise.
+  const seq = [...order, ...options.map((o, i) => i).filter(i => !order.includes(i))];
   const per = Math.ceil(seq.length / Math.ceil(seq.length / PAGE)), pages = [];
   for (let k = 0; k < seq.length; k += per) pages.push(seq.slice(k, k + per));
   let t = LEAD; const at = {}, pin = [];
@@ -216,7 +220,7 @@ function nextPrompt(s, now, rnd = Math.random) {
 // 13 Dec (Tom's flag 150: "most of them are really easy to remember from what was answered a few minutes before"; he
 // picked "new facts nobody saw tonight"): each statement is a fact nobody played tonight, its blank filled with the
 // truth or one of its believable fakes. Judging, not remembering. No writing, nobody sits out.
-export const LC = { ask: 9000, show: 5200, n: 5 }, LC_PTS = 200, LC_FOOL = 100;   // LC_FOOL: only for a player's own lie (none since 13 Dec)
+export const LC = { ask: 9000, show: 5200, n: 3 }, LC_PTS = 200, LC_FOOL = 100;   // LC_FOOL: only for a player's own lie (none since 13 Dec)
 const lcReady = s => (s.hist || []).length >= 3 && s.players.length >= 3;
 function startLastCall(s, now, rnd) {
   const played = new Set(s.facts), recent = new Set(s.usedFacts || []);
@@ -267,6 +271,14 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (s.players.every(p => s.lies[p.pid])) startPick(s, now, rnd);
   } else if (s.phase === 'write' && a.type === 'lie') {
     const c = cleanLie(a.text, fact(s));
+    // Someone typed the real answer (Tom's flag 153, 14 Dec): the phone says so at once, the TV plays a sound for the
+    // room, and a low clock gets time back so they can write a lie. Once per player per fact for the time.
+    if (!c.ok && c.truth) {
+      const first = !(s.tooTrue ||= {})[pid];
+      s.tooTrue[pid] = (s.tooTrue[pid] || 0) + 1; s.truthHits = (s.truthHits || 0) + 1;
+      if (first && s.deadline - now < TRUTH_LOW) s.deadline = now + TRUTH_LOW;
+      return s;
+    }
     if (!c.ok) return s;
     s.lies[pid] = c.text;
     if (s.players.every(p => s.lies[p.pid])) startPick(s, now, rnd);
@@ -421,7 +433,7 @@ export function tvView(s, now = Date.now()) {
   if (s.tw && s.phase !== 'over') v.tw = twTv(s, now);
   // While the cards are still being turned over, the score list shows what everyone had before this fact.
   if (s.phase === 'reveal') v.scores = v.scores.map(p => ({ ...p, score: p.score - p.gained, gained: 0 })).sort((a, b) => b.score - a.score);
-  if (s.phase === 'write') { v.done = Object.keys(s.lies).length; v.need = s.players.length; v.writers = s.players.map(p => ({ name: p.name, done: !!s.lies[p.pid] })); }
+  if (s.phase === 'write') { v.truthHits = s.truthHits || 0; v.done = Object.keys(s.lies).length; v.need = s.players.length; v.writers = s.players.map(p => ({ name: p.name, done: !!s.lies[p.pid] })); }
   if (s.phase === 'pick') { v.options = s.options.map(o => ({ text: o.text })); v.done = s.players.filter(p => doneFor(s, p.pid)).length; v.need = s.players.length; v.pickers = s.players.map(p => ({ name: p.name, done: doneFor(s, p.pid) })); }
   if (s.phase === 'reveal' || s.phase === 'scores') {
     // Every answer, in the order it sits on the TV; the stamps follow the timed plan (beats).
@@ -457,7 +469,7 @@ export function phoneView(s, pid) {
   }
   const f = fact(s);
   const v = { phase: s.phase, n: s.n, total: s.facts.length, final: isFinal(s), q: f.q, myLie: s.lies[pid] || null, score: s.scores[pid] || 0 };
-  if (s.phase === 'write' && !v.myLie) { v.ideas = ideasFor(s, pid); if (/^\d[\d,]*$/.test(String(f.a).trim())) v.num = true; }   // a number fact gets the number keypad (Tom's flag 148, 10 Dec)
+  if (s.phase === 'write' && !v.myLie) { v.tooTrue = s.tooTrue?.[pid] || 0; v.ideas = ideasFor(s, pid); if (/^\d[\d,]*$/.test(String(f.a).trim())) v.num = true; }   // a number fact gets the number keypad (Tom's flag 148, 10 Dec)
   if (s.tw && (s.phase === 'write' || s.phase === 'pick' || s.phase === 'scores') && !isFinal(s)) v.tw = twPhone(s, pid, Date.now(), false);
   if (s.phase === 'pick') {
     v.options = s.options.filter(o => !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text }));
@@ -499,7 +511,7 @@ const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const pts = n => n.toLocaleString();
 const byNames = a => (a.length > 2 ? `${a.length} players` : a.map(esc).join(' & '));   // a full room's names ran off the card (review 7 Dec)
 
-let revealKey = '', revealTimers = [], fooledTurn = 0, warmed = -1;
+let truthSeen = '', revealKey = '', revealTimers = [], fooledTurn = 0, warmed = -1;
 // The reveal's sounds, decoded before the first reveal so none is dropped for loading late on a slow TV box.
 const REVEAL_BED = 'bed-reveal-bluff';
 const REVEAL_SOUNDS = ['drumroll', 'stamp', 'thud', 'whoosh', 'page', 'win', 'cheer', 'groan', 'crowd-ooh', 'points', 'laugh', 'gasp'];
@@ -531,6 +543,8 @@ export function renderTV(v, el) {
   const head = `<p class="cat">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact">${blank(v.q)}${v.final ? '<span class="yfstamp" aria-hidden="true">Final case · ×2</span>' : ''}</div>`;
   const progress = v.need ? `<div class="meter"><span style="width:${(100 * v.done) / v.need}%"></span></div>` : '';
   let h = '';
+  // Someone typed the real answer (flag 153): a sound for the room and a note on the TV, once per hit.
+  if (v.phase === 'write') { const k = `${v.n}:${v.truthHits || 0}`; if (truthSeen.startsWith(v.n + ':') && k !== truthSeen && v.truthHits) { import('../sfx.js').then(m => m.play('crowd-ooh', { loud: true })).catch(() => {}); const t = document.createElement('div'); t.className = 'sidetoast'; t.textContent = '🎯 Someone wrote the real answer! Nice try. Write a lie.'; document.body.append(t); setTimeout(() => t.remove(), 4200); } truthSeen = k; }
   if (v.phase === 'write') h = `${head}<div class="wrline"><p class="say">Write a fake answer on your phone. Make it believable!</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="roster">${v.writers.map(w => `<div class="chip ${w.done ? '' : 'waiting'}">${esc(w.name)}${w.done ? ' ✓' : ''}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Stop writing</button>`;
   if (v.phase === 'pick') h = `${head}<p class="say">${v.final ? `Double points! Pick the truth on your phone, then bet up to 3 chips on it.` : 'Which one is the truth? Pick on your phone.'}</p><div class="answers">${v.options.map((o, i) => `<div class="ans" style="animation-delay:${i * 0.08}s">${esc(o.text)}</div>`).join('')}</div><div class="wrline"><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${mmss(v.left)}</p></div>${progress}<div class="pickrow">${(v.pickers || []).map(w => `<div class="chip ${w.done ? 'locked' : 'waiting'}">${w.done ? '🔒 ' : ''}${esc(w.name)}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">Close picks</button>`;
   if (v.phase === 'reveal' || v.phase === 'scores') {
@@ -633,7 +647,7 @@ export function renderPhone(v, el, send) {
   let h = '';
   const top = `<p class="muted">Fact ${v.n + 1} of ${v.total}${v.final ? ' · <b>Bet the Tale</b>' : ''}</p><div class="fact small">${blank(v.q)}</div>`;
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>';
-  else if (v.phase === 'write' && !v.myLie) h = `${top}<form id="lf"><label for="lie">Your fake answer</label><input id="lie" maxlength="30" autocomplete="off" required ${v.num ? 'inputmode="numeric" placeholder="A number"' : 'placeholder="Match the style: a number for a number…"'}><p class="lose" id="err"></p><button class="btn" type="submit">Submit lie</button></form>${v.ideas?.length ? `<div class="bideas"><p class="muted small">💡 Stuck? Tap an idea, then change it or send it</p><div>${v.ideas.map(t => `<button class="opt small" data-opt data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}`;
+  else if (v.phase === 'write' && !v.myLie) h = `${top}<form id="lf"><label for="lie">Your fake answer</label><input id="lie" maxlength="30" autocomplete="off" required ${v.num ? 'inputmode="numeric" placeholder="A number"' : 'placeholder="Match the style: a number for a number…"'}><p class="lose" id="err">${v.tooTrue ? '🎯 That\'s the real answer! Now write a lie.' : ''}</p><button class="btn" type="submit">Submit lie</button></form>${v.ideas?.length ? `<div class="bideas"><p class="muted small">💡 Stuck? Tap an idea, then change it or send it</p><div>${v.ideas.map(t => `<button class="opt small" data-opt data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}`;
   else if (v.phase === 'write') h = `${top}<h2>Lie locked in</h2><p class="say">"${esc(v.myLie)}"</p><p class="muted">Waiting for everyone else…</p>${ddHtml(v)}`;
   else if (v.phase === 'pick') {
     // Bet the Tale (C008): in the last fact the pick comes with a bet of 0-3 chips on it.
@@ -671,9 +685,8 @@ export function renderPhone(v, el, send) {
       const r = cleanLie(lf.querySelector('#lie').value, null);
       if (!r.ok) { lf.querySelector('#err').textContent = r.why; return; }
       lf.querySelector('#err').textContent = '';
-      const go = text => { lf.querySelector('button').disabled = true; send({ type: 'lie', text });
-        // If the TV rejects it (it was the truth), the phone stays on this form; tell them why.
-        setTimeout(() => { if (document.body.contains(lf)) { lf.querySelector('button').disabled = false; lf.querySelector('#err').textContent = 'That\'s actually the truth! Write a lie instead.'; } }, 4000); };
+      // If the TV finds it is the truth, the phone's view comes back with tooTrue and the form says so at once (flag 153).
+      const go = text => { lf.querySelector('button').disabled = true; send({ type: 'lie', text }); };
       // A word that looks misspelled gets a suggestion the player can take or leave (nothing changes without a tap).
       askSpelling(lf, r.text, go);
       return;

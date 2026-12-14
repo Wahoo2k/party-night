@@ -5133,3 +5133,31 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   subscription), TV lock screen (no Party Pass row), admin gift-code label. Privacy page needed no change.
 - **Checked:** all unit tests; test/shop-e2e.mjs (now also fails if the lock screen offers the Party Pass); pricing
   page at 1300 wide. **Not checked:** a real TV or phone; a real checkout.
+
+## 14 Dec 2026 · Tom's flags 153–166 (13 Dec evening playtest)
+- **Nice Try: typing the truth (153, Tom's design).** `act` records `tooTrue`/`truthHits`; the phone shows "That's the real
+  answer" at once (the 4 s guess timer is gone), the TV plays crowd-ooh with a note, and a clock under `TRUTH_LOW` (15 s)
+  goes back to 15 s, once per player per fact. REV bumped. Settles the 13 Dec tracker question: it was Nice Try.
+- **Nice Try: reveal spoiled before the first card (154).** `beats()` stamped answers nobody picked first, on a bright
+  board, with their writers. They now come after the truth. Test updated.
+- **Nice Try: Last Call is three facts (155, Tom).** `LC.n` 5 → 3; how-to updated.
+- **Odd Hand Out: Show the card (156, Tom).** GO holds until a player taps "Show the card" (`show`), up to 20 s
+  (`TIMES.go` 23 s). Bots tap now and then. REV bumped.
+- **Odd Hand Out: the getaway (157, Tom).** An uncaught odd one runs across the TV big, a searchlight misses them, then
+  they peek in from the edge (`.fkesc`, plays once on `.beat-in`).
+- **Name Jar (158, 159).** The giver's card is one size and Skip keeps its slot, so the buttons never move. Skip reads
+  "Skip · back in the jar"; the one-word round tells the giver to skip once they've said their word.
+- **Graph paper gone (160, Tom).** `art/bg-sketch2.jpg` is the crayon art with the grid taken out; the sketch look's
+  pattern, title card and phone background lost their grid lines. Every game on the sketch look.
+- **Sketch Telephone reveal (161, 162, Tom's design).** Anyone taps Next; shorter minimum waits. "Where did it go
+  wrong" removed. Hearts only on a chain's last card. "Did it make it?" (✅/❌) on the last card; a majority yes pays
+  `MADE_PTS` to everyone who worked on the chain, stamped as its own beat. Score = hearts + made it. Only the newest card
+  animates (every card used to replay its entrance on each new card: the flash). REV bumped; test rewritten.
+- **Sketch Sprint (163).** A burst with the finder's name and points when someone gets it (bigger for the first), high
+  on the screen; the word stays hidden until the round ends (already so).
+- **Crowd Pleaser (164, 165).** "A holiday everyone gets excited for…", plus ice cream flavor and crayon color prompts.
+  `audio/sfx/stamp.mp3` was ~20 dB quieter than stamp-2/3 (the NOPE sound); boosted. No other sfx file is that quiet.
+- **Stone Face: bluff bonus (166, Tom).** An uncalled lie pays claim × 100 plus `BLUFF` (100) per step between card and
+  claim. REV bumped; test added.
+- **Checked:** all unit tests; scripted browser tests for the changed games; phone shots at 390×844 for the changed
+  games. **Not checked:** a real TV or phone; any sound. Flag pictures' TV half renders unstyled, so it was no help.
