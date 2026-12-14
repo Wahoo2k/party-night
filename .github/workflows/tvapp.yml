@@ -37,6 +37,16 @@ jobs:
           gh release view tv-test >/dev/null 2>&1 || gh release create tv-test --prerelease --title "Couch Commotion: test build" --notes "Test build of the Android app."
           gh release upload tv-test couch-commotion-tv.apk couch-commotion-phone.apk --clobber
           gh release edit tv-test --notes "Test build 1.0.${GITHUB_RUN_NUMBER} of the Android app (TVs, phones and tablets), built $(date -u +'%Y-%m-%d %H:%M UTC'). Rebuilt automatically; the newest file replaces the old one."
+      - name: Put the download on the site
+        # couchcommotion.com/get and /getphone download get/couch-commotion.apk (the repo is private, so release
+        # downloads need a GitHub sign-in). Committing under get/ does not start this workflow again (paths above).
+        run: |
+          cp tvapp/app/build/outputs/apk/debug/app-debug.apk get/couch-commotion.apk
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add get/couch-commotion.apk
+          git diff --cached --quiet && exit 0
+          git commit -qm "Android test build 1.0.${GITHUB_RUN_NUMBER}"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push -q && break; sleep 3; done
   store:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.store }}
     runs-on: ubuntu-latest

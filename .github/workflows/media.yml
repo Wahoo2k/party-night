@@ -1,0 +1,35 @@
+# Copies the recordings (audio/sfx, audio/voice) to the Cloudflare R2 bucket that serves them at
+# media.couchcommotion.com (see js/media.js). Runs after every push that changes them, and by hand.
+# Only new or changed files are sent (compared by checksum); nothing is ever deleted from the bucket.
+# Needs three repository secrets that Tom adds: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+# (an R2 API token limited to Object Read & Write on the couchcommotion-media bucket).
+name: Media to R2
+on:
+  push:
+    branches: [main]
+    paths: ['audio/sfx/**', 'audio/voice/**', '.github/workflows/media.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: media, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rclone
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+      - name: Copy to R2
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+        run: |
+          for d in sfx voice; do
+            rclone copy "audio/$d" "r2:couchcommotion-media/audio/$d" --checksum --include '*.mp3' \
+              --transfers 32 --header-upload 'Cache-Control: public, max-age=3600' --stats-one-line --stats 30s
+          done

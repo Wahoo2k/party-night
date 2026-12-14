@@ -1,3 +1,4 @@
+import { AUDIO } from './media.js';
 import { tap } from './tap.js';
 import { rec } from './recorded.js';
 // Sound effects synthesized with Web Audio, so there are no audio files to load or license.
@@ -181,14 +182,14 @@ const bufs = {}, loading = {}, KEEP_S = 120;
 let kept = 0;
 function loadBuf(n) {
   if (!ctx || bufs[n] || loading[n] || !rec.sfx.has(n)) return loading[n];
-  return (loading[n] = fetch(`audio/sfx/${n}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  return (loading[n] = fetch(`${AUDIO}sfx/${n}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(raw => new Promise((ok, no) => { const p = ctx.decodeAudioData(raw, ok, no); p?.catch?.(no); }))
     .then(b => { if (b.duration <= 6 && kept + b.duration <= KEEP_S) { bufs[n] = b; kept += b.duration; } }).catch(() => {}).finally(() => { delete loading[n]; }));
 }
 // A game's key sounds, every take, decoded ahead of time (Spin a Yarn, 10 Dec: Tom heard no drumroll on the TV; a take
 // not yet in memory is dropped if it takes more than 450 ms to load, which a slow TV box often does).
 export function preload(names) { for (const n of names) { const takes = [n]; for (let i = 2; rec.sfx.has(`${n}-${i}`); i++) takes.push(`${n}-${i}`); takes.forEach(loadBuf); } }
-function oldWay(n, vol, rate) { try { const a = new Audio(`audio/sfx/${n}.mp3`); a.volume = vol; if (rate !== 1) { a.preservesPitch = false; a.playbackRate = rate; } a.play().catch(() => {}); } catch {} }
+function oldWay(n, vol, rate) { try { const a = new Audio(`${AUDIO}sfx/${n}.mp3`); a.volume = vol; if (rate !== 1) { a.preservesPitch = false; a.playbackRate = rate; } a.play().catch(() => {}); } catch {} }
 function playBuf(buf, vol, rate) {
   try {
     const src = ctx.createBufferSource(), g = ctx.createGain();
@@ -347,7 +348,7 @@ export function startMusic(seed = 0) {
   if (quiet.on) return;
   if (rec.sfx.has('music-dance')) {
     const takes = ['music-dance']; for (let i = 2; rec.sfx.has(`music-dance-${i}`); i++) takes.push(`music-dance-${i}`);
-    try { const a = new Audio(`audio/sfx/${takes[Math.abs(seed) % takes.length]}.mp3`); a.loop = true; a.volume = 0.5 * danceVol(); a.currentTime = (Math.abs(seed) * 7) % 20; danceTrack = a; a.play().catch(() => {}); return; } catch {}
+    try { const a = new Audio(`${AUDIO}sfx/${takes[Math.abs(seed) % takes.length]}.mp3`); a.loop = true; a.volume = 0.5 * danceVol(); a.currentTime = (Math.abs(seed) * 7) % 20; danceTrack = a; a.play().catch(() => {}); return; } catch {}
   }
   // Four tunes at four speeds, picked by the round, so Freeze Dance isn't the same song every time (one is slow motion).
   const TUNES = [
@@ -404,7 +405,7 @@ const themeBufs = {};
 // once sound is on, unpacked, so the music starts the moment the game does instead of after a pause on a slow TV.
 const nextTake = {}, rawTheme = {};
 const pickTake = id => { const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`); return takes[Math.floor(Math.random() * takes.length)]; };
-const fetchTheme = take => fetch(`audio/sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+const fetchTheme = take => fetch(`${AUDIO}sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
 export async function warmTheme(id) {
   if (!hasTheme(id)) return;
   const take = (nextTake[id] = nextTake[id] || pickTake(id));
@@ -416,7 +417,7 @@ export async function warmTheme(id) {
 }
 // Other recordings a game is about to use (its sting, its thinking music): fetched once so they are on the device.
 const warmed = new Set();
-export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`audio/sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
+export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`${AUDIO}sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
 export function hasTheme(id) { return rec.sfx.has('theme-' + id); }
 export const hasSound = n => rec.sfx.has(n);
 export async function startTheme(id, mode = 'calm') {
@@ -470,7 +471,7 @@ export function startLoop(name) {
   lastTake['loop:' + name] = pick;
   // If the browser refuses to start it (no press yet) or the file fails, forget it, so the next try starts it again
   // instead of thinking it is already playing.
-  try { const a = new Audio(`audio/sfx/${pick}.mp3`); a.loop = true; a.volume = level(name); loops[name] = a;
+  try { const a = new Audio(`${AUDIO}sfx/${pick}.mp3`); a.loop = true; a.volume = level(name); loops[name] = a;
     const drop = () => { if (loops[name] === a) delete loops[name]; };
     a.play().catch(drop); a.onerror = drop; return true; } catch { return false; }
 }

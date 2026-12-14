@@ -1,3 +1,4 @@
+import { AUDIO } from './media.js';
 // Recorded audio. Every narrator line is spoken from recorded clips, one clip per sentence, looked up by the
 // sentence's text and the voice (host or night narrator). A sentence with no clip (a player's name, something a
 // player typed) is simply not spoken. audio/manifest.json lists the clips and sound effects that exist as files; it
@@ -23,11 +24,11 @@ export function sentences(line, names = rec.names) {
 }
 // Each recorded sentence of a line with its clip, for captions: the words shown are the ones heard.
 export function clipLines(line) {
-  return sentences(line).filter(s => !s.includes('{name}')).map(s => ({ text: s, id: clipId(rec.voice, s) })).filter(x => rec.have.has(x.id)).map(x => ({ text: x.text, src: `audio/voice/${x.id}.mp3` }));
+  return sentences(line).filter(s => !s.includes('{name}')).map(s => ({ text: s, id: clipId(rec.voice, s) })).filter(x => rec.have.has(x.id)).map(x => ({ text: x.text, src: `${AUDIO}voice/${x.id}.mp3` }));
 }
 // The clip files to play, in order, for one spoken line.
 export function clipsFor(line) {
-  return sentences(line).filter(s => !s.includes('{name}')).map(s => clipId(rec.voice, s)).filter(id => rec.have.has(id)).map(id => `audio/voice/${id}.mp3`);
+  return sentences(line).filter(s => !s.includes('{name}')).map(s => clipId(rec.voice, s)).filter(id => rec.have.has(id)).map(id => `${AUDIO}voice/${id}.mp3`);
 }
 if (typeof document !== 'undefined' && typeof fetch === 'function') {
   fetch(new URL('../audio/manifest.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(m => {

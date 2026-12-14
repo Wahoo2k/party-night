@@ -1,4 +1,5 @@
 // TV / host page: owns the room, the player list and the game state.
+import { AUDIO } from './media.js';
 import { SLANG, isSixSeven } from './slang.js';
 import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
 import { GAMES, COMING_SOON, SHELVES, LATER_SHELVES, NIGHTS, FOR_TWO, NO_TV } from './games/index.js';
@@ -3424,7 +3425,7 @@ function logoIntro() {
   el.innerHTML = `<div class="lis"><img class="licouch" src="art/couch.svg" alt=""><div class="liname"><b>Couch</b><b class="g">Commotion</b></div><div class="litag">Dignity optional.</div><div class="liconf">${bits}</div></div>`;
   document.body.append(el);
   let snd = null, done = false, started = 0;
-  const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio('audio/sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
+  const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio(AUDIO + 'sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
   const end = () => { if (done) return; done = true; el.classList.add('out'); removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); setTimeout(() => el.remove(), 500); };
   // The animation waits (on the dark backdrop) until the couch picture and the title font are in, so a slow first
   // launch on a TV doesn't spend the intro on an empty screen. Never more than 2.5 s of waiting.
