@@ -5271,3 +5271,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   frames; menu walk 45 → 55 fps, tasks over 100 ms 8 → 1.
 - **Checked:** all unit tests; walk, intro, fit, grid and bluff e2e. **Not checked:** the real onn box (a desktop
   can't copy its graphics chip; paint-heavy frames like the reveal spotlight are untested there).
+## 14 Dec: rendered winner celebration from Blender (on trial, Tom to approve)
+- Tom said yes to one pre-rendered celebration, the end-of-game winner moment, judged on the onn box next to the logo
+  sting before any more are made. `tools/celeb/winner.py` builds it in Blender from script: spotlights swing in from the
+  top corners and cross on first place, gold rays open behind the winner with a soft halo, confetti cannons fire from
+  the bottom corners (the sting's chips) and fireworks pop in the top corners. The middle stays clear for the live
+  podium, names and avatars; the last frame is calm and the video stops on it. Rendered over the ceremony's own
+  gradient; `tools/celeb/encode.sh` makes `art/celeb/winner.mp4` (1080p30 H.264, 7 s, 2.3 MB, no sound).
+  Blender 5.3.1 on the Mac mini crashed in Metal's background kernel build after 15 frames; the script now turns
+  kernel optimisation off (`--gpu`). About 6 s a frame on the M4 GPU at 20 samples.
+- `ceremony()` → `winClip(el)`: admin-linked screens or `?celeb` only (`?noceleb` off). The game's own winners' backdrop
+  shows while third and second rise; the clip fades in over it as first place rises and replaces the live finale
+  (fireworks/disco/balloons/streamers/confetti) and the spotlight. If it isn't ready by then or fails, the live finale
+  runs. The winner's pulsing glow is off over the clip. Team and Vs. the TV endings are unchanged.
+- This is a looks change, not a frame-rate fix: the onn box's podium already ran without freezes (frame-rate review,
+  14 Dec). Not measured on the box.
+- Checked: unit tests; headless Chrome 1920×1080 with bots in Trivia: the clip plays (`vidon`, playing at 3.1 s), the
+  podium sits clear of the effects; with the clip missing the live finale runs. Not checked: a real TV, sound by ear,
+  ties and "nobody scored" endings with the clip (they play it too, as they played the live finale).

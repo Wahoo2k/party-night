@@ -1940,6 +1940,8 @@ function ceremony() {
   if (none) el.classList.add('none');
   document.body.append(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
+  const clip = winClip(el);
+  const liveFx = () => { takeFx(); celebrate(fxPlay, confetti, ['fireworks', 'disco', 'balloons', 'streamers', 'confetti']); setTimeout(() => { if (el.isConnected) spotlight(el.querySelector('.cpod.c1'), 3600); }, 400); };
   if (aw.length) { el.classList.add('hasawards'); setTimeout(() => { if (el.isConnected) { banter('awards'); if (sfx.on) play('rise'); } }, 5600 + PF); aw.forEach((a, i) => setTimeout(() => { if (el.isConnected) { if (sfx.on) play('stamp'); charSound(a[1], 200); } }, 6300 + PF + i * 1100)); }
   if (sfx.on && host.settings.music) setTimeout(() => play('music-win'), 3600 + PF);
   if (sfx.on) setTimeout(() => { if (el.isConnected) play('applause'); }, 4300 + PF);
@@ -1950,9 +1952,35 @@ function ceremony() {
   el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
-  setTimeout(() => { el.classList.add('first'); /* one finale, a different one each game: fireworks, disco ball, balloons, streamers or confetti, with the spotlight on the winner (Tom, 10 Dec: more end celebrations, and never two at once) */ takeFx(); celebrate(fxPlay, confetti, ['fireworks', 'disco', 'balloons', 'streamers', 'confetti']); setTimeout(() => { if (el.isConnected) spotlight(el.querySelector('.cpod.c1'), 3600); }, 400); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
+  setTimeout(() => { el.classList.add('first'); /* one finale, a different one each game: fireworks, disco ball, balloons, streamers or confetti, with the spotlight on the winner (Tom, 10 Dec: more end celebrations, and never two at once) */ if (!clip?.play(liveFx)) liveFx(); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
   setTimeout(close, (LONG ? 5000 + LONG : 11000) + PF);
   return true;
+}
+// The rendered winner backdrop (14 Dec, on trial like the logo sting): a clip made ahead of time in Blender
+// (tools/celeb/) plays behind the podium from the moment first place rises, in place of the live finale (fireworks,
+// disco ball, balloons…) and the spotlight. The podium, names and avatars are still drawn live on top, and the clip
+// keeps the middle clear for them. A looks upgrade, not a frame-rate fix (the onn box's podium already ran smoothly). Admin-linked
+// screens and ?celeb only (?noceleb turns it off) until Tom approves it. The game's own winners' backdrop shows while
+// third and second rise; the clip fades in over it as first place rises. If the clip isn't ready to play by then, or
+// fails, the live finale runs instead and the backdrop stays.
+function winClip(el) {
+  if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
+  const v = document.createElement('video');
+  v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.src = 'art/celeb/winner.mp4?v=1';
+  let bad = false;
+  const drop = () => { bad = true; try { v.removeAttribute('src'); v.load(); } catch {} v.remove(); el.classList.remove('vid'); };
+  v.addEventListener('error', drop, { once: true });
+  el.prepend(v); el.classList.add('vid');
+  return {
+    play(fallback) {
+      if (bad || !el.isConnected || v.readyState < 3) { drop(); return false; }
+      const p = v.play();
+      el.classList.add('vidon');
+      if (p?.catch) p.catch(() => { if (!bad) { drop(); fallback?.(); } });
+      return true;
+    },
+  };
 }
 
 // ---------- Game Show Night (5 Dec, from looking at TV game shows; our own format) ----------
