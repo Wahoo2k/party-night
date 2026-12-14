@@ -5223,3 +5223,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - **Checked:** new test/fresh.test.js and all unit tests; e2e walk, intro, bluff, crowd, sketch, bowl, charades,
   whosaid, shade; a headless 15-game bot run per game counting repeats. Not checked: a real TV; the TV app and a
   browser on the same TV keep separate memories (unchanged).
+
+## 14 Dec: 3D logo sting from Blender (on trial, Tom to approve)
+- Tom: "let's try the logo first" (Blender for animation). `tools/sting/sting.py` builds the scene in Blender from
+  script (the tipping couch from art/couch.svg as soft rounded 3D shapes, the name in Rubik 900, confetti, the
+  tagline in Outfit) and renders it with Cycles; `tools/sting/encode.sh` puts the frames on the intro's backdrop and
+  makes `art/intro/sting.mp4` (1080p30 H.264, 4.2 s, 0.7 MB, no sound: the page still plays audio/sfx/logo.mp3).
+  Same timing as the drawn intro (couch lands at 0.57 s, name at 0.95/1.15 s, confetti 1.2 s, tagline 1.9 s).
+  Needs `pip install bpy fonttools brotli` (Python 3.13) or Blender itself: `blender -b -P tools/sting/sting.py -- --out DIR`.
+  Blender 5.3.1 is on Tom's Mac mini (Homebrew), with the M4 GPU visible to Cycles. In the cloud: ~10 s a frame on CPU.
+- `logoIntro()` plays the clip only on admin-linked screens or with `?sting` (`?nosting` turns it off); everyone else
+  keeps the drawn intro. If the clip can't play within the same 2.5 s wait, or errors, the drawn intro runs. sw.js now
+  caches .mp4 under art/.
+- Checked: unit tests; headless Chrome at 1280×720: the clip plays with `?sting`, a blocked clip falls back to the
+  drawn intro, the default is unchanged. Not checked: a real TV (onn 4K Pro, Fire TV Stick), sound sync by ear.
