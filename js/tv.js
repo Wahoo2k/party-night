@@ -1083,7 +1083,7 @@ function walkNext() {
 function walkEnd() {
   clearTimeout(walk.timer);
   const was = walk.on; walk.on = false; walk.s = null;
-  document.querySelector('.walkbar')?.remove();
+  document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking');
   if (host.intro) { host.intro.walked = true; host.intro.at = Date.now(); if (host.intro.demoOnly) host.intro = null; }   // asked for from the join screen: back to it
   if (was) { hushVoice(); render(); }
 }
@@ -1097,7 +1097,7 @@ function renderWalk() {
   else app.innerHTML = `<div class="stage"><div class="panel walkcard">${G.WALK_ART || art(host.gameId, ICONS[host.gameId])}<h2>${esc(G.meta.name)}</h2><p class="say">${esc(b.title || 'A quick look at how a round goes')}</p></div></div>`;
   app.querySelectorAll('[data-host]').forEach(x => x.remove());   // the sample game's own buttons do nothing here
   let bar = document.querySelector('.walkbar');
-  if (!bar) { bar = document.createElement('div'); bar.className = 'walkbar'; document.body.append(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.className = 'walkbar'; document.body.append(bar); document.body.classList.add('walking'); }
   bar.innerHTML = `<small>${walk.sample ? 'Sample round' : `How to play · ${walk.i + 1} of ${W.length}`}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
   bar.querySelector('p').textContent = b.text;
   const sk = bar.querySelector('button'); sk.onclick = () => hostAction('skipwalk'); sk.focus?.();
@@ -2203,7 +2203,7 @@ setInterval(sideTick, 1000);
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
-  if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); }
+  if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
   if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
   // First time this room plays the game: explain it and wait for everyone before anything starts.
@@ -2311,7 +2311,7 @@ function hostAction(a) {
   if (a === 'night:show') return startShow();
   if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; if (nt.id === 'two') startTwo(list.length); save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
-  if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
+  if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
   if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); rememberSeen(host.gameId, host.state); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'lobby') { runLeft(); rememberSeen(host.gameId, host.state); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); seatAudience(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'newcode') {
@@ -2913,7 +2913,7 @@ function render() {
   document.body.dataset.game = onStage ? host.gameId : '';
   document.documentElement.style.overflow = onStage ? 'hidden' : '';   // a game screen never scrolls or widens the page
   document.body.classList.toggle('inlobby', !onStage);
-  document.body.classList.toggle('onstage', !!onStage);
+  document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
   if (!onStage && host.settings.music && sfx.on) startLoop('music-lobby'); else stopLoop('music-lobby');

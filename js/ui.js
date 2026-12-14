@@ -421,7 +421,10 @@ export function keepFitted(app) {
   addEventListener('resize', go);
   // Pictures arriving late change the height. Not those inside fixed-size boxes (game cards, the chooser's big
   // picture, the preview): on the menu each card's picture used to set off a full re-fit (5 Dec, onn TV).
-  app.addEventListener('load', e => { if (!document.body.classList.contains('onstage') && e.target?.closest?.('.gcard, .gimg, .hero, .pvstage')) return; go(); }, true);
+  // Character faces (img.av) sit in boxes of their own fixed size, so they never change the height either; every redraw
+  // puts them back and each one's load used to set off a full re-fit of the stage (14 Dec, frame-rate log: reveals,
+  // Tile Trail's word wall). A real change in height is still caught by the stage's ResizeObserver.
+  app.addEventListener('load', e => { if (e.target?.classList?.contains('av')) return; if (!document.body.classList.contains('onstage') && e.target?.closest?.('.gcard, .gimg, .hero, .pvstage')) return; go(); }, true);
   return go;
 }
 

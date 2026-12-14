@@ -5254,3 +5254,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   caches .mp4 under art/.
 - Checked: unit tests; headless Chrome at 1280×720: the clip plays with `?sting`, a blocked clip falls back to the
   drawn intro, the default is unchanged. Not checked: a real TV (onn 4K Pro, Fire TV Stick), sound sync by ear.
+
+## 14 Dec: onn frame-rate review (Tom: "see where framerates dropped to a bad level")
+- **Data.** The onn box logged only on 9–10 Dec (291 rows); every session since (13–14 Dec flags) was the iPad. Worst
+  onn steps, freezes (frames over 100 ms) a minute, after 52cb146 and with Smooth mode on: Tile Trail result 73, Nice
+  Try reveal 39 (23 before the 10 Dec spotlight/slam reveal), Tile Trail play 32, Trivia Board pick 24, menu 20, Nice
+  Try scores 13. Steps that sit still (over, write) were near 0. iPad: 60/120 fps nearly everywhere.
+- **Cause 1: `:has()` on the page root.** `html:has(body.onstage)` and `body:has(.walkbar) …` made every DOM change
+  anywhere re-check style for the whole page. Now `html.onstage` (set with body's) and `body.walking` (set when the
+  walk-through bar is added, cleared where it is removed).
+- **Cause 2: faces re-fit the stage.** keepFitted's load listener re-fitted the stage (a full layout) whenever any
+  picture loaded; every redraw and every Word Wall card puts face images (`img.av`) back. Faces have fixed-size boxes,
+  so their loads are now ignored; real height changes still go through the ResizeObserver.
+- **Measured** (tools/frametrace.mjs, CPU slowed 10×, Smooth mode, before → after): Nice Try reveal 37–46 → 55 fps,
+  18 → 3 frames over 50 ms; Tile Trail result 50 → 56 fps, tasks over 100 ms 6 → 0; Trivia Board pick 8 → 0 slow
+  frames; menu walk 45 → 55 fps, tasks over 100 ms 8 → 1.
+- **Checked:** all unit tests; walk, intro, fit, grid and bluff e2e. **Not checked:** the real onn box (a desktop
+  can't copy its graphics chip; paint-heavy frames like the reveal spotlight are untested there).

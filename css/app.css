@@ -2534,7 +2534,7 @@ body.phone .ducks-mini .gspr{width:84px}
 .unlockinfo h2{font-size:clamp(26px,calc(3.4*var(--vw,1vw)),60px)}
 
 /* Nothing on a game screen may widen or scroll the page: a TV's web view answers that by zooming the whole picture. */
-html:has(body.onstage),body.onstage{overflow:hidden}
+html.onstage,body.onstage{overflow:hidden}
 .gtable.g3d{contain:layout}
 /* Lite mode for TV boxes (set from js/tv.js): the costly effects go, the look stays. */
 body.lite #backdrop{display:none!important}
@@ -3164,7 +3164,7 @@ body.onstage[data-game=ducks] .gl.lose.hit{background:#ff8f7f}
 .walkbar p{margin:0;font:600 clamp(18px,2.1vw,40px)/1.25 'DM Sans',sans-serif}
 .walkbar .btn{white-space:nowrap}
 .walkcard{display:grid;justify-items:center;gap:12px;text-align:center}.walkcard .art,.walkcard img{width:min(34vw,420px);border-radius:20px}
-body:has(.walkbar) #joinqr,body:has(.walkbar) #vetobar{display:none!important}
+body.walking #joinqr,body.walking #vetobar{display:none!important}
 /* GOAT Toss, everyone at once: a pen per player */
 .gpens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 10px}
 .gpens.n9,.gpens.n10{grid-template-columns:repeat(5,minmax(0,1fr))}.gpens.n5,.gpens.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -6041,7 +6041,7 @@ body[data-game=ladder]:not(.phone) .co b{font-size:clamp(26px,calc(4.4*var(--vw,
 /* "Skip the directions" while the host explains a game's first screen (flag 143). */
 #skiphold{border:3px solid #ffd166;background:#0b0f2af2;color:#fff}
 #skiphold:focus{outline:4px solid #fff;outline-offset:3px}
-body:has(.walkbar) #skiphold{display:none}
+body.walking #skiphold{display:none}
 
 /* A game's own end beat before the ceremony (tv.js endBeat, 7 Dec): Sketch's most-loved drawing */
 .ceremony.endbeat .ebody{width:min(86vw,1100px)}
