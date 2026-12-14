@@ -151,6 +151,7 @@ export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const l = L(s), v = { phase: s.phase, n: s.i + 1, of: s.lists.length, title: l.title, hint: l.hint, double: last(s), score: s.scores[pid], mine: s.found[pid] || [], misses: s.misses[pid] || 0, out: out(s, pid), log: s.log[pid] || [] };
   v.myAnswers = v.mine.map(k => ({ k, a: l.items[k][0] }));   // only what this player found themselves
+  if (l.items.every(x => /^[\d,]+$/.test(x[0]))) v.num = true;   // a list of numbers gets the number keypad (Nice Try's flag 148, carried over 14 Dec)
   if (s.phase === 'type' && String(pid).startsWith('bot-')) v._items = l.items.map(x => x[0]);
   if (s.phase === 'result') { v.gain = s.result.gain[pid]; v.all = l.items.map(x => x[0]); }
   if (s.phase === 'over') { const k = ranking(s), me = s.scores[pid]; v.place = k.filter(x => x.score > me).length + 1; v.tied = k.filter(x => x.score === me).length > 1; v.winner = winnerLine(k); }
@@ -186,7 +187,7 @@ export function renderPhone(v, el, send) {
     const key = 'k' + v.n; if (typed.key !== key) typed = { key, t: '' };
     const lastLog = v.log[v.log.length - 1];
     el.innerHTML = `<p class="muted">List ${v.n} of ${v.of} · ${esc(v.hint)}</p><p class="tq small">${esc(v.title)}</p>
-      <form id="twf" class="twform"><input id="twi" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Type an answer…" value="${esc(typed.t)}"><button class="btn">Go</button></form>
+      <form id="twf" class="twform"><input id="twi" maxlength="40" autocomplete="off" ${v.num ? 'inputmode="numeric" placeholder="Type a number…"' : 'autocapitalize="words" placeholder="Type an answer…"'} value="${esc(typed.t)}"><button class="btn">Go</button></form>
       <p class="twlast ${lastLog ? (lastLog.ok ? 'ok' : 'no') : ''}">${lastLog ? (lastLog.again ? `“${esc(lastLog.t)}”: you have that one` : lastLog.ok ? `✓ “${esc(lastLog.t)}” is up there!` : `✕ “${esc(lastLog.t)}” isn't on the list`) : 'Three wrong guesses and you\'re out.'}</p>
       ${strikes}${mine}<button class="linkbtn" id="twdone">I'm out of ideas</button>`;
     const f = el.querySelector('#twf'), i = el.querySelector('#twi');

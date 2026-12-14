@@ -261,7 +261,19 @@ export function phoneView(s, pid, now = Date.now()) {
   return v;
 }
 
+// Somebody solved it: their name bursts onto the TV with the points, bigger for the first (carried over from Sketch
+// Sprint's flag 163, 14 Dec). High on the screen so the puzzle stays in view; never the answer.
+let gotSeen = '';
+function gotBurst(v) {
+  const n = v.solved?.length || 0, k = `${v.r}:${n}`; if (k === gotSeen) return; const was = gotSeen; gotSeen = k;
+  if (!n || !was.startsWith(v.r + ':')) return;
+  const g = v.solved[n - 1], first = n === 1, t = document.createElement('div'); t.className = 'gotfly ddgot' + (first ? ' first' : '');
+  t.innerHTML = `<small>${first ? 'First to get it!' : 'Got it!'}</small><b>${esc(g.name)}</b><em>+${g.pts}</em>`;
+  document.body.append(t); setTimeout(() => t.remove(), 2500);
+  if (first) import('../sfx.js').then(m => setTimeout(() => m.play('cheer'), 350)).catch(() => {});
+}
 export function renderTV(v, el) {
+  if (v.phase === 'solve') gotBurst(v);
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Puzzle ${v.r} of ${v.of}</p>`;

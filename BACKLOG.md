@@ -5161,3 +5161,22 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   claim. REV bumped; test added.
 - **Checked:** all unit tests; scripted browser tests for the changed games; phone shots at 390×844 for the changed
   games. **Not checked:** a real TV or phone; any sound. Flag pictures' TV half renders unstyled, so it was no help.
+
+## 14 Dec 2026 · Carrying the 13–14 Dec fixes to other games (Tom: "should any of these changes carry over")
+- **Quiet sounds (from flag 165).** Every sfx file and all 15,096 voice clips measured. Boosted: `splat` (Rock Paper
+  Showdown's reveal, Silly Story) and `guess-clock` (Noise Complaint, a sound you have to hear to guess) by 11 dB,
+  `noise-rimshot` (Noise Complaint) by 7 dB, `bed-night` (night ambience) by 10 dB to match its second take, which was
+  ~15 dB louder. Voice clips are even (median −23 dB); the only silent one is a stray "m." fragment.
+- **Number keypad (from flag 148).** Top of the List's eleven number lists (primes, squares, leap years…) open the
+  number keypad. Phone-only change; no REV bump (an older TV just leaves the normal keyboard).
+- **Card stays one size (from flag 158).** Picture Charades' actor card keeps room for three lines (words run up to 40
+  letters), so the "Who guessed it?" buttons don't move from word to word.
+- **Got-it burst (from flag 163).** Brain Teasers: a solver's name and points burst onto the TV, bigger for the first
+  (with a cheer); never the answer. Same look as Sketch Sprint.
+- **Looked at and not needed:** typing the truth (Doodle Bluff pays it on purpose and is shelved; no other game has a
+  truth to type); unpicked-first reveal order (only Doodle Bluff's full-room pages, shelved); anyone taps Next (no other
+  game has phones step through a replay); hold the clock while choosing (no other game picks a player against the clock);
+  faces early (already shared); graph paper (already every sketch game); question order (ladder games already climb by level).
+- **Checked:** all unit tests (tower.test.js failed once of 44 runs, a random-list flake, not this change);
+  charades-e2e; phone shots at 390×844 for Picture Charades and Top of the List; Brain Teasers' TV burst in a browser.
+  **Not checked:** a real TV or phone; any sound by ear (levels measured only).
