@@ -8,6 +8,7 @@ import { spotRowAttrs } from '../reveal.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { deal, winnerLine, topNames } from './say.js';
+import { freshFirst, remember } from './cards.js';
 
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -121,13 +122,11 @@ const TOPICS = [/pizza/, /vacation/, /movie/, /smell/, /scared|fear/, /superhero
 const topic = q => { const i = TOPICS.findIndex(t => t.test(q.toLowerCase())); return i < 0 ? q : 'topic' + i; };
 
 export function setup(players, rnd = Math.random, prev = null) {
-  const recent = new Set(prev?.usedQs || []);
-  let pool = QUESTIONS.map((q, i) => i).filter(i => !recent.has(i));
-  if (pool.length < (PER_PLAYER + LIE_QS) * 2) pool = QUESTIONS.map((q, i) => i);
+  const recent = prev?.usedQs || [];
   // Everyone answers the same questions, so answers are comparable and fun to guess.
   // One question per topic: the list has near twins (two pizza questions, two vacation questions), so a game never
   // asks the same thing twice.
-  const seenTopic = new Set(), picked = shuffle(pool, rnd).filter(i => { const t = topic(QUESTIONS[i].q); if (seenTopic.has(t)) return false; seenTopic.add(t); return true; });
+  const seenTopic = new Set(), picked = freshFirst(QUESTIONS.map((q, i) => i), recent, rnd).filter(i => { const t = topic(QUESTIONS[i].q); if (seenTopic.has(t)) return false; seenTopic.add(t); return true; });
   // The last round's three questions are new ones (Tom, 14 Dec): two answered truly, the third with a lie.
   const qs = picked.slice(0, PER_PLAYER), lqs = picked.slice(PER_PLAYER, PER_PLAYER + LIE_QS);
   const scores = {};
@@ -147,7 +146,7 @@ export function setup(players, rnd = Math.random, prev = null) {
     history: [],        // {pid, right:[pids], wrong:[pids]}
     scores,
     gained: {},
-    usedQs: [...recent, ...qs, ...lqs].slice(-30),
+    usedQs: remember(recent, [...qs, ...lqs], QUESTIONS.length),
     deadline: Date.now() + TIMES.answer,
   };
 }

@@ -3,6 +3,7 @@
 import { esc, resultBeat, payCard } from '../ui.js';
 import { typedMatch, logTyped, callLine, settleCall, callHtml, wireCall, callResultHtml, typeHtml, wireType, tickerHtml } from './watch.js';
 import { isRude } from '../names.js';
+import { freshFirst, remember, nextOf } from './cards.js';
 
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -67,6 +68,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     round: 0, roundNo: 0, turn: 0, giverIdx: [0, 0], first: Math.floor(rnd() * 2),
     phase: 'submit', deadline: Date.now() + TIMES.submit,
     card: null, log: [], eventId: 0, lastEvent: null, lastTurn: null, carry: 0, hist: [], calls: {}, typed: [],
+    usedFill: (prev?.usedFill || []).filter(i => i < BANK.length),   // the TV's own names it has topped the jar up with
   };
 }
 
@@ -88,7 +90,9 @@ function fillBowl(s, rnd) {
   // did not finish in 25 minutes). Names go in a round at a time, so everyone still has one or two of theirs in.
   for (let k = 0; k < PER_PLAYER; k++) for (const p of shuffle([...s.players], rnd)) { const t = (s.subs[p.pid] || [])[k], kk = t && key(t); if (kk && !seen.has(kk) && names.length < MAX_NAMES) { seen.add(kk); names.push(t); } }
   const want = Math.min(MAX_NAMES, Math.max(10, s.players.length * PER_PLAYER));
-  for (const t of shuffle([...BANK], rnd)) { if (names.length >= want) break; const k = key(t); if (!seen.has(k)) { seen.add(k); names.push(t); } }
+  const fill = [];
+  for (const i of freshFirst(BANK.map((_, k) => k), s.usedFill, rnd)) { if (names.length >= want) break; const t = BANK[i], k = key(t); if (!seen.has(k)) { seen.add(k); names.push(t); fill.push(i); } }
+  s.usedFill = remember(s.usedFill, fill, BANK.length);
   s.names = names;
 }
 
@@ -251,7 +255,7 @@ export function cueEvent(s) {
 }
 
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'submit' && !v.submitted) return { type: 'names', names: shuffle([...BANK], rnd).slice(0, 3) };
+  if (v.phase === 'submit' && !v.submitted) return { type: 'names', names: [...new Set([0, 1, 2].map(() => BANK[nextOf('bowl-bot', BANK.length, rnd)]))] };
   if (v.phase === 'ready' && v.callLine && v.myCall === null) return { type: 'call', over: rnd() < 0.5 };
   if (v.phase === 'ready' && v.isGiver && v.startOk) return { type: 'start' };
   if (v.phase === 'turn' && v.isGiver && v.card) return { type: rnd() < 0.75 ? 'got' : 'skip', card: v.cardId };
@@ -335,7 +339,7 @@ export function renderPhone(v, el, send) {
     el.innerHTML = `${head}<h2>Add ${PER_PLAYER} names</h2><p class="muted">Famous people, characters, anyone your group would know. Keep them secret!</p><form id="bf">${draft.list.map((t, i) => `<input id="b${i}" maxlength="40" autocomplete="off" value="${esc(t)}" placeholder="Name ${i + 1}">`).join('')}<p class="lose" id="err"></p><div class="row"><button class="btn ghost" type="button" id="help">🎲 Help me</button><button class="btn" type="submit">Into the bowl</button></div></form>`;
     const f = el.querySelector('#bf'), ins = [...f.querySelectorAll('input')];
     ins.forEach((inp, i) => (inp.oninput = () => (draft.list[i] = inp.value)));
-    f.querySelector('#help').onclick = () => { const i = ins.findIndex(x => !x.value.trim()); const k = i < 0 ? 0 : i; ins[k].value = BANK[Math.floor(Math.random() * BANK.length)]; draft.list[k] = ins[k].value; };
+    f.querySelector('#help').onclick = () => { const i = ins.findIndex(x => !x.value.trim()); const k = i < 0 ? 0 : i; ins[k].value = BANK[nextOf('bowl-help', BANK.length)]; draft.list[k] = ins[k].value; };
     f.onsubmit = e => {
       e.preventDefault();
       const rs = ins.map(x => cleanName(x.value));

@@ -4,6 +4,7 @@ import { esc, payCard } from '../ui.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { isRude } from '../names.js';
 import { FACTS } from './bluff-facts.js';
+import { freshFirst, remember } from './cards.js';
 import { matchCase, askSpelling } from '../tidy.js';
 import { line, deal, nth, LINES, winnerLine } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
@@ -54,10 +55,9 @@ export function cleanLie(text, fact) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const recent = new Set(prev?.usedFacts || []);
-  const pool = FACTS.map((f, i) => i).filter(i => !recent.has(i));
+  const recent = prev?.usedFacts || [];
   const want = opts.short ? SHORT : PROMPTS;
-  const picks = shuffle(pool.length >= want ? pool : FACTS.map((f, i) => i), rnd).slice(0, want);
+  const picks = freshFirst(FACTS.map((f, i) => i), recent, rnd).slice(0, want);
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   const s = {
@@ -73,7 +73,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     step: 0,
     scores,
     gained: {},
-    usedFacts: [...recent, ...picks].slice(-(FACTS.length - want - 4)),   // nothing comes back until most of the list has been used
+    usedFacts: remember(recent, picks, FACTS.length),   // nothing comes back until the whole list has been used, the oldest first
     deadline: Date.now() + TIMES.write,
     started: false,
   };
@@ -223,17 +223,15 @@ function nextPrompt(s, now, rnd = Math.random) {
 export const LC = { ask: 9000, show: 5200, n: 3 }, LC_PTS = 200, LC_FOOL = 100;   // LC_FOOL: only for a player's own lie (none since 13 Dec)
 const lcReady = s => (s.hist || []).length >= 3 && s.players.length >= 3;
 function startLastCall(s, now, rnd) {
-  const played = new Set(s.facts), recent = new Set(s.usedFacts || []);
-  const fresh = FACTS.map((f, i) => i).filter(i => !played.has(i) && FACTS[i].decoys?.length);
-  const pool = fresh.filter(i => !recent.has(i)).length >= LC.n ? fresh.filter(i => !recent.has(i)) : fresh;
-  const picks = shuffle(pool, rnd).slice(0, LC.n);
+  const played = new Set(s.facts);
+  const picks = freshFirst(FACTS.map((f, i) => i).filter(i => !played.has(i) && FACTS[i].decoys?.length), s.usedFacts, rnd).slice(0, LC.n);
   // About half lies, at least one of each.
   const k = picks.length, nLies = Math.max(1, Math.min(k - 1, Math.floor(k / 2) + (k % 2 && rnd() < 0.5 ? 1 : 0)));
   const lies = new Set(shuffle(picks.map((x, i) => i), rnd).slice(0, nLies));
   const items = picks.map((fi, i) => { const f = FACTS[fi];
     if (!lies.has(i)) return { q: f.q, fill: f.a, truth: true, authors: [], answer: f.a };
     const fakes = f.decoys.filter(d => !isTruth(f, d)); return { q: f.q, fill: fakes[Math.floor(rnd() * fakes.length)] || f.decoys[0], truth: false, authors: [], answer: f.a }; });
-  s.usedFacts = [...(s.usedFacts || []), ...picks].slice(-(FACTS.length - PROMPTS - 4));   // next game won't deal them as its own facts
+  s.usedFacts = remember(s.usedFacts, picks, FACTS.length);   // next game won't deal them as its own facts
   s.lc = { items, i: 0, calls: {}, res: null };
   s.gained = {};
   s.phase = 'lastCall'; s.deadline = now + LC.ask;

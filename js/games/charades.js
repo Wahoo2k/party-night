@@ -3,7 +3,7 @@
 import { esc, resultBeat } from '../ui.js';
 import { typedMatch, logTyped, typeHtml, wireType, tickerHtml } from './watch.js';
 
-import { freshOrder } from './cards.js';
+import { freshFirst, remember } from './cards.js';
 import { line, toName, winnerLine, winnerSay } from './say.js';
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -123,8 +123,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const groups = order.length >= PAIRS_AT ? order.reduce((g, p, i) => (i % 2 ? g[g.length - 1].push(p.pid) : g.push([p.pid]), g), []) : order.map(p => [p.pid]);
   if (groups.length > 1 && groups[groups.length - 1].length === 1 && order.length >= PAIRS_AT) groups[groups.length - 2].push(groups.pop()[0]);
   const kind = ['hard', 'mix'].includes(opts.deck) ? opts.deck : 'pictures';
-  const fo = freshOrder(CARDS.length, prev, Math.min(order.length, opts.short ? 5 : 12) * 6, rnd);
-  fo.order = fo.order.filter(i => deckIdx(kind).includes(i));
+  // Cards this TV hasn't shown first, then the ones shown longest ago; a card counts as shown when it is drawn
+  // (14 Dec: it used to mark a guess at the first cards of the whole list, other decks included).
+  const had = (prev?.seenIdx || []).filter(i => i < CARDS.length), fo = { order: freshFirst(deckIdx(kind), had, rnd), seenIdx: had };
   return {
     seenIdx: fo.seenIdx, deckKind: kind,
     game: 'charades', players: order, groups, turns: Math.min(groups.length, opts.short ? 5 : 12), turn: 0, round: 0,
@@ -140,7 +141,7 @@ const actor = s => group(s)[0];
 const acting = (s, pid) => group(s).includes(pid);
 const actorNames = s => group(s).map(p => nameOf(s, p));
 const both = names => names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
-const draw = (s, rnd) => { if (!s.deck.length) s.deck = shuffle(deckIdx(s.deckKind), rnd); s.card = s.deck.pop(); };
+const draw = (s, rnd) => { if (!s.deck.length) s.deck = freshFirst(deckIdx(s.deckKind), s.seenIdx, rnd).reverse(); s.card = s.deck.pop(); s.seenIdx = remember(s.seenIdx, [s.card], CARDS.length); };
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 
 function endTurn(s, now) {

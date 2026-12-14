@@ -3,6 +3,7 @@
 // clear. Everyone types the answer. Faster is worth more. A hint appears halfway through.
 import { esc, burnPts } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
+import { freshFirst, remember } from './cards.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
@@ -173,8 +174,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const want = { pics: p => p.pic, words: p => p.k === 'rebus', anagram: p => p.k === 'anagram', sound: p => p.k === 'sound', emoji: p => p.k === 'emoji' }[opts.kind] || (() => true);
   let pool = PUZZLES.map((_, i) => i).filter(i => want(PUZZLES[i]));
   const n = opts.short ? 5 : opts.long ? 12 : 8;
-  const fresh = pool.filter(i => !seen.has(i));
-  pool = fresh.length >= n ? fresh : pool;
+  // the least recently shown first: everything this TV hasn't shown, then the oldest
+  pool = freshFirst(pool, prev?.seen, rnd); const fresh = pool.filter(i => !seen.has(i));
+  pool = fresh.length >= n ? fresh : pool.slice(0, n * 3);
   // Deal one of each kind in turn, so a mixed game really is mixed.
   // Never two of one family in a game (C126): no Firehouse after Doghouse, no Small print after Small talk.
   const byKind = {}, said = new Set();
@@ -185,8 +187,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     while (pile.length) { const i = pile.pop(), f = family(PUZZLES[i]); if (f.some(x => fams.has(x))) continue; f.forEach(x => fams.add(x)); list.push(i); break; }
   }
   if (list.length < n) pool.filter(i => !list.includes(i)).slice(0, n - list.length).forEach(i => list.push(i));   // a tiny filtered pool
-  const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {}, seen: [...seen].slice(-330) };
-  s.seen.push(...s.list);
+  const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {} };
+  s.seen = remember(prev?.seen, s.list, PUZZLES.length);
   s.players.forEach(p => (s.scores[p.pid] = 0));
   twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it', bets: false });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
   ready(s, Date.now());

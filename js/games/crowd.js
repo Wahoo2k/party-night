@@ -5,6 +5,7 @@
 // of a one-guess steal, our own sounds and colours, prompts as open sentences).
 import { esc, payCard } from '../ui.js';
 import { QUESTIONS } from './crowd-bank.js';
+import { freshFirst, remember } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 
 export const meta = {
@@ -65,13 +66,12 @@ export function match(guess, answers) {
 }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const recent = new Set(prev?.usedQs || []);
-  let pool = QUESTIONS.map((q, i) => i).filter(i => !recent.has(i));
+  const recent = prev?.usedQs || [], had = new Set(recent);
   const nQ = opts.long ? 6 : opts.short ? 3 : ROUNDS;   // Long game (5 Dec): six rounds, the last still double
-  if (pool.length < nQ) pool = QUESTIONS.map((q, i) => i);
-  // Questions the room answered on their phones while waiting (js/tv.js survey) come first.
-  const room = opts.room || {}, answered = shuffle(pool.filter(i => (room[i] || []).length >= 2), rnd);
-  const qs = [...answered, ...shuffle(pool.filter(i => !answered.includes(i)), rnd)].slice(0, nQ);
+  const qorder = freshFirst(QUESTIONS.map((q, i) => i), recent, rnd);
+  // Questions the room answered on their phones while waiting (js/tv.js survey) come first, if this TV hasn't asked them.
+  const room = opts.room || {}, answered = qorder.filter(i => !had.has(i) && (room[i] || []).length >= 2);
+  const qs = [...answered, ...qorder.filter(i => !answered.includes(i))].slice(0, nQ);
   // Split into two teams; keep last game's teams if the same people are playing.
   const sameCrowd = prev?.teamOf && players.every(p => prev.teamOf[p.pid] !== undefined) && Math.abs(players.filter(p => prev.teamOf[p.pid] === 0).length * 2 - players.length) <= 1;
   const order = shuffle(players.map(p => p.pid), rnd);
@@ -84,7 +84,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     teamOf,
     qs, r: 0,
     teamScore: [0, 0],
-    usedQs: [...recent, ...qs].slice(-12),
+    usedQs: remember(recent, qs, QUESTIONS.length),
     room: Object.fromEntries(qs.filter(i => room[i]?.length).map(i => [i, room[i].slice(0, 40)])),
     turnIdx: [0, 0],
     eventId: 0, lastEvent: null,

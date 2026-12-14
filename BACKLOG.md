@@ -5200,3 +5200,26 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   phone's Guess button reads "Guess for 870". Shared: `data-burn="lo,hi,span,plus"` with `burnPts`/`burnTick` in
   js/ui.js, ticked in place by the TV's one-second loop and the phone's time bar, so nothing redraws. The score uses the
   same spec.
+
+## 14 Dec: repeat questions (Tom: "I've gotten some repeat questions")
+- **Cause.** Games remembered what the TV had shown, but: (1) when a list ran low most games started it over with a
+  full random shuffle, so something seen last game could come straight back (Who Said That? hit this after about 12
+  games); (2) Noise Complaint showed two decoy situations per turn picked at random from the whole list, about 36 a
+  game, never remembered, so situations repeated from the second game; (3) the Trivia Board Last Card only skipped the
+  previous game's card (about 15 per level); (4) Picture Charades marked a guess at the first cards of the whole list as
+  seen instead of the cards drawn; (5) the how-to sample round picked from the whole list, ignoring memory, so the real
+  game could open on the same question; (6) the TV saved its memory only when a game started, so anything dealt during
+  play was lost if the last game's state was; (7) Sketch Telephone ideas/bot prompts and Name Jar's top-up names were
+  random draws with no memory.
+- **Fix (shared).** `freshFirst`/`remember`/`nextOf` in js/games/cards.js: unseen first, then the longest ago, never
+  a restart. `freshOrder` uses it. js/tv.js `seenPrev`/`rememberSeen`: memory saved at start and when a game is left,
+  the sample round uses and adds to it, and games in `FRESH_FIRST` keep their whole list (1000).
+- **Games changed:** Nice Try, Who Said That?, Flicker Phrase, Crowd Pleaser, Bracket Battle, Brain Teasers, Odd Hand
+  Out, Noise Complaint, Picture Charades, Sketch Sprint, Hue Knew?, Name Jar, Sketch Telephone, Trivia Board (Last
+  Card). Doodle Bluff, Pull It Off, Color Fetch, Top of the List and Haunted Quiz get it through `freshOrder`.
+- **Thin lists (content is a separate job):** Noise Complaint 300 situations at about 54 shown a game with six
+  players (about 5 games before any repeat); Sketch Telephone 90 ideas; Name Jar 50 top-up names; Who Said That? 71
+  questions (about 14 games); Crowd Pleaser 79 (about 16); Trivia Last Card 45 across three levels.
+- **Checked:** new test/fresh.test.js and all unit tests; e2e walk, intro, bluff, crowd, sketch, bowl, charades,
+  whosaid, shade; a headless 15-game bot run per game counting repeats. Not checked: a real TV; the TV app and a
+  browser on the same TV keep separate memories (unchanged).

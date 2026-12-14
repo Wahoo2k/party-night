@@ -1017,7 +1017,9 @@ function walkStart() {
   const G = game(), n = Math.max(G.meta.min, Math.min(G.meta.max, 6));
   walk = { on: true, i: -1, t: Date.now(), timer: 0, players: WALK_NAMES.slice(0, n).map((name, k) => ({ pid: 'bot-w' + k, name })), steps: null, seen: [] };
   const opts = G.meta.teams ? { teams: Object.fromEntries(walk.players.map((p, k) => [p.pid, k % 2])), teamNames: [teamName(0), teamName(1)] } : {};
-  try { walk.s = G.setup(walk.players, Math.random, null, opts); } catch { walk.on = false; return false; }
+  // The sample round draws from what this TV hasn't shown, and what it shows counts as shown (14 Dec: it picked from the
+  // whole list, so the real game could open on the same question).
+  try { walk.s = G.setup(walk.players, Math.random, seenPrev(host.gameId, host.state?.game === host.gameId ? host.state : host.lastByGame?.[host.gameId]), opts); rememberSeen(host.gameId, walk.s); } catch { walk.on = false; return false; }
   walk.sample = !G.meta.walk;
   if (!G.meta.walk && !G.meta.sample) { const r = rulesFor(host.gameId); walk.steps = [{ text: r[0] || G.meta.blurb || '', title: 'A quick look at how a round goes' }, ...Array.from({ length: 6 }, (_, k) => ({ auto: true, text: r[k + 1] || '' }))]; }
   walkNext(); return true;
@@ -2220,11 +2222,9 @@ function startGame(again) {
   const prev0 = host.state && host.state.game === host.gameId ? host.state : host.lastByGame?.[host.gameId];
   // What this TV has shown before in this game (questions, facts, puzzles…), kept apart from the room so it survives
   // new rooms and resets (Tom, 30 Nov: a Spin a Yarn fact came back a few games later).
-  const seen = store.get('pg-seen') || {}, mine = seen[host.gameId] || {}, prev = { ...(prev0 || {}) };
-  // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
-  for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = lastUniq([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])]).slice(-seenKeep()); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
-  host.state = game().setup(host.players, Math.random, prev0 || Object.keys(mine).length ? prev : null, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, kidsOn: !!host.settings.kids, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
-  { const keep = {}; for (const [k, arr] of Object.entries(host.state || {})) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = lastUniq([...(mine[k] || []), ...arr]).slice(-seenKeep()); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; } if (Object.keys(keep).length) { seen[host.gameId] = keep; try { store.set('pg-seen', seen); } catch {} } }
+  const prev = seenPrev(host.gameId, prev0);
+  host.state = game().setup(host.players, Math.random, prev, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, kidsOn: !!host.settings.kids, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
+  rememberSeen(host.gameId, host.state);
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
   introArt = true;
@@ -2277,7 +2277,25 @@ const SEEN_CAP = { pindrop: 200, topspot: 47, lineup: 44, crew: 250, story: 24, 
   haunted: 76, hunt: 80, meld: 76, agents: 230, sound: 270, letters: 72, doodle: 290 };
 // Which parts of a game's state say what this TV has already shown (Tom, 30 Nov: no repeat questions in any game).
 const SEEN_UNION = /^(used([A-Z]\w*)?|seen|seenIdx)$/, SEEN_LAST = /^(deck|kdeck|decks)$/;
-const seenKeep = () => SEEN_CAP[host.gameId] || 30;
+// 14 Dec (Tom: repeat questions): these games pick the least recently shown first and never start the list over,
+// so the TV remembers their whole list.
+const FRESH_FIRST = new Set(['bluff', 'whosaid', 'spin', 'crowd', 'bracket', 'rebus', 'faker', 'sound', 'charades', 'dash', 'shade', 'bowl', 'doodle', 'dares', 'hunt', 'tower', 'haunted']);
+const seenKeep = (id = host.gameId) => FRESH_FIRST.has(id) ? 1000 : SEEN_CAP[id] || 30;
+// What the game is handed as "last time": the last game's state, with this TV's lists of what it has shown merged in.
+function seenPrev(id, prev0) {
+  const mine = (store.get('pg-seen') || {})[id] || {}, prev = { ...(prev0 || {}) };
+  // Lists of what was shown are merged; a game's remaining deck is only brought back when this TV has nothing newer.
+  for (const [k, arr] of Object.entries(mine)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) prev[k] = lastUniq([...arr, ...(Array.isArray(prev[k]) ? prev[k] : [])]).slice(-seenKeep(id)); else if (SEEN_LAST.test(k) && !prev0) prev[k] = arr; }
+  return prev0 || Object.keys(mine).length ? prev : null;
+}
+// Saved when a game starts and again when it is left (14 Dec: several games deal more during play, and only the
+// start was kept), and for the sample round of the how-to.
+function rememberSeen(id, st) {
+  if (!id || !st || st.game !== id) return;
+  const seen = store.get('pg-seen') || {}, mine = seen[id] || {}, keep = {};
+  for (const [k, arr] of Object.entries(st)) if (Array.isArray(arr)) { if (SEEN_UNION.test(k)) keep[k] = lastUniq([...(mine[k] || []), ...arr]).slice(-seenKeep(id)); else if (SEEN_LAST.test(k) && JSON.stringify(arr).length < 20000) keep[k] = arr; }
+  if (Object.keys(keep).length) { seen[id] = keep; try { store.set('pg-seen', seen); } catch {} }
+}
 // One of each, in the order last seen (something shown again moves to the newest end, so it is forgotten last).
 const lastUniq = a => { const had = new Set(), out = []; for (let i = a.length - 1; i >= 0; i--) { const k = typeof a[i] === 'object' ? JSON.stringify(a[i]) : a[i]; if (!had.has(k)) { had.add(k); out.push(a[i]); } } return out.reverse(); };
 let standPass = false;
@@ -2293,8 +2311,8 @@ function hostAction(a) {
   if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; if (nt.id === 'two') startTwo(list.length); save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
   if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
-  if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
-  if (a === 'lobby') { runLeft(); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); seatAudience(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
+  if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); rememberSeen(host.gameId, host.state); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
+  if (a === 'lobby') { runLeft(); rememberSeen(host.gameId, host.state); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); seatAudience(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'newcode') {
     // Same players again: tell every phone the new code so nobody has to rejoin by hand.
     const next = newCode(), keep = { settings: host.settings, tally: host.tally, played: host.played, opts: host.opts, lastByGame: host.lastByGame, shelf: host.shelf, prize: host.prize };

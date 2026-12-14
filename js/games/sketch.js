@@ -5,6 +5,7 @@ import { esc, payCard } from '../ui.js';
 import { isRude } from '../names.js';
 import { botArt } from './bot-art.js';
 import { winnerLine, winnerSay } from './say.js';
+import { nextOf } from './cards.js';
 
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -123,7 +124,7 @@ function fillMissing(s, rnd) {
     if (done(s, p.pid)) return;
     const d = s.drafts[p.pid];
     if (kindAt(s, s.step) === 'draw') submit(s, p.pid, { strokes: d?.strokes || [], late: !d });
-    else submit(s, p.pid, { text: d?.text || (s.step === 0 ? PROMPTS[Math.floor(rnd() * PROMPTS.length)] : '(no idea!)'), late: !d });
+    else submit(s, p.pid, { text: d?.text || (s.step === 0 ? PROMPTS[nextOf('sketch-fill', PROMPTS.length, rnd)] : '(no idea!)'), late: !d });
   });
 }
 
@@ -293,7 +294,7 @@ const twist = (t, rnd) => {
 };
 export function botAct(v, rnd = Math.random) {
   if (v.done) return null;
-  if (v.phase === 'write') return { type: 'text', text: PROMPTS[Math.floor(rnd() * PROMPTS.length)] };
+  if (v.phase === 'write') return { type: 'text', text: PROMPTS[nextOf('sketch-fill', PROMPTS.length, rnd)] };
   if (v.phase === 'draw') return { type: 'draw', strokes: (v.look ? v.look : botArt(v.task, rnd)) || botDoodle(rnd) };   // from memory, a bot simply copies what it saw
   if (v.phase === 'guess') return { type: 'text', text: twist(v._a, rnd) };
   if (v.phase === 'reveal' && v.entries && v._bot) {
@@ -385,7 +386,8 @@ export function svgFor(strokes, cls = '', animate = false, since = 0) {
 const clock = left => `<p class="clock ${left <= 10 ? 'hurry' : ''}">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</p>`;
 // The ideas offered on a phone stay the same while that screen is up (a redraw must not reshuffle them).
 let ideas = { key: '', list: [] };
-function ideasFor(key) { if (ideas.key !== key || !ideas.list.length) { const pool = [...PROMPTS]; ideas = { key, list: Array.from({ length: 3 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]) }; } return ideas.list; }
+// They go round the whole list on this phone before any comes back (14 Dec, Tom: repeats).
+function ideasFor(key) { if (ideas.key !== key || !ideas.list.length) ideas = { key, list: [...new Set(Array.from({ length: 3 }, () => PROMPTS[nextOf('sketch-ideas', PROMPTS.length)]))] }; return ideas.list; }
 const TV_TITLES = { write: 'Pick something to draw', draw: 'Draw it!', guess: 'What is that drawing?' };
 let drawnKey = '', drawnAt = 0;   // which drawing has already had its stroke-by-stroke replay
 export function renderTV(v, el) {

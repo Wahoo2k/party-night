@@ -4,6 +4,7 @@
 // how sure they are.
 import { esc } from '../ui.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
+import { freshFirst, remember } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 import { LINES, nth, winnerLine, winnerSay, topNames } from './say.js';
 
@@ -103,6 +104,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const finalFits = i => (!opts.noUS || !FINALS[i].us) && (level === 'mixed' || FINALS[i].lv === level || (level === 'standard' && FINALS[i].lv === 'easy'));
   let finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && finalFits(i));
   if (!finalsLeft.length) finalsLeft = FINALS.map((f, i) => i).filter(i => i !== prev?.finalIdx && (!opts.noUS || !FINALS[i].us));
+  // The Last Card this TV showed longest ago (14 Dec: it only skipped the one before, so with about 15 a level they came back)
+  const finalIdx = freshFirst(finalsLeft, prev?.usedFinals || (prev?.finalIdx !== undefined ? [prev.finalIdx] : []), rnd)[0];
   const scores = {};
   players.forEach(p => (scores[p.pid] = 0));
   return {
@@ -110,7 +113,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     phase: 'pick',
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     cats, tiles, every, every2, bonus,
-    finalIdx: finalsLeft[Math.floor(rnd() * finalsLeft.length)],
+    finalIdx,
     picker: players[Math.floor(rnd() * players.length)].pid,
     cur: null,              // {c, r}
     buzzer: null,
@@ -120,6 +123,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     finalBets: {}, finalAnswers: {}, finalOrder: [], finalStep: 0,
     scores,
     usedCats: [...[...recent].filter(i => !cats.includes(i)), ...cats].slice(-110),
+    usedFinals: remember(prev?.usedFinals || (prev?.finalIdx !== undefined ? [prev.finalIdx] : []), [finalIdx], FINALS.length),
     deadline: Date.now() + TIMES.pick,
     kids: Array.isArray(opts?.kids) ? opts.kids.slice(0, 20) : [],
     eventId: 0, lastEvent: null,

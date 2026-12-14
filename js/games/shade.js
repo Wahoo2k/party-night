@@ -4,6 +4,7 @@
 // The drawings are ours (shade-art.js) and their colors are picked fresh every round.
 import { esc } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
+import { freshFirst, remember } from './cards.js';
 import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
@@ -67,10 +68,12 @@ function palette(rnd) {
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const rounds = opts.short ? 4 : opts.long ? 9 : 6;
-  let deck = (prev?.deck || []).filter(i => i < ART.length); if (deck.length < rounds) deck = shuffle(ART.map((_, i) => i), rnd);
-  let kdeck = (prev?.kdeck || []).filter(i => i < KNOWN.length); if (kdeck.length < 3) kdeck = shuffle(KNOWN.map((_, i) => i), rnd);
+  // a new deck puts what this TV hasn't shown first, then what it showed longest ago (14 Dec)
+  const usedArt = (prev?.usedArt || []).filter(i => i < ART.length), usedKnown = (prev?.usedKnown || []).filter(i => i < KNOWN.length);
+  let deck = (prev?.deck || []).filter(i => i < ART.length); if (deck.length < rounds) deck = freshFirst(ART.map((_, i) => i), usedArt, rnd);
+  let kdeck = (prev?.kdeck || []).filter(i => i < KNOWN.length); if (kdeck.length < 3) kdeck = freshFirst(KNOWN.map((_, i) => i), usedKnown, rnd);
   const s = {
-    game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck, kdeck,
+    game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck, kdeck, usedArt, usedKnown,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), picks: {}, result: null, phase: 'match', deadline: 0,
   };
   twInit(s, opts, rnd, rounds, 50);
@@ -80,8 +83,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 export const KINDS = ['eye', 'known', 'memory', 'known', 'eye', 'memory'];
 function ask(s, now, rnd) {
   s.r++; s.kind = KINDS[(s.r - 1) % KINDS.length]; s.memory = s.kind === 'memory';
-  if (s.kind === 'known') { s.known = s.kdeck.shift(); s.colors = [KNOWN[s.known].color]; s.target = 0; }
-  else { s.art = s.deck.shift(); s.colors = palette(rnd); s.target = Math.floor(rnd() * 3); }
+  if (s.kind === 'known') { s.known = s.kdeck.shift(); s.usedKnown = remember(s.usedKnown, [s.known], KNOWN.length); s.colors = [KNOWN[s.known].color]; s.target = 0; }
+  else { s.art = s.deck.shift(); s.usedArt = remember(s.usedArt, [s.art], ART.length); s.colors = palette(rnd); s.target = Math.floor(rnd() * 3); }
   s.picks = {}; s.result = null; s.round++;
   if (s.memory) { s.phase = 'look'; s.deadline = now + TIMES.look; } else open(s, now);
 }

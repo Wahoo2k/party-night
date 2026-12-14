@@ -15,12 +15,30 @@ export function face(c, extra = '', attrs = '') {
   return `<div class="pc ${red(c) ? 'red' : ''} ${extra}" ${attrs}><b class="tl">${r}<i>${s}</i></b><span class="mid">${s}</span><b class="br">${r}<i>${s}</i></b></div>`;
 }
 
-// Content memory: an order over n items with the ones this room hasn't seen first. 'use' is roughly how many a game
-// goes through; they're added to the seen list handed to the next game. When nearly everything's been seen, start over.
+// Content memory (14 Dec, Tom: repeat questions): the least recently shown first. Items this TV hasn't shown come
+// first in a random order, then the ones it has, the longest ago first. 'recent' is the TV's list, oldest first.
+// There is no "start over": when a list runs low, what was shown just now is always the last thing to come back.
+export function freshFirst(ids, recent, rnd = Math.random) {
+  const at = new Map(); (Array.isArray(recent) ? recent : []).forEach((x, k) => at.set(x, k));
+  return [...shuffle(ids.filter(i => !at.has(i)), rnd), ...ids.filter(i => at.has(i)).sort((a, b) => at.get(a) - at.get(b))];
+}
+// The list with these moved to the newest end (what a game adds to its memory once it has shown them).
+export const remember = (recent, shown, keep = 1000) => { const now = new Set(shown); return [...(Array.isArray(recent) ? recent : []).filter(x => !now.has(x)), ...shown].slice(-keep); };
+// An order over n items with the ones this room hasn't seen first. 'use' is roughly how many a game goes through;
+// they're added to the seen list handed to the next game.
 export function freshOrder(n, prev, use, rnd = Math.random) {
-  let seen = new Set((prev?.seenIdx || []).filter(i => i < n));
-  if (n - seen.size < use) seen = new Set();
-  const all = shuffle([...Array(n).keys()], rnd);
-  const order = [...all.filter(i => !seen.has(i)), ...all.filter(i => seen.has(i))];
-  return { order, seenIdx: [...seen, ...order.slice(0, use)] };
+  const order = freshFirst([...Array(n).keys()], (prev?.seenIdx || []).filter(i => i < n), rnd);
+  return { order, seenIdx: remember((prev?.seenIdx || []).filter(i => i < n), order.slice(0, use), n) };
+}
+// A cycle through n items for picks with no game state to remember them in (ideas offered on a phone, what bots and
+// timed-out players write): everything once, in a random order, before anything comes twice. Kept on the device.
+const cycles = {};
+export function nextOf(key, n, rnd = Math.random) {
+  const ls = typeof window !== 'undefined' ? window.localStorage : null;
+  let c = cycles[key];
+  if (!c) try { c = JSON.parse(ls?.getItem('pg-cycle-' + key) || 'null'); } catch { c = null; }
+  if (!c || c.n !== n || !Array.isArray(c.left) || !c.left.length) c = { n, left: shuffle([...Array(n).keys()], rnd) };
+  const i = c.left.pop(); cycles[key] = c;
+  try { ls?.setItem('pg-cycle-' + key, JSON.stringify(c)); } catch {}
+  return i;
 }

@@ -6,6 +6,7 @@
 import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
+import { freshFirst, remember } from './cards.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
 export const REV = '2026-12-08-tie';
@@ -138,11 +139,9 @@ const cleanSolve = t => String(t || '').toUpperCase().replace(/[^A-Z]/g, '');
 const valueOf = w => (w === 'wipe' ? WIPE_VALUE : w === 'bonus' ? BONUS_VALUE : w);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const recent = new Set(prev?.usedPuzzles || []);
-  let pool = PUZZLES.map((p, i) => i).filter(i => !recent.has(i));
+  const recent = prev?.usedPuzzles || [];
   const nP = opts.long ? 5 : opts.short ? 2 : ROUNDS;   // Long (5 Dec): five puzzles before the final; Short (6 Dec): two
-  if (pool.length < nP) pool = PUZZLES.map((p, i) => i);
-  const picks = shuffle(pool, rnd).slice(0, nP);
+  const picks = freshFirst(PUZZLES.map((p, i) => i), recent, rnd).slice(0, nP);
   const cash = {}, total = {};
   players.forEach(p => { cash[p.pid] = 0; total[p.pid] = 0; });
   const s = {
@@ -154,7 +153,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     picks: {}, result: null,
     cash, total,
     eventId: 0, lastEvent: null,
-    usedPuzzles: [...recent, ...picks].slice(-30),
+    usedPuzzles: remember(recent, picks, PUZZLES.length),
     solvedBy: [],
     solver: null, solveText: '', solveSid: 0, resume: null, noSolve: {}, missed: null, flipped: [],
   };
@@ -216,11 +215,9 @@ function endRound(s, now) {
   s.phase = 'roundEnd'; s.round++; s.deadline = now + TIMES.roundEnd;
 }
 function startFinal(s, now, rnd = Math.random) {
-  const used = new Set([...s.puzzles, ...(s.usedPuzzles || [])]);
-  let pool = PUZZLES.map((p, i) => i).filter(i => !used.has(i) && letters(PUZZLES[i].a).length >= 6);   // enough different letters for the lights to mean something
-  if (!pool.length) pool = PUZZLES.map((p, i) => i).filter(i => !s.puzzles.includes(i));
-  s.fz = pool[Math.floor(rnd() * pool.length)];
-  s.usedPuzzles = [...(s.usedPuzzles || []), s.fz].slice(-30);
+  const pool = PUZZLES.map((p, i) => i).filter(i => !s.puzzles.includes(i)), big = pool.filter(i => letters(PUZZLES[i].a).length >= 6);   // enough different letters for the lights to mean something
+  s.fz = freshFirst(big.length ? big : pool, s.usedPuzzles, rnd)[0];
+  s.usedPuzzles = remember(s.usedPuzzles, [s.fz], PUZZLES.length);
   s.players.forEach(p => (s.cash[p.pid] = 0));
   s.solvedBy = []; s.solver = null; s.missed = null; s.picks = {}; s.result = null; s.noSolve = {};
   s.final = { bet: {}, draft: {}, ans: {}, mult: {}, seq: [], lit: 0, next: 0, order: [], i: -1, done: {} };

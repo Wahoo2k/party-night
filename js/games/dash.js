@@ -4,6 +4,7 @@
 // gets it too (C134), so nobody sits idle.
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
+import { freshFirst, remember } from './cards.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
 import { botArt, artFor } from './bot-art.js';
@@ -62,11 +63,13 @@ export function hint(word, frac) {
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const order = shuffle(players.map(p => p.pid), rnd).slice(0, opts.short ? Math.min(players.length, 4) : players.length);
-  let deck = (prev?.deck || []).slice(); if (deck.length < order.length * 3) deck = shuffle(WORDS.map((_, i) => i), rnd);
+  // a new deck puts the words this TV hasn't offered first, then the ones offered longest ago (14 Dec)
+  const usedWords = (prev?.usedWords || []).filter(i => i < WORDS.length);
+  let deck = (prev?.deck || []).filter(i => i < WORDS.length); if (deck.length < order.length * 3) deck = freshFirst(WORDS.map((_, i) => i), usedWords, rnd);
   const s = {
     game: 'dash', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    order, i: 0, deck, choices: [], word: null, strokes: [], feed: [], got: {}, startAt: 0, result: null, settled: false, settleAt: 0,
+    order, i: 0, deck, usedWords, choices: [], word: null, strokes: [], feed: [], got: {}, startAt: 0, result: null, settled: false, settleAt: 0,
     phase: 'pick', deadline: 0, drawMs: players.length >= BIG ? BIG_DRAW : TIMES.draw, bets: {},
   };
   toPick(s, Date.now());
@@ -75,7 +78,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const artist = s => s.order[s.i];
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 function toPick(s, now) {
-  s.choices = s.deck.splice(0, 3).map(i => WORDS[i]); s.word = null; s.strokes = []; s.feed = []; s.got = {}; s.bets = {}; s.result = null; s.settled = false;
+  const dealt = s.deck.splice(0, 3); s.usedWords = remember(s.usedWords, dealt, WORDS.length);
+  s.choices = dealt.map(i => WORDS[i]); s.word = null; s.strokes = []; s.feed = []; s.got = {}; s.bets = {}; s.result = null; s.settled = false;
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
 function toDraw(s, now, word) { s.word = word; s.phase = 'draw'; s.round++; s.startAt = now; s.deadline = now + (s.drawMs || TIMES.draw); }

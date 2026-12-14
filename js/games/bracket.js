@@ -4,6 +4,7 @@ import { esc } from '../ui.js';
 import { isRude } from '../names.js';
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { winnerLine, winnerSay, topNames, line } from './say.js';
+import { freshFirst, remember } from './cards.js';
 
 export const REV = '2026-12-08-tree';
 export const meta = {
@@ -48,12 +49,10 @@ const FILL = ['A very confused goose', 'Glitter', 'My uncle', 'Soup', 'The moon'
   'A golf cart', 'Burnt toast', 'The wrong meeting link'];
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const used = new Set(prev?.used || []);
-  let pool = PROMPTS.map((_, i) => i).filter(i => !used.has(i));
-  if (pool.length < 2) pool = PROMPTS.map((_, i) => i);
-  const s = { game: 'bracket', players: players.map(p => ({ pid: p.pid, name: p.name })), prompts: shuffle(pool, rnd).slice(0, opts.short ? 1 : opts.long ? 3 : 2), r: 0, round: 0, scores: {}, used: [...used].slice(-12) };
+  const used = prev?.used || [];
+  const s = { game: 'bracket', players: players.map(p => ({ pid: p.pid, name: p.name })), prompts: freshFirst(PROMPTS.map((_, i) => i), used, rnd).slice(0, opts.short ? 1 : opts.long ? 3 : 2), r: 0, round: 0, scores: {} };
   s.players.forEach(p => (s.scores[p.pid] = 0));
-  s.used.push(...s.prompts);
+  s.used = remember(used, s.prompts, PROMPTS.length);
   startRound(s, Date.now());
   return s;
 }

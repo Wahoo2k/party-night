@@ -5,6 +5,7 @@
 import { esc, resultBeat, peekChip, payCard, nameList } from '../ui.js';
 import { voterFaces, spotRowAttrs, SPOT_GAP } from '../reveal.js';
 import { line, winnerLine, winnerSay, nth } from './say.js';
+import { freshFirst, remember } from './cards.js';
 
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -151,7 +152,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 4 : MAX_ROUNDS), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-90), fakers: shuffle(players.map(p => p.pid), rnd) };
+  const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 4 : MAX_ROUNDS), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-400), fakers: shuffle(players.map(p => p.pid), rnd) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
   newRound(s, Date.now(), rnd);
   return s;
@@ -171,10 +172,10 @@ function newRound(s, now, rnd) {
 }
 function task(s, now, rnd) {
   const kind = KINDS[Math.floor(rnd() * KINDS.length)], list = TASKS[kind].list;
-  let i = 0; for (let n = 0; n < 30; n++) { i = Math.floor(rnd() * list.length); if (!s.seen.includes(kind + i)) break; }
+  const i = freshFirst(list.map((_, k) => k), s.seen.filter(x => x.startsWith(kind)).map(x => +x.slice(kind.length)), rnd)[0];   // the least recently shown pair
   // Either side of a pair can be the room's: the same pair plays two ways.
   const flip = rnd() < 0.5 ? 1 : 0;
-  s.seen.push(kind + i); s.kind = kind; s.text = list[i][flip]; s.twin = list[i][1 - flip]; s.votes = {}; s.aud = {}; s.result = null;
+  s.seen = remember(s.seen, [kind + i], 400); s.kind = kind; s.text = list[i][flip]; s.twin = list[i][1 - flip]; s.votes = {}; s.aud = {}; s.result = null;
   s.phase = 'read'; s.round++; s.deadline = now + TIMES.read;
 }
 // The result plays in beats on the TV (rule 1): each suspect with who voted for them, fewest votes first; then the top

@@ -8,6 +8,7 @@ import { winnerLine, winnerSay } from './say.js';
 import { rec } from '../recorded.js';
 import { voterFaces } from '../reveal.js';
 import { CARDS, PROMPTS } from './sound-bank.js';
+import { freshFirst, remember } from './cards.js';
 
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -42,15 +43,16 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'sound', players: ps, round: 0, scores: Object.fromEntries(ps.map(p => [p.pid, 0])),
     // Situations not used in recent games on this TV come first (the TV keeps usedPrompts).
     max: opts.short ? 1 : opts.long ? 4 : 3, n: 0,   // 9 Dec (Tom): 3 rounds (Long 4); a bot game ran under 2 minutes
-    usedPrompts: (prev?.usedPrompts || []).filter(i => i < PROMPTS.length).slice(-(PROMPTS.length - 30)),
-    pool: (() => { const had = new Set(prev?.usedPrompts || []), all = shuffle(PROMPTS.map((_, i) => i), rnd); return [...all.filter(i => had.has(i)), ...all.filter(i => !had.has(i))]; })(), deck: [], hands: Object.fromEntries(ps.map(p => [p.pid, []])),
+    usedPrompts: remember((prev?.usedPrompts || []).filter(i => i < PROMPTS.length), [], PROMPTS.length),
+    pool: freshFirst(PROMPTS.map((_, i) => i), (prev?.usedPrompts || []).filter(i => i < PROMPTS.length), rnd).reverse(), deck: [],   // pool is drawn from the end: the least recently shown first
+    hands: Object.fromEntries(ps.map(p => [p.pid, []])),
     secret: {}, picks: {}, order: [], at: 0, options: [], guesses: {}, result: null, phase: 'pick', deadline: 0, swapped: {},
   };
   ask(s, Date.now() + 3000, rnd);
   return s;
 }
 function draw(s, rnd) { if (!s.deck.length) { const held = new Set(Object.values(s.hands).flat()); s.deck = shuffle(available().filter(i => !held.has(i)), rnd); } return s.deck.pop(); }
-function prompt(s, rnd) { if (!s.pool.length) s.pool = shuffle(PROMPTS.map((_, i) => i), rnd); const k = s.pool.pop(); if (s.usedPrompts) s.usedPrompts.push(k); return k; }
+function prompt(s, rnd) { if (!s.pool.length) s.pool = freshFirst(PROMPTS.map((_, i) => i), s.usedPrompts, rnd).reverse(); const k = s.pool.pop(); if (s.usedPrompts) s.usedPrompts = remember(s.usedPrompts, [k], PROMPTS.length); return k; }
 function ask(s, now, rnd) {
   s.n++; s.picks = {}; s.secret = {}; s.order = []; s.at = 0; s.result = null;
   s.players.forEach(({ pid }) => { s.secret[pid] = prompt(s, rnd); const h = s.hands[pid]; while (h.length < HAND) { const c = draw(s, rnd); if (c === undefined) break; h.push(c); } });
@@ -66,7 +68,13 @@ function startGuess(s, now, rnd) {
   // three other situations (C116): one other player's secret (so nobody can rule the room's secrets out), then two
   // from the pool, so a small room doesn't see the same decoys on every turn
   for (const p of shuffle(s.order.filter(x => x !== pid), rnd)) if (decoys.length < 1 && s.secret[p] !== s.secret[pid]) decoys.push(s.secret[p]);
-  while (decoys.length < OPTIONS - 1) { const k = Math.floor(rnd() * PROMPTS.length); if (k !== s.secret[pid] && !decoys.includes(k) && !used.has(k)) decoys.push(k); }
+  // the other two come off the same fresh pile as the secrets and count as shown (14 Dec, Tom: repeats; random picks
+  // from the whole list showed about 36 situations a game that the TV never remembered)
+  while (decoys.length < OPTIONS - 1) {
+    let j = s.pool.length - 1; while (j >= 0 && (s.pool[j] === s.secret[pid] || decoys.includes(s.pool[j]) || used.has(s.pool[j]))) j--;
+    let k; if (j >= 0) k = s.pool.splice(j, 1)[0]; else { k = Math.floor(rnd() * PROMPTS.length); if (k === s.secret[pid] || decoys.includes(k) || used.has(k)) continue; }
+    decoys.push(k); if (s.usedPrompts) s.usedPrompts = remember(s.usedPrompts, [k], PROMPTS.length);
+  }
   s.options = shuffle([s.secret[pid], ...decoys], rnd);
   s.guesses = {}; s.result = null;
   s.phase = 'guess'; s.round++; s.listenAt = now; s.deadline = now + listenMs(s) + TIMES.guess;
