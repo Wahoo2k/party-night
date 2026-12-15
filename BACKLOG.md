@@ -5327,3 +5327,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   gradient animation), ×2 cards lose the blurred glow, chips change without transitions. Main-thread numbers on a
   slowed desktop are unchanged; the point is paint work on the box's graphics chip. Not confirmed on the box.
 - **Checked:** all unit tests, grid e2e, frametrace grid result. **Not checked:** the real onn.
+
+## 15 Dec 2026 · Menu moves are silent
+- **No sound when moving around the main menu** (Tom, 15 Dec, on the onn with the remote: "On the main menu I thought
+  we got rid of sounds when scrolling"). Moving the highlight along or between the game rows played a `pop`. Only mouse
+  hover had been made silent earlier (Nov); the remote's sound was kept on purpose on 10 Dec ("The tick sound per move
+  stays"), so this was not a regression. Now silent for remote, keyboard and mouse. Still making sound on the menu:
+  lobby music (if Music is on), a sound when a player joins, and the sounds when a game is chosen and starts.
+- **Checked:** all unit tests, remote-e2e; in a local browser, six arrow presses on the launcher started no sounds
+  (two before the change). **Not checked:** the onn (can't hear it from here).

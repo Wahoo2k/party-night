@@ -2663,13 +2663,15 @@ function renderLobby() {
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
       if (document.body.classList.contains('lite') && !now0) pvTimer = setTimeout(() => { if (app.contains(hero) && host.gameId === id) previewGame(id); }, 1000); else previewGame(id); } };
-    // Moving along a row: the highlight and a click sound answer at once; the big picture and the live preview wait
-    // until the highlight rests, so holding an arrow key never queues up a dozen picture loads.
-    const pick = (id, now, quiet) => { clearTimeout(pickTimer); if (now) return pickNow(id, true); if (!quiet && pv && pv.id !== id && sfx.on) play('pop');   // a mouse gliding over the cards stays silent; the remote still ticks
+    // Moving along a row: the highlight answers at once; the big picture and the live preview wait until the
+    // highlight rests, so holding an arrow key never queues up a dozen picture loads. Moving is silent, with the
+    // remote too (Tom, 15 Dec: "On the main menu I thought we got rid of sounds when scrolling"); choosing a game
+    // still makes its sound.
+    const pick = (id, now) => { clearTimeout(pickTimer); if (now) return pickNow(id, true);
        pickTimer = setTimeout(() => { if (app.contains(hero)) pickNow(id); }, 240); };
     app.querySelectorAll('.gcard[data-game]').forEach(c => {
       c.onfocus = () => { menuAt = { row: c.dataset.row, game: c.dataset.game }; try { sessionStorage.setItem('pg-menu-at', JSON.stringify(menuAt)); } catch {} app.querySelectorAll('.gcard.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); show(c, true); pick(c.dataset.game); };
-      c.onmousemove = () => { if (pv?.id !== c.dataset.game) pick(c.dataset.game, false, true); };   // a real mouse move only: a row scrolling under a resting pointer must not change the game shown
+      c.onmousemove = () => { if (pv?.id !== c.dataset.game) pick(c.dataset.game); };   // a real mouse move only: a row scrolling under a resting pointer must not change the game shown
     });
     app.querySelectorAll('.gcard.night').forEach(c => (c.onfocus = () => show(c, true)));
     pick(menuAt.game, true);
