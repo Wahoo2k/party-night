@@ -5289,3 +5289,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; headless Chrome 1920×1080 with bots in Trivia: the clip plays (`vidon`, playing at 3.1 s), the
   podium sits clear of the effects; with the clip missing the live finale runs. Not checked: a real TV, sound by ear,
   ties and "nobody scored" endings with the clip (they play it too, as they played the live finale).
+## 14 Dec: seven test clips and a clip test on admin TVs (Tom: "try one of each to gauge performance")
+- `tools/clips/scenes.py` (helpers in `tools/clips/kit.py`) builds seven short clips in Blender from script, same family
+  as the logo sting and winner celebration: countdown (3, 2, 1, GO!), Time's up (ringing alarm clock), twist (gift box
+  pops, rays open), show round card (marquee frame with chasing bulbs), night falls (village at sunset to moonrise, flat
+  illustration), prize machine (turns, shakes, drops a capsule that bursts), screensaver (the couch drifting, 8 s loop).
+  `tools/clips/encode.sh` → `art/clips/<id>.mp4` (1080p30 H.264, 0.1–0.4 MB each, 2 MB in all). About 4–6 s a frame on
+  the M4 GPU at 12 samples; fonts need `fonttools brotli` (converted once into /tmp/clip-fonts).
+- None of them is wired into a game yet. `js/cliplab.js`: Settings → 🎬 Clip test (admin-linked screens or `?cliplab`)
+  plays each clip plus the logo sting and winner celebration, with the kind of live text the real moment would draw on
+  top, and shows a table: frames a second, slowest second, freezes, video frames dropped, load time. Results go to
+  the counts as `cliplab` events (clip, numbers, box model) and the frame-rate log counts it under game `cliplab`.
+- Checked: unit tests; headless Chrome 1920×1080: every clip loads and plays, the table shows (numbers there mean
+  nothing: Blender was rendering at the same time). Not checked: a real TV.
