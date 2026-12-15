@@ -5336,3 +5336,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   lobby music (if Music is on), a sound when a player joins, and the sounds when a game is chosen and starts.
 - **Checked:** all unit tests, remote-e2e; in a local browser, six arrow presses on the launcher started no sounds
   (two before the change). **Not checked:** the onn (can't hear it from here).
+## 15 Dec: Clip test scoring fixed, and videos let go of their decoder
+- Tom ran Clip test on the onn 4K Pro twice: it looked smooth, but run 1 failed 8 of 9 clips and run 2 failed Time's up
+  and could not load the logo sting and winner clips. Causes: (1) the pass rule failed a clip for any page freeze, and
+  every clip had one in the moment it started; (2) a video taken off the page kept its hardware decoder until garbage
+  collection, and the box ran out on the 17th and 18th video of the second run. The same leak would have hit the
+  winner clip after enough games in one night (it would have fallen back to the live finale).
+- `freeVideo()` in js/tv.js lets go of the decoder when the logo sting ends and when the podium closes; the clip test
+  does the same after each clip and shows the browser's error code if one fails to load.
+- Scoring: the first half second is a start hitch (shown, not failed); video frames dropped while starting are shown
+  apart. A clip passes with at most 3% of video frames dropped, no page freeze after the start, at least 50 frames a
+  second and no second under 40. The screensaver now loops for real instead of jumping back to the start.
+- On run 2's saved numbers under the new rule: countdown, twist, round card, night falls, prize, screensaver pass;
+  Time's up dropped 3 of 84 (needs a re-run to see if they were at the start). Logo sting run 1: 45 fps and 3 freezes
+  but 0 video frames dropped (the page stuttered, the video didn't); run 2 didn't load (the decoder leak).
+- Checked: unit tests; headless Chrome, two runs back to back: all 18 load and play. Not checked: the onn box.

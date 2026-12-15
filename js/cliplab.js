@@ -20,42 +20,61 @@ export const CLIPS = [
   { id: 'winner', name: 'Winner celebration', src: 'art/celeb/winner.mp4', live: '<div class="cl-mid"><small>And the winner is…</small><b>Ava</b><span>5,500</span></div>' },
 ];
 
-// Measure one stretch: frames, time, slowest second, freezes.
+// Measure one stretch: frames, time, slowest second, freezes (a page frame over 100 ms) and when each fell.
+// The first half second after the video starts is left out of the frame rate and the slowest second, and a freeze
+// there counts as a start hitch, not a freeze (15 Dec: on the onn box every clip had one hitch as it started, which
+// a viewer doesn't see; the first version failed every clip for it).
+const WARM = 500;
 function meter() {
-  let on = true, last = 0, t0 = 0, n = 0, frames = 0, ms = 0, st = 0, low = Infinity;
+  let on = true, last = 0, t0 = 0, start = 0, n = 0, frames = 0, ms = 0, st = 0, hitch = 0, low = Infinity;
+  const at = [];
   const loop = t => {
     if (!on) return;
     requestAnimationFrame(loop);
-    if (!last) { last = t0 = t; return; }
+    if (!start) start = t;
+    if (!last) { last = t; return; }
     const dt = t - last; last = t;
-    frames++; ms += dt; n++; if (dt > 100) st++;
+    if (t - start < WARM) { if (dt > 100) hitch++; t0 = t; return; }
+    frames++; ms += dt; n++;
+    if (dt > 100) { st++; if (at.length < 6) at.push(((t - start) / 1000).toFixed(1)); }
     if (t - t0 >= 1000) { low = Math.min(low, (n * 1000) / (t - t0)); n = 0; t0 = t; }
   };
   requestAnimationFrame(loop);
-  return () => { on = false; return { fps: ms ? Math.round((frames * 1000) / ms) : 0, low: Number.isFinite(low) ? Math.round(low) : null, st, ms: Math.round(ms) }; };
+  return () => { on = false; return { fps: ms ? Math.round((frames * 1000) / ms) : 0, low: Number.isFinite(low) ? Math.round(low) : null, st, at, hitch, ms: Math.round(ms) }; };
 }
 
 function playOne(stage, c) {
   return new Promise(done => {
     stage.innerHTML = `<video class="cl-vid" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" src="${c.src}?v=${V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
     const v = stage.querySelector('video'), t0 = performance.now();
-    let loops = c.loops || 1, stop = null, loadMs = 0, fin = false;
+    let stop = null, loadMs = 0, fin = false;
+    const base = { vd: 0, vt: 0 };   // video frames dropped while starting are counted apart, like the page's start hitch
     const finish = err => {
       if (fin) return; fin = true;
-      const m = stop ? stop() : { fps: 0, low: null, st: 0, ms: 0 };
+      const m = stop ? stop() : { fps: 0, low: null, st: 0, at: [], hitch: 0, ms: 0 };
       const q = v.getVideoPlaybackQuality?.() || {};
+      const vd = q.droppedVideoFrames == null ? null : q.droppedVideoFrames - base.vd, vt = q.totalVideoFrames == null ? null : q.totalVideoFrames - base.vt;
+      // Let go of the decoder now (15 Dec: on the onn box the 17th and 18th videos of a second run would not load
+      // while the earlier ones still held theirs).
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch {}
       stage.innerHTML = '';
-      done({ id: c.id, name: c.name, err, loadMs, ...m, vd: q.droppedVideoFrames ?? null, vt: q.totalVideoFrames ?? null });
+      done({ id: c.id, name: c.name, err, loadMs, ...m, vd, vt, vd0: base.vd });
     };
-    v.addEventListener('error', () => finish('did not load'), { once: true });
+    v.addEventListener('error', () => finish('did not load' + (v.error?.code ? ` (error ${v.error.code})` : '')), { once: true });
     v.addEventListener('canplaythrough', () => {
       if (stop || fin) return;
       loadMs = Math.round(performance.now() - t0);
       stage.classList.add('playing');
-      stop = meter();
+      if (c.loops > 1) v.loop = true;   // a real loop, as a screensaver would play it (not a jump back to the start)
+      v.addEventListener('playing', () => {
+        if (stop) return;
+        stop = meter();
+        setTimeout(() => { const q = v.getVideoPlaybackQuality?.(); if (q) { base.vd = q.droppedVideoFrames; base.vt = q.totalVideoFrames; } }, WARM);
+        if (c.loops > 1) setTimeout(() => finish(null), v.duration * 1000 * c.loops);
+      }, { once: true });
       v.play().catch(() => finish('would not play'));
     }, { once: true });
-    v.addEventListener('ended', () => { if (--loops > 0) { v.currentTime = 0; v.play().catch(() => finish('would not play')); } else setTimeout(() => finish(null), 300); });
+    v.addEventListener('ended', () => setTimeout(() => finish(null), 300));
     setTimeout(() => { if (!stop) finish('slow to load'); }, 12000);
     setTimeout(() => finish('ran too long'), 40000);
   });
@@ -83,15 +102,17 @@ export async function runLab({ setWhere = () => {}, onClose = () => {} } = {}) {
       setWhere(c.id);
       const r = await playOne(stage, c);
       out.push(r);
-      track('cliplab', { page: c.id, n: r.fps, d: { low: r.low, st: r.st, ms: r.ms, vd: r.vd, vt: r.vt, load: r.loadMs, err: r.err || undefined, m: mdl } });
+      track('cliplab', { page: c.id, n: r.fps, d: { low: r.low, st: r.st, at: r.at.join(' ') || undefined, hitch: r.hitch, ms: r.ms, vd: r.vd, vt: r.vt, vd0: r.vd0 || undefined, load: r.loadMs, err: r.err || undefined, m: mdl } });
       stage.classList.remove('playing');
       await new Promise(res => setTimeout(res, 600));
     }
     setWhere(null);
     if (closed) return;
-    const good = r => !r.err && r.low >= 50 && !r.st && (!r.vt || r.vd / r.vt < 0.02);
+    // What a viewer would notice: the video dropping frames (over 3%), the page freezing after the start, or a page
+    // running clearly slow (under 50 a second on average, or a second under 40).
+    const good = r => !r.err && (!r.vt || r.vd / r.vt <= 0.03) && !r.st && r.fps >= 50 && (r.low ?? 60) >= 40;
     el.classList.add('done');
-    stage.innerHTML = `<div class="cl-res"><h2>Clip test</h2><p class="muted">${mdl}</p><table><tr><th>Clip</th><th>Frames a second</th><th>Slowest second</th><th>Freezes</th><th>Video frames dropped</th><th>Loaded in</th></tr>${out.map(r => `<tr class="${good(r) ? 'ok' : 'bad'}"><td>${r.name}</td>${r.err ? `<td colspan="5">${r.err}</td>` : `<td>${r.fps}</td><td>${r.low ?? '–'}</td><td>${r.st}</td><td>${r.vt ? `${r.vd} of ${r.vt}` : '–'}</td><td>${(r.loadMs / 1000).toFixed(1)} s</td>`}</tr>`).join('')}</table><div class="cl-btns"><button class="btn" data-cl="again">Run again</button><button class="btn ghost" data-cl="close">Close</button></div></div>`;
+    stage.innerHTML = `<div class="cl-res"><h2>Clip test</h2><p class="muted">${mdl}</p><table><tr><th>Clip</th><th>Frames a second</th><th>Slowest second</th><th>Freezes after start</th><th>Video frames dropped</th><th>Loaded in</th></tr>${out.map(r => `<tr class="${good(r) ? 'ok' : 'bad'}"><td>${r.name}</td>${r.err ? `<td colspan="5">${r.err}</td>` : `<td>${r.fps}</td><td>${r.low ?? '–'}</td><td>${r.st ? `${r.st} (at ${r.at.join(', ')} s)` : '0'}${r.hitch ? ' <small class="muted">+ start hitch</small>' : ''}</td><td>${r.vt ? `${r.vd} of ${r.vt}` : '–'}${r.vd0 ? ` <small class="muted">+ ${r.vd0} at start</small>` : ''}</td><td>${(r.loadMs / 1000).toFixed(1)} s</td>`}</tr>`).join('')}</table><div class="cl-btns"><button class="btn" data-cl="again">Run again</button><button class="btn ghost" data-cl="close">Close</button></div></div>`;
     stage.querySelector('[data-cl=again]').onclick = run;
     stage.querySelector('[data-cl=close]').onclick = close;
     stage.querySelector('[data-cl=again]').focus();

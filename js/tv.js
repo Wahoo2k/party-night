@@ -1948,8 +1948,8 @@ function ceremony() {
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
-  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true);  focusAfter(); };
-  el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
+  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true);  focusAfter(); };
+  el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); clip?.free(); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
   setTimeout(() => { el.classList.add('first'); /* one finale, a different one each game: fireworks, disco ball, balloons, streamers or confetti, with the spotlight on the winner (Tom, 10 Dec: more end celebrations, and never two at once) */ if (!clip?.play(liveFx)) liveFx(); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
@@ -1963,16 +1963,20 @@ function ceremony() {
 // screens and ?celeb only (?noceleb turns it off) until Tom approves it. The game's own winners' backdrop shows while
 // third and second rise; the clip fades in over it as first place rises. If the clip isn't ready to play by then, or
 // fails, the live finale runs instead and the backdrop stays.
+// A video taken off the page keeps its decoder until the browser gets round to collecting it, and a TV box has only a
+// few (15 Dec: on the onn box the 17th and 18th clips of the clip test would not load). Let go of it straight away.
+function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
 function winClip(el) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
   const v = document.createElement('video');
   v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.poster = NO_POSTER;
   v.src = 'art/celeb/winner.mp4?v=1';
   let bad = false;
-  const drop = () => { bad = true; try { v.removeAttribute('src'); v.load(); } catch {} v.remove(); el.classList.remove('vid'); };
+  const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); };
   v.addEventListener('error', drop, { once: true });
   el.prepend(v); el.classList.add('vid');
   return {
+    free: () => freeVideo(v),
     play(fallback) {
       if (bad || !el.isConnected || v.readyState < 3) { drop(); return false; }
       const p = v.play();
@@ -3495,7 +3499,7 @@ function logoSting(el, qs) {
   let snd = null, done = false, started = 0, fell = false;
   const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio(AUDIO + 'sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
   const off = () => { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); };
-  const end = () => { if (done) return; done = true; off(); el.classList.add('out'); setTimeout(() => el.remove(), 500); };
+  const end = () => { if (done) return; done = true; off(); el.classList.add('out'); setTimeout(() => { freeVideo(v); el.remove(); }, 500); };
   const fallBack = () => { if (started || done || fell) return; fell = true; off(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
   // Start playing straight away instead of waiting for the box to say it has the whole clip: on the onn box that
   // signal hadn't come within 2.5 s at launch, so the drawn intro ran every time. The clip's first moments are the
