@@ -3540,7 +3540,7 @@ body.phone .opts>.opt{min-height:72px;padding:12px 18px;font-size:21px;line-heig
 /* Logo intro (once per sitting, when the TV page opens) */
 .logointro{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:radial-gradient(120% 140% at 30% 0%,#2a2670 0%,#14123A 55%,#0b0f2c 100%);transition:opacity .4s ease}
 .logointro.out{opacity:0;pointer-events:none}
-.lisvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+.lisvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;opacity:0}.logointro.go .lisvid{opacity:1}
 .lis{position:relative;display:grid;justify-items:center;gap:2vh}
 .licouch{width:min(38vw,56vh);height:auto;transform-origin:50% 85%;animation:licouch 1.5s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes licouch{0%{transform:translateY(-120vh) rotate(0deg)}38%{transform:translateY(0) rotate(0deg) scale(1.12,.84)}52%{transform:translateY(-7vh) rotate(7deg) scale(.96,1.05)}66%{transform:translateY(0) rotate(-3deg) scale(1.06,.93)}80%{transform:translateY(-2vh) rotate(2deg)}100%{transform:none}}

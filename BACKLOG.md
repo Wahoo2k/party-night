@@ -5302,3 +5302,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the counts as `cliplab` events (clip, numbers, box model) and the frame-rate log counts it under game `cliplab`.
 - Checked: unit tests; headless Chrome 1920×1080: every clip loads and plays, the table shows (numbers there mean
   nothing: Blender was rendering at the same time). Not checked: a real TV.
+
+## 15 Dec: 3D logo didn't play on the onn box (Tom's video)
+- **What Tom saw:** at launch a big grey play button for about a second, then the old drawn intro. So the clip never
+  played: the code waited for the box to say it had the whole clip ("can play through") and gave up after 2.5 s; the
+  onn box at launch (3 fps while the page boots) never got there in time. The grey button is Android WebView's
+  default poster for a video with no frame yet.
+- **Fix:** the clip starts playing at once (its first moments are the empty backdrop) and stays hidden until frames
+  actually move; the sound starts with them. If it isn't moving within 3 s, or fails, the drawn intro runs as before.
+  A transparent poster on every clip (logo, winner celebration, clip test) so the grey play button never shows.
+- **Checked:** unit tests, intro e2e, headless Chrome with the default autoplay rules: plays, plays with a 1.8 s slow
+  load, a blocked clip falls back, the default screen keeps the drawn intro. Not checked: the onn box itself.

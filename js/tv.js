@@ -1966,7 +1966,7 @@ function ceremony() {
 function winClip(el) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
   const v = document.createElement('video');
-  v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.poster = NO_POSTER;
   v.src = 'art/celeb/winner.mp4?v=1';
   let bad = false;
   const drop = () => { bad = true; try { v.removeAttribute('src'); v.load(); } catch {} v.remove(); el.classList.remove('vid'); };
@@ -3481,26 +3481,31 @@ function logoDrawn(el) {
   const skip = e => { if (!started || Date.now() - started < 1700) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
   addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
 }
+// A transparent poster: without one, Android TV's WebView shows a big grey play button until the first frame is in
+// (Tom's onn box, 14 Dec).
+const NO_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function logoSting(el, qs) {
-  el.innerHTML = '<video class="lisvid" muted playsinline preload="auto" src="art/intro/sting.mp4?v=1"></video>';
+  el.innerHTML = `<video class="lisvid" muted playsinline autoplay preload="auto" poster="${NO_POSTER}" src="art/intro/sting.mp4?v=1"></video>`;
   document.body.append(el);
   const v = el.querySelector('video');
   let snd = null, done = false, started = 0, fell = false;
   const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio(AUDIO + 'sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
   const off = () => { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); };
   const end = () => { if (done) return; done = true; off(); el.classList.add('out'); setTimeout(() => el.remove(), 500); };
-  const fallBack = () => { if (started || done || fell) return; fell = true; off(); try { v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
-  const go = () => {
+  const fallBack = () => { if (started || done || fell) return; fell = true; off(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
+  // Start playing straight away instead of waiting for the box to say it has the whole clip: on the onn box that
+  // signal hadn't come within 2.5 s at launch, so the drawn intro ran every time. The clip's first moments are the
+  // empty backdrop, so starting early costs nothing. The video stays hidden until frames actually move.
+  v.addEventListener('playing', () => {
     if (started || done || fell) return;
-    const p = v.play();
     started = Date.now(); el.classList.add('go'); sound();
-    if (p?.catch) p.catch(() => { started = 0; fallBack(); });
     v.onended = () => setTimeout(end, 250);
     setTimeout(end, 5000);   // never longer than this, whatever the video does
-  };
-  v.addEventListener('canplaythrough', go, { once: true });
+  }, { once: true });
   v.addEventListener('error', fallBack, { once: true });
-  setTimeout(() => { if (!started) (v.readyState >= 3 ? go() : fallBack()); }, 2500);
+  const p = v.play();
+  if (p?.catch) p.catch(() => fallBack());
+  setTimeout(() => { if (!started) fallBack(); }, 3000);
   const skip = e => { if (!started || Date.now() - started < 1700) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
   addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
 }

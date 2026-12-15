@@ -37,7 +37,7 @@ function meter() {
 
 function playOne(stage, c) {
   return new Promise(done => {
-    stage.innerHTML = `<video class="cl-vid" muted playsinline preload="auto" src="${c.src}?v=${V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
+    stage.innerHTML = `<video class="cl-vid" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" src="${c.src}?v=${V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
     const v = stage.querySelector('video'), t0 = performance.now();
     let loops = c.loops || 1, stop = null, loadMs = 0, fin = false;
     const finish = err => {
