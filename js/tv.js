@@ -2377,6 +2377,7 @@ function hostAction(a) {
   if (a === 'streamer') { host.settings.streamer = !host.settings.streamer; save(); return render(); }
   if (a === 'clearprompts') { host.custom = []; save(); return changed(); }
   if (a === 'menu' || a === 'settings') { host.screen = a; save(); return render(); }
+  if (a === 'cliplab') return clipLab();
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
   if (a === 'code') return codeSheet();
@@ -2713,6 +2714,7 @@ function renderLobby() {
           <button class="setrow" data-host="remote"><span><b>Phone remote</b><small>Who can press Next and Pause from a phone</small></span><em>${remotePid() ? esc(host.players.find(p => p.pid === remotePid()).name) : host.settings.remote === false ? 'off' : 'first to join'}</em></button>
           <button class="setrow ${host.settings.share !== false ? 'on' : ''}" data-host="share"><span><b>Improve the surveys</b><small>Send the answers typed in survey games, with no names, to make the boards real</small></span><em>${host.settings.share === false ? 'Off' : 'On'}</em></button>
           <button class="setrow" data-host="newcode"><span><b>New room</b><small>Everyone has to join again</small></span><em>Change</em></button>
+          ${owned().admin || tq.has('cliplab') ? '<button class="setrow" data-host="cliplab"><span><b>🎬 Clip test</b><small>For testing: plays the rendered clips and measures how smoothly this screen runs them</small></span><em>Run</em></button>' : ''}
           ${FLAG_ROW() ? `<button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>` : ''}
         </div>
       </div>
@@ -3080,7 +3082,12 @@ setInterval(() => document.body.classList.toggle('noclock', !!host.state && cloc
 watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
 // Frame-rate readout and log, on screens linked to an admin account only (js/fpsmeter.js; 9 Dec, Tom). ?fps shows the
 // readout without recording. The link can arrive after the page opens, so look again now and then until it does.
-{ const where = () => (host.state ? [host.gameId, String(host.state.phase || '?')] : ['menu', String(host.screen || 'menu')]);
+// The clip test (js/cliplab.js, 14 Dec): rendered clips played one by one on admin-linked screens or with ?cliplab,
+// counted in the frame-rate log under 'cliplab' and the clip's name.
+let clipOn = null;
+function clipLab() { stopBed(); import('./cliplab.js').then(m => m.runLab({ setWhere: id => { clipOn = id; }, onClose: () => { clipOn = null; render(); } })).catch(() => {}); }
+if (tq.has('cliplab')) setTimeout(clipLab, 1500);
+{ const where = () => (clipOn ? ['cliplab', clipOn] : host.state ? [host.gameId, String(host.state.phase || '?')] : ['menu', String(host.screen || 'menu')]);
   const tryMeter = () => { if (owned().admin) startMeter(where, true); else if (tq.has('fps')) startMeter(where, false); return startMeter.on; };
   if (!tryMeter()) { const iv = setInterval(() => { if (tryMeter()) clearInterval(iv); }, 10000); } }
 function applyTwist() {

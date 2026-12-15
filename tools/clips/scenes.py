@@ -1,0 +1,415 @@
+# Seven short rendered clips for trying video on the TV (14 Dec, Tom: "can we try one of each of these to gauge
+# performance"). Built in Blender from script, same family as the logo sting and the winner celebration. Each leaves
+# room for live text that the page draws on top.
+#
+#   countdown   3, 2, 1, GO! slamming in (before a round)                 105 frames
+#   timesup     a ringing alarm clock and TIME'S UP!                       84 frames
+#   twist       a gift box shakes, the lid pops, rays open (twist name drawn live in the middle)   96 frames
+#   showcard    a marquee frame with chasing bulbs drops in (round name drawn live inside)        105 frames
+#   nightfall   the sun sets behind a little village, the moon rises, windows light up            120 frames
+#   prize       the prize machine turns, shakes and drops a capsule that bursts (prize drawn live) 120 frames
+#   screensaver the couch drifts and turns, in a seamless 8 s loop                                240 frames
+#
+# Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
+#       [--samples 16] [--still 40] [--blend scene.blend] [--cpu]
+# --bg: the TV's backdrop picture (the .ceremony gradient, see tools/celeb/). Then tools/clips/encode.sh.
+import argparse, math, os, random, sys
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *   # noqa: E402,F403
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+ap = argparse.ArgumentParser()
+ap.add_argument('--clip', required=True)
+ap.add_argument('--out', required=True)
+ap.add_argument('--bg', required=True)
+ap.add_argument('--samples', type=int, default=16)
+ap.add_argument('--still', type=int, default=None)
+ap.add_argument('--blend', default=None)
+ap.add_argument('--cpu', action='store_true')
+a = ap.parse_args(argv)
+random.seed(5)
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240}
+sc = reset((0, LEN[a.clip] - 1))
+CHIPS = None
+
+
+def chips():
+    global CHIPS
+    CHIPS = CHIPS or [mat('c%d' % i, h, 0.5) for i, h in enumerate((RED, GOLD, TEAL, CREAM))]
+    return CHIPS
+
+
+def slam(o, f, s=1.0):
+    """In from huge and close, lands with a squash (the logo sting's word slam)."""
+    z = o.location.z; x = o.location.x
+    o.scale = (0.001,) * 3; o.keyframe_insert('scale', frame=f - 1)
+    key(o, f, scale=(2.6 * s,) * 3, location=Vector((x, -5.0, z + 0.3)), rotation_euler=(math.radians(90), 0, math.radians(-8)))
+    key(o, f + 7, scale=(0.93 * s,) * 3, location=Vector((x, 0, z)), rotation_euler=(math.radians(90), 0, math.radians(1.5)))
+    key(o, f + 12, scale=(s,) * 3, location=Vector((x, 0, z)), rotation_euler=(math.radians(90), 0, 0))
+
+
+def flash(name, loc, col, r, f, dur=12, strength=1.4):
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='TRIFAN', location=loc, rotation=(math.radians(90), 0, 0))
+    o = bpy.context.object; o.name = name; o.data.materials.append(glow_mat(name, col, strength)); no_light(o)
+    key(o, f - 1, scale=(0.001,) * 3); key(o, f + 2, scale=(r,) * 3); key(o, f + dur, scale=(0.001,) * 3)
+    ease_all(o)
+    return o
+
+
+def rays(name, loc, R, col=GOLD, strength=0.14, n=18, width=0.16):
+    verts, faces = [(0, 0, 0)], []
+    for i in range(n):
+        a0 = (i - width) * 2 * math.pi / n; a1 = (i + width) * 2 * math.pi / n
+        verts += [(math.cos(a0), 0, math.sin(a0)), (math.cos(a1), 0, math.sin(a1))]
+        faces.append((0, 1 + 2 * i, 2 + 2 * i))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces)
+    o = link(name, me); o.location = loc
+    o.data.materials.append(glow_mat(name, col, strength, 'ray')); no_light(o)
+    o.rotation_mode = 'XYZ'
+    return o
+
+
+# ---------------------------------------------------------------------------------------------------------------
+def countdown():
+    backdrop(a.bg); studio()
+    n = 0
+    for i, (txt, col, f) in enumerate([('3', RED, 0), ('2', GOLD, 30), ('1', TEAL, 60)]):
+        w = word('n' + txt, txt, 3.4, at(960, 560), mat('m' + txt, col, 0.45), 0.3)
+        slam(w, f + 1)
+        key(w, f + 22, scale=(1, 1, 1))
+        key(w, f + 26, scale=(1.12, 1.12, 1.12))
+        key(w, f + 30, scale=(0.001,) * 3)
+        ease_all(w)
+        flash('fl' + txt, at(960, 540, 1.5), col, px_size(420, 1.5), f + 7)
+        n = burst(n, 16, at(960, 540, 0.8), f + 7, chips(), (3, 6), (30, 45))   # from behind the number
+    go = word('go', 'GO!', 2.6, at(960, 560), mat('mgo', CREAM, 0.45), 0.3)
+    slam(go, 91)
+    key(go, 104, scale=(1, 1, 1))
+    ease_all(go)
+    flash('flgo', at(960, 540, 1.5), GOLD, px_size(700, 1.5), 97, 14, 1.6)
+    burst(n, 40, at(960, 540, 0.8), 96, chips(), (5, 9), (30, 40))
+
+
+def timesup():
+    backdrop(a.bg); look = studio(at(960, 430))
+    clock = link('clock', None)
+    C = at(960, 430)
+    body = cyl('body', 1.15, 0.7, (0, 0, 0), mat('red', RED, 0.5, 0.2), parent=clock, bevel=0.15)
+    cyl('rim', 1.02, 0.1, (0, -0.36, 0), mat('gold', GOLD, 0.35), parent=clock, bevel=0.04)
+    cyl('face', 0.92, 0.1, (0, -0.4, 0), mat('cream', CREAM, 0.5), parent=clock, bevel=0.03)
+    navy = mat('navy', '#232a5c', 0.5)
+    for k in range(12):
+        an = k * math.pi / 6
+        rbox('tick%d' % k, (0.05, 0.03, 0.14 if k % 3 == 0 else 0.08), (math.sin(an) * 0.76, -0.47, math.cos(an) * 0.76), navy, 0.01, clock, sub=False).rotation_euler = (0, an, 0)
+    hands = []
+    for nm, ln, w in (('hh', 0.42, 0.09), ('mh', 0.66, 0.06)):
+        piv = link(nm, None); piv.parent = clock; piv.location = (0, -0.5, 0)
+        rbox(nm + 'b', (w, 0.03, ln), (0, 0, ln / 2 - 0.05), navy, 0.02, piv, sub=False)
+        hands.append(piv)
+    ball('pin', 0.07, (0, -0.52, 0), mat('pin', GOLD, 0.3), clock)
+    for s in (-1, 1):
+        b = ball('bell%d' % s, 0.46, (s * 0.72, 0, 1.0), mat('bell', GOLD, 0.3), clock)
+        b.scale = (1, 1, 0.8)
+        ball('foot%d' % s, 0.16, (s * 0.7, 0, -1.12), mat('foot', '#232a5c', 0.5), clock)
+    cyl('hammer', 0.05, 0.5, (0, 0, 1.25), mat('ham', CREAM, 0.4), rot=(0, 0, 0), parent=clock, bevel=0)
+    # drops in, rings (shakes) and leaves
+    clock.rotation_mode = 'XYZ'
+    key(clock, 0, location=C + Vector((0, 0, 5)), scale=(1, 1, 1), rotation_euler=(0, 0, 0))
+    key(clock, 8, location=C, scale=(1.12, 1, 0.86))
+    key(clock, 12, location=C + Vector((0, 0, 0.35)), scale=(0.96, 1, 1.06))
+    key(clock, 16, location=C, scale=(1, 1, 1))
+    for f in range(16, 64, 2):
+        j = 1 if (f // 2) % 2 else -1
+        key(clock, f, rotation_euler=(0, math.radians(11 * j), 0), location=C + Vector((0.04 * j, 0, 0.12 if j > 0 else 0)))
+    key(clock, 66, rotation_euler=(0, 0, 0), location=C)
+    key(clock, 72, scale=(1, 1, 1))
+    key(clock, 76, scale=(1.12, 1.12, 1.12))
+    key(clock, 83, scale=(0.001,) * 3)
+    ease_all(clock)
+    for i, h in enumerate(hands):
+        h.rotation_mode = 'XYZ'
+        key(h, 0, rotation_euler=(0, math.radians(30 * i), 0))
+        key(h, 66, rotation_euler=(0, math.radians(30 * i + (1440 if i else 360)), 0))
+        ease_all(h)
+    # shock lines that flick out while it rings
+    cream = flat_mat('line', CREAM)
+    for k in range(10):
+        an = math.radians(-10 + k * 36)
+        piv = link('lp%d' % k, None); piv.location = C + Vector((0, -0.2, 0)); piv.rotation_euler = (0, an, 0)
+        ln = rbox('line%d' % k, (0.09, 0.02, 0.42), (0, 0, 1.75), cream, 0.04, piv, sub=False)
+        for f in range(16, 64, 4):
+            on = ((f // 4) + k) % 2 == 0
+            key(ln, f, scale=(1, 1, 1) if on else (0.001, 0.001, 0.001), location=Vector((0, 0, 1.75 if on else 1.5)))
+        key(ln, 66, scale=(0.001,) * 3)
+        ease_all(ln, 'LINEAR')
+        ln.scale = (0.001,) * 3; ln.keyframe_insert('scale', frame=15)
+    w = word('tu', "TIME'S UP!", 1.25, at(960, 870), mat('tum', CREAM, 0.45), 0.2)
+    slam(w, 12)
+    key(w, 72, scale=(1, 1, 1)); key(w, 76, scale=(1.1, 1.1, 1.1)); key(w, 83, scale=(0.001,) * 3)
+    ease_all(w)
+
+
+def twist():
+    backdrop(a.bg); studio(at(960, 600))
+    box = link('box', None); B = at(960, 640)
+    teal, gold = mat('teal', TEAL, 0.5, 0.2), mat('gold', GOLD, 0.35)
+    rbox('body', (1.7, 1.7, 1.5), (0, 0, 0), teal, 0.1, box)
+    rbox('bandv', (0.32, 1.74, 1.52), (0, 0, 0), gold, 0.04, box, sub=False)
+    lid = link('lid', None); lid.parent = box; lid.location = (0, 0, 0.82)
+    rbox('lidb', (1.86, 1.86, 0.4), (0, 0, 0), teal, 0.1, lid)
+    rbox('lidband', (0.34, 1.9, 0.42), (0, 0, 0), gold, 0.04, lid, sub=False)
+    for s in (-1, 1):
+        lo = ball('bow%d' % s, 0.34, (s * 0.3, 0, 0.42), gold, lid); lo.scale = (1.1, 0.5, 0.75); lo.rotation_euler = (0, math.radians(-25 * s), 0)
+    ball('knot', 0.16, (0, 0, 0.38), gold, lid)
+    box.rotation_mode = 'XYZ'
+    key(box, 0, location=B + Vector((0, 0, 5.5)), scale=(1, 1, 1), rotation_euler=(0, 0, math.radians(20)))
+    key(box, 9, location=B, scale=(1.15, 1, 0.84), rotation_euler=(0, 0, math.radians(8)))
+    key(box, 13, location=B + Vector((0, 0, 0.3)), scale=(0.95, 1, 1.07))
+    key(box, 17, location=B, scale=(1, 1, 1), rotation_euler=(0, 0, math.radians(14)))
+    for f in range(18, 36, 3):
+        j = 1 if (f // 3) % 2 else -1
+        key(box, f, rotation_euler=(0, math.radians(7 * j), math.radians(14 + 4 * j)), scale=(1 + 0.04 * j, 1, 1 - 0.04 * j))
+    key(box, 37, rotation_euler=(0, 0, math.radians(14)), scale=(1.12, 1, 0.82))
+    key(box, 41, scale=(0.94, 1, 1.1))
+    key(box, 46, scale=(1, 1, 1), location=B)
+    key(box, 54, location=B + Vector((0, 0, -0.2)), scale=(1, 1, 1))
+    key(box, 60, scale=(0.001,) * 3, location=B + Vector((0, 0, -0.6)))
+    ease_all(box)
+    lid.rotation_mode = 'XYZ'
+    key(lid, 37, location=Vector((0, 0, 0.82)), rotation_euler=(0, 0, 0))
+    key(lid, 52, location=Vector((1.2, -1.0, 6.5)), rotation_euler=(math.radians(-140), math.radians(220), 0))
+    ease_all(lid, 'LINEAR')
+    # the reveal: rays and a halo open from the box, confetti bursts, then all settle away for the live text
+    rs = rays('rays', at(960, 520, 4), px_size(2600, 4), GOLD, 0.15)
+    key(rs, 37, scale=(0.001,) * 3, rotation_euler=(0, 0, 0))
+    key(rs, 50, scale=(1, 1, 1))
+    key(rs, 82, scale=(1, 1, 1), rotation_euler=(0, math.radians(25), 0))
+    key(rs, 95, scale=(0.001,) * 3, rotation_euler=(0, math.radians(32), 0))
+    ease_all(rs)
+    halo = flash('halo', at(960, 520, 3), '#FFE6A8', px_size(520, 3), 38, 0, 0.8)
+    halo.animation_data_clear()
+    key(halo, 37, scale=(0.001,) * 3); key(halo, 46, scale=(px_size(520, 3) * 1.2,) * 3); key(halo, 56, scale=(px_size(520, 3),) * 3)
+    key(halo, 82, scale=(px_size(520, 3),) * 3); key(halo, 95, scale=(0.001,) * 3)
+    ease_all(halo)
+    burst(0, 60, at(960, 560, -0.5), 38, chips(), (5, 10), (40, 55))
+
+
+def showcard():
+    backdrop(a.bg); studio()
+    fr = link('frame', None); F = at(960, 540)
+    W, H, T = px_size(1300), px_size(600), px_size(80)
+    red, gold = mat('red', RED_D, 0.5, 0.2), mat('gold', GOLD, 0.35)
+    for nm, sz, loc in [('top', (W + T, 0.4, T), (0, 0, H / 2)), ('bot', (W + T, 0.4, T), (0, 0, -H / 2)),
+                        ('l', (T, 0.4, H + T), (-W / 2, 0, 0)), ('r', (T, 0.4, H + T), (W / 2, 0, 0))]:
+        rbox('bar' + nm, sz, loc, red, 0.1, fr)
+    for nm, sz, loc in [('top', (W - T * 0.6, 0.45, 0.05), (0, -0.02, H / 2 - T / 2)), ('bot', (W - T * 0.6, 0.45, 0.05), (0, -0.02, -H / 2 + T / 2)),
+                        ('l', (0.05, 0.45, H - T * 0.6), (-W / 2 + T / 2, -0.02, 0)), ('r', (0.05, 0.45, H - T * 0.6), (W / 2 - T / 2, -0.02, 0))]:
+        rbox('trim' + nm, sz, loc, gold, 0.02, fr, sub=False)
+    # bulbs around the frame; each one's brightness follows its object colour, so they can chase
+    bm = bpy.data.materials.new('bulb'); bm.use_nodes = True
+    nt = bm.node_tree; nt.nodes.clear()
+    oi = nt.nodes.new('ShaderNodeObjectInfo'); sep = nt.nodes.new('ShaderNodeSeparateColor')
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY_ADD'; mul.inputs[1].default_value = 3.2; mul.inputs[2].default_value = 0.7
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = srgb('#FFE6A8'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(oi.outputs['Color'], sep.inputs[0]); nt.links.new(sep.outputs[0], mul.inputs[0]); nt.links.new(mul.outputs[0], em.inputs['Strength'])
+    nt.links.new(em.outputs[0], out.inputs['Surface'])
+    pts = []
+    per = 2 * (W + H); nb = 44
+    for i in range(nb):
+        d = i * per / nb
+        if d < W: p = (-W / 2 + d, H / 2)
+        elif d < W + H: p = (W / 2, H / 2 - (d - W))
+        elif d < 2 * W + H: p = (W / 2 - (d - W - H), -H / 2)
+        else: p = (-W / 2, -H / 2 + (d - 2 * W - H))
+        pts.append(p)
+    for i, (x, z) in enumerate(pts):
+        b = ball('bulb%d' % i, 0.085, (x, -0.24, z), bm, fr); no_light(b)
+        for f in range(0, 105, 3):
+            on = ((f // 3) + i) % 3 == 0
+            b.color = (1, 1, 1, 1) if on else (0, 0, 0, 1)
+            b.keyframe_insert('color', frame=f)
+        ease_all(b, 'CONSTANT')
+    fr.rotation_mode = 'XYZ'
+    key(fr, 0, location=F + Vector((0, 0, 6)), rotation_euler=(0, math.radians(-10), 0))
+    key(fr, 11, location=F + Vector((0, 0, -0.15)), rotation_euler=(0, math.radians(5), 0))
+    key(fr, 16, location=F + Vector((0, 0, 0.12)), rotation_euler=(0, math.radians(-3), 0))
+    key(fr, 21, location=F, rotation_euler=(0, math.radians(1.5), 0))
+    key(fr, 26, rotation_euler=(0, 0, 0))
+    key(fr, 92, location=F, rotation_euler=(0, 0, 0))
+    key(fr, 104, location=F + Vector((0, 0, 6.5)), rotation_euler=(0, math.radians(8), 0))
+    ease_all(fr)
+    burst(0, 30, at(960, 260, -0.5), 12, chips(), (3, 7), (40, 55))
+
+
+def nightfall():
+    # flat illustration: unlit colours throughout, the sky shifts from sunset to night
+    sky = bpy.data.materials.new('sky'); sky.use_nodes = True
+    nt = sky.node_tree; nt.nodes.clear()
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    k = nt.nodes.new('ShaderNodeValue')
+    def mix(c1, c2, fac):
+        m = nt.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'
+        m.inputs[6].default_value = srgb(c1); m.inputs[7].default_value = srgb(c2)
+        nt.links.new(fac, m.inputs[0]); return m
+    top = mix('#5B4BB0', '#0b0f2c', k.outputs[0]); bot = mix('#FF9A5B', '#2a2670', k.outputs[0])
+    nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    g = nt.nodes.new('ShaderNodeMix'); g.data_type = 'RGBA'
+    nt.links.new(sep.outputs['Y'], g.inputs[0]); nt.links.new(bot.outputs[2], g.inputs[6]); nt.links.new(top.outputs[2], g.inputs[7])
+    em = nt.nodes.new('ShaderNodeEmission'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(g.outputs[2], em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    k.outputs[0].default_value = 0; k.outputs[0].keyframe_insert('default_value', frame=8)
+    k.outputs[0].default_value = 1; k.outputs[0].keyframe_insert('default_value', frame=84)
+    plane_at('sky', 10, sky)
+
+    def disc(name, r, loc, m, verts=64):
+        bpy.ops.mesh.primitive_circle_add(vertices=verts, radius=r, fill_type='NGON', location=loc, rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.name = name; o.data.materials.append(m); no_light(o); return o
+    # sun sets, glow with it
+    sun = disc('sun', px_size(110, 7), at(1380, 560, 7), flat_mat('sun', GOLD))
+    sg = disc('sunglow', px_size(260, 7.2), at(1380, 560, 7.2), glow_mat('sg', '#FFB86B', 0.9))
+    for o in (sun, sg):
+        key(o, 0, location=at(1380, 520, o.location.y)); key(o, 70, location=at(1420, 1350, o.location.y)); ease_all(o)
+    # moon rises with craters
+    moon = disc('moon', px_size(95, 6.5), at(480, 1100, 6.5), flat_mat('moon', CREAM))
+    mg = disc('moonglow', px_size(230, 6.7), at(480, 1100, 6.7), glow_mat('mg', '#C9C4FF', 0.6))
+    for i, (dx, dz, r) in enumerate([(-0.25, 0.2, 0.22), (0.3, -0.15, 0.16), (-0.05, -0.35, 0.12)]):
+        c = disc('crater%d' % i, px_size(95, 6.5) * r, (0, 0, 0), flat_mat('cr%d' % i, '#EADBC2'))
+        c.parent = moon; c.location = (dx * px_size(95, 6.5), -0.02, dz * px_size(95, 6.5)); c.rotation_euler = (0, 0, 0)
+    for o in (moon, mg):
+        key(o, 36, location=at(480, 1100, o.location.y)); key(o, 112, location=at(520, 250, o.location.y)); ease_all(o)
+    # stars appear and twinkle
+    star = flat_mat('star', CREAM)
+    for i in range(46):
+        px, py = random.uniform(40, 1880), random.uniform(30, 560)
+        if abs(px - 960) < 360 and py > 300:
+            continue
+        s = disc('star%d' % i, px_size(random.uniform(3, 6), 8), at(px, py, 8), star, 12)
+        f = random.randint(50, 105)
+        s.scale = (0.001,) * 3; s.keyframe_insert('scale', frame=f - 1)
+        key(s, f + 4, scale=(1.6, 1.6, 1.6)); key(s, f + 8, scale=(1, 1, 1))
+        key(s, 119, scale=(1, 1, 1))
+        ease_all(s)
+    # hills and the village (silhouettes), windows light up as night comes
+    for i, (px, py, r, ry, col, y) in enumerate([(300, 1350, 900, 0.55, '#2a2670', 5), (1650, 1400, 1000, 0.5, '#241f63', 4.5), (960, 1430, 1300, 0.45, '#1b1850', 4)]):
+        h = disc('hill%d' % i, px_size(r, y), at(px, py, y), flat_mat('h%d' % i, col)); h.scale = (1, ry, 1)   # local y is up once stood up
+    house = flat_mat('house', '#100e34'); win = flat_mat('win', '#FFD36B', 1.0)
+    for i, (px, w_, h_) in enumerate([(560, 120, 110), (700, 90, 140), (850, 140, 100), (1080, 100, 130), (1230, 150, 115), (1390, 95, 95)]):
+        base = 960 - 40 + (abs(px - 960) ** 1.6) * 0.0016 * 0 + 0
+        y = 3.5; gy = 870 + abs(px - 960) * 0.05
+        rbox('house%d' % i, (px_size(w_, y), 0.05, px_size(h_, y)), at(px, gy - h_ / 2, y), house, 0, None, sub=False)
+        roof_h = h_ * 0.55
+        me = bpy.data.meshes.new('roof%d' % i)
+        hw2 = px_size(w_ * 0.62, y)
+        me.from_pydata([(-hw2, 0, 0), (hw2, 0, 0), (0, 0, px_size(roof_h, y))], [], [(0, 1, 2)])
+        r = link('roof%d' % i, me); r.location = at(px, gy - h_, y); r.data.materials.append(house); no_light(r)
+        for j in range(2 if w_ > 110 else 1):
+            wx = px + (j - (0.5 if w_ > 110 else 0)) * w_ * 0.45
+            wo = rbox('win%d_%d' % (i, j), (px_size(22, y - 0.1), 0.02, px_size(26, y - 0.1)), at(wx, gy - h_ * 0.55, y - 0.1), win, 0, None, sub=False)
+            no_light(wo)
+            f = random.randint(58, 100)
+            wo.scale = (0.001,) * 3; wo.keyframe_insert('scale', frame=f - 1)
+            key(wo, f, scale=(1, 1, 1)); ease_all(wo, 'CONSTANT')
+    for o in bpy.data.objects:
+        if o.type == 'MESH':
+            no_light(o)
+
+
+def prize():
+    backdrop(a.bg); studio(at(760, 560))
+    mc = link('machine', None); M = at(700, 600)
+    red, gold, cream, navy = mat('red', RED, 0.5, 0.2), mat('gold', GOLD, 0.35), mat('cream', CREAM, 0.45), mat('navy', '#232a5c', 0.5)
+    rbox('base', (2.0, 1.4, 1.7), (0, 0, -0.85), red, 0.18, mc)
+    rbox('chute', (0.7, 0.1, 0.55), (0.35, -0.68, -1.2), navy, 0.08, mc)
+    cyl('slot', 0.26, 0.1, (-0.45, -0.72, -0.55), gold, parent=mc, bevel=0.03)
+    knob = link('knob', None); knob.parent = mc; knob.location = (0.35, -0.75, -0.45)
+    cyl('knobd', 0.3, 0.14, (0, 0, 0), cream, parent=knob, bevel=0.04)
+    rbox('knobbar', (0.5, 0.12, 0.1), (0, -0.1, 0), gold, 0.03, knob, sub=False)
+    cyl('collar', 0.95, 0.25, (0, 0, 0.1), gold, rot=(0, 0, 0), parent=mc, bevel=0.05)
+    glass = bpy.data.materials.new('glass'); glass.use_nodes = True
+    p = glass.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = srgb('#DDF6FF'); p.inputs['Roughness'].default_value = 0.08
+    p.inputs['Alpha'].default_value = 0.22; p.inputs['Coat Weight'].default_value = 1.0
+    ball('dome', 1.1, (0, 0, 1.05), glass, mc)
+    cyl('cap', 0.32, 0.22, (0, 0, 2.18), gold, rot=(0, 0, 0), parent=mc, bevel=0.06)
+    cols = [mat('k%d' % i, h, 0.4) for i, h in enumerate((RED, GOLD, TEAL, CREAM, PINK))]
+    inside = []
+    for i in range(26):
+        while True:
+            v = Vector((random.uniform(-0.8, 0.8), random.uniform(-0.8, 0.8), random.uniform(-0.7, 0.55)))
+            if v.length < 0.82:
+                break
+        b = ball('in%d' % i, 0.2, Vector((0, 0, 1.05)) + v, cols[i % 5], mc); inside.append(b)
+    mc.rotation_mode = 'XYZ'
+    key(mc, 0, scale=(0.001,) * 3, location=M, rotation_euler=(0, 0, math.radians(18)))
+    key(mc, 7, scale=(1.08, 1.08, 1.08)); key(mc, 11, scale=(1, 1, 1))
+    for f in range(20, 44, 2):
+        j = 1 if (f // 2) % 2 else -1
+        key(mc, f, rotation_euler=(0, math.radians(3 * j), math.radians(18 + 2 * j)), location=M + Vector((0.03 * j, 0, 0.04 if j > 0 else 0)))
+    key(mc, 46, rotation_euler=(0, 0, math.radians(18)), location=M)
+    ease_all(mc)
+    knob.rotation_mode = 'XYZ'
+    key(knob, 14, rotation_euler=(0, 0, 0)); key(knob, 38, rotation_euler=(0, math.radians(360), 0)); ease_all(knob)
+    for i, b in enumerate(inside):
+        p0 = b.location.copy()
+        for f in range(20, 46, 3):
+            key(b, f, location=p0 + Vector([random.uniform(-0.06, 0.06) for _ in range(3)]))
+        key(b, 48, location=p0)
+        ease_all(b)
+    # the capsule drops from the chute, bounces toward the room, then bursts open
+    cap = link('capsule', None)
+    top = ball('ctop', 0.42, (0, 0, 0), cols[0], cap); top.scale = (1, 1, 1)
+    band = cyl('cband', 0.425, 0.12, (0, 0, 0), cream, rot=(0, 0, 0), parent=cap, bevel=0.03)
+    lower = ball('cbot', 0.415, (0, 0, -0.01), cream, cap)
+    start = M + Vector((0.35, -0.9, -1.25))
+    pts = [(44, start, 0.001), (46, start + Vector((0.15, -0.3, -0.1)), 1), (56, at(1150, 880, -2.5), 1), (62, at(1250, 760, -2.6), 1),
+           (68, at(1320, 860, -2.7), 1), (72, at(1350, 820, -2.75), 1), (76, at(1370, 850, -2.8), 1), (84, at(1380, 850, -2.8), 1)]
+    cap.rotation_mode = 'XYZ'
+    for f, p_, s in pts:
+        key(cap, f, location=p_, scale=(s, s, s), rotation_euler=(0, math.radians(f * 14), math.radians(20)))
+    key(cap, 86, scale=(1.25, 1.25, 1.25)); key(cap, 89, scale=(0.001,) * 3)
+    ease_all(cap)
+    flash('pop', at(1380, 760, -2.0), '#FFE6A8', px_size(520, -2.0), 88, 16, 1.6)
+    burst(0, 50, at(1380, 800, -2.9), 88, chips(), (4, 8), (40, 55))
+
+
+def screensaver():
+    backdrop(a.bg); studio()
+    m_back, m_arm, m_seat, m_leg = mat('back', RED, 0.6, 0.3), mat('arm', RED_D, 0.6, 0.3), mat('seat', RED_L, 0.6, 0.3), mat('leg', GOLD, 0.35)
+    couch = link('couch', None)
+    S = 0.01
+    def sv(x, y):
+        return ((x - 110) * S, (116 - y) * S)
+    for nm, (x, y, w, h), d, yoff, m, bv in [
+        ('back', (40, 26, 140, 56), 0.36, 0.20, m_back, 0.17), ('armL', (20, 50, 36, 52), 0.92, -0.04, m_arm, 0.14),
+        ('armR', (164, 50, 36, 52), 0.92, -0.04, m_arm, 0.14), ('cushL', (50, 68, 59.5, 34), 0.72, -0.08, m_seat, 0.10),
+        ('cushR', (110.5, 68, 59.5, 34), 0.72, -0.08, m_seat, 0.10), ('legL', (44, 101, 10, 15), 0.10, -0.40, m_leg, 0.03),
+        ('legR', (166, 101, 10, 15), 0.10, -0.40, m_leg, 0.03), ('legLb', (44, 101, 10, 15), 0.10, 0.32, m_leg, 0.03),
+        ('legRb', (166, 101, 10, 15), 0.10, 0.32, m_leg, 0.03)]:
+        cx, cz = sv(x + w / 2, y + h / 2)
+        rbox(nm, (w * S, d, h * S), (cx, yoff, cz - 0.58), m, bv, couch)
+    couch.rotation_mode = 'XYZ'
+    L = 240   # one loop; frame 240 is frame 0 again
+    for f in range(0, L + 1, 4):
+        t = f / L * 2 * math.pi
+        loc = Vector((2.6 * math.sin(t), 0.8 * math.sin(2 * t), 0.9 * math.sin(2 * t) + 0.15 * math.sin(6 * t)))
+        key(couch, f, location=loc, rotation_euler=(math.radians(6 * math.sin(2 * t)), math.radians(-9 + 7 * math.sin(t + 0.6)), math.radians(-25 * math.cos(t))), scale=(1.5, 1.5, 1.5))
+    ease_all(couch, 'LINEAR')
+    # a few slow sparkles drifting up, also looping
+    sp = glow_mat('spark', '#FFE6A8', 1.2)
+    for i in range(16):
+        bpy.ops.mesh.primitive_circle_add(vertices=16, radius=1, fill_type='TRIFAN', rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(sp); no_light(o)
+        px, ph, r = random.uniform(80, 1840), random.uniform(0, 1), px_size(random.uniform(10, 22), 3)
+        for f in range(0, L + 1, 8):
+            u = (f / L + ph) % 1.0
+            key(o, f, location=at(px + 40 * math.sin(u * 6.283 * 2), 1150 - u * 1250, 3), scale=(r * math.sin(u * math.pi) + 1e-4,) * 3)
+        ease_all(o, 'LINEAR')
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver}[a.clip]()
+if a.clip == 'screensaver':
+    sc.frame_end = 239
+render(sc, a.out, a.samples, a.still, a.blend, not a.cpu, blur=a.clip != 'nightfall')
