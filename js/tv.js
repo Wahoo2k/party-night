@@ -3087,7 +3087,9 @@ watchFrames();   // smooth mode on a TV that can't keep up (js/smooth.js)
 let clipOn = null;
 function clipLab() { stopBed(); import('./cliplab.js').then(m => m.runLab({ setWhere: id => { clipOn = id; }, onClose: () => { clipOn = null; render(); } })).catch(() => {}); }
 if (tq.has('cliplab')) setTimeout(clipLab, 1500);
-{ const where = () => (clipOn ? ['cliplab', clipOn] : host.state ? [host.gameId, String(host.state.phase || '?')] : ['menu', String(host.screen || 'menu')]);
+// The winner celebration sits over the game's last step; it gets a row of its own (Tom, 15 Dec: "how was the frame rate
+// in the celebration part"), and so does the rendered winner clip when it plays.
+{ const where = () => { if (clipOn) return ['cliplab', clipOn]; if (!host.state) return ['menu', String(host.screen || 'menu')]; const c = document.querySelector('.ceremony'); return [host.gameId, c ? (c.classList.contains('vidon') ? 'celebration clip' : 'celebration') : String(host.state.phase || '?')]; };
   const tryMeter = () => { if (owned().admin) startMeter(where, true); else if (tq.has('fps')) startMeter(where, false); return startMeter.on; };
   if (!tryMeter()) { const iv = setInterval(() => { if (tryMeter()) clearInterval(iv); }, 10000); } }
 function applyTwist() {

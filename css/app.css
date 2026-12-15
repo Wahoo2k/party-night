@@ -5141,6 +5141,13 @@ body.hubmode #backdrop{display:none}
 .wwspot strong{display:block;margin:10px 0;padding:.2em .5em;border-radius:18px;border:3px dashed #fff;font:900 clamp(36px,calc(6*var(--vw,1vw)),110px)/1 Rubik,Outfit,sans-serif;letter-spacing:.04em;color:#fff}
 .wwspot em{font:700 clamp(15px,calc(1.8*var(--vw,1vw)),30px)/1 Outfit,sans-serif;font-style:normal;color:#ffd60a}
 body.lite .wwc,body.lite .wwc.wwbig{animation:fadein .2s both}
+/* Smooth mode on the Word Wall (15 Dec, onn 4K Pro still froze about once a card): each column stays its own layer instead of
+   being re-made for every slide, lit tiles switch at once instead of fading their gradient for half a second, and the
+   ×2 cards lose their soft glow (a blurred shadow repainted with every card). */
+body.lite .wwstack{will-change:transform}
+body.lite .wsgrid i.lit{animation:none}body.lite:not([data-game=grid]) .wsgrid i.lit{background:#ffd60a}
+body.lite .wwc.wwonly{box-shadow:0 4px 0 #b8960a}
+body.lite .wwchip.hit,body.lite .wwchip.top{transition:none}
 /* Tile Trail phone: the pop-up for each word entered (flag 122). */
 .wspop{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));z-index:60;display:grid;justify-items:center;gap:2px;min-width:62vw;padding:14px 22px;border-radius:20px;color:#fff;text-align:center;pointer-events:none;transform:translateX(-50%);box-shadow:0 10px 30px #0008}
 .wspop b{font:800 30px/1.1 Outfit,sans-serif;letter-spacing:.06em}.wspop span{font:700 20px/1.2 Outfit,sans-serif}

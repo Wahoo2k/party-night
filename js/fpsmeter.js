@@ -9,7 +9,7 @@
 //
 // Cost: one extra frame callback that adds to a counter, and one tiny text change a second on an element that
 // lays itself out apart from the page (contain: strict).
-import { track, device } from './track.js';
+import { track, device, flushNow } from './track.js';
 
 const FREEZE_MS = 100, SEND_EVERY = 3 * 60000;
 
@@ -68,6 +68,6 @@ export function startMeter(where, record) {
     if (performance.now() - lastSend > SEND_EVERY) send();
   };
   // Leaving or hiding the page sends what has been counted; coming back starts a fresh second.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) send(); last = 0; n = frames = ms = st = 0; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { send(); flushNow(); } last = 0; n = frames = ms = st = 0; });
   requestAnimationFrame(loop);
 }

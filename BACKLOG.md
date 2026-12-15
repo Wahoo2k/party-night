@@ -5313,3 +5313,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   A transparent poster on every clip (logo, winner celebration, clip test) so the grey play button never shows.
 - **Checked:** unit tests, intro e2e, headless Chrome with the default autoplay rules: plays, plays with a 1.8 s slow
   load, a blocked clip falls back, the default screen keeps the drawn intro. Not checked: the onn box itself.
+
+## 15 Dec: onn 4K Pro first game after the frame-rate fix
+- **Tonight's rows** (new box "onn. Streaming Device 4K pro", one Tile Trail game, Smooth mode on): play 20 freezes a
+  minute (32 on the older onn on 10 Dec), result 81 (73), menu 55 (the logo clip's failed start is in it). One game
+  on a different box: a hint, not a verdict.
+- **The end step never logged.** The meter's last bucket went to track()'s 1.5 s timer when the TV app was sent to the
+  background; WebView timers stop there, so it was lost. `flushNow()` in js/track.js sends at once (beacon) when the
+  page is hidden.
+- **Celebration rows.** While the winner ceremony is up the step is logged as `celebration`, or `celebration clip`
+  when the rendered winner clip plays (`.ceremony.vidon`), instead of folding into the game's `over`.
+- **Word Wall in Smooth mode.** Stacks stay their own layers (`will-change`), lit tiles switch at once (no half-second
+  gradient animation), ×2 cards lose the blurred glow, chips change without transitions. Main-thread numbers on a
+  slowed desktop are unchanged; the point is paint work on the box's graphics chip. Not confirmed on the box.
+- **Checked:** all unit tests, grid e2e, frametrace grid result. **Not checked:** the real onn.

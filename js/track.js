@@ -54,6 +54,9 @@ export function track(k, f = {}) {
   if (queue.length >= 20) flush(); else if (!timer) timer = setTimeout(flush, 1500);
 }
 if (!OFF && typeof addEventListener === 'function') addEventListener('pagehide', () => flush(true));
+// Send what is queued now, as the page goes to the background: a TV app sent behind the home screen stops its timers,
+// so the last game step's frame rates waited for a timer that never ran (15 Dec: the onn's end-of-game step went missing).
+export function flushNow() { if (!OFF) flush(true); }
 
 // Problems: uncaught errors, a few per page at most, each message once.
 export function watchErrors(place, gameOf = () => null) {
