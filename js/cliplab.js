@@ -102,17 +102,23 @@ export async function runLab({ setWhere = () => {}, onClose = () => {} } = {}) {
       setWhere(c.id);
       const r = await playOne(stage, c);
       out.push(r);
-      track('cliplab', { page: c.id, n: r.fps, d: { low: r.low, st: r.st, at: r.at.join(' ') || undefined, hitch: r.hitch, ms: r.ms, vd: r.vd, vt: r.vt, vd0: r.vd0 || undefined, load: r.loadMs, err: r.err || undefined, m: mdl } });
       stage.classList.remove('playing');
-      await new Promise(res => setTimeout(res, 600));
+      // A pause between clips, so letting go of the last video is over before the next starts (16 Dec: on the onn box
+      // most clips had one page freeze about 0.9 s in, the time it took the last clip's teardown and its saved
+      // numbers to go out).
+      await new Promise(res => setTimeout(res, 1500));
     }
+    // Saved once at the end, so no sending happens while a clip plays.
+    for (const r of out) track('cliplab', { page: r.id, n: r.fps, d: { low: r.low, st: r.st, at: r.at?.join(' ') || undefined, hitch: r.hitch, ms: r.ms, vd: r.vd, vt: r.vt, vd0: r.vd0 || undefined, load: r.loadMs, err: r.err || undefined, m: mdl, v: 3 } });
     setWhere(null);
     if (closed) return;
-    // What a viewer would notice: the video dropping frames (over 3%), the page freezing after the start, or a page
-    // running clearly slow (under 50 a second on average, or a second under 40).
-    const good = r => !r.err && (!r.vt || r.vd / r.vt <= 0.03) && !r.st && r.fps >= 50 && (r.low ?? 60) >= 40;
+    // What a viewer would notice (16 Dec, after three runs on the onn box that Tom saw as smooth): the video itself
+    // dropping frames (over 3%), or the page running clearly slow (under 50 a second). The video plays on its own
+    // layer, so a single short page freeze doesn't show in it; it only shows if live text on top is moving at that
+    // moment. More than one freeze per 8 seconds of clip fails.
+    const good = r => !r.err && (!r.vt || r.vd / r.vt <= 0.03) && r.fps >= 50 && r.st <= Math.max(1, Math.floor(r.ms / 8000));
     el.classList.add('done');
-    stage.innerHTML = `<div class="cl-res"><h2>Clip test</h2><p class="muted">${mdl}</p><table><tr><th>Clip</th><th>Frames a second</th><th>Slowest second</th><th>Freezes after start</th><th>Video frames dropped</th><th>Loaded in</th></tr>${out.map(r => `<tr class="${good(r) ? 'ok' : 'bad'}"><td>${r.name}</td>${r.err ? `<td colspan="5">${r.err}</td>` : `<td>${r.fps}</td><td>${r.low ?? '–'}</td><td>${r.st ? `${r.st} (at ${r.at.join(', ')} s)` : '0'}${r.hitch ? ' <small class="muted">+ start hitch</small>' : ''}</td><td>${r.vt ? `${r.vd} of ${r.vt}` : '–'}${r.vd0 ? ` <small class="muted">+ ${r.vd0} at start</small>` : ''}</td><td>${(r.loadMs / 1000).toFixed(1)} s</td>`}</tr>`).join('')}</table><div class="cl-btns"><button class="btn" data-cl="again">Run again</button><button class="btn ghost" data-cl="close">Close</button></div></div>`;
+    stage.innerHTML = `<div class="cl-res"><h2>Clip test</h2><p class="muted">${mdl}</p><table><tr><th>Clip</th><th>Frames a second</th><th>Slowest second</th><th>Page freezes after start</th><th>Video frames dropped</th><th>Loaded in</th></tr>${out.map(r => `<tr class="${good(r) ? 'ok' : 'bad'}"><td>${r.name}</td>${r.err ? `<td colspan="5">${r.err}</td>` : `<td>${r.fps}</td><td>${r.low ?? '–'}</td><td>${r.st ? `${r.st} (at ${r.at.join(', ')} s)` : '0'}${r.hitch ? ' <small class="muted">+ start hitch</small>' : ''}</td><td>${r.vt ? `${r.vd} of ${r.vt}` : '–'}${r.vd0 ? ` <small class="muted">+ ${r.vd0} at start</small>` : ''}</td><td>${(r.loadMs / 1000).toFixed(1)} s</td>`}</tr>`).join('')}</table><div class="cl-btns"><button class="btn" data-cl="again">Run again</button><button class="btn ghost" data-cl="close">Close</button></div></div>`;
     stage.querySelector('[data-cl=again]').onclick = run;
     stage.querySelector('[data-cl=close]').onclick = close;
     stage.querySelector('[data-cl=again]').focus();
