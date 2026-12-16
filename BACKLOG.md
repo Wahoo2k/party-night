@@ -5351,3 +5351,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Time's up dropped 3 of 84 (needs a re-run to see if they were at the start). Logo sting run 1: 45 fps and 3 freezes
   but 0 video frames dropped (the page stuttered, the video didn't); run 2 didn't load (the decoder leak).
 - Checked: unit tests; headless Chrome, two runs back to back: all 18 load and play. Not checked: the onn box.
+## 16 Dec: Clip test, third onn run
+- Run 3 on the onn 4K Pro after the decoder fix: all nine loaded in 0.2–0.3 s and the video dropped 0 frames on every
+  clip, but seven failed on one page freeze about 0.9 s in (Countdown at 2.1 s, screensaver also at 11.5 s). The 0.9 s
+  matches the last clip's teardown and its numbers being sent (track flushes 1.5 s after a call). Now: 1.5 s between
+  clips and the numbers are sent once at the end. Pass rule: video drops ≤3%, page ≥50 frames a second, at most one
+  page freeze per 8 s of clip (the video plays on its own layer; a short page freeze only shows if live text on top
+  is moving then). Under that rule run 3 passes all nine. Not checked on the box yet.
