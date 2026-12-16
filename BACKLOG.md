@@ -5485,3 +5485,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `tools/frametrace.mjs`: `PROFILE=1` also lists script time by function.
 - Checked: unit tests, e2e, grid-e2e, bluff-e2e, the page at a reduced drawing in phone emulation (960x540 layout,
   1280x720 pixels). Not checked: the onn box, and the new app on any real device.
+## 16 Dec: reduced drawing pulled back (test app 1.0.26 froze on the onn)
+- On Tom's onn, 1.0.26 stuck on "Connecting…" with an empty menu once Smooth mode shrank the drawing (the web view in a
+  scaled hardware layer stopped showing new frames; not seen in emulation). The page no longer asks for it (needs an
+  app reporting v>=3, none does), and the app's screen code is back to 1.0.24's (test build 1.0.28). The idea stays
+  open; it needs a way that works with the web view, tried on the real box first.
