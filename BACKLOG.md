@@ -5512,4 +5512,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   each new size or mood. On TV screens in Smooth mode each avatar is baked once per mood into a 264x280 PNG (blob URL)
   in the background; `avatarUrl` hands it out once ready. Looks the same (checked side by side). `feel` no longer
   re-sets an unchanged face src.
-- Checked: unit tests, e2e, bluff-e2e, a side-by-side picture of baked and live faces. Not checked yet: the onn.
+- Checked: unit tests, e2e, bluff-e2e, a side-by-side picture of baked and live faces.
+- Measured on Tom's onn 4K Pro (Nice Try demo with bots, Smooth mode, 150 s): reveal 49.5 -> 54.6 fps, frames over
+  100 ms 13 -> 6 a minute; scores 49.3 -> 54.0 fps, 7 a minute. Write and pick 53-54 fps, 12-13 a minute.
