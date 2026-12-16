@@ -5426,3 +5426,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Trivia: 9 questions swapped for new ones at the same level and category (octopus hearts, Scotland's unicorn,
   philtrum, octothorpe, fear of 13, hummingbird, Antarctica desert, Venus day, koala fingerprints). Nice Try unchanged.
 - Checked: a word-overlap script finds no remaining shared fact (the hits left are different facts); all unit tests.
+- **Fact check of the 47 new facts (same night):** each Real or Rubbish fact and Trivia question looked up. One was
+  wrong and is replaced: "Russia is bigger than the whole surface of Pluto" is false with New Horizons' measured size
+  (Pluto about 17.7 million square km, Russia 17.1 million); now "The oldest known living tree is more than 4,000
+  years old" (bristlecone pine, about 4,800). One note corrected: a Mars day is about 24 h 40 min (was 24 h 37 min,
+  the star-day figure). The rest hold up (Amazon has no bridge across the main river; Baikal about 22–23% of fresh
+  surface water; Saturn 274 moons since March 2025; Netherlands about 23 million bikes; etc.).
