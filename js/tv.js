@@ -321,6 +321,9 @@ function standings(list, then) {
   const row = (p, i) => { const f = face(p.name), gain = p.score - (stand.scores[p.name] || 0); return `<div class="strow" data-n="${esc(p.name)}" style="--i:${i}"><i class="${hatOf(p.name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', gain > 0 ? 'happy' : gain < 0 ? 'sad' : 'neutral')}</i><b>${esc(p.name)}</b><div class="stbar"><span style="width:${Math.max(3, (100 * Math.max(0, p.score)) / max)}%"></span></div><em>${p.score.toLocaleString()}</em>${gain ? `<small>${gain > 0 ? '+' : '−'}${Math.abs(gain).toLocaleString()}</small>` : '<small></small>'}</div>`; };
   const el = document.createElement('div'); el.className = 'standings'; el.dataset.theme = THEME_OF[host.gameId] || ''; el.dataset.game = host.gameId;
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
+  // On trial screens (momentClip) a rendered backdrop plays behind the rows: rays, falling confetti, rising sparkles.
+  let sv = null;
+  if (clipsOn()) { sv = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: 'art/clips/standings.mp4?v=1', className: 'stvid' }); el.prepend(sv); sv.addEventListener('canplay', () => sv.play().then(() => el.classList.add('vidon'), () => {}), { once: true }); }
   document.body.append(el);
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
   if (sfx.on) { play('rise'); play('drumroll'); if (host.settings.music) startLoop('music-standings'); }
@@ -328,7 +331,7 @@ function standings(list, then) {
   // The game stands still while the standings are up: its clocks are pushed back by however long they showed, so
   // nothing runs out (or moves on) behind them and the 'next' that follows lands on the same moment it was pressed for.
   const shownAt = Date.now(), key = host.state ? host.state.phase + '|' + host.state.round : '';
-  const done = () => { if (stand.el !== el) return; stopLoop('music-standings'); clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => el.remove(), 450); if (host.state) { shiftTimes(host.state, Date.now() - shownAt); save(); } if (!host.state || host.state.phase + '|' + host.state.round === key) then(); else changed(); };
+  const done = () => { if (stand.el !== el) return; stopLoop('music-standings'); clearTimeout(stand.timer); stand.el = null; el.classList.add('out'); setTimeout(() => { if (sv) freeVideo(sv); el.remove(); }, 450); if (host.state) { shiftTimes(host.state, Date.now() - shownAt); save(); } if (!host.state || host.state.phase + '|' + host.state.round === key) then(); else changed(); };
   if (now.length >= 4 && now[now.length - 1].score < now[now.length - 2].score) setTimeout(() => { if (stand.el === el) banter('lastplace', 0.3); }, 2200);
   stand.el = el; stand.timer = setTimeout(done, STAND_MS); stand.skip = done;
   el.onclick = done;
@@ -1223,13 +1226,23 @@ function trackScores() {
 }
 // Which round is the last one, for the games that count rounds on screen.
 const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], dontsay: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
+// Werewolf's night (16 Dec, on trial with the other moment clips): the sun sets over the village as night begins.
+let nightKey = '';
+function nightClip() {
+  const s = host.state;
+  if (!s || host.gameId !== 'werewolf') { nightKey = ''; return; }
+  const k = host.gameId + ':' + s.phase + ':' + (s.round ?? s.night ?? '');
+  if (k === nightKey || momEl) return;   // another clip playing: try again on the next change
+  nightKey = k;
+  if (s.phase === 'night') momentClip('nightfall', '<b>Night falls</b><span>Everyone, look at your own phone</span>', holdFor);
+}
 function checkFinal() {
   const f = host.state && ROUNDS_OF[host.gameId], r = f ? f(game().tvView(host.state, Date.now())) : null;
   finalRound = !!(r && r[1] > 2 && r[0] === r[1] && host.state.phase !== 'over');
   document.body.classList.toggle('finalround', finalRound);
   document.body.classList.toggle('finaldouble', finalRound && game().FINAL === 2);
   if (host.state && /^final/.test(host.state.phase) && ['funny', 'trivia', 'spin'].includes(host.gameId) && !host.comeback && !finalSaid) { finalSaid = true; setTimeout(offerComeback, 3000); }   // games with their own final (Fill in the Funny, Trivia, Spin & Solve)
-  if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); }
+  if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); momentClip('showcard', `<small>${esc(game().meta.name)}</small><b>Final round!</b>${game().FINAL ? `<span>×${game().FINAL} points</span>` : ''}`, holdFor); }
 }
 
 // Extra buttons beside Pause: End game (press twice), and Hide drawing in the drawing games.
@@ -1364,7 +1377,7 @@ function changed() {
     }
   }
   twWatch();
-  checkFinal();
+  checkFinal(); nightClip();
   countNight();
   render();
   fresh = false;
@@ -1531,7 +1544,12 @@ function announce() {
   if (c?.title && introArt && sfx.on) play('sting-' + (THEME_OF[host.gameId] || 'night'));   // each game family opens with its own short theme
   // One player alone (6 Dec): nobody "wins", so the card and the end screen show the score instead.
   const solo1 = s.phase === 'over' && host.players.length === 1 && /wins!?$/.test(c?.sub || '') ? (() => { const r = endList()?.[0]; return r ? `${r.label || (typeof r.score === 'number' ? r.score.toLocaleString() : '')} points`.trim() : 'Nice game!'; })() : null;
-  if (c?.title) titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : ''); if (c?.title) introArt = false;
+  // A round's title card is the rendered round intro on trial screens (momentClip), the drawn card if that can't play.
+  const card = () => titleCard(c.title, solo1 ?? c.sub, `${c.tone || ''} th-${THEME_OF[host.gameId] || 'night'} tg-${host.gameId}`, introArt ? art(host.gameId, ICONS[host.gameId]) : '');
+  // The final round's card is the marquee (also started by checkFinal; whichever comes first plays).
+  if (c?.title) checkFinal();
+  const cardLive = `<b class="momtitle">${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}`;
+  if (c?.title && (introArt || s.phase === 'over' || (momEl?.dataset.clip !== 'showcard' && !momentClip(finalRound ? 'showcard' : 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over') flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
@@ -1966,6 +1984,35 @@ function ceremony() {
 // A video taken off the page keeps its decoder until the browser gets round to collecting it, and a TV box has only a
 // few (15 Dec: on the onn box the 17th and 18th clips of the clip test would not load). Let go of it straight away.
 function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
+// Rendered moment clips (16 Dec, on trial on admin-linked screens, or ?clips; ?noclips off): Blender clips from
+// tools/clips/ played over the game at three shared moments: a 3, 2, 1, GO! countdown when the host has finished
+// explaining a game, a ringing alarm clock when a timer runs out, and the marquee card for the final round. They
+// passed the clip test on the onn box (15–16 Dec). Today's version still happens underneath; if a clip isn't ready to
+// play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
+const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 } };
+const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let momEl = null;
+function momentClip(id, live = '', onStart, onFail) {
+  const c = MOMENT_CLIPS[id];
+  if (!c || !clipsOn() || momEl) return false;
+  const el = document.createElement('div');
+  el.className = 'momclip'; el.dataset.clip = id;
+  el.innerHTML = `<video muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}`;
+  const v = el.querySelector('video');
+  document.body.append(el); momEl = el;
+  let started = false;
+  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms); }, () => { started = false; end(); }); };
+  v.addEventListener('canplay', go, { once: true });   // starts as soon as it can (15 Dec, onn box: 0.2–0.3 s)
+  v.addEventListener('error', end, { once: true });
+  v.addEventListener('ended', end);
+  setTimeout(() => { if (!started) end(); }, 900);
+  setTimeout(end, c.ms + 1500);
+  return true;
+}
+// The game's clock stands still while a moment clip covers the screen.
+function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
+  shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
   const v = document.createElement('video');
@@ -2269,7 +2316,7 @@ function startGame(again) {
   host.comeback = null;
   host.coop = coopOn() ? { target: coopTarget() } : null;
   announceRivalry();
-  { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`), 1500); } }
+  { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => { flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`); momentClip('twist', `<small>Tonight's twist</small><b>${e} ${esc(n)}</b><span>${esc(d)}</span>`, holdFor); }, 1500); } }
   lastEventId = 0; typedNow = false; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
@@ -2288,6 +2335,10 @@ setInterval(() => {
   if (!openHold || openHold.pending || !host.state) return;
   const now = Date.now();
   if (!openHold.skip && (now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
+  // Before play starts: the rendered 3, 2, 1, GO! on trial screens (momentClip), phones still waiting meanwhile.
+  if (!openHold.cd && momEl && now - openHold.at < 25000) return;   // let a round card finish first
+  if (!openHold.cd) { openHold.cd = now + 900; if (momentClip('countdown', '', ms => { if (openHold) openHold.cd = Date.now() + ms - 300; })) return; openHold.cd = 1; }
+  if (now < openHold.cd && !host.paused) return;
   shiftTimes(host.state, now - openHold.at);
   openHold = null; lastSent = {}; save(); changed();
 }, 300);
@@ -3247,7 +3298,8 @@ function crank(p) {
   host.tally.by[p.name].tickets -= TICKET_COST;
   const have = host.prize?.[p.name], pool = PRIZE_HATS.map((_, i) => i).filter(i => i !== have), k = pool[Math.floor(Math.random() * pool.length)];
   (host.prize ||= {})[p.name] = k;
-  if (sfx.on) { play('crank'); setTimeout(() => play('capsule'), 1300); setTimeout(() => play('cheer'), 1500); }
+  const clip = momentClip('prize', `<div class="momprize"><i>${PRIZE_HATS[k]}</i><b>${PRIZE_NAMES[k]}</b><span>${esc(p.name)}</span></div>`);
+  if (sfx.on) { play('crank'); setTimeout(() => play('capsule'), clip ? 1500 : 1300); setTimeout(() => play('cheer'), clip ? 2950 : 1500); }
   drawPrizes(); prizeOpen.querySelector('.pmachine')?.classList.add('spin');
   setTimeout(() => { drawPrizes({ name: p.name, k }); balloons(fxPlay); feel(p.name, 'happy', 3000, 'avpop'); }, 1300);
   clearTimeout(prizeOpen._idle); prizeOpen._idle = setTimeout(closePrizes, 90000);
@@ -3417,7 +3469,7 @@ setInterval(() => {
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
   if (expired && holding()) return;   // a reveal waits for the remote's Next (or HOLD_MS)
   game().tick(host.state, Date.now());
-  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) banter('timesup', 0.5); return changed(); }
+  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKey(tvView()) !== lastViewKey) render();
@@ -3641,6 +3693,25 @@ function nightLine() {
 // overnight, or a room holding only test bots), the page reloads into a new room: new code, empty seats, same
 // settings and tallies of games played. A game in progress is never interrupted.
 let lastHuman = Date.now();
+// Screensaver (16 Dec, on trial with the moment clips): on the menu or in the lobby, with no game on and nobody
+// pressing anything or using a phone for 5 minutes (?saver=<seconds> to try it sooner), the rendered couch drifts
+// in a loop. Any press, tap or phone message ends it, and the press does nothing else.
+let saver = null, lastPress = Date.now();
+const SAVER_MS = (+tq.get('saver') || 300) * 1000;
+addEventListener('keydown', e => { lastPress = Date.now(); if (saver) { e.preventDefault(); e.stopImmediatePropagation(); endSaver(); } }, true);
+addEventListener('pointerdown', () => { lastPress = Date.now(); if (saver) endSaver(); }, true);
+function endSaver() { if (!saver) return; const el = saver; saver = null; el.classList.remove('on'); setTimeout(() => { freeVideo(el.querySelector('video')); el.remove(); }, 350); }
+setInterval(() => {
+  if (saver) { if (host.state || host.intro || Date.now() - lastHuman < 2000) endSaver(); return; }
+  if (!clipsOn() || host.state || host.intro || momEl || document.querySelector('.cliplab, .ceremony, .logointro') || Date.now() - Math.max(lastPress, lastHuman) < SAVER_MS) return;
+  const el = document.createElement('div');
+  el.className = 'momclip saver';
+  el.innerHTML = '<video muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div>';
+  document.body.append(el); saver = el;
+  const v = el.querySelector('video');
+  v.addEventListener('canplay', () => v.play().then(() => el.classList.add('on'), endSaver), { once: true });
+  v.addEventListener('error', endSaver, { once: true });
+}, 1000);
 const IDLE_MS = (+tq.get('idle') || 6 * 3600) * 1000;
 setInterval(() => {
   if (host.state || host.intro || Date.now() - lastHuman < IDLE_MS) return;

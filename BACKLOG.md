@@ -5386,3 +5386,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   starts on `canplay` instead of when first place rises, covering the podium build; podium faces stop bobbing.
   Checked: unit tests, bluff e2e, keyframes before/after in a browser, a Tile Trail celebration (clip running from
   0.0 s). Not checked: the real onn.
+## 16 Dec: three rendered clips in the games, on trial (admin-linked screens, ?clips)
+- After the onn box passed the clip test, `momentClip()` in js/tv.js plays three clips over the game: the 3, 2, 1, GO!
+  countdown when the host finishes explaining a game (phones keep waiting until GO), the ringing alarm clock when a
+  timer runs out (with the existing "time's up" line), and the marquee card for the final round with the game's name,
+  "Final round!" and the points multiplier drawn live inside. The game's clock stands still while a clip covers the
+  screen. If a clip isn't ready within 0.9 s it's skipped and today's version runs as before. `?noclips` turns them off;
+  calm mode and reduced motion skip them. Customers see nothing new.
+- Checked: unit tests; headless Chrome with bots: Trivia played the countdown and Time's up, Quick Draw the countdown and
+  the final-round card. Not checked: the onn box, how it feels in a real game night.
+- Later on 16 Dec (Tom picked "also render new shared moments"): on the same trial screens the twist box opens for
+  tonight's twist, the sun sets on the village when Werewolf's night begins, the prize machine plays when a capsule
+  is won (prize drawn live), and the drifting-couch screensaver starts after 5 minutes idle on the menu or lobby
+  (any press or phone ends it; `?saver=<s>`). Two new clips (tools/clips/scenes.py): `roundintro` (ribbons sweep,
+  a gold plate lands; a round's title card is drawn on it live; the final round uses the marquee instead) and
+  `standings` (a backdrop behind the standings rows). Both are in Clip test for an onn run. Clips start on `canplay`.
+  Checked: headless Chrome with bots (Quick Draw: round intros, countdown, final card, standings; Werewolf: night
+  falls); Clip test headless, all 11 at 60. Not checked: the onn box.
