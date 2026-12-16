@@ -20,6 +20,8 @@ export const CLIPS = [
   { id: 'standings', name: 'Standings backdrop', src: 'art/clips/standings.mp4', live: '<div class="cl-rows">' + ['Ava 4,200', 'Sam 3,900', 'Mia 3,100', 'Leo 2,600', 'Zoe 1,800'].map((r, i) => `<p style="--i:${i}">${r}</p>`).join('') + '</div>' },
   { id: 'lounge', name: 'Menu background', src: 'art/clips/lounge.mp4', live: '' },
   { id: 'wipe', name: 'Screen wipe', src: 'art/clips/wipe.mp4', live: '' },
+  { id: 'right', name: 'Right answer', src: 'art/clips/right.mp4', live: '<div class="cl-mid"><small>The answer was</small><b>Jupiter</b></div>', blend: 1 },
+  { id: 'wrong', name: 'Wrong answer', src: 'art/clips/wrong.mp4', live: '<div class="cl-mid"><small>The answer was</small><b>Saturn</b></div>', blend: 1 },
   { id: 'sting', name: 'Logo sting', src: 'art/intro/sting.mp4', live: '' },
   { id: 'winner', name: 'Winner celebration', src: 'art/celeb/winner.mp4', live: '<div class="cl-mid"><small>And the winner is…</small><b>Ava</b><span>5,500</span></div>' },
 ];
@@ -49,7 +51,7 @@ function meter() {
 
 function playOne(stage, c) {
   return new Promise(done => {
-    stage.innerHTML = `<video class="cl-vid" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" src="${c.src}?v=${V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
+    stage.innerHTML = `<video class="cl-vid${c.blend ? ' cl-blend' : ''}" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" src="${c.src}?v=${V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
     const v = stage.querySelector('video'), t0 = performance.now();
     let stop = null, loadMs = 0, fin = false;
     const base = { vd: 0, vt: 0 };   // video frames dropped while starting are counted apart, like the page's start hitch

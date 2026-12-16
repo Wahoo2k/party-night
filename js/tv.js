@@ -91,6 +91,7 @@ let coverUntil = 0;
 const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let momEl = null;
 let lounge = null;
+let fxEl = null;
 const wipe = { el: null, hold: 0, t: 0 };
 const viewNow = () => Math.max(Date.now(), coverUntil);
 const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
@@ -619,6 +620,7 @@ function runCallouts(v) {
     if (!it.sub) co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));   // one whoosh per page
     co.timers.push(setTimeout(() => {
       if (sfx.on && !host.paused && !it.quiet) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
+      if (typeof it.ok === 'boolean' && !it.quiet && !host.paused) fxClip(it.ok ? 'right' : 'wrong');   // the rendered sting on trial screens
       document.dispatchEvent(new CustomEvent('cc-callout', { detail: { who: whoOf(it), i } }));   // a game can move its own pieces as each card is read (Top Floor's climbers)
       for (const who of whoOf(it)) {
         if (it.ok !== false) feel(who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(who, 'sad', 1800);
@@ -1558,8 +1560,9 @@ function announce() {
   else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
-  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
-  if (c?.flash) setTimeout(() => flash(c.flash), c.flashAt || 0);
+  if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : fxClip('right') || celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
+  if (c?.flash) setTimeout(() => (c.flash === 'buzz' && fxClip('wrong')) || flash(c.flash), c.flashAt || 0);
+  else if (c?.sound === 'lose') setTimeout(() => fxClip('wrong'), (c.wait || 300) + 100);
   if (c?.fx === 'claws') setTimeout(clawMarks, 600);
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.
   const react = c?.react || (c?.fx === 'confetti' ? 'cheer' : c?.fx === 'claws' ? 'gasp' : c?.sound === 'lose' ? 'groan' : null);
@@ -2045,6 +2048,21 @@ function wipeClip() {
   wipe.hold = Date.now() + 320;
   clearTimeout(wipe.t);
   wipe.t = setTimeout(() => { wipe.hold = 0; render(); setTimeout(() => { wipe.el.classList.remove('go'); v.pause(); }, 600); }, 320);
+  return true;
+}
+// Right and wrong answer stings (16 Dec, on trial): rendered on black and laid over the game with 'screen' blending,
+// so black is see-through and the reveal stays readable. 'right' replaces the drawn confetti and streamers of a
+// winning reveal (page animation that strains the onn box), 'wrong' the red buzzer flash. One at a time.
+function fxClip(id) {
+  if (!clipsOn() || fxEl || momEl) return false;
+  const el = document.createElement('video');
+  Object.assign(el, { muted: true, playsInline: true, preload: 'auto', src: `art/clips/${id}.mp4?v=1`, className: 'fxclip' });
+  el.dataset.clip = id;
+  document.body.append(el); fxEl = el;
+  const end = () => { if (fxEl !== el) return; fxEl = null; freeVideo(el); el.remove(); };
+  el.addEventListener('canplay', () => el.play().catch(end), { once: true });
+  el.addEventListener('ended', end); el.addEventListener('error', end);
+  setTimeout(end, 3000);
   return true;
 }
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway

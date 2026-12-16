@@ -5442,3 +5442,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   each step change that has no title card; the new step is drawn while it covers (render waits 0.32 s). Both in
   Clip test. Checked: headless Chrome with bots in Trivia (wipes at every step, background off during the game),
   Clip test headless at 60. Not checked: the onn box.
+## 16 Dec: right and wrong answer stings on trial (admin-linked screens, ?clips)
+- Two clips rendered on black (tools/clips/scenes.py `right`, `wrong`) and laid over the game with mix-blend-mode:
+  screen, so black is see-through and the reveal stays readable (`fxClip` in js/tv.js). `right`: confetti cannons,
+  sparkle bursts, a flash of rays; `wrong`: the screen's edges pulse red twice. They play on each judged answer card
+  (callouts with ok true/false, with the ding or buzzer), a cue's red buzzer flash, a cue with the 'lose' sound, and a
+  cue's confetti (not Game Over) in place of the drawn confetti and streamers. One at a time. Both in Clip test, shown
+  over a sample answer.
+- Checked: headless Chrome with bots in Fib (1 right, 10 wrong stings), Clip test headless at 60, unit tests.
+  Not checked: the onn box.

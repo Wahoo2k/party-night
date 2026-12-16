@@ -15,6 +15,9 @@
 #   lounge      the menu and lobby background: soft lights drift in a seamless 10 s loop           300 frames
 #   wipe        an opaque band of colours streaming sideways; the page slides it across to cover a
 #               screen change (the slide and slant are CSS, see wipeClip in js/tv.js)             26 frames
+#   right       on black: confetti cannons, sparkle bursts and a flash of rays, for a right answer  54 frames
+#   wrong       on black: the screen's edges pulse red twice, for a wrong answer                   30 frames
+#               (both play over the game with mix-blend-mode: screen, so black is see-through)
 #
 # Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
 #       [--samples 16] [--still 40] [--blend scene.blend] [--cpu]
@@ -38,7 +41,7 @@ ap.add_argument('--blend', default=None)
 ap.add_argument('--cpu', action='store_true')
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -520,7 +523,46 @@ def wipe():
         n = burst(n, 14, at(500 + k * 460, 540, -2), 2 + k * 5, chips(), (4, 8), (20, 26))
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe}[a.clip]()
+def black_world():
+    """The camera sees black (the page blends these clips with 'screen'); objects are still lit by the usual world."""
+    nt = sc.world.node_tree; bg = nt.nodes['Background']; out = nt.nodes['World Output']
+    lp = nt.nodes.new('ShaderNodeLightPath'); blk = nt.nodes.new('ShaderNodeBackground'); blk.inputs['Color'].default_value = (0, 0, 0, 1)
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Camera Ray'], mix.inputs[0]); nt.links.new(bg.outputs[0], mix.inputs[1]); nt.links.new(blk.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+
+
+def right():
+    black_world(); studio()
+    n = 0
+    for x, dx in ((120, 1), (1800, -1)):
+        for j in range(46):
+            o = chip(n + j, chips())
+            v = Vector((dx * random.uniform(1, 8), random.uniform(-1.5, 1.5), random.uniform(6, 12)))
+            fly(o, random.randint(0, 6), at(x, 1120, -1), v, random.randint(40, 52), 4.2, 0.18, 2.0, n + j)
+        n += 46
+    for i, (x, y, f) in enumerate(((560, 300, 4), (1360, 260, 8), (960, 170, 13), (300, 560, 16), (1620, 520, 18))):
+        flash('spark%d' % i, at(x, y, 2), '#FFE6A8', px_size(150, 2), f, 10, 1.2)
+        n = burst(n, 8, at(x, y, 1), f, chips(), (3, 6), (22, 30))
+    rs = rays('rays', at(960, 140, 4), px_size(2400, 4), GOLD, 0.12)
+    key(rs, 0, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 10, scale=(1, 1, 1))
+    key(rs, 30, scale=(1, 1, 1), rotation_euler=(0, math.radians(15), 0)); key(rs, 44, scale=(0.001,) * 3, rotation_euler=(0, math.radians(20), 0))
+    ease_all(rs)
+
+
+def wrong():
+    black_world()
+    m = glow_mat('edge', '#FF3B30', 0.55)
+    for i, (x, y, r) in enumerate(((-760, 540, 1150), (2680, 540, 1150), (960, -900, 1250), (960, 1980, 1250), (-300, -300, 700), (2220, -300, 700), (-300, 1380, 700), (2220, 1380, 700))):
+        bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='TRIFAN', location=at(x, y, 2), rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(m); no_light(o)
+        R = px_size(r, 2)
+        for f, k in ((0, 0.001), (4, 1.0), (12, 0.75), (16, 1.0), (29, 0.001)):
+            key(o, f, scale=(R * k,) * 3)
+        ease_all(o)
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 if a.clip == 'lounge':
