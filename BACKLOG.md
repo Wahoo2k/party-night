@@ -5371,3 +5371,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   cards of one column into batches of 2–4 s (same total time, so phone ticks still line up), and Nice Try's reveal lands
   an answer's pickers together (no per-face stagger). Fast screens unchanged. Checked: unit tests, grid and bluff e2e,
   pictures of both steps in Smooth mode. Not checked: the real onn.
+- **16 Dec evening replay:** Tile Trail result 41 and 39 freezes a minute (78–90 the night before): the column batches
+  helped. Nice Try reveal 50 (50 and 44): landing faces together did not. Celebration before the clip: 152 a minute
+  for 3 s; winner clip 37–43 fps, no freezes.
+- **Nice Try spotlight in Smooth mode:** the 96% dark surround was a 200vmax box-shadow on the card that zooms in, so
+  every spotlight scaled a screen-sized layer. In `body.lite` the card has no shadow and a plain `.ybdim` layer
+  (same colour, opacity fade only, z-index 6 before the card) sits behind it. Same look. Desktop trace shows no
+  difference (it can't copy the box's graphics chip). Checked: unit tests, bluff e2e, picture.

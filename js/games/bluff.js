@@ -578,7 +578,9 @@ export function renderTV(v, el) {
       const faces = !it.truth && !it.house && it.authors.length <= 2 ? it.authors.map(nm => `<i class="sfmini" data-face="${esc(nm)}"></i>`).join('') : '';
       const verdict = it.truth ? (n ? `<span>${n === 1 ? '1 player' : n + ' players'} found it${it.pts ? ` · <b>+${pts(it.pts)}</b>${n > 1 ? ' each' : ''}` : ''}</span>` : '<span>Nobody found it</span>')
         : `${faces}<span>${who}${it.dd ? ' ⚡ doubled down' : ''}</span><span>fooled ${n === 1 ? '1 player' : n + ' players'}${it.pts ? ` · <b>+${pts(it.pts)}</b>${it.authors.length > 1 ? ' each' : ''}` : ''}</span>`;
-      return `<div class="ybspot ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + a.after - 400 - el}ms">
+      // Smooth mode: the dark surround is its own plain layer that only fades, instead of a screen-sized shadow on the card
+      // that zooms in (16 Dec: the onn 4K Pro still froze through every spotlight). Looks the same.
+      return `${lite ? `<div class="ybdim" aria-hidden="true" style="--on:${a.start - el}ms;--off:${a.stamp + a.after - 400 - el}ms"></div>` : ''}<div class="ybspot ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + a.after - 400 - el}ms">
         ${it.truth ? '<p class="ysphead">And the truth is…</p>' : ''}
         <div class="ysptext">${esc(it.text)}</div>
         ${n ? `<div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * (lite ? 0 : a.gap) - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}

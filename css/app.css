@@ -6471,7 +6471,9 @@ body.lite .grows{-webkit-mask-image:none!important;mask-image:none!important}
 @keyframes yspcrash{0%{opacity:0;transform:rotate(-8deg) scale(3.2)}60%{opacity:1;transform:rotate(-8deg) scale(.88)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
 .yspv{font-size:clamp(22px,calc(2.4*var(--vw,1vw)),42px)}
 .yspv .sfmini{width:clamp(54px,calc(5.4*var(--vw,1vw)),96px)}
-body.lite .ybspot{box-shadow:0 0 0 200vmax #0d0906f6}
+body.lite .ybspot{box-shadow:none}
+.ybdim{position:absolute;inset:-100vmax;z-index:6;background:#0d0906f6;opacity:0;pointer-events:none;animation:ybdimin .3s var(--on) linear forwards,ybdimout .35s var(--off) ease-in forwards}
+@keyframes ybdimin{to{opacity:1}}@keyframes ybdimout{from{opacity:1}to{opacity:0}}
 /* The vote spotlight (Faker, Who Said That?) in the same style. */
 .vspot{box-shadow:0 0 0 200vmax #07080ef6,0 20px 60px #000c;min-width:min(70vw,860px);padding:.7em 1.4em .8em;font-size:clamp(36px,calc(5.4*var(--vw,1vw)),100px)}
 .vspface{width:2.5em;height:2.5em}
