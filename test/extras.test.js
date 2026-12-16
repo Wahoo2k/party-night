@@ -78,3 +78,6 @@ console.log('ok extras');
   assert.equal(num(pr, /data-p="free">(\d+)</), P.FREE.filter(P.COUNTED).length, 'pricing.html free count');
   assert.equal(num(idx, /data-n="free">(\d+)</), P.FREE.filter(P.COUNTED).length, 'index.html free count');
   console.log('ok site numbers'); }
+// tv.html preloads every module js/tv.js imports (16 Dec, cold start on the onn): the list must be current.
+{ const { tvGraph, preloadBlock } = await import('../tools/tvgraph.mjs'), fs = await import('node:fs');
+  assert.ok(fs.readFileSync(new URL('../tv.html', import.meta.url), 'utf8').includes(preloadBlock(tvGraph())), 'tv.html preload list is stale: run node tools/gamelist.mjs'); }

@@ -5532,3 +5532,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   1.2 ms against 14.5 ms a board on desktop, same words (checked on 60 random boards). The last board is no longer
   checked twice.
 - Checked: unit tests, grid-e2e.
+## 16 Dec: TV cold start
+- tv.html now lists every module js/tv.js imports as `<link rel=modulepreload>` (written by `node tools/gamelist.mjs`
+  via tools/tvgraph.mjs; extras.test.js fails if the list is stale), so the browser asks for all 105 files at once
+  instead of discovering them three imports deep.
+- Desktop, slowed 6x with 150 ms network delay: 6.1 s to the menu without, 5.6-6.0 s with. Small; with the CPU slowed
+  but no network delay the menu is up in 1.6 s, so on a slow connection the time is in the downloads (2.9 MB of code,
+  106 files, rechecked after 10 minutes). Not measured on the onn yet (Tom: TV not free).
+- Checked: unit tests, e2e.
