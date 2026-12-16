@@ -6681,3 +6681,5 @@ body.bgvid #loungebg{opacity:1}body.bgvid #backdrop{display:none}
 .wipeclip video{width:100%;height:100%;object-fit:cover;display:block}
 .wipeclip.go{visibility:visible;animation:wipeclip .9s linear forwards}
 @keyframes wipeclip{0%{transform:translateX(-125%) skewX(-10deg);animation-timing-function:cubic-bezier(.25,0,.2,1)}34%{transform:translateX(0) skewX(-10deg)}55%{transform:translateX(0) skewX(-10deg);animation-timing-function:cubic-bezier(.6,0,.85,.6)}100%{transform:translateX(125%) skewX(-10deg)}}
+.fxclip{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:57;pointer-events:none;mix-blend-mode:screen}
+.cl-vid.cl-blend{z-index:2;mix-blend-mode:screen}.cliplab:has(.cl-blend) .cl-live .cl-mid{opacity:1}
