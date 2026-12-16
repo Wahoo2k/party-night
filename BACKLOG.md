@@ -5378,3 +5378,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   every spotlight scaled a screen-sized layer. In `body.lite` the card has no shadow and a plain `.ybdim` layer
   (same colour, opacity fade only, z-index 6 before the card) sits behind it. Same look. Desktop trace shows no
   difference (it can't copy the box's graphics chip). Checked: unit tests, bluff e2e, picture.
+- **Nice Try replay after the spotlight layer:** reveal 38 freezes a minute (50 before), Last Call reveal 52, scores 26,
+  celebration before the clip 100. Better, not fixed.
+- **Tom (16 Dec): yes to simpler motion on slow boxes and an early winner clip.** Smooth mode only:
+  `tameZooms` in js/smooth.js rewrites every keyframe that starts at scale 1.6 or more to start at 1.1 (faces, stamps,
+  spotlight cards, in every game), and puts the originals back when Smooth mode is off. The winner clip (`winClip`)
+  starts on `canplay` instead of when first place rises, covering the podium build; podium faces stop bobbing.
+  Checked: unit tests, bluff e2e, keyframes before/after in a browser, a Tile Trail celebration (clip running from
+  0.0 s). Not checked: the real onn.

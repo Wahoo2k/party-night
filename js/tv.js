@@ -1975,9 +1975,14 @@ function winClip(el) {
   const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); };
   v.addEventListener('error', drop, { once: true });
   el.prepend(v); el.classList.add('vid');
+  // Smooth mode (Tom, 16 Dec): on a slow box the clip starts the moment it can play and covers the podium build, the
+  // roughest three seconds of the celebration there (it froze over and over while the backdrop and podiums came in).
+  let early = false;
+  if (document.body.classList.contains('lite')) v.addEventListener('canplay', () => { if (bad || !el.isConnected || early) return; early = true; const p = v.play(); el.classList.add('vidon'); p?.catch?.(() => { early = false; el.classList.remove('vidon'); }); }, { once: true });
   return {
     free: () => freeVideo(v),
     play(fallback) {
+      if (early) return true;   // already running (Smooth mode)
       if (bad || !el.isConnected || v.readyState < 3) { drop(); return false; }
       const p = v.play();
       el.classList.add('vidon');

@@ -4586,6 +4586,7 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 .gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
 .gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}
 /* Smooth mode (slow TVs): loops that repaint every frame stand still. */
+body.lite .cpod > i img.av{animation:none}
 body.lite .ceremony.first .cpod.c1 i{animation:none!important;box-shadow:0 0 0 8px #ffd166,0 0 40px #ffd166aa}
 body.lite .a-glow,body.lite .a-lit,body.lite .a-draw{animation:none!important}
 /* A player on fire (6 Dec, measured on the onn TV: Real or Rubbish 42 fps): the flame bobbed forever inside a face that carried a
