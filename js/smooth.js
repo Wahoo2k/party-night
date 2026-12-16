@@ -23,7 +23,9 @@ function apply() { document.body.classList.toggle('lite', smooth.on); tameZooms(
 function renderScale(on) {
   const tv = window.CouchTV; if (!tv?.renderScale) return;
   try {
-    if (!(JSON.parse(tv.info?.() || '{}').v >= 2)) return;   // 1.0.25 could shrink the drawing but not keep the page's layout
+    // Off until a fixed app: 1.0.25 could shrink the drawing but not keep the page's layout, and on the onn 1.0.26 stopped
+    // showing anything new once its drawing was shrunk (16 Dec, stuck on "Connecting…").
+    if (!(JSON.parse(tv.info?.() || '{}').v >= 3)) return;
     const q = new URLSearchParams(location.search).get('rs');
     if (q) put('cc-rs', q === 'auto' ? '' : q);
     const pick = get('cc-rs', ''), info = JSON.parse(tv.info?.() || '{}');
