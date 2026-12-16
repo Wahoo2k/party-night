@@ -1556,7 +1556,9 @@ function announce() {
   // The final round's card is the marquee (also started by checkFinal; whichever comes first plays).
   if (c?.title) checkFinal();
   const cardLive = `<b class="momtitle">${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}`;
-  if (c?.title && (introArt || s.phase === 'over' || (momEl?.dataset.clip !== 'showcard' && !momentClip(finalRound ? 'showcard' : 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
+  const gameLive = `<div class="momgt"><b>${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}</div>`;
+  if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
+  else if (c?.title && (introArt || s.phase === 'over' || (momEl?.dataset.clip !== 'showcard' && !momentClip(finalRound ? 'showcard' : 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
@@ -1997,9 +1999,12 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // explaining a game, a ringing alarm clock when a timer runs out, and the marquee card for the final round. They
 // passed the clip test on the onn box (15–16 Dec). Today's version still happens underneath; if a clip isn't ready to
 // play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
+// Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
+// gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
+const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 } };
 function momentClip(id, live = '', onStart, onFail) {
-  const c = MOMENT_CLIPS[id];
+  const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
   const el = document.createElement('div');
   el.className = 'momclip'; el.dataset.clip = id;

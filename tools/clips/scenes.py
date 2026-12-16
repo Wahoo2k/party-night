@@ -18,6 +18,8 @@
 #   right       on black: confetti cannons, sparkle bursts and a flash of rays, for a right answer  54 frames
 #   wrong       on black: the screen's edges pulse red twice, for a wrong answer                   30 frames
 #               (both play over the game with mix-blend-mode: screen, so black is see-through)
+#   gametitle   a game's painted picture (--art art/<id>.jpg) on a gold-framed card that tumbles in,
+#               lands with rays and confetti, then lifts away; the name is drawn live below      84 frames
 #
 # Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
 #       [--samples 16] [--still 40] [--blend scene.blend] [--cpu]
@@ -39,9 +41,10 @@ ap.add_argument('--samples', type=int, default=16)
 ap.add_argument('--still', type=int, default=None)
 ap.add_argument('--blend', default=None)
 ap.add_argument('--cpu', action='store_true')
+ap.add_argument('--art', default=None)
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -562,7 +565,38 @@ def wrong():
         ease_all(o)
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong}[a.clip]()
+def gametitle():
+    backdrop(a.bg); studio(at(960, 420))
+    card = link('card', None); C = at(960, 420, -1)
+    W, H = px_size(760, -1), px_size(573, -1)
+    rbox('rim', (W + px_size(36, -1), 0.24, H + px_size(36, -1)), (0, 0.1, 0), mat('gold', GOLD, 0.35), 0.06, card)
+    img = bpy.data.materials.new('art'); img.use_nodes = True
+    nt = img.node_tree; nt.nodes.clear()
+    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(os.path.abspath(a.art))
+    em = nt.nodes.new('ShaderNodeEmission'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(tex.outputs['Color'], em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, -0.03, 0), rotation=(math.radians(90), 0, 0))
+    pl = bpy.context.object; pl.name = 'pic'; pl.scale = (W, H, 1); pl.parent = card; pl.data.materials.append(img); no_light(pl)
+    card.rotation_mode = 'XYZ'
+    key(card, 0, location=C + Vector((0, 14, 4)), rotation_euler=(math.radians(-50), math.radians(-200), math.radians(30)), scale=(0.5,) * 3)
+    key(card, 14, location=C + Vector((0, -0.6, 0)), rotation_euler=(math.radians(4), math.radians(6), math.radians(-3)), scale=(1.04,) * 3)
+    key(card, 19, location=C, rotation_euler=(math.radians(-2), math.radians(-2), math.radians(1)), scale=(0.99,) * 3)
+    key(card, 24, location=C, rotation_euler=(0, 0, 0), scale=(1, 1, 1))
+    for f in range(30, 72, 14):
+        j = 1 if (f // 14) % 2 else -1
+        key(card, f, rotation_euler=(math.radians(1.2 * j), math.radians(1.5 * j), math.radians(-1 * j)))
+    key(card, 74, location=C, rotation_euler=(0, 0, 0), scale=(1, 1, 1))
+    key(card, 83, location=C + Vector((0, 2, 9)), rotation_euler=(math.radians(-20), math.radians(10), 0), scale=(0.85,) * 3)
+    ease_all(card)
+    rs = rays('rays', at(960, 420, 4), px_size(2800, 4), GOLD, 0.13, 20)
+    key(rs, 10, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 22, scale=(1, 1, 1))
+    key(rs, 72, scale=(1, 1, 1), rotation_euler=(0, math.radians(22), 0)); key(rs, 83, scale=(0.001,) * 3, rotation_euler=(0, math.radians(26), 0))
+    ease_all(rs)
+    n = burst(0, 24, at(620, 420, -2), 14, chips(), (4, 8), (35, 50))
+    burst(n, 24, at(1300, 420, -2), 15, chips(), (4, 8), (35, 50))
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 if a.clip == 'lounge':
