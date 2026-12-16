@@ -5490,3 +5490,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   scaled hardware layer stopped showing new frames; not seen in emulation). The page no longer asks for it (needs an
   app reporting v>=3, none does), and the app's screen code is back to 1.0.24's (test build 1.0.28). The idea stays
   open; it needs a way that works with the web view, tried on the real box first.
+## 16 Dec: measured on the real onn (TV helper back), coins and score count-up
+- TV helper: macOS Local Network privacy blocks Homebrew's adb from the LAN (node and nc are allowed). `.tvbridge/relay.mjs`
+  relays 127.0.0.1:15555 to the TV's 192.168.86.29:5555; helper actions `relay` (start it and connect), `net`,
+  `adbreset`. Box: onn Streaming Device 4K pro, 1920x1080 window, page 960x540 at dpr 2.
+- Probe on the box (website demo of Nice Try, Smooth mode, frames over 50/100 ms): before today's fixes reveal 49 fps
+  92/22 in 73 s, scores 45 fps 63/19 in 36 s. After coins (378007eb) and count-up (edd0815c): reveal 49.5 fps 95/17 in
+  79 s, scores 49 fps 47/13. Tile Trail results wall traced: 2 frames over 40 ms in 15 s.
+- Real-box trace causes: a score step's coins (each a WAAPI animation removing itself) and the score chips' "+N" tags
+  removed and rebuilt 20x a second during the count-up restyled the row almost every frame for ~2 s (style ~0.6 ms per
+  element on the box). Smooth mode: coins become a catch + ding; tags kept; count-up 5 steps a second.
+- Reduced drawing (app 1.0.26 bridge, applied by hand): drew and updated fine on the box, mid-game and at start;
+  reveal frames over 50 ms 76 -> 54 a minute. Tom's freeze at 16:18 is not explained; it stays off.
+- Still slow on the box: each step change (full rebuild, 450-750 elements) costs 0.2-0.6 s; spotlight cards paint
+  40-140 ms as they appear; Tile Trail's word check at the start of play ~0.2 s.
