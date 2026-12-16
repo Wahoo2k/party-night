@@ -133,13 +133,12 @@ public class MainActivity extends Activity {
      * Drawing size on TVs (16 Dec, Tom: "buttery smooth" on the onn). Slow boxes are held back by how many pixels the
      * web view has to paint, so the page can ask for a smaller drawing that is stretched to fill the screen:
      * scale 1.5 on a 1920x1080 screen paints 1280x720 (2.25x fewer pixels), slightly softer text. The web view is laid
-     * out at the small size and drawn into its own layer, which the TV scales up; the page zooms itself out to keep its
-     * usual layout. Scale 1 is the normal full drawing.
+     * out at the small size and drawn into its own layer, which the TV scales up. Scale 1 is the normal full drawing.
      */
     private class Screen {
         @JavascriptInterface
         public String info() {
-            return "{\"w\":" + rootW + ",\"h\":" + rootH + ",\"scale\":" + scale + ",\"v\":2}";
+            return "{\"w\":" + rootW + ",\"h\":" + rootH + ",\"scale\":" + scale + ",\"v\":1}";
         }
         @JavascriptInterface
         public void renderScale(float f) {
@@ -169,11 +168,6 @@ public class MainActivity extends Activity {
         web.setScaleX(scale > 1f ? (float) W / w : 1f);
         web.setScaleY(scale > 1f ? (float) H / h : 1f);
         web.setLayerType(scale > 1f ? View.LAYER_TYPE_HARDWARE : View.LAYER_TYPE_NONE, null);
-        // The page keeps its usual layout size: at a reduced scale its viewport tag asks for the full width at a zoom
-        // of 1/scale (renderScale in js/smooth.js), which the web view only honours with the wide viewport on.
-        WebSettings s = web.getSettings();
-        s.setUseWideViewPort(scale > 1f);
-        s.setLoadWithOverviewMode(scale > 1f);
     }
 
     private void buzz(Object p) {
