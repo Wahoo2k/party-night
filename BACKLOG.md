@@ -5358,6 +5358,34 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   clips and the numbers are sent once at the end. Pass rule: video drops ≤3%, page ≥50 frames a second, at most one
   page freeze per 8 s of clip (the video plays on its own layer; a short page freeze only shows if live text on top
   is moving then). Under that rule run 3 passes all nine. Not checked on the box yet.
+
+## 16 Dec: onn 4K Pro replay (Tile Trail + Nice Try)
+- **Rows** (freezes a minute, Smooth mode on): Tile Trail result 78 and 90 (81 on 15 Dec): the Smooth-mode wall trims
+  did not help. Tile Trail play 24. Nice Try reveal 50 and 44, scores 38 and 20. Celebration, live part before the
+  clip: 27 fps, 96 a minute (3 s); rendered winner clip under the podium: 37 fps, 0 freezes; clip test page: winner
+  clip 59 fps. Idle menu 60 fps, 0 freezes. Steps that build many new elements freeze; video and still screens don't.
+- **Lost rows.** The last two minutes of Nice Try (final, over, celebration) never arrived: the TV app pauses its
+  WebView timers in onPause, so the hidden-page send of 15 Dec did not get out. Now each step is sent as soon as the
+  screen moves on, and the app's pause hook (`partyHush`, js/sfx.js) sends first (`window.__fpsFlush`).
+- **Tom's pick (16 Dec): fewer, bigger drops on slow boxes.** Smooth mode only (`body.lite`): the Word Wall merges
+  cards of one column into batches of 2–4 s (same total time, so phone ticks still line up), and Nice Try's reveal lands
+  an answer's pickers together (no per-face stagger). Fast screens unchanged. Checked: unit tests, grid and bluff e2e,
+  pictures of both steps in Smooth mode. Not checked: the real onn.
+- **16 Dec evening replay:** Tile Trail result 41 and 39 freezes a minute (78–90 the night before): the column batches
+  helped. Nice Try reveal 50 (50 and 44): landing faces together did not. Celebration before the clip: 152 a minute
+  for 3 s; winner clip 37–43 fps, no freezes.
+- **Nice Try spotlight in Smooth mode:** the 96% dark surround was a 200vmax box-shadow on the card that zooms in, so
+  every spotlight scaled a screen-sized layer. In `body.lite` the card has no shadow and a plain `.ybdim` layer
+  (same colour, opacity fade only, z-index 6 before the card) sits behind it. Same look. Desktop trace shows no
+  difference (it can't copy the box's graphics chip). Checked: unit tests, bluff e2e, picture.
+- **Nice Try replay after the spotlight layer:** reveal 38 freezes a minute (50 before), Last Call reveal 52, scores 26,
+  celebration before the clip 100. Better, not fixed.
+- **Tom (16 Dec): yes to simpler motion on slow boxes and an early winner clip.** Smooth mode only:
+  `tameZooms` in js/smooth.js rewrites every keyframe that starts at scale 1.6 or more to start at 1.1 (faces, stamps,
+  spotlight cards, in every game), and puts the originals back when Smooth mode is off. The winner clip (`winClip`)
+  starts on `canplay` instead of when first place rises, covering the podium build; podium faces stop bobbing.
+  Checked: unit tests, bluff e2e, keyframes before/after in a browser, a Tile Trail celebration (clip running from
+  0.0 s). Not checked: the real onn.
 ## 16 Dec: three rendered clips in the games, on trial (admin-linked screens, ?clips)
 - After the onn box passed the clip test, `momentClip()` in js/tv.js plays three clips over the game: the 3, 2, 1, GO!
   countdown when the host finishes explaining a game (phones keep waiting until GO), the ringing alarm clock when a

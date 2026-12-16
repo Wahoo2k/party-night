@@ -489,6 +489,7 @@ export function holdMusic(k = 1, fade = 0.25) { k = Math.max(0, Math.min(1, +k))
 // When the TV app goes to the background (another app is opened) or the page is hidden, everything goes silent:
 // music and beds pause, effects and the narrator stop. It all picks up again when the page is back in front.
 export function hush(on) {
+  if (on) try { window.__fpsFlush?.(); } catch {}   // frame-rate log: send before the TV app's timers stop (js/fpsmeter.js)
   if (!!on === hushed) return; hushed = !!on;
   try { if (ctx) (on ? ctx.suspend() : ctx.resume())?.then?.(fireReady, () => {}); } catch {}
   for (const a of Object.values(loops)) { try { on ? a.pause() : a.play().catch(() => {}); } catch {} }

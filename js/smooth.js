@@ -13,7 +13,29 @@ export const smooth = {
   get on() { return this.mode === 'on' || (this.mode === 'auto' && this.slow); },
   fps: 0,
 };
-function apply() { document.body.classList.toggle('lite', smooth.on); }
+function apply() { document.body.classList.toggle('lite', smooth.on); tameZooms(smooth.on); }
+
+// Smooth mode also tames the big zoom-ins (Tom, 16 Dec: yes to "simpler motion on slow boxes"). Faces, stamps and
+// cards that crash in from two or three times their size make a slow box draw them at every size on the way down
+// (the onn 4K Pro froze through Nice Try's reveal); here any keyframe that starts at 1.6× or more starts at 1.1× instead,
+// so the same moves become a small pop, a slide or a fade. Turning Smooth mode off puts the full zooms back.
+const BIG = /scale\(\s*([\d.]+)\s*\)/g;
+function tameZooms(on) {
+  if (typeof document === 'undefined') return;
+  const walk = rules => {
+    for (const r of rules) {
+      if (r.cssRules && r.type !== 7) { walk(r.cssRules); continue; }   // @media and friends
+      if (r.type !== 7) continue;   // CSSRule.KEYFRAMES_RULE
+      for (const k of r.cssRules) {
+        const t = k.__cc ?? k.style.transform; if (!t || !BIG.test(t)) continue; BIG.lastIndex = 0;
+        k.__cc = t;
+        const want = on ? t.replace(BIG, (m, x) => (+x >= 1.6 ? 'scale(1.1)' : m)) : t;
+        if (k.style.transform !== want) k.style.transform = want;
+      }
+    }
+  };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch {} }   // another site's sheet can't be read
+}
 
 // Frame counting: windows of 4 s while the page is showing. Two slow windows in a row (under 40 frames a second)
 // mark this box as slow. Windows where the page was hidden or a new screen was being built don't count.

@@ -4586,6 +4586,7 @@ body.phone .readyline{margin-top:12px;text-align:center;color:#7df0b5;font-weigh
 .gotfly.k0{background:#ff8a7a;color:#2a0606}.gotfly.k1{background:#7ab8ff;color:#06162a}.gotfly.kn{background:#efe6cf}.gotfly.kx{background:#111;color:#fff}
 .gotfly.k0 small,.gotfly.k1 small,.gotfly.kx small{color:inherit;opacity:.8}
 /* Smooth mode (slow TVs): loops that repaint every frame stand still. */
+body.lite .cpod > i img.av{animation:none}
 body.lite .ceremony.first .cpod.c1 i{animation:none!important;box-shadow:0 0 0 8px #ffd166,0 0 40px #ffd166aa}
 body.lite .a-glow,body.lite .a-lit,body.lite .a-draw{animation:none!important}
 /* A player on fire (6 Dec, measured on the onn TV: Real or Rubbish 42 fps): the flame bobbed forever inside a face that carried a
@@ -6471,7 +6472,9 @@ body.lite .grows{-webkit-mask-image:none!important;mask-image:none!important}
 @keyframes yspcrash{0%{opacity:0;transform:rotate(-8deg) scale(3.2)}60%{opacity:1;transform:rotate(-8deg) scale(.88)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
 .yspv{font-size:clamp(22px,calc(2.4*var(--vw,1vw)),42px)}
 .yspv .sfmini{width:clamp(54px,calc(5.4*var(--vw,1vw)),96px)}
-body.lite .ybspot{box-shadow:0 0 0 200vmax #0d0906f6}
+body.lite .ybspot{box-shadow:none}
+.ybdim{position:absolute;inset:-100vmax;z-index:6;background:#0d0906f6;opacity:0;pointer-events:none;animation:ybdimin .3s var(--on) linear forwards,ybdimout .35s var(--off) ease-in forwards}
+@keyframes ybdimin{to{opacity:1}}@keyframes ybdimout{from{opacity:1}to{opacity:0}}
 /* The vote spotlight (Faker, Who Said That?) in the same style. */
 .vspot{box-shadow:0 0 0 200vmax #07080ef6,0 20px 60px #000c;min-width:min(70vw,860px);padding:.7em 1.4em .8em;font-size:clamp(36px,calc(5.4*var(--vw,1vw)),100px)}
 .vspface{width:2.5em;height:2.5em}
