@@ -5540,3 +5540,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   but no network delay the menu is up in 1.6 s, so on a slow connection the time is in the downloads (2.9 MB of code,
   106 files, rechecked after 10 minutes). Not measured on the onn yet (Tom: TV not free).
 - Checked: unit tests, e2e.
+
+## 16 Dec: Bracket Battle clips (admin-linked TVs only, on trial)
+- Three Blender clips (tools/clips/scenes.py): `arena` (8 s loop of sweeping spotlights, 348K) plays behind the whole
+  game in place of the menu background; `versus` (1.8 s) opens every match, the two answers drawn live on its panels and
+  the stage's name above on a stage's first match; `bkchamp` (3.5 s) raises a trophy, the champion and author drawn live
+  under it. All three are in Clip test. The drawn cards stay as the fallback when clips are off or don't start.
+- The background loop pauses while a moment clip plays (one video at a time); points that rise off the screen wait for
+  a moment clip to clear (the champion's +500 rose over the trophy).
+- Checked: a bot game at 1920×1080 in desktop Chrome (20 versus slams, the champion clip, the arena behind the bracket,
+  no errors). Not checked: the onn, sound.

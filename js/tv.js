@@ -1564,7 +1564,13 @@ function announce() {
   if (c?.title) checkFinal();
   const cardLive = `<b class="momtitle">${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}`;
   const gameLive = `<div class="momgt"><b>${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}</div>`;
-  if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
+  // Bracket Battle (16 Dec, on trial): every match opens with the versus slam, the two answers drawn on its panels
+  // (the stage's name above them on its first match); the champion rises with a trophy.
+  let bk = null; if (host.gameId === 'bracket' && !introArt && (s.phase === 'vote' || s.phase === 'champ')) try { bk = g.tvView(s, Date.now()); } catch {}
+  const bkClip = bk && (s.phase === 'vote' ? bk.match?.length === 2 && momentClip('versus', `${c?.title ? `<small class="momstage">${esc(c.title)}</small>` : ''}<div class="momvs"><b>${esc(bk.match[0].text)}</b><b>${esc(bk.match[1].text)}</b></div>`, holdFor)
+    : bk.champ && momentClip('bkchamp', `<div class="momchamp"><small>Champion</small><b>${esc(bk.champ.text)}</b><span>by ${esc(bk.champ.name)}</span></div>`, holdFor));
+  if (bkClip) {}
+  else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
   else if (c?.title && (introArt || s.phase === 'over' || (momEl?.dataset.clip !== 'showcard' && !momentClip(finalRound ? 'showcard' : 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
@@ -1818,7 +1824,8 @@ function gainFx(el) {
   // sliding to the seat that took them). A redraw in between leaves a twin with the same key to measure.
   const ms = +el.dataset.gainDelay || 0, sel = `[data-gain-key="${CSS.escape(el.dataset.gainKey || '')}"]`;
   // Points wait for a big reveal on top to finish (8 Dec: Category Crasher's would have risen behind the card).
-  const go = () => document.getElementById('bigreveal') ? setTimeout(go, 400) : gainFly(el.isConnected || !el.dataset.gainKey ? el : app.querySelector(sel) || el);
+  // …and for a moment clip covering the screen (16 Dec: Bracket Battle's +500 rose over the trophy).
+  const go = () => document.getElementById('bigreveal') || momEl ? setTimeout(go, 400) : gainFly(el.isConnected || !el.dataset.gainKey ? el : app.querySelector(sel) || el);
   ms ? setTimeout(go, ms) : requestAnimationFrame(go);
 }
 function gainFly(el) {
@@ -2023,7 +2030,7 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
 const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
-const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 } };
+const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 } };
 function momentClip(id, live = '', onStart, onFail) {
   const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
@@ -2033,9 +2040,9 @@ function momentClip(id, live = '', onStart, onFail) {
   // window Time's up ran off the screen); the rest of the window is dark.
   el.innerHTML = `<div class="momframe"><video muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
   const v = el.querySelector('video');
-  document.body.append(el); momEl = el;
+  document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
   let started = false;
-  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
+  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
   const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms); }, () => { started = false; end(); }); };
   v.addEventListener('canplay', go, { once: true });   // starts as soon as it can (15 Dec, onn box: 0.2–0.3 s)
   v.addEventListener('error', end, { once: true });
@@ -2047,14 +2054,16 @@ function momentClip(id, live = '', onStart, onFail) {
 // The game's clock stands still while a moment clip covers the screen.
 // The menu and lobby background (16 Dec, on trial with the moment clips): soft lights drifting in a 10 s loop
 // (art/clips/lounge.mp4) in place of the drifting shapes. It lets go of its video during a game.
+// Bracket Battle plays over its own looping arena (art/clips/arena.mp4: sweeping spotlights, 16 Dec).
 function loungeBg(on) {
-  on = on && clipsOn();
+  on = on && clipsOn() ? on : null;
+  if (lounge && lounge.dataset.src !== on) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); }
   if (!on) { if (lounge) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); } return; }
   if (lounge) return;
-  lounge = Object.assign(document.createElement('video'), { id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: 'art/clips/lounge.mp4?v=1' });
+  lounge = Object.assign(document.createElement('video'), { id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: `art/clips/${on}.mp4?v=1` }); lounge.dataset.src = on;
   document.body.prepend(lounge);
   const v = lounge;
-  v.addEventListener('canplay', () => v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}), { once: true });
+  v.addEventListener('canplay', () => { if (momEl) { document.body.classList.add('bgvid'); return; } v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}); }, { once: true });
 }
 // Screen-change wipe (16 Dec, on trial): a band of colours (art/clips/wipe.mp4) slides across, slanted, and the new
 // screen is drawn while it covers everything, so the heavy redraw of a new step happens out of sight. The slide is
@@ -3093,7 +3102,7 @@ function render() {
   document.body.dataset.game = onStage ? host.gameId : '';
   document.documentElement.style.overflow = onStage ? 'hidden' : '';   // a game screen never scrolls or widens the page
   document.body.classList.toggle('inlobby', !onStage);
-  loungeBg(!onStage && !document.body.classList.contains('phone') && !document.body.classList.contains('lite'));
+  loungeBg(document.body.classList.contains('phone') || document.body.classList.contains('lite') ? null : !onStage ? 'lounge' : host.state && host.gameId === 'bracket' && host.state.phase !== 'over' ? 'arena' : null);
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
