@@ -42,7 +42,7 @@ export function startMeter(where, record) {
   el.setAttribute('aria-hidden', 'true');
   document.body.append(el);
   const mdl = model();
-  let buckets = {}, game = null, gameLow = Infinity, last = 0, n = 0, t0 = 0, frames = 0, ms = 0, st = 0, lastSend = performance.now();
+  let buckets = {}, where_ = null, game = null, gameLow = Infinity, last = 0, n = 0, t0 = 0, frames = 0, ms = 0, st = 0, lastSend = performance.now();
   const send = () => {
     if (record) for (const e of summarize(buckets, mdl)) track(e.k, e);
     buckets = {}; lastSend = performance.now();
@@ -58,7 +58,12 @@ export function startMeter(where, record) {
     const fps = (n * 1000) / (t - t0);
     let g = 'menu', step = 'menu';
     try { [g, step] = where(); } catch {}
-    if (g !== game) { if (game !== null) send(); game = g; gameLow = Infinity; }
+    // Each step is sent as soon as the screen moves on (15 Dec: the TV app paused before the last minutes of a game were
+    // sent, so a whole Nice Try final and its celebration went missing); the game's low resets with a new game.
+    const here = g + '\u0001' + step;
+    if (here !== where_ && where_ !== null) send();
+    where_ = here;
+    if (g !== game) { game = g; gameLow = Infinity; }
     const b = (buckets[g + '\u0001' + step] ||= blank());
     b.f += frames; b.ms += ms; b.st += st; b.low = Math.min(b.low, fps); if (document.body.classList.contains('lite')) b.lite = 1;   // Smooth mode was on: the readings are for the plain look
     gameLow = Math.min(gameLow, fps);
@@ -69,5 +74,7 @@ export function startMeter(where, record) {
   };
   // Leaving or hiding the page sends what has been counted; coming back starts a fresh second.
   document.addEventListener('visibilitychange', () => { if (document.hidden) { send(); flushNow(); } last = 0; n = frames = ms = st = 0; });
+  // The TV app also says when it is about to pause (js/sfx.js partyHush): send then too, as its timers are about to stop.
+  window.__fpsFlush = () => { send(); flushNow(); };
   requestAnimationFrame(loop);
 }

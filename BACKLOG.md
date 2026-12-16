@@ -5358,3 +5358,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   clips and the numbers are sent once at the end. Pass rule: video drops ≤3%, page ≥50 frames a second, at most one
   page freeze per 8 s of clip (the video plays on its own layer; a short page freeze only shows if live text on top
   is moving then). Under that rule run 3 passes all nine. Not checked on the box yet.
+
+## 16 Dec: onn 4K Pro replay (Tile Trail + Nice Try)
+- **Rows** (freezes a minute, Smooth mode on): Tile Trail result 78 and 90 (81 on 15 Dec): the Smooth-mode wall trims
+  did not help. Tile Trail play 24. Nice Try reveal 50 and 44, scores 38 and 20. Celebration, live part before the
+  clip: 27 fps, 96 a minute (3 s); rendered winner clip under the podium: 37 fps, 0 freezes; clip test page: winner
+  clip 59 fps. Idle menu 60 fps, 0 freezes. Steps that build many new elements freeze; video and still screens don't.
+- **Lost rows.** The last two minutes of Nice Try (final, over, celebration) never arrived: the TV app pauses its
+  WebView timers in onPause, so the hidden-page send of 15 Dec did not get out. Now each step is sent as soon as the
+  screen moves on, and the app's pause hook (`partyHush`, js/sfx.js) sends first (`window.__fpsFlush`).
