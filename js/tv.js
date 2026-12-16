@@ -1229,7 +1229,7 @@ function checkFinal() {
   document.body.classList.toggle('finalround', finalRound);
   document.body.classList.toggle('finaldouble', finalRound && game().FINAL === 2);
   if (host.state && /^final/.test(host.state.phase) && ['funny', 'trivia', 'spin'].includes(host.gameId) && !host.comeback && !finalSaid) { finalSaid = true; setTimeout(offerComeback, 3000); }   // games with their own final (Fill in the Funny, Trivia, Spin & Solve)
-  if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); }
+  if (finalRound && !finalSaid) { finalSaid = true; if (sfx.on) play('fanfare'); setTimeout(() => say(hostLine('final')), 300); flash('gold'); setTimeout(offerComeback, 4500); momentClip('showcard', `<small>${esc(game().meta.name)}</small><b>Final round!</b>${game().FINAL ? `<span>×${game().FINAL} points</span>` : ''}`, holdFor); }
 }
 
 // Extra buttons beside Pause: End game (press twice), and Hide drawing in the drawing games.
@@ -1966,6 +1966,34 @@ function ceremony() {
 // A video taken off the page keeps its decoder until the browser gets round to collecting it, and a TV box has only a
 // few (15 Dec: on the onn box the 17th and 18th clips of the clip test would not load). Let go of it straight away.
 function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
+// Rendered moment clips (16 Dec, on trial on admin-linked screens, or ?clips; ?noclips off): Blender clips from
+// tools/clips/ played over the game at three shared moments: a 3, 2, 1, GO! countdown when the host has finished
+// explaining a game, a ringing alarm clock when a timer runs out, and the marquee card for the final round. They
+// passed the clip test on the onn box (15–16 Dec). Today's version still happens underneath; if a clip isn't ready to
+// play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
+const MOMENT_CLIPS = { countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 } };
+const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let momEl = null;
+function momentClip(id, live = '', onStart) {
+  const c = MOMENT_CLIPS[id];
+  if (!c || !clipsOn() || momEl) return false;
+  const el = document.createElement('div');
+  el.className = 'momclip'; el.dataset.clip = id;
+  el.innerHTML = `<video muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}`;
+  const v = el.querySelector('video');
+  document.body.append(el); momEl = el;
+  let started = false;
+  const end = () => { if (momEl !== el) return; momEl = null; el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms); }, end); };
+  v.addEventListener('canplaythrough', go, { once: true });
+  v.addEventListener('error', end, { once: true });
+  v.addEventListener('ended', end);
+  setTimeout(() => { if (!started) end(); }, 900);
+  setTimeout(end, c.ms + 1500);
+  return true;
+}
+// The game's clock stands still while a moment clip covers the screen.
+function holdFor(ms) { if (!host.state) return; shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
   const v = document.createElement('video');
@@ -2283,6 +2311,9 @@ setInterval(() => {
   if (!openHold || openHold.pending || !host.state) return;
   const now = Date.now();
   if (!openHold.skip && (now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
+  // Before play starts: the rendered 3, 2, 1, GO! on trial screens (momentClip), phones still waiting meanwhile.
+  if (!openHold.cd) { openHold.cd = now + 900; if (momentClip('countdown', '', ms => { if (openHold) openHold.cd = Date.now() + ms - 300; })) return; openHold.cd = 1; }
+  if (now < openHold.cd && !host.paused) return;
   shiftTimes(host.state, now - openHold.at);
   openHold = null; lastSent = {}; save(); changed();
 }, 300);
@@ -3412,7 +3443,7 @@ setInterval(() => {
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
   if (expired && holding()) return;   // a reveal waits for the remote's Next (or HOLD_MS)
   game().tick(host.state, Date.now());
-  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) banter('timesup', 0.5); return changed(); }
+  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKey(tvView()) !== lastViewKey) render();

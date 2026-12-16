@@ -5358,3 +5358,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   clips and the numbers are sent once at the end. Pass rule: video drops ≤3%, page ≥50 frames a second, at most one
   page freeze per 8 s of clip (the video plays on its own layer; a short page freeze only shows if live text on top
   is moving then). Under that rule run 3 passes all nine. Not checked on the box yet.
+## 16 Dec: three rendered clips in the games, on trial (admin-linked screens, ?clips)
+- After the onn box passed the clip test, `momentClip()` in js/tv.js plays three clips over the game: the 3, 2, 1, GO!
+  countdown when the host finishes explaining a game (phones keep waiting until GO), the ringing alarm clock when a
+  timer runs out (with the existing "time's up" line), and the marquee card for the final round with the game's name,
+  "Final round!" and the points multiplier drawn live inside. The game's clock stands still while a clip covers the
+  screen. If a clip isn't ready within 0.9 s it's skipped and today's version runs as before. `?noclips` turns them off;
+  calm mode and reduced motion skip them. Customers see nothing new.
+- Checked: unit tests; headless Chrome with bots: Trivia played the countdown and Time's up, Quick Draw the countdown and
+  the final-round card. Not checked: the onn box, how it feels in a real game night.
