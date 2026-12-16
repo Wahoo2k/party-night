@@ -18,6 +18,8 @@ export const CLIPS = [
   { id: 'screensaver', name: 'Screensaver (2 loops)', src: 'art/clips/screensaver.mp4', live: '<div class="cl-bot">Press OK to play</div>', loops: 2 },
   { id: 'roundintro', name: 'Round intro', src: 'art/clips/roundintro.mp4', live: '<div class="cl-mid late"><b>Round 2</b><span>Picture this</span></div>' },
   { id: 'standings', name: 'Standings backdrop', src: 'art/clips/standings.mp4', live: '<div class="cl-rows">' + ['Ava 4,200', 'Sam 3,900', 'Mia 3,100', 'Leo 2,600', 'Zoe 1,800'].map((r, i) => `<p style="--i:${i}">${r}</p>`).join('') + '</div>' },
+  { id: 'lounge', name: 'Menu background', src: 'art/clips/lounge.mp4', live: '' },
+  { id: 'wipe', name: 'Screen wipe', src: 'art/clips/wipe.mp4', live: '' },
   { id: 'sting', name: 'Logo sting', src: 'art/intro/sting.mp4', live: '' },
   { id: 'winner', name: 'Winner celebration', src: 'art/celeb/winner.mp4', live: '<div class="cl-mid"><small>And the winner is…</small><b>Ava</b><span>5,500</span></div>' },
 ];
