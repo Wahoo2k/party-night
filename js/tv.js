@@ -696,7 +696,8 @@ function holdScores() {
       // The biggest score of the update: that phone celebrates.
       if (hot) { const p = host.players.find(x => x.name === hot); if (p) roundWins[p.pid] = ++winId; setTimeout(() => twirl(hot), 900); }
     }
-    if (any) { let n = 0; const t = setInterval(() => { holdScores(); if (++n > 24) clearInterval(t); }, 50); }   // run the count-up
+    // The count-up (Smooth mode: 5 steps a second instead of 20; every step restyles the score row on a slow box).
+    if (any) { const lite = document.body.classList.contains('lite'); let n = 0; const t = setInterval(() => { holdScores(); if (++n > (lite ? 6 : 24)) clearInterval(t); }, lite ? 200 : 50); }
     if (any && sfx.on) play('points');
     if (any && up && twistNow() === 'confetti') confetti();
     // The room reacts: a new leader gets a sting and a moment in the light; otherwise the crowd cheers when everyone
@@ -713,9 +714,12 @@ function holdScores() {
     if (txt !== c.raw) c.t.nodeValue = c.t.nodeValue.replace(c.raw, txt);
     c.b.dataset.shown = show;
     const g = ss.gains[c.name], el = g ? now - g.at : 9e9;
-    c.r.querySelector('.sgain')?.remove();
+    // The "+300" tag stays the same element while it shows (16 Dec, traced on the onn 4K Pro: taking it off and putting it
+    // back on every chip, 20 times a second through the count-up, restyled the score row on almost every frame).
+    const had = c.r.querySelector('.sgain'), gtxt = g ? (g.d > 0 ? '+' : '−') + Math.abs(g.d).toLocaleString() : '', gcls = 'sgain ' + (g?.d < 0 ? 'neg' : '');
+    if (had && !(el < 2600 && had.dataset.at === String(g.at) && had.textContent === gtxt && had.className === gcls)) had.remove();
     if (el < 2600 && g.d > 0 && !g.burst && !game().OWN_COINS) { g.burst = 1; const row = c.r; setTimeout(() => coinBurst(row, g.d, n => sfx.on && play(n)), 120); }
-    if (el < 2600) { const tag = document.createElement('small'); tag.className = 'sgain ' + (g.d < 0 ? 'neg' : ''); tag.textContent = (g.d > 0 ? '+' : '−') + Math.abs(g.d).toLocaleString(); tag.style.animationDelay = `-${el}ms`; c.r.append(tag); c.r.classList.add('sbump'); if (gainSeen[c.name] !== g.at) { gainSeen[c.name] = g.at; feel(c.name, g.d < 0 ? 'sad' : 'happy', 3000, 'avpop'); } c.r.style.setProperty('--bump', `-${el}ms`); }
+    if (el < 2600) { if (!had?.isConnected) { const tag = document.createElement('small'); tag.className = gcls; tag.dataset.at = g.at; tag.textContent = gtxt; tag.style.animationDelay = `-${el}ms`; c.r.append(tag); c.r.style.setProperty('--bump', `-${el}ms`); } c.r.classList.add('sbump'); if (gainSeen[c.name] !== g.at) { gainSeen[c.name] = g.at; feel(c.name, g.d < 0 ? 'sad' : 'happy', 3000, 'avpop'); } }
     else c.r.classList.remove('sbump');
   }
   holdOrder(cur);
