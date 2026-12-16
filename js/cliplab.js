@@ -22,6 +22,7 @@ export const CLIPS = [
   { id: 'wipe', name: 'Screen wipe', src: 'art/clips/wipe.mp4', live: '' },
   { id: 'right', name: 'Right answer', src: 'art/clips/right.mp4', live: '<div class="cl-mid"><small>The answer was</small><b>Jupiter</b></div>', blend: 1 },
   { id: 'wrong', name: 'Wrong answer', src: 'art/clips/wrong.mp4', live: '<div class="cl-mid"><small>The answer was</small><b>Saturn</b></div>', blend: 1 },
+  { id: 'title-bluff', name: 'Game title card', src: 'art/clips/title/bluff.mp4', live: '<div class="cl-mid"><b style="margin-top:58vh">Nice Try</b></div>' },
   { id: 'sting', name: 'Logo sting', src: 'art/intro/sting.mp4', live: '' },
   { id: 'winner', name: 'Winner celebration', src: 'art/celeb/winner.mp4', live: '<div class="cl-mid"><small>And the winner is…</small><b>Ava</b><span>5,500</span></div>' },
 ];

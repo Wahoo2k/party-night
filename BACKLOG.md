@@ -5451,3 +5451,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   over a sample answer.
 - Checked: headless Chrome with bots in Fib (1 right, 10 wrong stings), Clip test headless at 60, unit tests.
   Not checked: the onn box.
+## 16 Dec: game title cards on trial (admin-linked screens, ?clips)
+- 23 games (the three launch packs plus Fill in the Funny, ducks, Quick Draw, potato, Fib) have a rendered opening card
+  (tools/clips/scenes.py `gametitle --art art/<id>-art.jpg`, art/clips/title/<id>.mp4, 9 MB in all, each loaded only
+  when its game starts): the game's painted picture on a gold-framed card tumbles in, lands with rays and confetti and
+  lifts away. The card's title and line are drawn live under it; if the clip can't play the drawn card shows as before.
+  Bluff's card is in Clip test. Checked: headless Chrome with bots (Quick Draw), unit tests. Not checked: the onn box.
