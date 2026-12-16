@@ -22,7 +22,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.os.Build;
 import android.os.VibrationEffect;
@@ -66,11 +65,7 @@ public class MainActivity extends Activity {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(11, 15, 44));
-        root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(11, 15, 44));
-        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != ol - or || b - t != ob - ot) main.post(this::fitScale); });
-        setContentView(root);
+        setContentView(web);
         immersive();
 
         WebSettings s = web.getSettings();
@@ -105,7 +100,6 @@ public class MainActivity extends Activity {
             }
         });
         if (!tv) web.addJavascriptInterface(new Door(), "ReactNativeWebView");   // TVs keep the plain page: no camera, no buzz
-        else web.addJavascriptInterface(new Screen(), "CouchTV");             // TVs: only the drawing size (below)
         String link = joinLink(getIntent());
         if (link != null) web.loadUrl(link);
         else if (saved != null) web.restoreState(saved); else web.loadUrl(startUrl);
@@ -127,47 +121,6 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { }
             });
         }
-    }
-
-    /**
-     * Drawing size on TVs (16 Dec, Tom: "buttery smooth" on the onn). Slow boxes are held back by how many pixels the
-     * web view has to paint, so the page can ask for a smaller drawing that is stretched to fill the screen:
-     * scale 1.5 on a 1920x1080 screen paints 1280x720 (2.25x fewer pixels), slightly softer text. The web view is laid
-     * out at the small size and drawn into its own layer, which the TV scales up. Scale 1 is the normal full drawing.
-     */
-    private class Screen {
-        @JavascriptInterface
-        public String info() {
-            return "{\"w\":" + rootW + ",\"h\":" + rootH + ",\"scale\":" + scale + ",\"v\":1}";
-        }
-        @JavascriptInterface
-        public void renderScale(float f) {
-            main.post(() -> {
-                String at = web.getUrl();
-                if (at == null || !HOME.contains(Uri.parse(at).getHost())) return;   // only our pages may ask
-                float g = Float.isNaN(f) ? 1f : Math.max(1f, Math.min(3f, f));
-                if (Math.abs(g - scale) < 0.01f) return;
-                scale = g;
-                fitScale();
-            });
-        }
-    }
-    private FrameLayout root;
-    private float scale = 1f;
-    private volatile int rootW, rootH;
-
-    private void fitScale() {
-        int W = root.getWidth(), H = root.getHeight();
-        if (W <= 0 || H <= 0) return;
-        rootW = W; rootH = H;
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) web.getLayoutParams();
-        int w = scale > 1f ? Math.round(W / scale) : FrameLayout.LayoutParams.MATCH_PARENT;
-        int h = scale > 1f ? Math.round(H / scale) : FrameLayout.LayoutParams.MATCH_PARENT;
-        if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; web.setLayoutParams(lp); }
-        web.setPivotX(0); web.setPivotY(0);
-        web.setScaleX(scale > 1f ? (float) W / w : 1f);
-        web.setScaleY(scale > 1f ? (float) H / h : 1f);
-        web.setLayerType(scale > 1f ? View.LAYER_TYPE_HARDWARE : View.LAYER_TYPE_NONE, null);
     }
 
     private void buzz(Object p) {
