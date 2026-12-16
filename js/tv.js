@@ -1906,9 +1906,9 @@ function coopCeremony() {
   coopRecord(total); save();
   const el = document.createElement('div'); el.className = 'ceremony coopend';
   el.innerHTML = `<h2>${!tgt ? 'New team record!' : win ? 'You beat the TV!' : 'The TV wins this time'}</h2><div class="coopnum"><b>${total.toLocaleString()}</b>${tgt ? `<span>vs 📺 ${tgt.toLocaleString()}</span>` : '<span>the score to beat next time</span>'}</div><p>${win ? 'Everyone +2 tonight' : 'So close. Rematch?'}</p><p class="muted">Press any button to continue</p>`;
-  document.body.append(el);
+  document.body.append(el); coverUp(el);
   if (win) { setTimeout(() => { fireworks(fxPlay, 6); if (sfx.on) { play('fanfare'); play('cheer'); } }, 400); } else if (sfx.on) play('lose');
-  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 9000);
   return true;
@@ -1934,14 +1934,28 @@ function teamCeremony(v) {
   const pod = (t, i) => `<div class="tpod t${t.place}"><div class="tfaces">${t.who.map(n => { const f = face(n); return `<i style="--pc:${f?.[1] || '#232a5c'}" data-who="${esc(n)}">${faceHtml(f, '🙂', t.place === 1 ? 'happy' : 'sad')}</i>`; }).join('')}</div><b>${esc(t.name)}</b><small>${esc(t.who.join(', '))}</small><div class="tstep">${t.place === 1 ? '🏆' : t.place}</div></div>`;
   const tie = pods.filter(t => t.place === 1).length > 1;
   el.innerHTML = `<h2>${tie ? 'It\'s a tie!' : `${esc(pods[0].name)} win${/s$/i.test(pods[0].name) ? '' : 's'}!`}</h2><div class="tpods">${[pods[1], pods[0], ...pods.slice(2)].filter(Boolean).map(pod).join('')}</div>`;
-  document.body.append(el);
+  document.body.append(el); coverUp(el);
   if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('fanfare'); play('cheer'); } }, 1400); if (host.settings.music) setTimeout(() => play('music-win'), 2600); }
   setTimeout(() => fireworks(fxPlay, 5), 1500);
-  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
+  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 8000);
   return true;
 }
+// 16 Dec (onn, celebration: 5 freezes in its first 4 s): the winners' backdrop picture is decoded during the game, not
+// as the ceremony opens, and the winner clip is fetched ahead on screens that play it. Once per game.
+var warmed = '';
+var END_ART = { comic: 'comic', paper: 'paper', sketch: 'sketch', show: 'show', noir: 'noir', teams: 'teams', felt: 'felt', kids: 'table' };
+function warmEnd() {
+  if (warmed === host.gameId) return; warmed = host.gameId;
+  const a = END_ART[THEME_OF[host.gameId]];
+  if (a) { const im = new Image(); im.src = `art/win-${a}.jpg`; im.decode?.().catch(() => {}); warmEnd.img = im; }
+  if ((owned().admin || tq.has('celeb')) && !tq.has('noceleb')) fetch('art/celeb/winner.mp4?v=1').then(r => r.blob()).catch(() => {});
+}
+// Once the ceremony covers the screen, the game underneath stops being drawn (cerfull), so the box only draws the
+// ceremony; it comes back as the ceremony starts to fade out.
+function coverUp(el) { setTimeout(() => { if (el.isConnected && !el.classList.contains('out')) document.body.classList.add('cerfull'); }, 600); }
+function uncover() { document.body.classList.remove('cerfull'); }
 function ceremony() {
   if (coopOn()) return coopCeremony();
   const v = tvView();
@@ -1973,7 +1987,7 @@ function ceremony() {
   const aw = (host.awards || []).filter(a => host.players.some(p => p.name === a[1])), LONG = aw.length ? 9500 + aw.length * 1100 : 0;
   el.innerHTML = `<h2>${none ? 'Nobody scored this time' : flat ? 'A dead heat!' : tie ? "It's a tie!" : 'And the winner is…'}</h2><div class="cpods">${[1, 0, 2].filter(i => top[i]).map(i => { const f = face(top[i].name); return `<div class="cpod c${i + 1} r${rankOf(i)}"><i class="${hatOf(top[i].name)}${rankOf(i) === 1 && !tie ? poseOf(top[i].name) : ''}" data-pose-of="${esc(top[i].name)}" data-who="${esc(top[i].name)}" style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', i === 0 ? 'happy' : i === 2 ? 'sad' : 'wow')}</i><b>${esc(top[i].name)}</b><span>${val(top[i])}</span><em>${rankOf(i)}</em></div>`; }).join('')}</div>${aw.length ? `<div class="cawards">${aw.map(([title, n, note, own], i) => { const f = face(n); return `<div class="caward" style="animation-delay:${6.2 + PF / 1000 + i * 1.1}s"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🏅', 'happy')}</i><div><small>${esc(title)}</small><b>${esc(n)}</b><span>${esc(note)}</span></div>${own === 'own' ? '' : '<em class="awpt">+1 tonight</em>'}</div>`; }).join('')}</div>` : ''}<p>Press any button to continue</p>`;
   if (none) el.classList.add('none');
-  document.body.append(el);
+  document.body.append(el); coverUp(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
   const clip = winClip(el);
   const liveFx = () => { takeFx(); celebrate(fxPlay, confetti, ['fireworks', 'disco', 'balloons', 'streamers', 'confetti']); setTimeout(() => { if (el.isConnected) spotlight(el.querySelector('.cpod.c1'), 3600); }, 400); };
@@ -1983,8 +1997,8 @@ function ceremony() {
   // While the ceremony is up it swallows remote presses, so OK closes it instead of also pressing Play again underneath.
   const t0 = Date.now();
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (Date.now() - t0 > 4500) close(); };
-  const close = () => { tap.fn?.('ceremonyOff', []); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true);  focusAfter(); };
-  el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); clip?.free(); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
+  const close = () => { tap.fn?.('ceremonyOff', []); uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true);  focusAfter(); };
+  el.onclick = close; addEventListener('keydown', key, true); ceremonyOff = () => { tap.fn?.('ceremonyOff', []); uncover(); clip?.free(); el.remove(); removeEventListener('keydown', key, true); ceremonyOff = null; };
   if (sfx.on) { setTimeout(() => play('pop'), 700); setTimeout(() => play('pop'), 1700); play('drumroll'); setTimeout(() => play('drumroll'), 1500); setTimeout(() => { play('fanfare'); play('cheer'); }, 3300 + PF); }
   if (photo) { el.classList.add('photo'); setTimeout(() => { if (el.isConnected && sfx.on) play('drumroll'); }, 3000); setTimeout(() => el.classList.remove('photo'), 3300 + PF); }
   setTimeout(() => { el.classList.add('first'); /* one finale, a different one each game: fireworks, disco ball, balloons, streamers or confetti, with the spotlight on the winner (Tom, 10 Dec: more end celebrations, and never two at once) */ if (!clip?.play(liveFx)) liveFx(); if (top[0] && !tie) [300, 2600, 4900].forEach(t => setTimeout(() => el.isConnected && twirl(top[0].name), t)); }, 3300 + PF);
@@ -3069,7 +3083,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); } /* the game patched its own screen (bluff's reveal) */ else { app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);} }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); } /* the game patched its own screen (bluff's reveal) */ else { app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); else if (fresh) warmEnd(); if (!document.querySelector('.ceremony')) uncover(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);} }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

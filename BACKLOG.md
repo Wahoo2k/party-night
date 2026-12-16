@@ -5515,3 +5515,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests, e2e, bluff-e2e, a side-by-side picture of baked and live faces.
 - Measured on Tom's onn 4K Pro (Nice Try demo with bots, Smooth mode, 150 s): reveal 49.5 -> 54.6 fps, frames over
   100 ms 13 -> 6 a minute; scores 49.3 -> 54.0 fps, 7 a minute. Write and pick 53-54 fps, 12-13 a minute.
+## 16 Dec: the celebration's first seconds (onn: 5 freezes in its first 4 s in Tom's Tile Trail game)
+- The game under a full-screen celebration (winners, team and co-op endings) is no longer drawn once the celebration
+  has faded in (`body.cerfull #app{visibility:hidden}`); it comes back as the celebration starts to fade out.
+- The winners' backdrop picture is decoded during the game (first step of each game), and the winner clip is fetched
+  ahead on screens that play it, instead of both starting as the celebration opens.
+- Checked: unit tests, e2e (the game is hidden during the celebration and back after). Not checked yet: the onn.
