@@ -87,6 +87,11 @@ let vetoOpen = false;
 // While a title card covers the screen the game's clock has been pushed back by the card's length; the clock on show
 // stays at the phase's own time until the card clears (Tom, 10 Dec: Fill in the Funny's 1:50 showed as 1:53).
 let coverUntil = 0;
+// Rendered clips on trial (momentClip, loungeBg, wipeClip below): declared early because render() checks them.
+const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let momEl = null;
+let lounge = null;
+const wipe = { el: null, hold: 0, t: 0 };
 const viewNow = () => Math.max(Date.now(), coverUntil);
 const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
@@ -1550,7 +1555,7 @@ function announce() {
   if (c?.title) checkFinal();
   const cardLive = `<b class="momtitle">${esc(c?.title || '')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}`;
   if (c?.title && (introArt || s.phase === 'over' || (momEl?.dataset.clip !== 'showcard' && !momentClip(finalRound ? 'showcard' : 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
-  else if (s.phase !== 'over') flash('wipe');
+  else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
   if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
@@ -1990,14 +1995,14 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // passed the clip test on the onn box (15–16 Dec). Today's version still happens underneath; if a clip isn't ready to
 // play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 } };
-const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-let momEl = null;
 function momentClip(id, live = '', onStart, onFail) {
   const c = MOMENT_CLIPS[id];
   if (!c || !clipsOn() || momEl) return false;
   const el = document.createElement('div');
   el.className = 'momclip'; el.dataset.clip = id;
-  el.innerHTML = `<video muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}`;
+  // The clip and its live text sit in one 16:9 frame that fits inside any window (Tom, 16 Dec: in a desktop browser
+  // window Time's up ran off the screen); the rest of the window is dark.
+  el.innerHTML = `<div class="momframe"><video muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
   const v = el.querySelector('video');
   document.body.append(el); momEl = el;
   let started = false;
@@ -2011,6 +2016,37 @@ function momentClip(id, live = '', onStart, onFail) {
   return true;
 }
 // The game's clock stands still while a moment clip covers the screen.
+// The menu and lobby background (16 Dec, on trial with the moment clips): soft lights drifting in a 10 s loop
+// (art/clips/lounge.mp4) in place of the drifting shapes. It lets go of its video during a game.
+function loungeBg(on) {
+  on = on && clipsOn();
+  if (!on) { if (lounge) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); } return; }
+  if (lounge) return;
+  lounge = Object.assign(document.createElement('video'), { id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: 'art/clips/lounge.mp4?v=1' });
+  document.body.prepend(lounge);
+  const v = lounge;
+  v.addEventListener('canplay', () => v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}), { once: true });
+}
+// Screen-change wipe (16 Dec, on trial): a band of colours (art/clips/wipe.mp4) slides across, slanted, and the new
+// screen is drawn while it covers everything, so the heavy redraw of a new step happens out of sight. The slide is
+// CSS (a moving layer, cheap); the video loops colour inside it. One video, loaded once and reused.
+function wipeClip() {
+  if (!clipsOn() || momEl || document.querySelector('.tcard, .standings, .ceremony')) return false;
+  if (!wipe.el) {
+    wipe.el = document.createElement('div'); wipe.el.className = 'wipeclip';
+    wipe.el.innerHTML = '<video muted playsinline preload="auto" src="art/clips/wipe.mp4?v=1"></video>';
+    document.body.append(wipe.el);
+    return false;   // the first change only loads it
+  }
+  const v = wipe.el.querySelector('video');
+  if (v.readyState < 3) return false;
+  v.currentTime = 0; v.play().catch(() => {});
+  wipe.el.classList.remove('go'); void wipe.el.offsetWidth; wipe.el.classList.add('go');
+  wipe.hold = Date.now() + 320;
+  clearTimeout(wipe.t);
+  wipe.t = setTimeout(() => { wipe.hold = 0; render(); setTimeout(() => { wipe.el.classList.remove('go'); v.pause(); }, 600); }, 320);
+  return true;
+}
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el) {
@@ -2984,6 +3020,7 @@ function settleRedraw(seen) {
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
+  if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (wipeClip)
   sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
   if (sfx.game) warmSounds([sfx.game + '-reveal', sfx.game + '-points']);
   // The control the remote is on keeps the focus through a redraw (5 Dec: changing a setting sent the focus to
@@ -3005,6 +3042,7 @@ function render() {
   document.body.dataset.game = onStage ? host.gameId : '';
   document.documentElement.style.overflow = onStage ? 'hidden' : '';   // a game screen never scrolls or widens the page
   document.body.classList.toggle('inlobby', !onStage);
+  loungeBg(!onStage && !document.body.classList.contains('phone') && !document.body.classList.contains('lite'));
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
@@ -3700,14 +3738,14 @@ let saver = null, lastPress = Date.now();
 const SAVER_MS = (+tq.get('saver') || 300) * 1000;
 addEventListener('keydown', e => { lastPress = Date.now(); if (saver) { e.preventDefault(); e.stopImmediatePropagation(); endSaver(); } }, true);
 addEventListener('pointerdown', () => { lastPress = Date.now(); if (saver) endSaver(); }, true);
-function endSaver() { if (!saver) return; const el = saver; saver = null; el.classList.remove('on'); setTimeout(() => { freeVideo(el.querySelector('video')); el.remove(); }, 350); }
+function endSaver() { if (!saver) return; const el = saver; saver = null; lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(el.querySelector('video')); el.remove(); }, 350); }
 setInterval(() => {
   if (saver) { if (host.state || host.intro || Date.now() - lastHuman < 2000) endSaver(); return; }
   if (!clipsOn() || host.state || host.intro || momEl || document.querySelector('.cliplab, .ceremony, .logointro') || Date.now() - Math.max(lastPress, lastHuman) < SAVER_MS) return;
   const el = document.createElement('div');
   el.className = 'momclip saver';
-  el.innerHTML = '<video muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div>';
-  document.body.append(el); saver = el;
+  el.innerHTML = '<div class="momframe"><video muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div></div>';
+  document.body.append(el); saver = el; lounge?.pause();   // one video at a time
   const v = el.querySelector('video');
   v.addEventListener('canplay', () => v.play().then(() => el.classList.add('on'), endSaver), { once: true });
   v.addEventListener('error', endSaver, { once: true });

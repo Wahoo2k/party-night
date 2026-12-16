@@ -12,6 +12,9 @@
 #   roundintro  stripes sweep across, a plate lands with rays and confetti (round title drawn live) 78 frames
 #   standings   a backdrop for the standings: slow rays at the top, confetti falls, sparkles rise  150 frames
 #               (the rows are drawn live over the clear middle)
+#   lounge      the menu and lobby background: soft lights drift in a seamless 10 s loop           300 frames
+#   wipe        an opaque band of colours streaming sideways; the page slides it across to cover a
+#               screen change (the slide and slant are CSS, see wipeClip in js/tv.js)             26 frames
 #
 # Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
 #       [--samples 16] [--still 40] [--blend scene.blend] [--cpu]
@@ -35,7 +38,7 @@ ap.add_argument('--blend', default=None)
 ap.add_argument('--cpu', action='store_true')
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -469,7 +472,57 @@ def standings():
         ease_all(o, 'LINEAR')
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings}[a.clip]()
+def lounge():
+    # Dark and slow on purpose: the game cards sit on top. Every path is periodic in L, so frame L is frame 0.
+    backdrop(a.bg)
+    L = LEN['lounge']
+    cols = ['#FFC83D', '#2ED3B7', '#FF8377', '#FFF4E0', '#8E7CFF']
+    for i in range(30):
+        col = random.choice(cols); depth = random.uniform(1.5, 6)
+        m = glow_mat('orb%d' % i, col, random.uniform(0.12, 0.32))
+        bpy.ops.mesh.primitive_circle_add(vertices=32, radius=1, fill_type='TRIFAN', rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(m); no_light(o)
+        cx, cy = random.uniform(-60, 1980), random.uniform(-40, 1120)
+        ax, ay = random.uniform(40, 160), random.uniform(30, 110)
+        kx, ky = random.choice((1, 2)), random.choice((1, 2, 3))
+        ph1, ph2, ph3 = (random.uniform(0, 6.283) for _ in range(3))
+        r = px_size(random.uniform(40, 170), depth)
+        for f in range(0, L + 1, 6):
+            t = f / L * 2 * math.pi
+            key(o, f, location=at(cx + ax * math.sin(kx * t + ph1), cy + ay * math.sin(ky * t + ph2), depth),
+                scale=(r * (0.85 + 0.15 * math.sin(2 * t + ph3)),) * 3)
+        ease_all(o, 'LINEAR')
+    sp = glow_mat('twinkle', '#FFF4E0', 1.0)
+    for i in range(24):
+        bpy.ops.mesh.primitive_circle_add(vertices=12, radius=1, fill_type='TRIFAN', rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(sp); no_light(o)
+        o.location = at(random.uniform(30, 1890), random.uniform(20, 1060), 4)
+        r = px_size(random.uniform(6, 12), 4); ph = random.uniform(0, 6.283); k = random.choice((2, 3, 4))
+        for f in range(0, L + 1, 5):
+            v = max(0.0, math.sin(k * f / L * 2 * math.pi + ph))
+            key(o, f, scale=(r * v ** 2 + 1e-4,) * 3)
+        ease_all(o, 'LINEAR')
+
+
+def wipe():
+    studio()
+    L = LEN['wipe']
+    cols = [TEAL, GOLD, RED, NAVY, CREAM, RED_D, TEAL, GOLD, '#8E7CFF', RED, NAVY, GOLD]
+    W = px_size(200)
+    for i in range(16):
+        c = cols[i % len(cols)]
+        o = rbox('band%d' % i, (W, 0.3, px_size(1400)), at(0, 540), mat('band%d' % i, c, 0.45, 0.2), 0.05)
+        x0 = -500 + i * 200
+        key(o, 0, location=at(x0, 540)); key(o, L - 1, location=at(x0 + 700, 540))
+        ease_all(o, 'LINEAR')
+    n = 0
+    for k in range(3):
+        n = burst(n, 14, at(500 + k * 460, 540, -2), 2 + k * 5, chips(), (4, 8), (20, 26))
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
+if a.clip == 'lounge':
+    sc.frame_end = 299
 render(sc, a.out, a.samples, a.still, a.blend, not a.cpu, blur=a.clip != 'nightfall')

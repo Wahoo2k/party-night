@@ -5432,3 +5432,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   years old" (bristlecone pine, about 4,800). One note corrected: a Mars day is about 24 h 40 min (was 24 h 37 min,
   the star-day figure). The rest hold up (Amazon has no bridge across the main river; Baikal about 22–23% of fresh
   surface water; Saturn 274 moons since March 2025; Netherlands about 23 million bikes; etc.).
+## 16 Dec: clips fit any window; menu background and screen wipes on trial
+- Tom saw Time's up run off the screen in a desktop browser window. Moment clips now sit in one 16:9 frame
+  (`.momframe`) that fits inside any window, with their live text sized to that frame (cq units); the rest is dark.
+  Checked at 1920×1080, 1280×950 and 900×900. Clip test shows clips whole too.
+- Two new clips (tools/clips/scenes.py), on the same trial screens: `lounge`, soft lights drifting in a seamless 10 s
+  loop behind the menu and lobby (replaces the drifting CSS shapes there, lets go of its video when a game starts,
+  pauses under the screensaver; skipped in Smooth mode), and `wipe`, a band of colours that slides across slanted at
+  each step change that has no title card; the new step is drawn while it covers (render waits 0.32 s). Both in
+  Clip test. Checked: headless Chrome with bots in Trivia (wipes at every step, background off during the game),
+  Clip test headless at 60. Not checked: the onn box.

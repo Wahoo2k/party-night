@@ -6639,7 +6639,7 @@ body.phone[data-g=faker] .ypay.win{border-top-color:#1e9e5a}
 /* Clip test (js/cliplab.js; admin-linked screens, Settings → Clip test): rendered clips full screen with live text on top. */
 .cliplab{position:fixed;inset:0;z-index:400;background:#05071a;color:#fff4e0}
 .cl-stage{position:absolute;inset:0}
-.cl-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cl-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cl-live{position:absolute;inset:0;pointer-events:none}
 .cl-live .late{opacity:0;animation:clin .4s 1.4s forwards}.cl-live .later{opacity:0;animation:clin .4s 3s forwards}
 @keyframes clin{to{opacity:1}}
@@ -6658,18 +6658,26 @@ body.phone[data-g=faker] .ypay.win{border-top-color:#1e9e5a}
 /* Rendered moment clips on trial (momentClip in js/tv.js): countdown, Time's up, final-round card. */
 .momclip{position:fixed;inset:0;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;background:#05071a}
 .momclip.on{opacity:1}
-.momclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.momlive{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1.2vh;text-align:center;color:#fff4e0;text-shadow:0 4px 0 #0008;opacity:0}
+.momframe{position:absolute;left:50%;top:50%;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;transform:translate(-50%,-50%);container-type:size}
+.momclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.momlive{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1.2cqh;text-align:center;color:#fff4e0;text-shadow:0 4px 0 #0008;opacity:0}
 .momclip.on .momlive{animation:clin .35s .75s forwards}
-.momlive small{font:700 clamp(18px,2vw,36px)/1 Outfit,sans-serif;color:#ffd166}.momlive b{font:900 clamp(48px,6vw,110px)/1 var(--display,Rubik,sans-serif)}.momlive span{font:700 clamp(22px,2.4vw,44px)/1 Outfit,sans-serif;color:#2ED3B7}
-.momprize{position:absolute;right:11%;top:30%;width:26%;display:grid;justify-items:center;gap:1vh;padding:3vh 2vw;border-radius:24px;background:#14123Aee;box-shadow:0 0 0 4px #ffd166}
+.momlive small{font:700 clamp(18px,2cqw,36px)/1 Outfit,sans-serif;color:#ffd166}.momlive b{font:900 clamp(48px,6cqw,110px)/1 var(--display,Rubik,sans-serif)}.momlive span{font:700 clamp(22px,2.4cqw,44px)/1 Outfit,sans-serif;color:#2ED3B7}
+.momprize{position:absolute;right:11%;top:30%;width:26%;display:grid;justify-items:center;gap:1cqh;padding:3cqh 2cqw;border-radius:24px;background:#14123Aee;box-shadow:0 0 0 4px #ffd166}
 .momclip.on .momlive .momprize{opacity:0;animation:clin .35s 2.2s forwards}
-.momprize i{font-style:normal;font-size:clamp(60px,7vw,130px)}.momprize b{font:800 clamp(24px,2.6vw,48px)/1.1 var(--display,Rubik,sans-serif)}.momprize span{opacity:.85}
+.momprize i{font-style:normal;font-size:clamp(60px,7cqw,130px)}.momprize b{font:800 clamp(24px,2.6cqw,48px)/1.1 var(--display,Rubik,sans-serif)}.momprize span{opacity:.85}
 .momclip[data-clip=prize]{z-index:90}.momclip.saver{z-index:350}.momclip.saver .momlive{place-content:end center;padding-bottom:8vh}
 .momclip.saver.on .momlive{animation-delay:1s}
-.momlive .momtitle{font-size:clamp(44px,5vw,96px);max-width:56vw}.momclip.on[data-clip=roundintro] .momlive{animation:clin .25s .6s forwards,clout .2s 2s forwards}
+.momlive .momtitle{font-size:clamp(44px,5cqw,96px);max-width:56cqw}.momclip.on[data-clip=roundintro] .momlive{animation:clin .25s .6s forwards,clout .2s 2s forwards}
 @keyframes clout{from{opacity:1}to{opacity:0}}
 .standings .stvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:0;transition:opacity .3s}
 .standings.vidon{background:#05071a;isolation:isolate}.standings.vidon .stvid{opacity:1}
 .cl-rows{position:absolute;inset:18vh 28vw auto;display:grid;gap:1.6vh}
 .cl-rows p{margin:0;padding:1.4vh 2vw;border-radius:14px;background:#14123Acc;font:700 3.6vh/1 Outfit,sans-serif;color:#fff;opacity:0;animation:clin .35s calc(.3s + var(--i) * .12s) forwards}
+/* Menu and lobby background loop, and the screen-change wipe (on trial; loungeBg and wipeClip in js/tv.js). */
+#loungebg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:0;transition:opacity .6s;pointer-events:none}
+body.bgvid #loungebg{opacity:1}body.bgvid #backdrop{display:none}
+.wipeclip{position:fixed;top:0;left:-15vw;width:130vw;height:100%;z-index:58;pointer-events:none;visibility:hidden;transform:translateX(-125%) skewX(-10deg)}
+.wipeclip video{width:100%;height:100%;object-fit:cover;display:block}
+.wipeclip.go{visibility:visible;animation:wipeclip .9s linear forwards}
+@keyframes wipeclip{0%{transform:translateX(-125%) skewX(-10deg);animation-timing-function:cubic-bezier(.25,0,.2,1)}34%{transform:translateX(0) skewX(-10deg)}55%{transform:translateX(0) skewX(-10deg);animation-timing-function:cubic-bezier(.6,0,.85,.6)}100%{transform:translateX(125%) skewX(-10deg)}}
