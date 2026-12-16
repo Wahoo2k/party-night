@@ -5417,3 +5417,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - **182 Slinky "working on ____ for ships" pointed at springs:** rewritten: the Slinky got its name from the
   inventor's wife (Betty James found the word in a dictionary).
 - Checked: all unit tests, bluff e2e, phoneshots for bluff at 390×844 (pick, reveal, scores). Not checked: the onn, a real phone.
+
+## 16 Dec: No fact shared between Nice Try, Real or Rubbish and Trivia
+- Cause behind flag 180: 38 Real or Rubbish statements were the same facts as Nice Try's (octopus hearts and blood,
+  Venus day, ostrich eye, flamingos, honey, Eiffel Tower in summer, Australia and the Moon, and more), and 9 Trivia
+  questions matched Nice Try facts. Each game remembers only what it showed, so a family playing both saw repeats.
+- Real or Rubbish: those 38 swapped in place for new facts (35 true, 3 false, so the true/false mix is unchanged).
+  Trivia: 9 questions swapped for new ones at the same level and category (octopus hearts, Scotland's unicorn,
+  philtrum, octothorpe, fear of 13, hummingbird, Antarctica desert, Venus day, koala fingerprints). Nice Try unchanged.
+- Checked: a word-overlap script finds no remaining shared fact (the hits left are different facts); all unit tests.
