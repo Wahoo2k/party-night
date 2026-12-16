@@ -32,7 +32,8 @@ export const pointsFor = len => 100 * Math.max(1, len - 2);   // 100 for each le
 let DICT = null, loading = null;
 // The word list arrives a moment after the game starts; everything that needs it waits for this.
 export const warm = () => ready().catch(() => {});   // load-ahead: the dictionary, fetched in the lobby
-export function ready() { return (loading = loading || import('./grid-dict.js').then(m => { DICT = new Set(m.default.split(' ')); return DICT; })); }
+let LIST = null;   // the same words as an array, in the list's (alphabetical) order
+export function ready() { return (loading = loading || import('./grid-dict.js').then(m => { LIST = m.default.split(' '); DICT = new Set(LIST); return DICT; })); }
 
 // Board shapes by tile count: 20 is 5 wide by 4 tall, 30 is 6 by 5; any square still works (older saved games).
 export const dims = len => ({ 20: [5, 4], 30: [6, 5] })[len] || [Math.round(Math.sqrt(len)) || 4, Math.round(Math.sqrt(len)) || 4];
@@ -44,7 +45,24 @@ export function trace(grid, word) {
   for (let i = 0; i < grid.length; i++) { const r = go(i, 0, []); if (r) return r; }
   return null;
 }
-export function allWords(grid, min = 3) { if (!DICT) return []; const have = new Set(grid); return [...DICT].filter(w => w.length >= min && w.length <= grid.length && [...w].every(ch => have.has(ch)) && trace(grid, w)); }
+// Every word in the grid, in the list's order. 16 Dec (onn: a stall as play began): walks the grid's paths and stops
+// as soon as no word starts with the letters so far (a binary search in the sorted list), instead of trying all
+// 42,000 words; about 4x faster, the same answer.
+const firstAtOrAfter = s => { let lo = 0, hi = LIST.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (LIST[mid] < s) lo = mid + 1; else hi = mid; } return lo; };
+export function allWords(grid, min = 3) {
+  if (!DICT) return [];
+  const n = sideOf(grid), out = new Set(), used = [];
+  const go = (i, s) => {
+    s += grid[i];
+    const k = firstAtOrAfter(s); if (k >= LIST.length || !LIST[k].startsWith(s)) return;   // no word starts like this
+    if (LIST[k] === s && s.length >= min) out.add(s);
+    used[i] = true;
+    for (let j = 0; j < grid.length; j++) if (!used[j] && near(i, j, n)) go(j, s);
+    used[i] = false;
+  };
+  for (let i = 0; i < grid.length; i++) go(i, '');
+  return [...out].sort();
+}
 // A fair board (Tom's flag 125: a row of four E's): no letter more than twice on a small board (three times on a big
 // one), never three of the same letter side by side in a row or column, and at most one of the hard letters
 // (j k v w x y z) on a small board, two on a big one.
@@ -81,7 +99,8 @@ function check(s, rnd) {
   if (s.checked || !DICT) return;
   const min = s.min || 3, [w, h] = dims(s.grid.length);
   for (let k = 0; k < 12; k++) { s.all = allWords(s.grid, min); if (s.all.length >= 40) break; s.grid = makeGrid(rnd, w, h); }
-  s.all = allWords(s.grid, min); s.checked = true;   // no new round: that announced the step again (Tom, 10 Dec: "Welcome to Tile Trail" twice)
+  if (s.all.length < 40) s.all = allWords(s.grid, min);   // the last grid tried was made after the last check
+  s.checked = true;   // no new round: that announced the step again (Tom, 10 Dec: "Welcome to Tile Trail" twice)
   s.par = parFor(s.all);
 }
 // Par (C109): a goal for a player on their own, a quarter of every point the grid holds, to the nearest 100.

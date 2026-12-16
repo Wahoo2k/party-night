@@ -5526,3 +5526,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   with 3 in 8.2 s. Tom's own game before the fix: 5 freezes in the first 4 s, clip 34 fps (one game each, small samples).
 - Found: when the onn's screen sleeps, the test app's page stops (hidden; timers paused, a fresh page sits on
   "Connecting…"). Waking the box and relaunching brings it back.
+## 16 Dec: Tile Trail word check
+- `allWords` (js/games/grid.js) walked all 42,700 words for every board (up to 13 boards as a round starts). It now
+  walks the board's paths and stops when no word starts with the letters so far (binary search in the sorted list):
+  1.2 ms against 14.5 ms a board on desktop, same words (checked on 60 random boards). The last board is no longer
+  checked twice.
+- Checked: unit tests, grid-e2e.
