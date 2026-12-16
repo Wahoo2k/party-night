@@ -3,6 +3,9 @@ import { claimFx, fxBusy } from './fxgate.js';
 // room fills with reactions, prize hats. Our own look and sounds; nothing from any other game.
 
 const reduce = () => (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'));
+// Smooth mode (16 Dec, traced on the onn 4K Pro): a score step's coins (up to nine a player, each its own animation that
+// removes itself) restyled the page on nearly every frame for 1.7 s. On a slow box the score just catches, with a ding.
+const lite = () => document.body.classList.contains('lite');
 
 // Plays a class's animation again without forcing a layout: the class comes off now and back on two frames later.
 // (The old way, remove + read offsetWidth + add, made the onn TV lay out the whole screen each time: 20-50 ms, 5 Dec.)
@@ -15,6 +18,7 @@ export function replayClass(el, ...cls) {
 // Coins burst out of a player's character and get pulled into their score, one rising "ding" each.
 export function coinBurst(row, d, play) {
   if (!row || !row.isConnected || reduce() || !(d > 0)) return;
+  if (lite()) { setTimeout(() => { if (row.isConnected) { play?.('coin1'); replayClass(row, 'fxcatch'); } }, 600); return; }
   const from = (row.querySelector('[data-who]') || row).getBoundingClientRect(), to = (row.querySelector('b') || row).getBoundingClientRect();
   const n = Math.max(3, Math.min(9, Math.round(Math.log10(d + 1) * 2.4)));
   for (let i = 0; i < n; i++) {
@@ -36,6 +40,7 @@ export function coinBurst(row, d, play) {
 // Coins from one element (a letter tile) down into a player's score row.
 export function coinsFrom(from, row, n = 4, play) {
   if (!from?.isConnected || !row?.isConnected || reduce()) return;
+  if (lite()) { setTimeout(() => { if (row.isConnected) { play?.('coin2'); replayClass(row, 'fxcatch'); } }, 600); return; }
   const a = from.getBoundingClientRect(), b = (row.querySelector('[data-who]') || row.querySelector('b') || row).getBoundingClientRect();
   for (let i = 0; i < n; i++) {
     const c = document.createElement('i'); c.className = 'fxcoin';
