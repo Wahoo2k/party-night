@@ -23,7 +23,7 @@ export const STATEMENTS = [
   ['Botanically, a tomato is a fruit.', true, 'It grows from a flower and holds the seeds.'],
   ['A crocodile cannot stick out its tongue.', true, 'It is held down along the bottom of its mouth.'],
   ['Maine is the closest U.S. state to Africa.', true, 'Look at a globe, not a flat map.'],
-  ['Polar bears have black skin.', true, 'Under fur that is actually see-through.'],
+  ['The pistol shrimp snaps its claw so fast that it makes a tiny flash of light.', true, 'The bubble it pops glows for a split second.'],
   ['Alaska is both the westernmost and the easternmost U.S. state.', true, 'Its islands cross to the other side of the globe.'],
   ['Apples float in water.', true, 'They are about a quarter air.'],
   ['A fluffy white cloud can weigh more than a million pounds.', true, 'The water is just spread very thin.'],

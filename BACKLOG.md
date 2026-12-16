@@ -5403,3 +5403,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `standings` (a backdrop behind the standings rows). Both are in Clip test for an onn run. Clips start on `canplay`.
   Checked: headless Chrome with bots (Quick Draw: round intros, countdown, final card, standings; Werewolf: night
   falls); Clip test headless, all 11 at 60. Not checked: the onn box.
+
+## 16 Dec: Flags 179–182 (Nice Try, onn 4K Pro)
+- **179 "I don't like the lines on cards for this one":** Nice Try's cards are plain now. Gone: the ruled lines on the
+  reveal spotlight card, the red margin line on the pinned answer cards, and the thick red/green top stripes on the
+  reveal board, the spotlight and the phone's answer buttons. The red/green tag ("Lie by…", "The truth") and the
+  truth's green glow still say which is which. Trivia Board's lined index cards are unchanged.
+- **180 polar bear skin "many times":** the same fact was in Nice Try, Real or Rubbish and Trivia. Kept only in
+  Trivia (hard). Cause found: about 25 Nice Try facts also appear in Real or Rubbish (and a few in Trivia), and each
+  game remembers only its own. Not fixed tonight; see the flags doc.
+- **181 pistol shrimp "flash of ____" was too easy to guess:** moved out of Nice Try into Real or Rubbish as a true
+  statement (Tom's suggestion), in the polar bear's place.
+- **182 Slinky "working on ____ for ships" pointed at springs:** rewritten: the Slinky got its name from the
+  inventor's wife (Betty James found the word in a dictionary).
+- Checked: all unit tests, bluff e2e, phoneshots for bluff at 390×844 (pick, reveal, scores). Not checked: the onn, a real phone.

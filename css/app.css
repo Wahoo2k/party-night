@@ -6522,13 +6522,12 @@ body.onstage[data-game=bluff] .fact .blank{color:#b3261e;border-bottom-color:#b3
 body.onstage[data-game=bluff] .say{background:#2b2118e6;color:#f6ecd4;box-shadow:inset 0 0 0 2px #d9b66f55}
 body.onstage[data-game=bluff] .clock{background:#2b2118;color:#f0b44c}
 /* The answers while picking: index cards pinned to the board. */
-body.onstage[data-game=bluff] .ans{position:relative;background:linear-gradient(#0000 0 18%,#b3261e55 18% calc(18% + 2px),#0000 0),#fbf5e6;color:#2b2118;border-top:0;padding-top:30px}
+body.onstage[data-game=bluff] .ans{position:relative;background:#fbf5e6;color:#2b2118;border-top:0;padding-top:30px}
 body.onstage[data-game=bluff] .ans::before{content:"";position:absolute;left:50%;top:-9px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a7a,#b3261e 55%,#6e140f);box-shadow:0 3px 4px #0007}
-/* The reveal's cards and spotlight in the same index-card style; stamps in rubber-stamp type. */
-.yb{background:#fbf5e6;color:#2b2118;border-top-color:#b3261e}
-.yb.truth{border-top-color:#2e7d4f}
-.ybspot{background:repeating-linear-gradient(#0000 0 calc(3.6*var(--vh,1vh)),#7fa3c033 calc(3.6*var(--vh,1vh)) calc(3.6*var(--vh,1vh) + 2px)),#fbf5e6;color:#2b2118;border-top-color:#b3261e}
-.ybspot.truth{border-top-color:#2e7d4f}
+/* The reveal's cards and spotlight in the same plain index-card style; stamps in rubber-stamp type. No ruled lines
+   or coloured top stripes (Tom's flag 179, 16 Dec): the red/green tag and the truth's green glow say which is which. */
+.yb{background:#fbf5e6;color:#2b2118;border-top:0}
+.ybspot{background:#fbf5e6;color:#2b2118;border-top:0}
 .yspstamp{font-family:'Special Elite','Courier New',monospace;font-weight:400;letter-spacing:.06em;background:#fbf5e6f0;border-style:double;border-width:9px}
 
 .ybspot.top .yspstamp{color:#a45c00;top:-58px;font-size:clamp(22px,calc(2.8*var(--vw,1vw)),50px)}
@@ -6551,8 +6550,8 @@ body.lite .yblead span{box-shadow:0 0 0 200vmax #000000a8}
 body.phone[data-g=bluff]{--pat:radial-gradient(ellipse at 50% 0,#6b452166,#0000 60%),linear-gradient(#24180f,#120b06)}
 body.phone[data-g=bluff] .fact.small{padding:12px 14px 14px;border-radius:6px;background:linear-gradient(#f2dca9,#e8cc92);color:#2b2118;font-family:'Special Elite','Courier New',monospace;font-weight:400;letter-spacing:0;box-shadow:0 6px 14px #0008}
 body.phone[data-g=bluff] .fact.small .blank{color:#b3261e;border-bottom:3px solid #b3261e}
-body.phone[data-g=bluff] .opt:not(.small),body.phone[data-g=bluff] .likegrid .opt{background:#fbf5e6;color:#2b2118;border:0;border-top:5px solid #b3261e;box-shadow:0 4px 0 #0006}
-body.phone[data-g=bluff] .opt.on:not(.small),body.phone[data-g=bluff] .likegrid .opt.on{background:#f0b44c;color:#2b2118;border-top-color:#2b2118;box-shadow:0 0 0 3px #fff,0 4px 0 #0006}
+body.phone[data-g=bluff] .opt:not(.small),body.phone[data-g=bluff] .likegrid .opt{background:#fbf5e6;color:#2b2118;border:0;box-shadow:0 4px 0 #0006}
+body.phone[data-g=bluff] .opt.on:not(.small),body.phone[data-g=bluff] .likegrid .opt.on{background:#f0b44c;color:#2b2118;box-shadow:0 0 0 3px #fff,0 4px 0 #0006}
 body.phone[data-g=bluff] .bideas .opt{background:#f2dca9;color:#2b2118;border:0}
 /* Spin a Yarn's final, Bet the Tale (Tom, 10 Dec: "a real final round"): the lamp turns red, the folder carries a
    "Final case ×2" stamp, its title card is the red-stamped folder, and the phone's own payoff lines. Static only. */
