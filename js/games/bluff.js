@@ -549,6 +549,8 @@ export function renderTV(v, el) {
     // Doodle Bluff's reveal (C008/C101): every answer on the TV at once, dimmed; one at a time each comes forward, its
     // pickers' characters slam on, then the stamp. The scores step shows them all finished, with the best-lie beat.
     const playing = v.phase === 'reveal', key = `${v.n}.${v.revealAt}`;
+    // Smooth mode (Tom, 16 Dec: the onn 4K Pro froze as each face dropped in): an answer's pickers land together.
+    const lite = typeof document !== 'undefined' && document.body.classList.contains('lite');
     const first = playing && key !== revealKey;
     if (first) { revealKey = key; revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el = playing ? Math.max(0, Date.now() - (v.revealAt || Date.now())) : 1e9;
@@ -564,7 +566,7 @@ export function renderTV(v, el) {
       const each = it.truth ? (n > 1 ? ' each' : '') : it.authors.length > 1 ? ' each' : '';
       return `<div class="yb ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''} ${n || it.truth ? '' : 'none'}" style="--stamp:${a.stamp - el}ms;--on:${a.start - el}ms;--off:${a.stamp + a.after - 200 - el}ms">
         <div class="ybtext">${esc(it.text)}</div>
-        ${n ? `<div class="ybpick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * a.gap - el}ms`; return `<span class="ybp"><i class="sfmini fa-slam dbslam" style="${d}" data-face="${esc(nm)}" title="${esc(nm)}"></i>${it.chips?.[k] ? `<b class="ybchip" style="${d}">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : ''}
+        ${n ? `<div class="ybpick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * (lite ? 0 : a.gap) - el}ms`; return `<span class="ybp"><i class="sfmini fa-slam dbslam" style="${d}" data-face="${esc(nm)}" title="${esc(nm)}"></i>${it.chips?.[k] ? `<b class="ybchip" style="${d}">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : ''}
         <small class="ybtag"><span>${tag}</span>${it.hearts ? ` <span class="hearts">❤ ${it.hearts}</span>` : ''}${it.pts && n ? `<b>+${pts(it.pts)}${each}</b>` : ''}</small>
       </div>`;
     };
@@ -579,7 +581,7 @@ export function renderTV(v, el) {
       return `<div class="ybspot ${it.truth ? 'truth' : ''} ${i === topLie ? 'top' : ''}" aria-hidden="true" style="--on:${a.start - el}ms;--stamp:${a.stamp - el}ms;--off:${a.stamp + a.after - 400 - el}ms">
         ${it.truth ? '<p class="ysphead">And the truth is…</p>' : ''}
         <div class="ysptext">${esc(it.text)}</div>
-        ${n ? `<div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * a.gap - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
+        ${n ? `<div class="ysppick">${it.fooled.map((nm, k) => { const d = `animation-delay:${a.start + SLAM_AT + k * (lite ? 0 : a.gap) - el}ms`; return `<span class="ysp" style="${d}"><i class="sfmini" data-face="${esc(nm)}"></i><em>${esc(nm)}</em>${it.chips?.[k] ? `<b class="ybchip">×${it.chips[k]}</b>` : ''}</span>`; }).join('')}</div>` : '<div class="ysppick empty">Nobody picked it</div>'}
         <div class="yspstamp">${it.truth ? 'THE TRUTH!' : i === topLie ? 'TOTAL WHOPPER!' : 'A LIE!'}</div>
         <p class="yspv">${verdict}</p>
       </div>`;

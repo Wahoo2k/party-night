@@ -273,7 +273,11 @@ function buildWall(v, key) {
   const nf = () => document.getElementById('wsnf');
   let t = 1400;
   at(150, () => el.classList.add('on'));
-  for (const step of wallPlan(v.wall)) {
+  // Smooth mode (Tom, 16 Dec, after the onn 4K Pro froze about once a card): cards of the same column land together, a
+  // batch every second or so, instead of one by one. Same total time, so the phones' own ticks still line up.
+  let plan = wallPlan(v.wall);
+  if (lite) { const out = []; for (const st of plan) { const p = out[out.length - 1], col = colOf(st.cards[0].w, cols); if (p && p.col === col && p.d < 3000) { p.cards.push(...st.cards); p.d += st.d; } else out.push({ cards: [...st.cards], d: st.d, col }); } plan = out; }
+  for (const step of plan) {
     at(t, () => {
       const cs = step.cards, who = [...new Set(cs.flatMap(c => c.who))];
       const moved = new Set();

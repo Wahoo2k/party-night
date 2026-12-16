@@ -5367,3 +5367,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - **Lost rows.** The last two minutes of Nice Try (final, over, celebration) never arrived: the TV app pauses its
   WebView timers in onPause, so the hidden-page send of 15 Dec did not get out. Now each step is sent as soon as the
   screen moves on, and the app's pause hook (`partyHush`, js/sfx.js) sends first (`window.__fpsFlush`).
+- **Tom's pick (16 Dec): fewer, bigger drops on slow boxes.** Smooth mode only (`body.lite`): the Word Wall merges
+  cards of one column into batches of 2–4 s (same total time, so phone ticks still line up), and Nice Try's reveal lands
+  an answer's pickers together (no per-face stagger). Fast screens unchanged. Checked: unit tests, grid and bluff e2e,
+  pictures of both steps in Smooth mode. Not checked: the real onn.
