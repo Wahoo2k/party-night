@@ -233,7 +233,7 @@ const gridHtml = (grid, path, cls = '') => `<div class="wsgrid ${cls}" style="--
 const COLS = [['8+', l => l >= 8, '600+'], ['7', l => l === 7, '500'], ['6', l => l === 6, '400'], ['5', l => l === 5, '300'], ['4', l => l === 4, '200'], ['3', l => l === 3, '100']];
 let wall = null;   // { key, el, timers }
 const colOf = (w, cols) => cols.findIndex(c => c[1](w.length));
-function stopWall() { if (wall) wall.timers.forEach(clearTimeout); wall = null; }
+function stopWall() { if (wall) { wall.timers.forEach(clearTimeout); wall.ro?.disconnect(); } wall = null; }
 function wallCard(c, miss, room = 0) {
   const d = document.createElement('div'), who = c.who || [], all = room > 1 && who.length === room;
   const faces = all ? [] : who.slice(0, who.length > 3 ? 2 : 3), named = !all && who.length === 1;   // one finder: the name; two or more: faces (two names were cut to one letter, review 7 Dec); everyone: "Everyone"
@@ -261,13 +261,17 @@ function buildWall(v, key) {
   const light = (path, cls = 'lit') => { const ts = tiles(); ts.forEach(t => t.classList.remove('lit', 'miss')); (path || []).forEach(i => ts[i]?.classList.add(cls)); };
   // Each card step changes the page, then measures it once (10 Dec, frame-rate log: on the onn box the result step froze
   // more than once a second; every card measured its column and restarted a chip's bump by measuring the page again).
-  const follow = sts => { const over = sts.map(st => st.scrollHeight - st.parentElement.clientHeight); sts.forEach((st, i) => (st.style.transform = over[i] > 0 ? `translateY(${-over[i] - 6}px)` : '')); };
+  const follow = sts => { if (ro) return;  const over = sts.map(st => st.scrollHeight - st.parentElement.clientHeight); sts.forEach((st, i) => (st.style.transform = over[i] > 0 ? `translateY(${-over[i] - 6}px)` : '')); };
   const bump = (name, add) => { const c = chips.find(x => x.dataset.n === name); if (!c) return; score[name] += add; c.querySelector('b').textContent = score[name].toLocaleString(); if (!lite && c.animate) c.animate([{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }], { duration: 250, easing: 'ease' }); };
   const hit = names => chips.forEach(c => c.classList.toggle('hit', names.includes(c.dataset.n)));
   const lite = document.body.classList.contains('lite');
   let sfx = null, lastSound = 0; import('../sfx.js').then(m => (sfx = m)).catch(() => {});
   const sound = (n, force) => { const t = performance.now(); if (sfx && (force || t - lastSound > 140)) { lastSound = t; sfx.play(n); } };
-  const me = { key, el, n: 0, timers: [] };
+  // Smooth mode (16 Dec, Tom: "buttery smooth"): a column follows its newest card when the page lays itself out anyway,
+  // instead of measuring the wall again straight after each batch lands (a second full layout per batch on the onn).
+  const ro = lite && typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => { const st = e.target, over = st.offsetHeight - st.parentElement.clientHeight; st.style.transform = over > 0 ? `translateY(${-over - 6}px)` : ''; })) : null;
+  if (ro) el.querySelectorAll('.wwstack').forEach(st => ro.observe(st));
+  const me = { key, el, n: 0, timers: [], ro };
   // A wall that has left the screen (the end of "Show me a round") goes quiet (Tom, 10 Dec: popping after the demo).
   const at = (ms, fn) => me.timers.push(setTimeout(() => { if (wall !== me) return; if (me.el.isConnected) me.seen = true; else if (me.seen) return stopWall(); fn(); }, ms));
   const nf = () => document.getElementById('wsnf');

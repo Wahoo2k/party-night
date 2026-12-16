@@ -900,7 +900,10 @@ function releaseReveal() {
 // A game can ask for a redraw the moment its view changes with time (GOAT Toss: the goats come to rest), instead of
 // waiting up to a second for the tick.
 document.addEventListener('cc-redraw', () => { if (host.state && !host.paused && viewKey(tvView()) !== lastViewKey) render(); });
-document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', 'sad'); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
+// Faces dropped in by a game (cards landing on a wall, pickers on a reveal): each player's face is built once and copied
+// after that, instead of parsed again for every card (16 Dec: the onn box stalled as each batch of cards landed).
+const faceTpl = new Map();
+document.addEventListener('cc-faces', e => { try { (e.detail || document).querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; const html = faceHtml(p.face, '🙂', 'sad'); let t = faceTpl.get(html); if (!t) { if (faceTpl.size > 60) faceTpl.clear(); t = document.createElement('template'); t.innerHTML = html; faceTpl.set(html, t); } el.replaceChildren(t.content.cloneNode(true)); el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); }); } catch {} });
 function decorate() {
   // A game can put a player's character on its own screen: an empty element with data-face="their name" is filled in here.
   app.querySelectorAll('[data-face]').forEach(el => { const p = host.players.find(x => x.name === el.dataset.face); if (!p) return; el.innerHTML = faceHtml(p.face, '🙂', moodOf(p.name)); el.dataset.who = p.name; el.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
@@ -2081,10 +2084,9 @@ function winClip(el) {
   const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); };
   v.addEventListener('error', drop, { once: true });
   el.prepend(v); el.classList.add('vid');
-  // Smooth mode (Tom, 16 Dec): on a slow box the clip starts the moment it can play and covers the podium build, the
-  // roughest three seconds of the celebration there (it froze over and over while the backdrop and podiums came in).
-  let early = false;
-  if (document.body.classList.contains('lite')) v.addEventListener('canplay', () => { if (bad || !el.isConnected || early) return; early = true; const p = v.play(); el.classList.add('vidon'); p?.catch?.(() => { early = false; el.classList.remove('vidon'); }); }, { once: true });
+  // 16 Dec: Smooth mode briefly started the clip the moment it could play, to cover the podium build. On the onn it
+  // measured worse (12 freezes in 16 s, worst second 3 fps, against 4-11 before), so the clip waits for first place again.
+  const early = false;
   return {
     free: () => freeVideo(v),
     play(fallback) {
@@ -3063,7 +3065,7 @@ function render() {
   if (host.intro && host.state) host.intro = null;
   if (!host.state && host.intro) renderIntro();
   else if (!host.state) renderLobby();
-  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v); }
+  else { const v = tvView(); lastViewKey = viewKey(v); v.fresh = fresh; if (game().keepTV?.(v, app)) { runCallouts(v); dings(); audLine(); moments(v); } /* the game patched its own screen (bluff's reveal) */ else { app.classList.toggle('redraw', !fresh); const seen = fresh ? null : sigsOf(app), kept = fresh ? null : keepHeavy(); game().renderTV(v, app); if (kept) putBackHeavy(kept); if (seen) settleRedraw(seen); fmtClocks(); runCallouts(v); dings(); audLine(); if (fresh) wordsIn(); if (v.phase === 'over') afterParty(); decorate(); fitWords(app); twBadges(); pops(fresh); guideTip(); slideScores(); cardPops(fresh); moments(v);} }
   document.body.classList.toggle('night', host.state?.phase === 'night');
   nightLine();
   // How-to screens show in full the first time a room plays a game, then get out of the way.

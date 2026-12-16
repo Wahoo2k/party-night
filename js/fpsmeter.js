@@ -23,6 +23,14 @@ export function model(ua = navigator.userAgent) {
   return device(ua).os;
 }
 
+// What the screen paints: CSS size times pixel ratio (px), and the TV app's drawing scale (rs, 1.5 = 1280x720 drawn
+// for a 1920x1080 screen). Added 16 Dec to compare full and reduced drawing on the onn.
+function screenSize() {
+  if (typeof window === 'undefined' || !window.innerWidth) return {};
+  const r = window.devicePixelRatio || 1;
+  return { px: Math.round(innerWidth * r) + 'x' + Math.round(innerHeight * r), rs: window.__renderScale || 1 };
+}
+
 // Totals for one place (game + step): frames, time, lowest one-second rate, freezes.
 const blank = () => ({ f: 0, ms: 0, low: Infinity, st: 0 });
 export function summarize(buckets, mdl) {
@@ -30,7 +38,7 @@ export function summarize(buckets, mdl) {
   for (const [key, b] of Object.entries(buckets)) {
     if (b.ms < 1500) continue;   // too short a look to say anything
     const [g, step] = key.split('\u0001');
-    out.push({ k: 'fps', g, page: step.slice(0, 40), n: Math.round((b.f * 1000) / b.ms), d: { f: b.f, ms: Math.round(b.ms), low: Number.isFinite(b.low) ? Math.round(b.low) : null, st: b.st, m: mdl, ...(b.lite ? { lite: 1 } : {}) } });
+    out.push({ k: 'fps', g, page: step.slice(0, 40), n: Math.round((b.f * 1000) / b.ms), d: { f: b.f, ms: Math.round(b.ms), low: Number.isFinite(b.low) ? Math.round(b.low) : null, st: b.st, m: mdl, ...(b.lite ? { lite: 1 } : {}), ...screenSize() } });
   }
   return out;
 }

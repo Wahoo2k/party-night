@@ -5467,3 +5467,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The Clip test's `cliplab` events were dropped by party-ops (not in KINDS). Added; deployed as party-ops v6.
 - Checked: unit tests, e2e, joining-e2e, grid-e2e, a headless load profile at 10x slowdown, keyframes tamed in Smooth
   mode and untouched without it. Not checked: the onn box.
+## 16 Dec: onn "buttery smooth" pass (Tom: fine with a new TV app, lower resolution, new layouts)
+- TV app 1.0.26 (test build, couchcommotion.com/get): the page can ask for a smaller drawing (`CouchTV.renderScale`).
+  In Smooth mode the app paints 720 lines and the TV stretches them (2.25x fewer pixels on a 1080 screen); the page
+  keeps its usual 960x540 layout through the viewport tag (wide viewport on while scaled). `?rs=1|1.5|2` sets it by
+  hand on a screen and is remembered (`?rs=auto` goes back). 1.0.25 is skipped by the page (no layout keeping).
+  Frame-rate rows now carry `px` (the page's pixel size) and `rs` (the drawing scale) to compare.
+- Nice Try reveal: the board was rebuilt at every stamp and every heart (the view changes for the characters' faces).
+  New optional game hook `keepTV(v, el)`: bluff patches the heart counts and keeps the board. Slowed local trace
+  (10x, Smooth mode): stalls over 100 ms 8 -> 1.
+- Tile Trail results wall, Smooth mode: no fade mask on the columns (each was drawn off-screen and blended back while its
+  stack slid), columns lay out on their own (`contain:content`), and columns follow their newest card through a
+  ResizeObserver instead of measuring the wall after each batch. Faces dropped in by games (`cc-faces`) are copied
+  from a per-player template instead of parsed again.
+- Celebration: the early winner clip in Smooth mode (5fad5a07) is undone: it measured worse on the onn (12 freezes in
+  16 s, worst second 3 fps, against 4-11 before).
+- `tools/frametrace.mjs`: `PROFILE=1` also lists script time by function.
+- Checked: unit tests, e2e, grid-e2e, bluff-e2e, the page at a reduced drawing in phone emulation (960x540 layout,
+  1280x720 pixels). Not checked: the onn box, and the new app on any real device.

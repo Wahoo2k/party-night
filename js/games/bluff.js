@@ -531,6 +531,22 @@ function renderLastCall(v, el) {
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel lastcall">${h}</div>${scores}</div>`;
 }
+// Mid-reveal the view still changes (each stamp moves `current` for the characters' faces, and phones send hearts),
+// but the board is one timed piece built when the reveal starts. The TV asks here first: patch the heart counts in place
+// and keep the board, instead of rebuilding it (16 Dec: the onn 4K Pro froze at every stamp; Tom: "buttery smooth").
+export function keepTV(v, el) {
+  if (v.phase !== 'reveal' || v.fresh) return false;
+  const wrap = el.querySelector(`.ybwrap.playing[data-rk="${v.n}.${v.revealAt}"]`);
+  if (!wrap || `${v.n}.${v.revealAt}` !== revealKey) return false;
+  wrap.querySelectorAll('.yb').forEach((c, i) => {
+    const n = v.items[i]?.hearts || 0, tag = c.querySelector('.ybtag'); if (!tag) return;
+    let hs = tag.querySelector('.hearts');
+    if (!n) { hs?.remove(); return; }
+    if (!hs) { hs = document.createElement('span'); hs.className = 'hearts'; tag.querySelector('span')?.after(' ', hs); }
+    if (hs.textContent !== `❤ ${n}`) hs.textContent = `❤ ${n}`;
+  });
+  return true;
+}
 export function renderTV(v, el) {
   if (v.phase === 'lastCall' || v.phase === 'lastCallReveal') return renderLastCall(v, el);
   document.body.classList.toggle('day', ['reveal', 'scores', 'over'].includes(v.phase));
@@ -597,7 +613,7 @@ export function renderTV(v, el) {
     const ddLine = v.phase === 'scores' && v.tw?.events?.length ? `<div data-beat="${(bb ? 1 : 0) + (v.bets?.length ? 1 : 0) + 1}">${twTvHtml(v.tw, true)}</div>` : '';
     // The opening beat: "Who got fooled?" over the dimmed answers, with a drumroll, before the first card turns.
     const lead = playing && el < LEAD ? `<div class="yblead" aria-hidden="true" style="--off:${LEAD - 450 - el}ms"><span>Who got fooled?</span></div>` : '';
-    h = `${head}<div class="ybwrap ${playing ? 'playing' : ''}" data-owntime>${list}${playing ? v.items.map(spot).join('') : ''}${lead}</div>${bestBeat}${betLine}${ddLine}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
+    h = `${head}<div class="ybwrap ${playing ? 'playing' : ''}" data-owntime data-rk="${key}">${list}${playing ? v.items.map(spot).join('') : ''}${lead}</div>${bestBeat}${betLine}${ddLine}${v.phase === 'scores' ? '<button class="btn" data-host="next">Next fact</button>' : '<div class="btn nextslot" aria-hidden="true">Next fact</div>'}`;
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => { if (ms >= el - 50) revealTimers.push(setTimeout(fn, ms - el)); };
       // Music: low under the reveal so the stamps and the host carry it, out for the truth's drumroll, back on its stamp.

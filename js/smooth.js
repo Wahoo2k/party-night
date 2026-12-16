@@ -13,7 +13,35 @@ export const smooth = {
   get on() { return this.mode === 'on' || (this.mode === 'auto' && this.slow); },
   fps: 0,
 };
-function apply() { document.body.classList.toggle('lite', smooth.on); tameZooms(smooth.on); }
+function apply() { document.body.classList.toggle('lite', smooth.on); tameZooms(smooth.on); renderScale(smooth.on); }
+
+// Smaller drawing in the TV app (16 Dec, Tom: fine with a new TV app and lower resolution "if we can make it buttery
+// smooth"). The onn paints too slowly when many new things appear at once; in Smooth mode the app paints 720 lines and
+// stretches them to the screen (2.25x fewer pixels on a 1080 screen). The page keeps its usual size (960x540 on the
+// onn): the web view is made smaller and the page zoomed out to fit it, through the viewport tag. Only the TV app has
+// window.CouchTV. ?rs=1 / ?rs=1.5 / ?rs=2 sets it by hand on this screen and is remembered (?rs=auto goes back).
+function renderScale(on) {
+  const tv = window.CouchTV; if (!tv?.renderScale) return;
+  try {
+    if (!(JSON.parse(tv.info?.() || '{}').v >= 2)) return;   // 1.0.25 could shrink the drawing but not keep the page's layout
+    const q = new URLSearchParams(location.search).get('rs');
+    if (q) put('cc-rs', q === 'auto' ? '' : q);
+    const pick = get('cc-rs', ''), info = JSON.parse(tv.info?.() || '{}');
+    let f = 1;
+    if (pick && Number(pick) >= 1) f = Number(pick);
+    else if (on) f = Math.max(1, (info.h || 1080) / 720);
+    f = Math.min(3, Math.round(f * 100) / 100);
+    if (f > 1 && !info.w) { setTimeout(() => renderScale(smooth.on), 500); return; }   // the app hasn't measured the screen yet
+    const meta = document.querySelector('meta[name=viewport]');
+    if (meta) {
+      const keep = 'user-scalable=no,viewport-fit=cover', k = (1 / f).toFixed(4);
+      const want = f > 1 ? `width=${Math.round(info.w / (devicePixelRatio || 1))},initial-scale=${k},minimum-scale=${k},maximum-scale=${k},${keep}` : `width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,${keep}`;
+      if (meta.content !== want) meta.content = want;
+    }
+    window.__renderScale = f;
+    tv.renderScale(f);
+  } catch {}
+}
 
 // Smooth mode also tames the big zoom-ins (Tom, 16 Dec: yes to "simpler motion on slow boxes"). Faces, stamps and
 // cards that crash in from two or three times their size make a slow box draw them at every size on the way down

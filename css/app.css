@@ -5149,6 +5149,10 @@ body.lite .wwstack{will-change:transform}
 body.lite .wsgrid i.lit{animation:none}body.lite:not([data-game=grid]) .wsgrid i.lit{background:#ffd60a}
 body.lite .wwc.wwonly{box-shadow:0 4px 0 #b8960a}
 body.lite .wwchip.hit,body.lite .wwchip.top{transition:none}
+/* 16 Dec (Tom: "buttery smooth" on the onn): each column's fade-out mask made the box draw every column off-screen and
+   blend it back while its stack slid; a card landing also re-measured the whole wall. Smooth mode: no mask, and each
+   column lays out on its own. */
+body.lite .wwvp{-webkit-mask:none;mask:none;contain:content}
 /* Tile Trail phone: the pop-up for each word entered (flag 122). */
 .wspop{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));z-index:60;display:grid;justify-items:center;gap:2px;min-width:62vw;padding:14px 22px;border-radius:20px;color:#fff;text-align:center;pointer-events:none;transform:translateX(-50%);box-shadow:0 10px 30px #0008}
 .wspop b{font:800 30px/1.1 Outfit,sans-serif;letter-spacing:.06em}.wspop span{font:700 20px/1.2 Outfit,sans-serif}

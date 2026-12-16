@@ -39,6 +39,7 @@ if (kind === 'load') {
   }
   if (process.env.CSS) await tv.addStyleTag({ content: process.env.CSS });   // try a change without editing the page
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+  if (process.env.PROFILE) { globalThis.prof = await ctx.newCDPSession(tv); await prof.send('Profiler.enable'); await prof.send('Profiler.setSamplingInterval', { interval: 500 }); await prof.send('Profiler.start'); }   // PROFILE=1: also the script functions that took the time
   await start();
   await tv.evaluate(() => { const f = window.__fr = { n: 0, slow: 0, worst: 0, last: 0 }; const loop = t => { if (f.last) { const d = t - f.last; f.n++; if (d > 50) f.slow++; f.worst = Math.max(f.worst, d); } f.last = t; requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
   if (kind === 'lobby') { for (let i = 0; i < +(process.env.N || 6); i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(+secs * 1000 / 7); } }
@@ -46,6 +47,16 @@ if (kind === 'load') {
   else await tv.waitForTimeout(+secs * 1000);
 }
 const fr = kind === 'load' ? null : await tv.evaluate(() => window.__fr);
+if (process.env.PROFILE && kind !== 'load') {
+  const { profile } = await prof.send('Profiler.stop');
+  const byId = {}, parent = {}, t = {}, incl = {}; profile.nodes.forEach(n => { byId[n.id] = n; (n.children || []).forEach(c => (parent[c] = n.id)); });
+  profile.samples.forEach((s, i) => (t[s] = (t[s] || 0) + (profile.timeDeltas[i] || 0)));
+  const nm = c => `${c.functionName || '(anon)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`;
+  const self = {}; for (const [id, ms] of Object.entries(t)) { const k0 = nm(byId[id].callFrame) + (byId[parent[id]] ? ' < ' + nm(byId[parent[id]].callFrame) : ''); self[k0] = (self[k0] || 0) + ms; }
+  for (const [id, ms] of Object.entries(t)) { const seen = new Set(); for (let q = +id; q; q = parent[q]) { const k = nm(byId[q].callFrame); if (!seen.has(k)) { seen.add(k); incl[k] = (incl[k] || 0) + ms; } } }
+  console.log('script by function (inclusive ms):'); Object.entries(incl).filter(([k]) => !/^\((root|program|idle)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 30).forEach(([k, v]) => console.log(`  ${Math.round(v / 1000)} ${k}`));
+  console.log('self time (function < caller):'); Object.entries(self).filter(([k]) => !/^\((root|program|idle)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 25).forEach(([k, v]) => console.log(`  ${Math.round(v / 1000)} ${k}`));
+}
 const threads = (() => { const nm = {}; events.filter(e => e.ph === 'M' && e.name === 'thread_name').forEach(e => (nm[e.pid + ':' + e.tid] = e.args.name)); const t = {}; events.filter(e => e.ph === 'X' && e.name === 'RunTask').forEach(e => { const k = nm[e.pid + ':' + e.tid] || '?'; t[k] = (t[k] || 0) + e.dur; }); return t; });
 const done = new Promise(r => cdp.once('Tracing.tracingComplete', r));
 await cdp.send('Tracing.end'); await done;
