@@ -6375,7 +6375,7 @@ body.phone .panel.tighter .callh+.say{font-size:15px;line-height:1.25;margin:2px
 .peekchip.fkpeek{min-height:120px}.peekchip.fkpeek.on .fkcard{margin:0;width:100%}
 .peekchip.mwpeek{min-height:160px}.peekchip.mwpeek.on{padding:10px}
 .ceremony.endbeat .wwend{max-width:min(1100px,90vw);text-align:left}.ceremony.endbeat .wwend .wwstory{max-height:calc(62*var(--vh,1vh));overflow:hidden}
-body.endwait #endscreen{visibility:hidden}
+body.endwait #endscreen,body.endwait #app{visibility:hidden}
 
 /* Crowd Pleaser: the waiting team's call on the answer that stays hidden longest (C119). Each button shows the slot's
    number and its bar's length, as on the TV. */
@@ -6691,7 +6691,8 @@ body.bgvid #loungebg{opacity:1}body.bgvid #backdrop{display:none}
 .momgt{position:absolute;left:0;right:0;top:69%;display:grid;justify-items:center;gap:1.2cqh}
 .momclip.on .momlive:has(.momgt){animation:clin .3s .7s forwards,clout .2s 2.4s forwards}
 
-/* 16 Dec: the game under a full-screen ceremony isn't drawn (js/tv.js coverUp) */
+/* 16 Dec: the game under a full-screen ceremony isn't drawn (js/tv.js coverUp). endwait also hides the game's own end
+   screen ("Ava wins!") until the ceremony is up: Tom saw it flash for a moment before the final results. */
 body.cerfull #app{visibility:hidden}
 /* Bracket Battle (16 Dec, on trial): the versus slam's answers sit on its two panels; the champion under the trophy */
 .momlive:has(.momvs),.momlive:has(.momchamp){place-content:stretch}

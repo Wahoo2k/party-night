@@ -5550,3 +5550,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   a moment clip to clear (the champion's +500 rose over the trophy).
 - Checked: a bot game at 1920×1080 in desktop Chrome (20 versus slams, the champion clip, the arena behind the bracket,
   no errors). Not checked: the onn, sound.
+## 16 Dec: flash before the final results (Tom)
+- Filmed on the onn (Rock Paper Showdown demo): the game's own end screen ("Ava wins!", Play again) showed for ~0.4 s
+  between the last reveal and the winners' ceremony. `body.endwait` now hides #app as well as #endscreen until the
+  ceremony is up, and the "Final scores" count-up hides the game under it like the ceremony does (`coverUp`).
+- Checked on desktop (rps demo, sampled every 40 ms from game over): end screen uncovered at 0-400 ms before, never
+  after. Unit tests, e2e.
+- Same filming: a screen change on the onn now costs ~0.1 s (traced Nice Try: tick + render ~90 ms; stageFit,
+  decorate, fitWords the largest parts). Cold start timed on the onn: page response 0.5 s, all code in at ~2.6-4 s
+  (every code file is rechecked with the server through sw.js on each start), menu at 4.0 s, "connected" at 6.4 s.

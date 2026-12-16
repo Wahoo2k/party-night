@@ -293,14 +293,14 @@ function finalCount() {
   const el = document.createElement('div'); el.className = 'finalcount' + (cols > 1 ? ' many' : ''); el.style.setProperty('--fcn', Math.ceil(rows.length / cols)); el.style.setProperty('--fcc', cols);
   // In a lowest-wins game (Hearts) points gained are bad news: red and a sad face (review 7 Dec: "+24" showed teal and happy).
   el.innerHTML = `<h2>Final scores</h2><div class="fcrows">${rows.map(r => { const f = faceOf(r.name), d = r.score - r.from, good = lowWins() ? d < 0 : d > 0; return `<div class="fcrow ${d ? 'moved' : ''}"><i style="--pc:${f?.[1] || '#232a5c'}">${faceHtml(f, '🙂', d ? (good ? 'wow' : 'sad') : 'happy')}</i><b>${esc(r.name)}</b><span data-from="${r.from}" data-to="${r.score}">${r.from.toLocaleString()}</span>${d ? `<em class="${good ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()}</em>` : ''}</div>`; }).join('')}</div>`;
-  document.body.append(el);
+  document.body.append(el); coverUp(el);   // the game underneath isn't drawn while the count is up (16 Dec)
   const t0 = performance.now() + 500, dur = 1600;
   const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
     el.querySelectorAll('[data-to]').forEach(n => { const a = +n.dataset.from, b = +n.dataset.to; n.textContent = Math.round(a + (b - a) * e).toLocaleString(); });
     if (k < 1 && el.isConnected) requestAnimationFrame(step); else if (sfx.on) play('ding'); };
   requestAnimationFrame(step);
   if (sfx.on) play('drumroll');
-  setTimeout(() => el.remove(), 3900);
+  setTimeout(() => { el.remove(); if (!document.querySelector('.ceremony')) uncover(); }, 3900);
   return 3800;
 }
 function standList() {
