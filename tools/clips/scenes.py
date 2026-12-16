@@ -20,6 +20,9 @@
 #               (both play over the game with mix-blend-mode: screen, so black is see-through)
 #   gametitle   a game's painted picture (--art art/<id>.jpg) on a gold-framed card that tumbles in,
 #               lands with rays and confetti, then lifts away; the name is drawn live below      84 frames
+#   arena       Bracket Battle's backdrop: spotlights sweep over a dark arena, crowd lights twinkle (8 s loop)  240 frames
+#   versus      two panels slam together and VS lands between them (the answers drawn live on the panels) 54 frames
+#   bkchamp     a gold trophy rises in crossing spotlights with rays and bursts (champion drawn live) 105 frames
 #
 # Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
 #       [--samples 16] [--still 40] [--blend scene.blend] [--cpu]
@@ -44,7 +47,7 @@ ap.add_argument('--cpu', action='store_true')
 ap.add_argument('--art', default=None)
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84, 'arena': 240, 'versus': 54, 'bkchamp': 105}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -596,7 +599,88 @@ def gametitle():
     burst(n, 24, at(1300, 420, -2), 15, chips(), (4, 8), (35, 50))
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle}[a.clip]()
+def beam_blade(name, apex, length, col, strength, width=0.05):
+    """One soft spotlight blade from apex pointing down (a single wedge of rays())."""
+    o = rays(name, apex, length, col, strength, 1, width)
+    o.scale = (length,) * 3
+    return o
+
+
+def arena():
+    backdrop(a.bg)
+    L = LEN['arena']
+    cols = ['#FFE6A8', '#2ED3B7', '#FF8377', '#FFE6A8']
+    for i, (x, ph, amp) in enumerate(((260, 0.0, 16), (760, 1.7, 12), (1160, 3.1, 12), (1660, 4.4, 16))):
+        b = beam_blade('beam%d' % i, at(x, -80, 5), px_size(1500, 5), cols[i], 0.07, 0.035)
+        for f in range(0, L + 1, 6):
+            t = f / L * 2 * math.pi
+            key(b, f, rotation_euler=(0, math.radians(90 + amp * math.sin(t + ph) + (8 if x < 960 else -8)), 0))
+        ease_all(b, 'LINEAR')
+    floor = flash('floor', at(960, 1150, 3), '#5C4BD6', px_size(1100, 3), 1, 0, 0.35)
+    floor.animation_data_clear(); floor.scale = (px_size(1100, 3), 1, px_size(260, 3))
+    m = glow_mat('crowd', '#FFE6A8', 1.0)
+    for i in range(40):
+        bpy.ops.mesh.primitive_circle_add(vertices=12, radius=1, fill_type='TRIFAN', rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(m); no_light(o)
+        o.location = at(random.uniform(20, 1900), random.uniform(960, 1070), 3)
+        r = px_size(random.uniform(5, 10), 3); ph = random.uniform(0, 6.283); k = random.choice((2, 3, 4, 5))
+        for f in range(0, L + 1, 5):
+            v = max(0.0, math.sin(k * f / L * 2 * math.pi + ph))
+            key(o, f, scale=(r * (0.2 + 0.8 * v ** 2),) * 3)
+        ease_all(o, 'LINEAR')
+
+
+def versus():
+    backdrop(a.bg); studio()
+    PW, PH = px_size(700, 0.8), px_size(460, 0.8)
+    for side, col, x in ((-1, TEAL, 440), (1, RED, 1480)):
+        pn = rbox('panel%d' % side, (PW, 0.3, PH), (0, 0, 0), mat('p%d' % side, col, 0.45, 0.2), 0.14)
+        pn.rotation_mode = 'XYZ'
+        key(pn, 0, location=at(x + side * 1500, 540, 0.8), rotation_euler=(0, math.radians(-12 * side), 0))
+        key(pn, 7, location=at(x - side * 30, 540, 0.8), rotation_euler=(0, math.radians(2 * side), 0))
+        key(pn, 11, location=at(x, 540, 0.8), rotation_euler=(0, 0, 0))
+        key(pn, 45, location=at(x, 540, 0.8))
+        key(pn, 53, location=at(x + side * 1600, 540, 0.8), rotation_euler=(0, math.radians(10 * side), 0))
+        ease_all(pn)
+    vs = word('vs', 'VS', 1.6, at(960, 540, -2.5), mat('vsm', GOLD, 0.35), 0.35)
+    vs.location = at(960, 540, -2.5)
+    slam(vs, 8, 1.0)
+    key(vs, 45, scale=(1, 1, 1)); key(vs, 52, scale=(0.001,) * 3)
+    flash('vsflash', at(960, 540, 1), '#FFE6A8', px_size(420, 1), 9, 10, 1.4)
+    burst(0, 30, at(960, 540, -2), 9, chips(), (4, 9), (28, 40))
+
+
+def bkchamp():
+    backdrop(a.bg); studio(at(960, 380))
+    g = mat('gold', GOLD, 0.25)
+    tr = link('trophy', None); T = at(960, 360, -1)
+    rbox('base', (1.5, 1.0, 0.45), (0, 0, -1.55), mat('wood', '#5A3A2A', 0.5), 0.08, tr)
+    cyl('stem', 0.16, 0.8, (0, 0, -1.0), g, rot=(0, 0, 0), parent=tr)
+    cyl('foot', 0.5, 0.18, (0, 0, -1.3), g, rot=(0, 0, 0), parent=tr)
+    cup = cyl('cup', 0.85, 1.3, (0, 0, 0.0), g, rot=(0, 0, 0), parent=tr)
+    t = cup.modifiers.new('taper', 'SIMPLE_DEFORM'); t.deform_method = 'TAPER'; t.factor = 0.55; t.deform_axis = 'Z'
+    for sd in (-1, 1):
+        h = bpy.ops.mesh.primitive_torus_add(major_radius=0.36, minor_radius=0.08, location=(sd * 0.95, 0, 0.15), rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(g); o.parent = tr; bpy.ops.object.shade_smooth()
+    star = word('star', '★', 0.8, (0, -0.86, 0.1), mat('starm', CREAM, 0.4), 0.08)
+    star.parent = tr
+    tr.rotation_mode = 'XYZ'
+    key(tr, 0, location=T + Vector((0, 0, -9)), rotation_euler=(0, 0, math.radians(-60)), scale=(0.6,) * 3)
+    key(tr, 18, location=T + Vector((0, 0, 0.3)), rotation_euler=(0, 0, math.radians(8)), scale=(0.78,) * 3)
+    key(tr, 24, location=T, rotation_euler=(0, 0, 0), scale=(0.75,) * 3)
+    key(tr, 104, location=T + Vector((0, 0, 0.15)), rotation_euler=(0, 0, math.radians(10)), scale=(0.75,) * 3)
+    ease_all(tr)
+    rs = rays('rays', at(960, 360, 4), px_size(2800, 4), GOLD, 0.15, 20)
+    key(rs, 14, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 28, scale=(1, 1, 1))
+    key(rs, 104, scale=(1, 1, 1), rotation_euler=(0, math.radians(30), 0))
+    ease_all(rs)
+    n = 0
+    for k, (x, y) in enumerate(((420, 260), (1500, 230), (700, 150), (1250, 170), (300, 520), (1640, 500))):
+        flash('fw%d' % k, at(x, y, 2), random.choice(('#FFE6A8', '#2ED3B7', '#FF8377')), px_size(160, 2), 26 + k * 9, 12, 1.3)
+        n = burst(n, 16, at(x, y, 1), 26 + k * 9, chips(), (3, 6), (26, 36))
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 if a.clip == 'lounge':

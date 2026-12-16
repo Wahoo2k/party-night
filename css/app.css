@@ -6693,3 +6693,12 @@ body.bgvid #loungebg{opacity:1}body.bgvid #backdrop{display:none}
 
 /* 16 Dec: the game under a full-screen ceremony isn't drawn (js/tv.js coverUp) */
 body.cerfull #app{visibility:hidden}
+/* Bracket Battle (16 Dec, on trial): the versus slam's answers sit on its two panels; the champion under the trophy */
+.momlive:has(.momvs),.momlive:has(.momchamp){place-content:stretch}
+.momvs{position:absolute;left:4.7%;right:4.7%;top:28.7%;height:42.6%;display:grid;grid-template-columns:1fr 1fr;column-gap:19.5%}
+.momvs b{display:grid;place-items:center;padding:0 3cqw;font-size:clamp(28px,3.6cqw,68px);line-height:1.1;overflow-wrap:anywhere}
+.momstage{position:absolute;left:0;right:0;top:12%;font-size:clamp(26px,3cqw,56px)!important}
+.momclip.on[data-clip=versus] .momlive{animation:clin .15s .35s forwards,clout .15s 1.45s forwards}
+.momchamp{position:absolute;left:0;right:0;top:69%;display:grid;justify-items:center;gap:1.2cqh}
+.momchamp b{max-width:80cqw;font-size:clamp(40px,5cqw,96px)!important}
+.momclip.on[data-clip=bkchamp] .momlive{animation:clin .35s .9s forwards}
