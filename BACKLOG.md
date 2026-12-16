@@ -5520,4 +5520,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   has faded in (`body.cerfull #app{visibility:hidden}`); it comes back as the celebration starts to fade out.
 - The winners' backdrop picture is decoded during the game (first step of each game), and the winner clip is fetched
   ahead on screens that play it, instead of both starting as the celebration opens.
-- Checked: unit tests, e2e (the game is hidden during the celebration and back after). Not checked yet: the onn.
+- Checked: unit tests, e2e (the game is hidden during the celebration and back after).
+- Measured on Tom's onn (Rock Paper Scissors demo with bots, Smooth mode, winner clip on), game hidden vs drawn:
+  podium build 58 vs 56.5 fps, no freezes either way; clip 55.5 fps with 1 frame over 100 ms in 12.8 s vs 52.8 fps
+  with 3 in 8.2 s. Tom's own game before the fix: 5 freezes in the first 4 s, clip 34 fps (one game each, small samples).
+- Found: when the onn's screen sleeps, the test app's page stops (hidden; timers paused, a fresh page sits on
+  "Connecting…"). Waking the box and relaunching brings it back.
