@@ -5367,3 +5367,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   calm mode and reduced motion skip them. Customers see nothing new.
 - Checked: unit tests; headless Chrome with bots: Trivia played the countdown and Time's up, Quick Draw the countdown and
   the final-round card. Not checked: the onn box, how it feels in a real game night.
+- Later on 16 Dec (Tom picked "also render new shared moments"): on the same trial screens the twist box opens for
+  tonight's twist, the sun sets on the village when Werewolf's night begins, the prize machine plays when a capsule
+  is won (prize drawn live), and the drifting-couch screensaver starts after 5 minutes idle on the menu or lobby
+  (any press or phone ends it; `?saver=<s>`). Two new clips (tools/clips/scenes.py): `roundintro` (ribbons sweep,
+  a gold plate lands; a round's title card is drawn on it live; the final round uses the marquee instead) and
+  `standings` (a backdrop behind the standings rows). Both are in Clip test for an onn run. Clips start on `canplay`.
+  Checked: headless Chrome with bots (Quick Draw: round intros, countdown, final card, standings; Werewolf: night
+  falls); Clip test headless, all 11 at 60. Not checked: the onn box.

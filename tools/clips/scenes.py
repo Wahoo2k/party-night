@@ -9,6 +9,9 @@
 #   nightfall   the sun sets behind a little village, the moon rises, windows light up            120 frames
 #   prize       the prize machine turns, shakes and drops a capsule that bursts (prize drawn live) 120 frames
 #   screensaver the couch drifts and turns, in a seamless 8 s loop                                240 frames
+#   roundintro  stripes sweep across, a plate lands with rays and confetti (round title drawn live) 78 frames
+#   standings   a backdrop for the standings: slow rays at the top, confetti falls, sparkles rise  150 frames
+#               (the rows are drawn live over the clear middle)
 #
 # Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
 #       [--samples 16] [--still 40] [--blend scene.blend] [--cpu]
@@ -32,7 +35,7 @@ ap.add_argument('--blend', default=None)
 ap.add_argument('--cpu', action='store_true')
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -409,7 +412,64 @@ def screensaver():
         ease_all(o, 'LINEAR')
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver}[a.clip]()
+def roundintro():
+    backdrop(a.bg); studio()
+    # three ribbons sweep across, left to right, wiping the old screen away
+    for i, (col, z, d) in enumerate([(TEAL, 300, 0), (RED, 540, 2), (GOLD, 780, 4)]):
+        rb = rbox('rib%d' % i, (px_size(2600), 0.2, px_size(110)), at(960, z, -1), mat('rib%d' % i, col, 0.5, 0.2), 0.08)
+        rb.rotation_mode = 'XYZ'; rb.rotation_euler = (0, math.radians(-8), 0)
+        key(rb, d, location=at(-1700, z, -1)); key(rb, d + 20, location=at(3600, z, -1))
+        ease_all(rb, 'LINEAR')
+    # the plate the round's title sits on (drawn live by the page)
+    pl = link('plate', None); P = at(960, 540, -2)
+    rbox('plate', (px_size(1180, -2), 0.3, px_size(330, -2)), (0, 0, 0), mat('navy', NAVY, 0.4, 0.2), 0.16, pl)
+    rbox('rim', (px_size(1230, -2), 0.26, px_size(380, -2)), (0, 0.06, 0), mat('gold', GOLD, 0.35), 0.18, pl)
+    pl.rotation_mode = 'XYZ'
+    key(pl, 6, location=P + Vector((-9, 0, 1.5)), rotation_euler=(0, math.radians(-14), math.radians(25)), scale=(0.6,) * 3)
+    key(pl, 16, location=P, rotation_euler=(0, math.radians(2), 0), scale=(1.06, 1, 0.92))
+    key(pl, 20, scale=(0.98, 1, 1.04), rotation_euler=(0, 0, 0))
+    key(pl, 24, scale=(1, 1, 1), location=P)
+    key(pl, 64, location=P, rotation_euler=(0, 0, 0))
+    key(pl, 77, location=P + Vector((10, 0, 0.6)), rotation_euler=(0, math.radians(10), math.radians(-20)))
+    ease_all(pl)
+    rs = rays('rays', at(960, 540, 4), px_size(2600, 4), GOLD, 0.12)
+    key(rs, 12, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 24, scale=(1, 1, 1))
+    key(rs, 64, scale=(1, 1, 1), rotation_euler=(0, math.radians(20), 0)); key(rs, 74, scale=(0.001,) * 3, rotation_euler=(0, math.radians(24), 0))
+    ease_all(rs)
+    n = burst(0, 26, at(760, 520, -2.5), 16, chips(), (4, 8), (35, 50))
+    burst(n, 26, at(1160, 520, -2.5), 17, chips(), (4, 8), (35, 50))
+
+
+def standings():
+    backdrop(a.bg); studio()
+    L = LEN['standings']
+    rs = rays('rays', at(960, 90, 4), px_size(3000, 4), GOLD, 0.1, 22)
+    key(rs, 0, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 18, scale=(1, 1, 1))
+    key(rs, L - 1, scale=(1, 1, 1), rotation_euler=(0, math.radians(30), 0))
+    ease_all(rs, 'LINEAR')
+    halo = flash('halo', at(960, 90, 3.5), '#FFE6A8', px_size(380, 3.5), 2, 0, 0.2)
+    halo.animation_data_clear(); key(halo, 0, scale=(0.001,) * 3); key(halo, 14, scale=(px_size(380, 3.5),) * 3)
+    ease_all(halo)
+    # confetti falls from the top corners, and slow sparkles rise at the sides
+    n = 0
+    for x in (180, 1740):
+        for j in range(22):
+            o = chip(n + j, chips())
+            v = Vector(((1 if x < 960 else -1) * random.uniform(1, 4), random.uniform(-1, 2), random.uniform(1, 4)))
+            fly(o, random.randint(0, 40), at(x, -60, -1), v, random.randint(60, 100), 2.2, 0.18, 2.0, n + j)
+        n += 22
+    sp = glow_mat('spark', '#FFE6A8', 1.2)
+    for i in range(18):
+        bpy.ops.mesh.primitive_circle_add(vertices=16, radius=1, fill_type='TRIFAN', rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(sp); no_light(o)
+        px = random.choice((random.uniform(40, 300), random.uniform(1620, 1880))); ph = random.uniform(0, 1); r = px_size(random.uniform(10, 22), 3)
+        for f in range(0, L + 1, 8):
+            u = (f / L * 0.6 + ph) % 1.0
+            key(o, f, location=at(px + 30 * math.sin(u * 12.6), 1150 - u * 1250, 3), scale=(r * math.sin(u * math.pi) + 1e-4,) * 3)
+        ease_all(o, 'LINEAR')
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 render(sc, a.out, a.samples, a.still, a.blend, not a.cpu, blur=a.clip != 'nightfall')
