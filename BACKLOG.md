@@ -5457,3 +5457,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   when its game starts): the game's painted picture on a gold-framed card tumbles in, lands with rays and confetti and
   lifts away. The card's title and line are drawn live under it; if the clip can't play the drawn card shows as before.
   Bluff's card is in Clip test. Checked: headless Chrome with bots (Quick Draw), unit tests. Not checked: the onn box.
+## 16 Dec: menu opening stalls on the onn; Clip test results not saved
+- onn rows at 13:38 and 13:39 UTC: the menu step logged 28-30 fps with a worst second of 2-5 fps, only in the few
+  seconds after a game or the Clip test ended. Cause: the menu is rebuilt on entry (lobby, preview game, join code).
+  The join code's QR was redrawn on every lobby render (147 ms at 10x slowdown); it is now cached (`qr` in js/tv.js).
+  The Smooth-mode zoom taming (5fad5a07) walked every stylesheet rule at load (~330 ms at 10x); it now reads the
+  stylesheet text once and injects one `<style id="cc-tame">` with the tamed keyframes (`tameZooms` in js/smooth.js),
+  ~30 ms at 10x.
+- The Clip test's `cliplab` events were dropped by party-ops (not in KINDS). Added; deployed as party-ops v6.
+- Checked: unit tests, e2e, joining-e2e, grid-e2e, a headless load profile at 10x slowdown, keyframes tamed in Smooth
+  mode and untouched without it. Not checked: the onn box.

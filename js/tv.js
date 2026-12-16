@@ -2595,7 +2595,15 @@ function runBots() {
   if (acted) changed();
 }
 
+// One drawing per address: the lobby redraws whenever a phone checks in, and building the code each time cost the
+// onn box a noticeable stall as the menu opened (16 Dec).
+const qrMade = new Map();
 function qr(text) {
+  if (qrMade.has(text)) return qrMade.get(text);
+  const svg = qrDraw(text); if (svg) { if (qrMade.size > 8) qrMade.clear(); qrMade.set(text, svg); }
+  return svg;
+}
+function qrDraw(text) {
   try {
     const q = window.qrcode(0, 'M');
     q.addData(text);

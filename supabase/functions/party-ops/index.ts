@@ -11,7 +11,7 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const STRIPE = Deno.env.get("PARTY_STRIPE_SECRET_KEY") || "";
 const TZ = "America/New_York";
 const ORIGINS = ["https://couchcommotion.com", "https://www.couchcommotion.com", "https://wahoo2k.github.io", "https://toolshedapps.com", "https://www.toolshedapps.com"];
-const KINDS = ["view", "click", "signin", "unlock", "checkout", "bought", "tv_open", "start", "end", "quit", "try", "lock", "join", "error", "report", "fps"];
+const KINDS = ["view", "click", "signin", "unlock", "checkout", "bought", "tv_open", "start", "end", "quit", "try", "lock", "join", "error", "report", "fps", "cliplab"];   // cliplab: the clip test's results per clip (js/cliplab.js), admin-linked screens only
 const PACKS = ["gamenight", "family", "bignight", "mystery", "showtime", "quiet", "stakes", "wild"];
 const CENTS: Record<string, number> = { gamenight: 1199, family: 1199, bignight: 1199, bundle: 2999, pass_night: 499, pass_year: 3999 };
 

@@ -19,22 +19,27 @@ function apply() { document.body.classList.toggle('lite', smooth.on); tameZooms(
 // cards that crash in from two or three times their size make a slow box draw them at every size on the way down
 // (the onn 4K Pro froze through Nice Try's reveal); here any keyframe that starts at 1.6× or more starts at 1.1× instead,
 // so the same moves become a small pop, a slide or a fade. Turning Smooth mode off puts the full zooms back.
-const BIG = /scale\(\s*([\d.]+)\s*\)/g;
+// Done with a small extra style sheet of tamed copies (a later @keyframes of the same name wins), built once from the
+// page's own CSS text: walking the style sheets object by object cost the onn box a long stall as the menu opened
+// (16 Dec). Off again: the extra sheet is switched off.
+let tame = null;
 function tameZooms(on) {
   if (typeof document === 'undefined') return;
-  const walk = rules => {
-    for (const r of rules) {
-      if (r.cssRules && r.type !== 7) { walk(r.cssRules); continue; }   // @media and friends
-      if (r.type !== 7) continue;   // CSSRule.KEYFRAMES_RULE
-      for (const k of r.cssRules) {
-        const t = k.__cc ?? k.style.transform; if (!t || !BIG.test(t)) continue; BIG.lastIndex = 0;
-        k.__cc = t;
-        const want = on ? t.replace(BIG, (m, x) => (+x >= 1.6 ? 'scale(1.1)' : m)) : t;
-        if (k.style.transform !== want) k.style.transform = want;
-      }
+  if (tame) { tame.disabled = !on; return; }
+  if (!on || tameZooms.busy) return;
+  tameZooms.busy = true;
+  const css = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href).filter(h => h.startsWith(location.origin));
+  Promise.all(css.map(h => fetch(h).then(r => (r.ok ? r.text() : '')).catch(() => ''))).then(texts => {
+    const out = [];
+    for (const m of texts.join('\n').matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
+      let big = false;
+      const body = m[2].replace(/scale\(\s*([\d.]+)\s*\)/g, (x, n) => (+n >= 1.6 ? ((big = true), 'scale(1.1)') : x));
+      if (big) out.push(`@keyframes ${m[1]}{${body}}`);
     }
-  };
-  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch {} }   // another site's sheet can't be read
+    tame = Object.assign(document.createElement('style'), { id: 'cc-tame', textContent: out.join('\n') });
+    document.head.append(tame);
+    tame.disabled = !smooth.on;
+  }).finally(() => { tameZooms.busy = false; });
 }
 
 // Frame counting: windows of 4 s while the page is showing. Two slow windows in a row (under 40 frames a second)
