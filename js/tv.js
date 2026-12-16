@@ -162,7 +162,7 @@ function feel(name, m, ms = 2000, how = 'avhop') {
   const paint = () => document.querySelectorAll('[data-who]').forEach(i => {
     if (i.dataset.who !== name) return;
     const img = i.querySelector('img.av'), live = moods[name].until > Date.now(); if (!img) return;
-    img.src = avatarUrl(avNum(f), live ? moods[name].m : 'neutral');
+    const src = avatarUrl(avNum(f), live ? moods[name].m : 'neutral'); if (img.getAttribute('src') !== src) img.src = src;   // the same picture again made the box load and draw it again
     // A face still waiting for its own entrance (a picker slamming onto a reveal card later) keeps that entrance: a hop
     // here cleared its delay and showed it before its card's turn (Tom's flag 149, 13 Dec: Nice Try's small cards
     // showed who was fooled before the big reveal). It only changes expression.

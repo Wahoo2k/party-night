@@ -103,5 +103,21 @@ const urls = new Map();
 export function avatarUrl(i, mood = 'neutral') {
   const k = Math.round(i) + mood; let u = urls.get(k);
   if (!u) { u = 'data:image/svg+xml,' + encodeURIComponent(avatar(i, mood)); urls.set(k, u); }
+  if (!baking()) return u;
+  const p = baked.get(k); if (p) return p;
+  bake(Math.round(i));
   return u;
+}
+// Smooth mode on the TV (16 Dec, traced on the onn 4K Pro): each face is an SVG with a clay filter (blur, lighting,
+// noise), drawn again by the box every time a face shows at a new size or mood: 40-140 ms a time as cards and
+// spotlights came in. There every face is drawn once per mood into a plain picture, which the box scales for free.
+const baked = new Map(), baking_ = new Set();
+const baking = () => typeof document !== 'undefined' && !!document.body?.classList.contains('lite') && document.body.classList.contains('tv');
+function bake(n) {
+  if (baking_.has(n) || typeof Image === 'undefined') return; baking_.add(n);
+  MOODS.forEach((m, j) => setTimeout(() => {
+    const k = n + m, img = new Image();
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = 264; c.height = 280; c.getContext('2d').drawImage(img, 0, 0, 264, 280); c.toBlob(b => { if (b) baked.set(k, URL.createObjectURL(b)); }, 'image/png'); } catch {} };
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(avatar(n, m).replace('<svg ', '<svg width="264" height="280" '));   // a size of its own, so it isn't drawn at the default 300x150
+  }, 150 + j * 120));
 }

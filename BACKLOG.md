@@ -5504,3 +5504,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   reveal frames over 50 ms 76 -> 54 a minute. Tom's freeze at 16:18 is not explained; it stays off.
 - Still slow on the box: each step change (full rebuild, 450-750 elements) costs 0.2-0.6 s; spotlight cards paint
   40-140 ms as they appear; Tile Trail's word check at the start of play ~0.2 s.
+## 16 Dec: step changes and faces in Smooth mode
+- `stageFit` (js/ui.js): each design width tried is a full restyle + layout (0.2 s+ on the onn), three at every step
+  change. Smooth mode remembers the width a game's step got (game|phase) and reuses it in later rounds; --vw/--vh are
+  only written when they change.
+- Faces (js/avatars.js): the clay filter (blur, diffuse lighting, fractal noise) made every face expensive to draw at
+  each new size or mood. On TV screens in Smooth mode each avatar is baked once per mood into a 264x280 PNG (blob URL)
+  in the background; `avatarUrl` hands it out once ready. Looks the same (checked side by side). `feel` no longer
+  re-sets an unchanged face src.
+- Checked: unit tests, e2e, bluff-e2e, a side-by-side picture of baked and live faces. Not checked yet: the onn.

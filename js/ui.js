@@ -373,6 +373,7 @@ let stageLast = null;
 // The design width is chosen once per screen (a game's phase), not on every redraw: each width tried costs a full style
 // and layout pass; on the onn TV box each refit of Map Dart's map screen took 80-250 ms (measured on the TV, 5 Dec).
 let fitKey = '';
+const widthMemo = new Map();   // game|step -> the design width it was given (Smooth mode reuses it)
 export function stageFit(app, on, key) {
   if (key !== undefined) fitKey = key;
   const st = app.style;
@@ -384,12 +385,16 @@ export function stageFit(app, on, key) {
   // A small safe margin all round for TVs that crop the edges; the rest is the game's (Tom, 10 Dec: use more of the screen).
   const availW = innerWidth * 0.95, top = innerHeight * 0.035, availH = innerHeight * 0.93;
   // Sizes written in screen units (vw, vh) are measured against the design size inside the stage, not the real screen.
-  const setUnits = w => { st.setProperty('--vw', w / 93 + 'px'); st.setProperty('--vh', (w / 0.93) * (innerHeight / innerWidth) / 100 + 'px'); };
+  // Only when they change: a new --vw on the stage restyles everything inside it.
+  const setUnits = w => { const vw = w / 93 + 'px', vh = (w / 0.93) * (innerHeight / innerWidth) / 100 + 'px'; if (st.getPropertyValue('--vw') !== vw) st.setProperty('--vw', vw); if (st.getPropertyValue('--vh') !== vh) st.setProperty('--vh', vh); };
   let best = null;
   // A game can ask for one design width (a wide table, say) with --stage-w on its .stage.
   const want = +getComputedStyle(app.firstElementChild || app).getPropertyValue('--stage-w') || 0;
   const same = stageLast && stageLast.key === fitKey && stageLast.iw === innerWidth && stageLast.ih === innerHeight;
-  for (const w of want ? [want] : same ? [stageLast.w] : [1040, 1260, 1500]) {
+  // Smooth mode (16 Dec, traced on the onn 4K Pro): each width tried is a full restyle and layout of the screen, 0.2 s and
+  // more there, three times at every step change. The same step in a later round takes the width it got the first time.
+  const memoKey = fitKey.replace(/\|[^|]*$/, ''), lite = document.body.classList.contains('lite'), memo = lite && !same && !want ? widthMemo.get(memoKey) : 0;
+  for (const w of want ? [want] : same ? [stageLast.w] : memo ? [memo] : [1040, 1260, 1500]) {
     setUnits(w); st.width = w + 'px';
     // Layout height, not scroll height: something flying or popping in (a scaled-up stamp, a score chip changing places)
     // sticks out for a moment and must not make the whole stage shrink and jump for a frame.
@@ -413,6 +418,7 @@ export function stageFit(app, on, key) {
   st.transform = `translateX(-50%) scale(${best.z.toFixed(3)})`;
   stageH = app.offsetHeight;
   stageLast = { w: best.w, z: best.z, iw: innerWidth, ih: innerHeight, key: fitKey };
+  if (!same && !want && !memo) { if (widthMemo.size > 200) widthMemo.clear(); widthMemo.set(memoKey, best.w); }
   return best.z;
 }
 export function keepFitted(app) {
