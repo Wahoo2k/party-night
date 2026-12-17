@@ -5573,7 +5573,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `body.clipson` marks a screen that plays clips; all new clips are in Clip test.
 - Checked: bot games in desktop Chrome at 1920×1080 (stamps land on the label, new grid and sunrise play with their
   words, no errors), unit tests. Not checked: the onn, sound.
-## 17 Dec: Thin Ice (new game, admin-linked TVs only)
+## 17 Dec: Crowded Floe (new game, admin-linked TVs only; built as Thin Ice, id `thinice`)
+- Renamed the same evening (Tom picked): THIN ICE is a registered US mark for tabletop and parlor games (Reg. 6251497).
+  Name on the TV, phones, box and host intro changed; no line had been recorded.
 - `js/games/thinice.js`, `css/thinice.css` (its own stylesheet, loaded by the game module), box and backdrop drawn in
   code (`art/thinice-art.svg` -> jpg, `art/thinice-bg.svg`). In the held `newkinds` pack (`lab: true`: no server item,
   left off the website's pack and game lists in site/site.js), so only admin-linked screens show it.

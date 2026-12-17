@@ -1,4 +1,4 @@
-// Thin Ice rules: a floe over its limit cracks and pays nothing, a floe that holds pays its points to everyone on it,
+// Crowded Floe rules: a floe over its limit cracks and pays nothing, a floe that holds pays its points to everyone on it,
 // gold doubles for a skater alone, the last jump pays double, picks stay secret, scores are held for the reveal.
 import assert from 'node:assert';
 import * as G from '../js/games/thinice.js';

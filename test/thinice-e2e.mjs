@@ -1,4 +1,4 @@
-// Thin Ice with three phones: two crowd a floe that holds one and crack it; the third scores alone.
+// Crowded Floe with three phones: two crowd a floe that holds one and crack it; the third scores alone.
 import { open } from './_open.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('thinice');
 await until(() => tv.$('.tipond')); await tv.waitForTimeout(9000); if (out) { await tv.screenshot({ path: out + '-jump.png' }); await phones.Ana.screenshot({ path: out + '-phone.png' }); }

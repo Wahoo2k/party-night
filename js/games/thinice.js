@@ -1,11 +1,11 @@
-// Thin Ice: everyone is a skater on a frozen pond. Each round every player secretly jumps to one of five ice floes.
+// Crowded Floe: everyone is a skater on a frozen pond. Each round every player secretly jumps to one of five ice floes. (Working name was Thin Ice: a registered game mark, renamed 17 Dec; the id stays thinice.)
 // Every floe is worth points and holds only so many skaters: one too many and it cracks, and everyone on it scores
 // nothing. Everyone on a floe that holds scores its points. So the round is a guess at where the room is going.
 // Our own format (DESIGN.md rule 29): five floes scattered on a pond, each with its own weight limit, picked by
 // everyone at once. It must never become a path, a bridge or a left-or-right choice.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-export const REV = '2026-12-17';
+export const REV = '2026-12-17-name';
 // Its styles are a file of its own (css/thinice.css), loaded with the game on the TV and on each phone.
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=thinice]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/thinice.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'thinice'; document.head.append(l); }
 
@@ -17,7 +17,7 @@ export const meta = {
     { phase: 'result', stay: 1, text: 'Everyone jumps at once. A floe with too many skaters cracks, and they score nothing. Everyone on a safe floe scores its points.' },
   ],
   id: 'thinice',
-  name: 'Thin Ice',
+  name: 'Crowded Floe',
   min: 3,
   max: 12,
   kids: true,
@@ -115,7 +115,7 @@ const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.
 
 // What the host says. One sentence each, so every one is a clip of its own; no names.
 export const SAY = {
-  intro: 'Welcome to Thin Ice! Pick an ice floe on your phone. Too many skaters on one floe, and it cracks.',
+  intro: 'Welcome to Crowded Floe! Pick an ice floe on your phone. Too many skaters on one floe, and it cracks.',
   final: 'Last jump. Double points!',
   gold: 'One floe pays double, if you have it to yourself.',
   melt: 'One floe has melted.',
@@ -140,7 +140,7 @@ export function narration(s) {
 const KIND_TITLE = k => (k.gold && k.melt ? ['Gold and Thaw', 'One floe gone, one pays double'] : k.gold && k.tight ? ['Gold Squeeze', 'Short of room, and one floe pays double'] : k.gold ? ['Golden Floe', 'Double, if you are alone on it'] : k.melt ? ['The Thaw', 'One floe has melted'] : k.tight ? ['Tight Squeeze', 'Not room for everyone'] : null);
 export function cue(s) {
   if (s.phase === 'jump') {
-    if (s.n === 1) return { sound: 'fanfare', wait: 1500, title: 'Thin Ice', sub: 'Pick a floe. Hope it holds.' };
+    if (s.n === 1) return { sound: 'fanfare', wait: 1500, title: 'Crowded Floe', sub: 'Pick a floe. Hope it holds.' };
     if (last(s)) return { sound: 'sting-show', wait: 1100, title: 'Last Jump', sub: 'Double points' };
     const t = KIND_TITLE(s.kind);
     return t ? { sound: 'join', wait: 900, title: t[0], sub: t[1] } : { sound: 'join', wait: 300 };

@@ -411,8 +411,8 @@
 "motif": ""
 },
 "thinice": {
-"small": "THIN",
-"big": "ICE",
+"small": "CROWDED",
+"big": "FLOE",
 "tag": "Pick a floe. Hope it holds.",
 "art": "../art/thinice-art.jpg",
 "spine": "#1d7fb8",

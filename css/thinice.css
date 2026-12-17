@@ -1,4 +1,4 @@
-/* Thin Ice (17 Dec): five floes scattered on a pond. Still pictures; the only motion is one-shot (skaters land, a floe cracks). */
+/* Crowded Floe (17 Dec): five floes scattered on a pond. Still pictures; the only motion is one-shot (skaters land, a floe cracks). */
 .panel.ti{text-align:center}
 .tipond{position:relative;width:100%;aspect-ratio:16/7.8;margin:4px 0 10px;border-radius:40px;background:radial-gradient(120% 150% at 50% 35%,#15517a,#0a2740 72%);border:6px solid #e8f7ff;box-shadow:inset 0 0 0 7px #9fd8f044}
 .tifloe{position:absolute;left:var(--x);top:var(--y);width:28%;aspect-ratio:200/140;transform:translate(-50%,-50%);color:#0d2a40;display:flex;flex-direction:column;align-items:center;padding-top:2%}
