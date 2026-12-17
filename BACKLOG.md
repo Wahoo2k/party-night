@@ -5857,3 +5857,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Own rendered winner clips for Sound Off, Bowl, Bracket, Crowded Floe, Doodle Dash, Ducks, Trivia Board, Flicker
   Phrase, Picture Charades and Shade (`art/celeb/win/<id>.mp4`, 5 s, 150 frames each). Checked: frame counts and
   stills. Not checked on the onn. Still to render: Faker, Fib, Funny, Quick, Rebus, Sketch, Who Said.
+
+## 17 Dec: winner moments, batch 4 (admin TVs only)
+- Own rendered winner clips for Faker, Fib, Funny, Quick and Rebus (5 s, 150 frames). Checked: frame counts and
+  stills. Not on the onn. Sketch and Who Said still rendering.
