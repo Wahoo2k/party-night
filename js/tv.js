@@ -42,10 +42,10 @@ keepFitted(app);
 // Host buttons on the TV fade away after a few seconds without a key press or mouse move, so the screen shows only the game.
 // 17 Dec (Tom's photo: two menu tiles outlined at once): a resting pointer (the TV app's, or a mouse left still) kept
 // the tile under it in its hover look while the remote moved the focus elsewhere. While the remote is in use the page
-// ignores the pointer (body.keys), so only the focused tile is outlined; a real pointer move gives it back.
-addEventListener('keydown', e => { if (/^Arrow|^Enter$|^ $/.test(e.key)) document.body.classList.add('keys'); }, true);
-addEventListener('pointermove', e => { if (e.movementX || e.movementY) document.body.classList.remove('keys'); }, { passive: true });
-addEventListener('pointerdown', () => document.body.classList.remove('keys'), { passive: true });
+// ignores the pointer (body.byremote), so only the focused tile is outlined; a real pointer move gives it back.
+addEventListener('keydown', e => { if (/^Arrow|^Enter$|^ $/.test(e.key)) document.body.classList.add('byremote'); }, true);
+addEventListener('pointermove', e => { if (e.movementX || e.movementY) document.body.classList.remove('byremote'); }, { passive: true });
+addEventListener('pointerdown', () => document.body.classList.remove('byremote'), { passive: true });
 { let qt = 0; const wake = () => { document.body.classList.remove('quiet'); clearTimeout(qt); qt = setTimeout(() => document.body.classList.add('quiet'), 5000); }; ['keydown', 'pointermove', 'pointerdown'].forEach(e => addEventListener(e, wake, { passive: true })); wake(); }
 drawScene(document.getElementById('sky'));
 // A phone that opens the TV page (usually from "Play free" on the website) gets a choice first: the TV page is built

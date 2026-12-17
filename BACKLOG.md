@@ -5779,3 +5779,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   painted backdrop shows.
 - Checked in desktop Chrome by faking hidden/visible (the video goes and comes back, no errors), unit tests. Not
   reproduced on the onn: not sure this was the whole cause (the squeezed menu may be its own problem).
+## 17 Dec: hotfix: the first remote press squashed the menu and lobby into a thin column (Tom's photos this morning)
+- This morning's resting-pointer fix put the class `keys` on `<body>` at the first arrow press. An old rule for the
+  letter keyboard (`.keys{display:grid;grid-template-columns:repeat(7,…)}` in css/app.css) then matched the body and
+  laid the whole page out as a 7-column grid. The body class is now `byremote`; nothing else changed.
+- Checked: unit tests; in headless Chrome at 1280×720, the lobby before and after arrow presses (whole width again).
+  Not checked: the onn.
