@@ -5559,3 +5559,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Same filming: a screen change on the onn now costs ~0.1 s (traced Nice Try: tick + render ~90 ms; stageFit,
   decorate, fitWords the largest parts). Cold start timed on the onn: page response 0.5 s, all code in at ~2.6-4 s
   (every code file is rechecked with the server through sw.js on each start), menu at 4.0 s, "connected" at 6.4 s.
+
+## 16 Dec: more clips on trial (admin-linked TVs only): Nice Try, Tile Trail, Werewolf
+- Spots picked from the onn's frame-rate logs (Tom: "Yeah" to ten spots, admin TVs only, measure on the onn after).
+- Nice Try: each spotlight's stamp (A LIE!, TOTAL WHOPPER!, THE TRUTH!) is a short Blender clip of a rubber block
+  inking the label (art/clips/stamp/, 23-44K each, multiplied onto the paper label; bluff.js `stampClips`). The game
+  plays over `noir`, an 8 s loop of its own office picture with rain on the window, the candle and smoke moving; the loop
+  rests on its frame while stamps play (`BG_REST` in tv.js).
+- Tile Trail: `tiles`, an 8 s loop of soft letter bubbles, behind the game; each grid opens with `newgrid` (2 s): sixteen
+  bubbles drop into a 4x4 and scatter, the round's title drawn under them (`ROUND_CLIP`).
+- Werewolf: the morning opens with `sunrise` (nightfall backwards) with the morning's card drawn live, and night and
+  morning no longer also show the drawn title card on clip screens.
+- `body.clipson` marks a screen that plays clips; all new clips are in Clip test.
+- Checked: bot games in desktop Chrome at 1920×1080 (stamps land on the label, new grid and sunrise play with their
+  words, no errors), unit tests. Not checked: the onn, sound.

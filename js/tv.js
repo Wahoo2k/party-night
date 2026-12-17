@@ -87,6 +87,12 @@ let vetoOpen = false;
 // While a title card covers the screen the game's clock has been pushed back by the card's length; the clock on show
 // stays at the phase's own time until the card clears (Tom, 10 Dec: Fill in the Funny's 1:50 showed as 1:53).
 let coverUntil = 0;
+// A game's own round intro in place of the shared one (16 Dec): Tile Trail's letters drop into a new grid.
+const ROUND_CLIP = { grid: 'newgrid' };
+// Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
+const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
+// …paused (still showing its frame) while a step of the game plays clips of its own: Nice Try's stamps.
+const BG_REST = { bluff: ['reveal'] };
 // Rendered clips on trial (momentClip, loungeBg, wipeClip below): declared early because render() checks them.
 const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let momEl = null;
@@ -1249,6 +1255,8 @@ function nightClip() {
   if (k === nightKey || momEl) return;   // another clip playing: try again on the next change
   nightKey = k;
   if (s.phase === 'night') momentClip('nightfall', '<b>Night falls</b><span>Everyone, look at your own phone</span>', holdFor);
+  // …and rises on the morning (the same clip backwards), with the morning's card drawn live.
+  if (s.phase === 'day') { const c = game().cue?.(s); momentClip('sunrise', `<b>${esc(c?.title || 'Morning')}</b>${c?.sub ? `<span>${esc(c.sub)}</span>` : ''}`, holdFor); }
 }
 function checkFinal() {
   const f = host.state && ROUNDS_OF[host.gameId], r = f ? f(game().tvView(host.state, Date.now())) : null;
@@ -1569,9 +1577,11 @@ function announce() {
   let bk = null; if (host.gameId === 'bracket' && !introArt && (s.phase === 'vote' || s.phase === 'champ')) try { bk = g.tvView(s, Date.now()); } catch {}
   const bkClip = bk && (s.phase === 'vote' ? bk.match?.length === 2 && momentClip('versus', `${c?.title ? `<small class="momstage">${esc(c.title)}</small>` : ''}<div class="momvs"><b>${esc(bk.match[0].text)}</b><b>${esc(bk.match[1].text)}</b></div>`, holdFor)
     : bk.champ && momentClip('bkchamp', `<div class="momchamp"><small>Champion</small><b>${esc(bk.champ.text)}</b><span>by ${esc(bk.champ.name)}</span></div>`, holdFor));
-  if (bkClip) {}
+  // Werewolf's night and morning play their own clips (nightClip), drawn with the card's words, in place of the title card.
+  const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
+  if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
-  else if (c?.title && (introArt || s.phase === 'over' || (momEl?.dataset.clip !== 'showcard' && !momentClip(finalRound ? 'showcard' : 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
+  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
@@ -2030,7 +2040,7 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
 const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
-const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 } };
+const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 } };
 function momentClip(id, live = '', onStart, onFail) {
   const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
@@ -3102,7 +3112,9 @@ function render() {
   document.body.dataset.game = onStage ? host.gameId : '';
   document.documentElement.style.overflow = onStage ? 'hidden' : '';   // a game screen never scrolls or widens the page
   document.body.classList.toggle('inlobby', !onStage);
-  loungeBg(document.body.classList.contains('phone') || document.body.classList.contains('lite') ? null : !onStage ? 'lounge' : host.state && host.gameId === 'bracket' && host.state.phase !== 'over' ? 'arena' : null);
+  document.body.classList.toggle('clipson', clipsOn());   // games' own rendered pieces (Nice Try's stamps) check this
+  loungeBg(document.body.classList.contains('phone') || document.body.classList.contains('lite') ? null : !onStage ? 'lounge' : host.state && GAME_BG[host.gameId] && host.state.phase !== 'over' ? GAME_BG[host.gameId] : null);
+  if (lounge && !momEl) BG_REST[host.gameId]?.includes(host.state?.phase) ? lounge.pause() : lounge.paused && lounge.play().catch(() => {});
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
