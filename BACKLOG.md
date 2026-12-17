@@ -5610,3 +5610,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests (test/cookiejar.test.js, 400 bot games), a three-phone browser test (test/cookiejar-e2e.mjs), whole
   bot games at 5, 7, 10 and 12 players in desktop Chrome at TV-app size, phone pictures at 390×844 (no scrolling, pad
   buttons 52 px). Not checked: a real TV, a real phone, sound, tools/perf.mjs, the mystery jar's opening by eye.
+## 16 Dec: Bracket Battle bracket in the arena look (admin-linked TVs only, on trial; Tom: "Ok")
+- When the arena clip plays behind Bracket Battle, the bracket's answer plates (navy with a teal or coral cap, gold for
+  the champion and the newest winner), the face-off panels, the VS and the cup are rendered stills from Blender
+  (tools/clips/pieces.py, art/bracket/*.webp, 42K in all) laid on with border-image; lines are lilac, the winning path
+  gold. Nothing in it animates. Other screens keep the drawn look.
+- Checked: before/after screenshots at 1920×1080 in desktop Chrome, unit tests. Not checked: the onn.
