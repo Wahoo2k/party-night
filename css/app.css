@@ -6420,7 +6420,7 @@ body.phone .panel.tighter .opts.bpick .opt{min-height:46px;font-size:17px}body.p
 .shart .shmark [fill="#fe01fe"],.shart .shmark [fill="#fe01fe"] *{display:inline;stroke:#fff;stroke-width:5px;stroke-dasharray:12 8;stroke-linecap:round;fill-opacity:0}
 /* Frame-rate readout on our own test screens only (js/fpsmeter.js). Laid out apart from the page so updating it
    once a second costs nothing. */
-#fpsmeter{position:fixed;left:8px;top:14px;z-index:9000;contain:strict;width:11.5em;height:1.7em;padding:0 .5em;border-radius:6px;background:#000b;color:#7be0b5;font:700 13px/1.7em ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;pointer-events:none;opacity:.8}
+#fpsmeter{position:fixed;right:8px;bottom:8px;z-index:9000;contain:strict;width:11.5em;height:1.7em;padding:0 .5em;border-radius:6px;background:#000b;color:#7be0b5;font:700 13px/1.7em ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;pointer-events:none;opacity:.8}
 #fpsmeter.meh{color:#ffd166}#fpsmeter.bad{color:#ff6b6b}
 /* A twist call: faces first, the icon flies between them, then the words (tv.js callShot). */
 .twban.call .twslot{opacity:0;transition:opacity .2s}
@@ -6735,3 +6735,5 @@ body.clipson .yspstamp.vid video{position:absolute;left:-15%;top:50%;width:130%;
 /* Tile Trail's new-grid clip: the letters land in the middle, so the round's title sits under them */
 .momclip[data-clip=newgrid] .momlive{place-content:end center;padding-bottom:9cqh}
 .momclip.on[data-clip=newgrid] .momlive{animation:clin .25s .7s forwards,clout .2s 1.5s forwards}
+/* 17 Dec: while the remote is in use, a resting pointer doesn't hover anything (js/tv.js body.keys) */
+body.tv.keys #app,body.tv.keys .hub{pointer-events:none}

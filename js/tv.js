@@ -40,6 +40,12 @@ const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
 keepFitted(app);
 // Host buttons on the TV fade away after a few seconds without a key press or mouse move, so the screen shows only the game.
+// 17 Dec (Tom's photo: two menu tiles outlined at once): a resting pointer (the TV app's, or a mouse left still) kept
+// the tile under it in its hover look while the remote moved the focus elsewhere. While the remote is in use the page
+// ignores the pointer (body.keys), so only the focused tile is outlined; a real pointer move gives it back.
+addEventListener('keydown', e => { if (/^Arrow|^Enter$|^ $/.test(e.key)) document.body.classList.add('keys'); }, true);
+addEventListener('pointermove', e => { if (e.movementX || e.movementY) document.body.classList.remove('keys'); }, { passive: true });
+addEventListener('pointerdown', () => document.body.classList.remove('keys'), { passive: true });
 { let qt = 0; const wake = () => { document.body.classList.remove('quiet'); clearTimeout(qt); qt = setTimeout(() => document.body.classList.add('quiet'), 5000); }; ['keydown', 'pointermove', 'pointerdown'].forEach(e => addEventListener(e, wake, { passive: true })); wake(); }
 drawScene(document.getElementById('sky'));
 // A phone that opens the TV page (usually from "Play free" on the website) gets a choice first: the TV page is built
@@ -2386,6 +2392,7 @@ setInterval(sideTick, 1000);
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
+  ceremonyOff?.(); uncover();   // Play again pressed on a phone while the podium was up: it left the podium over the new game (17 Dec sweep)
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
   if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
@@ -2601,7 +2608,9 @@ function hostAction(a) {
   if (a === 'clearbots' && !host.state) { host.players = host.players.filter(p => !p.bot); return changed(); }
   if (!host.state) return;
   // Moving on from a result: the standings come up first when they are due. A second press skips them.
-  if (a === 'next' && stand.el) return stand.skip();
+  // A second Next right after the standings opened (the auto-advance and a press landing together) used to close them
+  // after a tenth of a second (17 Dec flash sweep). The standings take a press only once they've been up a moment.
+  if (a === 'next' && stand.el) { if (Date.now() - stand.at < 1500) return; return stand.skip(); }
   if (a === 'next' && !standPass) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
   game().hostAct(host.state, a, Date.now());
   changed();

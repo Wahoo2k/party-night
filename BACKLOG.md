@@ -5642,3 +5642,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Chrome with bots at 3, 6, 8 and 10 players (TV pictures at 960×540 and 1280×720), every challenge on a 390×844 phone
   page incl. the three hazards, the game's phone steps with tools/phoneshots.mjs, "Show me a round". Not checked: a
   real phone, the onn, sound.
+## 17 Dec: stray-screen sweep (Tom: "are there any other bugs like that")
+- Every game's demo with bots, the top screen layer logged every 40 ms, anything shown under 0.6 s listed.
+- Fixed: a second Next right after the standings opened closed them after ~0.1 s (auto-advance and a press landing
+  together); the standings now take a press only after 1.5 s. Play again sent while the podium was up left the podium
+  over the new game (Match Mates); startGame now clears it. Menu (Tom's photo): a resting pointer kept the tile under
+  it in its hover outline while the remote moved focus, so two tiles looked selected; while the remote is in use the
+  page ignores the pointer (`body.keys`), a real pointer move gives it back. The fps readout moved to the bottom-right
+  corner (it sat on the logo).
+- Left as is: a 0.1-0.25 s plain backdrop between the last results and the podium fading in (the old "wins!" flash
+  is gone; the game screen is hidden until the podium is up). Count-ups and twist-banner label changes are by design.
+- Checked: unit tests, e2e, around-e2e, secure-e2e, standings-e2e, the sweep rerun on Match Mates.
