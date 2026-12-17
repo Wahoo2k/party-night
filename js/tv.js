@@ -2927,7 +2927,7 @@ function renderLobby() {
       c.onfocus = () => { menuAt = { row: c.dataset.row, game: c.dataset.game }; try { sessionStorage.setItem('pg-menu-at', JSON.stringify(menuAt)); } catch {} app.querySelectorAll('.gcard.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); show(c, true); pick(c.dataset.game); };
       c.onmousemove = () => { if (pv?.id !== c.dataset.game) pick(c.dataset.game); };   // a real mouse move only: a row scrolling under a resting pointer must not change the game shown
     });
-    app.querySelectorAll('.gcard.night').forEach(c => (c.onfocus = () => show(c, true)));
+    app.querySelectorAll('.gcard.night').forEach(c => (c.onfocus = () => { app.querySelectorAll('.gcard.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); show(c, true); }));   // one highlight on the menu (Tom, 17 Dec: back up on Ready-made nights, two boxes were lit)
     pick(menuAt.game, true);
     const cur = app.querySelector('.gcard.on');
     if (cur) { show(cur, false); const ae = document.activeElement; if (!ae?.closest?.('.hub') || !ae.offsetParent) cur.focus({ preventScroll: true }); }   // back from a game: land on the game's card, not on whatever was last pressed

@@ -5801,3 +5801,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; around, nextvote, remote, joining e2e; arrow walks in headless Chrome on the seat screen,
   end screen, Settings and menu. frametrace menu WALK (SLOW=10 LITE=1) is the same within noise (52-54 fps both),
   as expected: the gain is on the graphics side, which desktop can't show. Not checked: the onn.
+- 17 Dec (Tom's photo): back up on Ready-made nights, two boxes were lit (the night card focused and the last game
+  card still marked chosen). A night card now takes the highlight from the game cards when it is focused. Checked in
+  headless Chrome (Down, Down, Up: one highlight); unit tests.
