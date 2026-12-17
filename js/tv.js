@@ -10,7 +10,7 @@ import { ON_SALE as PACKS, LAUNCH_PACKS, PRICES, packOf, FREE, saleDay, packStat
 import { track, watchErrors, flags, markTeam } from './track.js';
 import { setVoiceRate, captions, vol, setVol } from './ui.js';
 import { smooth, watchFrames, nextMode } from './smooth.js';
-import { startMeter } from './fpsmeter.js';
+import { startMeter, model } from './fpsmeter.js';
 import { HOLIDAY } from './season.js';
 import { esc, burnTick, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
@@ -3759,20 +3759,28 @@ function logoSting(el, qs) {
   const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio(AUDIO + 'sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
   const off = () => { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); };
   const end = () => { if (done) return; done = true; off(); el.classList.add('out'); setTimeout(() => { freeVideo(v); el.remove(); }, 500); };
-  const fallBack = () => { if (started || done || fell) return; fell = true; off(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
+  const fallBack = why => { if (started || done || fell) return; fell = true; off(); note('drawn: ' + why); try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
   // Start playing straight away instead of waiting for the box to say it has the whole clip: on the onn box that
   // signal hadn't come within 2.5 s at launch, so the drawn intro ran every time. The clip's first moments are the
   // empty backdrop, so starting early costs nothing. The video stays hidden until frames actually move.
+  // How each opening went, for the admin page's clip table (admin-linked screens only; no names): 'intro' with
+  // played or fell back, and how long the box took to start the clip.
+  const t0 = performance.now(), note = how => { try { track('cliplab', { page: 'intro', label: how, n: Math.round(performance.now() - t0), d: { m: model() } }); } catch {} };
   v.addEventListener('playing', () => {
     if (started || done || fell) return;
-    started = Date.now(); el.classList.add('go'); sound();
+    started = Date.now(); el.classList.add('go'); sound(); note('played');
     v.onended = () => setTimeout(end, 250);
     setTimeout(end, 5000);   // never longer than this, whatever the video does
   }, { once: true });
-  v.addEventListener('error', fallBack, { once: true });
-  const p = v.play();
-  if (p?.catch) p.catch(() => fallBack());
-  setTimeout(() => { if (!started) fallBack(); }, 3000);
+  v.addEventListener('error', () => fallBack('error'), { once: true });
+  // A cold start of the TV app (17 Dec, Tom: "sometimes the rendered one, sometimes the old one"): the box runs at 2-3
+  // fps while the app boots and its first video decoder takes a while, so the clip sometimes missed the old 3 s
+  // limit and the drawn intro ran; once warm the same clip starts in 0.3 s. Wait on the dark backdrop up to 9 s, and
+  // retry play() once a second, since a WebView still booting can refuse or ignore the first call.
+  const tryPlay = () => { if (started || done || fell) return; const p = v.play(); if (p?.catch) p.catch(() => {}); };
+  tryPlay();
+  const retry = setInterval(() => { if (started || done || fell) clearInterval(retry); else tryPlay(); }, 1000);
+  setTimeout(() => { clearInterval(retry); if (!started) fallBack(v.readyState < 2 ? 'not loaded' : 'would not start'); }, 9000);
   const skip = e => { if (!started || Date.now() - started < 1700) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
   addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
 }

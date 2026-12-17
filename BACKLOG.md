@@ -5808,3 +5808,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   clips anything sticking out; the row now has room for the ring inside it. And while the remote is on those buttons,
   the chosen game's card below is no longer lit (it stays chosen; `.hub.atbar`). Checked in headless Chrome at
   960×540; unit tests. Not checked: the onn.
+
+## 17 Dec: logo intro sometimes the old drawn one (Tom: "sometimes the rendered sting, others the old one")
+- **Cause (most likely, from the numbers):** the onn box's clip test starts the logo clip in 0.3 s once the app is
+  warm, but on a cold start of the TV app the box runs at 2-3 fps (15 Dec video) and the intro gave the clip only 3 s
+  to start before switching to the drawn intro. So warm opens got the 3D clip and cold opens the old one.
+- **Fix:** wait up to 9 s on the dark backdrop (the drawn intro now runs only on a load error or after 9 s), and
+  call play() again each second in case a booting WebView ignored the first call. Each opening is logged on
+  admin-linked screens as a `cliplab` event with page `intro`, label `played` or `drawn: <why>`, n = ms to start, and
+  the box model, so the next report says which it was and how long it took.
+- **Checked:** unit tests, intro e2e; headless Chrome: normal (starts at 0.5 s), clip held 5 s (3D plays at 5.4 s),
+  held 12 s (drawn at 9.3 s), blocked (drawn at once). Not checked: the onn box.
