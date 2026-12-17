@@ -5852,3 +5852,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   (art/memory-box.svg). Once someone clears their board the rest get 15 s (C098). A kid's board starts with 2 pairs
   (round 2: 3) found and counted (C099). REV '2026-12-08-critters'. Tom approved the look (pictures sent 8 Dec).
 - Checked: unit tests, play-through at min and max players on 17 Dec's main.
+
+## 17 Dec: winner moments, batch 3 (admin TVs only)
+- Own rendered winner clips for Sound Off, Bowl, Bracket, Crowded Floe, Doodle Dash, Ducks, Trivia Board, Flicker
+  Phrase, Picture Charades and Shade (`art/celeb/win/<id>.mp4`, 5 s, 150 frames each). Checked: frame counts and
+  stills. Not checked on the onn. Still to render: Faker, Fib, Funny, Quick, Rebus, Sketch, Who Said.
