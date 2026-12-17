@@ -6703,6 +6703,29 @@ body.cerfull #app{visibility:hidden}
 .momchamp{position:absolute;left:0;right:0;top:69%;display:grid;justify-items:center;gap:1.2cqh}
 .momchamp b{max-width:80cqw;font-size:clamp(40px,5cqw,96px)!important}
 .momclip.on[data-clip=bkchamp] .momlive{animation:clin .35s .9s forwards}
+/* Bracket Battle in the arena look (16 Dec, Tom: "the actual brackets ... could use an upgrade"): when the arena clip
+   plays behind the game (admin-linked TVs on trial), the bracket's plates, the face-off panels, the VS and the cup are
+   rendered stills (tools/clips/pieces.py, art/bracket/, 42K in all) stretched with border-image. Nothing here animates. */
+body.bgvid[data-game=bracket] .stage .panel{background:#0b0e2ee0;border:3px solid #ffc53d59;box-shadow:0 0 0 1px #0008,0 18px 50px #0009}
+body.bgvid[data-game=bracket] .cat{color:#ffc53d}
+body.bgvid[data-game=bracket] .cq{background:#fff4e0;border:0;border-radius:20px;box-shadow:0 7px 0 #0007;transform:none}
+body.bgvid[data-game=bracket] .fa{border:0;border-radius:26px;background:transparent url(../art/bracket/face-l.webp) center/100% 100% no-repeat;color:#fff;box-shadow:0 10px 24px #0007;text-shadow:0 3px 0 #0005}
+body.bgvid[data-game=bracket] .fa:last-child{background:transparent url(../art/bracket/face-r.webp) center/100% 100% no-repeat}
+body.bgvid[data-game=bracket] :is(.fa-text,.fa-by,.fa-by .fa-votes){color:#fff}
+body.bgvid[data-game=bracket] .fa-tag{text-shadow:none}
+body.bgvid[data-game=bracket] .fa.won{box-shadow:none;outline:6px solid #ffc53d;outline-offset:2px}
+body.bgvid[data-game=bracket] .vs{clip-path:none;width:150px;height:106px;margin:0 -18px;background:url(../art/bracket/vs.webp) center/contain no-repeat;font-size:0;color:transparent;transform:none}
+body.bgvid[data-game=bracket] .bkdraw path{stroke:#9aa6ff;stroke-opacity:.55}
+body.bgvid[data-game=bracket] .bkdraw path.hot{stroke:#ffc53d;stroke-opacity:1}
+body.bgvid[data-game=bracket] .bkcell b{background:none;border-style:solid!important;border-color:transparent!important;border-width:0!important;border-radius:0;box-shadow:none!important;border-image:url(../art/bracket/slot-l.webp) 40 70 fill/18px 30px;padding:3px 28px;color:#fff;text-shadow:0 2px 0 #0007}
+body.bgvid[data-game=bracket] .bkcol.r .bkcell b{border-image-source:url(../art/bracket/slot-r.webp)}
+body.bgvid[data-game=bracket] .bkcol .bkcell b:is(.champ,.bk-new){border-image-source:url(../art/bracket/slot-gold.webp);color:#3a2500;text-shadow:none}
+body.bgvid[data-game=bracket] .bkdraw.mini .bkcell b{border-image-width:12px 20px;padding:1px 18px}
+body.bgvid[data-game=bracket] .bkcell b.now{outline:4px solid #ffc53d;outline-offset:2px;border-radius:14px}
+body.bgvid[data-game=bracket] .bkcell i{border-color:#9aa6ff40}
+body.bgvid[data-game=bracket] .bkcell i.bk-cup{border:0;background:url(../art/bracket/cup.webp) center/contain no-repeat;font-size:0;color:transparent}
+body.bgvid[data-game=bracket] .scores{background:#0b0e2ee0}
+body.bgvid[data-game=bracket] .bkdraw .bkcell b{height:calc(var(--bkh) - 6px);max-height:none;min-height:0;-webkit-box-pack:center}
 /* Nice Try's rendered stamps (16 Dec, admin-linked TVs): the label appears at the stamp's moment and the clip (on white,
    multiplied) presses the ink into it; the drawn text and border wait underneath unseen. The label is tilted, so the clip
    can only blend inside it: it is cut to the label (the ink box is the label's width). */
