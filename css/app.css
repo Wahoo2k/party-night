@@ -6703,3 +6703,12 @@ body.cerfull #app{visibility:hidden}
 .momchamp{position:absolute;left:0;right:0;top:69%;display:grid;justify-items:center;gap:1.2cqh}
 .momchamp b{max-width:80cqw;font-size:clamp(40px,5cqw,96px)!important}
 .momclip.on[data-clip=bkchamp] .momlive{animation:clin .35s .9s forwards}
+/* Nice Try's rendered stamps (16 Dec, admin-linked TVs): the label appears at the stamp's moment and the clip (on white,
+   multiplied) presses the ink into it; the drawn text and border wait underneath unseen. The label is tilted, so the clip
+   can only blend inside it: it is cut to the label (the ink box is the label's width). */
+body.clipson .yspstamp.vid{color:transparent;border-color:transparent;animation:yspshow .01s var(--stamp) both;transform:rotate(-8deg);overflow:hidden;padding-top:8px;padding-bottom:8px}
+@keyframes yspshow{from{opacity:0}to{opacity:1}}
+body.clipson .yspstamp.vid video{position:absolute;left:-15%;top:50%;width:130%;height:auto;transform:translateY(-50%);mix-blend-mode:multiply;pointer-events:none}
+/* Tile Trail's new-grid clip: the letters land in the middle, so the round's title sits under them */
+.momclip[data-clip=newgrid] .momlive{place-content:end center;padding-bottom:9cqh}
+.momclip.on[data-clip=newgrid] .momlive{animation:clin .25s .7s forwards,clout .2s 1.5s forwards}

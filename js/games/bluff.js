@@ -641,6 +641,32 @@ export function renderTV(v, el) {
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><p class="say">The master of lies, with ${pts(v.scores[0]?.score || 0)} points.</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  stampClips(el);
+}
+
+// Rendered stamps (16 Dec, on trial on admin-linked TVs: body.clipson). Each verdict's stamp is a short Blender clip
+// (art/clips/stamp/<lie|whopper|truth>.mp4, tools/clips/scenes.py 'stamp'): a rubber stamp presses the ink onto the
+// label and lifts away. It plays on white, multiplied over the cream label, so the white disappears. The ink lands
+// 0.23 s in, so it starts that much before the stamp's moment, and lets go of its video when the spotlight leaves.
+const STAMP_INK = 233;
+let stampT = [], stampV = [];
+const letGo = v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} v.remove(); };   // frees its decoder now
+function stampClips(el) {
+  stampT.forEach(clearTimeout); stampT = []; stampV.forEach(letGo); stampV = [];
+  if (!document.body.classList.contains('clipson')) return;
+  el.querySelectorAll('.ybspot').forEach(sp => {
+    const st = sp.querySelector('.yspstamp'); if (!st) return;
+    const ms = n => parseFloat(sp.style.getPropertyValue(n)) || 0, at = ms('--stamp'), off = ms('--off');
+    if (off < 0 || at - STAMP_INK < -100) return;   // already stamped (a redraw mid-spotlight): the drawn stamp shows
+    const kind = sp.classList.contains('truth') ? 'truth' : sp.classList.contains('top') ? 'whopper' : 'lie';
+    st.classList.add('vid');
+    stampT.push(setTimeout(() => {
+      if (!st.isConnected) return;
+      const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: `art/clips/stamp/${kind}.mp4?v=1` });
+      st.append(v); stampV.push(v); v.play().catch(() => st.classList.remove('vid'));
+      stampT.push(setTimeout(() => letGo(v), Math.max(1500, off - Math.max(0, at - STAMP_INK - 150) + 400)));
+    }, Math.max(0, at - STAMP_INK - 150)));   // 150 ms for the video to start
+  });
 }
 
 // The double down on the phone (C102): once your lie is in, while the room writes or picks. One button, then one line.

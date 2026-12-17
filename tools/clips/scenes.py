@@ -22,6 +22,12 @@
 #               lands with rays and confetti, then lifts away; the name is drawn live below      84 frames
 #   arena       Bracket Battle's backdrop: spotlights sweep over a dark arena, crowd lights twinkle (8 s loop)  240 frames
 #   versus      two panels slam together and VS lands between them (the answers drawn live on the panels) 54 frames
+#   tiles       Tile Trail's backdrop: big soft letter tiles bob and turn slowly (8 s loop)       240 frames
+#   newgrid     Tile Trail's new grid: sixteen letter bubbles drop into a 4x4 and bounce, then scatter    60 frames
+#   noir        Nice Try's backdrop: the painted office (--bg, darkened) with rain on the window, the candle
+#               flickering and smoke curling up (8 s loop)                                          240 frames
+#   stamp       on white: a rubber stamp presses --text in --ink and lifts away (Nice Try's verdicts; the page
+#               multiplies it over the cream label, so the white disappears; encode crops to the ink)   24 frames
 #   bkchamp     a gold trophy rises in crossing spotlights with rays and bursts (champion drawn live) 105 frames
 #
 # Run:  blender -b -P tools/clips/scenes.py -- --clip countdown --out /tmp/clips/countdown --bg /tmp/celeb/bg1080.png
@@ -45,9 +51,11 @@ ap.add_argument('--still', type=int, default=None)
 ap.add_argument('--blend', default=None)
 ap.add_argument('--cpu', action='store_true')
 ap.add_argument('--art', default=None)
+ap.add_argument('--text', default='A LIE!')
+ap.add_argument('--ink', default='#C0392B')
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84, 'arena': 240, 'versus': 54, 'bkchamp': 105}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84, 'arena': 240, 'versus': 54, 'bkchamp': 105, 'stamp': 24, 'tiles': 240, 'newgrid': 60, 'noir': 240}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -680,9 +688,130 @@ def bkchamp():
         n = burst(n, 16, at(x, y, 1), 26 + k * 9, chips(), (3, 6), (26, 36))
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp}[a.clip]()
+def bubble_mats():
+    return [mat('bb', '#A9D8FB', 0.18), mat('by', '#FFD60A', 0.2)]
+
+
+def bubble(name, ch, r, loc, m, txt):
+    """A Tile Trail letter: a glossy squashed ball with the letter on its face (the grid's look)."""
+    o = ball(name, r, loc, m); o.scale = (1, 0.8, 0.92)
+    w = word(name + 't', ch, r * 1.25, (0, -r * 0.86, -r * 0.08), txt, 0.04); w.parent = o; w.location = (0, -r * 1.02, -r * 0.08)
+    return o
+
+
+def tiles():
+    backdrop(a.bg); studio()
+    L = LEN['tiles']; mb, my = bubble_mats(); tx = mat('ink', '#0D2A4D', 0.5)
+    random.seed(11)
+    for i in range(14):
+        depth = random.uniform(3, 7)
+        cx, cy = random.uniform(80, 1840), random.uniform(80, 1000)
+        o = bubble('t%d' % i, random.choice('TRAILSWEPNDGUOE'), px_size(random.uniform(60, 120), depth), at(cx, cy, depth), my if i % 4 == 0 else mb, tx)
+        o.rotation_mode = 'XYZ'
+        ph = random.uniform(0, 6.283); ax, ay = random.uniform(20, 50), random.uniform(25, 60)
+        for f in range(0, L + 1, 8):
+            t = f / L * 2 * math.pi
+            key(o, f, location=at(cx + ax * math.sin(t + ph), cy + ay * math.sin(2 * t + ph), depth),
+                rotation_euler=(math.radians(10 * math.sin(t + ph)), math.radians(14 * math.sin(t + ph * 2)), math.radians(16 * math.cos(t + ph))))
+        ease_all(o, 'LINEAR')
+
+
+def newgrid():
+    backdrop(a.bg); studio()
+    mb, my = bubble_mats(); tx = mat('ink', '#0D2A4D', 0.5)
+    random.seed(4)
+    for k in range(16):
+        r, c = divmod(k, 4); x, y = 960 + (c - 1.5) * 150, 470 + (r - 1.5) * 150
+        o = bubble('g%d' % k, random.choice('TRAILGRIDWORDS'), px_size(66), at(x, y), my if k in (5, 10) else mb, tx)
+        o.rotation_mode = 'XYZ'
+        f0 = 2 + (r + c) * 2
+        key(o, f0 - 1, location=at(x, y - 900), rotation_euler=(0, 0, math.radians(random.uniform(-40, 40))))
+        key(o, f0 + 8, location=at(x, y + 10), rotation_euler=(0, 0, 0), scale=(1.1, 0.8, 0.8))
+        key(o, f0 + 12, location=at(x, y - 6), scale=(0.97, 0.8, 0.96))
+        key(o, f0 + 16, location=at(x, y), scale=(1, 0.8, 0.92))
+        key(o, 46 + (r + c), location=at(x, y))
+        key(o, 58, location=at(x + (c - 1.5) * 900, y + (r - 1.5) * 700, -4), rotation_euler=(0, 0, math.radians(random.uniform(-90, 90))))
+        ease_all(o)
+    burst(0, 30, at(960, 470, 1), 20, chips(), (4, 8), (24, 34))
+
+
+def noir():
+    backdrop(a.bg)
+    L = LEN['noir']; random.seed(21)
+    def disc(name, m, loc, r):
+        bpy.ops.mesh.primitive_circle_add(vertices=24, radius=1, fill_type='TRIFAN', location=loc, rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.name = name; o.data.materials.append(m); no_light(o); o.scale = (r,) * 3
+        return o
+    rain = glow_mat('rain', '#BFD4FF', 0.22, 'ray')
+    for i in range(46):   # streaks on the window, each falls a whole number of times per loop
+        x = random.uniform(820, 1310); k = random.choice((3, 4, 5, 6)); ph = random.random()
+        bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(rain); no_light(o)
+        o.scale = (px_size(1.6, 6), px_size(random.uniform(22, 46), 6), 1)
+        for f in range(0, L + 1, 4):
+            y = -40 + ((f / L * k + ph) % 1) * 600
+            key(o, f, location=at(x + (y - 260) * 0.06, y, 6))
+        ease_all(o, 'LINEAR')
+    flame = glow_mat('flame', '#FFB347', 0.5)
+    c = disc('candle', flame, at(630, 655, 6), px_size(70, 6))
+    for f in range(0, L + 1, 3):
+        t = f / L * 2 * math.pi
+        v = 1 + 0.07 * math.sin(12 * t) + 0.05 * math.sin(31 * t + 1) + 0.04 * math.sin(53 * t + 2)
+        key(c, f, scale=(px_size(70, 6) * v,) * 3)
+    ease_all(c, 'LINEAR')
+    lamp = disc('lamp', glow_mat('lampg', '#FFD27A', 0.12), at(110, 450, 6), px_size(160, 6))
+    for f in range(0, L + 1, 6):
+        key(lamp, f, scale=(px_size(160, 6) * (1 + 0.04 * math.sin(4 * f / L * 2 * math.pi)),) * 3)
+    ease_all(lamp, 'LINEAR')
+    smoke = glow_mat('smoke', '#E8E2D6', 0.05)
+    for i in range(10):
+        o = disc('sm%d' % i, smoke, at(945, 780, 5), px_size(30, 5)); ph = i / 10
+        for f in range(0, L + 1, 4):
+            u = (f / L * 2 + ph) % 1   # two puffs a loop each
+            y = 780 - u * 620; x = 945 + 40 * math.sin(u * 7 + i)
+            key(o, f, location=at(x, y, 5), scale=(px_size(30 + u * 120, 5) * math.sin(math.pi * u) + 1e-4,) * 3)
+        ease_all(o, 'LINEAR')
+
+
+def stamp():
+    """Rubber stamp on white paper. Prints INK W H (pixels of the ink box) for the crop."""
+    plane_at('paper', 0.6, flat_mat('white', '#FFFFFF'))
+    studio()
+    ink = flat_mat('ink', a.ink)
+    nt = ink.node_tree; em = nt.nodes['Emission']
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 38; nz.inputs['Detail'].default_value = 6
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.38; ramp.color_ramp.elements[1].position = 0.62
+    ramp.color_ramp.elements[0].color = srgb('#FFFFFF'); ramp.color_ramp.elements[1].color = srgb(a.ink)
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs['Factor'].default_value = 0.2
+    mix.inputs[6].default_value = srgb(a.ink)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], mix.inputs[7]); nt.links.new(mix.outputs[2], em.inputs['Color'])
+    g = link('inkset', None); g.location = (0, 0.55, 0)
+    t = word('txt', a.text, 0.62, (0, 0, -0.02), ink, 0.0005, face='special-elite-latin-400-normal')
+    t.location = (0, 0, -0.02); t.parent = g
+    bpy.context.view_layer.update()
+    w, h = t.dimensions.x + 0.5, 0.62 * 1.25
+    for k, (pw, ph, th) in enumerate(((w, h, 0.07), (w - 0.2, h - 0.2, 0.035))):
+        for x, z, sx, sz in ((0, ph / 2, pw, th), (0, -ph / 2, pw, th), (pw / 2, 0, th, ph), (-pw / 2, 0, th, ph)):
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(x, 0, z), rotation=(math.radians(90), 0, 0))
+            o = bpy.context.object; o.scale = (sx, sz, 1); o.data.materials.append(ink); o.parent = g
+    g.rotation_mode = 'XYZ'; g.rotation_euler = (0, math.radians(-1.5), 0)   # the page tilts the label itself
+    key(g, 6, scale=(0.001,) * 3); key(g, 7, scale=(1.05,) * 3); key(g, 10, scale=(1, 1, 1))
+    ease_all(g, 'LINEAR')
+    blk = link('stampblk', None); blk.rotation_mode = 'XYZ'; blk.rotation_euler = (0, math.radians(-1.5), 0)
+    rbox('rubber', (w + 0.1, 0.25, h + 0.1), (0, 0, 0), mat('rub', '#7A2A22', 0.6), 0.06, blk)
+    rbox('wood', (w + 0.2, 0.5, h + 0.2), (0, -0.37, 0), mat('wd', '#B07A45', 0.5), 0.12, blk)
+    cyl('knob', 0.35, 1.4, (0, -1.3, 0), mat('wd2', '#8E5A30', 0.45), parent=blk)
+    key(blk, 0, location=(0.4, -9.5, 0.6)); key(blk, 7, location=(0, 0.42, 0)); key(blk, 10, location=(0, 0.35, 0))
+    key(blk, 15, location=(-0.3, -12.5, 0.8))
+    ease_all(blk)
+    print('INK', round(w / px_size(1, 0.55)), round(h / px_size(1, 0.55)))
+
+
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp, 'stamp': stamp, 'tiles': tiles, 'newgrid': newgrid, 'noir': noir}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 if a.clip == 'lounge':
     sc.frame_end = 299
+if a.clip in ('tiles', 'noir', 'arena'):
+    sc.frame_end = LEN[a.clip] - 1
 render(sc, a.out, a.samples, a.still, a.blend, not a.cpu, blur=a.clip != 'nightfall')
