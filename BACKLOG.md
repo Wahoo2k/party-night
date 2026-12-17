@@ -5686,3 +5686,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   mouse), the onn (the reveal zoom of a large picture is the step to watch), sound. In the 12-player run one phone
   picture during the first hiding step came out empty; a second run watching that step every half second did not
   show it again.
+## 17 Dec: The Cookie Jar: payback, running totals, the jar bursts in a Blender clip (admin-linked TVs only)
+- Payback (Tom: "Ok" to all three, 17 Dec). Take more than your public promise and you get a crumb mark. Before the
+  next jar a short Payback step runs: everyone who promised and kept it secretly picks a marked player and swipes one
+  cookie (100 points). Players who made no promise get no swipe and no mark. The TV shows who is choosing, then every
+  swipe at once. Claude's additions, one constant each: a marked player loses at most double what they sneaked over
+  their promise (`PAYBACK_CAP`; swipes land in shuffled order, a late one is "too slow"), because in a nine-player test
+  one extra cookie cost a player all 600 points; and the step is skipped when the marked have nothing to give.
+- Takes stay secret while choosing and are always shown in the count (unchanged).
+- Running totals: each player's tile shows their total while the room talks, after each jar and in Payback.
+- Blender: `tools/clips/cookiejar.py` builds the jar (glass, red lid, cookies) on the pantry shelf. `jarsmash`
+  (art/clips/jarsmash.mp4, 2.2 s) plays full screen when a jar smashes, with "Smashed!" as live text. A game's
+  `cueEvent` can now name a clip (`clip`, `live`, `clipDelay`; js/tv.js). With clips off the drawn jar smashes as
+  before. `jarsafe` (lid lands, confetti) is rendering and follows.
+- css/cookiejar.css had a stray copy of 1,345 lines of css/app.css in it (my mistake on the first push): removed.
+- New host lines (payback, paid, one walkthrough line, one how-to line) are unrecorded.
+- Checked: unit tests, test/cookiejar-e2e.mjs (now plays a payback: Raj swipes from Ana, Mia can't), TV pictures at
+  960×540 with 3, 6 and 9 players, phone pictures at 390×800 and 375×667 of every payback screen, the clip starting in
+  desktop Chrome. Not checked: the onn, a real phone, sound, how smooth the clip plays (this machine was rendering).

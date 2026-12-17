@@ -1402,7 +1402,10 @@ function changed() {
     const ce = game().cueEvent?.(host.state);
     if (ce && ce.id !== lastEventId) {
       lastEventId = ce.id;
-      setTimeout(() => { if (sfx.on) { if (ce.sound) play(vary(ce.sound), { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, ce.delay || 0);
+      // A game's own rendered moment (The Cookie Jar's jar): the clip covers the screen, the clock waits, and the
+      // sound lands on the clip's hit (`clipDelay`) instead of at once. With clips off the game's drawn version shows.
+      const clipWait = ce.clip && momentClip(ce.clip, ce.live || '', holdFor) ? ce.clipDelay || 0 : 0;
+      setTimeout(() => { if (sfx.on) { if (ce.sound) play(vary(ce.sound), { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, (ce.delay || 0) + clipWait);
     }
   }
   twWatch();
@@ -2047,7 +2050,7 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
 const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
-const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 } };
+const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 } };
 function momentClip(id, live = '', onStart, onFail) {
   const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;

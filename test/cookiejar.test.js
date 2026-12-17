@@ -46,6 +46,37 @@ const run = (s, t) => { for (let i = 0; i < 60 && s.phase === 'count'; i++) { t 
   const before = s.scores.p0; t = run(s, t); assert.equal(s.scores.p0 - before, 3 * G.UNIT * G.FINAL);
   G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
 }
+// Payback: take more than you promised and you wear crumbs; whoever promised and kept it swipes one cookie from you
+// before the next jar. Staying quiet earns no swipe, a swipe never takes more than the marked player has.
+{
+  const s = G.setup(P(4)); let t = Date.now(); s.jars[0] = { size: 40, base: 40 }; s.scores.p0 = 100;
+  G.act(s, 'p0', { type: 'promise', n: 2 }, t); G.act(s, 'p1', { type: 'promise', n: 3 }, t); G.act(s, 'p2', { type: 'promise', n: 3 }, t);
+  G.hostAct(s, 'next', t); G.act(s, 'p0', { type: 'take', n: 0 }, t); s.takes.p0 = 4; G.act(s, 'p1', { type: 'take', n: 3 }, t); G.act(s, 'p2', { type: 'take', n: 2 }, t); G.act(s, 'p3', { type: 'take', n: 9 }, t);
+  s.takes.p0 = 4; t = run(s, t); assert.equal(s.phase, 'result'); assert.deepEqual(s.result.marked, ['p0']); assert.deepEqual(s.result.honest, ['p1', 'p2']);
+  { const v = G.tvView(s, t); assert.ok(v.players[0].crumb && !v.players[3].crumb); assert.equal(v.players[3].score, 900, 'running totals on the TV'); }
+  const p0 = s.scores.p0;
+  G.hostAct(s, 'next', t); assert.equal(s.phase, 'payback'); assert.equal(s.stage, 'choose');
+  G.act(s, 'p3', { type: 'swipe', i: 0 }, t); assert.equal(s.swipes.p3, undefined, 'no promise, no swipe');
+  G.act(s, 'p0', { type: 'swipe', i: 0 }, t); assert.equal(s.swipes.p0, undefined);
+  G.act(s, 'p1', { type: 'swipe', i: 5 }, t); assert.equal(s.swipes.p1, undefined);
+  assert.ok(G.phoneView(s, 'p1').pay.can && !G.phoneView(s, 'p3').pay.can && G.phoneView(s, 'p0').pay.crumb);
+  G.act(s, 'p1', { type: 'swipe', i: 0 }, t); assert.ok(G.tvView(s, t).players[1].swiped); assert.equal(G.tvView(s, t).players[1].got, undefined, 'who swiped whom waits for the reveal');
+  G.act(s, 'p2', { type: 'swipe', i: 0 }, t); assert.equal(s.stage, 'show');
+  assert.equal(s.scores.p0, p0 - 200); assert.equal(s.scores.p1, 400); assert.equal(s.scores.p2, 300);
+  assert.equal(G.tvView(s, t).players[0].lost, 200); assert.equal(G.phoneView(s, 'p0').pay.hits, 2);
+  G.hostAct(s, 'next', t); assert.equal(s.phase, 'talk'); assert.equal(s.n, 2);
+  { // one extra cookie costs at most two swipes, however many kept their word
+    const q = G.setup(P(6)); q.jars[0] = { size: 60, base: 60 }; for (const p of q.players) G.act(q, p.pid, { type: 'promise', n: 3 }, t);
+    G.hostAct(q, 'next', t); for (const p of q.players) G.act(q, p.pid, { type: 'take', n: p.pid === 'p0' ? 4 : 3 }, t);
+    let u = run(q, t); G.hostAct(q, 'next', u); for (const p of q.players.slice(1)) G.act(q, p.pid, { type: 'swipe', i: 0 }, u);
+    assert.equal(q.stage, 'show'); assert.equal(q.scores.p0, 200); assert.equal(q.pay.moves.filter(m => m.amt).length, 2); assert.equal(Object.values(q.scores).reduce((a, b) => a + b, 0), 1900);
+  }
+  // a marked player with nothing has nothing to lose; time running out swipes nothing
+  s.jars[1] = { size: 12, base: 12 }; s.scores.p0 = 0;
+  G.act(s, 'p0', { type: 'promise', n: 1 }, t); G.act(s, 'p1', { type: 'promise', n: 1 }, t); G.hostAct(s, 'next', t);
+  G.act(s, 'p0', { type: 'take', n: 9 }, t); for (const p of ['p1', 'p2', 'p3']) G.act(s, p, { type: 'take', n: 1 }, t);
+  t = run(s, t); assert.ok(!s.result.smashed); s.scores.p0 = 0; G.hostAct(s, 'next', t); assert.equal(s.phase, 'talk', 'nothing to swipe: no payback');
+}
 let fails = 0, smashes = 0, jars = 0;
 for (let g = 0; g < 400; g++) {
   const n = 3 + (g % 10), ps = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

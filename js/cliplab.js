@@ -27,6 +27,7 @@ export const CLIPS = [
   { id: 'bkchamp', name: 'Bracket champion', src: 'art/clips/bkchamp.mp4', live: '<div class="cl-mid"><small style="margin-top:50vh">Champion</small><b>Pancakes</b></div>' },
   { id: 'sunrise', name: 'Morning (sunrise)', src: 'art/clips/sunrise.mp4', live: '<div class="cl-top late">Morning 1</div>' },
   { id: 'tiles', name: 'Tile Trail backdrop', src: 'art/clips/tiles.mp4', live: '' },
+  { id: 'jarsmash', name: 'Cookie Jar smash', src: 'art/clips/jarsmash.mp4', live: '<div class="cl-mid late"><b style="margin-top:62vh">Smashed!</b></div>' },
   { id: 'newgrid', name: 'Tile Trail new grid', src: 'art/clips/newgrid.mp4', live: '<div class="cl-mid"><b style="margin-top:60vh">Grid 2 of 2</b></div>' },
   { id: 'noir', name: 'Nice Try backdrop', src: 'art/clips/noir.mp4', live: '' },
   { id: 'stamp', name: 'Nice Try stamp', src: 'art/clips/stamp/whopper.mp4', live: '' },

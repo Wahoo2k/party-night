@@ -1,5 +1,5 @@
 // The Cookie Jar with three phones: promises show on the TV, takes stay secret until the count, the scores wait for
-// the count to finish, and a greedy room smashes the next jar.
+// the count to finish, a kept promise swipes a cookie from a broken one, and a greedy room smashes the next jar.
 import { open } from './_open.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('cookiejar');
 await until(() => phones.Ana.$('[data-p="2"]'), 60000);
@@ -15,6 +15,13 @@ await until(() => state(s => s.phase === 'result')); await tv.waitForTimeout(350
 if (out) { await tv.screenshot({ path: out + '-result.png' }); await phones.Ana.screenshot({ path: out + '-phone-result.png' }); }
 const r1 = await state((s, by) => ({ scores: by(s.scores), smashed: s.result.smashed, broke: by(s.broke), carry: s.carry }));
 const anaPhone = await phones.Ana.textContent('#app, body');
+// Payback: Ana said 2 and took 4, Raj kept his word, so Raj swipes a cookie from Ana. Mia made no promise: no swipe.
+await tv.click('[data-host=next]'); await until(() => state(s => s.phase === 'payback'));
+await until(() => phones.Raj.$('[data-sw="0"]')); const miaCan = await phones.Mia.$('[data-sw]');
+if (out) { await tv.waitForTimeout(600); await tv.screenshot({ path: out + '-payback.png' }); for (const n of ['Ana', 'Raj', 'Mia']) await phones[n].screenshot({ path: `${out}-phone-payback-${n}.png` }); }
+await phones.Raj.click('[data-sw="0"]'); await until(() => state(s => s.phase === 'payback' && s.stage === 'show')); await tv.waitForTimeout(1500);
+if (out) { await tv.screenshot({ path: out + '-paid.png' }); await phones.Ana.screenshot({ path: out + '-phone-paid-Ana.png' }); await phones.Raj.screenshot({ path: out + '-phone-paid-Raj.png' }); }
+const pb = await state((s, by) => by(s.scores));
 // Jar 2: everyone takes ten.
 await tv.click('[data-host=next]'); await until(() => state(s => s.n === 2 && s.phase === 'talk')); await tv.click('[data-host=next]');
 await until(() => phones.Mia.$('[data-t="10"]'));
@@ -24,6 +31,6 @@ if (out) await tv.screenshot({ path: out + '-smash.png' });
 await until(() => state(s => s.phase === 'result'));
 const r2 = await state((s, by) => ({ scores: by(s.scores), smashed: s.result.smashed }));
 const ok = said.includes('says 2') && said.includes('says 3') && early === '0,0,0' && !r1.smashed && r1.scores.Ana === 400 && r1.scores.Raj === 300 && r1.scores.Mia === 100 && r1.broke.Ana === 1 && !r1.broke.Raj
-  && /\+400/.test(anaPhone) && r2.smashed && r2.scores.Ana === 400 && !errs.length;
-console.log(ok ? 'ok cookiejar-e2e' : 'FAIL', JSON.stringify({ said, early, r1, r2, errs }));
+  && /\+400/.test(anaPhone) && !miaCan && pb.Ana === 300 && pb.Raj === 400 && pb.Mia === 100 && r2.smashed && r2.scores.Ana === 300 && !errs.length;
+console.log(ok ? 'ok cookiejar-e2e' : 'FAIL', JSON.stringify({ said, early, r1, pb, r2, errs }));
 await b.close(); process.exit(ok ? 0 : 1);
