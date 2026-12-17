@@ -31,6 +31,7 @@ export const CLIPS = [
   { id: 'jarsafe', name: 'Cookie Jar survives', src: 'art/clips/jarsafe.mp4', live: '<div class="cl-mid late"><b style="margin-top:62vh">The jar survives!</b></div>' },
   { id: 'newgrid', name: 'Tile Trail new grid', src: 'art/clips/newgrid.mp4', live: '<div class="cl-mid"><b style="margin-top:60vh">Grid 2 of 2</b></div>' },
   { id: 'noir', name: 'Nice Try backdrop', src: 'art/clips/noir.mp4', live: '' },
+  { id: 'beam', name: 'Reveal spotlight', src: 'art/clips/beam.mp4', live: '' },
   { id: 'stamp', name: 'Nice Try stamp', src: 'art/clips/stamp/whopper.mp4', live: '' },
   { id: 'title-bluff', name: 'Game title card', src: 'art/clips/title/bluff.mp4', live: '<div class="cl-mid"><b style="margin-top:58vh">Nice Try</b></div>' },
   { id: 'sting', name: 'Logo sting', src: 'art/intro/sting.mp4', live: '' },
