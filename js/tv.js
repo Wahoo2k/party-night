@@ -345,7 +345,7 @@ function standings(list, then) {
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
   // On trial screens (momentClip) a rendered backdrop plays behind the rows: rays, falling confetti, rising sparkles.
   let sv = null;
-  if (clipsOn()) { sv = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: 'art/clips/standings.mp4?v=1', className: 'stvid' }); el.prepend(sv); sv.addEventListener('canplay', () => sv.play().then(() => el.classList.add('vidon'), () => {}), { once: true }); }
+  if (clipsOn()) { sv = Object.assign(document.createElement('video'), { poster: NO_POSTER, muted: true, playsInline: true, preload: 'auto', src: 'art/clips/standings.mp4?v=1', className: 'stvid' }); el.prepend(sv); sv.addEventListener('canplay', () => sv.play().then(() => el.classList.add('vidon'), () => {}), { once: true }); }
   document.body.append(el);
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
   if (sfx.on) { play('rise'); play('drumroll'); if (host.settings.music) startLoop('music-standings'); }
@@ -1278,7 +1278,7 @@ function beamClip() {
   if (at == null || at < 0) return;
   beamT = setTimeout(() => {
     if (beamKey !== k) return;
-    const v = Object.assign(document.createElement('video'), { id: 'beamfx', muted: true, playsInline: true, src: 'art/clips/beam.mp4?v=1' });
+    const v = Object.assign(document.createElement('video'), { poster: NO_POSTER, id: 'beamfx', muted: true, playsInline: true, src: 'art/clips/beam.mp4?v=1' });
     const done = () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} v.remove(); };
     v.onended = done; v.onerror = done; setTimeout(done, 3000);
     document.body.append(v); v.play().catch(done);
@@ -1621,7 +1621,7 @@ function announce() {
   if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
   else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card)))) card(); if (c?.title) introArt = false;
-  else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
+  else if (s.phase !== 'over' && wipeClip() === false) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
   if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : fxClip('right') || celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
@@ -2091,7 +2091,7 @@ function momentClip(id, live = '', onStart, onFail) {
   el.className = 'momclip'; el.dataset.clip = id;
   // The clip and its live text sit in one 16:9 frame that fits inside any window (Tom, 16 Dec: in a desktop browser
   // window Time's up ran off the screen); the rest of the window is dark.
-  el.innerHTML = `<div class="momframe"><video muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
+  el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
   const v = el.querySelector('video');
   document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
   let started = false;
@@ -2123,7 +2123,7 @@ function loungeBg(on) {
   if (lounge && lounge.dataset.src !== on) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); }
   if (!on) { if (lounge) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); } return; }
   if (lounge) return;
-  lounge = Object.assign(document.createElement('video'), { id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: `art/clips/${on}.mp4?v=1` }); lounge.dataset.src = on;
+  lounge = Object.assign(document.createElement('video'), { poster: NO_POSTER, id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: `art/clips/${on}.mp4?v=1` }); lounge.dataset.src = on;
   document.body.prepend(lounge);
   const v = lounge;
   const drop = () => { if (lounge !== v) return; freeVideo(v); v.remove(); lounge = null; document.body.classList.remove('bgvid'); };
@@ -2133,11 +2133,15 @@ function loungeBg(on) {
 // Screen-change wipe (16 Dec, on trial): a band of colours (art/clips/wipe.mp4) slides across, slanted, and the new
 // screen is drawn while it covers everything, so the heavy redraw of a new step happens out of sight. The slide is
 // CSS (a moving layer, cheap); the video loops colour inside it. One video, loaded once and reused.
+// 17 Dec (Tom: transitions play too many times): the band plays at most once every 40 s; a change in between just
+// redraws, with no wipe at all, on a clip screen.
+let wipeAt = 0;
 function wipeClip() {
   if (!clipsOn() || momEl || document.querySelector('.tcard, .standings, .ceremony')) return false;
+  if (wipe.el && Date.now() - wipeAt < 40000) return null;
   if (!wipe.el) {
     wipe.el = document.createElement('div'); wipe.el.className = 'wipeclip';
-    wipe.el.innerHTML = '<video muted playsinline preload="auto" src="art/clips/wipe.mp4?v=1"></video>';
+    wipe.el.innerHTML = `<video poster="${NO_POSTER}" muted playsinline preload="auto" src="art/clips/wipe.mp4?v=1"></video>`;
     document.body.append(wipe.el);
     return false;   // the first change only loads it
   }
@@ -2145,7 +2149,7 @@ function wipeClip() {
   if (v.readyState < 3) return false;
   v.currentTime = 0; v.play().catch(() => {});
   wipe.el.classList.remove('go'); void wipe.el.offsetWidth; wipe.el.classList.add('go');
-  wipe.hold = Date.now() + 320;
+  wipe.hold = Date.now() + 320; wipeAt = Date.now();
   clearTimeout(wipe.t);
   wipe.t = setTimeout(() => { wipe.hold = 0; render(); setTimeout(() => { wipe.el.classList.remove('go'); v.pause(); }, 600); }, 320);
   return true;
@@ -2155,7 +2159,7 @@ function wipeClip() {
 // winning reveal (page animation that strains the onn box), 'wrong' the red buzzer flash. One at a time.
 function fxClip(id) {
   if (!clipsOn() || fxEl || momEl) return false;
-  const el = document.createElement('video');
+  const el = document.createElement('video'); el.poster = NO_POSTER;
   Object.assign(el, { muted: true, playsInline: true, preload: 'auto', src: `art/clips/${id}.mp4?v=1`, className: 'fxclip' });
   el.dataset.clip = id;
   document.body.append(el); fxEl = el;
@@ -2172,7 +2176,7 @@ function holdFor(ms) { if (!host.state || openHold) return;   // before play sta
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
-  const v = document.createElement('video');
+  const v = document.createElement('video'); v.poster = NO_POSTER;
   v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.poster = NO_POSTER;
   v.src = winSrc();
   let bad = false;
@@ -3916,7 +3920,7 @@ setInterval(() => {
   if (!clipsOn() || host.state || host.intro || momEl || document.querySelector('.cliplab, .ceremony, .logointro') || Date.now() - Math.max(lastPress, lastHuman) < SAVER_MS) return;
   const el = document.createElement('div');
   el.className = 'momclip saver';
-  el.innerHTML = '<div class="momframe"><video muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div></div>';
+  el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div></div>`;
   document.body.append(el); saver = el; lounge?.pause();   // one video at a time
   const v = el.querySelector('video');
   v.addEventListener('canplay', () => v.play().then(() => el.classList.add('on'), endSaver), { once: true });
