@@ -5819,3 +5819,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the box model, so the next report says which it was and how long it took.
 - **Checked:** unit tests, intro e2e; headless Chrome: normal (starts at 0.5 s), clip held 5 s (3D plays at 5.4 s),
   held 12 s (drawn at 9.3 s), blocked (drawn at once). Not checked: the onn box.
+
+## 17 Dec: Trivia playtest on admin TVs: play icons on clips, too many transitions (Tom's video)
+- Every clip video on the TV now has a see-through poster, so the TV's web view no longer draws its grey play icon
+  on a clip that hasn't started (celebrations, wipes, beam, standings, stamps, menu background, screensaver).
+- The colour-band wipe between screens plays at most once every 40 s; changes in between just redraw. In a bot game of
+  Trivia Board it went from every screen change to 12 in the whole game.
+- Checked: desktop Chrome bot game (no errors), unit tests. Not checked on the onn.

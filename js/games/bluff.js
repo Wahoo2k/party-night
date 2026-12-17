@@ -662,7 +662,7 @@ function stampClips(el) {
     st.classList.add('vid');
     stampT.push(setTimeout(() => {
       if (!st.isConnected) return;
-      const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: `art/clips/stamp/${kind}.mp4?v=1` });
+      const v = Object.assign(document.createElement('video'), { poster: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', muted: true, playsInline: true, preload: 'auto', src: `art/clips/stamp/${kind}.mp4?v=1` });
       st.append(v); stampV.push(v); v.play().catch(() => st.classList.remove('vid'));
       stampT.push(setTimeout(() => letGo(v), Math.max(1500, off - Math.max(0, at - STAMP_INK - 150) + 400)));
     }, Math.max(0, at - STAMP_INK - 150)));   // 150 ms for the video to start
