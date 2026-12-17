@@ -31,6 +31,8 @@ export const CLIPS = [
   { id: 'jarsafe', name: 'Cookie Jar survives', src: 'art/clips/jarsafe.mp4', live: '<div class="cl-mid late"><b style="margin-top:62vh">The jar survives!</b></div>' },
   { id: 'knkduel', name: 'Heckle Row final duel', src: 'art/clips/knkduel.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">The Final Duel</b></div>' },
   { id: 'knkchamp', name: 'Heckle Row champion', src: 'art/clips/knkchamp.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">Champion</b></div>' },
+  { id: 'floecrack', name: 'Crowded Floe crack', src: 'art/clips/floecrack.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">Crack!</b></div>' },
+  { id: 'floechamp', name: 'Crowded Floe winner', src: 'art/clips/floechamp.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">Ava</b></div>' },
   { id: 'newgrid', name: 'Tile Trail new grid', src: 'art/clips/newgrid.mp4', live: '<div class="cl-mid"><b style="margin-top:60vh">Grid 2 of 2</b></div>' },
   { id: 'noir', name: 'Nice Try backdrop', src: 'art/clips/noir.mp4', live: '' },
   { id: 'beam', name: 'Reveal spotlight', src: 'art/clips/beam.mp4', live: '' },

@@ -5,7 +5,7 @@
 // everyone at once. It must never become a path, a bridge or a left-or-right choice.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-export const REV = '2026-12-17-render';
+export const REV = '2026-12-17-clips';
 // Its styles are a file of its own (css/thinice.css), loaded with the game on the TV and on each phone.
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=thinice]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/thinice.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'thinice'; document.head.append(l); }
 
@@ -167,6 +167,7 @@ export function tvView(s, now = Date.now()) {
     const r = s.result; v.settled = !!s.settled; v.dur = r.dur;
     v.steps = r.steps.map(st => ({ i: st.i, at: st.at, cracked: st.cracked, each: st.each, names: st.who.map(pid => name[pid]) }));
     v.shore = s.players.filter(p => r.picks[p.pid] === undefined).map(p => p.name);
+    if (last(s)) v.champ = topNames(ranking(s));   // for the winner's clip once the last floe has landed
   }
   return v;
 }
@@ -227,6 +228,14 @@ export function renderTV(v, el) {
         v.steps.forEach(st => { setTimeout(() => m.play('pop'), st.at); setTimeout(() => m.play(st.cracked ? (crack.length ? crack[k++ % crack.length] : k++ % 2 ? 'thud' : 'splat') : 'points'), st.at + TIMES.verdict); });
         const wet = v.steps.some(st => st.cracked); setTimeout(() => m.play(wet ? 'laugh' : 'cheer'), v.dur - 500);
       }).catch(() => {});
+      // Two rendered moments on screens that play clips (tools/clips/floe.py; the TV shell covers the screen and holds
+      // the clock; elsewhere nothing more happens). The crack: only when the last, biggest floe of the round goes with
+      // a crowd on it. The winner: a gold floe rises once the last round's floes have all landed.
+      if (el.id === 'app' && typeof window !== 'undefined') {
+        const big = v.steps[v.steps.length - 1], total = v.steps.reduce((t, st) => t + st.names.length, 0);
+        if (big?.cracked && big.names.length >= Math.max(2, Math.ceil(total / 3))) setTimeout(() => window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id: 'floecrack', live: `<b>Crack!</b><span>${big.names.length} in the water</span>` } })), big.at + TIMES.verdict - 450);
+        if (v.champ?.length) setTimeout(() => window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id: 'floechamp', live: `<small>${v.champ.length > 1 ? 'Driest skaters' : 'Driest skater'}</small><b>${v.champ.map(esc).join(' &amp; ')}</b>` } })), v.dur + 700);
+      }
     }
     const el0 = Date.now() - revAt;
     h = `<p class="cat">${head}</p><div class="tipond" data-owntime>${v.floes.map((f, i) => floeTV(v, f, i, el0)).join('')}</div>

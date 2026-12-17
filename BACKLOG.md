@@ -5741,3 +5741,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   screen with a `cc-clip` window event (the clock is held while it plays).
 - No motion was added to the game screens themselves: the stage and the jar are still pictures.
 
+
+## 17 Dec 2026: Crowded Floe: two rendered clips (Tom: yes to clips like the other new games have)
+- `tools/clips/floe.py --what crack|champ` (Blender, Cycles on CPU, about 20 s a frame, 1920×1080, 30 a second) →
+  `art/clips/floecrack.mp4` (2 s: the big floe shudders, splits and tips apart, water jumps, the hat lands in the pond)
+  and `art/clips/floechamp.mp4` (2.2 s: a gold floe rises with the dry hat on it, a flag pops, gold sparks).
+- On screens with clips only (admin-linked): the crack plays when the last, biggest floe of a round cracks with a crowd
+  on it (at least two skaters and a third of the room), with "Crack! N in the water" as live text; the winner clip plays
+  after the last round's floes have landed, with the leader's name. Both go through the shell's `cc-clip` event, so the
+  clock is held. With clips off the game is as before. Both are in Settings → Clip test.
+- The game screens themselves are unchanged (still pictures moved by one-shot CSS), so the frame test was not re-run.
+- Checked: unit tests, `test/thinice-e2e.mjs` (now also expects the crack clip on an admin-linked screen), both clips
+  seen playing in the TV page in headless Chrome. Not checked: the onn, sound against the clip.

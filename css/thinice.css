@@ -45,3 +45,11 @@ body.phone .panel.listening .tipad .tibtn{display:flex!important;opacity:.5;poin
 body[data-game=thinice]:not(.phone),.pvbox[data-game=thinice],.ring[data-game=thinice]{--panel:#0f2733;--line:#49b4e9;--moon:#fad889;--dim:#cbe1eb;--pat:linear-gradient(#0a1f2966,#0000 38%,#08182199),url(../art/thinice-bg.jpg) center/cover}
 .pvstage[data-game=thinice],body.phone[data-g=thinice]{--panel:#0f2733;--line:#49b4e9;--moon:#fad889;--dim:#cbe1eb}
 .tcard.tg-thinice h2{color:#fad889}.ceremony[data-game=thinice] h2,.standings[data-game=thinice] h2{color:#fad889}
+
+/* Rendered clips (art/clips/floecrack.mp4, floechamp.mp4): the words sit at the bottom, on the water under the floe. */
+.momclip[data-clip^=floe] .momlive{place-content:end center;padding-bottom:5cqh;gap:.6cqh}
+.momclip[data-clip^=floe] .momlive b{color:#fff;-webkit-text-stroke:.07em #0a2740;paint-order:stroke fill}
+.momclip[data-clip=floechamp] .momlive b{color:#ffd76a}
+.momclip[data-clip^=floe] .momlive small,.momclip[data-clip^=floe] .momlive span{color:#d6f3ff;font-size:clamp(20px,2.6cqw,50px);text-shadow:0 3px 0 #0a2740}
+.momclip.on[data-clip=floecrack] .momlive{animation:clin .2s .55s forwards}
+.momclip.on[data-clip=floechamp] .momlive{animation:clin .3s .8s forwards}

@@ -6,6 +6,12 @@
 #   pond    the water the floes sit on                                       -> <out>/pond.png
 #   scene   a cracked floe on a night pond with a red hat (--w 1280 --h 965 for the box picture, 1920x1080 --nohat
 #           for the backdrop)                                                -> <out>/scene.png
+# Two short clips for screens that play rendered clips (17 Dec, Tom: yes to clips like the other new games have). They
+# cover the whole screen for two seconds at a big moment; the game itself still moves only still pictures.
+#   crack   the big floe shudders, splits and tips apart, water jumps, the hat lands in the pond     60 frames
+#   champ   a gold floe rises out of the water with the dry hat on it, a flag pops, gold sparks fly   66 frames
+#           -> <out>/<what>/f_0000.png ... then tools/clips/encode.sh <out>/<what> art/clips/floe<what>.mp4
+#           (--frames 0-29 renders part of a clip, so two runs can share the work)
 # Run:  python3 tools/clips/floe.py --what floes --out /tmp/floe [--samples 48]      (pip install bpy shapely)
 import argparse, math, random, sys
 import bpy, bmesh
@@ -13,7 +19,7 @@ from shapely.geometry import Polygon, box
 from shapely import affinity
 
 ap = argparse.ArgumentParser(); ap.add_argument('--what', default='floes'); ap.add_argument('--out', default='/tmp/floe'); ap.add_argument('--samples', type=int, default=48)
-ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=965); ap.add_argument('--nohat', action='store_true'); ap.add_argument('--only', default='')
+ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=965); ap.add_argument('--nohat', action='store_true'); ap.add_argument('--only', default=''); ap.add_argument('--frames', default='')
 A = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 
 SHAPES = ['18,48 60,12 128,8 180,36 192,84 150,120 70,124 14,96', '30,30 96,6 168,22 194,66 170,112 100,126 36,112 8,70', '22,58 52,16 132,10 186,42 180,98 128,124 54,120 12,92', '10,64 44,20 110,8 172,24 194,74 160,116 84,126 28,106', '24,40 80,10 150,14 190,56 178,104 118,126 48,118 10,82']
@@ -137,23 +143,92 @@ else:
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 5.0; nz.inputs['Detail'].default_value = 4
     bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0; nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     add('water', me, (0, 0, -THICK * 0.55)).data.materials.append(wm)
+    WATER = -THICK * 0.55
+    def small_floes():
+        for k, (x, y, s, r) in enumerate([(-6.2, 3.6, 0.55, 20), (6.4, 3.0, 0.6, -30), (-5.6, -3.2, 0.5, 60), (6.0, -3.6, 0.45, 100), (0.6, 5.6, 0.4, 10), (-2.6, 5.0, 0.3, 45), (3.4, -5.2, 0.35, 80)]):
+            for o in floe(affinity.rotate(affinity.scale(outline(k % 5), s, s, origin=(0, 0)), r, origin=(0, 0)), tag=f's{k}'): o.location = (x, y, 0)
+    def hat(loc):
+        red = mat('hat', '#e2493b', rough=0.8); cream = mat('pom', '#fff4e0', rough=0.9)
+        root = bpy.data.objects.new('hatroot', None); sc.collection.objects.link(root); root.location = loc
+        me2 = bpy.data.meshes.new('brim'); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.46, radius2=0.46, depth=0.2); bm.to_mesh(me2); bm.free()
+        for p in me2.polygons: p.use_smooth = True
+        br = add('brim', me2, (0, 0, 0.14)); br.data.materials.append(cream)
+        for o in (ball('hat', 0.42, (0, 0, 0.3), red, squash=1.15), br, ball('pom', 0.17, (0, 0, 0.86), cream)): o.parent = root
+        return root
+    def frames(n):
+        a, b = (map(int, A.frames.split('-')) if A.frames else (0, n - 1)); return range(a, b + 1)
+    ease = lambda u: 1 - (1 - min(1, max(0, u))) ** 3
+    def ripples(n, m):
+        circ = Polygon([(math.cos(t / 40 * math.tau), math.sin(t / 40 * math.tau) / math.cos(TILT) * 0.8) for t in range(40)])
+        return [ring(f'rip{k}', circ, 0.0, 0, m, 0.04) for k in range(n)]
+    def ripple(o, f, f0, life=26, r0=0.5, r1=3.4):
+        u = (f - f0) / life
+        if u < 0 or u > 1: o.location = (0, 0, WATER - 1); return
+        k = r0 + (r1 - r0) * ease(u); o.scale = (k, k, 1); o.location = (0, 0, WATER + 0.02 - 0.03 * u)
+    def flyers(n, m, seed, speed, spread, rmin=0.05, rmax=0.14):
+        random.seed(seed); out = []
+        for i in range(n):
+            a = random.uniform(0, math.tau); out.append((ball(f'fl{i}', random.uniform(rmin, rmax), (0, 0, -5), m, squash=random.uniform(1, 1.4)), math.cos(a) * random.uniform(0.3, 1) * spread, math.sin(a) * random.uniform(0.3, 1) * spread, random.uniform(*speed), random.uniform(0, 4)))
+        return out
+    def fly(fl, f, f0, grav, origin=(0, 0, 0), again=0):
+        for o, vx, vy, vz, late in fl:
+            t = (f - f0 - late) / 30
+            if again and t > 0: t = t % again
+            z = origin[2] + vz * t - 0.5 * grav * t * t
+            o.location = (origin[0] + vx * t, origin[1] + vy * t, z) if t >= 0 and z > WATER - 0.2 else (0, 0, -5)
     if A.what == 'pond':
         ortho(sc, 1600, 780, 16, (0, 0, 0)); shot(sc, f'{A.out}/pond.png')
+    elif A.what == 'crack':
+        sc.render.image_settings.color_mode = 'RGB'
+        poly = affinity.scale(outline(1), 1.25, 1.25, origin=(0, 0)); a, b = halves(poly); pa = floe(a, tag='a'); pb = floe(b, tag='b')
+        small_floes(); h = hat((-1.45, 0.25, THICK * 0.45))
+        fl = flyers(38, mat('drop', '#d6f3ff', rough=0.08, emit=0.3, spec=1.0), 7, (4.5, 8.5), 2.2)
+        rp = ripples(3, mat('rip', '#cfefff', rough=0.3, emit=0.9, alpha=0.6))
+        ortho(sc, 1920, 1080, 12.5, (0, -0.3, 0))
+        for f in frames(60):
+            sh = math.sin(f * 2.3) * min(1, f / 10) * (1 if f < 13 else 0)   # the shudder before it goes
+            e = ease((f - 12) / 26); bob = math.sin((f - 12) / 7) * 0.035 * (1 if f > 12 else 0)
+            for o in pa: o.location = (-0.62 * e + sh * 0.025, 0.06 * e, -0.14 * e + bob); o.rotation_euler = (math.radians(-5 * e), math.radians(-11 * e), math.radians(6 * e + sh * 0.9))
+            for o in pb: o.location = (0.66 * e + sh * 0.025, -0.07 * e, -0.12 * e - bob); o.rotation_euler = (math.radians(4 * e), math.radians(12 * e), math.radians(-7 * e + sh * 0.9))
+            fly(fl, f, 12, 13, (0.02, 0.1, 0))
+            for k, o in enumerate(rp): ripple(o, f, 13 + k * 7)
+            # The hat hops off its half and comes down in the open water between them, then bobs.
+            u = min(1, max(0, (f - 12) / 22)); p0 = (-1.45, 0.25, THICK * 0.45); p1 = (0.05, -1.15, WATER - 0.08)
+            h.location = (p0[0] + (p1[0] - p0[0]) * u + sh * 0.025, p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u + 4.2 * u * (1 - u) + (math.sin((f - 34) / 5) * 0.04 if u >= 1 else 0))
+            h.rotation_euler = (math.radians(200 * u * (1 - u)), math.radians(360 * u if u < 1 else 0), math.radians(8 * math.sin(f / 6) if u >= 1 else 0))
+            shot(sc, f'{A.out}/crack/f_{f:04d}.png')
+    elif A.what == 'champ':
+        sc.render.image_settings.color_mode = 'RGB'
+        poly = affinity.scale(outline(1), 1.25, 1.25, origin=(0, 0)); pf = floe(poly, gold=True, tag='g')
+        small_floes(); h = hat((-1.0, -0.35, 0))
+        gold = mat('pole', '#ffd76a', rough=0.25, emit=0.5, spec=1.0); red = mat('flag', '#e2493b', rough=0.6, emit=0.25)
+        root = bpy.data.objects.new('flagroot', None); sc.collection.objects.link(root)
+        me3 = bpy.data.meshes.new('pole'); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.045, radius2=0.045, depth=2.0); bm.to_mesh(me3); bm.free()
+        pole = add('pole', me3, (0, 0, 1.0)); pole.data.materials.append(gold); pole.parent = root
+        kn = ball('knob', 0.1, (0, 0, 2.05), gold); kn.parent = root
+        me4 = bpy.data.meshes.new('pennant'); bm = bmesh.new(); vs = [bm.verts.new(c) for c in ((0.04, 0, 1.95), (1.15, 0, 1.62), (0.04, 0, 1.3))]; bm.faces.new(vs); bm.to_mesh(me4); bm.free()
+        pen = add('pennant', me4); pen.data.materials.append(red); pen.parent = root; sol = pen.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.04
+        fl = flyers(46, mat('spark', '#ffc531', rough=0.2, emit=1.6), 11, (5.0, 8.0), 2.6, 0.04, 0.1)
+        rp = ripples(3, mat('rip', '#fff1c4', rough=0.3, emit=0.9, alpha=0.6))
+        ortho(sc, 1920, 1080, 12.5, (0, -0.3, 0))
+        top = THICK * 0.45 + 0.07
+        for f in frames(66):
+            u = min(1, f / 14); z = -1.5 * (1 - ease(u)) + (0.16 * math.sin((f - 10) / 3.2) * math.exp(-(f - 10) / 14) if f > 10 else 0)
+            tilt = math.radians(3 * math.sin(f / 5) * math.exp(-f / 22))
+            for o in pf: o.location = (0, 0, z); o.rotation_euler = (tilt, -tilt, 0)
+            h.location = (-1.0, -0.35, z + top); h.rotation_euler = (tilt, -tilt, 0)
+            g = (f - 16) / 9; k = 0.001 if g <= 0 else (1.25 * g / 0.6 if g < 0.6 else 1.25 - 0.25 * min(1, (g - 0.6) / 0.4))
+            root.location = (0.55, 0.2, z + top); root.scale = (k, k, k); root.rotation_euler = (0, math.radians(4 * math.sin(f / 4)), math.radians(-18))
+            fly(fl, f, 22, 9, (0.55, 0.2, top + 2.0))
+            for i, o in enumerate(rp): ripple(o, f, 4 + i * 7, r0=1.6, r1=4.2)
+            shot(sc, f'{A.out}/champ/f_{f:04d}.png')
     else:
         # The box picture: one big floe split in two with a splash between the halves, a red hat left behind.
         poly = affinity.scale(outline(1), 1.25, 1.25, origin=(0, 0)); a, b = halves(poly)
         for i, o in enumerate(floe(a, tag='a')): o.location = (-0.42, 0.05, 0); o.rotation_euler = (math.radians(-5), math.radians(-7), math.radians(5))
         for i, o in enumerate(floe(b, tag='b')): o.location = (0.46, -0.06, 0); o.rotation_euler = (math.radians(4), math.radians(8), math.radians(-6))
         droplets((0.02, 0.1, 0), 22, 0.75, mat('drop', '#d6f3ff', rough=0.08, emit=0.3, spec=1.0), seed=7, zmax=1.5)
-        random.seed(3)
-        for k, (x, y, s, r) in enumerate([(-6.2, 3.6, 0.55, 20), (6.4, 3.0, 0.6, -30), (-5.6, -3.2, 0.5, 60), (6.0, -3.6, 0.45, 100), (0.6, 5.6, 0.4, 10), (-2.6, 5.0, 0.3, 45), (3.4, -5.2, 0.35, 80)]):
-            for o in floe(affinity.rotate(affinity.scale(outline(k % 5), s, s, origin=(0, 0)), r, origin=(0, 0)), tag=f's{k}'): o.location = (x, y, 0)
-        if not A.nohat:
-            red = mat('hat', '#e2493b', rough=0.8); cream = mat('pom', '#fff4e0', rough=0.9)
-            h = ball('hat', 0.42, (-1.45, 0.25, THICK * 0.45 + 0.3), red, squash=1.15)
-            me2 = bpy.data.meshes.new('brim'); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.46, radius2=0.46, depth=0.2); bm.to_mesh(me2); bm.free()
-            for p in me2.polygons: p.use_smooth = True
-            add('brim', me2, (-1.45, 0.25, THICK * 0.45 + 0.14)).data.materials.append(cream)
-            ball('pom', 0.17, (-1.45, 0.25, THICK * 0.45 + 0.86), cream)
+        small_floes()
+        if not A.nohat: hat((-1.45, 0.25, THICK * 0.45))
         look = (0, -1.75, 0) if A.h > A.w * 0.7 else (0, 0.6, 0)
         ortho(sc, A.w, A.h, 8.2 if A.h > A.w * 0.7 else 15, look); shot(sc, f'{A.out}/scene.png')
