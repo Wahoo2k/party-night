@@ -5763,3 +5763,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: bot games of Odd Hand Out in desktop Chrome (its own round intro on every card, its own winner scene under the
   live podium, no errors), unit tests. Not checked: the onn, sound, every game's picture in a game (each looked at as a
   frame).
+
+## 17 Dec: a different winner moment for each game (admin-linked TVs only; Tom: "something more unique for each")
+- Each game gets its own 5 s Blender scene over its painted picture (tools/clips/scenes.py `w_<id>`), the middle left
+  clear for the live podium: Nice Try's stamp seals a gold star while case files fly, Werewolf's wolf howls (rings,
+  moon glow, fireflies), Map Dart's darts pin a spinning globe, Tile Trail's bubbles spell WINNER and pop, A to Boom's
+  fuse burns to a bomb that pops into fireworks. ~350K each (art/celeb/win/<id>.mp4, same paths as before). The other
+  17 follow as they render (ideas posted in the thread).
+- Checked: each as frames; unit tests. Not checked: the onn, sound.
