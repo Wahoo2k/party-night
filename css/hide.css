@@ -22,7 +22,8 @@ body.lite .hpsworld{transition-duration:.5s}
 .hpc.own.out+.hpc.hid{opacity:0}
 .hpsframe .hpc.own.out{transform:translate(-50%,-50%) scale(1.5)}
 .hpsframe .hpc.own.now{animation:hpspop .7s cubic-bezier(.2,1.4,.4,1) both}
-.hpc.own.now::after{content:"";position:absolute;inset:-38%;border:2px solid #ffd75e;border-radius:50%;box-shadow:0 0 0 1px #14241f,inset 0 0 0 1px #14241f;animation:hpsring .7s ease-out both}
+/* The ring is a rendered brass magnifying glass (tools/clips/tucked.py); its lens centre sits 34% in from the top left. */
+.hpc.own.now::after{content:"";position:absolute;left:-107%;top:-107%;width:463%;height:463%;background:url(../art/hide/glass.webp) center/contain no-repeat;transform-origin:34% 34%;animation:hpsring .7s ease-out both}
 @keyframes hpspop{0%{transform:translate(-50%,-50%) scale(1)}55%{transform:translate(-50%,-50%) scale(2.1)}100%{transform:translate(-50%,-50%) scale(1.5)}}
 @keyframes hpsring{from{transform:scale(2.6);opacity:0}to{transform:scale(1);opacity:1}}
 .hpstag{position:absolute;transform:translate(-50%,130%);padding:1px 9px;border-radius:99px;background:#14241fe6;color:#fff;font:700 15px/1.3 Outfit,sans-serif;text-decoration:none;white-space:nowrap;z-index:3}
@@ -79,5 +80,13 @@ body.lite .hpsworld{transition-duration:.5s}
 .hpslot .hpcrit{width:82%;height:82%}
 /* The game's own colours (as tools/looks.py would write them, hue 158/42; kept here so the shared stylesheet is left alone). */
 body[data-game=hide]:not(.phone),.pvbox[data-game=hide],.ring[data-game=hide]{--panel:#0f3326;--line:#49e9ae;--moon:#fad889;--dim:#cbebe0}
+/* The backdrop is a rendered still (tools/clips/tucked.py): a green baize desk. It sits on a layer of its own (the shell's
+   star layer, reused) over the night sky, so the TV draws it once. The sky and the drifting shapes are covered, not
+   hidden: hiding them made the first seconds of a round stutter in Chrome (17 Dec). */
+body.onstage[data-game=hide] #app{position:relative;z-index:1}
+body.onstage[data-game=hide] .scene{z-index:-1}
+body.onstage[data-game=hide]{background:#0d2a1f}
+body.onstage[data-game=hide]:not(.phone)::before{content:"";display:block;position:fixed;inset:0;z-index:0;opacity:1;background:#0d2a1f url(../art/hide-bg.jpg) center/cover no-repeat;animation:none;transform:translateZ(0);will-change:transform;pointer-events:none}
+body.lite[data-game=hide]:not(.phone)::before{display:block!important}
 .pvstage[data-game=hide],body.phone[data-g=hide]{--panel:#0f3326;--line:#49e9ae;--moon:#fad889;--dim:#cbebe0}
 .tcard.tg-hide h2{color:#fad889}.ceremony[data-game=hide] h2,.standings[data-game=hide] h2{color:#fad889}

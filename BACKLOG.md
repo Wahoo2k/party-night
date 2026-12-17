@@ -5715,3 +5715,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   (on THE TRUTH stamp). `beamClip` in tv.js; in Clip test.
 - Checked: Odd Hand Out and Trivia Board in desktop Chrome (the clip plays on the beat, no errors), unit tests. Flicker
   Phrase solved and Last Call truth not seen in a run (they need a solve or a truth). Not checked: the onn, sound.
+## 17 Dec: Tucked Away gets rendered art (Blender stills; admin-linked TVs only, Tom: "Yes")
+- `tools/clips/tucked.py` (Blender from script, Cycles on CPU; `pip install bpy pillow`) renders three stills: a brass
+  magnifying glass on a clear background (`art/hide/glass.webp`, 43K), a green baize desk with the glass and three
+  critters at the edges (`art/hide-bg.jpg`, the TV backdrop), and a patterned rug with critters under the glass
+  (`art/hide-art.jpg` behind the launcher, `art/hide-box.jpg` on the box).
+- On the TV the reveal's ring is now the glass, landing on each hiding place with the same one-shot CSS as before.
+  The desk sits on one fixed layer over the night sky. The sky and drifting shapes are covered, not hidden: hiding
+  them (display or visibility) made the first seconds of a round drop to a few frames a second in desktop Chrome.
+- No video and nothing new that moves. The hidden critters stay drawn in code, because they must take the picture's
+  colours; a rendered critter cannot.
+- Checked: unit tests, a whole short game in desktop Chrome, tools/perf.mjs (59.6 and 57.2 fps for hiding and hunting
+  at 6× slowdown), the TV's own readout through the first 18 s of a round (60). Not checked: the onn.
