@@ -13,7 +13,7 @@ for (let g = 0; g < 400; g++) {
       assert.deepEqual(s.floes.map(f => f.pts).sort((a, b) => a - b), G.VALUES, 'every worth is dealt once');
       assert.ok(live.every(f => f.cap >= 1 && f.cap <= G.MAX_CAP), 'limits are 1 to ' + G.MAX_CAP);
       assert.equal(live.length, s.kind.melt ? 4 : 5); assert.equal(s.floes.filter(f => f.gold).length, s.kind.gold ? 1 : 0);
-      assert.ok(room >= Math.min(ps.length - 1, live.length) && room <= Math.max(live.length, ps.length + 1), `places ${room} for ${ps.length}`);
+      assert.ok(room >= Math.min(ps.length - 1, live.length) && room <= Math.max(live.length, ps.length + 1) + (s.kind.gold ? 1 : 0), `places ${room} for ${ps.length}`);
       if (s.kind.tight) assert.ok(room < ps.length, 'a tight round is short of room');
       const tv = G.tvView(s, t); assert.ok(!('picks' in tv) && !tv.steps, 'jumps stay secret');
     }
@@ -46,3 +46,15 @@ assert.equal(s.scores.a - before.a, s.floes[i].pts * 200, 'the last jump pays do
 // No host line holds a name; every line is whole sentences.
 for (const l of Object.values(G.SAY).flat()) assert.ok(/[.!?]$/.test(l) && !/Couch|Commotion/.test(l), l);
 console.log('ok thinice');
+
+// The gold floe always holds at least 2, and its extra place keeps the room the same where another floe can spare one (17 Dec).
+{
+  const P = [{}, {}, { gold: 1 }, { melt: 1 }, { tight: 1 }, { gold: 1, melt: 1 }, { tight: 1, gold: 1 }, { final: 1, tight: 1 }];
+  for (const count of [3, 4, 5, 6, 8, 10, 12]) for (let t = 0; t < 300; t++) for (const n of [3, 6, 7]) {
+    const d = G.deal(n, P, count), g = d.floes.find(f => f.gold), live = d.floes.filter(f => !f.gone);
+    assert.ok(g && g.cap >= 2 && g.cap <= G.MAX_CAP, `gold holds ${g?.cap} at ${count}`);
+    const room = live.reduce((a, f) => a + f.cap, 0), base = Math.max(live.length, count + (P[n - 1].tight ? -1 : 0));
+    assert.ok(room === base || (room === base + 1 && live.every(f => f === g || f.cap === 1)), `room ${room} vs ${base} at ${count}`);
+  }
+}
+console.log('gold floe holds 2: ok');

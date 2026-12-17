@@ -5839,9 +5839,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; play-throughs in desktop Chrome with an admin TV, Trivia at 2 and 12 players (9 right answers,
   each with the sting only, no beam) and Floe at 3 and 12 (frame strips: the 800 floe whole while four names land,
   then the crack clip). Not checked: the onn.
-- Waiting on Tom: the golden floe in small games (with 3-4 players every floe holds 1, so "double if alone" is just
-  double; 48% of 8-player gold rounds too). Proposal: the gold floe always holds at least 2 and pays double only
-  to a skater alone on it.
+- **Golden floe (Tom said yes):** with 3-4 players every floe held 1, so "double if alone" was just double (also 91%
+  of gold rounds at 5 players, 48% at 8). The gold floe now always holds at least 2: alone on it pays double, two
+  share it safely at its plain worth, three crack it. Its extra place comes from the roomiest other floe, so the room
+  stays the same; where every other floe holds 1 it is one place more. No new text: the floe already shows "holds 2"
+  and "×2 alone". Checked: test/thinice.test.js (6,300 deals at 3-12 players), all unit tests, play-throughs at 3 and
+  12 to the podium (no errors; at 3 the gold 300 held 2 while the rest held 1). Not checked: the onn.
 
 ## 17 Dec: Match Mates look (lane 4, C098-C100), Tom's OK
 - Our own flat animals (js/games/critters.js, 15) in place of the storybook paintings; cream cards on a card table

@@ -5,7 +5,7 @@
 // everyone at once. It must never become a path, a bridge or a left-or-right choice.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-export const REV = '2026-12-17-crack';
+export const REV = '2026-12-17-gold';
 // Its styles are a file of its own (css/thinice.css), loaded with the game on the TV and on each phone.
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=thinice]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/thinice.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'thinice'; document.head.append(l); }
 
@@ -54,7 +54,15 @@ export function deal(n, plan, count, rnd = Math.random) {
     else { let x = rnd() * live.reduce((t, _, i) => t + weight[i], 0); f = live.find((_, i) => (x -= weight[i]) < 0) || live[0]; }
     if (f.cap < MAX_CAP) { f.cap++; k++; }
   }
-  if (r.gold) { const mid = floes.filter(f => !f.gone && f.pts >= 2 && f.pts <= 5); mid[Math.floor(rnd() * mid.length)].gold = true; }
+  if (r.gold) {
+    const mid = floes.filter(f => !f.gone && f.pts >= 2 && f.pts <= 5), g = mid[Math.floor(rnd() * mid.length)];
+    g.gold = true;
+    // The gold floe holds at least 2 (Tom, 17 Dec): alone on it pays double, two share it safely at its plain worth,
+    // three crack it. Where every floe held 1 (up to 5 skaters, and half of 8-player rounds) "double if alone" was just
+    // double. Its extra place comes from the roomiest other floe, so the room stays the same; in a small room with
+    // none to spare it is one more place.
+    if (g.cap < 2) { const donor = live.filter(f => f !== g && f.cap > 1).sort((a, b) => b.cap - a.cap)[0]; if (donor) donor.cap--; g.cap = 2; }
+  }
   const room = floes.reduce((t, f) => t + (f.gone ? 0 : f.cap), 0);
   return { floes, kind: { gold: !!r.gold, melt: !!r.melt, tight: !!r.tight && room < count, final: !!r.final } };
 }
