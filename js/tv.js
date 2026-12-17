@@ -2839,10 +2839,10 @@ function renderLobby() {
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prizes</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff" title="Secret missions are on: press to end them">🕵️ End missions</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
-    const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div>`;
+    const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="railbox"><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div></div>`;
     // A ready-made night's card shows the boxes of the games it plays, fanned out (Tom, 1 Dec: new icons, and the row
     // moved below the packs).
-    const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="rail">${NIGHTS.map(x => { const gs = x.games.filter(id => GAMES[id] && !hiddenHere(id)).slice(0, 4); return `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg">${gs.map((id, i) => `<span class="nfan" style="--i:${i};--n:${gs.length}">${thumb(id, ICONS[id])}</span>`).join('')}<em class="ncount">${gs.length} games</em></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`; }).join('')}</div></div>`;
+    const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="railbox"><div class="rail">${NIGHTS.map(x => { const gs = x.games.filter(id => GAMES[id] && !hiddenHere(id)).slice(0, 4); return `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg">${gs.map((id, i) => `<span class="nfan" style="--i:${i};--n:${gs.length}">${thumb(id, ICONS[id])}</span>`).join('')}<em class="ncount">${gs.length} games</em></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`; }).join('')}</div></div></div>`;
     // Ready-made nights are the second row (Tom, 6 Dec: the easiest choice, picking nothing, was the eighth and last
     // row; on 1 Dec it had gone below the packs).
     const cut = Math.min(1, rows.length);
@@ -2871,21 +2871,48 @@ function renderLobby() {
       <div class="herobar">
       ${barHtml}</div>
     </section>
-    <section class="grows" id="grows">
+    <section class="grows" id="grows"><div class="growtrack">
       ${rowsHtml}
-    </section>
+    </div></section>
   </div>`;
     const hero = app.querySelector('#hero');
     // Bring a card's row to the top of the rows area and the card itself toward the middle of its row.
+    // The row glides on the graphics chip (Tom, 17 Dec: "like my Stremio app… they go super smooth and the selected one
+    // gets a little bigger"): the row of cards is one layer moved with a transform, not a scroll box the browser scrolls
+    // and repaints. Its frame (.railbox) clips the sides only, so the grown card isn't cut at the top or bottom.
+    const slide = (el, x, smooth, down) => {
+      x = Math.round(x); if (el._x === x) return; el._x = x;
+      const tf = down ? `translate3d(0,${-x}px,0)` : `translate3d(${-x}px,0,0)`;
+      if (!smooth) { el.style.transition = 'none'; el.style.transform = tf; el.offsetWidth; el.style.transition = ''; }
+      else el.style.transform = tf;
+    };
     const show = (c, smooth) => {
-      const row = c.closest('.grow'), rail = c.closest('.rail'), box = app.querySelector('#grows'), behavior = smooth ? 'smooth' : 'instant';   // a slide even in Smooth mode (Tom, 10 Dec: the rows jumped on the onn): the browser scrolls it off the page's main work
-      box.scrollTo({ top: Math.max(0, row.offsetTop - 2), behavior });
+      const row = c.closest('.grow'), rail = c.closest('.rail');
+      // Up and Down glide the same way: the rows' column is one layer moved up or down, the chosen row at the top.
+      const box = app.querySelector('#grows'), track = box.firstElementChild, maxY = Math.max(0, track.offsetTop + track.offsetHeight + 12 - box.clientHeight);
+      slide(track, Math.min(maxY, Math.max(0, row.offsetTop - 2)), smooth, true);
       // Whole cards only: the row starts on a card's edge, with the focused card as near the middle as fits.
       const cards = [...rail.children], i = cards.indexOf(c), step = (cards[1]?.offsetLeft ?? c.offsetLeft + c.offsetWidth) - (cards[0]?.offsetLeft ?? 0) || c.offsetWidth;
       const fit = Math.max(1, Math.floor((rail.clientWidth - 12) / step + 0.04)), first = Math.max(0, Math.min(i - Math.floor((fit - 1) / 2), cards.length - fit));
-      rail.scrollTo({ left: first > 0 ? Math.max(0, cards[first].offsetLeft - 12) : 0, behavior });
+      slide(rail, first > 0 ? Math.max(0, cards[first].offsetLeft - 12) : 0, smooth);
       cards.forEach((x, j) => { x.classList.toggle('atleft', j === first); x.classList.toggle('atright', j === first + fit - 1); });
     };
+    // A mouse wheel or trackpad still moves a row sideways (it was a scroll box before), a card at a time.
+    app.querySelectorAll('.railbox').forEach(bx => bx.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.shiftKey) return;
+      const rail = bx.firstElementChild, cards = [...rail.children]; if (cards.length < 2) return;
+      e.preventDefault();
+      const step = cards[1].offsetLeft - cards[0].offsetLeft, max = Math.max(0, rail.scrollWidth - rail.clientWidth), d = Math.sign(e.deltaX || e.deltaY);
+      if (Date.now() - (rail._wt || 0) < 180) return; rail._wt = Date.now();
+      slide(rail, Math.max(0, Math.min(max, (rail._x || 0) + d * step)), true);
+    }, { passive: false }));
+    // A mouse wheel moves the rows up and down (the column was a scroll box before).
+    app.querySelector('#grows')?.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX) || e.shiftKey) return;
+      const box = e.currentTarget, track = box.firstElementChild, maxY = Math.max(0, track.offsetTop + track.offsetHeight + 12 - box.clientHeight);
+      e.preventDefault();
+      slide(track, Math.max(0, Math.min(maxY, (track._x || 0) + e.deltaY * (e.deltaMode ? 40 : 1))), true, true);
+    }, { passive: false });
     const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
@@ -3024,7 +3051,7 @@ function renderLobby() {
         // "Everybody's in" was covered and cut off).
         const side = Math.ceil(total / 2), spot = i => { const right = i % 2 === 0, j = Math.floor(i / 2), m = right ? side : total - side, t = m > 1 ? j / (m - 1) : 0.5, ang = (-58 + 116 * t) * Math.PI / 180; return [50 + (right ? 1 : -1) * 41 * Math.cos(ang), 50 + 40 * Math.sin(ang)]; };
         const seat = (i, inner, cls, attrs = '') => { const [sx, sy] = spot(i); return `<${attrs ? 'button' : 'div'} class="seat ${cls}" ${attrs} style="left:${sx.toFixed(1)}%;top:${sy.toFixed(1)}%;--d:${(i * 0.37) % 2}s">${inner}</${attrs ? 'button' : 'div'}>`; };
-        return `<div class="ring n${Math.min(total, 12)}" data-game="${esc(host.gameId || '')}" data-theme="${esc(THEME_OF[host.gameId] || '')}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
+        return `<div class="ring n${Math.min(total, 12)}" data-naventer="[data-host=start]" data-game="${esc(host.gameId || '')}" data-theme="${esc(THEME_OF[host.gameId] || '')}"><div class="fireflies">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:${-(k * 0.9)}s"></i>`).join('')}</div>
           <div class="ringmid">${art(host.gameId, ICONS[host.gameId])}<h2>${esc(g.meta.short || g.meta.name)}</h2><p>${n ? `${n} player${n === 1 ? '' : 's'} in` : 'Grab a seat!'}${need ? ` · need ${need} more` : ''}</p>${canTry(host.gameId) ? '<p class="trynote">🎟️ Free try: one full game on this screen, on the house.</p>' : ''}<button class="btn" data-host="start" ${need ? 'disabled' : ''}>${need ? 'Waiting…' : g.meta.teams ? 'Lock teams and start' : "Everybody's in!"}</button>${g.meta.teams && n ? `<div class="teamline">${TEAM_NAMES.map((nm, k) => `<span class="tl${k}">${esc(nm)} <b>${host.players.filter(p => teamPick()[p.pid] === k).length}</b></span>`).join('')}<small>Pick your team on your phone</small></div>` : ''}</div>
           ${Array.from({ length: total }, (_, i) => { const p = host.players[i]; return p
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)

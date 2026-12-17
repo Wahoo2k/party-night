@@ -5785,3 +5785,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   laid the whole page out as a 7-column grid. The body class is now `byremote`; nothing else changed.
 - Checked: unit tests; in headless Chrome at 1280×720, the lobby before and after arrow presses (whole width again).
   Not checked: the onn.
+
+## 17 Dec: remote arrows move by rows; the menu glides (Tom: end screen and seat screen arrows were confusing; "like my Stremio app")
+- js/ui.js enableDpad: outside the menu rows, Up and Down go to the next row of buttons wholly above or below, to the
+  one nearest across, and do nothing when there is none (on the end screen a card a few pixels lower counted as
+  "below", so Down slid sideways along the cards). Left and Right stay level and stop at the end of a row.
+- Seat screen: the ring of seats is one stop (`data-naventer` on .ring): Up from the buttons under it lands on the
+  start button ("Everybody's in!"), not on a bot's seat; from Start, Down leaves the ring and Left/Right reach the
+  seats. If Start can't be pressed yet, Up goes to the nearest seat as before.
+- Menu: Down from Settings/Surprise goes back to the chosen game, not the card under the button.
+- Menu glide: each row (.railbox > .rail) and the column of rows (#grows > .growtrack) are moved with a transform
+  (0.36 s ease-out) instead of being scrolled; the chosen card grows to 1.1× and its gold ring fades in (opacity),
+  also in Smooth mode. The strip's colour no longer fades (that repainted the strip on every frame). A mouse wheel
+  still moves rows (a card at a time sideways). test/launcher-shots.mjs reaches the bottom by focusing the last card.
+- Checked: unit tests; around, nextvote, remote, joining e2e; arrow walks in headless Chrome on the seat screen,
+  end screen, Settings and menu. frametrace menu WALK (SLOW=10 LITE=1) is the same within noise (52-54 fps both),
+  as expected: the gain is on the graphics side, which desktop can't show. Not checked: the onn.

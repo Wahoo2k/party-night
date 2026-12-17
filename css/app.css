@@ -4357,7 +4357,7 @@ body.phone .posebtn{padding:6px 4px}
 .pc.joker{background:linear-gradient(135deg,#fffdf6,#ffe9a8);color:#7a3cff}
 .pc.joker .mid{font:900 13px/1 Outfit,sans-serif;letter-spacing:.04em}.pc.big.joker .mid{font-size:18px}
 .bchow{max-width:900px;margin:8px auto 0}
-.bclayer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bclayer{position:absolute;inset:0;pointer-events:none;z-index:9}
 .bclayer .pc{position:absolute;width:70px;margin:-49px 0 0 -35px}
 .bclayer .pc.fly{animation:bcfly2 .7s calc(var(--k) * .12s + var(--d,0s)) cubic-bezier(.3,.7,.3,1) both}
 @keyframes bcfly2{from{left:var(--sx);top:var(--sy);transform:rotate(-40deg) scale(1.1);opacity:1}85%{opacity:1}to{left:50%;top:30%;transform:rotate(calc(var(--k) * 9deg - 10deg));opacity:0}}
@@ -6739,3 +6739,23 @@ body.clipson .yspstamp.vid video{position:absolute;left:-15%;top:50%;width:130%;
 body.tv.byremote #app,body.tv.byremote .hub{pointer-events:none}
 /* A reveal's spotlight clip (beamClip in tv.js): black, screened over the game so only its light shows */
 #beamfx{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none;z-index:60}
+/* 17 Dec: the menu's rows glide like a streaming app's (Tom: Stremio). Each row of cards is one layer moved with a
+   transform (js/tv.js slide) inside a frame that clips the sides only; the chosen card grows a little and its ring
+   fades in. Only transform and opacity move, so the graphics chip does the work, in Smooth mode too. */
+.railbox{position:relative;overflow-x:clip;overflow-y:visible}
+.railbox:has(.gcard:nth-child(7)){-webkit-mask-image:linear-gradient(90deg,#000 0,#000 94%,#0000 100%);mask-image:linear-gradient(90deg,#000 0,#000 94%,#0000 100%)}
+.railbox>.rail{overflow:visible;-webkit-mask-image:none;mask-image:none;transition:transform .36s cubic-bezier(.22,.8,.26,1);will-change:transform}
+.railbox .gcard{transition:transform .22s cubic-bezier(.22,.8,.26,1)}
+.railbox .gcard:hover,.railbox .gcard:focus-visible,.railbox .gcard.on{transform:scale(1.1)}
+.railbox .gcard .gimg,.railbox .gcard:focus-visible .gimg,.railbox .gcard.on .gimg{box-shadow:0 6px 16px #0007;transition:none}
+.railbox .gcard .gimg::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--moon,#ffcf6b);opacity:0;transition:opacity .18s;pointer-events:none;z-index:9}
+.railbox .gcard:hover .gimg::after,.railbox .gcard:focus-visible .gimg::after,.railbox .gcard.on .gimg::after{opacity:1}
+body.lite .railbox .gcard{transition:transform .2s cubic-bezier(.22,.8,.26,1)}
+body.calm .railbox>.rail,body.calm .railbox .gcard{transition:none}
+@media (prefers-reduced-motion:reduce){.railbox>.rail,.railbox .gcard{transition:none}}
+#grows{overflow:clip}
+#grows>.growtrack{transition:transform .36s cubic-bezier(.22,.8,.26,1);will-change:transform}
+body.calm #grows>.growtrack{transition:none}
+@media (prefers-reduced-motion:reduce){#grows>.growtrack{transition:none}}
+/* The strip's colour changes at once: a colour fade repainted the whole strip on every frame of the glide */
+.hub .hero::before{transition:none!important}

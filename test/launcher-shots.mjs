@@ -18,7 +18,7 @@ await tv.evaluate(() => {
 await tv.reload(); await tv.waitForTimeout(6000); await tv.screenshot({ path: out + '/l-first.png' }); console.log(await tv.evaluate(() => document.body.className + ' | ' + document.querySelector('#app')?.textContent.slice(0, 200)));
 await tv.screenshot({ path: out + '/l-top.png' });
 await tv.hover('[data-game=straight]').catch(() => {}); await tv.waitForTimeout(500); await tv.screenshot({ path: out + '/l-straight.png' });
-await tv.evaluate(() => { const g = document.querySelector('#grows'); g.style.scrollBehavior = 'auto'; g.scrollTop = g.scrollHeight; });
+await tv.evaluate(() => [...document.querySelectorAll('.gcard')].pop()?.focus());   // the rows glide to the last one (17 Dec: the column is moved, not scrolled)
 await tv.waitForTimeout(800);
 await tv.screenshot({ path: out + '/l-bottom.png' });
 const sizes = await tv.evaluate(() => ({ doc: document.documentElement.scrollHeight, body: document.body.scrollHeight, win: innerHeight, scrollers: [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && getComputedStyle(e).overflowY !== 'visible').map(e => `${e.tagName}.${e.className}#${e.id} ${e.scrollHeight}/${e.clientHeight}`).slice(0, 8) }));

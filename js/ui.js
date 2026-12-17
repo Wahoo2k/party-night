@@ -219,7 +219,7 @@ export function enableDpad(root = document) {
         const cx = cur.getBoundingClientRect().left + cur.getBoundingClientRect().width / 2;
         const cards = [...next.querySelectorAll('button:not([disabled])')].filter(el => items.includes(el));
         const pick = cards.reduce((b, el) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - cx); return !b || d < b.d ? { el, d } : b; }, null)?.el;
-        if (pick) { pick.focus({ preventScroll: true }); pick.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); e.preventDefault(); return; }
+        if (pick) { pick.focus({ preventScroll: true }); if (!pick.closest('.railbox')) pick.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); e.preventDefault(); return; }
       }
     }
     // Left and Right stay inside a game row (Tom, 6 Dec: "if I scroll all the way right, it goes to next row which
@@ -227,23 +227,49 @@ export function enableDpad(root = document) {
     const side = dir[0] && cur.closest?.('.grow');
     if (side) {
       const cards = [...side.querySelectorAll('button:not([disabled])')].filter(el => items.includes(el)), next = cards[cards.indexOf(cur) + dir[0]];
-      if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+      if (next) { next.focus({ preventScroll: true }); if (!next.closest('.railbox')) next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }   // the menu's rows glide by themselves (tv.js show)
       e.preventDefault(); return;
     }
-    const a = cur.getBoundingClientRect();
-    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
-    let best = null, bestScore = Infinity;
+    // Everything else moves by rows (Tom, 17 Dec: on the end screen and the seat screen the arrows went to unexpected
+    // buttons, and Up from "Add a bot" took several presses to reach the start button). Up and Down go to the next row
+    // of buttons wholly above or below, to the one nearest across, and do nothing when there is none: a card a few
+    // pixels lower used to count as "below", so Down on the end cards slid sideways. Left and Right stay in the row.
+    const a = cur.getBoundingClientRect(), mid = r => r.left + r.width / 2, midY = r => r.top + r.height / 2;
     const panel = dir[0] ? cur.closest?.('#hero') : null;   // Left and Right in the launcher's top panel stay in it too
-    for (const el of items) {
-      if (el === cur || (panel && !panel.contains(el))) continue;
-      const b = el.getBoundingClientRect();
-      const dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
-      const along = dx * dir[0] + dy * dir[1];
-      if (along <= 1) continue;
-      const across = Math.abs(dx * dir[1] + dy * dir[0]);
-      const score = along + across * 2;
-      if (score < bestScore) { bestScore = score; best = el; }
+    // A box marked data-naventer (the ring of seats on the join screen) is one stop on the way up or down: arriving
+    // from outside lands on its main button (Start), and from that button Up and Down leave the box. Its other
+    // buttons (the seats) are reached with Left and Right.
+    const box = el => el.closest?.('[data-naventer]'), home = bx => bx && [...bx.querySelectorAll(bx.dataset.naventer)].find(el => items.includes(el));
+    const curBox = box(cur), atHome = curBox && home(curBox) === cur;
+    const pool = items.filter(el => el !== cur && !(panel && !panel.contains(el)) && !(dir[1] && atHome && curBox.contains(el)));
+    let best = null;
+    if (dir[1]) {
+      const below = el => { const b = el.getBoundingClientRect(), slack = Math.min(a.height, b.height) * 0.3; return dir[1] > 0 ? b.top >= a.bottom - slack : b.bottom <= a.top + slack; };
+      const gap = el => { const b = el.getBoundingClientRect(); return dir[1] > 0 ? b.top - a.bottom : a.top - b.bottom; };
+      const cands = pool.filter(below);
+      if (cands.length) {
+        const g0 = Math.min(...cands.map(gap));
+        const row = cands.filter(el => gap(el) <= g0 + 24);   // the nearest row (cards of a row differ by a few pixels)
+        best = row.reduce((b, el) => { const d = Math.abs(mid(el.getBoundingClientRect()) - mid(a)); return !b || d < b.d ? { el, d } : b; }, null).el;
+      }
+    } else {
+      const ahead = el => { const b = el.getBoundingClientRect(); return dir[0] > 0 ? mid(b) > a.right - 2 : mid(b) < a.left + 2; };
+      const same = el => { const b = el.getBoundingClientRect(); return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) * 0.4; };
+      const dist = el => Math.abs(mid(el.getBoundingClientRect()) - mid(a));
+      const inRow = pool.filter(el => ahead(el) && same(el));
+      // Nothing level with it: the nearest thing wholly that way (seats around Start sit higher and lower; Settings'
+      // two columns don't line up). At the end of a row with nothing beyond it (the end cards), Right does nothing.
+      const clear = el => { const b = el.getBoundingClientRect(); return (dir[0] > 0 ? b.left >= a.right - 4 : b.right <= a.left + 4) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top); };
+      const loose = pool.filter(el => curBox && curBox.contains(el) ? ahead(el) : clear(el));
+      const pickFrom = inRow.length ? inRow : loose;
+      const score = el => dist(el) + Math.abs(midY(el.getBoundingClientRect()) - midY(a)) * 2;
+      best = pickFrom.reduce((b, el) => { const d = score(el); return !b || d < b.d ? { el, d } : b; }, null)?.el || null;
     }
+    // Down from the menu's top panel goes back to the game that was chosen, not to whichever card sits under the button.
+    if (dir[1] > 0 && best?.closest?.('.grow') && cur.closest?.('#hero')) { const on = document.querySelector('.gcard.on'); if (on && items.includes(on)) best = on; }
+    // Coming into a naventer box from outside: its main button, if it can be pressed.
+    const bx = best && box(best);
+    if (bx && !bx.contains(cur)) best = home(bx) || best;
     if (best) { best.focus(); e.preventDefault(); }
   });
 }
