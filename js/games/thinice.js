@@ -5,7 +5,7 @@
 // everyone at once. It must never become a path, a bridge or a left-or-right choice.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-export const REV = '2026-12-17-name';
+export const REV = '2026-12-17-render';
 // Its styles are a file of its own (css/thinice.css), loaded with the game on the TV and on each phone.
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=thinice]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/thinice.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'thinice'; document.head.append(l); }
 
@@ -186,9 +186,9 @@ export function phoneView(s, pid) {
 // ---- drawing ----
 // Each slot has its own floe outline (200 × 140), the same on the TV and the phones.
 const SHAPES = ['18,48 60,12 128,8 180,36 192,84 150,120 70,124 14,96', '30,30 96,6 168,22 194,66 170,112 100,126 36,112 8,70', '22,58 52,16 132,10 186,42 180,98 128,124 54,120 12,92', '10,64 44,20 110,8 172,24 194,74 160,116 84,126 28,106', '24,40 80,10 150,14 190,56 178,104 118,126 48,118 10,82'];
-const ice = (slot, gold) => `<svg viewBox="0 0 200 140" class="tiice" aria-hidden="true" preserveAspectRatio="none"><polygon points="${SHAPES[slot]}" transform="translate(0 11)" fill="${gold ? '#b98a1e' : '#4f9dc2'}"/><polygon points="${SHAPES[slot]}" fill="${gold ? '#ffe9a8' : '#e6f6ff'}" stroke="${gold ? '#ffc93c' : '#9fd8f0'}" stroke-width="4" stroke-linejoin="round"/><path d="M44 44 l34 -14 M58 58 l18 -7 M132 96 l26 -12" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></svg>`;
+// The floes are rendered pictures (tools/clips/floe.py, Blender): plain or gold, whole or one half of a crack.
+const ice = (slot, gold, part = '') => `<img class="tiice" src="art/thinice/floe-${slot}${gold ? '-gold' : ''}${part}.webp" alt="" draggable="false">`;
 const hole = slot => `<svg viewBox="0 0 200 140" class="tiice" aria-hidden="true" preserveAspectRatio="none"><polygon points="${SHAPES[slot]}" fill="#0a2740" stroke="#7fc4e2" stroke-width="3" stroke-dasharray="10 9" stroke-linejoin="round" opacity=".8"/><path d="M52 74 q12 -9 24 0 t24 0 M104 92 q12 -9 24 0 t24 0" fill="none" stroke="#7fc4e2" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg>`;
-const crackLines = '<svg viewBox="0 0 200 140" class="ticrk" aria-hidden="true" preserveAspectRatio="none"><path d="M96 4 l10 26 -14 22 16 24 -12 26 8 30" fill="none" stroke="#0a2740" stroke-width="7" stroke-linejoin="round"/><path d="M92 52 l-34 10 -22 -8 M108 76 l30 -10 26 12" fill="none" stroke="#0a2740" stroke-width="5" stroke-linejoin="round"/></svg>';
 const pips = n => '<i class="tipip"></i>'.repeat(n);
 const worth = (f, m) => (f.pts * EACH * m).toLocaleString();
 const tag = v => (v.kind.final ? 'double points' : [v.kind.melt ? 'one floe melted' : '', v.kind.tight ? 'not room for everyone' : '', v.kind.gold ? 'gold pays double alone' : ''].filter(Boolean).join(' · '));
@@ -203,7 +203,7 @@ function floeTV(v, f, i, el0) {
   if (!st) return `<div class="tifloe empty ${f.gold ? 'gold' : ''}" ${pos}>${ice(i, f.gold)}${head}<div class="rpnames tiwho"><span class="none">nobody</span></div></div>`;
   const land = st.at - el0, verdict = land + TIMES.verdict, n = st.names.length;
   return `<div class="tifloe ${f.gold ? 'gold' : ''} ${st.cracked ? 'crack' : 'hold'}" ${pos}>
-    <div class="tiwhole" style="animation-delay:${verdict}ms">${ice(i, f.gold)}</div>${st.cracked ? `<div class="tihalf a" style="animation-delay:${verdict}ms">${ice(i, f.gold)}</div><div class="tihalf b" style="animation-delay:${verdict}ms">${ice(i, f.gold)}</div><div class="tilines" style="animation-delay:${verdict}ms">${crackLines}</div>` : ''}
+    <div class="tiwhole" style="animation-delay:${verdict}ms">${ice(i, f.gold)}</div>${st.cracked ? `<div class="tihalf a" style="animation-delay:${verdict}ms">${ice(i, f.gold, '-a')}</div><div class="tihalf b" style="animation-delay:${verdict}ms">${ice(i, f.gold, '-b')}</div><img class="tisplash" src="art/thinice/splash.webp" alt="" style="animation-delay:${verdict}ms">` : ''}
     ${head}<div class="rpnames tiwho ${n > 8 ? 'crowd' : n > 4 ? 'many' : ''}" style="animation-delay:${land}ms,${verdict}ms">${st.names.map(x => `<span><em>${esc(x)}</em></span>`).join('')}</div>
     ${st.cracked ? `<b class="tiverd bad" style="animation-delay:${verdict}ms">CRACK!<small>${n} on, holds ${f.cap}</small></b>` : `<b class="tiverd good" style="animation-delay:${verdict}ms">+${st.each.toLocaleString()}${f.gold && n === 1 ? '<small>alone on gold: double</small>' : n > 1 ? '<small>each</small>' : ''}</b>`}
   </div>`;

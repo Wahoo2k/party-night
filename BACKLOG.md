@@ -5653,3 +5653,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Left as is: a 0.1-0.25 s plain backdrop between the last results and the podium fading in (the old "wins!" flash
   is gone; the game screen is hidden until the podium is up). Count-ups and twist-banner label changes are by design.
 - Checked: unit tests, e2e, around-e2e, secure-e2e, standings-e2e, the sweep rerun on Match Mates.
+
+## 17 Dec: Crowded Floe in rendered pictures (Tom: "leverage Blender to maximize the looks")
+- `tools/clips/floe.py` (Blender from script, Cycles on CPU in the cloud; `pip install bpy shapely`): the five floes,
+  plain and gold, whole and as the two halves of a crack, a splash, the pond, the backdrop and the box picture.
+  Pictures in `art/thinice/` (31 WebP, 464 KB in all), `art/thinice-bg.jpg`, `art/thinice-art.jpg`.
+- Stills only, no video: a crack is the two rendered halves sliding apart with a splash picture, one-shot CSS.
+  tools/perf.mjs after: result 60 fps, jump 58 fps (before: 60 and 56).
+- Host lines in the recording list; recording started for this game only (`--game thinice`) and the two ice sounds.
+- Checked: unit tests, thinice-e2e, phoneshots at 390x844 (no scroll, nothing small), pictures looked at on desktop.
+  Not checked: the onn, a real phone, sound.
