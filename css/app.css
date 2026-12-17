@@ -6759,3 +6759,9 @@ body.calm #grows>.growtrack{transition:none}
 @media (prefers-reduced-motion:reduce){#grows>.growtrack{transition:none}}
 /* The strip's colour changes at once: a colour fade repainted the whole strip on every frame of the glide */
 .hub .hero::before{transition:none!important}
+/* 17 Dec (Tom's photo): the menu's button row clips what sticks out (overflow:hidden), so the remote's focus ring
+   (4px outline, 3px out) was cut off on Settings. Room for the ring inside the row, taken back with a negative margin. */
+.hub .hero .herobar .herobtns{padding:8px!important;margin:-8px!important;max-width:calc(100% + 16px)!important}
+.hub.atbar .railbox .gcard.on:not(:focus-visible):not(:hover){transform:none}
+.hub.atbar .railbox .gcard.on:not(:focus-visible):not(:hover) .gimg::after{opacity:0}
+.hub.atbar .gcard.on:not(:focus-visible):not(:hover){color:#aeb4dc}

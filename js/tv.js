@@ -2876,6 +2876,10 @@ function renderLobby() {
     </div></section>
   </div>`;
     const hero = app.querySelector('#hero');
+    // One highlight on the menu (Tom, 17 Dec): while the remote is on the top panel's buttons, the chosen game's card
+    // below stays chosen (the panel still shows it) but isn't lit.
+    hero.addEventListener('focusin', () => app.querySelector('.hub')?.classList.add('atbar'));
+    app.querySelector('#grows').addEventListener('focusin', () => app.querySelector('.hub')?.classList.remove('atbar'));
     // Bring a card's row to the top of the rows area and the card itself toward the middle of its row.
     // The row glides on the graphics chip (Tom, 17 Dec: "like my Stremio app… they go super smooth and the selected one
     // gets a little bigger"): the row of cards is one layer moved with a transform, not a scroll box the browser scrolls

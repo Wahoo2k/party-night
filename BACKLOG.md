@@ -5804,3 +5804,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - 17 Dec (Tom's photo): back up on Ready-made nights, two boxes were lit (the night card focused and the last game
   card still marked chosen). A night card now takes the highlight from the game cards when it is focused. Checked in
   headless Chrome (Down, Down, Up: one highlight); unit tests.
+- 17 Dec (Tom's photos): the menu's top buttons (Settings, Surprise…) had their focus ring cut off, because the row
+  clips anything sticking out; the row now has room for the ring inside it. And while the remote is on those buttons,
+  the chosen game's card below is no longer lit (it stays chosen; `.hub.atbar`). Checked in headless Chrome at
+  960×540; unit tests. Not checked: the onn.
