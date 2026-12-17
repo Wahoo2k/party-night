@@ -1622,10 +1622,10 @@ function announce() {
   const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
   if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
-  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card)))) card(); if (c?.title) introArt = false;
+  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card, finalRound ? 0 : readHold(c))))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over' && wipeClip() === false) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
-  if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
+  if (c?.title && s.deadline > Date.now()) { const ms = 2600 + (momEl?.style.getPropertyValue('--hold') ? readHold(c) : 0); shiftTimes(s, ms); coverUntil = Date.now() + ms; }
   if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : fxClip('right') || celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
   if (c?.flash) setTimeout(() => (c.flash === 'buzz' && fxClip('wrong')) || flash(c.flash), c.flashAt || 0);
   else if (c?.sound === 'lose') setTimeout(() => fxClip('wrong'), (c.wait || 300) + 100);
@@ -2086,24 +2086,32 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
-function momentClip(id, live = '', onStart, onFail) {
+// hold (ms): a round card whose words carry a rule (Crowded Floe's "Golden Floe: double, if you are alone on it") lingers
+// on its plaque for that long, so the words can be read (Tom's flag 184, 17 Dec: the rule cards left in 1.4 s).
+const PLAQUE_AT = 1350;
+// How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
+const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
+function momentClip(id, live = '', onStart, onFail, hold = 0) {
   const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
   const el = document.createElement('div');
   el.className = 'momclip'; el.dataset.clip = id;
   // The clip and its live text sit in one 16:9 frame that fits inside any window (Tom, 16 Dec: in a desktop browser
   // window Time's up ran off the screen); the rest of the window is dark.
+  if (hold > 0) el.style.setProperty('--hold', hold + 'ms');
   el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline preload="auto" src="${c.src}?v=1"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
   const v = el.querySelector('video');
   document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
   let started = false;
   const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
-  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms); }, () => { started = false; end(); }); };
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold);
+    // Slowed right down rather than paused, so the confetti keeps drifting and it never looks like a freeze.
+    if (hold > 0) setTimeout(() => { if (momEl !== el) return; try { v.playbackRate = Math.max(0.0625, 250 / (hold + 250)); } catch {} setTimeout(() => { try { v.playbackRate = 1; } catch {} }, hold); }, PLAQUE_AT); }, () => { started = false; end(); }); };
   v.addEventListener('canplay', go, { once: true });   // starts as soon as it can (15 Dec, onn box: 0.2–0.3 s)
   v.addEventListener('error', end, { once: true });
   v.addEventListener('ended', end);
   setTimeout(() => { if (!started) end(); }, 900);
-  setTimeout(end, c.ms + 1500);
+  setTimeout(end, c.ms + 1500 + hold);
   return true;
 }
 // The game's clock stands still while a moment clip covers the screen.
@@ -3922,6 +3930,7 @@ setInterval(() => {
   if (!clipsOn() || host.state || host.intro || momEl || document.querySelector('.cliplab, .ceremony, .logointro') || Date.now() - Math.max(lastPress, lastHuman) < SAVER_MS) return;
   const el = document.createElement('div');
   el.className = 'momclip saver';
+  if (hold > 0) el.style.setProperty('--hold', hold + 'ms');
   el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div></div>`;
   document.body.append(el); saver = el; lounge?.pause();   // one video at a time
   const v = el.querySelector('video');

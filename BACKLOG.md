@@ -5861,3 +5861,24 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 ## 17 Dec: winner moments, batch 4 (admin TVs only)
 - Own rendered winner clips for Faker, Fib, Funny, Quick and Rebus (5 s, 150 frames). Checked: frame counts and
   stills. Not on the onn. Sketch and Who Said still rendering.
+
+## 17 Dec evening: Tom's flags 183–187 (onn playtest: Real or Rubbish, Crowded Floe, Nice Try)
+- **Real or Rubbish, no answer cards (flag 187, Tom's design: "just use the final true false that gets stamped").** The
+  reveal is the two tiles: during the drumroll everyone's name sits on the side they picked, then FACT!/FIB! is
+  stamped on the right tile, the names turn right or wrong and the points land. The cards told the answer ("Fooled:
+  all 3") before the drumroll and the stamp, with the game hidden behind them. The verdict and its note now sit in a
+  space kept from the question on, so the stage no longer shrinks when the stamp lands.
+- **Real or Rubbish, statement hidden during the directions (flag 185).** While the host explains (the first screen's
+  hold, up to the 3-2-1), the TV and phones show "First statement coming up…" instead of the statement.
+- **Flag 186 ("something weird before the reveal"):** the onn's log shows that reveal (statement 2) at its worst second
+  1 fps, 9 freezes in 10 s, while the cards and their two rendered stings played. Filmed on desktop: a wipe, then a card
+  over an empty board saying the answer, then the plain tiles for 5 s, then the stamp. Gone with the cards.
+- **Rule cards readable (flag 184, Crowded Floe: "a couple of the rules leave screen too fast").** On clip screens the
+  round card (Golden Floe, The Thaw, Tight Squeeze…) showed its words for 1.4 s. A round card with a line under its
+  title now slows its clip on the plaque until the words have been up about 3.5 words a second (Golden Floe 3.1 s, The
+  Thaw 2.4 s, at most 3 s more); the clock waits for it. Shared: every game's rendered round card with a sub line.
+- **Nice Try Last Call voice (flag 183):** the Last Call lines ("Nice try! That was a lie.", "That one is true!", …) are
+  in the recording list but were never recorded (237 silent lines in all, ~9,500 characters, 84 of them Real or Rubbish
+  notes). Recording waits for Tom's OK.
+- Checked: unit tests; fib, thinice, intro and clock e2e; desktop Chrome films of a Real or Rubbish reveal and two Crowded
+  Floe rule cards on an admin TV; phoneshots for fib (390×844). Not checked: the onn, sound.

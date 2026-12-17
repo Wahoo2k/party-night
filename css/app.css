@@ -2981,6 +2981,8 @@ body.onstage[data-game=oneword] .panel.ts{background:none;box-shadow:none;border
 .fbnames span b.neg{color:#ff8fa0}.fbrisk{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#ffd60a22;border:2px solid #ffd60a88;font-weight:700;text-align:left}.fbrisk input{flex:none;width:26px;height:26px}
 .fbnames span i{font-style:normal}.fbnames span b{margin-left:6px;color:#ffd60a;animation:sline .4s both}
 .fbverdict{margin:-4px auto 8px;width:fit-content;padding:2px 30px;border-radius:16px;border:5px solid #fff;font:900 clamp(40px,calc(6*var(--vw,1vw)),110px)/1.05 Outfit,sans-serif;letter-spacing:.04em;color:#fff;transform:rotate(-3deg);animation:slam .55s both;box-shadow:0 10px 30px #0008}
+.fbstamp{position:absolute;right:-14px;top:-30px;z-index:2;pointer-events:none}.fbstamp .fbverdict{margin:0;font-size:clamp(34px,calc(4.4*var(--vw,1vw)),80px);rotate:-8deg}   /* stamped on the right tile (Tom's flag 187) */
+.fbfoot{min-height:calc(2 * 1.25 * clamp(18px,calc(2.1*var(--vw,1vw)),34px) + 28px)}.fbsoon{opacity:.55;font-style:italic}   /* the stage keeps one size from question to stamp */
 .fbverdict.yes{background:#1e9e5a}.fbverdict.no{background:#c0392b}   /* the final FACT!/FIB! moment (review 7 Dec) */
 .fbnote{margin:0 auto 12px;width:fit-content;max-width:100%;padding:8px 22px;border-radius:16px;background:#fffbe6;color:#1b1147;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),34px)/1.25 Outfit,sans-serif;animation:slam .5s both}
 .fbfire{font-style:normal;margin-left:4px}
@@ -6679,7 +6681,7 @@ body.phone[data-g=faker] .ypay.win{border-top-color:#1e9e5a}
 .momprize i{font-style:normal;font-size:clamp(60px,7cqw,130px)}.momprize b{font:800 clamp(24px,2.6cqw,48px)/1.1 var(--display,Rubik,sans-serif)}.momprize span{opacity:.85}
 .momclip[data-clip=prize]{z-index:90}.momclip.saver{z-index:350}.momclip.saver .momlive{place-content:end center;padding-bottom:8vh}
 .momclip.saver.on .momlive{animation-delay:1s}
-.momlive .momtitle{font-size:clamp(44px,5cqw,96px);max-width:56cqw}.momclip.on:is([data-clip=roundintro],[data-clip^=rb-]) .momlive{animation:clin .25s .6s forwards,clout .2s 2s forwards}
+.momlive .momtitle{font-size:clamp(44px,5cqw,96px);max-width:56cqw}.momclip.on:is([data-clip=roundintro],[data-clip^=rb-]) .momlive{animation:clin .25s .6s forwards,clout .2s calc(2s + var(--hold, 0ms)) forwards}
 @keyframes clout{from{opacity:1}to{opacity:0}}
 .standings .stvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:0;transition:opacity .3s}
 .standings.vidon{background:#05071a;isolation:isolate}.standings.vidon .stvid{opacity:1}

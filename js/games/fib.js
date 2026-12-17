@@ -168,10 +168,14 @@ export function renderTV(v, el) {
     }
     const el0 = done ? Date.now() - revAt : 0;   // a redraw part-way through carries on where it was
     const names = (list, right) => list.map((p, i) => `<span class="${right ? 'ok' : 'bad'}" style="animation-delay:${200 + i * 120 - el0}ms">${esc(p.name)}${right && p.streak >= 2 ? ` <i>🔥${p.streak}</i>` : ''}${!right && p.broke ? ` <i>💔${p.broke}</i>` : ''}${right ? `<b style="animation-delay:${600 - el0}ms">+${p.got}</b>` : p.got < 0 ? `<b class="neg" style="animation-delay:${600 - el0}ms">${p.got}</b>` : ''}</span>`).join('');
-    const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${done ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${-el0}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${done ? `<div class="fbnames">${names(val ? v.yes : v.no, v.truth === val)}</div>` : ''}</div>`;
-    h = `<p class="cat">Statement ${v.n} of ${v.max} ${!rev ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="fbq">${esc(v.text)}</div>
+    // During the drumroll the names sit on the side they picked, plain; at the stamp they turn right or wrong.
+    const picked = list => list.map((p, i) => `<span style="animation-delay:${150 + i * 90}ms">${esc(p.name)}</span>`).join('');
+    const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${done ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${-el0}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${done && v.truth === val ? `<div class="fbstamp"><div class="fbverdict ${v.truth ? 'yes' : 'no'}" style="animation-delay:${-el0}ms">${v.truth ? 'FACT!' : 'FIB!'}</div></div>` : ''}${rev ? `<div class="fbnames">${done ? names(val ? v.yes : v.no, v.truth === val) : picked(val ? v.yes : v.no)}</div>` : ''}</div>`;
+    // Before the host has finished the directions the statement stays hidden (Tom's flag 185, 17 Dec).
+    const text = v._listen ? '<span class="fbsoon">First statement coming up…</span>' : esc(v.text);
+    h = `<p class="cat">Statement ${v.n} of ${v.max} ${!rev ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="fbq">${text}</div>
       <div class="fbtiles ${rev ? 'rev' : ''}">${tile(true)}${tile(false)}</div>${twTvHtml(v.tw, rev && v.settled)}
-      ${done ? `<div class="fbverdict ${v.truth ? 'yes' : 'no'}" style="animation-delay:${-el0}ms">${v.truth ? 'FACT!' : 'FIB!'}</div><p class="fbnote" style="animation-delay:${400 - el0}ms">${esc(v.note)}</p>` : rev ? '' : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}${fire(p.streak)}</div>`).join('')}</div>`}
+      <div class="fbfoot">${done ? `<p class="fbnote" style="animation-delay:${400 - el0}ms">${esc(v.note)}</p>` : rev ? '' : `<div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}${fire(p.streak)}</div>`).join('')}</div>`}</div>
       <button class="btn ghost" data-host="next">${rev ? (v.n >= v.max ? 'Finish' : 'Next') : 'Show the answer'}</button>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel fb">${h}</div>${scores}</div>`;
@@ -183,7 +187,7 @@ export function renderPhone(v, el, send) {
   const streak = v.streak >= 1 ? `<p class="muted">🔥 ${v.streak} in a row</p>` : '';
   if (v.phase === 'ask') {
     const iced = twFrozenLeft(v.tw) > 0;
-    el.innerHTML = `${streak}<p class="tq small">${esc(v.text)}</p>${twPhoneHtml(v.tw)}${v.pick === null ? `<div class="fbbtns"><button class="btn fbyes" data-v="1" ${iced ? 'disabled' : ''}>TRUE</button><button class="btn fbno" data-v="0" ${iced ? 'disabled' : ''}>FALSE</button></div><p class="muted">Worth ${v.worth}, more if you're quick. One tap, no changing.</p>` : `<h2>You said ${v.pick ? 'TRUE' : 'FALSE'}</h2>`}`;
+    el.innerHTML = `${streak}<p class="tq small">${v._listen ? 'First statement coming up…' : esc(v.text)}</p>${twPhoneHtml(v.tw)}${v.pick === null ? `<div class="fbbtns"><button class="btn fbyes" data-v="1" ${iced ? 'disabled' : ''}>TRUE</button><button class="btn fbno" data-v="0" ${iced ? 'disabled' : ''}>FALSE</button></div><p class="muted">Worth ${v.worth}, more if you're quick. One tap, no changing.</p>` : `<h2>You said ${v.pick ? 'TRUE' : 'FALSE'}</h2>`}`;
     el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'pick', v: b.dataset.v === '1' })));
     twBind(el, send, () => renderPhone(v, el, send));
     return;
@@ -197,14 +201,6 @@ export function audienceView(s, pid) { return s.phase === 'ask' || s.phase === '
 export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && (a.pick === '0' || a.pick === '1')) audPick(s, 'f' + s.n, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'f' + s.n) : s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'f' + s.n) ? ` (${audCount(s, 'f' + s.n)} in)` : ''}` : ''; }
 
-// The reveal on the TV (js/callouts.js; 8 Dec, C082): one card per answer, the wrong one first, with everyone who gave
-// it on the card; then the right one, its points flying to each player. Nobody answered: a card of its own, first.
-export function callouts(v) {
-  if (v.phase !== 'reveal') return null;
-  const right = v.truth ? v.yes || [] : v.no || [], wrong = v.truth ? v.no || [] : v.yes || [], word = t => (t ? 'True' : 'False');
-  const cards = [];
-  if (v.none?.length) cards.push({ who: v.none, text: 'No answer', ok: false, res: '✕ Out of time', pts: 0 });
-  if (wrong.length) cards.push({ who: wrong.map(p => p.name), text: word(!v.truth), ok: false, res: `✕ Fooled${wrong.length > 1 ? `: all ${wrong.length}` : ''}`, pts: 0 });
-  if (right.length) cards.push({ who: right.map(p => p.name), text: word(v.truth), ok: true, res: right.length === 1 ? `✓ +${right[0].got}` : `✓ Right: all ${right.length} score`, pts: Object.fromEntries(right.map(p => [p.name, Math.max(0, p.got)])) });
-  return cards;
-}
+// No answer cards (Tom's flag 187, 17 Dec: "don't have the cards pop up, just use the final true false that gets
+// stamped"). The reveal is the two tiles: everyone's name goes onto the side they picked during the drumroll, then the
+// verdict is stamped across the tiles and the points land. (The cards, 8 Dec C082, told the answer before the stamp.)
