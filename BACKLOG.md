@@ -5771,3 +5771,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   fuse burns to a bomb that pops into fireworks. ~350K each (art/celeb/win/<id>.mp4, same paths as before). The other
   17 follow as they render (ideas posted in the thread).
 - Checked: each as frames; unit tests. Not checked: the onn, sound.
+
+## 17 Dec: blue sheet over the menu after the onn slept (Tom's photos; admin-linked TVs)
+- Tom's onn showed the menu squeezed into a corner under a solid blue sheet in the morning. The likely cause is the
+  background video (admin-linked TVs only): a video's decoder does not survive the box sleeping. The background video is
+  now let go while the page is hidden and made again 1.2 s after it comes back; one that errors is dropped and the
+  painted backdrop shows.
+- Checked in desktop Chrome by faking hidden/visible (the video goes and comes back, no errors), unit tests. Not
+  reproduced on the onn: not sure this was the whole cause (the squeezed menu may be its own problem).

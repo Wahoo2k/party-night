@@ -2108,7 +2108,17 @@ function momentClip(id, live = '', onStart, onFail) {
 // The menu and lobby background (16 Dec, on trial with the moment clips): soft lights drifting in a 10 s loop
 // (art/clips/lounge.mp4) in place of the drifting shapes. It lets go of its video during a game.
 // Bracket Battle plays over its own looping arena (art/clips/arena.mp4: sweeping spotlights, 16 Dec).
+// 17 Dec (Tom's photos from the onn, this morning): after the box slept, the background video came back as a solid blue
+// sheet over the menu. A video's decoder doesn't survive the box sleeping, so the video is let go while the page is
+// hidden and made again when it comes back; a video that errors or stalls is dropped too (the painted backdrop shows).
+let loungeWant = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { const w = lounge?.dataset.src || loungeWant; loungeBg(null); loungeWant = w; }
+  else if (loungeWant) setTimeout(() => { if (!document.hidden && !lounge && loungeWant) loungeBg(loungeWant); }, 1200);
+});
 function loungeBg(on) {
+  if (!document.hidden) loungeWant = on;
+  if (document.hidden) on = null;
   on = on && clipsOn() ? on : null;
   if (lounge && lounge.dataset.src !== on) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); }
   if (!on) { if (lounge) { freeVideo(lounge); lounge.remove(); lounge = null; document.body.classList.remove('bgvid'); } return; }
@@ -2116,6 +2126,8 @@ function loungeBg(on) {
   lounge = Object.assign(document.createElement('video'), { id: 'loungebg', muted: true, loop: true, playsInline: true, preload: 'auto', src: `art/clips/${on}.mp4?v=1` }); lounge.dataset.src = on;
   document.body.prepend(lounge);
   const v = lounge;
+  const drop = () => { if (lounge !== v) return; freeVideo(v); v.remove(); lounge = null; document.body.classList.remove('bgvid'); };
+  v.addEventListener('error', drop, { once: true }); v.addEventListener('emptied', () => { if (v.isConnected && !v.getAttribute('src')) drop(); });
   v.addEventListener('canplay', () => { if (momEl) { document.body.classList.add('bgvid'); return; } v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}); }, { once: true });
 }
 // Screen-change wipe (16 Dec, on trial): a band of colours (art/clips/wipe.mp4) slides across, slanted, and the new
