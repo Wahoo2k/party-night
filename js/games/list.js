@@ -42,6 +42,7 @@ export const INFO = {
   spin: ["Flicker Phrase", 2, 10],
   story: ["Silly Story", 2, 12],
   straight: ["Stone Face", 3, 12],
+  thinice: ["Thin Ice", 3, 12],
   tower: ["Top of the List", 1, 16],
   trivia: ["Trivia Board", 2, 12],
   werewolf: ["Werewolf", 5, 16],

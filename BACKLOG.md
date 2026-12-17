@@ -5573,3 +5573,22 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `body.clipson` marks a screen that plays clips; all new clips are in Clip test.
 - Checked: bot games in desktop Chrome at 1920×1080 (stamps land on the label, new grid and sunrise play with their
   words, no errors), unit tests. Not checked: the onn, sound.
+## 17 Dec: Thin Ice (new game, admin-linked TVs only)
+- `js/games/thinice.js`, `css/thinice.css` (its own stylesheet, loaded by the game module), box and backdrop drawn in
+  code (`art/thinice-art.svg` -> jpg, `art/thinice-bg.svg`). In the held `newkinds` pack (`lab: true`: no server item,
+  left off the website's pack and game lists in site/site.js), so only admin-linked screens show it.
+- Rules: 3 to 12 players, 8 rounds (6 on Short). Five floes worth 100/200/300/500/800, each with a weight limit of 1
+  to 4; limits add up to about one place per skater. Everyone picks one in secret (15 s). Over the limit: the floe
+  cracks and everyone on it scores nothing. Rounds add a gold floe (double if alone on it), a melted floe (four left),
+  a tight squeeze (one place fewer than skaters, rooms of 6+), and the last jump pays double. No twists, no audience.
+- Rule 29: five floes scattered on a pond, everyone at once. Never a path, a bridge or a left-or-right choice.
+- Reveal: floes cheapest first, skaters land, then the floe holds (+points) or cracks; scores and the host wait for
+  the last floe. The reveal keeps its own time across redraws (`data-owntime`; the shared redraw otherwise finished
+  its delayed steps at once).
+- Smoothness: still pictures; one-shot transforms only. tools/perf.mjs (8 players, 6x slowdown): result 60 fps, jump
+  56 fps (Rock Paper Showdown on the same run: 57 and 54).
+- Checked: thinice.test.js (400 bot games at every room size, a hand-built round), all unit tests, thinice-e2e, e2e,
+  play-throughs with 3, 9 and 12 players in desktop Chrome, phoneshots at 390x844. Not checked: a real phone, the onn,
+  sound. test/gofish.test.js failed once in the full run ("stuck") and passed three reruns; not touched here.
+- Open: 23 host lines are silent until recorded; two sound rows added to audio/SFX.md (ice-crack, ice-splash; a
+  splat/thud stands in). The box is a code drawing, not a painting. A Blender crack clip could replace the drawn crack.

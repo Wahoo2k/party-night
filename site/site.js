@@ -4,7 +4,7 @@ import { track, watchErrors, flags } from '../js/track.js';
 import { HOLIDAY } from '../js/season.js';
 import { FREE, COUNTED, ON_SALE as PACKS, OUT, LAUNCH_PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, packOf as packOfAny, packState, saleDay } from '../js/packs.js';
 // Games out today: the free ones and every pack that is out (on sale, or new and open with a Party Pass).
-const LATER = ALL_PACKS.filter(p => !OUT.includes(p)), OUT_NOW = FREE.filter(COUNTED).length + OUT.reduce((n, p) => n + p.games.length, 0);
+const LATER = ALL_PACKS.filter(p => !OUT.includes(p) && !p.lab), OUT_NOW = FREE.filter(COUNTED).length + OUT.reduce((n, p) => n + p.games.length, 0);
 const LATER_WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][LATER.length] || String(LATER.length);
 // Games in packs that are not out yet are shown as coming later.
 const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || OUT.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
@@ -31,7 +31,7 @@ document.querySelector('#foot').innerHTML = `<div class="wrapw">
 // failure only costs the catalog, never the rest of the page.
 async function games() {
   const { GAMES, SHELVES, FOR_TWO } = await import('../js/games/index.js');
-  return { FOR_TWO, list: Object.entries(GAMES).filter(([id]) => !MODES[id]).map(([id, G]) => ({ id, ...G.meta, pack: packOf(id) })), SHELVES };   // a mode (Quick Night) is part of its game's card
+  return { FOR_TWO, list: Object.entries(GAMES).filter(([id]) => !MODES[id] && !packOfAny(id)?.lab).map(([id, G]) => ({ id, ...G.meta, pack: packOf(id) })), SHELVES };   // a mode (Quick Night) is part of its game's card
 }
 const facts = g => `<span class="tag">${g.min === g.max ? g.min : `${g.min} to ${g.max}`} players</span>${g.mins ? `<span class="tag">About ${g.mins} min</span>` : ''}${g.mood ? `<span class="tag">${esc(g.mood)}</span>` : ''}${g.kids ? '<span class="tag">All ages</span>' : ''}`;
 const card = g => `<article class="game" data-id="${g.id}" data-pack="${g.pack?.id || ''}" tabindex="0" role="button" aria-label="${esc(g.name)}: watch it play">

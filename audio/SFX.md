@@ -26,6 +26,8 @@ Every sound today is synthesized in `js/sfx.js`. Each row is one recorded file t
 | cup-shake | 1 | GOAT Toss: the cup is shaken before a toss | Small wooden game pieces rattling in a leather dice cup, quick shake, under 1 second |
 | thud | 1 | GOAT Toss: a goat bounces on the table | Small wooden toy knocking once on a wooden table, dry single hit, very short |
 | bleat | 1 | GOAT Toss: a goat lands | Single short goat bleat, friendly cartoonish baa, under 1 second |
+| ice-crack | 1 | Thin Ice: an overloaded floe cracks | A thick sheet of lake ice cracking sharply in two with a short creak, then a small splash, cartoonish not scary, about 1 second, no voice |
+| ice-splash | 1 | Thin Ice: skaters go in the water (second take, so two cracks in a row differ) | A quick ice snap followed by a big comic splash and a few drips, about 1 second, no voice |
 | fanfare | 3 | Final round, the winner revealed | Short royal trumpet fanfare, bright, 2 seconds |
 | boom | 2 | A to Boom: the bomb goes off on someone | A big punchy cartoon bomb explosion: a sharp blast, a deep boom and a short rumbling tail with a little debris clatter, fun not scary, about 1.5 seconds, no voice |
 | flicker | 2 | Flicker Phrase: each letter tile lighting up (its own sound in place of a bell ding) | A neon sign tube striking on: two or three quick electrical clicks, then a warm low hum and a soft bright glow tone, no bell, under 1 second, no voice |

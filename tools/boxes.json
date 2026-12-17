@@ -410,6 +410,16 @@
 "accent": "#2ED3B7",
 "motif": ""
 },
+"thinice": {
+"small": "THIN",
+"big": "ICE",
+"tag": "Pick a floe. Hope it holds.",
+"art": "../art/thinice-art.jpg",
+"spine": "#1d7fb8",
+"top": "#55bbe6",
+"accent": "#7FE3FF",
+"motif": ""
+},
 "rps": {
 "small": "ROCK PAPER",
 "big": "SHOWDOWN",

@@ -59,8 +59,9 @@ import * as monster from './monster.js';
 import * as describe from './describe.js';
 import * as debate from './debate.js';
 import * as tower from './tower.js';
+import * as thinice from './thinice.js';
 
-const ALL = { deepcut, pindrop, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, funny, letters, sketch, bowl, charades, blackjack, gofish, bluffcards, hearts, shade, wordhunt, dares, doodle, memory, copycat, hunt, freeze, haunted, potato, mystery, bracket, faker, rebus, straight, tower, debate, describe, monster};
+const ALL = { thinice, deepcut, pindrop, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, funny, letters, sketch, bowl, charades, blackjack, gofish, bluffcards, hearts, shade, wordhunt, dares, doodle, memory, copycat, hunt, freeze, haunted, potato, mystery, bracket, faker, rebus, straight, tower, debate, describe, monster};
 // Shelved games (js/packs.js SHELVED) keep their code but are left out of everything that lists games.
 export const GAMES = Object.fromEntries(Object.entries(ALL).filter(([id]) => !SHELVED.includes(id)));
 
@@ -78,7 +79,7 @@ export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 
 export { NO_TV } from './notv.js';
 // The launcher's rows: the free games, then one row per pack (Tom, 1 Dec: no "Good first games" row) (js/packs.js is the one place
 // that says which game is in which pack).
-const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥', wild: '🌪️' };
+const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥', wild: '🌪️', newkinds: '🧪' };
 export const SHELVES = [
   { id: 'all', name: 'All games' },
   { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id) && !KIDS_CORNER.includes(id) && !QUICK.includes(id)) },

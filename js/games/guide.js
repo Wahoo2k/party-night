@@ -2,6 +2,7 @@
 // HOW: three or four short steps for the intro screen, with a real example where one helps. A game that sets its own
 // `meta.how` keeps it. FACTS: [best player count, rough minutes, mood]. Minutes are estimates until playtested.
 export const HOW = {
+  thinice: ['The TV shows five ice floes. Each is worth points, and each holds only so many skaters.', 'Everyone picks a floe on their phone at the same time, in secret.', 'Then everyone jumps. A floe with too many skaters cracks, and everyone on it scores nothing.', 'Everyone on a floe that holds scores its points. So guess where the room is going, and go somewhere else.', 'Later rounds melt a floe, run short of room, or pay double on a gold floe if you are alone on it. The last jump pays double.'],
   monster: ["Everyone draws a head on their phone, all at the same time. Line the neck up with the marks at the bottom.", "Then a body, then some legs. You never see anyone else's part.", "The TV stitches a head, a body and legs from three different players into each monster. Give a name to a monster you had no hand in.", "The monsters parade across the TV. Vote for your favorite: every vote scores for its name and for each of its artists."],
   describe: ["One player gets a secret picture of a few shapes on their phone. Nobody else can see it.", "They describe it out loud: what the shapes are, where they are and how big. No pointing, no showing.", "Everyone else draws what they hear on their phone, all at the same time.", "Then the real picture goes up beside every copy. Vote for the closest one. The describer scores for how close the best copy came."],
   debate: ["Two players argue a silly topic, like whether cereal is soup. Each gets a side.", "The two debaters type one line each, at the same time, on their phones.", "Everyone else picks the line they liked and taps as fast as they can to pull the rope that way. Pull for the winning line and you score too.", "Three lines each, then wherever the rope ends up decides the debate. Pairs take turns to debate, up to five debates a game."],
@@ -54,6 +55,7 @@ export const HOW = {
 };
 
 export const FACTS = {
+  thinice: ["5 to 12", 6, "Sneaky"],
   monster: ["4 to 8", 10, "Creative"],
   describe: ["4 to 8", 15, "Creative"],
   debate: ["4 to 12", 15, "Loud"],
@@ -84,6 +86,7 @@ export const REMIND = {
   gofish: 'Ask for an animal you hold. Four of a kind makes a set.',
   blackjack: 'Get close to twenty-one without going over, and beat the dealer.',
   hearts: 'Follow suit if you can. Hearts are bad, and the Queen of Spades is worse.',
+  thinice: "Pick a floe. Too many skaters on one and it cracks.",
   rps: 'Throw what beats the whole room, not just one player.',
   bluff: 'Write a fake that sounds true, then find the real answer.',
   trivia: 'Buzz in fast. A wrong answer costs nothing, so go for it.',

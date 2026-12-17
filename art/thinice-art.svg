@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 965">
+<defs><radialGradient id="w" cx=".5" cy=".32" r=".8"><stop offset="0" stop-color="#2a86b3"/><stop offset=".55" stop-color="#114a70"/><stop offset="1" stop-color="#071d36"/></radialGradient>
+<linearGradient id="i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfeefc"/></linearGradient></defs>
+<rect width="1280" height="965" fill="url(#w)"/>
+<g stroke="#bfe9fa" stroke-width="7" stroke-linecap="round" opacity=".28" fill="none"><path d="M90 150 q40 -22 80 0 t80 0"/><path d="M1010 120 q40 -22 80 0 t80 0"/><path d="M120 560 q40 -22 80 0 t80 0"/><path d="M980 600 q40 -22 80 0 t80 0"/><path d="M520 700 q40 -22 80 0 t80 0"/></g>
+<g fill="#e6f6ff" stroke="#9fd8f0" stroke-width="6" opacity=".9"><polygon points="70,330 150,290 230,320 240,380 160,410 80,390"/><polygon points="1060,300 1150,270 1220,310 1210,370 1120,390 1050,360"/><polygon points="980,70 1040,50 1090,80 1070,120 1000,120"/></g>
+<g transform="translate(205 -28) scale(.72)">
+<g transform="translate(-14 6) rotate(-4 470 300)"><polygon points="300,250 420,130 640,110 668,200 628,270 676,340 640,420 652,470 470,500 330,440 270,340" transform="translate(0 34)" fill="#3f8fb6"/><polygon points="300,250 420,130 640,110 668,200 628,270 676,340 640,420 652,470 470,500 330,440 270,340" fill="url(#i)" stroke="#9fd8f0" stroke-width="10" stroke-linejoin="round"/><path d="M360 250 l90 -50 M390 310 l50 -26" stroke="#fff" stroke-width="14" stroke-linecap="round"/></g>
+<g transform="translate(16 10) rotate(5 830 300)"><polygon points="640,110 860,120 990,230 1010,350 940,450 652,470 640,420 676,340 628,270 668,200" transform="translate(0 34)" fill="#3f8fb6"/><polygon points="640,110 860,120 990,230 1010,350 940,450 652,470 640,420 676,340 628,270 668,200" fill="url(#i)" stroke="#9fd8f0" stroke-width="10" stroke-linejoin="round"/><path d="M800 390 l80 -30" stroke="#fff" stroke-width="14" stroke-linecap="round"/></g>
+<!-- a pair of skates, one on each half -->
+<g id="sk" transform="translate(420 230) rotate(-10)"><path d="M0 0 h54 v62 q58 6 78 40 q8 20 -14 22 h-118 z" fill="#e2493b" stroke="#14123a" stroke-width="9" stroke-linejoin="round"/><path d="M0 0 h54 v18 h-54z" fill="#fff4e0" stroke="#14123a" stroke-width="9" stroke-linejoin="round"/><path d="M62 70 l20 -12 M80 82 l20 -12" stroke="#fff4e0" stroke-width="7" stroke-linecap="round"/><path d="M-12 152 h150 q20 0 26 -16" fill="none" stroke="#dfe6ee" stroke-width="12" stroke-linecap="round"/><path d="M-12 152 h150 q20 0 26 -16" fill="none" stroke="#14123a" stroke-width="4" stroke-linecap="round" transform="translate(0 8)"/><path d="M16 124 v26 M100 124 v26" stroke="#14123a" stroke-width="9"/></g>
+<use href="#sk" transform="translate(360 70) rotate(18 480 300)"/>
+</g>
+<g fill="#dff5ff" opacity="0"><circle cx="640" cy="80" r="14"/><circle cx="600" cy="40" r="9"/><circle cx="690" cy="50" r="10"/><circle cx="650" cy="540" r="12"/><circle cx="700" cy="580" r="8"/></g>
+</svg>

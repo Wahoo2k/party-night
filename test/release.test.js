@@ -27,7 +27,7 @@ assert.equal(packState(wild, end), 'sale');
 if (was) RELEASE.quiet = was; else delete RELEASE.quiet;
 // The server sells a held pack only from its date, and knows every pack the site can sell.
 const fn = readFileSync(new URL('../supabase/functions/party/index.ts', import.meta.url), 'utf8');
-for (const p of PACKS) assert.ok(new RegExp(`\\b${p.id}: \\{ name:`).test(fn), `server ITEMS lists ${p.id}`);
+for (const p of PACKS.filter(p => !p.lab)) assert.ok(new RegExp(`\\b${p.id}: \\{ name:`).test(fn), `server ITEMS lists ${p.id}`);
 // ...and its sale dates match js/packs.js: one for each released pack, its release day plus SALE_DAYS.
 const from = Object.fromEntries([...(fn.match(/const SALE_FROM: Record<string, string> = \{([^}]*)\}/)?.[1] || '').matchAll(/(\w+): "(\d{4}-\d\d-\d\d)"/g)].map(m => [m[1], m[2]]));
 const eastern = d => new Date(d.getTime() - 5 * 36e5).toISOString().slice(0, 10);

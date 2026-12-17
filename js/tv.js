@@ -198,6 +198,7 @@ const MOMENTS = {
   hearts: v => (v.phase === 'trick' ? v.seats.filter(x => x.won).map(x => [x.name, 'wow', 0]) : v.phase === 'handEnd' && v.moon ? [[v.moon, 'wow', 1]] : []),
   gofish: v => v.phase === 'play' && v.last?.who ? (v.last.kind === 'set' ? [[v.last.who, 'wow', 1], ...(v.last.fished ? [] : [[v.last.from, 'sad', 0]])] : v.last.kind === 'got' ? [[v.last.who, 'happy', 0], [v.last.from, 'sad', 0]] : v.last.kind === 'lucky' ? [[v.last.who, 'wow', 0]] : [[v.last.who, 'sad', 0]]) : [],
   bingo: v => v.phase === 'roundEnd' && v.winners.map(n => [n, 'wow', 1]),   // 7 Dec review: a BINGO had no reaction
+  thinice: v => v.phase === 'result' && v.settled && v.steps.flatMap(st => st.names.map(n => [n, st.cracked ? 'sad' : 'happy', 0])),
   rps: v => v.phase === 'result' && v.settled && (c => (c ? c.names.map(n => [n, 'happy', 0]) : []))(v.cols.filter(c => c.each && c.names.length).sort((a, b) => b.each - a.each)[0]),   // the throw that earned most
   grid: v => v.phase === 'result' && v.settled && v.rows?.length && [...(v.rows[0].pts > 0 ? [[v.rows[0].name, 'wow', 1]] : []), ...v.rows.filter(r => !r.pts).map(r => [r.name, 'sad', 0])],
   freeze: v => (v.phase === 'freeze' || v.phase === 'result' ? [...v.taps.slice(0, 3).map((n, i) => [n, i ? 'happy' : 'wow', i ? 0 : 1]), ...(v.phase === 'result' ? v.early.map(n => [n, 'sad', 0]) : [])] : v.phase === 'dance' ? v.early.map(n => [n, 'sad', 0]) : []),
@@ -1314,7 +1315,7 @@ const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
 // the screen waits until everyone is in (the game moves on by itself then) or someone presses Next. Only the first
 // clock of each screen is held: when a game sets a short one because everyone has answered, that one runs.
 // Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
-const CLOCK_GAMES = ['potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
+const CLOCK_GAMES = ['potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
 const HELD = 3600e3;
 let heldKey = '', stretchedFor = 0, hurrySaid = 0;
 const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
@@ -2660,7 +2661,7 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { thinice: '⛸️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
 const THEME_OF = {};
@@ -3551,7 +3552,7 @@ setInterval(holdBar, 1000);
 // Screens that only show something even though their names don't say so (checked game by game, 30 Nov).
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling', 'bingo'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
   hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
-  topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
+  topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], thinice: ['jump'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
   mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
 const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
@@ -3560,7 +3561,7 @@ const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFi
 // counts down from when it got it. Games that show their own clock on the phone are left alone.
 const OWN_PHONE_CLOCK = ['shade', 'potato', 'straight', 'spin', 'freeze', 'shake', 'clock', 'copycat'];
 // Quiet for "Time's up" (the game says its own ending) but still a race against the clock: the phones show the time.
-const PHONE_CLOCK = { grid: ['play'], rps: ['throw'] };
+const PHONE_CLOCK = { grid: ['play'], rps: ['throw'], thinice: ['jump'] };
 const clockSeen = {};
 function clockFor() {
   const s = host.state;
