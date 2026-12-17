@@ -590,5 +590,15 @@
 "top": "#3a6a26",
 "accent": "#FFC83D",
 "motif": ""
+},
+"cookiejar": {
+"small": "THE",
+"big": "COOKIE JAR",
+"tag": "One jar. Many hands. Don't get greedy.",
+"art": "../art/cookiejar-box.jpg",
+"spine": "#0c3a3a",
+"top": "#1a6a66",
+"accent": "#FFC83D",
+"motif": ""
 }
 }

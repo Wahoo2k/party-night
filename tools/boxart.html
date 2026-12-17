@@ -95,6 +95,16 @@ const looks = {
      <rect x="270" y="180" width="110" height="56" rx="28" fill="#2ed3b7"/><circle cx="352" cy="208" r="22" fill="#fff4e0"/>
      <g transform="translate(450 250)"><circle r="56" fill="#1d2148" stroke="#ffc83d" stroke-width="6"/><path d="M0 0 L32 -36" stroke="#ffc83d" stroke-width="10" stroke-linecap="round"/></g>
      ${[0, 1, 2, 3, 4].map(i => `<rect x="${110 + i * 60}" y="300" width="44" height="40" rx="8" fill="${i === 2 ? '#ffc83d' : '#2a2f5a'}"/>`).join('')}` },
+  cookiejar: { c: ['#0f4a4a', '#051616', '#ffe8b833', '#e8fff855', '#ffc83d33'], svg: () => {   // The Cookie Jar (17 Dec): one full jar, one crack starting
+    const ck = (x, y, r, t = 0) => `<g transform="translate(${x} ${y}) rotate(${t})"><circle r="${r}" fill="#d39a55" stroke="#8c5a26" stroke-width="${r * .14}"/><circle cx="${-r * .35}" cy="${-r * .28}" r="${r * .19}" fill="#5a3416"/><circle cx="${r * .36}" cy="${-r * .42}" r="${r * .15}" fill="#5a3416"/><circle cx="${r * .28}" cy="${r * .36}" r="${r * .2}" fill="#5a3416"/><circle cx="${-r * .42}" cy="${r * .44}" r="${r * .14}" fill="#5a3416"/></g>`;
+    let pile = ''; for (let row = 0; row < 5; row++) for (let col = 0; col < 5 - (row > 3 ? 2 : 0); col++) pile += ck(212 + col * 44 + (row % 2 ? 22 : 0) + (row > 3 ? 44 : 0), 366 - row * 37, 23, (row * 47 + col * 31) % 360);
+    return `<g transform="translate(42 62) scale(.86)"><g filter="url(#glow)"><ellipse cx="300" cy="404" rx="170" ry="16" fill="#ffc83d" opacity=".25"/></g>
+     <rect x="236" y="52" width="128" height="40" rx="12" fill="#c8372d"/><rect x="222" y="82" width="156" height="28" rx="10" fill="#e0483c"/>
+     <path d="M210 110 H390 Q436 132 436 186 V370 Q436 402 402 402 H198 Q164 402 164 370 V186 Q164 132 210 110 Z" fill="#bfe9ff22"/>${pile}
+     <path d="M210 110 H390 Q436 132 436 186 V370 Q436 402 402 402 H198 Q164 402 164 370 V186 Q164 132 210 110 Z" fill="none" stroke="#e4f6ff" stroke-opacity=".9" stroke-width="6"/>
+     <path d="M190 180 Q184 260 190 350" stroke="#fff" stroke-opacity=".6" stroke-width="8" fill="none" stroke-linecap="round"/>
+     <path d="M436 200 l-30 22 l16 26 l-34 30 l12 22" stroke="#fff" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+     ${ck(108, 330, 30, 20)}${ck(498, 352, 26, 200)}${ck(482, 150, 22, 80)}</g>`; } },
   survive: { c: ['#2a1438', '#0e0714', '#ffe2e833', '#ffe8ee55', '#ff5a4e33'], svg: () => heart(140, 250, 2.4, '#2a2230', .9) + heart(460, 250, 2.4, '#2a2230', .9) + `<path d="M110 220 l20 40 l-14 30 M480 230 l-16 34 l18 24" stroke="#4a3a52" stroke-width="5" fill="none"/>` + `<g filter="url(#glow)">${heart(300, 220, 3.4, 'url(#hg)')}</g>` },
 };
 const L = looks[id], [glow, mid, beam, beam2, floor] = L.c;

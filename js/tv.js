@@ -209,7 +209,7 @@ const MOMENTS = {
 };
 let momentSeen = { key: '', rows: new Set() };
 function moments(v) {
-  let rows; try { rows = MOMENTS[host.gameId]?.(v); } catch { rows = null; }
+  let rows; try { rows = (MOMENTS[host.gameId] || game().moments)?.(v); } catch { rows = null; }   // a newer game exports its own moments(v)
   const key = scoreKeyOf(host.state);
   if (momentSeen.key !== key) momentSeen = { key, rows: new Set() };
   for (const [name, mood, big] of rows || []) {
@@ -1246,7 +1246,7 @@ function trackScores() {
   });
 }
 // Which round is the last one, for the games that count rounds on screen.
-const ROUNDS_OF = { describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], dontsay: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
+const ROUNDS_OF = { cookiejar: v => [v.n, v.of], describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], dontsay: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
 // Werewolf's night (16 Dec, on trial with the other moment clips): the sun sets over the village as night begins.
 let nightKey = '';
 function nightClip() {
@@ -2661,13 +2661,13 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { thinice: '⛸️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { cookiejar: '🍪', thinice: '⛸️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
 const THEME_OF = {};
 Object.entries({
   comic: ['debate', 'funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['monster', 'describe', 'sketch', 'doodle', 'shade', 'dash'],
-  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['tower', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'cases', 'quick', 'rebus', 'fib', 'clock', 'gold', 'auction'],
+  kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['cookiejar', 'tower', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'cases', 'quick', 'rebus', 'fib', 'clock', 'gold', 'auction'],
   noir: ['straight', 'imposter', 'faker', 'wordhunt', 'agents', 'missions', 'mystery', 'bomb'], teams: ['dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'], fuse: ['potato'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.

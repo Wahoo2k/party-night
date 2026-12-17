@@ -2,6 +2,7 @@
 // HOW: three or four short steps for the intro screen, with a real example where one helps. A game that sets its own
 // `meta.how` keeps it. FACTS: [best player count, rough minutes, mood]. Minutes are estimates until playtested.
 export const HOW = {
+  cookiejar: ["The TV shows one jar of cookies for the whole room. Everyone will take from it in secret.", "First, talk it over out loud. Tap a number to tell the room how many you'll take. It shows on the TV, and it is only a promise.", "Then take from none to ten on your phone. The TV counts the takes one player at a time.", "Stay within the jar and everyone keeps their cookies, 100 points each. Take too many between you and the jar smashes: nobody scores. Leftovers go into the next jar, and the last jar counts double."],
   thinice: ['The TV shows five ice floes. Each is worth points, and each holds only so many skaters.', 'Everyone picks a floe on their phone at the same time, in secret.', 'Then everyone jumps. A floe with too many skaters cracks, and everyone on it scores nothing.', 'Everyone on a floe that holds scores its points. So guess where the room is going, and go somewhere else.', 'Later rounds melt a floe, run short of room, or pay double on a gold floe if you are alone on it. The last jump pays double.'],
   monster: ["Everyone draws a head on their phone, all at the same time. Line the neck up with the marks at the bottom.", "Then a body, then some legs. You never see anyone else's part.", "The TV stitches a head, a body and legs from three different players into each monster. Give a name to a monster you had no hand in.", "The monsters parade across the TV. Vote for your favorite: every vote scores for its name and for each of its artists."],
   describe: ["One player gets a secret picture of a few shapes on their phone. Nobody else can see it.", "They describe it out loud: what the shapes are, where they are and how big. No pointing, no showing.", "Everyone else draws what they hear on their phone, all at the same time.", "Then the real picture goes up beside every copy. Vote for the closest one. The describer scores for how close the best copy came."],
@@ -55,6 +56,7 @@ export const HOW = {
 };
 
 export const FACTS = {
+  cookiejar: ["4 to 10", 10, "Sneaky"],
   thinice: ["5 to 12", 6, "Sneaky"],
   monster: ["4 to 8", 10, "Creative"],
   describe: ["4 to 8", 15, "Creative"],
@@ -74,6 +76,7 @@ export const FACTS = {
 // starts without its How-to because the room has played it before (Tom, 5 Dec). Recorded clips, so a line is changed
 // only when that game's rules change. Keep each under about fifteen words.
 export const REMIND = {
+  cookiejar: "Take cookies in secret. Take too many between you, and the jar smashes.",
   monster: "Draw your part, name a monster you didn't draw, then vote for the best one.",
   describe: "Describe the picture out loud. Everyone else, draw what you hear.",
   debate: "Debaters type one line at a time. Everyone else taps to pull the rope.",

@@ -5592,3 +5592,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   sound. test/gofish.test.js failed once in the full run ("stuck") and passed three reruns; not touched here.
 - Open: 23 host lines are silent until recorded; two sound rows added to audio/SFX.md (ice-crack, ice-splash; a
   splat/thud stands in). The box is a code drawing, not a painting. A Blender crack clip could replace the drawn crack.
+
+## 17 Dec: The Cookie Jar (new game, admin-linked TVs only)
+- New game `cookiejar` (3 to 12 players, about 10 minutes) in the held "New Kinds" pack (`lab: true`: not sold, not on the
+  payment server, shows only on admin-linked screens). One shared jar: the room talks for 30 s and each phone can make a
+  public promise; then everyone secretly takes 0 to 10. The TV counts the takes one player at a time in shuffled order.
+  Within the jar: everyone keeps theirs (100 a cookie). Over: the jar smashes, nobody scores. Leftovers go into the next
+  jar, one jar a game is a mystery (a range, opened after the count), the last jar counts double. 6 jars (4 short, 8 long).
+- Our own format: a whole-room common pot (the old "shared pot" puzzle). Minimum three players and no two-player
+  share-or-take ending, on purpose (16 Dec avoid list). No twists: every take is secret, so steals and bets don't fit.
+- Its own stylesheet (`css/cookiejar.css`, loaded by the game module) with its colours and a drawn pantry backdrop
+  (`art/cookiejar-art.jpg`); drawn box cover. The jar is one SVG, one element a cookie; the only motion is the count
+  and a one-second smash. A game can now export `moments(v)` for character reactions (js/tv.js falls back to it).
+- Bots promise about an even share and mostly keep it (about one jar in three smashes). Audience guesses "survives or
+  smashes". Host lines are on the recording list (65 rows for this game) and NOT recorded yet: the host is silent on them.
+- No glass-smash sound exists: the smash uses the shared boom and groan.
+- Checked: unit tests (test/cookiejar.test.js, 400 bot games), a three-phone browser test (test/cookiejar-e2e.mjs), whole
+  bot games at 5, 7, 10 and 12 players in desktop Chrome at TV-app size, phone pictures at 390×844 (no scrolling, pad
+  buttons 52 px). Not checked: a real TV, a real phone, sound, tools/perf.mjs, the mystery jar's opening by eye.
