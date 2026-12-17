@@ -1255,6 +1255,32 @@ function trackScores() {
 const ROUNDS_OF = { hide: v => [v.r, v.of], cookiejar: v => [v.n, v.of], describe: v => [v.n, v.of], tower: v => [v.n, v.of], trapdoor: v => [v.n, v.of], pindrop: v => [v.n, v.of], caption: v => [v.n, v.of], shade: v => [v.r, v.of], quick: v => [v.n, v.total], potato: v => [v.r, v.of], hunt: v => [v.r, v.of], freeze: v => [v.r, v.of], meld: v => [v.turn, v.turns], charades: v => [v.turn, v.turns], dontsay: v => [v.turn, v.turns], crew: v => [v.card, v.cards], doodle: v => [v.k, v.of], whosaid: v => [v.i + 1, v.total], bingo: v => [v.round, v.rounds], trivia: v => [v.n, v.total], copycat: () => null, faker: v => [v.r, v.of], rebus: v => [v.r, v.of] };
 // Werewolf's night (16 Dec, on trial with the other moment clips): the sun sets over the village as night begins.
 let nightKey = '';
+// A reveal's spotlight (16 Dec, on trial with the other clips): two beams swing in and meet on the answer with a burst
+// of light, a black clip screen-blended over the game, so the game itself stays live and readable under it. It lands
+// on the beat the host says the answer (the cue's sayAt), or the moment Nice Try stamps THE TRUTH.
+const BEAM_AT = {
+  faker: (s, c) => s.phase === 'result' ? c?.sayAt ?? 0 : null,
+  trivia: (s, c) => s.phase === 'reveal' && !s.everyRes ? c?.sayAt ?? 0 : null,
+  spin: s => s.phase === 'reveal' && s.result?.solved ? 300 : null,
+  bluff: s => { const t = s.phase === 'lastCallReveal' && document.querySelector('.ybspot.truth'); return t ? parseFloat(t.style.getPropertyValue('--stamp')) || 0 : null; },
+};
+let beamKey = '', beamT = 0;
+function beamClip() {
+  const s = host.state, f = s && BEAM_AT[host.gameId];
+  const k = f ? host.gameId + ':' + s.phase + ':' + (s.round ?? '') + ':' + (s.lc?.i ?? '') : '';
+  if (k === beamKey) return;
+  beamKey = k; clearTimeout(beamT); document.getElementById('beamfx')?.remove();
+  if (!f || !clipsOn()) return;
+  let at = null; try { at = f(s, game().cue?.(s)); } catch {}
+  if (at == null || at < 0) return;
+  beamT = setTimeout(() => {
+    if (beamKey !== k) return;
+    const v = Object.assign(document.createElement('video'), { id: 'beamfx', muted: true, playsInline: true, src: 'art/clips/beam.mp4?v=1' });
+    const done = () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} v.remove(); };
+    v.onended = done; v.onerror = done; setTimeout(done, 3000);
+    document.body.append(v); v.play().catch(done);
+  }, Math.max(0, at - 450));   // the beams meet 0.47 s in
+}
 function nightClip() {
   const s = host.state;
   if (!s || host.gameId !== 'werewolf') { nightKey = ''; return; }
@@ -1409,7 +1435,7 @@ function changed() {
     }
   }
   twWatch();
-  checkFinal(); nightClip();
+  checkFinal(); nightClip(); beamClip();
   countNight();
   render();
   fresh = false;

@@ -5707,3 +5707,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Later the same day: `jarsafe` (art/clips/jarsafe.mp4, 2 s: the lid drops on, rays and confetti) plays when a jar
   survives, and both jar clips are in Settings → Clip test. audio/SCRIPT.md and record-list.csv rebuilt with the
   payback lines (77 Cookie Jar rows); nothing recorded.
+
+## 17 Dec: reveal spotlight (admin-linked TVs only, on trial)
+- `beam` (1.6 s Blender clip on black, screen-blended over the game, so the game stays live under it): two spotlights
+  swing in and meet with a burst of light. It lands on the beat the host says the answer (the cue's `sayAt`): Odd Hand
+  Out's result, Trivia Board's answer, Flicker Phrase when a puzzle is solved, Nice Try's Last Call when it's the truth
+  (on THE TRUTH stamp). `beamClip` in tv.js; in Clip test.
+- Checked: Odd Hand Out and Trivia Board in desktop Chrome (the clip plays on the beat, no errors), unit tests. Flicker
+  Phrase solved and Last Call truth not seen in a run (they need a solve or a truth). Not checked: the onn, sound.

@@ -26,6 +26,8 @@
 #   newgrid     Tile Trail's new grid: sixteen letter bubbles drop into a 4x4 and bounce, then scatter    60 frames
 #   noir        Nice Try's backdrop: the painted office (--bg, darkened) with rain on the window, the candle
 #               flickering and smoke curling up (8 s loop)                                          240 frames
+#   beam        on black, screen-blended over a reveal: two spotlights swing in and meet on the middle, a burst of
+#               light and sparks, then dark again (--bg a black picture)                             48 frames
 #   stamp       on white: a rubber stamp presses --text in --ink and lifts away (Nice Try's verdicts; the page
 #               multiplies it over the cream label, so the white disappears; encode crops to the ink)   24 frames
 #   bkchamp     a gold trophy rises in crossing spotlights with rays and bursts (champion drawn live) 105 frames
@@ -55,7 +57,7 @@ ap.add_argument('--text', default='A LIE!')
 ap.add_argument('--ink', default='#C0392B')
 a = ap.parse_args(argv)
 random.seed(5)
-LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84, 'arena': 240, 'versus': 54, 'bkchamp': 105, 'stamp': 24, 'tiles': 240, 'newgrid': 60, 'noir': 240}
+LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84, 'arena': 240, 'versus': 54, 'bkchamp': 105, 'stamp': 24, 'tiles': 240, 'newgrid': 60, 'noir': 240, 'beam': 48}
 sc = reset((0, LEN[a.clip] - 1))
 CHIPS = None
 
@@ -773,6 +775,34 @@ def noir():
         ease_all(o, 'LINEAR')
 
 
+def beam():
+    backdrop(a.bg)
+    for i, (x, a0) in enumerate(((180, 60), (1740, -60))):
+        b = beam_blade('bm%d' % i, at(x, -120, 3), px_size(1500, 3), '#FFE6A8', 0.16, 0.04)
+        hit = math.degrees(math.atan2(960 - x, 660))   # pointing at the middle of the screen
+        key(b, 0, rotation_euler=(0, math.radians(90 + a0), 0))
+        key(b, 14, rotation_euler=(0, math.radians(90 - hit), 0))
+        key(b, 34, rotation_euler=(0, math.radians(90 - hit), 0))
+        ease_all(b)
+        for f, v in ((0, 0.0), (5, 1.0), (32, 1.0), (46, 0.0)):
+            b.scale = (px_size(1500, 3) * max(v, 1e-3),) * 3; b.keyframe_insert('scale', frame=f)
+    flash('pop', at(960, 540, 2), '#FFF4E0', px_size(340, 2), 15, 14, 1.0)
+    r = rays('burst', at(960, 540, 2.5), 1, '#FFD27A', 0.18, 16, 0.12)
+    key(r, 14, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(r, 20, scale=(px_size(900, 2.5),) * 3)
+    key(r, 44, scale=(px_size(1100, 2.5) * 0.001,) * 3, rotation_euler=(0, math.radians(25), 0))
+    ease_all(r)
+    sp = glow_mat('spark', '#FFF4E0', 1.0)
+    for i in range(26):
+        bpy.ops.mesh.primitive_circle_add(vertices=12, radius=1, fill_type='TRIFAN', rotation=(math.radians(90), 0, 0))
+        o = bpy.context.object; o.data.materials.append(sp); no_light(o)
+        ang = random.uniform(0, 6.283); d = random.uniform(250, 620); f0 = 15 + random.randint(0, 4)
+        rr = px_size(random.uniform(5, 11), 2)
+        key(o, f0, location=at(960, 540, 2), scale=(1e-4,) * 3)
+        key(o, f0 + 3, scale=(rr,) * 3)
+        key(o, f0 + 24, location=at(960 + math.cos(ang) * d, 540 + math.sin(ang) * d * 0.7 + 60, 2), scale=(1e-4,) * 3)
+        ease_all(o)
+
+
 def stamp():
     """Rubber stamp on white paper. Prints INK W H (pixels of the ink box) for the crop."""
     plane_at('paper', 0.6, flat_mat('white', '#FFFFFF'))
@@ -807,7 +837,7 @@ def stamp():
     print('INK', round(w / px_size(1, 0.55)), round(h / px_size(1, 0.55)))
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp, 'stamp': stamp, 'tiles': tiles, 'newgrid': newgrid, 'noir': noir}[a.clip]()
+{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp, 'stamp': stamp, 'tiles': tiles, 'newgrid': newgrid, 'noir': noir, 'beam': beam}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 if a.clip == 'lounge':
