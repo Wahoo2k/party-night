@@ -5,7 +5,7 @@
 // everyone at once. It must never become a path, a bridge or a left-or-right choice.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-export const REV = '2026-12-17-clips';
+export const REV = '2026-12-17-crack';
 // Its styles are a file of its own (css/thinice.css), loaded with the game on the TV and on each phone.
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=thinice]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/thinice.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'thinice'; document.head.append(l); }
 
@@ -233,7 +233,7 @@ export function renderTV(v, el) {
       // a crowd on it. The winner: a gold floe rises once the last round's floes have all landed.
       if (el.id === 'app' && typeof window !== 'undefined') {
         const big = v.steps[v.steps.length - 1], total = v.steps.reduce((t, st) => t + st.names.length, 0);
-        if (big?.cracked && big.names.length >= Math.max(2, Math.ceil(total / 3))) setTimeout(() => window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id: 'floecrack', live: `<b>Crack!</b><span>${big.names.length} in the water</span>` } })), big.at + TIMES.verdict - 450);
+        if (big?.cracked && big.names.length >= Math.max(2, Math.ceil(total / 3))) setTimeout(() => window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id: 'floecrack', live: `<b>Crack!</b><span>${big.names.length} in the water</span>` } })), big.at + TIMES.verdict);   // names first, then the crack (Tom, 17 Dec: the clip came 0.45 s after they began to land and covered them)
         if (v.champ?.length) setTimeout(() => window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id: 'floechamp', live: `<small>${v.champ.length > 1 ? 'Driest skaters' : 'Driest skater'}</small><b>${v.champ.map(esc).join(' &amp; ')}</b>` } })), v.dur + 700);
       }
     }

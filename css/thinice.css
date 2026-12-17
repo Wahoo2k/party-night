@@ -20,7 +20,8 @@ svg.tiice{inset:0;width:100%;height:100%}
 .tifloe:is(.hold,.crack) .tiwho{animation:tipop .45s cubic-bezier(.2,1.6,.4,1) both}
 .tifloe.crack .tiwho{animation:tipop .45s cubic-bezier(.2,1.6,.4,1) both,tisink .7s ease-in forwards}
 .tifloe.crack .tiwhole{animation:tigo .05s both}
-.tihalf{animation:tihalfa .7s ease-out both}.tihalf.b{animation-name:tihalfb}
+/* hidden until the crack: 'both' showed the halves' seam from the start, before the skaters landed (Tom, 17 Dec) */
+.tihalf{opacity:0;animation:tihalfa .7s ease-out forwards}.tihalf.b{animation-name:tihalfb}
 .tisplash{position:absolute;left:-6.25%;top:-22%;width:112.5%;height:120.5%;max-width:none;z-index:1;animation:tisplash .9s ease-out both}
 .tiverd{position:absolute!important;left:50%;top:3%;z-index:3!important;translate:-50% 0;rotate:-4deg;white-space:nowrap;font:900 clamp(34px,calc(5*var(--vw,1vw)),100px)/1 var(--display,Rubik),sans-serif;text-shadow:0 5px 0 #000a,0 0 18px #0008;animation:rbslam .5s cubic-bezier(.2,1.6,.4,1) both}
 .tiverd.good{color:#ffd60a}.tiverd.bad{color:#ff6b5e}

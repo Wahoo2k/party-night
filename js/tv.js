@@ -1263,7 +1263,9 @@ let nightKey = '';
 // on the beat the host says the answer (the cue's sayAt), or the moment Nice Try stamps THE TRUTH.
 const BEAM_AT = {
   faker: (s, c) => s.phase === 'result' ? c?.sayAt ?? 0 : null,
-  trivia: (s, c) => s.phase === 'reveal' && !s.everyRes ? c?.sayAt ?? 0 : null,
+  // Not on a right answer (Tom, 17 Dec playtest: the beams came after the "Nailed it!" sting as a second celebration;
+  // the answer card already shows who got it and flies their coins into the score).
+  trivia: (s, c) => s.phase === 'reveal' && !s.everyRes && !s.revealRight ? c?.sayAt ?? 0 : null,
   spin: s => s.phase === 'reveal' && s.result?.solved ? 300 : null,
   bluff: s => { const t = s.phase === 'lastCallReveal' && document.querySelector('.ybspot.truth'); return t ? parseFloat(t.style.getPropertyValue('--stamp')) || 0 : null; },
 };

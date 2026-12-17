@@ -5826,3 +5826,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The colour-band wipe between screens plays at most once every 40 s; changes in between just redraw. In a bot game of
   Trivia Board it went from every screen change to 12 in the whole game.
 - Checked: desktop Chrome bot game (no errors), unit tests. Not checked on the onn.
+
+## 17 Dec: playtest fixes: Trivia's second celebration, Floe's crack before the names (Tom's notes)
+- **Trivia Board, right answer:** after the "Nailed it!" sting (answer card, confetti, coins into the score) the reveal
+  spotlight clip (`beam`) swung in on the answer as a second celebration. Trivia's beam now plays only when the
+  answer wasn't right (`BEAM_AT.trivia` in tv.js). Nothing moved: the beam drew no score and named nobody; the answer
+  card already shows who got it, and its coins count the score up.
+- **Crowded Floe, crack before the names:** a floe that was going to crack showed its crack seam from the start of
+  the reveal, before anyone landed on it (the two cracked halves sat over the whole floe, kept visible by the
+  animation's `both` fill). The halves are now hidden until the crack (css/thinice.css; REV bumped so TVs fetch it).
+  The rendered crack clip on admin TVs now starts on the floe's own crack, 0.9 s after the names land (was 0.45 s).
+- Checked: unit tests; play-throughs in desktop Chrome with an admin TV, Trivia at 2 and 12 players (9 right answers,
+  each with the sting only, no beam) and Floe at 3 and 12 (frame strips: the 800 floe whole while four names land,
+  then the crack clip). Not checked: the onn.
+- Waiting on Tom: the golden floe in small games (with 3-4 players every floe holds 1, so "double if alone" is just
+  double; 48% of 8-player gold rounds too). Proposal: the gold floe always holds at least 2 and pays double only
+  to a skater alone on it.
