@@ -158,7 +158,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'ready') return s.stage === 1 ? { sound: 'fanfare', wait: 1500, title: 'Heckle Row', sub: 'Last one standing takes the jar' } : { sound: 'join', wait: 900, title: s.duel ? (s.duel.n === 1 ? 'The Final Duel' : `Duel · Round ${s.duel.n}`) : `Stage ${s.stage}`, sub: s.duel?.n === 1 ? 'Best of three for the jar' : CH[s.ch].name };
+  if (s.phase === 'ready') return s.stage === 1 ? { sound: 'fanfare', wait: 1500, title: 'Heckle Row', sub: 'Last one standing takes the jar' } : { sound: 'join', wait: 900, title: s.duel ? (s.duel.n === 1 ? 'The Final Duel' : `Duel · Round ${s.duel.n}`) : `Stage ${s.stage}`, clip: s.duel?.n === 1 ? 'knkduel' : undefined, sub: s.duel?.n === 1 ? 'Best of three for the jar' : CH[s.ch].name };
   if (s.phase === 'play') return { sound: 'whoosh', wait: 0 };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
@@ -213,10 +213,12 @@ export function phoneView(s, pid) {
 }
 
 // ---------- TV ----------
-// The jar: a drawn jar of gold stars on a stand at the side of the stage. It fills as the stages go by.
+// The jar: a rendered jar of gold stars (tools/clips/knockout.py, four pictures as it fills) at the side of the stage;
+// the drawn jar under it shows if the picture can't load.
 function jarHtml(pts, grew = 0, beat = 0) {
   const fill = Math.min(1, (pts - PTS.jar0 * 0.5) / 2400), y = 150 - fill * 104;
-  return `<div class="knkjar" ${beat ? `data-beat="${beat}" data-beat-class="grown"` : ''}><svg viewBox="0 0 120 170" aria-hidden="true"><rect x="34" y="6" width="52" height="16" rx="5" fill="#ffd76a"/><path d="M30 26h60c10 14 16 26 16 46v64c0 14-9 24-22 24H36c-13 0-22-10-22-24V72c0-20 6-32 16-46z" fill="#ffffff22" stroke="#fff" stroke-opacity=".7" stroke-width="4"/><clipPath id="knkclip"><path d="M30 28h60c10 14 14 26 14 44v64c0 12-8 22-20 22H36c-12 0-20-10-20-22V72c0-18 4-30 14-44z"/></clipPath><g clip-path="url(#knkclip)"><rect x="10" y="${y.toFixed(0)}" width="100" height="160" fill="#ffc531"/><rect x="10" y="${y.toFixed(0)}" width="100" height="7" fill="#fff3b0"/></g><path d="M60 78l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#fff" fill-opacity=".9"/></svg><b>${pts.toLocaleString()}</b><small>in the jar</small>${grew ? `<em class="knkgrew" data-beat="${beat}">+${grew}</em>` : ''}</div>`;
+  const lvl = fill < 0.2 ? 0 : fill < 0.5 ? 1 : fill < 0.8 ? 2 : 3;
+  return `<div class="knkjar" ${beat ? `data-beat="${beat}" data-beat-class="grown"` : ''}><img class="knkjarimg" src="art/knockout/jar-${lvl}.webp" alt="" onerror="this.parentElement.classList.add('noimg');this.remove()"><svg viewBox="0 0 120 170" aria-hidden="true"><rect x="34" y="6" width="52" height="16" rx="5" fill="#ffd76a"/><path d="M30 26h60c10 14 16 26 16 46v64c0 14-9 24-22 24H36c-13 0-22-10-22-24V72c0-20 6-32 16-46z" fill="#ffffff22" stroke="#fff" stroke-opacity=".7" stroke-width="4"/><clipPath id="knkclip"><path d="M30 28h60c10 14 14 26 14 44v64c0 12-8 22-20 22H36c-12 0-20-10-20-22V72c0-18 4-30 14-44z"/></clipPath><g clip-path="url(#knkclip)"><rect x="10" y="${y.toFixed(0)}" width="100" height="160" fill="#ffc531"/><rect x="10" y="${y.toFixed(0)}" width="100" height="7" fill="#fff3b0"/></g><path d="M60 78l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#fff" fill-opacity=".9"/></svg><b>${pts.toLocaleString()}</b><small>in the jar</small>${grew ? `<em class="knkgrew" data-beat="${beat}">+${grew}</em>` : ''}</div>`;
 }
 const hzIcon = k => (k && HAZARDS[k] ? HAZARDS[k].icon : '');
 // A hazard flies from the Heckler who dropped it to its target, once.
@@ -262,7 +264,14 @@ export function renderTV(v, el) {
   const roster = v.phase === 'play' ? `<div class="roster">${[...seats, ...v.hecklers].map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>` : '';
   el.innerHTML = `<div class="stage knkstage ${v.fresh ? 'enter' : ''}"><div class="panel knk ${v.phase} ${v.duel ? 'duel' : ''}"><div class="knktop"><p class="cat">${kick}</p><h2>${v.icon} ${esc(v.chName)}</h2><p class="knksub" ${rev ? `data-beat="${last + 1}"` : ''}>${sub}</p></div><div class="knkfloor">${jarHtml(rev ? v.jar : v.jar, rev ? v.jar - v.jarBefore : 0, endBeat)}<div class="knkline n${n > 8 ? 12 : n > 6 ? 8 : 6} ${v.partners && (rev || v.pairs) ? 'pairs' : ''}" style="--cols:${n > 6 ? Math.ceil(n / 2) : n}">${groups}</div></div>${hecks}${roster}<button class="btn ghost knknext" data-host="next">${v.phase === 'ready' ? 'Start' : v.phase === 'play' ? 'End the stage' : v.champ ? 'Finish' : 'Next'}</button></div>${scores}</div>`;
   if (!rev) flyHazards(v, el);
+  // The champion's moment: once the last result has landed, the rendered jar pops and its stars fountain out
+  // (art/clips/knkchamp.mp4, on screens with clips; the TV shell plays it and holds the clock). Elsewhere nothing more.
+  if (rev && v.champ && el.id === 'app' && typeof window !== 'undefined' && !champShown.has(v.n)) {
+    champShown.add(v.n); const name = v.champ;
+    setTimeout(() => window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id: 'knkchamp', live: `<small>Champion</small><b>${esc(name)}</b><span>takes the jar</span>` } })), 900 + (endBeat - 1) * 1100 + 1300);
+  }
 }
+const champShown = new Set();
 
 // Characters react (js/tv.js MOMENTS reads this): the stage's best cheers, the knocked-out sulk, the champion beams.
 export function moments(v) {

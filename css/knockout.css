@@ -1,5 +1,5 @@
 /* Knockout Night (js/games/knockout.js loads this file itself, so the game's styles stay out of app.css). */
-body[data-game=knockout]:not(.phone),.pvbox[data-game=knockout],.ring[data-game=knockout]{--panel:#111a45;--line:#ff9a3d;--moon:#ffd76a;--dim:#d5dcf5;--pat:linear-gradient(#0a102e66,#0000 38%,#080c2499),url(../art/knockout-bg.svg) center/cover}
+body[data-game=knockout]:not(.phone),.pvbox[data-game=knockout],.ring[data-game=knockout]{--panel:#111a45;--line:#ff9a3d;--moon:#ffd76a;--dim:#d5dcf5;--pat:linear-gradient(#0a102e8c,#0a102e40 38%,#080c24b8),url(../art/knockout-art.jpg) center/cover}
 .pvstage[data-game=knockout],body.phone[data-g=knockout]{--panel:#111a45;--line:#ff9a3d;--moon:#ffd76a;--dim:#d5dcf5}
 .tcard.tg-knockout h2{color:#ffd76a}.ceremony[data-game=knockout] h2,.standings[data-game=knockout] h2{color:#ffd76a}
 
@@ -11,10 +11,11 @@ body[data-game=knockout]:not(.phone),.pvbox[data-game=knockout],.ring[data-game=
 .knktop .knksub{margin:6px auto 0;max-width:34ch;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),38px)/1.2 Outfit,sans-serif;min-height:2.4em}
 .knkfloor{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(12px,calc(2*var(--vw,1vw)),40px);width:100%}
 .knkjar{position:relative;display:grid;justify-items:center;width:clamp(90px,calc(11*var(--vw,1vw)),200px)}
-.knkjar svg{width:100%;height:auto;display:block}
+.knkjar svg{width:100%;height:auto;display:none}.knkjar.noimg svg{display:block}
+.knkjarimg{width:118%;max-width:none;height:auto;display:block;margin:-4% 0 -2%}
 .knkjar b{font:900 clamp(22px,calc(2.8*var(--vw,1vw)),52px)/1 Rubik,Outfit,sans-serif;color:#ffd76a;font-variant-numeric:tabular-nums}
 .knkjar small{font:700 clamp(11px,calc(1.1*var(--vw,1vw)),20px)/1.2 Outfit,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
-.knkjar.grown svg{animation:knkgrow .7s cubic-bezier(.3,1.6,.5,1)}
+.knkjar.grown svg,.knkjar.grown img{animation:knkgrow .7s cubic-bezier(.3,1.6,.5,1)}
 .knkgrew{position:absolute;top:-4%;right:-18%;font:900 clamp(18px,calc(2.2*var(--vw,1vw)),40px)/1 Rubik,Outfit,sans-serif;color:#fff;background:#ff9a3d;border-radius:999px;padding:.15em .45em;font-style:normal}
 @keyframes knkgrow{0%{transform:scale(1)}50%{transform:scale(1.16)}100%{transform:scale(1)}}
 .knkline{--w:calc(11*var(--vw,1vw));display:grid;grid-template-columns:repeat(var(--cols,6),auto);justify-content:center;align-items:start;align-content:center;min-height:calc(21.5*var(--vw,1vw));gap:clamp(4px,calc(.8*var(--vw,1vw)),16px) clamp(6px,calc(1.2*var(--vw,1vw)),24px);padding:8px 0 4px}
@@ -105,3 +106,11 @@ body.phone .knkbox .knkdone,body.phone .knkbox .knkstop{width:100%;min-height:68
 .knktube b{position:absolute;top:8px;left:0;right:0;text-align:center;z-index:2;font:800 16px/1 Outfit,sans-serif}
 .knklist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .knkkinds .btn{font-size:15px;padding-inline:6px}
+
+/* Rendered clips (art/clips/knkduel.mp4, knkchamp.mp4): the words sit at the bottom, on the stage floor, clear of the jar. */
+.momclip[data-clip^=knk] .momlive{place-content:end center;padding-bottom:3.5cqh;gap:.6cqh}
+.momclip[data-clip^=knk] .momlive b{color:#ffd76a;-webkit-text-stroke:.07em #0a102e;paint-order:stroke fill}
+.momclip[data-clip^=knk] .momlive small,.momclip[data-clip^=knk] .momlive span{color:#fff;font-size:clamp(20px,2.6cqw,50px);text-shadow:0 3px 0 #0a102e}
+.momclip.on[data-clip=knkduel] .momlive{animation:clin .25s .75s forwards}
+.momclip.on[data-clip=knkchamp] .momlive{animation:clin .3s .6s forwards}
+body[data-game=knockout]:not(.phone) #app .panel.knk{background:#101843f7}

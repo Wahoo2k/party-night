@@ -1617,7 +1617,7 @@ function announce() {
   const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
   if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
-  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro', cardLive, null, card)))) card(); if (c?.title) introArt = false;
+  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card)))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over' && !wipeClip()) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { shiftTimes(s, 2600); coverUntil = Date.now() + 2600; }
@@ -2076,7 +2076,7 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
 const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
-const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 } };
+const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 } };
 function momentClip(id, live = '', onStart, onFail) {
   const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
@@ -2146,6 +2146,9 @@ function fxClip(id) {
   setTimeout(end, 3000);
   return true;
 }
+// A game can ask for one of its own clips part-way through a screen (Heckle Row's champion, on the reveal's last beat):
+// window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id, live } })). Nothing happens where clips are off.
+addEventListener('cc-clip', e => { const d = e.detail || {}; if (host.state && typeof d.id === 'string') momentClip(d.id, d.live || '', holdFor); });
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
 function winClip(el) {

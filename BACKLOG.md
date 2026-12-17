@@ -5727,3 +5727,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   colours; a rendered critter cannot.
 - Checked: unit tests, a whole short game in desktop Chrome, tools/perf.mjs (59.6 and 57.2 fps for hiding and hunting
   at 6× slowdown), the TV's own readout through the first 18 s of a round (60). Not checked: the onn.
+## 17 Dec: Heckle Row gets Blender art (admin-linked TVs only, like the game)
+- Tom said yes (17 Dec) to rendered art for the new games. `tools/clips/knockout.py` builds a show stage (arch of
+  bulbs, a row of lit podiums, spotlight beams) and a glass jar of gold stars with the shared kit.
+- Stills: the stage is the game's backdrop (`art/knockout-art.jpg`, in place of the drawn `knockout-bg.svg`, removed);
+  the jar at the side of the TV is one of four pictures as it fills (`art/knockout/jar-0..3.webp`; the drawn jar shows
+  if a picture can't load); the box and menu picture is the full jar on the stage (`art/knockout-box.jpg`, box rebuilt).
+- Clips (1440×810, on screens with clips; both are in Settings → Clip test): `knkduel` (1.8 s: two podiums slide in and
+  the jar lands between them) is the title card of the final duel, and `knkchamp` (2.2 s: the lid pops and the stars
+  fountain out) plays after the last result of the deciding duel, with the champion's name as live text. With clips off
+  the drawn card and the reveal are as before.
+- js/tv.js: a game's `cue` can name its own title-card clip (`clip`), and a game can ask for a clip part-way through a
+  screen with a `cc-clip` window event (the clock is held while it plays).
+- No motion was added to the game screens themselves: the stage and the jar are still pictures.
+
