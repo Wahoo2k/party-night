@@ -2004,7 +2004,7 @@ var warmed = '';
 var END_ART = { comic: 'comic', paper: 'paper', sketch: 'sketch', show: 'show', noir: 'noir', teams: 'teams', felt: 'felt', kids: 'table' };
 // Each game's own winner moment (17 Dec, on trial): the same celebration over that game's painted scene, darkened.
 const WIN_OWN = new Set(['bluff', 'bowl', 'bracket', 'charades', 'crowd', 'dash', 'ducks', 'faker', 'fib', 'funny', 'grid', 'pindrop', 'potato', 'quick', 'rebus', 'shade', 'sketch', 'sound', 'spin', 'trivia', 'werewolf', 'whosaid']);
-const winSrc = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=1` : 'art/celeb/winner.mp4?v=1';
+const winSrc = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
 function warmEnd() {
   if (warmed === host.gameId) return; warmed = host.gameId;
   const a = END_ART[THEME_OF[host.gameId]];
