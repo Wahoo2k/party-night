@@ -5753,3 +5753,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The game screens themselves are unchanged (still pictures moved by one-shot CSS), so the frame test was not re-run.
 - Checked: unit tests, `test/thinice-e2e.mjs` (now also expects the crack clip on an admin-linked screen), both clips
   seen playing in the TV page in headless Chrome. Not checked: the onn, sound against the clip.
+
+## 17 Dec: each game's own winner moment and round breaks (admin-linked TVs only, on trial; Tom picked both)
+- Winner: the winner celebration (tools/celeb/winner.py) rendered once on black and screen-blended in ffmpeg over each
+  game's own painted scene (art/<id>-art.jpg, darkened with a vignette): art/celeb/win/<id>.mp4 for 22 games (~2 MB
+  each). `winSrc()` in tv.js picks it; other games keep art/celeb/winner.mp4.
+- Round breaks: the round intro rendered over that game's scene for 15 longer games (art/clips/rb/<id>.mp4, `RB_GAMES`
+  in tv.js; ~320K each), in place of the shared one.
+- Checked: bot games of Odd Hand Out in desktop Chrome (its own round intro on every card, its own winner scene under the
+  live podium, no errors), unit tests. Not checked: the onn, sound, every game's picture in a game (each looked at as a
+  frame).

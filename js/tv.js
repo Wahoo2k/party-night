@@ -95,6 +95,9 @@ let vetoOpen = false;
 let coverUntil = 0;
 // A game's own round intro in place of the shared one (16 Dec): Tile Trail's letters drop into a new grid.
 const ROUND_CLIP = { grid: 'newgrid' };
+// Round breaks in the longer games (17 Dec, on trial): the same round intro, played over that game's own painted scene.
+const RB_GAMES = ['pindrop', 'shade', 'quick', 'potato', 'charades', 'whosaid', 'trivia', 'faker', 'rebus', 'bluff', 'fib', 'sketch', 'crowd', 'funny', 'sound'];
+RB_GAMES.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
 // …paused (still showing its frame) while a step of the game plays clips of its own: Nice Try's stamps.
@@ -1999,11 +2002,14 @@ function teamCeremony(v) {
 // as the ceremony opens, and the winner clip is fetched ahead on screens that play it. Once per game.
 var warmed = '';
 var END_ART = { comic: 'comic', paper: 'paper', sketch: 'sketch', show: 'show', noir: 'noir', teams: 'teams', felt: 'felt', kids: 'table' };
+// Each game's own winner moment (17 Dec, on trial): the same celebration over that game's painted scene, darkened.
+const WIN_OWN = new Set(['bluff', 'bowl', 'bracket', 'charades', 'crowd', 'dash', 'ducks', 'faker', 'fib', 'funny', 'grid', 'pindrop', 'potato', 'quick', 'rebus', 'shade', 'sketch', 'sound', 'spin', 'trivia', 'werewolf', 'whosaid']);
+const winSrc = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=1` : 'art/celeb/winner.mp4?v=1';
 function warmEnd() {
   if (warmed === host.gameId) return; warmed = host.gameId;
   const a = END_ART[THEME_OF[host.gameId]];
   if (a) { const im = new Image(); im.src = `art/win-${a}.jpg`; im.decode?.().catch(() => {}); warmEnd.img = im; }
-  if ((owned().admin || tq.has('celeb')) && !tq.has('noceleb')) fetch('art/celeb/winner.mp4?v=1').then(r => r.blob()).catch(() => {});
+  if ((owned().admin || tq.has('celeb')) && !tq.has('noceleb')) fetch(winSrc()).then(r => r.blob()).catch(() => {});
 }
 // Once the ceremony covers the screen, the game underneath stops being drawn (cerfull), so the box only draws the
 // ceremony; it comes back as the ceremony starts to fade out.
@@ -2077,6 +2083,7 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
 const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib'];
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
+RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 function momentClip(id, live = '', onStart, onFail) {
   const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
@@ -2155,7 +2162,7 @@ function winClip(el) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
   const v = document.createElement('video');
   v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.poster = NO_POSTER;
-  v.src = 'art/celeb/winner.mp4?v=1';
+  v.src = winSrc();
   let bad = false;
   const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); };
   v.addEventListener('error', drop, { once: true });
