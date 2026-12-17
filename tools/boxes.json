@@ -310,6 +310,16 @@
 "accent": "#FF5A4E",
 "motif": ""
 },
+"knockout": {
+"small": "HECKLE",
+"big": "ROW",
+"tag": "Last one standing takes the jar.",
+"art": "../art/knockout-box.jpg",
+"spine": "#b8521a",
+"top": "#ff9a3d",
+"accent": "#FFC83D",
+"motif": ""
+},
 "lineup": {
 "small": "SORT",
 "big": "IT OUT",

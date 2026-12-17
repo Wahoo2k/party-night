@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <!-- Knockout Night backdrop, drawn in code (17 Dec): a deep blue hall, two warm spotlights crossing over a round
+       stage, and a scatter of gold stars. Static: nothing moves behind the game. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="36%" r="80%"><stop offset="0" stop-color="#27408f"/><stop offset=".55" stop-color="#162457"/><stop offset="1" stop-color="#090e2b"/></radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity=".34"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+    <radialGradient id="floor" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9a3d" stop-opacity=".5"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <path d="M300-20 L130 900 H760 Z" fill="url(#beam)"/><path d="M1300-20 L840 900 H1470 Z" fill="url(#beam)"/>
+  <ellipse cx="800" cy="800" rx="720" ry="120" fill="url(#floor)"/>
+  <ellipse cx="800" cy="812" rx="640" ry="78" fill="none" stroke="#ffb45c" stroke-opacity=".35" stroke-width="5"/>
+  <g fill="#ffd76a" fill-opacity=".5">
+    <path id="s" d="M0-14l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" transform="translate(140 150)"/>
+    <use href="#s" transform="translate(1310 -40) scale(1.4)"/><use href="#s" transform="translate(900 -70) scale(.8)"/><use href="#s" transform="translate(420 20) scale(.7)"/>
+    <use href="#s" transform="translate(1190 210) scale(.6)"/><use href="#s" transform="translate(-60 330) scale(.9)"/><use href="#s" transform="translate(620 -90) scale(.5)"/>
+  </g>
+</svg>

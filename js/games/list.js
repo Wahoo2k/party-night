@@ -27,6 +27,7 @@ export const INFO = {
   haunted: ["Haunted Quiz", 2, 10],
   hunt: ["Color Fetch", 1, 20],
   imposter: ["Category Crasher", 4, 12],
+  knockout: ["Heckle Row", 3, 12],
   letters: ["Letter Lists", 2, 12],
   lineup: ["Sort It Out", 2, 20],
   memory: ["Match Mates", 1, 8],

@@ -126,6 +126,7 @@ export const REMIND = {
   shake: "Hold your phone tight. Each event is explained just before it starts.",
   deepcut: "Name something in the category. The rarer your answer, the deeper you dig.",
   clock: "Count in your head and tap Stop as close to the time as you can.",
+  knockout: "Play each challenge on your phone. Finish at the bottom and you are knocked out.",
   dash: "Draw your word for the room. Everyone else, guess it fast.",
   gold: "Answer right to pan for gold, and hope it isn't fool's gold.",
   auction: "Bid on what the client wants and build the best one for your money.",

@@ -5618,3 +5618,27 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   (tools/clips/pieces.py, art/bracket/*.webp, 42K in all) laid on with border-image; lines are lilac, the winning path
   gold. Nothing in it animates. Other screens keep the drawn look.
 - Checked: before/after screenshots at 1920×1080 in desktop Chrome, unit tests. Not checked: the onn.
+## 17 Dec: Heckle Row (new game, built as "Knockout Night"; admin-linked TVs only, in the held "New Kinds" lab pack)
+- Name: "Knockout Night" was the working name. A quick web search (17 Dec, not a legal search) found KNOCKOUT crowded in
+  games (several registered KNOCKOUT marks, a well-known video game with the word, a boxing event called "Knockout
+  Night at the D"), and nothing for "Heckle Row". The id and file names stay `knockout`.
+- `js/games/knockout.js` (rules, TV, phone) and `js/games/knockout-play.js` (nine phone challenges, each timed on the
+  phone itself: Blind Count, Gold Stop, Odd One Out, Steady Hand, Flash Grid, Quick Count, In Order, Star Snatch, Fill
+  Line). 3 to 12 players. After each stage the bottom one (two from six up) is knocked out and becomes a Heckler: still
+  plays every challenge (+50 for beating the lowest survivor), bets on who goes next (+150), and once a game drops a
+  hazard (Wobble, Shrink, Smudge) on a survivor's phone. Last two: best-of-three duel, winner takes the jar.
+  Lobby option Partner Pick: secret picks, pairs share a score, only mutual picks are ever shown.
+- The game loads its own `css/knockout.css` (kept out of app.css). Backdrop `art/knockout-bg.svg` and the box emblem
+  are drawn in code. One design width on the TV (`--stage-w:1500`), results land on the line-up's seats in beats.
+- Shared: `js/tv.js` reads a game's own `moments(v)` when MOMENTS has no entry, and a moment row may carry a delay
+  (4th item, ms). `js/packs.js`: held pack `newkinds` with `lab: true` (never on sale, not in the server's items;
+  test/release.test.js skips lab packs in that one check).
+- Our own format (DESIGN rule 29): elimination by rounds with our characters on a bright stage. No numbered players,
+  uniforms, playground games, endurance or quit-for-cash offers; the jar holds points and sits on the floor at the side.
+- Not done: host lines are unrecorded (about 35 sentences; the list is not rebuilt, so the four new games can share one
+  rebuild and one recording run), no knockout Blender clip yet (the tumble is one CSS transform), no audience mode,
+  no e2e script of its own.
+- Checked: unit tests (new test/knockout.test.js: rules, both modes, bot games at 3-12 players), whole games in desktop
+  Chrome with bots at 3, 6, 8 and 10 players (TV pictures at 960×540 and 1280×720), every challenge on a 390×844 phone
+  page incl. the three hazards, the game's phone steps with tools/phoneshots.mjs, "Show me a round". Not checked: a
+  real phone, the onn, sound.

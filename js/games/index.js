@@ -46,6 +46,7 @@ import * as shake from './shake.js';
 import * as fib from './fib.js';
 import * as deepcut from './deepcut.js';
 import * as clock from './clock.js';
+import * as knockout from './knockout.js';
 import * as dash from './dash.js';
 import * as gold from './gold.js';
 import * as rps from './rps.js';
@@ -62,7 +63,7 @@ import * as tower from './tower.js';
 import * as thinice from './thinice.js';
 import * as cookiejar from './cookiejar.js';
 
-const ALL = { thinice, deepcut, pindrop, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, funny, letters, sketch, bowl, charades, blackjack, gofish, bluffcards, hearts, shade, wordhunt, dares, doodle, memory, copycat, hunt, freeze, haunted, potato, mystery, bracket, faker, rebus, straight, tower, debate, describe, monster, cookiejar};
+const ALL = { knockout, thinice, deepcut, pindrop, lineup, story, shake, fib, clock, dash, gold, rps, auction, grid, sound, caption, werewolf, imposter, bluff, whosaid, ducks, trivia, spin, crowd, bingo, quick, funny, letters, sketch, bowl, charades, blackjack, gofish, bluffcards, hearts, shade, wordhunt, dares, doodle, memory, copycat, hunt, freeze, haunted, potato, mystery, bracket, faker, rebus, straight, tower, debate, describe, monster, cookiejar};
 // Shelved games (js/packs.js SHELVED) keep their code but are left out of everything that lists games.
 export const GAMES = Object.fromEntries(Object.entries(ALL).filter(([id]) => !SHELVED.includes(id)));
 
