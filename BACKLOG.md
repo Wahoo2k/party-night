@@ -5704,3 +5704,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests, test/cookiejar-e2e.mjs (now plays a payback: Raj swipes from Ana, Mia can't), TV pictures at
   960×540 with 3, 6 and 9 players, phone pictures at 390×800 and 375×667 of every payback screen, the clip starting in
   desktop Chrome. Not checked: the onn, a real phone, sound, how smooth the clip plays (this machine was rendering).
+- Later the same day: `jarsafe` (art/clips/jarsafe.mp4, 2 s: the lid drops on, rays and confetti) plays when a jar
+  survives, and both jar clips are in Settings → Clip test. audio/SCRIPT.md and record-list.csv rebuilt with the
+  payback lines (77 Cookie Jar rows); nothing recorded.
