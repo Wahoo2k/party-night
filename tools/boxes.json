@@ -610,5 +610,15 @@
 "top": "#1a6a66",
 "accent": "#FFC83D",
 "motif": ""
+},
+"hide": {
+"small": "TUCKED",
+"big": "AWAY",
+"tag": "Hide yours. Find everyone else's.",
+"art": "../art/hide-box.jpg",
+"spine": "#12382a",
+"top": "#1f6f52",
+"accent": "#FFC83D",
+"motif": ""
 }
 }

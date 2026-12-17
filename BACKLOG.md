@@ -5663,3 +5663,26 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Host lines in the recording list; recording started for this game only (`--game thinice`) and the two ice sounds.
 - Checked: unit tests, thinice-e2e, phoneshots at 390x844 (no scroll, nothing small), pictures looked at on desktop.
   Not checked: the onn, a real phone, sound.
+## 17 Dec: Tucked Away (new game, built as "Hide in Plain Sight"; admin-linked TVs only, in the held "New Kinds" lab pack)
+- Name: the working name was one word from "Hidden in Plain Sight", a same-couch party game on sale on Steam, Switch
+  and Xbox. Tom picked "Tucked Away" (17 Dec). A quick web search found no game with that name (not a legal search).
+  The id and file names stay `hide`.
+- `js/games/hide.js` (rules, TV, phone), `hide-art.js` (twelve critters drawn in code), `hide-scenes.js` (the pictures
+  and an 80×45 colour grid for each, written by `tools/hidescenes.py`), `css/hide.css` (loaded by the game itself).
+  2 to 12 players; two critters each with four or fewer. Everyone hides at once (40 s): tap a spot on the phone and
+  the critter takes two colours from the picture there. Then everyone hunts at once (90 s) on their own phone: drag,
+  pinch, tap. A find pays 100 plus up to 100 for speed; a wrong tap freezes that phone for a moment. The TV then zooms
+  to each hiding place, most-found first. A critter pays its hider up to 300, shared by how many missed it, plus 100
+  if nobody found it; one the game had to place pays its hider nothing. 2, 4 or 6 pictures (short, full, long).
+- Pictures: eight scenes (`art/hide-<scene>.jpg`, 2560×1440), made in Canva's image generator and brought in with the
+  Fetch art workflow. No people, animals, words or logos in them. The box emblem is drawn in code.
+- The TV shows one still picture and a side rail; nothing moves during hiding and hunting except the count chips. The
+  reveal is one CSS zoom of the picture per critter.
+- Not done: host lines are unrecorded (list rebuilt, recording not started), no audience mode, no twists (none fit: a
+  twist that moves or shows a critter breaks the game), no e2e script of its own, no Blender clip.
+- Checked: unit tests (new test/hide.test.js: rules, scoring, bot games at 2-12 players), whole games in desktop Chrome
+  at 2, 4 (short, with the walkthrough) and 12 players, phone steps with tools/phoneshots.mjs at 390×844, tools/perf.mjs
+  for hiding and hunting (59 fps at 6× slowdown). Not checked: a real phone (pinch and drag were only driven by a
+  mouse), the onn (the reveal zoom of a large picture is the step to watch), sound. In the 12-player run one phone
+  picture during the first hiding step came out empty; a second run watching that step every half second did not
+  show it again.

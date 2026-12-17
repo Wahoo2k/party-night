@@ -2,6 +2,7 @@
 // HOW: three or four short steps for the intro screen, with a real example where one helps. A game that sets its own
 // `meta.how` keeps it. FACTS: [best player count, rough minutes, mood]. Minutes are estimates until playtested.
 export const HOW = {
+  hide: ["Everyone gets the same big busy picture on their phone. Tap a spot to hide your critter there. It takes on the colors around it, so busy, patterned places hide best.", "Then everyone hunts at once for everyone else's. Drag to look around, pinch to zoom in, and tap a critter when you spot one. Faster finds score more. A wrong tap freezes you for a moment.", "The TV zooms in on each hiding place, the easiest first. Your critter scores for every player who missed it.", "A new picture every round. Most points wins."],
   cookiejar: ["The TV shows one jar of cookies for the whole room. Everyone will take from it in secret.", "First, talk it over out loud. Tap a number to tell the room how many you'll take. It shows on the TV, and it is only a promise.", "Then take from none to ten on your phone. The TV counts the takes one player at a time.", "Stay within the jar and everyone keeps their cookies, 100 points each. Take too many between you and the jar smashes: nobody scores. Leftovers go into the next jar, and the last jar counts double."],
   thinice: ['The TV shows five ice floes. Each is worth points, and each holds only so many skaters.', 'Everyone picks a floe on their phone at the same time, in secret.', 'Then everyone jumps. A floe with too many skaters cracks, and everyone on it scores nothing.', 'Everyone on a floe that holds scores its points. So guess where the room is going, and go somewhere else.', 'Later rounds melt a floe, run short of room, or pay double on a gold floe if you are alone on it. The last jump pays double.'],
   monster: ["Everyone draws a head on their phone, all at the same time. Line the neck up with the marks at the bottom.", "Then a body, then some legs. You never see anyone else's part.", "The TV stitches a head, a body and legs from three different players into each monster. Give a name to a monster you had no hand in.", "The monsters parade across the TV. Vote for your favorite: every vote scores for its name and for each of its artists."],
@@ -56,6 +57,7 @@ export const HOW = {
 };
 
 export const FACTS = {
+  hide: ["3 to 12", 12, "Sneaky"],
   cookiejar: ["4 to 10", 10, "Sneaky"],
   thinice: ["5 to 12", 6, "Sneaky"],
   monster: ["4 to 8", 10, "Creative"],
@@ -76,6 +78,7 @@ export const FACTS = {
 // starts without its How-to because the room has played it before (Tom, 5 Dec). Recorded clips, so a line is changed
 // only when that game's rules change. Keep each under about fifteen words.
 export const REMIND = {
+  hide: "Hide your critter in the picture, then find everyone else's before they find yours.",
   cookiejar: "Take cookies in secret. Take too many between you, and the jar smashes.",
   monster: "Draw your part, name a monster you didn't draw, then vote for the best one.",
   describe: "Describe the picture out loud. Everyone else, draw what you hear.",
