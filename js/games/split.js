@@ -1,0 +1,302 @@
+// House Divided: finish a what-if question so the room splits the way the TV asks. Each round the TV deals a target
+// split ("about three quarters say YES"); the closer the room's vote lands on it, the more the writer scores (C047).
+// "The offer: you can fly. The catch: ____." (18 Dec: every prompt is an offer and a catch, in our own words, instead
+// of the "but ____. Do you…?" what-ifs.) While the room votes, the writer predicts the yes count (C132).
+import { askSpelling } from '../tidy.js';
+import { voterFaces } from '../reveal.js';
+import { esc } from '../ui.js';
+import { winnerLine, winnerSay, nth } from './say.js';
+import { isRude } from '../names.js';
+
+import { freshOrder } from './cards.js';
+import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
+export const meta = {
+  id: 'split',
+  name: 'House Divided',
+  min: 3,
+  max: 16,
+  blurb: 'The TV deals a target split. Write the catch to an offer so the room votes the way it asks.',
+};
+
+export const PROMPTS = [
+  'The offer: you can fly. The catch: ____.', 'The offer: you win a free vacation. The catch: ____.', 'The offer: you can eat any food without gaining weight. The catch: ____.',
+  'The offer: you get a pet dragon. The catch: ____.', 'The offer: you can read minds. The catch: ____.', 'The offer: you get $10,000 right now. The catch: ____.',
+  'The offer: you can talk to animals. The catch: ____.', 'The offer: you never have to sleep again. The catch: ____.', 'The offer: you can be invisible whenever you want. The catch: ____.',
+  'The offer: you get the best seats at any game, forever. The catch: ____.', 'The offer: you can live in a castle for free. The catch: ____.', 'The offer: you get to meet your hero. The catch: ____.',
+  'The offer: you can time travel once. The catch: ____.', 'The offer: you get unlimited pizza for life. The catch: ____.', 'The offer: you become famous overnight. The catch: ____.',
+  'The offer: you can teleport anywhere. The catch: ____.', 'The offer: you get a robot that does all your chores. The catch: ____.', 'The offer: you can speak every language. The catch: ____.',
+  'The offer: you can retire tomorrow with plenty of money. The catch: ____.', 'The offer: you get to be a kid again for a week. The catch: ____.', 'The offer: you can breathe underwater. The catch: ____.',
+  'The offer: you get a lifetime supply of your favorite candy. The catch: ____.', 'The offer: you can control the weather. The catch: ____.', 'The offer: you get to live on the Moon for a year. The catch: ____.',
+  'The offer: you get a personal chef. The catch: ____.', 'The offer: you can pause time whenever you like. The catch: ____.', 'The offer: you never get stuck in traffic again. The catch: ____.', 'The offer: you get a free house. The catch: ____.', 'The offer: you can eat dessert for every meal. The catch: ____.', 'The offer: you win front-row concert tickets for life. The catch: ____.', 'The offer: you never have to do chores again. The catch: ____.', 'The offer: you get a robot that does your work. The catch: ____.', 'The offer: you can teleport anywhere. The catch: ____.', 'The offer: you always find a parking spot. The catch: ____.', 'The offer: you get to be on your favorite TV show. The catch: ____.', 'The offer: you can breathe underwater. The catch: ____.', 'The offer: you get an extra hour every day. The catch: ____.', 'The offer: you never lose your keys or phone again. The catch: ____.', 'The offer: you get free flights forever. The catch: ____.', 'The offer: you can remember everything you read. The catch: ____.', 'The offer: you get to be the boss tomorrow. The catch: ____.', 'The offer: you win a year off work, paid. The catch: ____.', 'The offer: you get a puppy that never grows up. The catch: ____.', 'The offer: you can always tell when someone is lying. The catch: ____.', 'The offer: you get the perfect singing voice. The catch: ____.', 'The offer: you never feel cold again. The catch: ____.', 'The offer: you get a treehouse mansion. The catch: ____.',
+  // 5 Dec, content depth run
+  'The offer: you can fly. The catch: only ____.', 'The offer: you get a private jet. The catch: ____.', 'The offer: you can eat anything and it is always delicious. The catch: ____.',
+  'The offer: you get a butler for life. The catch: ____.', 'The offer: you win a mansion. The catch: ____.', 'The offer: you get a talking dog. The catch: ____.',
+  'The offer: you are the best in the world at one sport. The catch: ____.', 'The offer: you never have to wait in line again. The catch: ____.', 'The offer: you get a second home at the beach. The catch: ____.',
+  'The offer: you can see one day into the future. The catch: ____.', 'The offer: you get a week off every month. The catch: ____.', 'The offer: you can run as fast as a car. The catch: ____.',
+  'The offer: you get free groceries for life. The catch: ____.', 'The offer: you become the world\'s best cook. The catch: ____.', 'The offer: you can stop aging at any age you pick. The catch: ____.',
+  'The offer: you get a theme park all to yourself for a day. The catch: ____.', 'The offer: you can instantly learn any instrument. The catch: ____.', 'The offer: you get a car that drives itself. The catch: ____.',
+  'The offer: you get a swimming pool in the backyard. The catch: ____.', 'The offer: you can redo one day of your life. The catch: ____.', 'The offer: you get a dinosaur as a pet. The catch: ____.',
+  'The offer: you always win at rock paper scissors. The catch: ____.', 'The offer: you get every streaming service free forever. The catch: ____.', 'The offer: you can grow or shrink to any size. The catch: ____.',
+  'The offer: you get to name a new country. The catch: ____.', 'The offer: you never need to charge your phone again. The catch: ____.', 'The offer: you get a rocket trip to space. The catch: ____.',
+  'The offer: you are given a restaurant of your own. The catch: ____.', 'The offer: you can make anyone laugh on command. The catch: ____.', 'The offer: you get a closet that restocks with new clothes every week. The catch: ____.',
+  'The offer: you never get a cold again. The catch: ____.', 'The offer: you get your own island. The catch: ____.', 'The offer: you can talk to your younger self for one hour. The catch: ____.',
+  'The offer: you find a genie with one wish. The catch: ____.', 'The offer: you get a horse. The catch: ____.', 'The offer: you win a lifetime of free haircuts. The catch: ____.',
+  'The offer: you get to host your own TV show. The catch: ____.', 'The offer: you can always find the thing you lost. The catch: ____.', 'The offer: you get a bed that is always the perfect temperature. The catch: ____.',
+  'The offer: you can skip every Monday. The catch: ____.', 'The offer: you get a magic fridge that is always full. The catch: ____.', 'The offer: you become ten years younger. The catch: ____.',
+  'The offer: you get an elephant-sized allowance of ice cream. The catch: ____.', 'The offer: you can understand babies. The catch: ____.', 'The offer: you win a cruise around the world. The catch: ____.',
+  'The offer: you get paid double. The catch: ____.', 'The offer: you get a new kitchen. The catch: ____.', 'The offer: you can jump as high as a house. The catch: ____.',
+  'The offer: you get a personal driver. The catch: ____.', 'The offer: you are never late again. The catch: ____.', 'The offer: you get a trampoline room. The catch: ____.',
+  'The offer: you can change your hair just by thinking. The catch: ____.', 'The offer: you get a lifetime pass to every museum and zoo. The catch: ____.', 'The offer: you wake up fluent in one new language. The catch: ____.',
+  'The offer: you get to design your dream house. The catch: ____.', 'The offer: you can make it snow whenever you want. The catch: ____.', 'The offer: you get a monkey as a helper. The catch: ____.',
+  'The offer: you always get the window seat. The catch: ____.', 'The offer: you win a year of free restaurant meals. The catch: ____.', 'The offer: you can turn any food into your favorite food. The catch: ____.',
+  'The offer: you get a hot tub. The catch: ____.', 'The offer: you become a famous singer. The catch: ____.', 'The offer: you can nap anywhere and wake up fresh. The catch: ____.',
+  'The offer: you get a giant treehouse. The catch: ____.', 'The offer: you never have to cook again. The catch: ____.', 'The offer: you get a camper van and a year to travel. The catch: ____.',
+  'The offer: you get a statue of yourself in the town square. The catch: ____.', 'The offer: you can walk through walls. The catch: ____.', 'The offer: you get a front-row parking space everywhere. The catch: ____.',
+  'The offer: you get a pet penguin. The catch: ____.', 'The offer: you get to live in any year you choose. The catch: ____.', 'The offer: you can always pick the fastest checkout line. The catch: ____.',
+  'The offer: you get to swap lives with a celebrity for a week. The catch: ____.', 'The offer: you get a game room with every game ever made. The catch: ____.', 'The offer: you get a never-ending birthday cake. The catch: ____.',
+  'The offer: you win a boat. The catch: ____.', 'The offer: you can hear any song just by thinking of it. The catch: ____.', 'The offer: you never have to fold laundry again. The catch: ____.',
+  // 6 Dec: deeper lists the host never reads aloud (no recording needed)
+  'The offer: you get free pizza for life. The catch: ____.', 'The offer: you never have to do laundry again. The catch: ____.', 'The offer: you get an extra hour every day. The catch: ____.',
+  'The offer: you get every weekend as a long weekend. The catch: ____.',
+  'The offer: you never forget a name again. The catch: ____.', 'The offer: your phone never breaks again. The catch: ____.',
+  'The offer: you get free flights anywhere. The catch: ____.', 'The offer: you never have a bad hair day again. The catch: ____.', 'The offer: you get a lifetime of free movie tickets. The catch: ____.',
+  'The offer: you wake up rested every single day. The catch: ____.', 'The offer: you never have to wash dishes again. The catch: ____.', 'The offer: you get free coffee or cocoa forever. The catch: ____.',
+  'The offer: you win every board game from now on. The catch: ____.', 'The offer: you always get the last slice. The catch: ____.', 'The offer: you never lose your keys again. The catch: ____.',
+  'The offer: your house cleans itself. The catch: ____.', 'The offer: you get free concert tickets for life. The catch: ____.', 'The offer: your favorite snack is always in the cupboard. The catch: ____.',
+  'The offer: you never stub your toe again. The catch: ____.', 'The offer: you get a snow day whenever you want. The catch: ____.', 'The offer: every traffic light turns green for you. The catch: ____.',
+  'The offer: you never have to wait for a table. The catch: ____.', 'The offer: you get a pet tiger. The catch: ____.', 'The offer: you get a robot that does your homework or your paperwork. The catch: ____.',
+  'The offer: you get a giant trampoline in the living room. The catch: ____.', 'The offer: you get a talking parrot. The catch: ____.', 'The offer: you find a suitcase that refills with snacks. The catch: ____.',
+  'The offer: you get a baby elephant. The catch: ____.', 'The offer: you get a car that can fly. The catch: ____.', 'The offer: you get a pet dragon the size of a cat. The catch: ____.',
+  'The offer: you are given a magic carpet. The catch: ____.', 'The offer: you get a helper robot. The catch: ____.', 'The offer: you win a hot air balloon. The catch: ____.',
+  'The offer: you get a pet owl that delivers your mail. The catch: ____.', 'The offer: you find a ring that makes you invisible. The catch: ____.',
+  'The offer: you get a jetpack. The catch: ____.', 'The offer: you get a pet unicorn. The catch: ____.', 'The offer: you win a giant teddy bear the size of a room. The catch: ____.',
+  'The offer: you get a couch that floats. The catch: ____.', 'The offer: you get a kitten that can talk. The catch: ____.', 'The offer: you are given a crystal ball. The catch: ____.',
+  'The offer: you can breathe underwater. The catch: ____.', 'The offer: you can talk to animals. The catch: ____.', 
+  'The offer: you never need to sleep. The catch: ____.', 'The offer: you can turn invisible. The catch: ____.',
+  'The offer: you have a perfect memory. The catch: ____.', 'The offer: you can speak every language. The catch: ____.', 'The offer: you can freeze time. The catch: ____.',
+  'The offer: you can change the weather. The catch: ____.', 'The offer: you are the fastest runner alive. The catch: ____.', 'The offer: you can jump over buildings. The catch: ____.',
+  'The offer: you can sing better than anyone on Earth. The catch: ____.', 'The offer: you can draw anything perfectly. The catch: ____.', 'The offer: you can cook any dish from memory. The catch: ____.',
+  'The offer: you are the funniest person in every room. The catch: ____.', 'The offer: you can fix anything that is broken. The catch: ____.', 'The offer: you can see in the dark. The catch: ____.',
+  'The offer: you always know when someone is fibbing. The catch: ____.', 'The offer: you can make plants grow instantly. The catch: ____.', 'The offer: you can be in two places at once. The catch: ____.',
+  'The offer: you can lift a car. The catch: ____.', 'The offer: you always know the right answer on a quiz show. The catch: ____.', 'The offer: you can dance like a professional. The catch: ____.',
+  'The offer: you can stretch like rubber. The catch: ____.', 'The offer: you are offered a year of travel, all paid. The catch: ____.', 'The offer: you are handed a million dollars. The catch: ____.',
+  'The offer: you are offered the lead role in a movie. The catch: ____.', 'The offer: you are offered a seat on a rocket. The catch: ____.', 'The offer: you are offered a free house. The catch: ____.',
+  'The offer: you win a lifetime supply of your favorite food. The catch: ____.', 'The offer: you are offered a brand-new car. The catch: ____.', 'The offer: you are offered a job tasting ice cream. The catch: ____.',
+  'The offer: you are offered a private chef. The catch: ____.', 'The offer: you win a shopping spree. The catch: ____.', 'The offer: you are offered a castle. The catch: ____.',
+  'The offer: you win a year off with pay. The catch: ____.', 'The offer: you are offered a spot in a famous band. The catch: ____.', 'The offer: you are given a golden ticket to any event on Earth. The catch: ____.',
+  'The offer: you are offered a library with every book ever written. The catch: ____.', 'The offer: you are offered a boat. The catch: ____.', 'The offer: you win a private zoo. The catch: ____.',
+  'The offer: you are offered a full-time job testing video games. The catch: ____.', 'The offer: you win front-row seats for life. The catch: ____.', 'The offer: you are offered a spare bedroom the size of a gym. The catch: ____.',
+  'The offer: you are invited to dinner with your favorite celebrity. The catch: ____.', 'The offer: you win a trip to the bottom of the ocean. The catch: ____.', 'The offer: you are invited to a party on a yacht. The catch: ____.',
+  'The offer: you get a ticket to the first hotel in space. The catch: ____.', 'The offer: you are invited to a royal wedding. The catch: ____.', 'The offer: you win a safari. The catch: ____.',
+  'The offer: you are invited to tour a chocolate factory. The catch: ____.', 'The offer: you win a week at a theme park with no lines. The catch: ____.', 'The offer: you are invited on a treasure hunt. The catch: ____.',
+  'The offer: you win a trip back to the age of the dinosaurs. The catch: ____.', 'The offer: you are invited to a wizard school open day. The catch: ____.', 'The offer: you win a camping trip on a mountain top. The catch: ____.',
+  'The offer: you are invited on a submarine ride. The catch: ____.', 'The offer: you win a weekend in a haunted castle. The catch: ____.', 'The offer: you are invited to a cooking class with a famous chef. The catch: ____.',
+  'The offer: you win a trip around the world in a balloon. The catch: ____.', 'The offer: you are invited to a sleepover at the museum. The catch: ____.', 'The offer: you win a visit to the North Pole. The catch: ____.',
+  'The offer: you are invited to a party a hundred years in the future. The catch: ____.', 'The offer: you win a cruise to an island nobody has heard of. The catch: ____.', 'The offer: you can know what your pet is thinking. The catch: ____.',
+  'The offer: you can have any one superpower for a day. The catch: ____.', 'The offer: you can see how any movie ends before you watch it. The catch: ____.', 'The offer: you can swap jobs with anyone for a week. The catch: ____.',
+  'The offer: you can trade your bedroom for a treehouse. The catch: ____.', 'The offer: you can have a twin. The catch: ____.', 'The offer: you can learn what your friends really think of your cooking. The catch: ____.',
+  'The offer: you can be famous for one year. The catch: ____.', 'The offer: you can go back and redo one test. The catch: ____.', 'The offer: you can live to be 150. The catch: ____.',
+  'The offer: you can have a theme song that plays when you walk in. The catch: ____.', 'The offer: you can make one food disappear from the world. The catch: ____.', 'The offer: you can have your face on a coin. The catch: ____.',
+  'The offer: you can relive your favorite day. The catch: ____.', 'The offer: you can become a cartoon character. The catch: ____.', 'The offer: you can have a zoo animal for a roommate. The catch: ____.',
+  'The offer: you can skip winter every year. The catch: ____.', 'The offer: you can have a robot double go to work or school for you. The catch: ____.', 'The offer: you can see a list of every lie you were ever told. The catch: ____.',
+  'The offer: you can know the score of every game before it starts. The catch: ____.', 'The offer: you can jump into any painting. The catch: ____.', 'The offer: you can swap lives with your pet for a day. The catch: ____.',
+  'The offer: you can send one message to the whole world. The catch: ____.', 'The offer: you can shrink to the size of a mouse for an afternoon. The catch: ____.', 'The offer: you can go on live TV tonight. The catch: ____.',
+  'The offer: you can enter a hot dog eating contest with a sure win. The catch: ____.', 'The offer: you can sing the anthem at the big game. The catch: ____.', 'The offer: you can ride a rocket strapped to a skateboard. The catch: ____.',
+  'The offer: you can dye your hair any color and it will look amazing. The catch: ____.', 'The offer: you can perform one song in front of a stadium. The catch: ____.', 'The offer: you can go down the world\'s tallest water slide. The catch: ____.',
+  'The offer: you can ride a dinosaur. The catch: ____.', 'The offer: you can be the first person to walk on Mars. The catch: ____.', 'The offer: you can run across a rainbow. The catch: ____.',
+  'The offer: you can ring a bell that makes everyone dance. The catch: ____.', 'The offer: you are asked to be president of the world for a day. The catch: ____.', 'The offer: you are offered a starring role in a commercial. The catch: ____.',
+  'The offer: you are made mayor of your town. The catch: ____.', 'The offer: you are asked to name a new planet. The catch: ____.', 'The offer: you are offered a lifetime supply of socks. The catch: ____.',
+  'The offer: you are asked to host a game show. The catch: ____.', 'The offer: you are offered a medal for being the nicest person alive. The catch: ____.', 'The offer: you are asked to judge a pie contest. The catch: ____.',
+  'The offer: you are named captain of a pirate ship. The catch: ____.', 'The offer: you are offered the job of zookeeper. The catch: ____.', 'The offer: you are given a lighthouse. The catch: ____.',
+  'The offer: you win a house made of candy. The catch: ____.', 'The offer: you are given a houseboat. The catch: ____.', 'The offer: you win a penthouse with a slide. The catch: ____.',
+  'The offer: you are given a cabin in the woods. The catch: ____.', 'The offer: you win an igloo with a hot tub. The catch: ____.', 'The offer: you are given a house on the Moon. The catch: ____.',
+  'The offer: you win a castle with a moat. The catch: ____.', 'The offer: you are given an apartment above a bakery. The catch: ____.', 'The offer: you win a treehouse village. The catch: ____.',
+  'The offer: a stranger offers you a magic bean. The catch: ____.', 'The offer: your boss or teacher offers you a day off. The catch: ____.', 'The offer: a wizard offers to make you taller. The catch: ____.',
+  'The offer: a genie offers you one extra wish. The catch: ____.', 'The offer: a scientist offers to clone your pet. The catch: ____.', 'The offer: a chef offers to name a dish after you. The catch: ____.',
+  'The offer: a robot asks to be your best friend. The catch: ____.', 'The offer: a film crew asks to follow you for a year. The catch: ____.', 'The offer: an alien offers you a ride home. The catch: ____.',
+  'The offer: a neighbor offers you their pool for the summer. The catch: ____.',
+  'The offer: you get a personal ice cream machine. The catch: ____.', 'The offer: you never get a paper cut again. The catch: ____.', 'The offer: you always win the coin toss. The catch: ____.', 'The offer: you get a goldfish that grants small wishes. The catch: ____.', 'The offer: you can walk on water. The catch: ____.', 'The offer: you can talk to plants. The catch: ____.',
+];
+const FILL = ['you have to wear a clown nose every day', 'you can only eat soup', 'you must sing everything you say', 'a goose follows you everywhere', 'you lose your sense of taste', 'you have to move to Antarctica', 'your phone only plays polka music', 'you sneeze glitter', 'you have to wear socks on your hands', 'every Tuesday you turn into a frog', 'you can never use the internet again', 'your hair turns bright green'];
+// Read a friend (Tom, 30 Nov): after voting, guess how one other voter voted (a different one each question). Right: +READ.
+export const READ = 200;
+export const PREDICT = 200;   // the writer calls the yes count exactly (C132)
+export const REV = '2026-12-08-target';
+// The target splits the TV deals, as the share of the vote that says YES (C047).
+export const TARGETS = [25, 33, 50, 67, 75];
+export const TARGET_WORDS = { 25: 'about a quarter', 33: 'about a third', 50: 'half', 67: 'about two thirds', 75: 'about three quarters' };
+export const targetCount = (pct, n) => Math.round((pct * n) / 100);
+// 1,000 for landing on the target count, down to nothing when the vote is half the room away from it.
+export const hitScore = (yes, no, pct) => { const n = yes + no; return n ? Math.round(Math.max(0, 1000 * (1 - (2 * Math.abs(yes - targetCount(pct, n))) / n))) : 0; };
+const voters = s => s.players.filter(p => p.pid !== item(s).pid).map(p => p.pid);
+export function friendOf(s, pid) {
+  const v = voters(s), i = v.indexOf(pid);
+  if (v.length < 3 || i < 0) return null;
+  return v[(i + 1 + (s.round % (v.length - 1))) % v.length];
+}
+const doneFor = (s, pid) => (pid === item(s).pid ? s.pred?.[pid] !== undefined : s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined));
+export const TIMES = { write: 70000, vote: 20000, result: 6500 };
+const ROUNDS = 2;
+const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export function cleanFill(t) {
+  const x = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+  if (x.length < 2) return { ok: false, why: 'Fill in the blank.' };
+  if (isRude(x)) return { ok: false, why: 'Keep it family-friendly.' };
+  return { ok: true, text: x };
+}
+
+export function setup(players, rnd = Math.random, prev = null) {
+  const fo = freshOrder(PROMPTS.length, prev, 8, rnd);
+  const s = { seenIdx: fo.seenIdx, game: 'split', players: players.map(p => ({ pid: p.pid, name: p.name })), scores: Object.fromEntries(players.map(p => [p.pid, 0])), r: 0, round: 0, deck: fo.order.slice().reverse() };
+  startRound(s, Date.now(), rnd);
+  return s;
+}
+function startRound(s, now, rnd) {
+  s.items = s.players.map(p => { if (!s.deck.length) s.deck = shuffle([...PROMPTS.keys()], rnd); return { pid: p.pid, prompt: s.deck.pop(), fill: null }; });
+  const pool = TARGETS.filter(t => t !== s.target);
+  s.target = pool[Math.floor(rnd() * pool.length)];
+  s.k = 0; s.votes = {}; s.result = null;
+  s.phase = 'write'; s.round++; s.deadline = now + TIMES.write;
+}
+const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
+const item = s => s.items[s.k];
+const full = (s, it) => PROMPTS[it.prompt].replace('____', it.fill);
+
+function toVote(s, now, rnd) {
+  s.items.forEach(it => { if (!it.fill) { it.fill = FILL[Math.floor(rnd() * FILL.length)]; it.auto = true; } });
+  s.items = shuffle(s.items, rnd); s.k = 0;
+  vote(s, now);
+}
+function vote(s, now) { s.votes = {}; s.reads = {}; s.pred = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
+function result(s, now) {
+  const af = audFav(s, 'h' + s.round);   // the audience's side counts as one more vote
+  const yes = Object.values(s.votes).filter(Boolean).length + (af === 'y' ? 1 : 0), no = Object.values(s.votes).filter(v => v === false).length + (af === 'n' ? 1 : 0);
+  const pts = hitScore(yes, no, s.target), hit = yes + no > 0 && yes === targetCount(s.target, yes + no);
+  const w = item(s).pid, said = Object.values(s.votes).filter(Boolean).length, pred = s.pred?.[w], called = pred === said;
+  s.scores[w] += pts + (called ? PREDICT : 0);
+  const reads = voters(s).map(pid => { const f = friendOf(s, pid); return f && s.reads?.[pid] !== undefined && s.votes[f] !== undefined ? { pid, f, right: s.reads[pid] === s.votes[f] } : null; }).filter(Boolean);
+  reads.forEach(r => { if (r.right) s.scores[r.pid] += READ; });
+  s.result = { yes, no, pts, reads, hit, aim: targetCount(s.target, yes + no), pred: pred ?? null, said, called };
+  s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
+}
+function next(s, now, rnd) {
+  s.k++;
+  if (s.k < s.items.length) return vote(s, now);
+  s.r++;
+  if (s.r >= ROUNDS) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
+  startRound(s, now, rnd);
+}
+
+export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
+  if (!a || !s.scores.hasOwnProperty(pid)) return s;
+  if (s.phase === 'write' && a.type === 'fill') {
+    const it = s.items.find(x => x.pid === pid);
+    const r = cleanFill(a.text);
+    if (!it || it.fill || !r.ok) return s;
+    it.fill = r.text;
+    if (s.items.every(x => x.fill)) toVote(s, now, rnd);
+  } else if (s.phase === 'vote' && a.type !== 'read' && pid !== item(s).pid && typeof a.yes === 'boolean') {
+    s.votes[pid] = a.yes;
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
+  } else if (s.phase === 'vote' && a.type === 'pred' && pid === item(s).pid && s.pred[pid] === undefined && Number.isInteger(a.n) && a.n >= 0 && a.n <= s.players.length - 1) {
+    s.pred[pid] = a.n;
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
+  } else if (s.phase === 'vote' && a.type === 'read' && friendOf(s, pid) && s.votes[pid] !== undefined && typeof a.yes === 'boolean') {
+    (s.reads ||= {})[pid] = a.yes;
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
+  }
+  return s;
+}
+export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
+  if (a !== 'next') return s;
+  if (s.phase === 'write') toVote(s, now, rnd);
+  else if (s.phase === 'vote') result(s, now);
+  else if (s.phase === 'result') next(s, now, rnd);
+  return s;
+}
+export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
+
+const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
+export function narration(s) {
+  // New lines for the target split (C047), silent until the next recording run.
+  if (s.phase === 'write') return s.r === 0 ? 'Welcome to House Divided! The screen deals a target split. Write the catch so the room votes the way it asks.' : 'Round two. A new target.';
+  if (s.phase === 'vote') return full(s, item(s));
+  if (s.phase === 'result') return s.result.hit ? nth(['Perfect.', 'Spot on!', 'Nailed it!'], s.round) : s.result.pts ? '' : 'Way off. No points!';
+  if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
+  return '';
+}
+export function cue(s) {
+  if (s.phase === 'write') return { sound: 'join', wait: 700, title: s.r === 0 ? 'House Divided' : 'Round 2', sub: `Target: ${TARGET_WORDS[s.target]} say YES` };
+  if (s.phase === 'vote') return { sound: 'vote', wait: 400 };
+  // The line and the confetti wait for the points beat (data-beat 2), not the start of the reveal (8 Dec).
+  if (s.phase === 'result') return { sound: s.result.pts >= 1600 ? 'win' : s.result.pts ? 'safe' : 'lose', wait: 500, sayAt: 2000, fx: s.result.hit ? 'confetti' : null, fxAt: 2000 };
+  if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
+  return null;
+}
+export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'write' && !v.sent) return { type: 'fill', text: FILL[Math.floor(rnd() * FILL.length)] };
+  if (v.phase === 'vote' && v.mine && v.pred === null) return { type: 'pred', n: Math.floor(rnd() * (v.voters + 1)) };
+  if (v.phase === 'vote' && !v.mine && v.voted === null) return { type: 'vote', yes: rnd() < 0.5 };
+  if (v.phase === 'vote' && !v.mine && v.friend && v.read === null) return { type: 'read', yes: rnd() < 0.5 };
+  return null;
+}
+
+export function tvView(s, now = Date.now()) {
+  const v = { phase: s.phase, r: s.r + 1, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), target: s.target, tword: TARGET_WORDS[s.target], voters: s.players.length - 1, aim: targetCount(s.target, s.players.length - 1) };
+  if (s.phase === 'write') { v.done = s.items.filter(i => i.fill).map(i => nameOf(s, i.pid)); v.waiting = s.items.filter(i => !i.fill).map(i => nameOf(s, i.pid)); }
+  if (s.phase === 'vote' || s.phase === 'result') { const it = item(s); v.parts = PROMPTS[it.prompt].split('____'); v.fill = it.fill; v.by = nameOf(s, it.pid); v.k = s.k + 1; v.of = s.items.length; v.n = Object.keys(s.votes).length; v.total = s.players.length - 1; }
+  if (s.phase === 'vote') v.predIn = s.pred?.[item(s).pid] !== undefined;
+  if (s.phase === 'result') { v.yesBy = s.players.filter(p => s.votes[p.pid] === true || s.votes[p.pid] === 'yes').map(p => p.name); v.noBy = s.players.filter(p => s.votes[p.pid] === false || s.votes[p.pid] === 'no').map(p => p.name); v.result = s.result; v.reads = (s.result.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.f), right: r.right })); }
+  return v;
+}
+export function phoneView(s, pid) {
+  if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
+  const v = { phase: s.phase, round: s.round, score: s.scores[pid], tword: TARGET_WORDS[s.target], aim: targetCount(s.target, s.players.length - 1), voters: s.players.length - 1 };
+  if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; }
+  if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; if (v.mine) v.pred = s.pred?.[pid] ?? null; const f = friendOf(s, pid); if (f) { v.friend = nameOf(s, f); v.read = s.reads?.[pid] ?? null; } }
+  if (s.phase === 'result') { v.mine = item(s).pid === pid; v.result = s.result; const r = (s.result.reads || []).find(x => x.pid === pid); if (r) v.myRead = { friend: nameOf(s, r.f), right: r.right }; }
+  if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; }
+  return v;
+}
+
+export function renderTV(v, el) {
+  document.body.classList.toggle('day', v.phase === 'result' || v.phase === 'over');
+  const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
+  let h = `<p class="cat">Round ${Math.min(v.r, ROUNDS)} of ${ROUNDS}</p>`;
+  if (v.phase === 'write') h += `<h2>Write the catch</h2><div class="sptgt big">🎯 Target: <b>${esc(v.tword)}</b> of the room say YES</div><p class="say">Land the room's vote on the target and score 1,000.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="roster">${v.done.map(n => `<div class="chip skdone">✓ ${esc(n)}</div>`).join('')}${v.waiting.map(n => `<div class="chip">✏️ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Start voting</button>`;
+  if (v.phase === 'vote' || v.phase === 'result') {
+    h += `<p class="muted">${v.k} of ${v.of} · by ${esc(v.by)}</p><div class="cq">${esc(v.parts[0])}<span class="spfill">${esc(v.fill)}</span>${esc(v.parts[1] || '')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES (${v.aim} of ${v.voters})</div>`;
+    if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! ${esc(v.by)} is calling how many say yes. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
+    else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div><i class="spaim" style="left:${(100 * v.result.aim) / t}%"><b>🎯 ${v.result.aim}</b></i></div><div class="spwho"><div>${voterFaces(v.yesBy, '1.3s')}</div><div>${voterFaces(v.noBy, '1.3s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.hit ? ' · On target!' : ''}</h2><p class="say center" data-beat="2" ${v.result.called ? `data-gain="+${PREDICT}" data-gain-key="sp${v.k}-${v.r}"` : ''}>${v.result.pred === null ? `${esc(v.by)} made no call` : `${esc(v.by)} called ${v.result.pred} yes: ${v.result.called ? `<b class="win">right! +${PREDICT}</b>` : `${v.result.said} said yes`}`}</p><button class="btn" data-host="next">Next</button>`; }
+  }
+  if (v.phase === 'result' && v.reads?.length) h += `<div class="reads" data-beat="2">${v.reads.map(r => `<span class="read ${r.right ? 'win' : 'miss'}">${r.right ? '✓' : '✗'} ${esc(r.name)} read ${esc(r.friend)}</span>`).join('')}</div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} splits the room best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+}
+
+let draft = { round: -1, text: '' };
+export function renderPhone(v, el, send) {
+  if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
+  let h = `<p class="muted">${v.score.toLocaleString()} points</p>`;
+  if (v.phase === 'write') {
+    if (v.sent) h += '<h2>Sent!</h2><p class="say">Waiting for the others…</p>';
+    else {
+      if (draft.round !== v.round) draft = { round: v.round, text: '' };
+      h += `<h2>Make it a tough call</h2><p class="tq small">${esc(v.parts[0])}<b>______</b>${esc(v.parts[1] || '')}</p><form id="spf"><input id="spt" maxlength="70" autocomplete="off" placeholder="…the catch" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button><p class="muted small">🎯 Target: ${esc(v.tword)} of the room say YES (${v.aim} of ${v.voters}).</p>`;
+    }
+  }
+  if (v.phase === 'vote') h += v.mine ? (v.pred === null ? `<h2>That's yours! How many say YES?</h2><p class="muted small">Call it exactly for +${PREDICT}. 🎯 Target: ${v.aim} of ${v.voters}.</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<h2>You called ${v.pred} yes</h2><p class="say">Fingers crossed. 🎯 Target: ${v.aim} of ${v.voters}.</p>`) : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
+  if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${(v.result.pts + (v.result.called ? PREDICT : 0)).toLocaleString()}${v.result.called ? ` (your call was right: +${PREDICT})` : ''}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
+  if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
+  el.innerHTML = h;
+  const f = el.querySelector('#spf');
+  if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { inp.value = FILL[Math.floor(Math.random() * FILL.length)]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fill', text: t }); }); }; }
+  el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1' })));
+  el.querySelectorAll('[data-r]').forEach(b => (b.onclick = () => send({ type: 'read', yes: b.dataset.r === '1' })));
+  el.querySelectorAll('[data-pred]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-pred]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type: 'pred', n: +b.dataset.pred }); }));
+}
+
+// The audience (5 Dec): they vote yes or no too; their majority counts as one more vote.
+export function audienceView(s, pid) { return s.phase === 'vote' && item(s) ? { q: 'Take the offer?', options: [{ v: 'y', label: 'Yes' }, { v: 'n', label: 'No' }], picked: audMine(s, 'h' + s.round, pid) } : null; }
+export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) audPick(s, 'h' + s.round, pid, a.pick); }
+export function audienceTv(s) { const n = audCount(s, 'h' + s.round); return s.phase === 'vote' ? (n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones') : ''; }

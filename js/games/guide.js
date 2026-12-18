@@ -2,8 +2,12 @@
 // HOW: three or four short steps for the intro screen, with a real example where one helps. A game that sets its own
 // `meta.how` keeps it. FACTS: [best player count, rough minutes, mood]. Minutes are estimates until playtested.
 export const HOW = {
+  crew: ['Everyone is on the same team. One player is the guesser and must not look at anyone\'s phone.', 'Everyone else sees a secret word and types ONE word as a clue. The guesser picks a hint card while they wait.', 'Clues that match merge into one echo, and every echo costs the team a point, so the obvious clue is risky.', 'The guesser sees the clues and guesses, while everyone else calls whether they will get it. The room shares one score.'],
+  estimate: ['Everyone guesses a number nobody knows exactly, like "How many bones are in a cat?"', 'All the guesses go up on the board, lowest to highest.', 'Bet on the guess you think is closest, over or under. The fewer people back a guess, the more it pays (2 to 8).', 'You also score if your own guess turns out to be the closest.'],
+  meld: ['One player gives the clue. They see a secret spot on a scale between two ends, like Cold and Hot.', 'They give a clue that fits the spot. Near the middle of Cold and Hot might be "a warm bath".', 'Everyone else talks it over out loud and slides a pin on their phone to where they think the spot is.', 'The closer you get, the more you score: 10 for dead on. The clue giver scores when the room gets close.'],
+  split: ['Your phone gives you an offer, like "you can fly". You write the catch.', 'Each round the TV deals a target, like "about three quarters say YES". Write a catch that lands the room\'s vote there.', 'Everyone votes yes or no on each offer, then guesses how one friend voted (200 if right). The writer calls how many say yes (200 if exactly right).', 'The closer the vote lands on the target, the more the writer scores.'],
   control: ["Your phone is a panel of controls with silly names: switches, buttons, levers and dials.", "You also get orders on your phone, but every order is for a control on someone else's panel. Shout it out!", "Hear the name of one of your controls? Do it, fast. The show is live: a finished order scores 100 for the one who called it and 50 for the one who did it; a missed one is a blooper on air, and the ratings drop.", "Three shifts, each with more controls and faster orders. Far away? Keep your call's sound up."],
-  agents: ['Two teams. Each team has a captain who can see which words on the board belong to their team.', 'The captain gives a one-word clue and a number. "Ocean, 2" means two of our words have to do with the ocean.', 'Teammates talk it over and tap the words they think it means.', 'First team to find all its words wins. Tap the trap word and your team loses its next turn.'],
+  agents: ['Two teams. Each team has a captain who can see which words on the board belong to their team.', 'The captain gives a one-word clue and a number. "Ocean, 2" means two of our words have to do with the ocean.', 'Teammates talk it over and tap the words they think it means.', 'The other team calls it: will they find all of them? Most of you right means a bonus guess on your next turn.', 'First team to find all its words wins. Tap the trap word and your team loses its next turn.'],
   hide: ["Everyone gets the same big busy picture on their phone. Tap a spot to hide your critter there. It takes on the colors around it, so busy, patterned places hide best.", "Then everyone hunts at once for everyone else's. Drag to look around, pinch to zoom in, and tap a critter when you spot one. Faster finds score more. A wrong tap freezes you for a moment.", "The TV zooms in on each hiding place, the easiest first. Your critter scores for every player who missed it.", "A new picture every round. Most points wins."],
   cookiejar: ["The TV shows one jar of cookies for the whole room. First, everyone taps how many they promise to take. It shows on the TV.", "Then the jar goes round, smallest promise first. On your turn, only your phone shows how many are left. Take what you like, up to the limit on screen.", "When the jar is opened, the room sees how many are gone. Argue it out, then vote for the Cookie Thief, or for nobody.", "The TV shows every take. A thief who took more than they promised loses this jar's cookies to the players who voted for them. Accuse an innocent player and you pay them a cookie. If nobody cheated, everyone gets an extra cookie. The last jar counts double."],
   thinice: ['The TV shows five ice floes. Each is worth points, and each holds only so many skaters.', 'Everyone picks a floe on their phone at the same time, in secret.', 'Then everyone jumps. A floe with too many skaters cracks, and everyone on it scores nothing.', 'Everyone on a floe that holds scores its points. So guess where the room is going, and go somewhere else.', 'Later rounds melt a floe, run short of room, or pay double on a gold floe if you are alone on it. The last jump pays double.'],
@@ -59,6 +63,7 @@ export const HOW = {
 };
 
 export const FACTS = {
+  meld: ['4 to 8', 15, 'Chatty'], crew: ['4 to 8', 15, 'Team'], estimate: ['4 to 8', 15, 'Brainy'], split: ['5 to 10', 15, 'Silly'],
   control: ["3 to 8", 10, "Loud"],
   agents: ['6 to 10', 20, 'Brainy'],
   hide: ["3 to 12", 12, "Sneaky"],
@@ -82,6 +87,10 @@ export const FACTS = {
 // starts without its How-to because the room has played it before (Tom, 5 Dec). Recorded clips, so a line is changed
 // only when that game's rules change. Keep each under about fifteen words.
 export const REMIND = {
+  meld: "Give a clue for the secret spot. Everyone else, slide your pin to find it.",
+  crew: "Write one word to help the guesser. Matching clues become an echo and cost a point, so be different.",
+  estimate: "Guess the number, then bet on the guess you think is closest.",
+  split: "Write the catch so the room's vote lands right on the target.",
   control: "Shout the order on your phone. Hear your control? Do it fast.",
   agents: "Captains, give one word and a number. Teams, find your words and stay off the trap.",
   hide: "Hide your critter in the picture, then find everyone else's before they find yours.",

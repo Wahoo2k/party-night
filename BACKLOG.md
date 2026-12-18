@@ -5960,3 +5960,28 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   phone promise screen, walkthrough text and how-to say so. The recorded host lines are unchanged.
 - Checked: all unit tests (new order checks), test/cookiejar-e2e.mjs, tools/phoneshots.mjs (390×844, nothing
   scrolls). Not checked: the onn, a real phone, how it plays with people.
+
+## 18 Dec evening: four more cut games back on admin TVs, with changes; Word Turf call; Control Room box
+- Tom: "Ok you can restore them but let's do the other suggested work." Restored from 3cb8ae6^ into the lab pack
+  `comeback` (admin-linked TVs only, off the website and the shop), each with the change the second look asked for
+  (knowledge doc 54, review https://claude.ai/artifact/MizUcwvJbApx7zZfRKZxhM):
+  - **Hint Squad** (`crew`): box tagline "One word each. Matching clues cost you." (was "Twins cancel", the other game's
+    rule we don't use); the reminder line says echoes cost a point.
+  - **House Divided** (`split`): all 300 prompts are now "The offer: … The catch: ____." instead of "…, but ____. Do you…?";
+    tagline "Write the catch. Hit the target."; write screen "Write the catch"; audience asks "Take the offer?".
+  - **Somewhere Between** (`meld`, was Dial It In): new name; the clue giver (was "mind reader"); pins and a straight
+    line, never a dial; new box picture drawn in tools/boxart.html (a straight track, cold to hot), also its hero art.
+  - **Closest Wins** (`estimate`, was Estimate & Bet): new name and box.
+  - Name check: web search only (USPTO is not reachable from the cloud session). "Ballpark" was dropped (an estimation
+    app "Ballpark: Guessing game" exists); "Close Call" too (a number-guessing youth game). No game hit found for
+    "Somewhere Between" or "Closest Wins". Not a clearance.
+- **Word Turf**: the team that is not guessing calls "All N" or "Fewer" (one clue word: "They get it" / "They miss")
+  once the clue is in. If most of them call it right, their team gets one bonus guess on its next clue. TV shows the
+  calls and the result. 5-player bot run: waiting time 24 s a minute, was 55. REV bumped.
+- **Control Room**: new box picture (ON AIR lamp, studio camera, lights, the desk), also used as its hero art.
+- Silent until recorded (needs Tom's yes): the new pin lines in Somewhere Between, "Welcome to Closest Wins!", House
+  Divided's new welcome and reminder, and the how-to lines that changed. Lines with player names stay silent as always.
+- Checked: all unit tests (gofish failed once on a random deal, passed on rerun; untouched); agents, crew, meld and
+  estimate e2e; tools/phoneshots.mjs for all five (390×844; only the shared lobby scrolls 26 px); playthroughs with 5
+  for Word Turf and House Divided, no errors. Not checked: the onn, a real phone, sound. "Somewhere Between" is cut
+  short in the phone's top bar (shared header).

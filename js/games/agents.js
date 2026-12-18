@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
 
-export const REV = '2026-12-08-twenty';   // 20 words on the board
+export const REV = '2026-12-18-call';   // 18 Dec: the waiting team calls whether the guessers find them all
 export const meta = {
   walk: [
     { text: 'Here is how Word Turf works. It takes one minute.' },
@@ -89,6 +89,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     teamOf, captain, words, key, revealed: Array(BOARD).fill(false),
     turn: first, phase: 'clue', clue: null, guessesLeft: 0,
+    calls: {}, bonus: [0, 0], turnHits: 0, callNote: null,
     votes: {}, winner: null, why: null, round: k + 1,
     history: [], eventId: 0, lastEvent: null, last: null,
     deadline: Date.now() + TIMES.clue,
@@ -101,7 +102,22 @@ const guessers = (s, t) => s.players.filter(p => s.teamOf[p.pid] === t && p.pid 
 const left = (s, t) => s.key.filter((k, i) => k === t && !s.revealed[i]).length;
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
+// 18 Dec (Tom: "do the other suggested work"): the team that waits is never just watching. Once the clue is in, each of
+// them calls whether the guessers will find all the words the clue promised. If most of them call it right, their team
+// gets one bonus guess on its next turn.
+function settleCall(s) {
+  s.callNote = null;
+  if (s.phase !== 'guess' || !s.clue) return;
+  const c = Object.values(s.calls || {}), yes = c.filter(x => x).length, no = c.length - yes;
+  if (!c.length || yes === no) return;
+  const t = 1 - s.turn, right = (yes > no) === (s.turnHits >= s.clue.n);
+  if (!s.bonus) s.bonus = [0, 0];
+  if (right) s.bonus[t] = 1;
+  s.callNote = { team: t, right, got: s.turnHits, n: s.clue.n };
+}
+
 function endTurn(s, now) {
+  settleCall(s);
   s.turn = 1 - s.turn;
   if (s.skip === s.turn && s.turnSkipped !== s.history.length) { s.turnSkipped = s.history.length; s.skip = null; s.turn = 1 - s.turn; s.skipped = true; } else s.skipped = false;   // the team that hit the trap sits out one turn
   s.clue = null;
@@ -118,6 +134,7 @@ function reveal(s, i, now) {
   const k = s.key[i];
   s.last = { i, word: s.words[i], key: k };
   s.history.push({ team: s.turn, word: s.words[i], key: k });
+  if (k === s.turn) s.turnHits = (s.turnHits || 0) + 1;
   event(s, k === s.turn ? 'hit' : k === 'x' ? 'trap' : 'miss');
   if (k === 'x') { s.skip = s.turn; return endTurn(s, now); }   // 5 Dec (Tom): the trap costs a turn, not the game
   if (left(s, 0) === 0) return win(s, 0, 'found');
@@ -158,10 +175,16 @@ export function act(s, pid, a, now = Date.now()) {
     const n = Math.max(1, Math.min(9, Math.round(Number(a.n) || 1)));
     if (!c.ok) return s;
     s.clue = { word: c.word, n };
-    s.guessesLeft = n + 1;
+    const extra = s.bonus?.[s.turn] || 0;
+    s.guessesLeft = n + 1 + extra; s.bonusNow = extra;
+    if (s.bonus) s.bonus[s.turn] = 0;
+    s.calls = {}; s.turnHits = 0; s.callNote = null;
     s.phase = 'guess';
     s.deadline = now + TIMES.guess;
     event(s, 'clue');
+  } else if (s.phase === 'guess' && a.type === 'call' && s.teamOf[pid] !== s.turn) {
+    if (!s.calls) s.calls = {};
+    s.calls[pid] = !!a.all;
   } else if (s.phase === 'guess' && a.type === 'vote' && s.teamOf[pid] === s.turn && pid !== s.captain[s.turn]) {
     const v = a.i === 'end' ? 'end' : Number(a.i);
     if (v !== 'end' && (!(v >= 0 && v < BOARD) || s.revealed[v])) return s;
@@ -205,6 +228,7 @@ export function cueEvent(s) {
 
 // Bots know the key (they're for testing), and get it wrong sometimes.
 export function botAct(v, rnd = Math.random) {
+  if (v.canCall && v.myCall === null && rnd() < 0.5) return { type: 'call', all: rnd() < 0.5 };
   if (v.phase === 'clue' && v.isCaptain && v.myTurn) {
     const open = v.board.filter(b => !b.revealed).map(b => b.w);
     const word = ['Kitchen', 'Outdoors', 'Travel', 'Music', 'Weather', 'Party', 'Animal', 'Sports', 'Summer', 'Money'].sort(() => rnd() - 0.5).find(w => cleanClue(w, open).ok) || 'Thing';   // ordinary clue words, so a demo reads like people playing
@@ -240,6 +264,8 @@ export function tvView(s, now = Date.now()) {
     board: boardFor(s, s.phase === 'over', true),
     teams: T(s).map((name, t) => ({ name, left: left(s, t), captain: nameOf(s, s.captain[t]), members: s.players.filter(p => s.teamOf[p.pid] === t && p.pid !== s.captain[t]).map(p => p.name) })),
     endVotes: Object.values(s.votes).filter(v => v === 'end').length,
+    calls: s.phase === 'guess' ? { yes: Object.values(s.calls || {}).filter(x => x).length, no: Object.values(s.calls || {}).filter(x => !x).length } : null,
+    callNote: s.callNote, bonusNow: s.phase === 'guess' ? s.bonusNow || 0 : 0,
     left: Math.max(0, Math.ceil((s.deadline - now) / 1000)),
     winner: s.winner, why: s.why, last: s.last, skipped: !!s.skipped && s.lastEvent === 'trap' ? T(s)[1 - s.turn] : null,
   };
@@ -259,6 +285,7 @@ export function phoneView(s, pid) {
     humans: guessers(s, t).filter(g => !String(g).startsWith('bot-')).length,
     humanLead: (() => { const g = guessers(s, t).find(g => !String(g).startsWith('bot-') && s.votes[g] !== undefined); return g ? s.votes[g] : null; })(),
     left: [left(s, 0), left(s, 1)], winner: s.winner, names: T(s),
+    canCall: s.phase === 'guess' && s.turn !== t, myCall: s.calls?.[pid] ?? null, bonus: s.bonus?.[t] || 0,
   };
 }
 
@@ -270,8 +297,9 @@ export function renderTV(v, el) {
   const grid = `<div class="agrid">${v.board.map(b => `<div class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : ''} ${v.phase === 'over' && !b.revealed ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.last && v.last.i === b.i ? 'flipnow' : ''}"><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.map(esc).join(', ')}</small>` : ''}</div>`).join('')}</div>`;
   let status = '';
   if (v.phase === 'clue' && v.skipped) status = `<p class="say trapnote">🕳️ The trap! <b>${esc(v.skipped)}</b> loses a turn.</p>`;
+  if (v.phase === 'clue' && v.callNote) status += `<p class="say callnote">🎯 <b class="tc${v.callNote.team}">${esc(v.teams[v.callNote.team].name)}</b> ${v.callNote.right ? 'called it right: a bonus guess on their next turn' : 'called it wrong'} (they found ${v.callNote.got} of ${v.callNote.n} promised).</p>`;
   if (v.phase === 'clue') status += `<p class="say"><b class="tc${v.turn}">${esc(v.teams[v.turn].name)}</b>: ${esc(v.teams[v.turn].captain)} is thinking of a clue…</p><p class="muted center">The captain sees which words belong to the team and types one word that links some of them.</p>`;
-  if (v.phase === 'guess') status = `<div class="clueline"><span class="tc${v.turn}">${esc(v.teams[v.turn].name)}</span><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i><small>${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left${v.endVotes ? ` · ${v.endVotes} want to stop` : ''}</small></div><p class="muted center">${esc(v.teams[v.turn].name)}: on your phones, tap the ${v.clue.n} word${v.clue.n === 1 ? '' : 's'} you think go${v.clue.n === 1 ? 'es' : ''} with “${esc(v.clue.word)}”.</p>`;
+  if (v.phase === 'guess') status = `<div class="clueline"><span class="tc${v.turn}">${esc(v.teams[v.turn].name)}</span><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i><small>${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left${v.bonusNow ? ' (bonus +1)' : ''}${v.endVotes ? ` · ${v.endVotes} want to stop` : ''}${v.calls && v.calls.yes + v.calls.no ? ` · ${esc(v.teams[1 - v.turn].name)} calls: ${v.calls.yes} all, ${v.calls.no} fewer` : ''}</small></div><p class="muted center">${esc(v.teams[v.turn].name)}: on your phones, tap the ${v.clue.n} word${v.clue.n === 1 ? '' : 's'} you think go${v.clue.n === 1 ? 'es' : ''} with “${esc(v.clue.word)}”.</p>`;
   if (v.phase === 'over') status = `<h2 class="${v.why === 'trap' ? 'lose' : 'win'}">${v.why === 'trap' ? 'The trap!' : 'All words found!'} <span class="tc${v.winner}">${esc(v.teams[v.winner].name)}</span> wins</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const ctl = v.phase === 'over' ? '' : `<button class="btn ghost" data-host="next">End ${esc(v.teams[v.turn].name)}'s turn</button>`;
   // The card just turned shows big for a moment (3 Dec, like Salad Bowl's guessed name)
@@ -287,13 +315,15 @@ export function renderPhone(v, el, send) {
   const keyOn = v.phase === 'over' || (v.isCaptain && v.phase === 'clue' && v.myTurn), keyHeld = v.isCaptain && !keyOn;
   const grid = clickable => `<div class="agrid small">${v.board.map(b => `<button class="acard ${b.revealed ? 'rev ' + KEY_CLASS(b.k) : keyOn ? 'peek ' + KEY_CLASS(b.k) : ''} ${v.myVote === b.i ? 'mine' : ''}${b.w.length >= 8 ? ' w8' : b.w.length >= 7 ? ' w7' : ''}" ${clickable && !b.revealed ? `data-v="${b.i}"` : 'disabled'}${keyHeld && !b.revealed && KEY_CLASS(b.k) ? ` data-k="${KEY_CLASS(b.k)}"` : ''}><span>${esc(b.w)}</span>${b.votes.length ? `<small>${b.votes.length}</small>` : ''}</button>`).join('')}</div>`;
   const head = `<p class="muted"><b class="tc${v.team}">${esc(v.teamName || '')}</b>${v.isCaptain ? ' · <b>Captain</b>' : ''} · words left: ${esc(v.names?.[0] || 'Sun')} ${v.left?.[0]} · ${esc(v.names?.[1] || 'Moon')} ${v.left?.[1]}</p>`;
+  const call = v.canCall && v.clue ? `<div class="acall"><p class="small">${v.clue.n === 1 ? 'Will they find it?' : `Will they find all <b>${v.clue.n}</b>?`} Call it right and your team gets a bonus guess next turn.</p><div class="row">${[[1, v.clue.n === 1 ? 'They get it' : `All ${v.clue.n}`], [0, v.clue.n === 1 ? 'They miss' : 'Fewer']].map(([k, l]) => `<button class="btn ${v.myCall === !!k ? '' : 'ghost'}" data-call="${k}">${l}</button>`).join('')}</div></div>` : '';
   if (v.phase === 'spectate') h = '<h2>Game in progress</h2>';
   else if (v.phase === 'over') h = `${head}<h2 class="${v.winner === v.team ? 'win' : 'lose'}">${v.winner === v.team ? 'Your team won!' : 'Your team lost'}</h2>${grid(false)}`;
   else if (v.isCaptain && v.phase === 'clue' && v.myTurn) h = `${head}<h2>You give the clue</h2><div class="ahelp"><p>Only you can see the colors. Your team must find the words in <b class="tc${v.team}">your color</b>.</p><p>Type <b>one word</b> that links some of them, and <b>how many</b> it links. Example: <i>ocean 2</i> for CORAL and SHELL.</p><p>Don't lead them to the <b>black trap</b>: picking it costs your team its next turn.</p></div>${grid(false)}<form id="af2"><div class="row"><input id="cw" maxlength="20" placeholder="One word" autocomplete="off" required><input id="cn" type="number" inputmode="numeric" min="1" max="9" value="2" class="num" required></div><p class="lose" id="err"></p><button class="btn" type="submit">Send clue</button></form>`;
-  else if (v.isCaptain) h = `${head}<h2>${v.myTurn ? 'Your team is guessing' : `${esc(v.turnName)}'s turn`}</h2>${v.clue ? `<p class="say">Clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}<p class="muted">No hints, no faces!</p>${grid(false)}<button class="btn ghost" id="holdkey" data-opt>👁 Hold to see the colours</button>`;
+  else if (v.isCaptain) h = `${head}<h2>${v.myTurn ? 'Your team is guessing' : `${esc(v.turnName)}'s turn`}</h2>${v.clue ? `<p class="say">Clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}<p class="muted">No hints, no faces!</p>${grid(false)}<button class="btn ghost" id="holdkey" data-opt>👁 Hold to see the colours</button>${call}`;
   else if (v.phase === 'guess' && v.myTurn) h = `${head}<div class="clueline small"><b>${esc(v.clue.word)}</b><i>${v.clue.n}</i></div><div class="ahelp"><p>${esc(v.captainName)} says <b>${v.clue.n}</b> word${v.clue.n === 1 ? '' : 's'} on the board go${v.clue.n === 1 ? 'es' : ''} with “<b>${esc(v.clue.word)}</b>”. <b>Tap the one you think it is.</b></p><p>${v.need > 1 ? `It is picked when ${v.need} teammates tap the same word.` : 'Your tap picks it.'} Right: keep going (${v.guessesLeft} guess${v.guessesLeft === 1 ? '' : 'es'} left). Wrong: your turn ends.</p></div>${grid(true)}<button class="btn ghost ${v.myVote === 'end' ? 'on' : ''}" data-v="end">Stop guessing</button>`;
-  else h = `${head}<h2>${v.myTurn ? `${esc(v.captainName)} is thinking of a clue…` : `${esc(v.turnName)}'s turn`}</h2><p class="muted">${v.myTurn ? 'Next you will get a one-word clue and tap the words that match it.' : 'Nothing to do until it is your team\'s turn.'}</p>${v.clue && !v.myTurn ? `<p class="say">Their clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}${grid(false)}`;
+  else h = `${head}<h2>${v.myTurn ? `${esc(v.captainName)} is thinking of a clue…` : `${esc(v.turnName)}'s turn`}</h2><p class="muted">${v.myTurn ? 'Next you will get a one-word clue and tap the words that match it.' : (v.canCall ? 'Make your call below, then watch them guess.' : 'Your call comes once they have a clue.')}</p>${v.clue && !v.myTurn ? `<p class="say">Their clue: <b>${esc(v.clue.word)} ${v.clue.n}</b></p>` : ''}${grid(false)}${call}`;
   el.innerHTML = h;
+  el.querySelectorAll('[data-call]').forEach(b => (b.onclick = () => send({ type: 'call', all: b.dataset.call === '1' })));
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', i: b.dataset.v === 'end' ? 'end' : Number(b.dataset.v) })));
   const hk = el.querySelector('#holdkey');
   if (hk) {

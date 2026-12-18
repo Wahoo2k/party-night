@@ -640,5 +640,45 @@
 "top": "#26306a",
 "accent": "#FF5A4E",
 "motif": ""
+},
+"crew": {
+"small": "HINT",
+"big": "SQUAD",
+"tag": "One word each. Matching clues cost you.",
+"art": "../art/crew-art.jpg",
+"spine": "#b8611d",
+"top": "#e69455",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"meld": {
+"small": "SOMEWHERE",
+"big": "BETWEEN",
+"tag": "One clue. Find the spot.",
+"art": "../art/meld-box.jpg",
+"spine": "#b8841d",
+"top": "#e6b555",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"estimate": {
+"small": "CLOSEST",
+"big": "WINS",
+"tag": "Guess the number. Back the best.",
+"art": "../art/estimate-art.jpg",
+"spine": "#b85b1d",
+"top": "#e68f55",
+"accent": "#FF5A4E",
+"motif": ""
+},
+"split": {
+"small": "HOUSE",
+"big": "DIVIDED",
+"tag": "Write the catch. Hit the target.",
+"art": "../art/split-art.jpg",
+"spine": "#b84f1d",
+"top": "#e68455",
+"accent": "#FFC83D",
+"motif": ""
 }
 }

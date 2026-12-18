@@ -28,3 +28,4 @@ console.log('usfilter ok');
   assert.ok(!EASY.map(r => r[0]).includes(g.q.q), 'Gold Rush skips what was asked');
   console.log('asked memory ok');
 }
+{ const E = await import('../js/games/estimate.js'); for (let t = 0; t < 30; t++) { const s = E.setup(ps, Math.random, null, { noUS: true }); s.qs.forEach(i => assert.ok(!E.US_ONLY.has(E.QUESTIONS[i][0]))); } for (const q of E.US_ONLY) assert.ok(E.QUESTIONS.some(r => r[0] === q), 'estimate US_ONLY: ' + q); }

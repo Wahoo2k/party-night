@@ -557,6 +557,9 @@ body.phone[data-g=agents] .panel.tighter>p.muted:not(:first-of-type){display:non
 /* 8 Dec: the captain's clue screen ran 80 px past a 375×667 phone once the host stopped talking (board, word box, number
    box, Send). The word and the number share a row, and at the last step the captain's tiles (read, not tapped) get shorter. */
 body.phone[data-g=agents] #af2 .row{flex-wrap:nowrap;gap:8px;margin-top:10px}body.phone[data-g=agents] #af2 #cw{flex:1;min-width:0}body.phone[data-g=agents] #af2 #cn{flex:0 0 76px;width:76px}body.phone[data-g=agents] #af2 #err:empty{display:none}
+/* Word Turf (18 Dec): the waiting team's call, at the bottom where thumbs are. */
+body.phone .acall{margin-top:10px;padding:8px 12px;border-radius:14px;background:#ffffff14;text-align:left}body.phone .acall p{margin:0 0 6px}body.phone .acall .row{gap:8px;margin:0;flex-wrap:nowrap}body.phone .acall .btn{flex:1;min-height:44px;margin:0}
+body.onstage[data-game=agents] .callnote{font-size:24px;text-align:center}
 body.phone .panel.tightest:has(#af2) .agrid.small .acard{min-height:36px}
 /* 8 Dec sweep: words broke mid-word on phone tiles ("HAMMOC / K", "WINDO / W"); all 416 fit on one line at 360–390 px. */
 .agrid.small .acard{word-break:normal;overflow-wrap:normal;padding-inline:1px}.agrid.small .acard.w7{letter-spacing:-.03em}.agrid.small .acard.w8{letter-spacing:-.05em}

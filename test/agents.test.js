@@ -46,4 +46,21 @@ G.act(s, s.captain[s.turn], { type: 'clue', word: 'Zap', n: 2 }); assert.equal(s
 const offTeam = ps.find(p => s.teamOf[p.pid] !== s.turn).pid;
 G.act(s, offTeam, { type: 'vote', i: 0 }); assert.ok(!s.revealed[0]);
 console.log('fails', fails, out);
+// 18 Dec: the waiting team's call. Most of them right means one bonus guess on their next clue.
+{
+  const ps = ['a', 'b', 'c', 'd'].map(x => ({ pid: x, name: x.toUpperCase() }));
+  const s = G.setup(ps, () => 0.3, null, { teams: { a: 0, b: 0, c: 1, d: 1 } });
+  const t = s.turn, cap = s.captain[t], other = ps.map(p => p.pid).filter(p => s.teamOf[p] !== t);
+  G.act(s, cap, { type: 'clue', word: 'Zebra', n: 2 });
+  if (s.phase === 'guess') {
+    other.forEach(p => G.act(s, p, { type: 'call', all: false }));
+    assert.equal(G.phoneView(s, other[0]).canCall, true); assert.equal(G.phoneView(s, cap).canCall, false);
+    G.hostAct(s, 'next');   // they stop with nothing found, so "Fewer" was right
+    assert.deepEqual(s.callNote, { team: 1 - t, right: true, got: 0, n: 2 });
+    assert.equal(s.bonus[1 - t], 1);
+    const cap2 = s.captain[s.turn]; G.act(s, cap2, { type: 'clue', word: 'Zebra', n: 1 });
+    if (s.phase === 'guess') { assert.equal(s.guessesLeft, 3, 'one bonus guess'); assert.equal(s.bonus[s.turn], 0); }
+  }
+  console.log('call ok');
+}
 process.exit(fails ? 1 : 0);

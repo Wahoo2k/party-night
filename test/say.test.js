@@ -37,4 +37,7 @@ assert.equal(toName('Ana', 'Your turn.'), 'Ana, your turn.'); assert.deepEqual(s
 const man = new Set(JSON.parse(fs.readFileSync(new URL('../audio/manifest.json', import.meta.url))).have);
 for (const [m, pool] of Object.entries(LINES)) assert.ok(pool.filter(t => man.has(clipId('host', t))).length >= 3, `${m} has three recorded wordings`);
 // Rules in full on the first round only (Estimate & Bet's long betting line was said seven times a game).
+{ const estimate = await import('../js/games/estimate.js'); const ps = ['a', 'b', 'c'].map(x => ({ pid: x, name: x.toUpperCase() })), s = estimate.setup(ps, Math.random, null, {});
+  s.phase = 'bet'; s.q = 0; assert.ok(estimate.narration(s).startsWith('Now bet on the guess'));
+  s.q = 1; assert.ok(LINES.bet.includes(estimate.narration(s))); }
 console.log('say: ok');
