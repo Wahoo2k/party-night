@@ -95,3 +95,15 @@ body[data-game=cookiejar]:not(.phone),.pvbox[data-game=cookiejar],.ring[data-gam
 .cjswipe.many{grid-template-columns:1fr 1fr;gap:8px}.cjswipe.many .btn{min-height:48px;margin:0}.cjswipe.many .btn:last-child{grid-column:1/-1}
 .cjp .cjsw.votes{color:#ffb35c}.cjp .cjgain.bonus{color:#ffe08a}
 .cjjar.mystery .cjshine{display:none}
+/* Flags 18 Dec: promised-so-far on the TV while the room talks; "should be left" at each turn, TV and phone */
+.cjsofar,.cjshould{display:flex;align-items:baseline;gap:calc(1*var(--vw,1vw))}
+.cjsofar b,.cjshould b{font:900 clamp(48px,calc(6.6*var(--vw,1vw)),120px)/.95 Outfit,sans-serif;color:#8ff0c0;font-variant-numeric:tabular-nums}
+.cjsofar.over b{color:#ff6b5e}
+.cjsofar span,.cjshould span{font:700 clamp(18px,calc(2.2*var(--vw,1vw)),38px)/1.15 Outfit,sans-serif;color:var(--dim)}
+.cjsofar small,.cjshould small{display:block;margin-top:.25em;font-size:.72em;font-weight:600}
+.cjshould b{color:#ffd9a0}.cjshould small.cjpr{font-size:1.05em;font-weight:800;color:#fff;margin-top:.35em}.cjshould small i{font-style:normal;color:#ffd60a}
+.cjstat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}
+.cjstat>div{border-radius:14px;background:#ffffff14;padding:6px 4px;text-align:center}
+.cjstat b{display:block;font:900 34px/1 Outfit,sans-serif;color:#ffd60a}
+.cjstat span{display:block;font:700 13px/1.2 Outfit,sans-serif;color:var(--dim)}
+.cjstat .over b{color:#ff8a7a}

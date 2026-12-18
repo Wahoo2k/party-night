@@ -5937,3 +5937,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests; agents-e2e; tools/phoneshots.mjs for both (390×844, nothing scrolls; Word Turf's 20 word
   cards use 11 px text on the phone, readable but small); tools/playthrough.mjs with 5 players for both, start to podium,
   no errors. Not checked: the onn, a real phone, sound.
+
+## 18 Dec: The Cookie Jar, Tom's Friday-morning flags 188–191 (admin-linked TVs only)
+- At your turn (188): the phone shows in bold what you promised and how many should be left if everyone before you
+  kept their word, turning red with "N cookies missing" when the jar is short. The TV shows the same "should be left"
+  number and the player's promise while they are at the jar (public anyway: promises and order are on screen). The
+  real count still shows only on that player's phone.
+- While the room talks (189): the TV shows a live count of cookies promised so far and how many players have
+  promised, red with "More than the jar holds!" once it passes the jar. The phone says "N of M promised so far".
+- Narrator cut off (190): two places in this game started a new line before the last ended. "No verdict. If there is
+  a thief, they walk free." runs 4.2 s but the count started 3.2 s later; it now waits 4.9 s when nobody is accused.
+  And when every vote came in within a few seconds, the suspect line cut off the vote question; the vote now stays
+  open at least 4.5 s. Measured from the clip files with ffprobe; not heard.
+- 191 (promise the max every time) is a design question, sent to Tom with options; nothing changed yet.
+- Checked: all unit tests, test/cookiejar-e2e.mjs, tools/phoneshots.mjs (390×844, nothing scrolls), and pictures of
+  the TV talk and pass screens (1280×720) and the at-the-jar phone screen from a small test page. Not checked: the
+  at-the-jar phone inside the real phone shell, the onn, a real phone, sound.
