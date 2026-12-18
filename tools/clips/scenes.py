@@ -1292,29 +1292,44 @@ def w_dash():
 
 
 def goat(name):
+    # 17 Dec (Tom: they read as ducks/sheep): a tan goat with a long snout, swept-back horns, floppy ears,
+    # a beard, a perky tail and thin legs with dark hooves.
     g = link(name, None)
-    wool, dark, horn = mat(name + 'w', '#F4EFE6', 0.8, 0.3), mat(name + 'd', '#3A2F2A', 0.5), mat(name + 'h', '#C9A26B', 0.4)
-    rbox(name + 'body', (1.2, 0.7, 0.7), (0, 0, 0), wool, 0.3, g)
-    ball(name + 'head', 0.3, (0.75, 0, 0.35), wool, g).scale = (1.1, 0.9, 1)
+    coat, face, dark = mat(name + 'c', '#9C6A3A', 0.8, 0.2), mat(name + 'f', '#E9D6B8', 0.8, 0.2), mat(name + 'd', '#2E241F', 0.5)
+    horn, pink = mat(name + 'h', '#8A7358', 0.45), mat(name + 'n', '#D98C8C', 0.6)
+    rbox(name + 'body', (1.25, 0.6, 0.62), (0, 0, 0), coat, 0.26, g)
+    rbox(name + 'neck', (0.32, 0.3, 0.6), (0.6, 0, 0.36), coat, 0.14, g)  # rbox bakes its spot in, so no tilt
+    hd = ball(name + 'head', 0.26, (0.82, 0, 0.62), face, g); hd.scale = (1.15, 0.85, 0.95)
+    sn = ball(name + 'snout', 0.17, (1.07, 0, 0.52), face, g); sn.scale = (1.3, 0.85, 0.8)
+    ball(name + 'nose', 0.06, (1.28, 0, 0.55), pink, g)
+    bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.07, depth=0.24, location=(1.03, 0, 0.3), rotation=(math.radians(180), 0, 0))
+    b = bpy.context.object; b.data.materials.append(face); b.parent = g
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.06, depth=0.22, location=(-0.66, 0, 0.36), rotation=(0, math.radians(-40), 0))
+    t = bpy.context.object; t.data.materials.append(coat); t.parent = g
     for s in (-1, 1):
-        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.07, depth=0.35, location=(0.7, s * 0.14, 0.72), rotation=(0, math.radians(-25), 0))
-        h = bpy.context.object; h.data.materials.append(horn); h.parent = g
-        ball(name + 'eye%d' % s, 0.045, (1.0, s * 0.12, 0.45), dark, g)
-    for lx in (-0.4, 0.4):
-        for ly in (-0.22, 0.22):
-            cyl(name + 'leg', 0.07, 0.5, (lx, ly, -0.5), dark, (0, 0, 0), 0.02, g, 12)
+        for k, (dx, dz, ang, r, d) in enumerate(((0.0, 0.0, -30, 0.085, 0.3), (-0.16, 0.12, -85, 0.06, 0.28))):
+            bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r, depth=d, location=(0.74 + dx, s * 0.11, 0.92 + dz), rotation=(0, math.radians(ang), 0))
+            h = bpy.context.object; h.data.materials.append(horn); h.parent = g
+        e = ball(name + 'ear%d' % s, 0.1, (0.64, s * 0.26, 0.6), coat, g); e.scale = (1.4, 0.6, 0.45); e.rotation_euler = (s * math.radians(25), 0, 0)
+        ball(name + 'eye%d' % s, 0.045, (0.98, s * 0.17, 0.72), dark, g)
+    for lx in (-0.42, 0.42):
+        for ly in (-0.2, 0.2):
+            cyl(name + 'leg', 0.055, 0.5, (lx, ly, -0.5), coat, (0, 0, 0), 0.02, g, 12)
+            cyl(name + 'hoof', 0.065, 0.1, (lx, ly, -0.76), dark, (0, 0, 0), 0.02, g, 12)
     return g
 
 
 def w_ducks():
     backdrop(a.bg); studio()
-    spots = [(260, 930), (1660, 930), (960, 1010)]
+    spots = [(420, 860), (1500, 860), (900, 930)]
     for i, (x, y) in enumerate(spots):
         g = goat('goat%d' % i); g.rotation_mode = 'XYZ'
         f0 = 4 + i * 14; land = f0 + 26
-        key(g, f0, location=at(x + (-600 if x < 960 else 600 if x > 960 else 0), 1300, 1), rotation_euler=(0, 0, 0))
-        key(g, f0 + 13, location=at(x, y - 380, 1), rotation_euler=(math.radians(200), math.radians(90), math.radians(30)))
-        key(g, land, location=at(x, y, 1), rotation_euler=(0, 0, math.radians(-90 if x > 960 else 90 if x < 960 else 0)), scale=(1, 1, 1))
+        # stand side-on to the camera (it looks down +y), facing the middle; tumble end over end in flight
+        up = (0, 0, math.radians(180 if x > 1200 else 0))
+        key(g, f0, location=at(x + (-600 if x < 960 else 600 if x > 1200 else 0), 1300, 1), rotation_euler=(0, math.radians(-340), up[2]))
+        key(g, f0 + 13, location=at(x, y - 380, 1), rotation_euler=(0, math.radians(-170), up[2]))
+        key(g, land, location=at(x, y, 1), rotation_euler=up, scale=(1, 1, 1))
         key(g, land + 3, scale=(1.15, 1.15, 0.8)); key(g, land + 7, scale=(1, 1, 1))
         for f in range(land + 10, 151, 10):
             key(g, f, location=at(x, y - (25 if (f // 10) % 2 else 0), 1))
@@ -1327,9 +1342,9 @@ def w_ducks():
         bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.09, depth=0.3, location=(0.3 * math.cos(a_), 0.3 * math.sin(a_), 0.22))
         c = bpy.context.object; c.data.materials.append(gold); c.parent = crown
     gx, gy = spots[2]
-    key(crown, 60, location=at(gx + 40, -150, 0.9)); key(crown, 78, location=at(gx + 40, gy - 105, 0.9)); ease_all(crown)
-    flash('crownf', at(gx + 40, gy - 110, 0.8), '#FFE6A8', px_size(220, 0.8), 78, 12, 1.3)
-    burst(0, 36, at(gx + 40, gy - 110, 0.8), 78, chips(), (3, 6), (40, 60))
+    key(crown, 60, location=at(gx + 175, -150, 0.9)); key(crown, 78, location=at(gx + 175, gy - 165, 0.9)); ease_all(crown)
+    flash('crownf', at(gx + 175, gy - 170, 0.8), '#FFE6A8', px_size(220, 0.8), 78, 12, 1.3)
+    burst(0, 36, at(gx + 175, gy - 170, 0.8), 78, chips(), (3, 6), (40, 60))
     twinkles(12, ((40, 1880), (30, 800)), 2, 40)
 
 
