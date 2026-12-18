@@ -1,5 +1,6 @@
 // Sketch Telephone: everyone writes something weird, the next person draws it, the next guesses the drawing,
 // the next draws that guess... Then the TV replays every chain so you can see how it fell apart.
+import { TITLES } from './doodle-titles.js';
 import { askSpelling } from '../tidy.js';
 import { esc, payCard } from '../ui.js';
 import { isRude } from '../names.js';
@@ -25,7 +26,7 @@ export const meta = {
   noBots: true,   // Tom, 8 Dec (C106): bots draw badly, so no "Add a bot" on this game's screen (tests still can, with ?local)
 };
 
-export const PROMPTS = [
+const OWN = [
   'A cat in a tuxedo', 'A snowman at the beach', 'A dog driving a car', 'A dragon eating spaghetti', 'Grandma on a skateboard', 'A shark at the dentist',
   'A haunted toaster', 'A cowboy riding a chicken', 'A robot falling in love', 'Pizza in outer space', 'A giraffe in a tiny car', 'A wizard doing laundry',
   'A penguin on vacation', 'A volcano sneezing', 'An octopus playing drums', 'A banana with a mustache', 'A pirate afraid of water', 'A cloud raining tacos',
@@ -38,6 +39,9 @@ export const PROMPTS = [
   'A crocodile brushing its teeth', 'A rocket made of cheese', 'A cat stuck in a box', 'A mummy at the spa', 'A turtle in a hurry', 'A broccoli superhero',
   'A llama in a limousine', 'A dragon at the dentist', 'A squirrel on a surfboard', 'A ghost eating spaghetti', 'A penguin delivering pizza', 'A robot walking a dog', 'A flamingo playing soccer', 'A hot dog at the gym', 'A dinosaur on roller skates', 'A wizard at the grocery store', 'A cat conducting an orchestra', 'A shark in a swimming pool', 'A cow doing ballet', 'A snowman in a sauna', 'A raccoon in a business suit', 'A pirate at a water park', 'An owl drinking coffee', 'A moose on a trampoline', 'A zombie mowing the lawn', 'A goat on a rooftop', 'A crab getting a manicure', 'A bear at a picnic', 'A kangaroo boxing a pillow', 'A taco with sunglasses', 'A walrus on a waterslide', 'A mouse riding an elephant', 'A knight on a pogo stick', 'A parrot on a pirate\'s hat', 'An astronaut walking a cat', 'A camel in the snow',
 ];
+// Plus Doodle Bluff's titles (shelved game; Tom, 18 Dec), without ones already here or the same but for 'a' and plurals.
+const key = t => t.toLowerCase().replace(/^(a|an|the) /, '').replace(/s\b/g, '');
+export const PROMPTS = [...OWN, ...TITLES].filter((t, i, all) => all.findIndex(u => key(u) === key(t)) === i);
 export const COLORS = ['#fffdf6', '#1d1f2e', '#e2473b', '#f2a81d', '#3fa34d', '#2f6fd8', '#8a4fd1', '#8b5a2b'];
 export const WIDTHS = [3, 7, 16];
 export const TIMES = { write: 60000, draw: 80000, guess: 45000, text: 1500, pic: 3500, gap: 1500, vote: 3000, wait: 25000 };

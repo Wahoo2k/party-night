@@ -33,6 +33,21 @@ export const WORDS = [
   'scooter', 'sled', 'canoe', 'ambulance', 'fire truck', 'roller coaster', 'ferris wheel', 'barn', 'skyscraper', 'pyramid', 'snowflake', 'planet', 'comet', 'palm tree', 'pumpkin', 'acorn', 'nest', 'spider web', 'puddle', 'cave',
   'desert', 'iceberg', 'cape', 'wig', 'bow tie', 'mittens', 'sunglasses', 'flip-flops', 'apron', 'earmuffs', 'couch', 'mirror', 'fridge', 'toaster', 'bathtub duck', 'ladder truck', 'light bulb', 'alarm clock', 'paintbrush', 'trumpet',
   'violin', 'microphone', 'telescope', 'treasure chest', 'magic wand',
+  // 18 Dec (Tom: reuse parts of the cut games): drawable words from Slip of the Tongue's cards
+  'pancake', 'mailbox', 'scarecrow', 'marshmallow', 'popsicle', 'parachute', 'mosquito', 'trampoline', 'garage',
+  'lemonade', 'surfboard', 'window', 'coffee', 'passport', 'elevator', 'sunrise', 'wallet', 'sandcastle', 'carousel',
+  'hammock', 'blanket', 'juggler', 'ketchup', 'honey', 'avocado', 'compass', 'koala', 'sloth', 'beaver', 'dolphin',
+  'lobster', 'hamster', 'goldfish', 'chopsticks', 'blender', 'microwave', 'doorbell', 'stapler', 'calculator',
+  'newspaper', 'calendar', 'suitcase', 'taxi', 'fountain', 'playground', 'aquarium', 'circus', 'parade', 'drummer',
+  'ballet', 'medal', 'bowling', 'golf', 'hockey', 'yoga', 'lawnmower', 'garden', 'sprinkler', 'barbecue', 'picnic',
+  'snorkel', 'seashell', 'snowball', 'icicle', 'fireplace', 'gingerbread man', 'ornament', 'stocking',
+  "jack-o'-lantern", 'haunted house', 'mummy', 'fairy', 'giant', 'princess', 'throne', 'sword', 'shield', 'cannon',
+  'jungle', 'earthquake', 'eclipse', 'satellite', 'battery', 'lantern', 'screwdriver', 'crayon', 'keyboard',
+  'headphones', 'wheelbarrow', 'orange', 'potato', 'onion', 'noodles', 'waffle', 'tiger', 'bear', 'fox', 'deer',
+  'sheep', 'chicken', 'turkey', 'eagle', 'swan', 'lizard', 'crocodile', 'starfish', 'ant', 'worm', 'gorilla', 'hippo',
+  'rhino', 'moose', 'skunk', 'raccoon', 'polar bear', 'stairs', 'sink', 'shower', 'toothpaste', 'slippers', 'jeans',
+  'sneakers', 'lunchbox', 'school bus', 'yo-yo', 'teddy bear', 'dice', 'seesaw', 'roller skates', 'sleeping bag',
+  'pirate ship', 'queen', 'money', 'sneeze', 'haircut', 'selfie', 'sunburn',
 ];
 export const TIMES = { pick: 12000, draw: 70000, settle: 2400, after: 6000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

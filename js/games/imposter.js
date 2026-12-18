@@ -5,6 +5,7 @@
 import { esc, peekChip } from '../ui.js';
 import { isRude } from '../names.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
+import { MORE } from './imposter-more.js';
 
 export const meta = {
   walk: [
@@ -196,6 +197,7 @@ export const WORDS = {
     "Car chase": ["speed", "police", "crash"],
   },
 };
+for (const [cat, words] of Object.entries(MORE)) Object.assign(WORDS[cat], words);   // Slip of the Tongue's cards (18 Dec)
 
 const wordsIn = c => Object.keys(WORDS[c] || {});
 

@@ -404,9 +404,14 @@ const themeBufs = {};
 // Load-ahead (1 Dec): while the room is still in the lobby, the take this game will play is chosen, downloaded and,
 // once sound is on, unpacked, so the music starts the moment the game does instead of after a pause on a slow TV.
 const nextTake = {}, rawTheme = {};
+// Borrowed themes (Tom, 18 Dec: reuse parts of the cut games): the newer games have no theme of their own, so each
+// plays a finished theme recorded for a game that was cut. Cold Feet's tuba cabaret was written for penguins on ice.
+export const THEME_FROM = { thinice: 'trapdoor', cookiejar: 'missions', hide: 'cases', knockout: 'topspot' };
+const themeId = id => (rec.sfx.has('theme-' + id) ? id : THEME_FROM[id] || id);
 const pickTake = id => { const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`); return takes[Math.floor(Math.random() * takes.length)]; };
 const fetchTheme = take => fetch(`${AUDIO}sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
 export async function warmTheme(id) {
+  id = themeId(id);
   if (!hasTheme(id)) return;
   const take = (nextTake[id] = nextTake[id] || pickTake(id));
   if (themeBufs[take]) return;
@@ -418,9 +423,10 @@ export async function warmTheme(id) {
 // Other recordings a game is about to use (its sting, its thinking music): fetched once so they are on the device.
 const warmed = new Set();
 export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`${AUDIO}sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
-export function hasTheme(id) { return rec.sfx.has('theme-' + id); }
+export function hasTheme(id) { return rec.sfx.has('theme-' + themeId(id)); }
 export const hasSound = n => rec.sfx.has(n);
 export async function startTheme(id, mode = 'calm') {
+  id = themeId(id);
   if (!ready() || quiet.on || !hasTheme(id)) return false;
   if (theme && theme.id === id && theme.mode === mode) return true;
   if (theme && theme.id === id && theme.buf) return themeSwitch(mode), true;
