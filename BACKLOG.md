@@ -5901,3 +5901,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the phone at the jar sees what is left, the TV never does, Ana is voted thief and pays), TV pictures at 960×540 with
   3 and 9 players, phone pictures at 390×800 and tools/phoneshots.mjs (no scrolling). Not checked: the onn, a real
   phone, sound, the vote list on a phone with 10 or more players, how the waiting feels in a big room.
+
+## 18 Dec: last winner moments + GOAT Toss goats (admin TVs only)
+- Own rendered winner clips for Sketch and Who Said: all 22 games now have their own.
+- GOAT Toss winner (`ducks.mp4`): Tom said the animals read as ducks. They were white blobs seen from above; now
+  side-on brown goats with horns, beard, ears, tail and hooves, crown on the winner's head (`goat()` in
+  tools/clips/scenes.py). Checked: frame counts and stills. Not on the onn.
