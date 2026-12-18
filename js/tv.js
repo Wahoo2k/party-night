@@ -96,7 +96,7 @@ let coverUntil = 0;
 // A game's own round intro in place of the shared one (16 Dec): Tile Trail's letters drop into a new grid.
 const ROUND_CLIP = { grid: 'newgrid' };
 // Round breaks in the longer games (17 Dec, on trial): the same round intro, played over that game's own painted scene.
-const RB_GAMES = ['pindrop', 'shade', 'quick', 'potato', 'charades', 'whosaid', 'trivia', 'faker', 'rebus', 'bluff', 'fib', 'sketch', 'crowd', 'funny', 'sound'];
+const RB_GAMES = ['pindrop', 'shade', 'quick', 'potato', 'charades', 'whosaid', 'trivia', 'faker', 'rebus', 'bluff', 'fib', 'sketch', 'crowd', 'funny', 'sound', 'control', 'agents', 'crew', 'meld', 'split', 'estimate'];
 RB_GAMES.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
