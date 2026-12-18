@@ -1,6 +1,7 @@
 // The Cookie Jar (17 Dec, rebuilt 18 Dec to Tom's design): one shared jar, a whole room of hands.
 // 1. Everyone types how many cookies they will take. It shows on the TV and nobody can skip it.
-// 2. The jar goes round in a random order. Only the player at the jar sees how many are left, and takes in secret
+// 2. The jar goes round, smallest promise first (ties in random order; Tom, 18 Dec: so a big promise is not free,
+//    it sends you to the back of the line). Only the player at the jar sees how many are left, and takes in secret
 //    (never more than double an even share, so going first can't empty it).
 // 3. The jar is opened: the room sees how many are gone, argues, and votes for one Cookie Thief.
 // 4. The TV shows every take. A guilty thief (took more than promised) loses this jar's cookies to the players who
@@ -17,7 +18,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 // The game's own stylesheet (its screens, colours and backdrop), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css', import.meta.url).href }));
 
-export const REV = '2026-12-18-pass3';
+export const REV = '2026-12-18-pass4';
 export const meta = {
   id: 'cookiejar',
   name: 'The Cookie Jar',
@@ -28,7 +29,7 @@ export const meta = {
   walk: [
     { text: 'The Cookie Jar. One jar for the whole room.' },
     { phase: 'talk', text: 'First, everyone promises how many cookies they will take. It shows on the TV.' },
-    { phase: 'pass', text: 'Then the jar goes round. On your turn, only you see how many are left. Take what you like.' },
+    { phase: 'pass', text: 'Then the jar goes round, smallest promise first. On your turn, only you see how many are left. Take what you like.' },
     { phase: 'vote', text: 'When the jar is opened, vote for the Cookie Thief. If they took more than they promised, their cookies go to the players who caught them.' },
   ],
 };
@@ -75,7 +76,8 @@ function begin(s, now) {
 }
 function toPass(s, now, rnd) {
   for (const p of s.players) if (s.promises[p.pid] === undefined) s.promises[p.pid] = Math.min(capOf(s), fairOf(s));   // nobody skips the promise
-  s.order = shuffle(s.players.map(p => p.pid), rnd); s.turn = 0; s.left = J(s).size;
+  // Smallest promise goes to the jar first; a big promise waits at the back (Tom, 18 Dec). Ties in random order.
+  s.order = shuffle(s.players.map(p => p.pid), rnd).sort((a, b) => s.promises[a] - s.promises[b]); s.turn = 0; s.left = J(s).size;
   s.phase = 'pass'; s.round++; s.sawLeft[s.order[0]] = s.left; s.deadline = now + turnMs(s);
 }
 function took(s, pid, n, now) {
@@ -324,7 +326,7 @@ export function renderTV(v, el) {
   const gone = open ? `<div class="cjmeter ${v.gone > v.promised ? 'over' : 'safe'}"><b>${v.gone}</b><span>gone. The room promised <i>${v.promised}</i></span></div>` : '';
   let side = '';
   // A live count of the cookies spoken for (Tom's flag 18 Dec), red once the room has promised more than the jar holds.
-  if (v.phase === 'talk') side = `<div class="cjbig"><b>${j.size}</b><span>cookies in the jar</span></div><div class="cjsofar ${v.promised > j.size ? 'over' : ''}"><b>${v.promised}</b><span>promised so far<small>${v.promisedBy} of ${v.players.length} have promised${v.promised > j.size ? '. More than the jar holds!' : ''}</small></span></div><p class="cjhint">An even split is ${v.fair} each. Nobody can take more than ${v.cap}.</p>${clock}`;
+  if (v.phase === 'talk') side = `<div class="cjbig"><b>${j.size}</b><span>cookies in the jar</span></div><div class="cjsofar ${v.promised > j.size ? 'over' : ''}"><b>${v.promised}</b><span>promised so far<small>${v.promisedBy} of ${v.players.length} have promised${v.promised > j.size ? '. More than the jar holds!' : ''}</small></span></div><p class="cjhint">Smallest promise goes to the jar first. An even split is ${v.fair}; nobody can take more than ${v.cap}.</p>${clock}`;
   if (v.phase === 'pass') side = `<div class="cjcall"><i class="tface" data-face="${esc(v.at.name)}"></i><p><b>${esc(v.at.name)}</b> is at the jar<small class="kept">${ord(v.at.pos)} of ${v.at.of}</small></p></div><div class="cjshould"><b>${v.at.should}</b><span>should be left<small>${v.at.pos > 1 ? 'if everyone before kept their word' : 'nobody has been yet'}</small><small class="cjpr">${esc(v.at.name)} promised <i>${v.at.promise}</i></small></span></div><p class="cjhint">Only ${esc(v.at.name)} can see how many are really left.</p>${clock}`;
   if (v.phase === 'vote') side = `${gone}<p class="cjdo">${v.gone > v.promised ? `${plural(v.gone - v.promised)} more than promised. Who is the Cookie Thief?` : v.jarLeft ? 'Is anyone hiding something? Vote, or say nobody.' : 'The jar is empty. Did someone take too much?'}</p><p class="cjhint">Guilty: their cookies go to the players who voted for them. Innocent: each of those players pays a cookie.</p>${clock}`;
   if (v.phase === 'count' || v.phase === 'result') {
@@ -355,7 +357,7 @@ export function renderPhone(v, el, send) {
   const top = `<p class="muted">Jar ${v.n} of ${v.of}${v.double ? ' · counts double' : ''} · ${v.score.toLocaleString()} points</p><p class="tq small">The jar started with ${v.jar.size}</p>`;
   const mine = v.take === null ? '' : ` You took ${v.take || 'none'}${v.saw !== undefined ? ` and found ${v.saw} in the jar` : ''}.${v.before && v.phase === 'vote' ? (v.before.length ? ` Before you: ${list(v.before)}.` : ' You went first.') : ''}`;
   if (v.phase === 'talk') {
-    el.innerHTML = `${top}<p class="say">${v.promise === null ? `Tell the room how many you'll take. An even split is ${v.fair}, and nobody can take more than ${v.cap}.` : `You promised ${v.promise}. It shows on the TV. You can change it while the talking lasts.`} <b>${v.promised} of ${v.jar.size}</b> promised so far.</p>${pad(v.promise, 'data-p', v.cap)}`;
+    el.innerHTML = `${top}<p class="say">${v.promise === null ? `Tell the room how many you'll take. Smallest promise goes to the jar first. An even split is ${v.fair}; the most is ${v.cap}.` : `You promised ${v.promise}. It shows on the TV. You can change it while the talking lasts.`} <b>${v.promised} of ${v.jar.size}</b> promised so far.</p>${pad(v.promise, 'data-p', v.cap)}`;
     el.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => send({ type: 'promise', n: +b.dataset.p })));
     return;
   }

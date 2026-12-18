@@ -1,4 +1,4 @@
-// The Cookie Jar (pass-the-jar): everyone promises, the jar goes round in a random order and only the player at the jar
+// The Cookie Jar (pass-the-jar): everyone promises, the jar goes round smallest promise first and only the player at the jar
 // learns what is left, the room votes for a Cookie Thief, and the truth comes out in the count.
 import assert from 'node:assert';
 import * as G from '../js/games/cookiejar.js';
@@ -26,6 +26,8 @@ function jar(s, t, promises, takes, votes) {
   G.act(s, 'p0', { type: 'take', n: 2 }, t); assert.equal(s.takes.p0, undefined, 'no taking while the room talks');
   G.hostAct(s, 'next', t, () => 0.99); assert.equal(s.phase, 'pass');
   assert.equal(s.promises.p2, 4, 'nobody skips the promise: an even share');
+  assert.equal(s.order[0], 'p0', 'smallest promise goes to the jar first');
+  for (let i = 1; i < s.order.length; i++) assert.ok(s.promises[s.order[i - 1]] <= s.promises[s.order[i]], 'order runs smallest promise to biggest');
   // only the player at the jar learns what is left
   const first = s.order[0], second = s.order[1];
   assert.equal(G.phoneView(s, first).jarLeft, 16); assert.equal(G.phoneView(s, second).jarLeft, undefined);

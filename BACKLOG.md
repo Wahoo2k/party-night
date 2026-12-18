@@ -5953,3 +5953,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, test/cookiejar-e2e.mjs, tools/phoneshots.mjs (390×844, nothing scrolls), and pictures of
   the TV talk and pass screens (1280×720) and the at-the-jar phone screen from a small test page. Not checked: the
   at-the-jar phone inside the real phone shell, the onn, a real phone, sound.
+
+## 18 Dec: The Cookie Jar, smallest promise goes to the jar first (Tom's pick, flag 191)
+- Promising the most allowed had no downside (you can never break it, and accusers pay you). Tom picked: the jar goes
+  round smallest promise first, ties in random order, so a big promise sends you to the back of the line. TV hint,
+  phone promise screen, walkthrough text and how-to say so. The recorded host lines are unchanged.
+- Checked: all unit tests (new order checks), test/cookiejar-e2e.mjs, tools/phoneshots.mjs (390×844, nothing
+  scrolls). Not checked: the onn, a real phone, how it plays with people.
