@@ -229,3 +229,10 @@ export function callouts(v) {
   if (v.phase !== 'reveal' || !v.result?.list) return null;
   return v.result.list.map(x => ({ who: x.name, text: x.g === undefined ? 'No guess' : x.g < 42 ? `${Math.round(100 - x.g)}% ${v.scale[0]}` : x.g > 58 ? `${Math.round(x.g)}% ${v.scale[1]}` : 'Right in the middle', ok: x.pts >= 3 ? true : x.pts ? null : false, res: x.pts >= MAXPTS ? `🎯 Dead on! +${x.pts}` : x.pts ? `${x.pts >= 3 ? '✓ ' : ''}+${x.pts}` : '✕ Way off', pts: x.pts }));
 }
+
+// Characters react (18 Dec): the closest pin beams, pins far off slump, a room that all lands near lifts the clue giver.
+export function moments(v) {
+  if (v.phase !== 'reveal' || !v.result) return [];
+  const best = Math.max(0, ...v.result.list.map(x => x.pts));
+  return [...v.result.list.map(x => [x.name, x.pts && x.pts === best ? 'wow' : x.pts ? 'happy' : 'sad', x.pts === best && best > 0 ? 1 : 0]), ...(v.result.meld ? [[v.reader, 'wow', 1]] : [])];
+}

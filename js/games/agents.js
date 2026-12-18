@@ -345,3 +345,12 @@ export function renderPhone(v, el, send) {
 }
 
 let bigSeen = { k: '', at: 0 };   // the last turned card shows big only right after it turns
+
+// Characters react (18 Dec): a found word cheers the guessing team, the trap groans, a right call beams, the winners pop.
+export function moments(v) {
+  const team = t => v.teams[t] ? [v.teams[t].captain, ...v.teams[t].members] : [];
+  if (v.phase === 'over') return v.winner === 0 || v.winner === 1 ? team(v.winner).map((n, i) => [n, 'wow', i ? 0 : 1]) : [];
+  if (v.phase === 'clue' && v.callNote) return team(v.callNote.team).map((n, i) => [n, 'happy', i ? 0 : 1]);
+  if (v.phase === 'guess' && v.last && v.last.key === v.turn) return team(v.turn).map(n => [n, 'happy', 0]);
+  return [];
+}

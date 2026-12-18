@@ -188,7 +188,7 @@ export function tvView(s, now = Date.now()) {
     v.slots = (s.slots || []).map(x => ({ ...x, odds: odds(s.bets, x.id), by: s.players.filter(p => String(s.guesses[p.pid]) === x.id).map(p => p.name), bets: s.players.filter(p => s.bets[p.pid] === x.id).map(p => p.name) }));
     v.betsIn = Object.keys(s.bets).length; v.total = s.players.length;
   }
-  if (s.phase === 'reveal') v.result = s.result;
+  if (s.phase === 'reveal') { v.result = s.result; v.settled = !held; }
   return v;
 }
 export function phoneView(s, pid) {
@@ -239,4 +239,10 @@ export function callouts(v) {
     who: x.name, text: x.guess === undefined ? 'No guess' : fmt(x.guess), ok: x.pts > 0 ? true : x.guess === undefined ? null : false,
     res: x.closest ? `✓ Closest! +${x.pts}` : x.pts ? `Bet pays +${x.pts}` : '✕ Not closest', pts: x.pts,
   }));
+}
+
+// Characters react (18 Dec), once the cards are shown: the closest guess pops, winning bets smile.
+export function moments(v) {
+  if (v.phase !== 'reveal' || !v.result || !v.settled) return [];
+  return v.result.list.filter(x => x.pts > 0).map(x => [x.name, x.closest ? 'wow' : 'happy', x.closest ? 1 : 0]);
 }

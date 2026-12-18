@@ -190,3 +190,10 @@ export function renderPhone(v, el, send) {
     send({ type: 'set', id, v: val });
   }));
 }
+
+// Characters react (18 Dec, brought up to the other games): the shift's best worker beams; a broken studio groans.
+export function moments(v) {
+  if (v.phase !== 'debrief') return [];
+  if (v.fail > v.done) return v.scores.map(p => [p.name, 'sad', 0]);
+  return v.scores[0]?.score > 0 ? [[v.scores[0].name, 'wow', 1]] : [];
+}

@@ -300,3 +300,10 @@ export function renderPhone(v, el, send) {
 export function audienceView(s, pid) { return s.phase === 'vote' && item(s) ? { q: 'Take the offer?', options: [{ v: 'y', label: 'Yes' }, { v: 'n', label: 'No' }], picked: audMine(s, 'h' + s.round, pid) } : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) audPick(s, 'h' + s.round, pid, a.pick); }
 export function audienceTv(s) { const n = audCount(s, 'h' + s.round); return s.phase === 'vote' ? (n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones') : ''; }
+
+// Characters react (18 Dec): a catch that lands right on the target pops its writer; one that misses entirely slumps;
+// players who read their friend right smile.
+export function moments(v) {
+  if (v.phase !== 'result' || !v.result) return [];
+  return [...(v.result.hit ? [[v.by, 'wow', 1]] : v.result.pts ? [] : [[v.by, 'sad', 0]]), ...(v.reads || []).filter(r => r.right).map(r => [r.name, 'happy', 0])];
+}

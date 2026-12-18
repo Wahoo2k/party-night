@@ -278,3 +278,9 @@ export function callouts(v) {
   if (v.phase !== 'result' || !v.settled) return null;
   return [{ who: v.guesser, text: v.guess || 'No guess', ok: !!v.right, res: v.right ? '✓ Got it!' : `✕ It was ${v.word}` }];
 }
+
+// Characters react (18 Dec): the guesser jumps or slumps; everyone who called it right smiles.
+export function moments(v) {
+  if (v.phase !== 'result' || !v.settled) return [];
+  return [[v.guesser, v.right ? 'wow' : 'sad', 1], ...(v.called || []).filter(n => n !== v.guesser).map(n => [n, 'happy', 0])];
+}
