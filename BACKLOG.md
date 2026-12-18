@@ -5907,3 +5907,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - GOAT Toss winner (`ducks.mp4`): Tom said the animals read as ducks. They were white blobs seen from above; now
   side-on brown goats with horns, beard, ears, tail and hooves, crown on the winner's head (`goat()` in
   tools/clips/scenes.py). Checked: frame counts and stills. Not on the onn.
+## 18 Dec: The Cookie Jar after Tom's first play on the onn (admin-linked TVs only)
+- The cover while the jar goes round is a checked tea towel over the whole jar (the old cover sat inside the glass and
+  "looks like juice").
+- Turns at the jar: 20 s (15 s from seven players), up from 10 and 8. "Need more time to decide."
+- Phones show who went before you (never how many they took): on your turn, while you wait, and in the vote.
+- "The confetti seems to be slowing frame rate": his onn's log (party.events, kind fps) showed this game's result step
+  at 52-53 fps with dips to 30 while the other steps ran 56-58. The night's confetti twist fires on every score, and
+  `confetti()` (js/ui.js, shared) cleared a full 1080p canvas each frame. In Smooth mode it now uses a half-size canvas
+  and 70 pieces instead of 180. Not measured on the onn after the change; read the next play's fps rows.
+- Checked: unit tests, test/cookiejar-e2e.mjs, pictures of the covered jar and the three phone screens (390×800).
+  Not checked: the onn, a real phone.

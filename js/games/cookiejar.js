@@ -17,7 +17,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 // The game's own stylesheet (its screens, colours and backdrop), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css', import.meta.url).href }));
 
-export const REV = '2026-12-18-pass';
+export const REV = '2026-12-18-pass2';
 export const meta = {
   id: 'cookiejar',
   name: 'The Cookie Jar',
@@ -34,7 +34,7 @@ export const meta = {
 };
 
 export const MAX_TAKE = 10, UNIT = 100, FINAL = 2;
-export const TIMES = { talk: 30000, turn: 10000, turnFast: 8000, vote: 30000, named: 3200, lead: 1200, step: 1500, stepFast: 1100, verdict: 3600, result: 9000 };
+export const TIMES = { talk: 30000, turn: 20000, turnFast: 15000, vote: 30000, named: 3200, lead: 1200, step: 1500, stepFast: 1100, verdict: 3600, result: 9000 };
 const MULTS = [3, 3.5, 2.5, 4, 3, 3.5, 2.5];   // cookies per player, jar by jar (shuffled): never quite enough for the greedy
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -251,9 +251,10 @@ export function phoneView(s, pid) {
     const pos = s.order.indexOf(pid);
     v.mine = s.order[s.turn] === pid; v.pos = pos + 1; v.ahead = pos - s.turn; v.at = nameOf(s, s.order[s.turn]); v.turn = s.turn;
     if (v.mine) v.jarLeft = s.left;   // only at the jar
+    v.before = s.order.slice(0, Math.min(pos, s.turn)).map(p => nameOf(s, p));   // who has been (never how many they took)
   }
   if (s.sawLeft[pid] !== undefined && s.takes[pid] !== undefined) v.saw = s.sawLeft[pid];   // what you found when the jar reached you: yours to tell or not
-  if (s.phase === 'vote') { v.vote = s.votes[pid] === undefined ? null : s.votes[pid] ? nameOf(s, s.votes[pid]) : ''; v.suspects = s.players.map((p, i) => ({ i, name: p.name, promise: s.promises[p.pid], me: p.pid === pid })).filter(x => !x.me); v.gone = j.size - s.left; v.promised = s.players.reduce((a, p) => a + s.promises[p.pid], 0); }
+  if (s.phase === 'vote') { v.before = s.order.slice(0, s.order.indexOf(pid)).map(p => nameOf(s, p)); v.vote = s.votes[pid] === undefined ? null : s.votes[pid] ? nameOf(s, s.votes[pid]) : ''; v.suspects = s.players.map((p, i) => ({ i, name: p.name, promise: s.promises[p.pid], me: p.pid === pid })).filter(x => !x.me); v.gone = j.size - s.left; v.promised = s.players.reduce((a, p) => a + s.promises[p.pid], 0); }
   if (s.phase === 'count') v.suspect = s.thief ? nameOf(s, s.thief) : '';
   if (s.phase === 'result') { const r = s.result; v.result = { gain: r.gain[pid], swing: r.swing[pid], thief: s.thief ? nameOf(s, s.thief) : '', me: s.thief === pid, guilty: r.guilty, honest: r.honest, voted: r.voters.includes(pid), broke: r.breakers.includes(pid) }; }
   return v;
@@ -274,7 +275,9 @@ export function jarSvg(size, left, o = {}) {
     const x = 44 + r + col * r * 2 + (odd ? r * 0.5 : -r * 0.1) + ((i * 37) % 7 - 3) * 0.5, y = floor - r - row * dy + ((i * 53) % 5 - 2) * 0.6;
     cookies += `<use href="#cjc" x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${(r * 2).toFixed(1)}" height="${(r * 2).toFixed(1)}"/>`;
   }
-  const cloth = o.mystery ? '<path d="M30 150 Q160 118 290 150 L300 398 Q160 418 20 398 Z" fill="#7a2f4f"/><path d="M30 150 Q160 118 290 150 L291 176 Q160 146 29 176 Z" fill="#9c4468"/><text x="160" y="318" text-anchor="middle" font-size="130" font-weight="900" fill="#ffd9a8">?</text>' : '';
+  // Covered while the jar goes round: a checked tea towel draped over the whole jar, lid and all (Tom, 18 Dec: the old
+  // cover inside the glass looked like juice).
+  const cloth = o.mystery ? '<defs><pattern id="cjgm" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#f6ead2"/><rect width="18" height="36" fill="#d9584b" opacity=".55"/><rect width="36" height="18" fill="#d9584b" opacity=".55"/></pattern></defs><path d="M82 30 Q160 2 238 30 Q300 60 306 150 L316 372 L290 398 L262 378 L232 404 L200 380 L160 406 L122 380 L90 404 L58 378 L30 398 L4 372 L14 150 Q20 60 82 30 Z" fill="url(#cjgm)" stroke="#b9a988" stroke-width="3"/><path d="M96 60 Q84 210 70 376 M160 40 Q158 200 160 384 M224 60 Q236 210 250 376" fill="none" stroke="#8c7a55" stroke-width="3" opacity=".35"/><circle cx="160" cy="214" r="54" fill="#fff7e6" stroke="#b9a988" stroke-width="3"/><text x="160" y="244" text-anchor="middle" font-size="84" font-weight="900" fill="#b0463b">?</text>' : '';
   const shards = o.smashed ? '<g class="cjspill"><use href="#cjc" x="30" y="376" width="40" height="40"/><use href="#cjc" x="92" y="384" width="36" height="36"/><use href="#cjc" x="150" y="372" width="44" height="44"/><use href="#cjc" x="214" y="382" width="38" height="38"/><use href="#cjc" x="262" y="374" width="40" height="40"/></g><g class="cjshards"><path d="M40 120 L150 150 L90 260 Z"/><path d="M280 120 L170 160 L250 270 Z"/><path d="M60 300 L150 240 L140 390 Z"/><path d="M270 300 L180 250 L200 390 Z"/><path d="M120 110 L200 110 L160 210 Z"/></g>' : '';
   return `<svg class="cjjar ${o.smashed ? 'smashed' : ''} ${o.done ? 'done' : ''} ${o.mystery ? 'mystery' : ''}" viewBox="0 0 320 420" aria-hidden="true"><defs>${COOKIE}</defs>
     <g class="cjbody"><rect x="96" y="26" width="128" height="40" rx="12" fill="#c8372d"/><rect x="84" y="56" width="152" height="26" rx="10" fill="#e0483c"/>
@@ -285,6 +288,7 @@ export function jarSvg(size, left, o = {}) {
 const says = n => (n === null ? '…' : `says ${n}`);
 const plural = n => `${n} cookie${n === 1 ? '' : 's'}`;
 const ord = n => ['1st', '2nd', '3rd'][n - 1] || n + 'th';
+const list = a => (a.length > 1 ? `${a.slice(0, -1).map(esc).join(', ')} and ${esc(a.at(-1))}` : esc(a[0] || ''));
 const pts = n => `${n < 0 ? '−' : '+'}${Math.abs(n).toLocaleString()}`;
 function people(v) {
   const many = v.players.length > 8 ? 'many' : v.players.length > 6 ? 'some' : '';
@@ -342,16 +346,16 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🍪') : esc(v.winner)}</h2><p class="say">You finished ${ord(v.place)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points and ${plural(v.cookies)}.</p>`; return; }
   const top = `<p class="muted">Jar ${v.n} of ${v.of}${v.double ? ' · counts double' : ''} · ${v.score.toLocaleString()} points</p><p class="tq small">The jar started with ${v.jar.size}</p>`;
-  const mine = v.take === null ? '' : ` You took ${v.take || 'none'}${v.saw !== undefined ? ` and found ${v.saw} in the jar` : ''}.`;
+  const mine = v.take === null ? '' : ` You took ${v.take || 'none'}${v.saw !== undefined ? ` and found ${v.saw} in the jar` : ''}.${v.before && v.phase === 'vote' ? (v.before.length ? ` Before you: ${list(v.before)}.` : ' You went first.') : ''}`;
   if (v.phase === 'talk') {
     el.innerHTML = `${top}<p class="say">${v.promise === null ? `Tell the room how many you'll take. An even split is ${v.fair}, and nobody can take more than ${v.cap}.` : `You promised ${v.promise}. It shows on the TV. You can change it while the talking lasts.`}</p>${pad(v.promise, 'data-p', v.cap)}`;
     el.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => send({ type: 'promise', n: +b.dataset.p })));
     return;
   }
   if (v.phase === 'pass') {
-    if (!v.mine) { el.innerHTML = v.take !== null ? `${top}<h2>You took ${v.take || 'none'}</h2><p class="say">There were ${v.saw} in the jar when it reached you. Only you know that. Keep it quiet, or use it.</p>` : `${top}<h2>${v.ahead === 1 ? "You're next" : `You're ${ord(v.pos)} in line`}</h2><p class="say">${esc(v.at)} is at the jar. You promised ${v.promise}.</p>`; return; }
+    if (!v.mine) { el.innerHTML = v.take !== null ? `${top}<h2>You took ${v.take || 'none'}</h2><p class="say">There were ${v.saw} in the jar when it reached you. Only you know that. Keep it quiet, or use it.</p>` : `${top}<h2>${v.ahead === 1 ? "You're next" : `You're ${ord(v.pos)} in line`}</h2><p class="say">${esc(v.at)} is at the jar${v.before.length ? `, after ${list(v.before)}` : ''}. You promised ${v.promise}.</p>`; return; }
     const key = 'j' + v.n, max = Math.min(v.cap, v.jarLeft); if (sel.key !== key) sel = { key, n: null }; if (sel.n > max) sel.n = null;
-    el.innerHTML = `${top}<h2 class="win">${v.jarLeft} left in the jar</h2><p class="say">Only you can see this. You promised ${v.promise}. How many do you take?</p>${pad(sel.n, 'data-t', max)}<button class="btn" id="cjgo" ${sel.n === null ? 'disabled' : ''}>${sel.n === null ? 'Tap a number' : sel.n === 0 ? 'Take none' : `Take ${sel.n}`}</button>`;
+    el.innerHTML = `${top}<h2 class="win">${v.jarLeft} left in the jar</h2><p class="say">Only you can see this. ${v.before.length ? `${list(v.before)} went before you.` : 'You are first.'} You promised ${v.promise}. How many do you take?</p>${pad(sel.n, 'data-t', max)}<button class="btn" id="cjgo" ${sel.n === null ? 'disabled' : ''}>${sel.n === null ? 'Tap a number' : sel.n === 0 ? 'Take none' : `Take ${sel.n}`}</button>`;
     el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => { sel.n = +b.dataset.t; renderPhone(v, el, send); }));
     el.querySelector('#cjgo').onclick = e => { if (sel.n === null) return; e.target.disabled = true; send({ type: 'take', n: sel.n }); };
     return;

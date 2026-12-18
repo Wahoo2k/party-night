@@ -329,9 +329,12 @@ export function confetti(colors = ['#7fc8a9', '#f4e9c1', '#a9b8ff', '#ffcf6b', '
   const c = document.createElement('canvas');
   c.className = 'fx';
   document.body.append(c);
-  const W = (c.width = innerWidth * devicePixelRatio), H = (c.height = innerHeight * devicePixelRatio);
-  const x = c.getContext('2d');
-  const bits = Array.from({ length: 180 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 22, vy: -Math.random() * 26 - 8, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3, s: (6 + Math.random() * 8) * devicePixelRatio, c: colors[Math.floor(Math.random() * colors.length)] }));
+  // Smooth mode (slow TV boxes): a half-size canvas stretched to the screen and fewer pieces. On the onn a full
+  // 1080p canvas cleared every frame pulled a results screen to 53 fps with dips to 30 (Tom, 18 Dec, The Cookie Jar).
+  const lite = document.body.classList.contains('lite'), k = lite ? 0.5 : 1;
+  const W = innerWidth * devicePixelRatio, H = innerHeight * devicePixelRatio; c.width = W * k; c.height = H * k;
+  const x = c.getContext('2d'); x.scale(k, k);
+  const bits = Array.from({ length: lite ? 70 : 180 }, () => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 22, vy: -Math.random() * 26 - 8, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3, s: (6 + Math.random() * 8) * devicePixelRatio, c: colors[Math.floor(Math.random() * colors.length)] }));
   const t0 = performance.now();
   const step = t => {
     x.clearRect(0, 0, W, H);
