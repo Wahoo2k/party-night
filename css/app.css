@@ -6777,3 +6777,10 @@ body.calm #grows>.growtrack{transition:none}
 .hub.atbar .railbox .gcard.on:not(:focus-visible):not(:hover){transform:none}
 .hub.atbar .railbox .gcard.on:not(:focus-visible):not(:hover) .gimg::after{opacity:0}
 .hub.atbar .gcard.on:not(:focus-visible):not(:hover){color:#aeb4dc}
+/* Nugget Hunt's Last Claim (18 Dec): the wrong answers go dark one at a time, the right one lights; coins per answer */
+.loopt.gcl{position:relative}.loopt .gccoins{margin-left:auto;font-style:normal;font-weight:800;color:#ffd60a;white-space:nowrap}
+.loopt.gcwrong{animation:gcdark .5s var(--gd,0ms) both}.loopt.gcright{animation:gclight .6s var(--gd,0ms) both}
+@keyframes gcdark{from{opacity:1;filter:none}to{opacity:.35;filter:grayscale(1)}}
+@keyframes gclight{0%{transform:none}50%{transform:scale(1.06)}100%{transform:none;box-shadow:0 0 0 4px #ffd60a,0 0 30px #ffd60a88}}
+.opt.gcopt{display:flex;align-items:center;gap:8px}.opt.gcopt .gcn{margin-left:auto;font-style:normal;font-weight:800;min-width:1.6em;text-align:right;color:#ffd60a}
+.opt.gcopt.gcon{border-color:#ffd60a;box-shadow:inset 0 0 0 2px #ffd60a55}

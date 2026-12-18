@@ -5985,3 +5985,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   estimate e2e; tools/phoneshots.mjs for all five (390×844; only the shared lobby scrolls 26 px); playthroughs with 5
   for Word Turf and House Divided, no errors. Not checked: the onn, a real phone, sound. "Somewhere Between" is cut
   short in the phone's top bar (shared header).
+## 18 Dec: Parts of the cut games reused (Tom: "Do all of your recommendations")
+- Review: https://claude.ai/artifact/5PDBTPWH79rwLruSwXPyuG. Nothing was brought back whole; these pieces moved.
+- **Themes:** Crowded Floe, The Cookie Jar, Tucked Away and Heckle Row had no theme music. They now borrow finished
+  themes recorded for cut games (`THEME_FROM` in js/sfx.js): Cold Feet's tuba cabaret (written for penguins on ice),
+  Crooked Crew's office-heist groove, Crack the Safe's late-night lounge, Top Spot's countdown pop. No new recording.
+- **Category Crasher and Warmer Colder:** 331 more secret words (150 → 481), from Slip of the Tongue's cards, sorted
+  into the existing ten categories with three bot hints each (js/games/imposter-more.js). Existing words and close forms
+  left out; brand and character names dropped from the hints. New categories avoided because each category name is
+  spoken. "The word was …" stays silent for the new words in Warmer Colder until recorded.
+- **Sketch Telephone:** Doodle Bluff's 306 titles join its idea list (90 → 389, duplicates dropped). The titles moved
+  to js/games/doodle-titles.js; Doodle Bluff (shelved) still uses them.
+- **Sketch Sprint:** 137 drawable words from Slip of the Tongue's cards (245 → 382).
+- **Crowd Pleaser: the Sweep** (from Top Spot): after the last round, a bonus round where both teams type at once for
+  40 seconds and each answer goes to the team that finds it first (plain points). The longest board left is used.
+  Spoken lines reuse recorded clips ("The Sweep!", "Everyone, find as many answers as you can.", "Here is what was
+  left."). Older phones draw it as a Scramble. REV bumped.
+- **Nugget Hunt: the Last Claim** (from Cold Feet): after the last pan, one more question. Everyone spreads ten coins
+  over the four answers; each coin on the right answer pays 40, times 3 if all on one answer, times 2 on two. The wrong
+  answers go dark one at a time, then each player's haul. Narration is Cold Feet's recorded lines. REV bumped.
+- Left out on purpose: Quick Night's roles, Color Clash, Snip Snip, Crooked Crew's rules, Top Floor's boosts, old box art.

@@ -8,7 +8,7 @@ import { EASY, MEDIUM, usOk, askedLast } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { winnerLine } from './say.js';
 
-export const REV = '2026-12-08-pan';   // 8 Dec: the pan, its finds and the side bet
+export const REV = '2026-12-18-claim';   // 18 Dec: the Last Claim finale   // 8 Dec: the pan, its finds and the side bet
 export const meta = {
   id: 'gold',
   name: 'Nugget Hunt',
@@ -18,7 +18,12 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
-export const TIMES = { ask: 18000, pan: 14000, settle: 1500, perEvent: 1500, after: 5000 };
+export const TIMES = { ask: 18000, pan: 14000, settle: 1500, perEvent: 1500, after: 5000, stake: 35000, step: 1700 };
+// The Last Claim (Tom, 18 Dec: from Cold Feet, a cut game): one more question after the last pan. Everyone spreads ten
+// coins over the four answers; each coin on the right answer pays COIN, times 3 if all ten sat on one answer, times 2
+// on two answers. The wrong answers go dark one at a time.
+export const COINS = 10, COIN = 40, SPREAD = [0, 3, 2, 1, 1];
+export const claimPay = (c, right) => { const used = (c || []).filter(n => n > 0).length; return (c?.[right] || 0) * COIN * (SPREAD[used] || 0); };
 // What the pan can turn up, and how often (out of 100).
 export const FINDS = [['nugget', 45], ['lode', 10], ['fools', 10], ['jump', 20], ['share', 15]];
 export const NUGGETS = [120, 170, 230, 310];   // a nugget's size
@@ -28,14 +33,14 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 export function roll(rnd) { let x = rnd() * 100; for (const [k, w] of FINDS) { if ((x -= w) < 0) return k; } return 'nugget'; }
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const max = opts.short ? 6 : opts.long ? 14 : 10;
+  const max = opts.short ? 6 : opts.long ? 14 : 10;   // then the Last Claim
   const ok = ([lv, i]) => usOk([EASY, MEDIUM][lv][i], opts.noUS);   // the US-content filter
   let deck = (prev?.deck || []).filter(ok); if (deck.length < max) deck = shuffle([...EASY.map((_, i) => [0, i]), ...MEDIUM.map((_, i) => [1, i])].filter(ok), rnd);
   deck = askedLast(deck, ([lv, i]) => [EASY, MEDIUM][lv][i][0], opts.asked);   // asked tonight by another game on this bank: last
   const s = {
     game: 'gold', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    deck, max, n: 0, q: null, picks: {}, pans: {}, bets: {}, events: [], result: null, settled: false, settleAt: 0, phase: 'ask', deadline: 0,
+    deck, max, n: 0, q: null, picks: {}, pans: {}, bets: {}, stakes: {}, claim: false, events: [], result: null, settled: false, settleAt: 0, phase: 'ask', deadline: 0,
   };
   ask(s, Date.now(), rnd);
   return s;
@@ -44,6 +49,20 @@ function ask(s, now, rnd) {
   s.n++; const [lv, i] = s.deck.shift(), [q, right, ...wrong] = [EASY, MEDIUM][lv][i], options = shuffle([right, ...wrong.slice(0, 3)], rnd);
   s.q = { q, options, answer: options.indexOf(right) }; s.picks = {}; s.pans = {}; s.bets = {}; s.events = []; s.result = null; s.settled = false;
   s.phase = 'ask'; s.round++; s.deadline = now + TIMES.ask;
+}
+function startClaim(s, now, rnd) {
+  ask(s, now, rnd);
+  s.claim = true; s.stakes = {}; s.phase = 'stake'; s.deadline = now + TIMES.stake;
+}
+const okStake = c => Array.isArray(c) && c.length === 4 && c.every(n => Number.isInteger(n) && n >= 0) && c.reduce((a, b) => a + b, 0) <= COINS && c.some(n => n > 0);
+function drop(s, now) {
+  audMark(s, 'g' + s.n, s.q.answer);
+  const before = { ...s.scores }, right = s.q.answer;
+  s.events = s.players.map(p => { const c = s.stakes[p.pid] || null, amount = c ? claimPay(c, right) : 0; s.scores[p.pid] += amount; return { pid: p.pid, kind: 'claim', coins: c, on: c ? c[right] : 0, all: !!c && c.filter(n => n > 0).length === 1, amount }; })
+    .sort((a, b) => b.amount - a.amount);
+  s.result = { before }; s.settled = false;
+  s.settleAt = now + TIMES.settle + 3 * TIMES.step + 1200;
+  s.phase = 'drop'; s.round++; s.deadline = s.settleAt + TIMES.after + 2000;
 }
 const winners = s => s.players.filter(p => s.picks[p.pid] === s.q.answer).map(p => p.pid);
 function toPan(s, now) {
@@ -92,6 +111,11 @@ function resolve(s, now, rnd) {
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
+  if (s.phase === 'stake' && a.type === 'stake' && !s.stakes[pid] && okStake(a.coins)) {
+    s.stakes[pid] = a.coins.slice();
+    if (s.players.every(p => s.stakes[p.pid])) drop(s, now);
+    return s;
+  }
   if (s.phase === 'ask' && a.type === 'pick' && s.picks[pid] === undefined) {
     const i = Number(a.i); if (!Number.isInteger(i) || i < 0 || i > 3) return s;
     s.picks[pid] = i; if (s.players.every(p => s.picks[p.pid] !== undefined)) toPan(s, now);
@@ -111,11 +135,13 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'ask') toPan(s, now);
   else if (s.phase === 'pan') resolve(s, now, rnd);
-  else if (s.phase === 'reveal') { if (s.n >= s.max) { s.phase = 'over'; s.round++; s.deadline = 0; } else ask(s, now, rnd); }
+  else if (s.phase === 'reveal') { if (s.n >= s.max && s.deck.length) startClaim(s, now, rnd); else if (s.n >= s.max) { s.phase = 'over'; s.round++; s.deadline = 0; } else ask(s, now, rnd); }
+  else if (s.phase === 'stake') drop(s, now);
+  else if (s.phase === 'drop') { s.phase = 'over'; s.round++; s.deadline = 0; }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
-  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
+  if ((s.phase === 'reveal' || s.phase === 'drop') && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
 
@@ -125,6 +151,8 @@ const richest = r => winnerLine(r, undefined, n => `${n} is the richest!`);   //
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
+  if (s.phase === 'stake') return `Final question. ${s.q.q} Spread your ten coins across the answers on your phone. Put them all on one, for triple points. Spread them out, for less.`;   // recorded (Cold Feet's lines)
+  if (s.phase === 'drop') { const ev = s.events, line = ev.some(e => e.all && e.amount) ? 'Somebody was very sure, and very right.' : ev.some(e => e.amount) ? 'Some coins made it.' : 'Not one coin survived that.'; return `No more changes. The answer is ${s.q.options[s.q.answer]}. ${line}`; }
   if (s.phase === 'ask') return `${s.n === 1 ? 'Answer right to pan for gold. Watch out for claim jumpers.' : s.n === s.max ? 'Last question. Last pans.' : say(['Next question.', 'More gold on the table.', 'Here we go.', 'For a swirl of the pan.'], s.n)} ${s.q.q}`;
   if (s.phase === 'pan') { const n = winners(s).length; return `The answer is ${s.q.options[s.q.answer]}. ${n ? say(['Pan for gold!', 'Winners, swirl your pans.', 'Swirl it. Gently.'], s.n) : 'Nobody got it. The river keeps its gold.'}`; }
   if (s.phase === 'reveal') { const k = s.events.map(e => e.kind); return k.includes('jump') ? say(['Claim jumped!', 'Robbed in broad daylight!'], s.n) : k.includes('lode') ? say(['The mother lode!', 'The big one!'], s.n) : k.includes('share') ? 'A rich seam, shared.' : k.includes('fools') ? say(['Fool\'s gold. Ouch.', 'Shiny. And worthless.'], s.n) : k.includes('nugget') ? say(['Gold!', 'A good haul.'], s.n) : ''; }
@@ -132,6 +160,8 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
+  if (s.phase === 'stake') return { sound: 'fanfare', wait: 1500, title: 'The Last Claim', sub: 'Ten coins. Spread them or bet it all.', tone: 'blood' };
+  if (s.phase === 'drop') return s.settled ? null : { sound: 'drumroll', wait: 0 };
   if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Nugget Hunt', sub: 'Answer right. Pan for gold.' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'pan') return { sound: 'chest', wait: 0 };
   if (s.phase === 'reveal') return s.settled ? null : { sound: winners(s).length ? 'drumroll' : 'groan', wait: 0 };
@@ -139,6 +169,11 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'stake' && v.canStake) {   // sure: all on one; unsure: spread over two or three
+    const c = [0, 0, 0, 0], sure = rnd() < 0.45, guess = rnd() < 0.7 && v.hint !== undefined ? v.hint : Math.floor(rnd() * 4);
+    if (sure) c[guess] = COINS; else { c[guess] = 5; c[(guess + 1) % 4] = 3; c[(guess + 2) % 4] = 2; }
+    return { type: 'stake', coins: c };
+  }
   if (v.phase === 'ask' && v.pick === null) return { type: 'pick', i: rnd() < 0.65 ? v.hint : Math.floor(rnd() * 4) };
   if (v.phase === 'pan' && v.canPan) return { type: 'pan' };
   if (v.phase === 'pan' && v.targets) return { type: 'target', pid: v.find.kind === 'jump' ? v.targets[0].pid : v.targets[Math.floor(rnd() * v.targets.length)].pid };
@@ -147,10 +182,17 @@ export function botAct(v, rnd = Math.random) {
 }
 
 export function tvView(s, now = Date.now()) {
-  const held = s.phase === 'reveal' && !s.settled;
+  const held = (s.phase === 'reveal' || s.phase === 'drop') && !s.settled;
   const v = { phase: s.phase, n: s.n, max: s.max, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s, held ? s.result.before : s.scores) };
   if (s.phase === 'over') return v;
   v.q = s.q.q; v.options = s.q.options;
+  if (s.phase === 'stake') { v.claim = true; v.players = s.players.map(p => ({ name: p.name, done: !!s.stakes[p.pid] })); return v; }
+  if (s.phase === 'drop') {
+    v.claim = true; v.answer = s.q.answer; v.settled = !!s.settled;
+    v.totals = [0, 1, 2, 3].map(i => s.players.reduce((n, p) => n + (s.stakes[p.pid]?.[i] || 0), 0));
+    v.events = s.events.map(e => ({ name: nameOf(s, e.pid), on: e.on, all: e.all, amount: e.amount, none: !e.coins }));
+    return v;
+  }
   if (s.phase === 'ask') v.players = s.players.map(p => ({ name: p.name, done: s.picks[p.pid] !== undefined }));
   else {
     v.answer = s.q.answer; v.right = winners(s).map(p => nameOf(s, p));
@@ -162,9 +204,11 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
-  const held = s.phase === 'reveal' && !s.settled;
+  const held = (s.phase === 'reveal' || s.phase === 'drop') && !s.settled;
   const v = { phase: s.phase, n: s.n, max: s.max, score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'ask') { v.q = s.q.q; v.options = s.q.options; v.pick = s.picks[pid] ?? null; if (String(pid).startsWith('bot-')) v.hint = s.q.answer; }
+  if (s.phase === 'stake') { v.q = s.q.q; v.options = s.q.options; v.coins = COINS; v.mine = s.stakes[pid] || null; v.canStake = !v.mine; if (String(pid).startsWith('bot-')) v.hint = s.q.answer; }
+  if (s.phase === 'drop') { v.settled = !!s.settled; v.answer = s.q.options[s.q.answer]; v.mine = s.stakes[pid] || null; v.on = v.mine ? v.mine[s.q.answer] : 0; if (s.settled) v.delta = s.scores[pid] - s.result.before[pid]; }
   if (s.phase === 'pan') {
     v.right = s.picks[pid] === s.q.answer; v.answer = s.q.options[s.q.answer]; const c = s.pans[pid];
     if (v.right && !c) v.canPan = true;
@@ -180,6 +224,21 @@ export function phoneView(s, pid) {
 const ICON = { nugget: '🪙', lode: '⛰️', fools: '🪨', jump: '🤠', share: '🤝', bet: '🎯', none: '⏰' };
 const names = a => a.map(esc).join(' & ');
 const line = e => (e.kind === 'nugget' ? `<b>${esc(e.name)}</b> pans a nugget <em>+${e.amount}</em>` : e.kind === 'lode' ? `<b>${esc(e.name)}</b> strikes the MOTHER LODE <em>+${e.amount}</em>` : e.kind === 'fools' ? (e.amount ? `<b>${esc(e.name)}</b> pays for fool's gold <em class="neg">−${e.amount}</em>` : `<b>${esc(e.name)}</b> finds fool's gold, and has nothing to lose`) : e.kind === 'jump' ? `<b>${esc(e.name)}</b> jumps <b>${esc(e.target)}</b>'s claim <em>+${e.amount}</em>` : e.kind === 'share' ? `<b>${esc(e.name)}</b> shares a rich seam with <b>${esc(e.target || 'nobody')}</b> <em>+${e.amount} each</em>` : e.kind === 'bet' ? (e.right.length ? `<b>${names(e.right)}</b> called it: <b>${names(e.rich)}</b> comes out richest <em>+${e.amount}</em>` : `Nobody called it: <b>${names(e.rich)}</b> comes out richest`) : `<b>${esc(e.name)}</b> never swirled the pan`);
+// The Last Claim on the TV. While coins go down: the question and who is in. Then the drop: every answer with the room's
+// coins on it; the wrong ones go dark one at a time, the right one lights, then each player's haul (data-owntime keeps
+// the steps on their own clock through redraws).
+let claimAt = 0, claimKey = '';
+function claimTv(v) {
+  const head = `<p class="cat"><b>The Last Claim</b> · ten coins each${v.phase === 'stake' ? ` <span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="loq ${v.phase === 'drop' ? 'small' : ''}">${esc(v.q)}</div>`;
+  if (v.phase === 'stake') return `${head}<div class="loopts">${v.options.map((o, i) => `<div class="loopt"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')}</div><p class="say center">Spread your ten coins on your phone. All on one answer pays triple, two answers double.</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Show the answer</button>`;
+  const key = v.q; if (claimKey !== key) { claimKey = key; claimAt = Date.now(); import('../sfx.js').then(m => { [0, 1, 2].forEach(k => setTimeout(() => m.play('thud'), TIMES.settle + k * TIMES.step)); setTimeout(() => m.play('coins'), TIMES.settle + 3 * TIMES.step); }).catch(() => {}); }
+  const el0 = Date.now() - claimAt, wrong = [0, 1, 2, 3].filter(i => i !== v.answer);
+  const at = i => (i === v.answer ? TIMES.settle + 3 * TIMES.step : TIMES.settle + wrong.indexOf(i) * TIMES.step) - el0;
+  const opts = `<div class="loopts rev">${v.options.map((o, i) => `<div class="loopt gcl ${i === v.answer ? 'gcright' : 'gcwrong'}" style="--gd:${at(i)}ms"><b>${L[i]}</b><span>${esc(o)}</span><em class="gccoins">🪙 ${v.totals[i]}</em></div>`).join('')}</div>`;
+  const ev = (e, k) => `<div class="grev ${e.amount ? 'lode' : 'fools'}" style="animation-delay:${TIMES.settle + 3 * TIMES.step + 600 + k * 250 - el0}ms"><i>${e.amount ? (e.all ? '⛰️' : '🪙') : '🪨'}</i><i class="tface" data-face="${esc(e.name)}"></i><span>${e.none ? `<b>${esc(e.name)}</b> placed no coins` : `<b>${esc(e.name)}</b> had ${e.on} coin${e.on === 1 ? '' : 's'} on it${e.all && e.amount ? ', all in' : ''} <em>${e.amount ? '+' + e.amount : '0'}</em>`}</span></div>`;
+  const list = v.events.slice(0, 12);
+  return `${head}<div data-owntime>${opts}<div class="grevents">${list.map(ev).join('')}</div></div><button class="btn ghost" data-host="next">Finish</button>`;
+}
 // The gold pan, drawn (C054): a dark rim, river gravel, and flecks of gold that catch the light.
 const PAN = '<div class="grpan" aria-hidden="true"><i class="grgravel"></i><i class="grfleck f1"></i><i class="grfleck f2"></i><i class="grfleck f3"></i><i class="grfleck f4"></i></div>';
 let revKey = '', revAt = 0;
@@ -187,7 +246,8 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Gold</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
-  if (v.phase === 'over') h = `<h2 class="win">${esc(richest(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.claim) h = claimTv(v);
+  else if (v.phase === 'over') h = `<h2 class="win">${esc(richest(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   else {
     const shown = v.phase !== 'ask';
     const opts = `<div class="loopts ${shown ? 'rev' : ''}">${v.options.map((o, i) => `<div class="loopt ${shown && i === v.answer ? 'right' : ''} ${shown && i !== v.answer ? 'dim' : ''}" style="animation-delay:-2s"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`;
@@ -207,10 +267,24 @@ export function renderTV(v, el) {
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel gr">${h}</div>${scores}</div>`;
 }
+// Placing the Last Claim's coins: tap an answer to put a coin on it; Start over; Lock in. The phone keeps the count
+// itself until Lock in, so redraws don't lose it.
+let stakeKey = '', stakeC = [0, 0, 0, 0];
+function stakePhone(v, el, send, purse) {
+  if (v.mine) { el.innerHTML = `${purse}<h2>Coins down</h2><p class="say">${v.mine.map((n, i) => `<b>${L[i]}</b> ${n}`).join(' · ')}</p><p class="muted">Watch the TV for the answer.</p>`; return; }
+  if (stakeKey !== v.q) { stakeKey = v.q; stakeC = [0, 0, 0, 0]; }
+  const left = COINS - stakeC.reduce((a, b) => a + b, 0), used = stakeC.filter(n => n > 0).length, x = SPREAD[used] || 0;
+  el.innerHTML = `${purse}<p class="tq small">${esc(v.q)}</p><p class="say">🪙 <b>${left}</b> of ${COINS} coins left${used ? ` · pays ×${x}` : ''}</p><div class="opts">${v.options.map((o, i) => `<button class="opt gcopt ${stakeC[i] ? 'gcon' : ''}" data-c="${i}" ${left ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}<em class="gcn">${stakeC[i] || ''}</em></button>`).join('')}</div><div class="row"><button class="btn ghost" data-clear ${left === COINS ? 'disabled' : ''}>Start over</button><button class="btn" data-lock ${left === COINS ? 'disabled' : ''}>Lock in</button></div>`;
+  el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => { if (stakeC.reduce((a, c) => a + c, 0) < COINS) { stakeC[+b.dataset.c]++; stakePhone(v, el, send, purse); } }));
+  el.querySelector('[data-clear]').onclick = () => { stakeC = [0, 0, 0, 0]; stakePhone(v, el, send, purse); };
+  el.querySelector('[data-lock]').onclick = () => send({ type: 'stake', coins: stakeC.slice() });
+}
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You are the richest! 💰') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} gold.</p>`; return; }
   const purse = `<p class="muted">💰 ${v.score.toLocaleString()} gold</p>`;
+  if (v.phase === 'stake') return stakePhone(v, el, send, purse);
+  if (v.phase === 'drop') { el.innerHTML = !v.settled ? `${purse}<h2>Watch the TV…</h2><p class="say">${v.mine ? `Your coins: ${v.mine.map((n, i) => `${L[i]} ${n}`).join(' · ')}` : 'You placed no coins.'}</p>` : `${purse}<p class="muted">It was ${esc(v.answer)}.</p><h2 class="${v.delta > 0 ? 'win' : 'lose'}">${v.delta > 0 ? '+' + v.delta.toLocaleString() : 'No gold this time'}</h2>${v.mine ? `<p class="say">${v.on} of your coins were on it.</p>` : ''}`; return; }
   if (v.phase === 'ask') {
     el.innerHTML = `${purse}<p class="tq small">${esc(v.q)}</p><div class="opts">${v.options.map((o, i) => `<button class="opt ${v.pick === i ? 'on' : ''}" data-i="${i}" ${v.pick !== null ? 'disabled' : ''}><b>${L[i]}</b> ${esc(o)}</button>`).join('')}</div>${v.pick !== null ? '<p class="say center">Locked in.</p>' : '<p class="muted">Get it right to pan for gold.</p>'}`;
     el.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => send({ type: 'pick', i: +b.dataset.i })));
@@ -251,6 +325,6 @@ export function callouts(v) {
 
 // The audience answers along (5 Dec, review item 31) and keeps its own count of right answers. No panning for them.
 const L4 = ['A', 'B', 'C', 'D'];
-export function audienceView(s, pid) { return s.q && ['ask', 'pan', 'reveal'].includes(s.phase) ? audQuiz(s, 'g' + s.n, pid, s.q.q, s.q.options.map((o, i) => `${L4[i]} ${o}`), s.phase === 'ask') : null; }
-export function audienceAct(s, pid, a) { if (s.phase === 'ask' && a?.type === 'aud' && s.q?.options[Number(a.pick)] !== undefined) audPick(s, 'g' + s.n, pid, Number(a.pick)); }
+export function audienceView(s, pid) { return s.q && ['ask', 'pan', 'reveal', 'stake', 'drop'].includes(s.phase) ? audQuiz(s, 'g' + s.n, pid, s.q.q, s.q.options.map((o, i) => `${L4[i]} ${o}`), s.phase === 'ask' || s.phase === 'stake') : null; }
+export function audienceAct(s, pid, a) { if ((s.phase === 'ask' || s.phase === 'stake') && a?.type === 'aud' && s.q?.options[Number(a.pick)] !== undefined) audPick(s, 'g' + s.n, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'ask' ? `Audience: play along on your phones${audCount(s, 'g' + s.n) ? ` (${audCount(s, 'g' + s.n)} in)` : ''}` : s.phase === 'pan' || s.phase === 'reveal' ? audQuizLine(s, 'g' + s.n) : ''; }
