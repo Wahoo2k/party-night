@@ -1,5 +1,6 @@
 // Every game's name and player counts, without the game itself. Made by tools/gamelist.mjs. Do not edit by hand.
 export const INFO = {
+  agents: ["Word Turf", 4, 16],
   auction: ["Going Once", 3, 8],
   blackjack: ["Blackjack", 1, 8],
   bluff: ["Nice Try", 3, 12],
@@ -9,6 +10,7 @@ export const INFO = {
   caption: ["Picture Punchline", 3, 10],
   charades: ["Picture Charades", 3, 20],
   clock: ["Inner Clock", 1, 20],
+  control: ["Control Room", 2, 8],
   cookiejar: ["The Cookie Jar", 3, 12],
   copycat: ["Pattern Parrot", 1, 20],
   crowd: ["Crowd Pleaser", 2, 16],

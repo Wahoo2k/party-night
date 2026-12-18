@@ -5918,3 +5918,22 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   and 70 pieces instead of 180. Not measured on the onn after the change; read the next play's fps rows.
 - Checked: unit tests, test/cookiejar-e2e.mjs, pictures of the covered jar and the three phone screens (390×800).
   Not checked: the onn, a real phone.
+
+## 18 Dec: Control Room and Word Turf back on admin TVs (Tom: "let's do what you suggested")
+- Tom asked for a second look at the games deleted on 11 Dec (commit 3cb8ae6) under his 17 Dec rule (shared rules are
+  fine; name, look, wording and marketing are what count). Review: https://claude.ai/artifact/MizUcwvJbApx7zZfRKZxhM.
+  He took the recommendation: bring back only Control Room and Word Turf for now; hold Hint Squad, Dial It In, House
+  Divided and Estimate & Bet (each needs a box, tagline or name change first); leave out Slip of the Tongue, Crooked
+  Crew and Snip Snip.
+- Restored from 3cb8ae6^ as they were: js/games/control.js and agents.js, their tests (control.test, agents.test,
+  agents-e2e), boxes, art, how-to text, icons and the Word Turf depth checks. Host lines and theme music were never
+  deleted, so nothing new to record. Both sit in a new lab pack `comeback` ("Back for a Look"): admin-linked TVs only,
+  off the website and the shop, like New Kinds.
+- Changes on the way back: Word Turf moves from the spy "noir" family (radar and briefcase end screen, typewriter
+  headings) to the team-game family, so nothing about it reads as secret agents; its fallback icon is a sprout, not
+  sunglasses. Control Room says "Time's up" only when a shift runs out (it played as the first shift began).
+- Still open: Control Room's box picture is a bare panel and wants a real studio picture; Word Turf's waiting team has
+  little to do (55 s a minute idle in a 5-player bot run): an Over/Under call like Name Jar's is the likely fix (Tom's call).
+- Checked: all unit tests; agents-e2e; tools/phoneshots.mjs for both (390×844, nothing scrolls; Word Turf's 20 word
+  cards use 11 px text on the phone, readable but small); tools/playthrough.mjs with 5 players for both, start to podium,
+  no errors. Not checked: the onn, a real phone, sound.

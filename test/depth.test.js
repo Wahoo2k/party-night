@@ -19,6 +19,7 @@ const sizes = {
   'Noise Complaint, 25 games': [(await G('sound-bank')).PROMPTS.length, 12 * 2.5],
   'Noise Complaint situations': [(await G('sound-bank')).PROMPTS.length, 12],
   'Color Fetch': [(await G('hunt')).HUNTS.length, 8],
+  'Word Turf words': [(await G('agents')).WORDS.length, 25],
   'Hands Up, Most Likely To': [Q.MLT.length, 6],
   'Line Up sets': [(await G('lineup')).SETS.length, 5],
   'Sketch Sprint words': [(await G('dash')).WORDS.length, 18],
@@ -42,6 +43,7 @@ async function tenGames(file, pick, opts = {}, players = six, games = 10) {
 }
 await tenGames('haunted', s => s.qs);
 await tenGames('hunt', s => s.list);
+await tenGames('agents', s => s.words.map(w => w.word ?? w));
 await tenGames('trivia', s => s.cats);
 await tenGames('trivia', s => s.cats, { level: 'hard' });
 await tenGames('lineup', s => s.order);

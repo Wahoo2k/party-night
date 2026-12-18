@@ -44,6 +44,9 @@ export const PACKS = [
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'story', 'debate'] },
   { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice', 'cookiejar', 'knockout'] },
+  // 18 Dec (Tom): two of the games cut on 11 Dec come back for a look, admin-linked TVs only. Under his 17 Dec rule shared
+  // rules are fine; what counts is name, look and wording, and both already had their own (knowledge doc 36).
+  { id: 'comeback', name: 'Back for a Look', blurb: 'Two team games back on the shelf for testing.', lab: true, games: ['control', 'agents'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
 ];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October

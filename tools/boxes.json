@@ -620,5 +620,25 @@
 "top": "#1f6f52",
 "accent": "#FFC83D",
 "motif": ""
+},
+"agents": {
+"small": "WORD",
+"big": "TURF",
+"tag": "One clue. Claim your words.",
+"art": "../art/agents-art.jpg",
+"spine": "#b8751d",
+"top": "#e6a755",
+"accent": "#2ED3B7",
+"motif": ""
+},
+"control": {
+"small": "CONTROL",
+"big": "ROOM",
+"tag": "Your orders are on their phone. Shout!",
+"art": "../art/control-box.jpg",
+"spine": "#141a3a",
+"top": "#26306a",
+"accent": "#FF5A4E",
+"motif": ""
 }
 }
