@@ -5882,3 +5882,22 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   notes). Recording waits for Tom's OK.
 - Checked: unit tests; fib, thinice, intro and clock e2e; desktop Chrome films of a Real or Rubbish reveal and two Crowded
   Floe rule cards on an admin TV; phoneshots for fib (390×844). Not checked: the onn, sound.
+## 18 Dec: The Cookie Jar rebuilt as pass-the-jar (Tom's design; admin-linked TVs only)
+- Tom: "good bones but needs some strategy". New rules, his design plus Claude's fill-ins he was shown: (1) everyone
+  types a promise, shown on the TV; no tap means an even share. (2) The jar goes round in a random order (revealed
+  after the promises). Only the phone at the jar shows how many are left; 10 s a turn (8 s from seven players); nobody
+  can take more than double an even share. (3) The jar is opened: the TV shows how many are gone against how many were
+  promised, the room argues and every phone votes for one Cookie Thief or for nobody. (4) The TV names the suspect (most
+  votes, at least a third of the room, no tie), then shows every take. Guilty (took more than promised): this jar's
+  cookies go round the players who voted for them. Innocent: each of those players pays them a cookie. Nobody broke a
+  promise: a cookie for everyone. Leftovers still carry over; the last jar counts double.
+- Gone: the smash, the mystery jar and the separate payback step. art/clips/jarsmash.mp4 is no longer played by the
+  game (still in Clip test); jarsafe plays when nobody cheated.
+- Closeness: one-at-a-time secret takes from a shared pot is also a Beast Games challenge. Tom was told and chose to
+  build it; noted on the attorney list (knowledge doc 36) and at the top of js/games/cookiejar.js.
+- Host lines: the pools for vote, suspect, guilty, innocent and the new intro are unrecorded (silent). Lines for the
+  smash and payback are no longer used.
+- Checked: unit tests (rewritten test/cookiejar.test.js, 400 bot games), test/cookiejar-e2e.mjs (three phones: only
+  the phone at the jar sees what is left, the TV never does, Ana is voted thief and pays), TV pictures at 960×540 with
+  3 and 9 players, phone pictures at 390×800 and tools/phoneshots.mjs (no scrolling). Not checked: the onn, a real
+  phone, sound, the vote list on a phone with 10 or more players, how the waiting feels in a big room.
