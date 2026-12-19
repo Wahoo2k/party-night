@@ -6204,3 +6204,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   marks who has answered. No spoken line yet (voice credits ran out).
 - Checked: unit tests; new test/jam-e2e.mjs on all six games (banner, target's line and look, wears off, no errors),
   390×844 phone picture of Real or Rubbish. Not checked: a real TV or phone.
+## 2026-12-19: service promise moved to fine print (Tom didn't like "Yours for as long as we run, three years at least" up front)
+- Pricing page: that bullet is off both plan cards. Home page "One payment, no subscription" card: the three-year sentence is off.
+- The promise itself is unchanged (6 Dec: three years from purchase, 90 days' notice) and stays in the fine print: the
+  questions page ("What if Couch Commotion ever closes?"), the terms, the small note under the pricing cards, and the
+  small license line beside the buy buttons on the account page (that line also carries the license notice, so it stays).
+- Checked: unit tests; no other page says it. Not checked: a real phone.
