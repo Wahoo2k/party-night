@@ -6382,3 +6382,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `tools/clips/stone.py` holds the scenes for every other grown-up game; they go in as they finish rendering. Picture Punchline has
   none (it becomes a round of Fill in the Funny) and Silly Story keeps a bright one (Kids' corner).
 - Checked: frames of each clip, each title in a bot game at 1280x720 (60 fps on the Mac), unit tests. Not checked: the onn, sound.
+- Silly Story (picks 21, 23): moved from Showtime to the free Kids' corner (js/packs.js; shelf line now "Short, easy
+  games for little ones"; holiday page lists it). Showtime is down to five (Picture Punchline also leaves when it
+  folds into Fill in the Funny). From 4 players, one player a story (in turn) gets a secret word on their phone to
+  sneak into one of their answers; after the funniest-word vote everyone else guesses who the sneak was (+50 right;
+  the sneak +100 for getting it in and +100 more if most missed them). TV result names the word and the sneak.
+  REV '2026-12-19-sneak'. Checked: unit tests, story e2e (3 players, unchanged), bot games at 3/4/6/12, phone
+  pictures 390×844 (mission, guess at 12 players), TV result in a stand-alone render. No new spoken lines.

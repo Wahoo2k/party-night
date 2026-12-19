@@ -97,7 +97,7 @@ export const SHELVES = [
   ...OUT.map(p => ({ id: p.id, name: (PACK_ICON[p.id] ? PACK_ICON[p.id] + ' ' : '') + p.name, sub: packState(p) === 'pass' && !IN_APP ? 'New: yours now with a Party Pass' : p.blurb, games: p.games })),
   { id: 'classics', name: '🃏 Classics (free)', games: CLASSICS },
   { id: 'quickgames', name: '⚡ Quick games (free)', sub: 'A minute or two, between the big ones', games: QUICK },
-  { id: 'kidscorner', name: "🧸 Kids' corner (free)", sub: 'Short games for little ones, no reading', games: KIDS_CORNER },
+  { id: 'kidscorner', name: "🧸 Kids' corner (free)", sub: 'Short, easy games for little ones', games: KIDS_CORNER },
   ...(SHOW_LATER ? LATER_ROWS() : []),
 ];
 // The held-back packs as launcher rows: on every screen while SHOW_LATER is on, otherwise only on a screen linked to
