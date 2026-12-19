@@ -121,7 +121,10 @@ const FILL = ['you have to wear a clown nose every day', 'you can only eat soup'
 // Read a friend (Tom, 30 Nov): after voting, guess how one other voter voted (a different one each question). Right: +READ.
 export const READ = 200;
 export const PREDICT = 200;   // the writer calls the yes count exactly (C132)
-export const REV = '2026-12-08-target';
+export const REV = '2026-12-19-pairs';   // 19 Dec: two writers per offer above 8 players
+// Above PAIR_AT players two writers get the same offer and the room votes on both catches side by side (review pick
+// 48: 12 players took about 9 minutes). No friend reads and no audience in that mode: two votes is enough per screen.
+export const PAIR_AT = 8;
 // The target splits the TV deals, as the share of the vote that says YES (C047).
 export const TARGETS = [25, 33, 50, 67, 75];
 export const TARGET_WORDS = { 25: 'about a quarter', 33: 'about a third', 50: 'half', 67: 'about two thirds', 75: 'about three quarters' };
@@ -130,11 +133,12 @@ export const targetCount = (pct, n) => Math.round((pct * n) / 100);
 export const hitScore = (yes, no, pct) => { const n = yes + no; return n ? Math.round(Math.max(0, 1000 * (1 - (2 * Math.abs(yes - targetCount(pct, n))) / n))) : 0; };
 const voters = s => s.players.filter(p => p.pid !== item(s).pid).map(p => p.pid);
 export function friendOf(s, pid) {
+  if (s.pairs) return null;
   const v = voters(s), i = v.indexOf(pid);
   if (v.length < 3 || i < 0) return null;
   return v[(i + 1 + (s.round % (v.length - 1))) % v.length];
 }
-const doneFor = (s, pid) => (pid === item(s).pid ? s.pred?.[pid] !== undefined : s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined));
+const doneFor = (s, pid) => s.pairs ? cur(s).every((it, side) => (it.pid === pid ? s.pred?.[pid] !== undefined : s.pv[side][pid] !== undefined)) : (pid === item(s).pid ? s.pred?.[pid] !== undefined : s.votes[pid] !== undefined && (!friendOf(s, pid) || s.reads[pid] !== undefined));
 export const TIMES = { write: 70000, vote: 20000, result: 6500 };
 const ROUNDS = 2;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -147,28 +151,47 @@ export function cleanFill(t) {
 
 export function setup(players, rnd = Math.random, prev = null) {
   const fo = freshOrder(PROMPTS.length, prev, 8, rnd);
-  const s = { seenIdx: fo.seenIdx, game: 'split', players: players.map(p => ({ pid: p.pid, name: p.name })), scores: Object.fromEntries(players.map(p => [p.pid, 0])), r: 0, round: 0, deck: fo.order.slice().reverse() };
+  const s = { seenIdx: fo.seenIdx, game: 'split', pairs: players.length > PAIR_AT, players: players.map(p => ({ pid: p.pid, name: p.name })), scores: Object.fromEntries(players.map(p => [p.pid, 0])), r: 0, round: 0, deck: fo.order.slice().reverse() };
   startRound(s, Date.now(), rnd);
   return s;
 }
 function startRound(s, now, rnd) {
-  s.items = s.players.map(p => { if (!s.deck.length) s.deck = shuffle([...PROMPTS.keys()], rnd); return { pid: p.pid, prompt: s.deck.pop(), fill: null }; });
+  const draw = () => { if (!s.deck.length) s.deck = shuffle([...PROMPTS.keys()], rnd); return s.deck.pop(); };
+  if (s.pairs) {   // two writers to an offer; with an odd count the last one writes alone
+    const order = shuffle(s.players.map(p => p.pid), rnd);
+    s.items = []; for (let i = 0; i < order.length; i += 2) { const prompt = draw(), g = i / 2; order.slice(i, i + 2).forEach(pid => s.items.push({ pid, prompt, fill: null, g })); }
+  } else s.items = s.players.map(p => ({ pid: p.pid, prompt: draw(), fill: null }));
   const pool = TARGETS.filter(t => t !== s.target);
   s.target = pool[Math.floor(rnd() * pool.length)];
   s.k = 0; s.votes = {}; s.result = null;
   s.phase = 'write'; s.round++; s.deadline = now + TIMES.write;
 }
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
-const item = s => s.items[s.k];
+const item = s => (s.pairs ? cur(s)[0] : s.items[s.k]);
+// The catches on screen now: one, or (pairs) the two written to the same offer.
+const cur = s => (s.pairs ? s.items.filter(it => it.g === s.groups[s.k]) : [s.items[s.k]]);
 const full = (s, it) => PROMPTS[it.prompt].replace('____', it.fill);
 
 function toVote(s, now, rnd) {
   s.items.forEach(it => { if (!it.fill) { it.fill = FILL[Math.floor(rnd() * FILL.length)]; it.auto = true; } });
-  s.items = shuffle(s.items, rnd); s.k = 0;
+  if (s.pairs) s.groups = shuffle([...new Set(s.items.map(it => it.g))], rnd); else s.items = shuffle(s.items, rnd);
+  s.k = 0;
   vote(s, now);
 }
-function vote(s, now) { s.votes = {}; s.reads = {}; s.pred = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
+function vote(s, now) { s.votes = {}; s.pv = [{}, {}]; s.reads = {}; s.pred = {}; s.result = null; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
+function resultPairs(s, now) {
+  s.result = { pair: true, sides: cur(s).map((it, side) => {
+    const yes = Object.values(s.pv[side]).filter(Boolean).length, no = Object.values(s.pv[side]).filter(v => v === false).length;
+    const pts = hitScore(yes, no, s.target), hit = yes + no > 0 && yes === targetCount(s.target, yes + no), pred = s.pred?.[it.pid], called = pred === yes;
+    s.scores[it.pid] += pts + (called ? PREDICT : 0);
+    return { pid: it.pid, yes, no, pts, hit, aim: targetCount(s.target, yes + no), pred: pred ?? null, said: yes, called };
+  }) };
+  const best = s.result.sides.reduce((a, x) => (x.pts > a.pts ? x : a));
+  Object.assign(s.result, { pts: best.pts, hit: s.result.sides.some(x => x.hit), reads: [] });
+  s.phase = 'result'; s.round++; s.deadline = now + TIMES.result + 2000;
+}
 function result(s, now) {
+  if (s.pairs) return resultPairs(s, now);
   const af = audFav(s, 'h' + s.round);   // the audience's side counts as one more vote
   const yes = Object.values(s.votes).filter(Boolean).length + (af === 'y' ? 1 : 0), no = Object.values(s.votes).filter(v => v === false).length + (af === 'n' ? 1 : 0);
   const pts = hitScore(yes, no, s.target), hit = yes + no > 0 && yes === targetCount(s.target, yes + no);
@@ -181,7 +204,7 @@ function result(s, now) {
 }
 function next(s, now, rnd) {
   s.k++;
-  if (s.k < s.items.length) return vote(s, now);
+  if (s.k < (s.pairs ? s.groups.length : s.items.length)) return vote(s, now);
   s.r++;
   if (s.r >= ROUNDS) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
   startRound(s, now, rnd);
@@ -195,6 +218,12 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     if (!it || it.fill || !r.ok) return s;
     it.fill = r.text;
     if (s.items.every(x => x.fill)) toVote(s, now, rnd);
+  } else if (s.pairs && s.phase === 'vote') {
+    const c = cur(s);
+    if (a.type === 'pred' && c.some(it => it.pid === pid) && s.pred[pid] === undefined && Number.isInteger(a.n) && a.n >= 0 && a.n <= s.players.length - 1) s.pred[pid] = a.n;
+    else if (a.type === 'vote' && (a.side === 0 || a.side === 1) && c[a.side] && c[a.side].pid !== pid && typeof a.yes === 'boolean') s.pv[a.side][pid] = a.yes;
+    else return s;
+    if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
   } else if (s.phase === 'vote' && a.type !== 'read' && pid !== item(s).pid && typeof a.yes === 'boolean') {
     s.votes[pid] = a.yes;
     if (s.players.every(p => doneFor(s, p.pid))) result(s, now);
@@ -220,7 +249,7 @@ const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.sc
 export function narration(s) {
   // New lines for the target split (C047), silent until the next recording run.
   if (s.phase === 'write') return s.r === 0 ? 'Welcome to House Divided! The screen deals a target split. Write the catch so the room votes the way it asks.' : 'Round two. A new target.';
-  if (s.phase === 'vote') return full(s, item(s));
+  if (s.phase === 'vote') return s.pairs ? '' : full(s, item(s));
   if (s.phase === 'result') return s.result.hit ? nth(['Perfect.', 'Spot on!', 'Nailed it!'], s.round) : s.result.pts ? '' : 'Way off. No points!';
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'We have a winner.');   // a line with a name is never recorded
   return '';
@@ -234,6 +263,7 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
+  if (v.pair && v.phase === 'vote') { const m = v.sides.find(x => x.mine); if (m && v.pred === null) return { type: 'pred', n: Math.floor(rnd() * (v.voters + 1)) }; const o = v.sides.findIndex(x => !x.mine && x.voted === null); return o >= 0 ? { type: 'vote', side: o, yes: rnd() < 0.5 } : null; }
   if (v.phase === 'write' && !v.sent) return { type: 'fill', text: FILL[Math.floor(rnd() * FILL.length)] };
   if (v.phase === 'vote' && v.mine && v.pred === null) return { type: 'pred', n: Math.floor(rnd() * (v.voters + 1)) };
   if (v.phase === 'vote' && !v.mine && v.voted === null) return { type: 'vote', yes: rnd() < 0.5 };
@@ -244,6 +274,13 @@ export function botAct(v, rnd = Math.random) {
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), target: s.target, tword: TARGET_WORDS[s.target], voters: s.players.length - 1, aim: targetCount(s.target, s.players.length - 1) };
   if (s.phase === 'write') { v.done = s.items.filter(i => i.fill).map(i => nameOf(s, i.pid)); v.waiting = s.items.filter(i => !i.fill).map(i => nameOf(s, i.pid)); }
+  if (s.pairs && (s.phase === 'vote' || s.phase === 'result')) {
+    v.pair = true; v.parts = PROMPTS[item(s).prompt].split('____'); v.k = s.k + 1; v.of = s.groups.length; v.total = s.players.length;
+    v.sides = cur(s).map((it, side) => ({ fill: it.fill, by: nameOf(s, it.pid), n: Object.keys(s.pv[side]).length, ...(s.phase === 'result' ? { r: s.result.sides[side], yesBy: s.players.filter(p => s.pv[side][p.pid] === true).map(p => p.name), noBy: s.players.filter(p => s.pv[side][p.pid] === false).map(p => p.name) } : {}) }));
+    v.n = v.sides.reduce((a, x) => a + x.n, 0); v.by = v.sides.map(x => x.by).join(' & ');
+    if (s.phase === 'result') v.result = s.result;
+    return v;
+  }
   if (s.phase === 'vote' || s.phase === 'result') { const it = item(s); v.parts = PROMPTS[it.prompt].split('____'); v.fill = it.fill; v.by = nameOf(s, it.pid); v.k = s.k + 1; v.of = s.items.length; v.n = Object.keys(s.votes).length; v.total = s.players.length - 1; }
   if (s.phase === 'vote') v.predIn = s.pred?.[item(s).pid] !== undefined;
   if (s.phase === 'result') { v.yesBy = s.players.filter(p => s.votes[p.pid] === true || s.votes[p.pid] === 'yes').map(p => p.name); v.noBy = s.players.filter(p => s.votes[p.pid] === false || s.votes[p.pid] === 'no').map(p => p.name); v.result = s.result; v.reads = (s.result.reads || []).map(r => ({ name: nameOf(s, r.pid), friend: nameOf(s, r.f), right: r.right })); }
@@ -253,6 +290,12 @@ export function phoneView(s, pid) {
   if (!s.scores.hasOwnProperty(pid)) return { phase: 'spectate' };
   const v = { phase: s.phase, round: s.round, score: s.scores[pid], tword: TARGET_WORDS[s.target], aim: targetCount(s.target, s.players.length - 1), voters: s.players.length - 1 };
   if (s.phase === 'write') { const it = s.items.find(x => x.pid === pid); v.parts = PROMPTS[it.prompt].split('____'); v.sent = !!it.fill; }
+  if (s.pairs && (s.phase === 'vote' || s.phase === 'result')) {
+    v.pair = true; v.parts = PROMPTS[item(s).prompt].split('____');
+    v.sides = cur(s).map((it, side) => ({ fill: it.fill, mine: it.pid === pid, voted: s.pv[side][pid] ?? null, ...(s.phase === 'result' ? { r: s.result.sides[side] } : {}) }));
+    if (v.sides.some(x => x.mine)) v.pred = s.pred?.[pid] ?? null;
+    return v;
+  }
   if (s.phase === 'vote') { v.mine = item(s).pid === pid; v.text = full(s, item(s)); v.voted = s.votes[pid] ?? null; if (v.mine) v.pred = s.pred?.[pid] ?? null; const f = friendOf(s, pid); if (f) { v.friend = nameOf(s, f); v.read = s.reads?.[pid] ?? null; } }
   if (s.phase === 'result') { v.mine = item(s).pid === pid; v.result = s.result; const r = (s.result.reads || []).find(x => x.pid === pid); if (r) v.myRead = { friend: nameOf(s, r.f), right: r.right }; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; }
@@ -264,7 +307,13 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${Math.min(v.r, ROUNDS)} of ${ROUNDS}</p>`;
   if (v.phase === 'write') h += `<h2>Write the catch</h2><div class="sptgt big">🎯 Target: <b>${esc(v.tword)}</b> of the room say YES</div><p class="say">Land the room's vote on the target and score 1,000.</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="roster">${v.done.map(n => `<div class="chip skdone">✓ ${esc(n)}</div>`).join('')}${v.waiting.map(n => `<div class="chip">✏️ ${esc(n)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Start voting</button>`;
-  if (v.phase === 'vote' || v.phase === 'result') {
+  if (v.pair && (v.phase === 'vote' || v.phase === 'result')) {
+    // Two catches to one offer, side by side (review pick 48).
+    const col = (x, i) => { const r = x.r, t = r ? r.yes + r.no || 1 : 1;
+      return `<div class="sppair"><div class="cq"><span class="spfill">${esc(x.fill)}</span></div><p class="muted">by ${esc(x.by)}</p>${r ? `<div class="spbar" data-beat="1"><div class="yes" style="flex:${r.yes || 0.001}">YES ${r.yes}</div><div class="no" style="flex:${r.no || 0.001}">NO ${r.no}</div><i class="spaim" style="left:${(100 * r.aim) / t}%"><b>🎯 ${r.aim}</b></i></div><h3 class="center ${r.pts ? 'win' : 'lose'}" data-beat="2">+${r.pts.toLocaleString()}${r.hit ? ' · On target!' : ''}</h3><p class="small center" data-beat="2">${r.pred === null ? 'No call' : `Called ${r.pred}: ${r.called ? `<b class="win">right! +${PREDICT}</b>` : 'missed'}`}</p>` : `<p class="small center">${x.n} voted</p>`}</div>`; };
+    h += `<p class="muted">${v.k} of ${v.of} · two catches to one offer</p><div class="cq">${esc(v.parts[0])}…</div><div class="sppairs">${v.sides.map(col).join('')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES</div>`;
+    h += v.phase === 'vote' ? `<p class="say center">Vote YES or NO on both. <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Close voting</button>` : '<button class="btn" data-host="next">Next</button>';
+  } else if (v.phase === 'vote' || v.phase === 'result') {
     h += `<p class="muted">${v.k} of ${v.of} · by ${esc(v.by)}</p><div class="cq">${esc(v.parts[0])}<span class="spfill">${esc(v.fill)}</span>${esc(v.parts[1] || '')}</div><div class="sptgt">🎯 Target: <b>${esc(v.tword)}</b> say YES (${v.aim} of ${v.voters})</div>`;
     if (v.phase === 'vote') h += `<p class="say center">Vote on your phone! ${esc(v.by)} is calling how many say yes. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${v.total ? (100 * v.n) / v.total : 0}%"></span></div><button class="btn ghost" data-host="next">Close voting</button>`;
     else { const t = v.result.yes + v.result.no || 1; h += `<div class="spbar" data-beat="1"><div class="yes" style="flex:${v.result.yes || 0.001}">YES ${v.result.yes}</div><div class="no" style="flex:${v.result.no || 0.001}">NO ${v.result.no}</div><i class="spaim" style="left:${(100 * v.result.aim) / t}%"><b>🎯 ${v.result.aim}</b></i></div><div class="spwho"><div>${voterFaces(v.yesBy, '1.3s')}</div><div>${voterFaces(v.noBy, '1.3s')}</div></div><h2 class="center ${v.result.pts ? 'win' : 'lose'}" data-beat="2">${esc(v.by)} +${v.result.pts.toLocaleString()}${v.result.hit ? ' · On target!' : ''}</h2><p class="say center" data-beat="2" ${v.result.called ? `data-gain="+${PREDICT}" data-gain-key="sp${v.k}-${v.r}"` : ''}>${v.result.pred === null ? `${esc(v.by)} made no call` : `${esc(v.by)} called ${v.result.pred} yes: ${v.result.called ? `<b class="win">right! +${PREDICT}</b>` : `${v.result.said} said yes`}`}</p><button class="btn" data-host="next">Next</button>`; }
@@ -285,19 +334,21 @@ export function renderPhone(v, el, send) {
       h += `<h2>Make it a tough call</h2><p class="tq small">${esc(v.parts[0])}<b>______</b>${esc(v.parts[1] || '')}</p><form id="spf"><input id="spt" maxlength="70" autocomplete="off" placeholder="…the catch" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button><p class="muted small">🎯 Target: ${esc(v.tword)} of the room say YES (${v.aim} of ${v.voters}).</p>`;
     }
   }
-  if (v.phase === 'vote') h += v.mine ? (v.pred === null ? `<h2>That's yours! How many say YES?</h2><p class="muted small">Call it exactly for +${PREDICT}. 🎯 Target: ${v.aim} of ${v.voters}.</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<h2>You called ${v.pred} yes</h2><p class="say">Fingers crossed. 🎯 Target: ${v.aim} of ${v.voters}.</p>`) : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
-  if (v.phase === 'result') h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${(v.result.pts + (v.result.called ? PREDICT : 0)).toLocaleString()}${v.result.called ? ` (your call was right: +${PREDICT})` : ''}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
+  if (v.pair && v.phase === 'vote') h += `<p class="tq small">${esc(v.parts[0])}…</p>${v.sides.map((x, i) => `<div class="sppcard"><p class="say"><b>${esc(x.fill)}</b></p>${x.mine ? (v.pred === null ? `<p class="small">Yours! How many say YES? Exact: +${PREDICT}</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<p class="small">Yours. You called ${v.pred} yes.</p>`) : `<div class="row"><button class="btn ${x.voted === true ? '' : 'ghost'}" data-y="1" data-side="${i}">YES</button><button class="btn ${x.voted === false ? '' : 'ghost'}" data-y="0" data-side="${i}">NO</button></div>`}</div>`).join('')}`;
+  else if (v.pair && v.phase === 'result') h += v.sides.map(x => `<div class="sppcard"><p class="say"><b>${esc(x.fill)}</b></p><p>${x.r.yes} yes · ${x.r.no} no${x.mine ? ` · <b class="win">+${(x.r.pts + (x.r.called ? PREDICT : 0)).toLocaleString()}</b>` : ''}</p></div>`).join('');
+  else if (v.phase === 'vote') h += v.mine ? (v.pred === null ? `<h2>That's yours! How many say YES?</h2><p class="muted small">Call it exactly for +${PREDICT}. 🎯 Target: ${v.aim} of ${v.voters}.</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<h2>You called ${v.pred} yes</h2><p class="say">Fingers crossed. 🎯 Target: ${v.aim} of ${v.voters}.</p>`) : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
+  if (v.phase === 'result' && !v.pair) h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${(v.result.pts + (v.result.called ? PREDICT : 0)).toLocaleString()}${v.result.called ? ` (your call was right: +${PREDICT})` : ''}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
   if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#spf');
   if (f) { const inp = f.querySelector('#spt'); inp.oninput = () => (draft.text = inp.value); el.querySelector('#safety').onclick = () => { inp.value = FILL[Math.floor(Math.random() * FILL.length)]; draft.text = inp.value; }; f.onsubmit = e => { e.preventDefault(); const r = cleanFill(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } askSpelling(f, r.text, t => { f.querySelector('button').disabled = true; send({ type: 'fill', text: t }); }); }; }
-  el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1' })));
+  el.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => send({ type: 'vote', yes: b.dataset.y === '1', ...(b.dataset.side ? { side: +b.dataset.side } : {}) })));
   el.querySelectorAll('[data-r]').forEach(b => (b.onclick = () => send({ type: 'read', yes: b.dataset.r === '1' })));
   el.querySelectorAll('[data-pred]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-pred]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type: 'pred', n: +b.dataset.pred }); }));
 }
 
 // The audience (5 Dec): they vote yes or no too; their majority counts as one more vote.
-export function audienceView(s, pid) { return s.phase === 'vote' && item(s) ? { q: 'Take the offer?', options: [{ v: 'y', label: 'Yes' }, { v: 'n', label: 'No' }], picked: audMine(s, 'h' + s.round, pid) } : null; }
+export function audienceView(s, pid) { return s.phase === 'vote' && !s.pairs && item(s) ? { q: 'Take the offer?', options: [{ v: 'y', label: 'Yes' }, { v: 'n', label: 'No' }], picked: audMine(s, 'h' + s.round, pid) } : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (a.pick === 'y' || a.pick === 'n')) audPick(s, 'h' + s.round, pid, a.pick); }
 export function audienceTv(s) { const n = audCount(s, 'h' + s.round); return s.phase === 'vote' ? (n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones') : ''; }
 
@@ -305,5 +356,6 @@ export function audienceTv(s) { const n = audCount(s, 'h' + s.round); return s.p
 // players who read their friend right smile.
 export function moments(v) {
   if (v.phase !== 'result' || !v.result) return [];
+  if (v.pair) return v.sides.map(x => (x.r.hit ? [x.by, 'wow', 1] : x.r.pts ? null : [x.by, 'sad', 0])).filter(Boolean);
   return [...(v.result.hit ? [[v.by, 'wow', 1]] : v.result.pts ? [] : [[v.by, 'sad', 0]]), ...(v.reads || []).filter(r => r.right).map(r => [r.name, 'happy', 0])];
 }

@@ -6372,3 +6372,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   first (35). Checked: unit tests, agents/crew/meld e2e, phone pictures 390×844 (Going Once bid, Word Turf captain;
   the marking screen in a stand-alone render), TV renders 1280×720 (Control Room 10 players, blooper reel, Tucked
   Away quick list). Not checked: real TV and phones.
+- House Divided above 8 players (pick 48): two writers get the same offer and the room votes YES/NO on both catches
+  on one screen, side by side; each writer predicts their own yes count. No friend reads or audience vote in that
+  mode. 12 players: 6 vote screens a round instead of 12. REV '2026-12-19-pairs'. Checked: unit test (10 bots),
+  bot games at 5/9/12, TV renders 1280×720 (vote, result), phone vote 390×844. Not checked: real TV and phones.
