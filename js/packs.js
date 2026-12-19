@@ -42,7 +42,7 @@ export const PACKS = [
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['dash', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
   // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
-  // something"), Heckle Row into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
+  // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares', 'cookiejar'] },
   { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'story', 'debate', 'knockout'] },
@@ -56,7 +56,7 @@ export const PACKS = [
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
-// (19 Dec repack; Heckle Row's name is not confirmed yet).
+// (19 Dec repack; Out You Go's name was picked by Tom 19 Dec, still held).
 export const LAB_GAMES = ['cookiejar', 'knockout'];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): one pack a month (since 13 Dec straight on sale; was Party Pass first). Give a held pack `release: 'YYYY-MM-DD'`

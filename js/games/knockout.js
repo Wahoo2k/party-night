@@ -1,5 +1,5 @@
-// Heckle Row (working name; built as "Knockout Night", renamed 17 Dec because KNOCKOUT is a crowded name in games:
-// several registered marks and a well-known video game). A run of quick challenges played on your own phone. After each stage the bottom of the line-up is
+// Out You Go (Tom picked the name 19 Dec; built as "Knockout Night", then "Heckle Row" as a working name, because
+// KNOCKOUT is a crowded name in games). A run of quick challenges played on your own phone. After each stage the bottom of the line-up is
 // knocked out, and the prize jar grows. Nobody sits and watches: a knocked-out player becomes a Heckler, who keeps
 // playing every challenge, bets on who goes next and can drop one hazard on a survivor's phone. The last two play a
 // best-of-three duel and the winner takes the jar.
@@ -17,7 +17,7 @@ if (typeof document !== 'undefined' && !document.getElementById('knkcss')) docum
 
 export const meta = {
   id: 'knockout',
-  name: 'Heckle Row',
+  name: 'Out You Go',
   min: 3,
   max: 12,
   blurb: 'Quick challenges on your phone. Finish at the bottom and you are knocked out, then heckle the survivors.',
@@ -150,7 +150,7 @@ const OUT = ['And down they go.', 'Off the stage you go.', 'Knocked out! Welcome
 const DUEL = ['One round to the good.', 'First blood in the duel.', 'That one counts.'];
 export function narration(s) {
   if (s.phase === 'ready') {
-    const open = s.stage === 1 ? 'Welcome to Heckle Row! Quick challenges on your phones. Finish at the bottom and you are knocked out.'
+    const open = s.stage === 1 ? 'Welcome to Out You Go! Quick challenges on your phones. Finish at the bottom and you are knocked out.'
       : s.duel?.n === 1 ? 'The final duel. Best of three, and the winner takes the jar.'
       : s.stage === 2 ? 'Hecklers, place your bets. Who goes out next?' : line('next');
     return `${open} ${SAY[s.ch]}`;
@@ -161,7 +161,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'ready') return s.stage === 1 ? { sound: 'fanfare', wait: 1500, title: 'Heckle Row', sub: 'Last one standing takes the jar' } : { sound: 'join', wait: 900, title: s.duel ? (s.duel.n === 1 ? 'The Final Duel' : `Duel · Round ${s.duel.n}`) : `Stage ${s.stage}`, clip: s.duel?.n === 1 ? 'knkduel' : undefined, sub: s.duel?.n === 1 ? 'Best of three for the jar' : CH[s.ch].name };
+  if (s.phase === 'ready') return s.stage === 1 ? { sound: 'fanfare', wait: 1500, title: 'Out You Go', sub: 'Last one standing takes the jar' } : { sound: 'join', wait: 900, title: s.duel ? (s.duel.n === 1 ? 'The Final Duel' : `Duel · Round ${s.duel.n}`) : `Stage ${s.stage}`, clip: s.duel?.n === 1 ? 'knkduel' : undefined, sub: s.duel?.n === 1 ? 'Best of three for the jar' : CH[s.ch].name };
   if (s.phase === 'play') return { sound: 'whoosh', wait: 0 };
   if (s.phase === 'reveal') return { sound: 'drumroll', wait: 700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };

@@ -1168,9 +1168,9 @@ def t_debate():
 
 
 def t_knockout():
-    """A row of hecklers in theatre seats lets fly: tomatoes splat all over the name and it loves it."""
+    """Out You Go (was Heckle Row, 19 Dec). A row of hecklers in theatre seats lets fly: tomatoes splat all over the name and it loves it."""
     room('#E5213F', '#F0334F', None, cy=360); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16); tm, gn, sp = shine('tm', '#FF3B24', 0.15, 0, 0.14), mat('gn', '#3F9A3A', 0.6), shine('spl', '#FF4A2E', 0.15, 0, 0.16)
-    st = mat('stg', '#7A3A1C', 0.5); rows = (name_row('a', 'HECKLE', 960, 230, 1240, 2.4, cr, tilt=5), name_row('b', 'ROW', 960, 560, 820, 2.0, yl, tilt=7)) if not BOX else (name_row('a', 'HECKLE', 960, 80, 1620, 2.4, cr, tilt=5), name_row('b', 'ROW', 960, 530, 1160, 2.0, yl, tilt=7)); slam_in(rows[0], 4, 2.4, 2); slam_in(rows[1], 16, 2.0, 2)
+    st = mat('stg', '#7A3A1C', 0.5); rows = (name_row('a', 'OUT YOU', 960, 230, 1300, 2.4, cr, tilt=5), name_row('b', 'GO', 960, 560, 600, 2.0, yl, tilt=7)) if not BOX else (name_row('a', 'OUT YOU', 960, 80, 1640, 2.4, cr, tilt=5), name_row('b', 'GO', 960, 530, 820, 2.0, yl, tilt=7)); slam_in(rows[0], 4, 2.4, 2); slam_in(rows[1], 16, 2.0, 2)
     for q in (-1, 1):
         for i in range(4):
             cyl('cu%d%d' % (q, i), 0.55, 18, tuple(at(960 + q * (1030 - i * 60), 540, 4.4 - (i % 2) * 0.3)), shine('cum%d%d' % (q, i), '#FFB02E' if i % 2 else '#F09A1A', 0.6, 0, 0.06), (0, 0, 0), 0)
@@ -1181,7 +1181,7 @@ def t_knockout():
         for k, g in enumerate(range(58, 88, 8)):
             key(c, g + i % 4, location=P + Vector((0, 0, 0 if k % 2 else 0.5)), rotation_euler=(0, D(8 if k % 2 else -8), 0))
         ease_all(c)
-    L = rows[0] + rows[1]; tg = [(0, 28), (4, 34), (7, 40), (2, 46), (8, 52), (6, 58)]
+    L = rows[0] + rows[1]; tg = [(0, 28), (4, 34), (6, 40), (2, 46), (7, 52), (5, 58)]   # OUTYOU = 0-5, GO = 6-7
     for n, (li, f) in enumerate(tg):
         g, x, yy, t = L[li % len(L)]; d = 2.4 if li < 6 else 2.0; x0 = 960 + (n % N - (N - 1) / 2) * stx; c = face_of(g); bpy.context.view_layer.update(); hh = c.dimensions.y; o = link('t%d' % n, None); ball('tb%d' % n, 0.34, (0, 0, 0), tm, o).scale = (1, 1, 0.86); slab('tl%d' % n, star_pts(0.24), 0.05, gn, o, (0, -0.1, 0.3), 0.01); dx, dz = random.uniform(-0.12, 0.12) * hh, random.uniform(-0.15, 0.2) * hh
         o.rotation_mode = 'XYZ'; key(o, f - 12, scale=(0.001,) * 3, location=at(x0, y - 140, 0)); key(o, f - 11, scale=(1, 1, 1)); key(o, f - 5, location=at((x0 + x) / 2, yy - 60, 0.8), rotation_euler=(3, 2, 0)); key(o, f, location=at(x, yy, d - 0.5), rotation_euler=(6, 4, 0), scale=(1, 1, 1)); key(o, f + 1, scale=(0.001,) * 3); ease_all(o)

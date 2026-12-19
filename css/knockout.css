@@ -1,4 +1,4 @@
-/* Knockout Night (js/games/knockout.js loads this file itself, so the game's styles stay out of app.css). */
+/* Out You Go (js/games/knockout.js loads this file itself, so the game's styles stay out of app.css). */
 body[data-game=knockout]:not(.phone),.pvbox[data-game=knockout],.ring[data-game=knockout]{--panel:#111a45;--line:#ff9a3d;--moon:#ffd76a;--dim:#d5dcf5;--pat:linear-gradient(#0a102e8c,#0a102e40 38%,#080c24b8),url(../art/knockout-art.jpg) center/cover}
 .pvstage[data-game=knockout],body.phone[data-g=knockout]{--panel:#111a45;--line:#ff9a3d;--moon:#ffd76a;--dim:#d5dcf5}
 .tcard.tg-knockout h2{color:#ffd76a}.ceremony[data-game=knockout] h2,.standings[data-game=knockout] h2{color:#ffd76a}

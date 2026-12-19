@@ -1,4 +1,4 @@
-# Heckle Row's rendered pictures and clips (17 Dec, Tom: Blender art for the new games). Same kit and look as
+# Out You Go's (was Heckle Row) rendered pictures and clips (17 Dec, Tom: Blender art for the new games). Same kit and look as
 # tools/clips/scenes.py and cookiejar.py; a file of its own so the new games don't all edit one.
 #
 #   stage      still: the empty show stage (a row of lit podiums under spotlights)  -> art/knockout-art.jpg

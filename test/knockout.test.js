@@ -1,4 +1,4 @@
-// Knockout Night rules: the bottom of each stage is knocked out, Hecklers bet and drop one hazard, pairs in Partner
+// Out You Go rules: the bottom of each stage is knocked out, Hecklers bet and drop one hazard, pairs in Partner
 // Pick, the best-of-three duel, the champion takes the jar. Whole bot games end at every player count.
 import assert from 'node:assert';
 import * as G from '../js/games/knockout.js';

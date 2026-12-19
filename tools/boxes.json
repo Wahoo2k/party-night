@@ -336,8 +336,8 @@
 "scene": "../art/box/letters.jpg"
 },
 "knockout": {
-"small": "HECKLE",
-"big": "ROW",
+"small": "OUT YOU",
+"big": "GO",
 "tag": "Last one standing takes the jar.",
 "art": "../art/knockout-box.jpg",
 "spine": "#b8521a",

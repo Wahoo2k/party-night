@@ -1,4 +1,4 @@
-// Knockout Night's challenges: nine quick skill games played on your own phone and timed by your own phone, so the
+// Out You Go's challenges: nine quick skill games played on your own phone and timed by your own phone, so the
 // delay between a phone and the TV never matters. Every phone gets the same puzzle (same seed). A challenge ends with
 // a score from 0 to 1000 and a few words for the TV ("38 taps").
 // Each challenge: name, icon, dur (seconds), params(r) (the puzzle, from a seeded random), how(p) (one sentence for

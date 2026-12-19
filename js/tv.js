@@ -2208,7 +2208,7 @@ function fxClip(id) {
   setTimeout(end, 3000);
   return true;
 }
-// A game can ask for one of its own clips part-way through a screen (Heckle Row's champion, on the reveal's last beat):
+// A game can ask for one of its own clips part-way through a screen (Out You Go's champion, on the reveal's last beat):
 // window.dispatchEvent(new CustomEvent('cc-clip', { detail: { id, live } })). Nothing happens where clips are off.
 addEventListener('cc-clip', e => { const d = e.detail || {}; if (host.state && typeof d.id === 'string') momentClip(d.id, d.live || '', holdFor); });
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
