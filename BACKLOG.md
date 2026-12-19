@@ -6304,3 +6304,5 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   game, one card a beat (1.1 s, the step waits for them), longest last in gold with a "Longest!" stamp (only when
   it is longer than the rest). TV checked in a stand-alone render at 1280×720. Werewolf picks 24/25 were already
   there (ghost guesses, day clock + Ready to vote).
+- Picture Charades (Tom's pick 13): guessers get "🙋 I got it!"; their face shows on the TV and they move to the top
+  of the actor's who-got-it list (gold). Clears on each new picture. REV '2026-12-19-hand'. Phone pictures 390×844.

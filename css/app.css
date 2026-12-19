@@ -641,6 +641,8 @@ svg.sk.phone{max-width:min(340px,max(180px,calc(100svh - 480px)));margin:8px aut
 .chbig b{font:900 30px/1.1 Outfit,sans-serif;min-height:3.3em;display:grid;place-items:center;text-align:center}   /* the card stays one size from word to word (up to three lines), so the name buttons under it never move (Name Jar's flag 158, carried over 14 Dec) */
 .chwho{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .chwho .btn{width:100%;padding:12px 8px;font-size:17px;background:var(--moss);border-color:var(--moss);color:#0e1230}
+.chwho .btn.chup{background:#ffd60a;border-color:#ffd60a}
+.chhands{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0}.chhand{display:inline-flex;align-items:center;gap:6px;background:#ffd60a;color:#1d1a3a;border-radius:999px;padding:4px 14px 4px 4px;font-weight:800;font-size:22px;animation:wsbin .4s ease-out backwards}.chhand .bface{width:32px;height:32px}
 .chcards{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
 .chcard{display:grid;justify-items:center;gap:4px;width:clamp(110px,calc(10*var(--vw,1vw)),150px);padding:12px;border-radius:14px;background:#f4e9c1;color:#0e1230;animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
 .chcard span{font-size:clamp(44px,calc(4*var(--vw,1vw)),64px);line-height:1}.chcard small{font-size:12px;opacity:.7}

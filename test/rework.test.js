@@ -59,4 +59,14 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   assert.equal(s.teamScore[s.teamOf[other.pid]], before[s.teamOf[other.pid]] + 1, 'one point per name');
   assert.equal(G.phoneView(s, other.pid).snipe.ok, false, 'the second try on the same name scores nothing');
 }
+{ // Picture Charades: "I got it!" puts a guesser at the top of the actor's list.
+  const G = await import('../js/games/charades.js');
+  const s = G.setup(ps(4), () => 0.3); const t = Date.now();
+  const actorPid = s.players.find(p => G.phoneView(s, p.pid).isActor).pid; G.act(s, actorPid, { type: 'start' }, t);
+  const g = s.players.filter(p => p.pid !== actorPid).map(p => p.pid);
+  G.act(s, g[2], { type: 'hand' }, t);
+  const v = G.phoneView(s, actorPid); assert.equal(v.others[0].pid, g[2]); assert.equal(v.others[0].hand, true);
+  assert.deepEqual(G.tvView(s).hands, [s.players.find(p => p.pid === g[2]).name]);
+  G.act(s, actorPid, { type: 'got', by: g[2], card: s.card }, t); assert.deepEqual(G.tvView(s).hands, [], 'hands clear on the next picture');
+}
 console.log('rework ok');

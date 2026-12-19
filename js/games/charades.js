@@ -102,7 +102,7 @@ CARDS.push(
 );
 const deckIdx = kind => CARDS.map((_, i) => i).filter(i => kind === 'hard' ? i >= EASY_N : kind === 'mix' ? true : i < EASY_N);
 
-export const REV = '2026-12-08-pairs';   // pairs act together at 13+ (C113)
+export const REV = '2026-12-19-hand';   // "I got it!" hands up (was '2026-12-08-pairs')   // pairs act together at 13+ (C113)
 export const PAIRS_AT = 13;
 export const TIMES = { ready: 25000, turn: 50000, turnEnd: 8000 };   // 8 Dec: the turn's result plays in beats
 
@@ -134,7 +134,7 @@ const actor = s => group(s)[0];
 const acting = (s, pid) => group(s).includes(pid);
 const actorNames = s => group(s).map(p => nameOf(s, p));
 const both = names => names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0];
-const draw = (s, rnd) => { if (!s.deck.length) s.deck = freshFirst(deckIdx(s.deckKind), s.seenIdx, rnd).reverse(); s.card = s.deck.pop(); s.seenIdx = remember(s.seenIdx, [s.card], CARDS.length); };
+const draw = (s, rnd) => { s.hands = []; if (!s.deck.length) s.deck = freshFirst(deckIdx(s.deckKind), s.seenIdx, rnd).reverse(); s.card = s.deck.pop(); s.seenIdx = remember(s.seenIdx, [s.card], CARDS.length); };
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 
 function endTurn(s, now) {
@@ -154,6 +154,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     const ok = typedMatch(a.text, CARDS[s.card][1]);
     logTyped(s, nameOf(s, pid), a.text, ok);
     if (ok) return act(s, actor(s), { type: 'got', by: pid, card: s.card }, now, rnd);
+  } else if (s.phase === 'turn' && a.type === 'hand' && !acting(s, pid) && s.card !== null) {
+    // "I got it!" (review 19 Dec, Tom's pick): a guesser's face goes up on the TV and to the top of the actor's list.
+    s.hands ||= []; if (!s.hands.includes(pid)) { s.hands.push(pid); s.eventId++; s.lastEvent = 'hand'; }
   } else if (s.phase === 'turn' && acting(s, pid) && a.card === s.card) {
     if (a.type === 'got' && !acting(s, a.by) && s.players.some(p => p.pid === a.by)) {
       group(s).forEach(p => s.scores[p]++); s.scores[a.by]++;   // every actor and the guesser score
@@ -204,11 +207,13 @@ export function cue(s) {
 export function cueEvent(s) {
   if (s.lastEvent === 'got') return { id: s.eventId, sound: 'points', fx: 'gold', say: '' };
   if (s.lastEvent === 'skip') return { id: s.eventId, sound: 'tick', say: '' };
+  if (s.lastEvent === 'hand') return { id: s.eventId, sound: 'pop', say: '' };
   return null;
 }
 
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'ready' && v.isActor) return { type: 'start' };
+  if (v.phase === 'turn' && !v.isActor && !v.hand && rnd() < 0.08) return { type: 'hand' };
   if (v.phase === 'turn' && v.isActor && v.card) return rnd() < 0.75 ? { type: 'got', card: v.cardId, by: v.others[Math.floor(rnd() * v.others.length)].pid } : { type: 'skip', card: v.cardId };
   return null;
 }
@@ -217,6 +222,7 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, turn: s.turn + 1, turns: s.turns, actor: both(actorNames(s)), pair: group(s).length > 1, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), got: s.log.filter(l => l.by).length, typed: s.phase === 'turn' ? s.typed || [] : [],
     lastGot: s.phase === 'turn' ? (l => (l && l.by ? { word: l.word, emoji: l.emoji, by: l.by, n: s.log.length } : null))(s.log[s.log.length - 1]) : null };   // shown big when guessed (Tom, 3 Dec)
   if (s.phase === 'turnEnd') v.lastTurn = s.lastTurn;
+  if (s.phase === 'turn') v.hands = (s.hands || []).map(p => nameOf(s, p));
   return v;
 }
 
@@ -225,11 +231,12 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, isActor: acting(s, pid), actor: both(actorNames(s)), pair: group(s).length > 1, partners: acting(s, pid) ? group(s).filter(p => p !== pid).map(p => nameOf(s, p)) : [], score: s.scores[pid], passes: Math.max(0, PASSES - s.log.filter(l => !l.by).length) };
   if (s.phase === 'turn' && v.isActor && s.card !== null) {
     v.card = CARDS[s.card]; v.cardId = s.card;
-    v.others = s.players.filter(p => !acting(s, p.pid)).map(p => ({ pid: p.pid, name: p.name }));
+    const hands = s.hands || [];
+    v.others = s.players.filter(p => !acting(s, p.pid)).map(p => ({ pid: p.pid, name: p.name, hand: hands.includes(p.pid) })).sort((a, b) => (hands.indexOf(a.pid) + 1 || 1e3) - (hands.indexOf(b.pid) + 1 || 1e3));
     v.got = s.log.filter(l => l.by).length;
   }
   if (s.phase === 'turn' && !v.isActor) { v.canType = false;   // out loud only (Tom, 3 Dec): the clue-giver taps who got it
-    v.myLast = [...(s.typed || [])].reverse().find(x => x.name === nameOf(s, pid)) || null; }
+    v.myLast = [...(s.typed || [])].reverse().find(x => x.name === nameOf(s, pid)) || null; v.hand = (s.hands || []).includes(pid); v.cardNo = s.log.length; }
   if (s.phase === 'turn' && v.isActor) v.typed = s.typed || [];
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.of = r.length; v.winner = winnerLine(r); }
   return v;
@@ -241,7 +248,7 @@ export function renderTV(v, el) {
   let h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p>`;
   if (v.phase === 'ready') h += v.pair ? `<h2>${esc(v.actor)} are up!</h2><p class="say">They act out the picture on their phones together. <b>No talking, no sounds, no pointing at things!</b> Shout out your guesses. When you get it, they tap your name and you all get a point.</p>` : `<h2>${esc(v.actor)} is up!</h2><p class="say">${esc(v.actor)} acts out the picture on their phone. <b>No talking, no sounds, no pointing at things!</b> Shout out your guesses. When you get it, ${esc(v.actor)} taps your name and you both get a point.</p>`;
   if (v.phase === 'ready') h += `<button class="btn ghost" data-host="next">Start now</button>`;
-  if (v.phase === 'turn') h += `<h2>🎭 ${esc(v.actor)} ${v.pair ? 'are' : 'is'} acting…</h2><div class="ringclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>${esc(v.lastGot.by)} got it!</small><b>${v.lastGot.emoji} ${esc(v.lastGot.word)}</b></div>` : ''}<p class="say center">Guessed so far: <b class="win">${v.got}</b></p><p class="muted center">No talking! Shout your guesses out loud.</p>${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
+  if (v.phase === 'turn') h += `<h2>🎭 ${esc(v.actor)} ${v.pair ? 'are' : 'is'} acting…</h2><div class="ringclock ${v.left <= 10 ? 'hurry' : ''}"><span class="clock">${v.left}</span></div>${v.lastGot ? `<div class="gotfly" data-k="${v.lastGot.n}"><small>${esc(v.lastGot.by)} got it!</small><b>${v.lastGot.emoji} ${esc(v.lastGot.word)}</b></div>` : ''}<p class="say center">Guessed so far: <b class="win">${v.got}</b></p><p class="muted center">No talking! Shout your guesses out loud.</p>${v.hands?.length ? `<div class="chhands">${v.hands.map(n => `<span class="chhand"><i class="bface" data-face="${esc(n)}"></i>🙋 ${esc(n)}</span>`).join('')}</div>` : ''}${tickerHtml(v.typed)}<button class="btn ghost" data-host="next">End turn</button>`;
   if (v.phase === 'turnEnd') {
     // The turn's result in beats (C114, the shared result beat): the cards, then the actor(s) large, the line, +N.
     const n = v.lastTurn.log.filter(l => l.by).length, who = v.lastTurn.actors || [v.lastTurn.actor];
@@ -255,13 +262,14 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
   if (v.phase === 'ready') h += v.isActor ? `<h2>You're acting${v.partners.length ? ` with ${esc(v.partners.join(' & '))}` : ''}!</h2><p class="say">Act out each picture${v.partners.length ? ' together' : ''}. No talking! When someone gets it, tap their name.</p><button class="btn" data-start>Start (50 seconds)</button>` : `<h2>${esc(v.actor)} ${v.pair ? 'are' : 'is'} up</h2><p class="say">Watch and shout your guesses!</p>`;
-  else if (v.phase === 'turn' && v.card) h += `<div class="chbig"><span>${v.card[0]}</span><b>${esc(v.card[1])}</b></div><p class="muted">Who guessed it?</p><div class="chwho">${v.others.map(o => `<button class="btn" data-by="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" data-skip ${v.passes ? '' : 'disabled'}>${v.passes ? `Pass (${v.passes} left)` : 'No passes left'}</button>`;
-  else if (v.phase === 'turn') h += `<h2>Guess out loud!</h2><p class="say">${esc(v.actor)} ${v.pair ? 'are' : 'is'} acting. No peeking at their ${v.pair ? 'phones' : 'phone'}!</p>${typeHtml(v)}`;
+  else if (v.phase === 'turn' && v.card) h += `<div class="chbig"><span>${v.card[0]}</span><b>${esc(v.card[1])}</b></div><p class="muted">Who guessed it?</p><div class="chwho">${v.others.map(o => `<button class="btn ${o.hand ? 'chup' : ''}" data-by="${esc(o.pid)}">${o.hand ? '🙋 ' : ''}${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" data-skip ${v.passes ? '' : 'disabled'}>${v.passes ? `Pass (${v.passes} left)` : 'No passes left'}</button>`;
+  else if (v.phase === 'turn') h += `<h2>Guess out loud!</h2><p class="say">${esc(v.actor)} ${v.pair ? 'are' : 'is'} acting. No peeking at their ${v.pair ? 'phones' : 'phone'}!</p>${v.hand ? '<p class="win">🙋 Your hand is up. Shout it out!</p>' : '<button class="btn" data-hand>🙋 I got it!</button>'}${typeHtml(v)}`;
   else if (v.phase === 'turnEnd') h += '<h2>Time!</h2><p class="say">Check the TV.</p>';
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;
   wireType(el, send);
   el.querySelector('[data-start]')?.addEventListener('click', () => send({ type: 'start' }));
+  el.querySelector('[data-hand]')?.addEventListener('click', e => { e.target.disabled = true; try { navigator.vibrate?.(20); } catch {} send({ type: 'hand' }); });
   el.querySelectorAll('[data-by]').forEach(b => b.addEventListener('click', () => { el.querySelectorAll('[data-by],[data-skip]').forEach(x => (x.disabled = true)); try { navigator.vibrate?.(30); } catch {} send({ type: 'got', card: v.cardId, by: b.dataset.by }); }));
   el.querySelector('[data-skip]')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'skip', card: v.cardId }); });
 }
