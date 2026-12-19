@@ -18,7 +18,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 // The game's own stylesheet (its screens, colours and backdrop), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css', import.meta.url).href }));
 
-export const REV = '2026-12-19-flags';
+export const REV = '2026-12-19-twojars';
 export const meta = {
   id: 'cookiejar',
   name: 'The Cookie Jar',
@@ -29,6 +29,9 @@ export const meta = {
 };
 
 export const MAX_TAKE = 10, UNIT = 100, FINAL = 2;
+// From 8 players the cookies go round in two jars at once (review pick #11, Tom 19 Dec): the line splits in two by
+// promise (smallest first in each), each jar holds half, so the pass takes about half as long.
+export const TWO_AT = 8;
 export const TIMES = { talk: 30000, turn: 20000, turnFast: 15000, vote: 30000, voteMin: 4500, named: 3200, namedNobody: 4900, lead: 1200, step: 1500, stepFast: 1100, verdict: 3600, result: 9000 };
 const MULTS = [3, 3.5, 2.5, 4, 3, 3.5, 2.5];   // cookies per player, jar by jar (shuffled): never quite enough for the greedy
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -61,26 +64,36 @@ const turnMs = s => (s.players.length > 6 ? TIMES.turnFast : TIMES.turn);
 const stepMs = s => (s.players.length > 8 ? TIMES.stepFast : TIMES.step);
 const brokeIt = (s, pid) => s.takes[pid] > s.promises[pid];
 // How many should still be in the jar when it reaches the player at position i, if everyone before kept their word.
-const shouldAt = (s, i) => Math.max(0, J(s).size - s.order.slice(0, i).reduce((a, pid) => a + s.promises[pid], 0));
+const laneOf = (s, pid) => (s.lanes || []).find(l => l.order.includes(pid));
+const curOf = l => l.order[l.turn];
+const JAR_NAMES = ['Jar A', 'Jar B'];
+const jarName = (s, l) => (s.lanes.length > 1 ? JAR_NAMES[s.lanes.indexOf(l)] : '');
+const shouldAt = (s, pid) => { const l = laneOf(s, pid), i = l.order.indexOf(pid); return Math.max(0, l.size - l.order.slice(0, i).reduce((a, q) => a + s.promises[q], 0)); };
 const promisedSoFar = s => s.players.reduce((a, p) => a + (s.promises[p.pid] ?? 0), 0);
 
 function begin(s, now) {
   s.n++;
   const j = J(s);
   if (s.carry) { j.size += s.carry; j.carry = s.carry; }   // what the last jar had left over goes into this one
-  s.carry = 0; s.promises = {}; s.takes = {}; s.order = []; s.turn = 0; s.left = j.size; s.sawLeft = {}; s.votes = {}; s.thief = null; s.step = 0; s.stage = ''; s.result = null;
+  s.carry = 0; s.promises = {}; s.takes = {}; s.order = []; s.lanes = []; s.turn = 0; s.left = j.size; s.sawLeft = {}; s.votes = {}; s.thief = null; s.step = 0; s.stage = ''; s.result = null;
   s.phase = 'talk'; s.round++; s.deadline = now + TIMES.talk;
 }
 function toPass(s, now, rnd) {
   for (const p of s.players) if (s.promises[p.pid] === undefined) s.promises[p.pid] = Math.min(capOf(s), fairOf(s));   // nobody skips the promise
   // Smallest promise goes to the jar first; a big promise waits at the back (Tom, 18 Dec). Ties in random order.
   s.order = shuffle(s.players.map(p => p.pid), rnd).sort((a, b) => s.promises[a] - s.promises[b]); s.turn = 0; s.left = J(s).size;
-  s.phase = 'pass'; s.round++; s.sawLeft[s.order[0]] = s.left; s.deadline = now + turnMs(s);
+  const L = s.players.length >= TWO_AT ? 2 : 1, size = J(s).size;
+  s.lanes = Array.from({ length: L }, (_, k) => { const sz = k === 0 ? Math.ceil(size / L) : Math.floor(size / L); return { order: s.order.filter((_, i) => i % L === k), turn: 0, size: sz, left: sz, deadline: now + turnMs(s) }; });
+  for (const l of s.lanes) s.sawLeft[curOf(l)] = l.left;
+  s.phase = 'pass'; s.round++; s.deadline = now + turnMs(s);
 }
 function took(s, pid, n, now) {
+  const l = laneOf(s, pid);
   s.takes[pid] = n; s.left -= n; s.turn++; (s.ate ||= {})[pid] = (s.ate[pid] || 0) + n;
+  l.left -= n; l.turn++;
   if (s.turn >= s.order.length) return toVote(s, now);
-  s.sawLeft[s.order[s.turn]] = s.left; s.deadline = now + turnMs(s);   // same round: the TV keys on s.turn
+  if (l.turn < l.order.length) { s.sawLeft[curOf(l)] = l.left; l.deadline = now + turnMs(s); } else l.deadline = 0;
+  s.deadline = Math.min(...s.lanes.filter(x => x.deadline).map(x => x.deadline));   // same round: the TV keys on s.turn
 }
 function toVote(s, now) { s.phase = 'vote'; s.votes = {}; s.round++; s.voteAt = now; s.deadline = now + TIMES.vote; }
 // The Cookie Thief: the one player with the most votes, and at least a third of the room (never fewer than two).
@@ -126,8 +139,8 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'talk' && a.type === 'promise') {
     const n = Number(a.n); if (whole(n, 0, capOf(s))) s.promises[pid] = n;
-  } else if (s.phase === 'pass' && a.type === 'take' && s.order[s.turn] === pid) {
-    const n = Number(a.n); if (whole(n, 0, Math.min(capOf(s), s.left))) took(s, pid, n, now);
+  } else if (s.phase === 'pass' && a.type === 'take' && laneOf(s, pid) && curOf(laneOf(s, pid)) === pid) {
+    const n = Number(a.n); if (whole(n, 0, Math.min(capOf(s), laneOf(s, pid).left))) took(s, pid, n, now);
   } else if (s.phase === 'vote' && a.type === 'vote' && s.votes[pid] === undefined) {
     const i = Number(a.i), t = s.players[i];
     if (i === -1) s.votes[pid] = ''; else if (t && t.pid !== pid) s.votes[pid] = t.pid; else return s;
@@ -139,14 +152,17 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'talk') toPass(s, now, rnd);
-  else if (s.phase === 'pass') took(s, s.order[s.turn], 0, now);   // time ran out at the jar: no cookies (nobody decides for them)
+  else if (s.phase === 'pass') skipAt(s, now, Infinity);   // time ran out at the jar: no cookies (nobody decides for them)
   else if (s.phase === 'vote') toCount(s, now);
   else if (s.phase === 'count') toResult(s, now, rnd);
   else if (s.phase === 'result') { if (last(s)) { s.phase = 'over'; s.round++; s.deadline = 0; } else begin(s, now); }
   return s;
 }
+// Whoever is at a jar whose clock has run out (every jar, for the host's skip) takes none.
+function skipAt(s, now, by) { for (const l of [...s.lanes]) if (s.phase === 'pass' && curOf(l) && (by === Infinity || (l.deadline && now >= l.deadline))) took(s, curOf(l), 0, now); }
 export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'count') { if (now >= s.stepAt) stepCount(s, now, rnd); return s; }
+  if (s.phase === 'pass') { if (s.deadline && now >= s.deadline) skipAt(s, now, now); return s; }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
 
@@ -227,17 +243,17 @@ export function tvView(s, now = Date.now()) {
   const shown = new Set(res || s.stage === 'verdict' ? s.order : s.phase === 'count' && s.stage === 'counting' ? s.order.slice(0, s.step) : []);
   v.players = s.players.map(p => ({
     name: p.name, promise: s.promises[p.pid] ?? null, score: s.scores[p.pid],
-    pos: s.order.length ? s.order.indexOf(p.pid) + 1 : 0,
-    went: s.phase === 'pass' ? s.order.indexOf(p.pid) < s.turn : undefined, now: s.phase === 'pass' ? s.order[s.turn] === p.pid : s.phase === 'count' && s.stage === 'counting' && s.step > 0 && s.order[s.step - 1] === p.pid,
+    at: s.order.length ? s.order.indexOf(p.pid) + 1 : 0, pos: s.order.length ? laneOf(s, p.pid).order.indexOf(p.pid) + 1 : 0, jar: s.order.length ? jarName(s, laneOf(s, p.pid)) : '',
+    went: s.phase === 'pass' ? s.takes[p.pid] !== undefined : undefined, now: s.phase === 'pass' ? s.lanes.some(l => curOf(l) === p.pid) : s.phase === 'count' && s.stage === 'counting' && s.step > 0 && s.order[s.step - 1] === p.pid,
     voted: s.phase === 'vote' ? s.votes[p.pid] !== undefined : undefined,
     votes: counting ? s.tally[p.pid] || 0 : s.phase === 'vote' ? live[p.pid] || 0 : undefined, thief: counting && s.thief === p.pid,
     take: shown.has(p.pid) ? s.takes[p.pid] : null,
     gain: res ? s.result.gain[p.pid] : undefined, swing: res ? s.result.swing[p.pid] : undefined,
   }));
   // Once the order is set, the tiles stand in that order (Tom's flag 19 Dec), so the line and the count read left to right.
-  if (s.order.length) v.players.sort((a, b) => a.pos - b.pos);
+  if (s.order.length) v.players.sort((a, b) => a.at - b.at);
   if (s.phase === 'talk') { v.promised = promisedSoFar(s); v.promisedBy = s.players.filter(p => s.promises[p.pid] !== undefined).length; }
-  if (s.phase === 'pass') v.at = { name: nameOf(s, s.order[s.turn]), pos: s.turn + 1, of: s.order.length, promise: s.promises[s.order[s.turn]], should: shouldAt(s, s.turn) };
+  if (s.phase === 'pass') { v.ats = s.lanes.filter(curOf).map(l => ({ name: nameOf(s, curOf(l)), jar: jarName(s, l), pos: l.turn + 1, of: l.order.length, promise: s.promises[curOf(l)], should: shouldAt(s, curOf(l)) })); v.at = v.ats[0]; v.two = s.lanes.length > 1; }
   if (open) { v.jarLeft = s.left; v.gone = j.size - s.left; v.promised = s.players.reduce((a, p) => a + s.promises[p.pid], 0); }
   if (counting) {
     v.stage = s.stage; v.step = s.step; v.thief = s.thief ? { name: nameOf(s, s.thief), votes: s.tally[s.thief] } : null;
@@ -257,13 +273,13 @@ export function phoneView(s, pid) {
   v.promise = s.promises[pid] ?? null; v.take = s.takes[pid] ?? null;
   if (s.phase === 'talk') { v.promised = promisedSoFar(s); v.promisedBy = s.players.filter(p => s.promises[p.pid] !== undefined).length; }
   if (s.phase === 'pass') {
-    const pos = s.order.indexOf(pid);
-    v.mine = s.order[s.turn] === pid; v.pos = pos + 1; v.ahead = pos - s.turn; v.at = nameOf(s, s.order[s.turn]); v.turn = s.turn;
-    if (v.mine) { v.jarLeft = s.left; v.should = shouldAt(s, s.turn); }   // only at the jar
-    v.before = s.order.slice(0, Math.min(pos, s.turn)).map(p => nameOf(s, p));   // who has been (never how many they took)
+    const l = laneOf(s, pid), pos = l.order.indexOf(pid);
+    v.mine = curOf(l) === pid; v.pos = pos + 1; v.ahead = pos - l.turn; v.at = curOf(l) ? nameOf(s, curOf(l)) : ''; v.turn = s.turn; v.jarName = jarName(s, l); if (v.jarName) v.laneSize = l.size;
+    if (v.mine) { v.jarLeft = l.left; v.should = shouldAt(s, pid); }   // only at the jar
+    v.before = l.order.slice(0, Math.min(pos, l.turn)).map(p => nameOf(s, p));   // who has been (never how many they took)
   }
   if (s.sawLeft[pid] !== undefined && s.takes[pid] !== undefined) v.saw = s.sawLeft[pid];   // what you found when the jar reached you: yours to tell or not
-  if (s.phase === 'vote') { v.before = s.order.slice(0, s.order.indexOf(pid)).map(p => nameOf(s, p)); v.vote = s.votes[pid] === undefined ? null : s.votes[pid] ? nameOf(s, s.votes[pid]) : ''; v.suspects = s.players.map((p, i) => ({ i, name: p.name, promise: s.promises[p.pid], me: p.pid === pid })).filter(x => !x.me); v.gone = j.size - s.left; v.promised = s.players.reduce((a, p) => a + s.promises[p.pid], 0); }
+  if (s.phase === 'vote') { const l = laneOf(s, pid); v.before = l.order.slice(0, l.order.indexOf(pid)).map(p => nameOf(s, p)); v.vote = s.votes[pid] === undefined ? null : s.votes[pid] ? nameOf(s, s.votes[pid]) : ''; v.suspects = s.players.map((p, i) => ({ i, name: p.name, promise: s.promises[p.pid], me: p.pid === pid })).filter(x => !x.me); v.gone = j.size - s.left; v.promised = s.players.reduce((a, p) => a + s.promises[p.pid], 0); }
   if (s.phase === 'count') v.suspect = s.thief ? nameOf(s, s.thief) : '';
   if (s.phase === 'result') { const r = s.result; v.result = { gain: r.gain[pid], swing: r.swing[pid], thief: s.thief ? nameOf(s, s.thief) : '', me: s.thief === pid, guilty: r.guilty, honest: r.honest, voted: r.voters.includes(pid), broke: r.breakers.includes(pid) }; }
   return v;
@@ -309,7 +325,7 @@ function people(v) {
     const pop = shown && v.phase === 'count' && v.stage === 'counting' ? ` data-pop="cj${v.n}-${esc(p.name)}" data-snd="none"` : acc ? ` data-pop="cjvc${v.n}-${esc(p.name)}-${p.votes}" data-snd="none"` : '';
     // Under the name: where they are in the line, whether they voted, the votes against them, then the points.
     let foot = '';
-    if (v.phase === 'pass') foot = `<small class="cjsw ${p.went ? 'done' : ''}">${p.went ? 'been ✓' : p.now ? 'at the jar' : ord(p.pos)}</small>`;
+    if (v.phase === 'pass') foot = `<small class="cjsw ${p.went ? 'done' : ''}">${p.went ? 'been ✓' : p.now ? 'at the jar' : (p.jar ? `${p.jar.slice(-1)} · ` : '') + ord(p.pos)}</small>`;
     if (v.phase === 'vote') foot = `<small class="cjsw ${p.voted ? 'done' : ''}">${p.voted ? 'voted ✓' : 'thinking…'}</small>`;
     if (counting && p.votes) foot = `<small class="cjsw votes">${p.votes} vote${p.votes === 1 ? '' : 's'}</small>`;
     if (res) foot += `<small class="cjgain ${p.gain ? '' : 'zero'}" data-beat="1">${p.gain ? '+' + p.gain.toLocaleString() : '0'}</small>${p.swing ? `<small class="cjgain ${p.swing < 0 ? 'lose' : 'bonus'}" data-beat="2">${pts(p.swing)}</small>` : ''}`;
@@ -330,7 +346,8 @@ export function renderTV(v, el) {
   let side = '';
   // A live count of the cookies spoken for (Tom's flag 18 Dec), red once the room has promised more than the jar holds.
   if (v.phase === 'talk') side = `<div class="cjbig"><b>${j.size}</b><span>cookies in the jar</span></div><div class="cjsofar ${v.promised > j.size ? 'over' : ''}"><b>${v.promised}</b><span>promised so far<small>${v.promisedBy} of ${v.players.length} have promised${v.promised > j.size ? '. More than the jar holds!' : ''}</small></span></div><p class="cjhint">Smallest promise goes to the jar first. An even split is ${v.fair}; nobody can take more than ${v.cap}.</p>${clock}`;
-  if (v.phase === 'pass') side = `<div class="cjcall"><i class="tface" data-face="${esc(v.at.name)}"></i><p><b>${esc(v.at.name)}</b> is at the jar<small class="kept">${ord(v.at.pos)} of ${v.at.of}</small></p></div><div class="cjshould"><b>${v.at.should}</b><span>should be left<small>${v.at.pos > 1 ? 'if everyone before kept their word' : 'nobody has been yet'}</small><small class="cjpr">${esc(v.at.name)} promised <i>${v.at.promise}</i></small></span></div><p class="cjhint">Only ${esc(v.at.name)} can see how many are really left.</p>${clock}`;
+  if (v.phase === 'pass' && v.two) side = `<p class="cjdo">Two jars go round at once</p>${v.ats.map(a => `<div class="cjcall cjlane"><i class="tface" data-face="${esc(a.name)}"></i><p><b>${esc(a.name)}</b> is at ${a.jar}<small class="kept">${ord(a.pos)} of ${a.of} · promised ${a.promise} · ${a.should} should be left</small></p></div>`).join('')}<p class="cjhint">Only the player at a jar can see how many are really left.</p>${clock}`;
+  else if (v.phase === 'pass') side = `<div class="cjcall"><i class="tface" data-face="${esc(v.at.name)}"></i><p><b>${esc(v.at.name)}</b> is at the jar<small class="kept">${ord(v.at.pos)} of ${v.at.of}</small></p></div><div class="cjshould"><b>${v.at.should}</b><span>should be left<small>${v.at.pos > 1 ? 'if everyone before kept their word' : 'nobody has been yet'}</small><small class="cjpr">${esc(v.at.name)} promised <i>${v.at.promise}</i></small></span></div><p class="cjhint">Only ${esc(v.at.name)} can see how many are really left.</p>${clock}`;
   if (v.phase === 'vote') side = `${gone}<p class="cjdo">${v.gone > v.promised ? `${plural(v.gone - v.promised)} more than promised. Who is the Cookie Thief?` : v.jarLeft ? 'Is anyone hiding something? Vote, or say nobody.' : 'The jar is empty. Did someone take too much?'}</p><p class="cjhint">Guilty: their cookies go to the players who voted for them. Innocent: each of those players pays a cookie.</p>${clock}`;
   if (v.phase === 'count' || v.phase === 'result') {
     const call = v.call ? `<div class="cjcall" data-pop="cjc${v.n}-${v.step}" data-snd="none"><i class="tface" data-face="${esc(v.call.name)}"></i><p><b>${esc(v.call.name)}</b> took <em>${v.call.take || 'none'}</em><small class="${v.call.take > v.call.promise ? 'broke' : 'kept'}">${v.call.take > v.call.promise ? `said ${v.call.promise}!` : v.call.take < v.call.promise ? `said ${v.call.promise}` : 'as promised'}</small></p></div>` : '';
@@ -357,7 +374,7 @@ const pad = (on, attr, max) => `<div class="cjpad">${Array.from({ length: max + 
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🍪') : esc(v.winner)}</h2><p class="say">You finished ${ord(v.place)}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points and ${plural(v.cookies)}.</p>`; return; }
-  const top = `<p class="muted">Jar ${v.n} of ${v.of}${v.double ? ' · counts double' : ''} · ${v.score.toLocaleString()} points</p><p class="tq small">The jar started with ${v.jar.size}</p>`;
+  const top = `<p class="muted">Jar ${v.n} of ${v.of}${v.double ? ' · counts double' : ''} · ${v.score.toLocaleString()} points</p><p class="tq small">${v.jarName ? `${v.jarName} started with ${v.laneSize}` : `The jar started with ${v.jar.size}`}</p>`;
   const mine = v.take === null ? '' : ` You took ${v.take || 'none'}${v.saw !== undefined ? ` and found ${v.saw} in the jar` : ''}.${v.before && v.phase === 'vote' ? (v.before.length ? ` Before you: ${list(v.before)}.` : ' You went first.') : ''}`;
   if (v.phase === 'talk') {
     el.innerHTML = `${top}<p class="say">${v.promise === null ? `Tell the room how many you'll take. Smallest promise goes to the jar first. An even split is ${v.fair}; the most is ${v.cap}.` : `You promised ${v.promise}. It shows on the TV. You can change it while the talking lasts.`} <b>${v.promised} of ${v.jar.size}</b> promised so far.</p>${pad(v.promise, 'data-p', v.cap)}`;
@@ -365,11 +382,11 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.phase === 'pass') {
-    if (!v.mine) { el.innerHTML = v.take !== null ? `${top}<h2>You took ${v.take || 'none'}</h2><p class="say">There were ${v.saw} in the jar when it reached you. Only you know that. Keep it quiet, or use it.</p>` : `${top}<h2>${v.ahead === 1 ? "You're next" : `You're ${ord(v.pos)} in line`}</h2><p class="say">${esc(v.at)} is at the jar${v.before.length ? `, after ${list(v.before)}` : ''}. You promised ${v.promise}.</p>`; return; }
+    if (!v.mine) { el.innerHTML = v.take !== null ? `${top}<h2>You took ${v.take || 'none'}</h2><p class="say">There were ${v.saw} in the jar when it reached you. Only you know that. Keep it quiet, or use it.</p>` : `${top}<h2>${v.ahead === 1 ? "You're next" : `You're ${ord(v.pos)} in line`}</h2><p class="say">${v.jarName ? `You're at ${v.jarName}. ` : ''}${esc(v.at)} is at ${v.jarName || 'the jar'}${v.before.length ? `, after ${list(v.before)}` : ''}. You promised ${v.promise}.</p>`; return; }
     const key = 'j' + v.n, max = Math.min(v.cap, v.jarLeft); if (sel.key !== key) sel = { key, n: null }; if (sel.n > max) sel.n = null;
     // Bold at your turn (Tom's flag 18 Dec): what you promised, and what should be left if everyone before kept their word.
     const short = v.should - v.jarLeft;
-    el.innerHTML = `${top}<h2 class="win">${v.jarLeft} left in the jar</h2><div class="cjstat"><div><b>${v.promise}</b><span>you promised</span></div><div class="${short > 0 ? 'over' : ''}"><b>${v.should}</b><span>should be left</span></div></div><p class="say">${short > 0 ? `${plural(short)} missing. Someone before you took more than they promised.` : v.before.length ? `${list(v.before)} went before you. All as promised so far.` : 'You are first. Only you can see this.'} How many do you take?</p>${pad(sel.n, 'data-t', max)}<button class="btn" id="cjgo" ${sel.n === null ? 'disabled' : ''}>${sel.n === null ? 'Tap a number' : sel.n === 0 ? 'Take none' : `Take ${sel.n}`}</button>`;
+    el.innerHTML = `${top}<h2 class="win">${v.jarLeft} left in ${v.jarName || 'the jar'}</h2><div class="cjstat"><div><b>${v.promise}</b><span>you promised</span></div><div class="${short > 0 ? 'over' : ''}"><b>${v.should}</b><span>should be left</span></div></div><p class="say">${short > 0 ? `${plural(short)} missing. Someone before you took more than they promised.` : v.before.length ? `${list(v.before)} went before you. All as promised so far.` : 'You are first. Only you can see this.'} How many do you take?</p>${pad(sel.n, 'data-t', max)}<button class="btn" id="cjgo" ${sel.n === null ? 'disabled' : ''}>${sel.n === null ? 'Tap a number' : sel.n === 0 ? 'Take none' : `Take ${sel.n}`}</button>`;
     el.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => { sel.n = +b.dataset.t; renderPhone(v, el, send); }));
     el.querySelector('#cjgo').onclick = e => { if (sel.n === null) return; e.target.disabled = true; send({ type: 'take', n: sel.n }); };
     return;

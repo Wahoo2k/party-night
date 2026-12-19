@@ -6395,3 +6395,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   picture (no clip). REV '2026-12-19-pics'. `caption` added to SHELVED and taken out of Showtime (now 4 games: ask Tom
   whether to fill it). Checked: unit tests, funny-e2e, phoneshots, stand-alone TV/phone renders of a picture prompt
   (write, vote, result). Not checked: a real TV or phone.
+- The Cookie Jar, two jars at once from 8 players (review pick #11, Tom 19 Dec): the line (smallest promise first)
+  splits in turn into Jar A and Jar B, each with half the cookies and its own 15 s clock, so the pass takes about half
+  as long. Phones say which jar you're at and what it started with; the TV shows who is at each jar. Vote, count and
+  scoring are unchanged (one room, one thief). REV '2026-12-19-twojars'. The jar count per room (5 at 3–4, 4 at 5+,
+  flag 194) stays as built. Checked: unit tests (new two-jar test), cookiejar-e2e, stand-alone TV and phone renders at
+  10 players. Not checked: a real TV or phone, a full 8+ player browser game.
