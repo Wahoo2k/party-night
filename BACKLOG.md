@@ -6309,3 +6309,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Crowd Pleaser (Tom's pick 12): after its call, the waiting team types silent guesses during play (12 each a round);
   every answer they had that nobody found by the end scores them 5 (× the round's multiplier), shown under the call
   at round end. REV '2026-12-19-silent'. Checked: unit test, crowd e2e, phone form in a stand-alone render 390×844.
+- Sketch Sprint (Tom's picks 14, 15): 20 s into a drawing, anyone still guessing gets four word choices (the word and
+  three others picked by a hash of it), one pick, half points; typing still works. After the last drawing, a
+  25 s gallery: every drawing in a strip, phones vote for one not their own; the clear favorite gets "🖼️ Best
+  drawing" in the ceremony (no points). Gallery line "The gallery! Vote for your favorite drawing on your phone."
+  is unrecorded (silent until the next recording run). REV '2026-12-19-four'. Checked: unit test, dash e2e, TV
+  gallery and phone vote in stand-alone renders (1280×720, 390×844).

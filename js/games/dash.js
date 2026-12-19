@@ -50,6 +50,7 @@ export const WORDS = [
   'pirate ship', 'queen', 'money', 'sneeze', 'haircut', 'selfie', 'sunburn',
 ];
 export const TIMES = { pick: 12000, draw: 70000, settle: 2400, after: 6000 };
+export const CHOICE_AT = 20000, GALLERY_MS = 25000;
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = t => String(t || '').toLowerCase().replace(/[^a-z]/g, '');
 const stem = t => norm(t).replace(/(es|s)$/, '');
@@ -66,7 +67,7 @@ export const pointsAt = (ms, total = TIMES.draw) => 100 + Math.round(200 * Math.
 export const ARTIST_EACH = 50;
 export const BET = 50;
 export const BIG = 9, BIG_DRAW = 45000;   // from 9 players every turn is 45 s, so everyone can draw (C133)
-export const REV = '2026-12-08-bet';
+export const REV = '2026-12-19-four';   // picture choices after 20 s (was '2026-12-08-bet')
 // The word as blanks. A letter is filled in at half time and another at three quarters.
 export function hint(word, frac) {
   const idx = [...word].map((ch, i) => (ch === ' ' ? -1 : i)).filter(i => i >= 0), show = new Set();
@@ -97,7 +98,15 @@ function toPick(s, now) {
   s.choices = dealt.map(i => WORDS[i]); s.word = null; s.strokes = []; s.feed = []; s.got = {}; s.bets = {}; s.result = null; s.settled = false;
   s.phase = 'pick'; s.round++; s.deadline = now + TIMES.pick;
 }
-function toDraw(s, now, word) { s.word = word; s.phase = 'draw'; s.round++; s.startAt = now; s.deadline = now + (s.drawMs || TIMES.draw); }
+function toDraw(s, now, word) {
+  s.word = word; s.phase = 'draw'; s.round++; s.startAt = now; s.deadline = now + (s.drawMs || TIMES.draw);
+  // Picture choices (review 19 Dec, Tom's pick): after CHOICE_AT, anyone still guessing may pick from four words instead
+  // of typing, for half points, one pick. Three other words, taken from the word list by a hash of this word.
+  let h = 0; for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const others = []; for (let k = 1; others.length < 3 && k < 40; k++) { const w = WORDS[(h + k * 97) % WORDS.length]; if (w !== word && !others.includes(w)) others.push(w); }
+  const four = [word, ...others]; s.four = four.map((w, i) => [w, (h >> (i * 3)) & 7]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  s.fourOpen = false; s.picked4 = {};
+}
 function result(s, now) {
   const before = { ...s.scores }, n = Object.keys(s.got).length;
   Object.entries(s.got).forEach(([pid, g]) => (s.scores[pid] += g.pts));
@@ -105,6 +114,7 @@ function result(s, now) {
   const all = s.players.every(p => p.pid === artist(s) || s.got[p.pid]);
   const won = Object.entries(s.bets || {}).filter(([, b]) => b === all).map(([pid]) => pid);
   won.forEach(pid => (s.scores[pid] += BET));
+  (s.gallery ||= []).push({ pid: artist(s), word: s.word, strokes: s.strokes });   // for the end gallery (review 19 Dec)
   s.result = { before, artistPts: n * ARTIST_EACH, all, betWon: won, betLost: Object.keys(s.bets || {}).filter(pid => !won.includes(pid)) };
   s.settled = false; s.settleAt = now + TIMES.settle;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
@@ -113,9 +123,22 @@ function result(s, now) {
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'pick' && a.type === 'word' && pid === artist(s)) { const w = s.choices[Number(a.i)]; if (w) toDraw(s, now, w); return s; }
+  if (s.phase === 'gallery' && a.type === 'gvote') {
+    const i = Number(a.i); if (s.gallery[i] && s.gallery[i].pid !== pid && s.gvotes[pid] === undefined) s.gvotes[pid] = i;
+    if (s.players.every(p => s.gvotes[p.pid] !== undefined || s.gallery.every(g => g.pid === p.pid))) endGallery(s);
+    return s;
+  }
   if (s.phase !== 'draw') return s;
   if (pid === artist(s)) { if (a.type === 'draft' || a.type === 'draw') s.strokes = cleanStrokes(a.strokes); return s; }
   if (a.type === 'bet' && s.got[pid] && s.bets[pid] === undefined && typeof a.all === 'boolean') { s.bets[pid] = a.all; return s; }
+  if (a.type === 'pick4' && s.fourOpen && !s.got[pid] && s.picked4[pid] === undefined) {
+    const i = Number(a.i); if (!s.four?.[i]) return s;
+    s.picked4[pid] = i;
+    if (s.four[i] === s.word) { s.got[pid] = { ms: now - s.startAt, pts: Math.round(pointsAt(now - s.startAt, s.drawMs) / 20) * 10, easy: true }; s.feed.push({ pid, ok: true }); }
+    else s.feed.push({ pid, text: null, pick: true });
+    if (s.players.every(p => p.pid === artist(s) || s.got[p.pid])) result(s, now);
+    return s;
+  }
   if (a.type !== 'guess' || s.got[pid]) return s;
   const text = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!text || isRude(text)) return s;
   const j = judge(text, s.word);
@@ -129,14 +152,29 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'pick') toDraw(s, now, s.choices[Math.floor(rnd() * s.choices.length)]);
   else if (s.phase === 'draw') result(s, now);
-  else if (s.phase === 'result') { if (s.i + 1 >= s.order.length) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.i++; toPick(s, now); } }
+  else if (s.phase === 'result') { if (s.i + 1 >= s.order.length) toGallery(s, now); else { s.i++; toPick(s, now); } }
+  else if (s.phase === 'gallery') endGallery(s);
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'result' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }
+  if (s.phase === 'draw' && !s.fourOpen && now >= s.startAt + CHOICE_AT) { s.fourOpen = true; return s; }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
 
+// The end gallery (review 19 Dec, Tom's pick): every drawing in a strip; each player votes for one that isn't theirs.
+// The most-voted gets the "Best drawing" award in the ceremony (no points: the scores are already final).
+function toGallery(s, now) {
+  const art = (s.gallery || []).filter(g => g.strokes?.length);
+  if (art.length < 2 || s.players.length < 3) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
+  s.gallery = art; s.gvotes = {}; s.phase = 'gallery'; s.round++; s.deadline = now + GALLERY_MS;
+}
+function endGallery(s) {
+  const n = s.gallery.map((_, i) => Object.values(s.gvotes || {}).filter(x => x === i).length), top = Math.max(0, ...n);
+  s.bestArt = top && n.filter(x => x === top).length === 1 ? n.indexOf(top) : null;
+  s.phase = 'over'; s.round++; s.deadline = 0;
+}
+export function endAwards(s) { const g = s.bestArt != null ? s.gallery?.[s.bestArt] : null; return g ? [['🖼️ Best drawing', nameOf(s, g.pid), `“${g.word}”, the room's favorite`]] : []; }
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
@@ -144,6 +182,7 @@ export function narration(s) {
   if (s.phase === 'pick') return s.i === 0 ? 'Welcome to Sketch Sprint! One of you draws, and everyone else races to guess the word.' : say(['New artist!', 'Next up.', 'Pencils ready.', 'Someone new at the easel.'], s.i);
   if (s.phase === 'draw') return say(['Go!', 'Draw!', 'What is it? Start guessing!', 'Off you go!'], s.i);
   if (s.phase === 'result') { const n = Object.keys(s.got).length, all = s.players.length - 1; return `The word was ${s.word}.${!n ? ' Nobody got it!' : n === all ? ' Everyone got it!' : ''}`; }
+  if (s.phase === 'gallery') return 'The gallery! Vote for your favorite drawing on your phone.';
   if (s.phase === 'over') return 'And that is the game. Thanks for playing!';
   return '';
 }
@@ -151,6 +190,7 @@ export function cue(s) {
   if (s.phase === 'pick') return s.i === 0 ? { sound: 'fanfare', wait: 1500, title: 'Sketch Sprint', sub: 'Draw it. Guess it. Fast.' } : { sound: 'join', wait: 600 };
   if (s.phase === 'draw') return { sound: 'scribble', wait: 0 };
   if (s.phase === 'result') return s.settled ? null : { sound: 'stamp', wait: TIMES.settle - 400 };
+  if (s.phase === 'gallery') return { sound: 'fanfare', wait: 1200, title: 'The gallery', sub: 'Vote for your favorite' };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
@@ -160,6 +200,7 @@ export function botAct(v, rnd = Math.random) {
   // A bot artist picks a word it can draw when it has the choice, and draws it stroke by stroke.
   if (v.phase === 'pick' && v.choices) { const can = v.choices.findIndex(w => artFor(w)); return { type: 'word', i: can >= 0 ? can : Math.floor(rnd() * 3) }; }
   if (v.phase === 'draw' && v.artist) { const full = botArt(v.word, () => 0.5) || null; if (!full) return rnd() < 0.3 ? { type: 'draft', strokes: botDoodle(rnd) } : null; const n = Math.min(full.length, (v.botStep || 0) + 1); return { type: 'draft', strokes: full.slice(0, n) }; }
+  if (v.phase === 'gallery' && v.gvote === null) { const c = v.gallery.filter(g => !g.mine); return c.length ? { type: 'gvote', i: c[Math.floor(rnd() * c.length)].i } : null; }
   if (v.phase === 'draw' && v.got && v.bet === null && !v.artist) return rnd() < 0.3 ? { type: 'bet', all: rnd() < 0.5 } : null;
   if (v.phase === 'draw' && !v.got && rnd() < 0.12) return { type: 'guess', text: rnd() < 0.5 ? v._a : ['potato', 'a blob', 'spaghetti?', 'my uncle'][Math.floor(rnd() * 4)] };
   return null;
@@ -173,6 +214,7 @@ export function tvView(s, now = Date.now()) {
     const last = Object.entries(s.got).sort((a, b) => b[1].ms - a[1].ms)[0]; if (last) v.lastGot = { name: nameOf(s, last[0]), pts: last[1].pts, first: Object.keys(s.got).length === 1 };
     v.got = Object.keys(s.got).length; v.guessers = s.players.length - 1; v.worth = pointsAt(now - s.startAt, s.drawMs); v.bets = Object.keys(s.bets || {}).length;
   }
+  if (s.phase === 'gallery') { v.gallery = s.gallery.map(g => ({ name: nameOf(s, g.pid), word: g.word, strokes: g.strokes })); v.voted = Object.keys(s.gvotes || {}).length; }
   if (s.phase === 'result') {
     v.settled = !!s.settled; v.word = s.word; v.strokes = s.strokes; v.artistPts = s.result.artistPts;
     v.rows = Object.entries(s.got).sort((a, b) => a[1].ms - b[1].ms).map(([pid, g]) => ({ name: nameOf(s, pid), secs: Math.round(g.ms / 100) / 10, pts: g.pts }));
@@ -188,9 +230,10 @@ export function phoneView(s, pid) {
   if (s.phase === 'pick' && mine) v.choices = s.choices;
   if (s.phase === 'draw') {
     if (mine) { v.word = s.word; v.gotN = Object.keys(s.got).length; if (String(pid).startsWith('bot-')) v.botStep = s.strokes.length; }
-    else { v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : 'wrong') : ''; v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
+    else { v.got = s.got[pid] ? s.got[pid].pts : 0; v.bet = s.bets?.[pid] ?? null; const last = [...s.feed].reverse().find(f => f.pid === pid); v.last = last ? (last.close ? 'close' : last.ok ? 'right' : last.pick ? 'pick' : 'wrong') : ''; if (s.fourOpen && !s.got[pid] && s.picked4?.[pid] === undefined) v.four = s.four; if (s.picked4?.[pid] !== undefined) v.picked = true; v.tries = s.feed.filter(f => f.pid === pid).length; if (String(pid).startsWith('bot-')) v._a = s.word; }
   }
   if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.word = s.word; v.pts = mine ? s.result.artistPts : s.got[pid]?.pts || 0; v.betWon = (s.result.betWon || []).includes(pid); if (v.betWon) v.pts += BET; } else v.score = s.result.before[pid]; }
+  if (s.phase === 'gallery') { v.gallery = s.gallery.map((g, i) => ({ i, word: g.word, by: nameOf(s, g.pid), mine: g.pid === pid })); v.gvote = s.gvotes?.[pid] ?? null; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
@@ -212,6 +255,7 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
+  if (v.phase === 'gallery') h = `<p class="cat">The gallery · vote on your phone <span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><div class="ddgal">${v.gallery.map((g, i) => `<div class="ddgcard" style="--i:${i}"><div class="ddgpic">${svgFor(g.strokes)}</div><b>${i + 1}. ${esc(g.word)}</b><small>${esc(g.name)}</small></div>`).join('')}</div><p class="muted center">${v.voted} voted</p><button class="btn ghost" data-host="next">Finish</button>`;
   if (v.phase === 'pick') h = `<p class="cat">Drawing ${v.n} of ${v.of}</p><div class="owbig"><b>${esc(v.artist)} is choosing a word…</b><span>Everyone else: get ready to guess on your phone.</span></div>`;
   if (v.phase === 'draw') h = `<p class="cat">Drawing ${v.n} of ${v.of} · ${esc(v.artist)} is drawing <span class="clock small ${v.left <= 10 ? 'hurry' : ''}">${v.left}</span></p>
     <div class="ddrow"><div class="ddpic">${svgFor(v.strokes)}</div><div class="ddside"><div class="ddhint">${v.hint.map(ch => (ch === ' ' ? '<i class="sp"></i>' : `<i>${ch === '_' ? '' : esc(ch.toUpperCase())}</i>`)).join('')}</div>
@@ -235,6 +279,12 @@ let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! 🏆') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'gallery') {
+    if (v.gvote !== null) { el.innerHTML = `<h2>Voted!</h2><p class="say">You picked “${esc(v.gallery[v.gvote].word)}” by ${esc(v.gallery[v.gvote].by)}.</p>`; return; }
+    el.innerHTML = `<h2>Best drawing?</h2><p class="muted">Look at the TV and pick your favorite.</p><div class="opts">${v.gallery.filter(g => !g.mine).map(g => `<button class="opt" data-gv="${g.i}">${g.i + 1}. ${esc(g.word)}<small> · ${esc(g.by)}</small></button>`).join('')}</div>`;
+    el.querySelectorAll('[data-gv]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-gv]').forEach(x => (x.disabled = true)); send({ type: 'gvote', i: +b.dataset.gv }); }));
+    return;
+  }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2>' : `<h2 class="${v.pts ? 'win' : ''}">It was “${esc(v.word)}”</h2><p class="say">${v.pts ? `+${v.pts}` : v.artist ? 'Nobody got it this time.' : 'No points this time.'}</p><p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   if (v.phase === 'pick') {
     if (!v.artist) { el.innerHTML = `<h2>${esc(v.artistName)} is choosing a word</h2><p class="say">Get ready to guess.</p>`; return; }
@@ -259,9 +309,10 @@ export function renderPhone(v, el, send) {
   }
   const key = 'g' + v.n; if (typed.key !== key) typed = { key, text: '', tries: -1 };
   // redraw only when a guess has come back, so typing is never interrupted
-  if (el.querySelector('#ddf') && typed.tries === v.tries) return;
+  if (el.querySelector('#ddf') && typed.tries === v.tries && !!el.querySelector('.ddfour') === !!v.four) return;
   typed.tries = v.tries;
-  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check your spelling.' : v.last === 'wrong' ? 'Nope. Try again!' : ''}</p>`;
+  el.innerHTML = `<p class="muted">${esc(v.artistName)} is drawing. Watch the TV.</p><h2>What is it?</h2><form id="ddf"><input id="ddi" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="Type a guess" value="${esc(typed.text)}"><button class="btn" type="submit">Guess</button></form><p class="${v.last === 'close' ? 'win' : 'lose'}" id="ddmsg">${v.last === 'close' ? 'So close! Check your spelling.' : v.last === 'wrong' ? 'Nope. Try again!' : v.last === 'pick' ? 'Not that one. Keep typing!' : ''}</p>${v.four ? `<div class="ddfour"><p class="muted small">Stuck? Pick one for half points (one try)</p><div class="opts">${v.four.map((w, i) => `<button class="opt" data-four="${i}">${esc(w)}</button>`).join('')}</div></div>` : ''}`;
+  el.querySelectorAll('[data-four]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-four]').forEach(x => (x.disabled = true)); send({ type: 'pick4', i: +b.dataset.four }); }));
   const f = el.querySelector('#ddf'), inp = f.querySelector('#ddi'); inp.oninput = () => { typed.text = inp.value; }; inp.focus();
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; typed.text = ''; inp.value = ''; send({ type: 'guess', text: t }); };
 }

@@ -83,4 +83,23 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
     if (s.foundBy[0] === undefined) assert.ok(s.silentCall && s.silentCall.n === 1, 'a silent guess for an answer nobody found scores');
   }
 }
+{ // Sketch Sprint: four picture choices after 20 s (half points, one pick), then the end gallery and its award.
+  const G = await import('../js/games/dash.js');
+  const s = G.setup(ps(3), () => 0.3); let t = Date.now();
+  for (let r = 0; r < 3; r++) {
+    const art = s.order[s.i]; G.act(s, art, { type: 'word', i: 0 }, t);
+    G.act(s, art, { type: 'draw', strokes: [{ c: 0, p: [10, 10, 50, 50, 60, 70] }] }, t);
+    G.tick(s, t + G.CHOICE_AT + 10); assert.equal(s.fourOpen, true);
+    const g = s.players.map(p => p.pid).filter(p => p !== art);
+    const v = G.phoneView(s, g[0]); assert.equal(v.four.length, 4); assert.ok(v.four.includes(s.word));
+    G.act(s, g[0], { type: 'pick4', i: v.four.indexOf(s.word) }, t + G.CHOICE_AT + 20);
+    assert.ok(s.got[g[0]].easy && s.got[g[0]].pts <= 150, 'half points');
+    G.act(s, g[1], { type: 'guess', text: s.word }, t + G.CHOICE_AT + 30);
+    G.hostAct(s, 'next', t + 90000); t += 100000;
+  }
+  assert.equal(s.phase, 'gallery'); assert.equal(s.gallery.length, 3);
+  const own = i => s.gallery[i].pid;
+  for (const p of s.players) { const i = s.gallery.findIndex(g => g.pid !== p.pid && g.pid === s.gallery[0].pid) >= 0 && own(0) !== p.pid ? 0 : 1; G.act(s, p.pid, { type: 'gvote', i }, t); }
+  assert.equal(s.phase, 'over'); const aw = G.endAwards(s); assert.ok(aw.length <= 1);
+}
 console.log('rework ok');
