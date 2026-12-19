@@ -6360,3 +6360,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   hearts and "Did it make it?") instead of step by step. 9 s before Next works. The first chain still opens with the
   big-reveal title and line. Checked: unit test (10 bots play to the end), sketch e2e (5 players, unchanged), TV
   render 1280×720 of a 6-step chain. Not checked: real TV; the reveal line still says "see each step".
+- Batch 6 part 2a (held + lab picks): Going Once flashes a banner on your phone when a must-have comes up and you
+  have none (pick 36). Somewhere Between at 2 players: the clue giver gets half, so games stop tying (46). Tucked
+  Away above 6 players: the easiest half shows at once in a quick list, then the best hidden one by one (51); the
+  found-by faces (52) were already there. Control Room: up to 10 players (12 more control names), a blooper reel of
+  three missed orders at the end, and Best ears / Loudest awards (38-40). Hint Squad: the TV keeps its best team
+  score per word count and shows "team best" and "New team best!" (44). Word Turf: the waiting team marks the words
+  it thinks the clue means (replaces the all/fewer call; reading it better than the guessers earns the bonus guess),
+  and a new captain gives each clue (41, 42); REV '2026-12-19-marks'; the how-to line changed (now silent until
+  re-recorded). Already there, nothing built: Top of the List "I'm out of ideas" (33), Nugget Hunt own pan result
+  first (35). Checked: unit tests, agents/crew/meld e2e, phone pictures 390×844 (Going Once bid, Word Turf captain;
+  the marking screen in a stand-alone render), TV renders 1280×720 (Control Room 10 players, blooper reel, Tucked
+  Away quick list). Not checked: real TV and phones.

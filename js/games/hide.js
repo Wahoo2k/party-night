@@ -20,7 +20,11 @@ export const meta = {
   ownReveal: true,   // scores wait for the last critter to be shown
 };
 export const TIMES = { hide: 40000, search: 90000, intro: 1400, step: 5600, stepFast: 4400, last: 6600,   // each critter's turn in the reveal (longer since Tom's flag 19 Dec: it went by too quickly)
-  scores: 10000 };
+  scores: 10000, grid: 6500 };
+// Above six players the easiest half shows at once in a quick grid, then the best hidden one by one (review pick 51:
+// twelve players took over ten minutes).
+export const QUICK_AT = 6;
+const quickN = n => (n > QUICK_AT ? Math.floor(n / 2) : 0);
 export const PTS = { find: 100, fast: 100, fool: 300, vanish: 100 };   // fool: what a critter nobody found pays its hider; shared out by how many missed it, so a big room pays the same as a small one
 export const SIZE = 46;        // a hidden critter's width, in picture units (the picture is 1600 wide)
 export const HIT = 30;         // how close a tap has to be, at the least
@@ -68,7 +72,7 @@ function toSearch(s, now, rnd = Math.random) {
 }
 const targets = (s, pid) => s.crit.filter(c => c.pid !== pid);
 const finished = (s, pid) => targets(s, pid).every(c => s.found[pid]?.[c.k] !== undefined);
-const stepMs = (n, i) => (i === n - 1 ? TIMES.last : n > 6 ? TIMES.stepFast : TIMES.step);
+const stepMs = (n, i) => (i < quickN(n) ? 0 : i === n - 1 ? TIMES.last : n > 6 ? TIMES.stepFast : TIMES.step);
 function toReveal(s, now) {
   const before = { ...s.scores }, gain = Object.fromEntries(s.players.map(p => [p.pid, 0])), others = s.players.length - 1;
   const steps = s.crit.map(c => {
@@ -84,7 +88,7 @@ function toReveal(s, now) {
   const fooled = Object.fromEntries(s.players.map(p => [p.pid, steps.filter(t => s.crit[t.k].pid === p.pid && !s.crit[t.k].auto).reduce((n, t) => n + t.missed, 0)]));
   s.result = { before, gain, steps, fooled };
   s.phase = 'reveal'; s.round++; s.settled = false; s.revealAt = now;
-  s.settleAt = now + TIMES.intro + steps.reduce((t, _, i) => t + stepMs(steps.length, i), 0);
+  s.settleAt = now + TIMES.intro + (quickN(steps.length) ? TIMES.grid : 0) + steps.reduce((t, _, i) => t + stepMs(steps.length, i), 0);
   s.deadline = s.settleAt + TIMES.scores;
 }
 
@@ -168,7 +172,7 @@ export function tvView(s, now = Date.now()) {
   }
   if (s.phase === 'reveal') {
     const R = s.result;
-    v.settled = !!s.settled; v.skipped = !!s.skipped; v.at = s.revealAt; v.intro = TIMES.intro;
+    v.settled = !!s.settled; v.skipped = !!s.skipped; v.at = s.revealAt; v.intro = TIMES.intro; v.quick = quickN(R.steps.length); v.grid = TIMES.grid;
     v.steps = R.steps.map((t, i) => { const c = s.crit[t.k]; return { ...critView(c), kind: s.kind[c.pid], owner: nameOf(s, c.pid), auto: !!c.auto, ms: stepMs(R.steps.length, i),
       finders: t.finders.map(f => ({ name: nameOf(s, f.pid), pts: f.pts })), missed: t.missed, others: s.players.length - 1, hidePts: t.hidePts, vanish: t.vanish }; });
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: R.before[p.pid] })).sort((a, b) => b.score - a.score);
@@ -228,7 +232,16 @@ function runReveal(v, el) {
     if (!quiet) sfx(m => m.play('whoosh|pop'));
   };
   let at = v.intro; const el0 = Date.now() - v.at;
+  if (v.quick) {   // the easy half, all at once: the whole picture, each one popped out, one card listing them
+    const start = at, end = at + v.grid; at = end;
+    const showQuick = quiet => { if (!el.isConnected) return; world.style.transform = 'none'; el.querySelectorAll('.hpscard.on').forEach(x => x.classList.remove('on'));
+      v.steps.slice(0, v.quick).forEach(t => el.querySelector(`.hpc[data-k="${t.k}"]`)?.classList.add('out')); el.querySelector('.hpscard[data-i="q"]')?.classList.add('on');
+      if (!quiet) sfx(m => m.play('pop|safe')); };
+    if (el0 >= end) v.steps.slice(0, v.quick).forEach(t => el.querySelector(`.hpc[data-k="${t.k}"]`)?.classList.add('out'));
+    else if (el0 >= start) showQuick(true); else rvTimers.push(setTimeout(() => showQuick(false), start - el0));
+  }
   v.steps.forEach((t, i) => {
+    if (i < v.quick) return;
     const start = at, end = at + t.ms; at = end;
     if (el0 >= end) { el.querySelector(`.hpc[data-k="${t.k}"]`)?.classList.add('out'); return; }   // already shown
     if (el0 >= start) show(i, el0 - start > 1150); else rvTimers.push(setTimeout(() => show(i, false), start - el0));
@@ -252,7 +265,10 @@ export function renderTV(v, el) {
   }
   if (v.phase === 'reveal') {
     const done = v.settled;
-    const cards = v.steps.map((t, i) => {
+    const foundLine = t => (t.finders.length === 0 ? 'Nobody found it' : t.missed === 0 ? 'Everybody found it' : `Found by ${t.finders.length} of ${t.others}`);
+    const grid = v.quick ? `<div class="hpscard hpsquick" data-i="q"><small>Easy finds</small><div class="hpsqgrid">${v.steps.slice(0, v.quick).map(t => `<div><span>${critterSvg(t.kind)}</span><b>${esc(t.owner)}</b><small>${foundLine(t)}</small></div>`).join('')}</div></div>` : '';
+    const cards = grid + v.steps.map((t, i) => {
+      if (i < v.quick) return '';
       const line = t.finders.length === 0 ? (t.others > 1 ? 'Nobody found it!' : 'Never found!') : t.missed === 0 ? (t.others > 1 ? 'Everybody found it' : 'Found!') : `Found by ${t.finders.length} of ${t.others}`;
       return `<div class="hpscard ${t.finders.length === 0 ? 'none' : ''}" data-i="${i}"><span class="hpsbig">${critterSvg(t.kind)}</span><small>${t.auto ? 'Never hidden. Dropped in for' : 'Hidden by'}</small><b class="hpswho">${esc(t.owner)}</b>${t.hidePts ? `<em class="hpspts">+${t.hidePts}</em>` : ''}
         <b class="hpsline">${line}</b><div class="hpsfaces ${t.finders.length > 6 ? 'many' : ''}">${t.finders.slice(0, 11).map((f, j) => `<span class="hpsf" style="--j:${j}"><i data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><small>+${f.pts}</small></span>`).join('')}</div></div>`;

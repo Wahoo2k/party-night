@@ -9,7 +9,7 @@ export const INFO = {
   caption: ["Picture Punchline", 3, 10],
   charades: ["Picture Charades", 3, 20],
   clock: ["Inner Clock", 1, 20],
-  control: ["Control Room", 2, 8],
+  control: ["Control Room", 2, 10],
   cookiejar: ["The Cookie Jar", 3, 12],
   copycat: ["Pattern Parrot", 1, 20],
   crew: ["Hint Squad", 3, 12],

@@ -194,10 +194,20 @@ export function phoneView(s, pid) {
 
 // ---------- renderers ----------
 let revealKey = '', revealAt = 0, revealTimers = [];
+// The team goal (review pick 44): beat this TV's best score for the same number of words. Kept on the TV only.
+let bestNow = null;
+const bestKey = of => 'cc-crew-best-' + of;
+function teamBest(v) {
+  let best = 0; try { best = +localStorage.getItem(bestKey(v.of)) || 0; } catch {}
+  if (v.phase !== 'over') { bestNow = null; return { best }; }
+  if (!bestNow) { bestNow = { before: best, beat: v.pts > best }; if (bestNow.beat) try { localStorage.setItem(bestKey(v.of), String(v.pts)); } catch {} }
+  return bestNow;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
+  const goal = teamBest(v);
   const scores = `<div class="scores"><h3>Helped most</h3>${v.helped.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
-  const tally = `<div class="owtally"><b>${v.pts}</b><span>point${v.pts === 1 ? '' : 's'} · ${v.hits} of ${v.of} guessed</span></div>`;
+  const tally = `<div class="owtally"><b>${v.pts}</b><span>point${v.pts === 1 ? '' : 's'} · ${v.hits} of ${v.of} guessed${goal.best ? ` · 🎯 team best ${goal.best}` : ''}</span></div>`;
   const hint = v.hint ? `<p class="owhint"><span>🃏 ${esc(HINTS[v.hint.k])}</span><b>${esc(v.hint.text)}</b></p>` : '';
   const card = (c, i, cls = '', delay = '') => `<div class="owclue ${c.n > 1 ? 'echo' : ''} ${cls}" style="--r:${[-3, 2, -1, 3, -2, 1][i % 6]}deg;${delay}"><b>${esc(c.text)}</b><small>${esc(c.names.length > 2 ? `${c.names[0]} +${c.names.length - 1}` : c.names.join(' & '))}</small>${c.n > 1 ? `<i>×${c.n}</i>` : ''}</div>`;
   let h = '';
@@ -227,7 +237,7 @@ export function renderTV(v, el) {
       if (v.right) later(tWord + 450, () => m.play('cheer'));
     }).catch(() => {});
   }
-  if (v.phase === 'over') h = `<h2 class="win">${v.pts} point${v.pts === 1 ? '' : 's'}</h2><p class="say">${v.hits} of ${v.of} words guessed</p><p class="say">${esc(v.verdict)}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  if (v.phase === 'over') h = `<h2 class="win">${v.pts} point${v.pts === 1 ? '' : 's'}</h2>${goal.beat ? `<p class="crewbest">🎯 New team best!${goal.before ? ` Beat ${goal.before}` : ''}</p>` : goal.before ? `<p class="say">🎯 Team best on this TV: ${goal.before}. ${goal.before === v.pts ? 'Tied it!' : `${goal.before - v.pts} short.`}</p>` : ''}<p class="say">${v.hits} of ${v.of} words guessed</p><p class="say">${esc(v.verdict)}</p><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
 }
 
