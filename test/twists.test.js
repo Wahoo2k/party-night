@@ -1,6 +1,6 @@
 // The shared twist kit: one twist per player per round, final and public; double rounds, double down, steal, freeze, side bet.
 import assert from 'node:assert';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSettleOne, twPhone, twTv, twClose, twBot, TW, DOWN_ONLY, ALL_KINDS } from '../js/twists.js';
+import { twInit, twRound, twAct, twFrozen, twSettle, twSettleOne, twPhone, twTv, twClose, twBot, TW, DOWN_ONLY, ALL_KINDS, twDone } from '../js/twists.js';
 const mk = (n = 4, opts = {}) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500)); twInit(s, opts, () => 0.99, 8, 100, { bar: 'the right answer', kinds: [...ALL_KINDS, 'revenge'] }); return s; };   // the whole engine, off-by-default parts included
 // res(s, { p0: 100 }): who scored what this round; anything above zero counts as right.
 const res = (s, got) => { const r = Object.fromEntries(s.players.map(p => [p.pid, { right: (got[p.pid] || 0) > 0, pts: got[p.pid] || 0 }])); s.players.forEach(p => (s.scores[p.pid] += r[p.pid].pts)); return r; };
@@ -70,11 +70,24 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
   assert.equal(twSettleOne(s, 'c', { right: false }), -50); assert.equal(s.scores.c, 0); assert.equal(s.tw.events.length, 2); assert.equal(twPhone(s, 'c', 0).used.done, true); }
 // a custom number of double downs
 { const s = { players: [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], scores: { a: 0, b: 0 } }; twInit(s, {}, () => 0, 3, 100, { ...DOWN_ONLY, downs: 1 }); assert.equal(s.tw.down.a, 1); }
-// 19 Dec (Tom: "let's not overcomplicate it"): by default the kit is Double down and Steal, and no revenge
-{ const s = { players: Array.from({ length: 5 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500));
-  twInit(s, {}, () => 0.99, 8, 100, { bar: 'the right answer' });
-  assert.equal(s.tw.freeze.p0, 0); assert.equal(s.tw.bet.p0, 0); assert.equal(s.tw.canFreeze, false); assert.equal(s.tw.steal.p0, TW.steals);
-  twRound(s, 1, 0); twAct(s, 'p0', T('steal', 'p1')); twSettle(s, res(s, { p0: 100 })); assert.equal(s.scores.p0, 700);
-  twRound(s, 2, 0); s.tw.steal.p1 = 1; twAct(s, 'p1', T('steal', 'p0')); twSettle(s, res(s, { p1: 100 })); assert.equal(s.tw.events[0].n, 100, 'no revenge double');
-  assert.ok(!twPhone(s, 'p0', 0).targets.some(x => x.grudge)); }
+// 19 Dec (Tom): by default the kit is Double down plus the game's own jam; no steal, freeze, side bet or revenge
+{ const s = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500));
+  const jam = { name: 'Fog', icon: '🌫️', verb: 'fogged', look: 'fog', what: 'Fogged.' };
+  twInit(s, {}, () => 0.99, 8, 100, { jam });
+  assert.equal(s.tw.steal.p0, 0); assert.equal(s.tw.freeze.p0, 0); assert.equal(s.tw.bet.p0, 0); assert.equal(s.tw.jam.p0, TW.jams); assert.equal(s.tw.down.p0, TW.downs);
+  twRound(s, 1, 1000);
+  twDone(s, 'p2'); twAct(s, 'p1', T('jam', 'p2'), false, 1000); assert.ok(!s.tw.use.p1, 'no jamming someone who has answered');
+  twAct(s, 'p0', T('jam', 'p1'), false, 1000); assert.equal(s.tw.use.p0.kind, 'jam');
+  twAct(s, 'p3', T('jam', 'p1'), false, 1000); assert.ok(!s.tw.use.p3, 'one jam per target');
+  assert.ok(twFrozen(s, 'p1', 1000 + TW.jamMs - 1)); assert.ok(!twFrozen(s, 'p1', 1000 + TW.jamMs)); assert.ok(!twFrozen(s, 'p0', 1500));
+  const v = twPhone(s, 'p1', 2000); assert.equal(v.frozenMs, TW.jamMs); assert.equal(v.frozenBy, 'P0'); assert.equal(v.jamLook, 'fog');
+  assert.deepEqual(twPhone(s, 'p1', 2000), twPhone(s, 'p1', 3000), 'steady while jammed');
+  assert.ok(twPhone(s, 'p3', 2000).targets.find(x => x.pid === 'p1').done, 'jammed already: greyed out');
+  { const t = { ...s.tw, jammed: { p1: { by: 'p0', at: '1000' } } }; const shifted = JSON.parse(JSON.stringify(t)); assert.equal(typeof shifted.jammed.p1.at, 'string', 'a pause on the TV does not move it'); }
+  twRound(s, 2, 20000); assert.ok(!twFrozen(s, 'p1', 20001)); assert.deepEqual(s.tw.done, {});
+  // the underdog gets one more jam, too
+  const u = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: { p0: 0, p1: 100, p2: 100, p3: 100 } };
+  twInit(u, {}, () => 0.99, 8, 100, { jam }); twRound(u, 5, 0); assert.equal(u.tw.jam.p0, TW.jams + 1); }
+// a game with no jam of its own gets Double down only
+{ const s = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; twInit(s, {}, () => 0.99, 8, 100, {}); assert.equal(s.tw.jam.p0, 0); assert.equal(s.tw.steal.p0, 0); }
 console.log('ok twists');

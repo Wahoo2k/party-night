@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 import { isRude } from '../names.js';
 import { PROMPTS, TIERS, POINTS, FINDS, SAYS, LAYER } from './deepcut-bank.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
   id: 'deepcut',
@@ -66,7 +66,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'deepcut', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, order, i: -1, used: [...used, ...order],
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), answers: {}, miss: {}, result: null, settled: false, settleAt: 0, phase: 'answer', deadline: 0,
   };
-  twInit(s, opts, rnd, rounds, 20, { bar: 'a rare answer of your own', bets: false });
+  twInit(s, opts, rnd, rounds, 20, { bar: 'a rare answer of your own', jam: { name: 'Cave-in', icon: '🪨', verb: 'caved in on', look: 'dark', what: 'Their screen is buried for a few seconds.' } });
   ask(s, Date.now() + 2500);
   return s;
 }
@@ -86,12 +86,12 @@ function reveal(s, now) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
-  if (s.phase === 'answer' && twAct(s, pid, a, !!s.answers[pid])) return s;
+  if (s.phase === 'answer' && twAct(s, pid, a, !!s.answers[pid], now)) return s;
   if (s.phase !== 'answer' || a.type !== 'answer' || s.answers[pid] || twFrozen(s, pid, now)) return s;
   const text = String(a.text || '').slice(0, 40).trim(); if (!text) return s;
   const hit = lookup(s.order[s.i], text);
   if (!hit) { s.miss[pid] = { text: isRude(text) ? '' : text, n: (s.miss[pid]?.n || 0) + 1 }; return s; }
-  s.answers[pid] = { name: hit.name, tier: hit.tier }; delete s.miss[pid];
+  twDone(s, pid); s.answers[pid] = { name: hit.name, tier: hit.tier }; delete s.miss[pid];
   if (s.players.every(p => s.answers[p.pid])) reveal(s, now);
   return s;
 }

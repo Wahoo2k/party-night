@@ -2,7 +2,7 @@
 // points.
 import { esc, payCard } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec; ties on the end screen 8 Dec.
 export const REV = '2026-12-12-pay';   // the phone's own result card
@@ -544,7 +544,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     usedPlaces: [...used, ...order],
     phase: 'place', deadline: Date.now() + TIMES.place,
   };
-  twInit(st, opts, rnd, n, 250, { bar: 'a pin worth 800 or more' }); twRound(st, 1, Date.now());
+  twInit(st, opts, rnd, n, 250, { bar: 'a pin worth 800 or more', jam: { name: 'Lights out', icon: '🌑', verb: 'turned the lights out on', look: 'dark', what: 'Their map goes dark for a few seconds.' } }); twRound(st, 1, Date.now());
   return st;
 }
 const place = s => ALL[s.order[s.i]];
@@ -571,11 +571,11 @@ function next(s, now) {
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
-  if (s.phase === 'place' && twAct(s, pid, a, !!s.pins[pid])) return s;
+  if (s.phase === 'place' && twAct(s, pid, a, !!s.pins[pid], now)) return s;
   if (s.phase === 'place' && a.type === 'pin' && !s.pins[pid] && !twFrozen(s, pid, now)) {
     const lon = Number(a.lon), lat = Number(a.lat);
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) return s;
-    s.pins[pid] = [Math.max(-180, Math.min(180, lon)), Math.max(-90, Math.min(90, lat))];
+    twDone(s, pid); s.pins[pid] = [Math.max(-180, Math.min(180, lon)), Math.max(-90, Math.min(90, lat))];
     if (s.players.every(p => s.pins[p.pid])) reveal(s, now);
   }
   return s;

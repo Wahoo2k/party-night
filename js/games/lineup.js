@@ -3,7 +3,7 @@
 // everyone on nearly the same points).
 import { esc } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
   id: 'lineup',
@@ -103,7 +103,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     phase: 'order', deadline: Date.now() + TIMES.order,
   };
   deal(s, rnd);
-  twInit(s, opts, rnd, n, 150, { bar: '3 of the 5 in the right spot' }); twRound(s, 1, Date.now());
+  twInit(s, opts, rnd, n, 150, { bar: '3 of the 5 in the right spot', jam: { name: 'Shuffle', icon: '🔀', verb: 'shuffled', look: 'shuffle', what: 'Their list gets scrambled, and they wait a few seconds to fix it.' } }); twRound(s, 1, Date.now());
   return s;
 }
 // The order the five things are shown in (never already correct).
@@ -126,12 +126,12 @@ function next(s, now, rnd) {
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (s.phase === 'order' && twAct(s, pid, a, !!s.lines[pid])) return s;
+  if (s.phase === 'order' && twAct(s, pid, a, !!s.lines[pid], now)) return s;
   if (!a || a.type !== 'line' || s.phase !== 'order' || s.lines[pid] || !s.players.some(p => p.pid === pid) || twFrozen(s, pid, now)) return s;
   // The phone sends the cards by where they sat on its screen (0 to 4); only here are they turned into true places.
   const seats = Array.isArray(a.line) ? a.line.map(Number) : [];
   if (seats.length !== N || [...seats].sort().join() !== '0,1,2,3,4') return s;
-  s.lines[pid] = seats.map(k => s.shown[k]);
+  twDone(s, pid); s.lines[pid] = seats.map(k => s.shown[k]);
   if (s.players.every(p => s.lines[p.pid])) reveal(s, now);
   return s;
 }
@@ -240,6 +240,8 @@ export function renderPhone(v, el, send) {
   if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2>${twPhoneHtml(v.tw)}<p class="say">Waiting for everyone else…</p>`; twBind(el, send, () => renderPhone(v, el, send)); return; }
   const key = 'o' + v.n + v.items.map(x => x.id).join('');
   if (pad.key !== key) pad = { key, line: v.items.map(x => x.id) };
+  // Shuffle, this game's jam (19 Dec): the jammed player's list is scrambled once, then locked for a few seconds.
+  if (v.tw?.jamLook === 'shuffle' && v.tw.frozenKey && pad.jam !== v.tw.frozenKey && twFrozenLeft(v.tw) > 0) { pad.jam = v.tw.frozenKey; for (let i = pad.line.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pad.line[i], pad.line[j]] = [pad.line[j], pad.line[i]]; } }
   const draw = () => {
     const name = id => v.items.find(x => x.id === id).t;
     const iced = twFrozenLeft(v.tw) > 0;
