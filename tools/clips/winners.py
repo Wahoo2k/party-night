@@ -796,7 +796,7 @@ def w_story():
     mo = link('moon', None); pts = [(0.62 * math.cos(t), 0.62 * math.sin(t)) for t in (D(60) + i * D(240) / 20 for i in range(21))] + [(0.24 + 0.5 * math.cos(t), 0.5 * math.sin(t)) for t in (D(262) - i * D(164) / 14 for i in range(15))]
     slab('mn', pts, 0.1, shine('mnm', '#FFE08A', 0.5, 0, 0.4), mo, bevel=0.02); mo.location = at(1690, 250, 1.6); show(mo, 66); sway(mo, 78, 8, 12); glow(1690, 250, 2.6, '#FFE08A', 260, 68, 0.5)
     for i, (w, x, y) in enumerate((('ONCE', 150, 130), ('UPON', 360, 215), ('A', 480, 110), ('TIME', 1460, 120), ('OOPS!', 1500, 1010), ('THE END', 470, 1010))):
-        g = grp('wd%d' % i, x, y, 0.8); L = 0.34 * len(w) + 0.3; rbox('wp%d' % i, (L, 0.06, 0.56), (0, 0, 0), M[(1, 4, 0, 3, 4, 1)[i]], 0.06, g, sub=False); txt('wt%d' % i, w, 0.38, (0, -0.05, 0), mat('wi%d' % i, '#2A1D52'), g, 0.015); show(g, 60 + i * 7); sway(g, 72 + i * 7, 5, 11, base=D(-4 if i % 2 else 4)); n = boom(n, x, y, 1, 61 + i * 7, 9, (2, 4), (30, 45))
+        g = grp('wd%d' % i, x, y, 0.8 if i < 4 else -1.6); L = 0.34 * len(w) + 0.3; rbox('wp%d' % i, (L, 0.06, 0.56), (0, 0, 0), M[(1, 4, 0, 3, 4, 1)[i]], 0.06, g, sub=False); txt('wt%d' % i, w, 0.38, (0, -0.05, 0), mat('wi%d' % i, '#2A1D52'), g, 0.015); show(g, 60 + i * 7); sway(g, 72 + i * 7, 5, 11, base=D(-4 if i % 2 else 4)); n = boom(n, x, y, 1, 61 + i * 7, 9, (2, 4), (30, 45))
     for x, f in ((265, 52), (1655, 64)):
         n = boom(n, x, 620, 0.8, f, 30, (3, 7))
     twinkles(18, ((40, 1880), (30, 1050)), 3, 30, col='#FFE6A8')
