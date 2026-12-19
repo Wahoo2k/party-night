@@ -6327,6 +6327,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   existing "Doesn't fit"). The TV shows the thumbs count. REV '2026-12-19-thumbs'. Phone picture 390×844 checked.
 - Pattern Parrot (pick 39): the TV lobby suggests "Mode: work together" when kids and grown-ups are in the room
   (shared `meta.optHint` under a game's options). Unit tests for all four in test/rework.test.js.
+## 2026-12-19: 8 more titles in the Stone Face look (admin TVs only); scenes drawn for the rest
+- On TVs: Face Down (kitchen table, no casino look), Bracket Battle, Nice Try, Werewolf, Category Crasher, The Moon Diamond, The
+  Cookie Jar, Haunted Quiz. Titles are now fetched at `?v=4`.
+- `tools/clips/stone.py` holds the scenes for every other grown-up game; they go in as they finish rendering. Picture Punchline has
+  none (it becomes a round of Fill in the Funny) and Silly Story keeps a bright one (Kids' corner).
+- Checked: frames of each clip, each title in a bot game at 1280x720 (60 fps on the Mac), unit tests. Not checked: the onn, sound.
 ## 2026-12-19: titles in the Stone Face look for grown-up games, first 8; last 3 winner scenes (admin TVs only)
 - Tom found some of the bright titles childish, liked Stone Face best and said yes to redoing every grown-up game that way:
   dark places, real materials, the name made of something. Kids' games stay bright. No casino props (felt, chips).
