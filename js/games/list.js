@@ -20,6 +20,7 @@ export const INFO = {
   describe: ["Draw What I Say", 3, 10],
   ducks: ["GOAT Toss", 2, 10],
   estimate: ["Closest Wins", 2, 20],
+  fairpoint: ["Fair Point", 4, 10],
   faker: ["Odd Hand Out", 4, 12],
   fib: ["Real or Rubbish", 1, 20],
   freeze: ["Freeze Dance", 1, 20],

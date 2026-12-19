@@ -650,6 +650,16 @@
 "motif": "",
 "scene": "../art/box/monster.jpg"
 },
+"fairpoint": {
+"small": "FAIR",
+"big": "POINT",
+"tag": "Defend the indefensible. The room decides.",
+"art": "../art/fairpoint-box.jpg",
+"spine": "#1b2547",
+"top": "#2f4a8a",
+"accent": "#FFC83D",
+"motif": ""
+},
 "cookiejar": {
 "small": "THE",
 "big": "COOKIE JAR",

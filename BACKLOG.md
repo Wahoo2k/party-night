@@ -6405,3 +6405,22 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Going Once moves from Quiet Night (held) to Big Night In, Brain Teasers from Big Night In to Quiet Night. Free shelf
   unchanged (Fill in the Funny stays free). Only js/packs.js changed; the server sells packs by id, so no deploy.
   Checked: all unit tests. Not checked: Tom's own test purchase of Big Night In on a real TV.
+## 2026-12-19: Fair Point, a new Showtime game (admin TVs only)
+- Tom picked "Hot Take" for Showtime on a card today. Renamed Fair Point: HOT TAKES is a What Do You Meme party card game
+  ("the party game of spicy opinions"), and "Hot Take" is already a round in Show of Hands. Fair Point also sits beside
+  Rope a Point in the same pack; easy to rename if Tom wants.
+- How it plays (4 to 10): your phone deals you a ridiculous opinion; write a one-line case. Then you get someone else's
+  opinion and case; write a one-line comeback (it opens once their case is in; missing cases are written by the house at
+  70 s so the comeback writer always has time). Each opinion goes up with both lines; the others tap Fair point or Not
+  buying it (100 a vote to the case or the comeback); the two writers call which way the room goes (+50). Two rounds up to
+  six players, one from seven. Final: everyone defends one opinion, the room votes the most convincing (200 a vote, +100).
+  Double down on one of your lines a round (shared twist kit). Starter phrases and "Stuck? Give me one" on the phone.
+  201 opinions, 18 finals. Audience votes show on the result, score nothing. Bots play for testing.
+- Look: opinion page of a newspaper (cream headline strip, red-ink stamp), paper theme, css/fairpoint.css. Music borrows the
+  cut Don't Say It theme (not heard). Drawn box (tools/boxart.html, tools/boxes.json); no Blender title scene yet.
+- In Showtime (js/packs.js) and LAB_GAMES, so only admin-linked TVs see it and the website doesn't list it.
+- 9 host lines are silent until the next ElevenLabs top-up and recording run (intro, round two, first up, final, vote,
+  winner, outro, how-to line, three sample-round captions; verdict lines fall back to recorded ones like "Point taken!").
+- Checked: unit tests (test/fairpoint.test.js, all others), test/fairpoint-e2e.mjs (4 phones), bot play-throughs at 5 and
+  8 players to the podium, phone pictures 390×844, frame rate 54 to 60 fps (tools/perf.mjs). Not checked: real TV, real
+  phones, sound.

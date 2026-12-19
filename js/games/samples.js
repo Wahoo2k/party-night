@@ -308,6 +308,11 @@ export const SAMPLES = {
     { phase: 'vote', stay: 2, text: 'Then the monsters parade across the screen. Vote for your favorite.' },
     { phase: 'result', stay: 1, text: 'Votes score for the namer and for all three artists.' },
   ],
+  fairpoint: [
+    { phase: 'write', text: 'Everyone gets a ridiculous opinion and writes one line to defend it. Then you answer someone else\'s with a comeback.' },
+    { phase: 'hear', text: 'Each opinion goes up with its case and its comeback. Everyone else taps Fair point or Not buying it.' },
+    { phase: 'result', stay: 1, text: 'The case scores for every Fair point, the comeback for every Not buying it.' },
+  ],
   cookiejar: [
     { phase: 'talk', text: 'One jar for the whole room. First, everyone promises how many cookies they will take. It shows on the TV.' },
     { phase: 'pass', text: 'Then the jar goes round, smallest promise first. On your turn, only you see how many are left. Take what you like.' },
