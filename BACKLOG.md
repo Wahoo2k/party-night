@@ -6036,3 +6036,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Not published. Fix: the manifest now says a portrait screen is not required. Next store build replaces 1.0.22.
 - Checked: all unit tests. Not checked yet: Play's device count for the new build (read it on the release preview
   before publishing: TVs must stay about 3,100).
+- 19 Dec, later: store build 29 (1.0.29, with the fix) uploaded and published to internal testing. Play's preview kept
+  every device: TV 3,122, phones 12,734, tablets 7,003. Production is still 1.0.12. Next: Tom tries 1.0.29 on the onn,
+  then it goes to production.
