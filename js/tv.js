@@ -1411,7 +1411,7 @@ function readyFor(pid) {
   const k = readyStep(); if (!k) return {};
   if (k !== readyKey) { readyKey = k; readySet = new Set(); }
   const who = readyWhoNow(); if (!who.includes(pid)) return {};
-  return { _ready: { mine: readySet.has(pid), n: who.filter(x => readySet.has(x) || String(x).startsWith('bot-')).length, of: who.length } };
+  return { _ready: { mine: readySet.has(pid), n: who.filter(x => readySet.has(x) || String(x).startsWith('bot-')).length, of: who.length, label: game().meta.readyLabel || '' } };   // readyLabel: a game's own wording (Letter Lists: Looks good)
 }
 function readyTap(pid) {
   const k = readyStep(); if (!k) return;

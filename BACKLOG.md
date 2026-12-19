@@ -6287,3 +6287,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   auction 1.58 → 1.54 (left: "Going once!" being cut by a new bid is how an auction sounds).
 - Pull It Off's 89 cuts are not real: as a side game the TV plays only sounds for its claims, not lines.
 - Checked: unit tests, simulator. Not checked: browser e2e for these games, real TV, audio.
+- Small fixes, no pick: Letter Lists' review ends once everyone taps "👍 Looks good" (meta.readyPhases + new
+  meta.readyLabel, shown by the shared Ready button in js/play.js); Rope a Point's how-to says up to eight debates.
+  Already there, nothing to build: Warmer Colder lists the answers on the TV; Out You Go shows the challenge on the
+  TV during ready; Somewhere Between shows the clue big. Phone picture: Letter Lists review at 390×844.

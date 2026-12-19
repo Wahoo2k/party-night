@@ -265,7 +265,7 @@ function render0(v) {
   // A big reveal is waiting to be turned over on the TV: no phone shows the result first (js/tv.js holdReveal).
   if (v._revealWait) wrap.innerHTML = '<h2>Here it comes…</h2>';   // the bar above already says Watch the TV
   // "Ready" for a talk-it-over step (the TV moves on once everyone still in has tapped it)
-  if (v._ready && !v._listen) wrap.insertAdjacentHTML('beforeend', v._ready.mine ? `<p class="readyline">✓ Ready · ${v._ready.n} of ${v._ready.of}</p>` : `<button class="btn readybtn" id="readybtn">🗳️ Ready to vote <small>${v._ready.n} of ${v._ready.of}</small></button>`);
+  if (v._ready && !v._listen) wrap.insertAdjacentHTML('beforeend', v._ready.mine ? `<p class="readyline">✓ Ready · ${v._ready.n} of ${v._ready.of}</p>` : `<button class="btn readybtn" id="readybtn">${v._ready.label ? esc(v._ready.label) : '🗳️ Ready to vote'} <small>${v._ready.n} of ${v._ready.of}</small></button>`);
   wrap.querySelector('#readybtn')?.addEventListener('click', e => { e.currentTarget.disabled = true; e.currentTarget.classList.add('picked'); send({ type: '_talkready' }); });
   if (seenSig) settleRedraw(wrap, seenSig);
   // Tests only (?local&autoplay): this phone plays like a bot, so whole games can be run with a real phone in them.

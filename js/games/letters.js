@@ -11,6 +11,7 @@ export const meta = {
   name: 'Letter Lists',
   min: 2,
   max: 12,
+  readyPhases: ['review'], readyLabel: '👍 Looks good',   // the review ends once everyone taps it (review 19 Dec)
   blurb: 'One letter, six categories. Matching answers don\'t count!',
 };
 
