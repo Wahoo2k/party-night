@@ -6140,7 +6140,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - "Free forever" became "free" on the home, questions and pricing pages and in the promo video ("Six are free to play"); the
   questions page also said nine free games and now takes the number from the game list. Holiday page: "Want them after that?"
 - The Stripe checkout text in supabase/functions/party said "yours to keep" for every pack and the bundle: changed in the
-  repo to "One payment, no subscription." NOT deployed: needs Tom's okay.
+  repo to "One payment, no subscription." Deployed as party v14 (Tom: "Ok").
 - Checked: the pages at phone size, the video's frames, unit tests.
 ## 2026-12-19: full internal review of every game; host lines no longer cut off or run over (Tom: fix clear problems)
 - New tools: `tools/gamesim.mjs` plays every game with no browser (real game code, a fake clock that follows tv.js:
@@ -6160,3 +6160,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; browser tests for Inner Clock, A to Boom, Blackjack, Closest Wins, Real or Rubbish, Nugget Hunt,
   Haunted Quiz, GOAT Toss; the simulator before and after each fix. A browser sweep covered 17 games before it was
   stopped. Not checked: hearing it on a real TV; the onn.
+## 2026-12-19: new titles for 11 more games, and Haunted Quiz's winner scene (admin TVs only)
+- `TITLE_OWN` gains Blackjack, Rock Paper Showdown, Freeze Dance, Color Fetch, Pattern Parrot, Match Mates, Nice Try, Trivia
+  Board, Sketch Telephone, Odd Hand Out and Tile Trail (17 of 57). Inner Clock is rendering again: the host's caption
+  covered the top of "INNER". `WIN_OWN` gains haunted (54 of 57; mystery, story and wordhunt to come).
+- Checked: frames of each; each title played in a bot game at 1280×720; unit tests. Not checked: the onn.
