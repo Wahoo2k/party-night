@@ -26,12 +26,6 @@ export const meta = {
   max: 12,
   blurb: 'Promise what you will take. Then the jar goes round, and only you see what is left.',
   hold: [],   // every screen runs on its own clock; the remote's Next skips ahead
-  walk: [
-    { text: 'The Cookie Jar. One jar for the whole room.' },
-    { phase: 'talk', text: 'First, everyone promises how many cookies they will take. It shows on the TV.' },
-    { phase: 'pass', text: 'Then the jar goes round, smallest promise first. On your turn, only you see how many are left. Take what you like.' },
-    { phase: 'vote', text: 'When the jar is opened, vote for the Cookie Thief. If they took more than they promised, their cookies go to the players who caught them.' },
-  ],
 };
 
 export const MAX_TAKE = 10, UNIT = 100, FINAL = 2;

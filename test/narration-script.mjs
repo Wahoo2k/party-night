@@ -6,6 +6,7 @@ import { GAMES } from '../js/games/index.js';
 import { QUIPS } from '../js/quips.js';
 import { LINES } from '../js/games/say.js';
 import { REMIND } from '../js/games/guide.js';
+import { SAMPLES } from '../js/games/samples.js';
 import { sentences, clipId, voiceFor } from '../js/recorded.js';
 import fs from 'node:fs';
 const NAMES = ['Zorb', 'Quix', 'Vlux', 'Mirp', 'Jexx', 'Wynq', 'Olux', 'Pazk'];   // made-up names that are not part of any real word: 'Vlad' used to hide every line about Vladivostok, 'Jeff' every Jefferson
@@ -58,10 +59,10 @@ for (const [id, G] of Object.entries(GAMES)) for (const line of G.EXTRA_LINES ||
 // The one-sentence reminders said when a game starts without its How-to (js/games/guide.js REMIND).
 for (const [id, line] of Object.entries(REMIND)) for (const s of sentences(line, [])) add(voiceFor(id), s, id);
 // The walkthroughs' captions, read by each game's own narrator.
-for (const [id, G] of Object.entries(GAMES)) for (const b of [...(G.meta.walk || []), ...(G.meta.sample || [])]) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
+for (const [id, G] of Object.entries(GAMES)) for (const b of [...(SAMPLES[id] || []), ...(G.meta.walk || []), ...(G.meta.sample || [])]) for (const s of sentences(b.text, [])) add(voiceFor(id), s, id);
 // A game with neither plays an automatic sample round captioned with its How-to steps (js/tv.js walkStart), read aloud
 // too (Tom, 10 Dec: Fill in the Funny's sample round had no narration; 32 games' steps were never on this list).
-for (const [id, G] of Object.entries(GAMES)) if (!G.meta.walk && !G.meta.sample) for (const t of G.meta.how || [G.meta.blurb]) for (const s of sentences(t, [])) add(voiceFor(id), s, id);
+for (const [id, G] of Object.entries(GAMES)) if (!SAMPLES[id] && !G.meta.walk && !G.meta.sample) for (const t of G.meta.how || [G.meta.blurb]) for (const s of sentences(t, [])) add(voiceFor(id), s, id);
 // The shared game moments (js/games/say.js): every wording, whether or not a bot game happened to draw it.
 for (const pool of Object.values(LINES)) for (const line of pool) for (const x of sentences(line, [])) add('host', x, 'shared');
 // Host banter and the platform's own lines.

@@ -8,14 +8,7 @@ import { line, winnerLine, winnerSay, nth } from './say.js';
 import { freshFirst, remember } from './cards.js';
 
 export const meta = {
-  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
-  sample: [
-    { text: "Here is how a round goes." },
-    { phase: 'read', text: "Every phone shows the same instruction except one, which says something a little different. Nobody knows whose." },
-    { phase: 'go', text: "On GO, everyone does what their phone says, at the same time, out in the open." },
-    { phase: 'talk', text: "Then the TV shows the room's instruction, and your phone tells you if yours was the odd one. Talk it over and vote." },
-    { phase: 'result', stay: 2, text: "Play this one in the same room: you need to see each other." },
-  ], id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
+  id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
 
 // kind, what the TV calls it, and twin instructions (Tom, 11 Dec: "nobody knows" rebuild). Each pair is two close
 // instructions of one kind; a round deals one side to every phone but one, and the other side to that one phone.

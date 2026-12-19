@@ -13,14 +13,6 @@ export const meta = {
   min: 3,
   max: 12,
   blurb: 'Everyone gets a secret number. Claim anything. Catch the bluffers before they cash in.',
-  walk: [
-    { text: 'Stone Face takes a minute to learn. Everyone plays every round, all at once.' },
-    { phase: 'claim', text: 'Your phone shows your secret number, one to nine. Claim any number you like. A bigger claim scores more.' },
-    { phase: 'call', text: 'Now every claim is on the TV. Think someone is lying? Call them. Or trust everyone.' },
-    { phase: 'reveal', text: 'The real numbers flip over. A liar who gets called scores nothing, and the callers get paid. Call an honest player and you pay them.' },
-    { text: 'Lie and get away with it, and you score a bonus for every step your claim is above your real number.' },
-    { text: 'Back a call with up to three chips: each chip multiplies what the call wins or costs. Watch for special cards, claim fast for a bonus, and in the final round, it is a showdown.' },
-  ],
 };
 
 export const REV = '2026-12-14-bluff';   // a lie nobody calls pays a bluff bonus (flag 166); was '2026-12-12-settle'   // the phone's result waits for the TV's last tile

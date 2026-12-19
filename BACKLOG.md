@@ -6223,3 +6223,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Top of the List: an answer typed exactly now counts as itself before a one-letter slip is forgiven. It was wrong for 2 Samuel,
   2 Corinthians and George W. Bush, and failed the unit test about once in 75 runs.
 - Checked: unit tests, tower's 150 times; the video's frame. Not checked: a real TV or phone.
+## 2026-12-19: one walkthrough for every game, on the TV and the phones (Tom: "Plays itself, phones too")
+- Audit first (every game's How-to and sample round, pictures of each step): 11 games played a walkthrough by themselves,
+  45 only on "Show me a round", and about 20 stopped before anyone scored, ended on the title card or had captions that
+  didn't match the screen. Phones only ever showed the rules card.
+- Now every game's sample round plays by itself before a room's first game of that title, then the How-to card with
+  Ready (silent, as the sample already explained it). Any TV button or any phone's "Skip the sample" skips it;
+  "Show me a round" and "Explain it" replay it.
+- Phones show what a sample player's phone shows at each step, drawn by the game itself with taps off, the caption under
+  it and Skip at the bottom (js/play.js `psample`, js/tv.js `walkView`).
+- All samples live in js/games/samples.js (one standard: 2 to 5 steps, short captions, ends on points or a winner, no
+  title card). The old `meta.walk`/`meta.sample` arrays are gone from the games. A step's `stay` no longer runs on into
+  the next round (js/tv.js walkStay takes back a beat that leaves the phase). The narrator starts once the step's screen
+  has faded in; the caption shows once, in the bottom bar.
+- 14 new caption sentences (about 720 characters) are silent until the next recording run.
+- `tools/walkshots.mjs <dir> [ids]` (local server): pictures of the TV and phone at every sample step, with captions.
+- Checked: unit tests; intro-e2e (phone sees the sample, phone Skip works) and walk-e2e; every game's sample shot on TV
+  (960×540) and one phone (390×844). Not checked: a real TV or phone, the onn, sound.

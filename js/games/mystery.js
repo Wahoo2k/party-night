@@ -9,14 +9,6 @@ import { esc } from '../ui.js';
 // phone sends notebook marks.
 export const REV = 3;
 export const meta = {
-  walk: [
-    { text: 'Here is how The Moon Diamond works. It takes one minute.' },
-    { phase: 'roles', text: 'Everyone plays a guest at the manor. One of you is secretly the thief.' },
-    { phase: 'act', text: 'There are three acts. In each one the TV shows clues for everyone, and your phone shows clues only you know.' },
-    { phase: 'act', text: 'Share what you know out loud. Careful. The thief will lie. Rule people out in the notebook on your phone.' },
-    { phase: 'accuse', text: 'At the end, everyone accuses on their phone: who took it, what they hid it in, and when.' },
-    { phase: 'reveal', text: 'Get it right and the guests win. Get it wrong and the thief gets away.' },
-  ],
   id: 'mystery',
   name: 'The Moon Diamond',
   min: 4,

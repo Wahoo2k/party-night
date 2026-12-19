@@ -18,12 +18,6 @@ export const meta = {
   max: 12,
   blurb: 'Hide your critter in one big busy picture, then find everyone else\'s.',
   ownReveal: true,   // scores wait for the last critter to be shown
-  sample: [
-    { text: 'Here is how a round goes.' },
-    { phase: 'hide', text: 'Everyone gets the same busy picture on their phone. Tap a spot to hide your critter there. It takes on the colors around it.' },
-    { phase: 'search', text: 'Then hunt for everyone else\'s. Drag to look around, pinch to zoom in, and tap a critter when you spot one. Faster finds score more.' },
-    { phase: 'reveal', stay: 1, text: 'The TV shows where each one was hiding. Your critter scores for every player who missed it.' },
-  ],
 };
 export const TIMES = { hide: 40000, search: 90000, intro: 1400, step: 5600, stepFast: 4400, last: 6600,   // each critter's turn in the reveal (longer since Tom's flag 19 Dec: it went by too quickly)
   scores: 10000 };

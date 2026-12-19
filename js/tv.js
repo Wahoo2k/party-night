@@ -16,6 +16,7 @@ import { HOLIDAY } from './season.js';
 import { esc, burnTick, store, DEMO, newCode, say, sayLow, hushVoice, voiceContext, fitScreen, stageFit, keepFitted, voice, voices, voiceBusy, enableDpad, autofocus, drawScene, titleCard, confetti, clawMarks } from './ui.js';
 import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
+import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
 import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
@@ -1052,7 +1053,9 @@ const WALK_NAMES = ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay', 'Gus', 'Hana'];
 // A game can also write its own sample round (`meta.sample`, 9 Dec: the auto-made one stopped on title cards and
 // half-drawn screens, captioned with How-to lines that didn't match). Same steps as `meta.walk` (`phase` stops at a
 // phase; `stay` plays that many more beats inside it, so a reveal shows its answers), but it only plays on request.
-const walkSteps = () => walk.steps || game().meta.walk || game().meta.sample || [];
+const walkSteps = () => walk.steps || SAMPLES[host.gameId] || game().meta.walk || game().meta.sample || [];
+// The phone a step shows: the sample player whose screen tells that step best (`ph`, default the first).
+const walkPh = () => walk.players[walkSteps()[walk.i]?.ph || 0]?.pid;
 function walkStart() {
   const G = game(), n = Math.max(G.meta.min, Math.min(G.meta.max, 6));
   walk = { on: true, i: -1, t: Date.now(), timer: 0, players: WALK_NAMES.slice(0, n).map((name, k) => ({ pid: 'bot-w' + k, name })), steps: null, seen: [] };
@@ -1060,8 +1063,8 @@ function walkStart() {
   // The sample round draws from what this TV hasn't shown, and what it shows counts as shown (14 Dec: it picked from the
   // whole list, so the real game could open on the same question).
   try { walk.s = G.setup(walk.players, Math.random, seenPrev(host.gameId, host.state?.game === host.gameId ? host.state : host.lastByGame?.[host.gameId]), opts); rememberSeen(host.gameId, walk.s); } catch { walk.on = false; return false; }
-  walk.sample = !G.meta.walk;
-  if (!G.meta.walk && !G.meta.sample) { const r = rulesFor(host.gameId); walk.steps = [{ text: r[0] || G.meta.blurb || '', title: 'A quick look at how a round goes' }, ...Array.from({ length: 6 }, (_, k) => ({ auto: true, text: r[k + 1] || '' }))]; }
+  walk.sample = true;
+  if (!SAMPLES[host.gameId] && !G.meta.walk && !G.meta.sample) { const r = rulesFor(host.gameId); walk.steps = [{ text: r[0] || G.meta.blurb || '', title: 'A quick look at how a round goes' }, ...Array.from({ length: 6 }, (_, k) => ({ auto: true, text: r[k + 1] || '' }))]; }
   walkNext(); return true;
 }
 // The next new screen of the sample game: false when its first round is over (the first screen came round again), the
@@ -1095,9 +1098,13 @@ function walkTo(phase) {
 function walkStay(n) {
   const G = game(), s = walk.s, ph = s.phase;
   try {
+    // A beat that would leave the phase is taken back, so a step never shows the next round (19 Dec: a reveal ran on
+    // into the next question).
     for (let k = 0; k < n && s.phase === ph; k++) {
+      const before = structuredClone(s), t0 = walk.t;
       for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random);
+      if (s.phase !== ph) { for (const key of Object.keys(s)) delete s[key]; Object.assign(s, before); walk.t = t0; break; }
     }
   } catch {}
 }
@@ -1111,11 +1118,12 @@ function walkNext() {
   if (b.auto && !walkAuto()) return walkEnd();
   if (b.phase && !walkTo(b.phase)) return walkNext();   // that step did not come up in this sample game: move on
   if (b.stay) walkStay(b.stay);
-  render();
+  render(); lastSent = {}; sendViews(true);
   if (sfx.on) play(walk.i ? 'page' : 'join');
-  if (b.text) say(b.text);
+  // The narrator starts once the step's screen has faded in (19 Dec audit: he was talking over a half-drawn screen).
+  const was = walk.i; if (b.text) setTimeout(() => walk.on && walk.i === was && say(b.text), 650);
   // The next step waits for the narrator to finish this one (Tom's flag, 1 Dec: lines were cut off), up to 8 s more.
-  const at = Date.now() + (b.ms || Math.max(b.auto ? 4200 : 5000, 2200 + b.text.length * 62)), give = at + 8000;
+  const at = Date.now() + 650 + (b.ms || Math.max(b.auto ? 4200 : 5000, 2200 + b.text.length * 62)), give = at + 8000;
   const wait = () => { if (!walk.on) return; if (Date.now() < at || (voiceBusy() && Date.now() < give)) { walk.timer = setTimeout(wait, 250); return; } setTimeout(() => walk.on && walkNext(), 500); };
   walk.timer = setTimeout(wait, 250);
 }
@@ -1124,7 +1132,7 @@ function walkEnd() {
   const was = walk.on; walk.on = false; walk.s = null;
   document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking');
   if (host.intro) { host.intro.walked = true; host.intro.at = Date.now(); if (host.intro.demoOnly) host.intro = null; }   // asked for from the join screen: back to it
-  if (was) { hushVoice(); render(); }
+  if (was) { hushVoice(); render(); lastSent = {}; sendViews(true); }
 }
 function renderWalk() {
   const G = game(), W = walkSteps(), b = W[walk.i];
@@ -1137,7 +1145,7 @@ function renderWalk() {
   app.querySelectorAll('[data-host]').forEach(x => x.remove());   // the sample game's own buttons do nothing here
   let bar = document.querySelector('.walkbar');
   if (!bar) { bar = document.createElement('div'); bar.className = 'walkbar'; document.body.append(bar); document.body.classList.add('walking'); }
-  bar.innerHTML = `<small>${walk.sample ? 'Sample round' : `How to play · ${walk.i + 1} of ${W.length}`}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
+  bar.innerHTML = `<small>Sample round · ${walk.i + 1} of ${W.length}</small><p></p><button class="btn small" data-host="skipwalk">Skip ▶</button>`;
   bar.querySelector('p').textContent = b.text;
   const sk = bar.querySelector('button'); sk.onclick = () => hostAction('skipwalk'); sk.focus?.();
 }
@@ -1146,7 +1154,9 @@ function introTeams() {
   return `<div class="introteams">${TEAM_NAMES.map((name, k) => `<div class="itm tb${k}"><b>${esc(name)}</b><span>${host.players.filter(p => t[p.pid] === k).map(p => esc(p.name)).join(' · ') || 'Nobody yet'}</span></div>`).join('')}</div>${short ? '<p class="introhint warn">Each team needs at least 2. Uneven teams get evened out when the game starts.</p>' : ''}`;
 }
 function renderIntro() {
-  if (game().meta.walk && !host.intro.walked && !walk.on) { if (walkStart()) return; host.intro.walked = true; }
+  // One standard for every game (Tom, 19 Dec): the sample round plays by itself before a room's first game of a title,
+  // on the TV and on every phone, then this card with Ready. Any button skips it.
+  if (!host.intro.teamsOnly && !host.intro.walked && !walk.on && !game().meta.side) { if (walkStart()) return; host.intro.walked = true; }
   if (walk.on) return renderWalk();
   const id = host.intro.id, m = GAMES[id].meta, line = introLine(id), first = !host.intro.shown;
   host.intro.shown = true;
@@ -1161,6 +1171,14 @@ function renderIntro() {
       ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `${game().meta.teams ? 'Pick your side, then tap' : 'Tap'} <b>✅ Ready</b> on your phone. New to it? <b>▶ Show me a round</b> plays one on the screens.`}</p>
       <div class="row"><button class="btn" data-host="start">Start now</button>${host.intro.teamsOnly ? '' : '<button class="btn ghost" data-host="demo">▶ Show me a round</button>'}<button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
+}
+// What a sample player's phone shows at this step of the sample round, for every phone in the room (Tom, 19 Dec:
+// "Plays itself, phones too"). The phone draws it with taps switched off and a Skip button.
+function walkView() {
+  if (!walk.on || !walk.s) return {};
+  const W = walkSteps(), b = W[walk.i] || {}, pid = walkPh();
+  let view = null; try { if (pid && (b.phase || b.auto)) view = game().phoneView(walk.s, pid, walk.t); } catch { view = null; }
+  return { _sample: { view, step: walk.i + 1, of: W.length, text: b.text || '', as: walk.players.find(p => p.pid === pid)?.name || '' } };
 }
 // The one line that explains a game on its How-to screen: the host's reminder line, or the first step.
 const introLine = id => REMIND[id] || rulesFor(id)[0] || GAMES[id].meta.blurb || '';
@@ -1187,7 +1205,7 @@ function viewFor0(pid) {
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { phase: 'intro', game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), _line: introLine(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.teamsOnly ? { _teamsOnly: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
+    return { phase: 'intro', ...walkView(), game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), _line: introLine(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.teamsOnly ? { _teamsOnly: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
@@ -1789,6 +1807,7 @@ function onMessage(m) {
 
 function handleAct(pidFrom, rawAct) {
   const m = { pid: pidFrom, a: rawAct };
+  if (rawAct?.type === '_skipwalk') { if (walk.on && host.players.some(p => p.pid === pidFrom)) walkEnd(); return; }   // any phone can skip the sample round
   if (rawAct?.type === '_ready') { if (host.intro && host.players.some(p => p.pid === pidFrom)) { host.intro.ready[pidFrom] = 1; if (introReady()) startGame(); else changed(); } return; }
   if (rawAct?.type === '_host' && PHONE_HOST && String(rawAct.a).startsWith('pick:')) { const id = String(rawAct.a).slice(5); if (pidFrom === remotePid() && !host.state && !host.intro && noTvGames().includes(id)) { host.gameId = id; save(); changed(); } return; }
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }

@@ -15,11 +15,6 @@ export const meta = {
   min: 3,
   max: 10,
   blurb: 'Draw a head, a body and some legs. The TV stitches the monsters together.',
-  walk: [
-    { text: 'Mix-Up Monster. Everyone draws a head, then a body, then some legs, without seeing anyone else\'s.' },
-    { phase: 'name', text: 'The TV stitches parts from three different players into one monster each. Give a name to a monster you didn\'t draw.' },
-    { phase: 'vote', text: 'Then the monsters parade across the screen. Vote for your favorite.' },
-  ],
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const PARTS = ['head', 'body', 'legs'];

@@ -9,13 +9,6 @@ import { isRude } from '../names.js';
 
 export const REV = '2026-12-18-call';   // 18 Dec: the waiting team calls whether the guessers find them all
 export const meta = {
-  walk: [
-    { text: 'Here is how Word Turf works. It takes one minute.' },
-    { phase: 'clue', text: 'There are two teams. Each team has a captain, who can see on their phone which words belong to their team.' },
-    { phase: 'clue', text: 'The captain gives one word and a number. Ocean, two, means two of our words have to do with the ocean.' },
-    { phase: 'guess', text: 'Teammates talk it over and tap the words they think the clue means. A right word keeps your turn going.' },
-    { text: 'The first team to find all its words wins. Tap the trap word, and your team loses its next turn.' },
-  ],
   id: 'agents',
   teams: true,   // players choose their side on the join screen
   name: 'Word Turf',

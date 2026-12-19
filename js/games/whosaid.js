@@ -11,13 +11,6 @@ import { deal, winnerLine, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
 
 export const meta = {
-  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
-  sample: [
-    { text: "Here is how a round goes." },
-    { phase: 'answer', text: "Everyone answers the same questions about themselves on their phone." },
-    { phase: 'guess', text: "The TV shows one answer at a time, without a name. Guess who said it on your phone." },
-    { phase: 'reveal', stay: 2, text: "Score for each right guess, and for keeping the room guessing about yours." },
-  ],
   how: ['Everyone answers a few questions about themselves on their phone.', 'The TV shows one answer at a time, without a name. Guess who said it on your phone.', 'Last round: Two Truths & a Lie. Three new questions, the last one answered with a lie. Find each player\'s lie.', 'Score for each right guess, and for keeping the room guessing about yours.'],
   id: 'whosaid',
   name: 'Who Said That?',

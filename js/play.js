@@ -180,6 +180,20 @@ function render0(v) {
   if (v.phase === 'full') { app.innerHTML = `<div class="panel"><h2>That room is full</h2><button class="btn" id="back">Try another code</button></div>`; app.querySelector('#back').onclick = leave; return; }
   if (v.phase === 'intro') {
     leaveFab();
+    // The sample round is playing (Tom, 19 Dec: "Plays itself, phones too"): this phone shows what a sample player's
+    // phone shows at that step, drawn by the game itself with taps switched off, and a Skip button at the bottom.
+    if (v._sample) {
+      const S = v._sample, G = loaded(v.game);
+      app.innerHTML = `<div class="panel psample"><p class="introkick">Sample round · ${S.step} of ${S.of}</p><div class="sampleph" inert></div><p class="samplecap"></p><button class="btn ghost" id="skipwalk">Skip the sample ▶</button></div>`;
+      const box = app.querySelector('.sampleph');
+      if (S.view && G) { try { const w = document.createElement('div'); w.className = 'panel'; box.append(w); G.renderPhone({ ...S.view, game: v.game, _name: v._name }, w, () => {}); } catch { box.innerHTML = '<p class="say">Watch the TV.</p>'; } }
+      else box.innerHTML = '<p class="say">Watch the TV.</p>';
+      box.querySelectorAll('input,textarea,button,select,a').forEach(e => { e.tabIndex = -1; });
+      app.querySelector('.samplecap').textContent = S.text;
+      app.querySelector('#skipwalk').onclick = e => { e.currentTarget.disabled = true; send({ type: '_skipwalk' }); };
+      helpOpen = null;
+      return;
+    }
     // The game is being explained on the TV: the same one line here, every step one tap away, and a Ready button.
     localStore.set('pg-seen-' + v.game, 1);
     app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._teamsOnly ? 'Pick your team' : 'How to play'}</p><h2>${esc(v._name)}</h2>${v._teamsOnly ? '' : `${v._line ? `<p class="pline">${esc(v._line)}</p>` : ''}<details${v._line ? '' : ' open'}><summary>📖 All the steps</summary><ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>`}${teamPickHtml(v)}${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
@@ -722,7 +736,8 @@ function fitReach() {
   const grow = panel.querySelector('.pdpad, [data-grow]');
   if (grow) { gap?.remove(); gap = null; }
   else {
-    let anchor = [...panel.children].find(c => !c.matches('.actbar, .listenbar, .reachgap, .myplace') && (c.matches(REACH) || c.querySelector(REACH))) || null;
+    // The sample round's frame is a picture of a phone, not buttons to reach: only its Skip button goes to the bottom.
+    let anchor = [...panel.children].find(c => !c.matches('.actbar, .listenbar, .reachgap, .myplace, .sampleph') && (c.matches(REACH) || c.querySelector(REACH))) || null;
     // A header row that belongs to the grid under it (Bingo's B-I-N-G-O) moves down with it; the gap goes above both.
     while (anchor?.previousElementSibling?.matches('[class$="-head"], [data-with-next]')) anchor = anchor.previousElementSibling;
     if (!gap) { gap = document.createElement('div'); gap.className = 'reachgap'; gap.setAttribute('aria-hidden', 'true'); }

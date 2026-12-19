@@ -14,11 +14,6 @@ export const meta = {
   min: 3,
   max: 10,
   blurb: 'One of you describes a picture. Everyone else draws it blind.',
-  walk: [
-    { text: 'Draw What I Say. One player gets a picture of a few shapes, and nobody else can see it.' },
-    { phase: 'describe', text: 'They describe it out loud. Everyone else draws what they hear on their phone. No peeking, no pointing.' },
-    { phase: 'vote', text: 'Then the real picture goes up next to every copy. Vote for the closest one.' },
-  ],
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const TIMES = { describe: 75000, describeBig: 60000, vote: 25000, result: 8000 };

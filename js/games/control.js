@@ -13,11 +13,6 @@ export const meta = {
   min: 2,
   max: 8,
   blurb: 'Everyone\'s phone is a control panel. The orders are for someone else\'s. Shout!',
-  walk: [
-    { text: 'Control Room. The show is live, and your phone is a panel of very important controls.' },
-    { phase: 'shift', text: 'You also get orders, but they are for controls on other people\'s phones. Shout them out! If you hear your control, do it fast.' },
-    { phase: 'shift', text: 'Every order done in time scores for you both. Too slow, and a blooper goes out live: the ratings drop. Three shifts, each one busier.' },
-  ],
 };
 export const REV = '2026-12-08-studio';   // 8 Dec: the studio, ratings in place of the ship
 export const SHIFTS = [{ controls: 4, order: 15000 }, { controls: 5, order: 12500 }, { controls: 6, order: 10500 }];

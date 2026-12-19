@@ -15,11 +15,6 @@ export const meta = {
   min: 1,
   max: 16,
   blurb: 'Name the top ten. The rarer the answer, the bigger the points.',
-  walk: [
-    { text: 'Top of the List. Every round is a top-ten list, like the ten biggest moons in the solar system.' },
-    { phase: 'type', text: 'Type as many answers as you can on your phone, all at the same time. A right one lights its camp on the mountain trail. Three wrong guesses and you are out for that list.' },
-    { phase: 'reveal', text: 'Then the trail lights up from camp ten, at the foot of the mountain. Camps lower down pay more, and an answer only you found pays double.' },
-  ],
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const STRIKES = 3, FINAL = 2;

@@ -10,12 +10,6 @@ export const REV = '2026-12-17-gold';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=thinice]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/thinice.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'thinice'; document.head.append(l); }
 
 export const meta = {
-  // "Show me a round": the sample round, step by step on the real screens.
-  sample: [
-    { text: 'Here is how a round goes.' },
-    { phase: 'jump', text: 'Five ice floes. Each is worth points, and each holds only so many skaters. Pick one on your phone, in secret.' },
-    { phase: 'result', stay: 1, text: 'Everyone jumps at once. A floe with too many skaters cracks, and they score nothing. Everyone on a safe floe scores its points.' },
-  ],
   id: 'thinice',
   name: 'Crowded Floe',
   min: 3,

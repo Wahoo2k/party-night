@@ -8,14 +8,6 @@ import { winnerLine, winnerSay, topNames } from './say.js';
 import { MORE } from './imposter-more.js';
 
 export const meta = {
-  walk: [
-    { text: 'Here is how Category Crasher works. It takes one minute.' },
-    { phase: 'roles', text: 'Everyone gets the same secret word on their phone. Everyone except one player. The imposter only sees the category.' },
-    { phase: 'clues', text: 'Take turns typing a one-word clue. Show you know the word, without giving it away to the imposter.' },
-    { phase: 'discuss', text: 'Then talk it over. Whose clue sounded like a guess?' },
-    { phase: 'vote', text: 'Everyone votes for who they think is faking.' },
-    { text: 'If the imposter is caught, they pick the secret word out of six for points. Then a new round, with a new imposter.' },
-  ],
   id: 'imposter',
   name: 'Category Crasher',
   min: 4,

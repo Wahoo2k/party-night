@@ -9,15 +9,6 @@ import { winnerLine, winnerSay } from './say.js';
 import { nextOf } from './cards.js';
 
 export const meta = {
-  // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
-  sample: [
-    { text: "Here is how a round goes." },
-    { phase: 'write', text: "Everyone picks something to draw, like \"a cat driving a bus\"." },
-    { phase: 'draw', text: "Then everyone draws theirs on their phone." },
-    { phase: 'guess', text: "The next person only sees the drawing and guesses what it is." },
-    { phase: 'draw', text: "Then that guess gets drawn, and so on down the line." },
-    { phase: 'reveal', stay: 3, text: "At the end the TV replays each chain. When one is done, heart your favorite step and say if it made it." },
-  ],
   id: 'sketch',
   name: 'Sketch Telephone',
   min: 4,   // Tom, 5 Dec: better with at least 4

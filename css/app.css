@@ -6815,3 +6815,13 @@ body.calm #grows>.growtrack{transition:none}
 @keyframes gclight{0%{transform:none}50%{transform:scale(1.06)}100%{transform:none;box-shadow:0 0 0 4px #ffd60a,0 0 30px #ffd60a88}}
 .opt.gcopt{display:flex;align-items:center;gap:8px}.opt.gcopt .gcn{margin-left:auto;font-style:normal;font-weight:800;min-width:1.6em;text-align:right;color:#ffd60a}
 .opt.gcopt.gcon{border-color:#ffd60a;box-shadow:inset 0 0 0 2px #ffd60a55}
+/* The sample round on phones (19 Dec): the game's own phone screen, shrunk into a frame, taps off; caption and Skip below.
+   The TV shows each caption once, in its bottom bar, so the narrator's top caption stays hidden while it plays. */
+body.walking #caption{display:none!important}
+.psample{display:flex;flex-direction:column;gap:10px;min-height:0}
+.psample .sampleph{position:relative;flex:1 1 auto;min-height:0;max-height:58vh;overflow:hidden;border:2px dashed #ffd16699;border-radius:18px;padding:6px;pointer-events:none;user-select:none}
+.psample .sampleph>.panel{zoom:.82;margin:0;box-shadow:none}
+.psample .samplecap{margin:0;font:600 17px/1.3 'DM Sans',sans-serif}
+.psample #skipwalk{margin-top:auto;min-height:48px}
+.psample .sampleph{display:block}.psample .sampleph>.panel{min-height:0!important;height:auto!important}
+.panel.psample{justify-content:flex-start!important}.psample .sampleph{flex:0 1 auto}

@@ -14,11 +14,6 @@ export const meta = {
   min: 3,
   max: 16,
   blurb: 'Two players argue something silly. Everyone else pulls the rope.',
-  walk: [
-    { text: 'Rope a Point. Two players argue something silly, like whether cereal is soup.' },
-    { phase: 'write', text: 'The two debaters type one line each, at the same time. Short and punchy wins.' },
-    { phase: 'pull', text: 'Then everyone else picks a side and taps as fast as they can to pull the rope. Three lines each, then the rope decides.' },
-  ],
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const LINES = 3;
