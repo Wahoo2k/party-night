@@ -6356,3 +6356,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   bluffcards, cookiejar, imposter, lineup; TV renders 1280×720 (story choose, debate verdict); mystery phone
   pictures 390×844. dares-e2e fails at picking a game (also fails on the code before this batch; not fixed here).
   Not checked: real TV, real phones; Monster theme lines and Silly Story title line unrecorded.
+- Sketch Telephone from 9 players (Tom's pick on the review card): each chain shows whole at once (one card, then
+  hearts and "Did it make it?") instead of step by step. 9 s before Next works. The first chain still opens with the
+  big-reveal title and line. Checked: unit test (10 bots play to the end), sketch e2e (5 players, unchanged), TV
+  render 1280×720 of a 6-step chain. Not checked: real TV; the reveal line still says "see each step".

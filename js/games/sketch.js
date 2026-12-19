@@ -82,6 +82,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const steps = Math.max(4, Math.min(n + 1, opts.short ? 4 : n > BIG ? 6 : 8));
   return {
     game: 'sketch',
+    // From nine players each chain shows whole at once instead of step by step (Tom's pick, 19 Dec review).
+    whole: n > BIG,
     players: order, steps, mode: ['memory', 'ink', 'squiggle'].includes(opts.mode) ? opts.mode : 'normal',
     chains: order.map(() => []),   // chains[c][k] = {kind: 'text'|'draw', by, text | strokes}
     drafts: {},
@@ -131,8 +133,8 @@ function advance(s, now, rnd = Math.random) {
   if (s.step >= s.steps) {
     s.phase = 'reveal';
     if (s.chains.length > BIG) s.chains = shuffle([...s.chains], rnd).slice(0, BIG);
-    s.show = { c: 0, k: 0 };
-    s.minAt = now + TIMES.text; s.showAt = now + TIMES.wait;
+    s.show = { c: 0, k: s.whole ? s.steps - 1 : 0 };
+    s.minAt = now + (s.whole ? WHOLE_MS : TIMES.text); s.showAt = s.minAt + TIMES.wait;
     s.deadline = 0;
     s.eventId++;
     return;
@@ -156,17 +158,20 @@ function topOf(s) {
 function nextShow(s, now) {
   const { c, k } = s.show;
   if (k + 1 < s.steps) s.show = { c, k: k + 1 };
-  else if (c + 1 < s.chains.length) s.show = { c: c + 1, k: 0 };
+  else if (c + 1 < s.chains.length) s.show = { c: c + 1, k: s.whole ? s.steps - 1 : 0 };
   else { s.phase = 'over'; s.show = null; s.round++; s.top = topOf(s); return; }
-  if (s.show.k === 0) s.round++;
+  if (s.show.k === 0 || s.whole) s.round++;
   const e = s.chains[s.show.c][s.show.k];
-  s.minAt = now + (e.kind === 'draw' ? TIMES.pic : TIMES.text) + (s.show.k === 0 ? TIMES.gap : 0) + (s.show.k === s.steps - 1 ? TIMES.vote : 0);
+  s.minAt = s.whole ? now + WHOLE_MS : now + (e.kind === 'draw' ? TIMES.pic : TIMES.text) + (s.show.k === 0 ? TIMES.gap : 0) + (s.show.k === s.steps - 1 ? TIMES.vote : 0);
   s.showAt = s.minAt + TIMES.wait;
   s.eventId++;
 }
 // "Did it make it?" (Tom's flag 161, 14 Dec): on a chain's last card everyone says whether the end matches the start.
 // When the room moves on, the TV first stamps the verdict (its own beat), then the next chain starts.
 export const VERDICT_MS = 3500;
+export const WHOLE_MS = 9000;   // a whole chain at once (9+ players): time to read it before Next works
+// The opening card of the reveal: the first step of chain 1, or (whole chains) chain 1 itself before its verdict.
+const opening = s => s.show && s.show.c === 0 && !s.show.verdict && (s.whole || s.show.k === 0);
 export const madeOf = (s, c) => { const v = Object.values(s.made?.[c] || {}); if (!v.length) return null; const yes = v.filter(Boolean).length; return { yes, no: v.length - yes, ok: yes * 2 > v.length }; };
 const workers = (s, c) => [...new Set(s.chains[c].filter(Boolean).map(e => e.by))];
 function moveOn(s, now) {
@@ -238,7 +243,7 @@ export function narration(s) {
   if (s.phase === 'write') return 'Welcome to Sketch Telephone! Pick something to draw.';
   if (s.phase === 'draw') return s.step === 1 ? 'Now draw what you picked. No letters or numbers!' : rot(['Draw it!', 'New words. Draw what they say!', 'Draw what you see on your phone!'], s.step);
   if (s.phase === 'guess') return s.step === 2 ? 'What is that drawing? Describe it in a few words.' : rot(['Guess the drawing!', 'What is that supposed to be? Describe it.', 'Another drawing. What is it?'], s.step);
-  if (s.phase === 'reveal' && s.show.c === 0 && s.show.k === 0) return 'Time for the big reveal! Tap Next on your phone to see each step. At the end of each one, heart your favorite.';
+  if (s.phase === 'reveal' && opening(s)) return 'Time for the big reveal! Tap Next on your phone to see each step. At the end of each one, heart your favorite.';
   if (s.phase === 'over') { const sc = scores(s), top = sc[0]; return top.score ? winnerSay(sc, p => p.score, 'We have a winner.') : 'What a mess. Great job, everyone!'; }
   return '';
 }
@@ -250,16 +255,16 @@ export function cue(s) {
   if (s.phase === 'write') return { sound: 'join', wait: 800, title: 'Sketch Telephone', sub: 'Pick something to draw' };
   if (s.phase === 'draw') return { sound: 'vote', wait: 500, title: 'Draw it!', sub: s.step === 1 ? 'No letters, no numbers' : '' };
   if (s.phase === 'guess') return { sound: 'vote', wait: 500, title: 'What is it?', sub: 'Describe the drawing' };
-  if (s.phase === 'reveal') return s.show.k === 0 && s.show.c === 0 ? { sound: 'drumroll', wait: 1800, title: 'The Big Reveal', tone: 'night' } : null;
+  if (s.phase === 'reveal') return opening(s) ? { sound: 'drumroll', wait: 1800, title: 'The Big Reveal', tone: 'night' } : null;
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Most Loved', sub: winnerLine(scores(s), p => p.score, n => n), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
 export function cueEvent(s) {
-  if (s.phase !== 'reveal' || !s.show || (s.show.c === 0 && s.show.k === 0)) return null;
+  if (s.phase !== 'reveal' || !s.show || opening(s)) return null;
   if (s.show.verdict) { const m = madeOf(s, s.show.c); return { id: s.eventId, sound: m?.ok ? 'win' : 'groan', say: m?.ok ? rot(['It made it! Points for everyone on that chain.', 'Against all odds, it made it.'], s.show.c) : rot(['Lost along the way.', 'That is not what it started as.', 'Somewhere, it all went wrong.'], s.show.c), delay: 400 }; }
-  const e = s.chains[s.show.c][s.show.k];
-  if (s.show.k === 0) return { id: s.eventId, sound: 'join', say: `${rot(['Next one! It started like this.', 'Here is another chain.', 'On to the next. It began like this.'], s.show.c)} ${nameOf(s, e.by)} started with: ${e.text}`, delay: 400 };
+  const e = s.chains[s.show.c][s.whole ? 0 : s.show.k];
+  if (s.show.k === 0 || s.whole) return { id: s.eventId, sound: 'join', say: `${rot(['Next one! It started like this.', 'Here is another chain.', 'On to the next. It began like this.'], s.show.c)} ${nameOf(s, e.by)} started with: ${e.text}`, delay: 400 };
   if (e.kind === 'text') return { id: s.eventId, sound: 'safe', say: `${rot(['And somebody saw this in it.', 'Which turned into this.', 'And the guess was this.', 'Close? You decide.'], s.show.c + s.show.k)} ${nameOf(s, e.by)} guessed: ${e.text}`, delay: 300 };
   return { id: s.eventId, sound: 'tick', say: '' };
 }

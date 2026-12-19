@@ -173,4 +173,16 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   assert.equal(G.judge(s, 0, 'p0'), 'pair'); assert.equal(G.judge(s, 0, 'p2'), 'ok'); assert.equal(G.judge(s, 0, 'p3'), 'dupe');
   const small = G.setup(ps(4)); assert.equal(small.unit, 1);
 }
+{ // Sketch Telephone: from 9 players each chain shows whole at once (one card per chain), and the game still ends.
+  const G = await import('../js/games/sketch.js');
+  const players = Array.from({ length: 10 }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  const s = G.setup(players, () => 0.3); assert.ok(s.whole); assert.ok(!G.setup(players.slice(0, 8)).whole);
+  let t = Date.now(), cards = 0, last = '', guard = 0;
+  while (s.phase !== 'over' && guard++ < 4000) {
+    for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid), () => 0.3); if (a) G.act(s, p.pid, a, t); }
+    if (s.phase === 'reveal') { assert.equal(s.show.k, s.steps - 1); const key = s.show.c + (s.show.verdict ? 'v' : ''); if (key !== last) { last = key; cards++; } if (s.show.c === 0 && !s.show.verdict) assert.ok(G.narration(s).startsWith('Time for the big reveal')); }
+    t += 3000; G.tick(s, t);
+  }
+  assert.equal(s.phase, 'over'); assert.ok(cards >= G.BIG && cards <= G.BIG * 2, 'one card (plus verdict) per chain: ' + cards);
+}
 console.log('rework ok');
