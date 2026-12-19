@@ -371,7 +371,7 @@ def t_clock():
     ease_all(hd, 'LINEAR'); key(g, 0, location=at(960, 540, -6), scale=(1.25,) * 3); key(g, 26, location=at(960, 540, -5.6)); key(g, 38, location=at(ox, oy, 1.2), scale=(1, 1, 1)); key(g, 58, scale=(1, 1, 1)); key(g, 61, scale=(1.2,) * 3); key(g, 67, scale=(1, 1, 1))
     for i in range(7):
         key(g, 60 + i * 2, rotation_euler=(0, D((7 - i) * (1 if i % 2 else -1)), 0))
-    key(g, 76, rotation_euler=(0, 0, 0)); ease_all(g); slam_in(row, 34, 1.6, 2); slam_in(name_row('i', 'INNER', 960, 125 if not BOX else 190, 760 if not BOX else 1240, 1.8, cr), 44, 1.8, 2)
+    key(g, 76, rotation_euler=(0, 0, 0)); ease_all(g); slam_in(row, 34, 1.6, 2); slam_in(name_row('i', 'INNER', 960, 190 if not BOX else 190, 680 if not BOX else 1240, 1.8, cr), 44, 1.8, 2)
     for i in range(0 if BOX else 3):
         o = torus('wv%d' % i, R * 1.2, 0.05, at(ox, oy, 2.6), flat_mat('wm%d' % i, ('#FFC83D', '#FFF8EA', '#2ED3B7')[i], 1.1)); no_light(o); key(o, 57 + i * 4, scale=(0.001,) * 3); key(o, 58 + i * 4, scale=(0.9,) * 3); key(o, 82 + i * 4, scale=(6, 6, 6)); ease_all(o, 'LINEAR')
     boom(n, ox, oy, 0.4, 58, 60, (4, 10), (34, 50))
