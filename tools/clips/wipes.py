@@ -19,7 +19,7 @@ def plate(x0, y0, x1, y1, m, d=3.5):
 def s_cushions():
     """Big sofa cushions heaped up; the top edge is their own outline."""
     size(1560); rn = random.Random(5); C = ('#FF5A4E', '#FFC83D', '#2ED3B7', '#8A6BFF', '#FF8A3C', '#FFF1DC', '#4FB8FF')
-    plate(-300, 260, 2220, 1500, mat('pl', '#7A2338', 0.9)); n = 0
+    plate(-300, 225, 2220, 1500, mat('pl', '#7A2338', 0.9)); n = 0
     for row in range(6):
         for i in range(7):
             x, y = -60 + i * 340 + (row % 2) * 170, 130 + row * 265 + rn.randint(-25, 25); c = C[(i * 2 + row * 3) % 7]; s = rn.uniform(0.92, 1.08); g = grp('c%d' % n, x, y, 1.6 - (n % 3) * 0.5 - row * 0.12)
@@ -43,7 +43,7 @@ def s_cushions():
 def s_popcorn():
     """A slab of popcorn with loose, lumpy edges top and bottom."""
     size(1760); rn = random.Random(9); cr, bt, hk = mat('cr', '#FFF6DC', 0.75), mat('bt', '#FFDF8A', 0.6), mat('hk', '#C98A35', 0.5)
-    plate(-300, -60, 2220, 1140, mat('pl', '#F2CE7A', 0.9)); base = []
+    plate(-300, -60, 2220, 1140, mat('pl', '#D9A94E', 1.0)); base = []
     for k in range(7):
         v = [(ball('v%d%d' % (k, j), 1, (0, 0, 0), hk if j == 7 else bt if rn.random() < 0.3 else cr), Vector((rn.uniform(-1, 1), rn.uniform(-0.6, 0.6), rn.uniform(-1, 1))).normalized() * (0.16 if j < 7 else 0.2), rn.uniform(0.15, 0.22) if j < 7 else 0.09) for j in range(8)]; base.append(v)
     n = 0
@@ -52,7 +52,7 @@ def s_popcorn():
             y = -250 + row * 88 + rn.randint(-30, 30); x = -20 + i * 90 + (row % 2) * 45 + rn.randint(-22, 22); edge = row in (0, 1, 17, 18)
             if edge and rn.random() < (0.55 if row in (0, 18) else 0.15):
                 continue
-            g = grp('p%d' % n, x, y, rn.uniform(0.2, 2.2)); g.rotation_euler = [rn.uniform(0, 6.28) for _ in range(3)]; s = rn.uniform(0.9, 1.25); g.scale = (s,) * 3; n += 1
+            g = grp('p%d' % n, x, y, rn.uniform(0.2, 2.2)); g.rotation_euler = [rn.uniform(0, 6.28) for _ in range(3)]; s = rn.uniform(1.15, 1.6); g.scale = (s,) * 3; n += 1
             for o, p, r in base[n % 7]:
                 c = bpy.data.objects.new('i', o.data); bpy.context.scene.collection.objects.link(c); c.parent = g; c.location = p; c.scale = (r, r * 0.9, r)
     for v in base:
@@ -84,7 +84,7 @@ def wet(name, col):
 
 def s_paint():
     """A coat of paint that lets go: its top edge sags in long drips as it slides down."""
-    size(1500); d = 1.0; pts = [(-120, 1400), (2040, 1400)]
+    size(1560); d = 1.0; pts = [(-120, 1400), (2040, 1400)]
     for i in range(109):
         x = 2040 - i * 20; t = i / 108; y = 95 + 60 * math.sin(t * 19) + 38 * math.sin(t * 41 + 1) + 22 * math.sin(t * 67); pts.append((x, y))
     slab('coat', [(at(x, y, d).x, at(x, y, d).z) for x, y in pts], 0.3, wet('wet', '#17BFA6'), None, (0, d, 0), 0.1)
@@ -111,5 +111,7 @@ def s_tiles():
                 slab('s%d%d' % (r, c), dia_pts(0.5), 0.16, ink, g, (0, 0, 0), 0.04)
             elif i == 5:
                 torus('s%d%d' % (r, c), 0.36, 0.13, (0, 0, 0), ink, parent=g)
+            elif i == 4:
+                slab('s%d%d' % (r, c), [(-0.5, -0.38), (0.5, -0.38), (0.58, 0.36), (0.26, 0.02), (0, 0.48), (-0.26, 0.02), (-0.58, 0.36)], 0.16, ink, g, (0, 0, 0), 0.04)
             else:
-                w = word('s%d%d' % (r, c), '?' if i == 3 else '!', 1.25, (0, 0, 0), ink, 0.08); w.parent = g
+                w = word('s%d%d' % (r, c), '?', 1.25, (0, 0, 0), ink, 0.08); w.parent = g

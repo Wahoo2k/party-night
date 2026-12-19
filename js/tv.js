@@ -107,7 +107,7 @@ const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') &
 let momEl = null;
 let lounge = null;
 let fxEl = null;
-const wipe = { el: null, hold: 0, t: 0 };
+const wipe = { el: null, hold: 0, t: 0, ready: false };
 const viewNow = () => Math.max(Date.now(), coverUntil);
 const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
@@ -2143,25 +2143,38 @@ function loungeBg(on) {
 // Screen-change wipe (16 Dec, on trial): a band of colours (art/clips/wipe.mp4) slides across, slanted, and the new
 // screen is drawn while it covers everything, so the heavy redraw of a new step happens out of sight. The slide is
 // CSS (a moving layer, cheap); the video loops colour inside it. One video, loaded once and reused.
-// 17 Dec (Tom: transitions play too many times): the band plays at most once every 40 s; a change in between just
+// 17 Dec (Tom: transitions play too many times): a wipe plays at most once every 40 s; a change in between just
 // redraws, with no wipe at all, on a clip screen.
-let wipeAt = 0;
+// 19 Dec (Tom: "do all those wipes"): five more, dealt like cards so none repeats until all have played. Each is one
+// or two rendered pictures (art/clips/wipes/) that css/app.css slides or flips; only the next one is kept loaded.
+// All of them cover the whole screen from 34% to 55% of the run, which is when the page redraws. ?wipe=popcorn picks one.
+const WIPES = {
+  band: () => `<video poster="${NO_POSTER}" muted playsinline preload="auto" src="art/clips/wipe.mp4?v=1"></video>`,
+  cushions: () => wimg('cushions'), popcorn: () => wimg('popcorn'),
+  curtain: () => wimg('curtain') + wimg('curtain'),
+  paint: () => `<div>${wimg('paint')}${wimg('roller')}</div>`,
+  tiles: () => Array.from({ length: 24 }, (_, i) => `<i style="left:${(i % 6) * 100 / 6}%;top:${(i / 6 | 0) * 25}%;background-position:${(i % 6) * 20}% ${(i / 6 | 0) * 100 / 3}%;--d:${((i % 6) + (i / 6 | 0)) * 20}ms"></i>`).join('') + wimg('tiles'),
+};
+const wimg = n => `<img src="art/clips/wipes/${n}.webp?v=1" alt="">`;
+let wipeAt = 0, wipeBag = [], wipeLast = '';
+function loadWipe() {
+  if (!wipeBag.length) { wipeBag = Object.keys(WIPES).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (wipeBag[0] === wipeLast) wipeBag.push(wipeBag.shift()); }
+  const id = WIPES[tq.get('wipe')] ? tq.get('wipe') : wipeBag.shift(), el = document.createElement('div');
+  wipeLast = id; el.className = 'wipeclip w-' + id; el.innerHTML = WIPES[id]();
+  wipe.el?.remove(); wipe.el = el; wipe.ready = id === 'band'; document.body.append(el);
+  if (id !== 'band') Promise.all([...el.querySelectorAll('img')].map(m => m.decode())).then(() => { if (wipe.el === el) wipe.ready = true; }, () => {});
+}
 function wipeClip() {
   if (!clipsOn() || momEl || document.querySelector('.tcard, .standings, .ceremony')) return false;
   if (wipe.el && Date.now() - wipeAt < 40000) return null;
-  if (!wipe.el) {
-    wipe.el = document.createElement('div'); wipe.el.className = 'wipeclip';
-    wipe.el.innerHTML = `<video poster="${NO_POSTER}" muted playsinline preload="auto" src="art/clips/wipe.mp4?v=1"></video>`;
-    document.body.append(wipe.el);
-    return false;   // the first change only loads it
-  }
-  const v = wipe.el.querySelector('video');
-  if (v.readyState < 3) return false;
-  v.currentTime = 0; v.play().catch(() => {});
-  wipe.el.classList.remove('go'); void wipe.el.offsetWidth; wipe.el.classList.add('go');
+  if (!wipe.el) { loadWipe(); return false; }   // the first change only loads it
+  const el = wipe.el, v = el.querySelector('video');
+  if (!wipe.ready || (v && v.readyState < 3)) return false;
+  if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   wipe.hold = Date.now() + 320; wipeAt = Date.now();
   clearTimeout(wipe.t);
-  wipe.t = setTimeout(() => { wipe.hold = 0; render(); setTimeout(() => { wipe.el.classList.remove('go'); v.pause(); }, 600); }, 320);
+  wipe.t = setTimeout(() => { wipe.hold = 0; render(); setTimeout(() => { if (v) freeVideo(v); if (wipe.el === el) loadWipe(); }, 650); }, 320);
   return true;
 }
 // Right and wrong answer stings (16 Dec, on trial): rendered on black and laid over the game with 'screen' blending,

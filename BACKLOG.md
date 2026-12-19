@@ -6072,3 +6072,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   and the players who found it show bigger, with their names, popping in one at a time after the critter is shown.
 - Checked: all unit tests; headless Chrome pictures of the menu after a game and of the reveal with finders. Not
   checked: the onn, a real phone, sound.
+## 2026-12-19: five more screen wipes (Tom: "Yes do all those wipes"), admin TVs only
+- Besides the band of colours: sofa cushions, popcorn, theater curtains, a paint roller, and tiles that flip. Dealt like
+  cards (`WIPES` in js/tv.js), so none repeats until all six have played; still at most one every 40 s. Each is one or
+  two rendered pictures (tools/clips/wipes.py → art/clips/wipes/, 600 KB in all) moved by css/app.css, not a video, and
+  only the next one is kept loaded. `?clips&wipe=popcorn` plays one only.
+- Also in: the scripts for 29 more winner scenes (tools/clips/winners.py) and the new-style title sample
+  (titles.py). Their clips are not in the site yet. Clip fonts are now kept in ~/.cache/clip-fonts (a restart cleared /tmp).
+- Checked: each wipe filmed at 1920×1080 (covers the whole screen when the page redraws) and played in bot games of
+  Trivia at 1280×720, no errors; unit tests. Not checked: the onn, other screen shapes.

@@ -6697,6 +6697,28 @@ body.bgvid #loungebg{opacity:1}body.bgvid #backdrop{display:none}
 .wipeclip video{width:100%;height:100%;object-fit:cover;display:block}
 .wipeclip.go{visibility:visible;animation:wipeclip .9s linear forwards}
 @keyframes wipeclip{0%{transform:translateX(-125%) skewX(-10deg);animation-timing-function:cubic-bezier(.25,0,.2,1)}34%{transform:translateX(0) skewX(-10deg)}55%{transform:translateX(0) skewX(-10deg);animation-timing-function:cubic-bezier(.6,0,.85,.6)}100%{transform:translateX(125%) skewX(-10deg)}}
+/* The five picture wipes of 19 Dec. Each covers the screen from 34% to 55%; the sizes come from tools/clips/wipes.py. */
+.wipeclip:not(.w-band){left:0;width:100vw;overflow:hidden;transform:none}
+.wipeclip:not(.w-band).go{animation:none}
+.wipeclip img{position:absolute;left:0;display:block;max-width:none}
+.w-cushions img{top:0;width:100vw;height:144.5vh;transform:translateY(102vh);transform-origin:50% 100%}
+.w-cushions.go img{animation:wcush .9s linear forwards}
+@keyframes wcush{0%{transform:translateY(102vh);animation-timing-function:cubic-bezier(.2,0,.3,1)}30%{transform:translateY(-43.6vh) scaleY(1)}38%{transform:translateY(-43.6vh) scaleY(1.05)}46%,55%{transform:translateY(-43.6vh) scaleY(1);animation-timing-function:cubic-bezier(.6,0,.9,.6)}100%{transform:translateY(102vh)}}
+.w-popcorn img{top:0;width:100vw;height:163vh;transform:translateY(-164vh)}
+.w-popcorn.go img{animation:wpop .9s linear forwards}
+@keyframes wpop{0%{transform:translateY(-164vh);animation-timing-function:cubic-bezier(.3,0,.3,1)}34%{transform:translateY(-36vh)}55%{transform:translateY(-27vh);animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{transform:translateY(102vh)}}
+.w-curtain img{top:0;width:55.5vw;height:100vh;transform:translateX(-104%) scaleX(.5);transform-origin:0 50%}
+.w-curtain img+img{left:auto;right:0;transform:translateX(104%) scaleX(-.5);transform-origin:100% 50%}
+.w-curtain.go img{animation:wcurl .9s linear forwards}.w-curtain.go img+img{animation-name:wcurr}
+@keyframes wcurl{0%{transform:translateX(-52%) scaleX(.5);animation-timing-function:cubic-bezier(.3,0,.2,1)}34%,55%{transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.6)}100%{transform:translateX(-52%) scaleX(.5)}}
+@keyframes wcurr{0%{transform:translateX(-48%) scaleX(-.5);animation-timing-function:cubic-bezier(.3,0,.2,1)}34%,55%{transform:translateX(-100%) scaleX(-1);animation-timing-function:cubic-bezier(.6,0,.9,.6)}100%{transform:translateX(-48%) scaleX(-.5)}}
+.w-paint div{position:absolute;inset:0;transform:translateX(-172vw)}.w-paint img{top:-43.6vh;width:110vw;height:144.5vh}.w-paint img+img{top:0;left:100vw;width:69.3vw;height:100vh}
+.w-paint.go div{animation:wpaint .9s linear forwards}
+@keyframes wpaint{0%{transform:translate(-160vw,0);animation-timing-function:cubic-bezier(.3,.2,.5,1)}34%,55%{transform:translate(0,0);animation-timing-function:cubic-bezier(.6,0,.9,.6)}100%{transform:translate(0,146vh)}}
+.w-tiles{perspective:1600px}.w-tiles img{width:1px;height:1px;opacity:0}
+.w-tiles i{position:absolute;width:16.72%;height:25.1%;background:url(../art/clips/wipes/tiles.webp?v=1) 0 0/600% 400%;transform:rotateY(90deg);backface-visibility:hidden}
+.w-tiles.go i{animation:wtin .14s var(--d) ease-out both,wtout .18s calc(500ms + var(--d)) ease-in forwards}
+@keyframes wtin{from{transform:rotateY(90deg)}to{transform:none}}@keyframes wtout{from{transform:none}to{transform:rotateY(-90deg)}}
 .fxclip{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:57;pointer-events:none;mix-blend-mode:screen}
 .cl-vid.cl-blend{z-index:2;mix-blend-mode:screen}.cliplab:has(.cl-blend) .cl-live .cl-mid{opacity:1}
 .momlive:has(.momgt){place-content:stretch}
