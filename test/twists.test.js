@@ -1,7 +1,7 @@
 // The shared twist kit: one twist per player per round, final and public; double rounds, double down, steal, freeze, side bet.
 import assert from 'node:assert';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSettleOne, twPhone, twTv, twClose, twBot, TW, DOWN_ONLY } from '../js/twists.js';
-const mk = (n = 4, opts = {}) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500)); twInit(s, opts, () => 0.99, 8, 100, { bar: 'the right answer' }); return s; };
+import { twInit, twRound, twAct, twFrozen, twSettle, twSettleOne, twPhone, twTv, twClose, twBot, TW, DOWN_ONLY, ALL_KINDS } from '../js/twists.js';
+const mk = (n = 4, opts = {}) => { const s = { players: Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500)); twInit(s, opts, () => 0.99, 8, 100, { bar: 'the right answer', kinds: [...ALL_KINDS, 'revenge'] }); return s; };   // the whole engine, off-by-default parts included
 // res(s, { p0: 100 }): who scored what this round; anything above zero counts as right.
 const res = (s, got) => { const r = Object.fromEntries(s.players.map(p => [p.pid, { right: (got[p.pid] || 0) > 0, pts: got[p.pid] || 0 }])); s.players.forEach(p => (s.scores[p.pid] += r[p.pid].pts)); return r; };
 const T = (kind, target) => ({ type: 'twist', kind, target });
@@ -23,12 +23,12 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
   assert.equal(s.scores.p0, 700); assert.equal(s.scores.p1, 0);
   twRound(s, 2, 0); twAct(s, 'p0', T('down')); twSettle(s, res(s, {})); assert.equal(s.scores.p0, 600);
   twRound(s, 3, 0); twAct(s, 'p0', T('down')); assert.ok(!s.tw.use.p0, 'none left'); }
-// steal: pays when the thief out-scores the target this round; spent either way; not yourself; not after answering
+// steal: pays when the thief makes the bar and the target doesn't (19 Dec); spent either way; not yourself; not after answering
 { const s = mk(); twRound(s, 1, 0);
   twAct(s, 'p0', T('steal', 'p0')); assert.ok(!s.tw.use.p0);
   twAct(s, 'p0', T('steal', 'p1')); twAct(s, 'p2', T('steal', 'p3')); twAct(s, 'p3', T('steal', 'p0'), true); assert.ok(!s.tw.use.p3);
-  twSettle(s, res(s, { p0: 100, p1: 50, p2: 100, p3: 100 }));
-  assert.equal(s.scores.p0, 700); assert.equal(s.scores.p1, 450); assert.equal(s.scores.p2, 600, 'a tie steals nothing'); assert.equal(s.scores.p3, 600);
+  twSettle(s, res(s, { p0: 100, p1: 0, p2: 100, p3: 100 }));
+  assert.equal(s.scores.p0, 700); assert.equal(s.scores.p1, 400); assert.equal(s.scores.p2, 600, 'both made it: nothing stolen'); assert.equal(s.scores.p3, 600);
   assert.equal(s.tw.steal.p0, 0); assert.equal(s.tw.steal.p2, 0); assert.equal(s.tw.steal.p3, 1);
   assert.equal(twTv(s, 0).events.length, 2); assert.ok(twPhone(s, 'p1', 0).mine[0].includes('stole 100 from you'));
   // revenge: the victim steals back for double
@@ -70,4 +70,11 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
   assert.equal(twSettleOne(s, 'c', { right: false }), -50); assert.equal(s.scores.c, 0); assert.equal(s.tw.events.length, 2); assert.equal(twPhone(s, 'c', 0).used.done, true); }
 // a custom number of double downs
 { const s = { players: [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }], scores: { a: 0, b: 0 } }; twInit(s, {}, () => 0, 3, 100, { ...DOWN_ONLY, downs: 1 }); assert.equal(s.tw.down.a, 1); }
+// 19 Dec (Tom: "let's not overcomplicate it"): by default the kit is Double down and Steal, and no revenge
+{ const s = { players: Array.from({ length: 5 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; s.players.forEach(p => (s.scores[p.pid] = 500));
+  twInit(s, {}, () => 0.99, 8, 100, { bar: 'the right answer' });
+  assert.equal(s.tw.freeze.p0, 0); assert.equal(s.tw.bet.p0, 0); assert.equal(s.tw.canFreeze, false); assert.equal(s.tw.steal.p0, TW.steals);
+  twRound(s, 1, 0); twAct(s, 'p0', T('steal', 'p1')); twSettle(s, res(s, { p0: 100 })); assert.equal(s.scores.p0, 700);
+  twRound(s, 2, 0); s.tw.steal.p1 = 1; twAct(s, 'p1', T('steal', 'p0')); twSettle(s, res(s, { p1: 100 })); assert.equal(s.tw.events[0].n, 100, 'no revenge double');
+  assert.ok(!twPhone(s, 'p0', 0).targets.some(x => x.grudge)); }
 console.log('ok twists');

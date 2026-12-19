@@ -1535,7 +1535,7 @@ function twWatch() {
   const U = t.unit || 100, CALL = {
     // Says what the stake needs in this game (Tom, 10 Dec: "they animate well but I have no idea what they are doing").
     down: (A) => ({ text: `${A} doubles down!`, sub: `Goal: ${t.bar}. Made it: points double. Missed: −${U}.`, line: 'Double down!' }),
-    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Out-score them this round and take ${U}.`, line: 'A steal is on!' }),
+    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Goal: ${t.bar}. ${A} makes it and ${B} doesn't: ${A} takes ${U} from ${B}.`, line: 'A steal is on!' }),
     freeze: (A, B) => ({ text: `${A} freezes ${B}!`, sub: 'Five seconds on ice at the start of the next round.', line: 'Somebody is getting frozen!' }),
     bet: (A, B) => ({ text: `${A} is backing ${B}!`, sub: `${B} tops the round: +${U}. If not: −${Math.round(U / 2)}.`, line: 'A side bet is in!' }),
   };

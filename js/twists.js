@@ -4,7 +4,9 @@
 //   and it shows on that player's character until the round is over.
 //   Double down   stake your round: beat the bar (the game says what that is) and your points double; miss and
 //                 you lose a unit.
-//   Steal         name a rival: out-score them this round and you take a unit from them.
+//   Steal         name a rival: beat the bar this round when they don't, and you take a unit from them.
+//                 (19 Dec, Tom: "let's not overcomplicate it". The kit is Double down and Steal; Freeze, Side bet and
+//                 Revenge are kept below but off by default: a game has to ask for them in cfg.kinds.)
 //   Freeze        name a rival: they sit out the first five seconds of the next round.
 //   Side bet      back a rival to top the round: a unit if they do (ties count), half a unit lost if not. A bet
 //                 can also be placed after your own answer is in.
@@ -26,11 +28,13 @@ import { esc } from './ui.js';
 export const TW = { downs: 2, steals: 1, freezes: 1, bets: 2, chance: 0.2, freezeMs: 5000 };
 export const TW_ICON = { down: '⚡', steal: '🎯', freeze: '🧊', bet: '🎲' };
 export const DOWN_ONLY = { kinds: ['down'], doubles: false };
+export const DEFAULT_KINDS = ['down', 'steal'];   // 19 Dec: Freeze and Side bet off (confusing; a side bet hit nobody but looked like an attack)
+export const ALL_KINDS = ['down', 'steal', 'freeze', 'bet'];
 
 // cfg.bar: in a few words, what a player must do for a Double down to pay ("a pin worth 800 or more").
 export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, cfg = {}) {
   if (opts.twists === false) return;
-  const kinds = cfg.kinds || ['down', 'steal', 'freeze', 'bet'], has = k => kinds.includes(k);
+  const kinds = cfg.kinds || DEFAULT_KINDS, has = k => kinds.includes(k);
   const sharp = opts.sharp !== false && has('steal'), each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
   s.tw = {
     unit, rounds, kinds, each: cfg.each || 0, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'the right answer',
@@ -90,7 +94,7 @@ export function twSettle(s, res) {
       if (res[pid]?.right) { const n = pts(pid) * (t.double ? 2 : 1); add(pid, n); t.events.push({ kind, pid, ok: true, n }); }
       else { const n = Math.min(t.unit, Math.max(0, s.scores[pid])); add(pid, -n); t.events.push({ kind, pid, ok: false, n }); }
     } else if (kind === 'steal') {
-      const revenge = !!t.grudge[pid]?.[target], ok = pts(pid) > pts(target), n = ok ? Math.min(t.unit * (revenge ? 2 : 1), Math.max(0, s.scores[target])) : 0;
+      const revenge = t.kinds.includes('revenge') && !!t.grudge[pid]?.[target], ok = !!res[pid]?.right && !res[target]?.right, n = ok ? Math.min(t.unit * (revenge ? 2 : 1), Math.max(0, s.scores[target])) : 0;
       if (n) { add(pid, n); add(target, -n); }
       if (ok) { (t.grudge[target] = t.grudge[target] || {})[pid] = true; if (revenge) delete t.grudge[pid][target]; }
       t.events.push({ kind, pid, target, ok, n, ...(revenge && ok ? { revenge: true } : {}) });
@@ -147,7 +151,7 @@ export function twPhone(s, pid, now = Date.now(), answered = false) {
     n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
     used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '', on: u.on ?? null, done: !!u.done } : null,
     frozenMs: t.frozen[pid] ? (now - t.at < TW.freezeMs ? TW.freezeMs : 0) : 0,   // steady for the whole freeze (a ticking number redrew the phone every send); the phone counts it down itself frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '',
-    targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid], grudge: !!t.grudge[pid]?.[p.pid] })),
+    targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid], grudge: t.kinds.includes('revenge') && !!t.grudge[pid]?.[p.pid] })),
     mine: t.events.filter(e => e.pid === pid || (e.target === pid && e.kind !== 'bet')).map(e => e.kind === 'bet' ? (e.ok ? `🎲 Your bet on ${nm(s, e.target)} paid: +${e.n}` : (e.n ? `🎲 Your bet on ${nm(s, e.target)} lost ${e.n}` : `🎲 Your bet on ${nm(s, e.target)} missed (nothing was riding on it)`)) : e.kind === 'down' ? (e.ok ? `⚡ Double down paid: +${e.n}` : `⚡ Double down lost ${e.n}`)
       : e.pid === pid ? (e.ok ? `🎯 You stole ${e.n} from ${nm(s, e.target)}` : `🎯 Your steal on ${nm(s, e.target)} missed`) : e.ok ? `🎯 ${nm(s, e.pid)} stole ${e.n} from you!` : `🎯 ${nm(s, e.pid)} tried to steal from you and missed`),
   };
@@ -190,13 +194,13 @@ export function twPhoneHtml(tw) {
   if (left > 0) return `${dbl}<p class="twice">🧊 ${esc(tw.frozenBy)} froze you! <b>${Math.ceil(left / 1000)}</b></p>`;
   const boost = tw.boost ? '<p class="say win twd">🎁 Underdog boost: you have an extra Double down and Steal.</p>' : '';
   // Played: say so plainly, and say it was seen.
-  if (tw.used) { const u = tw.used, line = { down: `⚡ You doubled down. Beat the bar (${esc(tw.bar)}) and your points double; miss and you lose ${tw.unit}.`, steal: `🎯 You are stealing from ${esc(u.name)}. Out-score them this round and you take ${tw.unit}.`, freeze: `🧊 You froze ${esc(u.name)} for the start of the next round.`, bet: `🎲 You are backing ${esc(u.name)} to top this round: +${tw.unit} if they do, −${tw.half} if not.` }[u.kind]; return `${dbl}<p class="twused">${line}<small>That is your one twist this round. Everyone saw it on the TV.</small></p>`; }
+  if (tw.used) { const u = tw.used, line = { down: `⚡ You doubled down. Beat the bar (${esc(tw.bar)}) and your points double; miss and you lose ${tw.unit}.`, steal: `🎯 You are stealing from ${esc(u.name)}. Goal: ${esc(tw.bar)}. Make it when they don't, and you take ${tw.unit} of their points.`, freeze: `🧊 You froze ${esc(u.name)} for the start of the next round.`, bet: `🎲 You are backing ${esc(u.name)} to top this round: +${tw.unit} if they do, −${tw.half} if not.` }[u.kind]; return `${dbl}<p class="twused">${line}<small>That is your one twist this round. Everyone saw it on the TV.</small></p>`; }
   if (!tw.open) return dbl;
   const list = (kind, label) => `<div class="twlist"><small>${label}</small>${tw.targets.map(x => `<button class="twt" data-tw="${kind}" data-t="${esc(x.pid)}" ${kind === 'freeze' && x.frozenNext ? 'disabled' : ''}>${kind === 'steal' && x.grudge ? '🔥 ' : ''}${esc(x.name)}</button>`).join('')}</div>`;
   const btn = (kind, label, n, direct) => (n ? `<button class="twb ${open === kind ? 'on' : ''}" data-twopen="${kind}">${TW_ICON[kind]} ${label}<i>${n}</i></button>` : `<button class="twb used" disabled>${TW_ICON[kind]} ${label}<i>0</i></button>`);
   const betBtn = tw.targets.length > 1 ? btn('bet', 'Side bet', tw.bet) : '';
   const lists = open === 'down' && tw.down ? `<div class="twlist"><small>Beat the bar (${esc(tw.bar)}) and your points this round double. Miss and you lose ${tw.unit}. It cannot be undone.</small><button class="twt go" data-tw="down">⚡ Yes, double down</button></div>`
-    : open === 'steal' && tw.steal ? list('steal', `Out-score them this round and take ${tw.unit} of their points.${tw.targets.some(x => x.grudge) ? ' 🔥 = revenge, takes double.' : ''} Who?`)
+    : open === 'steal' && tw.steal ? list('steal', `Goal: ${tw.bar}. Make it when they don't, and take ${tw.unit} of their points.${tw.targets.some(x => x.grudge) ? ' 🔥 = revenge, takes double.' : ''} Who?`)
     : open === 'freeze' && tw.freeze ? list('freeze', 'They sit out the first five seconds of the next round. Who?')
     : open === 'bet' && tw.bet ? list('bet', `Back someone to top this round: +${tw.unit} if they do, −${tw.half} if not. Who?`) : '';
   if (tw.locked) return dbl + (betBtn && tw.bet ? `<div class="twbar after">${betBtn}</div>${lists}<p class="muted small center">While you wait: bet on who tops the round.</p>` : '');
