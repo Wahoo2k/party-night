@@ -1,0 +1,761 @@
+# Titles in the Stone Face look (19 Dec; Tom on Stone Face: "the best", on Brain Teasers and Who Said That?: "much better"):
+# dark places, real materials, a few hard lights, the name made of something. Loaded after titles.py, so these replace the
+# bright ones. The kids' games keep the bright look. These use the plain camera: x about -5.7 to 5.7, z -3.2 to 3.3 at y 0.
+
+# ---- The Stone Face look (19 Dec, Tom: "I probably like the stone face the best"): a dark hall, real materials, one spotlight ----
+
+def hall(wall='#2A2554', wall2='#3D3770', world=0.22, pillars=True):
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#2A2560'); sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = world
+    st2 = stone_mat('st2', '#5E5A78', '#8884A0', 2)
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 6, -3.0)); bpy.context.object.data.materials.append(stone_mat('flr', '#2B2750', '#3B3668', 0.8, 0.2))
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 9, 10), rotation=(PI / 2, 0, 0)); bpy.context.object.data.materials.append(stone_mat('wll', wall, wall2, 0.7, 0.3))
+    for x in (-8.4, -5.2, 5.2, 8.4) if pillars else ():
+        cyl('pl%d' % x, 0.72, 14, (x, 5, 3.5), st2, (0, 0, 0), 0.05); rbox('pb%d' % x, (2.0, 2.0, 0.6), (x, 5, -2.75), st2, 0.08, sub=False)
+    return st2
+
+
+def carved(name, fs, W, H, Z, st, st2, f0=58):
+    """A stone block with the name cut into it and gold at the bottom of the cut."""
+    dk = mat('dk', '#1A1630', 0.9); base = rbox('base', (W, 2.6, H), (0, -0.2, Z), st, 0.1, sub=False); base.data.polygons.foreach_set('use_smooth', [False] * len(base.data.polygons)); rbox('step', (W + 1, 3.4, 0.35), (0, -0.2, Z - H / 2 + 0.02), st2, 0.08, sub=False)
+    cut = word('cut', name, fs, (0, -3.0, Z - 0.02), dk, 0.5); cut.data.bevel_depth = 0; cut.data.space_character, cut.data.space_line = 1.04, 0.86
+    for o in list(bpy.context.selected_objects):
+        o.select_set(False)
+    cut.select_set(True); bpy.context.view_layer.objects.active = cut; bpy.ops.object.convert(target='MESH'); cut.hide_render = True
+    bo = base.modifiers.new('cut', 'BOOLEAN'); bo.operation, bo.object, bo.solver = 'DIFFERENCE', cut, 'EXACT'
+    key(cut, f0, location=(0, -2.06, Z - 0.02)); key(cut, f0 + 10, location=(0, -1.82, Z - 0.02)); ease_all(cut)
+    ins = word('ins', name, fs, (0, -1.36, Z - 0.02), shine('inl', '#FFC02E', 0.35, 0.3, 0.3), 0.01); ins.data.bevel_depth = 0; ins.data.space_character, ins.data.space_line = 1.04, 0.86; key(ins, f0 - 1, location=(0, -0.9, Z - 0.02)); key(ins, f0 + 10, location=(0, -1.36, Z - 0.02)); ease_all(ins)
+
+
+def snap_on(l, e, lo=0, f=23):
+    for a_, v in ((0, lo), (f - 1, lo), (f, e * 0.7), (f + 2, lo), (f + 5, lo), (f + 6, e * 1.15), (f + 11, e)):
+        l.data.energy = v; l.data.keyframe_insert('energy', frame=a_)
+    ease_all(l.data, 'LINEAR')
+
+
+def fly_in(z=0.05):
+    cam = sc.camera; key(cam, 0, location=(2.2, -27, -1.7), rotation_euler=(D(95), 0, D(5))); key(cam, 32, location=(0.3, -15.0, 0.4), rotation_euler=(D(91), 0, D(1.2))); key(cam, 60, location=(0, -16.4, z), rotation_euler=(D(90), 0, 0)); key(cam, 89, location=(0, -15.8, z), rotation_euler=(D(90), 0, 0)); ease_all(cam)
+
+
+def t_rebus():
+    """A marble brain on a block in a dark hall; gold runs through its folds as the idea arrives."""
+    from mathutils import noise
+    st2 = hall(); st = stone_mat('st', '#8D8A9C', '#C9C4CE'); g = link('br', None); g.location = (0, -0.1, 0.12); g.rotation_mode = 'XYZ'
+    m = stone_mat('mrb', '#B9B4C4', '#EFEAF2', 2.2, 0.12); nt = m.node_tree; N = nt.nodes.new; p = nt.nodes['Principled BSDF']; p.inputs['Roughness'].default_value = 0.42
+    at_ = N('ShaderNodeAttribute'); at_.attribute_name = 'fold'; rp = N('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = 0.26, 0.4; rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = (1, 1, 1, 1), (0, 0, 0, 1); nt.links.new(at_.outputs['Fac'], rp.inputs[0])
+    em = N('ShaderNodeEmission'); em.inputs['Color'].default_value = srgb('#FFB21F'); mx = N('ShaderNodeMixShader'); out = nt.nodes['Material Output']; nt.links.new(rp.outputs[0], mx.inputs[0]); nt.links.new(p.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    es = em.inputs['Strength']
+    for f, v in ((0, 0.02), (46, 0.02), (58, 2.6), (66, 1.5), (89, 1.7)):
+        es.default_value = v; es.keyframe_insert('default_value', frame=f)
+    for q in (-1, 1):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=7, radius=1); o = bpy.context.object; o.name = 'bh%d' % q; A = o.data.attributes.new('fold', 'FLOAT', 'POINT')
+        for i, v in enumerate(o.data.vertices):
+            c = v.co.copy(); w = c * 2.0 + Vector((q * 7.3, 2.1, 4.4)); w += 0.45 * noise.noise_vector(c * 2.4 + Vector((q * 3, 0, 9))); f = abs(math.sin(noise.noise(w) * 11.5)) ** 0.5; A.data[i].value = f
+            v.co = c * (0.86 + 0.16 * f); v.co.x *= 0.66; v.co.y *= 1.02; v.co.z *= 0.8 if c.z > 0 else 0.62
+            if v.co.x * q < -0.3:
+                v.co.x = -0.3 * q
+        bpy.ops.object.shade_smooth(); o.scale = (1.95,) * 3; o.location = (q * 0.315 * 1.95, 0, 0); o.data.materials.append(m); o.parent = g
+    key(g, 0, rotation_euler=(D(8), 0, D(-70))); key(g, 62, rotation_euler=(D(16), 0, D(-8))); key(g, 89, rotation_euler=(D(16), 0, D(4))); ease_all(g)
+    carved('BRAIN TEASERS', 0.98, 8.6, 1.75, -2.1, st, st2)
+    snap_on(spot('key', (-3.2, -7.5, 8.5), (0, -0.5, -0.5), 1, '#FFE9C4', 41), 3600); snap_on(spot('rim', (3.9, 3.0, 6), (0, 0, 0.6), 1, '#7FB8FF', 60), 1700, 260); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#8A6BFF', 75, 1.0), 1300, 160); snap_on(spot('nam', (0, -9, -0.6), (0, -1.5, -2.1), 1, '#FFD98A', 46, 0.8), 900, 0, 57)
+    fly_in()
+
+
+def t_whosaid():
+    """Three chrome microphones in the dark; each neon word buzzes on as one of them is caught in the light."""
+    hall('#3A2030', '#54303F', 0.12, False); T = (('WHO', '#FFB52E', -4.25), ('SAID', '#FFF1D6', -0.6), ('THAT?', '#FF4D7D', 4.0))
+    for i in range(16):   # a brick wall behind the neon
+        for j in range(19):
+            rbox('bk%d_%d' % (i, j), (1.36, 0.3, 0.46), ((j - 9 + (i % 2) * 0.5) * 1.44, 3.0, -2.8 + i * 0.54), bpy.data.materials.get('brk%d' % ((i * 7 + j * 5) % 3)) or stone_mat('brk%d' % ((i * 7 + j * 5) % 3), ('#4A2533', '#57293A', '#3E2030')[(i * 7 + j * 5) % 3], '#6B3646', 2.5, 0.4), 0.03, sub=False)
+    for i, (t, c, x) in enumerate(T):
+        f = 22 + i * 13; tb = flat_mat('ne%d' % i, c, 1); w = word('nw%d' % i, t, 1.75, (x, 2.5, 2.35), tb, 0); w.data.fill_mode = 'NONE'; w.data.bevel_depth, w.data.extrude = 0.05, 0; w.data.space_character = 1.06; bpy.context.view_layer.update(); k = 0.86; w.scale = (k, k, 1)
+        bk = word('nb%d' % i, t, 1.75, (x, 2.75, 2.35), mat('nbm', '#17101C', 0.6), 0.02); bk.scale = (k, k, 1); bk.data.space_character = 1.06
+        for n in tb.node_tree.nodes:
+            if n.type == 'EMISSION':
+                for a_, v in ((0, 0.04), (f, 0.04), (f + 1, 3), (f + 3, 0.1), (f + 6, 0.1), (f + 7, 3.6), (f + 11, 2.6)):
+                    n.inputs['Strength'].default_value = v; n.inputs['Strength'].keyframe_insert('default_value', frame=a_)
+        l = bpy.data.lights.new('nl%d' % i, 'AREA'); l.color, l.size = srgb(c)[:3], 3.2; o = link('nl%d' % i, l); o.location = (x, 1.3, 2.35); o.rotation_euler = (D(90), 0, 0); snap_on(o, 190, 0, f + 1)
+        g = link('mc%d' % i, None); g.rotation_mode = 'XYZ'; g.location = (x * 0.92, -1.2, -0.85); stage_mic('m%d' % i, 1.02, g); bpy.data.materials['m%dch' % i].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
+        key(g, 0, rotation_euler=(0, 0, 0)); v = (28, -26, -28)[i]; key(g, 58 + i * 5, rotation_euler=(0, 0, 0)); key(g, 63 + i * 5, rotation_euler=(0, D(v * 0.25), D(v))); ease_all(g)
+        snap_on(spot('ms%d' % i, (x * 0.92 - 1.2, -6.5, 7.5), (x * 0.92, -1.2, -0.9), 1, '#FFE9C4', 20, 0.4), 2300, 0, f)
+    r = spot('rim', (0, 1.6, 6.5), (0, -1.2, -1), 900, '#7FB8FF', 110, 1.0); fly_in()
+
+
+# ---- materials and parts --------------------------------------------------------------------------------------------
+
+def wood_mat(name, a_, b_, scale=1.2, rough=0.5, up=False):
+    """Boards: long streaks of two browns along x (or z)."""
+    m = stone_mat(name, a_, b_, scale, 0.15); nt = m.node_tree; mp = nt.nodes.new('ShaderNodeMapping'); tc = next(n for n in nt.nodes if n.type == 'TEX_COORD'); mp.inputs['Scale'].default_value = (9, 4, 0.5) if up else (0.5, 4, 9)
+    for n in [n for n in nt.nodes if n.type == 'TEX_NOISE']:
+        nt.links.new(mp.outputs[0], n.inputs['Vector'])
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = rough; return m
+
+
+def metal(name, col='#C9953A', rough=0.28, emit=0.0):
+    return shine(name, col, rough, 0.9, emit)
+
+
+def lit(m, keys):
+    """Switch a glowing material on over time: [(frame, strength)]."""
+    for n in m.node_tree.nodes:
+        i = n.inputs['Strength'] if n.type == 'EMISSION' else n.inputs['Emission Strength'] if n.type == 'BSDF_PRINCIPLED' else None
+        if i:
+            for f, v in keys:
+                i.default_value = v; i.keyframe_insert('default_value', frame=f)
+
+
+def lamp(name, loc, rot, size, col, e):
+    l = bpy.data.lights.new(name, 'AREA'); l.color, l.size, l.energy = srgb(col)[:3], size, e; o = link(name, l); o.location = loc; o.rotation_euler = [D(r) for r in rot]; return o
+
+
+def fit(o, w=None, h=None):
+    """Scale a word to a width (and at most a height)."""
+    bpy.context.view_layer.update(); k = min([v / d for v, d in ((w, o.dimensions.x), (h, o.dimensions.y)) if v]); o.scale = (k, k, 1 if k > 0.5 else k); return k
+
+
+def glove(nm, m, cuff, parent):
+    """A leather boxing glove, knuckles towards +x."""
+    ball(nm + 'a', 1, (0.25, 0, 0.1), m, parent).scale = (0.98, 0.74, 0.8); ball(nm + 'b', 1, (-0.45, 0, 0), m, parent).scale = (0.72, 0.62, 0.64); t = ball(nm + 't', 1, (0.1, -0.62, 0.34), m, parent); t.scale = (0.62, 0.28, 0.28); t.rotation_euler = (0, D(-14), D(8))
+    cyl(nm + 'c', 0.6, 0.85, (-1.25, 0, -0.02), cuff, (0, D(90), 0), 0.1, parent); torus(nm + 'r', 0.6, 0.07, (-0.86, 0, -0.02), m, (0, D(90), 0), parent); torus(nm + 'r2', 0.6, 0.06, (-1.66, 0, -0.02), m, (0, D(90), 0), parent)
+
+
+# ---- batch 1 --------------------------------------------------------------------------------------------------------
+
+def bulb_word(nm, text, width, loc, face, rim, bulbs, gap=0.3):
+    """Theatre letters: a metal face with light bulbs round the edge."""
+    o = word(nm, text, 2, loc, face, 0.14); o.data.space_character = 1.1; k = fit(o, width); e = word(nm + 'e', text, 2, (loc[0], loc[1] + 0.12, loc[2]), rim, 0.2); e.data.space_character = 1.1; e.data.offset = 0.06; e.scale = o.scale
+    c = word(nm + 'c', text, 2, (0, 0, 0), face, 0); c.data.space_character, c.data.bevel_depth, c.data.fill_mode, c.data.offset = 1.1, 0, 'NONE', -0.02; c.rotation_euler = (0, 0, 0); bpy.context.view_layer.update(); me = c.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = [v.co.copy() for v in me.vertices]; nx = {}
+    for ed in me.edges:
+        a_, b_ = ed.vertices; nx.setdefault(a_, []).append(b_); nx.setdefault(b_, []).append(a_)
+    left, pts = set(nx), []
+    while left:
+        s0 = i = next(iter(left)); loop = [i]; left.discard(i)
+        while True:
+            j = next((q for q in nx[i] if q in left), None)
+            if j is None:
+                break
+            loop.append(j); left.discard(j); i = j
+        L = [V[q] for q in loop] + [V[s0]]; tot = sum((L[q + 1] - L[q]).length for q in range(len(L) - 1)); n = max(5, round(tot * k / gap)); step = tot / n; want, acc = 0.0, 0.0
+        for q in range(len(L) - 1):
+            d = (L[q + 1] - L[q]).length
+            while want <= acc + d and len(pts) < 4000 and want < tot - 1e-4:
+                pts.append(L[q].lerp(L[q + 1], (want - acc) / d if d else 0)); want += step
+            acc += d
+    bpy.data.objects.remove(c); bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.055); b0 = bpy.context.object; b0.hide_render = True; b0.data.materials.append(bulbs[0])
+    for i, p in enumerate(pts):
+        b = link('%sb%d' % (nm, i), b0.data); b.location = (loc[0] + p.x * k, loc[1] - 0.2, loc[2] + p.y * k); b.material_slots[0].link = 'OBJECT'; b.material_slots[0].material = bulbs[i % len(bulbs)]
+    return o
+
+
+def t_crowd():
+    """From the back of a dark concert hall: the crowd's hands go up and the name comes on in theatre bulbs."""
+    hall('#1B1440', '#2A1C58', 0.1, False); rn = random.Random(7); red, rim = mat('tf', '#8E1230', 0.35), metal('tr', '#B9852F', 0.35); B = [flat_mat('bu%d' % i, '#FFD98A', 1) for i in range(3)]
+    bulb_word('cw', 'CROWD', 6.6, (0, 3.2, 2.15), red, rim, B); bulb_word('pl', 'PLEASER', 8.6, (0, 3.0, 0.05), red, rim, B)
+    for i, m in enumerate(B):
+        lit(m, [(0, 0.03), (26 + i * 4, 0.03), (27 + i * 4, 3), (29 + i * 4, 0.1), (34 + i * 4, 0.1), (35 + i * 4, 3.4)] + [(48 + j * 4, 3.4 if (j + i) % 3 else 1.1) for j in range(11)])
+    L = lamp('bl', (0, 1.0, 1.4), (90, 0, 0), 7, '#FFC46B', 1); snap_on(L, 420, 0, 30)
+    for i, (x, c, t) in enumerate(((-5.4, '#8A5BFF', 1.1), (-2.2, '#FF4D8D', -0.5), (2.2, '#4FC3FF', 0.5), (5.4, '#8A5BFF', -1.1))):   # beams through the haze
+        o = cone('bm%d' % i, 1.5, 10, (0, 0, -5), beam_mat('bmm%d' % i, c, 0.3, 10), (0, 0, 0), None, 0.08); no_light(o); [x.select_set(False) for x in list(bpy.context.selected_objects)]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.transform_apply(location=True); g = link('bg%d' % i, None); o.parent = g; g.location = (x, 6, 4.6); g.rotation_mode = 'XYZ'
+        for k, f in enumerate(range(0, 90, 22)):
+            key(g, f, rotation_euler=(D(4), D(-t * 26 + (12 if k % 2 else -12)), 0))
+        ease_all(g); snap_on(spot('bs%d' % i, (x, 4.5, 5.4), (x * 0.5, -3, -3), 1, c, 50, 0.8), 2600, 260, 18 + i * 3)
+    sk = [mat('pp%d' % i, c, 0.6, 0.3) for i, c in enumerate(('#241A4C', '#2E2260', '#1C143C'))]; glow = flat_mat('phn', '#A9D8F5', 0.85); n = 0
+    for j, (y, z, N, s) in enumerate(((-1.2, -1.8, 11, 0.42), (-3.0, -2.1, 9, 0.46), (-5.0, -2.3, 7, 0.5))):
+        for i in range(N):
+            x = (i - (N - 1) / 2) * (12.4 - j * 1.4) / N + rn.uniform(-0.15, 0.15); g = link('c%d' % n, None); g.rotation_mode = 'XYZ'; m = sk[n % 3]; rs = Vector((x, y, z + rn.uniform(-0.14, 0.14))); ph = (i * 5 + j * 3) % 8
+            ball('hd%d' % n, s * 0.62, (0, 0, 0), m, g).scale = (0.86, 0.9, 1.08); cyl('nk%d' % n, s * 0.27, s * 0.7, (0, 0, -s * 0.75), m, (0, 0, 0), 0, g, 16); rbox('sh%d' % n, (s * 2.2, s * 0.9, s * 2.4), (0, 0, -s * 2.15), m, s * 0.42, g)
+            if n % 3 == 1:
+                ball('hr%d' % n, s * 0.32, (0, 0.05, s * 0.78), m, g)
+            elif n % 4 == 0:
+                ball('hr%d' % n, s * 0.74, (0, 0.06, -s * 0.12), m, g).scale = (0.95, 0.8, 1.2)
+            for q in (-1, 1):
+                if (n + (q > 0)) % 3 == 0 or (j == 2 and n % 2):
+                    continue
+                t = D(q * (10 + (n * 7) % 16)); h = s * 2.3; cyl('ar%d%d' % (n, q), s * 0.22, h, (q * s * 0.98 + math.sin(t) * h / 2, 0, -s * 1.2 + math.cos(t) * h / 2), m, (0, t, 0), 0.04, g, 16); tip = Vector((q * s * 0.98 + math.sin(t) * h, 0, -s * 1.2 + math.cos(t) * h))
+                ball('fs%d%d' % (n, q), s * 0.3, tip + Vector((0, 0, s * 0.1)), m, g).scale = (0.85, 0.6, 1.25)
+                for k in range(4):
+                    cyl('fg%d%d%d' % (n, q, k), s * 0.065, s * 0.46, tip + Vector(((k - 1.5) * s * 0.13, 0, s * 0.5)), m, (0, D((k - 1.5) * 9), 0), 0.02, g, 8)
+                if (n * 2 + q) % 13 == 0:
+                    rbox('ph%d%d' % (n, q), (s * 0.36, 0.05, s * 0.66), tip + Vector((0, -0.12, s * 0.42)), glow, 0.04, g, sub=False)
+            for k, f in enumerate(range(0 + ph, 92, 12)):
+                u = min(1, max(0, (f - 18) / 18)); key(g, f, location=rs - Vector((0, 0, (1 - u) * 0.7)), rotation_euler=(0, D(4 if k % 2 else -4), 0)); key(g, f + 6, location=rs + Vector((0, 0, s * 0.5 * u - (1 - u) * 0.7)))
+            ease_all(g); n += 1
+    fly_in()
+
+
+def t_charades():
+    """A gallery at night: the wooden figure in the gold frame snaps from pose to pose whenever the lamp blinks."""
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#1C2A2A'); sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.2; wd, gd = wood_mat('wd', '#2C150C', '#5A2E18', 1.0, 0.35), metal('gd', '#D69A2C', 0.3)
+    rbox('wall', (30, 0.4, 14), (0, 3, 3), stone_mat('wl', '#0F3B38', '#17524C', 1.4, 0.1), 0.02, sub=False); rbox('dado', (30, 0.5, 1.6), (0, 2.8, -2.7), wd, 0.04, sub=False); rbox('rail', (30, 0.7, 0.2), (0, 2.7, -1.85), wd, 0.06, sub=False)
+    for i in range(13):
+        rbox('pn%d' % i, (1.7, 0.1, 0.95), ((i - 6) * 2.1, 2.5, -2.6), wd, 0.04, sub=False)
+    fx, fz, W, H = 3.15, 0.65, 3.9, 4.3; rbox('cv', (W, 0.1, H), (fx, 2.7, fz), stone_mat('cvm', '#1E1B3A', '#2C2852', 1.2, 0.1), 0.02, sub=False)
+    for q in (-1, 1):
+        for r_, t, d, m in ((0, 0.46, 0.5, gd), (0.3, 0.14, 0.62, gd)):
+            rbox('fv%d%s' % (q, r_), (t, d, H + t - 2 * r_), (fx + q * (W / 2 - r_), 2.45, fz), m, 0.07, sub=False); rbox('fh%d%s' % (q, r_), (W + t - 2 * r_, d, t), (fx, 2.45, fz + q * (H / 2 - r_)), m, 0.07, sub=False)
+    cyl('pl', 0.12, 2.2, (fx, 1.35, fz + H / 2 + 0.42), gd, (0, D(90), 0), 0.04); cyl('pa', 0.05, 1.2, (fx, 1.95, fz + H / 2 + 0.36), gd, (D(90), 0, 0), 0.02)
+    p, J = mannequin('mq', wood_mat('wm', '#B97A3C', '#E3B071', 1.6, 0.4, True), mat('wj', '#7A4520', 0.45)); p.location, p.scale = (fx, 1.95, fz - 0.2), (0.86,) * 3
+    K = ('ch', 'hd', 'aL', 'eL', 'aR', 'eR', 'lL', 'kL', 'lR', 'kR'); P = [(0, (0, 0, 14, 4, 14, 4, 5, 0, 5, 0)), (30, (0, 0, 88, 92, 88, 92, 16, -10, 16, -10)), (41, (-12, 14, 42, -96, 152, 4, 12, 0, 24, -30)), (52, (0, 12, 150, 22, 150, 22, 40, -78, 4, 0)), (66, (-12, -8, 92, -4, 46, -100, 8, 0, 18, -6))]
+    for i, (f, A) in enumerate(P):
+        for k, v in zip(K, A):
+            r_ = v if k in ('ch', 'hd') else (v if k[1] == 'L' else -v); key(J[k], f, rotation_euler=(0, D(r_), 0)); key(J[k], (P[i + 1][0] - 1) if i + 1 < len(P) else 89, rotation_euler=(0, D(r_), 0))
+    for e in J.values():
+        ease_all(e)
+    for nm, t, z, w in (('a', 'PICTURE', 1.6, 5.3), ('b', 'CHARADES', -0.1, 6.3)):
+        o = word(nm, t, 1, (-2.95, 2.6, z), metal('lt' + nm, '#F0B541' if nm == 'b' else '#F3E4C4', 0.3, 0.05), 0.12); o.data.space_character = 1.04; fit(o, w)
+    s = spot('lampl', (fx, -1.6, 6.4), (fx, 2.4, fz - 0.4), 1, '#FFE2B0', 48, 0.5)
+    for f, v in [(0, 0), (22, 0), (23, 1500), (25, 100), (28, 3600)] + [q for x in (30, 41, 52, 66) for q in ((x - 2, 3600), (x - 1, 0), (x + 1, 0), (x + 2, 3600))]:
+        s.data.energy = v; s.data.keyframe_insert('energy', frame=f)
+    ease_all(s.data, 'LINEAR'); snap_on(spot('nm', (-3.6, -5.5, 6.5), (-2.9, 2.6, 0.6), 1, '#FFD79A', 54, 0.8), 4200, 200, 50); snap_on(lamp('rm', (-6, -1, 1), (90, 0, -70), 3, '#FFE3B8', 1), 110, 40, 50); fly_in()
+
+
+def t_fib():
+    """Two pedestals' worth of truth: a jewel under a warm light, a battered bin under a green one, one name."""
+    st2 = hall('#1E2A3E', '#2B3B54', 0.2); st = stone_mat('st', '#77747F', '#B8B2B4'); carved('REAL OR RUBBISH', 0.86, 8.9, 1.6, -2.2, st, st2)
+    vel = mat('vel', '#7A1030', 0.9, 0.8); c = rbox('cush', (2.2, 1.7, 0.5), (-2.5, -0.2, -1.12), vel, 0.24); [ball('ts%d%d' % (q, r_), 0.1, (-2.5 + q * 1.08, -0.2 + r_ * 0.8, -1.1), metal('tsm%d%d' % (q, r_)), None) for q in (-1, 1) for r_ in (-1, 1)]
+    g = gem('gm', 1.02, shine('dia', '#CFF3FF', 0.04, 0.35, 0.12), None, 10); g.location = (-2.5, -0.3, 0.2); g.rotation_mode = 'XYZ'; key(g, 0, rotation_euler=(D(14), 0, 0)); key(g, 89, rotation_euler=(D(14), 0, D(150))); ease_all(g, 'LINEAR')
+    b = link('bin', None); b.location = (2.55, -0.1, -1.3); b.rotation_mode = 'XYZ'; zn, dz = stone_mat('zn', '#6C7477', '#9AA3A5', 2.5, 0.12), mat('dz', '#3A4043', 0.6); zn.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.75; zn.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.42
+    cone('bb', 0.78, 1.9, (0, 0, 0.95), zn, (0, 0, 0), b, 0.96, 40); torus('br', 0.97, 0.06, (0, 0, 1.9), zn, (0, 0, 0), b)
+    for i in range(20):
+        t = i * 2 * PI / 20; r_ = cyl('rb%d' % i, 0.035, 1.6, (0.88 * math.cos(t), 0.88 * math.sin(t), 0.95), zn, (D(5.4) * -math.sin(t), D(5.4) * math.cos(t), 0), 0.01, b, 10)
+    for q in (-1, 1):
+        torus('bh%d' % q, 0.2, 0.04, (q * 1.0, -0.1, 1.45), dz, (PI / 2, 0, 0), b)
+    l = link('lid', None); l.parent = b; l.rotation_mode = 'XYZ'; ball('ld', 1.04, (0, 0, 0), zn, l).scale = (1, 1, 0.24); torus('lr', 1.04, 0.05, (0, 0, 0), zn, (0, 0, 0), l); torus('lh', 0.2, 0.045, (0, 0, 0.26), dz, (PI / 2, 0, 0), l)
+    key(l, 0, location=(0, 0, 1.98), rotation_euler=(0, 0, 0))
+    for k, f in enumerate(range(34, 50, 4)):
+        key(l, f, location=(0, 0, 1.98), rotation_euler=(0, 0, 0)); key(l, f + 2, location=(0, 0, 2.08), rotation_euler=(0, D(7 if k % 2 else -7), 0))
+    key(l, 50, location=(0, 0, 1.98), rotation_euler=(0, 0, 0)); key(l, 56, location=(0.2, 0, 2.7), rotation_euler=(0, D(34), 0)); key(l, 64, location=(0.42, 0, 2.28), rotation_euler=(0, D(24), 0)); ease_all(l)
+    bn = mat('bone', '#E9DFC8', 0.6); f_ = link('fish', None); f_.parent = b; f_.rotation_mode = 'XYZ'; cyl('sp', 0.035, 1.2, (0, 0, 0), bn, (0, 0, 0), 0.01, f_)
+    for i in range(5):
+        cyl('rib%d' % i, 0.028, 0.56 - i * 0.07, (0, 0, 0.3 - i * 0.17), bn, (0, D(90), 0), 0.01, f_)
+    slab('fh', [(-0.24, 0), (0.24, 0), (0.17, 0.3), (0, 0.46), (-0.17, 0.3)], 0.14, bn, f_, (0, 0, 0.52)); ball('fe', 0.05, (0.06, -0.08, 0.72), dz, f_); key(f_, 50, location=(-0.5, -0.2, 1.1), rotation_euler=(0, D(-16), 0)); key(f_, 58, location=(-0.55, -0.2, 2.35), rotation_euler=(0, D(-22), 0)); key(f_, 64, location=(-0.5, -0.2, 2.15), rotation_euler=(0, D(-16), 0)); ease_all(f_)
+    snap_on(spot('kl', (-4.2, -6.5, 8), (-2.5, -0.2, -0.6), 1, '#FFE0A6', 26), 3000); snap_on(spot('kr', (4.4, -6.5, 8), (2.55, -0.2, -0.3), 1, '#B8FF9A', 28), 2500, 0, 32); snap_on(spot('rim', (0, 4, 6.5), (0, 0, -0.4), 1, '#8FB8FF', 80, 0.8), 1500, 240); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#3F7BFF', 75, 1.0), 900, 120); snap_on(spot('nam', (0, -9, -0.4), (0, -1.5, -2.2), 1, '#FFD98A', 50, 0.8), 1000, 0, 57)
+    snap_on(lamp('sparkle', (-4.6, -2.6, 1.2), (70, 0, -60), 1.0, '#FFFFFF', 1), 80); fly_in()
+
+
+def t_trivia():
+    """An old split-flap departures board clatters round and settles on the name."""
+    hall('#20242E', '#2E3440', 0.1, False); wd, br = wood_mat('wd', '#2A160D', '#4E2A17', 1.0, 0.4), metal('br', '#A8742B', 0.35); fl, dk, cr = mat('fl', '#15161B', 0.38), mat('dk', '#050507', 0.8), mat('cr', '#F6EAD0', 0.5); yl = mat('yl', '#FFC23D', 0.45)
+    C, R, w, h = 12, 4, 0.8, 1.2; rbox('bk', (C * w + 0.5, 0.5, R * h + 0.5), (0, 0.5, 0.05), dk, 0.05, sub=False)
+    for q in (-1, 1):
+        rbox('bv%d' % q, (0.42, 1.1, R * h + 1.3), (q * (C * w / 2 + 0.4), 0.3, 0.05), wd, 0.08, sub=False); rbox('bh%d' % q, (C * w + 1.2, 1.1, 0.42), (0, 0.3, 0.05 + q * (R * h / 2 + 0.42)), wd, 0.08, sub=False); rbox('bi%d' % q, (C * w + 0.4, 0.9, 0.06), (0, 0.15, 0.05 + q * (R * h / 2 + 0.18)), br, 0.02, sub=False)
+    G = ['WHO WHAT WHEN', '   TRIVIA   ', '   BOARD    ', 'WHERE WHY HOW']; G[0], G[3] = 'WHO?   WHAT?', 'WHERE?  WHY?'; rn = random.Random(3); AB = 'ABCDEFGHIJKLMNOPRSTUVW?'
+    for r_ in range(R):
+        for c in range(C):
+            x, z = (c - (C - 1) / 2) * w, 0.05 + ((R - 1) / 2 - r_) * h; ch = G[r_][c]; big = r_ in (1, 2); sz = 1.18 if big else 0.62; ink = yl if big else mat('gy%d%d' % (r_, c), '#8C8674', 0.6); end = (34 if big else 24) + c * (2.4 if big else 1.5) + r_ * 3; end = int(end)
+            for q in (-1, 1):
+                rbox('t%d%d%d' % (r_, c, q), (w - 0.07, 0.12, h / 2 - 0.035), (x, 0, z + q * (h / 4 - 0.005)), fl, 0.025, sub=False); cyl('hg%d%d%d' % (r_, c, q), 0.035, 0.05, (x + q * (w / 2 - 0.05), -0.06, z), br, (0, D(90), 0), 0.01, None, 10)
+            seq = [(f, rn.choice(AB)) for f in range(6 + rn.randrange(4), end - 2, 5)] + [(end, ch)]
+            for i, (f, k) in enumerate(seq):
+                if k != ' ':
+                    o = word('l%d%d%d' % (r_, c, i), k, sz, (x, -0.075, z), ink if f == end else cr, 0.006); o.data.bevel_depth = 0; bpy.context.view_layer.update(); kx = min(1, (w - 0.14) / max(0.01, o.dimensions.x)); key(o, f - 1, scale=(0.001,) * 3); key(o, f, scale=(kx, 1, 1))
+                    if f != end:
+                        key(o, seq[i + 1][0] - 1, scale=(kx, 1, 1)); key(o, seq[i + 1][0], scale=(0.001,) * 3)
+                    ease_all(o, 'CONSTANT')
+                p = link('fp%d%d%d' % (r_, c, i), None); p.location = (x, -0.07, z); p.rotation_mode = 'XYZ'; rbox('fq%d%d%d' % (r_, c, i), (w - 0.07, 0.03, h / 2 - 0.035), (0, -0.02, h / 4), fl, 0.01, p, sub=False)   # the falling flap
+                key(p, f - 3, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(p, f - 2, scale=(1, 1, 1), rotation_euler=(D(10), 0, 0)); key(p, f + 1, scale=(1, 1, 1), rotation_euler=(D(172), 0, 0)); key(p, f + 2, scale=(0.001,) * 3); ease_all(p, 'LINEAR')
+            s_ = rbox('sl%d%d' % (r_, c), (w - 0.07, 0.02, 0.022), (x, -0.1, z), dk, 0.004, sub=False)
+    snap_on(spot('key', (-4.5, -8, 7.5), (-0.4, 0, 0.2), 1, '#FFDDA8', 60, 0.9), 5000, 0, 8); snap_on(spot('k2', (5.5, -7, 4), (1.5, 0, 0), 1, '#8FB4FF', 50, 0.9), 900, 120, 8); snap_on(spot('nam', (0, -9, 2), (0, 0, 0.05), 1, '#FFE2A8', 40, 0.9), 1500, 0, 64); fly_in()
+
+
+def t_potato():
+    """A cannonball bomb on a dynamite crate, its fuse burning down past the alphabet."""
+    hall('#2A1A14', '#3D261B', 0.12, False); wd, w2, ir = wood_mat('wd', '#5A3418', '#A06A38', 1.0, 0.65), wood_mat('w2', '#4A2A13', '#83522A', 1.0, 0.7), stone_mat('ir', '#191A20', '#2C2E38', 5, 0.18); ir.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.6; ir.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4; W, Z = 9.0, -2.05
+    for i in range(3):
+        rbox('pl%d' % i, (W, 2.4, 0.62), (0, -0.2, Z - 0.66 + i * 0.66), wd if i % 2 else w2, 0.03, sub=False)
+    for q in (-1, 1):
+        rbox('ps%d' % q, (0.55, 2.6, 2.0), (q * (W / 2 - 0.2), -0.25, Z), w2, 0.04, sub=False); [cyl('nl%d%d' % (q, k), 0.07, 0.06, (q * (W / 2 - 0.2), -1.57, Z + k * 0.66), metal('nlm%d%d' % (q, k), '#8A8A90', 0.4), (D(90), 0, 0), 0.01) for k in (-1, 0, 1)]
+    nm = word('nm', 'A TO BOOM!', 1, (0, -1.45, Z), mat('pnt', '#E8371F', 0.6), 0.02); nm.data.space_character = 1.05; fit(nm, 7.2); sh = word('nm2', 'A TO BOOM!', 1, (0.05, -1.42, Z - 0.05), mat('pn2', '#1B0F0A', 0.8), 0.01); sh.data.space_character = 1.05; sh.scale = nm.scale
+    g = link('bomb', None); g.location = (0.0, -0.2, 0.3); ball('bo', 1.4, (0, 0, 0), ir, g); cp = link('cap', None); cp.parent = g; cp.rotation_euler = (0, D(24), 0); cyl('cpc', 0.42, 0.4, (0, 0, 1.45), ir, (0, 0, 0), 0.05, cp); cyl('cpr', 0.5, 0.12, (0, 0, 1.36), metal('cpm', '#8E6A2C', 0.4), (0, 0, 0), 0.04, cp)
+    P = [Vector(p) for p in ((0.62, -0.2, 1.75), (0.95, -0.2, 2.35), (1.6, -0.25, 2.6), (2.3, -0.3, 2.25), (2.9, -0.3, 2.3), (3.5, -0.35, 2.75))]   # the fuse
+    def at_(u):
+        u = min(len(P) - 1.001, max(0, u * (len(P) - 1))); i = int(u); t = u - i; a_, b_, c_, d_ = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]; return 0.5 * ((2 * b_) + (c_ - a_) * t + (2 * a_ - 5 * b_ + 4 * c_ - d_) * t * t + (3 * b_ - a_ - 3 * c_ + d_) * t ** 3)
+    fu = mat('fu', '#C9B48A', 0.9); ash = mat('ash', '#1D1714', 1)
+    burn = lambda f: 1.0 - 0.62 * min(1, max(0, (f - 10) / 79))
+    for i in range(70):
+        u = i / 69; o = ball('fz%d' % i, 0.075, at_(u), fu); o.scale = (1.1, 1, 1); f = next((f for f in range(90) if burn(f) <= u), None)
+        if f is not None:
+            key(o, f, scale=(1.1, 1, 1)); key(o, f + 3, scale=(0.001,) * 3); ease_all(o)
+    fr = link('fire', None); core = ball('fc', 0.13, (0, 0, 0), flat_mat('fcm', '#FFF3C4', 8), fr); l = bpy.data.lights.new('fl', 'POINT'); l.color, l.shadow_soft_size = srgb('#FFA53A')[:3], 0.15; lo = link('fl', l); lo.parent = fr; lo.location = (0, -0.3, 0.1); rn = random.Random(5)
+    for f in range(0, 90, 2):
+        key(fr, f, location=at_(burn(f))); l.energy = rn.uniform(230, 420); l.keyframe_insert('energy', frame=f); key(core, f, scale=(rn.uniform(0.7, 1.4),) * 3)
+    ease_all(fr, 'LINEAR'); hot = [flat_mat('sp%d' % i, c, 7) for i, c in enumerate(('#FFD36B', '#FF9A2E', '#FFF0C0'))]
+    for i in range(150):   # sparks
+        f = int(i * 0.6); o = ball('sk%d' % i, rn.uniform(0.012, 0.028), (0, 0, 0), hot[i % 3]); no_light(o); fly(o, f, at_(burn(f)), Vector((rn.uniform(-1.8, 1.8), rn.uniform(-1.6, 0.4), rn.uniform(-0.4, 2.4))), 12, 5, 0, 1, i, 2)
+    for i, (ch, x, y, r_) in enumerate((('A', -3.5, -0.5, 8), ('B', -2.55, -0.2, -10), ('C', -3.0, -0.3, 4), ('X', 2.5, -0.5, 12), ('Y', 3.4, -0.3, -6), ('Z', 2.95, -0.2, -14))):   # letterpress blocks
+        g2 = link('lb%d' % i, None); g2.location = (x, y, -0.72 if i not in (2, 5) else 0.06); g2.rotation_euler = (0, D(0 if i not in (2, 5) else 3), D(r_)); rbox('lbb%d' % i, (0.78, 0.7, 0.78), (0, 0, 0), wd, 0.05, g2, sub=False); o = word('lbl%d' % i, ch, 0.8, (0, -0.37, 0), mat('lbm%d' % i, '#2A140A', 0.8), 0.02); o.parent = g2
+    snap_on(spot('key', (-4, -8, 7), (0, -0.5, -0.6), 1, '#FFD6A0', 56, 0.8), 3600, 300, 12); spot('rim', (-3, 4, 5.5), (0, 0, 0.3), 2400, '#6F9BFF', 80, 0.8); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.1), 1, '#FFE0B0', 50, 0.8), 1300, 0, 56); fly_in()
+
+
+def t_clock():
+    """The inside of a great brass watch: wheels turning, one red hand sweeping, stopping dead on the mark."""
+    hall('#241733', '#352248', 0.16, False); bs, b2, wd = metal('bs', '#D8A23A', 0.25), metal('b2', '#9C6E2B', 0.35), wood_mat('wd', '#2C150C', '#57301A', 1.0, 0.35); dk = mat('dkf', '#14101E', 0.7)
+    carved('INNER CLOCK', 1.02, 8.4, 1.6, -2.2, wd, wood_mat('w2', '#1F0F08', '#3C2012', 1.0, 0.4)); cx, cz, R = 0, 0.95, 2.15; cyl('back', R, 0.3, (cx, 0.5, cz), dk, (D(90), 0, 0), 0.02); torus('rim', R, 0.2, (cx, 0.1, cz), bs, (PI / 2, 0, 0)); torus('rim2', R - 0.28, 0.05, (cx, -0.1, cz), b2, (PI / 2, 0, 0))
+    cyl('cr', 0.2, 0.42, (cx, 0.1, cz + R + 0.3), bs, (0, 0, 0), 0.05)
+    for i in range(60):
+        t = i * 2 * PI / 60; k = i % 5 == 0; o = link('tkp%d' % i, None); o.location = (cx, -0.16, cz); rbox('tk%d' % i, (0.1 if k else 0.035, 0.06, 0.3 if k else 0.13), (0, 0, R - (0.48 if k else 0.4)), shine('tkm%d' % k, '#FFF1D2', 0.4, 0.2, 0.25) if i in (0, 1) else bpy.data.materials['tkm%d' % k], 0.01, o, sub=False); o.rotation_euler = (0, t, 0)
+    for i, (x, z, r_, n, y, m, v) in enumerate(((-0.62, 0.5, 0.82, 22, 0.1, b2, 1), (0.66, 0.62, 0.6, 16, 0.0, bs, -1.37), (0.72, -0.55, 0.76, 20, 0.12, b2, 1.1), (-0.5, -0.78, 0.56, 14, 0.0, bs, -1.5), (0.05, -0.05, 0.36, 10, -0.06, bs, 2.2))):
+        g = gear('g%d' % i, r_, n, m, None, 0.12); g.location = (cx + x, y, cz + z); g.rotation_mode = 'XYZ'; bpy.data.materials['g%dtm' % i].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = srgb('#6B4A1C')
+        for q in range(4):
+            h = cyl('gh%d%d' % (i, q), r_ * 0.17, 0.14, (r_ * 0.42 * math.cos(q * PI / 2), 0, r_ * 0.42 * math.sin(q * PI / 2)), dk, (D(90), 0, 0), 0.01, g, 20)
+        key(g, 0, rotation_euler=(0, 0, 0)); key(g, 66, rotation_euler=(0, D(v * 260), 0)); key(g, 89, rotation_euler=(0, D(v * 260), 0)); ease_all(g, 'LINEAR')
+    for nm, L_, wd_, a0, a1, m, y in (('hh', 1.0, 0.12, -62, -56, bs, -0.26), ('mh', 1.5, 0.08, 20, 60, bs, -0.32), ('sh', 1.72, 0.035, 0, 720, shine('rdh', '#FF3B2E', 0.3, 0, 0.7), -0.38)):
+        p = link(nm, None); p.location = (cx, y, cz); p.rotation_mode = 'XYZ'; rbox(nm + 'b', (wd_, 0.04, L_ + 0.3), (0, 0, L_ / 2 - 0.15), m, 0.015, p, sub=False); key(p, 8, rotation_euler=(0, D(a0), 0)); key(p, 64, rotation_euler=(0, D(a1), 0)); key(p, 66, rotation_euler=(0, D(a1), 0)); ease_all(p, 'LINEAR')
+    cyl('pin', 0.13, 0.2, (cx, -0.38, cz), bs, (D(90), 0, 0), 0.03)
+    snap_on(spot('key', (-3.6, -7.5, 8), (0, -0.2, 0.2), 1, '#FFE0B0', 44), 3400); snap_on(lamp('sf', (4.2, -4, 2.2), (80, 0, 50), 2.4, '#FFD9A0', 1), 150); snap_on(lamp('s2', (-4.4, -3, 0.6), (90, 0, -55), 1.6, '#8FA8FF', 1), 110, 20); snap_on(spot('rim', (3.9, 4, 6), (0, 0, 0.8), 1, '#B58CFF', 60), 1500, 260); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#B04CFF', 75, 1.0), 900, 120); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.2), 1, '#FFD98A', 46, 0.8), 1000, 0, 57); fly_in()
+
+
+def t_bluffcards():
+    """Looking down on a kitchen table at night: eight cards slide in face down, the name in gold on their backs. No felt, no chips: nothing that looks like a casino (Tom cut Blackjack on 19 Dec)."""
+    sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.05; wt = [wood_mat('wt%d' % i, *c) for i, c in enumerate((('#8A5A30', '#B98248', 0.9, 0.45), ('#7D4F29', '#AB753F', 1.1, 0.45), ('#92613A', '#C08C52', 0.8, 0.45)))]; [rbox('tb%d' % i, (40, 1, 1.56), (i * 3.7 % 5, 1, (i - 4) * 1.6), wt[i % 3], 0.03, sub=False) for i in range(9)]; gd, nv, cr = metal('gd', '#EDB040', 0.25, 0.1), mat('nv', '#0E4A52', 0.4), mat('cr', '#F4EAD6', 0.5); rn = random.Random(11)
+    for i, ch in enumerate('FACEDOWN'):
+        r_, c = divmod(i, 4); x, z = (c - 1.5) * 2.22 + (0.12 if r_ else -0.12), 1.48 - r_ * 2.98; g = link('cd%d' % i, None); g.rotation_mode = 'XYZ'; rbox('cb%d' % i, (1.95, 0.05, 2.72), (0, 0, 0), cr, 0.02, g, sub=False); rbox('ci%d' % i, (1.78, 0.05, 2.55), (0, -0.012, 0), nv, 0.02, g, sub=False)
+        for q in (-1, 1):
+            rbox('cv%d%d' % (i, q), (0.035, 0.05, 2.34), (q * 0.78, -0.02, 0), gd, 0.005, g, sub=False); rbox('ch%d%d' % (i, q), (1.6, 0.05, 0.035), (0, -0.02, q * 1.16), gd, 0.005, g, sub=False)
+            for s_ in (-1, 1):
+                d = slab('dm%d%d%d' % (i, q, s_), star_pts(0.16), 0.05, gd, g, (q * 0.6, -0.022, s_ * 0.98), 0.004)
+        o = word('lt%d' % i, ch, 1.75, (0, -0.045, 0), gd, 0.02); o.parent = g; t = rn.uniform(-5, 5); f = 14 + i * 6
+        key(g, f - 1, location=(rn.uniform(-2, 2), -0.8, -9), rotation_euler=(0, D(t + 240), 0)); key(g, f + 8, location=(x, 0.4, z), rotation_euler=(0, D(t - 4), 0)); key(g, f + 11, location=(x, 0.44, z), rotation_euler=(0, D(t), 0)); ease_all(g)
+    bw = link('bowl', None); bw.location = (5.75, 0.3, 2.3); cyl('bo', 1.5, 0.3, (0, 0, 0), mat('bom', '#B8372E', 0.3), (D(90), 0, 0), 0.1, bw); torus('br', 1.42, 0.12, (0, -0.5, 0), bpy.data.materials['bom'], (PI / 2, 0, 0), bw); pc = stone_mat('pc', '#F3DDA0', '#FFF6DC', 5, 0.3)
+    for i in range(90):   # popcorn
+        q, d = i * 2.4, (1.3 * math.sqrt(i / 80) if i < 80 else rn.uniform(1.75, 2.6)); u = (q if i < 80 else rn.uniform(2.6, 5)); [setattr(rock('pp%d%d' % (i, k), rn.uniform(0.12, 0.18), pc, bw, i * 3 + k, 0.3), 'location', (d * math.cos(u) + rn.uniform(-0.09, 0.09), (-0.5 - 0.35 * (1 - d / 1.4) if i < 80 else 0.1), d * math.sin(u) + rn.uniform(-0.09, 0.09))) for k in range(2)]
+    mg = link('mug', None); mg.location = (-5.65, 0.4, -2.2); cr2 = mat('mgm', '#E8E1D2', 0.3); cyl('mb', 0.85, 1.2, (0, -0.5, 0), cr2, (D(90), 0, 0), 0.08, mg); cyl('mc', 0.72, 1.22, (0, -0.51, 0), mat('mcm', '#3A1C10', 0.12), (D(90), 0, 0), 0.02, mg); torus('mh', 0.36, 0.11, (0.9, -0.5, 0.3), cr2, (PI / 2, 0, 0), mg); [rbox('mm%d' % i, (0.3, 0.2, 0.28), (0.3 * math.cos(i * 2.3), -1.15, 0.3 * math.sin(i * 2.3)), mat('mmm%d' % i, '#FFF8EE', 0.8), 0.08, mg) for i in range(3)]
+    snap_on(spot('key', (-0.8, -6.2, 1.6), (0, 0.4, 0), 1, '#FFD9A0', 100, 0.8), 2300, 0, 8); snap_on(lamp('gl', (4, -3.5, 4), (55, 0, 140), 2, '#FFE9C8', 1), 90, 0, 8); fly_in()
+
+
+def t_bracket():
+    """Two leather gloves hang over the ring under the lights, swing, and meet with a smack above the name."""
+    hall('#2A1420', '#3C1D2D', 0.12, False); lt = lambda n, a_, b_: stone_mat(n, a_, b_, 6, 0.12); rd, bl = lt('rdl', '#A3101C', '#C51E28'), lt('bll', '#12337E', '#1C49A8'); cu = lt('cuf', '#D8CBB0', '#EEE3CC')
+    for m in (rd, bl):
+        m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.3
+    cv = stone_mat('cv', '#151B33', '#1E2747', 4, 0.2); rbox('apron', (13, 1.4, 1.9), (0, 0, -2.25), cv, 0.04, sub=False); rbox('mat', (13, 5, 0.16), (0, 1.6, -1.25), stone_mat('mt', '#8F8B92', '#AFAAB0', 5, 0.1), 0.05, sub=False)
+    o = word('nm', 'BRACKET BATTLE', 1, (0, -0.74, -2.22), shine('nmm', '#FFC33A', 0.4, 0.2, 0.2), 0.05); o.data.space_character = 1.04; fit(o, 9.4)
+    for q in (-1, 1):
+        cyl('post%d' % q, 0.2, 5.4, (q * 5.0, 2.6, 0.8), metal('pm%d' % q, '#9A9DA8', 0.35), (0, 0, 0), 0.05); rbox('pad%d' % q, (0.62, 0.62, 3.4), (q * 5.0, 2.4, 0.6), rd if q < 0 else bl, 0.14)
+    for i, (z, c) in enumerate(((-0.4, '#C51E28'), (0.65, '#E8E2D6'), (1.7, '#1C49A8'))):
+        cyl('rp%d' % i, 0.075, 10, (0, 2.4, z), mat('rpm%d' % i, c, 0.5), (0, D(90), 0), 0)
+    for q, m, nm in ((-1, rd, 'L'), (1, bl, 'R')):
+        pv = link('pv' + nm, None); pv.location = (q * 1.75, -0.2, 6.4); pv.rotation_mode = 'XYZ'; g = link('gl' + nm, None); g.parent = pv; g.location = (0, 0, -5.45); g.rotation_euler = (0, D(0 if q < 0 else 0), 0); g.scale = (-q * 1.18, 1.18, 1.18); glove('g' + nm, m, cu, g)
+        for k in (-1, 1):
+            c = cyl('lc%s%d' % (nm, k), 0.035, 5.4, (q * 1.35 + k * 0.1, 0, -2.7), cu, (0, D(-q * 5), 0), 0, pv, 10)
+        K = [(0, 10), (12, -8), (24, 14), (34, -16), (46, 24), (54, -3.5), (62, 9), (72, -2), (80, 3), (89, 0.5)]
+        for f, v in K:
+            key(pv, f, rotation_euler=(0, D(-q * v), 0))
+        ease_all(pv)
+    ds = mat('du', '#E6DCC8', 1.0, 0, 0.1)
+    for i in range(16):   # dust off the leather
+        o = ball('pf%d' % i, random.uniform(0.1, 0.26), (0, 0, 0), ds); no_light(o); v = Vector((random.uniform(-1, 1), -0.6, random.uniform(-0.8, 1.2))); key(o, 53, scale=(0.001,) * 3, location=(0, -0.9, 0.95)); key(o, 58, scale=(1, 1, 1), location=Vector((0, -0.9, 0.95)) + v * 0.8); key(o, 76, scale=(0.001,) * 3, location=Vector((0, -0.9, 0.95)) + v * 1.4); ease_all(o)
+    for i, x in enumerate((-3.4, 0, 3.4)):
+        snap_on(spot('tl%d' % i, (x, -2.5 + abs(x) * 0.2, 8.6), (x * 0.5, -0.1, 0.4), 1, '#FFF0D2', 40, 0.5), 1500, 0, 20 + i * 4)
+    snap_on(lamp('sf', (0, -5, 4.5), (60, 0, 0), 4, '#FFF4E0', 1), 160, 10); snap_on(spot('wall', (0, 4, 7.5), (0, 9, 1.2), 1, '#FF4D6A', 85, 1.0), 1100, 160); snap_on(spot('nam', (0, -9, -1), (0, -0.7, -2.2), 1, '#FFE0A0', 54, 0.8), 1100, 0, 55); fly_in()
+
+
+# ---- batch 2 --------------------------------------------------------------------------------------------------------
+
+def t_bluff():
+    """A signed statement on a night-shift desk; a big rubber stamp comes down and leaves the verdict."""
+    sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.05; wd, dkw, br = wood_mat('wd', '#2E170C', '#643A20', 0.7, 0.35), wood_mat('dkw', '#3A0F0C', '#6E1F17', 1.4, 0.3), metal('br', '#C08A33', 0.3)
+    rbox('desk', (40, 1, 24), (0, 1, 0), wd, 0.02, sub=False); pp = stone_mat('pp', '#D9CDB0', '#EFE6CF', 1.2, 0.06); p = link('pap', None); p.rotation_euler = (0, D(-3), 0); p.location = (0, 0.46, 0.1); rbox('pb', (8.6, 0.04, 7.4), (0, 0, 0), pp, 0.01, p, sub=False); rbox('pb2', (8.6, 0.04, 7.4), (0.15, 0.05, -0.1), mat('pp2', '#B9AD92', 0.8), 0.01, p, sub=False).rotation_euler = (0, D(2.5), 0)
+    ink = mat('ink', '#2A2420', 0.9)
+    for i, (t, z, s) in enumerate((('SWORN STATEMENT', 2.62, 0.52), ('I have never, not even once,', 2.02, 0.38), ('touched the last slice of cake.', 1.56, 0.38), ('The crumbs are a coincidence.', -1.75, 0.4), ('Signed, honestly,', -2.35, 0.4))):
+        o = word('tx%d' % i, t, s, (0, -0.025, z), ink, 0.002, 'special-elite-latin-400-normal'); o.data.bevel_depth = 0; o.parent = p
+    red = stone_mat('rd', '#B3121C', '#DD2A2E', 5, 0.05); g = link('mk', None); g.parent = p; g.location = (0, -0.035, 0.0); g.rotation_euler = (0, D(-7), 0); o = word('nt', 'NICE TRY', 1, (0, 0, 0), red, 0.004); o.data.bevel_depth, o.data.space_character = 0, 1.04; fit(o, 6.9); o.parent = g
+    for q in (-1, 1):
+        rbox('fv%d' % q, (0.16, 0.01, 2.3), (q * 3.85, 0, 0), red, 0.002, g, sub=False); rbox('fh%d' % q, (7.86, 0.01, 0.16), (0, 0, q * 1.12), red, 0.002, g, sub=False)
+    key(g, 37, scale=(0.001,) * 3); key(g, 38, scale=(1, 1, 1)); ease_all(g, 'CONSTANT')
+    s = link('st', None); s.rotation_mode = 'XYZ'; rbox('sb', (7.9, 0.7, 2.5), (0, -0.4, 0), dkw, 0.12, s, sub=False); rbox('sr', (7.8, 0.14, 2.4), (0, -0.05, 0), mat('rub', '#5A1016', 0.8), 0.03, s, sub=False); cyl('sh', 0.42, 2.0, (0, -1.6, 0), dkw, (D(90), 0, 0), 0.1, s); ball('sk', 0.72, (0, -2.7, 0), dkw, s); torus('sg', 0.46, 0.07, (0, -0.85, 0), br, (PI / 2, 0, 0), s)
+    key(s, 0, location=(2.5, -9, 9), rotation_euler=(D(20), D(-10), 0)); key(s, 30, location=(0.4, -5.5, 1.2), rotation_euler=(D(8), D(-10), 0)); key(s, 37, location=(0, 0.42, 0.1), rotation_euler=(0, D(-10), 0)); key(s, 43, location=(0, 0.42, 0.1), rotation_euler=(0, D(-10), 0)); key(s, 56, location=(3.5, -6, 8), rotation_euler=(D(25), D(-20), 0)); key(s, 62, location=(6, -9, 12)); ease_all(s)
+    for i, (x, z, r_) in enumerate(((-5.15, 1.7, 8), (5.3, -2.0, -22))):   # a pen and a lamp's brass foot
+        q = link('pn%d' % i, None); q.location = (x, 0.3, z); q.rotation_euler = (0, D(r_), 0)
+        if i == 0:
+            cyl('pc', 0.14, 2.6, (0, 0, 0), mat('pcm', '#14161F', 0.2), (0, 0, 0), 0.04, q); cyl('pr', 0.15, 0.12, (0, 0, -0.3), br, (0, 0, 0), 0.02, q); cone('pt', 0.12, 0.5, (0, 0, -1.55), br, (PI, 0, 0), q)
+        else:
+            cyl('cf', 0.95, 0.2, (0, 0, 0), mat('cfm', '#E9E4DA', 0.3), (D(90), 0, 0), 0.06, q); cyl('cg', 0.62, 0.9, (0, -0.35, 0), bpy.data.materials['cfm'], (D(90), 0, 0), 0.06, q); cyl('ch', 0.55, 0.92, (0, -0.36, 0), mat('cofm', '#1E0F08', 0.08), (D(90), 0, 0), 0.02, q); torus('ci', 0.28, 0.08, (0.8, -0.5, 0), bpy.data.materials['cfm'], (PI / 2, 0, 0), q)
+    snap_on(spot('key', (-2.6, -8, 5.5), (0, 0.4, 0), 1, '#FFD39A', 74, 0.8), 3600, 0, 8); snap_on(lamp('fl', (5, -4, -3), (110, 0, 60), 2, '#8FB0FF', 1), 70, 0, 8); fly_in()
+
+
+def pine(nm, x, y, z, h, m):
+    for i in range(4):
+        cone('%s%d' % (nm, i), h * (0.27 - i * 0.055), h * 0.4, (x, y, z + h * (0.28 + i * 0.2)), m, (0, 0, D(i * 25)), None, 0, 9, False)
+    cyl(nm + 't', h * 0.03, h * 0.3, (x, y, z + h * 0.06), m, (0, 0, 0), 0)
+
+
+def mist(n, y, z, c='#9FB6E8', a_=0.10, seed=2):
+    rn = random.Random(seed)
+    for i in range(n):
+        r_ = rn.uniform(1.6, 3.2); bpy.ops.mesh.primitive_circle_add(vertices=32, radius=1, fill_type='TRIFAN', rotation=(PI / 2, 0, 0)); o = bpy.context.object; o.name = 'ms%d' % i; o.data.materials.append(bpy.data.materials.get('mist%d' % seed) or glow_mat('mist%d' % seed, c, a_)); no_light(o); x = rn.uniform(-7, 7); zz = z + rn.uniform(-0.3, 0.5); yy = y + rn.uniform(-1.5, 1.5); o.scale = (r_ * 1.6, r_ * 0.45, 1); key(o, 0, location=(x, yy, zz)); key(o, 89, location=(x + rn.uniform(0.8, 2), yy, zz)); ease_all(o, 'LINEAR')
+
+
+def wolf_pts():
+    return [(-1.5, -1.9), (-1.35, -0.9), (-1.15, -0.2), (-0.75, 0.45), (-0.45, 0.95), (-0.5, 1.25), (-0.78, 1.42), (-0.62, 1.52), (-0.3, 1.6), (0.3, 2.35), (0.62, 2.62), (0.7, 2.5), (0.5, 2.2), (0.62, 2.22), (0.86, 2.36), (0.84, 2.2), (0.5, 1.72), (0.42, 1.3), (0.52, 0.8), (0.62, 0.2), (0.6, -0.5), (0.72, -1.2), (0.95, -1.75), (0.95, -1.9), (0.45, -1.9), (0.3, -1.2), (0.05, -0.75), (-0.1, -1.2), (-0.05, -1.75), (0.1, -1.9)]
+
+
+def t_werewolf():
+    """Moonlight breaks over the pines; a wolf howls on the rock and the name stands in the mist, cut from stone."""
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#16244A'); sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.35; tr, rk = mat('tr', '#0B1430', 0.9), stone_mat('rk', '#2A3350', '#465277', 1.6, 0.6); rn = random.Random(4)
+    moon = stone_mat('mn', '#C9BE9A', '#FFF6DC', 1.1, 0.1); nt = moon.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Emission Strength'].default_value = 0.95; rp = next(n for n in nt.nodes if n.type == 'VALTORGB'); nt.links.new(rp.outputs[0], b.inputs['Emission Color'])
+    mo = ball('moon', 3.1, (0.9, 14, 0.2), moon); no_light(mo); key(mo, 0, location=(0.9, 14, -2.2)); key(mo, 60, location=(0.9, 14, 2.7)); key(mo, 89, location=(0.9, 14, 2.9)); ease_all(mo)
+    for i, (r_, st_) in enumerate(((7.5, 0.35),)):
+        h = flash('halo', (0.9, 15, 2.8), '#6F8FE0', r_, 12, 400, st_)
+    for i in range(34):
+        y = rn.uniform(5, 11); x = rn.uniform(-11, 11)
+        if abs(x - 0.9) < 2.6 and y < 12:
+            x += 4.5 if x > 0.9 else -4.5
+        pine('p%d' % i, x, y, -3.4, rn.uniform(3.6, 6.2), tr)
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 6, -3.2)); bpy.context.object.data.materials.append(stone_mat('gr', '#131C3A', '#1E2B52', 0.8, 0.6))
+    for i, (x, z, r_) in enumerate(((0.9, -2.4, 2.1), (-0.7, -2.9, 1.5), (2.6, -2.8, 1.7))):
+        o = rock('rk%d' % i, r_, rk, None, i + 3, 0.22); o.location = (x, 2.8, z)
+    w = slab('wolf', [(x * 0.82, z * 0.82) for x, z in wolf_pts()], 0.5, mat('wf', '#0A1024', 0.8, 0.6), None, (0.85, 2.6, 0.95), 0.12); w.rotation_mode = 'XYZ'; key(w, 40, rotation_euler=(0, D(8), 0)); key(w, 54, rotation_euler=(0, D(-5), 0)); key(w, 89, rotation_euler=(0, D(-6), 0)); ease_all(w)
+    st = stone_mat('st', '#7C87A6', '#C4CCE0', 2.6, 0.5); o = word('nm', 'WEREWOLF', 1, (0, -1.6, -1.95), st, 0.3); o.data.space_character = 1.06; fit(o, 8.9)
+    for i, (x, z) in enumerate(((-4.4, -0.35), (-3.3, 0.1), (4.5, -0.2), (3.9, 0.45))):   # eyes between the trees
+        for q in (-1, 1):
+            e = ball('ey%d%d' % (i, q), 0.065, (x + q * 0.13, 4.4, z), flat_mat('eym%d%d' % (i, q), '#FFC93D', 2.2)); e.scale = (1.2, 1, 0.75); f = 34 + i * 7; key(e, f, scale=(0.001,) * 3); key(e, f + 3, scale=(1.2, 1, 0.75)); key(e, f + 18, scale=(1.2, 1, 0.75)); key(e, f + 20, scale=(1.2, 1, 0.05)); key(e, f + 22, scale=(1.2, 1, 0.75)); ease_all(e)
+    mist(9, 1.2, -2.6, '#7F9BE0', 0.16, 2); mist(6, -2.6, -3.0, '#9FB6E8', 0.12, 3)
+    snap_on(spot('ml', (3.5, 5, 7.5), (0.2, -1.4, -1.6), 1, '#B9CCFF', 70, 0.8), 4200, 200, 22); snap_on(spot('fr', (-5, -8, 4), (0, -1.6, -1.9), 1, '#D5E0FF', 50, 0.8), 5200, 120, 30); snap_on(spot('wr', (-3, 5, 6), (0.8, 2.6, 1.2), 1, '#DCE6FF', 40, 0.6), 1500, 100, 26); fly_in()
+
+
+def t_imposter():
+    """A wrecking ball comes out of the dark and straight through the wall with the name on it."""
+    hall('#1C2030', '#2A3044', 0.14, False); B = [stone_mat('brk%d' % i, c, '#A0523C', 2.5, 0.4) for i, c in enumerate(('#6E2F23', '#7E3A2B', '#5C261D'))]; hit = Vector((3.35, 1.0, 1.15)); rn = random.Random(9); cr = stone_mat('cr', '#D8D0BE', '#F6F0E2', 4, 0.25); pn = stone_mat('pn', '#E5A51C', '#FFC93D', 4, 0.25)
+    for i in range(17):
+        for j in range(17):
+            x, z = (j - 8 + (i % 2) * 0.5) * 1.02, -3.1 + i * 0.42; o = rbox('bk%d_%d' % (i, j), (0.97, 0.5, 0.37), (0, 0, 0), B[(i * 7 + j * 5) % 3], 0.03, sub=False); o.location = (x, 1.0, z); d = math.hypot(x - hit.x, (z - hit.z))
+            if d < 1.75:
+                fly(o, 36 + int(d * 1.5), Vector((x, 0.9, z)), Vector(((x - hit.x) * 1.5 + rn.uniform(-0.7, 0.7), rn.uniform(-6.5, -2.5), (z - hit.z) * 1.6 + rn.uniform(0.5, 2.6))), 60, 6.5, 0, 2, i * 20 + j, 2); o.scale = (1, 1, 1); key(o, 0, location=Vector((x, 1.0, z)), rotation_euler=(0, 0, 0), scale=(1, 1, 1)); key(o, 35, location=Vector((x, 1.0, z)), rotation_euler=(0, 0, 0), scale=(1, 1, 1))
+            elif d < 2.2:
+                o.rotation_mode = 'XYZ'; key(o, 35, rotation_euler=(0, 0, 0)); key(o, 39, rotation_euler=(D(rn.uniform(-8, 8)), D(rn.uniform(-9, 9)), D(rn.uniform(-8, 8)))); ease_all(o)
+    for t, z, m, w in (('CATEGORY', 1.05, cr, 6.0), ('CRASHER', -1.35, pn, 8.6)):
+        o = word(t, t, 1, ((-2.0 if t == 'CATEGORY' else -0.3), 0.72, z), m, 0.04); o.data.space_character = 1.04; fit(o, w)
+    ir = stone_mat('ir', '#22252D', '#3B3F4A', 5, 0.2); ir.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.7; ir.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
+    pv = link('pv', None); pv.location = (hit.x, 0.1, 11); pv.rotation_mode = 'XYZ'; L = 11 - hit.z; ball('wb', 1.32, (0, 0, -L), ir, pv); cyl('wc', 0.36, 0.5, (0, 0, -L + 1.45), ir, (0, 0, 0), 0.06, pv)
+    for i in range(26):
+        torus('cn%d' % i, 0.17, 0.05, (0, 0, -L + 1.85 + i * 0.27), ir, (PI / 2, 0, 0) if i % 2 else (PI / 2, 0, PI / 2), pv)
+    for f, v in ((0, 75), (36, 3), (46, -14), (62, 4), (76, -3), (89, 0)):
+        key(pv, f, rotation_euler=(D(v), 0, 0))
+    ease_all(pv); ds = mat('du', '#CBB5A0', 1.0, 0, 0.12)
+    for i in range(30):
+        o = ball('pf%d' % i, rn.uniform(0.2, 0.5), (0, 0, 0), ds); no_light(o); v = Vector((rn.uniform(-2.4, 2.4), rn.uniform(-2.5, -0.5), rn.uniform(-1.8, 1.8))); key(o, 35, scale=(0.001,) * 3, location=hit); key(o, 42, scale=(1, 1, 1), location=hit + v * 0.7); key(o, 74, scale=(0.001,) * 3, location=hit + v * 1.3 + Vector((0, 0, 0.6))); ease_all(o)
+    snap_on(spot('key', (-5, -9, 6.5), (-0.8, 0.8, 0), 1, '#FFE3B4', 60, 0.8), 5200, 300, 14); snap_on(spot('kb', (5.5, -7, 5.5), (hit.x, 0, hit.z), 1, '#FFF0D6', 36, 0.6), 2600, 0, 30); b = spot('bk', (hit.x + 1, 7.5, 4), hit, 4200, '#6FA0FF', 60, 0.8); fly_in()
+
+
+def t_mystery():
+    """A museum at night: the great diamond on its stand, red beams crossing in front of it, and a shadow going by."""
+    st2 = hall('#1B2347', '#28325E', 0.2); st = stone_mat('st', '#5F6788', '#A3ABC6'); carved('THE MOON DIAMOND', 0.82, 9.1, 1.6, -2.25, st, st2); br = metal('br', '#D0A040', 0.25)
+    cyl('vb', 0.95, 0.5, (0, -0.1, -1.2), mat('vel', '#221247', 0.9, 0.8), (0, 0, 0), 0.1); torus('vr', 0.95, 0.06, (0, -0.1, -1.0), br, (0, 0, 0))
+    for i in range(4):
+        t = i * PI / 2 + PI / 4; c = cyl('cl%d' % i, 0.045, 0.9, (0.36 * math.cos(t), -0.1 + 0.36 * math.sin(t), -0.6), br, (D(-24) * math.sin(t), D(24) * math.cos(t), 0), 0.01)
+    m = shine('dia', '#DDEBFF', 0.03, 0.3, 0.35); lit(m, [(0, 0.02), (30, 0.02), (46, 0.5), (89, 0.35)]); g = gem('gm', 1.42, m, None, 12); g.location = (0, -0.1, 0.95); g.rotation_mode = 'XYZ'; key(g, 0, rotation_euler=(D(9), 0, 0)); key(g, 89, rotation_euler=(D(9), 0, D(130))); ease_all(g, 'LINEAR')
+    for q in (-1, 1):   # glass case edges
+        for r_ in (-1, 1):
+            rbox('ce%d%d' % (q, r_), (0.06, 0.06, 3.9), (q * 2.0, -0.1 + r_ * 1.0, 0.5), br, 0.01, sub=False)
+        rbox('ct%d' % q, (0.06, 2.0, 0.06), (q * 2.0, -0.1, 2.45), br, 0.01, sub=False); rbox('cu%d' % q, (4.06, 0.06, 0.06), (0, -0.1 + q * 1.0, 2.45), br, 0.01, sub=False)
+    for i, (x0, z0, x1, z1, y) in enumerate(((-7, 2.9, 7, -0.6, -1.7), (-7, -0.4, 7, 2.2, -1.9), (-7, 1.2, 7, 0.4, -2.1), (7, 3.4, -7, 0.2, 1.6))):
+        rd = flat_mat('lz%d' % i, '#FF2B3D', 1.6); lit(rd, [(0, 0), (38 + i * 4, 0), (39 + i * 4, 2.4), (44 + i * 4, 1.5)]); a0, a1 = Vector((x0, y, z0)), Vector((x1, y, z1)); L = (a1 - a0).length; o = cyl('lzb%d' % i, 0.016, L, (a0 + a1) / 2, rd, (0, math.atan2(x1 - x0, z1 - z0), 0), 0); no_light(o); key(o, 38 + i * 4, scale=(0.001,) * 3); key(o, 39 + i * 4, scale=(1, 1, 1)); ease_all(o, 'CONSTANT')
+    th = link('th', None); tm = mat('thm', '#0A0C1C', 0.9); cyl('thb', 0.55, 2.6, (0, 0, 0), tm, (0, 0, 0), 0.3, th); ball('thh', 0.42, (0, 0, 1.85), tm, th); cyl('tht', 0.62, 0.08, (0, 0, 2.1), tm, (0, 0, 0), 0.02, th); cyl('tht2', 0.38, 0.4, (0, 0, 2.3), tm, (0, 0, 0), 0.1, th); key(th, 8, location=(-9, 4.4, -0.6)); key(th, 54, location=(-3.6, 4.4, -0.6)); key(th, 62, location=(-3.45, 4.4, -0.6)); ease_all(th)
+    for q in (-1, 1):
+        e = ball('the%d' % q, 0.06, (q * 0.14, -0.38, 1.88), flat_mat('them%d' % q, '#FFF4D0', 1.4), th); key(e, 58, scale=(0.001,) * 3); key(e, 61, scale=(1.2, 1, 0.8)); key(e, 74, scale=(1.2, 1, 0.8)); key(e, 76, scale=(1.2, 1, 0.05)); key(e, 78, scale=(1.2, 1, 0.8)); ease_all(e)
+    snap_on(spot('key', (0.6, -3.2, 8.6), (0, -0.1, 0.4), 1, '#EAF2FF', 26), 3600); snap_on(spot('fr', (-4, -8, 5), (0, -0.2, 0), 1, '#BFD0FF', 44, 0.7), 1500, 60); snap_on(spot('rim', (3.4, 4, 6), (0, 0, 0.8), 1, '#7FA8FF', 60), 1900, 260); snap_on(spot('wall', (-3, 2, 9.5), (-2.6, 9, 1.2), 1, '#4F74FF', 80, 1.0), 2600, 300); snap_on(spot('nam', (0, -9, -0.4), (0, -1.5, -2.2), 1, '#FFE0A0', 50, 0.8), 1000, 0, 57); fly_in()
+
+
+def cookie(nm, r, parent, m, ch, seed=1):
+    rn = random.Random(seed); o = cyl(nm, r, r * 0.34, (0, 0, 0), m, (D(90), 0, 0), r * 0.12, parent)
+    for i in range(9):
+        t, d = rn.uniform(0, 6.28), r * math.sqrt(rn.uniform(0, 0.62)); rock('%sc%d' % (nm, i), r * rn.uniform(0.11, 0.17), ch, parent, i).location = (d * math.cos(t), -r * 0.17, d * math.sin(t))
+
+
+def t_cookiejar():
+    """Midnight in the kitchen: a torch beam creeps along the shelf and stops on the jar, its lid off, one cookie short."""
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#1B2444'); sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.16; wd, tl = wood_mat('wd', '#4A2814', '#84502C', 0.9, 0.45), [stone_mat('tl%d' % i, c, '#4C6E86', 1.2, 0.05) for i, c in enumerate(('#2F4E66', '#375870'))]
+    for m in tl:
+        m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.25
+    for i in range(9):
+        for j in range(15):
+            rbox('ti%d_%d' % (i, j), (1.16, 0.2, 1.16), ((j - 7) * 1.22, 3.0, -3.2 + i * 1.22), tl[(i + j) % 2], 0.04, sub=False)
+    rbox('shf', (14, 3.4, 1.7), (0, 0.2, -2.2), wd, 0.08, sub=False); o = word('nm', 'THE COOKIE JAR', 1, (0, -1.54, -2.2), metal('nmm', '#F2BC4E', 0.3, 0.1), 0.06); o.data.space_character = 1.04; fit(o, 9.0)
+    ck, ch = stone_mat('ck', '#A5642C', '#D39A55', 5, 0.5), mat('ch', '#2B130A', 0.45); rn = random.Random(6); gl = mat('gls', '#DCEBFF', 0.03, 0, 0.16); j_ = link('jar', None); j_.location = (-0.3, 0.2, 0.2); c = cyl('jg', 1.5, 3.0, (0, 0, 0), gl, (0, 0, 0), 0.35, j_); no_light(c); torus('jr', 1.22, 0.1, (0, 0, 1.52), shine('jrm', '#CFE0F2', 0.08, 0.2), (0, 0, 0), j_); torus('jb', 1.35, 0.08, (0, 0, -1.48), bpy.data.materials['jrm'], (0, 0, 0), j_)
+    lb = rbox('lab', (1.5, 0.06, 0.8), (0, -1.53, 0.0), stone_mat('lbm', '#E3D6B8', '#F5EDD8', 2, 0.05), 0.03, j_, sub=False); w = word('lbw', 'KEEP OUT', 0.36, (0, -1.57, 0.0), mat('lbi', '#7A1A16', 0.8), 0.003, 'special-elite-latin-400-normal'); w.data.bevel_depth = 0; w.parent = j_
+    for i in range(34):
+        g = link('ck%d' % i, None); g.parent = j_; t, d = i * 2.4, 0.95 * math.sqrt((i % 7) / 7); g.location = (d * math.cos(t), d * math.sin(t), -1.25 + (i // 7) * 0.5 + rn.uniform(-0.08, 0.08)); g.rotation_euler = (rn.uniform(-0.6, 0.6), rn.uniform(0, 3), rn.uniform(-0.9, 0.9)); cookie('co%d' % i, 0.52, g, ck, ch, i)
+    ld = link('lid', None); ld.location = (2.6, -0.2, -0.75); ld.rotation_euler = (0, D(64), D(-14)); cyl('ll', 1.3, 0.22, (0, 0, 0), metal('llm', '#B7BCC8', 0.25), (0, 0, 0), 0.07, ld); ball('lk', 0.24, (0, 0, 0.3), bpy.data.materials['llm'], ld)
+    b = link('bit', None); b.location = (-3.3, -0.7, -1.2); b.rotation_euler = (D(-74), 0, D(20)); cookie('cb', 0.85, b, ck, ch, 40); [ball('bt%d' % k, 0.34, (0.72 + 0.14 * abs(k), 0, k * 0.36), wd, b) for k in ()]
+    for i in range(34):
+        r_ = rock('cm%d' % i, rn.uniform(0.03, 0.09), ck, None, i); r_.location = (rn.uniform(-3.4, 1.4), rn.uniform(-1.2, -0.4), -1.31)
+    s = spot('torch', (-4.5, -9, 3.2), (0, 0, 0), 5200, '#FFF0CC', 27, 0.25); t = bpy.data.objects['torcht']; key(t, 0, location=(-7, 1.5, 2.6)); key(t, 16, location=(-5, 1.5, 1.2)); key(t, 28, location=(3.4, 1.5, 1.6)); key(t, 40, location=(-3.3, 0, -0.9)); key(t, 50, location=(-0.1, 0.1, 0.2)); key(t, 89, location=(0, 0.1, 0.1)); ease_all(t)
+    spot('moon', (6.5, -3, 7.5), (0, 0.5, -0.5), 1100, '#7FA0FF', 70, 1.0); snap_on(spot('nam', (0, -9, -0.4), (0, -1.5, -2.2), 1, '#FFDFA0', 62, 0.9), 3200, 60, 56); fly_in()
+
+
+def t_haunted():
+    """Lightning shows the old house for a second; then its windows come on, one after another, behind the iron name."""
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#162A35'); sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.3; h1, rf, dk = wood_mat('h1', '#222A38', '#3B4658', 0.8, 0.8), stone_mat('rf', '#12151F', '#222736', 3, 0.6), mat('dk', '#0A0B12', 0.7); rn = random.Random(8)
+    g = link('hs', None); g.location = (0, 6, -0.6); g.rotation_euler = (0, D(-1.5), 0)
+    def roof(n, w, d, h, x, y, z):
+        o = cone(n, w * 0.78, h, (x, y, z + h / 2), rf, (0, 0, PI / 4), g, 0, 4, False)
+    rbox('m1', (5.0, 2.6, 3.4), (0, 0, 0.3), h1, 0.02, g, sub=False); roof('r1', 5.0, 2.6, 2.1, 0, 0, 2.0); rbox('m2', (1.7, 1.8, 5.4), (2.5, -0.7, 1.2), h1, 0.02, g, sub=False); roof('r2', 1.9, 1.9, 2.5, 2.5, -0.7, 3.9); rbox('m3', (1.9, 1.6, 2.4), (-3.0, -0.4, -0.2), h1, 0.02, g, sub=False); roof('r3', 2.1, 1.8, 1.7, -3.0, -0.4, 1.0); rbox('chm', (0.5, 0.5, 1.8), (-1.1, 0.2, 3.2), rf, 0.02, g, sub=False)
+    W = [(-1.4, 0.95, -1.32), (0, 0.95, -1.32), (1.15, 0.95, -1.32), (-1.4, -0.45, -1.32), (2.5, 2.6, -1.62), (2.5, 1.0, -1.62), (-3.0, 0.1, -1.22)]
+    for i, (x, z, y) in enumerate(W):
+        m = flat_mat('wn%d' % i, ('#FFB63C', '#8CFF9E')[i == 4], 1); f = 34 + i * 5; lit(m, [(0, 0.02), (f, 0.02), (f + 1, 1.8), (f + 3, 0.3), (f + 6, 1.5)]); rbox('wp%d' % i, (0.56, 0.06, 0.92), (x, y, z), m, 0.01, g, sub=False); rbox('wa%d' % i, (0.06, 0.1, 0.92), (x, y - 0.02, z), dk, 0.01, g, sub=False); rbox('wb%d' % i, (0.56, 0.1, 0.06), (x, y - 0.02, z), dk, 0.01, g, sub=False); rbox('wc%d' % i, (0.72, 0.16, 0.1), (x, y - 0.02, z - 0.5), dk, 0.01, g, sub=False)
+    rbox('dr', (0.8, 0.1, 1.4), (0.5, -1.32, -0.7), dk, 0.02, g, sub=False)
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 6, -3.0)); bpy.context.object.data.materials.append(stone_mat('gr', '#10191C', '#1C2B2E', 0.8, 0.7))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1, location=(0, 7, -4.4)); bpy.context.object.scale = (9, 5, 2.6); bpy.context.object.data.materials.append(bpy.data.materials['gr'])
+    for k, (x, y, s_) in enumerate(((-5.3, 4.2, 1), (5.6, 4.5, -1))):   # bare trees
+        def limb(p, v, r_, n, i=[0]):
+            e = p + v; i[0] += 1; o = cyl('lb%d_%d' % (k, i[0]), r_, v.length, (p + e) / 2, dk, v.to_track_quat('Z', 'Y').to_euler(), 0, None, 8)
+            if n:
+                for q in (-1, 1):
+                    t = D(q * rn.uniform(18, 42)); limb(e, Vector((v.x * math.cos(t) + v.z * math.sin(t), v.y * 0.6, -v.x * math.sin(t) + v.z * math.cos(t))) * rn.uniform(0.66, 0.82), r_ * 0.62, n - 1)
+        limb(Vector((x, y, -3)), Vector((s_ * 0.25, 0, 2.2)), 0.17, 5)
+    ir = metal('ir', '#59606E', 0.4)   # the gate
+    for i in range(27):
+        x = (i - 13) * 0.46; zt = -1.0; cyl('gb%d' % i, 0.035, 2.2, (x, -1.0, zt - 1.1), ir, (0, 0, 0), 0.01, None, 10); cone('gc%d' % i, 0.085, 0.26, (x, -1.0, zt + 0.1), ir, (0, 0, 0), None, 0, 8)
+    for z in (-1.22, -2.85):
+        rbox('gr%d' % int(z * 10), (12.4, 0.1, 0.09), (0, -1.0, z), ir, 0.02, sub=False)
+    o = word('nm', 'HAUNTED QUIZ', 1, (0, -1.3, -2.0), shine('nmm', '#E9F2DC', 0.35, 0.3, 0.22), 0.1); o.data.space_character = 1.05; fit(o, 9.6); e = word('nme', 'HAUNTED QUIZ', 1, (0, -1.16, -2.0), dk, 0.12); e.data.space_character = 1.05; e.data.offset = 0.03; e.scale = o.scale
+    mist(9, 2.4, -2.3, '#7FE0B0', 0.13, 4); mist(5, -2.8, -3.1, '#8FD8C0', 0.10, 5)
+    sk = flash('sky', (1, 13, 3), '#4E8F8A', 9, 6, 400, 0.45)
+    s = bpy.data.lights.new('bolt', 'SUN'); s.color = srgb('#CFE4FF')[:3]; so = link('bolt', s); so.rotation_euler = (D(48), 0, D(-28)); [(setattr(s, 'energy', v), s.keyframe_insert('energy', frame=f)) for f, v in ((0, 0.15), (13, 0.15), (14, 5), (16, 0.4), (19, 4), (27, 0.25), (69, 0.25), (70, 2.6), (72, 0.3), (74, 1.8), (82, 0.35))]
+    snap_on(spot('hl', (-5, -4, 6), (0, 5, 0.6), 1, '#8FB9D8', 60, 0.9), 2600, 300, 24); snap_on(spot('nam', (0, -9, 0.6), (0, -1.3, -2.0), 1, '#FFEFC4', 56, 0.8), 1900, 60, 56); fly_in()
+
+
+def t_gold():
+    """Deep in a mine: a lantern swings, the pick strikes, and the name shows in the rock as solid gold."""
+    sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.05; rk, wd, gd = stone_mat('rk', '#2E2622', '#5C4C42', 0.9, 1.0), wood_mat('wd', '#3B2412', '#75502C', 1.2, 0.75), stone_mat('gd', '#D08A14', '#FFC93A', 6, 0.25); p = gd.node_tree.nodes['Principled BSDF']; p.inputs['Metallic'].default_value, p.inputs['Roughness'].default_value = 0.85, 0.28; rn = random.Random(12)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=100, size=1, location=(0, 1.4, 0), rotation=(PI / 2, 0, 0)); w = bpy.context.object; w.scale = (17, 10, 1); w.data.materials.append(rk); from mathutils import noise
+    for v in w.data.vertices:
+        c = Vector((v.co.x * 17, v.co.y * 10, 0)); v.co.z = 0.55 * noise.noise(c * 0.5) + 0.35 * abs(noise.noise(c * 1.3 + Vector((5, 0, 0)))) + 0.12 * noise.noise(c * 3.5); edge = max(0, abs(c.x) - 5.2) * 0.9 + max(0, abs(c.y) - 3.1) * 0.7; v.co.z += edge
+    bpy.ops.object.shade_flat()
+    for q in (-1, 1):
+        rbox('tp%d' % q, (0.75, 0.75, 7.4), (q * 5.15, -0.4, -0.2), wd, 0.06, sub=False)
+    rbox('tb', (12.2, 0.8, 0.75), (0, -0.4, 2.95), wd, 0.06, sub=False)
+    for nm, t, z, wdt in (('a', 'NUGGET', 1.05, 7.0), ('b', 'HUNT', -0.95, 5.4)):
+        o = word(nm, t, 1, (0.35 if nm == 'a' else -0.3, 0.5, z), gd, 0.3); o.data.space_character = 1.04; fit(o, wdt); key(o, 40, location=(o.location.x, 2.3, z)); key(o, 50 if nm == 'a' else 56, location=(o.location.x, 0.55, z)); ease_all(o)
+    for i in range(46):   # nuggets on the floor
+        r_ = rn.uniform(0.08, 0.3); o = rock('ng%d' % i, r_, gd if i % 3 else rk, None, i, 0.25); o.location = (rn.uniform(-4.6, 4.6), rn.uniform(-1.6, 0.2), -2.75 + r_ * 0.6)
+    bpy.ops.mesh.primitive_plane_add(size=30, location=(0, -4, -2.85)); bpy.context.object.data.materials.append(rk)
+    pk = link('pk', None); pk.location = (3.7, -0.7, -1.55); pk.rotation_mode = 'XYZ'; st = metal('stl', '#8C93A0', 0.35); cyl('ph', 0.1, 3.0, (0, 0, 0), wd, (0, 0, 0), 0.03, pk); slab('pb', [(-1.25, -0.42), (-0.6, 0.0), (0, 0.14), (0.6, 0.0), (1.25, -0.42), (0.62, 0.22), (0, 0.4), (-0.62, 0.22)], 0.22, st, pk, (0, 0, 1.3), 0.04); key(pk, 0, location=(3.2, -1.0, 0.6), rotation_euler=(0, D(40), 0)); key(pk, 26, location=(3.2, -1.0, 0.8), rotation_euler=(0, D(55), 0)); key(pk, 33, location=(2.2, -0.6, 0.6), rotation_euler=(0, D(-25), 0)); key(pk, 42, location=(2.4, -0.7, 0.4), rotation_euler=(0, D(-5), 0)); key(pk, 56, location=(3.75, -0.75, -1.4), rotation_euler=(0, D(17), 0)); ease_all(pk)
+    for i in range(40):
+        o = rock('cp%d' % i, rn.uniform(0.04, 0.13), rk if i % 3 else gd, None, i + 60); fly(o, 33 + i % 9, Vector((rn.uniform(-3, 3), 0.2, rn.uniform(-1, 1.6))), Vector((rn.uniform(-2, 2), rn.uniform(-4, -1), rn.uniform(0, 2.6))), 40, 6, 0, 1, i, 2)
+    ln = link('ln', None); ln.location = (-4.25, -1.3, 2.75); ln.rotation_mode = 'XYZ'; br = metal('br', '#8A5E2A', 0.4); cyl('l1', 0.03, 0.8, (0, 0, -0.4), br, (0, 0, 0), 0, ln); torus('l2', 0.3, 0.035, (0, 0, -0.98), br, (PI / 2, 0, 0), ln); cyl('l3', 0.34, 0.16, (0, 0, -1.2), br, (0, 0, 0), 0.05, ln); cyl('l4', 0.38, 0.22, (0, 0, -2.0), br, (0, 0, 0), 0.05, ln); fl = ball('l5', 0.17, (0, 0, -1.65), flat_mat('flm', '#FFD27A', 6), ln); fl.scale = (0.8, 0.8, 1.5)
+    gl = cyl('l6', 0.3, 0.7, (0, 0, -1.6), mat('gls', '#FFE7B8', 0.03, 0, 0.14), (0, 0, 0), 0.05, ln); no_light(gl)
+    l = bpy.data.lights.new('ll', 'POINT'); l.color, l.shadow_soft_size = srgb('#FFB862')[:3], 0.2; lo = link('ll', l); lo.parent = ln; lo.location = (0, -0.45, -1.65)
+    for f in range(0, 90, 3):
+        l.energy = rn.uniform(330, 430) * min(1, 0.25 + f / 40); l.keyframe_insert('energy', frame=f); key(ln, f, rotation_euler=(0, D(9 * math.cos(f * 0.16) * (1 - f / 130)), 0))
+    ease_all(ln); snap_on(spot('key', (-3.5, -8, 5), (0, 0.4, 0.1), 1, '#FFDCA0', 54, 0.8), 2600, 0, 48); snap_on(lamp('gs', (3.5, -5, 3.5), (60, 0, 35), 2.5, '#FFF0CC', 1), 160, 0, 48); fly_in()
+
+
+def t_control():
+    """A steel control desk wakes up: needles jump, switches light, and the name comes on button by button."""
+    hall('#1A2029', '#262E3A', 0.12, False); sl, dk, br = stone_mat('sl', '#39424D', '#515C69', 5, 0.1), mat('dk', '#0D1014', 0.6), metal('br', '#9AA2AE', 0.35); sl.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.55; sl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.45
+    rbox('pan', (13, 0.6, 8), (0, 0.6, 0), sl, 0.05, sub=False); rn = random.Random(5)
+    for x in (-5.55, 5.55):
+        for z in (-2.9, -1, 1, 2.9):
+            cyl('sc%d%d' % (x * 10, z * 10), 0.1, 0.08, (x, 0.27, z), br, (D(90), 0, 0), 0.02)
+    def btn(nm, ch, x, z, w, c, f):
+        rbox(nm + 'h', (w + 0.16, 0.3, w + 0.16), (x, 0.25, z), dk, 0.06, sub=False); m = shine(nm + 'm', c, 0.35, 0, 1); lit(m, [(0, 0.02), (f, 0.02), (f + 1, 1.5), (f + 3, 0.2), (f + 6, 0.75)]); g = link(nm + 'g', None); rbox(nm + 'b', (w, 0.36, w), (0, 0, 0), m, 0.1, g, sub=False); t = word(nm + 't', ch, w * 0.86, (0, -0.19, 0), dk, 0.01); t.data.bevel_depth = 0; t.parent = g; key(g, f - 3, location=(x, 0.08, z)); key(g, f, location=(x, 0.2, z)); key(g, f + 4, location=(x, 0.06, z)); ease_all(g)
+    for i, ch in enumerate('CONTROL'):
+        btn('c%d' % i, ch, (i - 3) * 1.3, 1.0, 1.1, '#FFB52E', 30 + i * 4)
+    for i, ch in enumerate('ROOM'):
+        btn('r%d' % i, ch, (i - 1.5) * 1.3, -0.5, 1.1, '#FF5A3C', 58 + i * 3)
+    for k, x in enumerate((-4.35, 4.35)):   # gauges
+        z = -0.75; cyl('ga%d' % k, 0.98, 0.3, (x, 0.2, z), br, (D(90), 0, 0), 0.06); cyl('gb%d' % k, 0.84, 0.32, (x, 0.18, z), shine('gf%d' % k, '#F1E7CE', 0.5, 0, 0.12), (D(90), 0, 0), 0.02)
+        for i in range(11):
+            e = link('gt%d%d' % (k, i), None); e.location = (x, 0.01, z); e.rotation_euler = (0, D(-120 + i * 24), 0); rbox('gm%d%d' % (k, i), (0.04, 0.02, 0.2), (0, 0, 0.66), dk if i < 8 else bpy.data.materials.get('rdz') or mat('rdz', '#D1261C', 0.5), 0.004, e, sub=False)
+        n = link('nd%d' % k, None); n.location = (x, -0.02, z); n.rotation_mode = 'XYZ'; rbox('nb%d' % k, (0.05, 0.03, 0.78), (0, 0, 0.24), mat('ndm%d' % k, '#C3211A', 0.4), 0.01, n, sub=False); cyl('nc%d' % k, 0.1, 0.06, (0, -0.02, 0), dk, (D(90), 0, 0), 0.01, n); q = [(0, -120), (12, -120), (22, 60 - k * 30), (30, 10), (44, 88 - k * 40), (56, 50), (70, 104 - k * 60), (80, 92 - k * 60), (89, 98 - k * 60)]; [key(n, f, rotation_euler=(0, D(v), 0)) for f, v in q]; ease_all(n)
+    for i in range(12):   # switches along the bottom, lamps along the top
+        x = (i - 5.5) * 0.9; rbox('sp%d' % i, (0.5, 0.1, 0.72), (x, 0.28, -2.4), dk, 0.04, sub=False); e = link('sw%d' % i, None); e.location = (x, 0.22, -2.4); e.rotation_mode = 'XYZ'; cyl('sl%d' % i, 0.075, 0.5, (0, 0, 0.25), br, (0, 0, 0), 0.03, e); ball('sk%d' % i, 0.11, (0, 0, 0.5), br, e); f = 12 + (i * 7) % 12 * 3; key(e, f, rotation_euler=(D(125), 0, 0)); key(e, f + 3, rotation_euler=(D(50), 0, 0)); ease_all(e)
+        m = shine('lm%d' % i, ('#39E58C', '#39E58C', '#FFB52E', '#FF4A3C')[i % 4], 0.3, 0, 1); lit(m, [(0, 0.02), (f + 2, 0.02), (f + 3, 2.2)] + [(q, 2.2 if (q // 8 + i) % 3 else 0.2) for q in range(56, 90, 8)]); ball('lb%d' % i, 0.15, (x, 0.2, 2.35), m); torus('lr%d' % i, 0.19, 0.04, (x, 0.28, 2.35), br, (PI / 2, 0, 0))
+    snap_on(spot('key', (-4.5, -8, 7), (0, 0.2, 0.2), 1, '#DCE8FF', 60, 0.8), 2600, 120, 10); snap_on(lamp('wm', (4, -5, -1), (95, 0, 35), 2.5, '#FFB870', 1), 130, 0, 46); snap_on(lamp('gr', (-4, -4, -2), (105, 0, -40), 2, '#5FFFC0', 1), 50, 0, 20); fly_in()
+
+
+# ---- batch 3 --------------------------------------------------------------------------------------------------------
+
+def glaze(m, rough=0.2, metal_=None):
+    p = m.node_tree.nodes['Principled BSDF']; p.inputs['Roughness'].default_value = rough
+    if metal_ is not None:
+        p.inputs['Metallic'].default_value = metal_
+    return m
+
+
+def t_funny():
+    """A cinema sign on a wet night: FILL IN THE is up, the last line is empty, then red letters drop on to the rails."""
+    hall('#1B1730', '#292344', 0.12, False); dk, gd = mat('dk', '#0C0B12', 0.6), metal('gd', '#B98632', 0.35); pnl = shine('pnl', '#FFF0CF', 0.6, 0, 1); lit(pnl, [(0, 0.03), (14, 0.03), (15, 0.9), (17, 0.1), (21, 0.1), (22, 0.85), (25, 0.5), (27, 0.78)])
+    rbox('box', (10.6, 1.0, 5.2), (0, 0.7, 0.1), mat('bx', '#7A1226', 0.35), 0.12, sub=False); rbox('pn', (9.7, 0.2, 4.3), (0, 0.2, 0.1), pnl, 0.04, sub=False)
+    for i in range(3):
+        rbox('rl%d' % i, (9.7, 0.14, 0.06), (0, 0.06, (0.72, -1.7, 2.05)[i] ), dk, 0.01, sub=False)
+    bu = [flat_mat('bu%d' % i, '#FFD98A', 1) for i in range(3)]
+    for i, m in enumerate(bu):
+        lit(m, [(0, 0.04), (18 + i * 2, 0.04)] + [(20 + i * 2 + j * 5, 3.2 if (j + i) % 3 else 0.7) for j in range(15)])
+    P = [(x * 0.44, z) for x in range(-11, 12) for z in (2.5, -2.3)] + [(x, -2.3 + z * 0.48) for z in range(1, 10) for x in (-5.06, 5.06)]
+    for i, (x, z) in enumerate(P):
+        ball('bb%d' % i, 0.085, (x, 0.12, z), bu[(i // 2) % 3])
+    o = word('l1', 'FILL IN THE', 1, (0, 0.0, 1.35), dk, 0.03); o.data.space_character = 1.12; fit(o, 7.4); rd = shine('rd', '#E0142C', 0.25, 0, 0.45); Xs = (-3.35, -1.7, 0.02, 1.75, 3.35)
+    for i, ch in enumerate('FUNNY'):
+        g = link('f%d' % i, None); g.rotation_mode = 'XYZ'; c = word('fc%d' % i, ch, 2.5, (0, 0, 0), rd, 0.09); c.parent = g; t = (-5, 4, -3, 7, -9)[i]; z = (-0.55, -0.5, -0.56, -0.45, -0.62)[i]; f = 34 + i * 6
+        key(g, f, location=(Xs[i], -0.6, 5.5), rotation_euler=(0, D(-t * 5), 0)); key(g, f + 7, location=(Xs[i], -0.05, z), rotation_euler=(0, D(t * 1.8), 0)); key(g, f + 10, location=(Xs[i], -0.05, z + 0.22), rotation_euler=(0, D(-t * 0.6), 0)); key(g, f + 14, location=(Xs[i], -0.05, z), rotation_euler=(0, D(t), 0)); ease_all(g)
+    key(g, 76, rotation_euler=(0, D(-9), 0)); key(g, 80, rotation_euler=(0, D(21), 0)); key(g, 84, rotation_euler=(0, D(12), 0)); key(g, 88, rotation_euler=(0, D(17), 0)); ease_all(g)
+    for q in (-1, 1):
+        cyl('rod%d' % q, 0.06, 3, (q * 4, 0.7, 4.1), gd, (0, 0, 0), 0.01)
+    snap_on(spot('key', (-4.5, -8, 6.5), (0, 0.4, 0), 1, '#FFE3BC', 58, 0.8), 1300, 160, 14); snap_on(spot('k2', (6, -6, -2), (2, 0.5, 0), 1, '#6F8BFF', 60, 0.9), 900, 160, 14); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#B04CFF', 95, 1.0), 2600, 300, 14); fly_in()
+
+
+def bronze_hand(nm, m, parent, up=2.4, curl=(0, 0, 0, 0), spread=1.0, cuff=None):
+    """A sculpted hand, palm to the camera: jointed, tapering fingers on a wrist."""
+    ball(nm + 'p', 1, (0, 0, 0), m, parent).scale = (0.46, 0.2, 0.52); ball(nm + 'p2', 1, (0.02, 0, 0.26), m, parent).scale = (0.47, 0.18, 0.28); c = cone(nm + 'w', 0.36, up, (0, 0, -0.35 - up / 2), m, (0, 0, 0), parent, 0.27, 32)
+    for k, (x, L, t) in enumerate(((-0.33, 0.62, -11), (-0.12, 0.76, -3), (0.1, 0.72, 4), (0.31, 0.55, 13))):
+        b = link('%sk%d' % (nm, k), None); b.parent = parent; b.location = (x, 0, 0.4); b.rotation_euler = (D(curl[k]), D(t * spread), 0)
+        for j, (z, r_, l_) in enumerate(((0.16, 0.118, 0.42), (0.16 + L * 0.42, 0.105, 0.38), (0.16 + L * 0.78, 0.09, 0.32))):
+            ball('%sf%d%d' % (nm, k, j), 1, (0, 0, z), m, b).scale = (r_, r_, l_ * 0.62)
+    b = link(nm + 't', None); b.parent = parent; b.location = (-0.36, -0.02, -0.12); b.rotation_euler = (0, D(-46), 0); ball(nm + 't1', 1, (0, 0, 0.18), m, b).scale = (0.15, 0.14, 0.33); ball(nm + 't2', 1, (0, 0, 0.52), m, b).scale = (0.11, 0.11, 0.26)
+    if cuff:
+        cyl(nm + 'c', 0.47, 0.7, (0, 0, -1.25), cuff, (0, 0, 0), 0.08, parent)
+
+
+def t_quick():
+    """Bronze hands shoot up out of the dark behind the stone, one after another, all at full stretch."""
+    st2 = hall('#142A38', '#1E3C4E', 0.2); st = stone_mat('st', '#6F7F86', '#B2BEC0'); carved('HANDS UP', 1.25, 7.8, 1.75, -2.15, st, st2); rn = random.Random(3); M = [glaze(stone_mat('bz%d' % i, *c, 4, 0.15), 0.34, 0.85) for i, c in enumerate((('#6B4420', '#B9803C'), ('#4C5C48', '#8C9C70'), ('#7A4A1E', '#D09A48')))]
+    for i, (x, y, z, s, f) in enumerate(((0, -0.2, 1.15, 1.2, 28), (-1.75, 0.3, 0.75, 1.1, 33), (1.8, 0.3, 0.85, 1.12, 37), (-3.4, 0.2, 0.45, 1.05, 42), (3.5, 0.2, 0.4, 1.05, 46), (-2.6, 2.4, 1.5, 1.0, 50), (2.7, 2.4, 1.6, 1.0, 53), (-0.95, 2.4, 2.0, 1.0, 56), (1.0, 2.4, 1.95, 1.0, 58))):
+        g = link('h%d' % i, None); g.rotation_mode = 'XYZ'; sx = -1 if i % 2 else 1; bronze_hand('bh%d' % i, M[i % 3], g, 3.4); t = rn.uniform(-9, 9); g.scale = (s * sx, s, s); key(g, f, location=(x, y, z - 4.6), rotation_euler=(0, 0, 0)); key(g, f + 5, location=(x, y, z + 0.3), rotation_euler=(0, D(t * 1.5), 0)); key(g, f + 9, location=(x, y, z - 0.08), rotation_euler=(0, D(t * 0.8), 0)); key(g, f + 13, location=(x, y, z), rotation_euler=(0, D(t), 0)); ease_all(g)
+    snap_on(spot('key', (-4.2, -7.5, 8), (0, 0, 0.2), 1, '#FFE4B8', 50), 4600); snap_on(spot('rim', (3.9, 5, 6.5), (0, 0.6, 1), 1, '#7FE9DC', 70), 2600, 300); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#2BB7C9', 80, 1.0), 1900, 200); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.1), 1, '#FFD98A', 46, 0.8), 1100, 0, 57); fly_in()
+
+
+def t_sketch():
+    """An old black telephone rings on a desk; its cord uncoils into a pencil line that ends in a scribble."""
+    hall('#2B1D18', '#3D2A22', 0.14, False); wd = wood_mat('wd', '#3A1D10', '#6E3D20', 1.0, 0.35); carved('SKETCH TELEPHONE', 0.83, 9.6, 1.55, -2.25, wd, wood_mat('w2', '#1F0F08', '#3C2012', 1.0, 0.4)); bk, ch, cr = glaze(mat('bk', '#0B0B0E', 0.2), 0.12), metal('ch', '#D9C08A', 0.2), mat('cr', '#F3EAD4', 0.4)
+    g = link('ph', None); g.location = (-1.6, -0.1, -1.45); g.rotation_euler = (0, 0, D(12)); g.rotation_mode = 'XYZ'
+    cone('bd', 1.55, 1.35, (0, 0, 0.72), bk, (0, 0, PI / 4), g, 0.8, 4).scale = (1.1, 0.95, 1); bpy.data.objects['bd'].modifiers.new('b', 'BEVEL').width = 0.16; bpy.data.objects['bd'].modifiers['b'].segments = 5; rbox('ft', (2.7, 2.3, 0.18), (0, 0, 0.1), bk, 0.08, g)
+    d = link('dl', None); d.parent = g; d.location = (0, -0.86, 0.82); d.rotation_euler = (D(-31), 0, 0); cyl('d0', 0.74, 0.1, (0, 0, 0), cr, (D(90), 0, 0), 0.03, d); dr = link('dr', None); dr.parent = d; dr.rotation_mode = 'XYZ'; torus('d1', 0.66, 0.05, (0, -0.07, 0), ch, (PI / 2, 0, 0), dr); cyl('d2', 0.3, 0.13, (0, -0.05, 0), ch, (D(90), 0, 0), 0.03, dr)
+    for i in range(10):
+        t = D(-40 + i * 30); torus('dh%d' % i, 0.115, 0.03, (0.48 * math.sin(t), -0.08, 0.48 * math.cos(t)), ch, (PI / 2, 0, 0), dr)
+    key(dr, 16, rotation_euler=(0, 0, 0)); key(dr, 28, rotation_euler=(0, D(210), 0)); key(dr, 44, rotation_euler=(0, 0, 0)); ease_all(dr)
+    for q in (-1, 1):
+        rbox('cr%d' % q, (0.24, 0.5, 0.55), (q * 0.62, 0.1, 1.55), bk, 0.08, g)
+    h = link('hs', None); h.parent = g; h.rotation_mode = 'XYZ'; h.location = (0, 0.1, 1.9); hb = cyl('hb', 0.19, 2.3, (0, 0, 0.08), bk, (0, D(90), 0), 0.08, h); [cone('he%d' % q, 0.48, 0.42, (q * 1.2, -0.02, -0.16), bk, (0, 0, 0), h, 0.26, 32) for q in (-1, 1)]; [torus('hr%d' % q, 0.46, 0.04, (q * 1.2, -0.02, -0.34), ch, (0, 0, 0), h) for q in (-1, 1)]
+    for k in range(2):
+        for j, f in enumerate(range(22 + k * 26, 36 + k * 26, 2)):
+            key(h, f, location=(0, 0.1, 1.9 + (0.14 if j % 2 else 0.03)), rotation_euler=(0, D(3.5 if j % 2 else -3.5), 0))
+        key(h, 37 + k * 26, location=(0, 0.1, 1.9), rotation_euler=(0, 0, 0))
+    ease_all(h); pts = []   # the cord: coils near the phone, then a drawn line that ends as a smiling scribble in the air
+    for i in range(150):
+        u = i / 149; pts.append(Vector((-0.1 + u * 2.3, -1.0 + 0.16 * math.cos(u * 95), -1.1 + 0.16 * math.sin(u * 95) + 0.25 * math.sin(u * PI))))
+    S = [(2.5, -0.9), (2.9, 0.1), (2.75, 1.2), (3.3, 2.1), (4.2, 1.9), (4.6, 1.0), (4.1, 0.2), (3.3, 0.4), (3.15, 1.3), (3.7, 1.9), (4.4, 1.5)]
+    def sm(S, n):
+        out = []
+        for i in range(len(S) - 1):
+            a_, b_, c_, d_ = [Vector((S[min(len(S) - 1, max(0, q))][0], -0.6, S[min(len(S) - 1, max(0, q))][1])) for q in (i - 1, i, i + 1, i + 2)]
+            out += [0.5 * ((2 * b_) + (c_ - a_) * t + (2 * a_ - 5 * b_ + 4 * c_ - d_) * t * t + (3 * b_ - a_ - 3 * c_ + d_) * t ** 3) for t in (j / n for j in range(n))]
+        return out
+    def tube(nm, P, r_, m, f0, f1):
+        cu = bpy.data.curves.new(nm, 'CURVE'); cu.dimensions = '3D'; sp = cu.splines.new('POLY'); sp.points.add(len(P) - 1); [setattr(sp.points[i], 'co', (*p, 1)) for i, p in enumerate(P)]; cu.bevel_depth, cu.bevel_resolution, cu.use_fill_caps = r_, 4, True; cu.materials.append(m); o = link(nm, cu); cu.bevel_factor_end = 0.001 if f1 > f0 else 1
+        if f1 > f0:
+            cu.bevel_factor_end = 0.0; cu.keyframe_insert('bevel_factor_end', frame=f0); cu.bevel_factor_end = 1.0; cu.keyframe_insert('bevel_factor_end', frame=f1)
+        return o
+    tube('cd', pts, 0.045, bk, 0, 0); ln = sm(S, 14); gl = shine('gl', '#FFC23D', 0.4, 0, 1.1); tube('ln', [pts[-1]] + ln, 0.055, gl, 36, 72)
+    for i, E in enumerate(([(3.65, 1.42), (3.66, 1.2)], [(4.05, 1.42), (4.06, 1.2)], [(3.4, 0.95), (3.65, 0.68), (4.0, 0.64), (4.3, 0.9)])):
+        tube('sm%d' % i, sm(E, 8), 0.05, gl, 70 + i * 3, 73 + i * 4)
+    p = pencil('pc', 1.1, '#E8A51C'); p.rotation_mode = 'XYZ'
+    for f in range(36, 73, 3):
+        u = (f - 36) / 36; q = ln[min(len(ln) - 1, int(u * (len(ln) - 1)))]; key(p, f, location=q + Vector((0.75, -0.25, 0.75)), rotation_euler=(0, D(135), 0))
+    key(p, 35, scale=(0.001,) * 3); key(p, 36, scale=(1, 1, 1)); key(p, 80, location=(5.0, -0.7, -0.4), rotation_euler=(0, D(112), 0)); ease_all(p)
+    snap_on(spot('key', (-4, -7.5, 8), (-0.4, 0, -0.4), 1, '#FFDDA8', 48), 4200); snap_on(lamp('sf', (-5, -4, 1.5), (85, 0, -50), 2, '#FFF1DC', 1), 130); snap_on(spot('rim', (4.5, 4, 6), (-1, 0, 0), 1, '#8FB4FF', 60), 2200, 300); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#FF8A3C', 80, 1.0), 1700, 180); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.2), 1, '#FFD98A', 52, 0.8), 1200, 0, 57); fly_in()
+
+
+def t_faker():
+    """A sculptor's shelf of white plaster hands, all pointing up. One is red, and it is doing its own thing."""
+    hall('#23243A', '#34354F', 0.2, False); wd = wood_mat('wd', '#3B2415', '#6F472A', 1.0, 0.5); pl, rd = stone_mat('pl', '#BDB7AC', '#EFEAE0', 2.5, 0.2), glaze(stone_mat('rd', '#A3101C', '#D3222E', 4, 0.08), 0.3); rbox('shf', (13, 2.8, 1.7), (0, 0, -2.2), wd, 0.06, sub=False)
+    o = word('nm', 'ODD HAND OUT', 1, (0, -1.46, -2.2), shine('nmm', '#FFC33A', 0.35, 0.3, 0.2), 0.06); o.data.space_character = 1.05; fit(o, 9.2)
+    for i in range(7):
+        x = (i - 3) * 1.52; g = link('h%d' % i, None); g.rotation_mode = 'XYZ'; odd = i == 4; m = rd if odd else pl; cyl('bs%d' % i, 0.52, 0.22, (x, 0, -1.25), wd if not odd else metal('bsm', '#C08A33', 0.3), (0, 0, 0), 0.05); g.scale = (1.12 * (-1 if i % 2 else 1), 1.12, 1.12)
+        bronze_hand('ph%d' % i, m, g, 1.5, (100, 100, 100, 100) if odd else (0, 0, 0, 0), 0.5 if odd else 0.8); g.location = (x, 0, 0.75)
+        if odd:
+            b = bpy.data.objects['ph%dt' % i]; b.location = (-0.3, -0.1, 0.25); b.rotation_euler = (0, 0, 0); g.scale = (1.12, 1.12, 1.12); key(g, 0, location=(x, 0, -3)); key(g, 44, location=(x, 0, -3), rotation_euler=(0, D(0), 0)); key(g, 51, location=(x, -0.1, 1.1), rotation_euler=(0, D(-14), 0)); key(g, 57, location=(x, -0.1, 0.62), rotation_euler=(0, D(10), 0)); key(g, 63, location=(x, -0.1, 0.75), rotation_euler=(0, D(-1), 0))
+        else:
+            v = (x - 1.52); key(g, 48, rotation_euler=(0, 0, 0)); key(g, 54, rotation_euler=(0, D(7 * (1 if v > 0 else -1) / max(1, abs(v) * 0.6)), 0)); key(g, 64, rotation_euler=(0, D(3.5 * (1 if v > 0 else -1) / max(1, abs(v) * 0.6)), 0))
+        ease_all(g)
+    snap_on(spot('key', (-4.6, -8, 7.5), (0, 0, 0.1), 1, '#FFE9C8', 56, 0.7), 4200); snap_on(spot('kr', (1.6, -5, 8), (1.52, 0, 0.6), 1, '#FFD0A0', 18, 0.4), 2600, 0, 46); snap_on(spot('rim', (4, 5, 6.5), (0, 0, 1), 1, '#8FA0FF', 70), 2400, 300); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#5C6BFF', 85, 1.0), 1700, 180); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.2), 1, '#FFE0A8', 54, 0.8), 1300, 0, 57); fly_in()
+
+
+def t_grid():
+    """A temple floor seen from above; a light runs from stone to stone, and the stones it lights spell the name."""
+    sc.world.node_tree.nodes['Background'].inputs['Color'].default_value = srgb('#1B3A3C'); sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.16; S = [stone_mat('s%d' % i, a_, b_, 1.6, 0.5) for i, (a_, b_) in enumerate((('#3E4A48', '#66736D'), ('#465350', '#707C74'), ('#38433F', '#5C6963')))]; rbox('base', (30, 1, 20), (0, 1.3, 0), mat('gr', '#0B1210', 0.95), 0.01, sub=False); rn = random.Random(21); P = []
+    path = [(1, 2, 'T'), (2, 2, 'I'), (3, 2, 'L'), (4, 2, 'E'), (5, 2, ''), (6, 2, ''), (6, 3, ''), (6, 4, 'L'), (5, 4, 'I'), (4, 4, 'A'), (3, 4, 'R'), (2, 4, 'T')]; path = [(2, 1, 'T'), (3, 1, 'I'), (4, 1, 'L'), (5, 1, 'E'), (6, 1, ''), (6, 2, ''), (6, 3, 'L'), (5, 3, 'I'), (4, 3, 'A'), (3, 3, 'R'), (2, 3, 'T')]; n = {(c, r_): i for i, (c, r_, _) in enumerate(path)}; L = {(c, r_): ch for c, r_, ch in path}
+    for r_ in range(-1, 6):
+        for c in range(-1, 10):
+            x, z = (c - 4) * 1.5, (2 - r_) * 1.5; k = n.get((c, r_)); g = link('g%d_%d' % (c, r_), None); g.rotation_mode = 'XYZ'; d0 = rn.uniform(0.2, 0.34); rbox('t%d_%d' % (c, r_), (1.41, 0.7, 1.41), (0, 0.3, 0), S[rn.randrange(3)], 0.07, g, sub=False); g.rotation_euler = (D(rn.uniform(-1.6, 1.6)), 0, D(rn.uniform(-1.6, 1.6))); ch = L.get((c, r_)) if k is not None else rn.choice('ABCDGHKMNOPSUVWXYZ')
+            g.location = (x, d0, z)
+            if k is None:
+                o = word('w%d_%d' % (c, r_), ch, 1.0, (0, -0.052, 0), mat('cv%d_%d' % (c, r_), '#252E2B', 0.95), 0.003); o.data.bevel_depth = 0; o.parent = g
+            else:
+                f = 20 + k * 4; key(g, f - 2, location=(x, d0, z)); key(g, f + 1, location=(x, d0 + 0.14, z)); key(g, f + 6, location=(x, d0 - 0.16, z)); ease_all(g); m = shine('lt%d' % k, '#FFB52E', 0.4, 0, 1); lit(m, [(0, 0.0), (f, 0.0), (f + 2, 3.2), (f + 8, 1.5)])
+                if ch:
+                    o = word('w%d_%d' % (c, r_), ch, 1.22, (0, -0.055, 0), m, 0.012); o.data.bevel_depth = 0; o.parent = g
+                else:
+                    q = slab('dm%d' % k, dia_pts(0.3), 0.03, m, g, (0, -0.055, 0), 0.005)
+                for s_ in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    rbox('eg%d%d%d' % (k, *s_), (0.045 if s_[0] else 1.24, 0.03, 1.24 if s_[0] else 0.045), (s_[0] * 0.6, -0.055, s_[1] * 0.6), m, 0.005, g, sub=False)
+                l = bpy.data.lights.new('pl%d' % k, 'POINT'); l.color, l.shadow_soft_size = srgb('#FFB040')[:3], 0.3; lo = link('pl%d' % k, l); lo.location = (x, -0.75, z); [(setattr(l, 'energy', v), l.keyframe_insert('energy', frame=ff)) for ff, v in ((0, 0), (f, 0), (f + 2, 90), (f + 8, 26))]
+    for i in range(40):   # moss in the cracks
+        c = rn.randrange(-4, 5); o = rock('ms%d' % i, rn.uniform(0.07, 0.17), bpy.data.materials.get('mos') or stone_mat('mos', '#1E3A1C', '#47682C', 8, 0.8), None, i); o.location = (c * 1.5 + 0.75, 0.2, rn.uniform(-3.6, 3.6)); o.scale = (0.7, 0.6, 1.6)
+    spot('key', (-5, -8, 6), (0, 0.3, 0), 1500, '#BFE0D8', 62, 0.9); snap_on(spot('k2', (6, -6, -3), (0, 0.3, 0), 1, '#FFD59A', 66, 0.9), 900, 0, 50); fly_in()
+
+
+def t_bowl():
+    """A big glass jar of folded notes glows from the inside on a dark shelf; a few float up out of it."""
+    hall('#1F1B3B', '#2F2A54', 0.16, False); wd = wood_mat('wd', '#33190D', '#683C20', 1.0, 0.35); carved('NAME JAR', 1.22, 7.4, 1.65, -2.2, wd, wood_mat('w2', '#1F0F08', '#3C2012', 1.0, 0.4)); rn = random.Random(13); gl = mat('gls', '#DCEBFF', 0.03, 0, 0.13); J = link('jar', None); J.location = (0, -0.1, 0.2)
+    b = ball('jb', 1.62, (0, 0, 0), gl, J); b.scale = (1.12, 1, 0.94); no_light(b); rm = shine('rm', '#D7E6FA', 0.06, 0.2); torus('jr', 1.02, 0.09, (0, 0, 1.36), rm, (0, 0, 0), J); torus('jr2', 1.12, 0.06, (0, 0, 1.2), rm, (0, 0, 0), J); cyl('jf', 0.95, 0.16, (0, 0, -1.48), rm, (0, 0, 0), 0.05, J)
+    tw = metal('tw', '#C08A33', 0.35); torus('tg', 1.06, 0.05, (0, 0, 1.28), tw, (0, 0, 0), J)
+    P = [stone_mat('pa%d' % i, c, d_, 2, 0.05) for i, (c, d_) in enumerate((('#E9DFC8', '#FFF8E6'), ('#F0B9A8', '#FBD3C6'), ('#A9CBE0', '#CFE5F2'), ('#F2D88E', '#FCEBB8')))]; ink = mat('ink', '#33221A', 0.9)
+    def slip(nm, m, parent=None):
+        g = link(nm, None); g.rotation_mode = 'XYZ'; g.parent = parent
+        for q in (-1, 1):
+            o = rbox('%s%d' % (nm, q), (0.36, 0.02, 0.4), (0, 0, 0), m, 0.004, None, sub=False); e = link('%se%d' % (nm, q), None); e.parent = g; e.location = (q * 0.17, 0, 0); e.rotation_euler = (0, 0, D(q * 24)); o.parent = e
+        return g
+    k = 0
+    while k < 120:
+        p = Vector((rn.uniform(-1.5, 1.5), rn.uniform(-1.3, 1.3), rn.uniform(-1.3, 0.55)))
+        if (p.x / 1.5) ** 2 + (p.y / 1.32) ** 2 + (p.z / 1.3) ** 2 < 0.9:
+            s = slip('s%d' % k, P[k % 4], J); s.location = p; s.rotation_euler = (rn.uniform(-1, 1), rn.uniform(0, 3), rn.uniform(-0.9, 0.9)); k += 1
+    l = bpy.data.lights.new('in', 'POINT'); l.color, l.shadow_soft_size = srgb('#FFC36A')[:3], 0.5; lo = link('in', l); lo.location = (0, -0.1, 0.9); snap_on(lo, 260, 6, 24)
+    l2 = bpy.data.lights.new('in2', 'POINT'); l2.color, l2.shadow_soft_size = srgb('#FFB04A')[:3], 0.3; lo2 = link('in2', l2); lo2.location = (0, -1.2, -0.1); snap_on(lo2, 60, 0, 24)
+    for i in range(11):   # the ones that float out
+        s = slip('fl%d' % i, P[i % 4]); s.scale = (1.5,) * 3; f = 36 + i * 4; t = i * 2.4; e = Vector((math.cos(t) * rn.uniform(1.6, 4.6), rn.uniform(-1.4, 0.8), rn.uniform(1.2, 2.9))); s.location = (0, 0, 0.5); key(s, f, location=(rn.uniform(-0.4, 0.4), -0.1, 0.6), rotation_euler=(0.3, 1, 0), scale=(0.9,) * 3); key(s, f + 9, location=(e.x * 0.25, -0.3, 2.2), rotation_euler=(0.8, 2 + i, 0.6)); key(s, min(f + 30, 100), location=e, rotation_euler=(0.5, 3.4 + i, 1.0), scale=(1.5,) * 3); ease_all(s)
+    snap_on(spot('key', (-3.8, -7.5, 8), (0, 0, 0), 1, '#FFE0B0', 46), 2000); snap_on(spot('rim', (4, 4.5, 6), (0, 0, 0.6), 1, '#8FA8FF', 60), 2200, 300); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#8A5BFF', 80, 1.0), 1800, 200); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.2), 1, '#FFD98A', 46, 0.8), 1100, 0, 57); fly_in()
+
+
+def t_dash():
+    """A night race on a running track, seen from above: four pencils tear down the lanes and draw light behind them."""
+    sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.05; tr = stone_mat('tr', '#7A2415', '#A83A22', 22, 0.8); rbox('trk', (40, 1, 10.2), (0, 1, 0), tr, 0.01, sub=False); rbox('grs', (40, 0.9, 24), (0, 1.1, 0), stone_mat('gs', '#12351C', '#1F5228', 18, 1.0), 0.01, sub=False); wh = stone_mat('wh', '#CFC9BC', '#F7F3E8', 14, 0.3); C = ('#FFC23D', '#36D6C0', '#FF5A6E', '#5AA8FF')
+    for i in range(5):
+        rbox('ln%d' % i, (40, 0.02, 0.07), (0, 0.495, 3.1 - i * 1.55 if i in (0, 4) else (3.1, 1.72, 0, -1.72, -3.1)[i]), wh, 0.002, sub=False)
+    for nm, t, z, w in (('a', 'SKETCH', 0.86, 7.8), ('b', 'SPRINT', -0.86, 7.8)):
+        o = word(nm, t, 1, (0.45, 0.485, z), wh, 0.006); o.data.bevel_depth, o.data.space_character = 0, 1.08; fit(o, w, 1.28)
+    rbox('fin', (0.3, 0.02, 6.2), (-4.55, 0.49, 0), wh, 0.002, sub=False)
+    for i in range(4):
+        n = word('n%d' % i, str(i + 1), 0.62, (-5.05, 0.485, (2.39, 0.86, -0.86, -2.39)[i]), wh, 0.004); n.data.bevel_depth = 0; n.rotation_euler = (D(90), D(0), 0)
+    ends = (3.9, 4.5, 4.2, 4.6); zs = (2.42, 1.5, -1.5, -2.42); zs = (2.8, 2.0, -2.0, -2.8)
+    for i in range(4):
+        p = pencil('p%d' % i, 1.35, C[i]); p.rotation_mode = 'XYZ'; f0, f1 = 18 + (i * 5) % 7, 50 + (i * 7) % 11; z = zs[i]; key(p, 0, location=(-9, 0.2, z), rotation_euler=(0, 0, 0)); key(p, f0, location=(-8.5, 0.2, z)); key(p, f1, location=(ends[i] - 1.2, 0.2, z)); key(p, 89, location=(ends[i], 0.2, z)); [key(p, f, rotation_euler=(D(f * 14), 0, D(0))) for f in (0, 89)]; ease_all(p)
+        m = shine('tm%d' % i, C[i], 0.4, 0, 1.6); pts = [Vector((-9 + j * 0.1, 0.42, z + 0.05 * math.sin(j * 0.35 + i))) for j in range(int((ends[i] - 1.0 + 9) / 0.1))]; cu = bpy.data.curves.new('tl%d' % i, 'CURVE'); cu.dimensions = '3D'; sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1); [setattr(sp.points[j], 'co', (*q, 1)) for j, q in enumerate(pts)]; cu.bevel_depth = 0.055; cu.materials.append(m); link('tl%d' % i, cu)
+        cu.bevel_factor_end = 0.0; cu.keyframe_insert('bevel_factor_end', frame=f0); cu.bevel_factor_end = 0.94; cu.keyframe_insert('bevel_factor_end', frame=f1); cu.bevel_factor_end = 1.0; cu.keyframe_insert('bevel_factor_end', frame=89)
+    for i, x in enumerate((-4.5, 0, 4.5)):
+        snap_on(spot('fl%d' % i, (x * 1.1, -8, 5.5), (x * 0.8, 0.5, 0.2), 1, '#EAF1FF', 50, 0.7), 1500, 60, 10 + i * 4)
+    snap_on(spot('nam', (0, -9, 0), (0.3, 0.5, 0), 1, '#FFF0D0', 42, 0.8), 1300, 0, 52); fly_in()
+
+
+def t_shade():
+    """Paint tins on a workshop shelf tip over one by one; the name is wet paint, every letter a different colour."""
+    hall('#202028', '#2E2E3A', 0.16, False); wd = wood_mat('wd', '#4A2E1A', '#85592F', 1.0, 0.55); wl = stone_mat('wl', '#23262E', '#3A3F4A', 1.0, 0.35); rbox('wall', (30, 0.4, 14), (0, 2.0, 3), wl, 0.01, sub=False); rbox('shf', (14, 2.6, 0.45), (0, 0.6, -2.0), wd, 0.05, sub=False); rbox('shf2', (14, 2.2, 3), (0, 0.9, -3.8), wood_mat('wd2', '#2E1B0F', '#543620', 1.0, 0.6), 0.02, sub=False); rn = random.Random(17)
+    C = ('#E5262F', '#F58A1F', '#F7C821', '#36B34A', '#1FA7C9', '#2F56D0', '#8A3FD1', '#E23C8E')
+    def wet(i):
+        return bpy.data.materials.get('wp%d' % i) or glaze(shine('wp%d' % i, C[i], 0.08, 0, 0.10), 0.08)
+    k = 0
+    for t, z, s, x0 in (('HUE', 2.0, 2.2, 0), ('KNEW?', 0.25, 2.2, 0)):
+        X = {'HUE': (-1.95, 0, 1.75), 'KNEW?': (-3.75, -1.85, 0.05, 2.15, 4.05)}[t]
+        for x, ch in zip(X, t):
+            m = wet(k % 8); g = link('lt%d' % k, None); g.location = (x, 1.74, z); o = word('lw%d' % k, ch, s, (0, 0, 0), m, 0.05); o.data.bevel_depth, o.data.bevel_resolution, o.data.offset = 0.06, 5, -0.015; o.parent = g; f = 26 + k * 4; key(g, f - 1, scale=(0.001,) * 3); key(g, f, scale=(0.5, 1, 0.3)); key(g, f + 5, scale=(1.08, 1, 1.06)); key(g, f + 9, scale=(1, 1, 1)); ease_all(g)
+            for j in range(3):   # drips
+                dx, L_ = rn.uniform(-0.45, 0.45), rn.uniform(0.25, 0.75); e = link('dr%d%d' % (k, j), None); e.parent = g; e.location = (dx, -0.06, -0.5); cyl('dc%d%d' % (k, j), 0.055, 1, (0, 0, -0.5), m, (0, 0, 0), 0.0, e, 12); e.rotation_mode = 'XYZ'; key(e, f + 6, scale=(1, 1, 0.05)); key(e, 89, scale=(1, 1, L_ + 0.1)); ease_all(e); b = ball('db%d%d' % (k, j), 0.085, (dx, -0.06, -0.5), m, g); b.scale = (1, 1, 1.4); key(b, f + 6, location=(dx, -0.06, -0.5)); key(b, 89, location=(dx, -0.06, -0.6 - L_)); ease_all(b)
+            k += 1
+    ti = metal('ti', '#B9BEC6', 0.28)
+    for i in range(8):
+        x = (i - 3.5) * 1.42; g = link('tn%d' % i, None); g.location = (x, 0.2, -1.78); g.rotation_euler = (0, 0, D(rn.uniform(-20, 20))); cyl('tc%d' % i, 0.56, 1.05, (0, 0, 0.53), ti, (0, 0, 0), 0.03, g); cyl('tp%d' % i, 0.5, 0.04, (0, 0, 1.05), wet(i), (0, 0, 0), 0.01, g); torus('tr%d' % i, 0.53, 0.045, (0, 0, 1.06), ti, (0, 0, 0), g); cyl('tb%d' % i, 0.568, 0.56, (0, 0, 0.5), wet(i), (0, 0, 0), 0.01, g)
+        for j in range(4):
+            t = D(-90 + (j - 1.5) * 26 + rn.uniform(-8, 8)); L_ = rn.uniform(0.2, 0.75); c = cyl('ts%d%d' % (i, j), 0.05, L_, (0.585 * math.cos(t), 0.585 * math.sin(t), 1.05 - L_ / 2), wet(i), (0, 0, 0), 0.03, g, 12); ball('tq%d%d' % (i, j), 0.07, (0.59 * math.cos(t), 0.59 * math.sin(t), 1.05 - L_), wet(i), g)
+    snap_on(spot('key', (-5, -8, 7), (0, 1.5, 0.4), 1, '#FFF0DA', 58, 0.8), 5200, 160, 20); snap_on(lamp('sf', (4.5, -5, 3), (70, 0, 42), 2.6, '#FFFFFF', 1), 220, 10, 20); snap_on(spot('low', (0, -8, -1), (0, 0.2, -1.4), 1, '#FFD9A0', 60, 0.8), 900, 60, 24); fly_in()

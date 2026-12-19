@@ -2038,7 +2038,7 @@ function teamCeremony(v) {
 var warmed = '';
 var END_ART = { comic: 'comic', paper: 'paper', sketch: 'sketch', show: 'show', noir: 'noir', teams: 'teams', felt: 'felt', kids: 'table' };
 // Each game's own winner moment (17 Dec, on trial): the same celebration over that game's painted scene, darkened.
-const WIN_OWN = new Set(['haunted', 'tower', 'gold', 'auction', 'lineup', 'letters', 'debate', 'hide', 'thinice', 'cookiejar', 'knockout', 'deepcut', 'imposter', 'bluffcards', 'dares', 'caption', 'describe', 'monster', 'control', 'agents', 'crew', 'meld', 'split', 'estimate', 'blackjack', 'bluff', 'bowl', 'bracket', 'charades', 'clock', 'copycat', 'crowd', 'dash', 'ducks', 'faker', 'fib', 'freeze', 'funny', 'grid', 'hunt', 'memory', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'straight', 'trivia', 'werewolf', 'whosaid']);
+const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'gold', 'auction', 'lineup', 'letters', 'debate', 'hide', 'thinice', 'cookiejar', 'knockout', 'deepcut', 'imposter', 'bluffcards', 'dares', 'caption', 'describe', 'monster', 'control', 'agents', 'crew', 'meld', 'split', 'estimate', 'blackjack', 'bluff', 'bowl', 'bracket', 'charades', 'clock', 'copycat', 'crowd', 'dash', 'ducks', 'faker', 'fib', 'freeze', 'funny', 'grid', 'hunt', 'memory', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'straight', 'trivia', 'werewolf', 'whosaid']);
 const winSrc = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
 function warmEnd() {
   if (warmed === host.gameId) return; warmed = host.gameId;
@@ -2116,10 +2116,10 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
-const TITLE_CLIPS = ['blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib', 'control', 'agents', 'crew', 'meld', 'split', 'estimate'];
+const TITLE_CLIPS = ['clock', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib', 'control', 'agents', 'crew', 'meld', 'split', 'estimate'];
 // New-style titles (19 Dec, Tom: "Let's go with your recs"): a scene that acts out the game and ends on its name, built
 // into the picture (tools/clips/titles.py), so no words are drawn over it.
-const TITLE_OWN = new Set(['bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib']);
+const TITLE_OWN = new Set(['rebus', 'clock', 'bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib']);
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
@@ -2129,7 +2129,7 @@ const PLAQUE_AT = 1350;
 // How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
 const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
 function momentClip(id, live = '', onStart, onFail, hold = 0) {
-  const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: 2, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
+  const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: 3, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
   if (c.bare) live = '';
   const el = document.createElement('div');
