@@ -11,7 +11,7 @@ export const meta = {
   name: 'Real or Rubbish',
   min: 1,
   max: 20,
-  blurb: 'True or false? Everyone answers at once. Keep a streak going for double and triple points. Twists let you double down, steal from a rival or freeze one.',
+  blurb: 'True or false? Everyone answers at once. Keep a streak going for double and triple points. Twists let you double down or steal from a rival.',
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
