@@ -215,7 +215,7 @@ export const SAMPLES = {
     { phase: 'reveal', stay: 5, text: 'Points for cards you get rid of and liars you catch. Empty your hand for a bonus.' },
   ],
   shade: [
-    { phase: 'match', stay: 1, text: 'A drawing appears on the TV and one part of it is named. Mix that exact color on your phone with the three sliders, then lock it in.' },
+    { phase: 'match', stay: 1, text: 'A drawing appears on the TV and one part of it is named. Mix that exact color on your phone with the color wheel and the light slider, then lock it in.' },
     { phase: 'reveal', stay: 2, text: 'The closer your color, the more you score. The closest match gets a bonus.' },
   ],
   wordhunt: [

@@ -6315,3 +6315,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   drawing" in the ceremony (no points). Gallery line "The gallery! Vote for your favorite drawing on your phone."
   is unrecorded (silent until the next recording run). REV '2026-12-19-four'. Checked: unit test, dash e2e, TV
   gallery and phone vote in stand-alone renders (1280×720, 390×844).
+- Hue Knew? (Tom's pick 20): the phone mixer is a color wheel (around = color, middle-out = strength) plus a light
+  slider, in place of three sliders. Same messages (h, s, l), so no REV bump. How-to and the sample caption say
+  "color wheel and the light slider" (that caption is now silent until re-recorded). Checked: phone pictures
+  390×844 (no scroll), shade e2e. Not checked: dragging on a real phone.

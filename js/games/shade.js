@@ -268,23 +268,33 @@ export function renderPhone(v, el, send) {
   const iced = twFrozenLeft(v.tw) > 0;
   el.innerHTML = `<p class="muted">${v.kind === 'known' ? 'What color is' : v.memory ? `What color ${wasWere(v.part)} the` : 'Match the color of the'}</p><h2 class="shpart">${esc(v.part)}${v.kind === 'known' ? '?' : ''}</h2>${twPhoneHtml(v.tw)}
     <div class="shmix"><div class="shswatch" id="shsw"></div>
-      <label>Color<input type="range" id="shh" min="0" max="359" value="${mix.h}"></label>
-      <label>Strength<input type="range" id="shs" min="0" max="100" value="${mix.s}"></label>
+      <div class="shwheel" id="shw"><i id="shdot"></i></div>
       <label>Light<input type="range" id="shl" min="5" max="95" value="${mix.l}"></label>
     </div>
     <p class="shclock" id="shclock"></p><button class="btn" id="shgo" ${iced ? 'disabled' : ''}>${v.tw?.double ? 'Lock it in (double points)' : 'Lock it in'}</button><p class="muted small shhint">${v.kind === 'known' ? 'From what you know.' : v.memory ? 'From memory this time.' : 'Look at the TV and match it.'} Within ${CLOSE}% counts as a close match.</p>`;
-  const sw = el.querySelector('#shsw'), H = el.querySelector('#shh'), S = el.querySelector('#shs'), L = el.querySelector('#shl');
+  // A color wheel and a light slider (review 19 Dec, Tom's pick: easier than three sliders for kids and grandparents).
+  // Around the wheel is the color, from the middle out is how strong it is.
+  const sw = el.querySelector('#shsw'), W = el.querySelector('#shw'), dot = el.querySelector('#shdot'), L = el.querySelector('#shl');
   const paint = () => {
-    mix.h = +H.value; mix.s = +S.value; mix.l = +L.value;
+    mix.l = +L.value;
     sw.style.background = css(mix);
-    H.style.background = `linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map(x => `hsl(${x} ${mix.s}% ${mix.l}%)`).join(',')})`;
-    S.style.background = `linear-gradient(90deg,hsl(${mix.h} 0% ${mix.l}%),hsl(${mix.h} 100% ${mix.l}%))`;
+    W.style.background = `radial-gradient(closest-side,hsl(0 0% ${mix.l}%),transparent),conic-gradient(${[0, 60, 120, 180, 240, 300, 360].map(x => `hsl(${x} 100% ${mix.l}%)`).join(',')})`;
+    const a = (mix.h * Math.PI) / 180, r = mix.s / 2;
+    dot.style.left = `${50 + r * Math.sin(a)}%`; dot.style.top = `${50 - r * Math.cos(a)}%`; dot.style.background = css(mix);
     L.style.background = `linear-gradient(90deg,hsl(${mix.h} ${mix.s}% 5%),hsl(${mix.h} ${mix.s}% 50%),hsl(${mix.h} ${mix.s}% 95%))`;
   };
+  const pickAt = e => {
+    const b = W.getBoundingClientRect(), x = e.clientX - (b.left + b.width / 2), y = e.clientY - (b.top + b.height / 2);
+    mix.h = Math.round(((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360); mix.s = Math.round(Math.min(100, (200 * Math.hypot(x, y)) / b.width));
+    mix.touched = true; paint(); draft(false);
+  };
+  W.onpointerdown = e => { if (iced) return; W.setPointerCapture?.(e.pointerId); W.dataset.on = '1'; pickAt(e); };
+  W.onpointermove = e => { if (W.dataset.on) pickAt(e); };
+  W.onpointerup = W.onpointercancel = () => { delete W.dataset.on; draft(true); };
   // The TV keeps the color on the sliders as it changes (at most once a second, and when a slider is let go), so
   // running out of time scores that color instead of nothing.
   const draft = force => { const t = Date.now(); if (iced || mix.sent || (!force && t - (mix.drafted || 0) < 1000)) return; mix.drafted = t; send({ type: 'draft', h: mix.h, s: mix.s, l: mix.l }); };
-  [H, S, L].forEach(x => { x.oninput = () => { mix.touched = true; paint(); draft(false); }; x.onchange = () => draft(true); }); paint();
+  L.oninput = () => { mix.touched = true; paint(); draft(false); }; L.onchange = () => draft(true); paint();
   el.querySelector('#shgo').onclick = () => send({ type: 'pick', h: mix.h, s: mix.s, l: mix.l });
   // Time left on the phone too (Tom's flag, 1 Dec: he didn't notice time running out). The last five seconds turn red
   // and buzz; a color you've started mixing is locked in for you just before time is up.
