@@ -2949,6 +2949,10 @@ function renderLobby() {
     pick(menuAt.game, true);
     const cur = app.querySelector('.gcard.on');
     if (cur) { show(cur, false); const ae = document.activeElement; if (!ae?.closest?.('.hub') || !ae.offsetParent) cur.focus({ preventScroll: true }); }   // back from a game: land on the game's card, not on whatever was last pressed
+    // Measure again once render() has put the menu's page classes back (hubmode, inlobby): coming back from a game,
+    // the first measure ran with the game screen's layout and slid the rows off the top, so the menu was blank until
+    // an arrow was pressed (Tom's photo, 19 Dec). This runs before the first paint.
+    if (cur) requestAnimationFrame(() => { const c = app.querySelector('.gcard.on'); if (c && app.contains(hero)) show(c, false); });
     fitJoined();
     host.players.forEach(p => seen.add(p.pid));
     return;

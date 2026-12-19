@@ -6060,3 +6060,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Free games unchanged (five counted). Recommendation to Tom: add none; the free try on every paid game is the sampler.
 - Checked: all unit tests; website games, pricing and home pages show neither game and no errors; an admin TV shows
   Team Night and New Kinds rows. Not checked: the onn, a real phone.
+## 19 Dec (night): blank menu after a game (Tom's photo, onn) and Tucked Away's reveal (flag 195)
+- **Blank menu:** back from a game, the menu showed the top panel but no rows until an arrow was pressed. Cause: the
+  menu measured where to slide its rows before render() put the menu's page classes back (`hubmode`, `inlobby`), so it
+  used the game screen's layout and slid the rows off the top. Worst for games low on the menu (Heckle Row is in New
+  Kinds). Now it measures again on the next frame, before anything is painted. Reproduced and checked in headless
+  Chrome (rows slid 2,880 px before, card on screen after).
+- Also: a pack row without an icon in PACK_ICON showed "undefined" before its name (seen on "Back for a Look"); now
+  it shows just the name.
+- **Tucked Away reveal:** each critter's turn is longer (4.4 → 5.6 s; 3.3 → 4.4 s with 7+ players; last 5.4 → 6.6 s),
+  and the players who found it show bigger, with their names, popping in one at a time after the critter is shown.
+- Checked: all unit tests; headless Chrome pictures of the menu after a game and of the reveal with finders. Not
+  checked: the onn, a real phone, sound.

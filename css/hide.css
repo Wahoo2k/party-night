@@ -41,7 +41,7 @@ body.lite .hpsworld{transition-duration:.5s}
 .hpsf>i{display:block;width:52px;aspect-ratio:1;font-style:normal}
 .hpsfaces.many .hpsf>i{width:38px}
 .hpsf>i img,.hpsf>i svg{width:100%;height:100%}
-.hpsf small{font:800 16px/1 Outfit,sans-serif;color:#ffd75e;opacity:1}
+.hpsf small{font:800 18px/1 Outfit,sans-serif;color:#ffd75e;opacity:1}
 .hpscard.sum{justify-content:center;gap:4px}
 .hpscard.sum .hpswho{white-space:normal;font-size:30px}
 .hpsnote{margin-bottom:22px;font:700 20px/1.2 Outfit,sans-serif;color:#ffd75e;font-style:normal}
@@ -90,3 +90,14 @@ body.onstage[data-game=hide]:not(.phone)::before{content:"";display:block;positi
 body.lite[data-game=hide]:not(.phone)::before{display:block!important}
 .pvstage[data-game=hide],body.phone[data-g=hide]{--panel:#0f3326;--line:#49e9ae;--moon:#fad889;--dim:#cbebe0}
 .tcard.tg-hide h2{color:#fad889}.ceremony[data-game=hide] h2,.standings[data-game=hide] h2{color:#fad889}
+/* Who found it (Tom's flag 19 Dec: highlight the finders better): bigger faces with names, popping in one by one
+   once the critter's card lands. */
+.hpsfaces{gap:10px 14px;margin-top:10px}
+.hpsf{max-width:92px}
+.hpsf>i{width:76px}
+.hpsfaces.many .hpsf>i{width:44px}
+.hpsf>b{display:block;max-width:92px;margin-top:3px;font:800 20px/1.1 Outfit,sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hpsfaces.many .hpsf>b{font-size:14px;max-width:70px}
+.hpscard.on .hpsf{animation:hpsfin .45s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.35s + var(--j,0) * .16s)}
+@keyframes hpsfin{from{opacity:0;transform:scale(.4) translateY(10px)}to{opacity:1;transform:none}}
+body.lite .hpscard.on .hpsf{animation-duration:.01s}

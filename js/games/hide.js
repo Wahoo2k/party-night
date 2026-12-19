@@ -25,7 +25,8 @@ export const meta = {
     { phase: 'reveal', stay: 1, text: 'The TV shows where each one was hiding. Your critter scores for every player who missed it.' },
   ],
 };
-export const TIMES = { hide: 40000, search: 90000, intro: 1400, step: 4400, stepFast: 3300, last: 5400, scores: 10000 };
+export const TIMES = { hide: 40000, search: 90000, intro: 1400, step: 5600, stepFast: 4400, last: 6600,   // each critter's turn in the reveal (longer since Tom's flag 19 Dec: it went by too quickly)
+  scores: 10000 };
 export const PTS = { find: 100, fast: 100, fool: 300, vanish: 100 };   // fool: what a critter nobody found pays its hider; shared out by how many missed it, so a big room pays the same as a small one
 export const SIZE = 46;        // a hidden critter's width, in picture units (the picture is 1600 wide)
 export const HIT = 30;         // how close a tap has to be, at the least
@@ -260,7 +261,7 @@ export function renderTV(v, el) {
     const cards = v.steps.map((t, i) => {
       const line = t.finders.length === 0 ? (t.others > 1 ? 'Nobody found it!' : 'Never found!') : t.missed === 0 ? (t.others > 1 ? 'Everybody found it' : 'Found!') : `Found by ${t.finders.length} of ${t.others}`;
       return `<div class="hpscard ${t.finders.length === 0 ? 'none' : ''}" data-i="${i}"><span class="hpsbig">${critterSvg(t.kind)}</span><small>${t.auto ? 'Never hidden. Dropped in for' : 'Hidden by'}</small><b class="hpswho">${esc(t.owner)}</b>${t.hidePts ? `<em class="hpspts">+${t.hidePts}</em>` : ''}
-        <b class="hpsline">${line}</b><div class="hpsfaces ${t.finders.length > 6 ? 'many' : ''}">${t.finders.slice(0, 11).map(f => `<span class="hpsf"><i data-face="${esc(f.name)}"></i><small>+${f.pts}</small></span>`).join('')}</div></div>`;
+        <b class="hpsline">${line}</b><div class="hpsfaces ${t.finders.length > 6 ? 'many' : ''}">${t.finders.slice(0, 11).map((f, j) => `<span class="hpsf" style="--j:${j}"><i data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><small>+${f.pts}</small></span>`).join('')}</div></div>`;
     }).join('');
     const end = done ? `<div class="hpscard on sum"><small>Best hidden</small><b class="hpswho">${v.best ? esc(names(v.best.names)) : 'Nobody'}</b><em class="hpsnote">${v.best ? `missed ${v.best.n} time${v.best.n === 1 ? '' : 's'}` : 'Everything was found'}</em>
       <small>Sharpest eyes</small><b class="hpswho">${v.eyes ? esc(names(v.eyes.names)) : 'Nobody'}</b><em class="hpsnote">${v.eyes ? `found ${v.eyes.n}` : 'Nothing was found'}</em></div>` : '';
