@@ -2,6 +2,7 @@
 // HOW: three or four short steps for the intro screen, with a real example where one helps. A game that sets its own
 // `meta.how` keeps it. FACTS: [best player count, rough minutes, mood]. Minutes are estimates until playtested.
 export const HOW = {
+  alibi: ["Your phone gives you a silly charge against another player, like \"Hiding the TV remote inside the fridge\". Draw the evidence.", "Then write an alibi for the charge against you. Nobody has seen the evidence yet.", "Case by case, the TV shows the charge, the evidence and the alibi. Vote Guilty or Not guilty.", "The artist scores for every Guilty, the accused for every Not guilty. In the final case, everyone draws against the leader."],
   crew: ['Everyone is on the same team. One player is the guesser and must not look at anyone\'s phone.', 'Everyone else sees a secret word and types ONE word as a clue. The guesser picks a hint card while they wait.', 'Clues that match merge into one echo, and every echo costs the team a point, so the obvious clue is risky.', 'The guesser sees the clues and guesses, while everyone else calls whether they will get it. The room shares one score.'],
   estimate: ['Everyone guesses a number nobody knows exactly, like "How many bones are in a cat?"', 'All the guesses go up on the board, lowest to highest.', 'Bet on the guess you think is closest, over or under. The fewer people back a guess, the more it pays (2 to 8).', 'You also score if your own guess turns out to be the closest.'],
   meld: ['One player gives the clue. They see a secret spot on a scale between two ends, like Cold and Hot.', 'They give a clue that fits the spot. Near the middle of Cold and Hot might be "a warm bath".', 'Everyone else talks it over out loud and slides a pin on their phone to where they think the spot is.', 'The closer you get, the more you score: 10 for dead on. The clue giver scores when the room gets close.'],
@@ -63,6 +64,7 @@ export const HOW = {
 };
 
 export const FACTS = {
+  alibi: ['4 to 8', 12, 'Creative'],
   meld: ['4 to 8', 15, 'Chatty'], crew: ['4 to 8', 15, 'Team'], estimate: ['4 to 8', 15, 'Brainy'], split: ['5 to 10', 15, 'Silly'],
   control: ["3 to 8", 10, "Loud"],
   agents: ['6 to 10', 20, 'Brainy'],
@@ -88,6 +90,7 @@ export const FACTS = {
 // starts without its How-to because the room has played it before (Tom, 5 Dec). Recorded clips, so a line is changed
 // only when that game's rules change. Keep each under about fifteen words.
 export const REMIND = {
+  alibi: "Draw the evidence against your target. Write an alibi for your own charge. Then vote.",
   meld: "Give a clue for the secret spot. Everyone else, slide your pin to find it.",
   crew: "Write one word to help the guesser. Matching clues become an echo and cost a point, so be different.",
   estimate: "Guess the number, then bet on the guess you think is closest.",

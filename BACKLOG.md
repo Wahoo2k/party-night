@@ -6424,3 +6424,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests (test/fairpoint.test.js, all others), test/fairpoint-e2e.mjs (4 phones), bot play-throughs at 5 and
   8 players to the podium, phone pictures 390×844, frame rate 54 to 60 fps (tools/perf.mjs). Not checked: real TV, real
   phones, sound.
+- Sketchy Alibi (new game, id `alibi`, 19 Dec; concept "Doodle Court", Tom's pick): renamed because "Doodle Court"
+  is a party drawing app on Google Play; "Sketchy Alibi" found nothing (web search only, not legal advice). 3–10
+  players. Each round everyone draws evidence (60 s) for a silly charge against a player picked from a shuffled ring,
+  then writes an alibi for the charge against them without seeing it (3 tap ideas + own words). The TV tries each
+  case: charge, exhibit, alibi, then the jury (everyone but the accused and the artist; audience majority = one vote)
+  says Guilty or Not guilty. Artist +100 a guilty vote, accused +100 a not-guilty vote, +100 to the verdict's winner.
+  Two rounds up to 5 players, one above. Final: the leader is charged, everyone else draws, the leader writes one
+  alibi; players pick the most damning exhibit (+200 to its artist) and vote (+200 to the leader per Not guilty).
+  Twists: Double down (on your evidence or your alibi) and Ink Spill (locks a player's pad). 147 charges, 78 alibi
+  ideas (js/games/alibi-bank.js). Own case-file look in css/alibi.css; Blender box (tools/clips/titles.py t_alibi,
+  art/box/alibi.jpg) and menu backdrop art/alibi-art.jpg. In Showtime and in LAB_GAMES (admin TVs only, off the
+  site) until Tom plays it. About 30 host lines are written but not recorded (silent; recording waits on an
+  ElevenLabs top-up). No title clip or winner scene, no e2e script. Checked: unit tests (incl. 200 bot games at
+  3–10), browser play-throughs at 4 and 5 players to the podium (TV 1280×720 and phones), phoneshots 390×844.
+  Not checked: a real TV or phone, any sound.

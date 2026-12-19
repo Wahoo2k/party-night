@@ -1,6 +1,7 @@
 // Every game's name and player counts, without the game itself. Made by tools/gamelist.mjs. Do not edit by hand.
 export const INFO = {
   agents: ["Word Turf", 4, 16],
+  alibi: ["Sketchy Alibi", 3, 10],
   auction: ["Going Once", 3, 8],
   bluff: ["Nice Try", 3, 12],
   bluffcards: ["Face Down", 3, 8],

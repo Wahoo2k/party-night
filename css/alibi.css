@@ -1,0 +1,84 @@
+/* Sketchy Alibi (19 Dec): a case file on a dark office wall. Drawings are pinned to manila cards with a string tag,
+   charges and alibis are typed (Special Elite), verdicts are rubber stamps. Nothing moves while the room plays except the
+   evidence replaying once and the stamp landing. */
+.panel.al{--al-paper:#efe1bf;--al-ink:#2a2018;--al-red:#c8322b;--al-green:#2c8a55;--al-brass:#e3b45e}
+.alcat{letter-spacing:.08em;text-transform:uppercase}
+.alprep{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(2*var(--vw,1vw));margin:calc(3*var(--vw,1vw)) 0 calc(1.4*var(--vw,1vw))}
+.alfile{position:relative;padding:calc(2.2*var(--vw,1vw)) calc(2.4*var(--vw,1vw)) calc(1.6*var(--vw,1vw));border-radius:6px 18px 18px 18px;background:var(--al-paper);color:var(--al-ink);box-shadow:0 10px 26px #0008}
+.alfile h2{margin:0 0 .25em;color:var(--al-ink);font:900 clamp(30px,calc(4.2*var(--vw,1vw)),76px)/1.05 Outfit,sans-serif}
+.alfile .say{margin:0;color:#4d3d2c;font:600 clamp(18px,calc(2.1*var(--vw,1vw)),36px)/1.3 'Special Elite','Courier New',monospace}
+.alfiletab{position:absolute;left:0;top:calc(-1.9*var(--vw,1vw));padding:.25em 1.1em .35em;border-radius:12px 12px 0 0;background:var(--al-paper);color:#7a5f3e;font:800 clamp(13px,calc(1.3*var(--vw,1vw)),24px)/1 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.alclock{margin:0;font-size:clamp(44px,calc(6*var(--vw,1vw)),104px)}
+.alcourt{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:calc(2.4*var(--vw,1vw));align-items:start;margin:calc(.4*var(--vw,1vw)) 0 calc(1*var(--vw,1vw))}
+.alleft{min-width:0;display:grid;justify-items:center;gap:calc(.6*var(--vw,1vw))}
+.alright{min-width:0;display:grid;gap:calc(1*var(--vw,1vw));align-content:start;position:relative}
+/* the evidence: a drawing pinned to a manila card, with a string tag */
+.alex{position:relative;margin:0;width:100%;max-width:calc(56*var(--vh,1vh));padding:calc(1.1*var(--vw,1vw));border-radius:8px;background:#d9bf8a;box-shadow:0 12px 30px #000a;transform:rotate(-1.5deg)}
+.alex svg.sk{border-radius:4px;box-shadow:none}
+.alex.none svg.sk{opacity:.35}
+.altag{position:absolute;z-index:2;right:-1.2em;top:1.1em;padding:.35em .9em;border-radius:4px 14px 14px 4px;background:#fff6dc;color:var(--al-red,#c8322b);font:900 clamp(14px,calc(1.6*var(--vw,1vw)),28px)/1 Outfit,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 10px #0006;transform:rotate(8deg)}
+.altag::before{content:'';position:absolute;left:-.7em;top:50%;width:.7em;height:2px;background:#8a6a3f}
+.alby{margin:0;display:flex;align-items:center;gap:.4em;font:800 clamp(18px,calc(2.2*var(--vw,1vw)),38px)/1.1 Outfit,sans-serif;color:var(--dim)}
+.alby b{color:#fff}.alby .tface{width:calc(3.6*var(--vw,1vw));height:calc(3.6*var(--vw,1vw));margin:0}
+.algain{color:#8ff0c0}
+.alcharge{padding:calc(1.4*var(--vw,1vw)) calc(1.8*var(--vw,1vw));border-radius:10px;background:var(--al-paper);color:var(--al-ink);box-shadow:0 8px 22px #0007}
+.alcharge p{margin:0}
+.alvs,.alwith{font:800 clamp(13px,calc(1.35*var(--vw,1vw)),24px)/1.2 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8a6a3f}
+.alwho{display:flex;align-items:center;gap:.4em;margin:.15em 0 .35em!important;font:900 clamp(26px,calc(3.4*var(--vw,1vw)),60px)/1.05 Outfit,sans-serif}
+.alwho .tface{width:calc(4.2*var(--vw,1vw));height:calc(4.2*var(--vw,1vw));margin:0}
+.altext{font:700 clamp(24px,calc(3*var(--vw,1vw)),54px)/1.2 'Special Elite','Courier New',monospace;color:var(--al-ink)}
+.alcharge.small{padding:calc(.9*var(--vw,1vw)) calc(1.4*var(--vw,1vw))}
+.alcharge.small .alwho{font-size:clamp(20px,calc(2.4*var(--vw,1vw)),42px)}
+.alcharge.small .alwho .tface{width:calc(2.8*var(--vw,1vw));height:calc(2.8*var(--vw,1vw))}
+.alcharge.small .altext{font-size:clamp(18px,calc(2*var(--vw,1vw)),36px)}
+.alalibi{padding:calc(1.2*var(--vw,1vw)) calc(1.8*var(--vw,1vw));border-left:6px solid var(--al-brass);border-radius:6px;background:#ffffff12}
+.alalibi .alwith{color:var(--al-brass)}
+.altyped{margin:.2em 0 0;font:700 clamp(24px,calc(3*var(--vw,1vw)),54px)/1.25 'Special Elite','Courier New',monospace;color:#fff}
+.altyped i{font-style:normal;color:var(--dim)}
+.alvote{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1em}
+.alvote b{font:900 clamp(24px,calc(3*var(--vw,1vw)),54px)/1.1 Outfit,sans-serif;color:var(--moon)}
+.alvote span{grid-row:2;font:700 clamp(16px,calc(1.8*var(--vw,1vw)),30px)/1.2 Outfit,sans-serif;color:var(--dim)}
+.alvote .clock{grid-row:1/3;grid-column:2;margin:0;font-size:clamp(40px,calc(5*var(--vw,1vw)),86px)}
+/* the verdict: two rows of voters, then the stamp */
+.alrows{display:grid;gap:calc(.7*var(--vw,1vw))}
+.alrow{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:.6em;min-height:calc(6*var(--vw,1vw));padding:.3em .8em;border-radius:12px;border:3px solid #ffffff26;background:#00000038}
+.alrow b{font:900 clamp(22px,calc(2.6*var(--vw,1vw)),46px)/1 Outfit,sans-serif}
+.alrow em{font:900 clamp(30px,calc(3.8*var(--vw,1vw)),66px)/1 Outfit,sans-serif;font-style:normal}
+.alrow small{grid-column:1/3;font-weight:700;color:var(--dim)}
+.alrow .vslam{grid-column:3;grid-row:1/3;justify-self:end}
+.alrow.g b,.alrow.g em{color:#ff8a7e}.alrow.n b,.alrow.n em{color:#8ff0c0}
+.alrow.won.g{border-color:var(--al-red);background:#c8322b33}.alrow.won.n{border-color:var(--al-green);background:#2c8a5533}
+.alstamp{justify-self:center;margin:calc(.3*var(--vw,1vw)) 0;padding:.08em .45em;border:6px solid currentColor;border-radius:12px;font:400 clamp(44px,calc(6.4*var(--vw,1vw)),116px)/1 Anton,Outfit,sans-serif;letter-spacing:.04em;transform:rotate(-8deg);background:#00000026}
+.alstamp.guilty{color:#ff5a4a}.alstamp.innocent{color:#5fe39a}.alstamp.hung,.alstamp.dismissed{color:var(--al-brass)}
+.alstamp.beat-in{animation:alstamp .38s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes alstamp{from{opacity:0;transform:rotate(-8deg) scale(2.2)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.alpaid{margin:calc(.8*var(--vw,1vw)) 0 0;text-align:center;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),36px)/1.2 Outfit,sans-serif;color:var(--dim)}
+.alpaid b{color:#ffd60a}
+/* the final: alibi and verdict on the left, every exhibit on the right */
+.alfinal{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:calc(2*var(--vw,1vw));align-items:start;margin:calc(.4*var(--vw,1vw)) 0 calc(1*var(--vw,1vw))}
+.algal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(1.6*var(--vw,1vw)) calc(1.8*var(--vw,1vw))}
+.algal:not(.some):not(.many){grid-template-columns:repeat(2,minmax(0,1fr))}
+.algal.many{grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(1.2*var(--vw,1vw))}
+.algalx{min-width:0;display:grid;gap:.3em;justify-items:center}
+.algalx .alex{max-width:none;padding:calc(.6*var(--vw,1vw))}
+.algalx .altag{right:-.6em;top:.6em;font-size:clamp(11px,calc(1.1*var(--vw,1vw)),20px)}
+.algalx p{margin:0;font:700 clamp(14px,calc(1.5*var(--vw,1vw)),26px)/1.1 Outfit,sans-serif;color:var(--dim)}
+.algalx p b{color:#fff}
+.algalx.best .alex{outline:5px solid #ffd60a;outline-offset:3px}
+.alend .alex{max-width:calc(40*var(--vh,1vh))}
+/* phone */
+.alptask{line-height:1.3}
+.alptask b{color:var(--moon)}
+.altyped.phone{font-size:20px;text-align:center}
+.alstake{margin:4px 0}
+.alvotes .btn,.alpicks .btn{min-height:56px;font:900 22px/1 Outfit,sans-serif}
+.alvotes .algbtn{background:#c8322b;border-color:#c8322b;color:#fff}
+.alvotes .alnbtn{background:#2c8a55;border-color:#2c8a55;color:#fff}
+.alvotes .btn.picked,.alpicks .btn.picked{outline:4px solid #ffd60a;outline-offset:2px}
+.alpicks{flex-wrap:wrap}
+.alpicks .btn{flex:1 0 22%}
+.tight .alvotes .btn,.tighter .alvotes .btn,.tightest .alvotes .btn{min-height:48px}
+/* The game's own colours and backdrop (same shape as the generated looks in app.css): wood panelling under a lamp. */
+body[data-game=alibi]:not(.phone),.pvbox[data-game=alibi],.ring[data-game=alibi]{--panel:#231b1f;--line:#e3b45e;--moon:#f3d58f;--dim:#dccfbd;--pat:radial-gradient(ellipse at 50% -10%,#f3c77a40,#0000 55%),repeating-linear-gradient(90deg,#2a1d17 0 7%,#24180f 7% 7.4%,#2f2119 7.4% 14%),linear-gradient(#1a1214,#120c0e)}
+.pvstage[data-game=alibi],body.phone[data-g=alibi]{--panel:#231b1f;--line:#e3b45e;--moon:#f3d58f;--dim:#dccfbd}
+.tcard.tg-alibi h2{color:#f3d58f}.ceremony[data-game=alibi] h2,.standings[data-game=alibi] h2{color:#f3d58f}

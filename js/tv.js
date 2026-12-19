@@ -2788,7 +2788,7 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 ICONS.fairpoint = '📰';   // Fair Point (19 Dec)
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
@@ -2796,7 +2796,7 @@ const THEME_OF = {};
 Object.entries({
   comic: ['debate', 'funny', 'bracket', 'split', 'dares', 'bluffcards', 'topspot', 'lineup', 'story', 'grid', 'caption'], paper: ['bluff', 'truths', 'whosaid', 'meter', 'letters', 'pindrop'], sketch: ['monster', 'describe', 'sketch', 'doodle', 'shade', 'dash'],
   kids: ['hunt', 'freeze', 'copycat', 'memory', 'ducks', 'bingo', 'gofish', 'shake', 'rps', 'sound'], show: ['control', 'estimate', 'knockout', 'cookiejar', 'tower', 'charades', 'trivia', 'spin', 'crowd', 'deepcut', 'cases', 'quick', 'rebus', 'fib', 'clock', 'gold', 'auction'],
-  noir: ['straight', 'imposter', 'faker', 'wordhunt', 'missions', 'mystery', 'bomb'], teams: ['agents', 'dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'], fuse: ['potato'],
+  noir: ['alibi', 'straight', 'imposter', 'faker', 'wordhunt', 'missions', 'mystery', 'bomb'], teams: ['agents', 'dontsay', 'bowl', 'crew', 'meld', 'oneword'], felt: ['clash', 'blackjack', 'hearts'], fuse: ['potato'],
 }).forEach(([t, ids]) => ids.forEach(id => (THEME_OF[id] = t)));
 THEME_OF.fairpoint = 'paper';   // Fair Point (19 Dec): the opinion page of a newspaper
 // The color washed over the bottom of a game's cover, behind its name, by the world the game lives in.

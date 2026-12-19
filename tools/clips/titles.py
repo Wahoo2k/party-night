@@ -1167,6 +1167,37 @@ def t_debate():
     key(st, 48, location=at(sx, -900, d - 0.5), rotation_euler=(0, 2, 0)); key(st, 60, location=at(sx, sy - 150, d - 0.5), rotation_euler=(0, D(8), 0), scale=(1, 1, 1)); key(st, 63, scale=(1.2, 1, 0.8)); key(st, 68, scale=(1, 1, 1)); key(st, 89, rotation_euler=(0, D(-8), 0)); ease_all(st); boom(0, sx, sy - 150, 0, 60, 56, (5, 11), (28, 42))
 
 
+def t_alibi():
+    """A fox looks shifty beside the evidence on an easel (a drawn slice of pizza); GUILTY slams onto it; the name lands."""
+    z = room('#2ED3B7', '#45DCC2', '#1E1B6B', 960 if not BOX else 1260, cy=440); cr, yl, rd = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16), shine('rd', '#E5213F', 0.3, 0, 0.14)
+    man, pap, wd = shine('man', '#E3C48A', 0.8, 0, 0.1), shine('pap', '#FFFFFF', 0.7, 0, 0.12), mat('wd', '#A8642E', 0.6); s = 0.95 if not BOX else 0.8; y0 = 830 if not BOX else 1050
+    f = critter('fx', 'fox', s); f.rotation_mode = 'XYZ'; bd = ball('fxb', s * 1.15, (0, 0.1, -s * 1.75), mat('fxbm', '#8A5BFF', 0.8, 0.2), f); bd.scale = (1.05, 0.8, 1.1); xl = 330 if not BOX else 380
+    key(f, 2, location=at(xl - 600, y0, 1.0)); key(f, 12, location=at(xl + 15, y0, 1.0)); key(f, 16, location=at(xl, y0, 1.0))
+    for j, fr in enumerate(range(20, 88, 7)):   # eyes left, eyes right: shifty
+        key(f, fr, rotation_euler=(0, D(5 if j % 2 else -5), D(34 if j % 2 else -14)))
+    ease_all(f)
+    ex, ey = (1260, 690) if not BOX else (1190, 830); W = 2.6 if not BOX else 2.3; e = link('ea', None); e.rotation_mode = 'XYZ'
+    rbox('eab', (W, 0.12, W), (0, 0, 0), man, 0.05, e, sub=False); rbox('eap', (W * 0.84, 0.1, W * 0.84), (0, -0.08, 0), pap, 0.03, e, sub=False)
+    for q in (-1, 1):
+        rbox('el%d' % q, (0.13, 0.13, 4.2), (q * 0.85, 0.2, -0.6), wd, 0.03, e, sub=False).rotation_euler = (0, D(-q * 9), 0)
+    rbox('es', (W * 0.95, 0.25, 0.14), (0, -0.06, -W / 2 - 0.05), wd, 0.03, e, sub=False)
+    k = W / 2.6; pz = slab('pz', [(-0.62 * k, 0.55 * k), (0.62 * k, 0.55 * k), (0, -0.75 * k)], 0.06, shine('pzm', '#FFB23D', 0.5, 0, 0.12), e, (0, -0.16, 0.08), 0.02)
+    rbox('pzc', (1.36 * k, 0.1, 0.2 * k), (0, -0.2, 0.08 + 0.6 * k), wd, 0.05, e, sub=False)
+    for i, (px, pz_) in enumerate(((-0.2, 0.32), (0.22, 0.28), (0.0, -0.05))):
+        cyl('pp%d' % i, 0.13 * k, 0.05, (px * k, -0.22, 0.08 + pz_ * k), rd, (PI / 2, 0, 0), 0.01, e)
+    tg = rbox('tg', (0.95, 0.06, 0.34), (W / 2 + 0.15, -0.2, W / 2 - 0.25), rd, 0.05, e, sub=False); tg.rotation_euler = (0, D(-14), 0)
+    key(e, 6, location=at(ex, ey - 1500, 1.6), rotation_euler=(0, D(-6), 0)); key(e, 16, location=at(ex, ey, 1.6), rotation_euler=(0, D(3), 0)); key(e, 22, rotation_euler=(0, 0, 0))
+    key(e, 44, rotation_euler=(0, 0, 0)); key(e, 46, rotation_euler=(0, D(-4), 0)); key(e, 52, rotation_euler=(0, D(2), 0)); key(e, 58, rotation_euler=(0, 0, 0)); ease_all(e)
+    if a.text == 'scene':   # the menu's backdrop picture (art/alibi-art.jpg): the room without the words
+        return
+    g = name_row('g', 'GUILTY', ex, ey + 40, 640 if not BOX else 600, 1.3, rd, edge='#FFF8EA', tilt=0)
+    for o, x, y, t in g:   # one stamp, tilted as a whole
+        o.rotation_euler = (0, D(-12), 0)
+    slam_in([(o, x, y, D(-12)) for o, x, y, t in g], 44, 1.3, 0, 500)
+    r1, r2 = (name_row('a', 'SKETCHY', 960, 170, 1150, 1.4, cr, tilt=4), name_row('b', 'ALIBI', 960, 420, 820, 1.4, yl, edge='#FFF8EA', tilt=7)) if not BOX else (name_row('a', 'SKETCHY', 960, 50, 1560, 1.2, cr, tilt=4), name_row('b', 'ALIBI', 960, 400, 1180, 1.1, yl, edge='#FFF8EA', tilt=7))
+    slam_in(r1, 20, 1.4 if not BOX else 1.2, 2); slam_in(r2, 30, 1.4 if not BOX else 1.1, 2); boom(0, ex, ey, 0, 46, 40, (4, 10), (30, 44))
+
+
 def t_knockout():
     """Out You Go (was Heckle Row, 19 Dec). A row of hecklers in theatre seats lets fly: tomatoes splat all over the name and it loves it."""
     room('#E5213F', '#F0334F', None, cy=360); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16); tm, gn, sp = shine('tm', '#FF3B24', 0.15, 0, 0.14), mat('gn', '#3F9A3A', 0.6), shine('spl', '#FF4A2E', 0.15, 0, 0.16)

@@ -6,6 +6,12 @@
 // last step lands on points or a winner. No title card (the How-to card follows), no player names in the captions.
 // Captions are spoken from recorded clips, one per sentence; a sentence with no clip yet is shown and stays silent.
 export const SAMPLES = {
+  alibi: [
+    { phase: 'draw', text: 'Your phone gives you a silly charge against another player. Draw the evidence.' },
+    { phase: 'alibi', ph: 1, text: 'Then write an alibi for the charge against you, before anyone has seen the evidence.' },
+    { phase: 'case', stay: 2, ph: 2, text: 'The TV shows the charge, the evidence and the alibi. Everyone else votes: guilty, or not guilty?' },
+    { phase: 'result', stay: 3, ph: 2, text: 'The artist scores for every guilty vote, and the accused for every not guilty.' },
+  ],
   agents: [
     { phase: 'clue', text: 'There are two teams. Each team has a captain, who can see on their phone which words belong to their team.' },
     { phase: 'clue', stay: 1, text: 'The captain gives one word and a number. Ocean, two, means two of our words have to do with the ocean.' },

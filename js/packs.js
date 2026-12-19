@@ -51,7 +51,7 @@ export const PACKS = [
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares', 'cookiejar'] },
-  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['describe', 'monster', 'debate', 'knockout', 'fairpoint'] },   // 19 Dec: Silly Story moved to the Kids' corner; Picture Punchline folded into Fill in the Funny
+  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['describe', 'monster', 'debate', 'knockout', 'fairpoint', 'alibi'] },   // 19 Dec: Silly Story moved to the Kids' corner; Picture Punchline folded into Fill in the Funny
   { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
   // box changes from the second look (knowledge doc 54).
@@ -63,7 +63,7 @@ export const PACKS = [
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
 // (19 Dec repack). Out You Go cleared 19 Dec (Tom: "We can make it live"): it lists with Showtime, which is still held.
-export const LAB_GAMES = ['cookiejar', 'fairpoint'];   // 19 Dec: Fair Point (new Showtime game) until Tom plays it
+export const LAB_GAMES = ['cookiejar', 'fairpoint', 'alibi'];   // 19 Dec: Fair Point and Sketchy Alibi (new Showtime games) until Tom plays them
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): one pack a month (since 13 Dec straight on sale; was Party Pass first). Give a held pack `release: 'YYYY-MM-DD'`
 // and on that day (midnight U.S. Eastern) it opens on every screen for anyone with a pass, with its free tries; SALE_DAYS

@@ -660,6 +660,17 @@
 "accent": "#FFC83D",
 "motif": ""
 },
+"alibi": {
+"small": "SKETCHY",
+"big": "ALIBI",
+"tag": "Draw the evidence. Talk your way out.",
+"art": "../art/box/alibi.jpg",
+"spine": "#123a3a",
+"top": "#1f6a66",
+"accent": "#FFC83D",
+"motif": "",
+"scene": "../art/box/alibi.jpg"
+},
 "cookiejar": {
 "small": "THE",
 "big": "COOKIE JAR",
