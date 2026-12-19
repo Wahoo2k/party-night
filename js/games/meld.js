@@ -37,6 +37,17 @@ export const SCALES = [
   ['Bad at a picnic', 'Great at a picnic'], ['Barely a holiday', 'Major holiday'], ['Bad superpower to have at school', 'Great superpower to have at school'], ['Sounds awful', 'Sounds lovely'],
   ['Easy to draw', 'Hard to draw'], ['Would never eat for breakfast', 'Perfect breakfast'], ['Not scary', 'Terrifying'], ['Bad thing to forget', 'Fine to forget'],
   ['Small animal', 'Big animal'], ['Cozy', 'Not cozy at all'],
+  // 19 Dec, review content batch
+  ['Bad gift', 'Great gift'], ['Hard to say', 'Easy to say'], ['Useless in the rain', 'Great in the rain'], ['Bad in a car', 'Great in a car'],
+  ['Normal pet', 'Weird pet'], ['Easy to spell', 'Hard to spell'], ['Underrated', 'Overrated'], ['Bad on pizza', 'Great on pizza'],
+  ['Unlucky', 'Lucky'], ['Worst chore', 'Best chore'], ['Bad at a sleepover', 'Great at a sleepover'], ['Lasts a day', 'Lasts a lifetime'],
+  ['Bad for a first job', 'Great for a first job'], ['Messy to eat', 'Neat to eat'], ['Sounds made up', 'Sounds real'], ['Bad hiding spot', 'Great hiding spot'],
+  ['Bad in a museum', 'Fine in a museum'], ['Ordinary', 'Magical'], ['Worst sound', 'Best sound'], ['Bad on a road trip', 'Great on a road trip'],
+  ['Hard to share', 'Easy to share'], ['Shy', 'Show-off'], ['Bad villain', 'Great villain'], ['Weak', 'Strong'],
+  ['Hard to find', 'Everywhere'], ['Bad at a wedding', 'Great at a wedding'], ['Tastes worse than it looks', 'Tastes better than it looks'], ['Sticky', 'Slippery'],
+  ['Bad mascot', 'Great mascot'], ['Bad smell in a car', 'Fine smell in a car'], ['Forgotten', 'Famous'], ['Bad in a snowstorm', 'Great in a snowstorm'],
+  ['Bad pizza topping', 'Best pizza topping'], ['Easy to lose', 'Impossible to lose'], ['Boring hobby', 'Exciting hobby'], ['Bad thing to step on', 'Fine to step on'],
+  ['Grandparents hate it', 'Grandparents love it'], ['Looks easy', 'Looks hard'], ['Fun once', 'Fun forever'], ['Bad on a desert island', 'Great on a desert island'],
 ];
 export const TIMES = { clue: 75000, guess: 45000, reveal: 9000 };
 // Scoring by distance (5 Dec, Tom: no 2-3-4 bands): 10 for dead on, one point less for every 2 off, nothing past 20.

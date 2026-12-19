@@ -91,13 +91,15 @@ export const SPOT = 200, NEAR = 50, PERFECT = 500;
 export const nearRight = line => line.filter((x, i) => Math.abs(x - i) === 1).length;
 export const pointsFor = line => { const k = spotsRight(line); return k * SPOT + nearRight(line) * NEAR + (k === N ? PERFECT : 0); };
 
+// Kids on (review 19 Dec): sets a kid can order from everyday knowledge are dealt first.
+export const KID_SETS = new Set(['Smallest planet to largest', 'Closest to the Sun to farthest', 'Slowest to fastest', 'Lightest to heaviest', 'Coldest to hottest', 'Fewest legs to most', 'Smallest ball to biggest', 'Earliest in the year to latest', 'Smallest cat to biggest', 'Smallest instrument to biggest', 'Fewest players on the field to most', 'Shortest animal to tallest', 'Smallest number to biggest', 'Shortest time to longest', 'Smallest to biggest', 'Fewest sides to most', 'Lightest ball to heaviest', 'Fewest strings to most', 'Smallest continent to largest', 'Least valuable chess piece to most']);
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedSets || []);
   const usOk = i => !opts.noUS || !US_SETS.has(SETS[i][0]);   // sets only Americans would know are left out with Settings → U.S. questions off
   let pool = SETS.map((_, i) => i).filter(i => !used.has(i) && usOk(i));
   const n = opts.short ? 3 : ROUNDS;
   if (pool.length < n) { used.clear(); pool = SETS.map((_, i) => i).filter(usOk); }
-  const order = shuffle(pool, rnd).slice(0, n);
+  const order = (o => (opts.kidsOn ? [...o.filter(i => KID_SETS.has(SETS[i][0])), ...o.filter(i => !KID_SETS.has(SETS[i][0]))] : o))(shuffle(pool, rnd)).slice(0, n);
   const s = {
     game: 'lineup', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),

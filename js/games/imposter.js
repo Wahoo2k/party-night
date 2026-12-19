@@ -191,6 +191,15 @@ export const WORDS = {
 };
 for (const [cat, words] of Object.entries(MORE)) Object.assign(WORDS[cat], words);   // Slip of the Tongue's cards (18 Dec)
 
+// Four more categories (review 19 Dec: Animals came back in the second game of ten in a row).
+const NEWCATS = {
+  "Music": { "Guitar": ["strings", "strum", "rock"], "Drums": ["beat", "sticks", "loud"], "Piano": ["keys", "black", "white"], "Violin": ["bow", "orchestra", "strings"], "Trumpet": ["brass", "blow", "jazz"], "Microphone": ["sing", "stage", "loud"], "Choir": ["voices", "church", "sing"], "Headphones": ["ears", "listen", "music"], "Karaoke": ["sing", "screen", "lyrics"], "Harmonica": ["mouth", "blues", "blow"], "Tambourine": ["shake", "jingle", "hand"], "Lullaby": ["baby", "sleep", "soft"], "Concert": ["crowd", "tickets", "stage"], "Banjo": ["country", "pluck", "strings"], "Xylophone": ["mallet", "bars", "notes"] },
+  "School": { "Backpack": ["straps", "books", "carry"], "Recess": ["playground", "break", "outside"], "Homework": ["evening", "worksheet", "due"], "Cafeteria": ["lunch", "trays", "line"], "Principal": ["office", "boss", "trouble"], "Spelling bee": ["letters", "contest", "words"], "Field trip": ["bus", "museum", "permission"], "Chalkboard": ["chalk", "write", "eraser"], "Report card": ["grades", "parents", "term"], "Locker": ["hallway", "combination", "metal"], "School bus": ["yellow", "stop", "driver"], "Science fair": ["volcano", "poster", "project"], "Pop quiz": ["surprise", "test", "pencil"], "Gym class": ["sneakers", "dodgeball", "whistle"], "Yearbook": ["photos", "sign", "class"] },
+  "Vehicles": { "Bicycle": ["pedal", "wheels", "helmet"], "Submarine": ["underwater", "periscope", "navy"], "Helicopter": ["blades", "hover", "rescue"], "Tractor": ["farm", "field", "slow"], "Fire truck": ["ladder", "siren", "red"], "Skateboard": ["tricks", "wheels", "ramp"], "Hot air balloon": ["basket", "float", "flame"], "Canoe": ["paddle", "lake", "narrow"], "Ice cream truck": ["jingle", "summer", "cone"], "Rocket": ["launch", "space", "countdown"], "Scooter": ["kick", "handlebars", "sidewalk"], "Taxi": ["fare", "yellow", "meter"], "Sailboat": ["wind", "mast", "sea"], "Tow truck": ["hook", "breakdown", "pull"], "Golf cart": ["course", "slow", "electric"] },
+  "Clothes": { "Pajamas": ["bed", "comfy", "night"], "Raincoat": ["wet", "hood", "puddle"], "Tuxedo": ["formal", "bow tie", "wedding"], "Flip-flops": ["beach", "toes", "summer"], "Scarf": ["neck", "winter", "wrap"], "Mittens": ["hands", "snow", "wool"], "Bathrobe": ["fluffy", "towel", "morning"], "Sweater": ["knit", "warm", "itchy"], "Baseball cap": ["brim", "sun", "team"], "Overalls": ["straps", "denim", "farmer"], "Swimsuit": ["pool", "wet", "beach"], "Apron": ["kitchen", "tie", "cook"], "Rain boots": ["rubber", "mud", "puddle"], "Bow tie": ["neck", "fancy", "knot"], "Onesie": ["baby", "snaps", "cozy"] },
+};
+Object.assign(WORDS, NEWCATS);
+
 const wordsIn = c => Object.keys(WORDS[c] || {});
 
 export const TIMES = { clue: 45000, discuss: 60000, guess: 30000, reveal: 4000 };
@@ -210,7 +219,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     cats: opts.category && WORDS[opts.category] ? [opts.category] : Object.keys(WORDS),
     players: players.map(p => ({ pid: p.pid, name: p.name })),
     fast: players.length >= FAST_FROM,   // everyone types their clue at the same time each lap
-    scores, been: [], usedWords: [...(prev?.usedWords || [])].slice(-40), last: prev?.imposter || null,
+    scores, been: [], usedWords: [...(prev?.usedWords || [])].slice(-40), usedCats: [...(prev?.usedCats || [])].slice(-8), last: prev?.imposter || null,
   };
   newRound(s, Date.now(), rnd);
   return s;
@@ -220,12 +229,14 @@ function newRound(s, now, rnd = Math.random) {
   const used = new Set(s.usedWords);
   let category, word;
   for (let i = 0; i < 50; i++) {
-    category = s.cats[Math.floor(rnd() * s.cats.length)];
+    // Categories the last few rounds (this game and the games before) used are skipped while others are left.
+    const fresh = s.cats.filter(c => !(s.usedCats || []).includes(c)), pool = fresh.length && i < 40 ? fresh : s.cats;
+    category = pool[Math.floor(rnd() * pool.length)];
     const list = wordsIn(category);
     word = list[Math.floor(rnd() * list.length)];
     if (!used.has(word)) break;
   }
-  s.usedWords = [...s.usedWords, word].slice(-40);
+  s.usedWords = [...s.usedWords, word].slice(-40); s.usedCats = [...(s.usedCats || []), category].slice(-8);
   let pool = s.players.filter(p => !s.been.includes(p.pid) && p.pid !== s.last);
   if (!pool.length) { s.been = []; pool = s.players.filter(p => p.pid !== s.last); }
   if (!pool.length) pool = s.players;

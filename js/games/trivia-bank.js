@@ -923,6 +923,43 @@ export const CATEGORIES = [
     { q: 'Which mathematician led the breaking of the Enigma code?', a: ["Alan Turing","Turing"], lv: 'hard', us: false },
     { q: 'Which Finn created Linux?', a: ["Linus Torvalds","Torvalds"], lv: 'hard', us: false },
   ], us: false },
+  // 19 Dec, review content batch: world and family categories for the Standard board.
+  { name: 'Island Hopping', lv: 'standard', clues: [
+    { q: 'Which Indonesian island is famous for its Hindu temples and rice terraces?', a: ['Bali'], lv: 'standard', us: false },
+    { q: 'On which French island in the Mediterranean was Napoleon born?', a: ['Corsica'], lv: 'standard', us: false },
+    { q: 'The island of Zanzibar is part of which African country?', a: ['Tanzania'], lv: 'standard', us: false },
+    { q: 'Which ocean are the Maldives in?', a: ['Indian Ocean', 'Indian'], lv: 'standard', us: false },
+  ] },
+  { name: 'Peaks and Volcanoes', lv: 'standard', clues: [
+    { q: 'What is the highest mountain in Japan?', a: ['Mount Fuji', 'Fuji', 'Fujisan'], lv: 'easy', us: false },
+    { q: 'Which flat-topped mountain looks over Cape Town?', a: ['Table Mountain'], lv: 'standard', us: false },
+    { q: 'What is the highest mountain in the Alps?', a: ['Mont Blanc', 'Monte Bianco'], lv: 'standard', us: false },
+    { q: 'Which pyramid-shaped peak sits on the border of Switzerland and Italy?', a: ['Matterhorn', 'The Matterhorn'], lv: 'standard', us: false },
+  ] },
+  { name: 'Festivals of the World', lv: 'standard', clues: [
+    { q: 'The famous Carnival with samba parades takes place in which Brazilian city?', a: ['Rio de Janeiro', 'Rio'], lv: 'easy', us: false },
+    { q: 'In which country do people throw tomatoes at each other at La Tomatina?', a: ['Spain'], lv: 'standard', us: false },
+    { q: 'Day of the Dead, with marigolds and sugar skulls, is a celebration from which country?', a: ['Mexico'], lv: 'standard', us: false },
+    { q: 'Oktoberfest is held every year in which German city?', a: ['Munich', 'München'], lv: 'standard', us: false },
+  ] },
+  { name: 'Breakfast Around the World', lv: 'standard', clues: [
+    { q: 'A full English breakfast usually comes with beans in what kind of sauce?', a: ['Tomato', 'Tomato sauce'], lv: 'easy', us: false },
+    { q: 'In which country is a breakfast of rice, miso soup and grilled fish traditional?', a: ['Japan'], lv: 'standard', us: false },
+    { q: 'Which Swiss breakfast mix of oats, nuts and fruit was created by a doctor named Bircher-Benner?', a: ['Muesli', 'Bircher muesli'], lv: 'standard', us: false },
+    { q: 'Which Mexican breakfast dish is made of fried tortilla pieces cooked in salsa?', a: ['Chilaquiles'], lv: 'hard', us: false },
+  ] },
+  { name: 'Animals Around the World', lv: 'standard', clues: [
+    { q: 'Which animal, related to the camel, is raised in Peru for its soft wool?', a: ['Alpaca', 'Llama'], lv: 'standard', us: false },
+    { q: 'Which giant lizard lives on a few islands in Indonesia?', a: ['Komodo dragon', 'Komodo'], lv: 'standard', us: false },
+    { q: 'The Galápagos Islands, famous for giant tortoises, belong to which country?', a: ['Ecuador'], lv: 'standard', us: false },
+    { q: 'Which country has the unicorn as its national animal?', a: ['Scotland'], lv: 'hard', us: false },
+  ] },
+  { name: 'Languages of the World', lv: 'standard', clues: [
+    { q: 'The word kindergarten comes from which language?', a: ['German'], lv: 'easy', us: false },
+    { q: 'The word safari comes from which East African language?', a: ['Swahili', 'Kiswahili'], lv: 'standard', us: false },
+    { q: 'In which country are Dutch, French and German all official languages?', a: ['Belgium'], lv: 'standard', us: false },
+    { q: 'Afrikaans is mostly spoken in which country?', a: ['South Africa', 'Namibia'], lv: 'standard', us: false },
+  ] },
 ];
 
 export const FINALS = [

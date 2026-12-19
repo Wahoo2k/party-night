@@ -6460,3 +6460,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; phoneshots 390×844 for bluff, crew, straight; stand-alone TV renders (1280×720) of charades,
   letters, monster gallery, rebus, rps, knockout ready, and the Stone Face claim pad. Not checked: a real TV or phone,
   sound; Charades best-guesser line and Letter Lists callout not seen on screen (bots never produced them in the render).
+
+## 19 Dec night: review content batch
+- Fill in the Funny +179 prompts (564, each with 3 bot answers in funny-bots.js). Hands Up: Hot Takes 60→151, Would You
+  Rather 64→149, Most Likely To 95→150. Flicker Phrase +100 puzzles (220, max 3 rows). Haunted Quiz +97 Kids-mode
+  questions (183). Who Said That? +59 family questions (130). Silly Story +30 stories (60). Somewhere Between +40 scales
+  (130). Top of the List +11 family lists (`family: true`, dealt first with Kids on). Category Crasher: 4 new categories
+  (Music, School, Vehicles, Clothes) and recent categories are skipped across games (`usedCats`). Trivia Board: 6 world
+  categories on the Standard board. Hue Knew?: 6 more known colors (REV bump). Kids on: Closest Wins (`kidQ`), Sort It
+  Out (`KID_SETS`), Hot Potato (`KID_HARD` to the back) and Odd Hand Out (`KID_SWAP`, 15 pairs) pick kid-friendly content.
+- Not done: Tucked Away scenes and Heckle Row challenge types (art/design work, not content); Scavenger soft/round hunts
+  were already there. New spoken lines are silent until the recording run.
+- Checked: unit tests, the six new Hue Knew? drawings rendered. Facts in the new trivia were checked from memory of
+  well-known facts, not looked up. Not checked: a real TV or phone.

@@ -82,8 +82,12 @@ export function winningSlots(guesses, answer) {
   return [...new Set(vals.filter(n => Math.abs(n - answer) === d))].sort((a, b) => a - b).map(String);
 }
 
+// Kids on (review 19 Dec): questions a kid can reason about (counting, things at home and school) come first.
+const KID = ['keys are on a standard piano', 'hearts does an octopus', 'squares are on a chessboard', 'hours are in a week', 'seconds are in an hour', 'bones are in one human hand', 'minutes are in a day', 'legs does a lobster', 'dots are on a pair', 'one soccer team', 'standard violin', 'days are in a leap year', 'sides does a stop sign', 'white keys', 'eyes does a typical spider', 'inches are in a yard', 'Great Lakes', 'stripes are on the U.S. flag', 'one baseball team', 'ounces are in a pound', 'standard guitar', 'zeros are in one billion', 'rings are on the Olympic flag', 'Mount Rushmore', 'degrees are in a full circle', 'bullseye', 'black keys', 'tablespoons', 'adult dog', "giraffe's neck", 'double-six', 'baby teeth', 'seconds are in a day', 'cups are in a gallon', 'basketball hoop', 'start with in chess'];
+export const kidQ = q => KID.some(k => q[0].includes(k));
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const fo = freshOrder(QUESTIONS.length, prev, PER_GAME, rnd);
+  if (opts.kidsOn) { const keep = fo.seenIdx.slice(0, -PER_GAME); fo.order = [...fo.order.filter(i => kidQ(QUESTIONS[i])), ...fo.order.filter(i => !kidQ(QUESTIONS[i]))]; fo.seenIdx = [...new Set([...keep, ...fo.order.slice(0, PER_GAME)])]; }
   if (opts.noUS) { const keep = fo.seenIdx.slice(0, -PER_GAME); fo.order = [...fo.order.filter(i => !US_ONLY.has(QUESTIONS[i][0])), ...fo.order.filter(i => US_ONLY.has(QUESTIONS[i][0]))]; fo.seenIdx = [...new Set([...keep, ...fo.order.slice(0, PER_GAME)])]; }   // U.S. questions last: never reached
   const s = {
     seenIdx: fo.seenIdx,

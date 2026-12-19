@@ -9,7 +9,7 @@ import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones draw the picture by number, so a phone with an older copy must fetch the TV's when pictures are added.
-export const REV = '2026-12-09-art50';
+export const REV = '2026-12-19-known68';   // six more known colors; was '2026-12-09-art50'
 export const meta = {
   id: 'shade',
   name: 'Hue Knew?',

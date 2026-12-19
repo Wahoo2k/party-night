@@ -46,7 +46,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const f = freshOrder(LISTS.length, prev, n, rnd);
   // At most one U.S.-only list a game (6 Dec: one game dealt three of five).
   const s = {
-    game: 'tower', players: players.map(p => ({ pid: p.pid, name: p.name })), lists: (() => { let us = 0; return f.order.filter(i => !LISTS[i].us || (!opts.noUS && ++us <= 1)).slice(0, n); })(), seenIdx: f.seenIdx, i: 0, round: 0,
+    game: 'tower', players: players.map(p => ({ pid: p.pid, name: p.name })), lists: (() => { let us = 0; const ord = opts.kidsOn ? [...f.order.filter(i => LISTS[i].family), ...f.order.filter(i => !LISTS[i].family)] : f.order; return ord.filter(i => !LISTS[i].us || (!opts.noUS && ++us <= 1)).slice(0, n); })(), seenIdx: f.seenIdx, i: 0, round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
   };
   begin(s, Date.now());

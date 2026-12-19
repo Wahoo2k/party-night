@@ -149,6 +149,7 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'faker', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: Math.min(players.length, opts.short ? 4 : MAX_ROUNDS), r: 0, round: 0, scores: {}, seen: (prev?.seen || []).slice(-400), fakers: shuffle(players.map(p => p.pid), rnd) };
   s.players.forEach(p => (s.scores[p.pid] = 0));
+  if (opts.kidsOn) s.kidsOn = true;
   newRound(s, Date.now(), rnd);
   return s;
 }
@@ -165,12 +166,31 @@ function newRound(s, now, rnd) {
   s.odd = isFinal(s) ? [s.faker, s.fakers[(s.r + 1) % s.fakers.length]] : [s.faker];
   s.t = 0; s.caught = false; s.pend = {}; task(s, now, rnd);
 }
+// Kids on (review 19 Dec): pairs about grown-up life (work, flights, coffee, parking) swap for ones a kid can answer.
+export const KID_SWAP = {
+  sit9: ['Stand up if you have ever made a present for someone', 'Stand up if you have ever wrapped a present all by yourself'],
+  sit13: ['Stand up if you have ever forgotten your lunch', 'Stand up if you have ever forgotten your homework'],
+  sit14: ['Stand up if you have ever called someone by the wrong name', 'Stand up if you have ever waved at someone who was waving at someone else'],
+  sit19: ['Stand up if you drink milk every day', 'Stand up if you drink juice every day'],
+  sit22: ['Stand up if you have ever fallen asleep in the car', 'Stand up if you have ever fallen asleep at the dinner table'],
+  look3: ['Look at the person most likely to talk their way out of bedtime', 'Look at the person most likely to get caught sneaking a snack'],
+  look33: ['Look at the person who would be the best team captain', 'Look at the person most likely to run away and join the circus'],
+  look36: ['Look at the person who would be the best detective', 'Look at the person who would be the sneakiest cookie thief'],
+  thumbs13: ['Thumbs up, sideways or down: how you feel about cartoons', 'Thumbs up, sideways or down: how you feel about nature shows'],
+  thumbs22: ['Thumbs up, sideways or down: how you feel about bedtime', 'Thumbs up, sideways or down: how you feel about bath time'],
+  thumbs23: ['Thumbs up, sideways or down: how you feel about bubble baths', 'Thumbs up, sideways or down: how you feel about showers'],
+  thumbs24: ['Thumbs up, sideways or down: how you feel about homework', 'Thumbs up, sideways or down: how you feel about spelling tests'],
+  thumbs27: ['Thumbs up, sideways or down: how you feel about cleaning your room', 'Thumbs up, sideways or down: how you feel about making your bed'],
+  thumbs30: ['Thumbs up, sideways or down: how you feel about racing video games', 'Thumbs up, sideways or down: how you feel about building video games'],
+  thumbs35: ['Thumbs up, sideways or down: how you feel about building with blocks', 'Thumbs up, sideways or down: how you feel about jigsaw puzzles'],
+};
 function task(s, now, rnd) {
   const kind = KINDS[Math.floor(rnd() * KINDS.length)], list = TASKS[kind].list;
   const i = freshFirst(list.map((_, k) => k), s.seen.filter(x => x.startsWith(kind)).map(x => +x.slice(kind.length)), rnd)[0];   // the least recently shown pair
   // Either side of a pair can be the room's: the same pair plays two ways.
   const flip = rnd() < 0.5 ? 1 : 0;
-  s.seen = remember(s.seen, [kind + i], 400); s.kind = kind; s.text = list[i][flip]; s.twin = list[i][1 - flip]; s.votes = {}; s.aud = {}; s.result = null;
+  const pair = (s.kidsOn && KID_SWAP[kind + i]) || list[i];
+  s.seen = remember(s.seen, [kind + i], 400); s.kind = kind; s.text = pair[flip]; s.twin = pair[1 - flip]; s.votes = {}; s.aud = {}; s.result = null;
   s.phase = 'read'; s.round++; s.deadline = now + TIMES.read;
 }
 // The result plays in beats on the TV (rule 1): each suspect with who voted for them, fewest votes first; then the top

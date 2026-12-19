@@ -800,6 +800,32 @@ export const KNOWN = [
     <path d="M40 200 L100 150 H350 L290 200 Z" fill="${f}" ${o}/>
     <path d="M290 200 L350 150 V250 L290 300 Z" fill="${f}" ${o}/>
     <path d="M240 200 V300 M290 200 L350 150" fill="none" stroke="${INK}" stroke-width="4" opacity=".4"/>` },
+  // 19 Dec, review content batch: six more things everybody knows the color of.
+  { id: 'ruby', q: 'a ruby', color: { h: 350, s: 85, l: 40 }, draw: f => `
+    <path d="M110 120 H290 L350 180 L200 340 L50 180 Z" fill="${f}" ${o}/>
+    <path d="M50 180 H350 M110 120 L150 180 L200 120 L250 180 L290 120 M150 180 L200 340 L250 180" fill="none" ${o} stroke-width="5"/>
+    <path d="M125 140 L105 165" stroke="#fff9" stroke-width="10" stroke-linecap="round"/>` },
+  { id: 'emerald', q: 'an emerald', color: { h: 145, s: 70, l: 38 }, draw: f => `
+    <path d="M110 120 H290 L350 180 L200 340 L50 180 Z" fill="${f}" ${o}/>
+    <path d="M50 180 H350 M110 120 L150 180 L200 120 L250 180 L290 120 M150 180 L200 340 L250 180" fill="none" ${o} stroke-width="5"/>
+    <path d="M125 140 L105 165" stroke="#fff9" stroke-width="10" stroke-linecap="round"/>` },
+  { id: 'sapphire', q: 'a sapphire', color: { h: 222, s: 75, l: 40 }, draw: f => `
+    <path d="M110 120 H290 L350 180 L200 340 L50 180 Z" fill="${f}" ${o}/>
+    <path d="M50 180 H350 M110 120 L150 180 L200 120 L250 180 L290 120 M150 180 L200 340 L250 180" fill="none" ${o} stroke-width="5"/>
+    <path d="M125 140 L105 165" stroke="#fff9" stroke-width="10" stroke-linecap="round"/>` },
+  { id: 'plum', q: 'a plum', color: { h: 290, s: 45, l: 33 }, draw: f => `
+    <ellipse cx="200" cy="225" rx="140" ry="150" fill="${f}" ${o}/>
+    <path d="M200 80 Q185 170 205 370" fill="none" stroke="${INK}" stroke-width="5" opacity=".45"/>
+    <path d="M200 80 V45" ${o}/><path d="M205 70 Q250 30 300 55 Q260 95 205 75 Z" fill="#4caf50" ${o}/>
+    <path d="M105 190 Q115 130 160 110" fill="none" stroke="#fff6" stroke-width="12" stroke-linecap="round"/>` },
+  { id: 'coconut', q: 'a coconut', color: { h: 25, s: 45, l: 30 }, draw: f => `
+    <circle cx="200" cy="215" r="150" fill="${f}" ${o}/>
+    <circle cx="170" cy="130" r="13" fill="${INK}"/><circle cx="230" cy="130" r="13" fill="${INK}"/><circle cx="200" cy="175" r="13" fill="${INK}"/>
+    <path d="M90 230 q20 -6 30 6 M260 280 q20 -6 30 6 M150 300 q20 -6 30 6 M280 190 q20 -6 30 6" fill="none" stroke="${INK}" stroke-width="5" opacity=".5"/>` },
+  { id: 'chili', q: 'a red chili pepper', color: { h: 4, s: 85, l: 45 }, draw: f => `
+    <path d="M120 110 Q300 90 330 190 Q350 300 230 360 Q270 270 210 200 Q160 150 110 160 Z" fill="${f}" ${o}/>
+    <path d="M110 110 Q90 130 110 160 Q140 140 125 110 Z" fill="#4caf50" ${o}/><path d="M105 125 Q80 90 95 60" fill="none" ${o} stroke="#2e7d32"/>
+    <path d="M190 125 Q270 120 300 180" fill="none" stroke="#fff6" stroke-width="10" stroke-linecap="round"/>` },
 ];
 export function knownDrawing(i, color) {
   const a = KNOWN[i]; if (!a) return '';

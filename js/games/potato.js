@@ -171,6 +171,9 @@ export const CATEGORIES = [
   'Things in a fairy tale', 'Things on a spaceship', 'Things a robot could do for you', 'Things that are older than you',
   'Things invented in the last hundred years',
 ];
+// Kids on (review 19 Dec): categories a young kid can't fill fast (grown-up knowledge or grown-up life) go to the back.
+const KID_HARD = new Set(['Famous people', 'Brands', 'Songs & bands', 'Things in an office', 'Words that describe a person', 'Things in a hardware store', 'Things in a pharmacy', 'Things in a purse or wallet', 'Spices, sauces & seasonings', 'Things you do at work', 'Kinds of music & dance', 'Cities', 'Languages & nationalities', 'Rivers, lakes & seas', 'Islands & mountains', 'Last names', 'Names for a boat', 'Action words', 'Words with double letters', 'Things grandparents love', 'Things people are afraid to lose', 'Things that cost a lot', 'Things invented in the last hundred years', 'Things in a hotel', 'Things at a wedding', 'Things at a gym', 'Things in a hospital', 'Movies & TV shows']);
+export const kidCat = i => !KID_HARD.has(CATEGORIES[i]);
 const WINTER_AT = CATEGORIES.length; CATEGORIES.push(...WINTER_CATS);   // in December, one per game comes first (js/season.js)
 export const ROUNDS = 4;
 export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -196,7 +199,7 @@ const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'potato', players: players.map(p => ({ pid: p.pid, name: p.name })),
-    cats: (() => { const seen = new Set(prev?.usedCats || []), fresh = [...CATEGORIES.keys()].filter(i => !seen.has(i)); return seasonFirst(shuffle(fresh.length >= ROUNDS ? fresh : [...CATEGORIES.keys()], rnd), WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS); })(),
+    cats: (() => { const seen = new Set(prev?.usedCats || []), fresh = [...CATEGORIES.keys()].filter(i => !seen.has(i)); const sh = shuffle(fresh.length >= ROUNDS ? fresh : [...CATEGORIES.keys()], rnd); return seasonFirst(opts.kidsOn ? [...sh.filter(kidCat), ...sh.filter(i => !kidCat(i))] : sh, WINTER_AT, 1, rnd).slice(0, opts.short ? 3 : ROUNDS); })(),
     r: 0, round: 0, scores: {}, outs: {}, eventId: 0, lastEvent: null, oc: ocFresh(),
   };
   loadWords();
