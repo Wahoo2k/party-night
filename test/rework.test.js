@@ -46,4 +46,17 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   assert.deepEqual(G.endAwards(s).map(a => a[1]), ['P1', 'P0']);
   s.aw.p2.fooled = 4; assert.deepEqual(G.endAwards(s).map(a => a[1]), ['P0'], 'a tie for best liar gives no award');
 }
+{ // Name Jar: skip naming (the TV fills the jar) and the waiting team's silent guesses.
+  const G = await import('../js/games/bowl.js');
+  const s = G.setup(ps(4), () => 0.3); let t = Date.now();
+  for (const p of s.players) G.act(s, p.pid, { type: 'names', names: [], skip: true }, t);
+  assert.equal(s.phase, 'ready', 'everyone skipped: the TV filled the jar'); assert.ok(s.names.length >= 10);
+  G.hostAct(s, 'next', t); assert.equal(s.phase, 'turn');
+  const other = s.players.find(p => s.teamOf[p.pid] !== s.turn % 2 && s.teamOf[p.pid] !== G.tvView(s).playing) || s.players.find(p => s.teamOf[p.pid] !== G.tvView(s).playing);
+  const before = [...s.teamScore], card = s.names[s.card];
+  G.act(s, other.pid, { type: 'snipe', text: 'nope nope' }, t); assert.deepEqual(s.teamScore, before);
+  G.act(s, other.pid, { type: 'snipe', text: card }, t); G.act(s, other.pid, { type: 'snipe', text: card }, t);
+  assert.equal(s.teamScore[s.teamOf[other.pid]], before[s.teamOf[other.pid]] + 1, 'one point per name');
+  assert.equal(G.phoneView(s, other.pid).snipe.ok, false, 'the second try on the same name scores nothing');
+}
 console.log('rework ok');

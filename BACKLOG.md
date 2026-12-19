@@ -6295,3 +6295,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   truths found) to the shared ceremony via endAwards; Freeze Dance gives "🗿 Statue award" (never early, froze every
   round, quickest on average). Who Said That? already had "Mystery person". Ties give nothing. Checked: unit tests
   (test/rework.test.js), simulator, bluff e2e. Not checked: the ceremony on a real TV.
+- Name Jar (Tom's picks 1-3): "Skip, let the TV pick" on the naming screen (the jar is topped up from the bank);
+  the waiting team types silent guesses during a turn, first right one per name scores their team +1 ("snipe");
+  when the jar empties, the round's best turn is spotlighted (a clear best of 2+). REV '2026-12-19-skip'.
+  Checked: unit tests, bowl e2e, phone pictures at 390×844 (turn with guess-along; naming screen with Skip in a
+  stand-alone render, since phoneshots catches it during listen-first). Not checked: real phones or TV.
