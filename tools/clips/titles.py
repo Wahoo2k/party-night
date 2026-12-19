@@ -570,7 +570,7 @@ def t_faker():
             key(g, 36, location=at(x, yy + 900, d), rotation_euler=(0, 0, 0)); key(g, 43, location=at(x, yy - 110, d), rotation_euler=(0, D(-14), 0)); key(g, 48, location=at(x, yy - 60, d), rotation_euler=(0, D(10), 0)); [key(g, 48 + j * 5, rotation_euler=(0, D(16 if j % 2 else -12), 0)) for j in range(1, 9)]
         ease_all(g)
     if BOX:
-        slam_in(name_row('a', 'ODD', 960, -70, 900, 1.8, rd, tilt=6), 12, 1.8, 2); slam_in(name_row('b', 'HAND', 960, 265, 1240, 1.8, dk, edge='#FFF8EA'), 18, 1.8, 2); shoot(name_row('c', 'OUT', 960, 620, 950, 1.0, rd, tilt=9), 42, 1200, 1000, 1.0, 13)
+        slam_in(name_row('a', 'ODD', 960, 30, 820, 1.8, rd, tilt=6), 12, 1.8, 2); slam_in(name_row('b', 'HAND', 960, 335, 1160, 1.8, dk, edge='#FFF8EA'), 18, 1.8, 2); shoot(name_row('c', 'OUT', 960, 655, 880, 1.0, rd, tilt=9), 42, 1200, 1000, 1.0, 13)
     else:
         slam_in(name_row('a', 'ODD', 400, 240, 430, 1.8, rd, tilt=6), 12, 1.8, 2); slam_in(name_row('b', 'HAND', 970, 240, 560, 1.8, dk, edge='#FFF8EA', tilt=3), 18, 1.8, 2); shoot(name_row('c', 'OUT', 1530, 250, 400, 0.6, rd, tilt=11), 42, 1225, 760, 0.6, 13)
     boom(0, 1225 if not BOX else 1200, hy - 120, -0.4, 43, 45, (4, 9), (34, 46))
@@ -603,14 +603,14 @@ def t_grid():
 
 def t_bowl():
     """Folded slips jump out of a big glass jar and open up into the letters of NAME; JAR lands in front."""
-    z = room('#FF5FA2', '#FF74B1', '#7B2CBF', 930 if not BOX else 1230, cy=560); n = 0; gl = mat('gl', '#DDF3FF', 0.05, 0, 0.2); li, gd = shine('li', '#FFC83D', 0.3, 0.4, 0.08), shine('gd', '#FFC83D', 0.3, 0, 0.16); C = ('#FFF8EA', '#FFE27A', '#A9F0DE', '#BFE0FF', '#FFC9DE'); cy = 600 if not BOX else 760; R = 1.55 if not BOX else 1.75; H = 2.5 if not BOX else 2.8
+    z = room('#FF5FA2', '#FF74B1', '#7B2CBF', 930 if not BOX else 1230, cy=560); n = 0; gl = mat('gl', '#DDF3FF', 0.05, 0, 0.2); li, gd = shine('li', '#FFC83D', 0.3, 0.4, 0.08), shine('gd', '#FFC83D', 0.3, 0, 0.16); C = ('#FFF8EA', '#FFE27A', '#A9F0DE', '#BFE0FF', '#FFC9DE'); cy = 600 if not BOX else 650; R = 1.55 if not BOX else 1.75; H = 2.5 if not BOX else 2.8
     j = grp('jar', 960, cy, 2.6); j.rotation_mode = 'XYZ'; cyl('jb', R, H, (0, 0, 0), gl, (0, 0, 0), 0.35, j); cyl('jn', R * 0.8, 0.5, (0, 0, H / 2 + 0.15), gl, (0, 0, 0), 0.05, j); torus('jr', R * 0.82, 0.1, (0, 0, H / 2 + 0.4), gl, (0, 0, 0), j); torus('jg', R * 1.0, 0.05, (0, 0, -H / 2 + 0.12), gl, (0, 0, 0), j)
     for f in range(8, 34, 4):
         key(j, f, rotation_euler=(0, D(3 + f * 0.12) * (1 if f % 8 else -1), 0))
     key(j, 36, rotation_euler=(0, 0, 0), scale=(1.1, 1.1, 0.9)); key(j, 41, scale=(0.96, 0.96, 1.06)); key(j, 46, scale=(1, 1, 1)); ease_all(j); ms = [mat('pm%d' % i, c, 0.8) for i, c in enumerate(C)]
     for i in range(90):   # the slips inside
         o = rbox('sl%d' % i, (0.62, 0.05, 0.34), (0, 0, 0), ms[i % 5], 0.02, None, sub=False); a_ = random.uniform(0, 2 * PI); r_ = math.sqrt(random.random()) * R * 0.74; o.parent = j; o.location = (r_ * math.cos(a_), r_ * math.sin(a_), -H / 2 + 0.25 + (i / 90) * H * 0.72); o.rotation_euler = (random.uniform(0, 6), random.uniform(0, 6), random.uniform(0, 6))
-    y1, w1, d1 = (215, 1300, 1.4) if not BOX else (90, 1620, 1.4); st = w1 / 4; s = px_size(st * 0.9, d1)
+    y1, w1, d1 = (215, 1300, 1.4) if not BOX else (60, 1560, 1.4); st = w1 / 4; s = px_size(st * 0.9, d1)
     for i, ch in enumerate('NAME'):   # four slips open as letters
         g = link('nm%d' % i, None); g.rotation_mode = 'XYZ'; x = 960 + (i - 1.5) * st; t = D((-7, 4, -4, 7)[i]); h = s * (0.78 if not BOX else 0.95)
         for q in (-1, 1):
@@ -619,7 +619,7 @@ def t_bowl():
         k = 35 + i * 3; key(g, k, location=at(960, cy - 200, 2.6), scale=(0.15,) * 3, rotation_euler=(0, 5, 0)); key(g, k + 7, location=at((960 + x) / 2, y1 - 210, d1), scale=(0.7,) * 3, rotation_euler=(0, 2, 0)); key(g, k + 15, location=at(x, y1, d1), scale=(1, 1, 1), rotation_euler=(0, t, 0)); ease_all(g)
     for i in range(22):
         o = rbox('ex%d' % i, (0.5, 0.04, 0.28), (0, 0, 0), ms[i % 5], 0.02, None, sub=False); fly(o, 36 + i // 4, at(960, cy - 260, 2.2), Vector((random.uniform(-5, 5), random.uniform(-3, 0), random.uniform(5, 10))), 50, 6, 0.4, 1.4, i)
-    slam_in(name_row('j', 'JAR', 960, 880 if not BOX else 1130, 620 if not BOX else 980, 0.2, gd, tilt=6), 52, 0.2, 3, 1900); boom(n, 960, 760, -0.4, 64, 50, (5, 10), (26, 40))
+    slam_in(name_row('j', 'JAR', 960, 880 if not BOX else 930, 620 if not BOX else 1000, 0.2, gd, tilt=6), 52, 0.2, 3, 1900); boom(n, 960, 760, -0.4, 64, 50, (5, 10), (26, 40))
 
 
 # ---- Batch 4: Family Night and Big Night In (19 Dec) -------------------------------------------------------------------
@@ -796,11 +796,11 @@ def t_bracket():
 
 def t_werewolf():
     """A huge moon comes up behind the hill, eyes open in the dark, and the wolf throws its head back."""
-    z = room('#1D2A78', '#223089', None, cy=560, emit=0.35); mo = shine('mo', '#FFD75A', 0.9, 0, 0.85); mx, my, mr = (960, 400, 2.9) if not BOX else (960, 300, 3.3); M = ball('moon', mr, (0, 0, 0), mo); M.scale = (1, 0.3, 1); key(M, 0, location=at(mx, my + 1100, 7)); key(M, 34, location=at(mx, my - 30, 7)); key(M, 42, location=at(mx, my, 7)); ease_all(M)
+    z = room('#1D2A78', '#223089', None, cy=560, emit=0.35); mo = shine('mo', '#FFD75A', 0.9, 0, 0.85); mx, my, mr = (960, 400, 2.9) if not BOX else (960, 190, 3.0); M = ball('moon', mr, (0, 0, 0), mo); M.scale = (1, 0.3, 1); key(M, 0, location=at(mx, my + 1100, 7)); key(M, 34, location=at(mx, my - 30, 7)); key(M, 42, location=at(mx, my, 7)); ease_all(M)
     h_ = flash('mh', (0, 0, 0), '#FFC83D', 1, 0, 90, 0.45); h_.animation_data_clear(); h_.parent = M; h_.location = (0, 2.5, 0); h_.scale = (mr * 1.7, 1, mr * 1.7) if False else (mr * 1.7,) * 3
     for i, (x, zz, r) in enumerate(((-0.9, 0.7, 0.5), (0.8, 1.2, 0.35), (1.3, -0.5, 0.45), (-0.2, -1.1, 0.3))):
         o = ball('cr%d' % i, r, (x, -mr * 0.9, zz), shine('crm%d' % i, '#F2B632', 0.9, 0, 0.6), M); o.scale = (1, 0.5, 1)
-    dk, hl = mat('dk', '#0E1238', 0.9), mat('hl', '#151B52', 0.9); hy = 800 if not BOX else 1000
+    dk, hl = mat('dk', '#0E1238', 0.9), mat('hl', '#151B52', 0.9); hy = 800 if not BOX else 760
     for i, (x, y, w_, h, d) in enumerate(((960, hy + 260, 5.5, 2.6, 5.4), (250, hy + 330, 6, 2.4, 4.4), (1700, hy + 340, 6, 2.5, 4.4))):
         o = ball('hi%d' % i, 1, at(x, y, d), dk if i else hl); o.scale = (w_, 1, h)
     wf = link('wf', None); ws = 1.25 if not BOX else 1.45; fur = mat('fur', '#2B2F66', 0.8, 0.5); body = [(-0.95, -1.0), (-0.95, -0.55), (-0.8, 0.1), (-0.35, 0.55), (0.05, 0.75), (0.35, 0.45), (0.5, 0.0), (0.5, -0.5), (0.62, -0.92), (0.8, -1.0)]; slab('wb', [(x, zz) for x, zz in body], 0.5, fur, wf, (0, 0, 0), 0.08)
@@ -810,7 +810,7 @@ def t_werewolf():
         x = random.choice((random.uniform(-20, 480), random.uniform(1440, 1940))); s = random.uniform(0.8, 1.5); g = grp('tr%d' % i, x, hy + random.uniform(20, 120), 3.2 + random.uniform(0, 1)); [cone('tc%d%d' % (i, k), s * (0.75 - k * 0.18), s * 1.0, (0, 0, s * k * 0.55), dk, (0, 0, 0), g, 0, 10) for k in range(3)]
     for i in range(9):   # eyes
         x = (90, 250, 400, 1530, 1680, 1830, 170, 1760, 330)[i]; y = hy + (90, 40, 130, 120, 40, 100, 190, 200, 220)[i]; g = grp('ey%d' % i, x, y, 1.8); [ball('eb%d%d' % (i, q), 0.09, (q * 0.16, 0, 0), bpy.data.materials['wem'], g) for q in (-1, 1)]; f = 22 + i * 3; key(g, f, scale=(1, 1, 0.001)); key(g, f + 3, scale=(1, 1, 1)); b = 62 + i * 2; key(g, b, scale=(1, 1, 1)); key(g, b + 2, scale=(1, 1, 0.05)); key(g, b + 4, scale=(1, 1, 1)); ease_all(g)
-    rw = name_row('n', 'WEREWOLF', 960, 890 if not BOX else 1130, 1560 if not BOX else 1720, 0.6, shine('rd', '#FF3D3D', 0.3, 0, 0.22), edge='#FFF8EA', tilt=5)
+    rw = name_row('n', 'WEREWOLF', 960, 890 if not BOX else 930, 1560 if not BOX else 1720, 0.6, shine('rd', '#FF3D3D', 0.3, 0, 0.22), edge='#FFF8EA', tilt=5)
     for i, (g, x, y, t) in enumerate(rw):
         k = 44 + i * 2; key(g, k, location=at(x, y + 900, 0.6), rotation_euler=(0, -t * 4, 0)); key(g, k + 8, location=at(x, y - 60, 0.6), rotation_euler=(0, t * 2, 0)); key(g, k + 13, location=at(x, y, 0.6), rotation_euler=(0, t, 0)); ease_all(g)
 
@@ -858,7 +858,7 @@ def t_pindrop():
     hit = at(gx + 60, gy - (110 if not BOX else 60), d - R - 0.1); key(t, F - 12, location=at(2300, 60, -6), rotation_euler=(D(-8), 0, D(48)), scale=(1.25,) * 3); key(t, F, location=hit, rotation_euler=(D(14), 0, D(30)))
     for j in range(6):
         key(t, F + 2 + j * 2, rotation_euler=(D(14 + (5 - j) * (1.6 if j % 2 else -1.6)), 0, D(30)))
-    ease_all(t); r1, r2 = (name_row('a', 'MAP', 500, 250, 740, 1.0, cr), name_row('b', 'DART', 1400, 250, 830, 1.0, rd, edge='#FFF8EA')) if not BOX else (name_row('a', 'MAP', 960, -20, 1060, 1.0, cr), name_row('b', 'DART', 960, 390, 1380, 0.4, rd, edge='#FFF8EA')); shoot(r1, F + 2, gx, gy - 100, 1.0, 14, 1.0, 0.2); shoot(r2, F + 6, gx, gy - 100, 1.0 if not BOX else 0.4, 14, 1.0, 0.2)
+    ease_all(t); r1, r2 = (name_row('a', 'MAP', 500, 250, 740, 1.0, cr), name_row('b', 'DART', 1400, 250, 830, 1.0, rd, edge='#FFF8EA')) if not BOX else (name_row('a', 'MAP', 960, 60, 900, 1.0, cr), name_row('b', 'DART', 960, 420, 1240, 0.4, rd, edge='#FFF8EA')); shoot(r1, F + 2, gx, gy - 100, 1.0, 14, 1.0, 0.2); shoot(r2, F + 6, gx, gy - 100, 1.0 if not BOX else 0.4, 14, 1.0, 0.2)
     for i in range(3):
         o = torus('wv%d' % i, 0.6, 0.06, hit + Vector((0, -0.1, 0)), flat_mat('wm%d' % i, '#FFF8EA', 1.2)); no_light(o); key(o, F + i * 4 - 1, scale=(0.001,) * 3); key(o, F + i * 4, scale=(0.3,) * 3); key(o, F + i * 4 + 14, scale=(3.0,) * 3); key(o, F + i * 4 + 15, scale=(0.001,) * 3); ease_all(o, 'LINEAR')
     boom(0, gx, gy - 100, -0.6, F, 70, (5, 11), (36, 54))
