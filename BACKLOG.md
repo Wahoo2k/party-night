@@ -6130,3 +6130,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Cause: sw.js shows a kept picture first and only checks for a new one afterwards (and only after an hour), so anyone who
   had visited before kept the old boxes. Fix: box pictures now carry `?v=` from js/boxv.js. Raise `BOX_V` whenever
   boxes change, with the new pictures in the same push.
+## 2026-12-19: promo video remade with the new boxes; five more winner scenes (admin TVs only)
+- The home page video still showed the old boxes, games no longer sold and "Nine are free". Now: the current menu, join, vote
+  and result screens, boxes of games that are out, "Six are free forever". Same scenes and sound. tools/promo/screens.mjs
+  shoots the screens from a real game.
+- `WIN_OWN` gains tower, gold, auction, lineup, letters (53 of 57). haunted, mystery, wordhunt, story are rendering.
+- Checked: frames of all; unit tests. Not checked: the onn, sound. tvapp/store/ pictures still show the old boxes.
