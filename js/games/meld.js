@@ -143,7 +143,7 @@ export function narration(s) {
 
 export function cue(s) {
   if (s.phase === 'clue') return { sound: 'join', wait: 700, title: s.turn === 0 ? 'Somewhere Between' : nameOf(s, s.reader), sub: s.turn === 0 ? 'Find the secret spot' : 'gives the clue' };
-  if (s.phase === 'guess') return { sound: 'vote', wait: 300 };
+  if (s.phase === 'guess') return { sound: 'vote', wait: 300, waitTurn: true };   // a quick clue waits for '{name}, you give the clue'
   if (s.phase === 'reveal') return { sound: 'drumroll', after: s.result.meld ? 'win' : 'safe', wait: 1700, fx: s.result.meld ? 'confetti' : null, react: s.result.meld ? 'cheer' : null, flash: s.result.meld ? 'gold' : null, flashAt: 1700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;

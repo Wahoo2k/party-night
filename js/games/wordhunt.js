@@ -98,9 +98,9 @@ export function narration(s) {
 }
 export function cue(s) {
   if (s.phase === 'pick') return { sound: 'join', wait: 700, title: s.r === 0 ? 'Warmer Colder' : `Round ${s.r + 1}`, sub: `${nameOf(s, s.host)} is the Host`, tone: 'night' };
-  if (s.phase === 'ask') return { sound: 'vote', wait: 300 };
+  if (s.phase === 'ask') return { sound: 'vote', wait: 300, waitTurn: true };   // a quick Host pick waits for 'New round, new Host'
   if (s.phase === 'vote') return { sound: 'win', wait: 800, title: s.word.word, sub: 'Now find the Mole!', fx: 'confetti' };
-  if (s.phase === 'end') return { sound: s.result.caught ? 'win' : 'death', wait: 900, title: s.result.found ? (s.result.caught ? 'Mole caught!' : 'Mole escaped!') : "Time's up!", sub: `It was ${nameOf(s, s.mole)}`, tone: s.result.caught ? 'dawn' : 'blood' };
+  if (s.phase === 'end') return { sound: s.result.caught ? 'win' : 'death', wait: 900, title: s.result.found ? (s.result.caught ? 'Mole caught!' : 'Mole escaped!') : "Time's up!", sub: `It was ${nameOf(s, s.mole)}`, tone: s.result.caught ? 'dawn' : 'blood', waitTurn: true };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }

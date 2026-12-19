@@ -6276,3 +6276,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   100 a vote in every round, no ×2/×3).
 - Checked: unit tests (new test/rework.test.js); phone pictures for Stone Face, Brain Teasers and Bracket Battle at
   390×844 (the two-answer form only by test). Not checked: a real TV or phone.
+
+### 19 Dec: review rework batch 3 (held packs and lab, timing)
+- Simulator baseline for the 27 held-pack and lab games (tools/gamesim.mjs). Most cut-offs there come from bots acting
+  instantly; fixed the ones a quick real player can also cause, so a line queues instead of being cut:
+  Word Turf hit/miss lines are `low`; Warmer Colder's category line and result wait for the line before;
+  Category Crasher's result waits for "But wait..."; Somewhere Between's "The clue is" waits for the reader line;
+  Going Once's Head to Head clock waits 3 s for its line.
+- Sim cuts per game before → after: agents 5.08 → 0.21, wordhunt 4.04 → 0, imposter 1.04 → 0.04, meld 0.83 → 0,
+  auction 1.58 → 1.54 (left: "Going once!" being cut by a new bid is how an auction sounds).
+- Pull It Off's 89 cuts are not real: as a side game the TV plays only sounds for its claims, not lines.
+- Checked: unit tests, simulator. Not checked: browser e2e for these games, real TV, audio.

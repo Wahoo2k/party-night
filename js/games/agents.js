@@ -214,8 +214,8 @@ export function cue(s) {
 
 export function cueEvent(s) {
   if (!s.eventId || !s.last) return null;
-  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', say: rot(['One of yours!', 'Good find.', 'That is one of yours.', 'Another one claimed.'], s.eventId) };
-  if (s.lastEvent === 'miss') return { id: s.eventId, sound: 'death', say: s.last.key === 'n' ? 'Nobody\'s word.' : 'That one belongs to the other team!' };
+  if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'safe', low: true, say: rot(['One of yours!', 'Good find.', 'That is one of yours.', 'Another one claimed.'], s.eventId) };
+  if (s.lastEvent === 'miss') return { id: s.eventId, sound: 'death', low: true, say: s.last.key === 'n' ? 'Nobody\'s word.' : 'That one belongs to the other team!' };
   return null;
 }
 

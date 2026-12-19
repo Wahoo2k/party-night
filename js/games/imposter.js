@@ -383,7 +383,7 @@ export function cue(s) {
     // The full-screen card (renderTV's .ipstage) is the moment: no title card, win or lose sound, or line before its
     // stamp lands (8 Dec: they gave the result away while the card was still face down). A held card keeps the line
     // until it turns (js/tv.js).
-    case 'result': return { wait: 3000, sayAt: 3000 };
+    case 'result': return { wait: 3000, sayAt: 3000, waitTurn: true };   // the guess line ('But wait...') finishes first
     case 'over': return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   }
   return null;
