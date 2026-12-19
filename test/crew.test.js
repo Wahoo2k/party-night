@@ -33,7 +33,8 @@ assert.equal(s.phase, 'guess'); assert.deepEqual(G.phoneView(s, gp).clues, [{ te
 G.act(s, others[0], { type: 'predict', yes: true }, t0); G.act(s, others[1], { type: 'predict', yes: false }, t0); G.act(s, others[0], { type: 'predict', yes: false }, t0); G.act(s, gp, { type: 'predict', yes: true }, t0);
 assert.deepEqual(s.predict, { [others[0]]: true, [others[1]]: false });
 G.act(s, others[0], { type: 'guess', text: word }, t0); assert.equal(s.phase, 'guess');
-G.act(s, gp, { type: 'guess', text: '  ' + word.toLowerCase() + ' ' }, t0); assert.equal(s.phase, 'result'); assert.equal(s.hits, 1); assert.equal(s.pts, 2, 'a right guess is 3, less 1 for the echo');
+G.act(s, gp, { type: 'guess', text: '  ' + word.toLowerCase() + ' ' }, t0); assert.equal(s.phase, 'guess', 'a quick guess waits for the host line'); assert.ok(G.phoneView(s, gp).held);
+G.tick(s, t0 + G.GUESS_HOLD); assert.equal(s.phase, 'result'); assert.equal(s.hits, 1); assert.equal(s.pts, 2, 'a right guess is 3, less 1 for the echo');
 assert.deepEqual(s.result.called, [others[0]]); assert.equal(s.scores[others[0]], 2); assert.equal(s.scores[others[1]], 1); assert.equal(s.scores[gp], 2);
 assert.equal(G.tvView(s, t0).hits, 0); assert.equal(G.tvView(s, t0).pts, 0); assert.ok(!/The word was/.test(G.narration(s))); assert.equal(G.phoneView(s, gp).word, undefined);
 let t = t0; for (let i = 0; i < 400 && s.phase !== 'over'; i++) { t += 4000; G.tick(s, t); }

@@ -8,7 +8,7 @@ import { line, winnerLine, winnerSay, nth } from './say.js';
 import { freshFirst, remember } from './cards.js';
 
 export const meta = {
-  id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
+  id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], room: true, blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
 
 // kind, what the TV calls it, and twin instructions (Tom, 11 Dec: "nobody knows" rebuild). Each pair is two close
 // instructions of one kind; a round deals one side to every phone but one, and the other side to that one phone.

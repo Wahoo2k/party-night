@@ -9,6 +9,7 @@ body[data-game=knockout]:not(.phone),.pvbox[data-game=knockout],.ring[data-game=
 .panel.knk{display:grid;gap:clamp(6px,calc(.9*var(--vw,1vw)),16px);text-align:center;justify-items:center}
 .knktop h2{margin:0;font-size:clamp(30px,calc(4.2*var(--vw,1vw)),76px);line-height:1.05;color:var(--moon,#ffd76a)}
 .knktop .knksub{margin:6px auto 0;max-width:34ch;font:700 clamp(18px,calc(2.1*var(--vw,1vw)),38px)/1.2 Outfit,sans-serif;min-height:2.4em}
+.knk.ready .knktop .knksub{font-size:clamp(24px,calc(3*var(--vw,1vw)),52px);color:#ffd60a;max-width:28ch}
 .knkfloor{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(12px,calc(2*var(--vw,1vw)),40px);width:100%}
 .knkjar{position:relative;display:grid;justify-items:center;width:clamp(90px,calc(11*var(--vw,1vw)),200px)}
 .knkjar svg{width:100%;height:auto;display:none}.knkjar.noimg svg{display:block}

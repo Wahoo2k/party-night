@@ -124,6 +124,9 @@ function afterResult(s, now) {
   if (s.slots[s.rd].length > 1) { nextMatches(s); return openVote(s, now); }
   s.champ = s.slots[s.rd][0];
   addPts(s, s.champ, 500);
+  // Cinderella (19 Dec review): the player's answer that went furthest while the fewest people backed it to win.
+  const reach = e => s.slots.filter(row => row.includes(e)).length;
+  for (const e of s.entrants) if (ownerOf(e) && reach(e) > 1) (s.cinders ||= []).push({ pid: ownerOf(e), text: s.answers[e], reach: reach(e), backers: backers(s, e) });
   s.right = Object.entries(s.picks).filter(([, v]) => v === s.champ).map(([p]) => p);
   s.right.forEach(p => (s.scores[p] += 1000));
   s.phase = 'champ'; s.round++; s.deadline = now + TIMES.champ;
@@ -203,6 +206,10 @@ function tree(s) {
   }));
   while (cols.length <= Math.log2(s.size)) cols.push(Array(s.size >> cols.length).fill({ e: '' }));   // rounds not played yet
   return { size: s.size, cols };
+}
+export function endAwards(s) {
+  const c = (s.cinders || []).filter(x => x.backers === 0).sort((a, b) => b.reach - a.reach)[0];
+  return c ? [['👠 Cinderella', nameOf(s, c.pid), `“${c.text}” went far with nobody backing it`]] : [];
 }
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, round: s.round, r: s.r + 1, of: s.prompts.length, prompt: prompt(s), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };

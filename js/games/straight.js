@@ -254,7 +254,7 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'claim') {
     if (v.myClaim !== null) { el.innerHTML = `${mine}<h2>You claimed ${v.myClaim}</h2><p class="say">${v.myClaim === v.card ? 'The honest truth.' : 'Bold. Now act natural.'}</p>`; return; }
     if (sfSeen.key !== 'c' + v.n) sfSeen = { key: 'c' + v.n, at: Date.now() };
-    el.innerHTML = `${mine}<h2>Claim a number</h2><p class="sfqbar"><span id="sfq">⚡ +${QUICK} if you claim in 5</span><i id="sfqi"></i></p><div class="sfpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn ${n === v.card ? '' : 'ghost'}" data-n="${n}">${n}</button>`).join('')}</div><p class="muted sfhint">Your real number is highlighted. A claim of ${v.card} is the truth.</p>`;
+    el.innerHTML = `${mine}<h2>Claim a number</h2><p class="sfqbar"><span id="sfq">⚡ +${QUICK} if you claim in 5</span><i id="sfqi"></i></p><div class="sfpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn ${n === v.card ? '' : 'ghost'}" data-n="${n}">${n}<small class="sfwin">+${((n * PTS + Math.abs(n - v.card) * BLUFF) * (v.double ? 2 : 1)).toLocaleString()}</small></button>`).join('')}</div><p class="muted sfhint">Your real number is highlighted. Each number shows its points if nobody calls it. A lie that gets called scores 0.</p>`;
     el.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-n]').forEach(x => (x.disabled = true)); send({ type: 'claim', n: Number(b.dataset.n), quick: Date.now() - sfSeen.at <= 5200 }); }));
     clearInterval(sfTimer);
     const q = el.querySelector('#sfq'), qi = el.querySelector('#sfqi');

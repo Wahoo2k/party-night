@@ -82,7 +82,9 @@ export function groupClues(clues) {
 export const echoCount = groups => groups.reduce((a, g) => a + g.pids.length - 1, 0);
 export const wordPts = echoes => Math.max(1, WORD_PTS - echoes);
 
-function toGuess(s, now) { s.groups = groupClues(s.clues); s.echoes = echoCount(s.groups); s.phase = 'guess'; s.round++; s.deadline = now + TIMES.guess; }
+// A guess that lands while the host is still reading the clues (or the echo line) waits for the line to end (19 Dec review).
+export const GUESS_HOLD = 2600;
+function toGuess(s, now) { s.groups = groupClues(s.clues); s.echoes = echoCount(s.groups); s.phase = 'guess'; s.round++; s.deadline = now + TIMES.guess; s.guessAt = now + GUESS_HOLD; s.held = null; }
 function finish(s, now, text) {
   const word = s.words[s.i], right = !!text && rightGuess(text, word);
   const before = { ...s.scores }, gain = right ? wordPts(s.echoes) : 0;
@@ -113,6 +115,7 @@ export function act(s, pid, a, now = Date.now()) {
   } else if (s.phase === 'guess' && pid === guesser(s) && (a.type === 'guess' || a.type === 'pass')) {
     const t = a.type === 'pass' ? '' : String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 24);
     if (a.type === 'guess' && (t.length < 2 || isRude(t))) return s;
+    if (now < (s.guessAt || 0)) { if (s.held === null || s.held === undefined) { s.held = t; s.deadline = s.guessAt; } return s; }
     finish(s, now, t);
   }
   return s;
@@ -120,7 +123,7 @@ export function act(s, pid, a, now = Date.now()) {
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
   if (s.phase === 'clue') toGuess(s, now);
-  else if (s.phase === 'guess') finish(s, now, '');
+  else if (s.phase === 'guess') finish(s, now, s.held ?? '');
   else if (s.phase === 'result') next(s, now);
   return s;
 }
@@ -181,7 +184,7 @@ export function phoneView(s, pid) {
   if (s.phase === 'clue') { if (!me) { v.word = s.words[s.i]; v.sent = !!s.clues[pid]; v.mine = s.clues[pid] || null; } }
   if (s.phase === 'guess') {
     v.clues = s.groups.map(gr => ({ text: gr.text, n: gr.pids.length })); v.echoes = s.echoes;
-    if (!me) { v.word = s.words[s.i]; v.mine = s.clues[pid] || null; v.mineEcho = (s.groups.find(gr => gr.pids.includes(pid))?.pids.length || 0) > 1; v.predict = s.predict[pid]; } else if (bot) v._w = s.words[s.i];
+    if (!me) { v.word = s.words[s.i]; v.mine = s.clues[pid] || null; v.mineEcho = (s.groups.find(gr => gr.pids.includes(pid))?.pids.length || 0) > 1; v.predict = s.predict[pid]; } else { if (bot) v._w = s.words[s.i]; if (s.held !== null && s.held !== undefined) v.held = s.held; }
   }
   if (s.phase === 'result') {
     v.settled = !!s.settled; if (!me || s.settled) v.word = s.words[s.i];
@@ -276,6 +279,7 @@ export function renderPhone(v, el, send) {
     el.querySelectorAll('[data-yes]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-yes]').forEach(x => (x.disabled = true)); send({ type: 'predict', yes: b.dataset.yes === '1' }); }));
     return;
   }
+  if (v.held !== undefined) { el.innerHTML = `${top}<h2>${v.held ? `“${esc(v.held)}”` : 'Passed'}</h2><p class="say">Locked in. Watch the TV…</p>`; return; }
   el.innerHTML = `${top}<h2>What is the word?</h2>${hintCard}<p class="muted">Your team's clues${v.echoes ? ` (×2 means two of you said it)` : ''}:</p>${list}${form('Your guess', 'Guess')}<button class="btn ghost" id="owpass" type="button">Pass</button>`;
   const f = el.querySelector('#owf'), inp = f.querySelector('#owi'); inp.oninput = () => { typed.text = inp.value; };
   f.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t.length < 2) { f.querySelector('#err').textContent = 'Type a guess.'; return; } f.querySelector('button').disabled = true; send({ type: 'guess', text: t }); };

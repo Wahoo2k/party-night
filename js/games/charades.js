@@ -252,7 +252,10 @@ export function renderTV(v, el) {
   if (v.phase === 'turnEnd') {
     // The turn's result in beats (C114, the shared result beat): the cards, then the actor(s) large, the line, +N.
     const n = v.lastTurn.log.filter(l => l.by).length, who = v.lastTurn.actors || [v.lastTurn.actor];
-    h += `<div class="chcards" data-beat="1">${v.lastTurn.log.map(l => `<div class="chcard ${l.by ? '' : 'skipped'}"><span>${l.emoji}</span><b>${esc(l.word)}</b><small>${l.by ? `got it: ${esc(l.by)}` : 'skipped'}</small></div>`).join('') || '<p class="muted">No cards this turn</p>'}</div>${resultBeat({ at: 1, who, line: n ? `${n} guessed!` : 'None guessed this time', pts: n })}<button class="btn" data-host="next">Next actor</button>`;
+    // Best guesser (review 19 Dec): the face of whoever got the most cards this turn, under the row of cards.
+    const cnt = {}; for (const l of v.lastTurn.log) if (l.by) cnt[l.by] = (cnt[l.by] || 0) + 1;
+    const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]), best = top.length && (top.length === 1 || top[0][1] > top[1][1]) && top[0][1] >= 2 ? top[0] : null;
+    h += `<div class="chcards" data-beat="1">${v.lastTurn.log.map(l => `<div class="chcard ${l.by ? '' : 'skipped'}"><span>${l.emoji}</span><b>${esc(l.word)}</b><small>${l.by ? `got it: ${esc(l.by)}` : 'skipped'}</small></div>`).join('') || '<p class="muted">No cards this turn</p>'}</div>${best ? `<p class="chbest center" data-beat="1"><i class="bface" data-face="${esc(best[0])}"></i> Best guesser: <b>${esc(best[0])}</b> ×${best[1]}</p>` : ''}${resultBeat({ at: 1, who, line: n ? `${n} guessed!` : 'None guessed this time', pts: n })}<button class="btn" data-host="next">Next actor</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;

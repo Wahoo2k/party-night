@@ -70,6 +70,7 @@ function settle(s, now) {
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] += g;
   for (const m of ms) if (!s.names[m.k].auto) (s.namerVotes ||= {})[m.namer] = (s.namerVotes[m.namer] || 0) + tally[m.k];
   s.result = { tally, gain, crowd };
+  (s.gallery ||= []).push(...ms.map(m => ({ ...monsterView(s, m), votes: tally[m.k] })));   // the end gallery (review 19 Dec)
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
 const myVotable = (s, pid) => monsters(s).filter(m => m.namer !== pid && !PARTS.every(p => m[p] === pid));
@@ -151,6 +152,7 @@ export function tvView(s, now = Date.now()) {
     v.monsters = monsters(s).map(m => ({ ...monsterView(s, m), ...(s.phase === 'result' ? { votes: s.result.tally[m.k], voters: Object.entries(s.votes).filter(([, k]) => k === m.k).map(([pid]) => nameOf(s, pid)) } : {}) }));
     if (s.phase === 'vote') v.voted = Object.keys(s.votes).length;
   }
+  if (s.phase === 'over') v.gallery = (s.gallery || []).map((m, i) => ({ ...m, i })).sort((a, b) => b.votes - a.votes || a.i - b.i).slice(0, 8);
   return v;
 }
 export function phoneView(s, pid) {
@@ -180,6 +182,11 @@ export function renderTV(v, el) {
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel mm">${h}</div>${scores}</div>`;
+}
+// The end gallery (review 19 Dec): every monster of the night, most loved first, before the podium.
+export function endBeat(v) {
+  if (v.phase !== 'over' || !v.gallery?.length) return null;
+  return { title: 'The monster gallery', ms: 7000, html: `<div class="mmparade mmgallery" style="--n:${Math.min(4, v.gallery.length)}">${v.gallery.map((m, i) => `<div class="mmslot ${i === 0 && m.votes > 0 ? 'best' : ''}" style="--i:${i}">${monsterHtml(m)}<b>${esc(m.name)}</b><small>${m.votes} vote${m.votes === 1 ? '' : 's'}</small></div>`).join('')}</div>` };
 }
 let nameDraft = { key: '', t: '' };
 export function renderPhone(v, el, send) {

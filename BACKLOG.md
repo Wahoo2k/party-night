@@ -6447,3 +6447,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   ElevenLabs top-up). No title clip or winner scene, no e2e script. Checked: unit tests (incl. 200 bot games at
   3–10), browser play-throughs at 4 and 5 players to the podium (TV 1280×720 and phones), phoneshots 390×844.
   Not checked: a real TV or phone, any sound.
+
+## 19 Dec night: review clear fixes (13)
+- Nice Try: first-fact tip on the write screen. Hint Squad: a guess in the first 2.6 s is held until the clue beat ends
+  (`GUESS_HOLD`). Copycat: house record on the end screen (localStorage on the TV). Bracket Battle: 👠 Cinderella award
+  (a player's answer nobody backed that won at least one match). Picture Charades: best guesser's face under the turn's
+  cards. Odd Hand Out: `meta.room` → "Same room only" tag in the picker and on the site. Out You Go: the challenge
+  instruction big and yellow on the TV during ready. Letter Lists: "★ Only X thought of …" callout for a unique answer
+  in the double category. Mix-Up Monster: end gallery beat (`endBeat`, top 8 by votes). Brain Teasers: reveal shows who
+  solved in order with faces and points. Rock Paper Showdown: room split bar after each throw. Stone Face: each claim
+  button shows its points if nobody calls it.
+- Checked: unit tests; phoneshots 390×844 for bluff, crew, straight; stand-alone TV renders (1280×720) of charades,
+  letters, monster gallery, rebus, rps, knockout ready, and the Stone Face claim pad. Not checked: a real TV or phone,
+  sound; Charades best-guesser line and Letter Lists callout not seen on screen (bots never produced them in the render).

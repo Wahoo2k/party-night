@@ -165,6 +165,14 @@ function stampSounds(v, el) {
   import('../sfx.js').then(m => v.pattern.forEach((k, i) => setTimeout(() => m.animal(PADS[k].id), 250 + i * STAMP_MS))).catch(() => {});
 }
 const heartsOf = (p, breakAt) => `${'❤️'.repeat(Math.max(0, p.hearts - (p.back ? 1 : 0)))}${p.back ? `<i class="ccheal" style="--at:${breakAt}s">❤️</i>` : ''}${p.lost && breakAt !== null ? `<i class="ccbreak" style="--at:${breakAt}s"><b>❤️</b><b>💔</b></i>` : ''}` || '💤';
+// The house record (19 Dec review): the longest pattern ever copied on this TV, kept on the TV only.
+let recNow = null;
+function houseRecord(v) {
+  let rec = 0; try { rec = +localStorage.getItem('cc-copycat-record') || 0; } catch {}
+  if (v.phase !== 'over') { recNow = null; return null; }
+  if (!recNow) { const top = Math.max(0, ...(v.scores || []).map(x => x.score || 0)); recNow = { rec, top, beat: top > rec && rec > 0, first: !rec && top > 0 }; if (top > rec) try { localStorage.setItem('cc-copycat-record', String(top)); } catch {} }
+  return recNow;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'show');
   // In the result the hearts break after the pattern has stamped in (C097), one beat for every miss at once.
@@ -184,7 +192,8 @@ export function renderTV(v, el) {
     h += `<div class="ccmid"><p class="rbkick">The pattern was</p><div class="ccseq stampin">${v.pattern.map((k, i) => `<span style="--c:${PADS[k].c};--s:${(0.25 + i * STAMP_MS / 1000).toFixed(2)}s">${critter(PADS[k].id)}</span>`).join('')}</div>${resultBeat({ who: n && n <= 4 && !v.team ? bad : [], line: say, at })}</div>`;
   }
   // The shared end screen draws the podium; this is what sits under it.
-  if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
+  const rec = houseRecord(v);
+  if (v.phase === 'over') h = `<h2 class="win">🏆 ${esc(winnerLine(v.scores))}</h2>${rec ? `<p class="say ccrec">${rec.beat ? `🏅 New house record: ${rec.top} in a row! (was ${rec.rec})` : rec.first ? `🏅 House record set: ${rec.top} in a row` : `🏅 House record: ${Math.max(rec.rec, rec.top)} in a row`}</p>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ccpanel">${h}${v.phase !== 'over' ? who : ''}</div></div>`;
   playPattern(v, el);
   stampSounds(v, el);
