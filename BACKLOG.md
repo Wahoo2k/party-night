@@ -6116,3 +6116,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `r_<id>`). The boxes wait for Tom's yes; titles and round breaks turn on (admin TVs) as their clips finish, by adding
   the id to `TITLE_OWN` (and `TITLE_CLIPS`) and `RB_OWN` in js/tv.js.
 - Checked: frames of each scene; unit tests. Not checked: the onn.
+## 2026-12-19: six more winner scenes (admin TVs only)
+- Rope a Point (tug of war), Tucked Away (animals pop out of the furniture), Crowded Floe (penguins twirl under the
+  northern lights), The Cookie Jar (jars tip cookies into piles), Heckle Row (tomatoes turn to roses) and Deep Cut
+  (drills uncover gems). `WIN_OWN`, art/celeb/win/. 9 more are rendering.
+- Checked: frames of each; unit tests. Not checked: the onn.
