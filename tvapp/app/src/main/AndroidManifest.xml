@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- Google's code scanner screen is portrait-only. Without this, Google Play reads it as "needs a portrait screen"
+         and hides the app from every TV (found 19 Dec: 1.0.22 dropped 3,115 TVs). -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
     <application
         android:label="${appName}"
         android:icon="@mipmap/ic_launcher"

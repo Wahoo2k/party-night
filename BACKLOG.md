@@ -6029,3 +6029,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Website: the TV setup page leads with the Google TV app and links to Google Play; the FAQ and the comparison page
   no longer say "coming soon". Fire TV is still "next".
 - Checked: all unit tests; the three pages live on couchcommotion.com. Not checked: the Play page on a real TV.
+
+## 2026-12-19: Android app 1.0.22 would have dropped every TV from Google Play
+- Uploading 1.0.22 to internal testing, Play's preview said it would no longer support 3,115 of 3,122 TVs. Cause: Google's
+  code scanner (added for "Scan the TV") brings a portrait-only screen, which Play reads as "needs a portrait screen".
+  Not published. Fix: the manifest now says a portrait screen is not required. Next store build replaces 1.0.22.
+- Checked: all unit tests. Not checked yet: Play's device count for the new build (read it on the release preview
+  before publishing: TVs must stay about 3,100).
