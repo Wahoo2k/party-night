@@ -6335,6 +6335,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Winner scenes for The Moon Diamond, Warmer Colder and Silly Story: every game now has its own.
 - Checked: frames of each clip; each title played in a bot game at 1280x720 with the host's caption on; unit tests. Not checked:
   the onn, sound.
+## 2026-12-19: review picks, on-screen info and batch 6 part 1
 - On-screen info (review 19 Dec suggestions): Trivia Board's pick screen shows the leader's lead and the cards and
   points left before the Last Card. Inner Clock's result shows everyone's stop as dots on one line around the target
   (two-column list from 4 players to make room). Tile Trail's phone names up to three words only you found. Werewolf
