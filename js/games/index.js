@@ -88,7 +88,7 @@ export const LAUNCH = ['funny', 'bluff', 'whosaid', 'ducks', 'faker', 'sketch', 
 export { NO_TV } from './notv.js';
 // The launcher's rows: the free games, then one row per pack (Tom, 1 Dec: no "Good first games" row) (js/packs.js is the one place
 // that says which game is in which pack).
-const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥', wild: '🌪️', newkinds: '🧪' };
+const PACK_ICON = { gamenight: '🎲', family: '👨‍👩‍👧', bignight: '🎉', mystery: '🕵️', showtime: '🎬', kids: '🧒', quiet: '🤫', stakes: '💰', hottakes: '🔥', wild: '🌪️', newkinds: '🧪', team: '🤝' };
 export const SHELVES = [
   { id: 'all', name: 'All games' },
   { id: 'free', name: '🆓 Free', games: FREE.filter(id => !CLASSICS.includes(id) && !KIDS_CORNER.includes(id) && !QUICK.includes(id)) },

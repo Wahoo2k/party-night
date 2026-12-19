@@ -41,16 +41,23 @@ export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['dash', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares'] },
-  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'story', 'debate'] },
-  { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice', 'cookiejar', 'knockout'] },
+  // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
+  // something"), Heckle Row into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
+  // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares', 'cookiejar'] },
+  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'story', 'debate', 'knockout'] },
+  { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
   // box changes from the second look (knowledge doc 54).
   // 18 Dec (Tom): two of the games cut on 11 Dec come back for a look, admin-linked TVs only. Under his 17 Dec rule shared
   // rules are fine; what counts is name, look and wording, and both already had their own (knowledge doc 36).
-  { id: 'comeback', name: 'Back for a Look', blurb: 'Games back on the shelf for testing.', lab: true, games: ['control', 'agents', 'crew', 'meld', 'split', 'estimate'] },
+  // Team Night (19 Dec, was the lab pack "Back for a Look"): still admin-linked TVs only until Tom clears it.
+  { id: 'team', name: 'Team Night', blurb: 'Pull together, or split the room down the middle.', lab: true, games: ['control', 'agents', 'crew', 'meld', 'split', 'estimate'] },
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
 ];
+// Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
+// (19 Dec repack; Heckle Row's name is not confirmed yet).
+export const LAB_GAMES = ['cookiejar', 'knockout'];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): one pack a month (since 13 Dec straight on sale; was Party Pass first). Give a held pack `release: 'YYYY-MM-DD'`
 // and on that day (midnight U.S. Eastern) it opens on every screen for anyone with a pass, with its free tries; SALE_DAYS

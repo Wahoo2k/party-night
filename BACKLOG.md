@@ -6050,3 +6050,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - REV bumped (the TV view changed). Checked: all unit tests; cookiejar e2e (now also checks the live count and the
   tile order); TV pictures of the jar going round and the vote. Phone screens unchanged. Not checked: the onn, a real
   phone, sound.
+
+## 19 Dec (night): Repack into packs of six (Tom picked "Four packs of six")
+- Mystery Night gains The Cookie Jar; Showtime gains Heckle Row; Quiet Night unchanged. The lab pack "Back for a Look"
+  becomes **Team Night** (id `team`, still lab: admin-linked TVs only). Tucked Away and Crowded Floe stay in the lab pack
+  New Kinds and wait for a seventh pack. Launch packs untouched (already sold).
+- New `LAB_GAMES` in js/packs.js: a game in a held, non-lab pack that stays off the website until Tom clears it
+  (The Cookie Jar, Heckle Row). The website's game list and "Coming later" pack cards skip them.
+- Free games unchanged (five counted). Recommendation to Tom: add none; the free try on every paid game is the sampler.
+- Checked: all unit tests; website games, pricing and home pages show neither game and no errors; an admin TV shows
+  Team Night and New Kinds rows. Not checked: the onn, a real phone.
