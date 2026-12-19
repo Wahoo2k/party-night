@@ -6360,3 +6360,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   hearts and "Did it make it?") instead of step by step. 9 s before Next works. The first chain still opens with the
   big-reveal title and line. Checked: unit test (10 bots play to the end), sketch e2e (5 players, unchanged), TV
   render 1280×720 of a 6-step chain. Not checked: real TV; the reveal line still says "see each step".
+## 2026-12-19: 8 more titles in the Stone Face look (admin TVs only); scenes drawn for the rest
+- On TVs: Face Down (kitchen table, no casino look), Bracket Battle, Nice Try, Werewolf, Category Crasher, The Moon Diamond, The
+  Cookie Jar, Haunted Quiz. Titles are now fetched at `?v=4`.
+- `tools/clips/stone.py` holds the scenes for every other grown-up game; they go in as they finish rendering. Picture Punchline has
+  none (it becomes a round of Fill in the Funny) and Silly Story keeps a bright one (Kids' corner).
+- Checked: frames of each clip, each title in a bot game at 1280x720 (60 fps on the Mac), unit tests. Not checked: the onn, sound.
