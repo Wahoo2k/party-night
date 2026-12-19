@@ -128,7 +128,8 @@ const clue = s => s.cur && CATEGORIES[s.cats[s.cur.c]].clues[s.cur.r];
 // A number answer opens the phone's number pad (Tom, 1 Dec).
 const isNum = a => (Array.isArray(a) ? a : [a]).some(x => /^\d[\d,.]*$/.test(String(x).trim()));
 const value = s => (s.cur ? VALUES[s.cur.r] : 0);
-const isEvery = (s, c, r) => [s.every, s.every2].some(e => !!e && e.c === c && e.r === r);
+const isEvery = (s, c, r) => [s.every, s.every2, ...(s.everyMore || [])].some(e => !!e && e.c === c && e.r === r);
+export const BIG_ROOM = 9;   // 19 Dec review pick: with 9 or more players every third card is an Everybody card, so fewer people wait on one buzzer
 const isBonus = s => !!s.cur && !!s.bonus && s.bonus.c === s.cur.c && s.bonus.r === s.cur.r;
 const left = s => s.tiles.flat().filter(Boolean).length;
 const final = s => FINALS[s.finalIdx];
@@ -147,6 +148,8 @@ function choose(s, c, r, now) {
   if (!s.tiles[c]?.[r]) return;
   s.tiles[c][r] = false;
   s.cur = { c, r };
+  s.nPicked = (s.nPicked || 0) + 1;
+  if (s.players.length >= BIG_ROOM && s.nPicked % 3 === 0 && !isBonus(s) && !isEvery(s, c, r)) (s.everyMore ||= []).push({ c, r });
   // Right calls score as the card comes up.
   s.called = Object.entries(s.calls || {}).filter(([pid, k]) => k === c && pid !== s.picker && P(s, pid)).map(([pid]) => pid);
   s.called.forEach(pid => (s.scores[pid] += CALL_PTS));

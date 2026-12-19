@@ -31,5 +31,6 @@ console.log('ok sound');
 // 9 Dec (Tom): 3 rounds by default, Long 4, Short 1; only the last is the Mash-up.
 {
   const ps3 = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }, { pid: 'c', name: 'C' }];
-  assert.equal(G.setup(ps3).max, 3); assert.equal(G.setup(ps3, Math.random, null, { long: true }).max, 4); assert.equal(G.setup(ps3, Math.random, null, { short: true }).max, 1);
+  assert.equal(G.setup(ps3).max, 4); assert.equal(G.setup(ps3, Math.random, null, { long: true }).max, 5);   // 19 Dec: one more round at 3–4 players
+  const ps5 = [...ps3, { pid: 'd', name: 'D' }, { pid: 'e', name: 'E' }]; assert.equal(G.setup(ps5).max, 3); assert.equal(G.setup(ps3, Math.random, null, { short: true }).max, 1);
 }

@@ -140,6 +140,8 @@ const KINDS = Object.keys(TASKS);
 export const REV = '2026-12-14-show';   // Show the card after GO (flag 156); was '2026-12-11-final'   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
 // go: 3 s of Ready, then GO waits for a player to tap Show the card (Tom's flag 156, 14 Dec), up to 20 s.
 export const TIMES = { read: 9000, go: 23000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
+// Talk time grows with the room (19 Dec review pick): 20 s at 4 to 5, 25 s at 6 to 7, 30 s from 8. Everyone tapping Ready ends it sooner.
+export const talkMs = s => (s.players.length <= 5 ? 20000 : s.players.length <= 7 ? 25000 : TIMES.talk);
 export const MAX_ROUNDS = 8;   // a round per player, so everyone gets a turn as the odd one, up to 8 (Tom, 8 Dec, C110: was 4)
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
@@ -221,7 +223,7 @@ export function act(s, pid, a, now = Date.now()) {
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'read') { s.phase = 'go'; s.round++; s.goAt = now + 3000; s.goNow = false; s.deadline = now + TIMES.go; }
-  else if (s.phase === 'go') { s.phase = 'talk'; s.round++; s.deadline = now + TIMES.talk; }
+  else if (s.phase === 'go') { s.phase = 'talk'; s.round++; s.deadline = now + talkMs(s); }
   else if (s.phase === 'talk') { s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
   else if (s.phase === 'vote') tally(s, now);
   else if (s.phase === 'result') {

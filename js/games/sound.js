@@ -35,7 +35,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'sound', players: ps, round: 0, scores: Object.fromEntries(ps.map(p => [p.pid, 0])),
     // Situations not used in recent games on this TV come first (the TV keeps usedPrompts).
-    max: opts.short ? 1 : opts.long ? 4 : 3, n: 0,   // 9 Dec (Tom): 3 rounds (Long 4); a bot game ran under 2 minutes
+    max: (opts.short ? 1 : opts.long ? 4 : 3) + (!opts.short && ps.length <= 4 ? 1 : 0), n: 0,   // 9 Dec (Tom): 3 rounds (Long 4); a bot game ran under 2 minutes. 19 Dec (review pick): one more round at 3–4 players, whose games ended in about two minutes
     usedPrompts: remember((prev?.usedPrompts || []).filter(i => i < PROMPTS.length), [], PROMPTS.length),
     pool: freshFirst(PROMPTS.map((_, i) => i), (prev?.usedPrompts || []).filter(i => i < PROMPTS.length), rnd).reverse(), deck: [],   // pool is drawn from the end: the least recently shown first
     hands: Object.fromEntries(ps.map(p => [p.pid, []])),

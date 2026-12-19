@@ -6260,3 +6260,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   2.8 → 0. Game lengths within 0.2 min.
 - Checked: unit tests; browser tests for GOAT Toss, Nice Try, Trivia Board, Crowd Pleaser, Fill in the Funny. Not
   checked: hearing it on a real TV; the onn.
+## 2026-12-19: review rework, batch 2: rule tweaks Tom picked (Tom: "I'm good with these picks")
+- Stone Face: chips unlock from round 2 (round one's calls count one chip; the phone says chips come next round).
+- Noise Complaint: one more round at 3 to 4 players (small games ran about two minutes).
+- Brain Teasers: anyone right in the first 10 s scores full points (the worth burns down after that; the first solver's
+  +200 stays); three wrong guesses a puzzle, then "Out of guesses"; the answer shows once everyone is solved or out.
+- Match Mates: a tie for most pairs goes to whoever cleared their boards faster (+1).
+- Trivia Board: with 9 or more players every third card picked is an Everybody card.
+- Odd Hand Out: talk time 20 s at 4 to 5, 25 s at 6 to 7, 30 s from 8 (everyone tapping Ready still ends it sooner;
+  that button already existed).
+- Bracket Battle: two answers each at 3 to 4 players (asked for 3 to 5; at 5 it made a 16-slot bracket and a 9-minute
+  game), and house answers fill brackets of up to 8, so small rooms have no byes. House answers score nobody.
+  Simulator minutes: 3 players 1.9 → 4.5, 5 players 3.1 → 4.7, 12 unchanged.
+- Not built: Hands Up already doubles its last round. Fill in the Funny's Encore double waits for Tom (8 Dec he chose
+  100 a vote in every round, no ×2/×3).
+- Checked: unit tests (new test/rework.test.js); phone pictures for Stone Face, Brain Teasers and Bracket Battle at
+  390×844 (the two-answer form only by test). Not checked: a real TV or phone.

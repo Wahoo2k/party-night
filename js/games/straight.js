@@ -15,7 +15,7 @@ export const meta = {
   blurb: 'Everyone gets a secret number. Claim anything. Catch the bluffers before they cash in.',
 };
 
-export const REV = '2026-12-14-bluff';   // a lie nobody calls pays a bluff bonus (flag 166); was '2026-12-12-settle'   // the phone's result waits for the TV's last tile
+export const REV = '2026-12-19-chips2';   // chips from round 2; was '2026-12-14-bluff'   // a lie nobody calls pays a bluff bonus (flag 166); was '2026-12-12-settle'   // the phone's result waits for the TV's last tile
 export const ROUNDS = 5, PTS = 100, CATCH = 300, WRONG = 100, HONEST_BONUS = 200, QUICK = 100;
 // A lie nobody calls pays its claim plus BLUFF for every step between the real number and the claim (Tom's flag 166,
 // 14 Dec: "you should get more for lying, and maybe the magnitude of how much you are lying"). A 2 claimed as a 9: +700.
@@ -124,7 +124,7 @@ export function act(s, pid, a, now = Date.now()) {
   } else if (s.phase === 'call' && a.type === 'call' && s.calls[pid] === undefined) {
     if (a.who !== 'none' && (a.who === pid || !s.players.some(p => p.pid === a.who))) return s;
     if (s.showdown && a.who !== 'none' && a.who !== s.showdown) return s;
-    s.calls[pid] = a.who; s.chips[pid] = Math.max(1, Math.min(3, Math.round(Number(a.chips) || 1))); s.ev++;
+    s.calls[pid] = a.who; s.chips[pid] = s.i === 0 ? 1 : Math.max(1, Math.min(3, Math.round(Number(a.chips) || 1)));   // chips unlock from round 2 (Tom, 19 Dec: review pick) s.ev++;
     if (s.players.every(p => s.calls[p.pid] !== undefined)) reveal(s, now);
   }
   return s;
@@ -265,7 +265,7 @@ export function renderPhone(v, el, send) {
     if (v.myCall !== null) { el.innerHTML = `${mine}<h2>${v.myCall === 'none' ? 'You trust everyone' : `You called ${esc((v.others.find(o => o.pid === v.myCall) || {}).name || '')}`}</h2><p class="say">Watch the TV for the reveal.</p>`; return; }
     if (v.showdown?.me) { el.innerHTML = `${mine}<h2>Showdown: it's you!</h2><p class="say">You claimed ${v.myClaim}. The whole room is deciding whether to believe you. Keep that straight face.</p>`; return; }
     if (sfChips.key !== 'k' + v.n) sfChips = { key: 'k' + v.n, n: 1 };
-    el.innerHTML = `${sp}<p class="tq small">${v.showdown ? `Showdown! <b>${esc(v.showdown.name)}</b> claims <b>${v.showdown.claim}</b>.` : `You claimed <b>${v.myClaim}</b>. Who is bluffing?`}</p><div class="sfchips"><small>Back your call with</small>${[1, 2, 3].map(n => `<button class="chip ${sfChips.n === n ? 'on' : ''}" data-chips="${n}">${'🪙'.repeat(n)}</button>`).join('')}</div><div class="opts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}">${v.showdown ? '🚨 Call the bluff' : `${esc(o.name)} says <b>${o.claim}</b>`}</button>`).join('')}<button class="opt" data-w="none">${v.showdown ? '🤝 I believe it' : '🤝 I believe everyone'}</button></div><p class="muted" id="sfodds"></p>`;
+    el.innerHTML = `${sp}<p class="tq small">${v.showdown ? `Showdown! <b>${esc(v.showdown.name)}</b> claims <b>${v.showdown.claim}</b>.` : `You claimed <b>${v.myClaim}</b>. Who is bluffing?`}</p>${v.n > 1 ? `<div class="sfchips"><small>Back your call with</small>${[1, 2, 3].map(n => `<button class="chip ${sfChips.n === n ? 'on' : ''}" data-chips="${n}">${'🪙'.repeat(n)}</button>`).join('')}</div>` : '<p class="muted">Chips to back your call unlock next round.</p>'}<div class="opts">${v.others.map(o => `<button class="opt" data-w="${esc(o.pid)}">${v.showdown ? '🚨 Call the bluff' : `${esc(o.name)} says <b>${o.claim}</b>`}</button>`).join('')}<button class="opt" data-w="none">${v.showdown ? '🤝 I believe it' : '🤝 I believe everyone'}</button></div><p class="muted" id="sfodds"></p>`;
     const odds = () => { el.querySelector('#sfodds').textContent = `Catch a liar: +${CATCH * sfChips.n}. Call an honest player: −${WRONG * sfChips.n}.`; };
     el.querySelectorAll('[data-chips]').forEach(b => (b.onclick = () => { sfChips.n = +b.dataset.chips; el.querySelectorAll('[data-chips]').forEach(x => x.classList.toggle('on', x === b)); odds(); }));
     odds();

@@ -1,0 +1,32 @@
+// 19 Dec review rework picks (Tom approved): small rule tweaks.
+import assert from 'node:assert';
+const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+{ // Brain Teasers: full points in the first 10 s, three wrong guesses a puzzle.
+  const G = await import('../js/games/rebus.js');
+  const s = G.setup(ps(3), () => 0.4); let t = Date.now(); G.hostAct(s, 'next', t);
+  assert.equal(s.phase, 'solve');
+  const ans = G.PUZZLES[s.list[0]].a;
+  G.act(s, 'p0', { type: 'guess', text: ans }, t + 9000);
+  G.act(s, 'p1', { type: 'guess', text: ans }, t + 9500);
+  assert.equal(s.gained.p0, 1200, 'first right in 10 s: full 1000 + 200 first'); assert.equal(s.gained.p1, 1000, 'second right in 10 s: full');
+  for (let k = 0; k < 4; k++) G.act(s, 'p2', { type: 'guess', text: 'zzz nope' }, t + 12000);
+  assert.equal(s.wrong.p2, 3); assert.equal(s.phase, 'reveal', 'everyone solved or out: the answer shows');
+  assert.equal(G.phoneView({ ...s, phase: 'solve' }, 'p2').out, true);
+}
+{ // Match Mates: a tie at the top goes to the quicker clearer.
+  const G = await import('../js/games/memory.js');
+  const s = G.setup(ps(2)); s.scores = { p0: 10, p1: 10 }; s.time = { p0: 30000, p1: 20000 }; s.r = s.rounds - 1; s.phase = 'result';
+  G.hostAct(s, 'next', Date.now()); assert.equal(s.phase, 'over'); assert.equal(s.scores.p1, 11); assert.equal(s.tieBreak, 'p1');
+}
+{ // Trivia Board: with 9+ players every third card is an Everybody card.
+  const G = await import('../js/games/trivia.js');
+  const s = G.setup(ps(9)); let t = Date.now(), every = 0;
+  for (let k = 0; k < 6; k++) { const v = G.phoneView(s, s.picker, t); const o = (v.open || [])[0]; if (!o) break; G.act(s, s.picker, { type: 'pick', c: o.c, r: o.r }, t); if (s.phase === 'every') every++; G.hostAct(s, 'next', t); while (!['pick', 'finalAnswer', 'over'].includes(s.phase)) { t += 60000; G.tick(s, t); } }
+  assert.ok((s.everyMore || []).length >= 1 && every >= 2, 'extra Everybody cards in a big room');
+  const small = G.setup(ps(4)); assert.ok(!small.everyMore);
+}
+{ // Odd Hand Out: talk time grows with the room.
+  const G = await import('../js/games/faker.js');
+  assert.equal(G.talkMs({ players: ps(4) }), 20000); assert.equal(G.talkMs({ players: ps(7) }), 25000); assert.equal(G.talkMs({ players: ps(10) }), 30000);
+}
+console.log('rework ok');

@@ -33,7 +33,7 @@ for (let k = 0; k < 200; k++) {
 }
 // 1 Dec extras: chips scale a call, a wild card can't be caught, double doubles, the poker-face bonus, the showdown.
 {
-  const w = G.setup(ps); w.cards = { a: 2, b: 5, c: 5, d: 5 }; w.special = { pid: 'b', kind: 'double' };
+  const w = G.setup(ps); w.i = 1; w.cards = { a: 2, b: 5, c: 5, d: 5 }; w.special = { pid: 'b', kind: 'double' };   // round 2: chips unlock from round 2 (19 Dec)
   G.act(w, 'a', { type: 'claim', n: 9 }, now); G.act(w, 'b', { type: 'claim', n: 5, quick: true }, now); G.act(w, 'c', { type: 'claim', n: 5 }, now); G.act(w, 'd', { type: 'claim', n: 5 }, now);
   G.act(w, 'b', { type: 'call', who: 'a', chips: 3 }, now); G.act(w, 'c', { type: 'call', who: 'd', chips: 2 }, now); G.act(w, 'd', { type: 'call', who: 'none' }, now); G.act(w, 'a', { type: 'call', who: 'none' }, now);
   // b: claim 500 + quick 100 + caught a with 3 chips 900 = 1500, doubled 3000. c: claim 500 - wrong call 2 chips 200 = 300. d: 500 + 2×200 = 900.
@@ -73,3 +73,6 @@ for (let n = 3; n <= 12; n++) for (let t = 0; t < 200; t++) {
   const g = G.settle(s).gain; assert.equal(g.b, 9 * G.PTS); assert.equal(g.a, 9 * G.PTS + 7 * G.BLUFF); assert.equal(g.c, 6 * G.PTS + G.BLUFF);
   s.calls = { b: 'a' }; assert.equal(G.settle(s).gain.a, 0, 'caught: nothing'); }
 console.log('ok bluff bonus');
+
+// 19 Dec review pick: chips unlock from round 2 (a round-one call always counts as one chip).
+{ const r1 = G.setup(ps); r1.cards = { a: 2, b: 5, c: 5, d: 5 }; r1.special = null; ['a', 'b', 'c', 'd'].forEach(p => G.act(r1, p, { type: 'claim', n: p === 'a' ? 9 : 5 }, now)); G.act(r1, 'b', { type: 'call', who: 'a', chips: 3 }, now); assert.equal(r1.chips.b, 1); }

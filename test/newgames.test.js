@@ -44,15 +44,19 @@ for (const nm of ['bracket', 'faker', 'rebus']) {
 {
   // Bracket Battle (C123, C034): 4/8/16-slot trees with byes spread over both halves; an underdog beating the favorite earns 250.
   const G = await import('../js/games/bracket.js');
-  for (const [n, size] of [[3, 4], [4, 4], [5, 8], [8, 8], [9, 16], [13, 16], [16, 16]]) {
+  // 19 Dec review picks: two answers each at 3 to 4 players; house answers fill brackets of up to 8 (no byes there).
+  for (const [n, size] of [[3, 8], [4, 8], [5, 8], [8, 8], [9, 16], [13, 16], [16, 16]]) {
     const players = Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
     const s = G.setup(players, Math.random); const t = Date.now();
     players.forEach((p, i) => G.act(s, p.pid, { type: 'answer', text: 'Answer ' + i }, t));
-    assert.equal(s.size, size); assert.equal(s.slots[0].filter(Boolean).length, n, 'everyone is in the draw');
-    const half = s.slots[0].slice(0, size / 2).filter(Boolean).length; assert.ok(Math.abs(half - (n - half)) <= 1, 'byes spread over both halves');
+    if (n <= G.TWO_UPTO) { assert.equal(s.phase, 'write', 'a second answer is wanted'); players.forEach((p, i) => G.act(s, p.pid, { type: 'answer', text: 'Second ' + i }, t)); }
+    const own = n <= G.TWO_UPTO ? 2 * n : n;
+    assert.equal(s.size, size); assert.equal(s.slots[0].filter(Boolean).length, size <= G.HOUSE_UPTO ? size : own, 'everyone is in the draw, house answers fill small brackets');
+    assert.equal(s.slots[0].filter(e => e && !String(e).startsWith('house#')).length, own);
+    const all = s.slots[0].filter(Boolean).length, half = s.slots[0].slice(0, size / 2).filter(Boolean).length; assert.ok(Math.abs(half - (all - half)) <= 1, 'byes spread over both halves');
     for (let k = 0; k < size; k += 2) assert.ok(s.slots[0][k] || s.slots[0][k + 1], 'no empty match');
   }
-  const players = Array.from({ length: 5 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
+  const players = Array.from({ length: 8 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));   // 8: a full bracket of players' own answers (smaller rooms get house answers)
   const s = G.setup(players, () => 0.3); const t = Date.now();
   players.forEach((p, i) => G.act(s, p.pid, { type: 'answer', text: 'A' + i }, t));
   const m = s.queue[0];

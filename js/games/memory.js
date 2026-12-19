@@ -48,10 +48,21 @@ function deal(s, now, rnd) {
   s.firstDone = null; s.hurry = false;
   s.phase = 'look'; s.round++; s.deadline = now + TIMES.look + (pairs - 6) * 1000;   // the bigger board gets longer to look
 }
+// Tied for most pairs: the one who cleared their boards faster gets 1 more and the win.
+function breakTie(s) {
+  const top = Math.max(...s.players.map(p => s.scores[p.pid])), tied = s.players.filter(p => s.scores[p.pid] === top);
+  if (tied.length < 2 || !s.time) return;
+  const best = [...tied].sort((a, b) => (s.time[a.pid] ?? 1e12) - (s.time[b.pid] ?? 1e12));
+  if ((s.time[best[0].pid] ?? 1e12) === (s.time[best[1].pid] ?? 1e12)) return;
+  s.scores[best[0].pid] += 1; s.tieBreak = best[0].pid;
+}
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const pairsOf = (s, pid) => s.b[pid].got.length / 2;
 const cleared = (s, pid) => s.b[pid].got.length === s.cards.length;
-function endRound(s, now) { s.allClear = s.players.every(p => cleared(s, p.pid)); s.phase = 'result'; s.round++; s.deadline = now + TIMES.after; }
+function endRound(s, now) {
+  // Time to clear each board, kept for a tie at the top (Tom, 19 Dec: review pick, fewer shared wins).
+  s.time = s.time || {}; for (const p of s.players) { const d = s.b[p.pid]?.doneAt; s.time[p.pid] = (s.time[p.pid] || 0) + Math.max(0, (d || now) - (s.playAt || now)) + (d ? 0 : 1000); }
+  s.allClear = s.players.every(p => cleared(s, p.pid)); s.phase = 'result'; s.round++; s.deadline = now + TIMES.after; }
 
 export function act(s, pid, a, now = Date.now()) {
   if (!a || s.phase !== 'play' || !s.b[pid] || a.type !== 'flip') return s;
@@ -72,9 +83,9 @@ export function act(s, pid, a, now = Date.now()) {
 
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'look') { s.phase = 'play'; s.round++; s.deadline = now + TIMES.play; }
+  if (s.phase === 'look') { s.phase = 'play'; s.round++; s.deadline = now + TIMES.play; s.playAt = now; }
   else if (s.phase === 'play') endRound(s, now);
-  else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else deal(s, now, rnd); }
+  else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { breakTie(s); s.phase = 'over'; s.round++; s.deadline = 0; } else deal(s, now, rnd); }
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
