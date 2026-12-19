@@ -6300,3 +6300,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   when the jar empties, the round's best turn is spotlighted (a clear best of 2+). REV '2026-12-19-skip'.
   Checked: unit tests, bowl e2e, phone pictures at 390×844 (turn with guess-along; naming screen with Skip in a
   stand-alone render, since phoneshots catches it during listen-first). Not checked: real phones or TV.
+- Tile Trail (Tom's pick 8): the last grid's result ends with "Best words tonight": each player's longest word of the
+  game, one card a beat (1.1 s, the step waits for them), longest last in gold with a "Longest!" stamp (only when
+  it is longer than the rest). TV checked in a stand-alone render at 1280×720. Werewolf picks 24/25 were already
+  there (ghost guesses, day clock + Ready to vote).

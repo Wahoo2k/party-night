@@ -3087,6 +3087,8 @@ body.phone[data-g=grid] .wsgrid.phone i.on{background:radial-gradient(circle at 
 @keyframes wsstorm{from{transform:translateX(-35%)}to{transform:translateX(75%);opacity:0}}
 body.lite .wsstorm{display:none}
 .wsgoal{white-space:nowrap}.wsgoal b{color:#ffd60a}.wsgoal.made b{color:#89faba}.wsgoal .wspb{color:#89faba}
+.wsbest{margin-top:14px;text-align:center}.wsbrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.wsbcard{position:relative;background:#fff8e6;color:#1d1a3a;border-radius:14px;padding:10px 18px;min-width:120px;animation:wsbin .5s ease-out backwards}.wsbcard b{display:block;font-size:30px;letter-spacing:1px}.wsbcard small{font-size:18px;opacity:.75}.wsbcard.top{background:#ffd60a;transform:scale(1.12);margin:0 14px}.wsbcard em{position:absolute;top:-14px;right:-12px;background:#e5484d;color:#fff;font-style:normal;font-weight:800;font-size:16px;padding:3px 9px;border-radius:8px;transform:rotate(8deg)}
+@keyframes wsbin{from{opacity:0;transform:translateY(16px) scale(.9)}}
 .wstick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
 .wstick span{padding:6px 12px;border-radius:99px;background:#12203c;color:#fff;font:800 18px/1.2 Outfit,sans-serif;animation:pop .35s cubic-bezier(.3,1.6,.5,1) both}
 .wstick span.gold{background:#ffd60a;color:#2a1d05}.wstick b{color:#89faba}.wstick span.gold b{color:#5a3b00}

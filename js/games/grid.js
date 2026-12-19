@@ -18,6 +18,7 @@ export const LEVELS = { classic: { c: 5, r: 4, min: 3, play: 75000 }, quick: { c
 meta.options = [{ id: 'level', name: 'Grid', choices: [['classic', 'Classic · 5×4'], ['quick', 'Quick · 5×4, 60 s'], ['big', 'Big · 6×5, 4+ letters']] }];
 
 export const TIMES = { ready: 6000, play: 75000, settle: 3000, after: 9000 };
+export const BEST_MS = 1100;   // each best word's beat in the final spotlight
 export const SIZE = 5;   // the classic board's width; a board's shape comes from its length (dims)
 // How often each letter turns up (roughly as in English, with Q left out and a few extra vowels).
 const BAG = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooouuuunnnnnnrrrrrrttttttllllssssssddddgggbbccmmppffhhhvwwyykjxz';
@@ -115,8 +116,12 @@ function result(s, now) {
     .sort((a, b) => b.w.length - a.w.length || b.pts - a.pts || (a.w < b.w ? -1 : 1));
   const gone6 = gone.filter(w => w.length >= Math.max(5, (s.min || 3) + 1)).slice(0, 6);
   s.result = { before, rows, missed, total: s.all.length, found: found.size, wall, gone: gone6 };
+  // Each player's longest word of the game, for the final spotlight (review 19 Dec, Tom's pick).
+  s.bestW = s.bestW || {};
+  s.players.forEach(({ pid }) => (s.words[pid] || []).forEach(w => { if (!s.bestW[pid] || w.length > s.bestW[pid].length) s.bestW[pid] = w; }));
+  const spot = s.n >= s.max && s.players.length > 1 ? s.players.filter(p => s.bestW[p.pid]).length : 0;
   s.settled = false; s.settleAt = now + wallMs(wall, gone6);
-  s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
+  s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after + spot * BEST_MS;
 }
 
 // How long the Word Wall takes on the TV, so the phones show their own results as it ends. The same numbers drive the TV.
@@ -215,7 +220,8 @@ export function tvView(s, now = Date.now()) {
   if (v.solo && s.par) v.par = s.par;
   if (s.phase === 'ready') { v.total = s.checked ? s.all.length : 0; }
   if (s.phase === 'play') { v.total = s.all.length; v.players = s.players.map(p => ({ name: p.name, n: s.words[p.pid].length })).sort((a, b) => b.n - a.n); }
-  if (s.phase === 'result') { const r = s.result; v.settled = !!s.settled; v.rows = r.rows.map(x => ({ name: nameOf(s, x.pid), pts: x.pts, n: x.n, only: x.only, best: x.best })); v.missed = r.missed; v.total = r.total; v.found = r.found; v.path = r.rows[0]?.best[0] ? trace(s.grid, r.rows[0].best[0].w) : null;
+  if (s.phase === 'result') { const r = s.result; v.settled = !!s.settled;
+    if (s.settled && s.n >= s.max && s.players.length > 1) v.bestWords = s.players.filter(p => s.bestW?.[p.pid]).map(p => ({ name: p.name, w: s.bestW[p.pid] })).sort((a, b) => a.w.length - b.w.length || (a.w < b.w ? -1 : 1)); v.rows = r.rows.map(x => ({ name: nameOf(s, x.pid), pts: x.pts, n: x.n, only: x.only, best: x.best })); v.missed = r.missed; v.total = r.total; v.found = r.found; v.path = r.rows[0]?.best[0] ? trace(s.grid, r.rows[0].best[0].w) : null;
     v.wall = (r.wall || []).map(c => ({ w: c.w, who: c.ps.map(pid => nameOf(s, pid)), only: c.only, pts: c.pts, path: trace(s.grid, c.w) }));
     v.gone = (r.gone || []).map(w => ({ w, path: trace(s.grid, w) }));
     v.people = s.players.map(p => ({ name: p.name, before: r.before[p.pid], pts: (r.rows.find(x => x.pid === p.pid) || {}).pts || 0 })); }
@@ -334,7 +340,7 @@ export function renderTV(v, el) {
     // Alone: once the wall has finished, how the grid went against par and your best (kept on this TV).
     let solo = '';
     if (v.solo && v.par && v.settled) { const pts = v.people[0]?.pts || 0, pb = bestOf(v.level), isNew = pts > 0 && pts >= pb && saveBest(v.level, pts, key); solo = ` · <span class="wsgoal ${pts >= v.par ? 'made' : ''}">${pts >= v.par ? 'Beat par' : 'Par'} <b>${v.par.toLocaleString()}</b>${isNew ? ' · <b class="wspb">New personal best!</b>' : pb ? ` · Your best <b>${pb.toLocaleString()}</b>` : ''}</span>`; }
-    h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.solo ? 'you' : 'the room'} found <b id="wsnf">${wall.n}</b> of ${v.total} words${solo}</p><div id="wwhere"></div><button class="btn" data-host="next">${v.n < v.max ? 'Next grid' : 'Finish'}</button>`;
+    h = `<p class="cat">Grid ${v.n} of ${v.max} · ${v.solo ? 'you' : 'the room'} found <b id="wsnf">${wall.n}</b> of ${v.total} words${solo}</p><div id="wwhere"></div>${v.bestWords?.length ? `<div class="wsbest"><p class="cat">Best words tonight</p><div class="wsbrow">${v.bestWords.map((b, i, a) => `<div class="wsbcard ${i === a.length - 1 && (!a[i - 1] || a[i - 1].w.length < b.w.length) ? 'top' : ''}" style="animation-delay:${(i * BEST_MS) / 1000}s"><b>${esc(b.w.toUpperCase())}</b><small>${esc(b.name)}</small>${i === a.length - 1 && (!a[i - 1] || a[i - 1].w.length < b.w.length) ? '<em>Longest!</em>' : ''}</div>`).join('')}</div></div>` : ''}<button class="btn" data-host="next">${v.n < v.max ? 'Next grid' : 'Finish'}</button>`;
     el.innerHTML = `<div class="stage solo ${v.fresh ? 'enter' : ''}"><div class="panel ws wsw">${h}</div></div>`;
     el.querySelector('#wwhere').replaceWith(wall.el);
     return;
