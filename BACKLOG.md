@@ -6306,3 +6306,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   there (ghost guesses, day clock + Ready to vote).
 - Picture Charades (Tom's pick 13): guessers get "🙋 I got it!"; their face shows on the TV and they move to the top
   of the actor's who-got-it list (gold). Clears on each new picture. REV '2026-12-19-hand'. Phone pictures 390×844.
+- Crowd Pleaser (Tom's pick 12): after its call, the waiting team types silent guesses during play (12 each a round);
+  every answer they had that nobody found by the end scores them 5 (× the round's multiplier), shown under the call
+  at round end. REV '2026-12-19-silent'. Checked: unit test, crowd e2e, phone form in a stand-alone render 390×844.

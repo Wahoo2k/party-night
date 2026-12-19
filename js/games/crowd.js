@@ -22,8 +22,9 @@ export const TIMES = { open: 20000, guess: 25000, scramble: 15000, sweep: 40000,
 export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 const SCRAMBLE_CARD = 3000;   // the "Scramble!" title card covers the board for about 3 s: the 15 s start after it (8 Dec)
-export const REV = '2026-12-18-sweep';   // the Sweep bonus round (Tom, 18 Dec: from Top Spot, a cut game)   // the phone's own result card at each round's end   // the waiting team calls the answer that stays hidden longest (C119)
-export const BET_PTS = 10;   // the waiting team's call, if right (times the round's multiplier): a small bonus
+export const REV = '2026-12-19-silent';   // the waiting team's silent guesses (was '2026-12-18-sweep')   // the Sweep bonus round (Tom, 18 Dec: from Top Spot, a cut game)   // the phone's own result card at each round's end   // the waiting team calls the answer that stays hidden longest (C119)
+export const BET_PTS = 10, SILENT_PTS = 5;   // SILENT_PTS: the waiting team's silent guesses, each answer the guessing team never finds (review 19 Dec)
+export const BET_PTS_ = BET_PTS;   // the waiting team's call, if right (times the round's multiplier): a small bonus
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(a|an|the|my|some|your|their)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -100,6 +101,7 @@ function startRound(s, now) {
   s.phase = 'open';
   s.revealed = [];
   s.foundBy = {};            // answer index -> team that found it; each team banks its own finds
+  s.silent = {}; s.silentN = {}; s.silentCall = null;   // the waiting team's silent guesses, this round
   s.strikes = 0; s.toScramble = false;
   s.control = null;
   s.openTry = 0;
@@ -201,6 +203,9 @@ function settleBets(s, got) {
 function endRound(s, now) {
   const got = roundPts(s);
   settleBets(s, got);
+  // Silent guesses (review 19 Dec, Tom's pick): answers the waiting team typed during play that nobody found by the end.
+  s.silentCall = null;
+  if (s.control !== null && s.silent) { const t = 1 - s.control, hits = Object.keys(s.silent).map(Number).filter(i => s.foundBy[i] === undefined); if (Object.keys(s.silent).length) { const pts = hits.length * SILENT_PTS * mult(s); got[t] += pts; s.silentCall = { team: t, n: hits.length, pts, words: hits.map(i => question(s).a[i][0]) }; } }
   s.teamScore[0] += got[0]; s.teamScore[1] += got[1];
   const winner = got[0] === got[1] ? (got[0] ? 'both' : null) : got[0] > got[1] ? 0 : 1;
   audMark(s, 'c' + s.r, winner === null || winner === 'both' ? '-' : String(winner));
@@ -251,6 +256,11 @@ export function act(s, pid, a, now = Date.now()) {
   if (P(s, pid) && a?.type === 'bet' && s.phase === 'play' && s.teamOf[pid] === 1 - s.control && !s.bets[pid]) {
     const i = Number(a.idx);
     if (Number.isInteger(i) && i >= 0 && i < question(s).a.length && !s.revealed.includes(i)) s.bets[pid] = { idx: i, at: now };
+    return s;
+  }
+  if (P(s, pid) && a?.type === 'silent' && s.phase === 'play' && s.control !== null && s.teamOf[pid] === 1 - s.control) {
+    s.silent ||= {}; s.silentN ||= {};
+    if ((s.silentN[pid] || 0) < 12) { s.silentN[pid] = (s.silentN[pid] || 0) + 1; const i = match(String(a.text || '').trim(), question(s).a); if (i >= 0 && s.silent[i] === undefined) s.silent[i] = pid; }
     return s;
   }
   if (!P(s, pid) || !a || a.type !== 'answer') return s;
@@ -386,6 +396,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'scramble') { v.scrN = s.scr.length; v.scrHits = s.scr.filter(x => x.hit).length; const last = s.guessLog[s.guessLog.length - 1]; if (last && !last.open) v.lastMiss = { name: nameOf(s, last.pid), text: last.text }; }
   if (s.phase === 'play') { v.guesser = nameOf(s, guesser(s)); v.betsIn = Object.keys(s.bets || {}).length; }
   if (s.phase === 'sweepEnd') Object.assign(v, { roundWinner: s.roundWinner, won: s.won, got: s.got, scrambled: false });
+  if (s.phase === 'roundEnd' && s.silentCall) v.silentCall = { ...s.silentCall, teamName: TEAMS[s.silentCall.team] };
   if (s.phase === 'roundEnd' && s.betCall) v.betCall = { ...s.betCall, team: TEAMS[s.betCall.team], t: s.betCall.team };
   if (s.phase === 'play' || s.phase === 'roundEnd') v.log = s.guessLog.slice(-4).map(g => ({ name: nameOf(s, g.pid), text: g.text, hit: g.hit }));
   // "Your room said": how the people here answered this question in the waiting-room survey.
@@ -400,7 +411,7 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, q: question(s).q, team: TEAMS[t], teamIdx: t, strikes: s.strikes, control: s.control, revealedText: s.revealed.map(i => question(s).a[i][0]), revealed: [...s.revealed], scores: s.phase === 'roundEnd' && s.got ? s.teamScore.map((x, i) => x - (s.got[i] || 0)) : [...s.teamScore] };   // the round's points reach phones with the next round, after the TV has landed them (8 Dec: phones said Sun 10 while the TV still read 0)
   if (s.phase === 'open') { v.done = !!s.op[pid]; v.mine = s.op[pid]?.text || ''; v.canAnswer = !v.done; v.tryAgain = s.openTry > 0; }
   if (s.phase === 'play') { v.myTurn = guesser(s) === pid; v.guesser = nameOf(s, guesser(s)); v.canAnswer = v.myTurn && !s.toScramble; v.onControl = t === s.control;
-    if (!v.onControl) { const top = Math.max(1, ...question(s).a.map(a => a[1])); v.canBet = true; v.myBet = s.bets?.[pid]?.idx ?? null; v.hidden = question(s).a.map((a, i) => ({ i, len: Math.round((100 * a[1]) / top) })).filter(h => !s.revealed.includes(h.i)); v.betPts = BET_PTS * mult(s); } }
+    if (!v.onControl) { const top = Math.max(1, ...question(s).a.map(a => a[1])); v.canBet = true; v.myBet = s.bets?.[pid]?.idx ?? null; v.hidden = question(s).a.map((a, i) => ({ i, len: Math.round((100 * a[1]) / top) })).filter(h => !s.revealed.includes(h.i)); v.betPts = BET_PTS * mult(s); v.silentN = s.silentN?.[pid] || 0; v.silentPts = SILENT_PTS * mult(s); } }
   if (s.phase === 'sweep') { Object.assign(v, { phase: 'scramble', sweep: true, canAnswer: true, scrambling: true }); v.mineN = s.scr.filter(x => x.pid === pid && x.hit).length; }   // older phones draw it as a Scramble
   if (s.phase === 'sweepEnd') { v.phase = 'roundEnd'; v.pay = payFor(s, pid); }
   if (s.phase === 'scramble') { v.canAnswer = t === 1 - s.control; v.scrambling = v.canAnswer; v.mineN = s.scr.filter(x => x.pid === pid && x.hit).length; v.k = s.scr.filter(x => x.pid === pid).length; }
@@ -453,7 +464,7 @@ export function renderTV(v, el) {
   if (v.phase === 'play') status = `<p class="say"><b class="tc${v.control}">${esc(v.teams[v.control].name)}</b> · <b>${esc(v.guesser)}</b>'s guess</p>${strikes}<p class="muted">🎯 <b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>: on your phones, call the answer that stays hidden longest${v.betsIn ? ` (${v.betsIn} in)` : ''}</p>`;
   if (v.phase === 'scramble') status = `${v.lastMiss ? `<p class="muted">${esc(v.lastMiss.name)}: “${esc(v.lastMiss.text || '…')}”. Nope, that's two.</p>` : ''}<p class="say"><b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>, scramble! Type every answer you can. Each one you find is yours.</p><p class="muted">${v.scrHits} grabbed · ${v.scrN} tried</p>`;
   if (v.phase === 'sweep') status = `<p class="say">The Sweep! Both teams at once: type every answer you can. Each answer goes to the team that finds it first.</p><p class="muted"><b class="tc0">${esc(v.teams[0].name)}</b> ${v.found[0]} · <b class="tc1">${esc(v.teams[1].name)}</b> ${v.found[1]} · ${v.scrN} tried</p>`;
-  if (v.phase === 'roundEnd') status = `<p class="say crres" data-beat="${RESULT_BEAT}">${v.roundWinner === null ? 'No points this round.' : v.got.map((n, t) => `<b class="tc${t}">${esc(v.teams[t].name)}</b> <em>+${n}</em>`).join(' · ')}</p>${v.betCall ? `<p class="muted crbet" data-beat="${RESULT_BEAT}">🎯 <b class="tc${v.betCall.t}">${esc(v.betCall.team)}</b> called #${v.betCall.idx + 1} to stay hidden longest: ${v.betCall.right ? `right! <b>+${v.betCall.pts}</b>` : 'not this time.'}</p>` : ''}${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'roundEnd') status = `<p class="say crres" data-beat="${RESULT_BEAT}">${v.roundWinner === null ? 'No points this round.' : v.got.map((n, t) => `<b class="tc${t}">${esc(v.teams[t].name)}</b> <em>+${n}</em>`).join(' · ')}</p>${v.betCall ? `<p class="muted crbet" data-beat="${RESULT_BEAT}">🎯 <b class="tc${v.betCall.t}">${esc(v.betCall.team)}</b> called #${v.betCall.idx + 1} to stay hidden longest: ${v.betCall.right ? `right! <b>+${v.betCall.pts}</b>` : 'not this time.'}</p>` : ''}${v.silentCall?.n ? `<p class="muted crbet" data-beat="${RESULT_BEAT}">🤫 <b class="tc${v.silentCall.team}">${esc(v.silentCall.teamName)}</b> had ${v.silentCall.words.map(esc).join(', ')} in silent guesses: <b>+${v.silentCall.pts}</b></p>` : ''}${v.roomOf ? `<p class="roomsaid">📋 <b>Your room said:</b> ${v.roomSaid.length ? v.roomSaid.map(([a, n]) => `${esc(a)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') : 'nothing on the board!'} <span class="muted">(${v.roomOf} answer${v.roomOf > 1 ? 's' : ''})</span></p>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') status = `<h2 class="win">${v.teams[0].score === v.teams[1].score ? 'It\'s a tie!' : `${esc(v.teams[v.teams[0].score > v.teams[1].score ? 0 : 1].name)} wins!`}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   const log = v.log?.length && v.phase !== 'roundEnd' ? `<div class="history">${v.log.map(g => `<span class="${g.hit ? 'win' : 'lose'}">${esc(g.name)}: ${esc(g.text || '…')}</span>`).join('')}</div>` : '';
   const timer = ['open', 'play', 'scramble', 'sweep'].includes(v.phase) ? `<span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : '';
@@ -468,9 +479,10 @@ export function renderTV(v, el) {
 // The waiting team's phone during the other team's run: call the answer that stays hidden longest (C119).
 function betHtml(v) {
   const head = `<h2>${esc(v.guesser)} is guessing</h2>`;
-  if (v.myBet != null) return `${head}<p class="say">You called <b>#${v.myBet + 1}</b> to stay hidden longest. Two misses and your team scrambles.</p>`;
+  if (v.myBet != null) return `${head}<p class="say">You called <b>#${v.myBet + 1}</b> to stay hidden longest.</p><form id="cf3"><label for="cs">Silent guesses: +${v.silentPts} for each answer they never find</label><input id="cs" maxlength="30" autocomplete="off"><button class="btn" type="submit">Send</button></form><p class="muted small">${v.silentN ? `${v.silentN} sent. ` : ''}Keep it quiet!</p>`;
   return `${head}<p class="say">Which answer will stay hidden longest? Your team's call: +${v.betPts} if right.</p><div class="crbets">${(v.hidden || []).map(h => `<button class="btn ghost crbetb" data-bet="${h.i}"><b>#${h.i + 1}</b><span style="--len:${Math.max(12, h.len)}%"></span></button>`).join('')}</div>`;
 }
+let silentDraft = "";   // a half-typed silent guess survives redraws
 export function renderPhone(v, el, send) {
   let h = '';
   const head = `<p class="muted"><b class="tc${v.teamIdx}">${esc(v.team || '')}</b> · Sun ${v.scores?.[0] ?? 0} · Moon ${v.scores?.[1] ?? 0}</p><p class="tq small">${esc(v.q || '')}</p>`;
@@ -484,6 +496,8 @@ export function renderPhone(v, el, send) {
   else if (v.phase === 'roundEnd') h = `${head}<h2>Round over</h2>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-bet]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-bet]').forEach(x => (x.disabled = true)); send({ type: 'bet', idx: +b.dataset.bet }); }));
+  const f3 = el.querySelector('#cf3');
+  if (f3) { const inp = f3.querySelector('input'); inp.value = silentDraft; inp.oninput = () => (silentDraft = inp.value); f3.onsubmit = e => { e.preventDefault(); const text = inp.value.trim(); if (!text) return; silentDraft = ''; inp.value = ''; send({ type: 'silent', text }); }; }
   const f = el.querySelector('#cf2');
   if (f) { f.querySelector('input').focus(); f.onsubmit = e => { e.preventDefault(); const inp = f.querySelector('input'), text = inp.value.trim(); if (!text) return; if (v.scrambling) inp.value = ''; else f.querySelector('button').disabled = true; send({ type: 'answer', text }); }; }
 }

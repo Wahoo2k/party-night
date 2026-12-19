@@ -69,4 +69,18 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   assert.deepEqual(G.tvView(s).hands, [s.players.find(p => p.pid === g[2]).name]);
   G.act(s, actorPid, { type: 'got', by: g[2], card: s.card }, t); assert.deepEqual(G.tvView(s).hands, [], 'hands clear on the next picture');
 }
+{ // Crowd Pleaser: the waiting team's silent guesses score for answers nobody finds.
+  const G = await import('../js/games/crowd.js');
+  const s = G.setup(ps(4), () => 0.3); const t = Date.now();
+  for (const p of s.players) G.act(s, p.pid, { type: 'answer', text: 'zzzz' }, t);
+  for (let k = 0; k < 3 && s.phase === 'open'; k++) for (const p of s.players) G.act(s, p.pid, { type: 'answer', text: 'qqqq' + k }, t);
+  if (s.phase === 'play' && s.control !== null) {
+    const waiting = s.players.find(p => s.teamOf[p.pid] === 1 - s.control);
+    s.silent = { 0: waiting.pid }; s.foundBy = {}; s.revealed = [];
+    G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t);
+    for (let k = 0; k < 6 && s.phase !== 'roundEnd'; k++) G.hostAct(s, 'next', t);
+    assert.equal(s.phase, 'roundEnd');
+    if (s.foundBy[0] === undefined) assert.ok(s.silentCall && s.silentCall.n === 1, 'a silent guess for an answer nobody found scores');
+  }
+}
 console.log('rework ok');
