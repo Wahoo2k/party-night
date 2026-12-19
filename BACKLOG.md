@@ -6005,3 +6005,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   over the four answers; each coin on the right answer pays 40, times 3 if all on one answer, times 2 on two. The wrong
   answers go dark one at a time, then each player's haul. Narration is Cold Feet's recorded lines. REV bumped.
 - Left out on purpose: Quick Night's roles, Color Clash, Snip Snip, Crooked Crew's rules, Top Floor's boosts, old box art.
+
+## 19 Dec (night): the six restored lab games brought up to the others' moments (Tom: "add some transitions, celebrations")
+- They already had the shared round intro, countdown, time's up, standings, family theme sting and winner clip. Added:
+  - Character reactions: each exports `moments(v)` (players' characters cheer or slump at reveals): Control Room's best
+    worker after a shift (everyone slumps when the shift failed), Word Turf's found words, right calls and winning team,
+    Hint Squad's guesser and those who called it, Somewhere Between's closest pin, House Divided's on-target catch,
+    Closest Wins' closest guess and winning bets (after the cards; tvView gained `settled`).
+  - Own round break: the shared round intro rendered once in Blender with a see-through background, laid over each
+    game's darkened scene with ffmpeg (art/clips/rb/<id>.mp4, `RB_GAMES`).
+  - Own opening title card: tools/clips/scenes.py `gametitle` per game (art/clips/title/<id>.mp4, `TITLE_CLIPS`).
+  - Control Room's and Somewhere Between's scene pictures (art/<id>-art.jpg) cropped to the drawing; they were mostly
+    black (the box layout leaves room at the bottom).
+  - Not added: each game's own winner scene (5 s custom Blender scene, about an hour each); they use the shared one.
+- Recorded on Tom's OK: 19 new or changed host lines (Somewhere Between, Closest Wins, House Divided, Hint Squad);
+  sound check found no mismatch for them. Tom chose to wait on House Divided's 293 "The offer: …" lines (~13,700
+  credits) until he decides whether it stays.
+- Checked: all unit tests; each clip looked at as frames. Not checked: the onn, sound, the clips inside a real game.
