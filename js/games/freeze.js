@@ -50,6 +50,8 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   else if (s.phase === 'freeze') {
     // The result (review 7 Dec): who froze first, second and third, a beat each, then the points land.
     s.taps.forEach((pid, i) => (s.scores[pid] += PTS[i] || 1));
+    // For the statue award (review 19 Dec): early taps and freeze times, every round.
+    s.stat = s.stat || {}; s.players.forEach(p => { const st = (s.stat[p.pid] = s.stat[p.pid] || { early: 0, n: 0, ms: 0 }); if (s.early.includes(p.pid)) st.early++; else if (s.taps.includes(p.pid)) { st.n++; st.ms += s.tapMs?.[p.pid] ?? 0; } });
     s.phase = 'result'; s.round++; s.deadline = now + TIMES.result + (close(s) ? TIMES.replay : 0);
   }
   else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else ready(s, now); }
@@ -59,6 +61,14 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
 const close = s => s.taps.length >= 2 && (s.tapMs?.[s.taps[1]] ?? 1e9) - (s.tapMs?.[s.taps[0]] ?? 0) <= 150;
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
+// The statue award (review 19 Dec) goes to the shared ceremony: never tapped early, froze every round, quickest on
+// average. Nobody gets it if two are level or the game was too short.
+export function endAwards(s) {
+  if (!s.stat || s.r < 3 || s.players.length < 2) return [];
+  const clean = s.players.filter(p => { const st = s.stat[p.pid]; return st && !st.early && st.n >= s.r; }).map(p => ({ name: p.name, avg: s.stat[p.pid].ms / s.stat[p.pid].n })).sort((a, b) => a.avg - b.avg);
+  if (!clean.length || (clean[1] && Math.round(clean[1].avg / 10) === Math.round(clean[0].avg / 10))) return [];
+  return [['🗿 Statue award', clean[0].name, `never moved too soon, froze in ${(clean[0].avg / 1000).toFixed(2)} s on average`]];
+}
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
   if (s.phase === 'ready') return s.r === 0 ? 'Freeze Dance! Dance while the music plays. When it stops, freeze like a statue and tap your phone! Don\'t tap too early!' : ['Get ready to dance!', 'Here comes the music again!', 'Shake it out. Here we go!', 'Round we go again. Get ready!'][s.r % 4];

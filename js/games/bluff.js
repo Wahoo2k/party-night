@@ -156,8 +156,9 @@ function startReveal(s, now) {
     for (const id of ids) {
       const o = s.options.find(x => x.id === id);
       if (!o) continue;
-      if (o.truth) g[p.pid] += TRUTH_PTS * mult(s);
-      else o.authors.forEach(a => { if (a !== p.pid) g[a] += FOOL_PTS * mult(s); });
+      s.aw = s.aw || {};   // for the end awards (review 19 Dec): truths found and players fooled, by pid
+      if (o.truth) { g[p.pid] += TRUTH_PTS * mult(s); s.aw[p.pid] = s.aw[p.pid] || { found: 0, fooled: 0 }; s.aw[p.pid].found++; }
+      else o.authors.forEach(a => { if (a !== p.pid) { g[a] += FOOL_PTS * mult(s); s.aw[a] = s.aw[a] || { found: 0, fooled: 0 }; s.aw[a].fooled++; } });
     }
     // Bet the Tale: chips on the pick win or lose CHIP each (a loss never takes a score below zero).
     const chips = fin && ids.length ? betOf(s, p.pid) || 0 : 0;
@@ -746,3 +747,14 @@ export function phoneHelp(v) {
 export function audienceView(s, pid) { return s.phase === 'pick' || s.phase === 'reveal' ? audQuiz(s, 'b' + s.n, pid, fact(s).q, s.options.map(o => o.text), s.phase === 'pick') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'pick' && a?.type === 'aud' && s.options[Number(a.pick)]) audPick(s, 'b' + s.n, pid, a.pick); }
 export function audienceTv(s) { return s.phase === 'reveal' ? audQuizLine(s, 'b' + s.n) : s.phase === 'pick' ? `Audience: find the real answer on your phones${audCount(s, 'b' + s.n) ? ` (${audCount(s, 'b' + s.n)} in)` : ''}` : ''; }
+
+// Best liar and best truth-finder go to the shared ceremony (review 19 Dec, Tom's pick): both skills get credit, not
+// only the total. A tie at the top gives no award.
+export function endAwards(s) {
+  const rows = s.players.map(p => ({ name: p.name, ...(s.aw?.[p.pid] || { found: 0, fooled: 0 }) })), out = [];
+  const top = k => { const m = Math.max(0, ...rows.map(r => r[k])); const w = rows.filter(r => r[k] === m); return m >= 2 && w.length === 1 ? w[0] : null; };
+  const liar = top('fooled'), finder = top('found');
+  if (liar) out.push(['🤥 Best liar', liar.name, `fooled ${liar.fooled} players`]);
+  if (finder && finder !== liar) out.push(['🔎 Truth finder', finder.name, `found the truth ${finder.found} times`]);
+  return out;
+}

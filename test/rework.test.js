@@ -29,4 +29,21 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   const G = await import('../js/games/faker.js');
   assert.equal(G.talkMs({ players: ps(4) }), 20000); assert.equal(G.talkMs({ players: ps(7) }), 25000); assert.equal(G.talkMs({ players: ps(10) }), 30000);
 }
+{ // Freeze Dance: the statue award goes to the quickest player who never tapped early.
+  const G = await import('../js/games/freeze.js');
+  const s = G.setup(ps(3), () => 0.5); let t = Date.now();
+  for (let r = 0; r < 3; r++) {
+    G.hostAct(s, 'next', t); G.hostAct(s, 'next', t);   // ready → dance → freeze
+    if (r === 0) { s.phase = 'dance'; G.act(s, 'p2', { type: 'tap' }, t); s.phase = 'freeze'; }
+    G.act(s, 'p0', { type: 'tap' }, t + 300); G.act(s, 'p1', { type: 'tap' }, t + 800); if (r) G.act(s, 'p2', { type: 'tap' }, t + 100);
+    G.hostAct(s, 'next', t + 2000); G.hostAct(s, 'next', t + 9000); t += 20000;
+  }
+  const aw = G.endAwards(s); assert.equal(aw.length, 1); assert.equal(aw[0][1], 'P0', 'P2 was quicker but tapped early once');
+}
+{ // Nice Try: best liar and truth finder.
+  const G = await import('../js/games/bluff.js');
+  const s = { players: ps(3), aw: { p0: { found: 3, fooled: 0 }, p1: { found: 1, fooled: 4 }, p2: { found: 1, fooled: 1 } } };
+  assert.deepEqual(G.endAwards(s).map(a => a[1]), ['P1', 'P0']);
+  s.aw.p2.fooled = 4; assert.deepEqual(G.endAwards(s).map(a => a[1]), ['P0'], 'a tie for best liar gives no award');
+}
 console.log('rework ok');

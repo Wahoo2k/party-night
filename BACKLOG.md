@@ -6291,3 +6291,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   meta.readyLabel, shown by the shared Ready button in js/play.js); Rope a Point's how-to says up to eight debates.
   Already there, nothing to build: Warmer Colder lists the answers on the TV; Out You Go shows the challenge on the
   TV during ready; Somewhere Between shows the clue big. Phone picture: Letter Lists review at 390×844.
+- Batch 4 awards (Tom's picks): Nice Try gives "🤥 Best liar" (most players fooled) and "🔎 Truth finder" (most
+  truths found) to the shared ceremony via endAwards; Freeze Dance gives "🗿 Statue award" (never early, froze every
+  round, quickest on average). Who Said That? already had "Mystery person". Ties give nothing. Checked: unit tests
+  (test/rework.test.js), simulator, bluff e2e. Not checked: the ceremony on a real TV.
