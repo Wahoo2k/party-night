@@ -996,7 +996,7 @@ def t_dares():
 
 def t_cookiejar():
     """A hand sneaks into the jar, a torch beam catches it with a cookie, and the name is baked behind it."""
-    z = room('#FF9A2E', '#FFA945', '#7A3A1C', 960 if not BOX else 1260, cy=480); dm, cm = shine('dough', '#E2A256', 0.8, 0, 0.08), mat('choc', '#4A2A18', 0.6); cr, rd = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('rd', '#E5213F', 0.3, 0, 0.16); gl = mat('gl', '#DDF3FF', 0.05, 0, 0.2)
+    z = room('#2E9BE8', '#45A9F0', '#7A3A1C', 960 if not BOX else 1260, cy=480); dm, cm = shine('dough', '#E2A256', 0.8, 0, 0.08), mat('choc', '#4A2A18', 0.6); cr, rd = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('rd', '#E5213F', 0.3, 0, 0.16); gl = mat('gl', '#DDF3FF', 0.05, 0, 0.2)
     jx, jy, R, H = (430, 690, 1.65, 2.7) if not BOX else (960, 1010, 1.65, 2.2); j = grp('jar', jx, jy, 2.0); j.rotation_mode = 'XYZ'; cyl('jb', R, H, (0, 0, 0), gl, (0, 0, 0), 0.35, j); torus('jr', R * 0.86, 0.11, (0, 0, H / 2 + 0.05), mat('jrm', '#EAF8FF', 0.15, 0, 0.75), (0, 0, 0), j); torus('jt', R * 0.95, 0.06, (0, 0, -H / 2 + 0.1), bpy.data.materials['jrm'], (0, 0, 0), j)
     rn = random.Random(3)
     for i in range(34):
