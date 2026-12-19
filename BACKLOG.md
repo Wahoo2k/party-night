@@ -6089,3 +6089,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The scripts for seven more (Blackjack, Rock Paper Showdown, Inner Clock, Freeze Dance, Color Fetch, Pattern Parrot,
   Match Mates) are in titles.py; their boxes wait for Tom's yes.
 - Checked: unit tests; the menu and the website home page at 1280×720. Not checked: a real TV or phone.
+## 2026-12-19: eight more winner scenes (admin TVs only)
+- Stone Face (the faces crack up), Blackjack, Rock Paper Showdown, Inner Clock, Freeze Dance, Color Fetch, Pattern
+  Parrot and Match Mates have their own clip behind the podium (`WIN_OWN` in js/tv.js, art/celeb/win/). 21 more are rendering.
+- Checked: three frames of each clip; unit tests; each clip plays in headless Chrome. Not checked: the onn.
