@@ -6194,3 +6194,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Not done (not asked yet): the word "bet" in wagers elsewhere (side bets were already turned off today).
 - Checked: unit tests; shop browser test; local pricing, home, games pages and TV launcher show no Blackjack and no
   Classics row. Not checked: a real TV or phone.
+## 2026-12-19: new titles for 10 more games (admin TVs only)
+- `TITLE_OWN` gains Name Jar, Sketch Sprint, Crowd Pleaser, Picture Charades, Noise Complaint, Hue Knew?, Who Said That?,
+  Flicker Phrase, Bracket Battle and Werewolf (27 in all).
+- Checked: frames of each; each title played in a bot game at 1280x720; unit tests. Not checked: the onn.
