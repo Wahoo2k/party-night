@@ -1,5 +1,6 @@
 // Couch Commotion website: the shared top bar and footer, plus the game catalog and pricing, all drawn from the
 // same game list and pack list the app uses, so the site never falls out of date.
+import { BOX_V } from '../js/boxv.js';
 import { track, watchErrors, flags } from '../js/track.js';
 import { HOLIDAY } from '../js/season.js';
 import { FREE, COUNTED, ON_SALE as PACKS, OUT, LAUNCH_PACKS, PACKS as ALL_PACKS, PRICES, SELLING, IN_APP, MODES, LAB_GAMES, packOf as packOfAny, packState, saleDay } from '../js/packs.js';
@@ -35,7 +36,7 @@ async function games() {
 }
 const facts = g => `<span class="tag">${g.min === g.max ? g.min : `${g.min} to ${g.max}`} players</span>${g.mins ? `<span class="tag">About ${g.mins} min</span>` : ''}${g.mood ? `<span class="tag">${esc(g.mood)}</span>` : ''}${g.kids ? '<span class="tag">All ages</span>' : ''}`;
 const card = g => `<article class="game" data-id="${g.id}" data-pack="${g.pack?.id || ''}" tabindex="0" role="button" aria-label="${esc(g.name)}: watch it play">
-  <span class="gshot"><img src="../art/thumb/${g.id}.jpg" alt="" loading="lazy" decoding="async" width="400" height="300"><em>▶ Watch it play</em></span>
+  <span class="gshot"><img src="../art/thumb/${g.id}.jpg?v=${BOX_V}" alt="" loading="lazy" decoding="async" width="400" height="300"><em>▶ Watch it play</em></span>
   <div class="gbody"><h3>${esc(g.name)}</h3><p>${esc(g.blurb)}</p>
   <div class="tags">${facts(g)}<span class="tag ${g.pack?.id === 'free' ? 'free' : 'inpack'}">${esc(g.pack?.name || '')}</span></div></div></article>`;
 
@@ -74,7 +75,7 @@ if (page === 'games') {
 // A pack as a card: its name, what kind of night it is for, all six covers and the game names.
 // A pack in its Party Pass window says so and when it goes on sale.
 const packCard = (p, name, later) => { p = { ...p, games: p.games.filter(id => !LAB_GAMES.includes(id)) }; const pass = !later && packState(p) === 'pass'; return `<div class="pack ${later ? 'later' : ''}"><div><h3>${esc(p.name)}${later ? ' <span class="tag">Coming later</span>' : pass ? ' <span class="tag inpack">New with the Party Pass</span>' : ''}</h3><p class="lead" style="font-size:16px">${esc(p.blurb)}</p></div>
-  <div class="thumbs six">${p.games.map(id => `<img src="../art/thumb/${id}.jpg" alt="" loading="lazy" decoding="async">`).join('')}</div>
+  <div class="thumbs six">${p.games.map(id => `<img src="../art/thumb/${id}.jpg?v=${BOX_V}" alt="" loading="lazy" decoding="async">`).join('')}</div>
   <ul>${p.games.map(id => `<li>${esc(name(id))}</li>`).join('')}</ul>
   ${later ? '' : pass ? `<div class="cta"><span class="fine">Yours now with a Party Pass. On sale as a pack from ${onDay(saleDay(p))}.</span><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>` : `<div class="cta"><b class="price" style="font-size:30px">${money(PRICES.pack)}</b><a class="btn ghost small" href="games.html?pack=${p.id}">See the ${p.games.length} games</a></div>`}</div>`; };
 

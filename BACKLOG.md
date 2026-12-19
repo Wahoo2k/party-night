@@ -6126,3 +6126,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   into the picture (art/box/<id>.jpg, `"scene"` in tools/boxes.json). Shelved games keep their old boxes.
 - A device that already has the old pictures shows them once more, then the new ones on its next visit (sw.js).
 - Checked: all 51 boxes looked at as thumbnails; unit tests; the menu at 1280×720. Not checked: a real TV or phone.
+## 2026-12-19: old boxes kept showing on the website (Tom, on his phone)
+- Cause: sw.js shows a kept picture first and only checks for a new one afterwards (and only after an hour), so anyone who
+  had visited before kept the old boxes. Fix: box pictures now carry `?v=` from js/boxv.js. Raise `BOX_V` whenever
+  boxes change, with the new pictures in the same push.

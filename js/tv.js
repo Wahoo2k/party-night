@@ -1,4 +1,5 @@
 // TV / host page: owns the room, the player list and the game state.
+import { BOX_V } from './boxv.js';
 import { AUDIO } from './media.js';
 import { SLANG, isSixSeven } from './slang.js';
 import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
@@ -2955,7 +2956,7 @@ function renderLobby() {
       e.preventDefault();
       slide(track, Math.max(0, Math.min(maxY, (track._x || 0) + e.deltaY * (e.deltaMode ? 40 : 1))), true, true);
     }, { passive: false });
-    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
+    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${BOX_V}`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
       if (document.body.classList.contains('lite') && !now0) pvTimer = setTimeout(() => { if (app.contains(hero) && host.gameId === id) previewGame(id); }, 1000); else previewGame(id); } };
@@ -3176,7 +3177,7 @@ function warmGame(id) {
     warmFor = '';
     warmedGames.add(id);
     const th = THEME_OF[id] || 'night';
-    try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg`; } catch {}
+    try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${BOX_V}`; } catch {}
     warmSounds(['sting-' + th, 'bed-think-' + th, 'bed-think', 'bed-hurry']);
     warmTheme(id);
     try { GAMES[id].warm?.(); } catch {}
