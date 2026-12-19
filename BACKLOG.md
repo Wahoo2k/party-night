@@ -6172,3 +6172,4 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the box picture (art/box/knockout.jpg, re-rendered in the cloud) and the 3D box. Not on the website (lab game).
 - The opening line is now "Welcome to Out You Go!". Silent until recorded: ElevenLabs credits ran out today.
 - Checked: unit tests; the box picture and 3D box by eye. Not checked: a real TV or phone.
+- `BOX_V` is 3, so Out You Go's new box shows straight away on screens that kept the Heckle Row one.
