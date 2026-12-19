@@ -6095,3 +6095,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: three frames of each clip; unit tests; each clip plays in headless Chrome. Not checked: the onn.
 - Also: Stone Face's new-style title (the name is carved into the block; `TITLE_OWN` in js/tv.js, no words drawn over it)
   replaces its old title card, admin TVs only. The other games' follow in batches.
+## 19 Dec (morning): own winner scenes for the six restored lab games (Tom: "Do all of these")
+- tools/clips/winners.py `w_control|w_agents|w_crew|w_meld|w_split|w_estimate` (5 s each, middle left for the podium),
+  art/celeb/win/<id>.mp4, listed in `WIN_OWN`: Control Room's ON AIR sign blinks, lights swing in, faders slide up and
+  the red button throws sparks; Word Turf's edge cards flip gold in a wave and flowers pop up; Hint Squad's clue cards
+  stack into two towers that burst; Somewhere Between's gold pin lands on a cold-to-hot track, warmth runs along it,
+  rings spread; House Divided's YES and NO bars slide in and lock with a burst at the seam; Closest Wins' number reel
+  stops on a bullseye while betting chips rain down the sides. Backdrop: each game's picture, darkened.
+- Gotcha: kit.rbox bakes its location into the mesh; an rbox you animate by location must be made at (0, 0, 0).
+- Checked: unit tests; each scene as frames. Not checked: the onn, sound, playing under a real podium.

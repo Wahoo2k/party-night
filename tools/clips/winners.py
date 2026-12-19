@@ -1183,3 +1183,177 @@ def w_haunted():
         ease_all(g); [fly(ball('gs%d%d' % (j, k), 0.03, (0, 0, 0), flat_mat('gsm%d%d' % (j, k), '#CFF8FF', 1.2)), f0 + 8 + k * 7, at(cx + random.uniform(-120, 120), 1100 - k * 150, 1.2), Vector((random.uniform(-1, 1), 0, 0.5)), 34, 0.5, 0.3, 1, k) for k in range(7)]
     g = ghost('big', 0.9, '#FFF4FF'); rise(g, 112, 420, 985, 0.3); bob(g, 130, 420, 985, 0.3, 24, 7); ease_all(g); g = ghost('big2', 0.9, '#E6FFF6'); rise(g, 116, 1500, 985, 0.3); bob(g, 134, 1500, 985, 0.3, 24, 7); ease_all(g)
     twinkles(24, ((40, 1880), (30, 1050)), 4, 20, col='#E8E6FF')
+
+
+# --- 19 Dec: winner scenes for the six games back on the shelf (ideas Tom picked) ---------------------------------
+def w_control():
+    backdrop(a.bg); studio()
+    # the ON AIR sign blinks at the top, both studio lights swing onto the middle
+    sign = link('sign', None); sign.location = at(960, 95, 1)
+    rbox('signbox', (px_size(330, 1), 0.2, px_size(96, 1)), (0, 0, 0), mat('signbg', '#3A0D12', 0.4), 0.06, sign)
+    rbox('signrim', (px_size(350, 1), 0.16, px_size(116, 1)), (0, 0.05, 0), flat_mat('signrim', '#FF5A4E', 2.0), 0.06, sign)
+    t = word('onair', 'ON AIR', px_size(62, 1), (0, -0.14, 0), flat_mat('onairt', '#FFB3A8', 2.5), 0.04); t.parent = sign; t.location = (0, -0.14, -px_size(4, 1))
+    pop_in(sign, 4, 1.0, 1.2, 8)
+    g = flash('signglow', at(960, 95, 1.6), '#FF5A4E', px_size(300, 1.6), 2, 200, 0.7)
+    g.animation_data_clear()
+    for f in range(0, 151, 5):
+        key(g, f, scale=((px_size(300, 1.6) if (f // 10) % 2 == 0 and f > 8 else px_size(150, 1.6)),) * 3)
+    ease_all(g, 'CONSTANT')
+    for side, x in ((-1, 210), (1, 1710)):
+        lamp = cyl('lamp%d' % side, px_size(46, 2), 0.6, at(x, 70, 2), mat('lampm%d' % side, '#3B3F6B', 0.4), (math.radians(90), 0, 0), 0.05)
+        flash('bulb%d' % side, at(x, 70, 1.6), '#FFF4E0', px_size(50, 1.6), 6, 200, 1.6).animation_data_clear()
+        bpy.data.objects['bulb%d' % side].scale = (px_size(40, 1.6),) * 3
+        b = beam_blade('beam%d' % side, at(x, 70, 3), px_size(1400, 3), '#FFE6A8', 0.045, 0.035)
+        start, end = (125, 58) if side < 0 else (55, 122)
+        key(b, 0, rotation_euler=(0, math.radians(start), 0)); key(b, 30, rotation_euler=(0, math.radians(end), 0))
+        for f in range(40, 151, 10):
+            key(b, f, rotation_euler=(0, math.radians(end + 3 * math.sin(f * 0.12 + side)), 0))
+        ease_all(b)
+    # the desk faders slide to the top, one after another, at both bottom corners
+    slot, knob = mat('slot', '#14162A', 0.5), mat('knob', '#E8E6FF', 0.4)
+    n = 0
+    for i, x in enumerate((140, 230, 320, 410, 500, 1420, 1510, 1600, 1690, 1780)):
+        rbox('slot%d' % i, (px_size(16, 1), 0.1, px_size(170, 1)), at(x, 980, 1), slot, 0.02, None, sub=False)
+        k = rbox('fad%d' % i, (px_size(50, 0.9), 0.2, px_size(26, 0.9)), (0, 0, 0), knob if i % 3 else mat('knobg', GOLD, 0.35), 0.04, None, sub=False)
+        f0 = 16 + (i % 5) * 7 + (i // 5) * 3
+        key(k, f0, location=at(x, 1050, 0.9)); key(k, f0 + 12, location=at(x, 905, 0.9)); key(k, f0 + 15, location=at(x, 912, 0.9)); ease_all(k)
+        flash('fadfl%d' % i, at(x, 905, 0.8), '#FFE6A8', px_size(70, 0.8), f0 + 12, 8, 1.2)
+    # the big red button goes down twice and throws gold sparks
+    btn = cyl('redbtn', px_size(70, 0.8), 0.4, at(1830, 770, 0.8), mat('redb', '#E0342A', 0.25, 0.3), (math.radians(90), 0, 0), 0.08)
+    cyl('btnbase', px_size(90, 1), 0.3, at(1830, 770, 1.1), mat('btnb', '#2A2C40', 0.5), (math.radians(90), 0, 0), 0.05)
+    for f in (60, 100):
+        key(btn, f - 2, location=at(1830, 770, 0.8)); key(btn, f, location=at(1830, 770, 0.95)); key(btn, f + 4, location=at(1830, 770, 0.8))
+        flash('press%d' % f, at(1830, 770, 0.6), '#FFE6A8', px_size(220, 0.6), f, 10, 1.4)
+        n = burst(n, 24, at(1830, 770, 0.6), f, [mat('gsp', GOLD, 0.3), mat('gsp2', CREAM, 0.4)], (3, 6), (30, 45))
+    ease_all(btn)
+    twinkles(12, ((40, 1880), (150, 800)), 2, 30)
+
+
+def w_agents():
+    backdrop(a.bg); studio()
+    # cards around the edge of the grass board flip to the winners' colour in a wave, then flowers pop up
+    front, back = mat('cfront', '#F4ECD8', 0.6), mat('cback', '#F0A81E', 0.35, 0.2)
+    sun = flat_mat('sunm', '#FFF4E0', 1.6)
+    spots = [(x, 105) for x in range(180, 1800, 195)] + [(105, y) for y in range(300, 1000, 190)] + [(1815, y) for y in range(300, 1000, 190)]
+    for i, (x, y) in enumerate(spots):
+        f = 10 + int(math.hypot(x - 960, y - 105) / 1100 * 50)
+        c = card_flip('wc%d' % i, at(x, y, 1), (px_size(120, 1), px_size(84, 1)), front, back, f)
+        d = cyl('wcs%d' % i, px_size(18, 1), 0.02, (0, 0.06, 0), sun, (math.radians(90), 0, 0), 0.0); d.parent = c
+        pop_in(c, f - 6, 1.0, 1.1, 6)
+        flash('wcf%d' % i, at(x, y, 0.8), '#FFE6A8', px_size(110, 0.8), f + 6, 8, 1.0)
+    petal, mid = mat('petal', '#FFF4E0', 0.6), mat('pmid', GOLD, 0.4)
+    for i in range(18):
+        x = random.choice((random.uniform(60, 420), random.uniform(1500, 1860))); y = random.uniform(1000, 1060)
+        fl = link('fl%d' % i, None); fl.location = at(x, y, 1.2)
+        for k in range(5):
+            ang = k * 2 * math.pi / 5
+            ball('pt%d_%d' % (i, k), px_size(12, 1.2), (math.cos(ang) * px_size(14, 1.2), 0, math.sin(ang) * px_size(14, 1.2)), petal, fl)
+        ball('pm%d' % i, px_size(9, 1.2), (0, -0.02, 0), mid, fl)
+        pop_in(fl, 70 + i * 3, 1.0, 1.4, 8)
+    burst(0, 30, at(960, 80, 1), 66, chips(), (3, 6), (40, 55))
+    twinkles(10, ((40, 1880), (150, 950)), 2, 60)
+
+
+def w_crew():
+    backdrop(a.bg); studio()
+    # clue cards fly in and stack into a tower at each side, then the towers burst into team-coloured confetti
+    cols = [mat('cc%d' % i, h, 0.5) for i, h in enumerate(('#F4ECD8', '#2ED3B7', '#FF8377', '#FFC83D'))]
+    n = 0
+    for side, x in ((-1, 230), (1, 1690)):
+        for k in range(9):
+            y = 1010 - k * 72
+            c = rbox('card%d_%d' % (side, k), (px_size(220, 1), 0.08, px_size(62, 1)), (0, 0, 0), cols[k % 4], 0.05, None, sub=False)
+            c.rotation_mode = 'XYZ'; f = 6 + k * 8
+            key(c, f - 1, location=at(x + side * 900, y - 300, 1), rotation_euler=(0, math.radians(side * 120), 0), scale=(1, 1, 1))
+            key(c, f + 8, location=at(x, y, 1), rotation_euler=(0, math.radians(side * random.uniform(-4, 4)), 0))
+            key(c, 100 + k, scale=(1, 1, 1)); key(c, 104 + k, scale=(1.2, 1.2, 1.2)); key(c, 107 + k, scale=(0.001,) * 3)
+            ease_all(c)
+        flash('tw%d' % side, at(x, 720, 0.8), '#FFF4E0', px_size(380, 0.8), 102, 14, 1.4)
+        n = burst(n, 40, at(x, 720, 0.8), 102, cols, (4, 8), (40, 55))
+    twinkles(14, ((40, 1880), (40, 700)), 2, 30)
+
+
+def w_meld():
+    backdrop(a.bg); studio()
+    # the gold pin drops onto the cold-to-hot track at the top, warmth runs along it and rings spread from the spot
+    cold, hot = (0.36, 0.7, 1.0), (1.0, 0.5, 0.25)
+    segs = 16; x0, x1, Y, D = 420, 1500, 120, 1
+    for i in range(segs):
+        u = i / (segs - 1); col = '#%02X%02X%02X' % tuple(int(255 * (cold[j] + (hot[j] - cold[j]) * u)) for j in range(3))
+        rbox('seg%d' % i, (px_size((x1 - x0) / segs + 2, D), 0.12, px_size(22, D)), at(x0 + (i + 0.5) * (x1 - x0) / segs, Y, D), mat('sg%d' % i, col, 0.4), 0.03, None, sub=False)
+    cyl('cold', px_size(48, D), 0.2, at(x0 - 40, Y, D), mat('coldm', '#2E6BD6', 0.35), (math.radians(90), 0, 0), 0.04)
+    word('flake', '*', px_size(80, D), at(x0 - 40, Y + 18, D - 0.15), flat_mat('flk', '#E8F6FF', 1.4), 0.03)
+    cyl('hot', px_size(48, D), 0.2, at(x1 + 40, Y, D), mat('hotm', '#E8661E', 0.35), (math.radians(90), 0, 0), 0.04)
+    ball('sunc', px_size(22, D), at(x1 + 40, Y, D - 0.15), flat_mat('sunf', '#FFD36B', 1.6))
+    X = 1110
+    pin = link('pin', None)
+    ball('pinhead', px_size(26, D), (0, 0, px_size(46, D)), mat('ph', GOLD, 0.25, 0.3), pin)
+    cyl('pinstem', px_size(5, D), px_size(46, D), (0, 0, px_size(22, D)), mat('ps', CREAM, 0.3), (0, 0, 0), 0.0, pin)
+    key(pin, 0, location=at(X, -120, D - 0.2)); key(pin, 16, location=at(X, Y - 20, D - 0.2)); key(pin, 19, location=at(X, Y - 10, D - 0.2)); key(pin, 22, location=at(X, Y - 20, D - 0.2)); ease_all(pin)
+    flash('land', at(X, Y, D - 0.3), '#FFE6A8', px_size(200, D - 0.3), 16, 12, 1.5)
+    w = flash('warm', at(x0, Y, D - 0.25), '#FFB347', px_size(60, D - 0.25), 2, 200, 1.2)
+    w.animation_data_clear()
+    key(w, 18, location=at(x0, Y, D - 0.25), scale=(1e-4,) * 3); key(w, 22, scale=(px_size(60, D - 0.25),) * 3)
+    key(w, 50, location=at(X, Y, D - 0.25)); key(w, 56, scale=(1e-4,) * 3); ease_all(w)
+    for i in range(4):
+        r = ring('ring%d' % i, at(X, Y, D), 1, '#FFE6A8', 1.4, 0.02)
+        f = 22 + i * 22
+        r.scale = (0.001,) * 3; r.keyframe_insert('scale', frame=f - 1)
+        key(r, f, scale=(px_size(30, D),) * 3); key(r, f + 40, scale=(px_size(900, D),) * 3); key(r, f + 41, scale=(0.001,) * 3)
+        ease_all(r)
+    burst(0, 30, at(X, Y, D - 0.3), 17, chips(), (3, 6), (40, 55))
+    twinkles(14, ((40, 1880), (260, 1050)), 2, 30)
+
+
+def w_split():
+    backdrop(a.bg); studio()
+    # the YES and NO halves slide in along the top and lock together; a burst of light runs out from the seam
+    D = 1; Y = 115
+    for side, col, txt in ((-1, '#2ED3B7', 'YES'), (1, '#FF5A4E', 'NO')):
+        bar = link('bar%d' % side, None)
+        rbox('half%d' % side, (px_size(520, D), 0.25, px_size(120, D)), (0, 0, 0), mat('h%d' % side, col, 0.4, 0.2), 0.08, bar)
+        t = word('t%d' % side, txt, px_size(80, D), (0, -0.16, 0), mat('tt%d' % side, CREAM, 0.4), 0.05); t.parent = bar; t.location = (0, -0.16, -px_size(4, D))
+        home = 960 + side * 262
+        key(bar, 4, location=at(home + side * 1300, Y, D)); key(bar, 20, location=at(home - side * 6, Y, D)); key(bar, 24, location=at(home, Y, D)); ease_all(bar)
+    flash('seam', at(960, Y, D - 0.4), '#FFF4E0', px_size(360, D - 0.4), 20, 14, 1.6)
+    rs = rays('seamr', at(960, Y, D + 0.5), 1, GOLD, 0.07, 16, 0.1)
+    key(rs, 19, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 30, scale=(px_size(1400, D + 0.5),) * 3); key(rs, 149, scale=(px_size(1400, D + 0.5),) * 3, rotation_euler=(0, math.radians(25), 0)); ease_all(rs)
+    n = burst(0, 36, at(960, Y, D - 0.4), 20, chips(), (4, 8), (40, 60))
+    for i, (x, y, f) in enumerate(((160, 960, 40), (1760, 960, 50), (260, 700, 70), (1660, 700, 80))):
+        flash('fw%d' % i, at(x, y, 2), ('#2ED3B7', '#FF8377', '#FFC83D', '#FFF4E0')[i], px_size(150, 2), f, 10, 1.2)
+        n = burst(n, 22, at(x, y, 2), f, chips(), (3, 6), (40, 55), 1.4)
+    twinkles(12, ((40, 1880), (260, 1050)), 2, 30)
+
+
+def w_estimate():
+    backdrop(a.bg); studio()
+    # a reel of number tiles spins at the top and stops on a gold bullseye; betting chips rain down the sides
+    D = 1; Y = 150; R = px_size(125, D)
+    reel = link('reel', None); reel.location = at(960, Y, D + R); reel.rotation_mode = 'XYZ'
+    tile, ink = mat('tile', '#F4ECD8', 0.5), mat('ink', '#1B2A6B', 0.4)
+    nums = ['BULL', '7', '42', '3', '100', '18', '5', '64']
+    for k, txt in enumerate(nums):
+        ang = k * 2 * math.pi / len(nums)
+        tl = rbox('tl%d' % k, (px_size(290, D), 0.06, px_size(92, D)), (0, 0, 0), mat('tg', GOLD, 0.3, 0.3) if k == 0 else tile, 0.03, None, sub=False)
+        tl.parent = reel; tl.rotation_mode = 'XYZ'; tl.location = (0, -R * math.cos(ang), R * math.sin(ang)); tl.rotation_euler = (-ang, 0, 0)
+        if k == 0:
+            for j, (rr, col) in enumerate(((40, '#E0342A'), (28, '#FFF4E0'), (15, '#E0342A'))):
+                c = cyl('bull%d' % j, px_size(rr, D), 0.02, (0, -0.04 - 0.01 * j, 0), mat('bm%d' % j, col, 0.4), (math.radians(90), 0, 0), 0.0); c.parent = tl
+        else:
+            t = word('n%d' % k, txt, px_size(70, D), (0, -0.04, 0), ink, 0.02); t.parent = tl; t.location = (0, -0.04, -px_size(2, D))
+    key(reel, 0, rotation_euler=(math.radians(-1440), 0, 0)); key(reel, 46, rotation_euler=(math.radians(8), 0, 0)); key(reel, 54, rotation_euler=(0, 0, 0))
+    ease_all(reel)
+    flash('hitb', at(960, Y, D - 0.3), '#FFE6A8', px_size(320, D - 0.3), 48, 14, 1.5)
+    rs = rays('br', at(960, Y, D + 1), 1, GOLD, 0.07, 18, 0.1)
+    key(rs, 47, scale=(0.001,) * 3, rotation_euler=(0, 0, 0)); key(rs, 58, scale=(px_size(1200, D + 1),) * 3); key(rs, 149, scale=(px_size(1200, D + 1),) * 3, rotation_euler=(0, math.radians(30), 0)); ease_all(rs)
+    cm = [mat('ch%d' % i, h, 0.4, 0.2) for i, h in enumerate(('#E0342A', '#2E6BD6', '#1E1E2A', GOLD))]
+    edge = mat('chedge', CREAM, 0.5)
+    for i in range(40):
+        x = random.choice((random.uniform(60, 400), random.uniform(1520, 1860)))
+        c = cyl('chip%d' % i, px_size(34, 1.5), px_size(10, 1.5), (0, 0, 0), cm[i % 4], (math.radians(90), 0, 0), 0.01, verts=24)
+        cyl('che%d' % i, px_size(24, 1.5), px_size(11, 1.5), (0, 0, 0), edge, (math.radians(90), 0, 0), 0.0, c, verts=24)
+        f0 = 50 + random.randint(0, 60)
+        c.scale = (0.001,) * 3; c.keyframe_insert('scale', frame=f0 - 1)
+        tumble(c, f0, f0 + 60, at(x, -80, 1.5), at(x + random.uniform(-80, 80), 1180, 1.5), random.uniform(1, 2))
+        key(c, f0, scale=(1, 1, 1))
+    twinkles(12, ((40, 1880), (260, 1050)), 2, 40)
