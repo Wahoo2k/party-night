@@ -1,3 +1,4 @@
+import { BOX_V } from './boxv.js';
 // Original animated cover art for the games, drawn as small SVG scenes. art(id) returns the markup; games without
 // their own scene get a framed emoji. All shapes and characters here are our own.
 const S = (inner, bg = '#1a2060') => `<svg class="art" viewBox="0 0 200 160" role="img" aria-hidden="true"><rect width="200" height="160" rx="18" fill="${bg}"/>${inner}</svg>`;
@@ -67,8 +68,8 @@ export const ART = {
 // add a game id here once its art/<id>.jpg exists.
 export const PAINTED = ['hide', 'knockout', 'thinice', 'cookiejar', 'caption', 'sound', 'dash', 'gold', 'rps', 'auction', 'grid', 'fib', 'clock', 'shake', 'survive', 'story', 'oneword', 'pindrop', 'topspot', 'lineup', 'agents', 'bingo', 'blackjack', 'bluff', 'bluffcards', 'bomb', 'bowl', 'bracket', 'cases', 'charades', 'clash', 'copycat', 'crew', 'crowd', 'dares', 'doodle', 'ducks', 'estimate', 'faker', 'freeze', 'funny', 'gofish', 'haunted', 'hearts', 'hunt', 'imposter', 'ladder', 'letters', 'meld', 'memory', 'meter', 'midnight', 'missions', 'mystery', 'potato', 'quick', 'rebus', 'shade', 'sketch', 'spin', 'split', 'dontsay', 'trivia', 'truths', 'werewolf', 'whosaid', 'wordhunt', 'deepcut', 'straight', 'trapdoor', 'tower', 'debate', 'describe', 'monster', 'control'];
 // The small copy of a cover (art/thumb/, made by tools/thumbs.py): for anywhere a cover is shown card-sized.
-export const thumb = (id, emoji = '🎲') => (PAINTED.includes(id) ? `<img class="art painted" src="art/thumb/${id}.jpg" alt="" loading="lazy" decoding="async">` : art(id, emoji));
-export const art = (id, emoji = '🎲') => (PAINTED.includes(id) ? `<img class="art painted" src="art/${id}.jpg" alt="">` : ART[id] ? ART[id]() : S(`<text x="100" y="108" font-size="84" text-anchor="middle" class="a-bob">${emoji}</text>`));
+export const thumb = (id, emoji = '🎲') => (PAINTED.includes(id) ? `<img class="art painted" src="art/thumb/${id}.jpg?v=${BOX_V}" alt="" loading="lazy" decoding="async">` : art(id, emoji));
+export const art = (id, emoji = '🎲') => (PAINTED.includes(id) ? `<img class="art painted" src="art/${id}.jpg?v=${BOX_V}" alt="">` : ART[id] ? ART[id]() : S(`<text x="100" y="108" font-size="84" text-anchor="middle" class="a-bob">${emoji}</text>`));
 
 // Painted picture cards for the little-kid games. A missing file falls back to the emoji.
 const PIC = { '🐶': 'dog', '🐱': 'cat', '🐸': 'frog', '🐷': 'pig', '🐮': 'cow', '🐵': 'monkey', '🦁': 'lion', '🐧': 'penguin', '🐢': 'turtle', '🐙': 'octopus', '🦄': 'unicorn', '🐝': 'bee', '🦖': 'dino', '🐰': 'rabbit', '🦊': 'fox' };
