@@ -21,7 +21,8 @@ export const meta = {
 export const BIG = 7;   // 8 Dec (Tom, C158): from this many players, 12 lots and each build meets once (about 13 min was too long)
 export const START = 1000, STEP = 10, RAISES = [10, 50, 100], STAR_PTS = 100, VOTE_PTS = 100, WIN_PTS = 100, VOTE_STARS = 2, CASH_PER_PT = 10, NO_CORE = -3, FLAW = -2, COMBO = 2;
 // open: how long a lot waits for a first bid. going: the count after each bid (once at 2/3, twice at 1/3).
-export const TIMES = { brief: 9000, open: 11000, going: 7500, sold: 4200, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
+// 19 Dec review: brief 9 s cut the welcome line's last words with the first lot (about 1.2 s short).
+export const TIMES = { brief: 10800, open: 11000, going: 7500, sold: 4200, lineMs: 1100, hold: 4500, duel: 16000, duelEnd: 5200, final: 12000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const round10 = x => Math.round(x / STEP) * STEP;
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';

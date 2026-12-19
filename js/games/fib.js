@@ -67,7 +67,12 @@ export function hostAct(s, a, now = Date.now()) {
 export function tick(s, now = Date.now()) {
   // The reveal in order (review 7 Dec): the answer cards, then a drumroll, then the verdict with the host's line. The
   // shared shell moves settleAt later by the time the cards take, so the drumroll starts as the cards finish.
-  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; s.lastEvent = 'settle'; s.eventId = (s.eventId || 0) + 1; return s; }
+  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) {
+    s.settled = true; s.lastEvent = 'settle'; s.eventId = (s.eventId || 0) + 1;
+    // 19 Dec review: a long verdict (fact plus a twist line) was cut by the next statement. Stay until it is said.
+    s.deadline = Math.max(s.deadline, now + 1600 + String(verdictLine(s) || '').length * 82);
+    return s;
+  }
   if (s.phase === 'reveal' && !s.settled && !s.drum && now >= s.settleAt - TIMES.settle) { s.drum = true; s.lastEvent = 'drum'; s.eventId = (s.eventId || 0) + 1; return s; }
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s;
 }

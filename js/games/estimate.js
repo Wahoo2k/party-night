@@ -102,7 +102,7 @@ const Q = s => QUESTIONS[s.qs[s.q]];
 function toBet(s, now) {
   if (!Object.keys(s.guesses).length) return reveal(s, now);
   s.slots = board(s.guesses);
-  s.phase = 'bet'; s.round++; s.deadline = now + TIMES.bet;
+  s.phase = 'bet'; s.round++; s.betAt = now; s.deadline = now + TIMES.bet;
 }
 
 function reveal(s, now) {
@@ -140,7 +140,8 @@ export function act(s, pid, a, now = Date.now()) {
     if (s.players.every(p => s.guesses[p.pid] !== undefined)) toBet(s, now);
   } else if (s.phase === 'bet' && a.type === 'bet' && s.slots.some(x => x.id === a.id)) {
     s.bets[pid] = a.id;
-    if (s.players.every(p => s.bets[p.pid])) reveal(s, now);
+    // 19 Dec review: on the first question the odds rule (about 6 s) was cut by the answer when everyone bet fast.
+    if (s.players.every(p => s.bets[p.pid])) { const end = s.q === 0 ? (s.betAt || now) + 6800 : now; if (now >= end) reveal(s, now); else s.deadline = Math.min(s.deadline, end); }
   }
   return s;
 }

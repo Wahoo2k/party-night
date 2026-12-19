@@ -9,6 +9,7 @@ assert.equal(G.odds({ a: '10', b: '10' }, '30'), 3, 'nobody yet: what it would p
 { const ps = ['a', 'b', 'c', 'd'].map(p => ({ pid: p, name: p })), s = G.setup(ps), ans = G.QUESTIONS[s.qs[0]][1];
   G.act(s, 'a', { type: 'guess', n: ans + 5 }); G.act(s, 'b', { type: 'guess', n: ans - 50 }); G.act(s, 'c', { type: 'guess', n: ans + 100 }); G.act(s, 'd', { type: 'guess', n: ans + 100 }); assert.equal(s.phase, 'bet');
   const id = String(ans + 5); G.act(s, 'a', { type: 'bet', id }); G.act(s, 'b', { type: 'bet', id: String(ans - 50) }); G.act(s, 'c', { type: 'bet', id: String(ans + 100) }); G.act(s, 'd', { type: 'bet', id: String(ans + 100) });
+  assert.equal(s.phase, 'bet', 'first question: waits for the odds rule'); G.tick(s, Date.now() + 7000);
   assert.equal(s.phase, 'reveal'); assert.deepEqual(s.result.wins, [id]); assert.equal(s.scores.a, 3 + 4, 'closest over the answer: 3, and the lone bet pays 4 of 4'); assert.equal(s.scores.b, 0); }
 let fails = 0;
 for (let g = 0; g < 800; g++) {

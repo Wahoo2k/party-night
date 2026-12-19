@@ -169,7 +169,7 @@ function pump() {
 }
 // Is the narrator talking, or about to (a game line waiting)?
 export const voiceBusy = () => !!current || queue.some(q => !q.low);
-export function say(text, force, low) {
+export function say(text, force, low, keep) {
   if (text) tap.fn?.('say', [String(text), !!low]);
   if (DEMO) return;
   if (!text) return;
@@ -180,10 +180,12 @@ export function say(text, force, low) {
   // Recorded clips only: a line with no recording is not spoken. The browser's own voice is never used.
   const clips = clipLines(text);
   if (!clips.length) return;
-  const item = { text: String(text), clips, low: !!low, at: Date.now() };
+  const item = { text: String(text), clips, low: !!low, at: Date.now(), keep: !!keep };
   if (low) { if (queue.length < 2) queue.push(item); }
   else {
     queue.length = 0;
+    // A kept line (a game's opener) finishes first, up to 14 s after it started (the longest rules openers run about 14 s); the new line waits behind it.
+    if (current && current.keep && Date.now() - current.at < 14000) { queue.push(item); return; }
     if (current && !current.low) stopCurrent();
     queue.push(item);
   }

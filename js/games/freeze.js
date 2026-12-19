@@ -18,7 +18,7 @@ export const meta = {
 };
 
 export const ROUNDS = 8;
-export const TIMES = { ready: 3500, freeze: 6000, result: 5600, replay: 4400 };
+export const TIMES = { ready: 3500, firstReady: 7000, freeze: 6000, result: 5600, replay: 4400 };
 export const PTS = [3, 2, 1];   // first, second and third to freeze; everyone else who froze in time gets 1
 // The room's own characters dance on the TV and freeze when the music stops (C092). Ten at most move at once (DESIGN
 // rule 20: not many infinite animations); the rest show as a count.
@@ -30,7 +30,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   ready(s, Date.now());
   return s;
 }
-function ready(s, now) { s.taps = []; s.early = []; s.tapMs = {}; s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready; }
+function ready(s, now) { s.taps = []; s.early = []; s.tapMs = {}; s.phase = 'ready'; s.round++; s.deadline = now + (s.r ? TIMES.ready : TIMES.firstReady); }   // 19 Dec review: the rules line ran 3 s into the first dance
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 
 export function act(s, pid, a, now = Date.now()) {
@@ -73,7 +73,7 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Dance over!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.eventId, sound: 'tick', say: `${['Oops! Too early!', 'Not yet! The music is still playing!', 'Too soon!'][s.early.length % 3]} ${nameOf(s, s.early[s.early.length - 1])}!` } : null; }
+export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.eventId, sound: 'tick', say: s.early.length <= 2 ? `${['Oops! Too early!', 'Not yet! The music is still playing!', 'Too soon!'][s.early.length % 3]} ${nameOf(s, s.early[s.early.length - 1])}!` : '' } : null; }   // 19 Dec review: only the first two early taps a round are spoken (a big room's early taps cut each other off); the rest get the tick and the screen
 // Bots listen for the stop (v.stop); a person's phone draws the same button either way.
 export function botAct(v, rnd = Math.random) { if (v.phase === 'move' && v.stop && !v.tapped && !v.early && rnd() < 0.4) return { type: 'tap' }; if (v.phase === 'move' && !v.stop && !v.early && rnd() < 0.01) return { type: 'tap' }; return null; }
 

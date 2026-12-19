@@ -52,7 +52,7 @@ function ask(s, now, rnd) {
 }
 function startClaim(s, now, rnd) {
   ask(s, now, rnd);
-  s.claim = true; s.stakes = {}; s.phase = 'stake'; s.deadline = now + TIMES.stake;
+  s.claim = true; s.stakes = {}; s.phase = 'stake'; s.stakeAt = now; s.deadline = now + TIMES.stake;
 }
 const okStake = c => Array.isArray(c) && c.length === 4 && c.every(n => Number.isInteger(n) && n >= 0) && c.reduce((a, b) => a + b, 0) <= COINS && c.some(n => n > 0);
 function drop(s, now) {
@@ -113,7 +113,9 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
   if (s.phase === 'stake' && a.type === 'stake' && !s.stakes[pid] && okStake(a.coins)) {
     s.stakes[pid] = a.coins.slice();
-    if (s.players.every(p => s.stakes[p.pid])) drop(s, now);
+    // 19 Dec review: everyone staking fast used to cut the host off mid-rules ("Put them all on one, for triple points").
+    // Wait for the line (about 72 ms a letter after the title card) before the drop.
+    if (s.players.every(p => s.stakes[p.pid])) { const end = (s.stakeAt || now) + 4100 + (139 + s.q.q.length) * 72; if (now >= end) drop(s, now); else s.deadline = Math.min(s.deadline, end); }
     return s;
   }
   if (s.phase === 'ask' && a.type === 'pick' && s.picks[pid] === undefined) {

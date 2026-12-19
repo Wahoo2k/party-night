@@ -53,8 +53,11 @@ function openStage(s, now, rnd = Math.random) {
   s.bets = {}; s.hazards = {}; s.picks = {}; s.pairs = null; s.res = {}; s.result = null;
   if (s.alive.length === 2 && !s.duel) s.duel = { n: 0, wins: Object.fromEntries(s.alive.map(p => [p, 0])) };
   if (s.duel) s.duel.n++;
-  s.phase = 'ready'; s.round++; s.readyAt = now; s.deadline = now + (s.out.length || partnerStage(s) ? TIMES.bets : TIMES.ready);
+  s.phase = 'ready'; s.round++; s.readyAt = now; s.deadline = now + Math.max(s.out.length || partnerStage(s) ? TIMES.bets : TIMES.ready, readyTalk(s));
 }
+// How long the host takes to open a stage and explain its challenge (19 Dec review: the challenge's how-to was cut off
+// by "Go!" in a third of stages, the duel's every time). About 78 ms a letter with the pauses between sentences, after the cue's wait.
+const readyTalk = s => (s.stage === 1 ? 1500 : 900) + ((s.stage === 1 ? 105 : s.duel?.n === 1 ? 62 : s.stage === 2 ? 46 : 22) + (SAY[s.ch] || '').length) * 78 + 900;
 // Pairs for a Partner Pick stage: players who picked each other first, then everyone else at random. With an odd
 // number one player goes it alone.
 function makePairs(s, rnd) {
@@ -112,7 +115,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     else if (a.type === 'pick' && partnerStage(s) && isIn(s, pid) && isIn(s, a.target) && a.target !== pid) s.picks[pid] = a.target;
     else return s;
     // Everyone who has something to do has done it: move on, but never before the challenge has been read.
-    if ((s.out.length || partnerStage(s)) && s.out.every(h => s.bets[h]) && (!partnerStage(s) || s.alive.every(p => s.picks[p]))) s.deadline = Math.min(s.deadline, Math.max(s.readyAt + TIMES.minReady, now + 1500));
+    if ((s.out.length || partnerStage(s)) && s.out.every(h => s.bets[h]) && (!partnerStage(s) || s.alive.every(p => s.picks[p]))) s.deadline = Math.min(s.deadline, Math.max(s.readyAt + Math.max(TIMES.minReady, readyTalk(s)), now + 1500));
     return s;
   }
   if (s.phase === 'play' && a.type === 'done' && !s.res[pid]) {

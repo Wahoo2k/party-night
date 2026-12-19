@@ -6142,3 +6142,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The Stripe checkout text in supabase/functions/party said "yours to keep" for every pack and the bundle: changed in the
   repo to "One payment, no subscription." NOT deployed: needs Tom's okay.
 - Checked: the pages at phone size, the video's frames, unit tests.
+## 2026-12-19: full internal review of every game; host lines no longer cut off or run over (Tom: fix clear problems)
+- New tools: `tools/gamesim.mjs` plays every game with no browser (real game code, a fake clock that follows tv.js:
+  title cards, auto Next, hold steps; newcomer, regular, sharp and chaos players; min, 5 and max rooms) and measures
+  length, waits, who leads and wins, and each host line against its clip length (cut off by another line, or still
+  talking when the screen moves on). Clip lengths come from an ffprobe list (`DUR=`). `tools/gamedigest.mjs` makes a
+  one-page digest per game. The review itself is a private page (not in the repo).
+- Shared: a game's first spoken line is its opener and finishes before any other line (up to 14 s) (js/ui.js `keep`,
+  js/tv.js `openerDue`). Fast rooms were cutting welcomes short in most games. A game's `cueEvent` can now say a line
+  `low` (it waits its turn).
+- Per game: Trivia Board reads at 70 ms a letter (was 45; buzzers opened mid-question). Heckle Row: ready lasts as long as
+  the how-to. Control Room: first briefing 12.5 s. A to Boom: first round's ready 17 s. Nugget Hunt: the Last Claim
+  waits for its rules. Going Once: brief 10.8 s. Closest Wins: first bets wait for the odds rule. GOAT Toss: "Bank it,
+  or risk it?" waits for the welcome. Real or Rubbish: reveal lasts as long as the verdict. Blackjack: the dealer's flip
+  takes 2.7 s. Inner Clock and Freeze Dance: longer first ready. Freeze Dance: only the first two early taps a round are
+  spoken. Pattern Parrot: the copy step lasts at least 2.2 s. Haunted Quiz: answer reveal 7 s.
+- Checked: unit tests; browser tests for Inner Clock, A to Boom, Blackjack, Closest Wins, Real or Rubbish, Nugget Hunt,
+  Haunted Quiz, GOAT Toss; the simulator before and after each fix. A browser sweep covered 17 games before it was
+  stopped. Not checked: hearing it on a real TV; the onn.

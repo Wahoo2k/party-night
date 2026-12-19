@@ -67,7 +67,7 @@ export const QUESTIONS = [
 // Phones with an older copy fetch the TV's (js/games/lazy.js): phones wait for the TV's search reveal (8 Dec).
 export const REV = '2026-12-08-settle';
 export const PER_GAME = 8;
-export const TIMES = { question: 20000, reveal: 6000, search: 16000, searchReveal: 9000, settle: 5200 };   // settle: the TV has opened the last spot
+export const TIMES = { question: 20000, reveal: 7000, search: 16000, searchReveal: 9000, settle: 5200 };   // settle: the TV has opened the last spot
 export const SPOTS = 4;
 export const LOOT = { big: 300, small: 150, ghost: 100 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

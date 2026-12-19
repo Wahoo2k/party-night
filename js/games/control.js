@@ -21,7 +21,7 @@ export const meta = {
 };
 export const REV = '2026-12-08-studio';   // 8 Dec: the studio, ratings in place of the ship
 export const SHIFTS = [{ controls: 4, order: 15000 }, { controls: 5, order: 12500 }, { controls: 6, order: 10500 }];
-export const TIMES = { shift: 60000, brief: 7000, debrief: 7000 };
+export const TIMES = { shift: 60000, brief: 7000, firstBrief: 12500, debrief: 7000 };
 // "Time's up" only when a shift runs out, not when the short look at your panel ends (18 Dec: it played as the
 // first shift began).
 export const TIMESUP = ['shift'];
@@ -46,7 +46,7 @@ function brief(s, now, rnd = Math.random) {
   s.panels = {}; let k = 0;
   for (const p of s.players) s.panels[p.pid] = Array.from({ length: cfg.controls }, (_, i) => { const kind = i === 0 ? 'switch' : i === 1 ? 'button' : kinds[Math.floor(rnd() * kinds.length)]; return { id: `c${k}`, name: names[k++ % names.length], kind, v: kind === 'switch' ? 0 : kind === 'button' ? 0 : 1 }; });
   s.orders = {}; s.hull = 4 + s.players.length; s.maxHull = s.hull; s.shiftDone = 0; s.shiftFail = 0; s.broke = false;   // the ratings, full again each shift (hull in the code)
-  s.phase = 'brief'; s.round++; s.deadline = now + TIMES.brief;
+  s.phase = 'brief'; s.round++; s.deadline = now + (s.sh === 0 ? TIMES.firstBrief : TIMES.brief); // 19 Dec review: the first briefing line runs about 10.5 s
 }
 const cfgOf = s => SHIFTS[Math.min(s.sh, SHIFTS.length - 1)];
 const allControls = s => Object.entries(s.panels).flatMap(([owner, cs]) => cs.map(c => ({ ...c, owner })));

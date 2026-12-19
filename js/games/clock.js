@@ -17,7 +17,7 @@ export const meta = {
 };
 
 export const PAY = [300, 200, 100], TAKING_PART = 50, SPOT_ON = 200, SPOT_MS = 100, SHOWN_MS = 3000;
-export const TIMES = { ready: 5000, settle: 2600, after: 6500 };
+export const TIMES = { ready: 5000, firstReady: 8000, settle: 2600, after: 6500 };
 export const TWISTS = {
   plain: { name: 'Count It Out', how: 'The clock vanishes after three seconds. Keep counting in your head.' },
   blind: { name: 'Blind', how: 'No clock at all this time. Start counting on GO.' },
@@ -33,7 +33,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'clock', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     rounds: plan.map(([twist, lo, hi]) => ({ twist, target: lo + Math.floor(rnd() * (hi - lo + 1)), speed: twist === 'decoy' ? (rnd() < 0.5 ? 0.7 : 1.4) : 1 })),
-    i: 0, stops: {}, goAt: 0, result: null, settled: false, settleAt: 0, phase: 'ready', deadline: Date.now() + TIMES.ready,
+    i: 0, stops: {}, goAt: 0, result: null, settled: false, settleAt: 0, phase: 'ready', deadline: Date.now() + TIMES.firstReady,   // 19 Dec review: the welcome ran 2.5 s into the first clock
   };
   return s;
 }

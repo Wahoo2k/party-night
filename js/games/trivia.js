@@ -43,7 +43,7 @@ export const TIMESUP = ['buzz', 'answer', 'every', 'finalAnswer', 'finalBet'];
 export const REV = '2026-12-13-spothold';   // choosing who goes on the spot stops the clock (was '2026-12-09-every2')   // category call for the others; no minus points; Last Card two rows a step past 6
 // The category call (Tom, 8 Dec, C120): while one player picks, everyone else calls which category it will be.
 export const CALL_PTS = 50;
-export const TIMES = { pick: 25000, readMin: 2500, perChar: 45, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 5500, every: 20000, finalAnswer: 35000, finalBet: 25000, finalStep: 3000 };
+export const TIMES = { pick: 25000, readMin: 2500, perChar: 70, buzz: 9000, answer: 15000, rebuzz: 6000, reveal: 5500, every: 20000, finalAnswer: 35000, finalBet: 25000, finalStep: 3000 };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -140,7 +140,7 @@ const isEvery = (s, c, r) => [s.every, s.every2].some(e => !!e && e.c === c && e
 const isBonus = s => !!s.cur && !!s.bonus && s.bonus.c === s.cur.c && s.bonus.r === s.cur.r;
 const left = s => s.tiles.flat().filter(Boolean).length;
 const final = s => FINALS[s.finalIdx];
-const readTime = text => Math.max(TIMES.readMin, text.length * TIMES.perChar);
+const readTime = text => Math.max(TIMES.readMin, text.length * TIMES.perChar);   // 19 Dec review: 70 ms a letter matches the recorded host (median 67); at 45 the buzzers opened mid-question
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function toPick(s, now) {

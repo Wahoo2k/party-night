@@ -176,7 +176,7 @@ function tgCue(s) {
   if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'join', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
   // Everybody tosses at once, so the host says less (Tom, 9 Dec: lines ran into each other, and naming one player's
   // roll among several was overload). "Toss again, or bank?" only the first time it comes up; after that the sound.
-  if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: g.round === 1 && g.wave === 2 ? pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Bank it, or risk it?') : '', delay: 0 };
+  if (s.lastEvent === 'tgWave') return { id: s.eventId, sound: 'vote', say: g.round === 1 && g.wave === 2 ? pick('Toss again, or bank it?', 'Push your luck, or bank?', 'Bank it, or risk it?') : '', low: true, delay: 0 };   // low: waits for the welcome (19 Dec review: it cut the welcome short in most big games)
   if (s.lastEvent === 'tgRoundEnd') return { id: s.eventId, sound: 'points', say: pick('Round over. Check the scores!', 'Everybody is done. Look at that board.', 'That is the round!'), delay: 0 };
   if (s.lastEvent === 'tgLand') {
     const rs = s.order.map(pid => g.pens[pid]).filter(p => p.tossed), busts = rs.filter(p => p.last.bust).length, best = rs.map(p => p.last).sort((a, b) => b.pts - a.pts)[0];

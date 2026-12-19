@@ -1442,7 +1442,7 @@ function changed() {
       // A game's own rendered moment (The Cookie Jar's jar): the clip covers the screen, the clock waits, and the
       // sound lands on the clip's hit (`clipDelay`) instead of at once. With clips off the game's drawn version shows.
       const clipWait = ce.clip && momentClip(ce.clip, ce.live || '', holdFor) ? ce.clipDelay || 0 : 0;
-      setTimeout(() => { if (sfx.on) { if (ce.sound) play(vary(ce.sound), { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden)); if (ce.shot) shot(ce.shot); }, (ce.delay || 0) + clipWait);
+      setTimeout(() => { if (sfx.on) { if (ce.sound) play(vary(ce.sound), { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden), false, !!ce.low); if (ce.shot) shot(ce.shot); }, (ce.delay || 0) + clipWait);
     }
   }
   twWatch();
@@ -1577,6 +1577,9 @@ const kinTurn = {};
 const vary = (name, title) => { const kin = !title && SOUND_KIN[name]; if (!kin) return name; kinTurn[name] = ((kinTurn[name] ?? -1) + 1) % kin.length; return kin[kinTurn[name]]; };
 // Sound effect first, then the narrator once it has played.
 let sayTimer = null;
+// The game's opening line ("Welcome to Stone Face! ...") is not cut short by the next line when everyone answers in a
+// few seconds (19 Dec review: six games lost the end of their welcome); the next line waits behind it instead.
+let openerDue = false;
 function announce() {
   const g = game(), s = host.state;
   const c = g.cue ? g.cue(s) : null;
@@ -1645,7 +1648,8 @@ function announce() {
   // said while the wrong answers were still being shown; flag 147).
   // A full-screen card waiting for a player to hold the button (holdReveal) keeps its line until it has turned: the host
   // said "The imposter got away!" over a face-down card (8 Dec).
-  const speak = () => { if (revealHold) { const k = lastPhase; revealHold.then = () => { if (lastPhase === k) speak(); }; return; } say(maskLine(line, host.hidden), false, !!c?.waitTurn); };
+  const opener = !!line && openerDue && s.phase !== 'over'; if (opener) openerDue = false;
+  const speak = () => { if (revealHold) { const k = lastPhase; revealHold.then = () => { if (lastPhase === k) speak(); }; return; } say(maskLine(line, host.hidden), false, !!c?.waitTurn, opener); };
   // Since 7 Dec every line waits for the cards (review: the host said the answer before the cards showed it); a cue
   // with afterCards: false speaks over them.
   const wait4 = c?.afterCards !== false;
@@ -2506,6 +2510,7 @@ function startGame(again) {
   const prev = seenPrev(host.gameId, prev0);
   host.state = game().setup(host.players, Math.random, prev, { room: host.survey || {}, noUS: !!host.settings.noUS, ...(QBANK.includes(host.gameId) ? { asked: store.get('pg-asked') || [] } : {}), short: !!host.settings.short, kidsOn: !!host.settings.kids, long: !!host.settings.long && !host.settings.short, twists: host.settings.twists !== false, sharp: host.settings.sharp !== false, ...(host.opts?.[host.gameId] || {}), ...(game().meta.teams ? { teams: { ...teamPick() }, teamNames: [teamName(0), teamName(1)] } : {}), kids: host.players.filter(p => p.kid).map(p => p.pid), custom: (host.custom || []).map(c => c.text), ...showOpts() });
   rememberSeen(host.gameId, host.state);
+  openerDue = true;   // the game's first spoken line is its opener (see announce)
   if (host.gameId === 'funny') host.custom = [];
   runStarted(freeTry);
   introArt = true;

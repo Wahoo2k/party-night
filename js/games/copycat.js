@@ -74,12 +74,13 @@ export function act(s, pid, a, now = Date.now()) {
   const p = s.progress[pid] || 0;
   if (p >= s.pattern.length || s.progress[pid] === -1) return s;
   s.progress[pid] = a.k === s.pattern[p] ? p + 1 : -1;
-  if (copiers(s).every(x => s.progress[x] === -1 || s.progress[x] === s.pattern.length)) result(s, now);
+  // 19 Dec review: a fast room finished before "Your turn! Copy the pattern." was out; let the line end (about 2 s).
+  if (copiers(s).every(x => s.progress[x] === -1 || s.progress[x] === s.pattern.length)) { const end = (s.inputAt || now) + 2200; if (now >= end) result(s, now); else s.deadline = Math.min(s.deadline, end); }
   return s;
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'show') { s.phase = 'input'; s.round++; s.deadline = now + inputMs(s, s.pattern.length); }
+  if (s.phase === 'show') { s.phase = 'input'; s.round++; s.inputAt = now; s.deadline = now + inputMs(s, s.pattern.length); }
   else if (s.phase === 'input') result(s, now);
   else if (s.phase === 'result') next(s, now, rnd);
   return s;

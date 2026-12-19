@@ -177,7 +177,7 @@ export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 export const HARD = 'QXZJKVYU';
 // The fuse for a turn: 16 s at A, a little less every letter, never under 6 s; the hard letters get 3 s of mercy.
 export const fuse = i => Math.max(6000, 16000 - i * 450) + (HARD.includes(LETTERS[i % 26]) ? 3000 : 0);
-export const TIMES = { ready: 6000, boom: 3800, roundEnd: 7000, check: 8000 };
+export const TIMES = { ready: 6000, firstReady: 17000, boom: 3800, roundEnd: 7000, check: 8000 };
 export const pointsFor = i => 100 + 20 * i;   // an answer at A is worth up to 100, at Z up to 600
 // Faster is worth more (Tom, 1 Dec): the points burn down with the fuse, from full to 40% at the last moment.
 export const worth = (i, left) => Math.round(pointsFor(i) * (0.4 + 0.6 * Math.min(1, Math.max(0, left) / fuse(i))) / 10) * 10;
@@ -218,7 +218,7 @@ function ready(s, now, rnd) {
   if (order.length >= LANES_AT) { s.lanes = [0, 1].map(k => freshLane({ k, phase: 'wait', round: 0, deadline: 0 }, order.filter((_, i) => i % 2 === k))); s.order = order; s.alive = [...order]; }
   else { delete s.lanes; freshLane(s, order); }
   s.survivor = null; s.survivors = []; s.out = null; ocClear(s);
-  s.phase = 'ready'; s.round++; s.deadline = now + TIMES.ready;
+  s.phase = 'ready'; s.round++; s.deadline = now + (s.r ? TIMES.ready : TIMES.firstReady); // 19 Dec review: the rules line runs about 15 s
 }
 const holder = L => L.alive[L.turn % L.alive.length];
 // Who can still go boom (a table that is done has nobody left to call), and so who is out and calling.

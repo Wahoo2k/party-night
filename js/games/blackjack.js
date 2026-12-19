@@ -19,7 +19,7 @@ export const BETS = [5, 10, 25, 50];
 // Back a neighbour (C089, 8 Dec): once your hand is done, put BACK chips on the seat beside you. You win or lose
 // with their hand (a blackjack pays one and a half), so nobody sits and waits for the slow hitters.
 export const BACK = 5;
-export const TIMES = { bet: 20000, play: 30000, dealer: 1100, results: 6500 };
+export const TIMES = { bet: 20000, play: 30000, dealer: 1100, flip: 2700, results: 6500 };
 
 export function total(cards) {
   let t = 0, aces = 0;
@@ -62,7 +62,7 @@ function deal(s, now, rnd) {
   if (isBJ(s.dealer) || s.players.every(p => s.done[p.pid])) toDealer(s, now);
 }
 
-function toDealer(s, now) { s.phase = 'dealer'; s.round++; s.deadline = now + TIMES.dealer; }
+function toDealer(s, now) { s.phase = 'dealer'; s.round++; s.deadline = now + TIMES.flip; }   // 19 Dec review: the dealer's line was cut by "Dealer has 18." almost every hand
 
 function settle(s, now) {
   const d = total(s.dealer).t, dbj = isBJ(s.dealer);
