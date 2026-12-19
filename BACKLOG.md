@@ -6210,6 +6210,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   questions page ("What if Couch Commotion ever closes?"), the terms, the small note under the pricing cards, and the
   small license line beside the buy buttons on the account page (that line also carries the license notice, so it stays).
 - Checked: unit tests; no other page says it. Not checked: a real phone.
+## 2026-12-19: home page Twists card matches today's twists
+- Was "steal from the leader, freeze a rival, or bet on who else got it right" (cut today). Now Double down plus the jam
+  on a rival's phone. No other site page named the old twists.
+- Checked: unit tests. Not checked: a real phone.
 ## 2026-12-19: new titles for 10 more games (admin TVs only)
 - `TITLE_OWN` gains Name Jar, Sketch Sprint, Crowd Pleaser, Picture Charades, Noise Complaint, Hue Knew?, Who Said That?,
   Flicker Phrase, Bracket Battle and Werewolf (27 in all).
