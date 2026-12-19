@@ -6178,3 +6178,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   playable once Showtime is out. Showtime itself is still held.
 - Checked: unit tests; local pricing page lists it with Showtime; the website demo (`tv.html?local=1&demo=knockout`)
   plays with bots. Not checked: a real TV or phone.
+## 2026-12-19: twists cut to Double down and Steal (Tom: "Double down and steal are good")
+- The shared twist kit (Real or Rubbish, Map Dart, Sort It Out, Hue Knew?, Deep Cut, Brain Teasers; Nice Try, Fill in
+  the Funny and Hands Up already had Double down only) now offers Double down and Steal. Freeze, Side bet and Revenge are
+  off (still in js/twists.js, a game can ask for them in cfg.kinds). Steal now pays when you make the round's goal and
+  your target doesn't (it was "out-score them", hard to see). The TV banner and phone say the goal.
+- Checked: unit tests; Real or Rubbish and screen-fit browser tests. Not checked: a real TV or phone.
