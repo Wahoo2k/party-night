@@ -282,8 +282,12 @@ def pop_out(o, f, s=1.0, dur=6):
 def render(sc, out, samples=16, still=None, blend=None, gpu=True, blur=True):
     r = sc.render
     r.engine = 'CYCLES'
-    r.resolution_x, r.resolution_y, r.resolution_percentage = 1920, 1080, 100
-    r.film_transparent = False
+    r.resolution_percentage = 100
+    if sc.get('size'):   # a scene may ask for its own picture size (game boxes, wipes) and a see-through background
+        r.resolution_x, r.resolution_y = sc['size']
+    else:
+        r.resolution_x, r.resolution_y = 1920, 1080
+    r.film_transparent = bool(sc.get('clear'))
     r.use_motion_blur = blur
     r.motion_blur_shutter = 0.5
     sc.cycles.samples = samples
@@ -302,7 +306,7 @@ def render(sc, out, samples=16, still=None, blend=None, gpu=True, blur=True):
     sc.view_settings.view_transform = 'Standard'
     sc.view_settings.look = 'None'
     r.image_settings.file_format = 'PNG'
-    r.image_settings.color_mode = 'RGB'
+    r.image_settings.color_mode = 'RGBA' if sc.get('clear') else 'RGB'
     if blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend))
     os.makedirs(out, exist_ok=True)

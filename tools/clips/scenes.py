@@ -58,7 +58,7 @@ ap.add_argument('--ink', default='#C0392B')
 a = ap.parse_args(argv)
 random.seed(5)
 LEN = {'countdown': 105, 'timesup': 84, 'twist': 96, 'showcard': 105, 'nightfall': 120, 'prize': 120, 'screensaver': 240, 'roundintro': 78, 'standings': 150, 'lounge': 300, 'wipe': 26, 'right': 54, 'wrong': 30, 'gametitle': 84, 'arena': 240, 'versus': 54, 'bkchamp': 105, 'stamp': 24, 'tiles': 240, 'newgrid': 60, 'noir': 240, 'beam': 48, 'w_bluff': 150, 'w_werewolf': 150, 'w_pindrop': 150, 'w_grid': 150, 'w_potato': 150, 'w_bowl': 150, 'w_charades': 150, 'w_shade': 150, 'w_sound': 150, 'w_spin': 150, 'w_trivia': 150, 'w_bracket': 150, 'w_crowd': 150, 'w_dash': 150, 'w_ducks': 150, 'w_faker': 150, 'w_fib': 150, 'w_funny': 150, 'w_quick': 150, 'w_rebus': 150, 'w_sketch': 150, 'w_whosaid': 150}
-sc = reset((0, LEN[a.clip] - 1))
+sc = reset((0, LEN.get(a.clip, 90 if a.clip.startswith('t_') else 150) - 1))
 CHIPS = None
 
 
@@ -1601,7 +1601,13 @@ def stamp():
     print('INK', round(w / px_size(1, 0.55)), round(h / px_size(1, 0.55)))
 
 
-{'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp, 'stamp': stamp, 'tiles': tiles, 'newgrid': newgrid, 'noir': noir, 'beam': beam, 'w_bluff': w_bluff, 'w_werewolf': w_werewolf, 'w_pindrop': w_pindrop, 'w_grid': w_grid, 'w_potato': w_potato, 'w_bowl': w_bowl, 'w_charades': w_charades, 'w_shade': w_shade, 'w_sound': w_sound, 'w_spin': w_spin, 'w_trivia': w_trivia, 'w_bracket': w_bracket, 'w_crowd': w_crowd, 'w_dash': w_dash, 'w_ducks': w_ducks, 'w_faker': w_faker, 'w_fib': w_fib, 'w_funny': w_funny, 'w_quick': w_quick, 'w_rebus': w_rebus, 'w_sketch': w_sketch, 'w_whosaid': w_whosaid}[a.clip]()
+# The 29 winner scenes of 19 Dec live in winners.py and the new title scenes in titles.py, the screen wipes' pictures in wipes.py; all use the helpers above.
+if a.clip not in LEN and a.clip[:2] in ('w_', 't_', 's_'):
+    for part in {'w': ('winners.py',), 't': ('winners.py', 'titles.py'), 's': ('winners.py', 'wipes.py')}[a.clip[0]]:   # all use the winners' helpers
+        exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), part)).read(), part, 'exec'), globals())
+    globals()[a.clip]()
+else:
+    {'countdown': countdown, 'timesup': timesup, 'twist': twist, 'showcard': showcard, 'nightfall': nightfall, 'prize': prize, 'screensaver': screensaver, 'roundintro': roundintro, 'standings': standings, 'lounge': lounge, 'wipe': wipe, 'right': right, 'wrong': wrong, 'gametitle': gametitle, 'arena': arena, 'versus': versus, 'bkchamp': bkchamp, 'stamp': stamp, 'tiles': tiles, 'newgrid': newgrid, 'noir': noir, 'beam': beam, 'w_bluff': w_bluff, 'w_werewolf': w_werewolf, 'w_pindrop': w_pindrop, 'w_grid': w_grid, 'w_potato': w_potato, 'w_bowl': w_bowl, 'w_charades': w_charades, 'w_shade': w_shade, 'w_sound': w_sound, 'w_spin': w_spin, 'w_trivia': w_trivia, 'w_bracket': w_bracket, 'w_crowd': w_crowd, 'w_dash': w_dash, 'w_ducks': w_ducks, 'w_faker': w_faker, 'w_fib': w_fib, 'w_funny': w_funny, 'w_quick': w_quick, 'w_rebus': w_rebus, 'w_sketch': w_sketch, 'w_whosaid': w_whosaid}[a.clip]()
 if a.clip == 'screensaver':
     sc.frame_end = 239
 if a.clip == 'lounge':
