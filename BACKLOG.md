@@ -6108,3 +6108,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Fill in the Funny, Goat Toss, Hands Up, A to Boom and Real or Rubbish: each scene acts out the game and ends on its
   name (`TITLE_OWN` in js/tv.js, scenes in tools/clips/titles.py), matching their new boxes.
 - Checked: frames of each; each title in a bot game in headless Chrome (name shown once); unit tests. Not checked: the onn.
+## 2026-12-19: six more winner scenes (admin TVs only)
+- Category Crasher (masks flip, one is the odd one), Face Down (cards turn over, a jester springs out), Pull It Off (dare
+  envelopes open, DONE stamps rain), Picture Punchline (framed animals laugh), Draw What I Say (a pencil draws a trophy
+  that turns real) and Mix-Up Monster (two monsters put themselves together). `WIN_OWN`, art/celeb/win/. 15 more are rendering.
+- New-style titles, boxes and round breaks are built for every game (tools/clips/titles.py, `t_<id>`, `--text box`,
+  `r_<id>`). The boxes wait for Tom's yes; titles and round breaks turn on (admin TVs) as their clips finish, by adding
+  the id to `TITLE_OWN` (and `TITLE_CLIPS`) and `RB_OWN` in js/tv.js.
+- Checked: frames of each scene; unit tests. Not checked: the onn.
