@@ -6022,3 +6022,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   sound check found no mismatch for them. Tom chose to wait on House Divided's 293 "The offer: …" lines (~13,700
   credits) until he decides whether it stays.
 - Checked: all unit tests; each clip looked at as frames. Not checked: the onn, sound, the clips inside a real game.
+
+## 2026-12-19: Google TV app is live on Google Play
+- Google approved the Android TV opt-in on 17 Dec (submitted 10 Dec), so Couch Commotion is now in the Google TV store
+  (US, Canada, UK, Ireland, Australia, New Zealand). Production is still 1.0.12.
+- Website: the TV setup page leads with the Google TV app and links to Google Play; the FAQ and the comparison page
+  no longer say "coming soon". Fire TV is still "next".
+- Checked: all unit tests; the three pages live on couchcommotion.com. Not checked: the Play page on a real TV.
