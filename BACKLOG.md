@@ -6136,3 +6136,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   shoots the screens from a real game.
 - `WIN_OWN` gains tower, gold, auction, lineup, letters (53 of 57). haunted, mystery, wordhunt, story are rendering.
 - Checked: frames of all; unit tests. Not checked: the onn, sound. tvapp/store/ pictures still show the old boxes.
+## 2026-12-19: "forever" is off the site (the 6 Dec service promise: three years at least, nothing implies forever)
+- "Free forever" became "free" on the home, questions and pricing pages and in the promo video ("Six are free to play"); the
+  questions page also said nine free games and now takes the number from the game list. Holiday page: "Want them after that?"
+- The Stripe checkout text in supabase/functions/party said "yours to keep" for every pack and the bundle: changed in the
+  repo to "One payment, no subscription." NOT deployed: needs Tom's okay.
+- Checked: the pages at phone size, the video's frames, unit tests.
