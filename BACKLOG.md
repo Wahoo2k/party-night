@@ -6184,3 +6184,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   off (still in js/twists.js, a game can ask for them in cfg.kinds). Steal now pays when you make the round's goal and
   your target doesn't (it was "out-score them", hard to see). The TV banner and phone say the goal.
 - Checked: unit tests; Real or Rubbish and screen-fit browser tests. Not checked: a real TV or phone.
+## 2026-12-19: Blackjack shelved (Tom: "I'm good cutting blackjack")
+- A casino card game reads as gambling in a family product, and store ratings count it as simulated gambling. Added to
+  `SHELVED` in js/packs.js (same as Bingo, Go Fish, Hearts): off the launcher, the website, the game list and the free
+  count. Code, art and tests stay for now (take the id out of SHELVED to bring it back). The Classics row is empty and
+  drops off the launcher.
+- Website numbers: 5 free games (was 6), 23 party games (was 24), bundle "23 games with the free ones". Store listing
+  counts were already without Blackjack, so they don't change.
+- Not done (not asked yet): the word "bet" in side bets and wagers elsewhere.
+- Checked: unit tests; shop browser test; local pricing, home, games pages and TV launcher show no Blackjack and no
+  Classics row. Not checked: a real TV or phone.

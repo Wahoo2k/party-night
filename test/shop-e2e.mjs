@@ -60,7 +60,7 @@ async function screen(q) {
   const launcher = await text();
   ok(!/\$\d/.test(launcher) && !/\bbuy\b|bought|pricing|price/i.test(launcher), 'store app: the launcher shows no price and no buying words');
   ok(/Link this screen/.test(launcher), 'store app: the launcher offers "Link this screen"');
-  ok((await badge('blackjack')) === 'none', 'store app: Blackjack is left out (Bingo is shelved)');
+  ok((await badge('blackjack')) === 'none', 'store app: Blackjack is left out (shelved 19 Dec)');
   await tv.evaluate(() => localStorage.setItem('pg-tried', JSON.stringify({ trivia: Date.now() }))); await tv.reload(); await tv.waitForSelector('.code'); await tv.waitForTimeout(800);
   await pick('trivia');
   const t = await text();

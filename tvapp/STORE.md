@@ -67,9 +67,9 @@ Free developer account (Tom). Upload `app-release.apk`, target Fire TV and Fire 
 images. No Google services are used, so nothing needs changing.
 
 ## Listing (current text, 9 Dec 2026)
-Counts are what the store app shows: the free games and the three launch packs, without Blackjack (left out of the
-store apps). Today that is 23 party games, 5 of them free, plus two quick games and a four-game Kids' corner. The
-website says 24 because it includes Blackjack. Held-back packs are not mentioned until they go on sale. Recount from
+Counts are what the store app shows: the free games and the three launch packs. Today that is 23 party games, 5 of
+them free, plus two quick games and a four-game Kids' corner. The website says the same since Blackjack was shelved
+(19 Dec). Held-back packs are not mentioned until they go on sale. Recount from
 `js/packs.js` whenever a pack goes on sale, a game is renamed, or one is shelved.
 
 - **Name:** Couch Commotion

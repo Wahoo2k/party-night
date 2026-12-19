@@ -25,7 +25,9 @@
 // Break shelved (needs motion permission on iPhone and fits no pack).
 // Shelved (Tom, 8 Dec): finished games kept in the code (js/games and their tests) but off every shelf, the website,
 // the game list and the free count. Take an id out of this list to bring the game back.
-export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake'];
+// 19 Dec (Tom: "I'm good cutting blackjack"): Blackjack shelved. A casino card game reads as gambling, which does not fit
+// a family game, and store ratings count it as simulated gambling. The Classics row is empty now and drops off.
+export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake', 'blackjack'];
 const onShelf = id => !SHELVED.includes(id);
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
