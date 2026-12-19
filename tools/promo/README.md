@@ -12,4 +12,6 @@ cloud container cannot reach Google Fonts.
    pop.mp3 at 8.0/8.35/8.7 s, fanfare.mp3 at 18.5 s, all from `audio/sfx/`).
 4. Website copy: `ffmpeg -i promo.mp4 -vf scale=1280:720 -crf 25 -preset slow -movflags +faststart site/media/promo.mp4`
 
-The screens in it are `tvapp/store/*.jpg`; re-shoot those first if the game's look has changed.
+The screens in it are `tools/promo/screens/*.jpg`. If the game's look has changed, shoot them again first with
+`node tools/promo/screens.mjs <out dir>` and copy the good ones over. Check the number of free games it names.
+The sound does not change: copy it from the old `site/media/promo.mp4` (`-map 1:a -c:a copy`).
