@@ -6165,3 +6165,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Board, Sketch Telephone, Odd Hand Out and Tile Trail (17 of 57). Inner Clock is rendering again: the host's caption
   covered the top of "INNER". `WIN_OWN` gains haunted (54 of 57; mystery, story and wordhunt to come).
 - Checked: frames of each; each title played in a bot game at 1280×720; unit tests. Not checked: the onn.
+## 2026-12-19: Heckle Row is now Out You Go (Tom picked the name; still admin-linked TVs only)
+- Web search on "Out You Go" in games, toys and apps found nothing in use; the only marks are two cancelled ones for
+  cable TV (not legal clearance). Code id stays `knockout`.
+- Renamed: game name, title card, clip test names, box words, the Blender title scene's letters (t_knockout, OUT YOU / GO),
+  the box picture (art/box/knockout.jpg, re-rendered in the cloud) and the 3D box. Not on the website (lab game).
+- The opening line is now "Welcome to Out You Go!". Silent until recorded: ElevenLabs credits ran out today.
+- Checked: unit tests; the box picture and 3D box by eye. Not checked: a real TV or phone.
