@@ -6191,6 +6191,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   drops off the launcher.
 - Website numbers: 5 free games (was 6), 23 party games (was 24), bundle "23 games with the free ones". Store listing
   counts were already without Blackjack, so they don't change.
-- Not done (not asked yet): the word "bet" in side bets and wagers elsewhere.
+- Not done (not asked yet): the word "bet" in wagers elsewhere (side bets were already turned off today).
 - Checked: unit tests; shop browser test; local pricing, home, games pages and TV launcher show no Blackjack and no
   Classics row. Not checked: a real TV or phone.
