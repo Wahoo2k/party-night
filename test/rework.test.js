@@ -214,4 +214,16 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   }
   assert.equal(s.phase, 'over'); assert.ok(seen > 0);
 }
+{ // Silly Story: from 4 players one sneak a story gets a secret word; the others guess who; planting it pays.
+  const G = await import('../js/games/story.js');
+  const players = Array.from({ length: 5 }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  const s = G.setup(players, () => 0.1); assert.ok(!G.setup(players.slice(0, 3)).sneak);
+  let t = Date.now(), g = 0;
+  while (s.phase !== 'vote' && g++ < 500) { for (const p of players) { const v = G.phoneView(s, p.pid); const a = G.botAct(v, () => 0.1); if (a && a.type === 'word' && v.secret) a.text = 'big ' + v.secret; if (a) G.act(s, p.pid, a, t); } t += 1000; G.tick(s, t); }
+  const sneak = s.sneak; assert.ok(sneak); assert.ok(G.phoneView(s, players.find(p => p.pid !== sneak).pid).suspects);
+  for (const p of players) G.act(s, p.pid, { type: 'vote', blank: s.owner.findIndex(o => o !== p.pid) }, t);
+  assert.equal(s.phase, 'vote', 'waits for the guesses');
+  players.filter(p => p.pid !== sneak).forEach((p, i) => G.act(s, p.pid, { type: 'guess', pid: i === 0 ? sneak : players.find(x => x.pid !== sneak && x.pid !== p.pid).pid }, t));
+  assert.equal(s.phase, 'result'); assert.equal(s.result.sneak.planted, true); assert.equal(s.result.sneak.caught, 1); assert.equal(s.result.sneak.got, 2 * G.PLANT);
+}
 console.log('rework ok');

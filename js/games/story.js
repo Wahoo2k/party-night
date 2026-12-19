@@ -16,7 +16,7 @@ export const meta = {
 };
 
 // What each kind of blank asks for, with an example, and what is used if nobody answers in time.
-export const REV = '2026-12-19-choose';   // 19 Dec: phones vote for the story (type 'story')
+export const REV = '2026-12-19-sneak';   // 19 Dec: phones vote for the story (type 'story'); the sneak's secret word (type 'guess')
 export const KINDS = {
   adjective: ['A describing word', 'slimy', ['wobbly', 'sparkly', 'grumpy', 'enormous']],
   noun: ['A thing', 'toaster', ['bucket', 'umbrella', 'trampoline', 'sock']],
@@ -69,6 +69,11 @@ export const STORIES = [
 ];
 
 export const TIMES = { choose: 15000, fill: 70000, perLine: 3200, vote: 22000, after: 9000 };
+// The sneak (review pick 21, 19 Dec): from SNEAK_AT players, one player a story (in turn) gets a secret word to sneak into
+// one of their answers. After the funniest-word vote everyone else guesses who the sneak was. A right guess +CATCH;
+// the sneak +PLANT for getting the word in, and +PLANT more if most guessers missed them.
+export const SNEAK_AT = 4, CATCH = 50, PLANT = 100;
+export const SECRETS = ['pickle', 'banana', 'wizard', 'noodle', 'hamster', 'pancake', 'robot', 'penguin', 'sock', 'cupcake', 'dragon', 'spaghetti', 'unicorn', 'potato', 'jellyfish', 'trombone'];
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 // A story's text cut into plain pieces and blanks, in order.
@@ -95,6 +100,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     order, i: 0, usedStories: [...used, ...order],
     owner: [], words: [], votes: {}, result: null, settled: false, settleAt: 0,
+    sneakFrom: Math.floor(rnd() * players.length), secrets: shuffle([...SECRETS], rnd),
     phase: 'fill', deadline: Date.now() + TIMES.fill,
   };
   toChoose(s, Date.now(), rnd);
@@ -121,8 +127,13 @@ const story = s => STORIES[s.order[s.i]];
 function deal(s, rnd) {
   const b = blanksOf(story(s)[1]), seats = shuffle(s.players.map(p => p.pid), rnd);
   s.owner = shuffle(b.map((_, k) => k), rnd).reduce((o, blank, k) => { o[blank] = seats[k % seats.length]; return o; }, []);
-  s.words = b.map(() => null); s.votes = {}; s.result = null; s.settled = false;
+  s.words = b.map(() => null); s.votes = {}; s.guess = {}; s.result = null; s.settled = false;
+  s.sneak = s.players.length >= SNEAK_AT ? s.players[((s.sneakFrom || 0) + s.i) % s.players.length].pid : null;
+  s.secret = s.sneak ? (s.secrets || SECRETS)[s.i % (s.secrets || SECRETS).length] : null;
+  if (s.sneak && !mine(s, s.sneak).length) s.sneak = s.secret = null;   // more players than blanks: they had no word to write
 }
+const planted = s => !!s.sneak && mine(s, s.sneak).some(k => s.words[k] && !s.words[k].auto && s.words[k].text.toLowerCase().includes(s.secret));
+const voteDone = s => s.players.every(p => s.votes[p.pid] !== undefined && (!s.sneak || p.pid === s.sneak || s.guess[p.pid] !== undefined));
 const mine = (s, pid) => s.owner.map((o, k) => (o === pid ? k : -1)).filter(k => k >= 0);
 const allIn = s => s.words.every(w => w !== null);
 
@@ -138,6 +149,12 @@ function result(s, now) {
   const ak = audFav(s, 'st' + s.i), crowd = ak !== null && s.words[Number(ak)] ? Number(ak) : null; if (crowd !== null) tally[crowd]++;   // the audience's favorite is one more vote
   tally.forEach((n, k) => { if (n && !s.words[k].auto) s.scores[s.owner[k]] += n * 100; });
   s.result = { tally, before, crowd };
+  if (s.sneak) {
+    const guessers = Object.keys(s.guess || {}), caught = guessers.filter(pid => s.guess[pid] === s.sneak), put = planted(s);
+    caught.forEach(pid => (s.scores[pid] += CATCH));
+    const got = put ? PLANT + (caught.length * 2 < guessers.length ? PLANT : 0) : 0; s.scores[s.sneak] += got;
+    s.result.sneak = { pid: s.sneak, secret: s.secret, planted: put, caught: caught.length, of: guessers.length, got, catchers: caught };
+  }
   s.settled = false; s.settleAt = now + 3200;
   s.phase = 'result'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
@@ -161,7 +178,10 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
     const k = Number(a.blank);
     if (!Number.isInteger(k) || !s.words[k] || s.owner[k] === pid) return s;
     s.votes[pid] = k;
-    if (s.players.every(p => s.votes[p.pid] !== undefined)) result(s, now);
+    if (voteDone(s)) result(s, now);
+  } else if (s.phase === 'vote' && a.type === 'guess' && s.sneak && pid !== s.sneak && s.guess[pid] === undefined && a.pid !== pid && s.players.some(p => p.pid === a.pid)) {
+    s.guess[pid] = a.pid;
+    if (voteDone(s)) result(s, now);
   }
   return s;
 }
@@ -204,6 +224,7 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase === 'choose' && v.offer && v.picked === null) return { type: 'story', k: v.offer[Math.floor(rnd() * v.offer.length)].k };
   if (v.phase === 'fill' && v.ask) return { type: 'word', blank: v.ask.blank, text: v.ask.fill[Math.floor(rnd() * v.ask.fill.length)] };
   if (v.phase === 'vote' && v.voted === null && v.options?.length) return { type: 'vote', blank: v.options[Math.floor(rnd() * v.options.length)].blank };
+  if (v.phase === 'vote' && v.suspects && v.guessed === null) return { type: 'guess', pid: v.suspects[Math.floor(rnd() * v.suspects.length)].pid };
   return null;
 }
 
@@ -216,11 +237,12 @@ export function tvView(s, now = Date.now()) {
     v.title = title;
     v.lines = lines(text).map(l => l.map(p => (p.text !== undefined ? { text: p.text } : { blank: p.blank, word: s.words[p.blank].text })));
   }
-  if (s.phase === 'vote') { v.voted = Object.keys(s.votes).length; v.total = s.players.length; }
+  if (s.phase === 'vote') { v.voted = Object.keys(s.votes).length; v.total = s.players.length; v.sneaky = !!s.sneak; }
   if (s.phase === 'result') {
     v.settled = !!s.settled;
     v.top = s.result.tally.map((n, k) => ({ n, k })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 4).map(x => ({ blank: x.k, word: s.words[x.k].text, votes: x.n, by: s.words[x.k].auto ? null : nameOf(s, s.owner[x.k]), pts: s.words[x.k].auto ? 0 : x.n * 100 }));
     v.authors = s.words.map((w, k) => (w.auto ? null : nameOf(s, s.owner[k])));
+    if (s.settled && s.result.sneak) { const r = s.result.sneak; v.sneak = { name: nameOf(s, r.pid), secret: r.secret, planted: r.planted, caught: r.caught, of: r.of, got: r.got }; }
     if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
   }
   return v;
@@ -234,10 +256,12 @@ export function phoneView(s, pid) {
     const todo = mine(s, pid).filter(k => !s.words[k]), all = mine(s, pid).length;
     v.done = all - todo.length; v.all = all;
     // One request at a time, and never the story it is for.
+    if (s.sneak === pid) v.secret = s.secret;
     if (todo.length) { const k = todo[0], kind = b[k].kind; v.ask = { blank: k, label: KINDS[kind][0], eg: KINDS[kind][1], kind }; if (String(pid).startsWith('bot-')) v.ask.fill = KINDS[kind][2]; }
   }
+  if (s.phase === 'vote' && s.sneak) { if (pid === s.sneak) v.isSneak = true; else { v.guessed = s.guess[pid] ?? null; v.suspects = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); } }
   if (s.phase === 'vote') { v.voted = s.votes[pid] ?? null; v.options = s.words.map((w, k) => ({ blank: k, word: w.text, mine: s.owner[k] === pid })).filter(o => !o.mine); }
-  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.got = mine(s, pid).reduce((a, k) => a + (s.words[k].auto ? 0 : s.result.tally[k]), 0); v.best = mine(s, pid).filter(k => !s.words[k].auto).sort((a, c) => s.result.tally[c] - s.result.tally[a]).map(k => s.words[k].text)[0] || null; } }
+  if (s.phase === 'result') { v.settled = !!s.settled; if (s.settled) { v.got = mine(s, pid).reduce((a, k) => a + (s.words[k].auto ? 0 : s.result.tally[k]), 0); v.best = mine(s, pid).filter(k => !s.words[k].auto).sort((a, c) => s.result.tally[c] - s.result.tally[a]).map(k => s.words[k].text)[0] || null; const r = s.result.sneak; if (r) v.sneakPts = r.pid === pid ? r.got : r.catchers.includes(pid) ? CATCH : 0; } }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
 }
@@ -263,8 +287,8 @@ export function renderTV(v, el) {
     const word = (p, at) => `<mark class="sw ${top[p.blank] ? 'top' : ''}" style="--c:${WORDC[p.blank % WORDC.length]};animation-delay:${at - el0}ms">${esc(p.word)}${v.phase === 'result' && v.settled && v.authors[p.blank] ? `<small>${esc(v.authors[p.blank])}</small>` : ''}${top[p.blank] ? `<em>❤️ ${top[p.blank].votes}</em>` : ''}</mark>`;
     const body = v.lines.map((l, i) => { const t0 = 1500 + i * 3200; let w = 0; return `<p class="sline" style="animation-delay:${t0 - el0}ms">${l.map(p => (p.text !== undefined ? esc(p.text) : word(p, t0 + 500 + (w++) * 450))).join('')}</p>`; }).join('');
     const foot = v.phase === 'story' ? '<button class="btn ghost" data-host="next">Skip to the vote</button>'
-      : v.phase === 'vote' ? `<p class="tsrule"><b>Tap the funniest word on your phone.</b><span>${v.voted} of ${v.total} voted · <span class="clock">${v.left}</span></span></p><button class="btn ghost" data-host="next">Close voting</button>`
-        : `<div class="stop">${v.top.map((t, k) => `<div class="pdrow ${k === 0 ? 'best' : ''}" style="animation-delay:${600 + k * 500}ms"><b>“${esc(t.word)}”</b><span>${t.by ? esc(t.by) : 'nobody (time ran out)'} · ❤️ ${t.votes}</span><em>${t.pts ? '+' + t.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next story' : 'Finish'}</button>`;
+      : v.phase === 'vote' ? `<p class="tsrule"><b>Tap the funniest word on your phone.${v.sneaky ? ' Then: who snuck in a secret word?' : ''}</b><span>${v.voted} of ${v.total} voted · <span class="clock">${v.left}</span></span></p><button class="btn ghost" data-host="next">Close voting</button>`
+        : `${v.sneak ? `<p class="stsneak">🤫 Secret word <b>“${esc(v.sneak.secret)}”</b>: ${esc(v.sneak.name)} ${v.sneak.planted ? `snuck it in · ${v.sneak.caught} of ${v.sneak.of} caught them${v.sneak.got ? ` · +${v.sneak.got}` : ''}` : 'never got it in'}</p>` : ''}<div class="stop">${v.top.map((t, k) => `<div class="pdrow ${k === 0 ? 'best' : ''}" style="animation-delay:${600 + k * 500}ms"><b>“${esc(t.word)}”</b><span>${t.by ? esc(t.by) : 'nobody (time ran out)'} · ❤️ ${t.votes}</span><em>${t.pts ? '+' + t.pts : ''}</em></div>`).join('')}</div><button class="btn" data-host="next">${v.n < v.of ? 'Next story' : 'Finish'}</button>`;
     h = `<p class="cat">Story ${v.n} of ${v.of}</p><h2 class="stitle">${esc(v.title)}</h2><div class="sbody ${playing ? 'play' : ''} n${Math.min(8, v.lines.length)}">${body}</div>${foot}`;
     if (first) import('../sfx.js').then(m => {
       const later = (ms, fn) => storyTimers.push(setTimeout(fn, ms));
@@ -287,15 +311,21 @@ export function renderPhone(v, el, send) {
     return;
   }
   if (v.phase === 'story') { el.innerHTML = '<h2>Story time 📖</h2><p class="say">Watch the TV and listen for your words.</p>'; return; }
-  if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Whose word was the funniest?</p>' : `<h2 class="${v.got ? 'win' : ''}">${v.got ? `❤️ ${v.got} · +${v.got * 100}` : 'No votes this time'}</h2>${v.best && v.got ? `<p class="say">They loved “${esc(v.best)}”.</p>` : ''}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`; return; }
+  if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Whose word was the funniest?</p>' : `<h2 class="${v.got ? 'win' : ''}">${v.got ? `❤️ ${v.got} · +${v.got * 100}` : 'No votes this time'}</h2>${v.best && v.got ? `<p class="say">They loved “${esc(v.best)}”.</p>` : ''}${v.sneakPts ? `<p class="say win">🤫 +${v.sneakPts} for the secret word</p>` : ''}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`; return; }
+  if (v.phase === 'vote' && v.voted !== null && v.suspects && v.guessed === null) {
+    el.innerHTML = `<h2>🤫 Who snuck in a secret word?</h2><p class="muted">One of you had a secret word to slip into the story. Right guess: +${CATCH}.</p><div class="opts${v.suspects.length > 5 ? ' fkvote' : ''}">${v.suspects.map(p => `<button class="opt" data-g="${esc(p.pid)}">${esc(p.name)}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => send({ type: 'guess', pid: b.dataset.g })));
+    return;
+  }
   if (v.phase === 'vote') {
-    el.innerHTML = v.voted !== null ? '<h2>Vote in ❤️</h2><p class="say">Waiting for everyone else…</p>' : `<h2>Which word was funniest?</h2><p class="muted">Not your own.</p><div class="opts swopts">${v.options.map(o => `<button class="opt" data-b="${o.blank}">${esc(o.word)}</button>`).join('')}</div>`;
+    el.innerHTML = v.voted !== null ? `<h2>Vote in ❤️</h2><p class="say">${v.isSneak ? '🤫 Look innocent. Did they spot your word?' : 'Waiting for everyone else…'}</p>` : `<h2>Which word was funniest?</h2><p class="muted">Not your own.</p><div class="opts swopts">${v.options.map(o => `<button class="opt" data-b="${o.blank}">${esc(o.word)}</button>`).join('')}</div>`;
     el.querySelectorAll('[data-b]').forEach(b => (b.onclick = () => send({ type: 'vote', blank: +b.dataset.b })));
     return;
   }
-  if (!v.ask) { el.innerHTML = '<h2>All done 🤐</h2><p class="say">Waiting for everyone else. No hints about your words!</p>'; return; }
+  if (!v.ask) { el.innerHTML = v.secret ? `<h2>All done 🤐</h2><p class="say">Did “${esc(v.secret)}” make it in? Keep a straight face.</p>` : '<h2>All done 🤐</h2><p class="say">Waiting for everyone else. No hints about your words!</p>'; return; }
   const key = 'f' + v.n + '.' + v.ask.blank; if (typed.key !== key) typed = { key, text: '' };
-  el.innerHTML = `<p class="muted">Word ${v.done + 1} of ${v.all}</p><h2>${esc(v.ask.label)}</h2>${v.ask.eg ? `<p class="muted">Like “${esc(v.ask.eg)}”. Anything goes, keep it clean.</p>` : '<p class="muted">Type their name.</p>'}
+  const mission = v.secret ? `<p class="stmission">🤫 Secret mission: sneak the word <b>${esc(v.secret)}</b> into one of your answers. Don't get caught!</p>` : '';
+  el.innerHTML = `${mission}<p class="muted">Word ${v.done + 1} of ${v.all}</p><h2>${esc(v.ask.label)}</h2>${v.ask.eg ? `<p class="muted">Like “${esc(v.ask.eg)}”. Anything goes, keep it clean.</p>` : '<p class="muted">Type their name.</p>'}
     <form id="swf"><input id="swi" maxlength="24" autocomplete="off" placeholder="${esc(v.ask.label)}" value="${esc(typed.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form>`;
   const f = el.querySelector('#swf'), inp = f.querySelector('#swi'); inp.oninput = () => { typed.text = inp.value; }; inp.focus();
   f.onsubmit = e => { e.preventDefault(); const r = cleanWord(inp.value); if (!r.ok) { f.querySelector('#err').textContent = r.why; return; } f.querySelector('button').disabled = true; send({ type: 'word', blank: v.ask.blank, text: r.text }); };

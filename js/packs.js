@@ -33,8 +33,9 @@ export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShel
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
 // on the website ("N party games" counts real games only). Inner Clock left Hot Takes for it.
 export const QUICK = ['rps', 'clock'];
-// Kids' corner (5 Dec, Tom): four short no-reading games for little ones, free, on their own shelf.
-export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory'];
+// Kids' corner (5 Dec, Tom): short games for little ones, free, on their own shelf. 19 Dec (Tom's review pick 23):
+// Silly Story joins from Showtime (thin for a paid pack); it is the one that needs typing a word.
+export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory', 'story'];
 // One headline game (Fill in the Funny), light ones (Real or Rubbish joined 5 Dec), the classics and the Kids' corner.
 export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
 // What the website counts as a game: everything but the quick games and the Kids' corner fillers.
@@ -47,7 +48,7 @@ export const PACKS = [
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares', 'cookiejar'] },
-  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'story', 'debate', 'knockout'] },
+  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'debate', 'knockout'] },   // 19 Dec: Silly Story moved to the Kids' corner
   { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
   // box changes from the second look (knowledge doc 54).

@@ -20,7 +20,7 @@ for (let g = 0; g < 200; g++) {
     t += 700; G.tick(s, t);
   }
   if (s.phase !== 'over') { fails++; continue; }
-  assert.equal(Object.values(s.scores).reduce((a, b) => a + b, 0) % 100, 0);
+  assert.equal(Object.values(s.scores).reduce((a, b) => a + b, 0) % (nP >= G.SNEAK_AT ? 50 : 100), 0);   // a sneak catch pays 50
 }
 // two people: words go in, nobody can vote for their own, votes pay the writer, scores wait for the reveal
 const ps = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]; const s = G.setup(ps, Math.random, null, { short: true }); const t0 = Date.now(); assert.equal(s.phase, 'choose'); G.act(s, 'a', { type: 'story', k: s.offer[1] }, t0); G.act(s, 'b', { type: 'story', k: s.offer[1] }, t0); assert.equal(s.phase, 'fill'); assert.equal(s.order[0], s.offer[1], 'the room picked it');
