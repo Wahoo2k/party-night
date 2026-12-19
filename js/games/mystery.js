@@ -7,13 +7,15 @@ import { esc } from '../ui.js';
 
 // Phones fetch the TV's copy when this changes (js/games/lazy.js): 8 Dec, the accusation is who / what / when and the
 // phone sends notebook marks.
-export const REV = 3;
+export const REV = 4;   // 19 Dec: private questions (ask/answer)
 export const meta = {
   id: 'mystery',
   name: 'The Moon Diamond',
   min: 4,
   max: 10,
   blurb: 'Someone at the party stole the diamond. Three acts of clues. Who did it?',
+  // Everyone taps Ready and the act ends early (review pick #6, 19 Dec: acts dragged once the room was done talking).
+  readyPhases: ['act'], readyLabel: '✋ Done with this act',
 };
 
 export const CHARACTERS = [
@@ -38,7 +40,7 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 export function setup(players, rnd = Math.random) {
   const order = shuffle(players.map(p => ({ pid: p.pid, name: p.name })), rnd);
   const chars = shuffle([...CHARACTERS.keys()], rnd);
-  const s = { game: 'mystery', players: order, char: {}, round: 0, act: 0, clues: {}, know: {}, notes: {}, pub: [], outWhen: [], outWhat: [], votes: {}, phase: 'roles', deadline: Date.now() + TIMES.roles };
+  const s = { game: 'mystery', players: order, char: {}, asks: [], round: 0, act: 0, clues: {}, know: {}, notes: {}, pub: [], outWhen: [], outWhat: [], votes: {}, phase: 'roles', deadline: Date.now() + TIMES.roles };
   order.forEach((p, i) => { s.char[p.pid] = chars[i % chars.length]; s.clues[p.pid] = []; s.know[p.pid] = { when: [], what: [], clear: [] }; s.notes[p.pid] = []; });
   s.thief = order[Math.floor(rnd() * order.length)].pid;
   s.when = Math.floor(rnd() * WHENS.length); s.what = Math.floor(rnd() * WHATS.length);
@@ -52,6 +54,9 @@ export function setup(players, rnd = Math.random) {
   s.clues[s.thief].push(`🤫 You are the thief! You took it during ${during(s.when)} and hid it in ${inThe(s.what)}.`, `Your cover story: say you were in the ${ROOMS[s.rooms[0]]} with ${who(s, buddy)} for most of the evening.`);
   return s;
 }
+// The private questions this act: one about a moment, one about a hiding place, one about the other guests.
+const QS = [0, 1, 2];
+const qText = (s, q, act = s.act) => q === 0 ? `Were you watching the glass case during ${during(act % WHENS.length)}?` : q === 1 ? `Did you look inside ${inThe((act * 2 + 1) % WHATS.length)}?` : 'Can you vouch for anyone here?';
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const who = (s, pid) => `${nameOf(s, pid)} (${CHARACTERS[s.char[pid]][0]})`;
 
@@ -85,6 +90,12 @@ export function act(s, pid, a, now = Date.now()) {
     if (k >= 0) n.splice(k, 1); else n.push(a.pid);
     return s;
   }
+  // A private question (review pick #5, 19 Dec): once an act, ask one guest a yes-or-no question; only you see the
+  // answer. Anyone can lie, the thief most of all.
+  if (a.type === 'ask' && s.phase === 'act' && s.char.hasOwnProperty(a.to) && a.to !== pid && QS.includes(a.q) && !(s.asks ||= []).some(x => x.from === pid && x.act === s.act)) {
+    s.asks.push({ from: pid, to: a.to, q: a.q, act: s.act, ans: null }); return s;
+  }
+  if (a.type === 'answer' && s.phase === 'act') { const x = s.asks?.[a.i]; if (x && x.to === pid && x.ans === null) { x.ans = !!a.yes; } return s; }
   if (s.phase !== 'accuse' || a.type !== 'accuse') return s;
   if (!s.char.hasOwnProperty(a.suspect) || a.suspect === pid || !WHATS[a.what] || !WHENS[a.when]) return s;
   s.votes[pid] = { suspect: a.suspect, what: a.what, when: a.when };
@@ -146,6 +157,7 @@ export function cue(s) {
 
 export function botAct(v, rnd = Math.random) {
   // Bots keep a notebook too: they mark a guest their clues cleared, now and then.
+  if (v.phase === 'act' && v.incoming) return { type: 'answer', i: v.incoming.i, yes: rnd() < 0.5 };
   if (v.phase === 'act' && v.suspects) { const c = v.suspects.find(x => x.clear && !x.noted); return c && rnd() < 0.3 ? { type: 'note', pid: c.pid } : null; }
   if (v.phase !== 'accuse' || v.voted) return null;
   const sus = v.suspects.filter(x => !x.clear && !x.noted);
@@ -181,6 +193,11 @@ export function phoneView(s, pid) {
   // The notebook (act) and the accusation (accuse) list the other guests; a cleared or crossed-off guest is dimmed.
   if (s.phase === 'act' || s.phase === 'accuse') v.suspects = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, char: CHARACTERS[s.char[p.pid]][0], clear: !thief && k.clear.includes(p.pid), noted: notes.includes(p.pid) }));
   if (s.phase === 'accuse') v.voted = !!s.votes[pid];
+  if (s.phase === 'act') {
+    const mine = (s.asks || []).find(x => x.from === pid && x.act === s.act), i = (s.asks || []).findIndex(x => x.to === pid && x.ans === null && x.act === s.act);
+    v.ask = mine ? { to: nameOf(s, mine.to), q: qText(s, mine.q), ans: mine.ans } : { qs: QS.map(q => qText(s, q)) };
+    if (i >= 0) v.incoming = { i, from: nameOf(s, s.asks[i].from), q: qText(s, s.asks[i].q) };
+  }
   // The phone waits while the TV shows the accusations and the truth (review 8 Dec: "+3" and the answer were on the phones first).
   if (s.phase === 'over') { v.points = s.points[pid]; v.caught = s.caught; v.truth = `${who(s, s.thief)}, ${WHATS[s.what]}, ${WHENS[s.when]}`; }
   return v;
@@ -204,7 +221,15 @@ export function renderTV(v, el) {
 // The notebook (C140): every other guest as a chip; tap to cross them off. Private, kept on the TV (so a reload keeps
 // it), and the accuse screen dims whoever is crossed off. Everyone has one, the thief too, so it gives nothing away.
 const notebook = v => `<h3 class="mmnoteh">Your notebook <small>tap to rule out</small></h3><div class="mmnote">${v.suspects.map(x => `<button class="${x.noted ? 'out' : ''}" data-note="${esc(x.pid)}" aria-pressed="${x.noted}">${esc(x.name)}<small>${esc(x.char)}</small></button>`).join('')}</div>`;
-let pick = { round: -1, suspect: null, what: null, when: null };
+let pick = { round: -1, suspect: null, what: null, when: null }, askTo = null;
+// Someone asked you a question: answer it (only they see it). Lying is allowed.
+const incoming = v => v.incoming ? `<div class="mmask in"><small>🔒 ${esc(v.incoming.from)} asks you, privately:</small><b>${esc(v.incoming.q)}</b><div><button class="btn" data-ans="1">Yes</button><button class="btn ghost" data-ans="0">No</button></div></div>` : '';
+// Your one private question this act: pick a guest, then a question.
+const askBox = v => {
+  const a = v.ask; if (!a) return '';
+  if (a.to) return `<div class="mmask"><small>🔒 You asked ${esc(a.to)}: ${esc(a.q)}</small><b>${a.ans === null ? 'Waiting for an answer…' : `${esc(a.to)} says ${a.ans ? 'YES' : 'NO'}`}</b></div>`;
+  return `<details class="mmask" ${askTo ? 'open' : ''}><summary>🔒 Ask one guest a private question</summary>${askTo ? `<div class="mmqs">${a.qs.map((q, i) => `<button class="opt small" data-askq="${i}">${esc(q)}</button>`).join('')}</div>` : `<div class="mmnote">${v.suspects.map(x => `<button data-askto="${esc(x.pid)}">${esc(x.name)}</button>`).join('')}</div>`}</details>`;
+};
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   if (pick.round !== v.round) pick = { round: v.round, suspect: null, what: null, when: null };
@@ -212,7 +237,8 @@ export function renderPhone(v, el, send) {
   const clues = v.clues.length ? `<div class="mmmine">${v.clues.map(c => `<p>${esc(c)}</p>`).join('')}</div>` : '<p class="muted">No private clues yet.</p>';
   let h = me;
   if (v.phase === 'roles') h += v.thief ? clues : '<p class="say">You are innocent. Find the thief!</p>';
-  else if (v.phase === 'act') h += `<h3>Your secret clues</h3>${clues}${notebook(v)}`;
+  else if (v.phase === 'act' && v.incoming) h += `${incoming(v)}<p class="muted small">Your clues come back once you answer.</p>`;   // one thing at a time, so a 10-player act never scrolls
+  else if (v.phase === 'act') h += `<h3>Your secret clues</h3>${clues}${notebook(v)}${askBox(v)}`;
   else if (v.phase === 'accuse' && v.voted) h += '<h2>Accusation in!</h2>';
   else if (v.phase === 'accuse') {
     const row = (key, list, label) => `<h3>${label}</h3><div class="mmpick">${list.map(x => `<button class="${pick[key] === (x.pid ?? x.i) ? 'on' : ''} ${x.out || x.clear || x.noted ? 'dim' : ''}" data-k="${key}" data-v="${esc(String(x.pid ?? x.i))}">${esc(x.name)}${x.char ? `<small>${esc(x.char)}</small>` : ''}</button>`).join('')}</div>`;
@@ -223,6 +249,9 @@ export function renderPhone(v, el, send) {
   else h += `<h2 class="${v.points ? 'win' : ''}">+${v.points}</h2><p class="say">${esc(v.truth)}</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-note]').forEach(b => (b.onclick = () => { b.classList.toggle('out'); b.setAttribute('aria-pressed', b.classList.contains('out')); send({ type: 'note', pid: b.dataset.note }); }));
+  el.querySelectorAll('[data-ans]').forEach(b => (b.onclick = () => send({ type: 'answer', i: v.incoming.i, yes: b.dataset.ans === '1' })));
+  el.querySelectorAll('[data-askto]').forEach(b => (b.onclick = () => { askTo = b.dataset.askto; renderPhone(v, el, send); }));
+  el.querySelectorAll('[data-askq]').forEach(b => (b.onclick = () => { send({ type: 'ask', to: askTo, q: Number(b.dataset.askq) }); askTo = null; }));
   el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { const k = b.dataset.k; pick[k] = k === 'suspect' ? b.dataset.v : Number(b.dataset.v); renderPhone(v, el, send); }));
   el.querySelector('#acc')?.addEventListener('click', e => { e.target.disabled = true; send({ type: 'accuse', suspect: pick.suspect, what: pick.what, when: pick.when }); });
 }

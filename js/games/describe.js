@@ -17,7 +17,7 @@ export const meta = {
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const TIMES = { describe: 75000, describeBig: 60000, vote: 25000, result: 8000 };
-export const BIG = 7;   // from this many players a picture gets TIMES.describeBig
+export const BIG = 7, TWICE_UPTO = 4;   // from this many players a picture gets TIMES.describeBig
 export const PTS = { vote: 100, describer: 100 };
 
 // ---------- the pictures: a few shapes in a 3×3 grid, drawn as the same strokes a phone makes ----------
@@ -55,7 +55,9 @@ export const pictureStrokes = (pic, jitter = 0, rnd = Math.random) => cleanStrok
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const cap = opts.short ? 3 : players.length;   // everyone describes once (C151)
-  const order = shuffle(players.map(p => p.pid), rnd).slice(0, Math.min(players.length, cap));
+  let order = shuffle(players.map(p => p.pid), rnd).slice(0, Math.min(players.length, cap));
+  // 3 or 4 players: everyone describes twice (review pick #16, 19 Dec: three players were done in about a minute).
+  if (!opts.short && players.length <= TWICE_UPTO) order = [...order, ...shuffle([...order], rnd)];
   const s = { game: 'describe', players: players.map(p => ({ pid: p.pid, name: p.name })), order, i: 0, round: 0, dtime: players.length >= BIG ? TIMES.describeBig : TIMES.describe, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };
   begin(s, Date.now(), rnd);
   return s;
@@ -63,7 +65,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 const describer = s => s.order[s.i];
 const last = s => s.i === s.order.length - 1;
 const drawers = s => s.players.filter(p => p.pid !== describer(s)).map(p => p.pid);
-function begin(s, now, rnd = Math.random) { s.pic = makePicture(rnd); s.draws = {}; s.done = {}; s.votes = {}; s.result = null; s.phase = 'describe'; s.round++; s.deadline = now + (s.dtime || TIMES.describe); }
+// Pictures get harder as the game goes (review pick #18, 19 Dec): three shapes first, five by the last turn.
+const shapesFor = s => s.order.length < 2 ? 3 + Math.floor(Math.random() * 3) : 3 + Math.round((2 * s.i) / (s.order.length - 1));
+function begin(s, now, rnd = Math.random) { s.pic = makePicture(rnd, shapesFor(s)); s.draws = {}; s.done = {}; s.votes = {}; s.result = null; s.phase = 'describe'; s.round++; s.deadline = now + (s.dtime || TIMES.describe); }
 function toVote(s, now, rnd = Math.random) {
   s.gallery = shuffle(drawers(s).filter(pid => s.draws[pid]?.length), rnd);
   s.phase = s.gallery.length ? 'vote' : 'result'; s.round++; s.deadline = now + (s.gallery.length ? TIMES.vote : TIMES.result);
@@ -77,6 +81,7 @@ function settle(s) {
   const best = Math.max(0, ...Object.values(tally));
   gain[describer(s)] = (gain[describer(s)] || 0) + best * PTS.describer;
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] += g;
+  for (const [pid, n] of Object.entries(tally)) { const w = (s.copies ||= {})[pid] ||= { n: 0, votes: 0 }; w.n++; w.votes += n; }
   s.result = { tally, gain, best, crowd };
 }
 export function act(s, pid, a, now = Date.now()) {
@@ -186,3 +191,11 @@ const dwName = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'S
 export function audienceView(s, pid) { return s.phase === 'vote' ? { q: 'Which drawing matches best?', options: (s.gallery || []).map(p => ({ v: p, label: `${dwName(s, p)}'s drawing` })), picked: audMine(s, 'dw' + s.round, pid) } : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'vote' && a?.type === 'aud' && (s.gallery || []).includes(a.pick)) audPick(s, 'dw' + s.round, pid, a.pick); }
 export function audienceTv(s) { if (s.phase === 'vote') { const n = audCount(s, 'dw' + s.round); return n ? `${n} audience vote${n === 1 ? '' : 's'} in` : 'Audience: vote on your phones'; } return ''; }
+
+// "Most creative copy" (review pick #17, 19 Dec, the worst-copy award, kindly put): whoever drew at least twice and got
+// the fewest votes for their copies over the game. A tie gives no award.
+export function endAwards(s) {
+  const c = Object.entries(s.copies || {}).filter(([, w]) => w.n >= 2), low = Math.min(...c.map(([, w]) => w.votes)), who = c.filter(([, w]) => w.votes === low);
+  if (!c.length || who.length !== 1 || c.length < 3) return [];
+  return [['🙃 Most creative copy', (s.players.find(p => p.pid === who[0][0]) || {}).name || 'Someone', 'the least like the original']];
+}

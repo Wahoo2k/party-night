@@ -620,7 +620,7 @@ function phoneClock(v) {
 const FLAG_TAGS = ['🐞 Bug', '😕 Confusing', '🐢 Too slow', '⚡ Too fast', '😐 Not fun', '🎨 Looks off', '❤️ Love this'];
 // Pull It Off, the all-night side game (5 Dec): a 🕵️ button on every screen while it runs. It opens your three
 // secret missions (Done / Swap) and any claim you can cry foul on; it pulses when someone claims one.
-let sideV = null, sideClaims = '';
+let sideV = null, sideClaims = '', sideNudge = -1;   // -1: not seen yet, so a reload doesn't nudge
 function sideButton(v) {
   sideV = v?._side && v._side.phase === 'play' ? v._side : null;
   let btn = document.getElementById('sidebtn');
@@ -631,6 +631,9 @@ function sideButton(v) {
   const key = open.map(c => c.id).join(',');
   if (key && key !== sideClaims) { btn.classList.remove('ping'); void btn.offsetWidth; btn.classList.add('ping'); buzz(30); }
   sideClaims = key;
+  // The 10-minute nudge (review 19 Dec): a reminder that the missions are still waiting.
+  if (sideNudge >= 0 && sideV.nudge > sideNudge && sideV.missions.length) { btn.classList.remove('ping'); void btn.offsetWidth; btn.classList.add('ping'); buzz(30); toast(`🕵️ ${sideV.missions.length} secret mission${sideV.missions.length === 1 ? '' : 's'} waiting`); }
+  sideNudge = sideV.nudge || 0;
   if (document.getElementById('sidesheet')) sideSheet(false);
 }
 function sideSheet(fresh) {

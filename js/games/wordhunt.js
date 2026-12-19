@@ -16,7 +16,7 @@ export const meta = {
 
 // The Host's four answers (8 Dec, C052): yes and no for the question, warmer and colder for where the room is heading.
 export const TOKENS = { yes: 'Yes', no: 'No', warmer: 'Warmer', colder: 'Colder' };
-export const REV = '2026-12-08-warmer';   // the Host's phone sends the new answers
+export const REV = '2026-12-19-private';   // 19 Dec: private guesses (type 'pguess')   // the Host's phone sends the new answers
 export const TIMES = { pick: 30000, ask: 240000, vote: 45000, end: 10000 };
 const POOL = Object.entries(WORDS).flatMap(([cat, w]) => Object.keys(w).map(word => ({ cat, word })));
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -41,7 +41,14 @@ function start(s, now, rnd) {
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const voters = s => s.players.map(p => p.pid);
 
+// Private guesses (review pick #8, 19 Dec: guessers' phones sat quiet for up to four minutes): once a minute, a guesser
+// can lock in a secret guess. Each guesser's first right one scores +1, if it came before the word was found out loud.
+const PG_MS = 60000;
+const normW = w => String(w || '').toLowerCase().replace(/[^a-z]/g, '').replace(/(es|s)$/, '');
+function toAsk(s, word, now) { s.word = word; s.phase = 'ask'; s.round++; s.deadline = now + TIMES.ask; s.askAt = now; s.pmin = 0; s.pg = {}; }
 function finish(s, now) {
+  const early = s.players.filter(p => p.pid !== s.host && p.pid !== s.mole && (s.pg?.[p.pid] || []).some(g => normW(g.text) === normW(s.word?.word)));
+  early.forEach(p => (s.scores[p.pid] += 1));
   let caught = false;
   if (s.found) {
     const count = {};
@@ -53,7 +60,7 @@ function finish(s, now) {
     else s.scores[s.mole] += 3;
     if (s.found !== s.mole) s.scores[s.found] += 1;   // bonus for actually saying the word
   }
-  s.result = { caught, found: !!s.found };
+  s.result = { caught, found: !!s.found, early: early.map(p => p.pid) };
   s.phase = 'end'; s.round++; s.deadline = now + TIMES.end;
 }
 
@@ -66,10 +73,13 @@ function next(s, now, rnd) {
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.scores.hasOwnProperty(pid)) return s;
   if (s.phase === 'pick' && pid === s.host && a.type === 'word' && s.options[a.i]) {
-    s.word = s.options[a.i]; s.phase = 'ask'; s.round++; s.deadline = now + TIMES.ask;
+    toAsk(s, s.options[a.i], now);
   } else if (s.phase === 'ask' && pid === s.host) {
     if (a.type === 'token' && TOKENS[a.t]) { s.tokens[a.t]++; s.log.push(a.t); s.log = s.log.slice(-14); s.eventId = (s.eventId || 0) + 1; }
     if (a.type === 'found' && a.by !== s.host && s.scores.hasOwnProperty(a.by)) { s.found = a.by; s.phase = 'vote'; s.round++; s.deadline = now + TIMES.vote; }
+  } else if (s.phase === 'ask' && a.type === 'pguess' && pid !== s.mole) {
+    const mine = (s.pg ||= {})[pid] ||= [], text = String(a.text || '').replace(/[<>{}\[\]\\`]/g, '').trim().slice(0, 24);
+    if (text && !mine.some(g => g.m === s.pmin)) mine.push({ m: s.pmin, text });
   } else if (s.phase === 'vote' && a.type === 'vote' && a.target !== pid && s.scores.hasOwnProperty(a.target)) {
     s.votes[pid] = a.target;
     if (voters(s).every(v => s.votes[v])) finish(s, now);
@@ -79,13 +89,16 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
 
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'pick') { s.word = s.options[0]; s.phase = 'ask'; s.round++; s.deadline = now + TIMES.ask; }
+  if (s.phase === 'pick') toAsk(s, s.options[0], now);
   else if (s.phase === 'ask') finish(s, now);   // time's up: the word wasn't found
   else if (s.phase === 'vote') finish(s, now);
   else if (s.phase === 'end') next(s, now, rnd);
   return s;
 }
-export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
+export function tick(s, now = Date.now(), rnd = Math.random) {
+  if (s.phase === 'ask' && s.askAt) { const m = Math.floor((now - s.askAt) / PG_MS); if (m !== s.pmin) s.pmin = m; }   // a new private guess unlocks
+  return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
+}
 
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 export function narration(s) {
@@ -121,7 +134,7 @@ export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, rounds: s.rounds, host: nameOf(s, s.host), scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), tokens: s.tokens, log: s.log };
   if (s.word) v.cat = s.word.cat;
   if (s.phase === 'vote' || s.phase === 'end') { v.word = s.word.word; v.found = s.found ? nameOf(s, s.found) : null; v.n = Object.keys(s.votes).length; v.total = s.players.length; }
-  if (s.phase === 'end') { v.mole = nameOf(s, s.mole); v.result = s.result; v.tally = s.players.map(p => ({ name: p.name, n: Object.values(s.votes).filter(x => x === p.pid).length })).filter(x => x.n).sort((a, b) => b.n - a.n); }
+  if (s.phase === 'end') { v.mole = nameOf(s, s.mole); v.result = s.result; v.earlyNames = (s.result.early || []).map(p => nameOf(s, p)); v.tally = s.players.map(p => ({ name: p.name, n: Object.values(s.votes).filter(x => x === p.pid).length })).filter(x => x.n).sort((a, b) => b.n - a.n); }
   return v;
 }
 export function phoneView(s, pid) {
@@ -132,7 +145,8 @@ export function phoneView(s, pid) {
   if ((s.phase === 'ask' && role !== 'player') || s.phase === 'vote' || s.phase === 'end') v.word = s.word?.word;
   if (s.phase === 'ask' && role === 'host') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.tokens = s.tokens; v.asked = s.log.length; }
   if (s.phase === 'vote') { v.others = s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name })); v.voted = s.votes[pid] || null; v.found = s.found; }
-  if (s.phase === 'end') { v.caught = s.result.caught; v.foundIt = s.result.found; v.mole = nameOf(s, s.mole); }
+  if (s.phase === 'ask' && role === 'player') { const mine = s.pg?.[pid] || []; v.pg = mine.map(g => g.text); v.pgLocked = mine.some(g => g.m === s.pmin); }
+  if (s.phase === 'end') { v.early = (s.result.early || []).includes(pid); v.caught = s.result.caught; v.foundIt = s.result.found; v.mole = nameOf(s, s.mole); }
   if (s.phase === 'over') { const me = s.scores[pid]; v.place = s.players.filter(p => s.scores[p.pid] > me).length + 1; v.tied = s.players.filter(p => s.scores[p.pid] === me).length > 1; }
   return v;
 }
@@ -152,7 +166,7 @@ export function renderTV(v, el) {
   if (v.phase === 'ask') h += `<p class="cat">Category</p><div class="cq">${esc(v.cat)}</div><p class="clock ${v.left <= 30 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="say center">Ask <b>${esc(v.host)}</b> yes-or-no questions out loud!</p>${tokenRow(v.tokens, v.log)}<button class="btn ghost" data-host="next">Give up</button>`;
   if (v.phase === 'vote') h += `<h2 class="win">${esc(v.found)} found it: ${esc(v.word)}!</h2><p class="say">Who was the Mole? Who steered you there a little too well? Talk it over, then vote on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'end' && v.result.found) h += revealStageQ(v.mole, v.result.caught ? 'Caught' : 'Got away', v.result.caught, '<span class="ipemoji">🕵️</span>', 'was the Mole');
-  if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
+  if (v.phase === 'end') h += `<h2 class="${v.result.caught ? 'win' : 'lose'}">${!v.result.found ? `Time's up! The word was ${esc(v.word)}` : v.result.caught ? `Caught! ${esc(v.mole)} was the Mole` : `${esc(v.mole)} was the Mole and got away!`}</h2>${v.earlyNames?.length ? `<p class="say">🔒 Secret guess right: <b>${v.earlyNames.map(esc).join(', ')}</b> +1</p>` : ''}${v.tally.length ? `<div class="shres">${v.tally.map(t => `<span>${esc(t.name)}: ${t.n}</span>`).join('')}</div>` : ''}<button class="btn" data-host="next">Next round</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -165,9 +179,9 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'pick') h += v.role === 'host' ? `<h2>You're the Host! Pick a secret word</h2><div class="opts">${v.options.map((o, i) => `<button class="opt" data-w="${i}"><b>${esc(o.word)}</b> <small class="muted">${esc(o.cat)}</small></button>`).join('')}</div>` : v.role === 'mole' ? '<div class="role mole"><h2>🤫 You are the Mole</h2><p>You\'ll see the secret word. Help the group find it, but don\'t get caught!</p></div>' : `<h2>${esc(v.host)} is picking a word…</h2><p class="say">You're a regular player. Get ready to ask questions.</p>`;
   else if (v.phase === 'ask' && v.role === 'host') h += picking ? `<h2>Who said it?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-by="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div><button class="btn ghost" id="back">Back</button>` : `<p class="muted">Secret word</p><div class="tcard2"><div class="tword">${esc(v.word)}</div></div><div class="whbtns">${Object.entries(TOKENS).map(([k, label]) => `<button class="wht ${k}" data-t="${k}">${label}</button>`).join('')}</div><button class="btn" id="got">🎉 Someone said it!</button>`;
   else if (v.phase === 'ask' && v.role === 'mole') h += `<div class="role mole"><h2>🤫 Mole</h2><p>The word is <b>${esc(v.word)}</b>. Nudge the group toward it, but blend in!</p></div>`;
-  else if (v.phase === 'ask') h += `<h2>Ask ${esc(v.host)} questions!</h2><p class="say">Category: <b>${esc(v.cat)}</b>. Yes-or-no questions, out loud.</p>`;
+  else if (v.phase === 'ask') h += `<h2>Ask ${esc(v.host)} questions!</h2><p class="say">Category: <b>${esc(v.cat)}</b>. Yes-or-no questions, out loud.</p><div class="whpg"><p><b>🔒 Secret guess</b> · one a minute, +1 if you're right before anyone says it</p>${v.pgLocked ? `<p class="muted">Locked in. A new guess opens next minute.</p>` : `<form id="pgf"><input id="pgt" maxlength="24" autocomplete="off" placeholder="Your guess…"><button class="btn" type="submit">Lock it</button></form>`}${v.pg?.length ? `<p class="muted small">So far: ${v.pg.map(esc).join(', ')}</p>` : ''}</div>`;
   else if (v.phase === 'vote') h += v.voted ? '<h2>Vote in!</h2>' : `<h2>Who was the Mole?</h2><div class="opts">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
-  else if (v.phase === 'end') h += `<h2>${v.role === 'mole' ? (v.caught ? 'You got caught!' : v.foundIt ? 'You got away with it!' : 'Nobody found it…') : v.caught ? 'Mole caught!' : v.foundIt ? `${esc(v.mole)} fooled you!` : "Time's up!"}</h2><p class="say">The word was <b>${esc(v.word)}</b>.</p>`;
+  else if (v.phase === 'end') h += `<h2>${v.role === 'mole' ? (v.caught ? 'You got caught!' : v.foundIt ? 'You got away with it!' : 'Nobody found it…') : v.caught ? 'Mole caught!' : v.foundIt ? `${esc(v.mole)} fooled you!` : "Time's up!"}</h2><p class="say">The word was <b>${esc(v.word)}</b>.</p>${v.early ? '<p class="win">🔒 Your secret guess was right! +1</p>' : ''}`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => send({ type: 'word', i: Number(b.dataset.w) })));
@@ -175,6 +189,7 @@ export function renderPhone(v, el, send) {
   el.querySelector('#got')?.addEventListener('click', () => { picking = true; renderPhone(v, el, send); });
   el.querySelector('#back')?.addEventListener('click', () => { picking = false; renderPhone(v, el, send); });
   el.querySelectorAll('[data-by]').forEach(b => (b.onclick = () => { picking = false; send({ type: 'found', by: b.dataset.by }); }));
+  el.querySelector('#pgf')?.addEventListener('submit', e => { e.preventDefault(); const t = el.querySelector('#pgt').value.trim(); if (t) send({ type: 'pguess', text: t }); });
   el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'vote', target: b.dataset.v })));
 }
 

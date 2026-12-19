@@ -42,7 +42,7 @@ export const showLetter = L => [...L].join(' or ');
 const PER_ROUND = 6;
 // 5 Dec (Tom): the whole board of everyone's answers shows at once, matches and rejects marked
 // with an icon; one starred category per round counts double; play to a target score instead of a fixed three rounds.
-export const TARGET = 15, MAX_ROUNDS = 5;
+export const TARGET = 15, MAX_ROUNDS = 5, PAIR_AT = 7;
 export const TIMES = { write: 90000, review: 30000, scores: 8000 };
 
 // What bots type (5 Dec: their answers should fit the category, for the website demo): a word per letter for the
@@ -80,7 +80,10 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'letters', noUS: !!opts.noUS, usedCats: (prev?.usedCats || []).slice(-72),
     players: players.map(p => ({ pid: p.pid, name: p.name })),
-    target: short ? 10 : long ? 25 : TARGET, maxRounds: short ? 3 : long ? 8 : MAX_ROUNDS,
+    // From 7 players an answer only one other player shared scores half (review pick #31, 19 Dec: big rooms cancelled
+    // each other out). To keep whole numbers, those games count 2 a point and the target doubles.
+    unit: players.length >= PAIR_AT ? 2 : 1,
+    target: (short ? 10 : long ? 25 : TARGET) * (players.length >= PAIR_AT ? 2 : 1), maxRounds: short ? 3 : long ? 8 : MAX_ROUNDS,
     round: 0, scores, gained: {},
   };
   // One letter a round, none twice; the wild round's two letters are two more from the set.
@@ -109,25 +112,27 @@ function startRound(s, now, rnd) {
   s.deadline = now + TIMES.write;
 }
 
-// Status of one answer: 'ok', 'blank', 'letter' (wrong letter), 'dupe', 'veto'.
+// Status of one answer: 'ok', 'blank', 'letter' (wrong letter), 'dupe', 'pair' (7+ players: one other said it, half), 'veto'.
 export function judge(s, c, pid) {
   const t = (s.answers[pid] || [])[c] || '';
   if (!t.trim()) return 'blank';
   if (!startsWith(t, letter(s))) return 'letter';
   const n = norm(t);
   const others = s.players.filter(p => p.pid !== pid).map(p => (s.answers[p.pid] || [])[c]).filter(Boolean).map(norm);
-  if (others.includes(n)) return 'dupe';
+  const same = others.filter(o => o === n).length;
+  if (same && !(same === 1 && (s.unit || 1) > 1)) return 'dupe';
   const vetoes = (s.vetoes[`${c}|${pid}`] || []).length;
   const judges = s.players.length - 1;
   if (judges >= 2 ? vetoes > judges / 2 : vetoes >= 1) return 'veto';
-  return 'ok';
+  return same ? 'pair' : 'ok';
 }
 
 export const worth = (s, c) => (c === s.star ? 2 : 1);
 const reached = s => s.players.some(p => s.scores[p.pid] >= s.target);
 function scoreRound(s, now) {
   const g = {};
-  s.players.forEach(p => { g[p.pid] = 0; s.cats.forEach((_, c) => { if (judge(s, c, p.pid) === 'ok') g[p.pid] += worth(s, c); }); });
+  const u = s.unit || 1;
+  s.players.forEach(p => { g[p.pid] = 0; s.cats.forEach((_, c) => { const j = judge(s, c, p.pid); if (j === 'ok') g[p.pid] += worth(s, c) * u; else if (j === 'pair') g[p.pid] += worth(s, c) * u / 2; }); });
   s.before = { ...s.scores };
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] += n));
   s.gained = g;
@@ -198,11 +203,11 @@ export function botAct(v, rnd = Math.random) {
 
 // ---------- views ----------
 const board = s => s.players.map(p => ({ name: p.name, score: s.scores[p.pid], gained: s.gained[p.pid] || 0, before: s.before?.[p.pid] ?? s.scores[p.pid] })).sort((a, b) => b.score - a.score);
-export const ICON = { ok: '✓', blank: '', letter: '✗', dupe: '=', veto: '👎' };
-const STATUS = { ok: '', blank: 'blank', letter: 'wrong letter', dupe: 'match', veto: 'thumbs down' };
+export const ICON = { ok: '✓', blank: '', letter: '✗', dupe: '=', pair: '½', veto: '👎' };
+const STATUS = { ok: '', blank: 'blank', letter: 'wrong letter', dupe: 'match', pair: 'two of you: half', veto: 'thumbs down' };
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, letter: letter(s), round: s.round + 1, target: s.target, categories: s.cats.map(i => CATEGORIES[i]), star: s.star, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, letter: letter(s), round: s.round + 1, target: s.target, unit: s.unit || 1, categories: s.cats.map(i => CATEGORIES[i]), star: s.star, scores: board(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (s.phase === 'write') { v.doneCount = Object.keys(s.done).length; v.total = s.players.length; }
   if (s.phase === 'review' || s.phase === 'scores') {
     v.rows = s.players.map(p => ({ name: p.name, cells: s.cats.map((_, c) => ({ text: (s.answers[p.pid] || [])[c] || '', st: judge(s, c, p.pid), down: (s.vetoes[`${c}|${p.pid}`] || []).length })) }));
@@ -238,7 +243,7 @@ export function renderTV(v, el) {
   if (v.phase === 'review' || v.phase === 'scores') {
     const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = v.phase === 'review' ? 0.6 - ago : -99;
     const totals = v.phase === 'scores' ? Object.fromEntries(v.scores.map(p => [p.name, p.gained])) : null;
-    h = `<p class="cat">Letter <b>${esc(showLetter(v.letter))}</b> · ✓ point · <b>=</b> match · ✗ wrong letter · 👎 thumbs down · ★ double</p>
+    h = `<p class="cat">Letter <b>${esc(showLetter(v.letter))}</b> · ✓ point · <b>=</b> match${v.unit > 1 ? ' · ½ two of you' : ''} · ✗ wrong letter · 👎 thumbs down · ★ double</p>
       <div class="llgrid ${totals ? 'tot' : ''} ${v.rows.length > 8 ? 'many' : ''}" style="--cols:${v.categories.length};--rows:${v.rows.length}">
         <div class="llh"></div>${v.categories.map((c, i) => `<div class="llh ${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</div>`).join('')}${totals ? '<div class="llh">Round</div>' : ''}
         ${v.rows.map((r, j) => `<div class="llname" style="--on:${(t0 + j * STEP).toFixed(2)}s"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map((c, i) => `<div class="llcell ${c.st} ${i === v.star ? 'starred' : ''}" style="--on:${(t0 + j * STEP + 0.05 * i).toFixed(2)}s"><span>${esc(c.text || '—')}</span>${ICON[c.st] ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`).join('')}${totals ? `<div class="lltot">+${totals[r.name] || 0}</div>` : ''}`).join('')}
@@ -276,7 +281,7 @@ export function renderPhone(v, el, send) {
     // Only an answer that would score can be voted down: a match or a wrong letter scores nothing either way, so those
     // fold into one line (sweep 8 Dec: five matching answers made the phone scroll). A thumbs down already given stays
     // a button, so it can be taken back.
-    const live = col.filter(o => o.status === 'ok' || o.status === 'veto' || o.mine), out = [];
+    const live = col.filter(o => o.status === 'ok' || o.status === 'pair' || o.status === 'veto' || o.mine), out = [];
     for (const o of col) if (!live.includes(o)) { const g = out.find(x => x.text.toLowerCase() === o.text.toLowerCase() && x.status === o.status); if (g) g.names.push(o.name); else out.push({ text: o.text, status: o.status, names: [o.name] }); }
     h = `<p class="muted">Letter ${esc(showLetter(v.letter))} · judge every category</p>
       <div class="lltabs">${v.categories.map((x, i) => `<button class="chip ${i === c ? 'on' : ''}" data-tab="${i}">${i + 1}${i === v.star ? '★' : ''}${v.grid[i].some(o => o.mine) ? '👎' : ''}</button>`).join('')}</div>

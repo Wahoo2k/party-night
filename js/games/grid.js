@@ -107,7 +107,7 @@ function result(s, now) {
   const rows = s.players.map(({ pid }) => {
     const list = (s.words[pid] || []).map(w => ({ w, only: solo && count[w] === 1, pts: pointsFor(w.length) * (solo && count[w] === 1 ? 2 : 1) })).sort((a, b) => b.pts - a.pts || b.w.length - a.w.length);
     const pts = list.reduce((a, x) => a + x.pts, 0); s.scores[pid] += pts;
-    return { pid, pts, n: list.length, only: list.filter(x => x.only).length, best: list.slice(0, 4) };
+    return { pid, pts, n: list.length, only: list.filter(x => x.only).length, onlyW: list.filter(x => x.only).slice(0, 3).map(x => x.w), best: list.slice(0, 4) };
   }).sort((a, b) => b.pts - a.pts);
   const found = new Set(Object.keys(count)), gone = s.all.filter(w => !found.has(w)).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)), missed = gone[0] || null;
   // The Word Wall (Tom's flag 121): every word the room found, with who found it, longest first; then the longest few nobody found.
@@ -233,7 +233,7 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, n: s.n, max: s.max, score: held ? s.result.before[pid] : s.scores[pid] };
   if (s.phase === 'ready') v.grid = null;   // no head start: the letters appear for everyone at once
   if (s.phase === 'play') { v.grid = s.grid; v.side = sideOf(s.grid); v.min = s.min || 3; v.words = s.words[pid]; v.last = s.last[pid] || null; if (String(pid).startsWith('bot-')) v._words = s.all.filter(w => !s.words[pid].includes(w)).slice(0, 30); }
-  if (s.phase === 'result' && s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pts = r.pts; v.count = r.n; v.only = r.only; v.best = r.best; if (s.players.length < 2 && s.par) v.par = s.par; }
+  if (s.phase === 'result' && s.settled) { const r = s.result.rows.find(x => x.pid === pid); v.pts = r.pts; v.count = r.n; v.only = r.only; v.onlyW = r.onlyW || []; v.best = r.best; if (s.players.length < 2 && s.par) v.par = s.par; }
   // While the Word Wall plays, your own words tick in on the phone as the TV lands them (C109: phones sat idle).
   if (s.phase === 'result' && !s.settled) { let t = 1400; const mine = new Set(s.words[pid] || []); v.tick = []; for (const st of wallPlan(s.result.wall || [])) { for (const c of st.cards) if (mine.has(c.w)) v.tick.push({ w: c.w, pts: c.pts, only: c.only, at: t }); t += st.d; } }
   if (s.phase === 'result') v.settled = !!s.settled;
@@ -378,7 +378,7 @@ export function renderPhone(v, el, send) {
     if (!v.settled) { const k = 'r' + v.n; if (tickAt.key !== k) tickAt = { key: k, t: Date.now() }; const el0 = Date.now() - tickAt.t;
       el.innerHTML = `<h2>Time! Watch the TV…</h2>${v.tick?.length ? `<p class="muted small">Your words, as they land:</p><div class="wstick">${v.tick.map(x => `<span class="${x.only ? 'gold' : ''}" style="animation-delay:${x.at - el0}ms">${esc(x.w.toUpperCase())} <b>+${x.pts.toLocaleString()}</b></span>`).join('')}</div>` : '<p class="say">No words this time.</p>'}`; return; }
     // Your own result card (check 6): the haul, with one buzz (js/play.js).
-    el.innerHTML = `<h2>Time!</h2>${payCard('ws' + v.n, v.count ? `${v.count} word${v.count === 1 ? '' : 's'}${v.best[0] ? ` · best: ${v.best[0].w.toUpperCase()}` : ''}` : 'No words this time', v.pts, v.pts > 0, `${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.only ? `${v.only} nobody else found (×2)` : ''}`.trim())}<p class="muted">${v.score.toLocaleString()} points</p>`; return; }
+    el.innerHTML = `<h2>Time!</h2>${payCard('ws' + v.n, v.count ? `${v.count} word${v.count === 1 ? '' : 's'}${v.best[0] ? ` · best: ${v.best[0].w.toUpperCase()}` : ''}` : 'No words this time', v.pts, v.pts > 0, `${v.par ? (v.pts >= v.par ? `Beat par (${v.par.toLocaleString()})! ` : `Par was ${v.par.toLocaleString()}. `) : ''}${v.only ? `Only you found ${(v.onlyW || []).map(w => w.toUpperCase()).join(', ')}${v.only > (v.onlyW || []).length ? ` and ${v.only - v.onlyW.length} more` : ''} (×2)` : ''}`.trim())}<p class="muted">${v.score.toLocaleString()} points</p>`; return; }
   const key = 'g' + v.n; if (cur.key !== key) cur = { key, path: [], lastK: v.last?.k || 0 };
   const n = v.side || SIZE, min = v.min || 3;
   if (v.last && v.last.k > cur.lastK) { cur.lastK = v.last.k; wordPop(v.last); }

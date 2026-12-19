@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import * as G from '../js/games/lineup.js';
 let fails = 0;
 assert.equal(G.pairsRight([0, 1, 2, 3, 4]), 10); assert.equal(G.pairsRight([4, 3, 2, 1, 0]), 0); assert.equal(G.pairsRight([1, 0, 2, 3, 4]), 9);
-assert.equal(G.pointsFor([0, 1, 2, 3, 4]), 1500); assert.equal(G.pointsFor([1, 0, 2, 3, 4]), 600); assert.equal(G.pointsFor([4, 3, 2, 1, 0]), 200); assert.equal(G.pointsFor([1, 2, 3, 4, 0]), 0);
+assert.equal(G.pointsFor([0, 1, 2, 3, 4]), 1500); assert.equal(G.pointsFor([1, 0, 2, 3, 4]), 700);   // 19 Dec: +50 for each one off assert.equal(G.pointsFor([4, 3, 2, 1, 0]), 200); assert.equal(G.pointsFor([1, 2, 3, 4, 0]), 200);
 for (const [rule, items] of G.SETS) { assert.ok(rule.length > 5); assert.equal(items.length, 5, rule); assert.equal(new Set(items.map(x => x[0])).size, 5, rule); }
 for (let g = 0; g < 200; g++) {
   const nP = 2 + (g % 8), players = Array.from({ length: nP }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

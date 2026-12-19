@@ -78,7 +78,7 @@ function toPass(s, now, rnd) {
   s.phase = 'pass'; s.round++; s.sawLeft[s.order[0]] = s.left; s.deadline = now + turnMs(s);
 }
 function took(s, pid, n, now) {
-  s.takes[pid] = n; s.left -= n; s.turn++;
+  s.takes[pid] = n; s.left -= n; s.turn++; (s.ate ||= {})[pid] = (s.ate[pid] || 0) + n;
   if (s.turn >= s.order.length) return toVote(s, now);
   s.sawLeft[s.order[s.turn]] = s.left; s.deadline = now + turnMs(s);   // same round: the TV keys on s.turn
 }
@@ -395,3 +395,11 @@ export const moments = v => (v.phase === 'count' && v.verdict ? v.players.filter
 export function audienceView(s, pid) { return s.n && ['pass', 'vote', 'count', 'result'].includes(s.phase) ? audQuiz(s, 'j' + s.n, pid, 'Will the room catch a thief?', ['A thief is caught', 'Nobody is caught'], s.phase === 'pass') : null; }
 export function audienceAct(s, pid, a) { if (s.phase === 'pass' && a?.type === 'aud' && (a.pick === 0 || a.pick === 1 || a.pick === '0' || a.pick === '1')) audPick(s, 'j' + s.n, pid, Number(a.pick)); }
 export function audienceTv(s) { return s.phase === 'pass' ? `Audience: will a thief be caught?${audCount(s, 'j' + s.n) ? ` (${audCount(s, 'j' + s.n)} in)` : ''}` : s.phase === 'result' ? audQuizLine(s, 'j' + s.n) : ''; }
+
+// "Biggest cookie monster" (review pick #12, 19 Dec): whoever took the most cookies over the night, caught or not.
+// Feeds the shared end ceremony; a tie at the top gives no award.
+export function endAwards(s) {
+  const ate = s.ate || {}, top = Math.max(0, ...Object.values(ate)), who = Object.keys(ate).filter(p => ate[p] === top);
+  if (top < 3 || who.length !== 1) return [];
+  return [['🍪 Biggest cookie monster', (s.players.find(p => p.pid === who[0]) || {}).name || 'Someone', `${top} cookies taken`]];
+}

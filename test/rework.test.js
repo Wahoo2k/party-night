@@ -136,4 +136,41 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   assert.equal(meta.optHint([{ pid: 'a', kid: true }, { pid: 'b' }], { mode: 'team' }, {}), '');
   assert.equal(meta.optHint([{ pid: 'a' }, { pid: 'b' }], {}, {}), '');
 }
+{ // The Moon Diamond: one private yes/no question an act; only the asker sees the answer.
+  const G = await import('../js/games/mystery.js');
+  const ps4=['a','b','c','d'].map(p=>({pid:p,name:p.toUpperCase()}));
+  const s=G.setup(ps4); G.hostAct(s,'next',Date.now());
+  assert.equal(s.phase,'act');
+  let v=G.phoneView(s,'a'); assert.equal(v.ask.qs.length,3);
+  G.act(s,'a',{type:'ask',to:'b',q:0}); G.act(s,'a',{type:'ask',to:'c',q:1});
+  assert.equal(s.asks.length,1);
+  v=G.phoneView(s,'b'); assert.ok(v.incoming && v.incoming.from==='A');
+  G.act(s,'b',{type:'answer',i:v.incoming.i,yes:true});
+  v=G.phoneView(s,'a'); assert.equal(v.ask.ans,true); assert.equal(G.phoneView(s,'b').incoming,undefined);
+  assert.equal(G.phoneView(s,'c').ask.to,undefined);
+  assert.deepEqual(G.meta.readyPhases, ['act']);
+}
+{ // Warmer Colder: one secret guess a minute; a right one scores +1.
+  const G = await import('../js/games/wordhunt.js');
+  const s = G.setup(ps(5)); let t = Date.now(); G.hostAct(s, 'next', t);
+  assert.equal(s.phase, 'ask');
+  const g = s.players.map(p => p.pid).find(p => p !== s.host && p !== s.mole), h = s.players.map(p => p.pid).find(p => p !== s.host && p !== s.mole && p !== g);
+  G.act(s, g, { type: 'pguess', text: 'zzz' }, t); G.act(s, g, { type: 'pguess', text: s.word.word }, t);
+  assert.equal(s.pg[g].length, 1, 'one a minute');
+  G.tick(s, s.askAt + 61000); G.act(s, g, { type: 'pguess', text: s.word.word.toUpperCase() }, t);
+  assert.equal(s.pg[g].length, 2);
+  const before = s.scores[g];
+  G.act(s, s.host, { type: 'found', by: h }, t);
+  for (const p of s.players) G.act(s, p.pid, { type: 'vote', target: p.pid === s.mole ? h : s.mole }, t);
+  assert.equal(s.phase, 'end'); assert.ok(s.result.early.includes(g)); assert.equal(s.scores[g], before + 1 + 1, 'secret guess +1 and the catch +1');
+}
+{ // Letter Lists: from 7 players an answer two people share scores half (points count 2 each, target doubles).
+  const G = await import('../js/games/letters.js');
+  const s = G.setup(ps(7)); assert.equal(s.unit, 2); assert.equal(s.target, G.TARGET * 2);
+  const L = G.phoneView(s, 'p0').letter[0];
+  s.players.forEach((p, i) => (s.answers[p.pid] = [i < 2 ? L + 'pair' : i === 2 ? L + 'solo' : L + 'trio', '', '', '', '', '']));
+  s.answers.p5[0] = L + 'trio'; s.answers.p6[0] = L + 'trio'; s.answers.p3[0] = L + 'trio'; s.answers.p4[0] = L + 'trio';
+  assert.equal(G.judge(s, 0, 'p0'), 'pair'); assert.equal(G.judge(s, 0, 'p2'), 'ok'); assert.equal(G.judge(s, 0, 'p3'), 'dupe');
+  const small = G.setup(ps(4)); assert.equal(small.unit, 1);
+}
 console.log('rework ok');

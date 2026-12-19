@@ -278,6 +278,13 @@ function toPull(s, now) {
   s.pulls = {}; s.phase = 'pull'; s.round++; s.pullAt = now; s.deadline = now + TIMES.pull;
 }
 // Rope: −100 is all the way to the left debater, +100 to the right. Each line moves it by the share of pulls.
+// A tie at the top goes to whoever pulled the rope furthest with their winning lines (review pick #24, 19 Dec): +10.
+function tieBreak(s) {
+  const top = Math.max(...Object.values(s.scores)), tied = Object.keys(s.scores).filter(p => s.scores[p] === top);
+  if (tied.length < 2) return;
+  const rw = p => s.ropeWon?.[p] || 0, best = Math.max(...tied.map(rw)), win = tied.filter(p => rw(p) === best);
+  if (best > 0 && win.length === 1) { s.scores[win[0]] += 10; s.tieBreak = win[0]; }
+}
 function settleLine(s, now) {
   let l = 0, r = 0; for (const p of Object.values(s.pulls)) { l += p.l; r += p.r; }
   const move = l + r ? Math.round(((r - l) / (l + r)) * 34) : 0;
@@ -287,12 +294,17 @@ function settleLine(s, now) {
   for (const [pid, p] of Object.entries(s.pulls)) if (side >= 0 && !pid.startsWith('aud:') && (side ? p.r : p.l) > (side ? p.l : p.r)) gain[pid] = (gain[pid] || 0) + PTS.crowd;
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] = (s.scores[pid] || 0) + g;
   s.lastLine = { l, r, side, gain, move };
+  (s.moves ||= []).push(move);
+  if (side >= 0) { const w = pair(s)[side]; (s.ropeWon ||= {})[w] = (s.ropeWon[w] || 0) + Math.abs(move); }
   s.line++;
   if (s.line < LINES) { s.phase = 'after'; s.round++; s.deadline = now + TIMES.after; }
   else {
     const side2 = s.rope === 0 ? (s.won[0] === s.won[1] ? -1 : s.won[1] > s.won[0] ? 1 : 0) : s.rope > 0 ? 1 : 0;
     if (side2 >= 0) s.scores[pair(s)[side2]] += PTS.win;
-    s.result = { side: side2 }; s.phase = 'verdict'; s.round++; s.deadline = now + TIMES.verdict;
+    // The mic drop (review pick #25, 19 Dec): the winner's line that swung the rope furthest their way.
+    const ms = s.moves.slice(-LINES); let mic = null;
+    if (side2 >= 0) ms.forEach((m, k) => { const toward = side2 ? m : -m; if (toward > 0 && (!mic || toward > mic.by)) mic = { k, by: toward }; });
+    s.result = { side: side2, mic: mic && { text: s.lines[mic.k][side2].text, name: nameOf(s, pair(s)[side2]) } }; s.phase = 'verdict'; s.round++; s.deadline = now + TIMES.verdict;
   }
 }
 export function act(s, pid, a, now = Date.now()) {
@@ -321,7 +333,7 @@ export function hostAct(s, a, now = Date.now()) {
   else if (s.phase === 'write') toPull(s, now);
   else if (s.phase === 'pull') settleLine(s, now);
   else if (s.phase === 'after') toWrite(s, now);
-  else if (s.phase === 'verdict') { if (last(s)) { s.phase = 'over'; s.round++; s.deadline = 0; } else { s.i++; begin(s, now); } }
+  else if (s.phase === 'verdict') { if (last(s)) { tieBreak(s); s.phase = 'over'; s.round++; s.deadline = 0; } else { s.i++; begin(s, now); } }
   return s;
 }
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
@@ -358,7 +370,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'write') v.ready = [!!s.cur[0], !!s.cur[1]];
   if (s.phase === 'pull') { let l = 0, r = 0; for (const p of Object.values(s.pulls)) { l += p.l; r += p.r; } v.live = { l, r }; v.pullers = Object.keys(s.pulls).length; v.crowd = s.players.length - 2; }
   if (s.phase === 'after') v.lastLine = s.lastLine;
-  if (s.phase === 'verdict') v.winner = s.result.side;
+  if (s.phase === 'verdict') { v.winner = s.result.side; v.mic = s.result.mic || null; }
   return v;
 }
 export function phoneView(s, pid) {
@@ -388,7 +400,7 @@ export function renderTV(v, el) {
   if (v.phase === 'write') h = `${head}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, '', v.ready[0] ? 'ready' : '')}${sideCard(1, '', v.ready[1] ? 'ready' : '')}</div><p class="muted">${v.ready.map((r, k) => `${esc(v.names[k])} ${r ? '✓ ready' : 'is writing…'}`).join(' · ')} <span class="clock inline ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p>${v.said.length ? `<div class="pthist">${v.said.map((p, i) => `<div><small>${i + 1}</small><span>“${esc(p[0])}”</span><span>“${esc(p[1])}”</span></div>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Time's up</button>`;
   if (v.phase === 'pull') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v.rope, v.live)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="ptpull">PULL! <small>${v.live.l} ⟵ taps ⟶ ${v.live.r}</small> <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`; }
   if (v.phase === 'after') { const L2 = v.lastLine; h = `${head.replace(/line \d+/, `line ${v.line}`)}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, v.said[v.said.length - 1][0], L2.side === 0 ? 'won' : 'lost')}${sideCard(1, v.said[v.said.length - 1][1], L2.side === 1 ? 'won' : 'lost')}</div><p class="say center">${L2.side < 0 ? 'A dead heat!' : `${esc(v.names[L2.side])} takes that line (${L2.side ? L2.r : L2.l} taps to ${L2.side ? L2.l : L2.r})`}</p>`; }
-  if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${ropeHtml(v.rope)}<div class="ptvs verdict">${sideCard(0, undefined, v.winner === 0 ? 'won' : 'lost')}<b class="ptvsx">VS</b>${sideCard(1, undefined, v.winner === 1 ? 'won' : 'lost')}</div><h2 class="win center">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2><button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
+  if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${ropeHtml(v.rope)}<div class="ptvs verdict">${sideCard(0, undefined, v.winner === 0 ? 'won' : 'lost')}<b class="ptvsx">VS</b>${sideCard(1, undefined, v.winner === 1 ? 'won' : 'lost')}</div><h2 class="win center">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2>${v.mic ? `<div class="ptmic"><span>🎤 MIC DROP</span><b>“${esc(v.mic.text)}”</b><small>${esc(v.mic.name)}</small></div>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pt">${h}</div>${scores}</div>`;
 }

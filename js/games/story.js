@@ -16,6 +16,7 @@ export const meta = {
 };
 
 // What each kind of blank asks for, with an example, and what is used if nobody answers in time.
+export const REV = '2026-12-19-choose';   // 19 Dec: phones vote for the story (type 'story')
 export const KINDS = {
   adjective: ['A describing word', 'slimy', ['wobbly', 'sparkly', 'grumpy', 'enormous']],
   noun: ['A thing', 'toaster', ['bucket', 'umbrella', 'trampoline', 'sock']],
@@ -67,7 +68,7 @@ export const STORIES = [
   ['Movie Night', 'Tonight\'s movie is called The {adjective} {noun}. It stars {person} as a {job} who must save {place}. The villain is a {color} {animal} with {number} {plural}. Halfway through, everyone in the theater started {ing}. Critics say it is best watched with {food}.'],
 ];
 
-export const TIMES = { fill: 70000, perLine: 3200, vote: 22000, after: 9000 };
+export const TIMES = { choose: 15000, fill: 70000, perLine: 3200, vote: 22000, after: 9000 };
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 // A story's text cut into plain pieces and blanks, in order.
@@ -96,8 +97,24 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     owner: [], words: [], votes: {}, result: null, settled: false, settleAt: 0,
     phase: 'fill', deadline: Date.now() + TIMES.fill,
   };
-  deal(s, rnd);
+  toChoose(s, Date.now(), rnd);
   return s;
+}
+// Pick the story (review pick #22, 19 Dec): the room votes between three titles, then the words are asked for. The
+// words still never say what they are for. With fewer than three stories left to offer, it goes straight to the words.
+function toChoose(s, now, rnd) {
+  const spare = shuffle(STORIES.map((_, i) => i).filter(i => !s.order.includes(i) && !(s.usedStories || []).includes(i)), rnd);
+  const extra = spare.length >= 2 ? spare.slice(0, 2) : shuffle(STORIES.map((_, i) => i).filter(i => !s.order.includes(i)), rnd).slice(0, 2);
+  if (extra.length < 2) { deal(s, rnd); s.phase = 'fill'; s.round++; s.deadline = now + TIMES.fill; return; }
+  s.offer = shuffle([s.order[s.i], ...extra], rnd); s.tvotes = {};
+  s.phase = 'choose'; s.round++; s.deadline = now + TIMES.choose;
+}
+function chosen(s, now, rnd) {
+  const n = s.offer.map(k => Object.values(s.tvotes).filter(x => x === k).length), top = Math.max(...n);
+  const win = s.offer.filter((k, i) => n[i] === top);
+  s.order[s.i] = win.includes(s.order[s.i]) ? s.order[s.i] : win[Math.floor(rnd() * win.length)];
+  s.usedStories = [...new Set([...(s.usedStories || []), s.order[s.i]])];
+  deal(s, rnd); s.phase = 'fill'; s.round++; s.deadline = now + TIMES.fill;
 }
 const story = s => STORIES[s.order[s.i]];
 // Blanks are handed round the table in turn, so everyone gets about the same number.
@@ -126,12 +143,15 @@ function result(s, now) {
 }
 function next(s, now, rnd) {
   if (s.i + 1 >= s.order.length) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
-  s.i++; deal(s, rnd); s.phase = 'fill'; s.round++; s.deadline = now + TIMES.fill;
+  s.i++; toChoose(s, now, rnd);
 }
 
 export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (!a || !s.players.some(p => p.pid === pid)) return s;
-  if (s.phase === 'fill' && a.type === 'word') {
+  if (s.phase === 'choose' && a.type === 'story' && s.offer.includes(Number(a.k))) {
+    s.tvotes[pid] = Number(a.k);
+    if (s.players.every(p => s.tvotes[p.pid] !== undefined)) chosen(s, now, rnd);
+  } else if (s.phase === 'fill' && a.type === 'word') {
     const k = Number(a.blank);
     if (s.owner[k] !== pid || s.words[k]) return s;
     const r = cleanWord(a.text); if (!r.ok) return s;
@@ -147,7 +167,8 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
 }
 export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
-  if (s.phase === 'fill') toStory(s, now, rnd);
+  if (s.phase === 'choose') chosen(s, now, rnd);
+  else if (s.phase === 'fill') toStory(s, now, rnd);
   else if (s.phase === 'story') toVote(s, now);
   else if (s.phase === 'vote') result(s, now);
   else if (s.phase === 'result') next(s, now, rnd);
@@ -170,6 +191,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
+  if (s.phase === 'choose') return { sound: 'join', wait: 500, title: s.i === 0 ? 'Silly Story' : 'Another Story', sub: 'Pick the story on your phone' };
   if (s.phase === 'fill') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Silly Story' : 'Another Story', sub: 'Your phone wants some words' };
   if (s.phase === 'story') return { sound: 'fanfare', wait: 900, title: story(s)[0], sub: 'A story by all of you' };
   if (s.phase === 'vote') return { sound: 'vote', wait: 300 };
@@ -179,6 +201,7 @@ export function cue(s) {
 }
 
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'choose' && v.offer && v.picked === null) return { type: 'story', k: v.offer[Math.floor(rnd() * v.offer.length)].k };
   if (v.phase === 'fill' && v.ask) return { type: 'word', blank: v.ask.blank, text: v.ask.fill[Math.floor(rnd() * v.ask.fill.length)] };
   if (v.phase === 'vote' && v.voted === null && v.options?.length) return { type: 'vote', blank: v.options[Math.floor(rnd() * v.options.length)].blank };
   return null;
@@ -188,6 +211,7 @@ export function tvView(s, now = Date.now()) {
   const [title, text] = story(s);
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (s.phase === 'fill') v.players = s.players.map(p => ({ name: p.name, done: mine(s, p.pid).every(k => s.words[k]) }));
+  if (s.phase === 'choose') { v.offer = s.offer.map(k => ({ title: STORIES[k][0], n: Object.values(s.tvotes).filter(x => x === k).length })); v.voted = Object.keys(s.tvotes).length; v.total = s.players.length; }
   if (['story', 'vote', 'result'].includes(s.phase)) {
     v.title = title;
     v.lines = lines(text).map(l => l.map(p => (p.text !== undefined ? { text: p.text } : { blank: p.blank, word: s.words[p.blank].text })));
@@ -205,6 +229,7 @@ export function phoneView(s, pid) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
   const b = blanksOf(story(s)[1]);
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, score: s.scores[pid] };
+  if (s.phase === 'choose') { v.offer = s.offer.map(k => ({ k, title: STORIES[k][0] })); v.picked = s.tvotes[pid] ?? null; }
   if (s.phase === 'fill') {
     const todo = mine(s, pid).filter(k => !s.words[k]), all = mine(s, pid).length;
     v.done = all - todo.length; v.all = all;
@@ -224,6 +249,7 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
+  if (v.phase === 'choose') h = `<p class="cat">Story ${v.n} of ${v.of}</p><div class="tshead"><span class="tsmode">Silly Story</span><b>Which story should we ruin?</b><em class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</em></div><div class="stchoose">${v.offer.map(o => `<div><b>${esc(o.title)}</b><span>${o.n ? '🗳️'.repeat(Math.min(o.n, 8)) : ''}</span></div>`).join('')}</div><p class="tsrule"><b>Vote on your phone.</b><span>${v.voted} of ${v.total} voted</span></p><button class="btn ghost" data-host="next">Pick for us</button>`;
   if (v.phase === 'fill') {
     h = `<p class="cat">Story ${v.n} of ${v.of}</p><div class="tshead"><span class="tsmode">Silly Story</span><b>Your phone wants a few words.</b><em class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</em></div>
       <div class="owbig"><b>Don't ask what they are for. Just make them good.</b><span>The story comes after.</span></div>
@@ -255,6 +281,11 @@ let typed = { key: '', text: '' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You had the best words!') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.phase === 'choose') {
+    el.innerHTML = v.picked !== null ? `<h2>Vote in 🗳️</h2><p class="say">${esc(v.offer.find(o => o.k === v.picked)?.title || '')}</p>` : `<h2>Pick a story</h2><div class="opts">${v.offer.map(o => `<button class="opt" data-st="${o.k}">${esc(o.title)}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-st]').forEach(b => (b.onclick = () => send({ type: 'story', k: +b.dataset.st })));
+    return;
+  }
   if (v.phase === 'story') { el.innerHTML = '<h2>Story time 📖</h2><p class="say">Watch the TV and listen for your words.</p>'; return; }
   if (v.phase === 'result') { el.innerHTML = !v.settled ? '<h2>Watch the TV…</h2><p class="say">Whose word was the funniest?</p>' : `<h2 class="${v.got ? 'win' : ''}">${v.got ? `❤️ ${v.got} · +${v.got * 100}` : 'No votes this time'}</h2>${v.best && v.got ? `<p class="say">They loved “${esc(v.best)}”.</p>` : ''}<p class="muted">${v.score.toLocaleString()} point${v.score === 1 ? '' : 's'}</p>`; return; }
   if (v.phase === 'vote') {

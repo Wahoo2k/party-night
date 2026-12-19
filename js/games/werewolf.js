@@ -296,7 +296,7 @@ export function phoneView(s, pid) {
     }
   }
   if (s.phase === 'vote' && me.alive) { v.options = others; v.voted = s.votes[pid] || null; }
-  if (s.phase === 'day') { v.morning = s.morning; v.hint = HINTS.day[me.role]; }
+  if (s.phase === 'day') { v.morning = s.morning; v.hint = HINTS.day[me.role]; v.sheet = 'WSDV'.split('').map(r => [r, s.players.filter(p => p.role === r).length]).filter(x => x[1]); }
   if (s.phase === 'vote') v.hint = VOTE_HINT;
   if (s.phase === 'over') v.won = s.winner === (me.role === 'W' ? 'W' : 'V');
   return v;
@@ -359,6 +359,9 @@ export function renderTV(v, el) {
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'night' ? 'dim' : ''}">${reveal}${h}</div>${roster}</div>`;
 }
 
+// Who is in this game (review 19 Dec): the roles dealt and what each one does, so nobody has to ask mid-argument.
+const SHORT = { W: 'remove one player each night', S: 'learns one player each night', D: 'protects one player each night', V: 'finds the wolves and votes' };
+const sheetHtml = sh => sh?.length ? `<div class="wwsheet"><b>In this game</b>${sh.map(([r, n]) => `<p><i style="background:${ROLES[r].color}"></i>${n > 1 ? n + ' ' : ''}${ROLES[r].name}${n > 1 ? 's' : ''}<small> · ${SHORT[r]}</small></p>`).join('')}</div>` : '';
 export function renderPhone(v, el, send) {
   const card = r => `<div class="card" id="card" tabindex="0" style="--rc:${ROLES[r].color}"><div class="face"><p class="say">Hold to see your role</p></div></div>`;
   const opts = (list, picked, type) => `<div class="opts">${list.map(o => `<button class="opt ${picked === o.pid ? 'on' : ''}" data-${type}="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
@@ -373,7 +376,7 @@ export function renderPhone(v, el, send) {
     else h += opts(v.options, v.picked, 'pick');
     if (v.packPicks && v.packPicks.length) h += `<p class="muted">Your pack picked: ${v.packPicks.map(p => esc(p.who) + ' → ' + esc(p.target)).join(', ')}</p>`;
     if (v.picked && !v.saw) h += `<p class="muted">Locked in. You can change it until the night ends.</p>`;
-  } else if (v.phase === 'day') h = `<h2>Morning</h2><p class="say">${esc(v.morning)}</p><div class="hint wwtip" id="tip" tabindex="0"><b>Your tip</b><p class="muted">Hold to read it</p></div>`;   // behind a hold like the role card: the role's colour, name and advice could be read off the phone (review 8 Dec)
+  } else if (v.phase === 'day') h = `<h2>Morning</h2><p class="say">${esc(v.morning)}</p><div class="hint wwtip" id="tip" tabindex="0"><b>Your tip</b><p class="muted">Hold to read it</p></div>${sheetHtml(v.sheet)}`;   // behind a hold like the role card: the role's colour, name and advice could be read off the phone (review 8 Dec)
   else if (v.phase === 'vote') h = `<h2>Vote someone out</h2><p class="muted">${esc(v.hint)}</p>${opts(v.options.concat([{ pid: 'skip', name: 'Skip vote' }]), v.voted, 'vote')}${v.voted ? '<p class="muted">Vote in. You can change it until everyone has voted.</p>' : ''}`;
   else if (v.phase === 'verdict') h = `<h2>The verdict</h2>`;   // the TV turns the card; the phone doesn't say it first (the bar above says to watch)
   else if (v.phase === 'over') h = `<h2 class="${v.won ? 'win' : 'lose'}">${v.won ? 'You won!' : 'You lost'}</h2><p>You were the ${ROLES[v.role].name}. Check the TV for everyone's roles.</p>`;

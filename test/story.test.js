@@ -23,7 +23,7 @@ for (let g = 0; g < 200; g++) {
   assert.equal(Object.values(s.scores).reduce((a, b) => a + b, 0) % 100, 0);
 }
 // two people: words go in, nobody can vote for their own, votes pay the writer, scores wait for the reveal
-const ps = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]; const s = G.setup(ps, Math.random, null, { short: true }); const t0 = Date.now();
+const ps = [{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]; const s = G.setup(ps, Math.random, null, { short: true }); const t0 = Date.now(); assert.equal(s.phase, 'choose'); G.act(s, 'a', { type: 'story', k: s.offer[1] }, t0); G.act(s, 'b', { type: 'story', k: s.offer[1] }, t0); assert.equal(s.phase, 'fill'); assert.equal(s.order[0], s.offer[1], 'the room picked it');
 G.act(s, 'a', { type: 'word', blank: s.owner.indexOf('b'), text: 'cheat' }, t0); assert.ok(s.words.every(w => w === null));
 s.owner.forEach((o, k) => G.act(s, o, { type: 'word', blank: k, text: o + k }, t0));
 assert.equal(s.phase, 'story'); G.hostAct(s, 'next', t0); assert.equal(s.phase, 'vote');
@@ -35,7 +35,7 @@ assert.equal(s.phase, 'result'); assert.equal(s.scores.a, 100); assert.equal(s.s
 assert.equal(G.tvView(s, t0).scores[0].score, 0); assert.equal(G.phoneView(s, 'a').got, undefined);
 G.tick(s, t0 + 4000); assert.equal(G.tvView(s, t0 + 4000).scores[0].score, 100); assert.equal(G.phoneView(s, 'a').got, 1);
 // time runs out: empty blanks are filled in and score nothing
-const s2 = G.setup(ps, Math.random, null, { short: true }); G.hostAct(s2, 'next', t0); assert.ok(s2.words.every(w => w.auto)); G.hostAct(s2, 'next', t0);
+const s2 = G.setup(ps, Math.random, null, { short: true }); G.hostAct(s2, 'next', t0); G.hostAct(s2, 'next', t0); assert.ok(s2.words.every(w => w.auto)); G.hostAct(s2, 'next', t0);
 G.act(s2, 'a', { type: 'vote', blank: s2.owner.indexOf('b') }, t0); G.act(s2, 'b', { type: 'vote', blank: s2.owner.indexOf('a') }, t0); assert.equal(s2.scores.a + s2.scores.b, 0);
 console.log('fails', fails);
 if (fails) process.exit(1);

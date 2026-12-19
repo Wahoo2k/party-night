@@ -6335,3 +6335,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Winner scenes for The Moon Diamond, Warmer Colder and Silly Story: every game now has its own.
 - Checked: frames of each clip; each title played in a bot game at 1280x720 with the host's caption on; unit tests. Not checked:
   the onn, sound.
+- On-screen info (review 19 Dec suggestions): Trivia Board's pick screen shows the leader's lead and the cards and
+  points left before the Last Card. Inner Clock's result shows everyone's stop as dots on one line around the target
+  (two-column list from 4 players to make room). Tile Trail's phone names up to three words only you found. Werewolf
+  phones show "In this game" (roles dealt, one line each) during the day. Nice Try's sample-lie hint needs nothing:
+  the "Stuck? Tap an idea" list is already there. Checked: TV renders 1280×720 (trivia, clock), phone pictures 390×844
+  (werewolf day, Tile Trail result). Not checked: real TV, real phones.
+- Batch 6 part 1 (held + lab picks, Tom 19 Dec): Fake Out pays a vote for the imposter even when they escape.
+  Bluff Cards uses two decks and 9-card hands from 6 players. Mystery Night: each act ends on a shared Ready
+  ("✋ Done with this act"), and each guest may ask one other guest one yes/no question per act (the asked phone
+  shows only the question until answered); REV 4. Word Hunt: secret guesses on the phone, one a minute; a right one
+  scores +1 at the end and is named. Dares: after 10 min phones get a "secret missions waiting" nudge. Cookie Jar:
+  "🍪 Biggest cookie monster" award. Describe It: everyone describes twice at 3-4 players; shapes grow 3 → 5;
+  "🙃 Most creative copy" award. Monster Mash: two rounds (one in Short), round 2 has a theme; the top namer wins
+  ties. Silly Story: phones vote on one of three titles first (15 s); REV '2026-12-19-choose'. Debate: rope wins
+  break ties; the verdict shows the winner's "🎤 MIC DROP" line. Deep Cut shows the most common answer (or "Nobody
+  said …"). Line Up pays 50 for one place off. Letter Lists from 7 players: answers worth double, a pair (exactly
+  two of you) scores half. Checked: all unit tests; e2e for clock, grid, trivia, story, mystery, wordhunt,
+  bluffcards, cookiejar, imposter, lineup; TV renders 1280×720 (story choose, debate verdict); mystery phone
+  pictures 390×844. dares-e2e fails at picking a game (also fails on the code before this batch; not fixed here).
+  Not checked: real TV, real phones; Monster theme lines and Silly Story title line unrecorded.

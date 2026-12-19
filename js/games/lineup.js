@@ -86,8 +86,10 @@ const set = s => SETS[s.order[s.i]];
 // How many of the ten pairs are the right way round in a player's line (line = item numbers, 0 is first in truth).
 export const pairsRight = line => { let n = 0; for (let a = 0; a < line.length; a++) for (let b = a + 1; b < line.length; b++) if (line[a] < line[b]) n++; return n; };
 export const spotsRight = line => line.filter((x, i) => x === i).length;
-export const SPOT = 200, PERFECT = 500;
-export const pointsFor = line => { const k = spotsRight(line); return k * SPOT + (k === N ? PERFECT : 0); };
+// One place off scores a little (review pick #28, 19 Dec: at 12 players scores bunched within 9%, so the winner felt random).
+export const SPOT = 200, NEAR = 50, PERFECT = 500;
+export const nearRight = line => line.filter((x, i) => Math.abs(x - i) === 1).length;
+export const pointsFor = line => { const k = spotsRight(line); return k * SPOT + nearRight(line) * NEAR + (k === N ? PERFECT : 0); };
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const used = new Set(prev?.usedSets || []);
@@ -207,7 +209,7 @@ export function renderTV(v, el) {
   let h = '';
   if (v.phase === 'order') {
     h = `<p class="cat">Round ${v.n} of ${v.of}</p>${head}<div class="lupile">${v.items.map((t, i) => `<div class="lucard" style="--r:${[-3, 2, -1, 3, -2][i]}deg;animation-delay:${i * 0.1}s"><b>${esc(t)}</b></div>`).join('')}</div>
-      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><p class="tsrule"><b>Put them in order on your phone.</b><span>200 for each one in the right spot, +500 for a perfect line.</span></p><button class="btn ghost" data-host="next">Show the order</button>`;
+      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><p class="tsrule"><b>Put them in order on your phone.</b><span>200 for each one in the right spot, 50 if it's one off, +500 for a perfect line.</span></p><button class="btn ghost" data-host="next">Show the order</button>`;
   }
   if (v.phase === 'reveal') {
     const key = 'r' + v.n, first = key !== revealKey;

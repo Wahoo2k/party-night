@@ -9,7 +9,7 @@ for (let g = 0; g < 600; g++) {
   while (s.phase !== 'over' && guard++ < 5000) {
     for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid)); if (a) G.act(s, p.pid, a, t); }
     if (s.phase === 'reveal' && seen !== s.n) { seen = s.n; rounds++; caught += s.result.steps.filter(x => x.lied).length; wrong += s.result.steps.filter(x => !x.lied).length; outs += s.result.out.length; }
-    assert.equal(total(s), 53);   // 52 and one joker (C045)
+    assert.equal(total(s), n >= G.BIG_AT ? 105 : 53);   // 52 (two decks from 6 players, review 19 Dec) and one joker (C045)
     JSON.stringify(G.tvView(s, t));
     t += 1500; G.tick(s, t);
   }

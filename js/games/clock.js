@@ -151,6 +151,20 @@ function runClock() {
   };
   raf = requestAnimationFrame(step);
 }
+// Everyone's stop on one line around the target (review 19 Dec): early to the left, late to the right. The line spans
+// the farthest stop (at least ±1 s, at most ±5 s; farther stops sit at the ends with an arrow).
+function dotsHtml(v) {
+  const rows = v.rows.filter(r => r.off !== null); if (!rows.length) return '';
+  const span = Math.min(5000, Math.max(1000, ...rows.map(r => Math.abs(r.off)))) * 1.08;
+  const xOf = r => 50 + (50 * Math.max(-span, Math.min(span, r.off))) / span;
+  // Names alternate above and below the line, left to right; a name that would sit on the one before it on its side is
+  // left off (it is in the list underneath).
+  const order = rows.map((r, i) => i).sort((a, b) => rows[a].off - rows[b].off), dn = new Set(order.filter((_, k) => k % 2)), named = new Set(), lastX = [-99, -99];
+  order.forEach(i => { const side = dn.has(i) ? 1 : 0, x = xOf(rows[i]); if (x - lastX[side] >= 9 || i === 0) { named.add(i); lastX[side] = x; } });
+  const dots = rows.map((r, i) => { const x = xOf(r), far = Math.abs(r.off) > span;
+    return `<i class="${i === 0 ? 'top' : ''} ${dn.has(i) ? 'dn' : ''}" style="left:${x.toFixed(1)}%">${far ? (r.off < 0 ? '◀' : '▶') : ''}${named.has(i) ? `<span>${esc(r.name.split(' ')[0].slice(0, 8))}</span>` : ''}</i>`; }).reverse().join('');
+  return `<div class="ckdots"><b class="ckmid"></b><em class="l">early</em><em class="r">late</em>${dots}</div>`;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
@@ -165,8 +179,8 @@ export function renderTV(v, el) {
     // the list fills from the bottom, so the closest lands last
     // A full room reads in two or three columns, and the list fills within about 2.5 s (review 7 Dec: at 20 players it
     // was one thin strip that took 9 s, on top of the answer cards).
-    const cols = n > 14 ? 3 : n > 6 ? 2 : 1, step = Math.min(450, Math.round(2500 / Math.max(1, n)));
-    h = `${head}<div class="shrows c${cols}" style="--rows:${Math.ceil(n / cols)}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * step}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * step) / 1000}s`, 'closer')}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
+    const cols = n > 14 ? 3 : n > 3 ? 2 : 1, step = Math.min(450, Math.round(2500 / Math.max(1, n)));
+    h = `${head}${dotsHtml(v)}<div class="shrows c${cols}" style="--rows:${Math.ceil(n / cols)}">${v.rows.map((r, i) => `<div class="pdrow ${i === 0 && r.pts ? 'best' : ''} ${r.pts ? '' : 'nil'}" style="animation-delay:${500 + (n - 1 - i) * step}ms"><b>${r.rank !== null ? r.rank + 1 + '. ' : ''}${esc(r.name)}${r.ms !== null ? ` · ${secs(r.ms)}s` : ''}</b><span>${offText(r.off)}</span><em>${r.pts ? '+' + r.pts : ''}</em></div>`).join('')}</div>${slowmoHtml(v.rows.filter(r => r.off !== null).map(r => ({ name: r.name, v: Math.abs(r.off) })), 120, `${(700 + n * step) / 1000}s`, 'closer')}<button class="btn" data-host="next">${v.n < v.of ? 'Next round' : 'Finish'}</button>`;
   }
   // The shared end screen draws the podium (a second one sat hidden underneath).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;

@@ -26,11 +26,15 @@ const marks = edges => edges.flatMap(e => JOIN[e].map(([x, y]) => ({ c: 7, w: 2,
 export const GUIDE = { head: marks(['bottom']), body: marks(['top', 'bottom']), legs: marks(['top']) };
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Two rounds (review pick #19, 19 Dec: one round was over fast), the second with a theme everyone draws to.
+export const THEMES = ['Sea monsters', 'Robots', 'Space aliens', 'Bugs', 'Dinosaurs', 'Snow monsters', 'Party animals', 'Spooky ghosts'];
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'monster', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: opts.long ? 2 : 1, r: 0, round: 0, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };
+  const s = { game: 'monster', players: players.map(p => ({ pid: p.pid, name: p.name })), rounds: opts.short ? 1 : 2, r: 0, round: 0, scores: Object.fromEntries(players.map(p => [p.pid, 0])) };
+  s.theme = THEMES[Math.floor(rnd() * THEMES.length)];
   begin(s, Date.now(), rnd);
   return s;
 }
+const themeOf = s => (s.r > 0 ? s.theme : '');
 function begin(s, now, rnd = Math.random) {
   s.order = shuffle(s.players.map(p => p.pid), rnd);
   s.art = { head: {}, body: {}, legs: {} }; s.done = { head: {}, body: {}, legs: {} }; s.names = {}; s.votes = {}; s.result = null;
@@ -64,6 +68,7 @@ function settle(s, now) {
     for (const part of PARTS) gain[m[part]] = (gain[m[part]] || 0) + n * PTS.artist;
   }
   for (const [pid, g] of Object.entries(gain)) s.scores[pid] += g;
+  for (const m of ms) if (!s.names[m.k].auto) (s.namerVotes ||= {})[m.namer] = (s.namerVotes[m.namer] || 0) + tally[m.k];
   s.result = { tally, gain, crowd };
   s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
@@ -94,8 +99,16 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   else if (s.phase === 'legs') toName(s, now);
   else if (s.phase === 'name') toVote(s, now);
   else if (s.phase === 'vote') settle(s, now);
-  else if (s.phase === 'result') { if (s.r + 1 < s.rounds) { s.r++; begin(s, now, rnd); } else { s.phase = 'over'; s.round++; s.deadline = 0; } }
+  else if (s.phase === 'result') { if (s.r + 1 < s.rounds) { s.r++; begin(s, now, rnd); } else { tieBreak(s); s.phase = 'over'; s.round++; s.deadline = 0; } }
   return s;
+}
+// A tie at the top goes to whoever's monster names won the most votes (review pick #20, 19 Dec: a third of games ended
+// in a three-way tie): +10 to them, so the podium shows one winner.
+function tieBreak(s) {
+  const top = Math.max(...Object.values(s.scores)), tied = Object.keys(s.scores).filter(p => s.scores[p] === top);
+  if (tied.length < 2) return;
+  const nv = p => s.namerVotes?.[p] || 0, best = Math.max(...tied.map(nv)), win = tied.filter(p => nv(p) === best);
+  if (win.length === 1) { s.scores[win[0]] += 10; s.tieBreak = win[0]; }
 }
 export function tick(s, now = Date.now(), rnd = Math.random) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s; }
 
@@ -112,7 +125,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'head') return { sound: s.r === 0 ? 'fanfare' : 'join', wait: 1300, title: s.r === 0 ? 'Mix-Up Monster' : 'Round 2', sub: 'Draw a head' };
+  if (s.phase === 'head') return { sound: s.r === 0 ? 'fanfare' : 'join', wait: 1300, title: s.r === 0 ? 'Mix-Up Monster' : 'Round 2', sub: themeOf(s) ? `Theme: ${themeOf(s)}` : 'Draw a head' };
   if (s.phase === 'body') return { sound: 'join', wait: 800, title: 'Now a body', sub: 'Neck at the top, waist at the bottom' };
   if (s.phase === 'legs') return { sound: 'join', wait: 800, title: 'Now some legs', sub: 'Start at the marks' };
   if (s.phase === 'name') return { sound: 'twist', wait: 600 };
@@ -131,7 +144,7 @@ export function botAct(v, rnd = Math.random) {
 
 const monsterView = (s, m) => ({ k: m.k, head: s.art.head[m.head], body: s.art.body[m.body], legs: s.art.legs[m.legs], name: s.names[m.k]?.text || '', by: PARTS.map(p => nameOf(s, m[p])), namer: nameOf(s, m.namer) });
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, r: s.r + 1, rounds: s.rounds, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
+  const v = { phase: s.phase, r: s.r + 1, rounds: s.rounds, theme: themeOf(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   if (PARTS.includes(s.phase)) { v.part = s.phase; v.players = s.order.map(pid => ({ name: nameOf(s, pid), done: !!s.done[s.phase][pid] })); }
   if (s.phase === 'name') v.waiting = monsters(s).filter(m => !s.names[m.k]).map(m => nameOf(s, m.namer));
   if (s.phase === 'vote' || s.phase === 'result') {
@@ -142,7 +155,7 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid) {
   if (!P(s, pid)) return { phase: 'spectate' };
-  const v = { phase: s.phase, r: s.r + 1, score: s.scores[pid] };
+  const v = { phase: s.phase, r: s.r + 1, score: s.scores[pid], theme: themeOf(s) };
   if (PARTS.includes(s.phase)) { v.done = !!s.done[s.phase][pid]; v.key = `m${s.r}${s.phase}`; v.guide = GUIDE[s.phase]; }
   if (s.phase === 'name') { const m = monsters(s).find(x => x.namer === pid); v.toName = m ? monsterView(s, m) : null; v.named = m ? !!s.names[m.k] : true; }
   if (s.phase === 'vote') { v.votable = myVotable(s, pid).map(m => m.k); v.list = monsters(s).map(m => ({ k: m.k, name: s.names[m.k].text })); v.voted = s.votes[pid] ?? null; }
@@ -158,7 +171,7 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   let h = '';
   const what = { head: 'a head', body: 'a body', legs: 'some legs' };
-  if (v.part) h = `<p class="cat">${v.rounds > 1 ? `Round ${v.r} of ${v.rounds} · ` : ''}part ${PARTS.indexOf(v.part) + 1} of 3</p><h2>Everyone draw ${what[v.part]}!</h2><div class="mmsteps">${PARTS.map(p => `<div class="${p === v.part ? 'on' : PARTS.indexOf(p) < PARTS.indexOf(v.part) ? 'done' : ''}">${{ head: '🙂', body: '👕', legs: '🦵' }[p]}<small>${p}</small></div>`).join('')}</div><p class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ' ✏️'}</div>`).join('')}</div><button class="btn ghost" data-host="next">Pencils down</button>`;
+  if (v.part) h = `<p class="cat">${v.rounds > 1 ? `Round ${v.r} of ${v.rounds} · ` : ''}part ${PARTS.indexOf(v.part) + 1} of 3</p>${v.theme ? `<p class="mmtheme">Theme: <b>${esc(v.theme)}</b></p>` : ''}<h2>Everyone draw ${what[v.part]}!</h2><div class="mmsteps">${PARTS.map(p => `<div class="${p === v.part ? 'on' : PARTS.indexOf(p) < PARTS.indexOf(v.part) ? 'done' : ''}">${{ head: '🙂', body: '👕', legs: '🦵' }[p]}<small>${p}</small></div>`).join('')}</div><p class="clock ${v.left <= 8 ? 'hurry' : ''}">${v.left}</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ' ✏️'}</div>`).join('')}</div><button class="btn ghost" data-host="next">Pencils down</button>`;
   if (v.phase === 'name') h = `<h2>The monsters are being stitched…</h2><p class="say">Name the monster on your phone.</p><div class="mmstitch">${'<i></i>'.repeat(5)}</div><p class="muted">${v.waiting.length ? `Waiting for ${v.waiting.map(esc).join(', ')}` : 'All named!'} <span class="clock inline">${v.left}</span></p><button class="btn ghost" data-host="next">Start the parade</button>`;
   if (v.phase === 'vote' || v.phase === 'result') {
     const top = v.phase === 'result' ? Math.max(0, ...v.monsters.map(m => m.votes)) : -1;
@@ -175,7 +188,7 @@ export function renderPhone(v, el, send) {
   if (PARTS.includes(v.phase)) {
     if (v.done) { el.innerHTML = `<h2>Nice ${v.phase}!</h2><p class="say">Waiting for the others…</p>`; return; }
     const tip = { head: 'Draw a head. The neck goes between the two marks at the bottom.', body: 'Draw a body. Neck between the top marks, waist between the bottom marks.', legs: 'Draw legs (or anything that walks). Start between the two marks at the top.' };
-    mountPad(el, v.key, `<p class="muted">${tip[v.phase]}</p>`, send, { start: v.guide });
+    mountPad(el, v.key, `${v.theme ? `<p class="pkick">Theme: ${esc(v.theme)}</p>` : ''}<p class="muted">${tip[v.phase]}</p>`, send, { start: v.guide });
     return;
   }
   if (v.phase === 'name') {

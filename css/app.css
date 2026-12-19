@@ -6832,3 +6832,38 @@ body.walking #caption{display:none!important}
 .psample #skipwalk{margin-top:auto;min-height:48px}
 .psample .sampleph{display:block}.psample .sampleph>.panel{min-height:0!important;height:auto!important}
 .panel.psample{justify-content:flex-start!important}.psample .sampleph{flex:0 1 auto}
+.tstand{font:600 24px/1.3 Outfit,sans-serif;color:#cfd4ff;margin:12px 0 0;text-align:center}.tstand b{color:#ffd166}
+/* Inner Clock: everyone's stop on one line (review 19 Dec) */
+.ckdots{position:relative;height:84px;margin:0 6% 8px}
+.ckdots::before{content:'';position:absolute;left:0;right:0;top:40px;height:4px;border-radius:2px;background:#ffffff33}
+.ckdots .ckmid{position:absolute;left:50%;top:22px;height:40px;width:4px;margin-left:-2px;background:#ffd166;border-radius:2px;font-size:0}
+.ckdots em{position:absolute;top:30px;font:600 16px Outfit,sans-serif;color:#cfd4ff;font-style:normal}.ckdots em.l{right:100%;margin-right:10px}.ckdots em.r{left:100%;margin-left:10px}
+.ckdots i{position:absolute;top:32px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#7ec8ff;border:3px solid #0d1233;font-style:normal;font-size:12px;line-height:14px;text-align:center;color:#0d1233;opacity:0;animation:ckdot .4s ease-out 3s forwards}
+.ckdots i.top{background:#ffd166;z-index:2}
+.ckdots i span{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font:700 16px Outfit,sans-serif;color:#fff;white-space:nowrap}
+.ckdots i.dn span{bottom:auto;top:24px}
+@keyframes ckdot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+/* Werewolf: who is in this game (review 19 Dec) */
+.wwsheet{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#ffffff10;text-align:left;font-size:15px}
+.wwsheet b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#cfd4ff;margin-bottom:4px}
+.wwsheet p{margin:3px 0;font-weight:700}.wwsheet small{font-weight:400;color:#cfd4ff}
+.wwsheet i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+/* The Moon Diamond: private questions (review 19 Dec) */
+.mmask{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#ffffff12;text-align:left}
+.mmask small{display:block;color:#cfd4ff;font-size:13px}.mmask b{display:block;font-size:17px;margin:2px 0}
+.mmask.in{border:2px solid #ffd166}.mmask.in div{display:flex;gap:10px;margin-top:8px}.mmask.in .btn{flex:1}
+.mmask summary{cursor:pointer;font-weight:700}.mmqs{display:grid;gap:8px;margin-top:8px}
+/* Warmer Colder: secret guesses (review 19 Dec) */
+.whpg{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:#ffffff12;text-align:left}.whpg p{margin:0 0 6px}
+.whpg form{display:flex;gap:8px}.whpg input{flex:1;min-width:0}
+.mmtheme{margin:-4px 0 6px;font:600 26px/1.2 Outfit,sans-serif;color:#ffd166;text-align:center}
+/* Silly Story: pick the story (review 19 Dec) */
+.stchoose{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
+.stchoose div{padding:22px 14px;border-radius:16px;background:#fff;color:#1d2a3a;text-align:center;box-shadow:0 6px 18px #0003}
+.stchoose b{display:block;font:800 30px/1.15 Outfit,sans-serif}.stchoose span{display:block;min-height:28px;margin-top:8px;font-size:22px}
+/* Rope a Point: mic drop stamp (review 19 Dec) */
+.ptmic{position:relative;margin:4px auto 14px;max-width:80%;padding:14px 18px 12px;border:3px solid #ffd166;border-radius:14px;text-align:center;transform:rotate(-1.5deg);animation:ptmic .5s cubic-bezier(.2,1.6,.4,1) .8s both}
+.ptmic span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:8px;background:#ffd166;color:#1d2a3a;font:900 18px Outfit,sans-serif;letter-spacing:.08em}
+.ptmic b{display:block;font:700 28px/1.25 Outfit,sans-serif}.ptmic small{display:block;margin-top:4px;font-size:18px;color:#cfd4ff}
+@keyframes ptmic{from{opacity:0;transform:scale(1.6) rotate(-6deg)}to{opacity:1;transform:scale(1) rotate(-1.5deg)}}
+.dccommon{margin:10px 0 0;text-align:center;font:600 26px/1.25 Outfit,sans-serif;color:#fff}.dccommon b{color:#ffd166}

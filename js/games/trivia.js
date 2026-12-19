@@ -419,7 +419,7 @@ export function tvView(s, now = Date.now()) {
   };
   if (s.cur) Object.assign(v, { cur: s.cur, cat: CATEGORIES[s.cats[s.cur.c]].name, value: value(s), q: clue(s).q, everyCard: isEvery(s, s.cur.c, s.cur.r), bonus: isBonus(s) });
   if (s.phase === 'every') { v.answersIn = Object.keys(s.everyAns).length; v.total = s.players.length; }
-  if (s.phase === 'pick') { v.callsIn = Object.keys(s.calls || {}).length; v.callers = s.players.length - 1; }
+  if (s.phase === 'pick') { v.callsIn = Object.keys(s.calls || {}).length; v.callers = s.players.length - 1; v.cardsLeft = left(s); v.pointsLeft = s.tiles.flatMap((col, c) => col.map((on, r) => (on ? VALUES[r] : 0))).reduce((a, b) => a + b, 0); }
   if (s.phase === 'read' || s.phase === 'every') v.called = (s.called || []).map(p => nameOf(s, p));
   if (s.hold) v.holdBy = nameOf(s, s.hold.by);
   if (s.phase === 'buzz' || s.phase === 'answer') v.lockedNames = s.locked.map(p => nameOf(s, p));
@@ -485,13 +485,17 @@ function boardHtml(v, small) {
   }).join('')).join('')}</div>`;
 }
 
+// Where the game stands (review 19 Dec): the leader's lead and what is left on the board, so a trailing player knows
+// when to gamble.
+const standHtml = v => { const [a, b] = v.scores; if (!a || v.cardsLeft == null) return ''; const lead = b ? a.score - b.score : 0;
+  return `<p class="tstand">${lead > 0 ? `<b>${esc(a.name)}</b> leads by <b>${pts(lead)}</b> · ` : b ? 'All square at the top · ' : ''}<b>${v.cardsLeft}</b> card${v.cardsLeft === 1 ? '' : 's'} left (${pts(v.pointsLeft)} points), then the Last Card</p>`; };
 export function renderTV(v, el) {
   document.body.classList.toggle('day', false);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b class="${p.score < 0 ? 'lose' : ''}">${pts(p.score)}</b></div>`).join('')}</div>`;
   let h = '';
   const card = (inner, cls = '') => `<div class="tclue ${cls}"><p class="tcl-cat">${esc(v.cat || '')} · ${pts(v.value)}${v.everyCard ? ' <span class="tevery">Everybody card</span>' : ''}${v.bonus ? ' <span class="gtwist dbl">✨ Double if right</span>' : ''}</p>${inner}</div>`;
   const meter = (n, of) => `<div class="meter"><span style="width:${(100 * n) / Math.max(1, of)}%"></span></div><p class="muted">${n} of ${of} in</p>`;
-  if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone. Everyone else: call the category on yours for +${CALL_PTS}${v.callsIn ? ` (${v.callsIn} of ${v.callers} in)` : ''}.</p>${boardHtml(v)}`;
+  if (v.phase === 'pick') h = `<h2>${esc(v.picker)}, pick a clue</h2><p class="muted">Choose on your phone. Everyone else: call the category on yours for +${CALL_PTS}${v.callsIn ? ` (${v.callsIn} of ${v.callers} in)` : ''}.</p>${boardHtml(v)}${standHtml(v)}`;
   const calledLine = v.called?.length ? `<p class="tcalled">🎯 Called it: ${v.called.length > 4 ? `${v.called.length} players` : v.called.map(esc).join(', ')} <b>+${CALL_PTS}${v.called.length > 1 ? ' each' : ''}</b></p>` : '';
   const holdLine = v.holdBy ? `<p class="say spothold">⏸ 🎯 ${esc(v.holdBy)} is choosing who goes on the spot…</p>` : '';
   if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}${holdLine || '<p class="muted">Get ready to buzz…</p>'}`, 'zoom');

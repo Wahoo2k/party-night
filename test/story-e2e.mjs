@@ -13,6 +13,10 @@ await tv.click('[data-host=start]'); await tv.waitForTimeout(500); if (await tv.
 for (const p of Object.values(phones)) { await p.waitForTimeout(300); const r = await p.$('#rdy'); if (r) await r.click(); }
 const st = () => tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')), s = h.state; return s ? { ph: s.phase, words: s.words, owner: s.owner.map(o => h.players.find(p => p.pid === o).name), scores: Object.fromEntries(h.players.map(p => [p.name, s.scores[p.pid]])), settled: s.settled } : null; });
 let t0 = Date.now(); while (!(await st()) && Date.now() - t0 < 30000) await tv.waitForTimeout(200);
+// 19 Dec: the room picks the story first (review pick 22).
+t0 = Date.now(); while ((await st())?.ph !== 'choose' && Date.now() - t0 < 20000) await tv.waitForTimeout(200);
+for (const p of Object.values(phones)) { const b = await p.waitForSelector('[data-st]', { timeout: 15000 }).catch(() => null); if (b) await b.click(); await p.waitForTimeout(200); }
+t0 = Date.now(); while ((await st())?.ph !== 'fill' && Date.now() - t0 < 20000) await tv.waitForTimeout(200);
 await tv.waitForTimeout(3500); if (out) { await tv.screenshot({ path: out + '-fill.png' }); await phones.Ana.screenshot({ path: out + '-phone.png' }); }
 let typed = 0;
 for (let round = 0; round < 8; round++) for (const [n, p] of Object.entries(phones)) { if (await p.$('#swi')) { await p.fill('#swi', n + 'word' + (++typed)); await p.click('#swf button'); await p.waitForTimeout(250); } }

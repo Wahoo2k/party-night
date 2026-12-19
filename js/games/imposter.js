@@ -278,11 +278,13 @@ function score(s) {
   if (s.result === 'caught' || s.result === 'guessed') {
     // The crew keeps its catch even when the imposter picks the word (C046: the guess is for points, not a steal).
     s.players.forEach(p => { if (p.pid !== s.imposter) g[p.pid] += PTS.crew; });
-    Object.entries(s.votes).forEach(([pid, t]) => { if (t === s.imposter && pid !== s.imposter) g[pid] += PTS.vote; });
     if (s.result === 'guessed') g[s.imposter] += PTS.guessed;
   } else {
     g[s.imposter] += PTS.escaped;
   }
+  // A vote for the imposter scores even when the room picked someone else (review pick #1, 19 Dec: most games ended
+  // in a tie for first, because the whole crew scored the same).
+  Object.entries(s.votes).forEach(([pid, t]) => { if (t === s.imposter && pid !== s.imposter) g[pid] += PTS.vote; });
   Object.entries(g).forEach(([pid, n]) => (s.scores[pid] = (s.scores[pid] || 0) + n));
   s.gained = g;
 }

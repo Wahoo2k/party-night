@@ -151,6 +151,9 @@ export function tvView(s, now = Date.now()) {
     s.result.rows.filter(r => r.name).forEach(r => { const g = by.get(r.name) || { names: [], r }; g.names.push(nameOf(s, r.pid)); by.set(r.name, g); });
     v.rows = [...by.values()].sort((a, b) => a.r.tier - b.r.tier || b.names.length - a.names.length).map(({ names, r }) => ({ who: names.length > 4 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', '), answer: show(r.name), tier: r.tier, label: TIERS[r.tier], base: r.dup > 1 ? Math.floor(POINTS[r.tier] / 2) : POINTS[r.tier], pts: r.pts, dup: r.dup }));
     v.missed = s.result.rows.filter(r => !r.name).map(r => nameOf(s, r.pid));
+    // The room's most common answer (review pick #26, 19 Dec), or the obvious one nobody said.
+    const most = [...by.values()].sort((a, b) => b.names.length - a.names.length)[0], obvious = prompt(s).t[0]?.[0]?.split('|')[0];
+    v.common = most && most.names.length >= 2 ? { text: show(most.r.name), n: most.names.length } : obvious && ![...by.keys()].includes(obvious) ? { text: show(obvious), none: true } : null;
     const deep = INDEX[s.order[s.i]].filter(x => x.tier === TOP), step = Math.max(1, Math.floor(deep.length / 3)); v.deep = [0, 1, 2].map(k => deep[(s.i * 7 + k * step) % deep.length]).filter((x, k, arr) => x && arr.indexOf(x) === k).map(x => show(x.name));
   }
   return v;
@@ -205,7 +208,7 @@ export function renderTV(v, el) {
     const el0 = Date.now() - rat;
     const rows = v.rows.map((r, i) => `<div class="dcrow ${r.tier >= TOP - 1 ? 'deep' : ''}" style="--c:${HUES[r.tier]};animation-delay:${1200 + i * 900 - el0}ms"><i class="dcfind">${FINDS[r.tier]}</i><span class="dcwho">${esc(r.who)}</span><b class="dcans">${esc(r.answer)}</b><em class="dctier">${esc(r.label)} ${gems(r.tier)}${r.dup > 1 ? ` · ${r.dup} said it: half` : ''}</em><strong>+${r.base}${r.dup > 1 ? '<small> each</small>' : ''}</strong></div>`).join('');
     h = `<div class="dcsplit"><div class="dcmain"><p class="cat">Dig ${v.n} of ${v.of}</p><h2 class="dcq small">${esc(v.q)}</h2><div class="dcrows ${v.rows.length > 7 ? 'many' : ''}">${rows || '<p class="say center">Nobody had an answer.</p>'}</div>
-      ${v.missed.length ? `<p class="muted center">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}${v.settled ? `${twTvHtml(v.tw, true)}<p class="dcdeep">💎 Gems we would have taken: <b>${v.deep.map(esc).join(', ')}</b></p>` : ''}<button class="btn ghost" data-host="next">${v.n >= v.of ? 'Finish' : 'Next dig'}</button></div>${dig(v)}</div>`;
+      ${v.missed.length ? `<p class="muted center">No answer: ${v.missed.map(esc).join(', ')}</p>` : ''}${v.settled ? `${twTvHtml(v.tw, true)}${v.common ? `<p class="dccommon">${v.common.none ? `🙈 Nobody said <b>${esc(v.common.text)}</b>!` : `👥 ${v.common.n} of you said <b>${esc(v.common.text)}</b>`}</p>` : ''}<p class="dcdeep">💎 Gems we would have taken: <b>${v.deep.map(esc).join(', ')}</b></p>` : ''}<button class="btn ghost" data-host="next">${v.n >= v.of ? 'Finish' : 'Next dig'}</button></div>${dig(v)}</div>`;
     if (first) import('../sfx.js').then(m => { v.rows.forEach((r, i) => rtimers.push(setTimeout(() => m.play(r.tier >= TOP - 1 ? 'win' : r.tier >= RARE ? 'points' : 'pop'), 1200 + i * 900))); }).catch(() => {});
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel dc">${h}</div>${scores}</div>`;

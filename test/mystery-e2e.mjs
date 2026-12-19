@@ -20,7 +20,7 @@ for (let i = 0; i < 400; i++) {
   const s = await st();
   if (s.phase === 'over') break;
   try {
-    if (s.phase === 'roles' || s.phase === 'act') { await tv.waitForTimeout(1600); if (!shots[s.phase + s.act]) { await tv.screenshot({ path: 'test/mm-tv-' + s.phase + s.act + '.png' }); await me.screenshot({ path: 'test/mm-phone-' + s.phase + s.act + '.png' }); shots[s.phase + s.act] = 1; } if (s.phase === 'act' && s.act === 0) { const b = await me.$('[data-note]'); if (b) { await b.click(); await tv.waitForTimeout(600); notes = await me.$$eval('[data-note].out', x => x.length); } } await tv.click('[data-host=next]', { timeout: 800 }); }
+    if (s.phase === 'roles' || s.phase === 'act') { await tv.waitForTimeout(1600); if (!shots[s.phase + s.act]) { await tv.screenshot({ path: 'test/mm-tv-' + s.phase + s.act + '.png' }); await me.screenshot({ path: 'test/mm-phone-' + s.phase + s.act + '.png' }); shots[s.phase + s.act] = 1; } if (s.phase === 'act' && s.act === 0) { const b = me.locator('[data-note]').first(); if (await b.count()) { await b.click({ timeout: 30000 }); await tv.waitForTimeout(600); notes = await me.$$eval('[data-note].out', x => x.length); } } await tv.click('[data-host=next]', { timeout: 800 }); }
     else if (await me.$('[data-k=suspect]')) { await me.click('[data-k=suspect]', { timeout: 800 }); await me.click('[data-k=what]:not(.dim)', { timeout: 800 }); await me.click('[data-k=when]:not(.dim)', { timeout: 800 }); await me.screenshot({ path: 'test/mm-phone-accuse.png' }); await me.click('#acc', { timeout: 800 }); }
   } catch (e) { }
   if (s.phase === 'reveal') { await tv.waitForTimeout(2500); await tv.screenshot({ path: 'test/mm-tv-reveal.png' }); break; }

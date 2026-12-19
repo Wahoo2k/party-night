@@ -207,9 +207,13 @@ export function hostAct(s, a, now = Date.now()) {
   if (a === 'next' && s.phase === 'play') { s.claims.forEach(c => (c.until = now)); settle(s, now); s.phase = 'over'; s.round++; s.deadline = 0; }
   return s;
 }
+// A nudge every 10 minutes (review pick #10, 19 Dec: people forget it runs behind the other games). The phones show
+// "3 missions waiting" when nudge goes up.
+export const NUDGE_MS = 10 * 60000;
 export function tick(s, now = Date.now()) {
   if (s.phase !== 'play') return s;
   settle(s, now);
+  const n = Math.max(0, Math.floor((now - (s.deadline - TIMES.game)) / NUDGE_MS)); if (n !== (s.nudge || 0)) s.nudge = n;
   if (now >= s.deadline) hostAct(s, 'next', now);
   return s;
 }
@@ -249,7 +253,7 @@ export function tvView(s, now = Date.now()) {
 export function phoneView(s, pid) {
   if (!isP(s, pid)) return { phase: 'spectate' };
   return {
-    phase: s.phase, score: s.scores[pid], swaps: s.swaps[pid], place: s.phase === 'over' ? ranking(s).findIndex(x => x.pid === pid) + 1 : 0,
+    phase: s.phase, score: s.scores[pid], swaps: s.swaps[pid], nudge: s.nudge || 0, place: s.phase === 'over' ? ranking(s).findIndex(x => x.pid === pid) + 1 : 0,
     missions: s.hands[pid].map(m => ({ m, pts: MISSIONS[m][0], text: MISSIONS[m][1] })),
     claims: s.claims.map(c => ({ id: c.id, name: nameOf(s, c.pid), text: MISSIONS[c.m][1], mine: c.pid === pid, fouled: c.foul.includes(pid) })),
   };

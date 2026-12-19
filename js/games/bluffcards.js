@@ -20,14 +20,17 @@ export const REV = '2026-12-08-four';   // up to 4 cards, one joker (C045)
 export const WORDS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings'];
 export const ONE = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
 export const TIMES = { play: 20000, call: 12000, step: 2800, tail: 2600, after: 5000 };
-export const HAND = 7, MAX_PLAY = 4, ROUNDS = 8, SHORT = 6;
+export const HAND = 7, BIG_AT = 6, BIG_HAND = 9, MAX_PLAY = 4, ROUNDS = 8, SHORT = 6;
 export const CARD_PTS = 100, CATCH_PTS = 200, OUT_PTS = 500;
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const ps = players.map(p => ({ pid: p.pid, name: p.name }));
   // One joker (C045): it always counts as the rank called, so playing it is never a lie.
-  const deck = shuffle([...makeStd(rnd), { id: 900, s: 9, r: 99, joker: true }], rnd);
-  const each = Math.min(HAND, Math.floor((deck.length - 8) / ps.length));   // leave a few in the stock for penalty cards
+  // From 6 players: two decks and 9 cards each (review pick #3, 19 Dec: with one deck an 8-player hand was 5 cards
+  // and a game could end in 90 seconds).
+  const big = ps.length >= BIG_AT;
+  const deck = shuffle([...makeStd(rnd, big ? 2 : 1), { id: 900, s: 9, r: 99, joker: true }], rnd);
+  const each = Math.min(big ? BIG_HAND : HAND, Math.floor((deck.length - 8) / ps.length));   // leave a few in the stock for penalty cards
   const hands = Object.fromEntries(ps.map(p => [p.pid, deck.splice(0, each)]));
   const s = {
     game: 'bluffcards', players: ps, hands, stock: deck, discard: [], table: {}, calls: {}, rank: 0, ranks: [],
