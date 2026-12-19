@@ -16,6 +16,7 @@ html,body{margin:0}body{width:1280px;height:965px;overflow:hidden;background:rad
 .rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 46%,#ffb52e 0 9deg,#FFC83D 9deg 18deg)}
 .pic{position:absolute;inset:0;background:center/cover no-repeat}
 .pic::after{content:'';position:absolute;inset:0;background:linear-gradient(#14123a66 0,#14123a00 22%,#14123a00 45%,#14123acc 100%)}
+.scenepic .pic::after{display:none}
 .logo{position:absolute;left:24px;top:22px;display:flex;align-items:center;gap:8px;font:900 22px/1 Rubik,sans-serif;color:#14123A;z-index:3}.logo img{width:54px}
 .onpic .logo{background:#FFF4E0;padding:8px 14px 8px 10px;border-radius:99px;box-shadow:4px 4px 0 #14123A}
 /* the title plate */
@@ -59,6 +60,8 @@ else {
     ${gags}<div class="bxtag"><b>${esc(c.tag)}</b></div></div>
   <div class="face side"><div class="spine">${c.small ? esc(c.small) + ' ' : ''}<em>${esc(c.big)}</em></div><div class="shade"></div></div>
   <div class="face top"><div class="lid">${esc(name)}</div><div class="shade"></div></div>`;
+  // "scene": a 3D picture with the name already in it (tools/clips/titles.py, box mode), so no plate and no gags
+  if (c.scene) { const f = document.querySelector('.front'); f.className = 'face front onpic scenepic'; f.querySelectorAll('.rays,.pic,.blank,.tail,.gag').forEach(e => e.remove()); f.querySelector('.bxplate').style.visibility = 'hidden'; f.insertAdjacentHTML('afterbegin', `<div class="pic" style="background-image:url(${c.scene})"></div>`); }
   await document.fonts.load('900 60px Rubik'); await document.fonts.load('800 32px Outfit'); await document.fonts.ready;
   // every piece of lettering is shrunk until it fits its space
   const fit = (el, max, from, min = 24) => { let px = from; el.style.fontSize = px + 'px'; while (el.offsetWidth > max && px > min) { px -= 3; el.style.fontSize = px + 'px'; } return px; };
@@ -66,7 +69,7 @@ else {
   if (small) fit(small, W, funny ? 92 : 78);
   const bpx = fit(big, W - 40, funny ? 150 : c.small ? 150 : 170, 54); big.style.webkitTextStroke = Math.max(5, Math.round(bpx / 15)) + 'px #14123A';
   fit(document.querySelector('.bxtag b'), 610, 32, 20); fit(document.querySelector('.spine'), 640, 76, 28); fit(document.querySelector('.lid'), 640, 44, 22);
-  const pic = document.querySelector('.pic'); if (pic) await new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = c.art; });
+  const pic = document.querySelector('.pic'); if (pic) await new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = c.scene || c.art; });
 }
 document.title = 'ok';
 </script></body>
