@@ -1019,3 +1019,224 @@ def t_cookiejar():
             if hit and k < 9:
                 w = c.matrix_basis @ lo; ball('chp%s%d' % (g.name, k), c.dimensions.y * 0.052, w, cm, g); k += 1
     slam_in(r0, 46, D3[0], 1); slam_in(r1, 50, D3[1], 2); slam_in(r2, 60, D3[2], 2, 1300); boom(0, jx, hy, 0.6, 46, 40, (4, 9), (30, 44))
+
+
+# ---- Batch 6: Showtime, Tucked Away and Crowded Floe (19 Dec) -----------------------------------------------------------
+
+def pic_frame(nm, W, H, gd, canvas, t=0.36):
+    """A fat gold picture frame round a canvas, facing the camera."""
+    g = link(nm, None); g.rotation_mode = 'XYZ'; rbox(nm + 'c', (W, 0.1, H), (0, 0.25, 0), canvas, 0.02, g, sub=False)
+    for q in (-1, 1):
+        rbox(nm + 'v%d' % q, (t, 0.5, H + t), (q * W / 2, 0, 0), gd, 0.12, g, sub=False); rbox(nm + 'h%d' % q, (W + t, 0.5, t), (0, 0, q * H / 2), gd, 0.12, g, sub=False)
+        for r_ in (-1, 1):
+            ball(nm + 'b%d%d' % (q, r_), t * 0.8, (q * W / 2, -0.1, r_ * H / 2), gd, g)
+    return g
+
+
+def t_caption():
+    """A very serious cat portrait, until a boxing glove on a spring punches out of the frame: that's the punchline."""
+    z = room('#4B6BFF', '#5C7AFF', '#1E1B6B', 960 if not BOX else 1260, cy=460); gd, cr, yl, rd = shine('gd', '#F0A91F', 0.25, 0.5, 0.1), shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16), shine('rd', '#E5213F', 0.2, 0, 0.12); F = 36
+    fx, fy, W, H = (440, 480, 3.7, 4.2) if not BOX else (960, 930, 4.4, 3.4); g = pic_frame('fr', W, H, gd, shine('cv', '#2ED3B7', 0.7, 0, 0.12)); key(g, 1, location=at(fx, fy - 1800, 2.0)); key(g, 11, location=at(fx, fy, 2.0), rotation_euler=(0, D(4), 0)); key(g, 16, rotation_euler=(0, D(-3), 0)); key(g, 21, rotation_euler=(0, 0, 0))
+    key(g, F, rotation_euler=(0, 0, 0)); key(g, F + 3, rotation_euler=(0, D(-9), 0)); key(g, F + 9, rotation_euler=(0, D(6), 0)); key(g, F + 15, rotation_euler=(0, D(-4), 0)); key(g, F + 22, rotation_euler=(0, D(2), 0)); ease_all(g)
+    s = 1.0 if not BOX else 0.88; c = critter('ca', 'cat', s); c.parent = g; c.rotation_mode = 'XYZ'; c.location = (0 if not BOX else -0.95, -0.1, 0.15); bd = ball('cb', s * 1.2, (0, 0.2, -s * 1.5), mat('cbm', '#2B2350', 0.8, 0.2), c); bd.scale = (1.1, 0.45, 0.75); dk = mat('dk', '#14123A', 0.4)
+    for q in (-1, 1):   # a bow tie
+        o = cone('bt%d' % q, 0.24 * s, 0.4 * s, (q * 0.2 * s, -0.75 * s, -s * 0.98), rd, (0, D(q * -90), 0), c, 0.04)
+    cyl('ht', 0.42 * s, 0.6 * s, (0, 0, s * 1.2), dk, (0, 0, 0), 0.04, c); cyl('hb', 0.72 * s, 0.08, (0, 0, s * 0.92), dk, (0, 0, 0), 0.02, c); cyl('hr', 0.43 * s, 0.14, (0, 0, s * 1.02), rd, (0, 0, 0), 0.01, c)
+    key(c, F, rotation_euler=(0, 0, 0)); key(c, F + 4, rotation_euler=(0, D(-14), D(34))); key(c, 70, rotation_euler=(0, D(-9), D(28))); key(c, 82, rotation_euler=(0, D(6), D(20))); ease_all(c)
+    # the glove: a coil that stretches out of the canvas to the right
+    b = link('sp', None); b.rotation_mode = 'XYZ'; sx, sy = (fx + 130, fy + 190) if not BOX else (fx + 130, fy + 90); b.location = at(sx, sy, 1.2); b.rotation_euler = (0, D(0 if not BOX else -18), 0); cu = bpy.data.curves.new('coil', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.06; sp = cu.splines.new('POLY'); sp.points.add(140)
+    for i in range(141):
+        sp.points[i].co = (i / 140, 0.3 * math.cos(i * 0.36), 0.3 * math.sin(i * 0.36), 1)
+    co = link('coilo', cu); co.parent = b; co.data.materials.append(shine('cst', '#DCE6F2', 0.2, 0.5)); gl = link('gl', None); gl.parent = b; k = 1.0 if not BOX else 0.95; ball('ga', 0.8 * k, (0.6 * k, 0, 0), rd, gl).scale = (1.15, 0.9, 0.95); o = ball('gt', 0.34 * k, (0.75 * k, -0.6 * k, 0.4 * k), rd, gl); o.scale = (1.4, 0.8, 0.8); cyl('gc', 0.5 * k, 0.4 * k, (-0.15 * k, 0, 0), shine('wh', '#FFF8EA', 0.5), (0, PI / 2, 0), 0.06, gl)
+    for f, L in ((F - 1, 0.01), (F + 3, 4.6 if not BOX else 2.6), (F + 8, 2.4 if not BOX else 1.0), (F + 13, 3.5 if not BOX else 1.8), (F + 19, 2.8 if not BOX else 1.3), (F + 26, 3.1 if not BOX else 1.55)):
+        key(co, f, scale=(L, 1, 1)); key(gl, f, location=(L, 0, 0))
+    key(b, F - 2, scale=(0.001,) * 3); key(b, F - 1, scale=(1, 1, 1)); ease_all(co); ease_all(gl); ease_all(b, 'CONSTANT')
+    r1, r2 = (name_row('a', 'PICTURE', 1345, 190, 920, 1.6, cr, tilt=4), name_row('b', 'PUNCHLINE', 1355, 440, 1030, 1.4, yl, tilt=8)) if not BOX else (name_row('a', 'PICTURE', 960, 40, 1400, 1.6, cr, tilt=4), name_row('b', 'PUNCHLINE', 960, 370, 1680, 0.6, yl, tilt=8)); slam_in(r1, 16, 1.6, 2); shoot(r2, F + 3, sx + 420, sy, 1.4 if not BOX else 0.6, 14); boom(0, sx + (420 if not BOX else 250), sy, 0, F + 3, 50, (5, 11), (34, 50)); flash('im', at(sx + (500 if not BOX else 250), sy, -0.6), '#FFF3C4', px_size(380, -0.6), F + 2, 11, 1.3)
+
+
+def t_describe():
+    """One friend describes a rocket in a speech bubble; the other's drawing comes out... close."""
+    z = room('#FFC83D', '#FFD155', '#E5327A', 960 if not BOX else 1260, cy=440); cr, vi = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('vi', '#5B2FD6', 0.3, 0, 0.16); dk = mat('dk', '#14123A', 0.5); y0 = 830 if not BOX else 1050; s = 0.95 if not BOX else 0.8
+    def rocket(nm, par, k, wob):
+        rn = random.Random(5); j = (lambda: rn.uniform(-wob, wob)); P = lambda L: [((x + j()) * k, (zz + j()) * k) for x, zz in L]; M = [shine(nm + 'm%d' % i, c, 0.4, 0, 0.14) for i, c in enumerate(('#E5213F', '#4FB8FF', '#FFC83D', '#FF8A3C'))]
+        slab(nm + 'b', P([(-0.3, -0.6), (0.3, -0.6), (0.34, 0.2), (0.2, 0.6), (0, 0.95), (-0.2, 0.6), (-0.34, 0.2)]), 0.08, M[1], par, (0, -0.1, 0), 0.02); slab(nm + 'l', P([(-0.3, -0.1), (-0.65, -0.65), (-0.3, -0.5)]), 0.08, M[0], par, (j(), -0.1, j()), 0.02); slab(nm + 'r', P([(0.3, -0.1), (0.65, -0.65), (0.3, -0.5)]), 0.08, M[0], par, (j(), -0.1, j()), 0.02); slab(nm + 'f', P([(-0.2, -0.65), (0.2, -0.65), (0, -1.15)]), 0.06, M[3], par, (j(), -0.1, 0), 0.02); ball(nm + 'w', 0.17 * k, (j() * 2, -0.16, 0.2 * k + j()), M[2], par).scale = (1, 0.4, 1)
+    p = critter('p1', 'frog', s); p.rotation_mode = 'XYZ'; q_ = critter('p2', 'bear', s); q_.rotation_mode = 'XYZ'; xl, xr = (210, 1710) if not BOX else (270, 1650)
+    for c, x, col, sg in ((p, xl, '#8A5BFF', 1), (q_, xr, '#2ED3B7', -1)):
+        bd = ball(c.name + 'bd', s * 1.15, (0, 0.1, -s * 1.75), mat(c.name + 'bm', col, 0.8, 0.2), c); bd.scale = (1.05, 0.8, 1.1); key(c, 2, location=at(x - sg * 600, y0, 1.0)); key(c, 12, location=at(x + sg * 15, y0, 1.0)); key(c, 16, location=at(x, y0, 1.0), rotation_euler=(0, D(sg * 5), D(sg * 28)))
+        for j, f in enumerate(range(22, 88, 6)):
+            key(c, f, rotation_euler=(0, D(sg * (9 if j % 2 else 1)), D(sg * 28)))
+        ease_all(c)
+    bx, by = (570, 660) if not BOX else (580, 800); b = link('bu', None); rbox('bub', (2.5, 0.25, 2.5) if not BOX else (2.2, 0.25, 2.2), (0, 0, 0), shine('bum', '#FFF8EA', 0.5, 0, 0.14), 0.4, b, sub=False); slab('but', [(-1.0, 1.0), (-1.0, 0.25), (-1.85, 0.5)], 0.2, bpy.data.materials['bum'], b, (0, 0, 0), 0.02); rocket('ra', b, 1.0 if not BOX else 0.88, 0); key(b, 16, location=at(bx - 160, by + 60, 1.2), scale=(0.001,) * 3); key(b, 23, location=at(bx, by, 1.2), scale=(1.12,) * 3); key(b, 28, scale=(1, 1, 1)); ease_all(b)
+    ex, ey = (1330, 720) if not BOX else (1350, 830); e = link('ea', None); rbox('eab', (2.3, 0.12, 2.5) if not BOX else (2.1, 0.12, 2.2), (0, 0, 0), shine('pap', '#FFFFFF', 0.7, 0, 0.12), 0.05, e, sub=False); wd = mat('wd', '#A8642E', 0.6)
+    for q in (-1, 1):
+        rbox('el%d' % q, (0.13, 0.13, 4.2), (q * 0.85, 0.2, -0.5), wd, 0.03, e, sub=False).rotation_euler = (0, D(-q * 9), 0)
+    rbox('es', (2.4, 0.25, 0.14), (0, -0.06, -1.3 if not BOX else -1.16), wd, 0.03, e, sub=False); key(e, 6, location=at(ex, ey - 1500, 1.6)); key(e, 16, location=at(ex, ey, 1.6)); ease_all(e)
+    r = link('rb', None); r.parent = e; rocket('rb', r, 0.95 if not BOX else 0.84, 0.17); r.rotation_euler = (0, D(13), 0); parts = list(r.children)
+    for i, o in enumerate(parts):   # piece by piece as the pencil scribbles
+        s0 = tuple(o.scale); f = 32 + i * 5; key(o, f - 1, scale=(0.001,) * 3); key(o, f, scale=s0); ease_all(o, 'CONSTANT')
+    pn = pencil_('pn', 0.8, '#FF5A4E'); pn.rotation_mode = 'XYZ'; key(pn, 22, location=at(ex + 500, ey - 900, 0.9), rotation_euler=(0, D(30), 0))
+    for j, f in enumerate(range(30, 62, 3)):
+        key(pn, f, location=at(ex + (70 if j % 2 else -70), ey - 110 + j * 24, 1.2), rotation_euler=(0, D(34 if j % 2 else 24), 0))
+    key(pn, 70, location=at(ex + 175, ey + 40, 0.9), rotation_euler=(0, D(26), 0)); ease_all(pn)
+    r1, r2 = (name_row('a', 'DRAW WHAT', 585, 240, 970, 1.2, cr, tilt=4), name_row('b', 'I SAY', 1530, 240, 520, 1.2, vi, edge='#FFF8EA', tilt=7)) if not BOX else (name_row('a', 'DRAW WHAT', 960, 40, 1660, 1.2, cr, tilt=4), name_row('b', 'I SAY', 960, 380, 980, 1.0, vi, edge='#FFF8EA', tilt=7)); slam_in(r1, 20, 1.2, 2); slam_in(r2, 48, 1.2 if not BOX else 1.0, 2); boom(0, ex, ey, 0, 64, 44, (4, 10), (26, 40))
+
+
+def t_monster():
+    """Three slabs of three different monsters spin like reels and stop on one ridiculous whole."""
+    z = room('#7CD63B', '#8DE04D', '#1F5E3A', 960 if not BOX else 1165, cy=470); cr, pk = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('pk', '#E5327A', 0.3, 0, 0.16); mx, s = (430, 1.0) if not BOX else (960, 0.8); dk, wh = mat('dk', '#1B1630', 0.2), shine('wh', '#FFFFFF', 0.4, 0, 0.1); C = ('#8A5BFF', '#FF8A3C', '#2ED3B7', '#FF6FB5', '#4FB8FF', '#FFC83D'); d = 1.6
+    rows = (325, 595, 855) if not BOX else (685, 900, 1110); W = 2.5 * s
+    def head(nm, g, c, k):
+        m = shine(nm + 'm', c, 0.5, 0, 0.12); ball(nm + 'h', 1.15 * s, (0, 0, -0.05 * s), m, g).scale = (1.05, 0.8, 0.95); n_ = (1, 3, 2)[k]
+        for i in range(n_):
+            x = (i - (n_ - 1) / 2) * 0.62 * s; r_ = (0.5, 0.3, 0.36)[k] * s; ball(nm + 'e%d' % i, r_, (x, -0.85 * s, 0.22 * s), wh, g).scale = (1, 0.6, 1); ball(nm + 'p%d' % i, r_ * 0.48, (x + 0.04, -0.85 * s - r_ * 0.5, 0.2 * s), dk, g)
+        for q in (-1, 1):
+            (cone(nm + 'o%d' % q, 0.2 * s, 0.7 * s, (q * 0.65 * s, 0, 1.1 * s), shine(nm + 'om', '#FFF1C9', 0.4) if q < 0 else bpy.data.materials[nm + 'om'], (0, D(q * 22), 0), g) if k != 1 else ball(nm + 'o%d' % q, 0.2 * s, (q * 0.55 * s, 0, 1.25 * s), m, g))
+        slab(nm + 'mo', [(0.5 * s * math.cos(t), 0.4 * s * math.sin(t)) for t in (PI + i * PI / 12 for i in range(13))], 0.1, dk, g, (0, -0.95 * s, -0.3 * s), 0.02); [cone(nm + 't%d' % q, 0.1 * s, 0.2 * s, (q * 0.2 * s, -1.05 * s, -0.4 * s), wh, (PI, 0, 0), g) for q in (-1, 1)]
+    def body(nm, g, c, k):
+        m = shine(nm + 'm', c, 0.5, 0, 0.12); ball(nm + 'b', 1.2 * s, (0, 0, 0), m, g).scale = (1, 0.75, 0.85); ball(nm + 'bl', 0.8 * s, (0, -0.45 * s, -0.05 * s), shine(nm + 'bm', C[(k + 3) % 6], 0.6, 0, 0.14), g).scale = (1, 0.65, 0.95)
+        for q in (-1, 1):
+            o = cyl(nm + 'a%d' % q, 0.2 * s, 1.1 * s, (q * 1.35 * s, 0, (0.35 if k == 1 else -0.2) * s), m, (0, D(q * (40 if k == 1 else 130)), 0), 0.08, g); ball(nm + 'ha%d' % q, 0.32 * s, (q * 1.7 * s, 0, (0.78 if k == 1 else -0.6) * s), m, g)
+    def legs(nm, g, c, k):
+        m = shine(nm + 'm', c, 0.5, 0, 0.12); ball(nm + 'hp', 0.95 * s, (0, 0, 0.35 * s), m, g).scale = (1.05, 0.75, 0.5); n_ = (2, 4, 3)[k]
+        for i in range(n_):
+            x = (i - (n_ - 1) / 2) * (1.0 if n_ == 2 else 0.5) * s; cyl(nm + 'l%d' % i, 0.18 * s, 0.75 * s, (x, 0, -0.2 * s), m, (0, 0, 0), 0.04, g); ball(nm + 'f%d' % i, 0.3 * s, (x, -0.18 * s, -0.55 * s), shine(nm + 'fm%d' % i, C[(k + 1) % 6], 0.4, 0, 0.12), g).scale = (0.9, 1.3, 0.55)
+    stop = (30, 38, 46); gap = px_size(900, d)
+    for r_, (mk, y) in enumerate(zip((head, body, legs), rows)):   # each row: a strip of three parts; the middle one wins
+        st = link('st%d' % r_, None); L = 5
+        for k in range(L):
+            g = link('pt%d%d' % (r_, k), None); g.parent = st; g.location = (-k * gap, 0, 0); mk('r%dk%d' % (r_, k), g, C[(k * 2 + r_ * 2 + (k // 3)) % 6] if k != L - 1 else (C[0], C[1], C[4])[r_], k % 3)
+            key(g, 0, scale=(1, 1, 1)); key(g, stop[r_] + 2, scale=(1, 1, 1) if k == L - 1 else (0.001,) * 3); ease_all(g, 'CONSTANT')
+        T = at(mx, y, d); key(st, 0, location=T - Vector((gap, 0, 0))); key(st, stop[r_], location=T + Vector(((L - 1) * gap + 0.35, 0, 0))); key(st, stop[r_] + 4, location=T + Vector(((L - 1) * gap - 0.12, 0, 0))); key(st, stop[r_] + 8, location=T + Vector(((L - 1) * gap, 0, 0)))
+        E = T + Vector(((L - 1) * gap, 0, 0))
+        for j, f in enumerate((58, 64, 70, 76, 82)):
+            key(st, f, location=E + Vector(((0.1 if j % 2 else -0.1) * (r_ - 1), 0, (0.28 if j % 2 == 0 else 0))))
+        key(st, 88, location=E); ease_all(st, 'BEZIER')
+    r1, r2 = (name_row('a', 'MIX-UP', 1290, 300, 960, 1.4, cr, tilt=8), name_row('b', 'MONSTER', 1290, 640, 1120, 1.2, pk, edge='#FFF8EA', tilt=8)) if not BOX else (name_row('a', 'MIX-UP', 960, 10, 1260, 1.2, cr, tilt=8), name_row('b', 'MONSTER', 960, 340, 1600, 0.4, pk, edge='#FFF8EA', tilt=8)); slam_in(r1, 34, 1.4 if not BOX else 1.2, 2); slam_in(r2, 46, 1.2 if not BOX else 0.4, 2); boom(0, mx, rows[0], 0, 50, 50, (5, 11), (34, 46))
+
+
+def t_story():
+    """A huge storybook claps open; a paper castle, a dragon and the name all pop up off the page."""
+    z = room('#B57BFF', '#C08CFF', '#3A1E86', 960 if not BOX else 1260, cy=420); cr, yl = shine('cr', '#FFF8EA', 0.5, 0, 0.18), shine('yl', '#FFC83D', 0.4, 0, 0.16); F = 14; bx, by, s = (960, 930, 2.9) if not BOX else (960, 1080, 2.55); b = book('bk', bx, by, 2.4, F, '#E5213F'); b.scale = (s, s * 0.8, s); b.rotation_euler = (D(14), 0, 0)
+    M = [shine('pa%d' % i, c, 0.8, 0, 0.14) for i, c in enumerate(('#FF6FB5', '#FFF8EA', '#4FB8FF', '#2ED3B7', '#FF8A3C'))]; dk = mat('dk', '#2B1D55', 0.8); base = by - (20 if not BOX else 20)
+    def pop(nm, x, d, f, build, k=1.0):
+        o = link(nm, None); o.rotation_mode = 'XYZ'; o.location = at(x, base, d); build(o); key(o, f - 1, rotation_euler=(D(95), 0, 0), scale=(0.001,) * 3); key(o, f, scale=(k,) * 3); key(o, f + 9, rotation_euler=(D(-18), 0, 0)); key(o, f + 14, rotation_euler=(D(8), 0, 0)); key(o, f + 19, rotation_euler=(0, 0, 0)); ease_all(o); return o
+    def castle(o):
+        for i, (x, w, h) in enumerate(((-0.95, 0.55, 2.0), (0, 1.5, 1.35), (0.95, 0.55, 2.0), (0, 0.6, 2.5))):
+            slab('cs%d' % i, [(x - w / 2, 0), (x + w / 2, 0), (x + w / 2, h), (x - w / 2, h)], 0.08, M[0 if i != 1 else 1], o, (0, 0.1 * (i == 3), 0), 0.01)
+            if i != 1:
+                slab('cr%d' % i, [(x - w * 0.75, h), (x + w * 0.75, h), (x, h + 0.8)], 0.08, M[2], o, (0, 0.1 * (i == 3), 0), 0.01); ball('cw%d' % i, 0.11, (x, -0.06, h - 0.4), dk, o).scale = (1, 0.3, 1.5)
+        slab('cd', [(-0.25, 0), (0.25, 0), (0.25, 0.5), (0.12, 0.7), (-0.12, 0.7), (-0.25, 0.5)], 0.04, dk, o, (0, -0.08, 0), 0)
+    def dragon(o):
+        slab('db', [(-1.0, 0), (0.7, 0), (0.9, 0.5), (0.75, 1.2), (1.35, 1.35), (1.4, 1.65), (0.8, 1.95), (0.35, 1.8), (0.25, 1.0), (-0.3, 1.0), (-0.9, 0.6), (-1.7, 0.9)], 0.08, M[3], o, (0, 0, 0), 0.01); slab('dw', [(-0.2, 0.9), (0.2, 0.95), (-0.1, 2.1), (-0.5, 1.6), (-1.0, 1.9), (-0.8, 1.2)], 0.06, M[4], o, (0, 0.1, 0), 0.01); ball('de', 0.1, (0.85, -0.07, 1.68), M[1], o).scale = (1, 0.4, 1); ball('dp', 0.05, (0.88, -0.11, 1.68), dk, o)
+        for i in range(4):
+            slab('ds%d' % i, [(-0.14, 0), (0.14, 0), (0, 0.28)], 0.05, M[4], o, (-0.85 + i * 0.32, 0, 0.62 + i * 0.12), 0)
+        fl = slab('dfl', [(0, 0), (0.6, 0.25), (1.2, 0.05), (0.7, -0.05), (1.1, -0.3), (0.5, -0.22)], 0.05, M[4], o, (1.4, 0, 1.45), 0)
+        for j, f in enumerate(range(52, 90, 4)):
+            key(fl, f, scale=(1.15 if j % 2 else 0.7, 1, 1.1 if j % 2 else 0.8))
+        key(fl, 50, scale=(0.001,) * 3); ease_all(fl)
+    k = 1.15 if not BOX else 1.0; pop('ca', 1560 if not BOX else 1400, 2.4, F + 12, castle, k if not BOX else 0.86); pop('dr', 330 if not BOX else 480, 2.2, F + 18, dragon, k)
+    r1, r2 = (name_row('a', 'SILLY', 960, 190, 800, 2.2, yl, tilt=8), name_row('b', 'STORY', 940, 460, 820, 1.6, cr, tilt=5)) if not BOX else (name_row('a', 'SILLY', 960, 70, 1300, 2.2, yl, tilt=8), name_row('b', 'STORY', 960, 450, 1380, 2.8, cr, tilt=5))
+    shoot(r1, F + 14, bx, by - 60, 2.2, 15, 1.0, 1.6); shoot(r2, F + 22, bx, by - 60, 1.6 if not BOX else 2.8, 15, 1.0, 1.4); boom(0, bx, by - 120, 0.4, F + 10, 70, (6, 12), (40, 60))
+    for i in range(14):   # paper stars
+        o = slab('ps%d' % i, star_pts(0.22), 0.04, M[i % 5], None, (0, 0, 0), 0.01); x, y = random.uniform(80, 1840), random.uniform(60, 700) if not BOX else random.uniform(-330, 700); f = F + 16 + i; key(o, f - 1, scale=(0.001,) * 3, location=at(bx, by - 60, 4.4)); key(o, f, scale=(1, 1, 1)); key(o, f + 14, location=at(x, y, 4.4), rotation_euler=(0, 6, 0)); key(o, 90, location=at(x, y + 20, 4.4), rotation_euler=(0, 7, 0)); ease_all(o)
+
+
+def t_debate():
+    """A cat and a bear heave on a rope; the name hangs off the middle and gets dragged back and forth."""
+    z = room('#FF6B3D', '#FF7E54', '#7A1F3D', 960 if not BOX else 1260, cy=420); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16); rope = mat('rp', '#E8C48A', 0.9); ry = 770 if not BOX else 1000; d = 1.4; s = 0.85 if not BOX else 0.8; X = 720 if not BOX else 640
+    g = link('tug', None); g.location = (0, 0, 0); base = Vector((0, 0, 0))
+    sp = []
+    for i in range(int(px_size(2 * X, d) / 0.16)):   # a twisted rope
+        x = -px_size(X, d) + i * 0.16; o = rbox('rs%d' % i, (0.2, 0.24, 0.24), (0, 0, 0), rope, 0.09, g, sub=False); P = at(960, ry, d); o.location = P + Vector((x, 0, 0)); o.rotation_euler = (i * 0.7, 0, D(24)); sp.append(o)
+    fl = slab('flag', [(-0.3, 0), (0.3, 0), (0.3, -0.75), (0, -0.5), (-0.3, -0.75)], 0.06, shine('flm', '#E5213F', 0.5, 0, 0.14), g, tuple(at(960, ry + 10, d - 0.2)), 0.01)
+    for q, kd, col in ((-1, 'cat', '#4FB8FF'), (1, 'bear', '#2ED3B7')):
+        c = critter('c%d' % q, kd, s); c.rotation_mode = 'XYZ'; c.parent = g; P = at(960 + q * X, ry - 90, d); c.location = P; bd = ball('cb%d' % q, s * 1.15, (0, 0.1, -s * 1.7), mat('cm%d' % q, col, 0.8, 0.2), c); bd.scale = (1.05, 0.85, 1.1)
+        for k in (0, 1):   # paws on the rope
+            ball('pw%d%d' % (q, k), 0.26 * s / 0.85, tuple(at(960 + q * (X - 130 - k * 80), ry, d - 0.25)), mat('pm%d' % q, CRIT[kd], 0.7, 0.3), g)
+        for j, f in enumerate(range(4, 90, 8)):
+            key(c, f, rotation_euler=(0, D(q * (20 if j % 2 else 6)), D(-q * 22)))
+        ease_all(c)
+    for f, dx in ((2, 0), (10, -70), (18, 60), (26, -110), (34, 110), (42, -60), (50, 40), (58, -40), (66, 30), (76, -25), (88, 10)):
+        key(g, f, location=(px_size(dx, d), 0, 0))
+    ease_all(g); r1, r2 = (name_row('a', 'ROPE A', 960, 180, 900, 1.8, cr, tilt=5), name_row('b', 'POINT', 960, 480, 1000, 1.4, yl, tilt=6)) if not BOX else (name_row('a', 'ROPE A', 960, 50, 1360, 1.8, cr, tilt=5), name_row('b', 'POINT', 960, 480, 1480, 1.4, yl, tilt=6)); slam_in(r1, 16, 1.8, 2)
+    for i, (q, x, y, t) in enumerate(r2):   # POINT is hauled in from both sides at once
+        sd = -1 if i % 2 else 1; f = 30 + i * 2; key(q, f, location=at(x + sd * 2200, y, 1.4), rotation_euler=(0, D(sd * 25), 0)); key(q, f + 9, location=at(x - sd * 60, y, 1.4), rotation_euler=(0, D(-sd * 18), 0)); key(q, f + 14, location=at(x + sd * 25, y, 1.4), rotation_euler=(0, D(sd * 10), 0)); key(q, f + 19, location=at(x, y, 1.4), rotation_euler=(0, t, 0)); ease_all(q)
+    st = slab('star', star_pts(0.8), 0.22, shine('stm', '#FFD75A', 0.2, 0.3, 0.2), None, (0, 0, 0), 0.05); st.rotation_mode = 'XYZ'; sx, sy = (960, ry + 130) if not BOX else (960, 1130)
+    for i in range(16):
+        o = ball('du%d' % i, random.uniform(0.1, 0.3), (0, 0, 0), mat('dum', '#FFE2C4', 0.9, 0, 0.6) if i == 0 else bpy.data.materials['dum']); no_light(o); q = 1 if i % 2 else -1; fly(o, 8 + i * 4, at(960 + q * (X - 40), z and (940 if not BOX else 1230), 0.8), Vector((q * random.uniform(1, 4), -1, random.uniform(0.5, 2))), 24, 1, 0, 3, i)
+    key(st, 48, location=at(sx, -900, d - 0.5), rotation_euler=(0, 2, 0)); key(st, 60, location=at(sx, sy - 150, d - 0.5), rotation_euler=(0, D(8), 0), scale=(1, 1, 1)); key(st, 63, scale=(1.2, 1, 0.8)); key(st, 68, scale=(1, 1, 1)); key(st, 89, rotation_euler=(0, D(-8), 0)); ease_all(st); boom(0, sx, sy - 150, 0, 60, 56, (5, 11), (28, 42))
+
+
+def t_knockout():
+    """A row of hecklers in theatre seats lets fly: tomatoes splat all over the name and it loves it."""
+    room('#E5213F', '#F0334F', None, cy=360); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16); tm, gn, sp = shine('tm', '#FF3B24', 0.15, 0, 0.14), mat('gn', '#3F9A3A', 0.6), shine('spl', '#FF4A2E', 0.15, 0, 0.16)
+    st = mat('stg', '#7A3A1C', 0.5); rows = (name_row('a', 'HECKLE', 960, 230, 1240, 2.4, cr, tilt=5), name_row('b', 'ROW', 960, 560, 820, 2.0, yl, tilt=7)) if not BOX else (name_row('a', 'HECKLE', 960, 80, 1620, 2.4, cr, tilt=5), name_row('b', 'ROW', 960, 530, 1160, 2.0, yl, tilt=7)); slam_in(rows[0], 4, 2.4, 2); slam_in(rows[1], 16, 2.0, 2)
+    for q in (-1, 1):
+        for i in range(4):
+            cyl('cu%d%d' % (q, i), 0.55, 18, tuple(at(960 + q * (1030 - i * 60), 540, 4.4 - (i % 2) * 0.3)), shine('cum%d%d' % (q, i), '#FFB02E' if i % 2 else '#F09A1A', 0.6, 0, 0.06), (0, 0, 0), 0)
+    N = 6 if not BOX else 5; y = 930 if not BOX else 1130; s = 0.62 if not BOX else 0.74; K = ('pig', 'frog', 'mouse', 'bear', 'bunny', 'fox'); stx = 1960 / N; vel = mat('vel', '#5B1F8A', 0.9, 0.5)
+    for i in range(N):
+        x = 960 + (i - (N - 1) / 2) * stx; c = critter('c%d' % i, K[i], s); c.rotation_mode = 'XYZ'; P = at(x, y - 40, 0.4); bd = ball('cb%d' % i, s * 1.1, (0, 0.1, -s * 1.7), mat('cm%d' % i, ('#2ED3B7', '#FFC83D', '#FF6FB5', '#4FB8FF', '#FF8A3C', '#8A5BFF')[i], 0.8, 0.2), c); bd.scale = (1.05, 0.8, 1.1); rbox('se%d' % i, (px_size(stx * 0.9, 1.6), 0.4, 2.4), tuple(at(x, y + 60, 1.6)), vel, 0.35, None, sub=False); f = 24 + (i * 5) % 23
+        key(c, 0, location=P, rotation_euler=(0, 0, 0)); key(c, f - 4, location=P + Vector((0, 0, -0.2)), rotation_euler=(0, D(10), 0)); key(c, f, location=P + Vector((0, 0, 0.7)), rotation_euler=(0, D(-10), 0)); key(c, f + 7, location=P, rotation_euler=(0, 0, 0))
+        for k, g in enumerate(range(58, 88, 8)):
+            key(c, g + i % 4, location=P + Vector((0, 0, 0 if k % 2 else 0.5)), rotation_euler=(0, D(8 if k % 2 else -8), 0))
+        ease_all(c)
+    L = rows[0] + rows[1]; tg = [(0, 28), (4, 34), (7, 40), (2, 46), (8, 52), (6, 58)]
+    for n, (li, f) in enumerate(tg):
+        g, x, yy, t = L[li % len(L)]; d = 2.4 if li < 6 else 2.0; x0 = 960 + (n % N - (N - 1) / 2) * stx; c = face_of(g); bpy.context.view_layer.update(); hh = c.dimensions.y; o = link('t%d' % n, None); ball('tb%d' % n, 0.34, (0, 0, 0), tm, o).scale = (1, 1, 0.86); slab('tl%d' % n, star_pts(0.24), 0.05, gn, o, (0, -0.1, 0.3), 0.01); dx, dz = random.uniform(-0.12, 0.12) * hh, random.uniform(-0.15, 0.2) * hh
+        o.rotation_mode = 'XYZ'; key(o, f - 12, scale=(0.001,) * 3, location=at(x0, y - 140, 0)); key(o, f - 11, scale=(1, 1, 1)); key(o, f - 5, location=at((x0 + x) / 2, yy - 60, 0.8), rotation_euler=(3, 2, 0)); key(o, f, location=at(x, yy, d - 0.5), rotation_euler=(6, 4, 0), scale=(1, 1, 1)); key(o, f + 1, scale=(0.001,) * 3); ease_all(o)
+        sl = link('sp%d' % n, None); sl.parent = g; sl.location = (dx, -hh * 0.2, dz); rn = random.Random(n); r_ = hh * 0.2; pts = []
+        ph, lob = rn.uniform(0, 6), [rn.uniform(0.15, 0.75) for _ in range(9)]   # a flat splat with uneven arms
+        for k in range(72):
+            an = k * 2 * PI / 72; q = (an + ph) * 9 / (2 * PI); w_ = (0.5 + 0.5 * math.cos((q % 1 - 0.5) * 2 * PI)) ** 2; rr = r_ * (0.8 + w_ * lob[int(q) % 9]); pts.append((rr * math.cos(an), rr * math.sin(an) * (1.25 if math.sin(an) < -0.6 else 1)))
+        slab('sb%d' % n, pts, 0.05, sp, sl, (0, 0, 0), 0.03); ball('sc%d' % n, r_ * 0.55, (-r_ * 0.1, -0.03, r_ * 0.1), sp, sl).scale = (1, 0.3, 0.9)
+        key(sl, f - 1, scale=(0.001,) * 3); key(sl, f + 2, scale=(1.25, 1, 1.25)); key(sl, f + 6, scale=(1, 1, 1)); ease_all(sl); t0 = 1
+        key(g, f, rotation_euler=(0, t, 0)); key(g, f + 2, rotation_euler=(D(-12), t + D(9 if n % 2 else -9), 0)); key(g, f + 7, rotation_euler=(0, t - D(4 if n % 2 else -4), 0)); key(g, f + 12, rotation_euler=(0, t, 0)); ease_all(g)
+        for k in range(6):
+            b = ball('dr%d%d' % (n, k), random.uniform(0.04, 0.12), (0, 0, 0), sp); fly(b, f, at(x, yy, d - 0.6), Vector((random.uniform(-5, 5), random.uniform(-4, 0), random.uniform(0, 6))), 24, 9, 0, 1.5, n * 10 + k)
+
+
+def t_hide():
+    """Everyone is hiding behind the letters. Nobody is hiding well."""
+    z = room('#2ED3B7', '#42DDC3', '#FF8A3C', 930 if not BOX else 1230, cy=500); cr, vi = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('vi', '#5B2FD6', 0.3, 0, 0.16); d1, d2 = 1.4, 1.0
+    r1, r2 = (name_row('a', 'TUCKED', 960, 380, 1260, d1, vi, edge='#FFF8EA', tilt=4), name_row('b', 'AWAY', 960, 800, 1060, d2, cr, tilt=5)) if not BOX else (name_row('a', 'TUCKED', 960, 250, 1600, d1, vi, edge='#FFF8EA', tilt=4), name_row('b', 'AWAY', 960, 800, 1480, d2, cr, tilt=5)); slam_in(r1, 4, d1, 2); slam_in(r2, 14, d2, 2); L = [(a_, d1) for a_ in r1] + [(a_, d2) for a_ in r2]; H = 200 if not BOX else 250
+    for n, (li, kd, dr, f, stay) in enumerate(((0, 'bunny', 0, 32, 1), (2, 'cat', 0, 40, 0), (5, 'frog', 1, 36, 1), (3, 'mouse', 0, 52, 1), (6, 'pig', -1, 44, 1), (7, 'fox', 0, 48, 0), (9, 'bear', 1, 56, 1), (8, 'panda', 0, 60, 1))):
+        (g, x, y, t), d = L[li]; c = critter('c%d' % n, kd, 0.52 if not BOX else 0.6); c.rotation_mode = 'XYZ'; D_ = d + 1.0; hid = at(x, y, D_); ox, oy = {0: (0, -H * 0.82), 1: (H * 1.0, -20), -1: (-H * 1.0, -20)}[dr]; out = at(x + ox, y + oy, D_); tl = D(dr * 24)
+        key(c, 14, location=at(x, y - 2000, D_), scale=(0.001,) * 3); key(c, f - 1, location=hid, scale=(1, 1, 1), rotation_euler=(0, 0, 0)); key(c, f + 5, location=out, rotation_euler=(0, tl, 0)); key(c, f + 10, location=out, rotation_euler=(0, tl, D(30))); key(c, f + 15, location=out, rotation_euler=(0, tl, D(-30)))
+        if stay:
+            key(c, f + 20, location=out, rotation_euler=(0, tl, 0))
+        else:   # ducks back, then can't resist
+            key(c, f + 18, location=hid); key(c, f + 27, location=hid, rotation_euler=(0, tl, 0)); key(c, f + 32, location=out)
+        ease_all(c); w = f + 1; key(g, w, rotation_euler=(0, t, 0)); key(g, w + 4, rotation_euler=(0, t + D(5), 0)); key(g, w + 9, rotation_euler=(0, t, 0)); ease_all(g)
+    for q, x in ((-1, 120), (1, 1800)):   # plants to hide behind
+        g = grp('pl%d' % q, x, 900 if not BOX else 1160, 1.8); cone('po%d' % q, 0.42, 0.75, (0, 0, 0), shine('pom%d' % q, '#E5327A', 0.4, 0, 0.1), (PI, 0, 0), g, 0.55, 32); gm = mat('lf%d' % q, '#1F8A4C', 0.6, 0.2)
+        for i in range(9):
+            a_ = (i - 4) * 0.28; o = ball('le%d%d' % (q, i), 0.55, (math.sin(a_) * 0.8, (i % 3) * 0.12, 0.5 + math.cos(a_) * 0.85), gm, g); o.scale = (0.3, 0.16, 1.15); o.rotation_euler = (0, a_, 0)
+        sway(g, 40, 4, 10)
+    boom(0, 960, 520, -0.4, 66, 46, (5, 10), (24, 38))
+
+
+def t_thinice():
+    """One penguin too many squeezes onto the floe; it tips, it wobbles, and somebody goes for a swim."""
+    room('#7FD4FF', '#95DCFF', None, cy=300); cr, rd = shine('cr', '#FFF8EA', 0.4, 0, 0.18), shine('rd', '#FF4B45', 0.3, 0, 0.18); wy = 830 if not BOX else 1080; sea, sea2, foam = shine('sea', '#1672C9', 0.12, 0, 0.1), shine('sea2', '#2E9BE8', 0.15, 0, 0.12), shine('fo', '#EAF8FF', 0.7, 0, 0.3)
+    for k, (d, dy, m) in enumerate(((6.9, -20, sea2), (-0.9, 130, sea))):   # two rolling bands of water
+        pts = [(-14, -9)] + [(-14 + i * 0.25, 0.16 * math.sin(i * 0.9 + k)) for i in range(113)] + [(14, -9)]; o = slab('wv%d' % k, pts, 0.3, m, None, (0, 0, 0), 0.02)
+        for j, f in enumerate(range(0, 96, 12)):
+            key(o, f, location=at(960 + (60 if j % 2 else -60) * (1 if k else -1), wy + dy + (14 if j % 2 else 0), d))
+        ease_all(o)
+    fx = 960; fl = link('fl', None); fl.rotation_mode = 'XYZ'; W = 3.3 if not BOX else 3.0; ice = shine('ice', '#F2FBFF', 0.2, 0, 0.22); ice2 = shine('ice2', '#A9DDF7', 0.15, 0, 0.15); cyl('fa', W, 0.35, (0, 0, 0), ice, (0, 0, 0), 0.08, fl, 11); cone('fb', W * 0.96, 1.2, (0, 0, -0.75), ice2, (PI, 0, 0), fl, W * 0.6, 11, False); P = at(fx, wy + 20, 2.6)
+    key(fl, 0, location=P)
+    for f, dy, t in ((0, 0, 0), (14, 8, 2), (24, 14, -3), (34, 22, 4), (44, 30, 17), (52, 26, -13), (60, 10, 8), (68, 14, -6), (76, 8, 4), (88, 10, -3)):
+        key(fl, f, location=at(fx, wy + 20 + dy, 2.6), rotation_euler=(D(5), D(t), 0))
+    ease_all(fl); S = ('#E5213F', '#FFC83D', '#8A5BFF', '#FF8A3C', '#2ED3B7', '#FF6FB5'); xs = (-2.1, -1.1, -0.1, 0.9, 1.75) if not BOX else (-1.9, -0.95, 0.0, 0.95, 1.75); k = 1.0 if not BOX else 0.95
+    for i, x in enumerate(xs):
+        p = penguin('p%d' % i, S[i]); p.parent = fl; p.rotation_mode = 'XYZ'; p.scale = (k,) * 3; f = 4 + i * 7; R_ = Vector((x, (-0.5, 0.5, -0.7, 0.4, -0.5)[i], 1.0 * k)); key(p, f - 4, location=R_ + Vector((0, 0, 9))); key(p, f + 4, location=R_); key(p, f + 6, scale=(k * 1.15, k * 1.15, k * 0.8)); key(p, f + 11, scale=(k, k, k))
+        if i < 4:
+            for j, g in enumerate(range(44, 90, 7)):
+                key(p, g, rotation_euler=(0, D((-14, 12)[j % 2] * (1.2 - j * 0.1)), 0))
+        else:   # the last one slides off the edge, then bobs up in the water
+            key(p, 43, location=R_, rotation_euler=(0, 0, 0)); key(p, 49, location=R_ + Vector((1.6, -0.6, 0.1)), rotation_euler=(0, D(70), 0)); key(p, 56, location=R_ + Vector((2.4, -1.4, -2.8)), rotation_euler=(0, D(120), 0)); key(p, 66, location=R_ + Vector((1.6 if not BOX else 1.15, -0.9, -3.1)), rotation_euler=(0, 0, 0)); key(p, 72, location=R_ + Vector((1.6 if not BOX else 1.15, -0.9, -1.35))); key(p, 80, location=R_ + Vector((1.6 if not BOX else 1.15, -0.9, -1.65)), rotation_euler=(0, D(8), 0)); key(p, 88, location=R_ + Vector((1.6 if not BOX else 1.15, -0.9, -1.45)), rotation_euler=(0, D(-6), 0))
+        ease_all(p)
+    for i in range(34):
+        o = ball('sh%d' % i, random.uniform(0.05, 0.16), (0, 0, 0), foam); fly(o, 55 if i % 3 else 70, at(1620 if not BOX else 1560, wy + 60, 1.0), Vector((random.uniform(-3, 3), -1, random.uniform(4, 9))), 26, 9, 0, 1.2, i)
+    r1, r2 = (name_row('a', 'CROWDED', 670, 190, 1080, 3.4, cr, edge='#123A8A', tilt=5), name_row('b', 'FLOE', 1580, 190, 530, 3.4, rd, edge='#FFF8EA', tilt=7)) if not BOX else (name_row('a', 'CROWDED', 960, 50, 1640, 3.4, cr, edge='#123A8A', tilt=5), name_row('b', 'FLOE', 960, 460, 1040, 3.9, rd, edge='#FFF8EA', tilt=7)); slam_in(r1, 16, 3.4, 2, 1200); slam_in(r2, 48, 3.4 if not BOX else 3.9, 2, 1200)
