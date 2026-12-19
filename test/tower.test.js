@@ -3,7 +3,7 @@
 import assert from 'node:assert';
 import * as G from '../js/games/tower.js';
 import { LISTS } from '../js/games/tower-bank.js';
-for (const l of LISTS) { assert.equal(l.items.length, 10, l.id); for (const it of l.items) assert.ok(G.floorFor(l, it[0]) >= 0, l.id + ' ' + it[0]); }
+for (const l of LISTS) { assert.equal(l.items.length, 10, l.id); for (const it of l.items) assert.equal(G.floorFor(l, it[0]), l.items.indexOf(it), l.id + ' ' + it[0]); }
 const pres = LISTS.find(l => l.id === 'presidents');
 assert.equal(G.floorFor(pres, 'adams'), 1); assert.equal(G.floorFor(pres, 'Adams', [1]), 5); assert.equal(G.floorFor(pres, 'adams', [1, 5]), -2);
 assert.equal(G.floorFor(pres, 'Jeferson'), 2);     // one slip

@@ -6214,3 +6214,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `TITLE_OWN` gains Name Jar, Sketch Sprint, Crowd Pleaser, Picture Charades, Noise Complaint, Hue Knew?, Who Said That?,
   Flicker Phrase, Bracket Battle and Werewolf (27 in all).
 - Checked: frames of each; each title played in a bot game at 1280x720; unit tests. Not checked: the onn.
+## 2026-12-19: promo video without Blackjack; Top of the List scored "2 Samuel" as "1 Samuel"
+- Video: Blackjack's box is out (Odd Hand Out's is in) and it says "Five are free to play".
+- Top of the List: an answer typed exactly now counts as itself before a one-letter slip is forgiven. It was wrong for 2 Samuel,
+  2 Corinthians and George W. Bush, and failed the unit test about once in 75 runs.
+- Checked: unit tests, tower's 150 times; the video's frame. Not checked: a real TV or phone.

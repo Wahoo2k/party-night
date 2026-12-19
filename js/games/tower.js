@@ -38,7 +38,9 @@ function near(a, b) {
 // Which floor a guess finds, for a player who already found some: the first matching floor they don't have yet.
 export function floorFor(list, guess, have = []) {
   const g = norm(guess); if (!g) return -1;
-  const hits = list.items.map((it, k) => (it.some(x => near(norm(x), g)) ? k : -1)).filter(k => k >= 0);
+  // An answer typed exactly right counts as itself before one slip is forgiven ("2 Samuel" is not "1 Samuel").
+  const match = ok => list.items.map((it, k) => (it.some(x => ok(norm(x))) ? k : -1)).filter(k => k >= 0);
+  const exact = match(x => x === g), hits = exact.length ? exact : match(x => near(x, g));
   const fresh = hits.find(k => !have.includes(k));
   return fresh ?? (hits.length ? -2 : -1);   // -2: right, but already found
 }
