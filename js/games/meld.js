@@ -83,7 +83,9 @@ function reveal(s, now) {
   const list = guessers(s).map(pid => ({ pid, name: nameOf(s, pid), g: s.dial[pid], pts: s.dial[pid] === undefined ? 0 : pointsFor(s.dial[pid], s.target) }));
   list.forEach(x => (s.scores[x.pid] += x.pts));
   const avg = list.length ? list.reduce((a, x) => a + x.pts, 0) / list.length : 0;
-  const psy = Math.round(avg);
+  // At 2 players the clue giver gets half, so the guesser's own read decides the game (review pick 46: both scored
+  // the same before, so every 2-player game tied).
+  const psy = s.players.length === 2 ? Math.floor(avg / 2) : Math.round(avg);
   s.scores[s.reader] += psy;
   const meld = list.length > 0 && list.every(x => x.pts >= 6);
   s.result = { list, psy, meld };
@@ -187,7 +189,7 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = '';
   if (v.phase === 'clue') h = `<p class="cat">Turn ${v.turn} of ${v.turns}</p><h2>${esc(v.reader)} gives the clue</h2>${bar(v.scale, { big: true })}<p class="say">${esc(v.reader)} sees a secret spot on this scale and is thinking of a clue: something that belongs right there.</p><button class="btn ghost" data-host="next">Skip this turn</button>
-    <div class="how"><h3>How to play</h3><ol><li>The clue giver sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their pin on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The clue giver scores when the room gets close.</li></ol></div>`;
+    <div class="how"><h3>How to play</h3><ol><li>The clue giver sees a secret spot between the two ends.</li><li>They give a clue that fits that spot. For "Cold ↔ Hot", a spot near the middle might be "a warm bath".</li><li>Everyone else slides their pin on their phone. Talk it over out loud!</li><li>Closer to the spot = more points. The clue giver scores when the room gets close${v.scores.length === 2 ? ' (with two of you, half as much)' : ''}.</li></ol></div>`;
   if (v.phase === 'guess') h = `<p class="cat">Turn ${v.turn} of ${v.turns} · clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, marks: v.avg === undefined ? [] : [{ g: v.avg, label: v.spread > 45 ? 'the room (split!)' : 'the room', cls: 'avg' }] })}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><div class="meter"><span style="width:${v.total ? (100 * v.locked) / v.total : 0}%"></span></div><p class="muted center">${v.locked} of ${v.total} locked in · talk it over!</p><button class="btn ghost" data-host="next">Reveal now</button>`;
   if (v.phase === 'reveal') h = `<p class="cat">Clue from ${esc(v.reader)}</p><div class="cq">${esc(v.clue)}</div>${bar(v.scale, { big: true, target: v.target, marks: v.result.list.filter(x => x.g !== undefined).map(x => ({ g: x.g, label: x.name, cls: 'p' + x.pts })) })}<p class="say center">${v.result.meld ? '<b class="win">Everyone was close!</b> ' : ''}${(d => d.length ? `<b class="win">Dead on: ${esc(d.join(', '))}!</b> ` : '')(v.result.list.filter(x => x.pts >= 10).map(x => x.name))}${esc(v.reader)} gets <b>${v.result.psy}</b>.</p><button class="btn" data-host="next">Next</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} finds the spot best!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;

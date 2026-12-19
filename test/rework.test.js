@@ -185,4 +185,33 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   }
   assert.equal(s.phase, 'over'); assert.ok(cards >= G.BIG && cards <= G.BIG * 2, 'one card (plus verdict) per chain: ' + cards);
 }
+{ // Control Room: up to 10 players with no control name twice; blooper reel and awards at the end.
+  const G = await import('../js/games/control.js');
+  const players = Array.from({ length: 10 }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  assert.equal(G.meta.max, 10);
+  const s = G.setup(players, () => 0.4); let t = Date.now(), guard = 0;
+  while (s.phase !== 'over' && guard++ < 3000) {
+    if (s.phase === 'shift') { const names = Object.values(s.panels).flat().map(c => c.name); assert.equal(new Set(names).size, names.length, 'no name twice'); }
+    for (const p of players.slice(0, 6)) { const a = G.botAct(G.phoneView(s, p.pid), Math.random); if (a) G.act(s, p.pid, a, t); }
+    t += 1500; G.tick(s, t);
+  }
+  assert.equal(s.phase, 'over'); assert.ok(s.bloopers.length > 0, 'four idle players make bloopers');
+  const v = G.tvView(s, t); assert.ok(v.reel.length >= 1 && v.reel.length <= 3); assert.ok(G.endBeat(v).html.includes('MISSED'));
+  const aw = G.endAwards(s); assert.ok(aw.every(a => a.length === 3));
+}
+{ // House Divided: above 8 players two writers share an offer and the room votes on both catches at once.
+  const G = await import('../js/games/split.js');
+  const players = Array.from({ length: 10 }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  const s = G.setup(players, () => 0.2); assert.ok(s.pairs); assert.ok(!G.setup(players.slice(0, 8)).pairs);
+  const byPrompt = {}; s.items.forEach(it => (byPrompt[it.g] = (byPrompt[it.g] || new Set()).add(it.prompt)));
+  assert.ok(Object.values(byPrompt).every(x => x.size === 1), 'a pair shares its offer');
+  let t = Date.now(), g = 0, seen = 0;
+  while (s.phase !== 'over' && g++ < 3000) {
+    if (s.phase === 'vote') { const v = G.tvView(s, t); assert.ok(v.pair && v.sides.length === 2); }
+    if (s.phase === 'result') { assert.equal(s.result.sides.length, 2); seen++; }
+    for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid), Math.random); if (a) G.act(s, p.pid, a, t); }
+    t += 1000; G.tick(s, t);
+  }
+  assert.equal(s.phase, 'over'); assert.ok(seen > 0);
+}
 console.log('rework ok');

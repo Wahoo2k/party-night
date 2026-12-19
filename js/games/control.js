@@ -11,7 +11,7 @@ export const meta = {
   id: 'control',
   name: 'Control Room',
   min: 2,
-  max: 8,
+  max: 10,   // review pick 40 (was 8): louder is better
   blurb: 'Everyone\'s phone is a control panel. The orders are for someone else\'s. Shout!',
 };
 export const REV = '2026-12-08-studio';   // 8 Dec: the studio, ratings in place of the ship
@@ -26,12 +26,14 @@ export const NAMES = ['Laugh Track', 'Applause Sign', 'Fog Machine', 'Confetti C
   'Drum Roll', 'Cue Card Fan', 'Weather Map', 'Studio Goose', 'Wind Machine', 'Glitter Drop', 'Crowd Murmur', 'Hiccup Delay', 'Kazoo Jingle', 'Disco Ball',
   'Sad Trombone', 'Bubble Machine', 'Camera Three', 'Zoom Lever', 'Toupee Fan', 'Gasp Button', 'Snore Filter', 'Pancake Cam', 'Blooper Reel', 'Sponsor Jingle',
   'Echo Knob', 'Mute Switch', 'Ad Break Timer', 'Rain Effect', 'Cheese Lighting', 'Squeak Damper', 'Dramatic Zoom', 'Puppet Strings', 'Mood Lights', 'Cowbell',
-  'Fake Snow', 'Pigeon Cam', 'Smoke Puff', 'Cheer Meter', 'Yodel Mic', 'Waffle Cam', 'Thunder Sheet', 'Wobble Set', 'Banana Filter', 'Spin Stage'];
+  'Fake Snow', 'Pigeon Cam', 'Smoke Puff', 'Cheer Meter', 'Yodel Mic', 'Waffle Cam', 'Thunder Sheet', 'Wobble Set', 'Banana Filter', 'Spin Stage',
+  // 10 players x 6 controls needs 60 names, none twice in a room
+  'Hamster Wheel', 'Clap Machine', 'Noodle Cam', 'Siren Light', 'Pie Launcher', 'Tuba Horn', 'Duck Caller', 'Jelly Lights', 'Bongo Pad', 'Sock Puppet', 'Robot Voice', 'Goat Cam'];
 const N_WORD = ['zero', 'one', 'two', 'three', 'four', 'five'];
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const s = { game: 'control', players: players.map(p => ({ pid: p.pid, name: p.name })), shifts: opts.short ? 2 : 3, sh: 0, round: 0, scores: Object.fromEntries(players.map(p => [p.pid, 0])), log: { done: 0, fail: 0, last: null }, total: { done: 0, fail: 0 } };
+  const s = { game: 'control', players: players.map(p => ({ pid: p.pid, name: p.name })), shifts: opts.short ? 2 : 3, sh: 0, round: 0, scores: Object.fromEntries(players.map(p => [p.pid, 0])), log: { done: 0, fail: 0, last: null }, total: { done: 0, fail: 0 }, called: {}, did: {}, bloopers: [] };
   brief(s, Date.now(), rnd);
   return s;
 }
@@ -69,6 +71,7 @@ function check(s, now, rnd) {
   for (const [pid, o] of Object.entries(s.orders)) {
     const c = s.panels[o.owner]?.find(x => x.id === o.id); if (!c || !met(c, o)) continue;
     s.scores[pid] += PTS.caller; s.scores[o.owner] += PTS.doer; s.shiftDone++; s.total.done++;
+    s.called[pid] = (s.called[pid] || 0) + 1; s.did[o.owner] = (s.did[o.owner] || 0) + 1;
     s.log = { done: s.log.done + 1, fail: s.log.fail, last: 'done' };
     newOrder(s, pid, now, rnd);
   }
@@ -94,6 +97,7 @@ export function tick(s, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'shift') {
     for (const [pid, o] of Object.entries(s.orders)) if (now >= o.at + o.ms) {
       s.hull--; s.shiftFail++; s.total.fail++; s.log = { done: s.log.done, fail: s.log.fail + 1, last: 'fail' };
+      (s.bloopers ||= []).push({ text: o.text, caller: nameOf(s, pid), owner: nameOf(s, o.owner), sh: s.sh });
       newOrder(s, pid, now, rnd);
     }
     if (s.hull <= 0) { s.broke = true; endShift(s, now); return s; }
@@ -128,6 +132,7 @@ export function botAct(v, rnd = Math.random) {
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, sh: s.sh + 1, of: s.shifts, controls: cfgOf(s).controls, hull: s.hull, maxHull: s.maxHull, done: s.shiftDone, fail: s.shiftFail, total: s.total, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), broke: !!s.broke };
+  if (s.phase === 'over') v.reel = reelOf(s);
   if (s.phase === 'shift') v.crew = s.players.map(p => { const o = s.orders[p.pid]; return { name: p.name, n: o?.n || 0, at: o?.at || 0, ms: o?.ms || 1, target: o ? nameOf(s, o.owner) : '' }; });
   return v;
 }
@@ -139,6 +144,30 @@ export function phoneView(s, pid) {
   if (s.phase === 'debrief') { v.done = s.shiftDone; v.fail = s.shiftFail; v.broke = !!s.broke; }
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; v.winner = winnerLine(r); }
   return v;
+}
+
+// The blooper reel (review pick 38): three missed orders at the end, the silliest first: dials and levers (a number to
+// shout) beat switches and buttons, no control twice, spread over the shifts.
+const WEIGHT = t => (/ to (two|three|four|five)!$/.test(t) ? 3 : / to one!$/.test(t) ? 2 : 1);
+export function reelOf(s) {
+  const seen = new Set(), out = [];
+  for (const b of [...(s.bloopers || [])].sort((a, c) => WEIGHT(c.text) - WEIGHT(a.text) || c.sh - a.sh)) {
+    const key = b.text.replace(/ to \w+!$|^(Press|Turn on|Turn off|Pull|Set) (the )?/g, ''); if (seen.has(key)) continue;
+    seen.add(key); out.push(b); if (out.length === 3) break;
+  }
+  return out;
+}
+export function endBeat(v) {
+  if (v.phase !== 'over' || !v.reel?.length) return null;
+  return { title: 'Blooper reel', ms: 7000, html: `<div class="crreel">${v.reel.map((b, i) => `<div class="crreelrow" style="--i:${i}"><span class="cronair">MISSED</span><b>“${esc(b.text)}”</b><small>${esc(b.caller)} needed ${esc(b.owner)}</small></div>`).join('')}</div>` };
+}
+// Awards (review pick 39): who did the most orders on their own panel, and who got the most of theirs done.
+export function endAwards(s) {
+  const top = m => { const v = Object.values(m || {}), best = Math.max(0, ...v), who = Object.keys(m || {}).filter(p => m[p] === best); return best >= 2 && who.length === 1 ? [who[0], best] : null; };
+  const out = [], ears = top(s.did), loud = top(s.called);
+  if (ears) out.push(['👂 Best ears', nameOf(s, ears[0]), `${ears[1]} orders done`]);
+  if (loud) out.push(['📣 Loudest', nameOf(s, loud[0]), `${loud[1]} orders called and done`]);
+  return out;
 }
 
 // ---------- renderers ----------
