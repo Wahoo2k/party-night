@@ -6104,3 +6104,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   stops on a bullseye while betting chips rain down the sides. Backdrop: each game's picture, darkened.
 - Gotcha: kit.rbox bakes its location into the mesh; an rbox you animate by location must be made at (0, 0, 0).
 - Checked: unit tests; each scene as frames. Not checked: the onn, sound, playing under a real podium.
+## 2026-12-19: new-style titles for the five free games (admin TVs only)
+- Fill in the Funny, Goat Toss, Hands Up, A to Boom and Real or Rubbish: each scene acts out the game and ends on its
+  name (`TITLE_OWN` in js/tv.js, scenes in tools/clips/titles.py), matching their new boxes.
+- Checked: frames of each; each title in a bot game in headless Chrome (name shown once); unit tests. Not checked: the onn.
