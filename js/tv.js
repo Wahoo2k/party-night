@@ -98,6 +98,11 @@ const ROUND_CLIP = { grid: 'newgrid' };
 // Round breaks in the longer games (17 Dec, on trial): the same round intro, played over that game's own painted scene.
 const RB_GAMES = ['pindrop', 'shade', 'quick', 'potato', 'charades', 'whosaid', 'trivia', 'faker', 'rebus', 'bluff', 'fib', 'sketch', 'crowd', 'funny', 'sound', 'control', 'agents', 'crew', 'meld', 'split', 'estimate'];
 RB_GAMES.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
+// New-style round breaks (19 Dec): the game's title scene with a plaque for the round's words, at the top or beside the
+// fun. RB_AT: the plaque's middle in % of the picture, and its size (the same places as RB_AT in tools/clips/titles.py).
+const RB_OWN = [];
+const RB_AT = { straight: [50, 82, .85], charades: [29.2, 25.9, .85], tower: [29.2, 25.9, .85], cookiejar: [67.7, 27.8, .85], caption: [71.4, 25.9, .85], monster: [69.3, 25.9, .85], wordhunt: [50, 31.5, 1] };
+RB_OWN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
 // …paused (still showing its frame) while a step of the game plays clips of its own: Nice Try's stamps.
@@ -2089,6 +2094,7 @@ const TITLE_CLIPS = ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash
 const TITLE_OWN = new Set(['straight', 'funny', 'ducks', 'quick', 'potato', 'fib']);
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
+RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
 // hold (ms): a round card whose words carry a rule (Crowded Floe's "Golden Floe: double, if you are alone on it") lingers
 // on its plaque for that long, so the words can be read (Tom's flag 184, 17 Dec: the rule cards left in 1.4 s).
 const PLAQUE_AT = 1350;
@@ -2104,6 +2110,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0) {
   // window Time's up ran off the screen); the rest of the window is dark.
   if (hold > 0) el.style.setProperty('--hold', hold + 'ms');
   el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline preload="auto" src="${c.src}?v=${c.v || 1}"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
+  if (c.at) { el.classList.add('rbown'); ['--rx', '--ry', '--rk'].forEach((k, i) => el.style.setProperty(k, c.at[i])); }
   const v = el.querySelector('video');
   document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
   let started = false;

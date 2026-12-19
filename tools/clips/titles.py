@@ -1566,3 +1566,50 @@ def t_estimate():
         key(c, fr, location=C0 + Vector((0, 0, 0.0 if j % 2 == 0 else 0.35)), rotation_euler=(0, D(8 if j % 2 else 4), 0))
     ease_all(c, 'LINEAR')
     r1, r2 = (name_row('a', 'CLOSEST', 620, 210, 1040, 3.4, cr, tilt=4), name_row('b', 'WINS', 1510, 210, 620, 3.4, yl, tilt=7)) if not BOX else (name_row('a', 'CLOSEST', 960, 50, 1620, 3.4, cr, tilt=4), name_row('b', 'WINS', 960, 460, 1080, 5.2, yl, tilt=7)); slam_in(r1, 14, 3.4, 2); slam_in(r2, 60, 3.4 if not BOX else 5.2, 2); p = at(960, 700, 0); boom(0, 1010, 700 if not BOX else 950, 0.4, 64, 50, (4, 10), (24, 40))
+
+
+# ---- Round breaks (19 Dec): a game's title scene again, without its name, with a plaque for the round ------------------
+
+ROUND = a.clip[:2] == 'r_'
+if ROUND:   # the name's letters still run through their moves, unseen
+    _row = name_row
+
+    def name_row(*k, **kw):
+        out = _row(*k, **kw)
+        for g, *_ in out:
+            for c in g.children:
+                c.hide_render = True
+        return out
+
+
+# Where the plaque sits (x, y, size) when the middle would hide the fun; js/tv.js RB_AT holds the same numbers.
+RB_AT = {'charades': (560, 280, 0.85), 'tower': (560, 280, 0.85), 'cookiejar': (1300, 300, 0.85), 'caption': (1370, 280, 0.85), 'monster': (1330, 280, 0.85), 'wordhunt': (960, 340, 1)}
+# Bits of the name that aren't loose letters: left out.
+RB_HIDE = {'quick': r'(bd|bf)\d', 'bluff': r'(w0|f[vh]-?1)$', 'letters': r'k[bfl]\d', 'wordhunt': r'(sn\d|fs0)\d', 'knockout': r's[bc]\d$'}
+
+
+def round_break(i):
+    """78 frames (8 to 85 of the title) with the plaque on from 18 to 68. The page writes "Round 2" on it."""
+    import re
+    globals()['t_' + i]()
+    for o in bpy.data.objects:
+        if o.type == 'FONT' and i in ('trivia', 'whosaid') and o.data.body.strip('?').isalnum():
+            o.data.body = '?'
+        elif (o.type == 'FONT' and i in ('quick', 'blackjack', 'bluffcards', 'agents') and o.data.body.isalnum()) or (i in RB_HIDE and re.match(RB_HIDE[i], o.name)):
+            o.hide_render = True
+    d = -2; cx, cy, k = RB_AT.get(i, (960, 260, 1)); P = at(cx, cy, d); w, h, e, th = px_size(1180 * k, d), px_size(330 * k, d), px_size(50 * k, d), 0.3
+    if i == 'straight':   # on the statue's block; both eyes open, look about, then look down at it
+        P, w, h, e = Vector((0, -1.75, -2.1)), 6.3, 1.4, 0.22; bpy.data.objects['base'].modifiers.clear()
+        for o in bpy.data.objects:
+            if o.name == 'ins' or re.match(r'(ch|pf)\d', o.name):
+                o.hide_render = True
+            elif o.type == 'LIGHT' and o.data.animation_data:
+                o.data.animation_data_clear(); o.data.energy = {'key': 4200, 'rim': 1500, 'wall': 1300, 'nam': 900}.get(o.name, 900)
+            elif re.match(r'l[ul]-?1$', o.name):
+                op = D(-62 if o.name[1] == 'u' else 24); o.animation_data_clear(); [key(o, f, rotation_euler=(v, 0, 0)) for f, v in ((8, 0), (20, 0), (24, op * 1.1), (27, op), (60, op), (62, 0), (65, op))]; ease_all(o)
+            elif re.match(r'eye-?1$', o.name):
+                o.animation_data_clear(); [key(o, f, rotation_euler=(D(x), 0, D(z))) for f, x, z in ((20, 0, 34), (30, 0, 34), (34, 0, -34), (41, 0, -34), (46, 24, 0), (85, 24, 0))]; ease_all(o)
+        cam = sc.camera; cam.animation_data_clear(); key(cam, 8, location=(0, -17.2, -0.2), rotation_euler=(D(90), 0, 0)); key(cam, 85, location=(0, -16.6, -0.2), rotation_euler=(D(90), 0, 0)); ease_all(cam, 'LINEAR')
+    pl = link('plq', None); pl.rotation_mode = 'XYZ'; rbox('plqa', (w, th, h), (0, 0, 0), shine('plqn', '#231F5C', 0.4, 0.1, 0.1), 0.16, pl); rbox('plqb', (w + e, th - 0.04, h + e), (0, 0.06, 0), shine('plqg', '#FFC83D', 0.3, 0.1, 0.12), 0.18, pl)
+    U = Vector((0, 0, 6 if i != 'straight' else -6)); n = 1 if i != 'straight' else -1; key(pl, 10, location=P + U, rotation_euler=(D(50) * n, 0, 0)); key(pl, 19, location=P - U * 0.02, rotation_euler=(D(-10) * n, D(1.5), 0)); key(pl, 23, location=P, rotation_euler=(D(4) * n, D(-1), 0)); key(pl, 27, rotation_euler=(0, 0, 0)); key(pl, 69, location=P, rotation_euler=(0, 0, 0)); key(pl, 72, location=P - U * 0.025); key(pl, 81, location=P + U, rotation_euler=(D(40) * n, 0, 0)); ease_all(pl)
+    sc.frame_start, sc.frame_end = 8, 85
