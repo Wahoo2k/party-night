@@ -620,3 +620,245 @@ def t_bowl():
     for i in range(22):
         o = rbox('ex%d' % i, (0.5, 0.04, 0.28), (0, 0, 0), ms[i % 5], 0.02, None, sub=False); fly(o, 36 + i // 4, at(960, cy - 260, 2.2), Vector((random.uniform(-5, 5), random.uniform(-3, 0), random.uniform(5, 10))), 50, 6, 0.4, 1.4, i)
     slam_in(name_row('j', 'JAR', 960, 880 if not BOX else 1130, 620 if not BOX else 980, 0.2, gd, tilt=6), 52, 0.2, 3, 1900); boom(n, 960, 760, -0.4, 64, 50, (5, 10), (26, 40))
+
+
+# ---- Batch 4: Family Night and Big Night In (19 Dec) -------------------------------------------------------------------
+
+def t_dash():
+    """Four pencils race across the screen leaving streaks; they break the tape and the name comes off the track."""
+    z = room('#FF4B45', '#FF6159', '#2B1D78', 900 if not BOX else 1200, cy=450); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.14), shine('yl', '#FFC83D', 0.3, 0, 0.16); C = ('#2ED3B7', '#4FB8FF', '#FF8A3C', '#FF6FB5'); ly = (655, 730, 805, 885) if not BOX else (930, 1030, 1140, 1260)
+    for i, (y, c) in enumerate(zip(ly, C)):
+        d = 2.6 - i * 1.0; p = pencil_('p%d' % i, 0.85, c); p.rotation_mode = 'XYZ'; end = (1500, 1640, 1380, 1560)[i]; f1 = (30, 26, 34, 29)[i]; b = link('l%d' % i, None); b.location = at(-400, y, d + 0.25); w = px_size(end + 400 - 130, d); o = rbox('lb%d' % i, (w, 0.06, 0.2), (0, 0, 0), shine('lm%d' % i, c, 0.5, 0, 0.3), 0.03, b, sub=False); o.location = (w / 2, 0, 0)
+        s0 = 4 + i * 2; key(b, s0, scale=(0.001, 1, 1)); key(b, f1, scale=(1, 1, 1)); ease_all(b, 'LINEAR')
+        for k in range(8):
+            u = k / 7; f = s0 + (f1 - s0) * u; key(p, f, location=at(-400 + (end + 400) * u, y - (26 if k % 2 else 0), d), rotation_euler=(0, D(-90 + (9 if k % 2 else -9)), 0))
+        key(p, f1 + 5, location=at(end + 60, y, d), rotation_euler=(0, D(-108), 0)); key(p, f1 + 11, location=at(end, y, d), rotation_euler=(0, D(-90), 0)); ease_all(p)
+    for i in range(2):   # the finish tape snaps
+        o = rbox('tp%d' % i, (0.08, 0.05, 1.5), (0, 0, 0), cr, 0.02, None, sub=False); key(o, 25, location=at(1420, 760 + i * 130, 1.2), rotation_euler=(0, 0, 0)); fly(o, 27, at(1420, 760 + i * 130, 1.2), Vector((4, -2, 4 - i * 3)), 40, 6, 1, 1.2, i)
+    r1 = name_row('a', 'SKETCH', 960, 190 if not BOX else 100, 1080 if not BOX else 1600, 1.6, cr, tilt=3); r2 = name_row('b', 'SPRINT', 960, 480 if not BOX else 530, 1260 if not BOX else 1660, 1.0, yl, tilt=3)
+    for q, (row, d, f) in enumerate(((r1, 1.6, 26), (r2, 1.0, 34))):
+        for i, (g, x, y, t) in enumerate(row):
+            k = f + (len(row) - 1 - i) * 2; key(g, k, location=at(x - 2300, y, d), rotation_euler=(0, D(30), 0)); key(g, k + 9, location=at(x + 60, y, d), rotation_euler=(0, D(24), 0), scale=(1.1, 1, 0.95)); key(g, k + 13, location=at(x - 14, y, d), rotation_euler=(0, D(-8), 0), scale=(0.95, 1, 1.04)); key(g, k + 17, location=at(x, y, d), rotation_euler=(0, D(7) + t * 0.5, 0), scale=(1, 1, 1)); ease_all(g)
+    boom(0, 1450, 700, -0.4, 28, 70, (5, 11), (36, 52))
+
+
+def t_crowd():
+    """A packed house of animals jumps and cheers while the name lands on the stage behind them."""
+    room('#8A3FE0', '#9B52EE', None, cy=420); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16); K = list(CRIT)
+    for q in (-1, 1):   # curtains
+        for i in range(5):
+            o = cyl('cu%d%d' % (q, i), 0.5, 16, tuple(at(960 + q * (1010 - i * 62), 540, 4.2 - (i % 2) * 0.3)), shine('cum%d%d' % (q, i), '#E5213F' if i % 2 else '#C9153A', 0.6, 0, 0.06), (0, 0, 0), 0)
+    slam_in(name_row('a', 'CROWD', 960, 200 if not BOX else 60, 1060 if not BOX else 1460, 2.0, cr, tilt=4), 10, 2.0, 2); slam_in(name_row('b', 'PLEASER', 960, 510 if not BOX else 440, 1260 if not BOX else 1560, 1.6, yl, tilt=6), 22, 1.6, 2)
+    n = 0; rows = ((820, 1.0, 9, 0.5), (960, -0.6, 8, 0.56)) if not BOX else ((800, 1.6, 7, 0.6), (980, 0.6, 6, 0.66), (1180, -0.4, 7, 0.7))
+    for j, (y, d, N, s) in enumerate(rows):
+        for i in range(N):
+            x = 960 + (i - (N - 1) / 2) * 1960 / N; kd = K[(i * 3 + j * 5) % 8]; g = critter('c%d' % n, kd, s); g.rotation_mode = 'XYZ'; ph = (i * 5 + j * 3) % 8; rs = at(x, y, d); b = ball('bd%d' % n, s * 1.05, (0, 0.05, -s * 1.75), mat('bm%d' % n, ('#2ED3B7', '#FF8A3C', '#4FB8FF', '#FF6FB5')[n % 4], 0.8, 0.2), g); b.scale = (1, 0.75, 1.1)
+            if n % 3 != 1:
+                for q in (-1, 1):
+                    a_ = cyl('ar%d%d' % (n, q), s * 0.17, s * 1.7, (q * s * 1.25, 0.1, -s * 0.5), mat('am%d%d' % (n, q), CRIT[kd], 0.7, 0.2), (0, D(q * 22), 0), 0.05, g, 16)
+            key(g, 0, location=rs - Vector((0, 0, 3.5)))
+            for k, f in enumerate(range(3 + ph, 92, 12)):
+                key(g, f, location=rs, rotation_euler=(0, D(7 if k % 2 else -7), 0), scale=(1.06, 1, 0.92)); key(g, f + 6, location=rs + Vector((0, 0, s * (0.75 if f > 30 else 0.4))), scale=(0.96, 1, 1.05))
+            ease_all(g); n += 1
+    boom(0, 420, 480, 0, 38, 45, (4, 9), (40, 52)); boom(60, 1500, 480, 0, 42, 45, (4, 9), (40, 48))
+
+
+def t_charades():
+    """A penguin in a gold picture frame strikes pose after pose, then leans out of it as the name lands."""
+    z = room('#17B8A0', '#22C9B0', '#0E5A63', 960 if not BOX else 1330, cy=430); gd, cr, rd = shine('gdf', '#F0A91F', 0.25, 0.5, 0.1), shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('rd', '#FF4B45', 0.3, 0, 0.15); fx, fy, s = (1500, 500, 1.0) if not BOX else (960, 930, 1.0); W, H = 3.9 * s, 4.6 * s if not BOX else 3.9
+    g = grp('fr', fx, fy, 2.0); g.rotation_mode = 'XYZ'; rbox('cv', (W, 0.1, H), (0, 0.3, 0), shine('cvm', '#FF9EC4', 0.7, 0, 0.15), 0.02, g, sub=False)
+    for q in (-1, 1):
+        rbox('fv%d' % q, (0.42, 0.5, H + 0.42), (q * W / 2, 0, 0), gd, 0.14, g, sub=False); rbox('fh%d' % q, (W + 0.42, 0.5, 0.42), (0, 0, q * H / 2), gd, 0.14, g, sub=False)
+        for r_ in (-1, 1):
+            ball('fb%d%d' % (q, r_), 0.34, (q * W / 2, -0.1, r_ * H / 2), gd, g)
+    key(g, 2, location=at(fx, fy - 1700, 2.0)); key(g, 11, location=at(fx, fy, 2.0), rotation_euler=(0, D(4), 0)); key(g, 16, rotation_euler=(0, D(-5), 0)); key(g, 22, rotation_euler=(0, D(2.5 if not BOX else 0), 0)); ease_all(g)
+    p = penguin('pg', '#FF4B45'); p.rotation_mode = 'XYZ'; [bpy.data.objects.remove(c) for c in list(p.children) if c.name.startswith('pgk')]; ps = 1.45 if not BOX else 1.25; yb = fy + (70 if not BOX else 60); P = [(12, (0, 0, 0), 0), (24, (0, D(-62), D(20)), -40), (30, (0, D(-70), D(20)), -70), (36, (0, 0, D(-70)), 20), (41, (0, D(14), D(-70)), 20), (47, (0, 0, D(180)), 0), (53, (0, D(180), 0), -60), (60, (0, D(360), 0), 0)]
+    key(p, 8, location=at(fx, fy - 1700, 1.2), scale=(ps,) * 3)
+    for f, r_, dy in P:
+        key(p, f, location=at(fx, yb + dy, 1.2), rotation_euler=r_); key(p, f + 3, location=at(fx, yb + dy, 1.2), rotation_euler=r_)
+    key(p, 70, location=at(fx - (20 if not BOX else 0), yb, -1.0), rotation_euler=(0, D(360 - 14), 0), scale=(ps * 1.12,) * 3); key(p, 76, location=at(fx - (10 if not BOX else 0), yb, -0.8), rotation_euler=(0, D(360 - 9), 0)); key(p, 84, rotation_euler=(0, D(360 + 6), 0)); ease_all(p)
+    if BOX:
+        slam_in(name_row('a', 'PICTURE', 960, 30, 1500, 1.4, cr, tilt=4), 24, 1.4, 2); slam_in(name_row('b', 'CHARADES', 960, 365, 1680, 1.0, rd, edge='#FFF8EA', tilt=6), 38, 1.0, 2, 1400)
+    else:
+        slam_in(name_row('a', 'PICTURE', 560, 330, 900, 1.4, cr, tilt=4), 24, 1.4, 2); slam_in(name_row('b', 'CHARADES', 565, 620, 1000, 1.0, rd, edge='#FFF8EA', tilt=6), 38, 1.0, 2)
+    boom(0, fx, fy - 200, -0.4, 62, 60, (4, 9), (30, 46))
+
+
+def t_sound():
+    """Two speakers thump and shake, a megaphone honks, and the name is blasted out so loud it rattles."""
+    z = room('#FF8A2E', '#FF9A45', '#5B1F8A', 930 if not BOX else 1230, cy=450); cr, pk, dk, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('pk', '#E5327A', 0.3, 0, 0.16), shine('dk', '#2B2350', 0.4, 0.1), shine('yl', '#FFC83D', 0.25, 0, 0.12); beats = [8, 20, 32, 44, 52, 60, 68, 76, 84]
+    for q in (-1, 1):
+        x, y, s = (960 + q * 790, 640, 1.0) if not BOX else (960 + q * 590, 1010, 0.95); g = grp('sp%d' % q, x, y, 2.4); g.rotation_mode = 'XYZ'; rbox('sb%d' % q, (2.5 * s, 1.3, 4.2 * s), (0, 0, 0), dk, 0.2, g, sub=False)
+        for k, (dz, r) in enumerate(((-0.75, 0.95), (1.15, 0.6))):
+            c = link('cn%d%d' % (q, k), None); c.parent = g; c.location = (0, -0.68, dz * s); torus('ct%d%d' % (q, k), r * s, 0.12, (0, 0, 0), yl, parent=c); o = cyl('cc%d%d' % (q, k), r * 0.95 * s, 0.1, (0, 0.02, 0), mat('ccm%d%d' % (q, k), '#4A3F7A', 0.7), parent=c); o = ball('cb%d%d' % (q, k), r * 0.42 * s, (0, -0.05, 0), pk, c); o.scale = (1, 0.6, 1)
+            for b in beats:
+                key(c, b - 1, scale=(1, 1, 1)); key(c, b + 1, scale=(1.2, 2.2, 1.2)); key(c, b + 6, scale=(1, 1, 1))
+            ease_all(c)
+        for b in beats:
+            P = at(x, y, 2.4); key(g, b - 1, location=P, rotation_euler=(0, 0, 0)); key(g, b + 2, location=P + Vector((0, 0, 0.22)), rotation_euler=(0, D(3 * q * (1 if (b // 4) % 2 else -1)), 0)); key(g, b + 6, location=P, rotation_euler=(0, 0, 0))
+        ease_all(g)
+    mx, my = (960, 830) if not BOX else (960, 1030); m = grp('mg', mx, my, 0.6); m.rotation_mode = 'XYZ'; cone('mc', 0.3, 1.5, (0, 0, 0), shine('mcm', '#FF4B45', 0.3, 0, 0.12), (0, 0, 0), m, 0.95, 48); torus('mr', 0.95, 0.09, (0, 0, 0.75), cr, (0, 0, 0), m); cyl('mi1', 0.82, 0.04, (0, 0, 0.76), shine('mim1', '#C2203A', 0.4), (0, 0, 0), 0, m); cyl('mi2', 0.55, 0.04, (0, 0, 0.79), shine('mim2', '#7A1030', 0.4), (0, 0, 0), 0, m); ball('mi3', 0.27, (0, 0, 0.8), yl, m); cyl('mb', 0.33, 0.5, (0, 0, -0.95), cr, (0, 0, 0), 0.06, m); rbox('mh', (0.2, 0.75, 0.25), (0, -0.6, -0.5), dk, 0.07, m, sub=False)
+    key(m, 22, location=at(mx, my + 900, 0.6), rotation_euler=(D(50), 0, 0)); key(m, 30, location=at(mx, my - 30, 0.6)); key(m, 34, location=at(mx, my, 0.6))
+    for j, b in enumerate((38, 46, 54, 62, 70, 78, 86)):
+        key(m, b, scale=(1, 1, 1), rotation_euler=(D(50), 0, 0)); key(m, b + 2, scale=(1.18, 1.18, 0.88), rotation_euler=(D(50), D(7 if j % 2 else -7), 0)); key(m, b + 6, scale=(1, 1, 1))
+    ease_all(m); r1 = name_row('a', 'NOISE', 960, 190 if not BOX else 60, 900 if not BOX else 1400, 1.6, cr, tilt=6); r2 = name_row('b', 'COMPLAINT', 960, 480 if not BOX else 480, 1080 if not BOX else 1720, 0.6, pk, tilt=7)
+    shoot(r1, 36, mx, my - 130, 1.6, 13); shoot(r2, 44, mx, my - 130, 0.6, 13)
+    for i, (g, x, y, t) in enumerate(r1 + r2):
+        dd = 1.6 if i < len(r1) else 0.6
+        for j, b in enumerate((68, 76, 84)):
+            key(g, b, location=at(x, y, dd), rotation_euler=(0, t, 0)); key(g, b + 2, location=at(x + (7 if i % 2 else -7), y - 18, dd), rotation_euler=(0, t + D(5 if (i + j) % 2 else -5), 0)); key(g, b + 6, location=at(x, y, dd), rotation_euler=(0, t, 0))
+        ease_all(g)
+    for i in range(5 if not BOX else 0):
+        o = torus('wv%d' % i, 1.0, 0.05, at(mx, my - 160, 1.8), flat_mat('wm%d' % i, ('#FFF8EA', '#FFC83D')[i % 2], 1.1), (0, 0, 0)); no_light(o); f = 37 + i * 8; key(o, f - 1, scale=(0.001,) * 3); key(o, f, scale=(0.8, 0.8, 0.8), location=at(mx, my - 130, 1.8)); key(o, f + 14, scale=(5, 5, 5), location=at(mx, my - 1500, 1.8)); ease_all(o, 'LINEAR')
+
+
+def t_shade():
+    """Balls of paint smash together; the letters run through the colors until they hit exactly the right one."""
+    z = room('#F7F1FF', '#E9DDFF', '#FFC83D', 930 if not BOX else 1230, cy=480, emit=0.25); W = ['#FF4B45', '#FF8A3C', '#FFC83D', '#4CC46B', '#2ED3B7', '#2E9BE8', '#8A5BFF', '#FF5FB0']; cx, cy = (960, 500) if not BOX else (960, 500)
+    rows = (('HUE', 250, 820, 1.6), ('KNEW?', 590, 1220, 1.2)) if not BOX else (('HUE', 130, 1200, 1.6), ('KNEW?', 620, 1640, 1.2)); k = 0
+    for text, y, w_, d in rows:
+        rw = name_row('r%d' % k, text, 960, y, w_, d, shine('x%d' % k, '#FF4B45', 0.25), tilt=6); shoot(rw, 24, cx, cy, d, 14)
+        for i, (g, x, yy, t) in enumerate(rw):
+            c = face_of(g); m = shine('m%d' % k, W[k], 0.22, 0, 0.16); c.data.materials.clear(); c.data.materials.append(m); p = m.node_tree.nodes['Principled BSDF']
+            for s_ in range(0, 7):   # the hue hunts, then settles
+                f = 24 + s_ * 6; col = srgb(W[(k + (6 - s_)) % 8])
+                for nm in ('Base Color', 'Emission Color'):
+                    p.inputs[nm].default_value = col; p.inputs[nm].keyframe_insert('default_value', frame=f)
+            f = 60 + i * 2; key(g, f, scale=(1, 1, 1)); key(g, f + 4, scale=(1.16,) * 3); key(g, f + 10, scale=(1, 1, 1)); ease_all(g)
+            for q in range(2):   # drips
+                bpy.context.view_layer.update(); ht, wd = c.dimensions.y, c.dimensions.x; L = random.uniform(0.25, 0.6); e = link('dr%d%d' % (k, q), None); e.parent = g; e.location = ((-0.24 + q * 0.48) * wd, -0.05, -ht * 0.4); o = rbox('db%d%d' % (k, q), (0.13, 0.13, L), (0, 0, 0), m, 0.06, e, sub=False); o.location = (0, 0, -L / 2); ball('de%d%d' % (k, q), 0.1, (0, 0, -L), m, e); key(e, 40, scale=(1, 1, 0.01)); key(e, 78 + q * 6, scale=(1, 1, 1)); ease_all(e)
+            k += 1
+    for i, (c, a0) in enumerate(((W[0], (-300, 250)), (W[2], (960, -700)), (W[5], (2220, 250)))):
+        o = ball('pb%d' % i, 1.0, (0, 0, 0), shine('pm%d' % i, c, 0.12, 0, 0.12)); key(o, 2, location=at(*a0, 1), scale=(1, 1, 1)); key(o, 18, location=at(cx + (i - 1) * 190, cy - (90 if i == 1 else -20), 1)); key(o, 22, location=at(cx, cy, 1), scale=(1.5, 1, 1.5)); key(o, 25, scale=(0.001,) * 3); ease_all(o)
+    for i in range(60):
+        b = ball('sp%d' % i, random.uniform(0.08, 0.3), (0, 0, 0), bpy.data.materials['pm%d' % (i % 3)]); an = random.uniform(0, 2 * PI); sp = random.uniform(5, 13); fly(b, 23, at(cx, cy, 1), Vector((math.cos(an) * sp, random.uniform(-4, 1), math.sin(an) * sp)), 34, 7, 0, 1.3, i)
+    for i in range(8):   # swatches along the floor
+        x = 960 + (i - 3.5) * (220 if not BOX else 215); y = 940 if not BOX else 1190; o = link('sw%d' % i, None); o.rotation_mode = 'XYZ'; b = cyl('cn%d' % i, 0.4, 0.75, (0, 0, 0), shine('cnm', '#DCE6F2', 0.25, 0.6, 0.05) if i == 0 else bpy.data.materials['cnm'], (0, 0, 0), 0.04, o); cyl('cl%d' % i, 0.41, 0.45, (0, 0, -0.02), shine('clm%d' % i, W[i], 0.35, 0, 0.14), (0, 0, 0), 0.01, o); cyl('cp%d' % i, 0.36, 0.04, (0, 0, 0.38), bpy.data.materials['clm%d' % i], (0, 0, 0), 0, o); f = 6 + i * 2; key(o, f, location=at(x, y - 1500, 0.2)); key(o, f + 9, location=at(x, y, 0.2)); hop(o, 60 + i * 2, at(x, y, 0.2), 0.3, 1, 10); ease_all(o)
+
+
+def t_whosaid():
+    """Three animals pop up one by one, each blaming the next, and their speech bubbles ask the question."""
+    z = room('#4FB8FF', '#68C4FF', '#2B3FA8', 950 if not BOX else 1250, cy=560); T = (('WHO', '#FFC83D', 'cat', -1), ('SAID', '#FFF8EA', 'panda', 0), ('THAT?', '#FF6FB5', 'frog', 1)); dk = shine('dk', '#14123A', 0.4)
+    for i, (t, c, kd, q) in enumerate(T):
+        if BOX:
+            bx, by, w, h, d = 960 + (-110, 110, 0)[i], (0, 345, 690)[i], px_size((1000, 1200, 1400)[i], 1.6), px_size(320, 1.6), 1.6 - i * 0.2; x, y, s = 960 + q * 540, 1140, 0.95
+        else:
+            bx, by, w, h, d = 960 + q * 610, (330, 270, 330)[i], px_size((540, 580, 620)[i], 1.6), px_size(330, 1.6), 1.6; x, y, s = 960 + q * 600, 800, 1.05
+        f = 6 + i * 16; b = link('b%d' % i, None); b.rotation_mode = 'XYZ'; rbox('bb%d' % i, (w, 0.35, h), (0, 0, 0), shine('bm%d' % i, c, 0.4, 0, 0.16), 0.3, b, sub=False); tail = slab('bt%d' % i, [(-0.35, 0), (0.35, 0), (0.1 - q * 0.5, -0.95)], 0.3, bpy.data.materials['bm%d' % i], b, (0 if not BOX else q * w * 0.3, 0, -h * 0.42), 0.02)
+        o = word('bw%d' % i, t, 1, (0, -0.22, 0), dk, 0.08); bpy.context.view_layer.update(); k_ = min(w * 0.84 / o.dimensions.x, h * 0.66 / o.dimensions.y); o.scale = (k_, k_, 1); o.parent = b
+        key(b, f + 6, location=at(x, y - 200, d), scale=(0.001,) * 3, rotation_euler=(0, D(-30), 0)); key(b, f + 13, location=at(bx, by - 20, d), scale=(1.14,) * 3, rotation_euler=(0, D(8), 0)); key(b, f + 18, location=at(bx, by, d), scale=(1, 1, 1), rotation_euler=(0, D((-4, 3, 4)[i]), 0)); w_ = 66 + i * 4; key(b, w_, scale=(1, 1, 1)); key(b, w_ + 4, scale=(1.1,) * 3); key(b, w_ + 9, scale=(1, 1, 1)); ease_all(b)
+        g = critter('c%d' % i, kd, s); g.rotation_mode = 'XYZ'; bd = ball('cd%d' % i, s * 1.15, (0, 0.1, -s * 1.8), mat('cm%d' % i, ('#FF5A4E', '#FFC83D', '#8A5BFF')[i], 0.8, 0.2), g); bd.scale = (1.05, 0.8, 1.1); key(g, f, location=at(x, y + 1000, 0.8), rotation_euler=(0, 0, 0)); key(g, f + 7, location=at(x, y - 50, 0.8)); key(g, f + 11, location=at(x, y, 0.8))
+        for j, (fr, a_) in enumerate(((44, 38), (54, -38), (64, 30), (72, -30), (80, 0))):
+            key(g, fr + i, rotation_euler=(0, D(a_ * 0.12), D(a_ if i != 1 else -a_))); key(g, fr + i + 5, rotation_euler=(0, D(a_ * 0.12), D(a_ if i != 1 else -a_)))
+        ease_all(g)
+    boom(0, 960, 400, 0, 62, 60, (5, 10), (30, 46))
+
+
+def t_spin():
+    """Lights out: a firefly zips from lamp to lamp and each letter flickers on."""
+    z = room('#2A1F6B', '#33267D', '#1B1450', 940 if not BOX else 1240, cy=480, emit=0.25); rows = (('FLICKER', 290, 1500, 1.8, '#FFC83D'), ('PHRASE', 690, 1340, 1.4, '#FF6FB5')) if not BOX else (('FLICKER', 210, 1660, 1.8, '#FFC83D'), ('PHRASE', 720, 1600, 1.4, '#FF6FB5')); k = 0; fl = ball('fl', 0.17, (0, 0, 0), flat_mat('flm', '#FFF6C8', 4)); no_light(fl); P = []
+    for text, y, w_, d, c in rows:
+        rw = name_row('r%d' % k, text, 960, y, w_, d, shine('off%d' % k, '#4A3F8F', 0.4), edge='#0E0B2E', tilt=4)
+        for i, (g, x, yy, t) in enumerate(rw):
+            a0 = face_of(g); b = a0.copy(); b.data = a0.data.copy(); b.data.materials.clear(); m = shine('on%d' % k, c, 0.3, 0, 0.75); b.data.materials.append(m); bpy.context.scene.collection.objects.link(b); b.parent = g; f = 10 + k * 4
+            for fr, on in ((0, 0), (f, 1), (f + 2, 0), (f + 4, 1), (f + 5, 0), (f + 7, 1)):
+                key(a0, fr, scale=(0.001,) * 3 if on else (1, 1, 1)); key(b, fr, scale=(1, 1, 1) if on else (0.001,) * 3)
+            ease_all(a0, 'CONSTANT'); ease_all(b, 'CONSTANT'); key(g, f, scale=(1, 1, 1)); key(g, f + 3, scale=(1.15,) * 3); key(g, f + 9, scale=(1, 1, 1)); w2 = 68 + k; key(g, w2, scale=(1, 1, 1)); key(g, w2 + 4, scale=(1.12,) * 3); key(g, w2 + 9, scale=(1, 1, 1)); ease_all(g)
+            h = flash('hl%d' % k, at(x, yy, d + 0.6), c, px_size(230, d), f, 92, 0.6); h.animation_data_clear(); r_ = px_size(250, d); key(h, f - 1, scale=(0.001,) * 3); key(h, f, scale=(r_,) * 3); key(h, f + 2, scale=(0.001,) * 3); key(h, f + 4, scale=(r_,) * 3); ease_all(h, 'CONSTANT'); P.append((f, x, yy - 150)); k += 1
+    key(fl, 0, location=at(-200, 800, 0))
+    for i, (f, x, y) in enumerate(P):
+        key(fl, f, location=at(x, y, 0)); key(fl, f + 2, location=at(x + 60, y - 70 + (i % 2) * 60, -0.4))
+    key(fl, 70, location=at(1500, 120, -1)); key(fl, 89, location=at(1650, 60 if not BOX else -150, -1)); ease_all(fl); hl = flash('fh', (0, 0, 0), '#FFF0A8', 1.1, 0, 90, 1.2); hl.animation_data_clear(); hl.scale = (1.1,) * 3; hl.parent = fl
+    for i in range(16):   # bulbs round the edge
+        x = 60 + i * 120; y = 945 if not BOX else 1150; o = ball('bu%d' % i, 0.22, at(x, y, 0.6), shine('bum%d' % (i % 4), ('#FFC83D', '#FF6FB5', '#2ED3B7', '#4FB8FF')[i % 4], 0.3, 0, 0.9) if i < 4 else bpy.data.materials['bum%d' % (i % 4)]); f = 62 + (i % 8) * 2; key(o, f - 1, scale=(0.35,) * 3); key(o, f + 2, scale=(1.3,) * 3); key(o, f + 6, scale=(1, 1, 1)); ease_all(o)
+    boom(0, 960, 480, -0.4, 66, 60, (5, 10), (28, 42))
+
+
+def t_bracket():
+    """BRACKET and BATTLE charge in from opposite corners, crash, and boxing gloves bump over the top."""
+    sc_ = room('#FF8A2E', '#E8364A', None, cy=500); cr, yl = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('yl', '#FFC83D', 0.3, 0, 0.16); F = 30
+    y1, y2, w1, w2 = (330, 640, 1260, 1180) if not BOX else (270, 690, 1660, 1560)
+    for q, (t, y, w_, d, m) in zip((-1, 1), (('BRACKET', y1, w1, 1.6, cr), ('BATTLE', y2, w2, 1.2, yl))):
+        rw = name_row('r%d' % q, t, 960, y, w_, d, m, tilt=4)
+        for i, (g, x, yy, tl) in enumerate(rw):
+            key(g, 12, location=at(x + q * 2300, yy, d), rotation_euler=(0, D(-q * 18), 0)); key(g, F, location=at(x - q * 60, yy, d), rotation_euler=(0, D(-q * 14), 0)); key(g, F + 3, location=at(x - q * 90, yy, d), scale=(0.86, 1, 1.1)); key(g, F + 9, location=at(x + q * 50, yy, d), rotation_euler=(0, D(q * 12), 0), scale=(1.06, 1, 0.97)); key(g, F + 15, location=at(x, yy, d), rotation_euler=(0, tl, 0), scale=(1, 1, 1)); ease_all(g)
+    wh = mat('wh', '#FFF8EA', 0.6); gy = 950 if not BOX else 1090
+    for q in (-1, 1):
+        g = link('gl%d' % q, None); g.rotation_mode = 'XYZ'; m = shine('gm%d' % q, '#E01F3D' if q < 0 else '#2E6BE8', 0.2, 0, 0.12); s = 1.0 if not BOX else 1.35; ball('ga%d' % q, 0.8 * s, (0, 0, 0), m, g).scale = (1.15, 0.9, 0.95); o = ball('gt%d' % q, 0.36 * s, (-q * 0.2 * s, -0.62 * s, 0.35 * s), m, g); o.scale = (1.4, 0.8, 0.8); cyl('gc%d' % q, 0.55 * s, 0.8 * s, (q * 1.05 * s, 0, 0), m, (0, PI / 2, 0), 0.1, g); cyl('gw%d' % q, 0.58 * s, 0.34 * s, (q * 1.5 * s, 0, 0), wh, (0, PI / 2, 0), 0.06, g)
+        g.location = at(960 + q * 1400, gy, 0)
+        for j, (f, dx) in enumerate(((8, 1400), (44, 520), (50, 560), (55, 130), (57, 120), (64, 330), (70, 380), (75, 130), (77, 120), (84, 300))):
+            key(g, f, location=at(960 + q * dx, gy, 0), rotation_euler=(0, D(q * (8 if j % 2 else -6)), 0))
+        ease_all(g)
+    for f in (55, 75):
+        flash('im%d' % f, at(960, gy, -0.9), '#FFF3C4', px_size(330, -0.9), f, 10, 1.6)
+    boom(0, 960, 480, -0.4, F, 80, (6, 12), (40, 58)); flash('fl', at(960, 480, 0.4), '#FFF3C4', px_size(900, 0.4), F, 12, 1.1)
+
+
+def t_werewolf():
+    """A huge moon comes up behind the hill, eyes open in the dark, and the wolf throws its head back."""
+    z = room('#1D2A78', '#223089', None, cy=560, emit=0.35); mo = shine('mo', '#FFD75A', 0.9, 0, 0.85); mx, my, mr = (960, 400, 2.9) if not BOX else (960, 300, 3.3); M = ball('moon', mr, (0, 0, 0), mo); M.scale = (1, 0.3, 1); key(M, 0, location=at(mx, my + 1100, 7)); key(M, 34, location=at(mx, my - 30, 7)); key(M, 42, location=at(mx, my, 7)); ease_all(M)
+    h_ = flash('mh', (0, 0, 0), '#FFC83D', 1, 0, 90, 0.45); h_.animation_data_clear(); h_.parent = M; h_.location = (0, 2.5, 0); h_.scale = (mr * 1.7, 1, mr * 1.7) if False else (mr * 1.7,) * 3
+    for i, (x, zz, r) in enumerate(((-0.9, 0.7, 0.5), (0.8, 1.2, 0.35), (1.3, -0.5, 0.45), (-0.2, -1.1, 0.3))):
+        o = ball('cr%d' % i, r, (x, -mr * 0.9, zz), shine('crm%d' % i, '#F2B632', 0.9, 0, 0.6), M); o.scale = (1, 0.5, 1)
+    dk, hl = mat('dk', '#0E1238', 0.9), mat('hl', '#151B52', 0.9); hy = 800 if not BOX else 1000
+    for i, (x, y, w_, h, d) in enumerate(((960, hy + 260, 5.5, 2.6, 5.4), (250, hy + 330, 6, 2.4, 4.4), (1700, hy + 340, 6, 2.5, 4.4))):
+        o = ball('hi%d' % i, 1, at(x, y, d), dk if i else hl); o.scale = (w_, 1, h)
+    wf = link('wf', None); ws = 1.25 if not BOX else 1.45; fur = mat('fur', '#2B2F66', 0.8, 0.5); body = [(-0.95, -1.0), (-0.95, -0.55), (-0.8, 0.1), (-0.35, 0.55), (0.05, 0.75), (0.35, 0.45), (0.5, 0.0), (0.5, -0.5), (0.62, -0.92), (0.8, -1.0)]; slab('wb', [(x, zz) for x, zz in body], 0.5, fur, wf, (0, 0, 0), 0.08)
+    hd = link('hd', None); hd.parent = wf; hd.location = (0.12, 0, 0.6); hd.rotation_mode = 'XYZ'; slab('wh', [(-0.3, -0.15), (-0.32, 0.3), (-0.42, 0.72), (-0.08, 0.5), (0.3, 0.42), (0.95, 0.2), (0.98, 0.08), (0.45, 0.04), (0.8, -0.1), (0.35, -0.22), (0.0, -0.3)], 0.4, fur, hd, (0, 0, 0), 0.05); ball('we', 0.06, (0.28, -0.24, 0.24), flat_mat('wem', '#FFE36B', 2.5), hd)
+    key(wf, 18, location=at(960, hy + 300, 5), scale=(ws,) * 3); key(wf, 28, location=at(960, hy - 60 - (70 if not BOX else 60), 5)); ease_all(wf); key(hd, 30, rotation_euler=(0, D(12), 0)); key(hd, 38, rotation_euler=(0, D(22), 0)); key(hd, 46, rotation_euler=(0, D(-58), 0)); key(hd, 52, rotation_euler=(0, D(-50), 0)); key(hd, 80, rotation_euler=(0, D(-57), 0)); ease_all(hd)
+    for i in range(14):   # pines
+        x = random.choice((random.uniform(-20, 480), random.uniform(1440, 1940))); s = random.uniform(0.8, 1.5); g = grp('tr%d' % i, x, hy + random.uniform(20, 120), 3.2 + random.uniform(0, 1)); [cone('tc%d%d' % (i, k), s * (0.75 - k * 0.18), s * 1.0, (0, 0, s * k * 0.55), dk, (0, 0, 0), g, 0, 10) for k in range(3)]
+    for i in range(9):   # eyes
+        x = (90, 250, 400, 1530, 1680, 1830, 170, 1760, 330)[i]; y = hy + (90, 40, 130, 120, 40, 100, 190, 200, 220)[i]; g = grp('ey%d' % i, x, y, 1.8); [ball('eb%d%d' % (i, q), 0.09, (q * 0.16, 0, 0), bpy.data.materials['wem'], g) for q in (-1, 1)]; f = 22 + i * 3; key(g, f, scale=(1, 1, 0.001)); key(g, f + 3, scale=(1, 1, 1)); b = 62 + i * 2; key(g, b, scale=(1, 1, 1)); key(g, b + 2, scale=(1, 1, 0.05)); key(g, b + 4, scale=(1, 1, 1)); ease_all(g)
+    rw = name_row('n', 'WEREWOLF', 960, 890 if not BOX else 1130, 1560 if not BOX else 1720, 0.6, shine('rd', '#FF3D3D', 0.3, 0, 0.22), edge='#FFF8EA', tilt=5)
+    for i, (g, x, y, t) in enumerate(rw):
+        k = 44 + i * 2; key(g, k, location=at(x, y + 900, 0.6), rotation_euler=(0, -t * 4, 0)); key(g, k + 8, location=at(x, y - 60, 0.6), rotation_euler=(0, t * 2, 0)); key(g, k + 13, location=at(x, y, 0.6), rotation_euler=(0, t, 0)); ease_all(g)
+
+
+def t_rebus():
+    """A bouncing brain squeezes, a bulb lights up over it and puzzle pieces spell out the fun."""
+    z = room('#2ED3B7', '#42DDC3', '#2B2F8F', 930 if not BOX else 1230, cy=520); pk, pd = shine('pk', '#FF86B4', 0.35, 0, 0.12), shine('pd', '#F2619A', 0.4, 0, 0.1); cr, vi = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('vi', '#6A35E0', 0.3, 0, 0.18); bx, by, s = (960, 800, 1.05) if not BOX else (960, 1060, 1.3)
+    g = link('br', None); g.rotation_mode = 'XYZ'; rn = random.Random(4)
+    for q in (-1, 1):
+        o = ball('bh%d' % q, 0.82 * s, (q * 0.42 * s, 0, 0), pd, g); o.scale = (0.9, 1, 0.92)
+        for i in range(26):   # the folds
+            u, v = rn.uniform(-0.5, 1.0), rn.uniform(0, 2 * PI); r_ = math.sqrt(max(0, 1 - u * u)); p = Vector((r_ * math.cos(v) * 0.74, r_ * math.sin(v) * 0.82, u * 0.76)) * s
+            if q * p.x < -0.3 * s or p.y > 0.4:
+                continue
+            t = torus('bf%d%d' % (q, i), 0.2 * s, 0.1 * s, (q * 0.42 * s + p.x, p.y, p.z), pk, (rn.uniform(0, 3), rn.uniform(0, 3), rn.uniform(0, 3)), g)
+    dk = mat('dk', '#1B1630', 0.2)
+    for q in (-1, 1):
+        ball('ew%d' % q, 0.25 * s, (q * 0.3 * s, -0.95 * s, -0.08 * s), cr, g).scale = (0.85, 0.5, 1.15); ball('ep%d' % q, 0.12 * s, (q * 0.27 * s, -1.08 * s, -0.04 * s), dk, g)
+    slab('mo', [(0.2 * s * math.cos(t), 0.16 * s * math.sin(t)) for t in (PI + i * PI / 10 for i in range(11))], 0.06, dk, g, (0, -1.02 * s, -0.4 * s), 0.02)
+    P = at(bx, by, 0.6); key(g, 0, location=at(bx, by - 1700, 0.6)); key(g, 9, location=P, scale=(1.2, 1.2, 0.75)); key(g, 15, location=P + Vector((0, 0, 0.6)), scale=(0.95, 0.95, 1.08)); key(g, 21, location=P, scale=(1.08, 1.08, 0.9)); key(g, 25, scale=(1, 1, 1))
+    for j, f in enumerate(range(28, 40, 3)):
+        key(g, f, rotation_euler=(0, D(6 if j % 2 else -6), 0), scale=(0.92 + j * 0.01, 1, 1.04))
+    key(g, 42, scale=(1.22, 1.1, 1.15), rotation_euler=(0, 0, 0)); key(g, 48, scale=(1, 1, 1)); hop(g, 58, P, 0.3, 3, 9); ease_all(g)
+    r1, r2 = (name_row('a', 'BRAIN', 960, 170, 900, 1.6, cr), name_row('b', 'TEASERS', 960, 450, 1240, 1.2, vi, edge='#FFF8EA')) if not BOX else (name_row('a', 'BRAIN', 960, 60, 1300, 1.6, cr), name_row('b', 'TEASERS', 960, 480, 1660, 1.2, vi, edge='#FFF8EA')); shoot(r1, 42, bx, by - 130, 1.6, 14); shoot(r2, 46, bx, by - 130, 1.2, 14)
+    C = ('#FF5A4E', '#FFC83D', '#4FB8FF', '#FF6FB5', '#FF8A3C', '#8A5BFF')
+    for i in range(14):   # puzzle pieces fly out and land around it
+        q = -1 if i % 2 else 1; o = piece('pz%d' % i, shine('pm%d' % i, C[i % 6], 0.35, 0, 0.1), 0.72); o.rotation_mode = 'XYZ'; k = i // 2; x = bx + q * (330 + k * 92 + (i % 3) * 14); y = (940 if not BOX else 1220) - (k % 2) * 70; d = 0.2 - (k % 3) * 0.6; f = 43 + i % 5; key(o, f - 1, scale=(0.001,) * 3); key(o, f, location=at(bx, by - 120, 0.6), scale=(0.5,) * 3, rotation_euler=(0, 0, 0)); key(o, f + 8, location=at((x + bx) / 2, 300, -0.5), scale=(1, 1, 1), rotation_euler=(1, 4 * q, 1)); key(o, f + 18, location=at(x, y, d), rotation_euler=(D(8), D(20 * (i % 5 - 2)), D(12 * q))); hop(o, f + 18, at(x, y, d), 0.3, 1, 9); ease_all(o)
+    b = link('lb', None); ball('lg', 0.42, (0, 0, 0), shine('lgm', '#FFE36B', 0.2, 0, 1.0), b).scale = (1, 1, 1.08); cyl('lc', 0.2, 0.34, (0, 0, -0.52), shine('lcm', '#B9C6D6', 0.25, 0.7), (0, 0, 0), 0.04, b); lx, lY = (1560, 640) if not BOX else (1600, 830); show(b, 38, 1.0); b.location = at(lx, lY, 0.8); h = flash('lh', at(lx, lY, 1.4), '#FFF0A8', 1.4, 40, 60, 0.8)
+    boom(0, bx, by - 100, 0, 43, 60, (5, 11), (36, 46))
+
+
+def t_pindrop():
+    """A spinning globe takes a dart right in the middle; it stops dead and the name jumps off it."""
+    z = room('#FFB02E', '#FFC04D', '#1F6E5A', 960 if not BOX else 1260, cy=640); cr, rd = shine('cr', '#FFF8EA', 0.4, 0, 0.16), shine('rd', '#E5213F', 0.3, 0, 0.16); gx, gy, R, d = (960, 740, 2.25, 3.0) if not BOX else (960, 960, 2.7, 3.0); F = 34
+    g = grp('gl', gx, gy, d); tl = link('tl', None); tl.parent = g; tl.rotation_euler = (D(14), D(18), 0); s = link('sp', None); s.parent = tl; s.rotation_mode = 'XYZ'; ball('se', R, (0, 0, 0), shine('sem', '#2E9BE8', 0.3, 0, 0.14), s); ln = shine('lnm', '#6CCB57', 0.6, 0, 0.12); rn = random.Random(11)
+    for i in range(13):   # made-up land
+        u, v = rn.uniform(-0.75, 0.8), i * 2 * PI / 13 + rn.uniform(-0.2, 0.2); r_ = math.sqrt(1 - u * u); c = Vector((r_ * math.cos(v), r_ * math.sin(v), u))
+        for k in range(5):
+            o = ball('ld%d%d' % (i, k), R * rn.uniform(0.14, 0.27), (0, 0, 0), ln, s); p = (c + Vector((rn.uniform(-0.2, 0.2), rn.uniform(-0.2, 0.2), rn.uniform(-0.16, 0.16)))).normalized(); o.location = p * R * 0.965; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = p.to_track_quat('Z', 'Y'); o.scale = (1, 1, 0.22)
+    cyl('ax', 0.07, R * 2.5, (0, 0, 0), shine('axm', '#B9752B', 0.3, 0.3), (0, 0, 0), 0.02, tl); key(s, 0, rotation_euler=(0, 0, -14)); key(s, F, rotation_euler=(0, 0, -1.2)); key(s, F + 4, rotation_euler=(0, 0, -0.95)); key(s, F + 10, rotation_euler=(0, 0, -1.0)); ease_all(s, 'LINEAR')
+    key(g, 0, location=at(gx, gy + 1300, d)); key(g, 10, location=at(gx, gy - 30, d)); key(g, 14, location=at(gx, gy, d)); key(g, F, scale=(1, 1, 1)); key(g, F + 3, scale=(1.08, 0.9, 0.9)); key(g, F + 8, scale=(0.97, 1, 1.05)); key(g, F + 13, scale=(1, 1, 1)); ease_all(g)
+    t = link('dt', None); t.rotation_mode = 'XYZ'; cone('dp', 0.07, 0.5, (0, 0.25, 0), shine('dpm', '#DCE6F2', 0.2, 0.7), (-PI / 2, 0, 0), t); cyl('db', 0.16, 0.9, (0, -0.4, 0), rd, parent=t); cyl('ds', 0.07, 0.8, (0, -1.1, 0), shine('dsm', '#2B2350', 0.4), parent=t)
+    for i in range(2):   # the flights, a cross round the shaft
+        rbox('df%d' % i, (1.0, 0.75, 0.05) if i else (0.05, 0.75, 1.0), (0, -1.5, 0), shine('dfm%d' % i, '#FFC83D' if i else '#FFF8EA', 0.4, 0, 0.12), 0.02, t, sub=False)
+    hit = at(gx + 60, gy - (110 if not BOX else 60), d - R - 0.1); key(t, F - 12, location=at(2300, 60, -6), rotation_euler=(D(-8), 0, D(48)), scale=(1.25,) * 3); key(t, F, location=hit, rotation_euler=(D(14), 0, D(30)))
+    for j in range(6):
+        key(t, F + 2 + j * 2, rotation_euler=(D(14 + (5 - j) * (1.6 if j % 2 else -1.6)), 0, D(30)))
+    ease_all(t); r1, r2 = (name_row('a', 'MAP', 500, 250, 740, 1.0, cr), name_row('b', 'DART', 1400, 250, 830, 1.0, rd, edge='#FFF8EA')) if not BOX else (name_row('a', 'MAP', 960, -20, 1060, 1.0, cr), name_row('b', 'DART', 960, 390, 1380, 0.4, rd, edge='#FFF8EA')); shoot(r1, F + 2, gx, gy - 100, 1.0, 14, 1.0, 0.2); shoot(r2, F + 6, gx, gy - 100, 1.0 if not BOX else 0.4, 14, 1.0, 0.2)
+    for i in range(3):
+        o = torus('wv%d' % i, 0.6, 0.06, hit + Vector((0, -0.1, 0)), flat_mat('wm%d' % i, '#FFF8EA', 1.2)); no_light(o); key(o, F + i * 4 - 1, scale=(0.001,) * 3); key(o, F + i * 4, scale=(0.3,) * 3); key(o, F + i * 4 + 14, scale=(3.0,) * 3); key(o, F + i * 4 + 15, scale=(0.001,) * 3); ease_all(o, 'LINEAR')
+    boom(0, gx, gy - 100, -0.6, F, 70, (5, 11), (36, 54))
