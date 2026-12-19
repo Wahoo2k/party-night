@@ -6401,3 +6401,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   scoring are unchanged (one room, one thief). REV '2026-12-19-twojars'. The jar count per room (5 at 3–4, 4 at 5+,
   flag 194) stays as built. Checked: unit tests (new two-jar test), cookiejar-e2e, stand-alone TV and phone renders at
   10 players. Not checked: a real TV or phone, a full 8+ player browser game.
+- Launch packs re-dealt (Tom 19 Dec evening: nothing sold outside his own test buys, so launch packs may change):
+  Going Once moves from Quiet Night (held) to Big Night In, Brain Teasers from Big Night In to Quiet Night. Free shelf
+  unchanged (Fill in the Funny stays free). Only js/packs.js changed; the server sells packs by id, so no deploy.
+  Checked: all unit tests. Not checked: Tom's own test purchase of Big Night In on a real TV.

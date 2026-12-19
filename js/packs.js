@@ -27,6 +27,9 @@
 // the game list and the free count. Take an id out of this list to bring the game back.
 // 19 Dec (Tom: "I'm good cutting blackjack"): Blackjack shelved. A casino card game reads as gambling, which does not fit
 // a family game, and store ratings count it as simulated gambling. The Classics row is empty now and drops off.
+// 19 Dec evening (Tom: nothing sold outside his own test buys, so launch packs may change): Going Once (Quiet Night)
+// and Brain Teasers (Big Night In) swap. Big Night In gets a top-fun original for grown-ups; Brain Teasers plays solo
+// and calm, which suits Quiet Night. The server sells packs by id, so no server change.
 export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake', 'blackjack', 'caption'];   // 19 Dec: Picture Punchline folded into Fill in the Funny (review pick 13)
 const onShelf = id => !SHELVED.includes(id);
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
@@ -43,7 +46,7 @@ export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
   { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['dash', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
-  { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop'] },
+  { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'auction', 'pindrop'] },
   // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
@@ -56,7 +59,7 @@ export const PACKS = [
   // rules are fine; what counts is name, look and wording, and both already had their own (knowledge doc 36).
   // Team Night (19 Dec, was the lab pack "Back for a Look"): still admin-linked TVs only until Tom clears it.
   { id: 'team', name: 'Team Night', blurb: 'Pull together, or split the room down the middle.', lab: true, games: ['control', 'agents', 'crew', 'meld', 'split', 'estimate'] },
-  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
+  { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'rebus'] },
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
 // (19 Dec repack). Out You Go cleared 19 Dec (Tom: "We can make it live"): it lists with Showtime, which is still held.
