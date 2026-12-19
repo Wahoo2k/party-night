@@ -6240,3 +6240,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `tools/walkshots.mjs <dir> [ids]` (local server): pictures of the TV and phone at every sample step, with captions.
 - Checked: unit tests; intro-e2e (phone sees the sample, phone Skip works) and walk-e2e; every game's sample shot on TV
   (960×540) and one phone (390×844). Not checked: a real TV or phone, the onn, sound.
+## 2026-12-19: review rework, batch 1: host lines no longer cut off in seven launch and free games (Tom: "Sure" to the plan)
+- Working through the 19 Dec review's suggestions, launch packs and free games first. Design changes wait for Tom's picks
+  (a private list); this batch is timing only.
+- Shared: a cue can carry `listen` (ms): the step's clock waits that long for its line (js/tv.js announce), like a title card.
+- GOAT Toss: only the first dare of a toss is spoken, and it waits its turn (dares were cutting each other and the landing
+  line about four times a game at 10 players); round end lasts 3.8 s so "Everybody is done..." finishes.
+- Nice Try: Last Call's opener is shorter ("Some are true. Some are fakes." dropped; the title card says it) and the first
+  reveal waits for it; "Pick the truth" waits for the fact line when everyone writes fast.
+- Trivia Board: questions get 0.8 s more before the buzzers open (the line starts after the cue's sound); the Last Card bet
+  line waits for the question.
+- Crowd Pleaser: the Scramble clock waits 3 s for "Team X, scramble!"; round end 10.5 s so the result line finishes.
+- Noise Complaint: "What are we hearing?" waits for the round's line. Fill in the Funny: the final vote line waits for the
+  Encore line. Freeze Dance: one short early-tap line a round, none in the 2 s before the music stops.
+- tools/gamesim.mjs now copies the TV's "listen first" hold on a game's first screen (taps and clock wait for the opener)
+  and cue `listen`. Some cut-offs the review counted at the start of games were the simulator, not the game.
+- Simulator, cut-off lines per game before → after: GOAT Toss 3.5 → 0.1, Nice Try 2.4 → 0, Trivia Board 3.4 → 2.7 (lines
+  over their screen 8.1 → 3.0), Crowd Pleaser 1.5 → 0.6, Noise Complaint 0.75 → 0, Fill in the Funny 0.7 → 0, Freeze Dance
+  2.8 → 0. Game lengths within 0.2 min.
+- Checked: unit tests; browser tests for GOAT Toss, Nice Try, Trivia Board, Crowd Pleaser, Fill in the Funny. Not
+  checked: hearing it on a real TV; the onn.

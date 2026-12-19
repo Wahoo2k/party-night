@@ -104,7 +104,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
 // choices play out together, and so on until every player has banked or butted heads. Then the next round. The game
 // ends at the end of a round in which somebody has reached the target: highest score wins, a tie plays on.
 export const TOGETHER_MIN = 3;   // two players take turns, head to head
-export const TG = { first: 10000, choose: 10000, anim: 2600, show: 2000, roundEnd: 3000 };
+export const TG = { first: 10000, choose: 10000, anim: 2600, show: 2000, roundEnd: 3800 };
 const newPen = () => ({ pts: 0, state: 'in', choice: null, last: null, got: 0, lost: 0, kept: 0, tossed: false });
 const tgIn = s => s.order.filter(pid => s.tg.pens[pid].state === 'in');
 const tgEvent = (s, name) => { s.eventId++; s.lastEvent = name; };
@@ -161,7 +161,7 @@ function tgAct(s, pid, a, now, rnd) {
     if (!tgDareable(s, pid, now).includes(a.target)) return s;
     const t = g.pens[a.target];
     s.dares[pid]--; s.scores[a.target] -= t.got; t.got = 0; t.bankKey = ''; t.state = 'in'; t.choice = 'toss'; t.dared = pid;
-    s.dare = { by: pid, to: a.target }; tgEvent(s, 'tgDare');
+    const wk = `${g.round}.${g.wave}`; s.dare = { by: pid, to: a.target, say: g.dareSaid !== wk }; g.dareSaid = wk; tgEvent(s, 'tgDare');   // only the first dare of a toss is spoken (19 Dec review: dares cut each other off in big rooms)
     return s;
   }
   if (s.phase !== 'turn' || g.step !== 'wave' || !pen || pen.state !== 'in' || pen.choice) return s;
@@ -172,7 +172,7 @@ function tgAct(s, pid, a, now, rnd) {
 function tgCue(s) {
   const g = s.tg, k = +s.eventId || 0, pick = (...a) => a[k % a.length];
   if (s.lastEvent === 'twist') return { id: s.eventId, sound: 'twist', say: 'Double or nothing!', delay: 300 };
-  if (s.lastEvent === 'tgDare' && s.dare) return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: pick('One more toss! Back in you go.', 'Not so fast. One more toss!'), delay: 0, shot: { from: nameOf(s, s.dare.by), to: nameOf(s, s.dare.to), icon: '🔁', text: `${nameOf(s, s.dare.by)} makes ${nameOf(s, s.dare.to)} toss again!`, land: 'thud' } };
+  if (s.lastEvent === 'tgDare' && s.dare) return { id: s.eventId, sound: 'sting-comic', react: 'laugh', say: s.dare.say === false ? '' : pick('One more toss! Back in you go.', 'Not so fast. One more toss!'), low: true, delay: 0, shot: { from: nameOf(s, s.dare.by), to: nameOf(s, s.dare.to), icon: '🔁', text: `${nameOf(s, s.dare.by)} makes ${nameOf(s, s.dare.to)} toss again!`, land: 'thud' } };
   if (s.lastEvent === 'tgRound') return { id: s.eventId, sound: 'join', say: pick('Next round. Everybody toss!', 'New round! Swipe up to toss.', 'Here we go again. All goats in the air!', 'Another round. Toss them!'), delay: 0 };
   // Everybody tosses at once, so the host says less (Tom, 9 Dec: lines ran into each other, and naming one player's
   // roll among several was overload). "Toss again, or bank?" only the first time it comes up; after that the sound.

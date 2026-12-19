@@ -132,7 +132,7 @@ const isEvery = (s, c, r) => [s.every, s.every2].some(e => !!e && e.c === c && e
 const isBonus = s => !!s.cur && !!s.bonus && s.bonus.c === s.cur.c && s.bonus.r === s.cur.r;
 const left = s => s.tiles.flat().filter(Boolean).length;
 const final = s => FINALS[s.finalIdx];
-const readTime = text => Math.max(TIMES.readMin, text.length * TIMES.perChar);   // 19 Dec review: 70 ms a letter matches the recorded host (median 67); at 45 the buzzers opened mid-question
+const readTime = text => Math.max(TIMES.readMin, 800 + text.length * TIMES.perChar);   // +0.8 s: the line starts after the cue's sound (19 Dec re-check: short questions still ran 0.5–1 s past the buzzers)   // 19 Dec review: 70 ms a letter matches the recorded host (median 67); at 45 the buzzers opened mid-question
 const event = (s, name) => { s.eventId++; s.lastEvent = name; };
 
 function toPick(s, now) {
@@ -354,7 +354,7 @@ export function cue(s) {
     case 'reveal': return { sayAt: s.everyRes ? 0 : s.lastAnswer ? 3700 : 2000 };
     case 'every': return { sound: 'win', wait: 1200, title: 'Everybody card!', sub: 'Everyone answers this one', tone: 'dawn' };
     case 'finalAnswer': return { sound: 'drumroll', wait: 2000, title: 'Last Card', sub: final(s).cat, tone: 'night' };
-    case 'finalBet': return { sound: 'vote', wait: 400 };
+    case 'finalBet': return { sound: 'vote', wait: 400, waitTurn: true };   // waits for the Last Card question when answers come in fast
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: topNames(board(s)).length > 1 ? winnerLine(board(s)) : 'Trivia champion', tone: 'dawn', fx: 'confetti' };
   }
   return null;

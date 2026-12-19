@@ -224,7 +224,7 @@ function startLastCall(s, now, rnd) {
     if (!lies.has(i)) return { q: f.q, fill: f.a, truth: true, authors: [], answer: f.a };
     const fakes = f.decoys.filter(d => !isTruth(f, d)); return { q: f.q, fill: fakes[Math.floor(rnd() * fakes.length)] || f.decoys[0], truth: false, authors: [], answer: f.a }; });
   s.usedFacts = remember(s.usedFacts, picks, FACTS.length);   // next game won't deal them as its own facts
-  s.lc = { items, i: 0, calls: {}, res: null };
+  s.lc = { items, i: 0, calls: {}, res: null, openAt: now + 8300 };   // openAt: the first reveal waits for the host's Last Call line (19 Dec review: fast callers cut it every game)
   s.gained = {};
   s.phase = 'lastCall'; s.deadline = now + LC.ask;
 }
@@ -248,7 +248,7 @@ export function act(s, pid, a, now = Date.now(), rnd = Math.random) {
   if (s.phase === 'lastCall' && a.type === 'lcall') {
     if (lcItem(s).authors.includes(pid) || s.lc.calls[pid] !== undefined) return s;
     s.lc.calls[pid] = !!a.truth;
-    if (lcCallers(s).every(p => s.lc.calls[p.pid] !== undefined)) lcReveal(s, now);
+    if (lcCallers(s).every(p => s.lc.calls[p.pid] !== undefined)) { if (s.lc.i === 0 && now < s.lc.openAt) s.deadline = Math.min(s.deadline, s.lc.openAt); else lcReveal(s, now); }
     return s;
   }
   if (s.phase === 'write' && a.type === 'safety' && !s.lies[pid]) {
@@ -330,7 +330,7 @@ export function narration(s) {
     case 'pick': return isFinal(s) ? 'Pick the truth, then bet on it.' : s.n === 0 ? 'Now find the truth. One of these is real.' : deal('bluff:pick', ['Now find the truth.', 'One of these is real.', 'Find the truth.', 'Do not get fooled.', 'Which one is real?', 'Spot the real one.', 'Only one of these is true.']);
     case 'reveal': return nth(REVEAL_IN, s.n);
     case 'scores': return '';
-    case 'lastCall': return s.lc.i === 0 ? 'Last call! A lightning round of brand new facts. Some are true. Some are fakes. Truth, or nice try?' : nth(LC_ASK, s.lc.i);
+    case 'lastCall': return s.lc.i === 0 ? 'Last call! A lightning round of brand new facts. Truth, or nice try?' : nth(LC_ASK, s.lc.i);
     case 'lastCallReveal': return lcItem(s).truth ? nth(LC_TRUE, s.lc.i) : nth(LC_LIE, s.lc.i);
     case 'over': return 'That\'s the game! The master of lies is on the board.';
   }
@@ -353,7 +353,7 @@ const LC_ASK = ['Truth, or nice try?', 'Real, or a fake?', 'Call it. True or not
   LC_TRUE = ['That one is true!', 'Believe it. It is real.', 'True! Strange, but true.'],
   LC_LIE = ['Nice try! That was a lie.', 'Nope. A fake!', 'A fake! Did it get you?'];
 // Every wording, so the recording list has them all (test/narration-script.mjs), not only the ones bots happen to reach.
-export const EXTRA_LINES = ['Last call! A lightning round of brand new facts. Some are true. Some are fakes. Truth, or nice try?', ...LC_ASK, ...LC_TRUE, ...LC_LIE, ...REVEAL_IN.slice(0, 5), ...SAY_ROOM, ...SAY_SOME, ...SAY_HOUSE, ...SAY_NONE, ...SAY_ALL, ...TEASE];
+export const EXTRA_LINES = ['Last call! A lightning round of brand new facts. Truth, or nice try?', ...LC_ASK, ...LC_TRUE, ...LC_LIE, ...REVEAL_IN.slice(0, 5), ...SAY_ROOM, ...SAY_SOME, ...SAY_HOUSE, ...SAY_NONE, ...SAY_ALL, ...TEASE];
 export function cueEvent(s, now = Date.now()) {
   if (s.phase !== 'reveal' || s.step < 0 || s.revealAt == null) return null;
   const id = s.reveal[s.step], o = s.options.find(x => x.id === id); if (!o) return null;
@@ -381,7 +381,7 @@ export const tense = s => s.phase === 'pick' || s.phase === 'lastCall';
 export function cue(s) {
   switch (s.phase) {
     case 'write': return { sound: isFinal(s) ? 'fanfare' : 'join', wait: isFinal(s) ? 1400 : 700, ...(isFinal(s) ? { tone: 'yfinal' } : {}), title: isFinal(s) ? 'Bet the Tale' : `Fact ${s.n + 1}`, sub: isFinal(s) ? 'The final fact: double points, and you bet on your pick' : 'Write a convincing lie' };
-    case 'pick': return { sound: 'vote', wait: 500, title: isFinal(s) ? 'Bet the Tale' : 'Find the Truth', sub: isFinal(s) ? `Pick the truth, then bet up to ${MAX_CHIPS} chips` : 'One answer is real' };
+    case 'pick': return { sound: 'vote', wait: 500, waitTurn: true, title: isFinal(s) ? 'Bet the Tale' : 'Find the Truth', sub: isFinal(s) ? `Pick the truth, then bet up to ${MAX_CHIPS} chips` : 'One answer is real' };
     case 'reveal': return null;   // the reveal plays its own sounds, card by card
     case 'lastCall': return s.lc.i === 0 ? { sound: 'fanfare', wait: 1400, title: 'Last Call', sub: 'Truth, or nice try?' } : { sound: 'vote', wait: 300 };
     case 'lastCallReveal': return { sound: lcItem(s).truth ? 'reveal|win' : 'reveal|stamp', wait: 200 };

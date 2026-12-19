@@ -129,6 +129,8 @@ export function cue(s) {
   // The reveal comes in beats (renderTV): the guesses' faces first, then the right one lights up with its own sound, then
   // whose noise it was and the points. The line waits for the right answer (review 8 Dec: the ding or groan and the
   // line gave it away as the screen came up).
+  // A quick room picks before the round's line ends: "What are we hearing?" waits for it instead of cutting it (19 Dec review).
+  if (s.phase === 'guess' && s.at === 0) return { waitTurn: true };
   if (s.phase === 'show') return { sound: 'drumroll', wait: 300, sayAt: 1700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;

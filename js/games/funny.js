@@ -497,7 +497,7 @@ export function cue(s) {
     // land on that last beat, and they change from prompt to prompt.
     case 'result': { const m = s.matchups[s.m], k = s.m % 3, tie = (m.win || []).length > 1; return { sound: 'drumroll', after: tie ? 'stamp' : ['points', 'safe', 'win'][k], wait: 3600, react: tie ? 'gasp' : ['laugh', 'cheer', 'gasp'][k] }; }
     case 'finalWrite': return { sound: 'drumroll', wait: 1800, title: s.final?.encore ? 'Encore' : 'Final Round', sub: s.final?.encore ? 'The top answer is back' : 'Everyone answers one prompt', tone: 'night' };
-    case 'finalVote': return { sound: 'vote', wait: 400 };
+    case 'finalVote': return { sound: 'vote', wait: 400, waitTurn: true };   // waits for the Encore line when everyone writes fast (19 Dec review)
     // The final's reveal runs in beats (finalPlan): a drumroll under the lower answers, then the win sound, confetti
     // and the host's line as the funniest answer lands.
     case 'finalResult': { const fp = finalPlan(s), at = 900 + fp.levels.length * 1100; return fp.wins.length ? { sound: 'drumroll', after: 'win', wait: at + 500, fx: 'confetti', fxAt: at, react: 'cheer', flash: 'gold', flashAt: at } : { sound: 'safe', wait: 900 }; }

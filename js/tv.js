@@ -1654,6 +1654,9 @@ function announce() {
   else if (s.phase !== 'over' && wipeClip() === false) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { const ms = 2600 + (momEl?.style.getPropertyValue('--hold') ? readHold(c) : 0); shiftTimes(s, ms); coverUntil = Date.now() + ms; }
+  // A cue's listen (ms): the clock waits that long for its line, which says what the step is ("Team Moon, scramble!"),
+  // so nobody loses seconds while the host is still talking (19 Dec review). The TV's clock stands still meanwhile.
+  if (c?.listen && s.deadline > Date.now()) { shiftTimes(s, c.listen); coverUntil = Math.max(coverUntil, Date.now()) + c.listen; }
   if (c?.fx === 'confetti') setTimeout(() => (c.title === 'Game Over' ? confetti() : fxClip('right') || celebrate(fxPlay, confetti, document.querySelector('#app .scores, #app .standings') ? ['confetti', 'streamers', 'confetti'] : ['confetti', 'streamers', 'balloons', 'confetti'])), c.fxAt || 900);   // no balloons over a standings list (6 Dec: they covered the names); fxAt: on a later reveal beat
   if (c?.flash) setTimeout(() => (c.flash === 'buzz' && fxClip('wrong')) || flash(c.flash), c.flashAt || 0);
   else if (c?.sound === 'lose') setTimeout(() => fxClip('wrong'), (c.wait || 300) + 100);

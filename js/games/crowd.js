@@ -18,7 +18,7 @@ export const meta = {
 };
 
 const ROUNDS = 4;            // last round is worth double
-export const TIMES = { open: 20000, guess: 25000, scramble: 15000, sweep: 40000, roundEnd: 9500, flash: 1800 };   // roundEnd: the missed answers turn over, then the points land (8 Dec)
+export const TIMES = { open: 20000, guess: 25000, scramble: 15000, sweep: 40000, roundEnd: 10500, flash: 1800 };   // roundEnd: the missed answers turn over, then the points land (8 Dec); 10.5 s so the result line finishes (19 Dec review)
 export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 const SCRAMBLE_CARD = 3000;   // the "Scramble!" title card covers the board for about 3 s: the 15 s start after it (8 Dec)
@@ -327,7 +327,7 @@ export function cue(s) {
   switch (s.phase) {
     case 'open': return s.openTry === 0 ? { sound: 'join', wait: 900, title: s.r === s.qs.length - 1 ? 'Final Round' : `Round ${s.r + 1}`, sub: s.r === s.qs.length - 1 ? 'Double points!' : 'Everyone answers!' } : { sound: 'vote', wait: 500 };
     case 'play': return { sound: 'safe', wait: 600 };
-    case 'scramble': return { sound: 'twist', wait: 1200, title: 'Scramble!', sub: `${TEAMS[1 - s.control]}: grab what's left`, tone: 'blood' };
+    case 'scramble': return { sound: 'twist', wait: 1200, listen: 3000, title: 'Scramble!', sub: `${TEAMS[1 - s.control]}: grab what's left`, tone: 'blood' };
     case 'sweep': return { sound: 'fanfare', wait: 1200, title: 'The Sweep', sub: 'Bonus round: both teams, every answer you can', tone: 'blood' };
     case 'roundEnd': case 'sweepEnd': return { sound: s.roundWinner === null ? 'death' : 'win', wait: 900, sayAt: RESULT_AT };   // the line lands with the result beat (rule 2)
     case 'over': return { sound: 'win', wait: 1600, title: 'Game Over', sub: s.teamScore[0] === s.teamScore[1] ? 'It\'s a tie!' : `${TEAMS[s.teamScore[0] > s.teamScore[1] ? 0 : 1]} wins!`, tone: 'dawn', fx: 'confetti' };

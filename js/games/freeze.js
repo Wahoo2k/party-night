@@ -73,7 +73,7 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Dance over!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
-export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.eventId, sound: 'tick', say: s.early.length <= 2 ? `${['Oops! Too early!', 'Not yet! The music is still playing!', 'Too soon!'][s.early.length % 3]} ${nameOf(s, s.early[s.early.length - 1])}!` : '' } : null; }   // 19 Dec review: only the first two early taps a round are spoken (a big room's early taps cut each other off); the rest get the tick and the screen
+export function cueEvent(s) { return s.eventId && s.phase === 'dance' ? { id: s.eventId, sound: 'tick', say: s.early.length <= 1 && s.deadline - Date.now() > 2000 ? `${['Oops! Too early!', 'Too soon!'][s.round % 2]} ${nameOf(s, s.early[s.early.length - 1])}!` : '' } : null; }   // 19 Dec review: only the first early tap a round is spoken, a short line, and none in the last 2 s before the music stops (they cut each other and the freeze call); the rest get the tick and the screen
 // Bots listen for the stop (v.stop); a person's phone draws the same button either way.
 export function botAct(v, rnd = Math.random) { if (v.phase === 'move' && v.stop && !v.tapped && !v.early && rnd() < 0.4) return { type: 'tap' }; if (v.phase === 'move' && !v.stop && !v.early && rnd() < 0.01) return { type: 'tap' }; return null; }
 

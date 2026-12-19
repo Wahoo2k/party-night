@@ -35,6 +35,8 @@ const clipMs = id => { if (DUR.has(id)) return DUR.get(id); try { const b = fs.s
 const HOLD = /turn|ready|brief|setup|choose|talk|day|discuss|pass|lobby|roles/i;
 const NAMES = ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kit', 'Lu', 'Max', 'Nia', 'Oz', 'Pip', 'Quin', 'Rey', 'Sol', 'Tam'];
 
+// js/tv.js shiftTimes: every clock in the state moves back.
+function shiftAll(x, ms) { if (!x || typeof x !== 'object') return; for (const k of Object.keys(x)) { if (typeof x[k] === 'number' && x[k] > 1e12 && x[k] < 1e13) x[k] += ms; else if (typeof x[k] === 'object') shiftAll(x[k], ms); } }
 function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const clone = s => { try { return structuredClone(s); } catch { return JSON.parse(JSON.stringify(s)); } };
 const keyOf = s => [s.phase, s.round, s.n, s.step, s.turn, s.idx, s.q, s.m, s.i, s.k].join('|');
@@ -72,7 +74,7 @@ function playOne(G, id, players, opts = {}) {
     else if (speaking && speaking.end > at + 400) r.cut.push({ text: speaking.text.slice(0, 90), lost: Math.round(speaking.end - at), by: text.slice(0, 50), phase: speaking.phase, cause: t - lastActT < 3000 ? 'players' : 'clock' });
     speaking = { text, start: at, end: at + ms, phase: s.phase, key: annKey, ms, overNoted: false, keep: !r.lines++ };
   };
-  let guard = 0, cause = 'start', lastActT = -1e9;
+  let guard = 0, cause = 'start', lastActT = -1e9, openHold = null;
   const by = (f, c) => { const b = keyOf(s); f(); if (keyOf(s) !== b) cause = c; };
   while (s.phase !== 'over' && t - t0 < CAP_MS && guard++ < 1e6) {
     simNow = t;
@@ -88,9 +90,14 @@ function playOne(G, id, players, opts = {}) {
       annKey = ak; annAt = t; phaseKey = s.phase;
       const c = safe(() => G.cue?.(s), 'cue') || null;
       if (c?.title && s.deadline > t) s.deadline += 2600;
+      if (c?.listen && s.deadline > t) s.deadline += c.listen;   // the clock waits for the line (js/tv.js announce)
+      const firstLine = openHold === null;
       startLine(safe(() => G.narration(s), 'narration'), t + Math.max(150, c?.wait || 0, +c?.sayAt || 0), !!c?.waitTurn);
+      // Listen first (js/tv.js openHold): on the first screen taps and the clock wait until the opener is done (25 s at most), then a short countdown.
+      if (firstLine) openHold = !r.lines ? false : { at: t, until: Math.min(t0 + 25000, Math.max(speaking.end, t + (c?.wait || 0) + 1500)) + 900 };
       r.snaps.push({ t: t - t0, rows: ranked(G, standings(G, s, t)) });
     }
+    if (openHold) { if (t < openHold.until) { t += DT; continue; } shiftAll(s, t - openHold.at); openHold = false; }
     const ce = safe(() => G.cueEvent?.(s, t), 'cueEvent');
     if (ce && ce.id != null && ce.id !== lastEv) { lastEv = ce.id; if (ce.say) startLine(ce.say, t + (ce.delay || 0), !!ce.low, 'event'); }
     // Players.
