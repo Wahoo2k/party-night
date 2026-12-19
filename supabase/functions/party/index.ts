@@ -20,17 +20,17 @@ const onSale = (item: string) => !PACKS.includes(item) || LAUNCH.includes(item) 
 // firstOff: cents taken off the first payment only (the launch offer: first year 29.99, then 39.99), applied as a
 // one-time Stripe coupon made on first use.
 const ITEMS: Record<string, { name: string; cents: number; every?: "month" | "year"; firstOff?: number; about: string }> = {
-  gamenight: { name: "Couch Commotion: Game Night", cents: 1199, about: "Six games for any group, yours to keep." },
-  family: { name: "Couch Commotion: Family Night", cents: 1199, about: "Six games for mixed ages, yours to keep." },
-  bignight: { name: "Couch Commotion: Big Night In", cents: 1199, about: "Six games for a full room, yours to keep." },
+  gamenight: { name: "Couch Commotion: Game Night", cents: 1199, about: "Six games for any group. One payment, no subscription." },
+  family: { name: "Couch Commotion: Family Night", cents: 1199, about: "Six games for mixed ages. One payment, no subscription." },
+  bignight: { name: "Couch Commotion: Big Night In", cents: 1199, about: "Six games for a full room. One payment, no subscription." },
   // Held packs (Tom, 9 Dec): Party Pass first, then on sale SALE_DAYS (js/packs.js) after release. Sold only from their
   // date in SALE_FROM.
-  mystery: { name: "Couch Commotion: Mystery Night", cents: 1199, about: "Games for a night of bluffing, yours to keep." },
-  showtime: { name: "Couch Commotion: Showtime", cents: 1199, about: "Games with big reveals, yours to keep." },
-  quiet: { name: "Couch Commotion: Quiet Night", cents: 1199, about: "Word games for a calmer night, yours to keep." },
-  stakes: { name: "Couch Commotion: High Stakes", cents: 1199, about: "Games of bets and nerve, yours to keep." },
-  wild: { name: "Couch Commotion: Wild Night", cents: 1199, about: "Loud, fast games for everyone at once, yours to keep." },
-  bundle: { name: "Couch Commotion: Launch Bundle", cents: 2999, about: "All three launch packs, yours to keep." },
+  mystery: { name: "Couch Commotion: Mystery Night", cents: 1199, about: "Games for a night of bluffing. One payment, no subscription." },
+  showtime: { name: "Couch Commotion: Showtime", cents: 1199, about: "Games with big reveals. One payment, no subscription." },
+  quiet: { name: "Couch Commotion: Quiet Night", cents: 1199, about: "Word games for a calmer night. One payment, no subscription." },
+  stakes: { name: "Couch Commotion: High Stakes", cents: 1199, about: "Games of bets and nerve. One payment, no subscription." },
+  wild: { name: "Couch Commotion: Wild Night", cents: 1199, about: "Loud, fast games for everyone at once. One payment, no subscription." },
+  bundle: { name: "Couch Commotion: Launch Bundle", cents: 2999, about: "All three launch packs. One payment, no subscription." },
   pass_night: { name: "Couch Commotion: Weekend Pass", cents: 499, about: "Every game for three days. One payment, no renewal." },
   pass_year: { name: "Couch Commotion: Party Pass (yearly)", cents: 3999, every: "year", firstOff: 1000, about: "Every game, plus new ones, while you subscribe." },
 };
