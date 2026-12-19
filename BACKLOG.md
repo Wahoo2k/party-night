@@ -6173,3 +6173,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - The opening line is now "Welcome to Out You Go!". Silent until recorded: ElevenLabs credits ran out today.
 - Checked: unit tests; the box picture and 3D box by eye. Not checked: a real TV or phone.
 - `BOX_V` is 3, so Out You Go's new box shows straight away on screens that kept the Heckle Row one.
+## 2026-12-19: Out You Go comes off the hold list (Tom: "We can make it live")
+- Out of LAB_GAMES, so it shows like the rest of Showtime: on the pricing page under Showtime "Coming later", and
+  playable once Showtime is out. Showtime itself is still held.
+- Checked: unit tests; local pricing page lists it with Showtime; the website demo (`tv.html?local=1&demo=knockout`)
+  plays with bots. Not checked: a real TV or phone.

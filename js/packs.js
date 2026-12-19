@@ -56,8 +56,8 @@ export const PACKS = [
   { id: 'quiet', name: 'Quiet Night', blurb: 'Words and wits for a calmer evening.', games: ['deepcut', 'lineup', 'letters', 'tower', 'gold', 'auction'] },
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
-// (19 Dec repack; Out You Go's name was picked by Tom 19 Dec, still held).
-export const LAB_GAMES = ['cookiejar', 'knockout'];
+// (19 Dec repack). Out You Go cleared 19 Dec (Tom: "We can make it live"): it lists with Showtime, which is still held.
+export const LAB_GAMES = ['cookiejar'];
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): one pack a month (since 13 Dec straight on sale; was Party Pass first). Give a held pack `release: 'YYYY-MM-DD'`
 // and on that day (midnight U.S. Eastern) it opens on every screen for anyone with a pass, with its free tries; SALE_DAYS
