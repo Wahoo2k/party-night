@@ -185,7 +185,7 @@ def ball(name, r, loc, m, parent=None):
 _fonts = {}
 
 
-def font(name, fonts_dir='/tmp/clip-fonts'):
+def font(name, fonts_dir=os.path.expanduser('~/.cache/clip-fonts')):
     """Blender reads .ttf; the site ships .woff2 (needs fonttools and brotli to convert)."""
     if name in _fonts:
         return _fonts[name]
