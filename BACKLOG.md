@@ -6327,6 +6327,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   existing "Doesn't fit"). The TV shows the thumbs count. REV '2026-12-19-thumbs'. Phone picture 390×844 checked.
 - Pattern Parrot (pick 39): the TV lobby suggests "Mode: work together" when kids and grown-ups are in the room
   (shared `meta.optHint` under a game's options). Unit tests for all four in test/rework.test.js.
+## 2026-12-19: 8 more titles in the Stone Face look (admin TVs only); scenes drawn for the rest
+- On TVs: Face Down (kitchen table, no casino look), Bracket Battle, Nice Try, Werewolf, Category Crasher, The Moon Diamond, The
+  Cookie Jar, Haunted Quiz. Titles are now fetched at `?v=4`.
+- `tools/clips/stone.py` holds the scenes for every other grown-up game; they go in as they finish rendering. Picture Punchline has
+  none (it becomes a round of Fill in the Funny) and Silly Story keeps a bright one (Kids' corner).
+- Checked: frames of each clip, each title in a bot game at 1280x720 (60 fps on the Mac), unit tests. Not checked: the onn, sound.
 ## 2026-12-19: titles in the Stone Face look for grown-up games, first 8; last 3 winner scenes (admin TVs only)
 - Tom found some of the bright titles childish, liked Stone Face best and said yes to redoing every grown-up game that way:
   dark places, real materials, the name made of something. Kids' games stay bright. No casino props (felt, chips).
@@ -6376,12 +6382,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   on one screen, side by side; each writer predicts their own yes count. No friend reads or audience vote in that
   mode. 12 players: 6 vote screens a round instead of 12. REV '2026-12-19-pairs'. Checked: unit test (10 bots),
   bot games at 5/9/12, TV renders 1280×720 (vote, result), phone vote 390×844. Not checked: real TV and phones.
-## 2026-12-19: 8 more titles in the Stone Face look (admin TVs only); scenes drawn for the rest
-- On TVs: Face Down (kitchen table, no casino look), Bracket Battle, Nice Try, Werewolf, Category Crasher, The Moon Diamond, The
-  Cookie Jar, Haunted Quiz. Titles are now fetched at `?v=4`.
-- `tools/clips/stone.py` holds the scenes for every other grown-up game; they go in as they finish rendering. Picture Punchline has
-  none (it becomes a round of Fill in the Funny) and Silly Story keeps a bright one (Kids' corner).
-- Checked: frames of each clip, each title in a bot game at 1280x720 (60 fps on the Mac), unit tests. Not checked: the onn, sound.
 - Silly Story (picks 21, 23): moved from Showtime to the free Kids' corner (js/packs.js; shelf line now "Short, easy
   games for little ones"; holiday page lists it). Showtime is down to five (Picture Punchline also leaves when it
   folds into Fill in the Funny). From 4 players, one player a story (in turn) gets a secret word on their phone to
