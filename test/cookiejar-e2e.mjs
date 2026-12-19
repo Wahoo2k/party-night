@@ -22,8 +22,14 @@ for (let i = 0; i < 3; i++) {
 await until(() => state(s => s.phase === 'vote')); await until(() => phones.Raj.$('[data-sw]')); await tv.waitForTimeout(600);
 await shot('vote'); await shot('phone-vote', 'Raj');
 const hidden = await tv.$$eval('.cjtook', e => e.every(x => !x.textContent.trim()));
+const lined = await tv.$$eval('.cjp b', e => e.map(x => x.textContent.trim()).join(',')), order = await state((s, by) => s.order.map(pid => s.players.find(p => p.pid === pid).name).join(','));
+if (lined !== order) errs.push(`tiles not in jar order: ${lined} vs ${order}`);
 const pick = async (n, name) => { const i = await phones[n].$$eval('[data-sw]', (e, nm) => e.find(x => (nm ? x.textContent.startsWith(nm) : x.dataset.sw === '-1')).dataset.sw, name); await phones[n].click(`[data-sw="${i}"]`); };
-await pick('Raj', 'Ana'); await pick('Mia', 'Ana'); await pick('Ana', '');
+await pick('Raj', 'Ana'); await tv.waitForTimeout(700); await shot('vote-live');
+// Tom's flag 19 Dec: the TV shows how many are accusing each player while the vote is open.
+const live = await tv.$$eval('.cjtook.acc', e => e.map(x => x.textContent.trim()).join('|'));
+if (live !== '1 accusing') errs.push('live accusations: ' + live);
+await pick('Mia', 'Ana'); await pick('Ana', '');
 await until(() => state(s => s.phase === 'count')); await tv.waitForTimeout(1200); await shot('named');
 const early = await tv.evaluate(() => [...document.querySelectorAll('.score b,.srow b')].map(e => e.textContent.replace(/\D/g, '')).join(','));
 await until(() => state(s => s.phase === 'count' && s.stage === 'verdict')); await tv.waitForTimeout(2500); await shot('verdict');

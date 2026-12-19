@@ -17,7 +17,7 @@ function jar(s, t, promises, takes, votes) {
 }
 {
   const s = G.setup(P(4)); let t = Date.now();
-  assert.equal(s.phase, 'talk'); assert.equal(s.jars.length, 6); assert.ok(s.jars.at(-1).double);
+  assert.equal(s.phase, 'talk'); assert.equal(s.jars.length, 5); assert.ok(s.jars.at(-1).double);
   s.jars[0] = { size: 16, base: 16 }; s.left = 16;
   assert.equal(G.capOf(s), 8, 'nobody may take more than double an even share');
   G.act(s, 'p0', { type: 'promise', n: 9 }, t); assert.equal(s.promises.p0, undefined);
@@ -60,8 +60,8 @@ function jar(s, t, promises, takes, votes) {
   s.jars[2] = { size: 16, base: 16 }; s.left = 16; const b = { ...s.scores };
   t = jar(s, t, { p0: 3, p1: 3, p2: 3, p3: 3 }, { p0: 3, p1: 2, p2: 3, p3: 3 }, { p0: 'p1', p1: 'p0', p2: '', p3: '' });
   assert.equal(s.thief, null); assert.ok(s.result.honest); assert.equal(s.scores.p1 - b.p1, 300); assert.equal(s.scores.p0 - b.p0, 400);
-  while (s.n < 6) { G.hostAct(s, 'next', t); if (s.phase === 'count') t = run(s, t); }
-  s.jars[5].size = 20; s.left = 20; const c = s.scores.p0;
+  while (s.n < s.max) { G.hostAct(s, 'next', t); if (s.phase === 'count') t = run(s, t); }
+  s.jars[s.max - 1].size = 20; s.left = 20; const c = s.scores.p0;
   t = jar(s, t, { p0: 2, p1: 2, p2: 2, p3: 2 }, { p0: 2, p1: 2, p2: 2, p3: 3 }, {});
   assert.equal(s.scores.p0 - c, 2 * G.UNIT * G.FINAL, 'the last jar counts double'); assert.ok(!s.result.honest);
   G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
@@ -81,3 +81,13 @@ for (let g = 0; g < 400; g++) {
 }
 console.log('cookiejar fails', fails, 'thief caught', (caught / jars).toFixed(2), 'honest rooms', (honest / jars).toFixed(2));
 process.exit(fails ? 1 : 0);
+{ // Tom's flags 19 Dec: fewer jars in bigger rooms; live accusations on the TV; tiles in jar order
+  assert.equal(G.jarsFor(3), 5); assert.equal(G.jarsFor(6), 4); assert.equal(G.jarsFor(6, { short: true }), 3); assert.equal(G.jarsFor(6, { long: true }), 6);
+  const s = G.setup(P(5)); let t = Date.now();
+  for (const [i, p] of s.players.entries()) G.act(s, p.pid, { type: 'promise', n: [3, 0, 2, 1, 2][i] }, t);
+  G.hostAct(s, 'next', t);
+  const pv = G.tvView(s, t); assert.deepEqual(pv.players.map(p => p.pos), [1, 2, 3, 4, 5], 'tiles stand in jar order'); assert.equal(pv.players[0].name, s.players[1].name);
+  while (s.phase === 'pass') G.act(s, s.order[s.turn], { type: 'take', n: 0 }, t);
+  G.act(s, 'p0', { type: 'vote', i: 2 }, t); G.act(s, 'p1', { type: 'vote', i: 2 }, t);
+  const vv = G.tvView(s, t); assert.equal(vv.players.find(p => p.name === s.players[2].name).votes, 2, 'live accusations'); assert.equal(vv.players.find(p => p.name === s.players[0].name).votes, 0);
+}

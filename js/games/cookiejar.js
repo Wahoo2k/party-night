@@ -18,7 +18,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 // The game's own stylesheet (its screens, colours and backdrop), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-cookiejar')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-cookiejar', rel: 'stylesheet', href: new URL('../../css/cookiejar.css', import.meta.url).href }));
 
-export const REV = '2026-12-18-pass4';
+export const REV = '2026-12-19-flags';
 export const meta = {
   id: 'cookiejar',
   name: 'The Cookie Jar',
@@ -39,8 +39,11 @@ export const TIMES = { talk: 30000, turn: 20000, turnFast: 15000, vote: 30000, v
 const MULTS = [3, 3.5, 2.5, 4, 3, 3.5, 2.5];   // cookies per player, jar by jar (shuffled): never quite enough for the greedy
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// How many jars: a jar takes longer the more hands go in it, so bigger rooms get fewer (Tom's flag 19 Dec: six jars
+// with six players was too long). About ten minutes either way; Settings' short and long take one off or add two.
+export const jarsFor = (n, opts = {}) => { const base = n <= 4 ? 5 : 4; return opts.short ? base - 1 : opts.long ? base + 2 : base; };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const max = opts.short ? 4 : opts.long ? 8 : 6, n = players.length;
+  const n = players.length, max = jarsFor(n, opts);
   const mults = shuffle([...MULTS], rnd), jars = [];
   for (let i = 0; i < max; i++) {
     const last = i === max - 1, size = Math.max(n * 2, Math.round(n * (last ? 3.5 : mults[i % mults.length])));
@@ -225,16 +228,20 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'over') return v;
   const j = J(s), open = ['vote', 'count', 'result'].includes(s.phase), res = s.phase === 'result', counting = s.phase === 'count' || res;
   v.jar = { size: j.size, carry: j.carry || 0, double: !!j.double }; v.fair = fairOf(s); v.cap = capOf(s); v.double = !!j.double;
+  // Votes show live on the TV as they come in (Tom's flag 19 Dec): the room sees the pile-up while it argues.
+  const live = {}; if (s.phase === 'vote') for (const t of Object.values(s.votes)) if (t) live[t] = (live[t] || 0) + 1;
   const shown = new Set(res || s.stage === 'verdict' ? s.order : s.phase === 'count' && s.stage === 'counting' ? s.order.slice(0, s.step) : []);
   v.players = s.players.map(p => ({
     name: p.name, promise: s.promises[p.pid] ?? null, score: s.scores[p.pid],
     pos: s.order.length ? s.order.indexOf(p.pid) + 1 : 0,
     went: s.phase === 'pass' ? s.order.indexOf(p.pid) < s.turn : undefined, now: s.phase === 'pass' ? s.order[s.turn] === p.pid : s.phase === 'count' && s.stage === 'counting' && s.step > 0 && s.order[s.step - 1] === p.pid,
     voted: s.phase === 'vote' ? s.votes[p.pid] !== undefined : undefined,
-    votes: counting ? s.tally[p.pid] || 0 : undefined, thief: counting && s.thief === p.pid,
+    votes: counting ? s.tally[p.pid] || 0 : s.phase === 'vote' ? live[p.pid] || 0 : undefined, thief: counting && s.thief === p.pid,
     take: shown.has(p.pid) ? s.takes[p.pid] : null,
     gain: res ? s.result.gain[p.pid] : undefined, swing: res ? s.result.swing[p.pid] : undefined,
   }));
+  // Once the order is set, the tiles stand in that order (Tom's flag 19 Dec), so the line and the count read left to right.
+  if (s.order.length) v.players.sort((a, b) => a.pos - b.pos);
   if (s.phase === 'talk') { v.promised = promisedSoFar(s); v.promisedBy = s.players.filter(p => s.promises[p.pid] !== undefined).length; }
   if (s.phase === 'pass') v.at = { name: nameOf(s, s.order[s.turn]), pos: s.turn + 1, of: s.order.length, promise: s.promises[s.order[s.turn]], should: shouldAt(s, s.turn) };
   if (open) { v.jarLeft = s.left; v.gone = j.size - s.left; v.promised = s.players.reduce((a, p) => a + s.promises[p.pid], 0); }
@@ -303,7 +310,9 @@ function people(v) {
   const res = v.phase === 'result', counting = v.phase === 'count' || res;
   return `<div class="cjppl ${many}">${v.players.map(p => {
     const shown = p.take !== null, broke = shown && p.take > p.promise, kept = shown && !broke;
-    const pop = shown && v.phase === 'count' && v.stage === 'counting' ? ` data-pop="cj${v.n}-${esc(p.name)}" data-snd="none"` : '';
+    // While the room votes, the empty take slot shows how many are accusing this player, live (Tom's flag 19 Dec).
+    const acc = v.phase === 'vote' && p.votes ? `${p.votes} accusing` : '';
+    const pop = shown && v.phase === 'count' && v.stage === 'counting' ? ` data-pop="cj${v.n}-${esc(p.name)}" data-snd="none"` : acc ? ` data-pop="cjvc${v.n}-${esc(p.name)}-${p.votes}" data-snd="none"` : '';
     // Under the name: where they are in the line, whether they voted, the votes against them, then the points.
     let foot = '';
     if (v.phase === 'pass') foot = `<small class="cjsw ${p.went ? 'done' : ''}">${p.went ? 'been ✓' : p.now ? 'at the jar' : ord(p.pos)}</small>`;
@@ -312,9 +321,9 @@ function people(v) {
     if (res) foot += `<small class="cjgain ${p.gain ? '' : 'zero'}" data-beat="1">${p.gain ? '+' + p.gain.toLocaleString() : '0'}</small>${p.swing ? `<small class="cjgain ${p.swing < 0 ? 'lose' : 'bonus'}" data-beat="2">${pts(p.swing)}</small>` : ''}`;
     const tot = res || v.phase === 'talk' ? `<small class="cjtot"${res ? ' data-beat="2"' : ''}>${p.score.toLocaleString()}</small>` : '';
     const tag = p.thief ? `<u class="cjcrumb">${v.verdict ? (v.verdict.guilty ? 'thief!' : 'innocent') : 'suspect'}</u>` : '';
-    return `<div class="cjp ${p.now ? 'now' : ''} ${shown ? 'shown' : ''} ${broke ? 'broke' : ''} ${kept ? 'kept' : ''} ${p.thief ? 'crumbed' : ''}"><i class="tface" data-face="${esc(p.name)}"></i>${tag}<b>${esc(p.name)}</b>
+    return `<div class="cjp ${p.now ? 'now' : ''} ${v.phase === 'vote' && p.votes ? 'accused' : ''} ${shown ? 'shown' : ''} ${broke ? 'broke' : ''} ${kept ? 'kept' : ''} ${p.thief ? 'crumbed' : ''}"><i class="tface" data-face="${esc(p.name)}"></i>${tag}<b>${esc(p.name)}</b>
       <span class="cjsay">${says(p.promise)}</span>
-      <em class="cjtook"${pop}>${shown ? `${p.take} 🍪` : ''}</em>
+      <em class="cjtook ${acc ? 'acc' : ''}"${pop}>${shown ? `${p.take} 🍪` : acc}</em>
       ${foot}${tot}</div>`;
   }).join('')}</div>`;
 }

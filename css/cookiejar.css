@@ -107,3 +107,6 @@ body[data-game=cookiejar]:not(.phone),.pvbox[data-game=cookiejar],.ring[data-gam
 .cjstat b{display:block;font:900 34px/1 Outfit,sans-serif;color:#ffd60a}
 .cjstat span{display:block;font:700 13px/1.2 Outfit,sans-serif;color:var(--dim)}
 .cjstat .over b{color:#ff8a7a}
+/* Live accusations while the room votes (Tom's flag 19 Dec): the count sits where the take shows later. */
+.cjp .cjtook.acc{color:#ffb35c;font-size:1.15em}
+.cjp.accused{border-color:#ffb35c99}

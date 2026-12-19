@@ -6039,3 +6039,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - 19 Dec, later: store build 29 (1.0.29, with the fix) uploaded and published to internal testing. Play's preview kept
   every device: TV 3,122, phones 12,734, tablets 7,003. Production is still 1.0.12. Next: Tom tries 1.0.29 on the onn,
   then it goes to production.
+
+## 19 Dec (night): The Cookie Jar, Tom's three flags from Friday's play (flags 192–194)
+- **Live accusations:** while the room votes, each player's tile on the TV shows "N accusing" as votes come in (in the
+  slot where the take shows later), and an accused tile gets an orange edge. Votes stay final once cast.
+- **Tiles in jar order:** once the order is set (the jar going round, the vote, the count, the result), the TV's
+  player tiles stand in the order players go to the jar, so the line and the count read left to right.
+- **Fewer jars:** 3–4 players get 5 jars, 5 or more get 4 (was 6 for everyone); Settings' short takes one off, long
+  adds two (`jarsFor`). Tom said 6 felt like too many with 6 players; the exact numbers are Claude's pick.
+- REV bumped (the TV view changed). Checked: all unit tests; cookiejar e2e (now also checks the live count and the
+  tile order); TV pictures of the jar going round and the vote. Phone screens unchanged. Not checked: the onn, a real
+  phone, sound.
