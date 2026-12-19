@@ -6327,6 +6327,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   existing "Doesn't fit"). The TV shows the thumbs count. REV '2026-12-19-thumbs'. Phone picture 390×844 checked.
 - Pattern Parrot (pick 39): the TV lobby suggests "Mode: work together" when kids and grown-ups are in the room
   (shared `meta.optHint` under a game's options). Unit tests for all four in test/rework.test.js.
+## 2026-12-19: 9 more titles and 6 new round breaks (admin TVs only)
+- Titles (`?v=5`): Nugget Hunt, Control Room, Fill in the Funny, Hands Up, Sketch Telephone, Odd Hand Out and Tile Trail in the
+  Stone Face look; Crowded Floe and Tucked Away stay bright (kids' games). Round breaks of their own (`RB_OWN`): Color Fetch,
+  Pattern Parrot, Match Mates, Rock Paper Showdown, Noise Complaint, Crowded Floe.
+- GOAT Toss, Freeze Dance and Tucked Away round breaks held back and redrawn (goats floated, icicles hung in the air, nothing to
+  hide behind); they follow when rendered.
+- Checked: frames looked at, each clip played in a game with 7 bots on the Mac, unit tests. Not checked: the onn, sound.
+
 ## 2026-12-19: 8 more titles in the Stone Face look (admin TVs only); scenes drawn for the rest
 - On TVs: Face Down (kitchen table, no casino look), Bracket Battle, Nice Try, Werewolf, Category Crasher, The Moon Diamond, The
   Cookie Jar, Haunted Quiz. Titles are now fetched at `?v=4`.

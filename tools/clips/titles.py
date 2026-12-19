@@ -1616,7 +1616,7 @@ if ROUND:   # the name's letters still run through their moves, unseen
 # Where the plaque sits (x, y, size) when the middle would hide the fun; js/tv.js RB_AT holds the same numbers.
 RB_AT = {'charades': (560, 280, 0.85), 'tower': (560, 280, 0.85), 'cookiejar': (1300, 300, 0.85), 'caption': (1370, 280, 0.85), 'monster': (1330, 280, 0.85), 'wordhunt': (960, 340, 1)}
 # Bits of the name that aren't loose letters: left out.
-RB_HIDE = {'quick': r'(bd|bf)\d', 'bluff': r'(w0|f[vh]-?1)$', 'letters': r'k[bfl]\d', 'wordhunt': r'(sn\d|fs0)\d', 'knockout': r's[bc]\d$'}
+RB_HIDE = {'quick': r'(bd|bf)\d', 'bluff': r'(w0|f[vh]-?1)$', 'letters': r'k[bfl]\d', 'wordhunt': r'(sn\d|fs0)\d', 'knockout': r's[bc]\d$', 'freeze': r'ib\d\d'}
 
 
 def round_break(i):
@@ -1628,6 +1628,18 @@ def round_break(i):
             o.data.body = '?'
         elif (o.type == 'FONT' and i in ('quick', 'blackjack', 'bluffcards', 'agents') and o.data.body.isalnum()) or (i in RB_HIDE and re.match(RB_HIDE[i], o.name)):
             o.hide_render = True
+    if i == 'ducks':   # the letters they land on are gone: everything comes down on to the grass
+        e = link('down', None); e.location = at(0, 705, 1.35) - at(0, 420, 1.35)
+        for o in list(bpy.data.objects):
+            if o.parent is None and re.match(r'gt\d|boom|chip', o.name):
+                o.parent = e
+    if i == 'hide':   # a row of bushes to hide behind instead of the letters
+        bm_ = [mat('bu%d' % k, c, 0.75, 0.2) for k, c in enumerate(('#1F8A4C', '#2BA35C', '#176F3D'))]; rn = random.Random(4)
+        for k in range(44):
+            x, y = 250 + k * 33, 860 + rn.uniform(-55, 70); ball('bs%d' % k, rn.uniform(0.42, 0.6), at(x, y, 1.0 + rn.uniform(-0.2, 0.3)), bm_[k % 3])
+        for k, (n, f) in enumerate(((0, 30), (4, 46), (2, 36), (7, 58), (6, 52), (1, 40), (5, 48), (3, 33))):
+            c = bpy.data.objects['c%d' % n]; c.animation_data_clear(); c.scale = (1.15,) * 3; x = 330 + k * 180; lo, hi = at(x, 900, 2.2), at(x, 655 - (k % 2) * 45, 2.2); tl = D(-8 if k % 2 else 8)
+            key(c, 8, location=lo, rotation_euler=(0, 0, 0)); key(c, f - 1, location=lo); key(c, f + 5, location=hi + (hi - lo) * 0.1, rotation_euler=(0, tl, 0)); key(c, f + 8, location=hi, rotation_euler=(0, tl, D(25))); key(c, f + 15, rotation_euler=(0, tl, D(-25)), location=hi); key(c, f + 21, location=hi, rotation_euler=(0, tl, 0)); ease_all(c)
     d = -2; cx, cy, k = RB_AT.get(i, (960, 260, 1)); P = at(cx, cy, d); w, h, e, th = px_size(1180 * k, d), px_size(330 * k, d), px_size(50 * k, d), 0.3
     if i == 'straight':   # on the statue's block; both eyes open, look about, then look down at it
         P, w, h, e = Vector((0, -1.75, -2.1)), 6.3, 1.4, 0.22; bpy.data.objects['base'].modifiers.clear()
