@@ -180,6 +180,7 @@
 "motif": ""
 },
 "ducks": {
+"scene": "../art/box/ducks.jpg",
 "small": "GOAT",
 "big": "TOSS",
 "tag": "Toss the goats. Push your luck.",
@@ -200,6 +201,7 @@
 "motif": ""
 },
 "fib": {
+"scene": "../art/box/fib.jpg",
 "small": "REAL OR",
 "big": "RUBBISH",
 "tag": "True or false? Bet on it.",
@@ -220,6 +222,7 @@
 "motif": ""
 },
 "funny": {
+"scene": "../art/box/funny.jpg",
 "small": "FILL IN THE",
 "big": "FUNNY",
 "tag": "Write the punchline. Win the room.",
@@ -391,6 +394,7 @@
 "motif": ""
 },
 "potato": {
+"scene": "../art/box/potato.jpg",
 "small": "A TO",
 "big": "BOOM!",
 "tag": "Climb the alphabet. Don't hold it at boom.",
@@ -401,6 +405,7 @@
 "motif": ""
 },
 "quick": {
+"scene": "../art/box/quick.jpg",
 "small": "HANDS",
 "big": "UP",
 "tag": "Guess how the room will vote.",
@@ -551,6 +556,7 @@
 "motif": ""
 },
 "straight": {
+"scene": "../art/box/straight.jpg",
 "small": "STONE",
 "big": "FACE",
 "tag": "Claim anything. Don't blink.",

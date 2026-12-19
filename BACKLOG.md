@@ -6081,3 +6081,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   (titles.py). Their clips are not in the site yet. Clip fonts are now kept in ~/.cache/clip-fonts (a restart cleared /tmp).
 - Checked: each wipe filmed at 1920×1080 (covers the whole screen when the page redraws) and played in bot games of
   Trivia at 1280×720, no errors; unit tests. Not checked: the onn, other screen shapes.
+## 2026-12-19: six new boxes from 3D scenes, live for everyone (Tom: "All are good")
+- Stone Face, Fill in the Funny, Goat Toss, Hands Up, A to Boom, Real or Rubbish. The name is part of the scene, so no
+  title plate. `"scene"` in tools/boxes.json points at `art/box/<id>.jpg`, rendered by tools/clips/titles.py with
+  `--text box`; `node tools/boxes.mjs <id>` then draws the box as before. Menu, ready-made nights, website and the
+  link picture (art/funny.jpg) all use them.
+- The scripts for seven more (Blackjack, Rock Paper Showdown, Inner Clock, Freeze Dance, Color Fetch, Pattern Parrot,
+  Match Mates) are in titles.py; their boxes wait for Tom's yes.
+- Checked: unit tests; the menu and the website home page at 1280×720. Not checked: a real TV or phone.
