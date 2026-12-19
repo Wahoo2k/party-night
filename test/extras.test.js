@@ -44,7 +44,7 @@ const mk = (n = 3, rounds = 6) => { const s = { players: Array.from({ length: n 
 {
   const s = mk(4, 6); s.scores = { p0: 300, p1: 200, p2: 100, p3: 0 };
   twRound(s, 3, 0); assert.equal(s.tw.underdog, null);
-  twRound(s, 4, 0); assert.equal(s.tw.underdog, 'p3'); assert.equal(s.tw.down.p3, TW.downs + 1); assert.equal(s.tw.steal.p3, TW.steals + 1);
+  twRound(s, 4, 0); assert.equal(s.tw.underdog, 'p3'); assert.equal(s.tw.down.p3, TW.downs + 1); assert.equal(s.tw.steal.p3, 0, 'no steal any more (19 Dec)');
   assert.ok(twPhone(s, 'p3', 0).boost); assert.equal(twTv(s).underdog, 'N3');
   twRound(s, 5, 0); assert.equal(s.tw.underdog, null); assert.equal(s.tw.down.p3, TW.downs + 1, 'only once');
   const t = mk(4, 6); t.scores = { p0: 300, p1: 200, p2: 0, p3: 0 }; twRound(t, 4, 0); assert.equal(t.tw.underdog, null, 'a tie at the bottom: no boost');

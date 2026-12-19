@@ -25,21 +25,29 @@
 // tells the TV to announce each outcome that long after it settles, once the game's own reveal beats are done.
 import { esc } from './ui.js';
 
-export const TW = { downs: 2, steals: 1, freezes: 1, bets: 2, chance: 0.2, freezeMs: 5000 };
-export const TW_ICON = { down: '⚡', steal: '🎯', freeze: '🧊', bet: '🎲' };
+export const TW = { downs: 2, steals: 1, freezes: 1, bets: 2, jams: 1, chance: 0.2, freezeMs: 5000, jamMs: 9000 };   // jamMs counts from the play: about 5 s of TV banner, then about 4 s on the target's phone
+export const TW_ICON = { down: '⚡', steal: '🎯', freeze: '🧊', bet: '🎲', jam: '🌀' };
 export const DOWN_ONLY = { kinds: ['down'], doubles: false };
-export const DEFAULT_KINDS = ['down', 'steal'];   // 19 Dec: Freeze and Side bet off (confusing; a side bet hit nobody but looked like an attack)
-export const ALL_KINDS = ['down', 'steal', 'freeze', 'bet'];
+// 19 Dec (Tom): two twists a game: Double down, and the game's own jam (cfg.jam). Steal, Freeze, Side bet and Revenge
+// are off unless a game asks for them in cfg.kinds.
+//   Jam           name a rival who hasn't answered yet: their phone is jammed straight away, in the game's own way
+//                 (cfg.jam: { name, icon, verb, look, what }; look is fog | dark | grey | shuffle), and they can't answer
+//                 until it wears off. The game calls twDone(s, pid) when it takes a player's answer.
+export const DEFAULT_KINDS = ['down', 'jam'];
+export const ALL_KINDS = ['down', 'steal', 'freeze', 'bet', 'jam'];
 
 // cfg.bar: in a few words, what a player must do for a Double down to pay ("a pin worth 800 or more").
 export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, cfg = {}) {
   if (opts.twists === false) return;
-  const kinds = cfg.kinds || DEFAULT_KINDS, has = k => kinds.includes(k);
+  const kinds = cfg.kinds || (cfg.jam ? DEFAULT_KINDS : ['down']), has = k => kinds.includes(k) && (k !== 'jam' || !!cfg.jam);
   const sharp = opts.sharp !== false && has('steal'), each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
   s.tw = {
     unit, rounds, kinds, each: cfg.each || 0, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'the right answer',
     doubles: cfg.doubles === false ? [] : Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
     down: each(has('down') ? cfg.downs ?? TW.downs : 0), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && has('freeze') && s.players.length > 2 ? TW.freezes : 0), bet: each(cfg.bets !== false && has('bet') && s.players.length > 2 ? TW.bets : 0),   // cfg.bets false: no side bets in this game
+    jam: each(has('jam') && s.players.length > 1 ? cfg.jams ?? TW.jams : 0), jamCfg: has('jam') ? cfg.jam : null,
+    jammed: {},   // this round: targetPid -> { by, at } (at is a string so the TV's pause doesn't move it: the jam runs on real time)
+    done: {},     // this round: who has answered (twDone), so they can't be jammed
     grudge: {},   // victim pid -> { thief pid: true }: a steal the other way takes double
     underdog: null, boosted: false, rights: null, closed: false,
     use: {},      // this round: pid -> { kind, target }. One per player, and it cannot be taken back.
@@ -52,34 +60,40 @@ export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, 
 
 export function twRound(s, n, now) {
   const t = s.tw; if (!t) return;
-  t.n = n; t.at = now; t.double = t.doubles.includes(n); t.use = {}; t.plays = []; t.frozen = t.next; t.next = {}; t.events = []; t.underdog = null; t.rights = null; t.closed = false;
+  t.n = n; t.at = now; t.double = t.doubles.includes(n); t.use = {}; t.plays = []; t.frozen = t.next; t.next = {}; t.events = []; t.underdog = null; t.rights = null; t.closed = false; if (t.jammed) { t.jammed = {}; t.done = {}; }
   // The underdog boost: once, on the first round of the second half, for a player who is alone at the bottom.
   if (!t.boosted && t.kinds.includes('down') && s.players.length > 2 && t.rounds > 3 && n === Math.floor(t.rounds / 2) + 1 && s.scores) {
     const by = [...s.players].sort((a, b) => (s.scores[a.pid] || 0) - (s.scores[b.pid] || 0));
-    if ((s.scores[by[0].pid] || 0) < (s.scores[by[1].pid] || 0)) { t.boosted = true; t.underdog = by[0].pid; t.down[by[0].pid]++; if (t.sharp) t.steal[by[0].pid]++; }
+    if ((s.scores[by[0].pid] || 0) < (s.scores[by[1].pid] || 0)) { t.boosted = true; t.underdog = by[0].pid; t.down[by[0].pid]++; if (t.sharp) t.steal[by[0].pid]++; if (t.jamCfg && t.jam) t.jam[by[0].pid]++; }
   }
 }
 
 // A phone's twist action. Returns true when the action was a twist (handled or refused), false when it is the game's.
-export function twAct(s, pid, a, answered) {
+// The game took this player's answer: they can't be jammed any more this round.
+export function twDone(s, pid) { if (s.tw?.done) s.tw.done[pid] = true; }
+
+export function twAct(s, pid, a, answered, now = Date.now()) {
   if (!a || a.type !== 'twist') return false;
   const t = s.tw; if (!t || t.rights || t.closed || (answered && a.kind !== 'bet') || !s.players.some(p => p.pid === pid)) return true;
   if (t.use[pid]) return true;                                   // one a round, and no taking it back
-  const rival = a.target !== pid && s.players.some(p => p.pid === a.target), left = { down: t.down, steal: t.steal, freeze: t.freeze, bet: t.bet }[a.kind];
+  const rival = a.target !== pid && s.players.some(p => p.pid === a.target), left = { down: t.down, steal: t.steal, freeze: t.freeze, bet: t.bet, jam: t.jam }[a.kind];
   if (!left || !(left[pid] > 0)) return true;
   if (a.kind !== 'down' && !rival) return true;
   if (a.kind === 'freeze' && t.next[a.target]) return true;      // already frozen for next round by someone else
+  if (a.kind === 'jam' && (!t.jamCfg || t.done?.[a.target] || t.jammed?.[a.target])) return true;   // already answered, or already jammed
   left[pid]--;
   t.use[pid] = { kind: a.kind, target: a.kind === 'down' ? null : a.target, ...(a.kind === 'down' && a.on !== undefined && a.on !== null ? { on: a.on } : {}) };
   t.plays.push({ pid, ...t.use[pid] });
   if (a.kind === 'freeze') t.next[a.target] = pid;
+  if (a.kind === 'jam') t.jammed[a.target] = { by: pid, at: String(now) };
   return true;
 }
 
 // Shut this round's window (a vote game: the votes are about to be counted). Nothing more can be played until twRound.
 export function twClose(s) { if (s.tw) s.tw.closed = true; }
 
-export const twFrozen = (s, pid, now) => !!(s.tw && s.tw.frozen[pid] && now < s.tw.at + TW.freezeMs);
+const jamLeft = (t, pid, now) => { const j = t?.jammed?.[pid]; return j ? Math.max(0, +j.at + TW.jamMs - now) : 0; };
+export const twFrozen = (s, pid, now) => !!(s.tw && ((s.tw.frozen[pid] && now < s.tw.at + TW.freezeMs) || jamLeft(s.tw, pid, now) > 0));
 
 // Settle the round. res: pid -> { right, pts } with pts already added to s.scores by the game. Changes s.scores and
 // returns the extra each player gained or lost on top of pts.
@@ -137,7 +151,7 @@ export function twTv(s, now = Date.now()) {
   return {
     double: t.double,
     frozen: Object.entries(t.frozen).map(([pid, by]) => ({ name: nm(s, pid), by: nm(s, by), left: Math.max(0, Math.ceil((t.at + TW.freezeMs - now) / 1000)) })),
-    plays: t.plays.map(x => ({ name: nm(s, x.pid), kind: x.kind, target: x.target ? nm(s, x.target) : '' })), underdog: t.underdog ? nm(s, t.underdog) : '',
+    jam: t.jamCfg || null, plays: t.plays.map(x => ({ name: nm(s, x.pid), kind: x.kind, target: x.target ? nm(s, x.target) : '' })), underdog: t.underdog ? nm(s, t.underdog) : '',
     events: t.events.map(e => e.kind === 'bet' ? { cls: e.ok ? 'win' : 'lose', text: e.ok ? `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)}: +${e.n}` : (e.n ? `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)} and lost ${e.n}` : `🎲 ${nm(s, e.pid)} backed ${nm(s, e.target)}. Wrong horse, but nothing was riding on it`) }
       : e.revenge ? { cls: 'win', text: `🔥 Revenge! ${nm(s, e.pid)} took ${e.n} back from ${nm(s, e.target)}` }
       : e.kind === 'down' ? { cls: e.ok ? 'win' : 'lose', text: e.ok ? `⚡ ${nm(s, e.pid)} doubled down: +${e.n}` : `⚡ ${nm(s, e.pid)} ${e.n ? `doubled down and lost ${e.n}` : 'doubled down, with nothing to lose'}` }
@@ -150,8 +164,11 @@ export function twPhone(s, pid, now = Date.now(), answered = false) {
   return {
     n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
     used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '', on: u.on ?? null, done: !!u.done } : null,
-    frozenMs: t.frozen[pid] ? (now - t.at < TW.freezeMs ? TW.freezeMs : 0) : 0,   // steady for the whole freeze (a ticking number redrew the phone every send); the phone counts it down itself frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '',
-    targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid], grudge: t.kinds.includes('revenge') && !!t.grudge[pid]?.[p.pid] })),
+    // Steady for the whole freeze or jam (a ticking number redrew the phone every send); the phone counts it down itself.
+    ...(jamLeft(t, pid, now) > 0 ? { frozenMs: TW.jamMs, frozenBy: nm(s, t.jammed[pid].by), frozenKey: 'j' + t.n + '.' + t.jammed[pid].at, jamLook: t.jamCfg.look, jamIcon: t.jamCfg.icon, jamVerb: t.jamCfg.verb }
+      : { frozenMs: t.frozen[pid] ? (now - t.at < TW.freezeMs ? TW.freezeMs : 0) : 0, frozenBy: t.frozen[pid] ? nm(s, t.frozen[pid]) : '' }),
+    jam: t.jam?.[pid] || 0, jamCfg: t.jamCfg || null,
+    targets: s.players.filter(p => p.pid !== pid).map(p => ({ pid: p.pid, name: p.name, frozenNext: !!t.next[p.pid], done: !!(t.done?.[p.pid] || t.jammed?.[p.pid]), grudge: t.kinds.includes('revenge') && !!t.grudge[pid]?.[p.pid] })),
     mine: t.events.filter(e => e.pid === pid || (e.target === pid && e.kind !== 'bet')).map(e => e.kind === 'bet' ? (e.ok ? `🎲 Your bet on ${nm(s, e.target)} paid: +${e.n}` : (e.n ? `🎲 Your bet on ${nm(s, e.target)} lost ${e.n}` : `🎲 Your bet on ${nm(s, e.target)} missed (nothing was riding on it)`)) : e.kind === 'down' ? (e.ok ? `⚡ Double down paid: +${e.n}` : `⚡ Double down lost ${e.n}`)
       : e.pid === pid ? (e.ok ? `🎯 You stole ${e.n} from ${nm(s, e.target)}` : `🎯 Your steal on ${nm(s, e.target)} missed`) : e.ok ? `🎯 ${nm(s, e.pid)} stole ${e.n} from you!` : `🎯 ${nm(s, e.pid)} tried to steal from you and missed`),
   };
@@ -165,6 +182,8 @@ export function twBot(tw, rnd = Math.random) {
   if (tw.locked) return null;
   if (tw.down > 0 && rnd() < 0.03) return { type: 'twist', kind: 'down' };
   if (tw.steal > 0 && tw.targets.length && rnd() < 0.02) return { type: 'twist', kind: 'steal', target: pickT(tw.targets) };
+  const fresh = tw.targets.filter(x => !x.done);
+  if (tw.jam > 0 && fresh.length && rnd() < 0.02) return { type: 'twist', kind: 'jam', target: pickT(fresh) };
   const open = tw.targets.filter(x => !x.frozenNext);
   if (tw.freeze > 0 && open.length && rnd() < 0.02) return { type: 'twist', kind: 'freeze', target: pickT(open) };
   return null;
@@ -176,40 +195,43 @@ export function twTvHtml(tw, settled) {
   if (!tw) return '';
   if (settled) return tw.events.length ? `<div class="twev">${tw.events.map((e, i) => `<span class="${e.cls}" style="animation-delay:${i * 0.25}s">${esc(e.text)}</span>`).join('')}</div>` : '';
   const f = tw.frozen.filter(x => x.left > 0);
-  const said = { down: x => `⚡ ${esc(x.name)} doubled down`, steal: x => `🎯 ${esc(x.name)} is stealing from ${esc(x.target)}`, freeze: x => `🧊 ${esc(x.name)} froze ${esc(x.target)} for next round`, bet: x => `🎲 ${esc(x.name)} is backing ${esc(x.target)}` };
-  return tw.double || f.length || tw.plays.length || tw.underdog ? `<div class="twchips">${tw.underdog ? `<span class="gtwist dog">🎁 Underdog boost: ${esc(tw.underdog)} gets an extra Double down${tw.sharp === false ? '' : ' and Steal'}</span>` : ''}${tw.double ? '<span class="gtwist dbl">✨ Double points</span>' : ''}${f.map(x => `<span class="gtwist ice">🧊 ${esc(x.name)} is frozen: ${x.left}</span>`).join('')}${tw.plays.map(x => `<span class="gtwist dare">${said[x.kind](x)}</span>`).join('')}</div>` : '';
+  const said = { down: x => `⚡ ${esc(x.name)} doubled down`, steal: x => `🎯 ${esc(x.name)} is stealing from ${esc(x.target)}`, freeze: x => `🧊 ${esc(x.name)} froze ${esc(x.target)} for next round`, bet: x => `🎲 ${esc(x.name)} is backing ${esc(x.target)}`, jam: x => `${tw.jam?.icon || '🌀'} ${esc(x.name)} ${esc(tw.jam?.verb || 'jammed')} ${esc(x.target)}` };
+  return tw.double || f.length || tw.plays.length || tw.underdog ? `<div class="twchips">${tw.underdog ? `<span class="gtwist dog">🎁 Underdog boost: ${esc(tw.underdog)} gets an extra Double down${tw.jam ? ` and ${esc(tw.jam.name)}` : tw.sharp === false ? '' : ' and Steal'}</span>` : ''}${tw.double ? '<span class="gtwist dbl">✨ Double points</span>' : ''}${f.map(x => `<span class="gtwist ice">🧊 ${esc(x.name)} is frozen: ${x.left}</span>`).join('')}${tw.plays.map(x => `<span class="gtwist dare">${said[x.kind](x)}</span>`).join('')}</div>` : '';
 }
 
 // Phone: the twist bar above a round's answer buttons. Which list is open survives a redraw.
 let open = '', frozeKey = '', frozeEnd = 0;
 export function twFrozenLeft(tw) {   // ms this phone still has to wait; measured on the phone's own clock from when the round's view first arrived
   if (!tw || !tw.frozenMs) return 0;
-  if (frozeKey !== 'r' + tw.n) { frozeKey = 'r' + tw.n; frozeEnd = Date.now() + tw.frozenMs; }
+  const k = tw.frozenKey || 'r' + tw.n; if (frozeKey !== k) { frozeKey = k; frozeEnd = Date.now() + tw.frozenMs; }
   return Math.max(0, frozeEnd - Date.now());
 }
 export function twPhoneHtml(tw) {
   if (!tw) return '';
   const dbl = tw.double ? '<p class="say win twd">✨ Double points on this one!</p>' : '';
   const left = twFrozenLeft(tw);
+  if (left > 0 && tw.jamLook) return `${dbl}<i class="twjam" data-look="${esc(tw.jamLook)}" hidden></i><p class="twice jam">${tw.jamIcon} ${esc(tw.frozenBy)} ${esc(tw.jamVerb)} you! <b>${Math.ceil(left / 1000)}</b></p>`;
   if (left > 0) return `${dbl}<p class="twice">🧊 ${esc(tw.frozenBy)} froze you! <b>${Math.ceil(left / 1000)}</b></p>`;
-  const boost = tw.boost ? '<p class="say win twd">🎁 Underdog boost: you have an extra Double down and Steal.</p>' : '';
+  const boost = tw.boost ? `<p class="say win twd">🎁 Underdog boost: you have an extra Double down${tw.jamCfg ? ` and ${esc(tw.jamCfg.name)}` : tw.sharp ? ' and Steal' : ''}.</p>` : '';
   // Played: say so plainly, and say it was seen.
-  if (tw.used) { const u = tw.used, line = { down: `⚡ You doubled down. Beat the bar (${esc(tw.bar)}) and your points double; miss and you lose ${tw.unit}.`, steal: `🎯 You are stealing from ${esc(u.name)}. Goal: ${esc(tw.bar)}. Make it when they don't, and you take ${tw.unit} of their points.`, freeze: `🧊 You froze ${esc(u.name)} for the start of the next round.`, bet: `🎲 You are backing ${esc(u.name)} to top this round: +${tw.unit} if they do, −${tw.half} if not.` }[u.kind]; return `${dbl}<p class="twused">${line}<small>That is your one twist this round. Everyone saw it on the TV.</small></p>`; }
+  if (tw.used) { const u = tw.used, line = { jam: `${tw.jamCfg?.icon || ''} You ${esc(tw.jamCfg?.verb || 'jammed')} ${esc(u.name)}. ${esc(tw.jamCfg?.what || '')}`, down: `⚡ You doubled down. Beat the bar (${esc(tw.bar)}) and your points double; miss and you lose ${tw.unit}.`, steal: `🎯 You are stealing from ${esc(u.name)}. Goal: ${esc(tw.bar)}. Make it when they don't, and you take ${tw.unit} of their points.`, freeze: `🧊 You froze ${esc(u.name)} for the start of the next round.`, bet: `🎲 You are backing ${esc(u.name)} to top this round: +${tw.unit} if they do, −${tw.half} if not.` }[u.kind]; return `${dbl}<p class="twused">${line}<small>That is your one twist this round. Everyone saw it on the TV.</small></p>`; }
   if (!tw.open) return dbl;
-  const list = (kind, label) => `<div class="twlist"><small>${label}</small>${tw.targets.map(x => `<button class="twt" data-tw="${kind}" data-t="${esc(x.pid)}" ${kind === 'freeze' && x.frozenNext ? 'disabled' : ''}>${kind === 'steal' && x.grudge ? '🔥 ' : ''}${esc(x.name)}</button>`).join('')}</div>`;
-  const btn = (kind, label, n, direct) => (n ? `<button class="twb ${open === kind ? 'on' : ''}" data-twopen="${kind}">${TW_ICON[kind]} ${label}<i>${n}</i></button>` : `<button class="twb used" disabled>${TW_ICON[kind]} ${label}<i>0</i></button>`);
+  const list = (kind, label) => `<div class="twlist"><small>${label}</small>${tw.targets.map(x => `<button class="twt" data-tw="${kind}" data-t="${esc(x.pid)}" ${kind === 'jam' && x.done ? 'disabled' : ''} ${kind === 'freeze' && x.frozenNext ? 'disabled' : ''}>${kind === 'steal' && x.grudge ? '🔥 ' : ''}${esc(x.name)}</button>`).join('')}</div>`;
+  const ic = kind => (kind === 'jam' && tw.jamCfg ? tw.jamCfg.icon : TW_ICON[kind]);
+  const btn = (kind, label, n, direct) => (n ? `<button class="twb ${open === kind ? 'on' : ''}" data-twopen="${kind}">${ic(kind)} ${label}<i>${n}</i></button>` : `<button class="twb used" disabled>${ic(kind)} ${label}<i>0</i></button>`);
   const betBtn = tw.targets.length > 1 ? btn('bet', 'Side bet', tw.bet) : '';
   const lists = open === 'down' && tw.down ? `<div class="twlist"><small>Beat the bar (${esc(tw.bar)}) and your points this round double. Miss and you lose ${tw.unit}. It cannot be undone.</small><button class="twt go" data-tw="down">⚡ Yes, double down</button></div>`
     : open === 'steal' && tw.steal ? list('steal', `Goal: ${tw.bar}. Make it when they don't, and take ${tw.unit} of their points.${tw.targets.some(x => x.grudge) ? ' 🔥 = revenge, takes double.' : ''} Who?`)
     : open === 'freeze' && tw.freeze ? list('freeze', 'They sit out the first five seconds of the next round. Who?')
+    : open === 'jam' && tw.jam ? list('jam', `${esc(tw.jamCfg.what)} Only someone who hasn't answered yet. Who?`)
     : open === 'bet' && tw.bet ? list('bet', `Back someone to top this round: +${tw.unit} if they do, −${tw.half} if not. Who?`) : '';
   if (tw.locked) return dbl + (betBtn && tw.bet ? `<div class="twbar after">${betBtn}</div>${lists}<p class="muted small center">While you wait: bet on who tops the round.</p>` : '');
-  const any = tw.down || tw.steal || tw.freeze || tw.bet;
+  const any = tw.down || tw.steal || tw.freeze || tw.bet || tw.jam;
   // Compact (sweep, 1 Dec: the twist row and its note took a third of the phone): spent twists drop out, the row is
   // slimmer, and the note shows on the first round only.
   if (!any) return dbl + boost;
   const b2 = (kind, label, n) => (n ? btn(kind, label, n) : '');
-  return `${dbl}${boost}<div class="twbar slim">${b2('down', 'Double', tw.down)}${tw.sharp ? b2('steal', 'Steal', tw.steal) : ''}${tw.canFreeze ? b2('freeze', 'Freeze', tw.freeze) : ''}${tw.targets.length > 1 ? b2('bet', 'Side bet', tw.bet) : ''}</div>${lists}${tw.n <= 1 ? '<p class="muted small center twnote">Optional: one twist a round. The TV announces it.</p>' : ''}`;
+  return `${dbl}${boost}<div class="twbar slim">${b2('down', 'Double', tw.down)}${tw.jamCfg && tw.targets.length ? b2('jam', tw.jamCfg.name, tw.jam) : ''}${tw.sharp ? b2('steal', 'Steal', tw.steal) : ''}${tw.canFreeze ? b2('freeze', 'Freeze', tw.freeze) : ''}${tw.targets.length > 1 ? b2('bet', 'Side bet', tw.bet) : ''}</div>${lists}${tw.n <= 1 ? '<p class="muted small center twnote">Optional: one twist a round. The TV announces it.</p>' : ''}`;
 }
 // Wire the bar up. redraw() is called when only the open list changes; the game redraws itself for everything else.
 export function twBind(el, send, redraw) {

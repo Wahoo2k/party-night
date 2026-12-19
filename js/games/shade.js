@@ -6,7 +6,7 @@ import { esc } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { ART, KNOWN, drawing, knownDrawing } from './shade-art.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 // Phones draw the picture by number, so a phone with an older copy must fetch the TV's when pictures are added.
 export const REV = '2026-12-09-art50';
@@ -76,7 +76,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck, kdeck, usedArt, usedKnown,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), picks: {}, result: null, phase: 'match', deadline: 0,
   };
-  twInit(s, opts, rnd, rounds, 50);
+  twInit(s, opts, rnd, rounds, 50, { jam: { name: 'Fade', icon: '🩶', verb: 'faded', look: 'grey', what: 'Their colors go grey for a few seconds.' } });
   ask(s, Date.now() + 2500, rnd);
   return s;
 }
@@ -109,11 +109,11 @@ function reveal(s, now) {
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (s.phase === 'match' && twAct(s, pid, a, !!s.picks[pid])) return s;
+  if (s.phase === 'match' && twAct(s, pid, a, !!s.picks[pid], now)) return s;
   if (a && a.type === 'draft') { if (s.phase === 'match' && !s.picks[pid] && s.players.some(p => p.pid === pid) && !twFrozen(s, pid, now)) { const c = cleanPick(a); if (c) (s.drafts ||= {})[pid] = c; } return s; }
   if (!a || s.phase !== 'match' || a.type !== 'pick' || !s.players.some(p => p.pid === pid) || s.picks[pid] || twFrozen(s, pid, now)) return s;
   const c = cleanPick(a); if (!c) return s;
-  s.picks[pid] = c; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.match);   // for the speed bonus
+  twDone(s, pid); s.picks[pid] = c; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.match);   // for the speed bonus
   if (s.players.every(p => s.picks[p.pid])) reveal(s, now);
   return s;
 }

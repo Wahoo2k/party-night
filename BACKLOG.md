@@ -6194,6 +6194,22 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Not done (not asked yet): the word "bet" in wagers elsewhere (side bets were already turned off today).
 - Checked: unit tests; shop browser test; local pricing, home, games pages and TV launcher show no Blackjack and no
   Classics row. Not checked: a real TV or phone.
+## 2026-12-19: twists are Double down plus each game's own jam (Tom: "double down and then the custom one for each game")
+- Steal is off. The six twist games each get one jam that hits a rival's phone at once, before they answer: Real or
+  Rubbish Fog (blur), Map Dart Lights out (dark), Sort It Out Shuffle (order scrambled, light blur), Hue Knew? Fade
+  (grey), Deep Cut Cave-in (dark), Brain Teasers Smudge (blur). One jam each a game (the last-place player gets one
+  more), one jam per target per round, never on someone who has already answered. The TV calls it with both names and
+  what it does ("Raj fogged Ana! Their statement is fogged over for a few seconds."); the target's phone says who did
+  it and counts down; it wears off 9 s after the play. Config is `jam:{...}` in each game's twist setup; `twDone`
+  marks who has answered. No spoken line yet (voice credits ran out).
+- Checked: unit tests; new test/jam-e2e.mjs on all six games (banner, target's line and look, wears off, no errors),
+  390×844 phone picture of Real or Rubbish. Not checked: a real TV or phone.
+## 2026-12-19: service promise moved to fine print (Tom didn't like "Yours for as long as we run, three years at least" up front)
+- Pricing page: that bullet is off both plan cards. Home page "One payment, no subscription" card: the three-year sentence is off.
+- The promise itself is unchanged (6 Dec: three years from purchase, 90 days' notice) and stays in the fine print: the
+  questions page ("What if Couch Commotion ever closes?"), the terms, the small note under the pricing cards, and the
+  small license line beside the buy buttons on the account page (that line also carries the license notice, so it stays).
+- Checked: unit tests; no other page says it. Not checked: a real phone.
 ## 2026-12-19: new titles for 10 more games (admin TVs only)
 - `TITLE_OWN` gains Name Jar, Sketch Sprint, Crowd Pleaser, Picture Charades, Noise Complaint, Hue Knew?, Who Said That?,
   Flicker Phrase, Bracket Battle and Werewolf (27 in all).

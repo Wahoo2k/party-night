@@ -1523,7 +1523,7 @@ function callShot(x, ban) {
 // moments to show: a freeze taking hold as a round opens, and steals and double downs when a round is scored.
 // Whoever has played a twist this round wears its mark on their character until the round is over.
 function twBadges() {
-  const t = host.state?.tw, by = {}; if (t && !t.rights) for (const pl of t.plays || []) { const n = host.state.players.find(p => p.pid === pl.pid)?.name; if (n) by[n] = TW_ICON[pl.kind]; }
+  const t = host.state?.tw, by = {}; if (t && !t.rights) for (const pl of t.plays || []) { const n = host.state.players.find(p => p.pid === pl.pid)?.name; if (n) by[n] = pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind]; }
   document.querySelectorAll('[data-who]').forEach(el => { const m = by[el.dataset.who]; if (m) el.dataset.tw = m; else delete el.dataset.tw; });
 }
 function twWatch() {
@@ -1537,12 +1537,13 @@ function twWatch() {
     down: (A) => ({ text: `${A} doubles down!`, sub: `Goal: ${t.bar}. Made it: points double. Missed: −${U}.`, line: 'Double down!' }),
     steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Goal: ${t.bar}. ${A} makes it and ${B} doesn't: ${A} takes ${U} from ${B}.`, line: 'A steal is on!' }),
     freeze: (A, B) => ({ text: `${A} freezes ${B}!`, sub: 'Five seconds on ice at the start of the next round.', line: 'Somebody is getting frozen!' }),
+    jam: (A, B) => ({ text: `${A} ${t.jamCfg?.verb || 'jammed'} ${B}!`, sub: t.jamCfg?.what || '', line: '' }),
     bet: (A, B) => ({ text: `${A} is backing ${B}!`, sub: `${B} tops the round: +${U}. If not: −${Math.round(U / 2)}.`, line: 'A side bet is in!' }),
   };
   for (const pl of t.plays || []) {
     const k = 'p' + t.n + '.' + pl.pid; if (twSeen.has(k)) continue; twSeen.add(k);
     const A = nm(pl.pid), B = pl.target ? nm(pl.target) : '';
-    shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
+    shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
   // How a double down came out, with the player's face and the goal they staked on, in words.
   const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `Goal made: ${t.bar}. Points doubled.` : `Goal missed: ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });

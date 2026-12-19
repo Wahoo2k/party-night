@@ -4,7 +4,7 @@
 import { esc, burnPts } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
   // "Show me a round" (9 Dec): the sample round, step by step on the real screens (see walkStart in js/tv.js).
@@ -190,7 +190,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {} };
   s.seen = remember(prev?.seen, s.list, PUZZLES.length);
   s.players.forEach(p => (s.scores[p.pid] = 0));
-  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it', bets: false });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
+  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it', jam: { name: 'Smudge', icon: '🖍️', verb: 'smudged', look: 'fog', what: 'Their puzzle is smudged for a few seconds.' } });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
   ready(s, Date.now());
   return s;
 }
@@ -204,14 +204,14 @@ function reveal(s, now) {
 }
 
 export function act(s, pid, a, now = Date.now()) {
-  if (s.phase === 'solve' && s.scores[pid] !== undefined && twAct(s, pid, a, s.solved.includes(pid))) return s;
+  if (s.phase === 'solve' && s.scores[pid] !== undefined && twAct(s, pid, a, s.solved.includes(pid), now)) return s;
   if (!a || s.phase !== 'solve' || a.type !== 'guess' || s.scores[pid] === undefined || s.solved.includes(pid) || twFrozen(s, pid, now)) return s;
   s.tries[pid] = (s.tries[pid] || 0) + 1;
   if (isRight(P(s), a.text)) {
     const left = Math.min(1, Math.max(0, s.deadline - now) / TIMES.solve);   // capped: Relaxed or Timers Off stretch the deadline
     const pts = burnPts(worth(s), s.deadline - now);
     if (!s.solved.length) s.fastFirst = left > 0.82;   // solved in the first few seconds: the host teases them (2 Dec, Tom)
-    s.solved.push(pid); s.gained[pid] = pts; s.scores[pid] += pts; s.eventId = (s.eventId || 0) + 1;
+    twDone(s, pid); s.solved.push(pid); s.gained[pid] = pts; s.scores[pid] += pts; s.eventId = (s.eventId || 0) + 1;
     if (s.solved.length === s.players.length) reveal(s, now);
   } else s.miss = { pid, n: (s.miss?.n || 0) + 1 };
   return s;

@@ -3214,6 +3214,12 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .twt.on{background:#ffd60a;color:#221a3a}.twt:disabled{opacity:.4}
 .twice{margin:0 0 10px;padding:14px;border-radius:14px;background:#bfe6ff;color:#0e2a4a;font:800 18px/1.2 Outfit,sans-serif;text-align:center}
 .twice b{font-size:26px;margin-left:6px}
+/* A game's jam twist (19 Dec): the target's own screen is jammed in the game's way until it wears off */
+.twice.jam{background:#ffe7a8;color:#3a2600}
+:has(> .twjam[data-look="fog"]) > :not(.twjam):not(.twice):not(.twd){filter:blur(8px);transition:filter .3s}
+:has(> .twjam[data-look="dark"]) > :not(.twjam):not(.twice):not(.twd){filter:brightness(.1);transition:filter .3s}
+:has(> .twjam[data-look="grey"]) > :not(.twjam):not(.twice):not(.twd){filter:grayscale(1) contrast(.35);transition:filter .3s}
+:has(> .twjam[data-look="shuffle"]) > :not(.twjam):not(.twice):not(.twd){filter:blur(3px)}
 
 /* Spot the Shade (color match) */
 .shrow{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:calc(2*var(--vw,1vw));align-items:center;margin:6px 0 10px}

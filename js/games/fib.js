@@ -3,7 +3,7 @@
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
-import { twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
 
 export const meta = {
@@ -28,7 +28,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), streak: Object.fromEntries(players.map(p => [p.pid, 0])),
     deck, max, n: 0, q: null, picks: {}, result: null, settled: false, settleAt: 0, phase: 'ask', deadline: 0,
   };
-  twInit(s, opts, rnd, max, 100);
+  twInit(s, opts, rnd, max, 100, { jam: { name: 'Fog', icon: '🌫️', verb: 'fogged', look: 'fog', what: 'Their statement is fogged over for a few seconds.' } });
   ask(s, Date.now());
   return s;
 }
@@ -51,10 +51,10 @@ function reveal(s, now) {
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
 export function act(s, pid, a, now = Date.now()) {
-  if (s.phase === 'ask' && twAct(s, pid, a, s.picks[pid] !== undefined)) return s;
+  if (s.phase === 'ask' && twAct(s, pid, a, s.picks[pid] !== undefined, now)) return s;
   if (twFrozen(s, pid, now)) return s;
   if (!a || s.phase !== 'ask' || a.type !== 'pick' || typeof a.v !== 'boolean' || !s.players.some(p => p.pid === pid) || s.picks[pid] !== undefined) return s;
-  s.picks[pid] = a.v; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.ask);   // for the speed bonus
+  twDone(s, pid); s.picks[pid] = a.v; (s.pickLeft ||= {})[pid] = Math.min(1, Math.max(0, (s.deadline || now) - now) / TIMES.ask);   // for the speed bonus
   if (s.players.every(p => s.picks[p.pid] !== undefined)) reveal(s, now);
   return s;
 }
