@@ -1256,6 +1256,7 @@ body.phone #backdrop{display:none}
 @media (prefers-reduced-motion:reduce){#backdrop{display:none}}
 /* small additions */
 .gameopts{margin:4px 0 10px}
+.gameopts .opthint{flex-basis:100%;text-align:center;color:#ffd166;font-weight:700;font-size:18px;margin-top:4px}
 .audask{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:14px;background:#0f1336}
 .onfire{display:inline-block;color:#ffcf6b;font-weight:800}
 .landed{display:inline-block}.landed.popin{animation:ccfly .4s cubic-bezier(.2,.9,.3,1.1) both}

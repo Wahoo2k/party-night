@@ -515,15 +515,30 @@ const miles = d => Math.round((d * MILES) / (d * MILES >= 100 ? 10 : 1)) * (d * 
 export const US_WORLD_FAMOUS = new Set(['the Statue of Liberty', 'the Golden Gate Bridge', 'the Grand Canyon', 'Niagara Falls', 'the Hollywood Sign', 'the White House', 'Walt Disney World', 'the Las Vegas Strip',
   'the city of Chicago', 'the city of Miami', 'the city of Los Angeles', 'the city of Washington, D.C.', 'the city of Honolulu', 'the city of New Orleans', 'Kennedy Space Center', 'Yosemite National Park']);
 const usLocal = p => /USA$/.test(p[1] || '') && !US_WORLD_FAMOUS.has(p[0]);
+// Settings → Kids (review pick #28, 19 Dec): only places a ten-year-old has heard of, and a kinder map: the bullseye
+// is twice as wide and points last farther out (KID_MAP).
+export const KID_PLACES = new Set(['the Eiffel Tower', 'the Statue of Liberty', 'the Great Pyramid of Giza', 'the Taj Mahal', 'the Sydney Opera House', 'Big Ben',
+  'the Colosseum', 'Machu Picchu', 'the Golden Gate Bridge', 'Mount Everest', 'the Grand Canyon', 'Niagara Falls', 'the Christ the Redeemer statue', 'Mount Fuji',
+  'the Leaning Tower of Pisa', 'Stonehenge', 'Mount Kilimanjaro', 'the Great Barrier Reef', 'Mount Rushmore', 'the Hollywood Sign', 'the Space Needle',
+  'the Gateway Arch', 'the White House', 'Walt Disney World', 'the Alamo', 'the Galápagos Islands', 'Easter Island', 'the Brandenburg Gate', 'the canals of Venice',
+  'the Kremlin', 'Loch Ness', 'the Burj Khalifa', 'the Great Wall of China near Beijing', 'the South Pole', 'the North Pole', 'the city of Chicago',
+  'the city of Miami', 'the Las Vegas Strip', 'the city of Honolulu', 'Kennedy Space Center', 'the Everglades', 'Yosemite National Park', 'the Hoover Dam',
+  'the Liberty Bell', 'Mexico City', 'the city of Rio de Janeiro', 'Neuschwanstein Castle', 'the Palace of Versailles', 'Vatican City', 'Pompeii',
+  'Rovaniemi, the Santa Claus village', 'the middle of the Sahara Desert', 'Hong Kong', 'the city of Los Angeles', 'the city of Washington, D.C.',
+  'the city of Seattle', 'the city of Madrid', 'the city of Dublin', 'the White Cliffs of Dover', 'Uluru', 'the city of Amsterdam']);
+export const KID_MAP = { bull: 2, far: 1.4 };
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const where = REGIONS[opts.where] ? opts.where : 'world', R = REGIONS[where];
   const skipUS = i => !!opts.noUS && where === 'world' && usLocal(ALL[i]);
   const what = KINDS[opts.what] && opts.what !== 'mix' ? opts.what : 'mix';
-  const inMap = i => !ALL[i][6] && !skipUS(i) && (where === 'world' || inRegion(ALL[i], R));
+  const inMap0 = i => !ALL[i][6] && !skipUS(i) && (where === 'world' || inRegion(ALL[i], R));
+  // Kids: famous places only, when the map has enough of them for a game (the U.S. and Europe maps may not).
+  const kids = !!opts.kidsOn && ALL.filter((p, i) => inMap0(i) && KID_PLACES.has(p[0])).length >= (opts.short ? 5 : ROUNDS);
+  const inMap = i => inMap0(i) && (!kids || KID_PLACES.has(ALL[i][0]));
   // One kind of place only, when the map has enough of them for a game; otherwise everything.
   const enough = what !== 'mix' && ALL.filter((p, i) => inMap(i) && kindOf(p) === what).length >= (opts.short ? 5 : ROUNDS);
   const fits = i => inMap(i) && (!enough || kindOf(ALL[i]) === what);
-  const used = new Set((prev?.where === where && (prev?.what || 'mix') === (enough ? what : 'mix') && prev?.usedPlaces) || []);
+  const used = new Set((prev?.where === where && !!prev?.kids === kids && (prev?.what || 'mix') === (enough ? what : 'mix') && prev?.usedPlaces) || []);
   let pool = ALL.map((_, i) => i).filter(i => fits(i) && !used.has(i));
   const n = opts.short ? 5 : ROUNDS;
   if (pool.length < n) { used.clear(); pool = ALL.map((_, i) => i).filter(fits); }
@@ -533,7 +548,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const st = {
     game: 'pindrop', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    where, what: enough ? what : 'mix', order, i: 0, pins: {}, result: null, settled: false, settleAt: 0,
+    where, what: enough ? what : 'mix', kids, order, i: 0, pins: {}, result: null, settled: false, settleAt: 0,
     usedPlaces: [...used, ...order],
     phase: 'place', deadline: Date.now() + TIMES.place,
   };
@@ -547,7 +562,7 @@ const region = s => REGIONS[s.where] || REGIONS.world;
 export const revealMs = n => 1200 + n * 420 + 1800;
 function reveal(s, now) {
   const [, , lat, lon, , bull] = place(s), before = { ...s.scores }, R = region(s);
-  const rows = s.players.map(p => { const pin = s.pins[p.pid]; const d = pin ? km(lat, lon, pin[1], pin[0]) : null; return { pid: p.pid, d, pts: d === null ? 0 : pointsFor(d, R.far, bull || R.bull) }; });
+  const rows = s.players.map(p => { const pin = s.pins[p.pid]; const d = pin ? km(lat, lon, pin[1], pin[0]) : null; return { pid: p.pid, d, pts: d === null ? 0 : pointsFor(d, R.far * (s.kids ? KID_MAP.far : 1), (bull || R.bull) * (s.kids ? KID_MAP.bull : 1)) }; });
   if (s.i === s.order.length - 1) rows.forEach(r => (r.pts *= FINAL));   // last place: double
   rows.forEach(r => (s.scores[r.pid] += r.pts));
   const extra = twSettle(s, Object.fromEntries(rows.map(r => [r.pid, { right: r.pts >= 800 * (s.i === s.order.length - 1 ? FINAL : 1), pts: r.pts }])));   // 800 or more counts as "right" for the twists

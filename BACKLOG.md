@@ -6319,3 +6319,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   slider, in place of three sliders. Same messages (h, s, l), so no REV bump. How-to and the sample caption say
   "color wheel and the light slider" (that caption is now silent until re-recorded). Checked: phone pictures
   390×844 (no scroll), shade e2e. Not checked: dragging on a real phone.
+- Map Dart kid mode (pick 28): with Settings → Kids on, only about 60 famous places (KID_PLACES) and a wider
+  bullseye (×2) with points reaching farther (×1.4). Falls back to all places if a map has too few.
+- Who Said That? (pick 30): with Kids on, questions about childhood, jobs, houses, phones or hard words are left out
+  (KID_SKIP; 49 of 71 stay).
+- A to Boom (pick 34): a player who is out gets "👍 Nice one +10" beside the newest word (thumbs down is the
+  existing "Doesn't fit"). The TV shows the thumbs count. REV '2026-12-19-thumbs'. Phone picture 390×844 checked.
+- Pattern Parrot (pick 39): the TV lobby suggests "Mode: work together" when kids and grown-ups are in the room
+  (shared `meta.optHint` under a game's options). Unit tests for all four in test/rework.test.js.

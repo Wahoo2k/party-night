@@ -103,4 +103,37 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   for (const p of s.players) { const i = s.gallery.findIndex(g => g.pid !== p.pid && g.pid === s.gallery[0].pid) >= 0 && own(0) !== p.pid ? 0 : 1; G.act(s, p.pid, { type: 'gvote', i }, t); }
   assert.equal(s.phase, 'over'); const aw = G.endAwards(s); assert.ok(aw.length <= 1);
 }
+{ // Map Dart: with Kids on, famous places only and a wider bullseye.
+  const G = await import('../js/games/pindrop.js');
+  for (const where of ['world', 'usa', 'europe']) { const s = G.setup(ps(2), Math.random, null, { where, kidsOn: true }); assert.equal(s.kids, true, where); }
+  const s = G.setup(ps(2), () => 0.3, null, { kidsOn: true }); assert.ok(s.order.every(i => s.kids));
+  const plain = G.setup(ps(2), () => 0.3, null, {}); assert.equal(plain.kids, false);
+  assert.ok(G.pointsFor(150, 5000 * G.KID_MAP.far, 100 * G.KID_MAP.bull) === 1000 && G.pointsFor(150) < 1000, '150 km is a bullseye for kids only');
+}
+{ // Who Said That?: with Kids on, only questions a kid can answer.
+  const G = await import('../js/games/whosaid.js');
+  for (let k = 0; k < 20; k++) { const s = G.setup(ps(4), Math.random, null, { kidsOn: true }); assert.ok([...s.qs, ...s.lqs].every(i => G.kidOk(G.QUESTIONS[i])), 'kid set only'); assert.equal(s.lqs.length, 3); }
+}
+{ // A to Boom: a player who is out can thumbs-up the newest word (+THUMB to whoever said it), once.
+  const G = await import('../js/games/potato.js');
+  const s = G.setup(ps(4)); let t = Date.now(); G.hostAct(s, 'next', t); G.tick(s, t + 60000); t += 60000;
+  const L = s.lanes ? s.lanes[0] : s;
+  const out = L.alive[L.alive.length - 1];
+  L.alive = L.alive.filter(p => p !== out);
+  L.phase = s.phase = 'live';
+  const h = L.alive[L.turn % L.alive.length], letter = G.phoneView(s, h).letter;
+  G.act(s, h, { type: 'answer', text: letter + 'anana' }, t);
+  const w = L.words[L.words.length - 1]; assert.ok(w && w.pid === h, 'word taken');
+  const before = s.scores[h];
+  assert.equal(G.phoneView(s, out).canUp, true); assert.equal(G.phoneView(s, L.alive[0]).canUp, false);
+  G.act(s, out, { type: 'thumb', i: w.i }, t); G.act(s, out, { type: 'thumb', i: w.i }, t);
+  G.act(s, L.alive.find(p => p !== h), { type: 'thumb', i: w.i }, t);
+  assert.equal(s.scores[h], before + G.THUMB, 'one thumb, from the out player only');
+}
+{ // Pattern Parrot: kids and grown-ups in the lobby, the TV suggests Team mode.
+  const { meta } = await import('../js/games/copycat.js');
+  assert.ok(meta.optHint([{ pid: 'a', kid: true }, { pid: 'b' }], {}, {}));
+  assert.equal(meta.optHint([{ pid: 'a', kid: true }, { pid: 'b' }], { mode: 'team' }, {}), '');
+  assert.equal(meta.optHint([{ pid: 'a' }, { pid: 'b' }], {}, {}), '');
+}
 console.log('rework ok');

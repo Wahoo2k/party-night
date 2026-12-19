@@ -207,3 +207,5 @@ export function renderPhone(v, el, send) {
 }
 
 meta.options = [{ id: 'mode', name: 'Mode', choices: [['solo', 'everyone for themselves'], ['team', 'work together']] }];
+// Review pick #39 (19 Dec): with kids and grown-ups in one room, the lobby suggests Team mode, where nobody is out alone.
+meta.optHint = (players, o, set) => o.mode !== 'team' && (players.some(p => p.kid) && players.some(p => !p.kid && !String(p.pid).startsWith('bot-')) || set?.kids) ? '💡 Kids and grown-ups together? Try Mode: work together.' : '';

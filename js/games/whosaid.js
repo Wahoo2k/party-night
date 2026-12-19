@@ -112,14 +112,18 @@ export function cleanAnswer(text) {
 }
 
 const TOPICS = [/pizza/, /vacation/, /movie/, /smell/, /scared|fear/, /superhero/, /refuse to eat|hate as a kid/, /eat one meal|never give up|last meal/];
+// Settings → Kids (review pick #30, 19 Dec): questions a kid can answer about themselves. These are left out: they
+// look back on childhood, ask about grown-up life (jobs, houses, sleep, phones) or use words a young kid won't know.
+const KID_SKIP = /when you were little|as a kid|childhood|grew up in|first job|brand new house|without sleep|last meal|lottery|pet peeve|autobiography|word or phrase|irrational|searched for on your phone|most-used emoji|potluck|first thing you do in the morning|small thing that makes|billboard|karaoke|embarrassing/i;
+export const kidOk = q => !KID_SKIP.test(q.q);
 const topic = q => { const i = TOPICS.findIndex(t => t.test(q.toLowerCase())); return i < 0 ? q : 'topic' + i; };
 
-export function setup(players, rnd = Math.random, prev = null) {
+export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const recent = prev?.usedQs || [];
   // Everyone answers the same questions, so answers are comparable and fun to guess.
   // One question per topic: the list has near twins (two pizza questions, two vacation questions), so a game never
   // asks the same thing twice.
-  const seenTopic = new Set(), picked = freshFirst(QUESTIONS.map((q, i) => i), recent, rnd).filter(i => { const t = topic(QUESTIONS[i].q); if (seenTopic.has(t)) return false; seenTopic.add(t); return true; });
+  const seenTopic = new Set(), picked = freshFirst(QUESTIONS.map((q, i) => i).filter(i => !opts.kidsOn || kidOk(QUESTIONS[i])), recent, rnd).filter(i => { const t = topic(QUESTIONS[i].q); if (seenTopic.has(t)) return false; seenTopic.add(t); return true; });
   // The last round's three questions are new ones (Tom, 14 Dec): two answered truly, the third with a lie.
   const qs = picked.slice(0, PER_PLAYER), lqs = picked.slice(PER_PLAYER, PER_PLAYER + LIE_QS);
   const scores = {};
