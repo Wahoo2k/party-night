@@ -6389,3 +6389,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the sneak +100 for getting it in and +100 more if most missed them). TV result names the word and the sneak.
   REV '2026-12-19-sneak'. Checked: unit tests, story e2e (3 players, unchanged), bot games at 3/4/6/12, phone
   pictures 390×844 (mission, guess at 12 players), TV result in a stand-alone render. No new spoken lines.
+- Picture Punchline folded into Fill in the Funny (review picks 13/14, Tom 19 Dec): in round one every third prompt is
+  one of Picture Punchline's cartoons ("Caption this picture"), so about two pictures per player; the spotlight reveal is
+  Fill in the Funny's own. TV shows the picture beside the prompt, phones above it. The vote line is silent for a
+  picture (no clip). REV '2026-12-19-pics'. `caption` added to SHELVED and taken out of Showtime (now 4 games: ask Tom
+  whether to fill it). Checked: unit tests, funny-e2e, phoneshots, stand-alone TV/phone renders of a picture prompt
+  (write, vote, result). Not checked: a real TV or phone.

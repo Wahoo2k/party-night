@@ -226,4 +226,19 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   players.filter(p => p.pid !== sneak).forEach((p, i) => G.act(s, p.pid, { type: 'guess', pid: i === 0 ? sneak : players.find(x => x.pid !== sneak && x.pid !== p.pid).pid }, t));
   assert.equal(s.phase, 'result'); assert.equal(s.result.sneak.planted, true); assert.equal(s.result.sneak.caught, 1); assert.equal(s.result.sneak.got, 2 * G.PLANT);
 }
+{ // Fill in the Funny: the first round mixes in pictures to caption (every third prompt); later rounds don't.
+  const G = await import('../js/games/funny.js'), P = await import('../js/packs.js');
+  assert.ok(P.SHELVED.includes('caption'));
+  const players = Array.from({ length: 6 }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
+  const s = G.setup(players, Math.random);
+  const pics = s.matchups.filter(m => G.picOf(m.prompt)); assert.equal(pics.length, 2);
+  const pid = pics[0].w[0]; assert.ok(G.phoneView(s, pid).mine.some(m => m.pic));
+  let t = Date.now(), g = 0, seenPic = false;
+  while (s.round === 0 && g++ < 500) {
+    if (s.phase === 'vote' && G.picOf(s.matchups[s.m].prompt)) { seenPic = true; assert.ok(G.tvView(s, t).pic); assert.equal(G.narration(s), ''); }
+    for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid), Math.random); if (a) G.act(s, p.pid, a, t); }
+    t += 1000; G.tick(s, t);
+  }
+  assert.ok(seenPic); assert.ok(!s.matchups.some(m => !m.pair && G.picOf(m.prompt)), 'pictures only in round one');
+}
 console.log('rework ok');

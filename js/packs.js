@@ -27,7 +27,7 @@
 // the game list and the free count. Take an id out of this list to bring the game back.
 // 19 Dec (Tom: "I'm good cutting blackjack"): Blackjack shelved. A casino card game reads as gambling, which does not fit
 // a family game, and store ratings count it as simulated gambling. The Classics row is empty now and drops off.
-export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake', 'blackjack'];
+export const SHELVED = ['bingo', 'gofish', 'hearts', 'doodle', 'shake', 'blackjack', 'caption'];   // 19 Dec: Picture Punchline folded into Fill in the Funny (review pick 13)
 const onShelf = id => !SHELVED.includes(id);
 export const CLASSICS = ['bingo', 'gofish', 'blackjack', 'hearts'].filter(onShelf);   // card classics: free, on their own shelf
 // Quick games (5 Dec, Tom took review item 24): one-minute fillers, free, on their own shelf and not counted as games
@@ -48,7 +48,7 @@ export const PACKS = [
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares', 'cookiejar'] },
-  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['caption', 'describe', 'monster', 'debate', 'knockout'] },   // 19 Dec: Silly Story moved to the Kids' corner
+  { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['describe', 'monster', 'debate', 'knockout'] },   // 19 Dec: Silly Story moved to the Kids' corner; Picture Punchline folded into Fill in the Funny
   { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
   // box changes from the second look (knowledge doc 54).

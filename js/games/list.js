@@ -6,7 +6,6 @@ export const INFO = {
   bluffcards: ["Face Down", 3, 8],
   bowl: ["Name Jar", 4, 20],
   bracket: ["Bracket Battle", 3, 16],
-  caption: ["Picture Punchline", 3, 10],
   charades: ["Picture Charades", 3, 20],
   clock: ["Inner Clock", 1, 20],
   control: ["Control Room", 2, 10],
