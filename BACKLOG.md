@@ -6121,3 +6121,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   northern lights), The Cookie Jar (jars tip cookies into piles), Heckle Row (tomatoes turn to roses) and Deep Cut
   (drills uncover gems). `WIN_OWN`, art/celeb/win/. 9 more are rendering.
 - Checked: frames of each; unit tests. Not checked: the onn.
+## 2026-12-19: new boxes for the other 51 games, live for everyone (Tom: "Yes")
+- Every game on sale or free now has a box made from its own 3D title scene, on a bright background, with the name built
+  into the picture (art/box/<id>.jpg, `"scene"` in tools/boxes.json). Shelved games keep their old boxes.
+- A device that already has the old pictures shows them once more, then the new ones on its next visit (sw.js).
+- Checked: all 51 boxes looked at as thumbnails; unit tests; the menu at 1280×720. Not checked: a real TV or phone.

@@ -7,7 +7,8 @@
 "spine": "#b8651d",
 "top": "#e69955",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/auction.jpg"
 },
 "bingo": {
 "small": "",
@@ -27,7 +28,8 @@
 "spine": "#173d28",
 "top": "#2f6a48",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/blackjack.jpg"
 },
 "bluff": {
 "small": "NICE",
@@ -37,7 +39,8 @@
 "spine": "#b85a1d",
 "top": "#e68e55",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/bluff.jpg"
 },
 "bluffcards": {
 "small": "FACE",
@@ -47,7 +50,8 @@
 "spine": "#3a1220",
 "top": "#6a2438",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/bluffcards.jpg"
 },
 "bowl": {
 "small": "NAME",
@@ -57,7 +61,8 @@
 "spine": "#b85f1d",
 "top": "#e69355",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/bowl.jpg"
 },
 "bracket": {
 "small": "BRACKET",
@@ -67,7 +72,8 @@
 "spine": "#9d1db8",
 "top": "#cd55e6",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/bracket.jpg"
 },
 "caption": {
 "small": "PICTURE",
@@ -77,7 +83,8 @@
 "spine": "#24242e",
 "top": "#44444f",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/caption.jpg"
 },
 "cases": {
 "small": "CRACK THE",
@@ -97,7 +104,8 @@
 "spine": "#4a1620",
 "top": "#7a2a36",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/charades.jpg"
 },
 "clash": {
 "small": "COLOR",
@@ -117,7 +125,8 @@
 "spine": "#321db8",
 "top": "#6855e6",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/clock.jpg"
 },
 "copycat": {
 "small": "PATTERN",
@@ -127,7 +136,8 @@
 "spine": "#b8601d",
 "top": "#e69355",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/copycat.jpg"
 },
 "crowd": {
 "small": "CROWD",
@@ -137,7 +147,8 @@
 "spine": "#1d8f84",
 "top": "#ff8a6e",
 "accent": "#2EC4B6",
-"motif": ""
+"motif": "",
+"scene": "../art/box/crowd.jpg"
 },
 "dares": {
 "small": "PULL IT",
@@ -147,7 +158,8 @@
 "spine": "#b8521d",
 "top": "#e68655",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/dares.jpg"
 },
 "dash": {
 "small": "SKETCH",
@@ -157,7 +169,8 @@
 "spine": "#b8831d",
 "top": "#e6b555",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/dash.jpg"
 },
 "deepcut": {
 "small": "DEEP",
@@ -167,7 +180,8 @@
 "spine": "#b88d1d",
 "top": "#e6be55",
 "accent": "#FF5A4E",
-"motif": "🤿"
+"motif": "🤿",
+"scene": "../art/box/deepcut.jpg"
 },
 "doodle": {
 "small": "DOODLE",
@@ -198,7 +212,8 @@
 "spine": "#b8771d",
 "top": "#e6a955",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/faker.jpg"
 },
 "fib": {
 "scene": "../art/box/fib.jpg",
@@ -219,7 +234,8 @@
 "spine": "#b8401d",
 "top": "#e67555",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/freeze.jpg"
 },
 "funny": {
 "scene": "../art/box/funny.jpg",
@@ -251,7 +267,8 @@
 "spine": "#371db8",
 "top": "#6d55e6",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/gold.jpg"
 },
 "grid": {
 "small": "TILE",
@@ -261,7 +278,8 @@
 "spine": "#1d42b8",
 "top": "#5577e6",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/grid.jpg"
 },
 "haunted": {
 "small": "HAUNTED",
@@ -271,7 +289,8 @@
 "spine": "#411db8",
 "top": "#7755e6",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/haunted.jpg"
 },
 "hearts": {
 "small": "",
@@ -291,7 +310,8 @@
 "spine": "#1c2048",
 "top": "#363c7a",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/hunt.jpg"
 },
 "imposter": {
 "small": "CATEGORY",
@@ -301,7 +321,8 @@
 "spine": "#3a1214",
 "top": "#6a2426",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/imposter.jpg"
 },
 "letters": {
 "small": "LETTER",
@@ -311,7 +332,8 @@
 "spine": "#b8751d",
 "top": "#e6a755",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/letters.jpg"
 },
 "knockout": {
 "small": "HECKLE",
@@ -321,7 +343,8 @@
 "spine": "#b8521a",
 "top": "#ff9a3d",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/knockout.jpg"
 },
 "lineup": {
 "small": "SORT",
@@ -331,7 +354,8 @@
 "spine": "#1d3fb8",
 "top": "#5574e6",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/lineup.jpg"
 },
 "memory": {
 "small": "MATCH",
@@ -341,7 +365,8 @@
 "spine": "#b87e1d",
 "top": "#e6b055",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/memory.jpg"
 },
 "meter": {
 "small": "ROOM",
@@ -371,7 +396,8 @@
 "spine": "#b8821d",
 "top": "#e6b355",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/mystery.jpg"
 },
 "oneword": {
 "small": "ONE",
@@ -391,7 +417,8 @@
 "spine": "#1d83b8",
 "top": "#55b4e6",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/pindrop.jpg"
 },
 "potato": {
 "scene": "../art/box/potato.jpg",
@@ -423,7 +450,8 @@
 "spine": "#b81d8e",
 "top": "#e655bf",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/rebus.jpg"
 },
 "thinice": {
 "small": "CROWDED",
@@ -433,7 +461,8 @@
 "spine": "#1d7fb8",
 "top": "#55bbe6",
 "accent": "#7FE3FF",
-"motif": ""
+"motif": "",
+"scene": "../art/box/thinice.jpg"
 },
 "rps": {
 "small": "ROCK PAPER",
@@ -443,7 +472,8 @@
 "spine": "#1d95b8",
 "top": "#55c6e6",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/rps.jpg"
 },
 "shade": {
 "small": "HUE",
@@ -453,7 +483,8 @@
 "spine": "#2a1f3a",
 "top": "#4a3a66",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/shade.jpg"
 },
 "shake": {
 "small": "SHAKE",
@@ -473,7 +504,8 @@
 "spine": "#b85b1d",
 "top": "#e68f55",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/sketch.jpg"
 },
 "sound": {
 "small": "NOISE",
@@ -483,7 +515,8 @@
 "spine": "#1d99b8",
 "top": "#55c9e6",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/sound.jpg"
 },
 "spin": {
 "small": "FLICKER",
@@ -493,7 +526,8 @@
 "spine": "#8a1d5c",
 "top": "#ff5fb2",
 "accent": "#2EC4FF",
-"motif": ""
+"motif": "",
+"scene": "../art/box/spin.jpg"
 },
 "story": {
 "small": "SILLY",
@@ -503,7 +537,8 @@
 "spine": "#b84d1d",
 "top": "#e68255",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/story.jpg"
 },
 "trivia": {
 "small": "TRIVIA",
@@ -513,7 +548,8 @@
 "spine": "#b87d1d",
 "top": "#e6af55",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/trivia.jpg"
 },
 "truths": {
 "small": "TWO TRUTHS",
@@ -533,7 +569,8 @@
 "spine": "#1d52b8",
 "top": "#5587e6",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/werewolf.jpg"
 },
 "whosaid": {
 "small": "WHO SAID",
@@ -543,7 +580,8 @@
 "spine": "#b85f1d",
 "top": "#e69355",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/whosaid.jpg"
 },
 "wordhunt": {
 "small": "WARMER",
@@ -553,7 +591,8 @@
 "spine": "#b8791d",
 "top": "#e6ab55",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/wordhunt.jpg"
 },
 "straight": {
 "scene": "../art/box/straight.jpg",
@@ -575,7 +614,8 @@
 "spine": "#14214a",
 "top": "#2a3f80",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/tower.jpg"
 },
 "debate": {
 "small": "ROPE A",
@@ -585,7 +625,8 @@
 "spine": "#4a2014",
 "top": "#803a26",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/debate.jpg"
 },
 "describe": {
 "small": "DRAW WHAT",
@@ -595,7 +636,8 @@
 "spine": "#143a3a",
 "top": "#266a6a",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/describe.jpg"
 },
 "monster": {
 "small": "MIX-UP",
@@ -605,7 +647,8 @@
 "spine": "#1f3a14",
 "top": "#3a6a26",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/monster.jpg"
 },
 "cookiejar": {
 "small": "THE",
@@ -615,7 +658,8 @@
 "spine": "#0c3a3a",
 "top": "#1a6a66",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/cookiejar.jpg"
 },
 "hide": {
 "small": "TUCKED",
@@ -625,7 +669,8 @@
 "spine": "#12382a",
 "top": "#1f6f52",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/hide.jpg"
 },
 "agents": {
 "small": "WORD",
@@ -635,7 +680,8 @@
 "spine": "#b8751d",
 "top": "#e6a755",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/agents.jpg"
 },
 "control": {
 "small": "CONTROL",
@@ -645,7 +691,8 @@
 "spine": "#141a3a",
 "top": "#26306a",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/control.jpg"
 },
 "crew": {
 "small": "HINT",
@@ -655,7 +702,8 @@
 "spine": "#b8611d",
 "top": "#e69455",
 "accent": "#2ED3B7",
-"motif": ""
+"motif": "",
+"scene": "../art/box/crew.jpg"
 },
 "meld": {
 "small": "SOMEWHERE",
@@ -665,7 +713,8 @@
 "spine": "#b8841d",
 "top": "#e6b555",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/meld.jpg"
 },
 "estimate": {
 "small": "CLOSEST",
@@ -675,7 +724,8 @@
 "spine": "#b85b1d",
 "top": "#e68f55",
 "accent": "#FF5A4E",
-"motif": ""
+"motif": "",
+"scene": "../art/box/estimate.jpg"
 },
 "split": {
 "small": "HOUSE",
@@ -685,6 +735,7 @@
 "spine": "#b84f1d",
 "top": "#e68455",
 "accent": "#FFC83D",
-"motif": ""
+"motif": "",
+"scene": "../art/box/split.jpg"
 }
 }
