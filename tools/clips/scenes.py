@@ -1603,7 +1603,7 @@ def stamp():
 
 # The 29 winner scenes of 19 Dec live in winners.py and the new title scenes in titles.py, the screen wipes' pictures in wipes.py; all use the helpers above.
 if a.clip not in LEN and a.clip[:2] in ('w_', 't_', 's_', 'r_'):
-    for part in {'w': ('winners.py',), 't': ('winners.py', 'titles.py'), 'r': ('winners.py', 'titles.py'), 's': ('winners.py', 'wipes.py')}[a.clip[0]]:   # all use the winners' helpers
+    for part in {'w': ('winners.py',), 't': ('winners.py', 'titles.py', 'stone.py'), 'r': ('winners.py', 'titles.py'), 's': ('winners.py', 'wipes.py')}[a.clip[0]]:   # all use the winners' helpers
         exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), part)).read(), part, 'exec'), globals())
     round_break(a.clip[2:]) if a.clip[:2] == 'r_' else globals()[a.clip]()
 else:
