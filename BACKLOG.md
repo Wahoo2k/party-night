@@ -6093,3 +6093,5 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Stone Face (the faces crack up), Blackjack, Rock Paper Showdown, Inner Clock, Freeze Dance, Color Fetch, Pattern
   Parrot and Match Mates have their own clip behind the podium (`WIN_OWN` in js/tv.js, art/celeb/win/). 21 more are rendering.
 - Checked: three frames of each clip; unit tests; each clip plays in headless Chrome. Not checked: the onn.
+- Also: Stone Face's new-style title (the name is carved into the block; `TITLE_OWN` in js/tv.js, no words drawn over it)
+  replaces its old title card, admin TVs only. The other games' follow in batches.
