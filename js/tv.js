@@ -2125,11 +2125,19 @@ RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
 // hold (ms): a round card whose words carry a rule (Crowded Floe's "Golden Floe: double, if you are alone on it") lingers
 // on its plaque for that long, so the words can be read (Tom's flag 184, 17 Dec: the rule cards left in 1.4 s).
-const PLAQUE_AT = 1350;
+const HOLD_AT = c => (c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
 // How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
 const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
+const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
+// The chosen game's title and round card are fetched while the room gathers, so they are there when it starts (19 Dec,
+// Tom: no new title in Nice Try on a TV playing it for the first time: it was still downloading, so the drawn card showed).
+const clipsWarm = new Set();
+async function warmClips(id) {
+  if (!id || !clipsOn()) return;
+  for (const k of ['title:' + id, ROUND_CLIP[id] || 'roundintro', 'timesup']) { const c = clipOf(k), u = c && `${c.src}?v=${c.v || 1}`; if (!u || clipsWarm.has(u)) continue; clipsWarm.add(u); try { await (await fetch(u)).blob(); } catch { clipsWarm.delete(u); return; } }
+}
 function momentClip(id, live = '', onStart, onFail, hold = 0) {
-  const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
+  const c = clipOf(id);
   if (!c || !clipsOn() || momEl) return false;
   if (c.bare) live = '';
   const el = document.createElement('div');
@@ -2147,12 +2155,14 @@ function momentClip(id, live = '', onStart, onFail, hold = 0) {
   let started = false;
   const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
   const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold);
-    // Slowed right down rather than paused, so the confetti keeps drifting and it never looks like a freeze.
-    if (hold > 0) setTimeout(() => { if (momEl !== el) return; try { v.playbackRate = Math.max(0.0625, 250 / (hold + 250)); } catch {} setTimeout(() => { try { v.playbackRate = 1; } catch {} }, hold); }, PLAQUE_AT); }, () => { started = false; end(); }); };
+    // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
+    // moved twice a second and looked like lag).
+    if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
+  }, () => { started = false; end(); }); };
   v.addEventListener('canplay', go, { once: true });   // starts as soon as it can (15 Dec, onn box: 0.2–0.3 s)
   v.addEventListener('error', end, { once: true });
   v.addEventListener('ended', end);
-  setTimeout(() => { if (!started) end(); }, 900);
+  setTimeout(() => { if (!started) end(); }, title ? 1500 : 900);
   setTimeout(end, c.ms + 1500 + hold);
   return true;
 }
@@ -3266,6 +3276,7 @@ function render() {
   // The control the remote is on keeps the focus through a redraw (5 Dec: changing a setting sent the focus to
   // "Back to games" at the bottom of Settings, off the screen).
   const hadFocus = app.contains(document.activeElement) ? document.activeElement.dataset?.host || null : null;
+  try { if (!host.state && host.screen !== 'menu') warmClips(host.gameId); else if (host.state && host.queue?.[0]) warmClips(host.queue[0]); } catch {}
   try { if (!host.state && host.screen !== 'menu') warmGame(host.gameId); else if (host.state && host.queue?.[0]) warmGame(host.queue[0]); } catch {}
   if (host.state?.phase !== 'over') document.getElementById('endscreen')?.remove();
   voiceContext(host.players.map(p => p.name), host.state ? host.gameId : '');
@@ -3741,6 +3752,7 @@ function clockFor() {
   if (!(k in clockSeen)) { for (const x in clockSeen) delete clockSeen[x]; clockSeen[k] = Math.max(0, s.deadline - Date.now()); }
   return clockSeen[k] > 3000 ? { _tl: { k, ms: clockSeen[k] } } : {};
 }
+let fullClock = { k: '', at: 0 };   // the latest end this step's clock has had
 const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET_PHASES[host.gameId] || []).includes(ph) && !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
 
 setInterval(() => {
@@ -3750,8 +3762,13 @@ setInterval(() => {
   // A game that asks for the standings at this moment gets them when the clock runs out too, not only on Next.
   if (expired && game().standingsNow?.(host.state)) { const due = standingsDue(); if (due) return standings(due, () => { standPass = true; try { hostAction('next'); } finally { standPass = false; } }); }
   if (expired && holding()) return;   // a reveal waits for the remote's Next (or HOLD_MS)
+  // Time ran out only if the clock got to its own end. A game may cut it short because everyone has answered (Nice Try's
+  // Last Call), and then nobody was late: no alarm clock (Tom, 19 Dec).
+  const ck = host.gameId + '|' + wasPhase, dl = host.state.deadline || 0;
+  if (fullClock.k !== ck || dl > fullClock.at) fullClock = { k: ck, at: dl };
+  const ranOut = expired && dl > fullClock.at - 400;
   game().tick(host.state, Date.now());
-  if (JSON.stringify(host.state) !== before) { if (expired && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
+  if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKey(tvView()) !== lastViewKey) render();

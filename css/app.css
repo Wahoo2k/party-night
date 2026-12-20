@@ -6572,6 +6572,7 @@ body.onstage[data-game=bluff] .ans::before{content:"";position:absolute;left:50%
 .yb.top::after{content:"";position:absolute;inset:-4px;border-radius:9px;box-shadow:0 0 0 4px #d99a1e;pointer-events:none;opacity:0;animation:ybtop .3s var(--stamp) forwards}
 @keyframes ybtop{to{opacity:1}}
 .yb.top .ybtag{color:#a45c00}
+.yspwho{margin:clamp(4px,.6vw,10px) 0 0;font:700 clamp(18px,calc(1.7*var(--vw,1vw)),30px) Outfit,sans-serif;color:#6b4a24}.yspwho+.ysppick{margin-top:4px}   /* says whose faces these are: the author of a lie can also have found the truth (flag 196) */
 .ysphead{margin:0 0 4px;font:400 clamp(20px,calc(2.4*var(--vw,1vw)),42px) 'Special Elite','Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#6b4a24}
 /* The truth holds for a drumroll before its stamp: the answer slowly grows (one run, no loop). */
 .ybspot.truth .ysptext{animation:ysphold 1.5s calc(var(--stamp) - 1.6s) ease-in both}
