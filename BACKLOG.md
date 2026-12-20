@@ -6522,3 +6522,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Map Dart, House Divided, Top of the List, and Flicker Phrase rendered again in the dark look.
 - Checked: unit tests; Going Once and A to Boom played to the end; every winner scene with made-up players on the steps.
   Not checked: the new titles inside a game, a real TV, sound, frame rates on the slow TV.
+
+## 20 Dec: last four winner scenes of the first batch, tables under the backgrounds (admin TVs only)
+- Winner scenes for Closest Wins, Brain Teasers, Who Said That? and Stone Face: 43 games now.
+- In about 12 backgrounds the things hung in the air (the block with the carved name was left out with the name). The
+  block is back, plain (`blank()` in tools/clips/podium.py). `WORLD_V` 2. Pull It Off has a winner scene design now, to
+  be rendered with the dark redos.
+- Checked: unit tests, the 16 backgrounds redone, two of them in play, six new titles inside their games, the four
+  scenes with made-up players. Not checked: a real TV or phone, sound, frame rates on the slow TV.

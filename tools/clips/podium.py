@@ -281,6 +281,11 @@ CALM = {'ducks': r'^go\d', 'memory': r'^t[abko]\d|^tl', 'pindrop': r'^(dt|da|dr)
 BARE = {'bluff': r'^(fl|fb|pg)\d_|^(tab|sp|clip|cl|no|tx|kv|kh|lf)-?\d|^(cc|sb|sr|sk|sg|shd)$', 'trivia': r'^(cab|top|tr|ft|f|w|co|cb|tg|tk)\d|^b[zk]|^(cf|crm|h[hm]|mh|hr|mn|ha|hb)b?$', 'werewolf': r'^(win|lose)$|^to\d'}
 
 
+def blank(name, fs, W, H, Z, st, st2, f0=58):
+    """carved()'s block without the name, so nothing hangs in the air in the backgrounds."""
+    rbox('base', (W, 2.6, H), (0, -0.2, Z), st, 0.1, sub=False); rbox('step', (W + 1, 3.4, 0.35), (0, -0.2, Z - H / 2 + 0.02), st2, 0.08, sub=False)
+
+
 def podium_set(i, plain=False):
     if plain and i in BARE:   # the three made by hand: their winner scene without the steps
         globals()['p_' + i](); sc.frame_start, sc.frame_end = 0, 149
@@ -291,7 +296,7 @@ def podium_set(i, plain=False):
     o_ = SET.get(i, {}); g = globals(); _kit.CAM_Y = SETCAM[0]; seen = []; real, car, bw = g['word'], g.get('carved'), g.get('bulb_word')
     def w2(name, text, *q, **k):
         o = real(name, text, *q, **k); seen.append((o, text)); return o
-    g['fly_in'] = lambda *q, **k: None; g['word'] = w2; g['carved'] = lambda *q, **k: None; g['bulb_word'] = lambda nm, *q, **k: link(nm, None); had = set(sc.objects)
+    g['fly_in'] = lambda *q, **k: None; g['word'] = w2; g['carved'] = blank if plain else lambda *q, **k: None; g['bulb_word'] = lambda nm, *q, **k: link(nm, None); had = set(sc.objects)
     try:
         g['t_' + i]()
     finally:
@@ -416,6 +421,7 @@ more('thinice', move={'!^p0$': (-2.6, 0, 1.0), '!^p1$': (0, 0, -3), '!^p2$': (2.
 for i_ in ('crowd', 'agents', 'bowl'):
     more(i_, team=True, step='box' if i_ != 'agents' else 'crate')
 SET['fairpoint'] = dict(step='box', mats=lambda: (W_('#4A2C14', '#9A6A38', 0.45), G_('#C9953A')), num='disc', hide=r'^(b[kpl]\d|ral|rol|r[ac]$)', gmat=lambda: W_('#24130A', '#4E2E18'), light='#FFE4B8', key=2000, side=900)
+SET['dares'] = dict(step='box', mats=lambda: (W_('#4A2412', '#8A4C27'), G_('#C9953A')), num='disc', hide=r'^cloth', gmat=lambda: W_('#241109', '#452514'), light='#FFD9A0', key=2000, side=900, move={'^gb[23]$': (0, 0, -0.3)})
 more('meld', paint={'gw': ('#C9761A', 0.5)})
 
 
