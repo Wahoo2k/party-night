@@ -1078,7 +1078,7 @@ const walkPh = () => walk.players[walkSteps()[walk.i]?.ph || 0]?.pid;
 function walkStart() {
   const G = game(), n = Math.max(G.meta.min, Math.min(G.meta.max, 6));
   walk = { on: true, i: -1, t: Date.now(), timer: 0, players: WALK_NAMES.slice(0, n).map((name, k) => ({ pid: 'bot-w' + k, name })), steps: null, seen: [] };
-  const opts = G.meta.teams ? { teams: Object.fromEntries(walk.players.map((p, k) => [p.pid, k % 2])), teamNames: [teamName(0), teamName(1)] } : {};
+  const opts = { ...(G.meta.teams ? { teams: Object.fromEntries(walk.players.map((p, k) => [p.pid, k % 2])), teamNames: [teamName(0), teamName(1)] } : {}), walk: true };   // walk: a game may count only what the sample round shows as seen
   // The sample round draws from what this TV hasn't shown, and what it shows counts as shown (14 Dec: it picked from the
   // whole list, so the real game could open on the same question).
   try { walk.s = G.setup(walk.players, Math.random, seenPrev(host.gameId, host.state?.game === host.gameId ? host.state : host.lastByGame?.[host.gameId]), opts); rememberSeen(host.gameId, walk.s); } catch { walk.on = false; return false; }
@@ -3836,6 +3836,7 @@ function clockFor() {
   return clockSeen[k] > 3000 ? { _tl: { k, ms: clockSeen[k] } } : {};
 }
 let fullClock = { k: '', at: 0 };   // the latest end this step's clock has had
+// A game can play the Time's up clip on fewer of those phases (TIMESUP_CLIP) and keep the phone clock and nudges on all.
 const timesUpFits = ph => game().TIMESUP ? game().TIMESUP.includes(ph) : !(QUIET_PHASES[host.gameId] || []).includes(ph) && !/reveal|read|show|score|result|intro|step|recap|end|wait|look/i.test(ph || '');
 
 setInterval(() => {
@@ -3851,7 +3852,7 @@ setInterval(() => {
   if (fullClock.k !== ck || dl > fullClock.at) fullClock = { k: ck, at: dl };
   const ranOut = expired && dl > fullClock.at - 400;
   game().tick(host.state, Date.now());
-  if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase)) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
+  if (JSON.stringify(host.state) !== before) { if (ranOut && host.state.phase !== wasPhase && host.state.phase !== 'over' && timesUpFits(wasPhase) && (!game().TIMESUP_CLIP || game().TIMESUP_CLIP.includes(wasPhase))) { banter('timesup', 0.5); momentClip('timesup', '', holdFor); } return changed(); }
   stretch();
   // Some views change with time alone (e.g. an animation finishing): redraw only when the view itself changes.
   if (viewKey(tvView()) !== lastViewKey) render();

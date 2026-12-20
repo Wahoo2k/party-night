@@ -6588,3 +6588,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Known: test/bluff.test.js fails about 1 run in 30 by chance (a short answer that also appears in ordinary text).
 - Checked: intro-e2e (three runs), again, walk, notv, shop, away; unit tests; pictures of the TV and phones at 390x844 and
   375x667 (Word Turf scrolls 19 px at 375x667). Not checked: a real TV or phone, sound.
+## 20 Dec: Nice Try flags 199-202 and the jump on the first fact
+- Tom: "in the first question it may have showed everyone's answers then did a quick transition and then back to the
+  answers". That was the Time's up clip: when the Pick clock ran out it played between the answer list and the reveal of
+  the same answers (later facts, everyone picked before the clock). Nice Try now plays Time's up only when the writing
+  clock runs out (`TIMESUP_CLIP` in the game, read in js/tv.js; phone clock and nudges unchanged). Same fix for flag 202
+  (the clock clip between 9 s Last Call calls).
+- Flag 199: the "Fact 3 · Write a convincing lie" card between facts is gone; Fact 1 and Bet the Tale keep theirs.
+- Flag 201: the five number facts written in words (octopus hearts, pineapple years, snails, giraffe neck, crayons) now
+  use digits for the truth and the ideas, so the number keypad shows; '6:30' and 'a million' ideas are digits too. A lie
+  typed as digits gets commas (1,000), a small number word becomes digits.
+- Flag 200 (honey fact seen several times): the sample round, which now plays before every game, marked all six of its
+  facts as seen while showing one, so each game used up 11 of the 186 facts. It now marks only the one it shows
+  (`opts.walk` passed by js/tv.js to every game's setup; only Nice Try reads it so far). Other games with a sample round
+  may do the same; not checked.
+- Checked: unit tests, bluff-e2e, intro-e2e, a full local 4-player game. Not checked: a real TV or phone, sound.

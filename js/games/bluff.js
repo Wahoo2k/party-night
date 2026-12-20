@@ -19,6 +19,10 @@ export const meta = {
 };
 
 // After the clock runs out on these screens the TV waits for the remote to tap Next (js/tv.js HOLD), up to 20 s.
+// Time's up plays only when the writing clock runs out (Tom, 20 Dec, flag 202 and "showed everyone's answers then did a
+// quick transition and then back to the answers"): after Pick, the same answers come straight back for the reveal, and
+// in Last Call a 2.8 s clip between 9 s calls made no sense.
+export const TIMESUP_CLIP = ['write'];
 export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
 export const REV = '2026-12-14-truthhit';   // typing the truth answers at once (flag 153); was '2026-12-13-lcfresh'   // Last Call deals fresh facts (was '2026-12-12-lastcall')   // Last Call, the lightning final   // the phone's own payoff during the reveal
 // was '2026-12-08-down';   // the double down on your own lie (C102)
@@ -38,8 +42,20 @@ const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j =
 const norm = w => String(w || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/^(a|an|the)\s+/, '').replace(/[^a-z0-9]/g, '');
 const isTruth = (fact, text) => { const n = norm(text); return [fact.a, ...(fact.alt || [])].some(x => norm(x) === n || norm(x) + 's' === n || norm(x) === n + 's'); };
 
+// A number fact's answers all look alike (Tom, 20 Dec, flag 201: "Answer is in numbers but they are spelled out"): the
+// truth and the ideas are written in digits, and a lie typed as digits or a small number word is shown the same way.
+const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const TENS = { thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, 'a hundred': 100, 'one hundred': 100 };
+export const isNumFact = fact => /^\d[\d,]*$/.test(String(fact?.a ?? '').trim());
+export function numStyle(t) {
+  const w = t.toLowerCase().trim();
+  if (/^\d[\d,]*$/.test(w)) { const n = Number(w.replace(/,/g, '')); return Number.isSafeInteger(n) ? n.toLocaleString('en-US') : t; }
+  const k = NUM_WORDS.indexOf(w); if (k >= 0) return String(k);
+  return TENS[w] ? String(TENS[w]) : t;
+}
 export function cleanLie(text, fact) {
-  const t = String(text || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>{}\[\]\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  const t0 = String(text || '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>{}\[\]\\`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  const t = fact && isNumFact(fact) ? numStyle(t0) : t0;
   if (!t) return { ok: false, why: 'Type a fake answer first.' };
   if (isRude(t)) return { ok: false, why: 'Keep it family-friendly.' };
   if (fact && isTruth(fact, t)) return { ok: false, truth: true, why: 'That\'s actually the truth! Write a lie instead.' };
@@ -65,7 +81,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     step: 0,
     scores,
     gained: {},
-    usedFacts: remember(recent, picks, FACTS.length),   // nothing comes back until the whole list has been used, the oldest first
+    usedFacts: remember(recent, opts.walk ? picks.slice(0, 1) : picks, FACTS.length),   // the sample round shows only its first fact (Tom, 20 Dec, flag 200: it used up six a game); nothing comes back until the whole list has been used, the oldest first
     deadline: Date.now() + TIMES.write,
     started: false,
   };
@@ -381,7 +397,10 @@ export const tense = s => s.phase === 'pick' || s.phase === 'lastCall';
 
 export function cue(s) {
   switch (s.phase) {
-    case 'write': return { sound: isFinal(s) ? 'fanfare' : 'join', wait: isFinal(s) ? 1400 : 700, ...(isFinal(s) ? { tone: 'yfinal' } : {}), title: isFinal(s) ? 'Bet the Tale' : `Fact ${s.n + 1}`, sub: isFinal(s) ? 'The final fact: double points, and you bet on your pick' : 'Write a convincing lie' };
+    // A card only for the first fact and Bet the Tale (Tom, 20 Dec, flag 199: "Fact 3, Write a convincing lie" told
+    // nobody anything new, and the phones had already moved on).
+    case 'write': return isFinal(s) ? { sound: 'fanfare', wait: 1400, tone: 'yfinal', title: 'Bet the Tale', sub: 'The final fact: double points, and you bet on your pick' }
+      : s.n === 0 ? { sound: 'join', wait: 700, title: 'Fact 1', sub: 'Write a convincing lie' } : { sound: 'join', wait: 300 };
     case 'pick': return { sound: 'vote', wait: 500, waitTurn: true, title: isFinal(s) ? 'Bet the Tale' : 'Find the Truth', sub: isFinal(s) ? `Pick the truth, then bet up to ${MAX_CHIPS} chips` : 'One answer is real' };
     case 'reveal': return null;   // the reveal plays its own sounds, card by card
     case 'lastCall': return s.lc.i === 0 ? { sound: 'fanfare', wait: 1400, title: 'Last Call', sub: 'Truth, or nice try?' } : { sound: 'vote', wait: 300 };
@@ -460,7 +479,7 @@ export function phoneView(s, pid) {
   }
   const f = fact(s);
   const v = { phase: s.phase, n: s.n, total: s.facts.length, final: isFinal(s), q: f.q, myLie: s.lies[pid] || null, score: s.scores[pid] || 0 };
-  if (s.phase === 'write' && !v.myLie) { v.tooTrue = s.tooTrue?.[pid] || 0; v.ideas = ideasFor(s, pid); if (/^\d[\d,]*$/.test(String(f.a).trim())) v.num = true; }   // a number fact gets the number keypad (Tom's flag 148, 10 Dec)
+  if (s.phase === 'write' && !v.myLie) { v.tooTrue = s.tooTrue?.[pid] || 0; v.ideas = ideasFor(s, pid); if (isNumFact(f)) v.num = true; }   // a number fact gets the number keypad (Tom's flag 148, 10 Dec)
   if (s.tw && (s.phase === 'write' || s.phase === 'pick' || s.phase === 'scores') && !isFinal(s)) v.tw = twPhone(s, pid, Date.now(), false);
   if (s.phase === 'pick') {
     v.options = s.options.filter(o => !o.authors.includes(pid)).map(o => ({ id: o.id, text: o.text }));
