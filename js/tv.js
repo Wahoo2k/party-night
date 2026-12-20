@@ -2146,9 +2146,26 @@ const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title 
 const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: TITLE_NEW.has(id.slice(6)) ? 7 : 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
 // The chosen game's title and round card are fetched while the room gathers, so they are there when it starts (19 Dec,
 // Tom: no new title in Nice Try on a TV playing it for the first time: it was still downloading, so the drawn card showed).
+// 20 Dec (Tom: Nice Try "jumped right into gameplay", no clip): on the onn the clip took longer than its 1.5 s to get going,
+// and the game showed meanwhile. Now the title's video is made ready in the join screen from a copy held in memory, the
+// screen is covered from the first moment, and a TV that still can't start it in 2.5 s shows the title's still picture.
 const clipsWarm = new Set();
+let titleReady = null;   // { id, v, url, still }: the next game's title, loaded and waiting
+const titleStill = id => `art/clips/title/${id.slice(6)}.jpg?v=${clipOf(id).v || 1}`;
+async function readyTitle(id) {
+  if (titleReady?.id === id || !clipOf(id)) return;
+  dropTitle(); const me = titleReady = { id }, c = clipOf(id);
+  me.still = new Image(); me.still.src = titleStill(id);
+  try {
+    const r = await fetch(`${c.src}?v=${c.v || 1}`); if (!r.ok) throw 0;
+    const b = await r.blob(); if (titleReady !== me) return;
+    me.url = URL.createObjectURL(b); me.v = Object.assign(document.createElement('video'), { poster: NO_POSTER, muted: true, playsInline: true, preload: 'auto', src: me.url });
+  } catch { if (titleReady === me) titleReady = null; }
+}
+function dropTitle() { const t = titleReady; titleReady = null; if (t?.v) freeVideo(t.v); if (t?.url) URL.revokeObjectURL(t.url); }
 async function warmClips(id) {
   if (!id || !clipsOn()) return;
+  if (!host.state) readyTitle('title:' + id);
   for (const k of ['title:' + id, ROUND_CLIP[id] || 'roundintro', 'timesup']) { const c = clipOf(k), u = c && `${c.src}?v=${c.v || 1}`; if (!u || clipsWarm.has(u)) continue; clipsWarm.add(u); try { await (await fetch(u)).blob(); } catch { clipsWarm.delete(u); return; } }
 }
 function momentClip(id, live = '', onStart, onFail, hold = 0) {
@@ -2162,23 +2179,37 @@ function momentClip(id, live = '', onStart, onFail, hold = 0) {
   if (hold > 0) el.style.setProperty('--hold', hold + 'ms');
   el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline preload="auto" src="${c.src}?v=${c.v || 1}"></video>${live ? `<div class="momlive">${live}</div>` : ''}</div>`;
   if (c.at) { el.classList.add('rbown'); ['--rx', '--ry', '--rk'].forEach((k, i) => el.style.setProperty(k, c.at[i])); }
-  const v = el.querySelector('video');
+  const title = id.startsWith('title:');
+  let v = el.querySelector('video'), got = null;
+  if (title) {
+    el.classList.add('now', 'on'); if (titleReady?.id === id && titleReady.v) { got = titleReady; titleReady = null; v.replaceWith(got.v); v = got.v; }
+  }
+  const t0 = performance.now(), note = how => { if (title) try { track('cliplab', { page: 'title', label: how, game: id.slice(6), n: Math.round(performance.now() - t0), d: { m: model(), ready: got ? 1 : 0 } }); } catch {} };
   document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
   // A game that opens on a "VS" card (Rope a Point) holds it until its title is over, then shows it at once.
-  const title = id.startsWith('title:'); if (title) document.body.classList.add('titling');
+  if (title) document.body.classList.add('titling');
   const vsGo = () => { if (!title) return; document.querySelectorAll('.vsslam').forEach(o => o.getAnimations?.({ subtree: true }).forEach(a => { a.currentTime = 1200; })); document.body.classList.remove('titling'); };
   let started = false;
-  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
-  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold);
+  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500); }
     // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
     // moved twice a second and looked like lag).
     if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
-  }, () => { started = false; end(); }); };
-  v.addEventListener('canplay', go, { once: true });   // starts as soon as it can (15 Dec, onn box: 0.2–0.3 s)
-  v.addEventListener('error', end, { once: true });
+  }, () => { if (momEl !== el) return; started = false; title ? still() : end(); }); };
+  // The title that can't play: its still picture for as long as the clip, then the drawn card if that is missing too.
+  const still = () => {
+    if (started || momEl !== el) return; started = true;
+    const im = new Image(); im.className = 'momstill'; im.alt = '';
+    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); setTimeout(end, c.ms); };
+    im.onerror = () => { started = false; note('failed'); end(); }; im.src = titleStill(id);
+    setTimeout(() => { if (momEl === el && !im.isConnected) { started = false; note('failed'); end(); } }, 2500);
+  };
+  if (v.readyState >= 3) go();
+  else v.addEventListener('canplay', go, { once: true });   // starts as soon as it can (15 Dec, onn box: 0.2–0.3 s)
+  v.addEventListener('error', title ? still : end, { once: true });
   v.addEventListener('ended', end);
-  setTimeout(() => { if (!started) end(); }, title ? 1500 : 900);
-  setTimeout(end, c.ms + 1500 + hold);
+  if (title) setTimeout(still, 2500);
+  else { setTimeout(() => { if (!started) end(); }, 900); setTimeout(end, c.ms + 1500 + hold); }
   return true;
 }
 // The game's clock stands still while a moment clip covers the screen.
