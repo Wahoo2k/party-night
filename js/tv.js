@@ -138,7 +138,8 @@ let lastPhase = '';
 let lastTouch = Date.now();
 ['keydown', 'pointerdown', 'wheel'].forEach(t => addEventListener(t, () => (lastTouch = Date.now()), { passive: true, capture: true }));
 const restful = () => Date.now() - lastTouch > 600000;
-import('./fresh.js').then(m => m.watchFresh(() => restful() && (!!document.querySelector('.hub') || (!host.state && !host.intro && !walk.on && !document.querySelector('.ceremony'))))).catch(() => {});
+const freshMod = import('./fresh.js');
+freshMod.then(m => m.watchFresh(() => restful() && (!!document.querySelector('.hub') || (!host.state && !host.intro && !walk.on && !document.querySelector('.ceremony'))))).catch(() => {});
 const game = () => GAMES[host.gameId];
 // A host line for a moment, in the right voice for the game on screen (kids' games get the gentle set).
 const hostLine = m => quip(m, { game: host.gameId, kids: !!host.settings.kids || !!game()?.meta.kids });
@@ -4051,6 +4052,49 @@ setInterval(() => { const now = Date.now(); if (!host.state && host.players.leng
 // The ready screen waits for the room (Tom, 20 Dec). Only a planned night of games moves on by itself, after 75 seconds;
 // a screen left alone for ten minutes goes back to the join screen, so the screensaver can run.
 setInterval(() => { if (!introOpen()) return; const t = Date.now() - host.intro.at; if (host.night && t > 75000) startGame(); else if (t > 600000) hostAction('lobby'); }, 3000);
+
+// Back after time away (Tom, 20 Dec: he pressed Home or turned the TV off at a game's end screen, came back hours later
+// and it was still on that end screen, on the old version). The TV app stops the page's timers while it is in the
+// background, and a TV that sleeps stops them too, so time away is measured from the clock when the page wakes up.
+// Away 15 minutes from anywhere but a game in progress, or an hour from a game in progress: back to the menu, the
+// logo intro once more, and a fresh copy of the newest version, as if the app had just been opened. The room code and
+// the players stay. A short break mid-game (a snack, a phone call) changes nothing.
+const AWAY_IDLE = 15 * 60e3, AWAY_GAME = 60 * 60e3;
+let awayAt = document.hidden ? Date.now() : 0, tickAt = Date.now(), homing = false;
+const playing = () => !!host.state && host.state.phase !== 'over';
+function goneFor() { const t = awayAt || tickAt; return Date.now() - t; }
+function homeAgain() {
+  if (homing || DEMO) return; homing = true;
+  if (host.state) putAway();
+  Object.assign(host, { intro: null, night: null, queue: [], screen: 'menu', paused: 0 });
+  save();
+  try { sessionStorage.removeItem('cc-intro'); } catch {}
+  freshMod.then(m => m.freshReload()).catch(() => location.reload());
+}
+function cameBack() {
+  const gone = goneFor(); awayAt = 0; tickAt = Date.now();
+  if (gone >= (playing() ? AWAY_GAME : AWAY_IDLE)) homeAgain();
+}
+const wentAway = () => { if (!awayAt) awayAt = Date.now(); };
+// Opened again after the app was closed (or the TV box restarted it) while it sat on a game: the same rule, by the
+// time of the last save.
+if (!DEMO && host.at && (host.state || host.intro || (host.screen && host.screen !== 'menu')) && Date.now() - host.at >= (playing() ? AWAY_GAME : AWAY_IDLE)) {
+  if (host.state) putAway();
+  Object.assign(host, { intro: null, night: null, queue: [], screen: 'menu', paused: 0 });
+  save(); render();
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? wentAway() : cameBack()));
+{ const hush = window.partyHush; if (hush) window.partyHush = on => { if (on) wentAway(); else cameBack(); return hush(on); }; }
+// Timers that stopped without a word (a TV box asleep with the page still "showing"): a long gap between ticks.
+setInterval(() => { if (document.hidden || awayAt) return; if (Date.now() - tickAt > AWAY_IDLE) cameBack(); else tickAt = Date.now(); }, 15000);
+// Left on, with nobody touching it: a finished game's end screen goes back to the menu after 15 minutes with no remote
+// press and no phone moving the game on, so the menu's own update check can run and the next person finds the menu.
+setInterval(() => {
+  const s = host.state;
+  if (!s || s.phase !== 'over' || document.querySelector('.ceremony') || document.hidden) return;
+  const now = Date.now();
+  if (now - lastTouch > AWAY_IDLE && now - (host.at || 0) > AWAY_IDLE) { host.queue = []; host.night = null; hostAction('lobby'); }
+}, 30000);
 
 // A tablet or phone standing in for the TV: keep its screen on, where the browser allows it (TVs never sleep mid-app).
 let wake = null;

@@ -6604,3 +6604,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   (`opts.walk` passed by js/tv.js to every game's setup; only Nice Try reads it so far). Other games with a sample round
   may do the same; not checked.
 - Checked: unit tests, bluff-e2e, intro-e2e, a full local 4-player game. Not checked: a real TV or phone, sound.
+
+## 20 Dec: the TV picks up new versions, and goes back to the menu after time away
+- Tom: updates often didn't show up on the TV, and after pressing Home or turning the TV off on a game's end screen, it
+  was still on that end screen hours later.
+- Why updates were missed: the update check (js/fresh.js) only ran on the menu-type screens after 10 minutes without a
+  remote press, so a TV left on an end screen never updated, and coming back and picking up the remote held it off
+  again. Also, its starting point was the server's answer at its first check, so a page that opened from the browser's
+  10-minute cache just after a push took the new version as its own and never reloaded. It now starts from the copy
+  the page runs (the browser's cached file); after an update reload it keeps the server's answer, so it can never loop.
+- Back after time away (js/tv.js): away 15 minutes from anything but a game in progress, or an hour from a game in
+  progress (TV app in the background, TV off or asleep, or the app closed and reopened): back to the menu with a fresh
+  copy of the newest version and the logo intro, as if just opened. Room code and players stay. My thresholds, told Tom.
+- A finished game's end screen left on with no remote press and no phone moving it on goes back to the menu after 15
+  minutes, so the menu's own update check can run.
+- Checked: unit tests; new test/backlater-e2e.mjs (20 and 70 min away mid-game, 16 min from the end screen, the end
+  screen left alone, reopened after 20 min); a local check that a changed file reloads the page once and not again.
+  Not checked: the onn or a Fire TV (whether the TV app reports its pause the same way there), couchcommotion.com's own file labels.
