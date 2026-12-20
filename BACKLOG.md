@@ -6621,3 +6621,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; new test/backlater-e2e.mjs (20 and 70 min away mid-game, 16 min from the end screen, the end
   screen left alone, reopened after 20 min); a local check that a changed file reloads the page once and not again.
   Not checked: the onn or a Fire TV (whether the TV app reports its pause the same way there), couchcommotion.com's own file labels.
+## 2026-12-20 · Logo sting sound in step; title stings start with the picture
+- Tom (voice call): the 3D logo sting had no sound while it animated, only at the very end. Cause: the sound was a new
+  audio player that only began loading once the video was already playing (seconds on a TV box), and the lobby music
+  started on top of it. Now a sound made for this clip (`audio/sfx/logo-sting.mp3`: whoosh as the couch falls, thump on
+  landing, two bounces, a hit as each word lands, confetti pop, short brass button; mixed from our own effects to the
+  clip's frames) is decoded while the video loads and started at the video's own position once frames move
+  (`loadClip`/`playClipAt` in js/sfx.js). Lobby music waits until the sting ends. Still admin-linked TVs and `?sting` only.
+- Title screens already play their family sting, but it started at the press while the title clip was still loading and
+  was dropped if not in memory within 450 ms; the ready-screen music started at the same moment. Now the sting starts with
+  the clip (or the still or drawn card), may wait 2.5 s to load, and the music waits until the title is over.
+- Checked in desktop Chrome only (sound start times logged against the video clock, incl. a 2 s slow download). Not heard
+  (Claude can't hear audio) and not on a real TV. Preview with sound: project files `sound-previews/logo-sting-new-sound.mp4`.
+- Crowd shouts for signature callouts: list sent to Tom for his pick; nothing built.

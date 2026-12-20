@@ -197,6 +197,26 @@ function playBuf(buf, vol, rate) {
     src.connect(g).connect(ctx.destination); src.start();
   } catch {}
 }
+// A sound that must stay in step with a video (the logo sting, 20 Dec: Tom heard nothing while the couch fell and the
+// sound only at the end, because it was a new audio player that only began loading once the video was already
+// playing, which on a TV box takes seconds). The file is fetched and decoded while the video loads, without waiting
+// for the sound list, and started at the video's own position, so a late start still lands on the right frame.
+export function loadClip(url) {
+  unlock();
+  if (!ctx) return Promise.resolve(null);
+  return fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(raw => new Promise((ok, no) => { const p = ctx.decodeAudioData(raw, ok, no); p?.catch?.(no); })).catch(() => null);
+}
+export const engineOn = () => ready();
+export function playClipAt(buf, at = 0, vol = 0.8) {
+  if (!buf || !ready() || at >= buf.duration) return null;
+  try {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; g.gain.value = vol * volOf('fx');
+    src.connect(g).connect(ctx.destination); src.start(0, Math.max(0, at));
+    return () => { try { src.stop(); } catch {} };
+  } catch { return null; }
+}
 // The narrator's clips through the sound engine too (9 Dec, Tom on an iPad: Map Dart's host spoke once all game, Real
 // or Rubbish not at all). Each clip used to be a new audio player; iPad Safari can refuse one that no tap started, and
 // another player starting (music, an effect) can pause it. When the engine is running, ui.js gets this player instead:
@@ -270,7 +290,7 @@ export function play(name, opt = {}) {
     // long, or the engine is down, use an audio player.
     const asked = Date.now(), load = loadBuf(pick);
     if (ready() && load) return void load.then(() => {
-      if (Date.now() - asked > 450) return;
+      if (Date.now() - asked > (opt.wait || 450)) return;   // a title sting may wait longer: it is started with its picture
       if (bufs[pick] && ready()) playBuf(bufs[pick], vol, rate); else oldWay(pick, vol, rate);
     });
     return oldWay(pick, vol, rate);

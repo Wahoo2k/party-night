@@ -18,7 +18,7 @@ import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
-import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic } from './sfx.js';
+import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -1055,9 +1055,13 @@ function introTitle() {
   const I = host.intro, G = game(), id = host.gameId, th = THEME_OF[id] || 'night';
   const done = () => { if (host.intro !== I || !I.titling) return; I.titling = false; I.at = Date.now(); lastSent = {}; changed(); };
   if (document.body.classList.contains('phone') || document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-  if (sfx.on) play('sting-' + th);
-  const card = () => { titleCard(G.meta.name, '', `th-${th} tg-${id}`, art(id, ICONS[id])); setTimeout(done, 3000); };
-  if (!momentClip('title:' + id, '', null, card, TITLE_HOLD, done)) card();
+  // The game family's sting starts with the picture (20 Dec, Tom: title screens seemed silent). It used to start at
+  // the press, while the title clip was still loading on a TV box, and was dropped when it wasn't in memory within
+  // 450 ms; the quiet music under the ready screen also started at the same moment and covered it. Now it waits for
+  // the clip (or the drawn card), may take up to 2.5 s to load, and the music waits until the title is over.
+  const sting = () => { if (sfx.on && host.intro === I) play('sting-' + th, { wait: 2500 }); };
+  const card = () => { sting(); titleCard(G.meta.name, '', `th-${th} tg-${id}`, art(id, ICONS[id])); setTimeout(done, 3000); };
+  if (!momentClip('title:' + id, '', sting, card, TITLE_HOLD, done)) card();
 }
 const introReady = () => host.players.filter(p => !p.bot && !p.away).every(p => host.intro?.ready[p.pid]);
 // A walkthrough for the games that are hard to explain in words (Werewolf and friends). It shows a sample round on
@@ -2218,7 +2222,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd) {
   const still = () => {
     if (started || momEl !== el) return; started = true;
     const im = new Image(); im.className = 'momstill'; im.alt = '';
-    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); setTimeout(end, Math.max(c.ms, c.ms + hold - 1500)); };
+    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); onStart?.(c.ms); setTimeout(end, Math.max(c.ms, c.ms + hold - 1500)); };
     im.onerror = () => { started = false; note('failed'); end(); }; im.src = titleStill(id);
     setTimeout(() => { if (momEl === el && !im.isConnected) { started = false; note('failed'); end(); } }, 2500);
   };
@@ -3383,8 +3387,9 @@ function render() {
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
-  if (!onStage && host.settings.music && sfx.on) startLoop('music-lobby'); else stopLoop('music-lobby');
-  if (host.intro && !host.state && host.settings.music && sfx.on) startLoop('bed-intro'); else stopLoop('bed-intro');   // quiet music under the rules and the walkthrough
+  // Held while the 3D logo sting plays, so its own sound is heard (20 Dec).
+  if (!onStage && host.settings.music && sfx.on && !document.body.classList.contains('logohold')) startLoop('music-lobby'); else stopLoop('music-lobby');
+  if (host.intro && !host.intro.titling && !host.state && host.settings.music && sfx.on) startLoop('bed-intro'); else stopLoop('bed-intro');   // quiet music under the rules and the walkthrough
   document.body.classList.toggle('streamer', !!host.settings.streamer);
   document.body.classList.toggle('nodraw', !!host.blurDraw);
   document.body.classList.toggle('nohow', !host.settings.howto || (host.played?.[host.gameId] || 0) > 1);
@@ -3938,8 +3943,27 @@ function logoSting(el, qs) {
   document.body.append(el);
   const v = el.querySelector('video');
   let snd = null, done = false, started = 0, fell = false;
-  const sound = () => { if (snd || !sfx.on) return; try { snd = new Audio(AUDIO + 'sfx/logo.mp3'); snd.volume = 0.8; snd.play().catch(() => { snd = null; }); } catch { snd = null; } };
-  const off = () => { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); };
+  // The sound is made for this clip (audio/sfx/logo-sting.mp3: whoosh as the couch falls, a thump as it lands, two
+  // bounces, a hit as each word lands, the confetti pop, a short brass button). It is decoded while the video loads
+  // and started at the video's own position once frames move, so it lines up even when the box is slow.
+  const SND = AUDIO + 'sfx/logo-sting.mp3?v=1', buf = sfx.on ? loadClip(SND) : null;
+  let tag = null;
+  const sound = () => {
+    if (snd || done || !sfx.on || !started) return;
+    snd = 'wait';
+    Promise.resolve(buf).then(b => {
+      if (done) return;
+      const at = v.currentTime || 0;
+      const stop = b && engineOn() ? playClipAt(b, at, 0.8) : null;
+      if (stop) { snd = { pause: stop }; return; }
+      // No sound engine (a browser before the first press): an audio player, put at the same spot.
+      try { tag = new Audio(SND); tag.volume = 0.8; tag.currentTime = at; snd = tag; tag.play().catch(() => { snd = null; }); } catch { snd = null; }
+    });
+  };
+  // The lobby music waits until the sting is over (it used to start under it and cover it).
+  document.body.classList.add('logohold'); stopLoop('music-lobby');
+  const release = () => { if (!document.body.classList.contains('logohold')) return; document.body.classList.remove('logohold'); if (!host.state && !host.intro && host.settings.music && sfx.on) startLoop('music-lobby'); };
+  const off = () => { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); release(); };
   const end = () => { if (done) return; done = true; off(); el.classList.add('out'); setTimeout(() => { freeVideo(v); el.remove(); }, 500); };
   const fallBack = why => { if (started || done || fell) return; fell = true; off(); note('drawn: ' + why); try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} el.innerHTML = ''; el.remove(); logoDrawn(el); };
   // Start playing straight away instead of waiting for the box to say it has the whole clip: on the onn box that
@@ -3950,7 +3974,10 @@ function logoSting(el, qs) {
   const t0 = performance.now(), note = how => { try { track('cliplab', { page: 'intro', label: how, n: Math.round(performance.now() - t0), d: { m: model() } }); } catch {} };
   v.addEventListener('playing', () => {
     if (started || done || fell) return;
-    started = Date.now(); el.classList.add('go'); sound(); note('played');
+    started = Date.now(); el.classList.add('go'); note('played');
+    // 'playing' can come before the first frame actually moves on Android TV: start the sound when the clock does.
+    const t = performance.now(), moving = () => { if (done) return; if (v.currentTime > 0 || performance.now() - t > 1500) sound(); else requestAnimationFrame(moving); };
+    moving();
     v.onended = () => setTimeout(end, 250);
     setTimeout(end, 5000);   // never longer than this, whatever the video does
   }, { once: true });
@@ -3963,7 +3990,8 @@ function logoSting(el, qs) {
   tryPlay();
   const retry = setInterval(() => { if (started || done || fell) clearInterval(retry); else tryPlay(); }, 1000);
   setTimeout(() => { clearInterval(retry); if (!started) fallBack(v.readyState < 2 ? 'not loaded' : 'would not start'); }, 9000);
-  const skip = e => { if (!started || Date.now() - started < 1700) return sound(); if (snd) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
+  // Before the name lands a press only lets a browser start the sound (at the clip's current spot); after, it skips.
+  const skip = e => { if (!started || Date.now() - started < 1700) { if (snd === null) setTimeout(sound, 50); return; } if (snd?.pause) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
   addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
 }
 logoIntro();
