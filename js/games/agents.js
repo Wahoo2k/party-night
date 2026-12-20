@@ -17,6 +17,11 @@ export const meta = {
   blurb: 'Captains give one-word clues. Claim your team\'s words before the other team.',
 };
 
+// The host says the clue when it is one of these common words (review pick #43, 19 Dec); any other clue stays on the
+// screen only, since a recorded line can't hold whatever a player typed (it could be a name). The number is on the TV.
+const CLUE_WORDS = 'animal animals pet pets farm zoo wild jungle forest ocean sea water river lake beach island desert mountain snow ice cold hot fire heat sun moon star stars space planet sky cloud rain storm wind weather night day morning summer winter spring fall autumn season food fruit vegetable vegetables breakfast lunch dinner dessert sweet sour salty spicy snack drink kitchen cook cooking bake baking cake bread cheese meat fish soup salad pizza candy chocolate sugar music song sing band instrument dance party game games sport sports ball team play toy toys movie film show stage theater art paint color colors red blue green yellow black white gold silver pink orange purple brown house home room bed bedroom bathroom garden yard tree trees flower flowers plant plants leaf wood metal glass paper plastic stone rock sand dirt school class teacher book books read write letter word words number numbers math science history computer phone machine robot tool tools car cars road travel trip vacation train plane ship boat fly flying wheel wheels engine fast slow body head hand hands foot feet eye eyes face hair heart bone teeth clothes shoe shoes hat coat dress shirt wear king queen castle crown knight magic wizard dragon monster ghost spooky scary hero money bank shop store buy job work office doctor police army war fight small big tiny huge tall long short round square sharp soft hard loud quiet light dark heavy old new young baby family friend friends love wedding birthday holiday christmas halloween gift bird birds bug bugs insect dog cat horse cow pig sheep chicken duck bear lion tiger snake nature camping hiking sleep dream time clock city town country world map noise sound smell taste touch weapon shiny sticky wet dry'.split(' ');
+const SAY_CLUE = new Set(CLUE_WORDS);
+export const EXTRA_LINES = CLUE_WORDS.map(w => `${w[0].toUpperCase()}${w.slice(1)}.`);
 export const WORDS = [
   // Board words (8 Dec list): concrete words, many with two or more meanings, so one clue can link several.
   'Acorn', 'Alarm', 'Album', 'Anchor', 'Ant', 'Apron', 'Arrow', 'Attic', 'Badge', 'Badger', 'Bagel', 'Bamboo', 'Banana', 'Banjo',
@@ -217,7 +222,7 @@ export function tick(s, now = Date.now()) {
 const rot = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every time
 export function narration(s) {
   if (s.phase === 'clue') return s.history.length === 0 && !s.clue ? `Welcome to Word Turf! ${T(s)[s.turn]} goes first. Captains, check your phones for the secret key.` : `${s.lastEvent === 'trap' ? 'Oh no, the trap! ' : ''}${T(s)[s.turn]}, your captain is thinking.`;
-  if (s.phase === 'guess' && s.lastEvent === 'clue') return `${s.clue.word}, ${s.clue.n}.`;
+  if (s.phase === 'guess' && s.lastEvent === 'clue') { const w = String(s.clue.word || '').trim().toLowerCase(); return SAY_CLUE.has(w) ? `${w[0].toUpperCase()}${w.slice(1)}.` : ''; }
   if (s.phase === 'over') return s.why === 'trap' ? `Oh no, the trap! ${T(s)[s.winner]} wins!` : `${T(s)[s.winner]} found all their words and wins!`;
   return '';
 }
