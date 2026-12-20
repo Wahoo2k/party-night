@@ -372,7 +372,7 @@ export const TIMESUP = [];   // the bomb says it; no "Time's up" on top
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid], outs: s.outs[p.pid] })).sort((a, b) => b.score - a.score);
 const cat = s => (s.cats[s.r] !== undefined ? CATEGORIES[s.cats[s.r]] : '');
 export function narration(s) {
-  if (s.phase === 'ready') return s.r === 0 ? 'The alphabet ladder. Name something in the category, starting with the next letter. Miss the fuse and you are out. Last one standing takes the round. And if an answer does not fit, call it out on your phone.' : 'New round. Back to A.';
+  if (s.phase === 'ready') return s.r === 0 ? 'Name something in the category, starting with the next letter of the alphabet. Beat the fuse, or you are out.' : 'New round. Back to A.';
   if (s.phase === 'boom') return '';
   if (s.phase === 'roundEnd') return s.survivor ? 'Last one standing!' : 'All the way to Z. Respect.';
   return '';

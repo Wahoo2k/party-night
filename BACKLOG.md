@@ -6473,3 +6473,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   were already there. New spoken lines are silent until the recording run.
 - Checked: unit tests, the six new Hue Knew? drawings rendered. Facts in the new trivia were checked from memory of
   well-known facts, not looked up. Not checked: a real TV or phone.
+
+## 20 Dec: last review items
+- Word Turf: 291 common clue words now have their own spoken line (`EXTRA_LINES` in agents.js); the guess line says the
+  word only when it is one of them, otherwise stays silent (it used to say "word, number" with no clip). Noise Complaint:
+  each reaction pool (all, some, none got it) grows from 3 to 6 lines. Hot Potato: plainer ready line.
+- Checked: unit tests. New lines silent until the recording run. Not checked: a real TV or phone, sound.

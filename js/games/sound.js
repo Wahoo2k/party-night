@@ -120,7 +120,7 @@ export function narration(s) {
   if (s.phase === 'guess' && s.at === 0) return rot(['Ears open. What is going on here?', 'Listen closely. What is this?', 'What are we hearing?'], s.n);
   // More from the host (review #41: nine lines a game was too quiet). No names, so every line can be recorded.
   if (s.phase === 'show' && s.result) { const h = s.result.hits.length, all = h && h >= s.players.length - 1;
-    return all ? rot(['Everybody heard it!', 'Crystal clear.', 'Too easy.'], s.n + s.at) : h ? rot(['Some of you have good ears.', 'A few of you got it.', 'Good ears over there.'], s.n + s.at) : rot(['Nobody got it. Strange noises.', 'Not one of you!', 'That one fooled the room.'], s.n + s.at); }
+    return all ? rot(['Everybody heard it!', 'Crystal clear.', 'Too easy.', 'A full house of ears!', 'That sound spoke for itself.', 'Loud and clear.'], s.n + s.at) : h ? rot(['Some of you have good ears.', 'A few of you got it.', 'Good ears over there.', 'Half the room is listening.', 'A few sharp ears tonight.', 'Some of you were paying attention.'], s.n + s.at) : rot(['Nobody got it. Strange noises.', 'Not one of you!', 'That one fooled the room.', 'Complete mystery.', 'What on earth was that?', 'The room is stumped.'], s.n + s.at); }
   if (s.phase === 'over') return winnerSay(ranking(s), undefined, 'And that is the game. Thanks for playing!');
   return '';
 }
