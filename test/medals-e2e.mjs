@@ -1,5 +1,5 @@
 // Medal Rush with three phones, first event (Free Throws): Ana swipes straight up at the hoop, Raj swipes far off to
-// the side, Mia doesn't shoot. Checks the phone runs the event, the TV hears it fast, and the medals.
+// the side (no basket either way), Mia doesn't shoot. Checks the phone runs the event, the TV hears it fast, and the medals.
 import { open } from './_open.mjs';
 import { listened } from './_setup.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('medals');
@@ -11,10 +11,13 @@ const t0 = Date.now(); await swipe(phones.Ana, 0); const seen = await until(asyn
 await swipe(phones.Ana, 0); await swipe(phones.Raj, 0.6); await swipe(phones.Raj, -0.6);
 if (out) { await tv.screenshot({ path: out + '-play.png' }); await phones.Ana.screenshot({ path: out + '-phone.png' }); }
 const shots = await live();
+await until(() => state(s => s.phase === 'replay'), 30000); await tv.waitForTimeout(2600);
+if (out) await tv.screenshot({ path: out + '-replay.png' });
+const replayed = await tv.evaluate(() => !!document.querySelector('canvas.mdcanvas')?.isConnected);
 await until(() => state(s => s.phase === 'result'), 30000); await tv.waitForTimeout(2500);
 if (out) { await tv.screenshot({ path: out + '-result.png' }); await phones.Ana.screenshot({ path: out + '-phone-result.png' }); }
 const res = await state((s, by) => by(Object.fromEntries(s.res.map(x => [x.pid, x.medal]))));
 const canvas = await tv.evaluate(() => !!document.querySelector('.mdpanel')); 
-const ok = seen && lag < 1500 && shots.Ana === 'oo' && shots.Raj === 'xx' && res.Ana === 1 && res.Raj === 0 && res.Mia === 0 && canvas && !errs.length;
+const ok = seen && lag < 1500 && shots.Ana === 'oo' && shots.Raj.length === 2 && !shots.Raj.includes('o') && replayed && res.Ana === 1 && res.Raj === 0 && res.Mia === 0 && canvas && !errs.length;
 console.log(ok ? 'ok medals-e2e' : 'FAIL', JSON.stringify({ lag, shots, res, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

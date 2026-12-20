@@ -31,3 +31,13 @@ body[data-game=medals] #backdrop{display:none}
 .mdtwo{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
 .kidbtn.mdrun{background:#2fbf71;min-height:calc(21*var(--vh,1vh))}.kidbtn.mdjump{background:#ff8a3d;min-height:calc(21*var(--vh,1vh))}
 .mdswipe{margin:0}
+/* while people play: eyes on phones, only who has finished */
+.mdplay{display:flex;flex-direction:column;align-items:center;gap:2.4vh;margin-top:3vh}
+.mdeyes{font:900 clamp(34px,3.4vw,64px)/1.1 Outfit,sans-serif;color:#fff;text-align:center}
+.mdlive{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:1500px}
+.mdcard{display:grid;justify-items:center;gap:4px;width:clamp(120px,10vw,180px);padding:12px 8px;border-radius:20px;background:#ffffff12;border:3px solid transparent;font:800 clamp(18px,1.4vw,26px)/1.1 Outfit,sans-serif;color:#fff}
+.mdcard i.sfmini{width:clamp(64px,5.5vw,100px);height:clamp(64px,5.5vw,100px)}
+.mdcard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdcard span{font-size:.8em;color:var(--dim)}
+.mdcard.fin{border-color:#5be37d;background:#5be37d22}.mdcard.fin span{color:#5be37d}
+.mdnext{margin:0;font:700 clamp(20px,1.6vw,30px)/1 Outfit,sans-serif;color:var(--dim)}

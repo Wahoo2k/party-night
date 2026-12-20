@@ -7,8 +7,9 @@
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-import { EVENTS, EV, HURDLES, BOARD, scoreOf, showScore, botNext, makeSim, ball, target, hurdle, blockColor } from './medals-events.js';
-export const REV = '2026-12-20-medals';
+import { EVENTS, EV, HURDLES, BOARD, scoreOf, showScore, botNext, makeSim, lastAt, ring, count, ball, target, hurdle, blockColor, art, cover, crowd, stadiumAt, dim, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
+import { avatarUrl } from '../avatars.js';
+export const REV = '2026-12-20-medals-replay';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
 export const meta = {
@@ -23,7 +24,9 @@ export const meta = {
 export const SHORT = ['hoops', 'stack', 'hurdles'];
 export const PTS = [300, 200, 100];   // gold, silver, bronze; everyone else who scored gets TOOK_PART
 export const TOOK_PART = 50;
-export const TIMES = { firstIntro: 9000, intro: 7000, grace: 2500, result: 7500 };
+export const TIMES = { firstIntro: 9000, intro: 7000, grace: 2500, result: 7500, lead: 1200, hold: 2500 };
+// The replay runs faster than real time (hurdles is a real race, so as real as fits in 16 s).
+export const SPEED = { hoops: 2, darts: 2, jump: 2, stack: 2.5, hurdles: 1 };
 export const TIMESUP_CLIP = [];       // no Time's up clip over the last attempts
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
@@ -35,7 +38,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return s;
 }
 const evOf = s => s.plan[s.r];
-function intro(s, now) { s.phase = 'intro'; s.round++; s.deadline = now + (s.r ? TIMES.intro : TIMES.firstIntro); s.d = {}; s.sc = {}; s.fin = {}; s.res = null; }
+function intro(s, now) { s.phase = 'intro'; s.round++; s.deadline = now + (s.r ? TIMES.intro : TIMES.firstIntro); s.d = {}; s.sc = {}; s.fin = {}; s.res = null; s.rp = null; }
 
 // A phone's summary of its attempt so far. Only during play and only for this event; the TV scores it itself.
 function report(s, pid, a, now) {
@@ -56,9 +59,18 @@ export function liveAct(s, pid, a, now = Date.now()) {
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
   if (s.phase === 'intro') { s.phase = 'play'; s.round++; s.playAt = now; s.deadline = now + EV[evOf(s)].ms + TIMES.grace; }
-  else if (s.phase === 'play') award(s, now);
+  else if (s.phase === 'play') replay(s, now);
+  else if (s.phase === 'replay') award(s, now);
   else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else intro(s, now); }
   return s;
+}
+// After play: everyone's attempt replayed together on the TV, as long as the busiest attempt needs, sped up.
+function replay(s, now) {
+  const ev = evOf(s), ms0 = EV[ev].ms;
+  const end = Math.min(ms0, Math.max(4000, ...s.players.map(p => lastAt(ev, s.d[p.pid]) * 1000)));
+  const k = Math.max(SPEED[ev], end / 16000);
+  s.rp = { k: +k.toFixed(3), ms: Math.round(end / k) };
+  s.phase = 'replay'; s.round++; s.deadline = now + TIMES.lead + s.rp.ms + TIMES.hold;
 }
 // Medals by score: ties share a medal, and the next place down is skipped (two golds, then bronze).
 function award(s, now) {
@@ -93,11 +105,13 @@ export const SAY = {
   hurdles: ['Hurdles! Everyone on the same track. Jump every hurdle, and do not clip one.'],
   final: ['Last event, and it counts double. Medals on the line!'],
   go: ['Go!', 'And go!', 'Off you go!'],
+  replay: ['Eyes on the TV. Here is everyone at once.', 'Let us watch that back, all together.', 'Here comes the replay.'],
   result: ['Here are your medals.', 'To the podium!', 'Medal time.'],
 };
 export function narration(s) {
   if (s.phase === 'intro') { const ev = evOf(s); return s.r === 0 ? SAY.first[0] : s.r === s.rounds - 1 ? SAY.final[0] : SAY[ev][0]; }
   if (s.phase === 'play') return nth(SAY.go, s.r);
+  if (s.phase === 'replay') return nth(SAY.replay, s.r);
   if (s.phase === 'result') return nth(SAY.result, s.r);
   if (s.phase === 'over') return topNames(ranking(s)).length > 1 ? "It's a tie!" : 'We have a sports day champion!';
   return '';
@@ -120,7 +134,8 @@ export function tvView(s) {
   const ev = evOf(s) || s.plan[s.plan.length - 1], e = EV[ev];
   return {
     phase: s.phase, r: s.r + 1, of: s.rounds, ev, name: e.name, icon: e.icon, how: e.how, final: s.r === s.rounds - 1, seed: s.seed + s.r,
-    floor: s.players.map(p => ({ pid: p.pid, name: p.name, d: s.d?.[p.pid] || null, sc: s.sc?.[p.pid] || 0, fin: !!s.fin?.[p.pid] })),
+    floor: s.players.map(p => ({ pid: p.pid, name: p.name, d: s.phase === 'replay' ? s.d?.[p.pid] || null : null, fin: !!s.fin?.[p.pid] })),
+    rp: s.phase === 'replay' ? s.rp : null,
     res: s.res ? s.res.map(x => ({ ...x, name: nameOf(s, x.pid) })) : null,
     med: s.players.map(p => ({ name: p.name, m: s.med[p.pid] })),
     scores: ranking(s),
@@ -131,19 +146,23 @@ export function phoneView(s, pid) {
   const ev = evOf(s) || s.plan[s.plan.length - 1];
   const v = { phase: s.phase, r: s.r, of: s.rounds, ev, final: s.r === s.rounds - 1, score: s.scores[pid], seed: s.seed + s.r, med: s.med[pid] };
   if (s.phase === 'play' && pid.startsWith('bot-')) { v.bot = 1; v.bd = s.d[pid] || null; }   // a bot carries on from its last step; a person's phone keeps its own
+  if (s.phase === 'replay') v.show = showScore(ev, s.sc[pid] || 0);
   if (s.phase === 'result') { const me = s.res.find(x => x.pid === pid); Object.assign(v, { place: me.place, medal: me.medal, got: me.got, show: me.show, of2: s.players.length }); }
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(x => x.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); }
   return v;
 }
 export function phoneHelp(v) {
   if (v.phase === 'intro') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
-  if (v.phase === 'play') return PH.sim?.done ? { wait: true, now: 'Done! Watch the others.' } : { now: EV[v.ev].phone };
+  if (v.phase === 'play') return PH.sim?.done ? { wait: true, now: 'Done! The replay is next, on the TV.' } : { now: EV[v.ev].phone };
+  if (v.phase === 'replay') return { wait: true, calm: true, now: 'Watch the replay on the TV.' };
   return null;
 }
 
 // ---------- the TV ----------
+// While people play, the TV shows only who has finished (Tom, 20 Dec: eyes on your phone, no scores until the replay).
+// Then everyone's attempt is replayed together on one canvas from the phones' traces, sped up, and the podium follows.
 const LIVE = { s: null };
-const E = { cv: null, ctx: null, raf: 0, v: null, A: new Map(), last: 0, bg: null, bgKey: '' };
+const E = { cv: null, ctx: null, raf: 0, v: null, A: new Map(), last: 0, t0: 0, key: '' };
 export function renderTV(v, el) {
   if (v.phase === 'over') {
     stopFloor();
@@ -152,16 +171,17 @@ export function renderTV(v, el) {
   }
   const head = `<div class="mdhead"><p class="cat">Event ${Math.min(v.r, v.of)} of ${v.of}${v.final ? ' · double points' : ''}</p><h2 class="mdname">${v.icon} ${esc(v.name)}</h2></div>`;
   let body = '';
-  if (v.phase === 'intro') { stopFloor(); body = `<p class="mdhow">${esc(v.how)}</p><div class="mdready">Get ready on your phones…</div>`; }
-  else if (v.phase === 'play') body = `<div class="mdfloor" id="mdfloor"></div>`;
+  if (v.phase === 'intro') body = `<p class="mdhow">${esc(v.how)}</p><div class="mdready">Get ready on your phones…</div>`;
+  else if (v.phase === 'play') body = `<div class="mdplay"><div class="mdeyes">📱 Eyes on your phone!</div><div class="mdlive">${v.floor.map(f => `<div class="mdcard ${f.fin ? 'fin' : ''}"><i class="sfmini" data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><span>${f.fin ? '✓ Done' : 'Playing…'}</span></div>`).join('')}</div><p class="mdnext">📺 Everyone's replay on the TV after</p></div>`;
+  else if (v.phase === 'replay') body = `<div class="mdfloor" id="mdfloor"></div>`;
   else body = podium(v);
   el.innerHTML = `<div class="stage mdstage ${v.fresh ? 'enter' : ''}"><div class="panel mdpanel" data-md="${v.phase}.${v.r}">${head}${body}<div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>${scoresHtml(v)}</div>`;
-  if (v.phase === 'play') startFloor(el.querySelector('#mdfloor'), v); else stopFloor();
+  if (v.phase === 'replay') startFloor(el.querySelector('#mdfloor'), v); else stopFloor();
 }
 export function keepTV(v, el) {
-  if (v.fresh || v.phase !== 'play') return false;
-  if (!el.querySelector(`.mdpanel[data-md="play.${v.r}"]`) || !E.cv?.isConnected) return false;
-  E.v = v; return true;
+  if (v.fresh || v.phase !== 'replay') return false;
+  if (!el.querySelector(`.mdpanel[data-md="replay.${v.r}"]`) || !E.cv?.isConnected) return false;
+  return true;
 }
 const scoresHtml = v => `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
 const MEDAL = ['', '🥇', '🥈', '🥉'];
@@ -180,7 +200,8 @@ function startFloor(host, v) {
   if (!host) return;
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
-  if (!E.v || E.v.r !== v.r || E.v.ev !== v.ev) E.A.clear();
+  const key = v.r + '.' + v.ev + '.' + v.seed;
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -212,118 +233,155 @@ function face(x, a, cx, cy, s, rot = 0) {
 }
 // Long jump on the TV: the run-up squeezed into the left half, the pit stretched over the right, so landings read.
 const jx = (m, w) => (m <= BOARD ? w * 0.03 + (m / BOARD) * w * 0.5 : w * 0.53 + ((m - BOARD) / 10) * w * 0.44);
-// Static backgrounds, drawn once per event and size.
-function background(ev, w, h) {
-  const key = ev + w + 'x' + h; if (E.bgKey === key) return E.bg;
+const HX = (m, w) => w * 0.04 + (m / 100) * w * 0.9;
+const lanes = (n, h) => { const top = h * 0.34, bot = h * 0.9; return { top, bot, lane: (bot - top) / Math.max(n, 4) }; };
+// Everything that doesn't move, drawn once per event, size and room: art, stands, lines, the hurdles in every lane.
+function background(v, w, h) {
+  const ev = v.ev, n = v.floor.length, key = ev + w + 'x' + h + 'n' + n + (art('stadium') ? 'a' : '') + (art('court') ? 'c' : '') + (art('pub') ? 'p' : '') + (art('board') ? 'b' : '');
+  if (E.bgKey === key) return E.bg;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
-  if (ev === 'hoops') { x.fillStyle = '#c98244'; x.fillRect(0, h * 0.62, w, h * 0.38); x.fillStyle = '#b77335'; for (let i = 0; i < 14; i++) x.fillRect((i * w) / 14, h * 0.62, 2, h * 0.38); x.strokeStyle = '#fff8'; x.lineWidth = 4; x.beginPath(); x.ellipse(w / 2, h * 0.62, w * 0.22, h * 0.12, 0, 0, Math.PI); x.stroke(); }
-  if (ev === 'darts') { x.fillStyle = '#0b1a33'; x.beginPath(); x.arc(w / 2, h * 0.42, h * 0.4, 0, 7); x.fill(); target(x, w / 2, h * 0.42, h * 0.36); }
-  if (ev === 'jump') { const gy = h * 0.72, X = m => jx(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(BOARD), h * 0.1); x.fillStyle = '#f0d08a'; x.fillRect(X(BOARD + 1), gy, X(40) - X(BOARD + 1), h * 0.1); x.fillStyle = '#fff'; x.fillRect(X(BOARD) - 4, gy, 8, h * 0.1); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffffffcc'; for (let k = 4; k <= 9; k++) x.fillText(k + (k === 9 ? ' m' : ''), X(BOARD + k), gy + h * 0.16); }
-  if (ev === 'hurdles') { const X = m => w * 0.04 + (m / 100) * w * 0.9, top = h * 0.3, bot = h * 0.86; x.fillStyle = '#b84a2c'; x.fillRect(0, top, w, bot - top); x.fillStyle = '#2f9e55'; x.fillRect(0, bot, w, h - bot); x.fillRect(0, 0, w, top); x.strokeStyle = '#ffffff55'; x.lineWidth = 2; for (let m = 0; m <= 100; m += 10) { x.beginPath(); x.moveTo(X(m), top); x.lineTo(X(m), bot); x.stroke(); } x.fillStyle = '#fff'; for (let i = 0; i < 24; i++) if (i % 2) x.fillRect(X(100) - 4, top + ((bot - top) * i) / 24, 8, (bot - top) / 24); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffffffcc'; x.fillText('FINISH', X(100), top - h * 0.02); }
+  const sky = (im, fy, gy = h * 0.6) => { if (im === art('stadium') && im) stadiumAt(x, w, h, gy); else if (im) { x.fillStyle = '#0b1430'; x.fillRect(0, 0, w, h); const H = Math.max((w * im.height) / im.width, gy / 0.62), W = (H * im.width) / im.height; if (fy === 'pub') cover(x, im, w, h); else { x.drawImage(im, (w - W) / 2, gy - H * 0.62, W, H); dim(x, w, gy); } } else { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1638'); g.addColorStop(1, '#2a4a80'); x.fillStyle = g; x.fillRect(0, 0, w, h); crowd(x, 0, h * 0.12, w, h * 0.22, 6); } };
+  if (ev === 'hoops') {
+    const im = art('court'); sky(im, 0, h * 0.6);
+    { const f = x.createLinearGradient(0, h * 0.6, 0, h); f.addColorStop(0, '#c98244'); f.addColorStop(1, '#e09b55'); x.fillStyle = f; x.fillRect(0, h * 0.6, w, h * 0.4); x.fillStyle = '#b7733566'; for (let i = 0; i < 16; i++) x.fillRect((i * w) / 16, h * 0.6, 2, h * 0.4); x.strokeStyle = '#ffffffaa'; x.lineWidth = 5; x.beginPath(); x.ellipse(w / 2, h * 0.6, w * 0.22, h * 0.12, 0, 0, Math.PI); x.stroke(); }
+    backboard(x, w / 2, h * 0.27, h * 1.15, h, 1.05);
+  }
+  if (ev === 'darts') { const im = art('pub'); sky(im, 'pub'); if (!im) { x.fillStyle = '#0b1a3399'; x.fillRect(0, 0, w, h); } target(x, w / 2, h * 0.42, h * 0.34); }
+  if (ev === 'stack') { sky(art('stadium'), 0, h * 0.75); x.fillStyle = '#3a4560'; x.fillRect(0, h * 0.965, w, h * 0.035); }
+  if (ev === 'jump') { sky(art('stadium'), 0, h * 0.72); const gy = h * 0.72, X = m => jx(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(BOARD), h * 0.1); x.fillStyle = '#f0d08a'; x.fillRect(X(BOARD + 1), gy, X(40) - X(BOARD + 1), h * 0.1); x.fillStyle = '#fff'; x.fillRect(X(BOARD) - 4, gy, 8, h * 0.1); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffffffcc'; for (let k = 4; k <= 9; k++) x.fillText(k + (k === 9 ? ' m' : ''), X(BOARD + k), gy + h * 0.16); }
+  if (ev === 'hurdles') {
+    const X = m => HX(m, w), { top, bot, lane } = lanes(n, h); sky(art('stadium'), 0, top);
+    x.fillStyle = '#b84a2c'; x.fillRect(0, top, w, bot - top); x.fillStyle = '#2f9e55'; x.fillRect(0, bot, w, h - bot);
+    x.strokeStyle = '#ffffff88'; x.lineWidth = 2; for (let k = 0; k <= Math.max(n, 4); k++) { x.beginPath(); x.moveTo(0, top + k * lane); x.lineTo(w, top + k * lane); x.stroke(); }
+    x.fillStyle = '#fff'; for (let i = 0; i < 24; i++) if (i % 2) x.fillRect(X(100) - 4, top + ((bot - top) * i) / 24, 8, (bot - top) / 24);
+    x.font = `900 ${Math.round(h * 0.04)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#10142a'; x.fillStyle = '#fff'; x.strokeText('FINISH', X(100), top - h * 0.02); x.fillText('FINISH', X(100), top - h * 0.02);
+    const k = Math.min(1, (lane / 40) * 0.9);
+    HURDLES.forEach(m => { for (let j = 0; j < Math.max(n, 4); j++) hurdle(x, X(m), top + (j + 1) * lane - 3, lane * 0.5, false, k); });
+  }
   E.bg = c; E.bgKey = key; return c;
 }
 
 function frame(t) {
   E.raf = 0;
-  if (!E.cv?.isConnected || !E.v || E.v.phase !== 'play') return;
+  if (!E.cv?.isConnected || !E.v || E.v.phase !== 'replay') return;
   E.raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (t - E.last) / 1000); E.last = t;
+  E.last = t;
   const cv = E.cv, box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1280 / Math.max(1, box.clientWidth)), w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
   if (!w || !h) return;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.width = box.clientWidth + 'px'; cv.style.height = box.clientHeight + 'px'; }
-  const v = E.v, x = E.ctx, live = LIVE.s && LIVE.s.game === 'medals' && LIVE.s.phase === 'play' && LIVE.s.r === v.r - 1 ? LIVE.s : null;
-  const P = v.floor.map(f => { let a = E.A.get(f.pid); if (!a) { a = { pid: f.pid }; E.A.set(f.pid, a); } faceFor(a); return { f, a, d: (live ? live.d[f.pid] : f.d) || {}, sc: live ? live.sc[f.pid] || 0 : f.sc }; });
-  x.clearRect(0, 0, w, h); x.drawImage(background(v.ev, w, h), 0, 0);
-  DRAW[v.ev]?.(x, w, h, P, t / 1000, dt);
+  const v = E.v, x = E.ctx, rp = v.rp || { k: 2, ms: 10000 }, real = (t - E.t0) / 1000, tt = Math.max(0, Math.min(real, rp.ms / 1000)) * rp.k;
+  const P = v.floor.map(f => { let a = E.A.get(f.pid); if (!a) { a = { pid: f.pid }; E.A.set(f.pid, a); } faceFor(a); return { f, a, d: f.d || {} }; });
+  x.drawImage(background(v, w, h), 0, 0);
+  DRAW[v.ev]?.(x, w, h, P, tt, t / 1000);
+  // The replay chip and how far through it is.
+  const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
+  put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.04), '#ff6b9a'), w * 0.1, h * 0.05);
+  x.fillStyle = '#0007'; x.fillRect(0, h - 8, w, 8); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 8, w * q, 8);
 }
 // Characters along the bottom (hoops, darts): where each stands.
-const row = (n, w, h) => { const sx = w / Math.max(n, 4), s = Math.min(sx * 0.6, h * 0.15); return i => ({ x: w / 2 + (i - (n - 1) / 2) * sx, y: h - s * 0.9, s }); };
+const row = (n, w, h) => { const sx = w / Math.max(n, 4), s = Math.min(sx * 0.7, h * 0.17); return i => ({ x: w / 2 + (i - (n - 1) / 2) * sx, y: h - s * 0.85, s }); };
+const t10 = tt => Math.floor(tt * 10 + 1e-6);
 const DRAW = {
-  hoops(x, w, h, P, t) {
-    const hx = w / 2, hy = h * 0.24, R = h * 0.11, at = row(P.length, w, h);
-    x.fillStyle = '#fff'; x.fillRect(hx - h * 0.22, hy - h * 0.2, h * 0.44, h * 0.18); x.strokeStyle = '#e04a2a'; x.lineWidth = 5; x.strokeRect(hx - h * 0.08, hy - h * 0.14, h * 0.16, h * 0.11);
-    P.forEach(({ f, a, d, sc }, i) => {
-      const p = at(i), hs = String(d.h || '');
+  // Every shot flies at the one hoop: in is in, short clanks off the front, long off the board, wide off the side.
+  hoops(x, w, h, P, tt, t) {
+    const hx = w / 2, hy = h * 0.27, R = h * 0.12, at = row(P.length, w, h);
+    rimBack(x, hx, hy, R);
+    const fly = [];
+    let swish = false;
+    P.forEach(({ f, a, d }, i) => {
+      const p = at(i), hs = String(d.h || ''), n = Math.min(hs.length, count(d.ht, t10(tt)));
       a.balls = a.balls || []; a.seen = a.seen || 0;
-      for (; a.seen < hs.length; a.seen++) a.balls.push({ t0: t + (a.balls.length ? 0.15 : 0), make: hs[a.seen] === 'o', side: Math.random() < 0.5 ? -1 : 1 });
-      a.balls = a.balls.filter(b => t - b.t0 < 1.3);
-      face(x, a, p.x, p.y, p.s, a.balls.some(b => b.make && t - b.t0 > 0.6 && t - b.t0 < 0.9) ? Math.sin(t * 30) * 0.1 : 0);
-      put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.y + p.s * 0.6);
-      put(x, tag(String(sc), Math.round(p.s * 0.3), '#ffd84a'), p.x, p.y - p.s * 0.62);
+      for (; a.seen < n; a.seen++) { const c = hs[a.seen]; a.balls.push({ t0: t, c: c === 'x' ? (Math.random() < 0.5 ? 'L' : 'R') : c }); }
+      a.balls = a.balls.filter(b => t - b.t0 < 1.5);
+      a.made = [...hs.slice(0, n)].filter(c => c === 'o').length;
       a.balls.forEach(b => {
-        const q = Math.min(1, Math.max(0, (t - b.t0) / 0.7)), ex = hx + (b.make ? 0 : b.side * R * 0.9);
-        let bx = p.x + (ex - p.x) * q, by = p.y - p.s * 0.4 + (hy - (p.y - p.s * 0.4)) * q - Math.sin(q * Math.PI) * h * 0.3;
-        if (t - b.t0 > 0.7) { const k = t - b.t0 - 0.7; if (b.make) by = hy + k * h * 0.6; else { bx = ex + b.side * k * w * 0.25; by = hy + k * k * h * 1.6 - k * h * 0.3; } }
-        x.globalAlpha = q < 1 || t - b.t0 < 1.2 ? 1 : 0.5; ball(x, bx, by, h * 0.028 * (1 - q * 0.3)); x.globalAlpha = 1;
-        if (b.make && t - b.t0 > 0.7 && t - b.t0 < 1.2) put(x, tag('+1', Math.round(h * 0.05), '#5be37d'), hx + h * 0.15, hy - (t - b.t0 - 0.7) * h * 0.2);
+        const q = Math.min(1, (t - b.t0) / 0.7), k = Math.max(0, t - b.t0 - 0.7), c = b.c;
+        const ex = c === 'o' ? hx : c === 'L' ? hx - R * 1.05 : c === 'R' ? hx + R * 1.05 : hx, ey = c === 's' ? hy + h * 0.02 : c === 'l' ? hy - h * 0.14 : hy - h * 0.02;
+        let bx = p.x + (ex - p.x) * q, by = p.y - p.s * 0.4 + (ey - (p.y - p.s * 0.4)) * q - Math.sin(q * Math.PI) * h * 0.3, behind = false;
+        if (k > 0) {
+          if (c === 'o') { by = ey + k * h * 0.5 + k * k * h; behind = k < 0.3; if (k < 0.3) swish = true; }
+          else if (c === 's') { by = ey + k * k * h * 1.6 - k * h * 0.35; bx += (p.x - hx) * k * 0.4; }
+          else if (c === 'l') { by = ey + k * k * h * 1.6 - k * h * 0.1; bx += (p.x - hx) * k * 0.3; }
+          else { const sd = c === 'L' ? -1 : 1; bx += sd * k * w * 0.22; by += k * k * h * 1.6 - k * h * 0.35; }
+        }
+        fly.push({ bx, by, r: h * 0.032 * (1 - q * 0.25), behind, plus: c === 'o' && k > 0 && k < 0.6 ? k : -1 });
       });
     });
-    // The rim and net go over the balls that drop through.
-    x.strokeStyle = '#ff5a1f'; x.lineWidth = 7; x.beginPath(); x.ellipse(hx, hy, R, R * 0.22, 0, 0, Math.PI * 2); x.stroke();
-    x.strokeStyle = '#ffffffbb'; x.lineWidth = 2; for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(hx + (i * R) / 4, hy); x.lineTo(hx + (i * R) / 6, hy + R * 0.9); x.stroke(); }
+    fly.filter(b => b.behind).forEach(b => ball(x, b.bx, b.by, b.r));
+    rimFront(x, hx, hy, R, swish);
+    fly.filter(b => !b.behind).forEach(b => ball(x, b.bx, b.by, b.r));
+    fly.forEach(b => { if (b.plus >= 0) put(x, tag('+1', Math.round(h * 0.05), '#5be37d'), hx + R * 1.6, hy - b.plus * h * 0.2); });
+    P.forEach(({ f, a }, i) => {
+      const p = at(i), cheer = a.balls.some(b => b.c === 'o' && t - b.t0 > 0.7 && t - b.t0 < 1.1);
+      face(x, a, p.x, p.y - (cheer ? Math.abs(Math.sin(t * 14)) * p.s * 0.15 : 0), p.s);
+      put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.y + p.s * 0.6);
+      put(x, tag(String(a.made), Math.round(p.s * 0.32), '#ffd84a'), p.x, p.y - p.s * 0.66);
+    });
   },
-  darts(x, w, h, P, t) {
-    const cx = w / 2, cy = h * 0.42, R = h * 0.36, at = row(P.length, w, h);
-    P.forEach(({ f, a, d, sc }, i) => {
-      const p = at(i), ds = Array.isArray(d.p) ? d.p.slice(0, 6) : [];
+  darts(x, w, h, P, tt, t) {
+    const cx = w / 2, cy = h * 0.42, R = h * 0.34, at = row(P.length, w, h);
+    P.forEach(({ f, a, d }, i) => {
+      const p = at(i), ds = Array.isArray(d.p) ? d.p.slice(0, 6) : [], n = Math.min(ds.length, count(d.pt, t10(tt)));
       a.darts = a.darts || [];
-      while (a.darts.length < ds.length) a.darts.push({ t0: t, p: ds[a.darts.length] });
+      while (a.darts.length < n) a.darts.push({ t0: t, p: ds[a.darts.length] });
+      a.pts = a.darts.reduce((s2, dt) => s2 + (t - dt.t0 > 0.35 ? ring(+dt.p[0] || 0, +dt.p[1] || 0) : 0), 0);
       a.darts.forEach(dt => {
         const q = Math.min(1, (t - dt.t0) / 0.35), tx = cx + dt.p[0] * R, ty = cy + dt.p[1] * R, X = p.x + (tx - p.x) * q, Y = p.y + (ty - p.y) * q - Math.sin(q * Math.PI) * h * 0.1;
-        x.fillStyle = a.color || '#ffd84a'; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(X, Y, h * 0.014 * (q < 1 ? 1.4 : 1), 0, 7); x.fill(); x.stroke();
+        dart(x, X, Y, h * 0.022, q < 1 ? 1.5 : 1, a.color || '#ffd84a');
       });
-      face(x, a, p.x, p.y, p.s);
-      put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.y + p.s * 0.6);
-      put(x, tag(String(sc), Math.round(p.s * 0.3), '#ffd84a'), p.x, p.y - p.s * 0.62);
     });
+    P.forEach(({ f, a }, i) => { const p = at(i); face(x, a, p.x, p.y, p.s); put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.y + p.s * 0.6); put(x, tag(String(a.pts || 0), Math.round(p.s * 0.32), '#ffd84a'), p.x, p.y - p.s * 0.66); });
   },
-  jump(x, w, h, P, t, dt) {
-    const gy = h * 0.72, X = m => jx(m, w), s = Math.min(h * 0.14, (w / Math.max(P.length, 4)) * 0.5);
+  jump(x, w, h, P, tt, t) {
+    const gy = h * 0.72, X = m => jx(m, w), s = Math.min(h * 0.16, (w / Math.max(P.length, 4)) * 0.55), T = tt * 10;
     P.forEach(({ f, a, d }, i) => {
-      const ls = Array.isArray(d.l) ? d.l : [];
-      // Landing marks stay: each try, coloured by its jumper.
-      ls.forEach((len, k) => { if (len > 0) { x.fillStyle = a.color || '#fff'; x.fillRect(X(BOARD + len) - 3, gy + 2 + i * 3, 6, h * 0.04); } });
-      a.x = a.x ?? 0; a.lastLen = a.lastLen ?? 0;
-      if (ls.length > a.lastLen) { a.lastLen = ls.length; a.land = { t0: t, len: ls[ls.length - 1] }; a.air = null; }
-      if (d.s === 'air' && !a.air) a.air = { t0: t, from: d.x || a.x, v: d.v || 8 };
-      let px = a.x, py = gy - s * 0.42 - i * (h * 0.012), rot = 0;
-      if (a.air && t - a.air.t0 < 0.9) { const q = (t - a.air.t0) / 0.9, to = a.air.from + a.air.v * 0.78 * q; px = to; py -= Math.sin(q * Math.PI) * h * 0.25; rot = q * 0.6; }
-      else if (a.land && t - a.land.t0 < 1.6) { px = a.land.len > 0 ? BOARD + a.land.len : a.x; if (a.land.len > 0 && t - a.land.t0 < 1.2) put(x, tag(a.land.len.toFixed(2) + ' m', Math.round(h * 0.045), '#ffd84a'), X(px), py - s * 0.9); else if (a.land.len < 0 && t - a.land.t0 < 1.2) put(x, tag('FOUL', Math.round(h * 0.045), '#ff6b6b'), X(BOARD), py - s * 0.9); }
-      else { a.air = null; if (d.s === 'run') { a.x += (d.v || 0) * dt; if (Math.abs(a.x - (d.x || 0)) > 1.5 || (d.x || 0) < a.x - 0.8) a.x = d.x || 0; } else if (d.s !== 'air') a.x = d.x || 0; px = a.x; }
-      const bob = d.s === 'run' && (d.v || 0) > 0.5 ? Math.abs(Math.sin(t * (6 + (d.v || 0)))) * s * 0.12 : 0;
-      face(x, a, X(px), py - bob, s, rot);
-      put(x, tag(short(f.name), Math.round(s * 0.2)), X(px), py + s * 0.55 - bob);
+      const ja = Array.isArray(d.ja) ? d.ja : [];
+      // Landing marks stay: each try, in the jumper's colour.
+      ja.forEach(j => { if (j[3] > 0 && T >= j[1] + 9) { x.fillStyle = a.color || '#fff'; x.fillRect(X(BOARD + j[3]) - 3, gy + 2 + i * 3, 6, h * 0.04); } });
+      let px = 0, py = gy - s * 0.42 - i * (h * 0.012), rot = 0, label = null;
+      const cur = ja.find(j => T < j[1] + 25) || null, prev = [...ja].reverse().find(j => T >= j[1] + 9);
+      if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); px = cur[2] * q * q; py -= Math.abs(Math.sin(t * 14)) * s * 0.1; }
+      else if (cur && T >= cur[1] && T < cur[1] + 9 && cur[3] >= 0) { const q = (T - cur[1]) / 9; px = cur[2] + (BOARD + cur[3] - cur[2]) * q; py -= Math.sin(q * Math.PI) * h * 0.25; rot = q * 0.6; }
+      else if (cur && T >= cur[1]) { px = cur[3] >= 0 ? BOARD + cur[3] : BOARD; label = cur[3] >= 0 ? [cur[3].toFixed(2) + ' m', '#ffd84a'] : ['FOUL', '#ff6b6b']; }
+      else if (!cur && prev) { px = prev[3] >= 0 ? BOARD + prev[3] : BOARD; }
+      face(x, a, X(px), py, s, rot);
+      put(x, tag(short(f.name), Math.round(s * 0.2)), X(px), py + s * 0.55);
+      if (label) put(x, tag(label[0], Math.round(h * 0.045), label[1]), X(px), py - s * 0.85);
+      a.best = ja.filter(j => T >= j[1] + 9 && j[3] > 0).reduce((m, j) => Math.max(m, j[3]), 0);
     });
-    // Each player's best, top left.
-    const best = P.filter(p => (p.d.b || 0) > 0).sort((a, b) => b.d.b - a.d.b).slice(0, 5);
-    best.forEach((p, k) => put(x, tag(`${k + 1}. ${short(p.f.name)} ${p.d.b.toFixed(2)} m`, Math.round(h * 0.04)), w * 0.2, h * 0.08 + k * h * 0.065));
+    const best = P.filter(p => p.a.best > 0).sort((p, q) => q.a.best - p.a.best).slice(0, 5);
+    best.forEach((p, k) => put(x, tag(`${k + 1}. ${short(p.f.name)} ${p.a.best.toFixed(2)} m`, Math.round(h * 0.04), k ? '#fff' : '#ffd84a'), w * 0.22, h * 0.14 + k * h * 0.065));
   },
-  stack(x, w, h, P, t) {
-    const n = P.length, sx = w / Math.max(n, 4), U = sx * 0.85, base = h * 0.97;
-    const most = Math.max(8, ...P.map(p => (Array.isArray(p.d.b) ? p.d.b.length : 1))), bh = Math.min(h * 0.07, (h * 0.66) / most);
-    P.forEach(({ f, a, d, sc }, i) => {
-      const cx = w / 2 + (i - (n - 1) / 2) * sx, bs = Array.isArray(d.b) && d.b.length ? d.b : [[0, 0.6]];
+  stack(x, w, h, P, tt, t) {
+    const n = P.length, sx = w / Math.max(n, 4), U = sx * 0.85, base = h * 0.965, T = t10(tt);
+    const most = Math.max(8, ...P.map(p => 1 + (Array.isArray(p.d.bt) ? p.d.bt.length : 0))), bh = Math.min(h * 0.07, (h * 0.66) / most);
+    P.forEach(({ f, a, d }, i) => {
+      const cx = w / 2 + (i - (n - 1) / 2) * sx, all = Array.isArray(d.b) && d.b.length ? d.b : [[0, 0.6]], bs = all.slice(0, 1 + count(d.bt, T));
       if ((a.n || 0) < bs.length) { if (a.n) { const prev = bs[a.n - 1], cur = bs[a.n]; if (prev && cur && prev[1] - cur[1] > 0.005) a.chop = { t0: t, off: cur[0] > prev[0] ? cur[0] + cur[1] / 2 + (prev[1] - cur[1]) / 2 : cur[0] - cur[1] / 2 - (prev[1] - cur[1]) / 2, w: prev[1] - cur[1], y: a.n }; } a.n = bs.length; a.drop = t; }
-      bs.forEach(([o, bw], k) => { let y = base - (k + 1) * bh; if (k === bs.length - 1 && t - (a.drop || 0) < 0.18) y -= (1 - (t - a.drop) / 0.18) * bh * 2; x.fillStyle = blockColor(k); x.fillRect(cx + (o - bw / 2) * U, y, bw * U, bh - 1); });
+      bs.forEach(([o, bw], k) => { let y = base - (k + 1) * bh; if (k === bs.length - 1 && t - (a.drop || 0) < 0.18) y -= (1 - (t - a.drop) / 0.18) * bh * 2; block(x, cx + (o - bw / 2) * U, y, bw * U, bh - 1, blockColor(k)); });
       if (a.chop && t - a.chop.t0 < 0.9) { const q = t - a.chop.t0; x.globalAlpha = 1 - q; x.fillStyle = '#fff'; x.fillRect(cx + (a.chop.off - a.chop.w / 2) * U + Math.sign(a.chop.off) * q * 40, base - (a.chop.y + 1) * bh + q * q * h, a.chop.w * U, bh - 1); x.globalAlpha = 1; }
-      const top = bs[bs.length - 1], s = Math.min(sx * 0.5, h * 0.13), ty = base - bs.length * bh - s * 0.45;
+      const top = bs[bs.length - 1], s = Math.min(sx * 0.55, h * 0.14), ty = base - bs.length * bh - s * 0.45;
       face(x, a, cx + top[0] * U, ty, s);
-      put(x, tag(String(sc), Math.round(s * 0.34), '#ffd84a'), cx + top[0] * U, ty - s * 0.72);
-      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), cx, h * 0.035 + (i % 2) * h * 0.035);
+      put(x, tag(String(bs.length - 1), Math.round(s * 0.34), '#ffd84a'), cx + top[0] * U, ty - s * 0.72);
+      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), cx, h * 0.1 + (i % 2) * h * 0.035);
     });
   },
-  hurdles(x, w, h, P, t, dt) {
-    const X = m => w * 0.04 + (m / 100) * w * 0.9, top = h * 0.3, bot = h * 0.86, n = P.length, lane = (bot - top) / Math.max(n, 4), s = Math.min(lane * 1.6, h * 0.12);
-    HURDLES.forEach(m => { for (let k = 0; k < Math.max(n, 4); k++) hurdle(x, X(m), top + (k + 1) * lane - 2, lane * 0.5, false); });
-    const done = P.filter(p => p.d.f).sort((a, b) => a.d.f - b.d.f).map(p => p.f.pid);
+  // A real race: everyone's run at the same moment on one track, from the positions their phones logged.
+  hurdles(x, w, h, P, tt, t) {
+    const X = m => HX(m, w), { top, lane } = lanes(P.length, h), s = Math.min(lane * 1.5, h * 0.12), T = tt * 10;
+    const pos = d => { if (d.f && tt * 1000 >= d.f) return 100; const xs = Array.isArray(d.xs) ? d.xs : [0], st = (d.xi || 5) / 10, k = tt / st, j = Math.floor(k); if (j >= xs.length - 1) return Math.min(xs[xs.length - 1] || 0, 99.5); return Math.min(99.5, xs[j] + (xs[j + 1] - xs[j]) * (k - j)); };
+    const done = P.filter(p => p.d.f && tt * 1000 >= p.d.f).sort((a, b) => a.d.f - b.d.f).map(p => p.f.pid);
     P.forEach(({ f, a, d }, i) => {
-      a.x = a.x ?? 0;
-      if (d.f) a.x = 100; else { a.x += (d.v || 0) * dt; if (Math.abs(a.x - (d.x || 0)) > 2 || a.x < (d.x || 0) - 0.5) a.x = d.x || 0; a.x = Math.min(a.x, 99.5); }
-      const y = top + (i + 0.5) * lane, hop = d.j ? lane * 0.9 : Math.abs(Math.sin(t * 12 + i)) * lane * 0.12, slow = !d.f && (d.v || 0) < 5;
-      face(x, a, X(a.x), y - hop, s, slow ? 0.5 : 0);
-      if (d.f) { const k = done.indexOf(f.pid); put(x, tag(`${k + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(Math.min(lane * 0.6, h * 0.04)), k === 0 ? '#ffd84a' : '#fff'), X(100) - w * 0.13, y); }
-      else put(x, tag(short(f.name), Math.round(Math.min(lane * 0.5, h * 0.03))), X(a.x) - s * 0.9, y);
+      const m = pos(d), y = top + (i + 0.5) * lane;
+      // A hop: when they pressed JUMP (people), or at each hurdle (bots, which don't log presses).
+      const jt = Array.isArray(d.jt) ? d.jt : null, up = jt ? jt.some(j => T >= j && T < j + 5) : HURDLES.some(hh => m > hh - 1.6 && m < hh + 1.2);
+      const clip = Array.isArray(d.hit) && d.hit.some(j => T >= j && T < j + 8);
+      const hop = up ? lane * 0.8 : m < 100 && m > 0 ? Math.abs(Math.sin(t * 12 + i)) * lane * 0.12 : 0;
+      face(x, a, X(m), y - hop, s, clip ? 0.5 : 0);
+      if (m >= 100) { const k = done.indexOf(f.pid); put(x, tag(`${k + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(Math.min(lane * 0.6, h * 0.04)), k === 0 ? '#ffd84a' : '#fff'), X(100) - w * 0.14, y); }
+      else put(x, tag(short(f.name), Math.round(Math.min(lane * 0.5, h * 0.03))), X(m) - s * 0.95, y);
     });
+    put(x, tag(`${tt.toFixed(1)} s`, Math.round(h * 0.05), '#fff'), w * 0.9, h * 0.06);
   },
 };
 
@@ -354,23 +412,35 @@ const BTN = { hoops: '', darts: '<button class="kidbtn mdbtn" data-md="throw">�
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏅 Watch the events</h2><p class="say">You are watching this game.</p>'; return; }
   const e = EV[v.ev], key = v.r + '.' + v.ev + '.' + v.seed;
-  PH.send = send;
+  PH.send = send; myFace(v);
   let h = `<p class="kidscore mdphscore">⭐ ${v.score}<small>${e.icon} ${esc(e.name)}${v.final ? ' · double points' : ''}</small></p>`;
   if (v.phase === 'intro') h += `<div class="huntbig ready">${e.icon}<b>${esc(e.name)}</b></div><p class="say center">${esc(e.how)}</p>`;
   else if (v.phase === 'play') h += `<div class="mdcv ev-${v.ev}" id="mdcv"><div class="mddone" id="mddone" ${PH.key === key && PH.fin ? '' : 'hidden'}><span>Done!</span><b>${PH.key === key && PH.sim ? esc(showScore(v.ev, scoreOf(v.ev, PH.sim.d))) : ''}</b></div></div>${v.ev === 'hoops' ? '<p class="say center mdswipe">⬆️ Swipe up on the court to shoot</p>' : BTN[v.ev]}`;
+  else if (v.phase === 'replay') h += `<div class="huntbig">📺<b>Watch the replay</b></div><p class="say center">You: <b>${esc(v.show)}</b>. Medals right after.</p>`;
   else if (v.phase === 'result') h += `<div class="huntbig">${v.medal ? MEDAL[v.medal] : '🏅'}<b>${esc(v.show)}</b></div><p class="say center">${v.medal ? ['', 'Gold!', 'Silver!', 'Bronze!'][v.medal] : `Place ${v.place} of ${v.of2}.`} ${v.got ? '+' + v.got : ''}</p>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good games!'}</h2><p class="say center">${'🥇'.repeat(v.med?.[0] || 0)}${'🥈'.repeat(v.med?.[1] || 0)}${'🥉'.repeat(v.med?.[2] || 0)}</p>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
   el.innerHTML = h;
   if (v.phase !== 'play') { if (PH.sim && !PH.fin && PH.key) { PH.fin = true; sendRep(true); } if (PH.raf) cancelAnimationFrame(PH.raf); PH.raf = 0; return; }
   if (PH.key !== key) { PH.key = key; PH.r = v.r; PH.ev = v.ev; PH.ms = e.ms; PH.sim = makeSim(v.ev, v.seed); PH.t0 = performance.now(); PH.fin = false; PH.sentJ = ''; PH.sentAt = 0; }
+  PH.sim.face = PH.face;
   if (!PH.cv) { PH.cv = document.createElement('canvas'); PH.cv.className = 'mdphcanvas'; bindCanvas(PH.cv); }
   el.querySelector('#mdcv').prepend(PH.cv);
   el.querySelectorAll('[data-md]').forEach(b => { b.disabled = PH.fin; b.addEventListener('pointerdown', ev => { ev.preventDefault(); PH.sim?.press?.(b.dataset.md); }); });
   if (!PH.raf) { PH.last = performance.now(); PH.raf = requestAnimationFrame(loop); }
 }
+// The player's own character, drawn once into a small canvas, for the runner's head on the phone.
+function myFace(v) {
+  const f = v._me?.[0]; if (!f || PH.faceKey === f + (v._me[2] || '').length) return;
+  PH.faceKey = f + (v._me[2] || '').length;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const src = f[0] === '~' ? avatarUrl(+f.slice(1)) : v._me[2] && /^data:image|^https?:/.test(v._me[2]) ? v._me[2] : '';
+  if (src) { const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0, 128, 128); PH.face = c; if (PH.sim) PH.sim.face = c; }; im.src = src; }
+  else { x.font = '100px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(f, 64, 70); PH.face = c; if (PH.sim) PH.sim.face = c; }
+}
 function bindCanvas(cv) {
   const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} const S = PH.sim; if (!S) return; if (S.onDown) S.onDown(...at(e)); });
+  cv.addEventListener('pointermove', e => { const S = PH.sim; if (S?.onMove && S.down) S.onMove(...at(e)); });
   cv.addEventListener('pointerup', e => { const S = PH.sim; if (S?.onUp) S.onUp(...at(e)); });
   cv.addEventListener('pointercancel', () => { if (PH.sim) PH.sim.down = null; });
 }

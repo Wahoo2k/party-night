@@ -6686,3 +6686,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   pictures of all five events at 390×844 (fixed a THROW button pushed off screen and old drawings left on the canvas
   between events); perf.mjs 6× slowed: 43-47 fps while playing. Not checked: the onn, real phones (touch feel, swipe
   tuning), sound. Host lines written, not recorded. Name "Medal Rush": quick web search only. No box art.
+
+## 20 Dec (evening): Medal Rush after Tom's onn play: play on the phone, replay on the TV, Blender scenery
+- Tom on the onn: basketball too hard and "said I made 5" when he saw none go in; graphics hard to follow on TV and
+  phone at once; idea: play on the phone, then watch the combined race on the TV; hold scores until the replay (yes).
+- Free throws: the score was right, the drawing was wrong (a make flew to the aim point while the hoop had moved).
+  Now a make goes through the hoop, misses read as short / long / left / right, wider aim (±11°) and power window,
+  hoop still for 10 s then a gentler sway, power bar and aim line while swiping, next shot as soon as one lands.
+- New phase `replay`: during play the TV shows only who has finished (no scores); after it, everyone's attempt is
+  replayed together from small traces the phones send (times in tenths: ht, pt, bt, ja, xs/jt/hit), sped up
+  (×2, stack ×2.5, hurdles real speed up to 16 s), then the podium. Points land only at the podium.
+- Hurdles TV was 32 fps on the onn: the hurdles in every lane are now part of the static background.
+- Blender stills (tools/clips/medals.py, art/medals/*.webp, 220 KB): night stadium, arena stands, pub wall,
+  dartboard (rings at the scoring radii). Your own character is the runner's head on the phone.
+- Checked: unit tests; medals-e2e; pictures of every event on phone and TV replay; phoneshots (no scroll in the game);
+  perf.mjs. Not checked: the onn, real phones. Characters still have no Blender bodies (offered to Tom next).
