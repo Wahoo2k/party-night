@@ -1040,14 +1040,10 @@ function balanceTeams() {
   const t = teamPick();
   for (let k = 0; k < 2; k++) while (host.players.filter(p => t[p.pid] === k).length < 2) { const from = [...host.players].reverse().find(p => t[p.pid] === 1 - k); if (!from) break; t[from.pid] = k; }
 }
-// "Explain it" on the join screen (Tom, 5 Dec): the How-to and the sample round again for a game this room has
-// played before, for new guests or a game not played in a while. It works even with How-to screens turned off.
-let explainFor = '';
-const wantsIntro = () => (explainFor === host.gameId || host.settings.howto !== false) && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
 // The ready screen (Tom, 20 Dec: the title went by too fast and "jumps right into game. What if user wanted an overview";
-// he said yes to this): Start → the title, held for a moment → the sample round plays by itself, every time (Tom,
-// 20 Dec: "Why only the first time? It should be every time"; Skip is always there, Settings turns it off) → a screen that
-// waits, with Start and How to play on the TV and on every phone. Play again shows the title and the ready screen, without the sample round; bots alone see neither.
+// he said yes to this): Start → the title, held for a moment → a screen that waits, with Start and Play a sample round on
+// the TV and on every phone. The sample round never runs by itself (Tom, 20 Dec, after trying it before every game: "just
+// hold on that screen and give user option to play the sample round"). Play again stops here too; bots alone see neither.
 // Games with sides keep the Ready buttons, so one quick tap can't cut off the picking.
 const TITLE_HOLD = 2500;
 const readyWanted = () => !DEMO && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
@@ -1178,22 +1174,21 @@ function introTeams() {
 }
 function renderIntro() {
   if (host.intro.titling) { if (!app.querySelector('.introblank')) app.innerHTML = '<div class="introblank"></div>'; return; }
-  // One standard for every game (Tom, 19 Dec): the sample round plays by itself before a room's first game of a title,
-  // on the TV and on every phone, then this card with Ready. Any button skips it.
+  // The sample round, when someone asked for it: on the TV and on every phone, then back to this card. Any button skips it.
   if (!host.intro.walked && !walk.on && !game().meta.side) { if (walkStart()) return; host.intro.walked = true; }
   if (walk.on) return renderWalk();
   const id = host.intro.id, m = GAMES[id].meta, line = introLine(id), first = !host.intro.shown, sides = teamsStep();
   host.intro.shown = true;
   // One short line, said by the host and shown big (Tom, 10 Dec: "too many words"). The full steps are on every phone.
   // A game that just ran its walkthrough has already been explained out loud.
-  if (first && host.intro.known && host.settings.howto !== false) { const was = host.intro; setTimeout(() => host.intro === was && !walk.on && say(line), 700); }
+  if (first && host.intro.known) { const was = host.intro; setTimeout(() => host.intro === was && !walk.on && say(line), 700); }
   const humans = host.players.filter(p => !p.bot);
   app.innerHTML = `<div class="intro ${first ? 'enter' : ''}">
     <div class="introart">${art(id, ICONS[id])}</div>
     <div class="introtext"><p class="introkick">${sides ? 'Pick your teams' : 'Ready to play?'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p><p class="introline">${esc(line)}</p></div>
     <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
-      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${sides ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : 'Start here or on any phone.'} New to it? <b>How to play</b> runs a sample round.</p>
-      <div class="row"><button class="btn" data-host="start">▶ Start</button><button class="btn ghost" data-host="demo">How to play</button><button class="btn ghost" data-host="lobby">← Back</button></div></div>
+      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${sides ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : 'Start here or on any phone.'} New to it? Try a sample round first.</p>
+      <div class="row"><button class="btn" data-host="start">▶ Start</button><button class="btn ghost" data-host="demo">Play a sample round</button><button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
 }
 // What a sample player's phone shows at this step of the sample round, for every phone in the room (Tom, 19 Dec:
@@ -1827,7 +1822,7 @@ function onMessage(m) {
         if (!d || !(d.n > (lastActN[m.pid] || 0))) return;
         lastActN[m.pid] = d.n;
         handleAct(m.pid, d.a);
-      }).catch(() => {});
+      }).catch(e => console.warn('phone press', e));
       return;
     }
     handleAct(m.pid, m.a);
@@ -2604,21 +2599,22 @@ function sideTick() {
 }
 setInterval(sideTick, 1000);
 
+function putAway() { if (!host.state) return; runLeft(); rememberSeen(host.gameId, host.state); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; stopAmbient(); document.body.classList.remove('day'); }
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
   ceremonyOff?.(); uncover();   // Play again pressed on a phone while the podium was up: it left the podium over the new game (17 Dec sweep)
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
-  if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
+  if (locked(host.gameId)) { putAway(); host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it (20 Dec: Play again after the free try did nothing, the end screen stayed)
   if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
   if (host.intro && !introOpen() && !host.intro.demoOnly) return;   // the title is still up
-  // The title, the sample round, then the ready screen; the game starts from there.
+  // The title, then the ready screen; the game starts from there.
   if (!host.intro && readyWanted()) {
-    if (host.state) { runLeft(); rememberSeen(host.gameId, host.state); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; stopAmbient(); document.body.classList.remove('day'); }   // Play again: the finished game is put away first
-    host.intro = { id: host.gameId, ready: {}, at: Date.now(), titling: true, ...(again ? { again: true } : {}), ...(!again && wantsIntro() ? {} : { walked: true, known: true }) }; explainFor = ''; changed(); return introTitle(); }
+    putAway();   // Play again: the finished game is put away first
+    host.intro = { id: host.gameId, ready: {}, at: Date.now(), titling: true, ...(again ? { again: true } : {}), walked: true, known: true }; changed(); return introTitle(); }
   // A room that skips the How-to (it has played this game before) gets one sentence of reminder instead.
   again = again || !!host.intro?.again;
-  const explained = !!host.intro; titled = explained && !host.intro.demoOnly; explainFor = '';
+  const explained = !!host.intro; titled = explained && !host.intro.demoOnly;
   if (!explained && !again && REMIND[host.gameId] && host.settings.howto !== false && host.players.some(p => !p.bot)) say(REMIND[host.gameId]);
   host.intro = null;
   balanceTeams();
@@ -2749,7 +2745,6 @@ function hostAction(a) {
   if (a === 'nighttwist') { host.settings.nightTwist = host.settings.nightTwist === false; save(); applyTwist(); return render(); }
   if (a === 'twists') { host.settings.twists = host.settings.twists === false; save(); return render(); }
   if (a === 'sharp') { host.settings.sharp = host.settings.sharp === false; save(); return render(); }
-  if (a === 'explain') { explainFor = explainFor === host.gameId ? '' : host.gameId; if (sfx.on) play('lockin'); return render(); }
   if (a === 'howto') { host.settings.howto = !host.settings.howto; save(); return render(); }
   if (a === 'pause' && host.state) {
     if (!host.paused) { host.paused = Date.now(); stopAmbient(); say(hostLine('pause')); }
@@ -3135,7 +3130,7 @@ function renderLobby() {
           <button class="setrow ${host.settings.relaxed || host.settings.notimers ? 'on' : ''}" data-host="relaxed"><span><b>Timers</b><small>${host.settings.notimers ? 'Off: answer screens wait for everyone, or press Next. Fast games keep theirs' : host.settings.relaxed ? 'Relaxed: everyone gets 50% more time' : 'Normal: a clock on every answer'}</small></span><em>${host.settings.notimers ? 'Off' : host.settings.relaxed ? 'Relaxed' : 'Normal'}</em></button>
           <button class="setrow" data-host="noUS"><span><b>U.S. questions</b><small>${host.settings.noUS ? 'Left out: no questions only Americans would know' : 'Included: some trivia only Americans would know'}</small></span><em>${host.settings.noUS ? 'Left out' : 'Included'}</em></button>
           <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
-          <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>Sample round</b><small>Plays before each game. Skip it any time</small></span><em>${host.settings.howto ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>First-game tips</b><small>Short tips on screen while a game is new to you</small></span><em>${host.settings.howto ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
@@ -3236,7 +3231,7 @@ function renderLobby() {
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
-      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${host.settings.howto === false ? `<button class="btn ghost small ${explainFor === host.gameId ? 'on' : ''}" data-host="explain">📖 Explain it${explainFor === host.gameId ? ': on' : ''}</button>` : ''}${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${game().meta.noBots && !tq.has('local') ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
+      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${game().meta.noBots && !tq.has('local') ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
       ${GAME_MODES[host.gameId] ? `<div class="row gameopts"><span class="muted">${esc(GAME_MODES[host.gameId].say)}</span><button class="btn ghost" data-host="mode:${GAME_MODES[host.gameId].to}">${esc(GAME_MODES[host.gameId].label)}</button></div>` : ''}
       ${g.meta.options?.length ? `<div class="row gameopts"><span class="muted">${esc(g.meta.name)} options</span>${g.meta.options.map(o => { const cur = host.opts?.[host.gameId]?.[o.id] ?? o.choices[0][0]; return `<button class="btn ghost" data-host="opt:${o.id}">${esc(o.name)}: ${esc((o.choices.find(c => c[0] === cur) || o.choices[0])[1])}</button>`; }).join('')}${(h => h ? `<span class="opthint">${esc(h)}</span>` : '')(g.meta.optHint?.(host.players, host.opts?.[host.gameId] || {}, host.settings) || '')}</div>` : ''}
       ${host.gameId === 'funny' ? `<p class="muted">✍️ Players can add their own prompts from their phones: <b>${(host.custom || []).length}</b> added.${(host.custom || []).length ? ' <button class="btn ghost small" data-host="clearprompts">Clear</button>' : ''}</p>` : ''}

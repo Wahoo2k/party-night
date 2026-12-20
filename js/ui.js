@@ -78,6 +78,7 @@ let captionsOn = store.get('pg-captions') ?? true;
 export const captions = { get on() { return captionsOn; }, set on(v) { captionsOn = !!v; store.set('pg-captions', captionsOn); if (!v) caption(''); } };
 let capEl = null, capTimer = null;
 export function caption(text, ms) {
+  const il = document.querySelector('.intro .introline'); if (il && text && il.textContent.trim().startsWith(String(text).trim())) return;   // the ready screen already shows this line, big
   if (typeof document === 'undefined' || !document.body?.classList.contains('tv')) return;
   clearTimeout(capTimer);
   if (!text || !captionsOn) { capEl?.classList.remove('on'); return; }

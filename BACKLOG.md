@@ -6575,3 +6575,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   watched was marked away after 30 s (and in a game with sides one Ready could start it). Phones now check in at least every
   10 s (js/play.js). Reproduced before, gone after.
 - Checked: intro-e2e (three runs), walk, nextvote, notv; unit tests. Not checked: a real TV or phone.
+
+## 20 Dec: the sample round is a button on the ready screen, never by itself
+- Decided (Tom, 20 Dec: "Or do we just hold on that screen and give user option to play the sample round"), replacing the
+  entry above, which was live for about an hour: title → ready screen, which waits, with Start and Play a sample round on
+  the TV and every phone. Play again stops there too. Settings: "Sample round" is now "First-game tips" (the on-screen tips).
+- "Explain it" on the join screen is gone (the ready screen does it); "Show me a round" stays.
+- The host's caption no longer repeats the line the ready screen already shows.
+- Fixed, old: Play again on a paid game whose free try was used up did nothing and left the end screen up. It now goes to
+  the join screen with the unlock code (`putAway` in js/tv.js; `test/again-e2e.mjs`).
+- Errors while handling a phone's press are logged to the console (they were swallowed).
+- Known: test/bluff.test.js fails about 1 run in 30 by chance (a short answer that also appears in ordinary text).
+- Checked: intro-e2e (three runs), again, walk, notv, shop, away; unit tests; pictures of the TV and phones at 390x844 and
+  375x667 (Word Turf scrolls 19 px at 375x667). Not checked: a real TV or phone, sound.

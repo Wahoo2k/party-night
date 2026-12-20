@@ -52,13 +52,12 @@ async function run(id) {
     for (let i = 0; i < 6 && await tv.$('[data-host=start][disabled]'); i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
     await ph.waitForTimeout(500); await snap('picked');
     await tv.click('[data-host=start]', { timeout: 5000 }).catch(() => {});
-    if (process.env.INTRO) {   // only the steps before the game: the title, the sample round, the ready screen
+    if (process.env.INTRO) {   // only the steps before the game: the title, the ready screen, the sample round
       const tvs = n => tv.screenshot({ path: `${out}/${id}-tv-${n}.png` });
       await ph.waitForTimeout(1500); await snap('title'); await tvs('title');
-      await ph.waitForSelector('#skipwalk', { timeout: 15000 }); await ph.waitForTimeout(1500); await snap('sample'); await tvs('sample'); await ph.click('#skipwalk');
-      await ph.waitForSelector('#rdy', { timeout: 8000 }); await ph.waitForTimeout(1500); await snap('ready'); await tvs('ready');
+      await ph.waitForSelector('#rdy', { timeout: 15000 }); await ph.waitForTimeout(1500); await snap('ready'); await tvs('ready');
       r.focus = await tv.evaluate(() => document.activeElement?.dataset?.host || '');
-      await ph.click('#howto'); await ph.waitForSelector('#skipwalk', { timeout: 8000 }); await ph.click('#skipwalk'); await ph.waitForSelector('#rdy', { timeout: 8000 }); await ph.waitForTimeout(1000);
+      await ph.click('#howto'); await ph.waitForSelector('#skipwalk', { timeout: 8000 }); await ph.waitForTimeout(1500); await snap('sample'); await tvs('sample'); await ph.click('#skipwalk'); await ph.waitForSelector('#rdy', { timeout: 8000 }); await ph.waitForTimeout(1000);
       await ph.click('#rdy'); await ph.waitForTimeout(1500); r.started = await tv.evaluate(() => !!window.__st?.()); await snap('started'); await tvs('started');
       r.secs = Math.round((Date.now() - t0) / 1000); await tvc.close(); fs.writeFileSync(`${out}/${id}.json`, JSON.stringify(r, null, 1)); return console.log(id, r.secs + 's', 'started', r.started, 'focus', r.focus, r.steps.map(x => x.name + ':' + (x.scroll ?? '') + (x.covered?.length ? ' covered ' + x.covered : '') + (x.small?.length ? ' small ' + x.small : '')).join(' | '), r.errs);
     }
