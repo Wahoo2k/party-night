@@ -105,6 +105,10 @@ RB_GAMES.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 const RB_OWN = ['hunt', 'copycat', 'memory', 'rps', 'sound', 'thinice'];
 const RB_AT = { straight: [50, 82, .85], charades: [29.2, 25.9, .85], tower: [29.2, 25.9, .85], cookiejar: [67.7, 27.8, .85], caption: [71.4, 25.9, .85], monster: [69.3, 25.9, .85], wordhunt: [50, 31.5, 1] };
 RB_OWN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
+// Signs between rounds (19 Dec, Tom: "Just do them all"): a sign in the game's own material drops into the game's place, or
+// comes up from below where the top of the scene is the good part (RB_LOW, the same list as LOW in tools/clips/podium.py).
+const RB_SIGN = [], RB_LOW = new Set('werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
+RB_SIGN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
 // …paused (still showing its frame) while a step of the game plays clips of its own: Nice Try's stamps.
@@ -352,7 +356,8 @@ function standings(list, then) {
   el.innerHTML = `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${before.map(row).join('')}</div>`;
   // On trial screens (momentClip) a rendered backdrop plays behind the rows: rays, falling confetti, rising sparkles.
   let sv = null;
-  if (clipsOn()) { sv = Object.assign(document.createElement('video'), { poster: NO_POSTER, muted: true, playsInline: true, preload: 'auto', src: 'art/clips/standings.mp4?v=1', className: 'stvid' }); el.prepend(sv); sv.addEventListener('canplay', () => sv.play().then(() => el.classList.add('vidon'), () => {}), { once: true }); }
+  if (worldOn()) el.classList.add('world'), el.style.backgroundImage = `linear-gradient(#070a2099,#070a20cc),url(${worldArt()})`;
+  else if (clipsOn()) { sv = Object.assign(document.createElement('video'), { poster: NO_POSTER, muted: true, playsInline: true, preload: 'auto', src: 'art/clips/standings.mp4?v=1', className: 'stvid' }); el.prepend(sv); sv.addEventListener('canplay', () => sv.play().then(() => el.classList.add('vidon'), () => {}), { once: true }); }
   document.body.append(el);
   tap.fn?.('ceremony', ['standings', el.dataset.theme, `<h2>The standings</h2><div class="strows" style="--n:${now.length}">${now.map(row).join('')}</div>`, 0, STAND_MS]);
   if (sfx.on) { play('rise'); play('drumroll'); if (host.settings.music) startLoop('music-standings'); }
@@ -1211,7 +1216,7 @@ function viewFor0(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _gameId: host.gameId, _need: game().meta.min, _picks: noTvGames() } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
+  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -2026,9 +2031,10 @@ function teamCeremony(v) {
   const tie = pods.filter(t => t.place === 1).length > 1;
   el.innerHTML = `<h2>${tie ? 'It\'s a tie!' : `${esc(pods[0].name)} win${/s$/i.test(pods[0].name) ? '' : 's'}!`}</h2><div class="tpods">${[pods[1], pods[0], ...pods.slice(2)].filter(Boolean).map(pod).join('')}</div>`;
   document.body.append(el); coverUp(el);
+  const clip = winClip(el, tie || pods.length !== 2);   // 19 Dec: team games never played their winner scene
   if (sfx.on) { play('drumroll'); setTimeout(() => { if (el.isConnected) { play('fanfare'); play('cheer'); } }, 1400); if (host.settings.music) setTimeout(() => play('music-win'), 2600); }
-  setTimeout(() => fireworks(fxPlay, 5), 1500);
-  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => el.remove(), 500); removeEventListener('keydown', key, true); focusAfter(); };
+  setTimeout(() => { if (el.isConnected && !clip?.play(() => fireworks(fxPlay, 5))) fireworks(fxPlay, 5); }, 1300);
+  const close = () => { uncover(); el.classList.add('out'); setTimeout(() => { clip?.free(); el.remove(); }, 500); removeEventListener('keydown', key, true); focusAfter(); };
   const key = e => { e.preventDefault(); e.stopImmediatePropagation(); close(); };
   setTimeout(() => addEventListener('keydown', key, true), 1500); el.onclick = close; setTimeout(close, 8000);
   return true;
@@ -2039,11 +2045,19 @@ var warmed = '';
 var END_ART = { comic: 'comic', paper: 'paper', sketch: 'sketch', show: 'show', noir: 'noir', teams: 'teams', felt: 'felt', kids: 'table' };
 // Each game's own winner moment (17 Dec, on trial): the same celebration over that game's painted scene, darkened.
 const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'gold', 'auction', 'lineup', 'letters', 'debate', 'hide', 'thinice', 'cookiejar', 'knockout', 'deepcut', 'imposter', 'bluffcards', 'dares', 'caption', 'describe', 'monster', 'control', 'agents', 'crew', 'meld', 'split', 'estimate', 'blackjack', 'bluff', 'bowl', 'bracket', 'charades', 'clock', 'copycat', 'crowd', 'dash', 'ducks', 'faker', 'fib', 'freeze', 'funny', 'grid', 'hunt', 'memory', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'straight', 'trivia', 'werewolf', 'whosaid']);
-const winSrc = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
+// Winner scenes with the podium built in (19 Dec, samples for Tom; tools/clips/podium.py): the steps are part of the picture,
+// so the page only puts the characters, names and scores on them ('.ceremony.podscene' in css/app.css). Not for ties: the steps
+// are at fixed heights. The opening picture shows from the start, the clip plays as first place arrives.
+const WIN_SCENE = new Set(['bluff', 'trivia', 'werewolf']), SCENE_V = 1;
+const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
+const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
+const winSrc = () => sceneOn() ? `art/celeb/scene/${host.gameId}.mp4?v=${SCENE_V}` : WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
+const oldWin = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
 function warmEnd() {
   if (warmed === host.gameId) return; warmed = host.gameId;
   const a = END_ART[THEME_OF[host.gameId]];
   if (a) { const im = new Image(); im.src = `art/win-${a}.jpg`; im.decode?.().catch(() => {}); warmEnd.img = im; }
+  if (sceneOn()) SCENE_ART().forEach(u => { const i = new Image(); i.src = u; i.decode?.().catch(() => {}); });
   if ((owned().admin || tq.has('celeb')) && !tq.has('noceleb')) fetch(winSrc()).then(r => r.blob()).catch(() => {});
 }
 // Once the ceremony covers the screen, the game underneath stops being drawn (cerfull), so the box only draws the
@@ -2083,7 +2097,7 @@ function ceremony() {
   if (none) el.classList.add('none');
   document.body.append(el); coverUp(el);
   tap.fn?.('ceremony', [el.className, el.dataset.theme, el.innerHTML, 3300, LONG ? 5000 + LONG : 11000]);
-  const clip = winClip(el);
+  const clip = winClip(el, tie || (top[2] && rankOf(2) < 3));
   const liveFx = () => { takeFx(); celebrate(fxPlay, confetti, ['fireworks', 'disco', 'balloons', 'streamers', 'confetti']); setTimeout(() => { if (el.isConnected) spotlight(el.querySelector('.cpod.c1'), 3600); }, 400); };
   if (aw.length) { el.classList.add('hasawards'); setTimeout(() => { if (el.isConnected) { banter('awards'); if (sfx.on) play('rise'); } }, 5600 + PF); aw.forEach((a, i) => setTimeout(() => { if (el.isConnected) { if (sfx.on) play('stamp'); charSound(a[1], 200); } }, 6300 + PF + i * 1100)); }
   if (sfx.on && host.settings.music) setTimeout(() => play('music-win'), 3600 + PF);
@@ -2123,6 +2137,7 @@ const TITLE_OWN = new Set(['knockout', 'debate', 'monster', 'describe', 'dares',
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
+RB_SIGN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}-sign.mp4`, ms: 2600, at: [50, RB_LOW.has(id) ? 75 : 24.1, 1] }));
 // hold (ms): a round card whose words carry a rule (Crowded Floe's "Golden Floe: double, if you are alone on it") lingers
 // on its plaque for that long, so the words can be read (Tom's flag 184, 17 Dec: the rule cards left in 1.4 s).
 const HOLD_AT = c => (c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
@@ -2178,6 +2193,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { const w = lounge?.dataset.src || loungeWant; loungeBg(null); loungeWant = w; }
   else if (loungeWant) setTimeout(() => { if (!document.hidden && !lounge && loungeWant) loungeBg(loungeWant); }, 1200);
 });
+// One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
+// and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt']), WORLD_V = 1;
+const worldOn = () => WORLD.has(host.gameId) && clipsOn();
+const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
+let worldAt = '';
+function worldBack(on) {
+  const id = on && worldOn() ? host.gameId : ''; if (id === worldAt) return;
+  worldAt = id; const b = document.body; b.style.removeProperty('--pat'); b.classList.toggle('world', !!id); document.getElementById('worldbg')?.remove(); if (!id) return;
+  if (!document.getElementById('css-world')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-world', rel: 'stylesheet', href: `css/world.css?v=${WORLD_V}` }));
+  // A layer of its own, not the page's background: the lobby's picture stayed on the top of the screen in two games.
+  const el = Object.assign(document.createElement('div'), { id: 'worldbg' }); el.style.background = `var(--wash,linear-gradient(#070a2073,#070a2033 38%,#070a20a6)),url(${worldArt()}) center/cover`; b.prepend(el);
+}
 function loungeBg(on) {
   if (!document.hidden) loungeWant = on;
   if (document.hidden) on = null;
@@ -2249,13 +2277,15 @@ function fxClip(id) {
 addEventListener('cc-clip', e => { const d = e.detail || {}; if (host.state && typeof d.id === 'string') momentClip(d.id, d.live || '', holdFor); });
 function holdFor(ms) { if (!host.state || openHold) return;   // before play starts the clock is held anyway
   shiftTimes(host.state, ms); coverUntil = Math.max(coverUntil, Date.now() + ms); save(); sendViews(); }
-function winClip(el) {
+function winClip(el, plain = false) {
   if (!(owned().admin || tq.has('celeb')) || tq.has('noceleb')) return null;
   const v = document.createElement('video'); v.poster = NO_POSTER;
   v.className = 'cervid'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.poster = NO_POSTER;
-  v.src = winSrc();
+  const scene = sceneOn() && !plain;
+  v.src = plain && WIN_SCENE.has(host.gameId) ? oldWin() : winSrc();
+  if (scene) { el.classList.add('podscene'); el.style.backgroundImage = `url(${SCENE_ART()[0]})`; }
   let bad = false;
-  const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); };
+  const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); if (scene) el.style.backgroundImage = `url(${SCENE_ART()[1]})`; };
   v.addEventListener('error', drop, { once: true });
   el.prepend(v); el.classList.add('vid');
   // 16 Dec: Smooth mode briefly started the clip the moment it could play, to cover the podium build. On the onn it
@@ -3291,10 +3321,11 @@ function render() {
   const onStage = host.state || host.intro;
   document.body.dataset.theme = onStage ? THEME_OF[host.gameId] || '' : '';
   document.body.dataset.game = onStage ? host.gameId : '';
+  worldBack(onStage);
   document.documentElement.style.overflow = onStage ? 'hidden' : '';   // a game screen never scrolls or widens the page
   document.body.classList.toggle('inlobby', !onStage);
   document.body.classList.toggle('clipson', clipsOn());   // games' own rendered pieces (Nice Try's stamps) check this
-  loungeBg(document.body.classList.contains('phone') || document.body.classList.contains('lite') ? null : !onStage ? 'lounge' : host.state && GAME_BG[host.gameId] && host.state.phase !== 'over' ? GAME_BG[host.gameId] : null);
+  loungeBg(document.body.classList.contains('phone') || document.body.classList.contains('lite') ? null : !onStage ? 'lounge' : worldOn() ? null : host.state && GAME_BG[host.gameId] && host.state.phase !== 'over' ? GAME_BG[host.gameId] : null);
   if (lounge && !momEl) BG_REST[host.gameId]?.includes(host.state?.phase) ? lounge.pause() : lounge.paused && lounge.play().catch(() => {});
   document.body.classList.toggle('onstage', !!onStage); document.documentElement.classList.toggle('onstage', !!onStage);
   document.body.classList.toggle('hubmode', !onStage && (host.screen || 'menu') === 'menu');

@@ -6502,3 +6502,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   word only when it is one of them, otherwise stays silent (it used to say "word, number" with no clip). Noise Complaint:
   each reaction pool (all, some, none got it) grows from 3 to 6 lines. Hot Potato: plainer ready line.
 - Checked: unit tests. New lines silent until the recording run. Not checked: a real TV or phone, sound.
+
+## 20 Dec: one place per game (admin TVs only)
+- Tom: "just do them all". Every game except Werewolf now plays in its title's place: a still picture behind play and
+  the standings (`art/world/<id>.jpg`, `worldBack()` in js/tv.js, a layer of its own `#worldbg`), panels and trim in the
+  place's colors (`css/world.css`, written by `tools/worldlooks.py`), and a strip of it on top of the phones
+  (`<id>-s.jpg`). Still pictures only, so nothing new moves during a game.
+- Tom on Color Fetch's sunburst: "Far too childish". The 11 bright games were redone dark in `tools/clips/night.py`
+  (previews: "Yes much better"). Their titles on TVs are still the old ones until the new clips are rendered.
+- Winner scenes for Nice Try, Trivia Board and Werewolf (`art/celeb/scene/`, `WIN_SCENE`): a podium in the game's place.
+  `tools/clips/podium.py` holds these for every game, and the signs between rounds (`RB_SIGN`, empty until rendered).
+- Checked: unit tests; two moments of play at 1280x720 in nearly every game; standings in a real Trivia Board game and
+  over four other games with made-up scores; phones at 390x844 with the notch's numbers in about a dozen games.
+  Not checked: Pull It Off's background in play, a real TV or phone, frame rates on the slow TV, sound.

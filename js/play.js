@@ -154,9 +154,11 @@ function render0(v) {
   document.body.dataset.theme = inGame ? v._theme || '' : '';
   document.body.classList.toggle('calm', !!v._calm);   // Less motion, set on the TV (5 Dec)
   document.body.classList.toggle('noclock', !!v._noclock);   // No timers: this screen waits for everyone (5 Dec)
+  document.body.classList.toggle('world', !!(inGame && v._world));
+  if (inGame && v._world && !document.getElementById('css-world')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-world', rel: 'stylesheet', href: `css/world.css?v=${v._world}` }));
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
-  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? `url(art/${v.game}.jpg?v=${BOX_V})` : 'none'); }
+  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url(art/world/${v.game}-s.jpg?v=${v._world})` : `url(art/${v.game}.jpg?v=${BOX_V})` : 'none'); }
   const key = v.phase + (v.round || '');
   const isNew = key !== lastPhaseSeen;
   if (isNew) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
