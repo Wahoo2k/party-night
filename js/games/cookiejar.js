@@ -217,7 +217,7 @@ export function cueEvent(s) {
   if (s.stage === 'verdict') {
     const breakers = s.players.some(p => brokeIt(s, p.pid)), delay = stepMs(s);
     if (!breakers) return { id: id + 'v', delay, sound: 'safe', react: 'cheer', say: nth(SAY.honest, s.n), clip: 'jarsafe', clipDelay: 350, live: '<b>Nobody cheated!</b><span>A cookie for everyone</span>' };
-    if (s.thief) return brokeIt(s, s.thief) ? { id: id + 'v', delay, sound: 'boom', loud: true, react: 'cheer', fx: 'boom', say: nth(SAY.guilty, s.n + s.caught) } : { id: id + 'v', delay, sound: 'buzzer', react: 'groan', say: nth(SAY.innocent, s.n) };
+    if (s.thief) return brokeIt(s, s.thief) ? { id: id + 'v', delay, sound: 'boom', loud: true, react: 'cheer', fx: 'boom', shout: 'crowd-guilty', shoutAt: delay + 120, say: nth(SAY.guilty, s.n + s.caught) } : { id: id + 'v', delay, sound: 'buzzer', react: 'groan', shout: 'crowd-innocent', shoutAt: delay + 120, say: nth(SAY.innocent, s.n) };
     return { id: id + 'v', delay, sound: 'groan', say: nth(SAY.free, s.n) };
   }
   return null;

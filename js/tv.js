@@ -18,7 +18,7 @@ import { art, thumb } from './art.js';
 import { REMIND } from './games/guide.js';
 import { SAMPLES } from './games/samples.js';
 import { SPOT_GAP } from './reveal.js';
-import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn } from './sfx.js';
+import { warmTheme, warmSounds, play, sfx, startAmbient, stopAmbient, startBed, stopBed, stopBedOnly, startTheme, stopTheme, hasTheme, startLoop, stopLoop, quiet, onAudioReady, relevel, holdMusic, loadClip, playClipAt, engineOn, hasSound, preload } from './sfx.js';
 import { newKeys, cleanPub, samePub, sharedKey, seal, unseal } from './secure.js';
 import { cleanAct, textsIn, maskView, maskLine } from './content.js';
 import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './names.js';
@@ -114,6 +114,20 @@ const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
 // …paused (still showing its frame) while a step of the game plays clips of its own: Nice Try's stamps.
 const BG_REST = { bluff: ['reveal'] };
 // Rendered clips on trial (momentClip, loungeBg, wipeClip below): declared early because render() checks them.
+// Crowd shouts (Tom, 20 Dec): a layered crowd calls out a game's big verdict word (A LIE!, BUSTED!, GUILTY!) as its stamp
+// lands. Recorded voices only (audio/CROWD.json, tools/crowdmix.py), one moment per game, never at someone knocked out.
+// On trial: admin-linked screens (and ?clips) only until Tom has heard them on the TV. A cue or cueEvent names one with
+// `shout` and when, in ms from now, with `shoutAt`; a stamp that lands on a reveal beat carries data-shout instead.
+const SHOUTS = { bluff: ['crowd-lie', 'crowd-nicetry'], straight: ['crowd-busted'], bluffcards: ['crowd-liar'], fib: ['crowd-fib'], alibi: ['crowd-guilty', 'crowd-notguilty'], cookiejar: ['crowd-guilty', 'crowd-innocent'], fairpoint: ['crowd-fairpoint'], faker: ['crowd-oddone'], bingo: ['crowd-bingo'] };
+// A game's own timed moment (Stone Face's bust card) asks for one with a cc-shout event: { name, at }.
+document.addEventListener('cc-shout', e => shout(e.detail?.name, e.detail?.at || 0));
+let lastShout = { name: '', at: 0 };
+function shout(name, at = 0) {
+  if (!sfx.on || !clipsOn() || !hasSound(name)) return;
+  const due = Date.now() + Math.max(0, at); if (lastShout.name === name && Math.abs(due - lastShout.at) < 900) return;   // two winners' stamps at once: one shout
+  lastShout = { name, at: due };
+  const id = host.gameId; setTimeout(() => { if (host.gameId === id && host.state) play(name, { loud: true, wait: 1500 }); }, Math.max(0, at));
+}
 const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') && !DEMO && !document.body.classList.contains('calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let momEl = null;
 let lounge = null;
@@ -557,7 +571,7 @@ function runBeats() {
   beats.last = dueOf(top);
   for (const el of els) {
     const n = +el.dataset.beat || 1, due = dueOf(n), cls = el.dataset.beatClass;
-    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
+    const show = fresh => { if (cls) el.classList.add(...cls.split(' ')); else el.classList.remove('beat-off'); if (fresh) { el.classList.add('beat-in'); if (el.dataset.shout && !el.hasAttribute('data-spot')) shout(el.dataset.shout); if (el.hasAttribute('data-spot')) spotRow(el); else if (sfx.on && !spotAt.has(n)) play(n === top ? 'reveal' : 'pop');   /* a spotlit beat has its own sounds; 'reveal' is the game's own (js/sfx.js) */ shareScreen(); } if (el.dataset.gain) fresh ? gainFx(el) : gained.add(gainKey(el)); };
     if (Date.now() >= due) { show(false); continue; }
     if (!cls) el.classList.add('beat-off');
     beats.timers.push(setTimeout(() => { if (el.isConnected) show(true); }, due - Date.now()));
@@ -596,7 +610,7 @@ function spotRow(el) {
   document.body.appendChild(box);
   box.querySelectorAll('[data-face]').forEach(f => { const p = host.players.find(x => x.name === f.dataset.face); if (!p) return; f.innerHTML = faceHtml(p.face, '🙂', 'wow'); f.style.setProperty('--pc', p.face?.[1] || '#232a5c'); });
   voters.forEach((n, k) => setTimeout(() => { if (box.isConnected && sfx.on) play(k === voters.length - 1 ? 'stamp' : 'thud'); }, 625 + k * step));   // as each one lands
-  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'reveal'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
+  if (d.spotStamp) setTimeout(() => { if (box.isConnected) { if (d.shout) shout(d.shout); if (sfx.on) play(d.spotTone === 'bad' ? 'lose' : 'reveal'); flash(d.spotTone === 'bad' ? 'shake' : 'gold'); } }, 700 + voters.length * step);
   setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 350); }, hold - 350);
 }
 
@@ -1484,6 +1498,7 @@ function changed() {
       // A game's own rendered moment (The Cookie Jar's jar): the clip covers the screen, the clock waits, and the
       // sound lands on the clip's hit (`clipDelay`) instead of at once. With clips off the game's drawn version shows.
       const clipWait = ce.clip && momentClip(ce.clip, ce.live || '', holdFor) ? ce.clipDelay || 0 : 0;
+      if (ce.shout) shout(ce.shout, ce.shoutAt ?? ((ce.delay || 0) + clipWait));
       setTimeout(() => { if (sfx.on) { if (ce.sound) play(vary(ce.sound), { loud: !!ce.loud }); if (ce.react) setTimeout(() => play(ce.react), 350); } if (ce.fx) flash(ce.fx); if (ce.say) say(maskLine(ce.say, host.hidden), false, !!ce.low); if (ce.shot) shot(ce.shot); }, (ce.delay || 0) + clipWait);
     }
   }
@@ -1690,6 +1705,7 @@ function announce() {
   // The reaction beat: the villagers cheer, gasp or groan a moment after the reveal.
   const react = c?.react || (c?.fx === 'confetti' ? 'cheer' : c?.fx === 'claws' ? 'gasp' : c?.sound === 'lose' ? 'groan' : null);
   if (react && sfx.on) setTimeout(() => play(react), (c.wait || 600) + 250);
+  if (c?.shout) shout(c.shout, c.shoutAt ?? (c.wait || 0));
   // A cue can mark its line as one that waits for the narrator to finish instead of cutting in (a prompt that
   // follows quickly on a longer line, like Spin & Solve's "call a letter" right after the category).
   // A cue marked afterCards holds its line until the answer cards have been read (Top Floor: "The answer was…" was
@@ -3311,6 +3327,7 @@ function warmGame(id) {
     const th = THEME_OF[id] || 'night';
     try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${BOX_V}`; } catch {}
     warmSounds(['sting-' + th, 'bed-think-' + th, 'bed-think', 'bed-hurry']);
+    if (SHOUTS[id] && clipsOn()) preload(SHOUTS[id]);
     warmTheme(id);
     try { GAMES[id].warm?.(); } catch {}
     try { ['Pirata One', 'Bangers', 'Special Elite', 'Righteous', 'Anton', 'Fredoka'].forEach(f => document.fonts?.load?.(`700 40px "${f}"`).catch(() => {})); } catch {}

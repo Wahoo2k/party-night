@@ -169,6 +169,7 @@ export function renderTV(v, el) {
     const rev = v.phase === 'reveal', done = rev && v.settled, key = 'q' + v.n;
     if (done && revKey !== key) {
       revKey = key; revAt = Date.now();
+      if (!v.truth && v.yes?.length) document.dispatchEvent(new CustomEvent('cc-shout', { detail: { name: 'crowd-fib', at: 40 } }));   // a fib that fooled someone
       import('../sfx.js').then(m => { m.play('stamp'); const right = v.truth ? v.yes : v.no; setTimeout(() => m.play(right.length ? (right.some(p => p.streak >= 3) ? 'cheer' : 'points') : 'buzzer'), 600); }).catch(() => {});
     }
     const el0 = done ? Date.now() - revAt : 0;   // a redraw part-way through carries on where it was

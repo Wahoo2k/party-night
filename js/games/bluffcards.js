@@ -217,7 +217,7 @@ function lmoments(v) {
       const box = document.createElement('div'); box.id = 'ldbust'; box.className = st.lied ? 'caught' : 'truth';
       box.innerHTML = `<div class="ldcard"><i class="ldface" data-face="${esc(st.name)}"></i><b class="ldname">${esc(st.name)}</b><span class="ldsaid">said <b>${st.cards.length} ${esc(st.cards.length === 1 ? v.one : v.rank)}</b></span><div class="ldcards">${st.cards.map((c, k) => `<div class="ldturn" style="--k:${k}">${back('ldb')}${cardFace(c, 'ldf big')}</div>`).join('')}</div><div class="ldstamp">${st.lied ? 'LIAR!' : 'TRUTH!'}</div><p class="ldwhat">${st.lied ? `Takes them back${st.extra ? ` + ${st.extra} more` : ''}` : `${st.by.length === 1 ? 'The caller takes' : 'Each caller takes'} a card`}</p><div class="ldcallers">${st.by.map((n, j) => `<i class="sfmini" style="--j:${j}" data-face="${esc(n)}"></i>`).join('')}</div></div>`;
       document.body.append(box); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
-      import('../sfx.js').then(m => { if (!m.sfx.on) return; m.play('whoosh'); setTimeout(() => m.play('page'), 450); setTimeout(() => m.play('stamp'), 950); setTimeout(() => m.play(st.lied ? 'gasp' : 'groan'), 1150); }).catch(() => {});
+      import('../sfx.js').then(m => { if (!m.sfx.on) return; m.play('whoosh'); setTimeout(() => m.play('page'), 450); setTimeout(() => m.play('stamp'), 950); if (st.lied) document.dispatchEvent(new CustomEvent('cc-shout', { detail: { name: 'crowd-liar', at: 990 } })); setTimeout(() => m.play(st.lied ? 'gasp' : 'groan'), 1150); }).catch(() => {});
       setTimeout(() => box.remove(), TIMES.step - 150);
     }, Math.max(0, at)));
   });
