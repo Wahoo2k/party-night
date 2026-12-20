@@ -50,7 +50,7 @@ export const PACKS = [
   // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
-  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'dares', 'cookiejar'] },
+  { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'cookiejar'] },   // 20 Dec: Pull It Off left for ANY_PACK
   { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['describe', 'monster', 'debate', 'knockout', 'fairpoint', 'alibi'] },   // 19 Dec: Silly Story moved to the Kids' corner; Picture Punchline folded into Fill in the Funny
   { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
@@ -63,7 +63,13 @@ export const PACKS = [
 ];
 // Lab games inside a pack that is not lab: they sit in a held pack but stay off the website until Tom clears them
 // (19 Dec repack). Out You Go cleared 19 Dec (Tom: "We can make it live"): it lists with Showtime, which is still held.
-export const LAB_GAMES = ['cookiejar', 'fairpoint', 'alibi'];   // 19 Dec: Fair Point and Sketchy Alibi (new Showtime games) until Tom plays them
+export const LAB_GAMES = ['fairpoint', 'alibi'];   // 20 Dec (Tom, review): The Cookie Jar keeps its name and is cleared   // 19 Dec: Fair Point and Sketchy Alibi (new Showtime games) until Tom plays them
+// Free with any pack (20 Dec, Tom, game review): Pull It Off is an all-night side game, not a sit-down game, so it is a
+// bonus that comes with any pack instead of taking a pack slot. Any owned pack (or a pass) opens it; others get the
+// usual one free try. Held like a later pack (admin-linked screens only, "Coming later" on the website) until
+// ANY_PACK_OUT is turned on.
+export const ANY_PACK = ['dares'];
+export const ANY_PACK_OUT = false;
 export const EXTRAS = ['haunted'];   // seasonal: Haunted Quiz is held for October
 // Releasing the held packs (Tom, 9 Dec): one pack a month (since 13 Dec straight on sale; was Party Pass first). Give a held pack `release: 'YYYY-MM-DD'`
 // and on that day (midnight U.S. Eastern) it opens on every screen for anyone with a pass, with its free tries; SALE_DAYS
@@ -97,7 +103,7 @@ export const NIGHT_DAYS = 3;   // how long a weekend pass lasts
 // launcher or on the website, and shares its free try. None now: Werewolf's Quick Night was removed (Tom, 8 Dec).
 export const MODES = {};
 export const baseOf = id => MODES[id] || id;
-export const packOf = id => (id = baseOf(id), FREE.includes(id) ? { id: 'free', name: 'Free' } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
+export const packOf = id => (id = baseOf(id), FREE.includes(id) ? { id: 'free', name: 'Free' } : ANY_PACK.includes(id) ? { id: 'anypack', name: 'Free with any pack', games: ANY_PACK, out: ANY_PACK_OUT } : PACKS.find(p => p.games.includes(id)) || (EXTRAS.includes(id) ? { id: 'extra', name: 'Seasonal extra', games: EXTRAS } : null));
 
 // The shop switch. While false every game is open to everyone; add ?shop=1 to the TV page to try the locks.
 export const SELLING = true;

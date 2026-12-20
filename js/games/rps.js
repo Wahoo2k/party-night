@@ -14,6 +14,8 @@ export const meta = {
   ownReveal: true,   // this game holds its scores back itself until its reveal has played
 };
 
+meta.options = [{ id: 'len', name: 'Throws', choices: [['normal', 'normal'], ['seven', 'best of 7']] }];
+
 export const THROWS = { rock: ['✊', 'Rock', 'scissors'], paper: ['✋', 'Paper', 'rock'], scissors: ['✌️', 'Scissors', 'paper'] };
 export const EACH = 100;
 export const TIMES = { throw: 10000, settle: 3000, after: 5000 };
@@ -23,7 +25,8 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'rps', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     // Short by default on the Quick shelf (C090, 8 Dec): five throws; Long plays the old full eight.
-    max: opts.long ? 8 : 5, n: 1, picks: {}, result: null, settled: false, settleAt: 0, history: [],
+    // Best of 7 (20 Dec, Tom, game review): a lobby option for a longer showdown, seven throws whatever the length setting.
+    max: opts.len === 'seven' ? 7 : opts.long ? 8 : 5, n: 1, picks: {}, result: null, settled: false, settleAt: 0, history: [],
     phase: 'throw', deadline: Date.now() + TIMES.throw + 3000,
   };
 }

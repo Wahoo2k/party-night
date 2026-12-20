@@ -6530,3 +6530,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   be rendered with the dark redos.
 - Checked: unit tests, the 16 backgrounds redone, two of them in play, six new titles inside their games, the four
   scenes with made-up players. Not checked: a real TV or phone, sound, frame rates on the slow TV.
+
+## 20 Dec: Tom's last three review calls ("Ok with all those open items")
+- The Cookie Jar keeps its name and is off `LAB_GAMES`: it now lists on the website with Mystery Night (still "Coming
+  later"). Pull It Off leaves Mystery Night (now five games) and becomes free with any pack (`ANY_PACK` in js/packs.js):
+  any owned pack or a pass opens it, others get the usual free try, lock screen says "Free with any pack". Held like a
+  later pack until `ANY_PACK_OUT` is turned on (admin-linked screens only; website "Coming later"). Rock Paper Showdown:
+  lobby option Throws: normal / best of 7 (seven throws, last one double).
+- shop-e2e's held-back check used Going Once, which is in Big Night In since 19 Dec; it now checks Pull It Off.
+- Checked: unit tests, rps-e2e, shop-e2e, mystery-e2e. Not checked: the new lock-screen wording on screen, a real TV or
+  phone.

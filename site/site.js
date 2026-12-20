@@ -8,7 +8,7 @@ import { FREE, COUNTED, ON_SALE as PACKS, OUT, LAUNCH_PACKS, PACKS as ALL_PACKS,
 const LATER = ALL_PACKS.filter(p => !OUT.includes(p) && !p.lab), OUT_NOW = FREE.filter(COUNTED).length + OUT.reduce((n, p) => n + p.games.length, 0);
 const LATER_WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][LATER.length] || String(LATER.length);
 // Games in packs that are not out yet are shown as coming later.
-const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || OUT.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
+const packOf = id => { const p = packOfAny(id); return !p || p.id === 'free' || (p.id === 'anypack' && p.out) || OUT.some(x => x.id === p.id) ? p : { id: 'later', name: 'Coming later' }; };
 const onDay = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
 const page = document.body.dataset.page;

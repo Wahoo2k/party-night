@@ -3138,7 +3138,7 @@ function renderLobby() {
       return;
     }
     app.innerHTML = `<div class="lobby gather unlock"><section class="panel join">
-        <h2>Unlock on your phone</h2><div class="qr">${qr(accountUrl(onSale ? pack?.id : 'pass', host.gameId))}</div>
+        <h2>Unlock on your phone</h2><div class="qr">${qr(accountUrl(onSale ? pack?.id : pack?.id === 'anypack' ? '' : 'pass', host.gameId))}</div>
         <p class="muted">Scan to sign in and buy, or to use a gift code.<br>This TV unlocks by itself a few seconds later.</p><p class="muted small">You have had your free play of this game.</p>
         ${own.linked ? '<p class="muted small">This TV is linked to an account that doesn\'t have this game yet.</p>' : ''}
       </section>
@@ -3146,7 +3146,7 @@ function renderLobby() {
         <div><p class="introkick">🔒 ${esc(pack?.name || 'Locked')}</p><h2>${esc(m.name)}</h2><p class="lead">${esc(m.blurb)}</p></div></div>
         <div class="unlockways">
           ${onSale ? `<div><b>${money(PRICES.pack)}</b><span>${esc(pack?.name || 'This pack')}: ${pack?.games.length || ''} games, one payment</span></div>
-          ${LAUNCH_PACKS.some(p => p.id === pack?.id) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
+          ${LAUNCH_PACKS.some(p => p.id === pack?.id) ? `<div><b>${money(PRICES.bundle)}</b><span>Launch bundle: all ${LAUNCH_PACKS.length} launch packs, one payment</span></div>` : ''}` : pack?.id === 'anypack' ? `<p class="muted">Free with any pack: buy any pack and this one comes with it.</p><div><b>${money(PRICES.pack)}</b><span>Any pack, and this one comes with it</span></div>` : packState(pack || {}) === 'pass' ? `<p class="muted">A new pack: a pass opens it now. On sale as a pack from ${saleDay(pack).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.</p>` : `<p class="muted">This game is in a pack that is not out yet. A pass opens it now.</p>`}
           <div><b>${money(PRICES.passNight)}</b><span>Weekend pass: every game for three days</span></div>
           ${PASS_ON_SALE ? `<div><b>${money(PRICES.passYearFirst)}<small> first year</small></b><span>Party Pass: every game, plus new ones (then ${money(PRICES.passYear)}/year)</span></div>` : ''}
         </div>

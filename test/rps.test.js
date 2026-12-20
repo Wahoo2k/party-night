@@ -15,4 +15,5 @@ const before = { ...s.scores }; G.act(s, 'a', { type: 'throw', t: 'paper' }, t);
 // The fight acts out the throw that paid the most each (review 7 Dec: it always showed the first column that scored).
 assert.equal(G.topCol([{ t: 'rock', each: 100, names: ['a', 'b'] }, { t: 'paper', each: 1400, names: ['c'] }, { t: 'scissors', each: 300, names: ['d'] }]).t, 'paper');
 assert.equal(G.topCol([{ t: 'rock', each: 0, names: ['a'] }, { t: 'paper', each: 0, names: [] }, { t: 'scissors', each: 0, names: [] }]), null);
+assert.equal(G.setup(ps, Math.random, null, { len: 'seven' }).max, 7, 'best of 7'); assert.equal(G.setup(ps, Math.random, null, { len: 'seven', long: true }).max, 7); assert.equal(G.setup(ps).max, 5);
 console.log('ok rps');
