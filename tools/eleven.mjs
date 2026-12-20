@@ -7,6 +7,7 @@
 //   node tools/eleven.mjs voice [--game funny] [--limit 50]   narration clips into audio/voice/
 //   node tools/eleven.mjs sfx [--only join,win] [--redo]      sound effects and short stings into audio/sfx/
 //   node tools/eleven.mjs music [--only music-lobby] [--redo] the longer music pieces into audio/sfx/
+//   node tools/eleven.mjs crowd [--only crowd-lie] [--redo]   several voices shouting each line in audio/CROWD.json
 //   node tools/eleven.mjs themes [--only spin,crowd] [--takes 2] [--redo]  each flagship game's theme (audio/THEMES.json)
 //
 // The API key is read from the ELEVENLABS_API_KEY environment variable and is never written anywhere.
@@ -235,6 +236,21 @@ if (cmd === 'estimate') {
   });
   const m = manifest();
   console.log(JSON.stringify({ ...r, soundsOnDisk: m.sfx.length, after: await credits() }));
+  if (r.stopped) process.exitCode = 2;
+} else if (cmd === 'crowd') {
+  // A crowd shouting a game's callout (20 Dec): each line in audio/CROWD.json said by several voices on this account
+  // (never the host's or the night narrator's), a few words each. tools/crowdmix.py layers them afterwards.
+  const C = JSON.parse(fs.readFileSync('audio/CROWD.json', 'utf8')), only = flag('only') ? String(flag('only')).split(',') : null;
+  const list = (await api('/v1/voices', null, { json: true })).voices.filter(v => !C.skip.some(n => v.name.toLowerCase().startsWith(n.toLowerCase())));
+  // Mixed men and women: alternate by the gender label where there is one.
+  const g = v => (v.labels?.gender || '').toLowerCase(), men = list.filter(v => g(v) === 'male'), women = list.filter(v => g(v) === 'female'), rest = list.filter(v => !['male', 'female'].includes(g(v)));
+  const voices = []; for (let i = 0; voices.length < C.takes && i < list.length; i++) for (const arr of [men, women, rest]) if (arr[i] && voices.length < C.takes) voices.push(arr[i]);
+  console.log('Voices:', voices.map(v => `${v.name} (${g(v) || '?'})`).join(', '));
+  const jobs = [];
+  for (const [name, text] of Object.entries(C.lines)) if (!only || only.includes(name)) voices.forEach((v, i) => { const f = `audio/crowd/${name}/${i + 1}.mp3`; if (flag('redo') || !fs.existsSync(f)) jobs.push({ name: `${name}/${i + 1}`, f, v, text }); });
+  console.log(`Making ${jobs.length} takes, about ${jobs.reduce((a, j) => a + j.text.length, 0)} credits.`);
+  const r = await pool(jobs, 3, async j => { fs.mkdirSync(path.dirname(j.f), { recursive: true }); fs.writeFileSync(j.f, await speak(j.v.voice_id, j.text, { model: C.model || CFG.host.model, settings: C.settings })); });
+  console.log(JSON.stringify({ ...r, after: await credits() }));
   if (r.stopped) process.exitCode = 2;
 } else if (cmd === 'manifest') {
   const m = manifest(); console.log(`manifest: ${m.have.length} clips, ${m.sfx.length} sounds`);

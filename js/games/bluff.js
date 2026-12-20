@@ -385,9 +385,12 @@ export function cueEvent(s, now = Date.now()) {
   const plan = revealPlan(s), at = plan.at[plan.seq[s.step]];
   // The card before the truth also carries the tease, so it lands as the truth's card comes up.
   const tease = s.reveal[s.step + 1] === 'T' ? nth(TEASE, s.n) : '';
-  if (!pool && !tease) return null;
+  // A lie that fooled someone: the crowd calls it as its stamp lands (on trial, admin TVs), and the host comes in after.
+  const shout = !o.truth && n > 0 ? 'crowd-lie' : '';
+  if (!pool && !tease && !shout) return null;
   const said = [pool ? nth(pool, s.n + s.step) : '', tease].filter(Boolean).join(' ');
-  return { id: `yarn${s.n}.${s.step}`, sound: '', say: said, delay: Math.max(0, s.revealAt + at.stamp + (pool ? 700 : at.after - 300) - now) };
+  const stampIn = Math.max(0, s.revealAt + at.stamp - now);
+  return { id: `yarn${s.n}.${s.step}`, sound: '', say: said, delay: Math.max(0, s.revealAt + at.stamp + (pool ? (shout ? 1000 : 700) : at.after - 300) - now), ...(shout ? { shout, shoutAt: stampIn + 60 } : {}) };
 }
 
 // The standings after every fact (Tom, 10 Dec: "standings that move"): the shared screen where the rows slide into
@@ -541,7 +544,7 @@ function renderLastCall(v, el) {
   if (v.phase === 'lastCall') h = `${head}<p class="say">Truth, or nice try? Call it on your phone.${lc.mine.length ? ` <span class="muted">(${lc.mine.map(esc).join(' & ')} sits this one out)</span>` : ''}</p><p class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</p><div class="roster">${lc.callers.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>`;
   else {
     const col = (title, names, cls, beat) => `<div class="lccol ${cls}" data-beat="${beat}"><h3>${title}</h3>${names.length ? names.map(n => `<span><i class="sfmini" data-face="${esc(n)}"></i>${esc(n)}</span>`).join('') : '<span class="muted">Nobody</span>'}</div>`;
-    h = `${head}<div class="lcstamp ${lc.truth ? 'true' : 'lie'}" data-beat="1">${lc.truth ? 'TRUE!' : 'NICE TRY!'}</div><p class="say" data-beat="1">${lc.truth ? 'Really true.' : `A lie${lc.mine.length ? ` by ${lc.mine.map(esc).join(' & ')}` : ''}. The truth: <b>${esc(lc.answer)}</b>`}</p>
+    h = `${head}<div class="lcstamp ${lc.truth ? 'true' : 'lie'}" data-beat="1"${lc.truth ? '' : ' data-shout="crowd-nicetry"'}>${lc.truth ? 'TRUE!' : 'NICE TRY!'}</div><p class="say" data-beat="1">${lc.truth ? 'Really true.' : `A lie${lc.mine.length ? ` by ${lc.mine.map(esc).join(' & ')}` : ''}. The truth: <b>${esc(lc.answer)}</b>`}</p>
       <div class="lccols">${col(`Called it · +${pts(LC_PTS)}`, lc.right, 'right', 2)}${col(lc.truth ? 'Thought it was a lie' : lc.mine.length ? `Fooled again · +${LC_FOOL} each to the liar` : 'Fooled', lc.wrong, 'wrong', 2)}</div>`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel lastcall">${h}</div>${scores}</div>`;

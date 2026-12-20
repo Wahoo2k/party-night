@@ -6634,3 +6634,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked in desktop Chrome only (sound start times logged against the video clock, incl. a 2 s slow download). Not heard
   (Claude can't hear audio) and not on a real TV. Preview with sound: project files `sound-previews/logo-sting-new-sound.mp4`.
 - Crowd shouts for signature callouts: list sent to Tom for his pick; nothing built.
+
+## 2026-12-20 · Crowd shouts on big verdict stamps (admin TVs only)
+- Tom picked the list: a layered crowd calls out A LIE! (Nice Try, a lie that fooled someone), NICE TRY! (Last Call lie),
+  BUSTED! (Stone Face bust card), LIAR! (Face Down), FIB! (Real or Rubbish, a fib that fooled someone), GUILTY / NOT
+  GUILTY (Sketchy Alibi), GUILTY / INNOCENT (Cookie Jar), FAIR POINT, ODD ONE! (Odd Hand Out catch), BINGO!. Not on
+  "Out", TIED, NOT THEM or plain TRUE.
+- Made by `node tools/eleven.mjs crowd` (audio.yml job `crowd`): each line in audio/CROWD.json said by 7 voices (never the
+  host's or the night narrator's), takes in audio/crowd/; `python3 tools/crowdmix.py` layers them (small offsets and
+  pitch shifts, a small room) into audio/sfx/crowd-*.mp3. 77 takes, about 580 credits.
+- Wiring: `shout()` in js/tv.js, on admin-linked screens (and ?clips) only. A stamp on a reveal beat carries
+  `data-shout`; a spotlit row shouts when its stamp lands; a cue/cueEvent can name `shout`/`shoutAt`; a game's own timed
+  moment sends a `cc-shout` event. Same shout twice within 0.9 s plays once.
+- Checked: unit tests; e2e for bluff, bluffcards, cookiejar, fairpoint, fib pass. bingo-e2e fails before reaching this
+  (Bingo is shelved, so its card isn't on the launcher). Not heard (Claude can't hear) and not on a real TV.
+  Preview: project files sound-previews/crowd-shouts.mp4. Known overlap: Cookie Jar's host also says "Guilty!" there.

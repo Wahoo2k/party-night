@@ -240,7 +240,7 @@ function bustMoments(v, t0, st) {
       const caught = r.lied, box = document.createElement('div'); box.id = 'sfbust'; box.className = caught ? 'caught' : 'truth';
       box.innerHTML = `<div class="sfbcard"><i class="sfbface" data-face="${esc(r.name)}"></i><b class="sfbname">${esc(r.name)}</b><span class="sfbsaid">said <b>${r.claim}</b></span><div class="sfbnum"><b class="back">${r.claim}</b><b class="front">${r.card}</b></div><div class="sfbstamp">${caught ? 'BUSTED!' : 'TRUTH!'}</div><div class="sfbcallers">${r.callerNames.map((n, j) => `<i class="sfmini" style="--j:${j}" data-face="${esc(n)}"></i>`).join('')}</div></div>`;
       document.body.append(box); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box }));
-      import('../sfx.js').then(m => { if (!m.sfx.on) return; setTimeout(() => m.play('whoosh'), 0); setTimeout(() => m.play('reveal|stamp'), 650); setTimeout(() => m.play(caught ? 'gasp' : 'groan'), 850); }).catch(() => {});
+      import('../sfx.js').then(m => { if (!m.sfx.on) return; setTimeout(() => m.play('whoosh'), 0); setTimeout(() => m.play('reveal|stamp'), 650); if (caught) document.dispatchEvent(new CustomEvent('cc-shout', { detail: { name: 'crowd-busted', at: 690 } })); setTimeout(() => m.play(caught ? 'gasp' : 'groan'), 850); }).catch(() => {});
       setTimeout(() => box.remove(), 2100);
     }, Math.max(0, at)));
   });
