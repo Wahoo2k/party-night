@@ -6327,6 +6327,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   existing "Doesn't fit"). The TV shows the thumbs count. REV '2026-12-19-thumbs'. Phone picture 390×844 checked.
 - Pattern Parrot (pick 39): the TV lobby suggests "Mode: work together" when kids and grown-ups are in the room
   (shared `meta.optHint` under a game's options). Unit tests for all four in test/rework.test.js.
+## 2026-12-19: planned nights keep their games; 9 more titles (titles on admin TVs only)
+- Bug, for everyone, since 17 Dec (e0346049): the join screen's ring carries `data-game`, so a press on its start button also ran
+  "choose this game". Starting a planned night from the TV dropped the rest of its games, and Pull It Off never left the join
+  screen (pressing again ended the missions). Only `button[data-game]` chooses a game now.
+- Titles (`?v=6`) in the Stone Face look: Name Jar, Sketch Sprint, Hue Knew?, Warmer Colder, Pull It Off, Draw What I Say, Mix-Up
+  Monster, Rope a Point, Out You Go. Pull It Off's plays as the missions are switched on (it has no game screen of its own). A game
+  that opens on a "VS" card holds it until its title is over (`body.titling`).
+- Checked: each title played in a game with 7 bots, a planned night before and after the fix, dares-e2e, unit tests. Not checked: the
+  onn, sound.
+
 ## 2026-12-19: 9 more titles and 6 new round breaks (admin TVs only)
 - Titles (`?v=5`): Nugget Hunt, Control Room, Fill in the Funny, Hands Up, Sketch Telephone, Odd Hand Out and Tile Trail in the
   Stone Face look; Crowded Floe and Tucked Away stay bright (kids' games). Round breaks of their own (`RB_OWN`): Color Fetch,

@@ -5080,6 +5080,7 @@ body .stage .ldseat{padding-top:14px}
 /* A long line under a slam or a big reveal (a Rope a Point topic) sat flush left and ran under the names (5 Dec review). */
 .ipstage .ipq{text-align:center;max-width:88%;text-wrap:balance}
 .ipstage.vsslam{gap:10px;animation-delay:1.3s}.ipstage.vsslam .ipq{animation-delay:1.5s}   /* after the round's title card */
+body.titling .vsslam{visibility:hidden}body.titling .vsslam,body.titling .vsslam *{animation-play-state:paused}   /* waits for the game's title (19 Dec) */
 .vsrow{display:flex;align-items:center;gap:clamp(20px,calc(4*var(--vw,1vw)),80px)}
 .vsside{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:clamp(22px,calc(2.8*var(--vw,1vw)),46px);color:#FFF4E0}
 .vsface{display:block;width:clamp(110px,calc(15*var(--vw,1vw)),250px);aspect-ratio:1}

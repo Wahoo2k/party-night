@@ -2116,10 +2116,10 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
-const TITLE_CLIPS = ['hide', 'thinice', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'clock', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib', 'control', 'agents', 'crew', 'meld', 'split', 'estimate'];
+const TITLE_CLIPS = ['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'clock', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib', 'control', 'agents', 'crew', 'meld', 'split', 'estimate'];
 // New-style titles (19 Dec, Tom: "Let's go with your recs"): a scene that acts out the game and ends on its name, built
 // into the picture (tools/clips/titles.py), so no words are drawn over it.
-const TITLE_OWN = new Set(['hide', 'thinice', 'control', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'rebus', 'clock', 'bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib']);
+const TITLE_OWN = new Set(['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'control', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'rebus', 'clock', 'bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib']);
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
@@ -2129,7 +2129,7 @@ const PLAQUE_AT = 1350;
 // How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
 const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
 function momentClip(id, live = '', onStart, onFail, hold = 0) {
-  const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: 5, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
+  const c = MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
   if (!c || !clipsOn() || momEl) return false;
   if (c.bare) live = '';
   const el = document.createElement('div');
@@ -2141,8 +2141,11 @@ function momentClip(id, live = '', onStart, onFail, hold = 0) {
   if (c.at) { el.classList.add('rbown'); ['--rx', '--ry', '--rk'].forEach((k, i) => el.style.setProperty(k, c.at[i])); }
   const v = el.querySelector('video');
   document.body.append(el); momEl = el; lounge?.pause();   // one video plays at a time
+  // A game that opens on a "VS" card (Rope a Point) holds it until its title is over, then shows it at once.
+  const title = id.startsWith('title:'); if (title) document.body.classList.add('titling');
+  const vsGo = () => { if (!title) return; document.querySelectorAll('.vsslam').forEach(o => o.getAnimations?.({ subtree: true }).forEach(a => { a.currentTime = 1200; })); document.body.classList.remove('titling'); };
   let started = false;
-  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
+  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); el.remove(); }, 350); };
   const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold);
     // Slowed right down rather than paused, so the confetti keeps drifting and it never looks like a freeze.
     if (hold > 0) setTimeout(() => { if (momEl !== el) return; try { v.playbackRate = Math.max(0.0625, 250 / (hold + 250)); } catch {} setTimeout(() => { try { v.playbackRate = 1; } catch {} }, hold); }, PLAQUE_AT); }, () => { started = false; end(); }); };
@@ -2473,7 +2476,9 @@ function startSide() {
   host.side = SIDE().setup(host.players.filter(p => !p.bot || tq.has('local')), Math.random, host.sidePrev || null, {});
   host.side.deadline = Date.now() + 12 * 3600e3; sideEv = host.side.eventId;
   host.screen = 'menu'; save(); if (sfx.on) play('fanfare');
-  sideToast('🕵️ Secret missions are on for the night. Check your phones!'); lastSent = {}; changed();
+  lastSent = {}; changed();
+  // It runs behind the other games, so this is the only moment its own title can play (19 Dec, admin TVs).
+  setTimeout(() => sideToast('🕵️ Secret missions are on for the night. Check your phones!'), momentClip('title:' + SIDE().meta.id) ? 3000 : 0);
 }
 function endSide() {
   if (!host.side) return;
@@ -3313,7 +3318,9 @@ function render() {
   runBeats();
   if (host.state) seatGains();
   autoNext();
-  app.querySelectorAll('[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); flash('wipe'); changed(); }));
+  // Only the game cards: the join screen's ring carries data-game too (for its look), and a press inside it used to
+  // choose the game again: Pull It Off never left the join screen, and starting a night dropped its other games (19 Dec).
+  app.querySelectorAll('button[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); flash('wipe'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
   if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent && !b.matches('.ghost[data-host=next]')); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
   // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.
