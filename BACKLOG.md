@@ -6327,6 +6327,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   existing "Doesn't fit"). The TV shows the thumbs count. REV '2026-12-19-thumbs'. Phone picture 390×844 checked.
 - Pattern Parrot (pick 39): the TV lobby suggests "Mode: work together" when kids and grown-ups are in the room
   (shared `meta.optHint` under a game's options). Unit tests for all four in test/rework.test.js.
+## 2026-12-19: Nice Try on a new TV (Tom, flags 196 to 198)
+- "Didn't see the new clips": his onn 4K Plus was not linked to the admin account until 8:36 PM, so the first game had none. In the
+  second the title was still downloading when its 0.9 s was up, so the drawn card showed. The chosen game's title, round card and
+  alarm clock are now fetched while the room gathers (`warmClips`), and a title gets 1.5 s.
+- Laggy confetti (197, 198): a round card held for reading ran its video at a sixteenth speed, two pictures a second. It now plays at
+  full speed and waits on a still picture just before the plaque leaves (`HOLD_AT`).
+- Alarm clock with nobody late: Last Call cuts its clock short once everyone has answered, which counted as time running out. The alarm
+  and its line now need the clock to reach its own end (`fullClock`), in every game.
+- 196 "my answer was a lie and the truth": the author of a lie can also have found the truth, and their face was on both cards with no
+  reason. The spotlight says "Picked by" over the faces, and names a lone finder. A guess at what he saw.
+- Checked: a game with every clip 1.5 s late, Last Call with everyone in, a phone that never answers (alarm still shows), unit tests.
+  Not checked: the onn, sound.
+
 ## 2026-12-19: planned nights keep their games; 9 more titles (titles on admin TVs only)
 - Bug, for everyone, since 17 Dec (e0346049): the join screen's ring carries `data-game`, so a press on its start button also ran
   "choose this game". Starting a planned night from the TV dropped the rest of its games, and Pull It Off never left the join
