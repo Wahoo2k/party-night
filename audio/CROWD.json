@@ -1,0 +1,19 @@
+{
+  "about": "Crowd shouts for a game's big on-screen callout (Tom, 20 Dec). Each line is said by several different voices; tools/crowdmix.py layers the takes into audio/sfx/<name>.mp3. Takes are kept in audio/crowd/<name>/.",
+  "takes": 7,
+  "skip": ["Callum", "Brian"],
+  "settings": { "stability": 0.3, "similarity_boost": 0.75, "style": 0.85, "use_speaker_boost": true, "speed": 1.05 },
+  "lines": {
+    "crowd-lie": "A lie!",
+    "crowd-nicetry": "Nice try!",
+    "crowd-busted": "Busted!",
+    "crowd-liar": "Liar!",
+    "crowd-fib": "Fib!",
+    "crowd-guilty": "Guilty!",
+    "crowd-notguilty": "Not guilty!",
+    "crowd-innocent": "Innocent!",
+    "crowd-fairpoint": "Fair point!",
+    "crowd-oddone": "Odd one!",
+    "crowd-bingo": "Bingo!"
+  }
+}
