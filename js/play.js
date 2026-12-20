@@ -854,11 +854,12 @@ async function join() {
     statusEl.dataset.s = s;
   });
   if (!keys) { try { keys = await newKeys(); if (keys) store.set('pg-keys', keys); } catch { keys = null; } }
-  const ping = () => room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined });
+  let said = 0; const ping = () => { said = Date.now(); room?.send({ t: 'hello', pid, name, pub: keys?.pub, face: store.get('pg-face') || undefined, draw: store.get('pg-draw') || undefined }); };
   ping();
   clearInterval(hello);
-  // Keep saying hello: it re-syncs after either side refreshes. Fast until the TV answers.
-  hello = setInterval(() => { if (!heard || Date.now() - heard > 8000) ping(); }, 2500);
+  // Keep saying hello: it re-syncs after either side refreshes. Fast until the TV answers. And at least every 10 s however
+  // much the TV is sending (20 Dec): a phone that only watched a busy step never spoke, and was marked away after 30 s.
+  hello = setInterval(() => { if (!heard || Date.now() - heard > 8000 || Date.now() - said > 10000) ping(); }, 2500);
   setTimeout(() => {
     if (heard || !room) return;
     app.innerHTML = `<div class="panel"><h2>No answer from ${esc(code)}</h2><p class="say">Check the code on the TV and that the TV page is open. Still trying…</p><button class="btn" id="back">Change code</button></div>`;
