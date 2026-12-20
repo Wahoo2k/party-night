@@ -6540,3 +6540,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - shop-e2e's held-back check used Going Once, which is in Big Night In since 19 Dec; it now checks Pull It Off.
 - Checked: unit tests, rps-e2e, shop-e2e, mystery-e2e. Not checked: the new lock-screen wording on screen, a real TV or
   phone.
+
+## 20 Dec: titles always show (Tom: Nice Try "jumped right into gameplay. No clip or intro") (admin TVs only)
+- The title clip had 1.5 s to start or it was dropped, and the game showed while it tried. On the onn 4K Pro that
+  same clip needed 0.85 s in the clip test with nothing else going on (18 Dec); with a game being built at the same
+  moment it can run over. Made to happen here by holding the file back: game on screen for 1.5 s, then the plain card.
+- Now the join screen gets the next title's video ready from memory (`readyTitle`), the screen is covered from the first
+  moment, and after 2.5 s the title's still picture shows instead (`art/clips/title/<id>.jpg`, made by
+  `tools/clips/stills.sh`; `test/titles.test.js` fails if one is missing). It was the same code for every game.
+- Admin TVs record how each title went (`cliplab` events, page `title`: played / still / failed, with the ms).
+- Checked: Nice Try at normal and 6x slower speed, with the clip 12 s late and never arriving; five more games at 6x
+  slower; unit tests. Not checked: the onn itself.
