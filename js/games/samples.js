@@ -245,6 +245,11 @@ export const SAMPLES = {
     { phase: 'go', stay: 2, text: 'Run and touch something that matches, anywhere in the room. Tap your phone when you are touching it.' },
     { phase: 'done', stay: 1, text: 'The first three back score the most.' },
   ],
+  gum: [
+    { phase: 'ready', text: 'Every round is a new piece of gum. It pops somewhere in the range on the TV, and nobody knows exactly where.' },
+    { phase: 'blow', stay: 3, text: 'Tap your phone to blow. Every tap is one puff, and your bubble grows on the TV.' },
+    { phase: 'result', stay: 1, text: 'Stop in time and the bubble scores. One puff too many and it pops: nothing this round.' },
+  ],
   freeze: [
     { phase: 'dance', text: 'Music plays on the TV. Everybody dance!' },
     { phase: 'freeze', stay: 1, text: 'When the music stops, freeze and tap your phone as fast as you can.' },

@@ -6649,3 +6649,24 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; e2e for bluff, bluffcards, cookiejar, fairpoint, fib pass. bingo-e2e fails before reaching this
   (Bingo is shelved, so its card isn't on the launcher). Not heard (Claude can't hear) and not on a real TV.
   Preview: project files sound-previews/crowd-shouts.mp4. Known overlap: Cookie Jar's host also says "Guilty!" there.
+
+## 2026-12-20 · Gum Shy: pilot quick-tap game with live 2D on the TV (admin TVs only)
+- Tom picked one pilot quick-tap game with live on-TV animation (after the Taparoo trailer look) to prove the onn draws
+  ~20 moving characters smoothly and that tap lag feels fine. Built as Gum Shy (id `gum`, js/games/gum.js, css/gum.css),
+  in the lab pack New Kinds: admin-linked TVs only, not on the website.
+- Rules: everyone taps at once to blow a bubble (one tap, one puff). Each player gets a hidden limit inside the round's
+  range ("pops between 18 and 40"); one puff past it pops, gum on the face, 0 that round. Otherwise 10 a puff, biggest
+  bubble left standing +100 (shared on a tie). The phone wobbles 3 to 8 puffs before your limit. 5 gums (3 short), the
+  last pays double. Awards: Steady Nerves, Pop Star. 2 to 12 players.
+- How it draws: one canvas on the TV, moved between screens, never rebuilt. Characters are the players' own clay
+  avatars painted once into bitmaps; bubble, splat, "POP!" and name tags are pre-drawn bitmaps; nothing is redrawn when
+  nothing moves. Backing store capped at 960 px wide (×1.5 on a high-density screen).
+- Tap path: the phone counts its own taps and knows its own limit, so its bubble and the pop never wait on the network.
+  It sends its count at once after a pause, then every 0.25 s. New shell hook `liveAct` (js/tv.js handleAct): a game
+  can take a live count without the full update (no save, no redraw, no views sent); a pop goes the normal way.
+  Bots puff once a second (the shell's bot beat), so a bot room looks chunkier than real phones.
+- Checked: unit tests; new test/gum.test.js and test/gum-e2e.mjs (three phones: tap reaches the TV in 50 to 70 ms on one
+  computer, pop, points); phoneshots at 390×844 (no scrolling after a fix); tools/perf.mjs with 8 bots on a 6× slowed
+  computer: 30 to 44 fps while blowing (Crowded Floe 52 to 56 while picking, about 43 in its reveal), 53 to 58 fps
+  unslowed with 12. Not checked: the onn (the real test), a real phone, real network lag, sound (Claude can't hear).
+  Host lines are written (SAY in gum.js) but not recorded, so silent. No box art yet; no Blender art yet.
