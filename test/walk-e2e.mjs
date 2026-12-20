@@ -8,7 +8,7 @@ const ph = await ctx.newPage(); await ph.goto((process.env.BASE || 'http://local
 await tv.waitForTimeout(500);
 await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), game); await tv.waitForTimeout(600);
 for (let i = 0; i < 4; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
-await tv.click('[data-host=start]'); await tv.waitForTimeout(1200);
+await tv.click('[data-host=start]'); await tv.waitForSelector('.walkbar', { timeout: 12000 }).catch(() => {});   // after the title (20 Dec)
 const seen = []; let t0 = Date.now(), last = '';
 while (Date.now() - t0 < 70000) {
   const cap = await tv.evaluate(() => document.querySelector('.walkbar small')?.textContent || '');

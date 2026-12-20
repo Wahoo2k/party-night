@@ -196,11 +196,14 @@ function render0(v) {
       helpOpen = null;
       return;
     }
-    // The game is being explained on the TV: the same one line here, every step one tap away, and a Ready button.
+    if (v._titling) { app.innerHTML = `<div class="panel pintro"><p class="introkick">Coming up</p><h2>${esc(v._name)}</h2><p class="pline">Watch the TV.</p></div>`; helpOpen = null; return; }
+    // The ready screen (Tom, 20 Dec): the same one line as the TV, every step one tap away, and the TV's two buttons, Start
+    // and How to play, on every phone. A game with sides has Ready in place of Start, so nobody cuts off the picking.
     localStore.set('pg-seen-' + v.game, 1);
-    app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._teamsOnly ? 'Pick your team' : 'How to play'}</p><h2>${esc(v._name)}</h2>${v._teamsOnly ? '' : `${v._line ? `<p class="pline">${esc(v._line)}</p>` : ''}<details${v._line ? '' : ' open'}><summary>📖 All the steps</summary><ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>`}${teamPickHtml(v)}${v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Got it. I\'m ready!</button>'}${v._remote && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div>`;
+    app.innerHTML = `<div class="panel pintro"><p class="introkick">${v._sides ? 'Pick your team' : 'Ready to play?'}</p><h2>${esc(v._name)}</h2>${v._line ? `<p class="pline">${esc(v._line)}</p>` : ''}<details${v._line ? '' : ' open'}><summary>📖 Read the steps</summary><ol>${(v._how || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>${teamPickHtml(v)}<div class="introbtns"><button class="btn ghost" id="howto">How to play</button>${v._sides ? v.ready ? '<div class="actbar wait"><b>✅ You\'re ready</b><span>Waiting for everyone else. Watch the TV.</span></div>' : '<button class="btn big" id="rdy">✅ Ready</button>' : '<button class="btn big" id="rdy">▶ Start</button>'}${v._remote && v._sides && v.ready ? '<button class="btn ghost" data-rm="start">👑 Start now</button>' : ''}</div></div>`;
     wireTeams();
-    const r = app.querySelector('#rdy'); if (r) r.onclick = () => { r.disabled = true; send({ type: '_ready' }); };
+    const r = app.querySelector('#rdy'); if (r) r.onclick = () => { r.disabled = true; setTimeout(() => { r.disabled = false; }, 1500); send({ type: v._sides ? '_ready' : '_start' }); };
+    const ht = app.querySelector('#howto'); ht.onclick = () => { ht.disabled = true; setTimeout(() => { ht.disabled = false; }, 1500); send({ type: '_howto' }); };
     app.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => send({ type: '_host', a: b.dataset.rm })));
     helpOpen = null;
     return;

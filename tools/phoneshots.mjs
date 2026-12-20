@@ -34,7 +34,7 @@ async function run(id) {
   await tvc.route('**/functions/v1/party', route => route.abort());   // keep the test admin link (held packs)
     try {
     const tv = await tvc.newPage(); tv.on('pageerror', e => r.errs.push('tv ' + e.message.slice(0, 140)));
-    await tv.goto(base + 'tv.html?local=1&plainbots=1'); await tv.waitForSelector('.code');
+    await tv.goto(base + 'tv.html?local=1&plainbots=1' + (process.env.INTRO ? '&intro=1&clips' : '')); await tv.waitForSelector('.code');
     await tv.evaluate(o => { localStorage.clear(); localStorage.setItem('pg-own', o); localStorage.setItem('pg-intro', '1'); }, OWN); await tv.reload(); await tv.waitForSelector('.code');
     const code = (await tv.textContent('.code')).trim();
     // local mode talks over BroadcastChannel: the phone must share the TV's browser context
@@ -52,6 +52,16 @@ async function run(id) {
     for (let i = 0; i < 6 && await tv.$('[data-host=start][disabled]'); i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
     await ph.waitForTimeout(500); await snap('picked');
     await tv.click('[data-host=start]', { timeout: 5000 }).catch(() => {});
+    if (process.env.INTRO) {   // only the steps before the game: the title, the sample round, the ready screen
+      const tvs = n => tv.screenshot({ path: `${out}/${id}-tv-${n}.png` });
+      await ph.waitForTimeout(1500); await snap('title'); await tvs('title');
+      await ph.waitForSelector('#skipwalk', { timeout: 15000 }); await ph.waitForTimeout(1500); await snap('sample'); await tvs('sample'); await ph.click('#skipwalk');
+      await ph.waitForSelector('#rdy', { timeout: 8000 }); await ph.waitForTimeout(1500); await snap('ready'); await tvs('ready');
+      r.focus = await tv.evaluate(() => document.activeElement?.dataset?.host || '');
+      await ph.click('#howto'); await ph.waitForSelector('#skipwalk', { timeout: 8000 }); await ph.click('#skipwalk'); await ph.waitForSelector('#rdy', { timeout: 8000 }); await ph.waitForTimeout(1000);
+      await ph.click('#rdy'); await ph.waitForTimeout(1500); r.started = await tv.evaluate(() => !!window.__st?.()); await snap('started'); await tvs('started');
+      r.secs = Math.round((Date.now() - t0) / 1000); await tvc.close(); fs.writeFileSync(`${out}/${id}.json`, JSON.stringify(r, null, 1)); return console.log(id, r.secs + 's', 'started', r.started, 'focus', r.focus, r.steps.map(x => x.name + ':' + (x.scroll ?? '') + (x.covered?.length ? ' covered ' + x.covered : '') + (x.small?.length ? ' small ' + x.small : '')).join(' | '), r.errs);
+    }
     const st = () => tv.evaluate(() => { const s = window.__st?.(); return s ? { ph: s.phase, key: [s.phase, s.round].join('|') } : { ph: '_none', key: '' }; });
     let last = '', at = Date.now(), shot = false; const seen = {};
     while (Date.now() - t0 < CAP) {

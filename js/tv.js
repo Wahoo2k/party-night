@@ -107,7 +107,7 @@ const RB_AT = { straight: [50, 82, .85], charades: [29.2, 25.9, .85], tower: [29
 RB_OWN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Signs between rounds (19 Dec, Tom: "Just do them all"): a sign in the game's own material drops into the game's place, or
 // comes up from below where the top of the scene is the good part (RB_LOW, the same list as LOW in tools/clips/podium.py).
-const RB_SIGN = [], RB_LOW = new Set('werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
+const RB_SIGN = ['agents', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'crew', 'crowd', 'dash', 'debate', 'deepcut', 'describe', 'estimate', 'faker', 'fib', 'funny', 'gold', 'grid', 'haunted', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'shade', 'sketch', 'spin', 'split', 'straight', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt'], RB_LOW = new Set('werewolf fairpoint trivia bracket mystery clock potato monster straight cookiejar rebus haunted quick split debate faker tower auction bowl fib lineup sketch spin control ducks freeze copycat hide imposter charades describe pindrop estimate knockout gold'.split(' '));
 RB_SIGN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 // Games that play over their own looping backdrop clip instead of their painted background (admin TVs, on trial).
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
@@ -1044,6 +1044,23 @@ function balanceTeams() {
 // played before, for new guests or a game not played in a while. It works even with How-to screens turned off.
 let explainFor = '';
 const wantsIntro = () => (explainFor === host.gameId || (host.settings.howto && !host.played?.[host.gameId])) && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
+// The ready screen (Tom, 20 Dec: the title went by too fast and "jumps right into game. What if user wanted an overview";
+// he said yes to this): Start → the title, held for a moment → [first time: the how-to plays by itself] → a screen that
+// waits, with Start and How to play on the TV and on every phone. Play again skips it; bots alone never see it.
+// Games with sides keep the Ready buttons, so one quick tap can't cut off the picking.
+const TITLE_HOLD = 2500;
+const readyWanted = () => !DEMO && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
+let titled = false;   // this game's title was shown before its ready screen
+if (host.intro?.titling) { host.intro.titling = false; host.intro.at = Date.now(); }   // reloaded during the title
+const introOpen = () => !!host.intro && !host.state && !host.intro.titling && !walk.on && Date.now() - host.intro.at > 700;   // 700 ms: a double press on Skip or Start
+function introTitle() {
+  const I = host.intro, G = game(), id = host.gameId, th = THEME_OF[id] || 'night';
+  const done = () => { if (host.intro !== I || !I.titling) return; I.titling = false; I.at = Date.now(); lastSent = {}; changed(); };
+  if (document.body.classList.contains('phone') || document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  if (sfx.on) play('sting-' + th);
+  const card = () => { titleCard(G.meta.name, '', `th-${th} tg-${id}`, art(id, ICONS[id])); setTimeout(done, 3000); };
+  if (!momentClip('title:' + id, '', null, card, TITLE_HOLD, done)) card();
+}
 const introReady = () => host.players.filter(p => !p.bot && !p.away).every(p => host.intro?.ready[p.pid]);
 // A walkthrough for the games that are hard to explain in words (Werewolf and friends). It shows a sample round on
 // the real game screens: a made-up group of players is run through the real rules by the bots, and the TV stops at
@@ -1136,7 +1153,7 @@ function walkEnd() {
   clearTimeout(walk.timer);
   const was = walk.on; walk.on = false; walk.s = null;
   document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking');
-  if (host.intro) { host.intro.walked = true; host.intro.at = Date.now(); if (host.intro.demoOnly) host.intro = null; }   // asked for from the join screen: back to it
+  if (host.intro) { host.intro.walked = true; host.intro.ready = {}; host.intro.at = Date.now(); if (host.intro.demoOnly) host.intro = null; }   // asked for from the join screen: back to it
   if (was) { hushVoice(); render(); lastSent = {}; sendViews(true); }
 }
 function renderWalk() {
@@ -1159,22 +1176,23 @@ function introTeams() {
   return `<div class="introteams">${TEAM_NAMES.map((name, k) => `<div class="itm tb${k}"><b>${esc(name)}</b><span>${host.players.filter(p => t[p.pid] === k).map(p => esc(p.name)).join(' · ') || 'Nobody yet'}</span></div>`).join('')}</div>${short ? '<p class="introhint warn">Each team needs at least 2. Uneven teams get evened out when the game starts.</p>' : ''}`;
 }
 function renderIntro() {
+  if (host.intro.titling) { if (!app.querySelector('.introblank')) app.innerHTML = '<div class="introblank"></div>'; return; }
   // One standard for every game (Tom, 19 Dec): the sample round plays by itself before a room's first game of a title,
   // on the TV and on every phone, then this card with Ready. Any button skips it.
-  if (!host.intro.teamsOnly && !host.intro.walked && !walk.on && !game().meta.side) { if (walkStart()) return; host.intro.walked = true; }
+  if (!host.intro.walked && !walk.on && !game().meta.side) { if (walkStart()) return; host.intro.walked = true; }
   if (walk.on) return renderWalk();
-  const id = host.intro.id, m = GAMES[id].meta, line = introLine(id), first = !host.intro.shown;
+  const id = host.intro.id, m = GAMES[id].meta, line = introLine(id), first = !host.intro.shown, sides = teamsStep();
   host.intro.shown = true;
   // One short line, said by the host and shown big (Tom, 10 Dec: "too many words"). The full steps are on every phone.
   // A game that just ran its walkthrough has already been explained out loud.
-  if (first && !host.intro.teamsOnly && !host.intro.walked) { const was = host.intro; setTimeout(() => host.intro === was && !walk.on && say(line), 700); }
+  if (first && host.intro.known && host.settings.howto !== false) { const was = host.intro; setTimeout(() => host.intro === was && !walk.on && say(line), 700); }
   const humans = host.players.filter(p => !p.bot);
   app.innerHTML = `<div class="intro ${first ? 'enter' : ''}">
     <div class="introart">${art(id, ICONS[id])}</div>
-    <div class="introtext"><p class="introkick">${host.intro.teamsOnly ? 'Pick your teams' : 'How to play'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p>${host.intro.teamsOnly ? '' : `<p class="introline">${esc(line)}</p>`}</div>
+    <div class="introtext"><p class="introkick">${sides ? 'Pick your teams' : 'Ready to play?'}</p><h2>${esc(m.name)}</h2><p class="introfacts">${m.best ? `<span>⭐ Best with ${m.best}</span>` : ''}${m.mins ? `<span>⏱ About ${m.mins} min</span>` : ''}${m.mood ? `<span>${esc(m.mood)}</span>` : ''}</p><p class="introline">${esc(line)}</p></div>
     <div class="introready"><div class="introchips">${humans.map(p => `<span class="introchip ${host.intro.ready[p.pid] ? 'ok' : ''} ${p.away ? 'away' : ''}"><i style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', host.intro.ready[p.pid] ? 'happy' : 'neutral')}</i>${esc(p.name)}${host.intro.ready[p.pid] ? ' ✅' : ''}</span>`).join('')}</div>
-      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${host.intro.teamsOnly ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : `${game().meta.teams ? 'Pick your side, then tap' : 'Tap'} <b>✅ Ready</b> on your phone. New to it? <b>▶ Show me a round</b> plays one on the screens.`}</p>
-      <div class="row"><button class="btn" data-host="start">Start now</button>${host.intro.teamsOnly ? '' : '<button class="btn ghost" data-host="demo">▶ Show me a round</button>'}<button class="btn ghost" data-host="lobby">← Back</button></div></div>
+      ${game().meta.teams ? introTeams() : ''}<p class="introhint">${sides ? 'Pick your side on your phone, then tap <b>✅ Ready</b>.' : 'Start here or on any phone.'} New to it? <b>How to play</b> runs a sample round.</p>
+      <div class="row"><button class="btn" data-host="start">▶ Start</button><button class="btn ghost" data-host="demo">How to play</button><button class="btn ghost" data-host="lobby">← Back</button></div></div>
   </div>`;
 }
 // What a sample player's phone shows at this step of the sample round, for every phone in the room (Tom, 19 Dec:
@@ -1210,7 +1228,7 @@ function viewFor0(pid) {
   }
   if (!host.state && host.intro) {
     const me = host.players.find(p => p.pid === pid) || {};
-    return { phase: 'intro', ...walkView(), game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), _line: introLine(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.teamsOnly ? { _teamsOnly: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
+    return { phase: 'intro', ...walkView(), game: host.intro.id, _name: GAMES[host.intro.id].meta.name, _how: rulesFor(host.intro.id), _line: introLine(host.intro.id), ready: !!host.intro.ready[pid], _me: me.face, ...teamsFor(pid), ...(host.intro.titling ? { _titling: true } : {}), ...(teamsStep() ? { _sides: true } : {}), ...(pid === remotePid() ? { _remote: true } : {}) };
   }
   if (!host.state) {
     const me = host.players.find(p => p.pid === pid) || {};
@@ -1606,7 +1624,9 @@ let sayTimer = null;
 let openerDue = false;
 function announce() {
   const g = game(), s = host.state;
-  const c = g.cue ? g.cue(s) : null;
+  let c = g.cue ? g.cue(s) : null;
+  // The title was shown before the ready screen: it doesn't come twice. A first card with words of its own ("Fact 1") stays.
+  if (introArt && titled) { introArt = false; if (c?.title === g.meta.name) c = { ...c, title: undefined }; }
   clearTimeout(sayTimer);
   stopAmbient();
   // At game over the winners' ceremony brings its own drumroll and music, so the game's own end fanfare is left out
@@ -1654,7 +1674,7 @@ function announce() {
   // Werewolf's night and morning play their own clips (nightClip), drawn with the card's words, in place of the title card.
   const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
   if (bkClip || ownClip) {}
-  else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card)) card(); }
+  else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card, TITLE_HOLD)) card(); else if (!openHold && s.deadline > Date.now()) shiftTimes(s, TITLE_HOLD); }
   else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card, finalRound ? 0 : readHold(c))))) card(); if (c?.title) introArt = false;
   else if (s.phase !== 'over' && wipeClip() === false) flash('wipe');
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
@@ -1816,7 +1836,8 @@ function onMessage(m) {
 function handleAct(pidFrom, rawAct) {
   const m = { pid: pidFrom, a: rawAct };
   if (rawAct?.type === '_skipwalk') { if (walk.on && host.players.some(p => p.pid === pidFrom)) walkEnd(); return; }   // any phone can skip the sample round
-  if (rawAct?.type === '_ready') { if (host.intro && host.players.some(p => p.pid === pidFrom)) { host.intro.ready[pidFrom] = 1; if (introReady()) startGame(); else changed(); } return; }
+  if (rawAct?.type === '_start' || rawAct?.type === '_howto') { if (introOpen() && host.players.some(p => p.pid === pidFrom)) { if (rawAct.type === '_howto') hostAction('demo'); else if (!teamsStep()) startGame(); } return; }   // the ready screen's two buttons, on any phone
+  if (rawAct?.type === '_ready') { if (host.intro && !host.intro.titling && !walk.on && host.players.some(p => p.pid === pidFrom)) { host.intro.ready[pidFrom] = 1; if (introReady()) startGame(); else changed(); } return; }
   if (rawAct?.type === '_host' && PHONE_HOST && String(rawAct.a).startsWith('pick:')) { const id = String(rawAct.a).slice(5); if (pidFrom === remotePid() && !host.state && !host.intro && noTvGames().includes(id)) { host.gameId = id; save(); changed(); } return; }
   if (rawAct?.type === '_host') { if (pidFrom === remotePid() && (['next', 'pause', 'start', 'again', 'lobby'].includes(rawAct.a) || (host.state && (game().meta.remoteActs || []).includes(rawAct.a)))) hostAction(rawAct.a); return; }
   if (rawAct?.type === 'nextVote' || rawAct?.type === 'nextPick') return nextAct(pidFrom, rawAct);
@@ -2140,7 +2161,7 @@ RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`
 RB_SIGN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}-sign.mp4`, ms: 2600, at: [50, RB_LOW.has(id) ? 75 : 24.1, 1] }));
 // hold (ms): a round card whose words carry a rule (Crowded Floe's "Golden Floe: double, if you are alone on it") lingers
 // on its plaque for that long, so the words can be read (Tom's flag 184, 17 Dec: the rule cards left in 1.4 s).
-const HOLD_AT = c => (c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
+const HOLD_AT = c => (c.title ? 2.85 : c.at ? 1.95 : 2.1);   // seconds in: the last moment the plaque is still up (new-style round breaks lift it a little sooner)
 // How much longer a round card's plaque stays to be read: its words at about 3.5 a second, beyond the 1.4 s it shows anyway.
 const readHold = c => { if (!c?.sub || c.clip) return 0; const words = (c.title + ' ' + c.sub).split(/\s+/).length; return Math.min(3000, Math.max(0, Math.round((words / 3.5 * 1000 + 600 - 1400) / 100) * 100)); };
 const clipOf = id => MOMENT_CLIPS[id] || (TITLE_CLIPS.includes(id.slice(6)) && id.startsWith('title:') ? TITLE_OWN.has(id.slice(6)) ? { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 3000, v: TITLE_NEW.has(id.slice(6)) ? 7 : 6, bare: true } : { src: `art/clips/title/${id.slice(6)}.mp4`, ms: 2800 } : null);
@@ -2168,8 +2189,8 @@ async function warmClips(id) {
   if (!host.state) readyTitle('title:' + id);
   for (const k of ['title:' + id, ROUND_CLIP[id] || 'roundintro', 'timesup']) { const c = clipOf(k), u = c && `${c.src}?v=${c.v || 1}`; if (!u || clipsWarm.has(u)) continue; clipsWarm.add(u); try { await (await fetch(u)).blob(); } catch { clipsWarm.delete(u); return; } }
 }
-function momentClip(id, live = '', onStart, onFail, hold = 0) {
-  const c = clipOf(id);
+function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd) {
+  let c = clipOf(id); if (c && id.startsWith('title:')) c = { ...c, title: true };
   if (!c || !clipsOn() || momEl) return false;
   if (c.bare) live = '';
   const el = document.createElement('div');
@@ -2190,8 +2211,8 @@ function momentClip(id, live = '', onStart, onFail, hold = 0) {
   if (title) document.body.classList.add('titling');
   const vsGo = () => { if (!title) return; document.querySelectorAll('.vsslam').forEach(o => o.getAnimations?.({ subtree: true }).forEach(a => { a.currentTime = 1200; })); document.body.classList.remove('titling'); };
   let started = false;
-  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
-  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500); }
+  const end = () => { if (momEl !== el) return; if (!started) onFail?.(); else onEnd?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
+  const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
     // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
     // moved twice a second and looked like lag).
     if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
@@ -2200,7 +2221,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0) {
   const still = () => {
     if (started || momEl !== el) return; started = true;
     const im = new Image(); im.className = 'momstill'; im.alt = '';
-    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); setTimeout(end, c.ms); };
+    im.onload = () => { if (momEl !== el) return; v.replaceWith(im); note('still'); setTimeout(end, Math.max(c.ms, c.ms + hold - 1500)); };
     im.onerror = () => { started = false; note('failed'); end(); }; im.src = titleStill(id);
     setTimeout(() => { if (momEl === el && !im.isConnected) { started = false; note('failed'); end(); } }, 2500);
   };
@@ -2589,10 +2610,11 @@ function startGame(again) {
   if (walk.on) { clearTimeout(walk.timer); walk.on = false; walk.s = null; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); }
   if (locked(host.gameId)) { host.screen = 'gather'; return changed(); }   // not bought: the join screen shows how to unlock it
   if (game().meta.side) { host.intro = null; return host.side ? endSide() : startSide(); }   // Pull It Off runs behind the other games
-  // First time this room plays the game: explain it and wait for everyone before anything starts.
-  if (!host.intro && !again && (wantsIntro() || teamsStep())) { host.intro = { id: host.gameId, ready: {}, at: Date.now(), ...(wantsIntro() ? {} : { teamsOnly: true, walked: true }) }; if (sfx.on) play('whoosh'); return changed(); }   // the game's own theme sting plays when it actually starts
+  if (host.intro && !introOpen() && !host.intro.demoOnly) return;   // the title is still up
+  // The title, then (a room's first time) the how-to, then the ready screen; the game starts from there.
+  if (!host.intro && !again && readyWanted()) { host.intro = { id: host.gameId, ready: {}, at: Date.now(), titling: true, ...(wantsIntro() ? {} : { walked: true, known: true }) }; explainFor = ''; changed(); return introTitle(); }
   // A room that skips the How-to (it has played this game before) gets one sentence of reminder instead.
-  const explained = !!host.intro && !host.intro.teamsOnly; explainFor = '';
+  const explained = !!host.intro; titled = explained && !host.intro.demoOnly; explainFor = '';
   if (!explained && !again && REMIND[host.gameId] && host.settings.howto !== false && host.players.some(p => !p.bot)) say(REMIND[host.gameId]);
   host.intro = null;
   balanceTeams();
@@ -2691,7 +2713,7 @@ let standPass = false;
 function hostAction(a) {
   if (a.startsWith('mode:') && GAME_MODES[host.gameId]?.to === a.slice(5)) { host.gameId = a.slice(5); return changed(); }
   if (a === 'skipwalk') return walkEnd();
-  if (a === 'demo' && !host.state && !walk.on) { if (!host.intro) host.intro = { id: host.gameId, ready: {}, at: Date.now(), walked: true, shown: true, demoOnly: true }; if (!walkStart() && host.intro.demoOnly) host.intro = null; return; }
+  if (a === 'demo' && !host.state && !walk.on && !host.intro?.titling) { if (!host.intro) host.intro = { id: host.gameId, ready: {}, at: Date.now(), walked: true, shown: true, demoOnly: true }; if (!walkStart() && host.intro.demoOnly) host.intro = null; return; }
   if (a === 'skiphold') { if (openHold && !openHold.pending) { openHold.skip = true; hushVoice(); } return; }
   if (walk.on && (a === 'next' || a === 'start')) return walkEnd();   // any go-ahead button skips the walkthrough
   if (a === 'start') return startGame();
@@ -2699,7 +2721,7 @@ function hostAction(a) {
   if (a === 'night:show') return startShow();
   if (a.startsWith('night:')) { const nt = NIGHTS.find(x => x.id === a.slice(6)), list = nt?.games.filter(id => !hiddenHere(id)); if (list?.length) { host.queue = list.slice(1); host.night = nt.id; host.gameId = list[0]; host.screen = 'gather'; if (nt.id === 'two') startTwo(list.length); save(); } return changed(); }
   if (a === 'endnight') { host.queue = []; host.night = null; save(); return render(); }
-  if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
+  if (a === 'lobby' && host.intro && !host.state) { if (walk.on) { clearTimeout(walk.timer); walk.on = false; document.querySelector('.walkbar')?.remove(); document.body.classList.remove('walking'); } if (momEl?.dataset.clip.startsWith('title:')) { momEl.remove(); momEl = null; document.body.classList.remove('titling'); } host.intro = null; host.screen = 'gather'; save(); return changed(); }
   if (a.startsWith('playnext:') && GAMES[a.slice(9)]) { runLeft(); rememberSeen(host.gameId, host.state); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); if (host.queue?.[0] === a.slice(9)) host.queue.shift(); host.gameId = a.slice(9); host.screen = 'gather'; stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'lobby') { runLeft(); rememberSeen(host.gameId, host.state); /* the menu comes back on the row and card last in focus (Tom, 5 Dec) */ host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; ceremonyOff?.(); seatAudience(); if (host.queue?.length) { host.gameId = host.queue.shift(); host.screen = 'gather'; } else { host.night = null; host.screen = 'menu'; } stopAmbient(); document.body.classList.remove('day'); return changed(); }
   if (a === 'newcode') {
@@ -4026,8 +4048,9 @@ if (DEMO && GAMES[DEMO]) {
 // A quiet lobby gets an occasional nudge from the host.
 setInterval(() => { const now = Date.now(); if (!host.state && host.players.length && now - lastInput > 90000 && now - lastIdle > 240000) { lastIdle = now; banter('lobby'); } }, 20000);
 
-// The intro never holds a room hostage: after 75 seconds the game starts anyway.
-setInterval(() => { if (host.intro && !host.state && !walk.on && Date.now() - host.intro.at > 75000) startGame(); }, 3000);
+// The ready screen waits for the room (Tom, 20 Dec). Only a planned night of games moves on by itself, after 75 seconds;
+// a screen left alone for ten minutes goes back to the join screen, so the screensaver can run.
+setInterval(() => { if (!introOpen()) return; const t = Date.now() - host.intro.at; if (host.night && t > 75000) startGame(); else if (t > 600000) hostAction('lobby'); }, 3000);
 
 // A tablet or phone standing in for the TV: keep its screen on, where the browser allows it (TVs never sleep mid-app).
 let wake = null;
