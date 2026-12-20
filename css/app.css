@@ -6906,7 +6906,7 @@ body.onstage[data-game=funny] .ffpicrow .cq{margin:0}
 /* ---------- Winner scenes with the podium in the picture (19 Dec, tools/clips/podium.py) ----------
    --u is one pixel of the 1920x1080 clip as it covers the screen, so the characters stand on its steps at any size. */
 .ceremony.podscene{--u:max(calc(100*var(--vw,1vw)/1920),calc(100*var(--vh,1vh)/1080));background-size:cover!important;background-position:center!important;display:block}
-.ceremony.podscene h2{position:absolute;left:0;right:0;top:calc(50% - 500*var(--u));font-size:calc(84*var(--u));text-shadow:0 3px 14px #000c}
+.ceremony.podscene h2{position:absolute;left:0;right:0;top:calc(50% - 462*var(--u));font-size:calc(84*var(--u));text-shadow:0 3px 14px #000c}
 .ceremony.podscene .cpods{position:absolute;inset:0;display:block;margin:0;transform:none!important;animation:none!important}
 .ceremony.podscene .cpod{position:absolute;width:calc(460*var(--u));margin-left:calc(-230*var(--u));gap:calc(4*var(--u))}
 .ceremony.podscene .cpod.c1{left:50%;bottom:calc(50% - 68*var(--u))}
