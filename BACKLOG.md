@@ -6594,7 +6594,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the same answers (later facts, everyone picked before the clock). Nice Try now plays Time's up only when the writing
   clock runs out (`TIMESUP_CLIP` in the game, read in js/tv.js; phone clock and nudges unchanged). Same fix for flag 202
   (the clock clip between 9 s Last Call calls).
-- Flag 199: the "Fact 3 · Write a convincing lie" card between facts is gone; Fact 1 and Bet the Tale keep theirs.
+- Flag 199: the "Next fact · 14" count on the scores button is gone (meta.hold; the scores clock moves on first, so it
+  only flashed). The "Fact 3 · Write a convincing lie" card between facts is gone too; Fact 1 and Bet the Tale keep theirs.
 - Flag 201: the five number facts written in words (octopus hearts, pineapple years, snails, giraffe neck, crayons) now
   use digits for the truth and the ideas, so the number keypad shows; '6:30' and 'a million' ideas are digits too. A lie
   typed as digits gets commas (1,000), a small number word becomes digits.

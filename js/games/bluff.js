@@ -10,6 +10,9 @@ import { line, deal, nth, LINES, winnerLine } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
 
 export const meta = {
+  // No "Next fact · 14" count on the scores (Tom, 20 Dec, flag 199): the scores' own 8 s clock moves on first, so the count
+  // only flashed. Next still works by hand.
+  hold: ['scores'],
   how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.', 'Last Call ends the game: three quick facts nobody has seen yet, some true, some fakes. Call Truth or Nice Try. A right call scores 200.'],
   id: 'bluff',
   name: 'Nice Try',
