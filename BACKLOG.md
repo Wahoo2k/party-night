@@ -6566,3 +6566,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   375x667); title clip missing; six signs in real games and all the others as pictures. `INTRO=1 node
   tools/phoneshots.mjs` takes these screens. Not checked: a real TV or phone, sound.
 - Failing before and after, not from this: teams-e2e (picks a game that was removed) and moments-e2e.
+
+## 20 Dec: the sample round plays before every game; phones that only watch are no longer marked away
+- Decided (Tom, 20 Dec: "Why only the first time? It should be every time"): the sample round runs before every game,
+  with Skip on the TV and every phone. Settings → Sample round turns it off (was "How-to screens: first time").
+- Play again now also stops on the ready screen, without the sample round (it used to go straight in). My choice, told Tom.
+- Found while testing: a phone said hello only after the TV had been silent for 8 s, so on a busy step a phone that only
+  watched was marked away after 30 s (and in a game with sides one Ready could start it). Phones now check in at least every
+  10 s (js/play.js). Reproduced before, gone after.
+- Checked: intro-e2e (three runs), walk, nextvote, notv; unit tests. Not checked: a real TV or phone.

@@ -1,4 +1,4 @@
-// How a game starts (Tom, 20 Dec): the title, the sample round by itself the first time, then a ready screen that waits,
+// How a game starts (Tom, 20 Dec): the title, the sample round by itself, then a ready screen that waits,
 // with Start and How to play on the TV and on every phone. Sides: everyone taps Ready instead.
 import { chromium, CHROME } from '../tools/pw.mjs';
 const out = process.env.SHOTS || 'test';
@@ -30,16 +30,21 @@ await c.click('#howto'); await tv.waitForSelector('.walkbar', { timeout: 8000 })
 await tv.waitForTimeout(800); await tv.click('[data-host=skipwalk]'); await tv.waitForSelector('.intro'); await tv.waitForTimeout(1000);
 ok(!(await st()).state, 'the game waits on the ready screen'); await a.click('#rdy'); await tv.waitForTimeout(1200);
 ok((await st()).state && !(await st()).intro, 'Start on any phone starts the game');
-// the second time: the title and the ready screen, no sample round by itself; Back during the title goes back
+// the second time too: the title, the sample round, the ready screen; Back during the title goes back
 const quit = async () => { await tv.mouse.move(40, 40); await tv.mouse.move(60, 60); await tv.click('[data-host=endgame]'); await tv.click('[data-host=endgame]'); await tv.waitForTimeout(600); };
 const pick = async g => { await tv.evaluate(id => document.querySelector(`.gcard[data-game=${id}]`)?.click(), g); await tv.waitForTimeout(400); await tv.click('[data-host=start]'); };
 await quit(); await pick('werewolf'); await tv.waitForTimeout(600);
 await tv.evaluate(() => window.partyBack()); await tv.waitForTimeout(400); ok(!(await st()).intro && !(await st()).state, 'Back during the title goes to the join screen');
 await tv.waitForTimeout(3500); ok(!(await st()).intro && !(await st()).state, 'and stays there'); await tv.click('[data-host=start]');
-await tv.waitForSelector('.intro', { timeout: 12000 }); ok(await tv.locator('.walkbar').count() === 0 && !(await st()).state, 'the second time: the ready screen, no sample round first');
+await tv.waitForSelector('.walkbar', { timeout: 12000 }).then(() => {}, () => errors.push('the second time: no sample round')); await tv.waitForTimeout(800); await tv.click('[data-host=skipwalk]'); await tv.waitForSelector('.intro');
 await tv.waitForTimeout(1000); ok(await tv.evaluate(() => document.activeElement?.dataset?.host) === 'start', 'the remote is on Start'); await tv.keyboard.press('Enter'); await tv.waitForTimeout(1200);
 ok((await st()).state, 'Start on the TV starts the game');
+// Play again: the title and the ready screen, no sample round
+await tv.evaluate(() => { const st = window.__st(); st.phase = 'over'; st.winner = 'village'; st.eventId = (st.eventId || 0) + 1; }); await a.waitForSelector('[data-rm=again]', { timeout: 40000, state: 'attached' }); await a.evaluate(() => document.querySelector('[data-rm=again]').click()); await tv.waitForTimeout(500);
+ok((await st()).intro && !(await st()).state, 'Play again opens with the title'); await tv.waitForSelector('.intro', { timeout: 12000 }); ok(await tv.locator('.walkbar').count() === 0, 'Play again: no sample round');
+await tv.waitForTimeout(1000); await tv.keyboard.press('Enter'); await tv.waitForTimeout(1200); ok((await st()).state, 'Play again starts from the ready screen');
 // sides: one Ready is not enough
 await quit(); await pick('bowl'); await a.waitForSelector('#skipwalk, #rdy', { timeout: 12000 }); if (await a.locator('#skipwalk').count()) await a.click('#skipwalk');
+ok(!(await tv.evaluate(() => JSON.parse(localStorage.getItem('pg-host')).players.some(p => p.away))), 'a phone that only watched is not marked away');
 await a.waitForSelector('#rdy'); await tv.waitForTimeout(1000); await a.click('#rdy'); await tv.waitForTimeout(800); ok(!(await st()).state, 'sides: one Ready is not enough'); await c.click('#rdy'); await tv.waitForTimeout(1200); ok((await st()).state, 'sides: everyone Ready starts it');
 console.log(errors.length ? 'FAIL\n' + errors.join('\n') : 'ok intro-e2e'); await b.close(); process.exit(errors.length ? 1 : 0);

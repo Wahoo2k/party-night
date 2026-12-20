@@ -93,6 +93,7 @@ The cc-polish-check, cc-new-game and cc-playtest-fixes skills point here.
 29. **Our own format.** A game that drifts toward a TV show's or another product's look, board, prop or name goes on
     the attorney list before it ships. Own names and art only. *Per game.*
 30. **Every game waits to be started.** The title plays and holds (2.5 s), then a ready screen with Start and How to
-    play on the TV and on every phone; the game starts only from there. The first time a TV plays a game the sample
-    round runs by itself before it. Play again goes straight in. Games with sides ask everyone for Ready. (Tom, 20 Dec;
+    play on the TV and on every phone; the game starts only from there. The sample round
+    runs by itself before it, every time, with Skip on every screen (Settings turns it off). Play again shows the title
+    and the ready screen without the sample round. Games with sides ask everyone for Ready. (Tom, 20 Dec;
     `introTitle` and `renderIntro` in js/tv.js.)
