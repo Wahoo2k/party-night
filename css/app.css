@@ -1655,6 +1655,7 @@ body.hubmode:not(.phone) #app{padding:6px max(calc(3*var(--vw,1vw)),16px) 8px}
 .pintro details{margin:4px 0;text-align:left}.pintro summary{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:2px solid #ffffff33;border-radius:999px;font:700 16px/1 Outfit,system-ui,sans-serif;color:#cfd4ff;cursor:pointer;list-style:none}.pintro summary::-webkit-details-marker{display:none}.pintro summary::after{content:"▾"}.pintro details[open] summary::after{content:"▴"}.pintro details[open] summary{margin-bottom:10px}
 .pintro ol{padding-left:1.3em;display:grid;gap:10px;font-size:17px;line-height:1.35;text-align:left}
 .pintro .btn.big{width:100%;padding:18px;font-size:20px;margin-top:8px}
+.introbtns{display:grid;gap:10px;margin-top:8px}.introbtns .btn{width:100%;min-height:48px;margin:0}
 .hsrole{display:block;width:100%;border:0;text-align:left;font:700 16px/1.35 Outfit,system-ui,sans-serif;cursor:pointer}
 .hsrole .cover{display:none}.hsrole.hid .cover{display:block}.hsrole.hid .secret{display:none}
 .hsrole.hid{background:#232a5c;color:#fff}

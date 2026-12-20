@@ -6551,3 +6551,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Admin TVs record how each title went (`cliplab` events, page `title`: played / still / failed, with the ms).
 - Checked: Nice Try at normal and 6x slower speed, with the clip 12 s late and never arriving; five more games at 6x
   slower; unit tests. Not checked: the onn itself.
+
+## 20 Dec: the title holds, then a ready screen in every game; 44 signs between rounds (signs on admin TVs only)
+- Decided (Tom, 20 Dec; "does really fast and jumps right into the game ... hold it on that screen for a bit", "What if
+  user wanted an overview", and yes to the design): Start → title, held 2.5 s on its last picture → the sample round by
+  itself the first time → a ready screen with Start and How to play, on the TV and on every phone. It waits; only a
+  planned night moves on after 75 s, and ten minutes alone goes back to the join screen. Any phone's Start starts the
+  game; games with sides keep Ready for everyone. Play again skips it. Customers get this too (with the drawn title card).
+- The title is no longer shown again when the game starts; a first card with its own words ("Fact 1") still comes.
+- Signs between rounds (`art/clips/rb/<id>-sign.mp4`, `RB_SIGN`) in 44 games, admin TVs only.
+- Reports from Tom's onn: the title started 1.0 s and 0.2 s after Start, so the fix from this morning works there.
+- Checked: intro-e2e (rewritten), walk, notv, nextvote, remote, thinice, watch, shop, bluff; unit tests; the ready screen on
+  the TV at 960x540 and on phones at 390x844 and 375x667 in several games (Word Turf's team picking scrolls 19 px at
+  375x667); title clip missing; six signs in real games and all the others as pictures. `INTRO=1 node
+  tools/phoneshots.mjs` takes these screens. Not checked: a real TV or phone, sound.
+- Failing before and after, not from this: teams-e2e (picks a game that was removed) and moments-e2e.
