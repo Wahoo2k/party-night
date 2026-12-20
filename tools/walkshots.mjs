@@ -33,6 +33,7 @@ for (const id of ids) {
     for (let i = 1; i < INFO[id][1]; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(120); }
     await tv.waitForTimeout(400);
     await tv.click('[data-host=start]', { timeout: 5000 }).catch(() => r.errs.push('no start'));
+    await tv.waitForSelector('.intro [data-host=demo]', { timeout: 15000 }).then(() => tv.waitForTimeout(1000)).then(() => tv.click('.intro [data-host=demo]')).catch(() => r.errs.push('no sample button'));   // asked for, never by itself (20 Dec)
     await tv.waitForTimeout(1800);
     r.auto = !!await tv.$('.walkbar');
     if (!r.auto) {

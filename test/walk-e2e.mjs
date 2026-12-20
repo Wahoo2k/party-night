@@ -1,4 +1,4 @@
-// The walkthrough: before a room's first Werewolf, the TV shows a sample round with captions; Skip goes to the how-to card.
+// The walkthrough: Play a sample round on the ready screen shows a sample round with captions; Skip goes to the how-to card.
 import { chromium, CHROME } from '../tools/pw.mjs';
 const out = process.argv[2], game = process.argv[3] || 'werewolf', errs = [];
 const b = await chromium.launch({ executablePath: CHROME });
@@ -8,7 +8,7 @@ const ph = await ctx.newPage(); await ph.goto((process.env.BASE || 'http://local
 await tv.waitForTimeout(500);
 await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), game); await tv.waitForTimeout(600);
 for (let i = 0; i < 4; i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(150); }
-await tv.click('[data-host=start]'); await tv.waitForSelector('.walkbar', { timeout: 12000 }).catch(() => {});   // after the title (20 Dec)
+await tv.click('[data-host=start]'); await tv.waitForSelector('.intro [data-host=demo]', { timeout: 12000 }); await tv.waitForTimeout(1000); await tv.click('.intro [data-host=demo]'); await tv.waitForSelector('.walkbar', { timeout: 12000 }).catch(() => {});
 const seen = []; let t0 = Date.now(), last = '';
 while (Date.now() - t0 < 70000) {
   const cap = await tv.evaluate(() => document.querySelector('.walkbar small')?.textContent || '');
