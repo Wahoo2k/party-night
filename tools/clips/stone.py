@@ -1217,3 +1217,40 @@ def t_estimate():
             torus('br%d%d' % (i, a_), r_ * 0.94, 0.03, (0, 0, 0), gm, (PI / 2, D(a_ * 90), 0) if not a_ else (0, 0, 0), b).location = (0, 0.2, 0) if not a_ else (0, 0, 0.2)
         key(b, f - 12, location=(x0, y, Z0 + r_), rotation_euler=(0, (x0 - x) / r_, 0)); key(b, f + 4, location=(x + (x0 - x) * 0.16, y, Z0 + r_), rotation_euler=(0, (x0 - x) * 0.16 / r_, 0)); key(b, f + 24, location=(x, y, Z0 + r_), rotation_euler=(0, 0, 0)); ease_all(b)
     snap_on(spot('key', (-4.5, -8, 8), (0, 0, -0.5), 1, '#FFF0D0', 56, 0.7), 3000, 140, 14); snap_on(spot('win', (0.2, -3.4, 7), (-0.1, -0.4, -1), 1, '#FFD27A', 17, 0.4), 3400, 0, 62); snap_on(spot('rim', (4, 5, 6.5), (0, 0, -0.4), 1, '#9FD8FF', 70), 2600, 300, 14); snap_on(spot('wall', (0, 2, 9.5), (0, 9, 1.2), 1, '#3FD47A', 80, 1.0), 1500, 180, 14); snap_on(spot('nam', (0, -9, -0.5), (0, -1.5, -2.15), 1, '#FFD98A', 54, 0.8), 1200, 0, 57); fly_in()
+
+
+def paper_pile(nm, x, y, z, n, rz, pp, ink, tw):
+    """A bundle of newspapers tied with string; the top one's front page faces us."""
+    g = link(nm, None); g.location = (x, y, z); g.rotation_euler = (0, 0, D(rz)); rn = random.Random(n)
+    for k in range(n):
+        rbox('%sp%d' % (nm, k), (2.1, 1.5, 0.1), (rn.uniform(-0.04, 0.04), rn.uniform(-0.04, 0.04), 0.05 + k * 0.115), pp, 0.03, g, sub=False)
+    h = n * 0.115
+    rbox(nm + 'sx', (2.16, 0.035, h + 0.04), (0, 0, h / 2), tw, 0.01, g, sub=False); rbox(nm + 'sy', (0.035, 1.6, h + 0.04), (0, 0, h / 2), tw, 0.01, g, sub=False)
+    f = link(nm + 'f', None); f.parent = g; f.location = (0, -0.15, h + 0.02); f.rotation_euler = (D(-12), 0, 0); rbox(nm + 'fp', (1.75, 0.04, 2.2), (0, 0, 1.1), pp, 0.02, f, sub=False)
+    rbox(nm + 'fh', (1.45, 0.02, 0.26), (0, -0.03, 1.88), ink, 0.01, f, sub=False); rbox(nm + 'fi', (0.68, 0.02, 0.62), (-0.38, -0.03, 1.28), ink, 0.01, f, sub=False)
+    for k in range(6):
+        rbox('%sl%d' % (nm, k), (0.64, 0.02, 0.035), (0.4, -0.03, 1.56 - k * 0.11), ink, 0.004, f, sub=False); rbox('%sm%d' % (nm, k), (1.45 - 0.5 * (k == 5), 0.02, 0.035), (-0.25 * (k == 5), -0.03, 0.82 - k * 0.11), ink, 0.004, f, sub=False)
+    return g
+
+
+def t_fairpoint():
+    """The print shop at night: wooden type drops into the press one block at a time and an inked roller makes it shine."""
+    hall('#1F2A33', '#31404B', 0.14, False); wd, w2 = wood_mat('wd', '#4A2C14', '#9A6A38', 1.3, 0.45), wood_mat('w2', '#24130A', '#4E2E18', 1.0, 0.4); gd, dk = metal('gd', '#C9953A', 0.3), mat('dk', '#101216', 0.5); pp, ink, tw = stone_mat('pp', '#CFC6B0', '#E9E2D0', 3, 0.1), mat('ink', '#23252B', 0.8), mat('tw', '#A8814A', 0.9); ivory = mat('fc', '#F3E9D2', 0.4); rd = glaze(mat('rdf', '#B3261E', 0.35), 0.2)
+    rbox('bed', (11.2, 2.6, 0.7), (0, 0.1, -2.35), w2, 0.08, sub=False); rbox('bdt', (11.3, 0.12, 0.1), (0, -1.22, -2.02), gd, 0.02, sub=False)
+    for r_, (t, z, sz, m) in enumerate((('FAIR', 1.05, 1.62, ivory), ('POINT', -1.0, 1.62, ivory))):
+        rbox('ral%d' % r_, (len(t) * (sz + 0.08) + 0.7, 0.9, 0.16), (0, 0.12, z - sz / 2 - 0.1), gd, 0.04, sub=False)
+        for k, ch in enumerate(t):
+            x = (k - (len(t) - 1) / 2) * (sz + 0.08); n = r_ * 4 + k; g = link('bl%d' % n, None); g.rotation_mode = 'XYZ'; rbox('bk%d' % n, (sz, 0.9, sz), (0, 0, 0), wd, 0.07, g, sub=False); rbox('bp%d' % n, (sz - 0.2, 0.1, sz - 0.2), (0, -0.46, 0), dk, 0.05, g, sub=False); o = word('w%d' % n, ch, 1.45, (0, -0.56, 0.02), m, 0.1); o.parent = g
+            f = 22 + n * 4; P = Vector((x, 0.1, z)); key(g, f - 8, location=P + Vector((0, -1.5, 7)), rotation_euler=(D(20), D((-1) ** n * 14), 0)); key(g, f, location=P, rotation_euler=(0, 0, 0)); key(g, f + 2, location=P + Vector((0, 0, 0.1)), rotation_euler=(0, D((-1) ** n * 1.5), 0)); key(g, f + 5, location=P, rotation_euler=(0, 0, 0)); ease_all(g, 'LINEAR')
+    paper_pile('pa', -5.75, -0.6, -2.9, 9, 14, pp, ink, tw); paper_pile('pb', 5.8, -0.6, -2.9, 13, -13, pp, ink, tw)
+    ln = cyl('hln', 0.02, 22, (0, 4.2, 3.0), tw, (0, D(90), 0), 0)   # fresh pages drying on a line behind the press
+    for k in range(7):
+        g = link('hs%d' % k, None); g.location = ((k - 3) * 2.15, 4.2, 3.0); g.rotation_euler = (0, D((-1) ** k * 2), D((k * 37) % 11 - 5)); rbox('hsp%d' % k, (1.6, 0.03, 2.1), (0, 0, -1.08), pp, 0.01, g, sub=False); rbox('hsh%d' % k, (1.3, 0.02, 0.24), (0, -0.03, -0.34), ink, 0.005, g, sub=False); rbox('hsi%d' % k, (0.58, 0.02, 0.55), (-0.36, -0.03, -0.88), ink, 0.005, g, sub=False)
+        for m in range(8):
+            rbox('hsl%d%d' % (k, m), (0.58 if m < 4 else 1.3, 0.02, 0.035), (0.36 if m < 4 else 0, -0.03, -0.66 - m * 0.14), ink, 0.004, g, sub=False)
+        rbox('hsc%d' % k, (0.09, 0.1, 0.2), (0, -0.03, 0.02), wd, 0.02, g, sub=False)
+    r = link('rol', None); r.rotation_mode = 'XYZ'; cyl('rc', 0.34, 3.0, (0, 0, 0), rd, (0, 0, 0), 0.05, r, 48); cyl('ra', 0.1, 3.7, (0, 0, 0), gd, (0, 0, 0), 0.02, r, 24)
+    key(r, 60, location=(-9, -1.15, 0)); key(r, 62, location=(-8, -1.15, 0)); key(r, 74, location=(9, -1.15, 0), rotation_euler=(0, 0, D(1400))); ease_all(r, 'LINEAR')
+    for q in (-1, 1):   # the shop's hanging lamps
+        cyl('lc%d' % q, 0.03, 3, (q * 4.6, 1.5, 4.6), dk, (0, 0, 0), 0); cone('ls%d' % q, 0.75, 0.5, (q * 4.6, 1.5, 3.0), glaze(mat('lsm%d' % q, '#1F4A3C', 0.35), 0.2), (0, 0, 0), None, 0.14); ball('lb%d' % q, 0.17, (q * 4.6, 1.5, 2.78), flat_mat('lbm%d' % q, '#FFDFA0', 4))
+    snap_on(spot('key', (-4, -9, 7), (0, 0, 0.2), 1, '#FFE4B8', 58, 0.6), 4300, 200, 12); snap_on(spot('rim', (5, 4, 6.5), (0, 0, 0.5), 1, '#8FC7FF', 70), 2200, 200, 12); snap_on(spot('nam', (3, -9, 1), (0, 0, 0), 1, '#FFD98A', 60, 0.8), 1600, 0, 68); spot('wall', (0, 2, 9.5), (0, 9, 1.2), 900, '#FFB070', 80, 1.0); fly_in()

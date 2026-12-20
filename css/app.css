@@ -6902,3 +6902,36 @@ body.onstage .stage .panel .sppair .cq{font-size:30px;line-height:1.2}
 .ffpicrow{display:flex;align-items:center;justify-content:center;gap:30px;margin:0 0 18px}
 .ffpicrow .ffpic img{max-height:250px;margin:0;border-radius:16px;border:5px solid #1b1147;box-shadow:8px 8px 0 #1b1147;transform:rotate(1deg)}
 body.onstage[data-game=funny] .ffpicrow .cq{margin:0}
+
+/* ---------- Winner scenes with the podium in the picture (19 Dec, tools/clips/podium.py) ----------
+   --u is one pixel of the 1920x1080 clip as it covers the screen, so the characters stand on its steps at any size. */
+.ceremony.podscene{--u:max(calc(100*var(--vw,1vw)/1920),calc(100*var(--vh,1vh)/1080));background-size:cover!important;background-position:center!important;display:block}
+.ceremony.podscene h2{position:absolute;left:0;right:0;top:calc(50% - 500*var(--u));font-size:calc(84*var(--u));text-shadow:0 3px 14px #000c}
+.ceremony.podscene .cpods{position:absolute;inset:0;display:block;margin:0;transform:none!important;animation:none!important}
+.ceremony.podscene .cpod{position:absolute;width:calc(460*var(--u));margin-left:calc(-230*var(--u));gap:calc(4*var(--u))}
+.ceremony.podscene .cpod.c1{left:50%;bottom:calc(50% - 68*var(--u))}
+.ceremony.podscene .cpod.c2{left:calc(50% - 490*var(--u));bottom:calc(50% - 178*var(--u))}
+.ceremony.podscene .cpod.c3{left:calc(50% + 490*var(--u));bottom:calc(50% - 228*var(--u))}
+.ceremony.podscene .cpod i{width:calc(176*var(--u))}.ceremony.podscene .cpod.c1 i{width:calc(220*var(--u))}
+.ceremony.podscene .cpod b{font-size:calc(50*var(--u));line-height:1.1;text-shadow:0 2px 10px #000,0 0 3px #000}
+.ceremony.podscene .cpod span{font-size:calc(36*var(--u));line-height:1.1;text-shadow:0 2px 8px #000,0 0 3px #000}
+.ceremony.podscene .cpod em{display:none}
+.ceremony.podscene .cawards{position:absolute;left:0;right:0;bottom:calc(50% - 528*var(--u));margin:0 auto;gap:calc(16*var(--u))}
+.ceremony.podscene .caward{background:#0b0f2ae6;padding:calc(8*var(--u)) calc(22*var(--u))}
+.ceremony.podscene p{position:absolute;left:0;right:0;bottom:calc(50% - 400*var(--u))}
+.ceremony.podscene .tpods{position:absolute;inset:0;display:block}
+.ceremony.podscene .tpod{position:absolute;justify-items:center;gap:calc(4*var(--u))}
+.ceremony.podscene .tpod.t1{left:calc(50% + 220*var(--u));width:calc(940*var(--u));margin-left:calc(-470*var(--u));bottom:calc(50% - 108*var(--u))}
+.ceremony.podscene .tpod.t2{left:calc(50% - 620*var(--u));width:calc(500*var(--u));margin-left:calc(-250*var(--u));bottom:calc(50% - 226*var(--u))}
+.ceremony.podscene .tstep{display:none}
+.ceremony.podscene .tpod b,.ceremony.podscene .tpod small{text-shadow:0 2px 8px #000,0 0 3px #000;opacity:1}
+.ceremony.podscene .tfaces{max-width:none;gap:calc(10*var(--u))}
+.ceremony.podscene .tfaces i,.ceremony.podscene .tpod.t1 .tfaces i{width:calc(140*var(--u));overflow:visible}.ceremony.podscene .tpod.t2 .tfaces i{width:calc(112*var(--u))}
+
+/* The score sits on a dark label and the heading is the same pale gold everywhere: some of these scenes are bright. */
+.ceremony.podscene h2{color:#ffe9a8;text-shadow:0 0 calc(6*var(--u)) #000c,0 calc(4*var(--u)) calc(18*var(--u)) #000d}
+.ceremony.podscene .cpod span{background:#0b0f2ad9;color:#ffe08a;border-radius:calc(30*var(--u));padding:calc(3*var(--u)) calc(20*var(--u));text-shadow:none;margin-top:calc(2*var(--u))}
+.ceremony.podscene .tpod small{background:#0b0f2ab3;border-radius:calc(30*var(--u));padding:calc(3*var(--u)) calc(18*var(--u));text-shadow:none}
+.standings.world{background-size:cover;background-position:center}
+body.world:not(.phone){background:#070a20}body.world #backdrop{display:none}body.world:not(.phone)>.scene{display:none}#worldbg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+body.world.onstage[data-game=hide]:not(.phone)::before{display:none}
