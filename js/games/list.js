@@ -36,6 +36,7 @@ export const INFO = {
   knockout: ["Out You Go", 3, 12],
   letters: ["Letter Lists", 2, 12],
   lineup: ["Sort It Out", 2, 20],
+  medals: ["Medal Rush", 2, 12],
   meld: ["Somewhere Between", 2, 20],
   memory: ["Match Mates", 1, 8],
   monster: ["Mix-Up Monster", 3, 10],

@@ -6670,3 +6670,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   computer: 30 to 44 fps while blowing (Crowded Floe 52 to 56 while picking, about 43 in its reveal), 53 to 58 fps
   unslowed with 12. Not checked: the onn (the real test), a real phone, real network lag, sound (Claude can't hear).
   Host lines are written (SAY in gum.js) but not recorded, so silent. No box art yet; no Blender art yet.
+
+## 2026-12-20 · Medal Rush: a sports day of skill events (admin TVs only)
+- Tom played Gum Shy on the onn (53-57 fps while blowing: tech fine) but didn't love it (luck). He picked a sports day
+  with a different solo event each round, everyone at once on their own phone, all shown together on the TV. Built as
+  Medal Rush (id `medals`, js/games/medals.js + js/games/medals-events.js, css/medals.css), New Kinds lab pack.
+- Events: Free Throws (swipe up, the hoop drifts after 8 s; baskets), Bullseye (six darts, wobbling sight; ring points),
+  Long Jump (tap RUN, JUMP before the board; three tries, best; over the board is a foul), Tower Stack (drop blocks,
+  overhang chopped, near-centre snaps), Hurdles (same 100 m for all, tap to jump, clip one and stumble; time).
+  Gold 300, silver 200, bronze 100, anyone who scored 50; ties share a medal; last event double. Short: 3 events.
+- The phone runs each event itself and sends a small summary (4/s, at once after a shot); the TV scores it from the
+  summary (scoreOf), not from a number the phone claims. TV draws every player's attempt on one canvas: every ball at
+  one hoop, every dart on one board, every runner on one runway/track. Uses the `liveAct` lane from Gum Shy.
+- Checked: unit tests incl. new test/medals.test.js; test/medals-e2e.mjs (three phones, swipes, medals); phone
+  pictures of all five events at 390×844 (fixed a THROW button pushed off screen and old drawings left on the canvas
+  between events); perf.mjs 6× slowed: 43-47 fps while playing. Not checked: the onn, real phones (touch feel, swipe
+  tuning), sound. Host lines written, not recorded. Name "Medal Rush": quick web search only. No box art.
