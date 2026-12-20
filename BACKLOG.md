@@ -6515,3 +6515,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; two moments of play at 1280x720 in nearly every game; standings in a real Trivia Board game and
   over four other games with made-up scores; phones at 390x844 with the notch's numbers in about a dozen games.
   Not checked: Pull It Off's background in play, a real TV or phone, frame rates on the slow TV, sound.
+
+## 20 Dec: 36 more winner scenes and 12 dark titles (admin TVs only)
+- Winner scenes now in 39 games (`WIN_SCENE`). The headline sits a little lower so the host's caption no longer covers it.
+- New titles: Word Turf, Going Once, Hint Squad, Deep Cut, Closest Wins, Letter Lists, Sort It Out, Somewhere Between,
+  Map Dart, House Divided, Top of the List, and Flicker Phrase rendered again in the dark look.
+- Checked: unit tests; Going Once and A to Boom played to the end; every winner scene with made-up players on the steps.
+  Not checked: the new titles inside a game, a real TV, sound, frame rates on the slow TV.
