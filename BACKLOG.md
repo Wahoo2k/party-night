@@ -6791,6 +6791,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Now the held picture drifts in slowly (scale 1 to 1.045 over the hold, `.momclip.held`), so something always moves.
   All titles in the carved-stone look (TITLE_OWN) get it; round breaks unchanged.
 - Checked: unit tests, intro-e2e; desktop Chrome: video pauses at 2.85 s and the drift runs through the hold. Not on the onn.
+- Replaced the same night: Tom saw it on Crowd Pleaser too and said "just don't do whatever we are doing right at end of
+  the clip". TITLE_HOLD is 0: titles play straight through (3 s) and fade, no pause and no drift. Round-break plaque
+  holds are unchanged. Checked: unit tests, intro-e2e; desktop Chrome on Crowd Pleaser (no pause, ends at 3.0 s).
 ## 20 Dec night: Double down taken out of Nice Try
 - Decided (Tom, 20 Dec, picked "Take it out"): players thought Double down was about finding the truth (a second bet
   beside Bet the Tale), and some never saw the button (it only showed after sending a lie). The twist kit is no longer

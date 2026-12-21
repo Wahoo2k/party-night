@@ -1064,7 +1064,7 @@ function balanceTeams() {
 // the TV and on every phone. The sample round never runs by itself (Tom, 20 Dec, after trying it before every game: "just
 // hold on that screen and give user option to play the sample round"). Play again stops here too; bots alone see neither.
 // Games with sides keep the Ready buttons, so one quick tap can't cut off the picking.
-const TITLE_HOLD = 2500;
+const TITLE_HOLD = 0;   // 21 Dec (Tom, Stone Face and Crowd Pleaser): pausing the title near its end looked like lag; it plays straight through now
 const readyWanted = () => !DEMO && host.players.some(p => !p.bot) && (!tq.has('local') || tq.has('intro'));
 let titled = false;   // this game's title was shown before its ready screen
 if (host.intro?.titling) { host.intro.titling = false; host.intro.at = Date.now(); }   // reloaded during the title
@@ -2241,11 +2241,9 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = fal
   let started = false;
   const end = () => { if (momEl !== el) return; if (!started) onFail?.(); else onEnd?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
   const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
-    // A title's hold drifts in slowly (21 Dec, Tom on Stone Face: "not sure if it actually lags or just gives the
-    // appearance"): the paused frame stopped the floating dust dead for 2.5 s and read as a frozen TV.
     // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
     // moved twice a second and looked like lag).
-    if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); if (c.title) el.classList.add('held'); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
+    if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
   }, () => { if (momEl !== el) return; started = false; title ? still() : end(); }); };
   // The title that can't play: its still picture for as long as the clip, then the drawn card if that is missing too.
   const still = () => {
