@@ -6996,3 +6996,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   reveal 45 to 54 and 54 to 55.
 - Checked: all unit tests (new: plate text, punch, coin), pictures at 3, 5 and 10 players, 1920x1080 and 960x540, with and
   without the admin look. Not checked: the onn, sounds by ear, a full room of 16. Phone screens did not change.
+
+
+
+## 21 Dec: Bump Off's new look, a rooftop pool at night
+- Tom: it "still seems a bit childish"; he picked the rooftop pool at night. Hotel roof, city skyline, string lights, a pool
+  lit from below, glossy floats with a light strip, splashes that catch the light, a new box. Everyone rides a sleek tube in
+  their own colour. The donut, the swim rings, the beach balls and the cartoon "BUMP!" words are gone.
+- Floats are now The Big Float, The Ring and Ice Bucket (ids still big, donut, cream).
+- The hardest hits (up to three a turn) play in slow motion, with a stronger camera shake.
+- The phone's aiming screen shows the same float from above, and the players as tubes in their colours.
+- Blender stills from `tools/clips/pool.py`: scenes, then `--webp` for the sheets. Bump `REV` when they change.
+- Bare page, 8 players, computer slowed 6x: 60 fps aiming, 58 in the lead-up, 50 in the crash.
+- Checked: all unit tests, `test/bumpoff-e2e.mjs`, TV pictures of all three floats with 8 players, phone pictures at 390x844.
+  Not checked: a real TV or phone, sounds by ear. Host lines are not recorded.

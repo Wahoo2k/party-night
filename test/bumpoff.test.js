@@ -18,7 +18,7 @@ for (let g = 0; g < 40; g++) {
       for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid)); assert.ok(a, 'a bot always moves'); G.act(s, p.pid, a, t); assert.ok(s.lock[p.pid], 'and its move counts'); }
       assert.ok(s.deadline <= t + G.TIMES.allIn, 'everyone locked in: off they go');
     }
-    if (s.phase === 'go') { falls += s.go.falls.length; assert.ok(s.go.ms <= 5000 && s.deadline - t < 11000, 'a turn stays short'); }
+    if (s.phase === 'go') { falls += s.go.falls.length; assert.ok(s.go.ms <= 5000 && s.deadline - t < 12000, 'a turn stays short'); }
     if (s.phase === 'result' && s.win) assert.ok(s.win.length && s.win.every(q => s.res.find(r => r.pid === q).got >= G.LAST), 'a float always has a winner');
     ps.forEach(p => JSON.stringify(G.phoneView(s, p.pid))); JSON.stringify(G.tvView(s)); assert.equal(typeof G.narration(s), 'string'); G.cue(s); assert.ok(G.headline(G.tvView(s)) || s.phase === 'over'); G.moments(G.tvView(s));
     t = Math.max(t + 1, s.deadline); G.tick(s, t);
@@ -73,6 +73,6 @@ G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
 // Somebody joining: on the float before its first charge, in the water after that, and always back for the next one.
 for (const when of ['site', 'aim', 'go', 'result']) for (const turn of [0, 1]) { const z = G.setup(P(6)); let k = 0; while (k++ < 60 && !(z.phase === when && (z.turn === turn || when === 'site'))) G.hostAct(z, 'next', t); G.addPlayer(z, { pid: 'z', name: 'Z' }, t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); while (z.phase !== 'over' && k++ < 300) { G.hostAct(z, 'next', t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); if (z.phase === 'site') assert.ok(!z.out.z); } assert.equal(z.phase, 'over'); }
 // Freezes on big hits stretch the clock and never run it backwards.
-{ const h = G.holdsOf([{ t: 0.3, p: 90 }, { t: 0.35, p: 90 }, { t: 0.8, p: 60 }, { t: 1, p: 10 }]); assert.deepEqual(h, [0.3, 0.8]); let last = -1; for (let r = 0; r < 2; r += 0.01) { const c = G.crashTime(h, r); assert.ok(c >= last - 1e-9); last = c; } assert.ok(Math.abs(G.crashTime(h, 2) - (2 - (2 * G.HITSTOP) / 1000)) < 1e-9); }
+{ const h = G.holdsOf([{ t: 0.3, p: 90 }, { t: 0.35, p: 90 }, { t: 0.8, p: 60 }, { t: 1, p: 10 }]); assert.deepEqual(h, [0.3, 0.8]); let last = -1; for (let r = 0; r < 2; r += 0.01) { const c = G.crashTime(h, r); assert.ok(c >= last - 1e-9); last = c; } assert.ok(Math.abs(G.crashTime(h, 2) - (2 - (2 * G.SLOW_MS) / 1000)) < 1e-9); }
 for (const l of Object.values(G.SAY).flat()) assert.ok(/[.!?]$/.test(l) && !/Couch|Commotion|Bump Off/.test(l), l);
 console.log('ok bumpoff');

@@ -1,7 +1,7 @@
-/* Bump Off (js/games/bumpoff.js): a pool party in full sun. The pool is one canvas drawn by the game; words sit over it. */
-body[data-game=bumpoff]:not(.phone),.pvbox[data-game=bumpoff],.ring[data-game=bumpoff]{--panel:#0b4a6b;--line:#ffd24a;--moon:#ffe14d;--dim:#d8f6ff;--pat:linear-gradient(#22bfdc,#0b6f95)}
-.pvstage[data-game=bumpoff],body.phone[data-g=bumpoff]{--panel:#0b4a6b;--line:#ffd24a;--moon:#ffe14d;--dim:#d8f6ff}
-.tcard.tg-bumpoff h2,.ceremony[data-game=bumpoff] h2,.standings[data-game=bumpoff] h2{color:#ffe14d}
+/* Bump Off (js/games/bumpoff.js): a rooftop pool at night. The pool is one canvas drawn by the game; words sit over it. */
+body[data-game=bumpoff]:not(.phone),.pvbox[data-game=bumpoff],.ring[data-game=bumpoff]{--panel:#141a3d;--line:#ffb866;--moon:#ffc46b;--dim:#cfd8ff;--pat:linear-gradient(#0b7599,#141a3d)}
+.pvstage[data-game=bumpoff],body.phone[data-g=bumpoff]{--panel:#141a3d;--line:#ffb866;--moon:#ffc46b;--dim:#cfd8ff}
+.tcard.tg-bumpoff h2,.ceremony[data-game=bumpoff] h2,.standings[data-game=bumpoff] h2{color:#ffc46b}
 body[data-game=bumpoff] #backdrop{display:none}
 /* The pool takes the screen; the points run down the right side, so the float gets the full height. The entrance rise is
    off: the pool stays put from turn to turn. */
@@ -11,17 +11,17 @@ body.onstage .stage.bostage.railed>.scores{display:grid;align-content:start;gap:
 body.onstage .stage.bostage.railed>.scores .srow{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:none;min-width:0;padding:6px 14px 6px 8px;font-size:20px}
 body.onstage .stage.bostage.railed>.scores .srow>span:first-child{flex-direction:row;gap:8px;min-width:0}
 body.onstage .stage.bostage.railed>.scores .srow .pface{width:42px;height:42px;flex:none}
-.bostage .bopanel{position:relative;width:100%;height:770px;padding:0;overflow:hidden;border-radius:26px;background:#22bfdc}
+.bostage .bopanel{position:relative;width:100%;height:770px;padding:0;overflow:hidden;border-radius:26px;background:#0b5f85}
 .bopool{position:absolute;inset:0}
 .bocanvas{position:absolute;inset:0;display:block}
 .bohead{position:absolute;left:14px;top:14px;width:27%;display:grid;justify-items:start;gap:6px;pointer-events:none}
-.bohead .cat{margin:0;padding:3px 16px;border-radius:99px;background:#0c2a4a;color:#fff;font:800 22px/1.3 Outfit,sans-serif}
-.bohead .cat em{font-style:normal;color:#ffe14d}
-.bohead .bocall{margin:0;padding:4px 22px 6px;border-radius:18px;background:#0c2a4aee;color:#fff;font:900 34px/1.15 Outfit,sans-serif;text-align:left}
+.bohead .cat{margin:0;padding:3px 16px;border-radius:99px;background:#0b1030;color:#fff;font:800 22px/1.3 Outfit,sans-serif}
+.bohead .cat em{font-style:normal;color:#ffc46b}
+.bohead .bocall{margin:0;padding:4px 22px 6px;border-radius:18px;background:#0b1030e0;color:#fff;font:900 34px/1.15 Outfit,sans-serif;text-align:left}
 .bofaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 /* phone */
-.boscore small{display:block;font-size:15px;opacity:.9;color:#ffe14d}
-.bopad{position:relative;width:min(100%,max(200px,calc(100*var(--vh,1vh) - 466px)));aspect-ratio:1;margin:4px auto 6px;border-radius:20px;overflow:hidden;background:#22bfdc;touch-action:none}
+.boscore small{display:block;font-size:15px;opacity:.9;color:#ffc46b}
+.bopad{position:relative;width:min(100%,max(200px,calc(100*var(--vh,1vh) - 466px)));aspect-ratio:1;margin:4px auto 6px;border-radius:20px;overflow:hidden;background:#0b5f85;touch-action:none}
 .bophcanvas{display:block;width:100%;height:100%;touch-action:none}
 .bosay{min-height:2.6em;margin:4px 0;display:grid;place-content:center}
 .bosay.risk{color:#ffc59a}

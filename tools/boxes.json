@@ -491,8 +491,8 @@
 "big": "OFF",
 "tag": "Everybody goes at once.",
 "art": "../art/box/bumpoff.jpg",
-"spine": "#0b6f95",
-"top": "#ffd24a",
+"spine": "#141a3d",
+"top": "#ff9a55",
 "accent": "#FF5F57",
 "motif": "",
 "scene": "../art/box/bumpoff.jpg"

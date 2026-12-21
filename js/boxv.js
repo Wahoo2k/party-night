@@ -12,7 +12,7 @@ const V = {
   bowl: 'f7c8d4ce',
   bracket: 'e409019a',
   bridge: '96b4fa6c',
-  bumpoff: 'e6aefdf4',
+  bumpoff: '83f3230a',
   caption: 'b414162e',
   cases: '3f5677bb',
   charades: '63bfb695',

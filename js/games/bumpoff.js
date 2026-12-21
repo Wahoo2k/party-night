@@ -1,4 +1,4 @@
-// Bump Off (21 Dec; admin-linked TVs only): a pool party. Everyone stands on one big float in a swim ring. Each turn
+// Bump Off (21 Dec; admin-linked TVs only): a rooftop pool party at night. Everyone stands on one big float in an inner tube. Each turn
 // you secretly pick, on your phone, which way to charge and how far, or you brace. Then everybody goes at once on the
 // TV. Tom's idea: queue the moves, so nobody knows what happens until the turn.
 // Go in the pool and you're off until the next float, but still playing (Tom, 21 Dec: coming straight back made a
@@ -14,7 +14,7 @@ import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE, SPLASH_R } from './bumpoff-sim.js';
-export const REV = '2026-12-21-bumpoff4';
+export const REV = '2026-12-21-bumpoff5';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=bumpoff]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/bumpoff.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'bumpoff'; document.head.append(l); }
 
 export const meta = {
@@ -29,14 +29,15 @@ export const CAST = true;   // phones get everyone's character and colour (js/tv
 
 export const KNOCK = 100, SPLASH = 50, LAST = 200, MAX_TURNS = SHRINK.length;
 export const FLOATS = {
-  big: { name: 'The Big Float', icon: '🏖️', how: 'Tap where to charge, or brace. Then everyone goes at once! Last one standing wins the float.', boost: 1 },
-  donut: { name: 'The Donut', icon: '🍩', how: 'Mind the hole. You can go in at the edge or in the middle.', boost: 1 },
-  cream: { name: 'Sun Cream', icon: '🧴', how: 'Somebody spilled the sun cream. Every bump sends people flying further.', boost: 1.25 },
+  big: { name: 'The Big Float', icon: '🌃', how: 'Tap where to charge, or brace. Then everyone goes at once! Last one standing wins the float.', boost: 1 },
+  donut: { name: 'The Ring', icon: '⭕', how: 'Mind the hole. You can go in at the edge or in the middle.', boost: 1 },
+  cream: { name: 'Ice Bucket', icon: '🧊', how: 'Somebody tipped the ice bucket. Every bump sends people flying further.', boost: 1.25 },
 };
 export const PLAN = ['big', 'donut', 'cream'], SHORT_PLAN = ['big', 'cream'];
 const SMALL_PLAN = ['big', 'donut', 'big', 'cream'], SMALL = 4;   // with 3 or 4 players a float is won sooner (bots: often on turn 1 or 2), so there are more of them
 export const TIMES = { firstIntro: 8000, intro: 5500, firstAim: 25000, aim: 16000, allIn: 700, lead: 2900, after: 1300, result: 4200, won: 5600 };
-export const HITSTOP = 80;               // the picture stops dead for this long on a big hit
+export const SLOW = { by: 4, for: 0.14, most: 3 };   // the hardest hits play this many times slower, for this much of the crash (seconds)
+export const SLOW_MS = SLOW.for * (SLOW.by - 1) * 1000;   // what each one adds to the turn
 export const TIMESUP_CLIP = [];       // no Time's up clip: the charge starts right then
 export const NO_WIPE = ['aim', 'go', 'result'];
 
@@ -73,15 +74,15 @@ function go(s, now) {
   const c = crash(standing(s).map(p => { const m = s.mv[p.pid] || {}, [x, y] = s.pos[p.pid]; return { pid: p.pid, x, y, dx: m.k === 'go' ? m.dx : 0, dy: m.k === 'go' ? m.dy : 0, brace: m.k === 'brace' }; }), { R, hole, boost: FLOATS[kind].boost, splashes });
   s.end = c.end; s.players.forEach(p => { if (s.out[p.pid]) { s.end[p.pid] = s.pos[p.pid]; c.pts[p.pid] = s.pos[p.pid].map(z => Math.round(z * 100)); } });
   s.go = { pts: c.pts, hits: c.hits, falls: c.falls, sp: splashes, ms: Math.max(c.ms, splashes.length ? 700 : 0), holds: holdsOf(c.hits), mv: Object.fromEntries(s.players.map(p => { const m = s.mv[p.pid]; return [p.pid, !m ? null : m.k !== 'go' ? m.k : [+m.dx.toFixed(2), +m.dy.toFixed(2)]]; })) };
-  s.phase = 'go'; s.round++; s.deadline = now + TIMES.lead + s.go.ms + s.go.holds.length * HITSTOP + TIMES.after;
+  s.phase = 'go'; s.round++; s.deadline = now + TIMES.lead + s.go.ms + s.go.holds.length * SLOW_MS + TIMES.after;
 }
-// The moments the picture freezes on: the hardest hits, never two on top of each other.
+// The hardest few hits, which play in slow motion; never two on top of each other.
 export function holdsOf(hits) {
-  const out = []; for (const h of hits) if (h.p >= 45 && out.length < 8 && !(h.t - out[out.length - 1] < 0.12)) out.push(h.t); return out;
+  const out = []; for (const h of [...hits].filter(q => q.p >= 55).sort((a, b) => b.p - a.p)) if (out.length < SLOW.most && out.every(t => Math.abs(t - h.t) >= 0.4)) out.push(h.t); return out.sort((a, b) => a - b);
 }
-// Seconds into the crash at `real` seconds after GO, freezes included.
+// Seconds into the crash at `real` seconds after GO, slow motion included.
 export function crashTime(holds, real) {
-  let t = real; for (const h of holds) { if (t <= h) return t; if (t <= h + HITSTOP / 1000) return h; t -= HITSTOP / 1000; } return t;
+  let t = real; for (const h of holds) { if (t <= h) return t; if (t <= h + SLOW.for * SLOW.by) return h + (t - h) / SLOW.by; t -= SLOW_MS / 1000; } return t;
 }
 function score(s, now) {
   const x = isFinal(s) ? 2 : 1, rows = {}, up = standing(s), falls = s.go.falls;
@@ -167,10 +168,10 @@ export function endAwards(s) {
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
   big: ['Pool party! Tap your phone where you want to charge, or brace yourself. Then everybody goes at once. If you go in, you can splash the others from the water. Last one standing wins the float.'],
-  donut: ['Onto the donut. Mind the hole in the middle.'],
-  cream: ['Last float, and it counts double. Somebody spilled the sun cream, so every bump goes further.'],
+  donut: ['Onto the ring. Mind the hole in the middle.'],
+  cream: ['Last float, and it counts double. Somebody tipped the ice bucket, so every bump goes further.'],
   aim: ['Pick your target.', 'Choose your charge.', 'Who looks wobbly?', 'Plan your bump.', 'Make your move, in secret.'],
-  go: ['Three, two, one, charge!', 'Here comes trouble.', 'Everybody go!', 'Hold on to your swim rings.'],
+  go: ['Three, two, one, charge!', 'Here comes trouble.', 'Everybody go!', 'Hold on tight.'],
   many: ['Look at them all go in!', 'That is a very full pool.', 'It is raining swimmers!', 'Splash, splash, splash!'],
   one: ['And somebody is swimming.', 'In you go!', 'How is the water?', 'Man overboard! Sort of.'],
   own: ['Nobody even touched you.', 'That was just running into a pool.', 'Bold. Wet, but bold.'],
@@ -309,19 +310,19 @@ const ART = {}, CELL = 160; let BODY = null;
 export function loadArt() {
   if (BODY !== null || typeof Image === 'undefined') return; BODY = 0;
   const at = n => new URL(`../../art/bumpoff/${n}?v=${REV}`, import.meta.url).href;
-  for (const n of ['pool', 'big', 'donut', 'cream', 'splash', 'body', 'tint']) { const im = new Image(); im.onload = () => { ART[n] = im; }; im.src = at(n + '.webp'); }
+  for (const n of ['pool', 'big', 'donut', 'cream', 'splash', 'body', 'tint', 'gloss']) { const im = new Image(); im.onload = () => { ART[n] = im; }; im.src = at(n + '.webp'); }
   fetch(at('body.json')).then(r => r.json()).then(j => { BODY = j; }).catch(() => { BODY = null; });
 }
 // One player's whole sheet of poses in their colour, painted once (smaller than the original: a canvas each).
 const SHEETS = new Map();
 function sheet(color) {
-  if (!BODY || !ART.body || !ART.tint) return null;
+  if (!BODY || !ART.body || !ART.tint || !ART.gloss) return null;
   let c = SHEETS.get(color); if (c) return c;
   const w = BODY.cols * CELL, h = Math.ceil(BODY.poses.length / BODY.cols) * CELL;
   const t = document.createElement('canvas'); t.width = w; t.height = h; const y = t.getContext('2d');
   y.drawImage(ART.tint, 0, 0, w, h); y.globalCompositeOperation = 'source-in'; y.fillStyle = color; y.fillRect(0, 0, w, h);
   c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
-  x.drawImage(ART.body, 0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.drawImage(t, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(ART.body, 0, 0, w, h);
+  x.drawImage(ART.body, 0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.drawImage(t, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(ART.body, 0, 0, w, h); x.globalCompositeOperation = 'source-over'; x.drawImage(ART.gloss, 0, 0, w, h);
   if (SHEETS.size > 24) SHEETS.clear(); SHEETS.set(color, c); return c;
 }
 function faceFor(pid) {
@@ -337,8 +338,8 @@ const TAGS = new Map();
 function tag(text, px, fill = '#fff') {
   const k = text + '|' + px + '|' + fill; let c = TAGS.get(k); if (c) return c;
   c = document.createElement('canvas'); const x = c.getContext('2d'), font = `900 ${px}px Outfit, system-ui, sans-serif`; x.font = font;
-  const lw = Math.ceil(px * 0.24); c.width = Math.ceil(x.measureText(text).width + lw * 2 + 4); c.height = Math.ceil(px * 1.35 + lw * 2);
-  x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = '#0c2a4a'; x.fillStyle = fill;
+  const lw = Math.ceil(px * 0.17); c.width = Math.ceil(x.measureText(text).width + lw * 2 + 4); c.height = Math.ceil(px * 1.35 + lw * 2);
+  x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = '#0b1030'; x.fillStyle = fill;
   x.strokeText(text, c.width / 2, c.height / 2); x.fillText(text, c.width / 2, c.height / 2);
   if (TAGS.size > 400) TAGS.clear(); TAGS.set(k, c); return c;
 }
@@ -366,11 +367,11 @@ const poseTo = (dx, dy, t) => `run${((Math.round(Math.atan2(dy, dx) / (Math.PI /
 function arrow(x, X, Y, dx, dy, u, color, q) {
   const L = Math.hypot(dx, dy) * q; if (L < 4) return; const a = Math.atan2(dy, dx), w = u * 0.3, hd = Math.min(L, u * 0.95);
   x.save(); x.translate(X, Y); x.rotate(a); x.beginPath(); x.moveTo(0, -w * 0.6); x.lineTo(L - hd, -w); x.lineTo(L - hd, -w * 2.2); x.lineTo(L, 0); x.lineTo(L - hd, w * 2.2); x.lineTo(L - hd, w); x.lineTo(0, w * 0.6); x.closePath();
-  x.lineWidth = Math.max(4, u * 0.2); x.strokeStyle = '#0c2a4a'; x.lineJoin = 'round'; x.stroke(); x.fillStyle = color; x.fill(); x.restore();
+  x.lineWidth = Math.max(3, u * 0.13); x.strokeStyle = '#0b1030'; x.lineJoin = 'round'; x.stroke(); x.fillStyle = color; x.fill(); x.restore();
 }
 function backdrop(w, h) {
   const key = w + 'x' + h + (ART.pool ? 'a' : ''); if (E.bgKey === key) return E.bg;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = ART.pool; x.fillStyle = '#22bfdc'; x.fillRect(0, 0, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = ART.pool; x.fillStyle = '#0b5f85'; x.fillRect(0, 0, w, h);
   if (im) { const k = Math.max(w / im.width, h / im.height); x.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) * 0.42, im.width * k, im.height * k); }
   E.bg = c; E.bgKey = key; return c;
 }
@@ -382,7 +383,7 @@ function sized(im, id, w, h) {
 // The float (12 units across in its picture, with the edge at 5: tools/clips/pool.py) and its shadow on the water.
 function floatOn(x, v, cx, cy, u, R, im = ART[v.kind]) {
   const RR = R * u, W = Math.round((RR * 12) / 5);
-  x.fillStyle = '#04466055'; x.beginPath(); x.ellipse(cx + u * 0.25, cy + u * 0.55, RR * 1.08, RR * 1.08 * SQ, 0, 0, 7); if (v.hole) x.ellipse(cx, cy, RR * HOLE, RR * HOLE * SQ, 0, 0, 7, true); x.fill('evenodd');
+  x.fillStyle = '#02122a88'; x.beginPath(); x.ellipse(cx + u * 0.25, cy + u * 0.55, RR * 1.08, RR * 1.08 * SQ, 0, 0, 7); if (v.hole) x.ellipse(cx, cy, RR * HOLE, RR * HOLE * SQ, 0, 0, 7, true); x.fill('evenodd');
   if (im) { const H = Math.round((W * im.height) / im.width); x.drawImage(im, Math.round(cx - W / 2), Math.round(cy - H / 2), W, H); }
   else { x.fillStyle = '#ffd24a'; x.beginPath(); x.ellipse(cx, cy, RR, RR * SQ, 0, 0, 7); x.fill(); }
 }
@@ -409,7 +410,7 @@ function frame(t) {
   const u = Math.min((h * 0.35) / SQ, w * 0.37) / v.R0, cx = w * 0.51, cy = h * 0.575;
   E.R = (E.R1 || v.R) + (v.R - (E.R1 || v.R)) * ease(clamp(el / 0.9));
   const lead = TIMES.lead / 1000, G = v.go, T = v.phase === 'go' ? crashTime(G.holds, el - lead) : v.phase === 'result' ? 99 : -1, charging = v.phase === 'go' && T >= 0;
-  const frozen = charging && G.holds.some(q => Math.abs(q - T) < 1e-9);
+  const slow = charging && G.holds.some(q => T >= q && T <= q + SLOW.for);
   if (charging) while (E.played < G.hits.length + G.falls.length) {   // hits and splashes, each once, as the crash gets to them
     const all = E.all?.go === G ? E.all.l : (E.all = { go: G, l: [...G.hits.map(q => ({ ...q, at: q.t })), ...G.falls.map(q => ({ ...q, at: q.t + 0.5, fall: 1 }))].sort((a, b) => a.at - b.at) }).l, e = all[E.played];
     if (!e || e.at > T) break; E.played++;
@@ -419,7 +420,7 @@ function frame(t) {
   if (charging && G.sp.length && E.sprayed !== G) { E.sprayed = G; snd('ice-splash'); }
   if (E.said !== G && charging && T * 1000 >= G.ms) { E.said = G; snd(G.falls.length >= 3 ? 'cheer' : G.falls.length ? 'laugh' : 'crowd-aww'); }
   if (v.phase === 'go' && !charging) { const c = 3 - Math.floor((el - 0.8) / 0.7); if (el >= 0.8 && c >= 1 && E.beep !== c + E.key) { E.beep = c + E.key; snd('pop'); } }
-  E.shake *= 0.86; const sh = E.shake > 0.03 ? E.shake * h * 0.012 : 0;
+  E.shake *= 0.9; const sh = E.shake > 0.03 ? E.shake * h * 0.016 : 0;
   const PX = q => cx + q * u, PY = q => cy + q * u * SQ, top = h * 0.2, low = h * 0.97 - u * 1.05;   // swimmers stay in the water and in the picture
   // The pool, and the float on it. Between shrinks both are one ready-made picture, so a frame only paints the people.
   const RR = E.R * u, still = Math.abs(E.R - v.R) < 0.001 && !!ART[v.kind];
@@ -441,7 +442,7 @@ function frame(t) {
         else { o.pose = 'swim'; o.wet = true; o.sp = T - fall.t - 0.5; }
       } else if (mv === 'brace') o.pose = 'brace';
       else if (v.phase === 'result') o.pose = v.res.find(q => q.pid === f.pid && (q.last || q.in.length)) ? 'cheer' : 'idle';
-      else if (T >= 0 && sp > 0.35) { if (hit && T - hit.t < 0.9 && !(hit.brace === f.pid)) { o.pose = 'fly'; o.z = Math.sin(clamp((T - hit.t) / 0.4) * Math.PI) * 0.35 * (hit.p / 100); } else o.pose = poseTo(vx, vy, frozen ? 0 : ts); }
+      else if (T >= 0 && sp > 0.35) { if (hit && T - hit.t < 0.9 && !(hit.brace === f.pid)) { o.pose = 'fly'; o.z = Math.sin(clamp((T - hit.t) / 0.4) * Math.PI) * 0.35 * (hit.p / 100); } else o.pose = poseTo(vx, vy, slow ? ts / SLOW.by : ts); }
       else if (T < 0 && Array.isArray(mv) && el > 2.2) o.pose = poseTo(mv[0], mv[1], ts * 1.6);   // running on the spot just before GO
     } else if (a.from) {   // a new turn: slide in as the float shrinks, or hop back out of the water
       const q = clamp((el - (a.was ? 0.25 : 0)) / (a.was ? 0.75 : 0.9)), k = ease(q); o.X = a.from[0] + (f.x - a.from[0]) * k; o.Y = a.from[1] + (f.y - a.from[1]) * k;
@@ -462,7 +463,7 @@ function frame(t) {
       if (ART.splash && o.sp < 0.7) { const q = o.sp / 0.7, S = u * (o.fall?.hole ? 2.6 : 3.6) * (0.6 + 0.6 * ease(q)); x.globalAlpha = 1 - q * q; x.drawImage(ART.splash, X - S / 2, Yw - S * 0.68, S, S); x.globalAlpha = 1; }
       pub.push([o, X, Yw + u * 0.15, hd]); return;
     }
-    if (!o.fall) { x.fillStyle = '#0c2a4a44'; x.beginPath(); x.ellipse(X, PY(o.Y) + u * 0.02, u * 0.92, u * 0.92 * SQ, 0, 0, 7); x.fill(); }
+    if (!o.fall) { x.fillStyle = '#050a2066'; x.beginPath(); x.ellipse(X, PY(o.Y) + u * 0.02, u * 0.92, u * 0.92 * SQ, 0, 0, 7); x.fill(); }
     pub.push([o, X, PY(o.Y), drawBody(x, o.a, o.pose, X, Y + u * 0.12, u, o.rot)]);
   };
   const behind = o => (o.wet || o.fall) && !o.fall?.hole && o.Y < 0;
@@ -473,30 +474,31 @@ function frame(t) {
   if (v.phase === 'go' && T < 0) { const q = ease(clamp((el - 0.35) / 0.35)); who.forEach(o => { const m = G.mv[o.f.pid]; if (Array.isArray(m)) arrow(x, PX(o.X), PY(o.Y), m[0] * u, m[1] * u * SQ, u, o.a.color || '#ffd84a', q); }); }
   if (v.phase === 'go' && T < 0) for (const w of G.sp) {   // where the splashes will land
     const q = ease(clamp((el - 0.35) / 0.35)), a = E.A.get(w.pid), rr = SPLASH_R * u * 0.62 * q; if (rr < 1) continue;
-    x.lineWidth = u * 0.34; x.strokeStyle = '#0c2a4a'; x.beginPath(); x.ellipse(PX(w.x), PY(w.y), rr, rr * SQ, 0, 0, 7); x.stroke(); x.lineWidth = u * 0.18; x.strokeStyle = a?.color || '#7be3ff'; x.stroke();
+    x.lineWidth = u * 0.34; x.strokeStyle = '#0b1030'; x.beginPath(); x.ellipse(PX(w.x), PY(w.y), rr, rr * SQ, 0, 0, 7); x.stroke(); x.lineWidth = u * 0.18; x.strokeStyle = a?.color || '#7be3ff'; x.stroke();
   }
   who.filter(o => !behind(o)).forEach(person);
   if (v.phase === 'go' && T >= 0 && T < 0.6 && ART.splash) for (const w of G.sp) { const q = T / 0.6, S = u * 4.2 * (0.55 + 0.6 * ease(q)); x.globalAlpha = 1 - q * q; x.drawImage(ART.splash, PX(w.x) - S / 2, PY(w.y) - S * 0.68, S, S); x.globalAlpha = 1; }
   // Bangs, words and points on top.
   E.fx = E.fx.filter(e => t - e.t0 < 620);
   for (const e of E.fx) {
-    const q = (t - e.t0) / 620, X = PX(e.x), Y = PY(e.y) - u * 0.9, r = u * (0.5 + e.p / 90) * (0.6 + ease(q)); x.globalAlpha = 1 - q; x.strokeStyle = e.k === 'block' ? '#7be3ff' : '#fff'; x.lineWidth = u * 0.16;
-    x.beginPath(); for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.2; x.moveTo(X + Math.cos(a) * r * 0.6, Y + Math.sin(a) * r * 0.6); x.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } x.stroke(); x.globalAlpha = 1;
-    if (e.p >= 62 || e.k === 'block') put(x, tag(e.k === 'block' ? 'BLOCKED!' : 'BUMP!', Math.round(h * 0.055), e.k === 'block' ? '#7be3ff' : '#ffe14d'), X, Y - u * 1.3 - q * u, 0.7 + 0.3 * ease(clamp(q * 4)), 1 - q ** 3);
+    // A hit throws a ring of light and a spray of water; a hit on somebody bracing glows warm.
+    const q = (t - e.t0) / 620, X = PX(e.x), Y = PY(e.y) - u * 0.5, k = ease(q), r = u * (0.6 + e.p / 70) * (0.4 + k); x.strokeStyle = x.fillStyle = e.k === 'block' ? '#ffc46b' : '#d6faff';
+    x.globalAlpha = (1 - q) * 0.9; x.lineWidth = u * 0.16 * (1 - q) + 1; x.beginPath(); x.ellipse(X, Y, r, r * SQ, 0, 0, 7); x.stroke();
+    x.beginPath(); for (let i = 0; i < 12; i++) { const a = i * 2.4 + e.x, f = r * (0.8 + (i % 4) * 0.3), dx = X + Math.cos(a) * f, dy = Y + Math.sin(a) * f * SQ - Math.sin(q * Math.PI) * u * (0.5 + (i % 3) * 0.45), z = u * (0.05 + (i % 3) * 0.035); x.moveTo(dx + z, dy); x.arc(dx, dy, z, 0, 7); } x.fill(); x.globalAlpha = 1;
   }
   const np = Math.round(Math.max(15, h * 0.034));
   const said = [];   // where points are already written: two side by side go one above the other
   for (const [o, X, Y, hd] of pub) {
     if (!o.fall || o.wet) put(x, tag(short(o.f.name), np), X, Y + u * SQ * 0.95);
     const up = hd[1] - hd[2] * 0.62, r = v.phase === 'result' && v.res.find(q => q.pid === o.f.pid), big = Math.round(h * 0.06);
-    if (r) { if (r.got) { const q = ease(clamp((el - 0.25) / 0.35)); let py = Math.max(big * 0.8, up); while (said.some(a => Math.abs(a[0] - X) < big * 2.6 && Math.abs(a[1] - py) < big * 0.95)) py += big * 0.3; said.push([X, py]); put(x, tag('+' + r.got, r.in.length || r.last ? Math.round(big * 1.25) : Math.round(big * 0.7), r.in.length || r.last ? '#ffe14d' : '#fff'), X, py - q * u * 0.25, 0.4 + 0.6 * q); } }
+    if (r) { if (r.got) { const q = ease(clamp((el - 0.25) / 0.35)); let py = Math.max(big * 0.8, up); while (said.some(a => Math.abs(a[0] - X) < big * 2.6 && Math.abs(a[1] - py) < big * 0.95)) py += big * 0.3; said.push([X, py]); put(x, tag('+' + r.got, r.in.length || r.last ? Math.round(big * 1.25) : Math.round(big * 0.7), r.in.length || r.last ? '#ffc46b' : '#fff'), X, py - q * u * 0.25, 0.4 + 0.6 * q); } }
     else if (v.phase === 'aim' && o.f.in) put(x, tag('✓', Math.round(big * 0.9), '#7bf08a'), X, up);
     else if (v.phase === 'aim' && o.f.tired) put(x, tag('no brace', Math.round(np * 0.9), '#ffc59a'), X, up);
     else if (v.phase === 'go' && T < 0 && G.mv[o.f.pid] === 'brace' && el > 0.35) put(x, tag('BRACE', Math.round(np * 1.15), '#7be3ff'), X, up);
   }
   if (v.phase === 'go' && T < 0.45) {
     const c = 3 - Math.floor((el - 0.8) / 0.7), q = ((el - 0.8) % 0.7) / 0.7;
-    if (T >= 0) put(x, tag('GO!', Math.round(h * 0.2), '#ffe14d'), cx, h * 0.4, 0.8 + T, 1 - T / 0.45);
+    if (T >= 0) put(x, tag('GO!', Math.round(h * 0.2), '#fff'), cx, h * 0.4, 0.8 + T, 1 - T / 0.45);
     else if (el >= 0.8 && c >= 1) put(x, tag(String(c), Math.round(h * 0.2), '#fff'), cx, h * 0.4, 1.25 - 0.3 * ease(q), q > 0.8 ? (1 - q) * 5 : 1);
   }
 }
@@ -505,7 +507,11 @@ function frame(t) {
 // A little float seen from straight above, with everyone on it. Drag anywhere: an arrow grows from you, and its tip is
 // where you'd stop if you hit nobody. Up on the phone is up on the TV.
 const PH = { key: '', v: null, cv: null, aim: null, send: null, faces: {}, down: null };
-const FLOATC = { big: ['#ffd24a', '#fff6e0', '#ff5f57'], donut: ['#ff8fc0', '#ff9cc9', '#f0b56a'], cream: ['#7fd0ff', '#dff4ff', '#ff8a2b'] };
+const FLOATC = { big: ['#4a3f86', '#f1e6d6'], donut: ['#c9c2bd', '#23263f'], cream: ['#0f5f78', '#e9f2f5'] }, TOP = {};
+function topOf(kind) {   // the same float as on the TV, seen from straight above
+  if (TOP[kind] === undefined) { TOP[kind] = null; const im = new Image(); im.onload = () => { TOP[kind] = im; drawPad(); }; im.src = new URL(`../../art/bumpoff/${kind}-top.webp?v=${REV}`, import.meta.url).href; }
+  return TOP[kind];
+}
 export function renderPhone(v, el, send) {
   PH.send = send; PH.v = v;
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏊 Watch the pool</h2><p class="say">You are watching this game.</p>'; return; }
@@ -597,28 +603,30 @@ function drawPad() {
   const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const x = cv.getContext('2d'), u = padScale(v, W, H), cx = W / 2, cy = H / 2, R = v.R * u, C = FLOATC[v.kind];
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#22bfdc'; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, (i * Math.PI) / 6, ((i + 1) * Math.PI) / 6); x.fillStyle = C[i % 2]; x.fill(); }
-  x.lineWidth = Math.max(5, u * 0.35); x.strokeStyle = C[2]; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
-  if (v.hole) { x.beginPath(); x.arc(cx, cy, v.hole * u, 0, 7); x.fillStyle = '#22bfdc'; x.fill(); x.stroke(); }
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); const g = x.createRadialGradient(cx, cy, R * 0.3, cx, cy, W * 0.72); g.addColorStop(0, '#22c3d8'); g.addColorStop(0.7, '#0b7599'); g.addColorStop(1, '#063a5c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const im = topOf(v.kind), S = (R * 12) / 5; x.fillStyle = '#02122a66'; x.beginPath(); x.arc(cx, cy + u * 0.35, R * 1.07, 0, 7); if (v.hole) x.arc(cx, cy, v.hole * u, 0, 7, true); x.fill('evenodd');
+  if (im) x.drawImage(im, cx - S / 2, cy - S / 2, S, S);
+  else { x.beginPath(); x.arc(cx, cy, R, 0, 7); if (v.hole) x.arc(cx, cy, v.hole * u, 0, 7, true); x.fillStyle = C[0]; x.fill('evenodd'); x.lineWidth = Math.max(5, u * 0.35); x.strokeStyle = C[1]; x.stroke(); }
   const me = v.floor.find(f => f.pid === v.me), cast = v._cast || {};
   const disc = (f, mine) => {
     const X = cx + f.x * u, Y = cy + f.y * u, c = cast[f.pid] || [], im = phFace(c[0]);
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, u * 0.94, 0, 7); x.fill(); x.lineWidth = u * 0.24; x.strokeStyle = mine ? '#0c2a4a' : c[1] || '#ff8a2b'; x.beginPath(); x.arc(X, Y, u * 0.82, 0, 7); x.stroke();
+    if (mine) { x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, u * 1.12, 0, 7); x.fill(); }
+    x.fillStyle = '#171a38'; x.beginPath(); x.arc(X, Y, u, 0, 7); x.fill(); x.lineWidth = u * 0.3; x.strokeStyle = c[1] || '#ff8a2b'; x.beginPath(); x.arc(X, Y, u * 0.85, 0, 7); x.stroke();
+    x.lineWidth = u * 0.08; x.strokeStyle = '#ffffffaa'; x.beginPath(); x.arc(X, Y, u * 0.88, 3.6, 4.9); x.stroke();
     if (im) x.drawImage(im, X - u * 0.72, Y - u * 0.72, u * 1.44, u * 1.44);
-    else { x.fillStyle = '#0c2a4a'; x.font = `900 ${Math.round(u * 0.85)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText([...f.name][0].toUpperCase(), X, Y + 1); }
-    x.font = `800 ${Math.max(12, Math.round(u * 0.5))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#0c2a4a'; x.fillStyle = mine ? '#ffe14d' : '#fff';
+    else { x.fillStyle = '#fff'; x.font = `900 ${Math.round(u * 0.85)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText([...f.name][0].toUpperCase(), X, Y + 1); }
+    x.font = `800 ${Math.max(12, Math.round(u * 0.5))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#0b1030'; x.fillStyle = mine ? '#ffc46b' : '#fff';
     const nm = mine ? 'YOU' : short(f.name); x.strokeText(nm, X, Y + u * 1.12); x.fillText(nm, X, Y + u * 1.12);
   };
   v.floor.filter(f => f !== me).forEach(f => disc(f));
   if (v.out && PH.aim) {
-    const X = cx + PH.aim[0] * u, Y = cy + PH.aim[1] * u; x.fillStyle = '#7be3ff88'; x.strokeStyle = '#0c2a4a'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y, SPLASH_R * u, 0, 7); x.fill(); x.setLineDash([6, 5]); x.stroke(); x.setLineDash([]);
+    const X = cx + PH.aim[0] * u, Y = cy + PH.aim[1] * u; x.fillStyle = '#d6faff55'; x.strokeStyle = '#0b1030'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y, SPLASH_R * u, 0, 7); x.fill(); x.setLineDash([6, 5]); x.stroke(); x.setLineDash([]);
     for (const f of v.floor) { const dx = f.x - PH.aim[0], dy = f.y - PH.aim[1], d = Math.hypot(dx, dy); if (d < SPLASH_R && d > 0.05) arrow(x, cx + f.x * u, cy + f.y * u, (dx / d) * u * 2, (dy / d) * u * 2, u * 0.5, '#fff', 1); }
-    x.font = `${Math.round(u * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#0c2a4a'; x.fillText('💦', X, Y);
+    x.font = `${Math.round(u * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#0b1030'; x.fillText('💦', X, Y);
   }
   if (me && PH.aim && v.mv !== 'brace') {
     const X = cx + me.x * u, Y = cy + me.y * u, tx = X + PH.aim[0] * u, ty = Y + PH.aim[1] * u, col = wetAim(v) ? '#ff4d3d' : '#2fbf4f';
-    arrow(x, X, Y, PH.aim[0] * u, PH.aim[1] * u, u * 0.62, col, 1); x.setLineDash([6, 5]); x.lineWidth = 3; x.strokeStyle = '#0c2a4a'; x.beginPath(); x.arc(tx, ty, u, 0, 7); x.stroke(); x.setLineDash([]);
+    arrow(x, X, Y, PH.aim[0] * u, PH.aim[1] * u, u * 0.62, col, 1); x.setLineDash([6, 5]); x.lineWidth = 3; x.strokeStyle = '#0b1030'; x.beginPath(); x.arc(tx, ty, u, 0, 7); x.stroke(); x.setLineDash([]);
   }
   if (me && !PH.aim && !v.lock) showHow(x, v, me, u, cx, cy);
   if (me) { disc(me, true); if (v.mv === 'brace') { x.font = `${Math.round(u * 1.1)}px system-ui`; x.fillText('🛡️', cx + me.x * u, cy + me.y * u - u * 0.2); } }
