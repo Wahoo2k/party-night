@@ -6814,7 +6814,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Rough length on the game card 12 → 11 minutes.
 - Checked: unit tests. Not checked: a real TV or phone (no layout changed).
 
-## 21 Dec 2026 · Crowd Pleaser flags 203–208 (Tom, Saturday night play)
+## 21 Dec 2026 · Crowd Pleaser flags 203–208 (Tom, Sunday night play)
 - No screen wipe inside a round (flag 203): `NO_WIPE` covers open, play, roundEnd and sweepEnd, so the board stays put from
   the opener to the result. Rounds still open on their sign.
 - The team that is up stands out (204): a thick ring and glow in its own colour, a "Guessing" / "Scrambling" tag, the other
