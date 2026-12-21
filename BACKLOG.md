@@ -6926,3 +6926,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Bump Off aiming: tap where you want to charge, or drag. Until you aim, a see-through arrow with a finger shows how.
 - Checked: unit tests, new `test/newgame-e2e.mjs`, bumpoff-e2e, joining-e2e (its "TV reloads" check failed when it looked
   while the answers were showing; it now accepts that screen), phone pictures at 390x800 and 375x667. Not a real phone.
+
+## 21 Dec: Bump Off, off means off, and new scoring (Tom: "should they either stay off or be a penalty?")
+- Knocked in = off until the next float, but still playing: each turn you pick a spot from the water and splash it the
+  moment everyone sets off, which shoves whoever stands there outward (`splashPush` in bumpoff-sim.js). The float shrinks
+  each turn; the last one standing wins it. If everyone goes in, the last to go in wins. After 6 turns whoever is up shares it.
+- Scoring (Tom's yes): 100 a knock-in, 200 last one standing, 50 a splash knock-in, nothing for staying dry, last float double.
+- Tuned with bots, 150 games a size: at 5 to 12 players a float is usually won on turn 2 to 4, 3 to 8% on turn 1, and
+  everyone goes in at once in 20 to 35%. With 3 players a third of floats end on turn 1 whatever its size, so rooms of 3
+  or 4 play four floats, not three. A game is about 3 to 4 minutes.
+- Checked: unit tests, bumpoff-e2e, pictures of TV and phone over three turns. Not a real TV or phone.

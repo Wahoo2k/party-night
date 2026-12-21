@@ -17,7 +17,7 @@ await until(() => state(s => s.phase === 'go'), 35000); const mv = await state((
 await tv.waitForTimeout(3300); if (out) await tv.screenshot({ path: out + '-go.png' });
 const canvas = await tv.evaluate(() => !!document.querySelector('canvas.bocanvas')?.isConnected);
 await until(() => state(s => s.phase === 'result'), 15000); await tv.waitForTimeout(900); if (out) await tv.screenshot({ path: out + '-result.png' });
-const res = await state((s, by) => by(Object.fromEntries(s.res.map(r => [r.pid, r.got])))), next = !!(await until(() => state(s => s.phase === 'aim' && s.turn === 1), 12000));
+const res = await state((s, by) => by(Object.fromEntries(s.res.map(r => [r.pid, r.got])))), next = !!(await until(() => state(s => s.phase === 'aim' && (s.turn === 1 || s.rd === 1)), 18000));
 const ok = secret && locked.Ana && locked.Raj && !locked.Mia && Array.isArray(mv.Ana) && mv.Raj === 'brace' && Array.isArray(mv.Mia) && canvas && next && !errs.length;
 console.log(ok ? 'ok bumpoff-e2e' : 'FAIL', JSON.stringify({ secret, locked, mv, falls, res, next, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

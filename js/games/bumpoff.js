@@ -1,8 +1,11 @@
 // Bump Off (21 Dec; admin-linked TVs only): a pool party. Everyone stands on one big float in a swim ring. Each turn
 // you secretly pick, on your phone, which way to charge and how far, or you brace. Then everybody goes at once on the
-// TV. Knock people into the pool to score. Tom's idea: queue the moves, so nobody knows what happens until the turn.
-// Nobody is ever out: whoever goes in climbs back on for the next turn, and the float shrinks as a round goes on.
-//   Points: +100 for everyone you knock in, +50 for staying dry; the last round counts double.
+// TV. Tom's idea: queue the moves, so nobody knows what happens until the turn.
+// Go in the pool and you're off until the next float, but still playing (Tom, 21 Dec: coming straight back made a
+// knock-in feel like nothing): each turn you pick a spot to splash, which shoves whoever stands there the moment
+// everyone sets off. The float shrinks every turn; the last one standing wins it, then everyone is back on.
+//   Points: 100 for everyone you knock in, 50 for each one your splash puts in, 200 for the last one standing (if
+//   everyone goes in, the last to go in). The last float counts double.
 //   Brace: you barely move, and whoever hits you bounces off (if that puts them in the pool, they count as yours).
 //   You can't brace two turns running, and the TV and phones show who just did.
 // The TV works the whole crash out in one go (bumpoff-sim.js) and then plays it, so phone delay never matters.
@@ -10,8 +13,8 @@
 import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
-import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE } from './bumpoff-sim.js';
-export const REV = '2026-12-21-bumpoff2';
+import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE, SPLASH_R } from './bumpoff-sim.js';
+export const REV = '2026-12-21-bumpoff3';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=bumpoff]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/bumpoff.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'bumpoff'; document.head.append(l); }
 
 export const meta = {
@@ -24,14 +27,15 @@ export const meta = {
 };
 export const CAST = true;   // phones get everyone's character and colour (js/tv.js _cast), for the little float they aim on
 
-export const KNOCK = 100, DRY = 50, TURNS = 4;
+export const KNOCK = 100, SPLASH = 50, LAST = 200, MAX_TURNS = SHRINK.length;
 export const FLOATS = {
-  big: { name: 'The Big Float', icon: '🏖️', how: 'Tap your phone where you want to charge, or brace. Then everyone goes at once!', boost: 1 },
+  big: { name: 'The Big Float', icon: '🏖️', how: 'Tap where to charge, or brace. Then everyone goes at once! Last one standing wins the float.', boost: 1 },
   donut: { name: 'The Donut', icon: '🍩', how: 'Mind the hole. You can go in at the edge or in the middle.', boost: 1 },
   cream: { name: 'Sun Cream', icon: '🧴', how: 'Somebody spilled the sun cream. Every bump sends people flying further.', boost: 1.25 },
 };
 export const PLAN = ['big', 'donut', 'cream'], SHORT_PLAN = ['big', 'cream'];
-export const TIMES = { firstIntro: 8000, intro: 5500, firstAim: 25000, aim: 16000, allIn: 700, lead: 2900, after: 1300, result: 4600 };
+const SMALL_PLAN = ['big', 'donut', 'big', 'cream'], SMALL = 4;   // with 3 or 4 players a float is won sooner (bots: often on turn 1 or 2), so there are more of them
+export const TIMES = { firstIntro: 8000, intro: 5500, firstAim: 25000, aim: 16000, allIn: 700, lead: 2900, after: 1300, result: 4200, won: 5600 };
 export const HITSTOP = 80;               // the picture stops dead for this long on a big hit
 export const TIMESUP_CLIP = [];       // no Time's up clip: the charge starts right then
 export const NO_WIPE = ['aim', 'go', 'result'];
@@ -45,15 +49,15 @@ const holeOf = s => (kindOf(s) === 'donut' ? radius(s) * HOLE : 0);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'bumpoff', players: players.map(p => ({ pid: p.pid, name: p.name })), rd: 0, turn: 0, round: 0, scores: {}, stat: {}, seed: Math.floor(rnd() * 1000) };
-  s.plan = opts.short ? [...SHORT_PLAN] : [...PLAN]; s.rounds = s.plan.length;
-  s.players.forEach(p => { s.scores[p.pid] = 0; s.stat[p.pid] = { in: 0, wet: 0, own: 0, wall: 0 }; });
-  s.pos = {}; s.mv = {}; s.lock = {}; s.tired = {}; s.go = null; s.res = null;
+  s.plan = [...(opts.short ? SHORT_PLAN : players.length <= SMALL ? SMALL_PLAN : PLAN)]; s.rounds = s.plan.length;
+  s.players.forEach(p => { s.scores[p.pid] = 0; s.stat[p.pid] = { in: 0, wet: 0, own: 0, wall: 0, last: 0, spl: 0 }; });
+  s.pos = {}; s.out = {}; s.mv = {}; s.lock = {}; s.tired = {}; s.go = null; s.res = null;
   intro(s, Date.now());
   return s;
 }
 function intro(s, now) {
   s.phase = 'intro'; s.round++; s.turn = 0; s.deadline = now + (s.rd ? TIMES.intro : TIMES.firstIntro);
-  s.mv = {}; s.lock = {}; s.tired = {}; s.go = null; s.res = null;
+  s.mv = {}; s.lock = {}; s.tired = {}; s.go = null; s.res = null; s.out = {}; s.win = null;
   const n = s.players.length, off = (s.seed + s.rd * 41) % 7, r = R0(s) * 0.62;   // a fresh ring of people each round, dealt round differently
   const at = {}; s.players.forEach((p, i) => { const a = (((i * (s.rd === 1 && n % 2 ? 2 : 1)) % n) / n) * Math.PI * 2 + off; at[p.pid] = [Math.cos(a) * r, Math.sin(a) * r]; });
   s.pos = settle(at, radius(s), holeOf(s));
@@ -63,12 +67,13 @@ function aim(s, now) {
   s.deadline = now + (s.rd === 0 && s.turn === 0 ? TIMES.firstAim : TIMES.aim);
 }
 // Everyone's moves at once. The crash is worked out here, whole; the TV then plays it (lead: the arrows and 3, 2, 1).
+const standing = s => s.players.filter(p => !s.out[p.pid]);
 function go(s, now) {
-  const R = radius(s), hole = holeOf(s), kind = kindOf(s);
-  const c = crash(s.players.map(p => { const m = s.mv[p.pid] || {}, [x, y] = s.pos[p.pid]; return { pid: p.pid, x, y, dx: m.k === 'go' ? m.dx : 0, dy: m.k === 'go' ? m.dy : 0, brace: m.k === 'brace' }; }), { R, hole, boost: FLOATS[kind].boost });
-  s.end = c.end;
-  s.go = { pts: c.pts, hits: c.hits, falls: c.falls, ms: c.ms, holds: holdsOf(c.hits), mv: Object.fromEntries(s.players.map(p => { const m = s.mv[p.pid]; return [p.pid, !m ? null : m.k === 'brace' ? 'brace' : [+m.dx.toFixed(2), +m.dy.toFixed(2)]]; })) };
-  s.phase = 'go'; s.round++; s.deadline = now + TIMES.lead + c.ms + s.go.holds.length * HITSTOP + TIMES.after;
+  const R = radius(s), hole = holeOf(s), kind = kindOf(s), splashes = s.players.filter(p => s.out[p.pid] && s.mv[p.pid]?.k === 'splash').map(p => ({ pid: p.pid, x: +s.mv[p.pid].x.toFixed(2), y: +s.mv[p.pid].y.toFixed(2) }));
+  const c = crash(standing(s).map(p => { const m = s.mv[p.pid] || {}, [x, y] = s.pos[p.pid]; return { pid: p.pid, x, y, dx: m.k === 'go' ? m.dx : 0, dy: m.k === 'go' ? m.dy : 0, brace: m.k === 'brace' }; }), { R, hole, boost: FLOATS[kind].boost, splashes });
+  s.end = c.end; s.players.forEach(p => { if (s.out[p.pid]) { s.end[p.pid] = s.pos[p.pid]; c.pts[p.pid] = s.pos[p.pid].map(z => Math.round(z * 100)); } });
+  s.go = { pts: c.pts, hits: c.hits, falls: c.falls, sp: splashes, ms: Math.max(c.ms, splashes.length ? 700 : 0), holds: holdsOf(c.hits), mv: Object.fromEntries(s.players.map(p => { const m = s.mv[p.pid]; return [p.pid, !m ? null : m.k !== 'go' ? m.k : [+m.dx.toFixed(2), +m.dy.toFixed(2)]]; })) };
+  s.phase = 'go'; s.round++; s.deadline = now + TIMES.lead + s.go.ms + s.go.holds.length * HITSTOP + TIMES.after;
 }
 // The moments the picture freezes on: the hardest hits, never two on top of each other.
 export function holdsOf(hits) {
@@ -79,26 +84,37 @@ export function crashTime(holds, real) {
   let t = real; for (const h of holds) { if (t <= h) return t; if (t <= h + HITSTOP / 1000) return h; t -= HITSTOP / 1000; } return t;
 }
 function score(s, now) {
-  const x = isFinal(s) ? 2 : 1, rows = {};
-  s.players.forEach(p => { rows[p.pid] = { pid: p.pid, in: [], wet: false, by: null, brace: s.mv[p.pid]?.k === 'brace', moved: s.mv[p.pid]?.k === 'go', got: 0 }; });
-  for (const f of s.go.falls) { rows[f.pid].wet = true; rows[f.pid].by = f.by; rows[f.pid].hole = !!f.hole; if (f.by && rows[f.by] && f.by !== f.pid) rows[f.by].in.push(f.pid); }
+  const x = isFinal(s) ? 2 : 1, rows = {}, up = standing(s), falls = s.go.falls;
+  s.players.forEach(p => { const k = s.mv[p.pid]?.k; rows[p.pid] = { pid: p.pid, in: [], spl: [], wet: false, out: !!s.out[p.pid], by: null, brace: k === 'brace', moved: k === 'go', threw: k === 'splash', last: false, got: 0 }; });
+  for (const f of falls) { const r = rows[f.pid]; r.wet = true; r.by = f.by; r.hole = !!f.hole; r.splashed = !!f.splash; if (f.by && rows[f.by] && f.by !== f.pid) rows[f.by][f.splash ? 'spl' : 'in'].push(f.pid); }
+  // One left (or none: then whoever went in last), or the float has shrunk as far as it goes: the float is won.
+  const left = up.filter(p => !rows[p.pid].wet), end = falls.length ? Math.max(...falls.map(f => f.t)) : 0;
+  const win = left.length === 1 || (left.length && s.turn >= MAX_TURNS - 1) ? left.map(p => p.pid) : left.length ? null : falls.filter(f => f.t === end).map(f => f.pid);
+  s.win = win; (win || []).forEach(q => { rows[q].last = true; });
   for (const r of Object.values(rows)) {
-    r.got = (r.in.length * KNOCK + (r.wet ? 0 : DRY)) * x; s.scores[r.pid] += r.got;
-    const st = s.stat[r.pid]; if (st) { st.in += r.in.length; if (r.wet) { st.wet++; if (!r.by) st.own++; } if (r.brace) st.wall += r.in.length; }
+    r.got = (r.in.length * KNOCK + r.spl.length * SPLASH + (r.last ? LAST : 0)) * x; s.scores[r.pid] += r.got;
+    const st = s.stat[r.pid]; if (st) { st.in += r.in.length; st.spl += r.spl.length; if (r.last) st.last++; if (r.wet) { st.wet++; if (!r.by) st.own++; } if (r.brace) st.wall += r.in.length; }
   }
-  s.res = Object.values(rows); s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
+  s.res = Object.values(rows); s.phase = 'result'; s.round++; s.deadline = now + (win ? TIMES.won : TIMES.result);
 }
 function nextTurn(s, now) {
-  s.tired = {}; s.res.forEach(r => { if (r.brace) s.tired[r.pid] = 1; });
+  s.tired = {}; s.res.forEach(r => { if (r.brace) s.tired[r.pid] = 1; if (r.wet) s.out[r.pid] = 1; });
+  if (s.win) { s.rd++; if (s.rd >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; return; } return intro(s, now); }
   s.turn++;
-  if (s.turn >= TURNS) { s.rd++; if (s.rd >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; return; } return intro(s, now); }
-  // Dry players stay where they slid to (pulled in as the float shrinks); wet ones climb back on where there's room.
-  const R = radius(s), hole = holeOf(s), at = {};
-  s.res.filter(r => !r.wet).forEach(r => { at[r.pid] = s.end[r.pid]; });
-  let on = settle(at, R, hole);
-  s.res.filter(r => r.wet).forEach(r => { on[r.pid] = freeSpot(on, R, hole); });
-  s.pos = settle(on, R, hole);
+  // Whoever is still up stays where they slid to, pulled in as the float shrinks. The others tread water round the edge.
+  const R = radius(s), at = {}; standing(s).forEach(p => { at[p.pid] = s.end[p.pid]; });
+  s.pos = { ...settle(at, R, holeOf(s)), ...swimmers(s, R) };
   aim(s, now);
+}
+// Spread round the float near where each one fell, so nobody hides anybody.
+function swimmers(s, R) {
+  const T = Math.PI * 2, l = s.players.filter(p => s.out[p.pid]).map(p => ({ pid: p.pid, a: (Math.atan2(s.end[p.pid][1], s.end[p.pid][0]) + T) % T })).sort((a, b) => a.a - b.a), n = l.length; if (!n) return {};
+  const gap = Math.min(2.6 / (R + 1.9), T / n), room = l.map((p, i) => (i ? p.a - l[i - 1].a : p.a + T - l[n - 1].a)), k = room.indexOf(Math.max(...room));
+  const u = l.map((_, i) => l[(k + i) % n].a + (k + i >= n ? T : 0)), was = u.reduce((a, b) => a + b, 0);   // start after the widest opening
+  for (let i = 1; i < n; i++) u[i] = Math.max(u[i], u[i - 1] + gap);
+  if (u[n - 1] - u[0] > T - gap) u.forEach((_, i) => { u[i] = u[0] + (i * T) / n; });
+  const back = (u.reduce((a, b) => a + b, 0) - was) / n;
+  return Object.fromEntries(u.map((a, i) => [l[(k + i) % n].pid, [+(Math.cos(a - back) * (R + 1.9)).toFixed(2), +(Math.sin(a - back) * (R + 1.9)).toFixed(2)]]));
 }
 
 export function hostAct(s, a, now = Date.now()) {
@@ -113,10 +129,13 @@ export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadli
 
 // A phone's move: { type: 'move', n: the turn it is for, k: 'go' | 'brace', x, y (share of a full charge), lock }.
 // An unlocked arrow still counts when the time runs out.
-const turnNo = s => s.rd * TURNS + s.turn;
+const turnNo = s => s.rd * MAX_TURNS + s.turn;
 function setMove(s, pid, a) {
   if (s.phase !== 'aim' || s.scores[pid] === undefined || s.lock[pid] || a.n !== turnNo(s)) return false;
-  if (a.k === 'brace') { if (s.tired[pid]) return false; s.mv[pid] = { k: 'brace' }; }
+  if (s.out[pid]) {
+    const x = Number(a.x), y = Number(a.y); if (a.k !== 'splash') return !!(a.lock && s.mv[pid]); if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const R = radius(s), d = Math.hypot(x, y) * reach(R0(s)), k = d > R ? R / d : 1; s.mv[pid] = { k: 'splash', x: x * reach(R0(s)) * k, y: y * reach(R0(s)) * k };
+  } else if (a.k === 'brace') { if (s.tired[pid]) return false; s.mv[pid] = { k: 'brace' }; }
   else if (a.k === 'go') {
     let x = Number(a.x), y = Number(a.y); if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
     const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
@@ -139,26 +158,29 @@ export function endAwards(s) {
   const out = [], top = (k, min) => { const r = [...s.players].sort((a, b) => s.stat[b.pid][k] - s.stat[a.pid][k]); const n = s.stat[r[0].pid][k]; return n >= min && s.stat[r[1].pid][k] < n ? [r[0].name, n] : null; };
   let t; if ((t = top('in', 3))) out.push(['💥 Cannonball', t[0], `knocked ${t[1]} into the pool`]);
   if ((t = top('wall', 2))) out.push(['🧱 Brick Wall', t[0], `${t[1]} bounced off into the pool`]);
+  if ((t = top('last', 2))) out.push(['🏝️ Last One Dry', t[0], `won ${t[1]} floats`]);
+  if ((t = top('spl', 2))) out.push(['💦 Sharp Splash', t[0], `splashed ${t[1]} in from the water`]);
   if ((t = top('own', 2))) out.push(['🏊 Fancied a Swim', t[0], `ran off the edge ${t[1]} times with no help`]);
-  else if ((t = top('wet', 4))) out.push(['💦 Soaked', t[0], `went in ${t[1]} times`]);
   return out;
 }
 
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
-  big: ['Pool party! Tap your phone where you want to charge, or brace yourself. Then everybody goes at once. Knock them into the pool, and try to stay dry.'],
+  big: ['Pool party! Tap your phone where you want to charge, or brace yourself. Then everybody goes at once. If you go in, you can splash the others from the water. Last one standing wins the float.'],
   donut: ['Onto the donut. Mind the hole in the middle.'],
-  cream: ['Last round, and it counts double. Somebody spilled the sun cream, so every bump goes further.'],
+  cream: ['Last float, and it counts double. Somebody spilled the sun cream, so every bump goes further.'],
   aim: ['Pick your target.', 'Choose your charge.', 'Who looks wobbly?', 'Plan your bump.', 'Make your move, in secret.'],
   go: ['Three, two, one, charge!', 'Here comes trouble.', 'Everybody go!', 'Hold on to your swim rings.'],
   many: ['Look at them all go in!', 'That is a very full pool.', 'It is raining swimmers!', 'Splash, splash, splash!'],
   one: ['And somebody is swimming.', 'In you go!', 'How is the water?', 'Man overboard! Sort of.'],
   own: ['Nobody even touched you.', 'That was just running into a pool.', 'Bold. Wet, but bold.'],
-  none: ['Nobody got wet? Cowards.', 'Everyone is dry. Disappointing.', 'All that, and not one splash.'],
+  none: ['Nobody got wet? Cowards.', 'Still standing. For now.', 'All that, and not one splash.'],
+  won: ['And that is the float won!', 'Last one standing!', 'We have a winner, and it is still dry.'],
+  wipe: ['Everybody is in the pool! Last one in wins it.'],
 };
-const mood = s => { const w = s.go?.falls || []; return !w.length ? 'none' : w.length >= 3 || w.length >= s.players.length / 2 ? 'many' : w.every(f => !f.by) ? 'own' : 'one'; };
+const mood = s => { const w = s.go?.falls || []; if (s.win) return s.res.some(r => r.last && r.wet) ? 'wipe' : 'won'; return !w.length ? 'none' : w.length >= 3 || w.length >= s.players.length / 2 ? 'many' : w.every(f => !f.by) ? 'own' : 'one'; };
 export function narration(s) {
-  if (s.phase === 'intro') return SAY[kindOf(s)][0];
+  if (s.phase === 'intro') return s.plan.indexOf(kindOf(s)) === s.rd ? SAY[kindOf(s)][0] : '';
   if (s.phase === 'aim') return s.turn ? nth(SAY.aim, turnNo(s)) : '';
   if (s.phase === 'go') return nth(SAY.go, turnNo(s));
   if (s.phase === 'result') return nth(SAY[mood(s)], turnNo(s));
@@ -175,13 +197,17 @@ export function cue(s) {
 // Characters react once the splashes are over: a knock-in is a wow, a dunking is sad.
 export function moments(v) {
   if (v.phase !== 'result') return [];
-  return v.res.flatMap(r => (r.in.length > 1 ? [[r.name, 'wow', 1]] : r.in.length ? [[r.name, 'happy', 0]] : r.wet ? [[r.name, 'sad', 0]] : []));
+  return v.res.flatMap(r => (r.last || r.in.length > 1 ? [[r.name, 'wow', 1]] : r.in.length || r.spl.length ? [[r.name, 'happy', 0]] : r.wet ? [[r.name, 'sad', 0]] : []));
 }
 
 // ---------- bots ----------
 // Pick somebody who can be reached and is near an edge, and charge through them; brace now and then when at the edge.
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'aim' || v.lock) return null;
+  if (v.out) {   // from the water: just inside whoever stands nearest an edge, so the shove goes outward
+    const t = [...v.floor].sort((a, b) => Math.hypot(b.x, b.y) + rnd() * 2 - Math.hypot(a.x, a.y) - rnd() * 2)[0]; if (!t) return null; const d = Math.hypot(t.x, t.y) || 1, k = (d - 0.7) / d;
+    return { type: 'move', n: v.n, k: 'splash', x: (t.x * k + (rnd() - 0.5) * 0.9) / v.reach, y: (t.y * k + (rnd() - 0.5) * 0.9) / v.reach, lock: 1 };
+  }
   const me = v.floor.find(f => f.pid === v.me); if (!me) return null;
   const mv = (dx, dy) => ({ type: 'move', n: v.n, k: 'go', x: dx / v.reach, y: dy / v.reach, lock: 1 }), rim = (x, y, ux, uy) => { const b = x * ux + y * uy; return -b + Math.sqrt(Math.max(0, b * b - (x * x + y * y - v.R * v.R))); };
   const edge = v.R - Math.hypot(me.x, me.y);
@@ -196,31 +222,31 @@ export function botAct(v, rnd = Math.random) {
 }
 
 // ---------- views ----------
-const floorOf = s => s.players.map(p => { const [x, y] = s.pos[p.pid] || [0, 0]; return { pid: p.pid, name: p.name, x, y, ...(s.tired[p.pid] ? { tired: 1 } : {}) }; });
+const floorOf = s => s.players.map(p => { const [x, y] = s.pos[p.pid] || [0, 0]; return { pid: p.pid, name: p.name, x, y, ...(s.out[p.pid] ? { out: 1 } : {}), ...(s.tired[p.pid] ? { tired: 1 } : {}) }; });
 export function tvView(s) {
   const f = FLOATS[kindOf(s)], over = s.phase === 'over';
   return {
-    phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: Math.min(s.turn + 1, TURNS), turns: TURNS, n: turnNo(s), kind: kindOf(s), name: f.name, how: f.how, final: isFinal(s), seed: s.seed,
+    phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: s.turn + 1, left: standing(s).filter(p => !(s.phase === 'result' && s.res.find(r => r.pid === p.pid)?.wet)).length, n: turnNo(s), kind: kindOf(s), name: f.name, how: f.how, final: isFinal(s), seed: s.seed,
     R: over ? 0 : radius(s), R0: R0(s), hole: over ? 0 : holeOf(s),
     floor: floorOf(s).map(p => ({ ...p, ...(s.phase === 'aim' && s.lock[p.pid] ? { in: 1 } : {}) })),
     go: s.phase === 'go' || s.phase === 'result' ? s.go : null,
-    res: s.phase === 'result' ? s.res.map(r => ({ ...r, name: nameOf(s, r.pid), in: r.in.map(q => nameOf(s, q)), by: r.by && r.by !== r.pid ? nameOf(s, r.by) : '' })) : null,
+    res: s.phase === 'result' ? s.res.map(r => ({ ...r, name: nameOf(s, r.pid), in: r.in.map(q => nameOf(s, q)), spl: r.spl.map(q => nameOf(s, q)), by: r.by && r.by !== r.pid ? nameOf(s, r.by) : '' })) : null,
     scores: ranking(s),
   };
 }
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
-  const f = FLOATS[kindOf(s)], v = { phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: Math.min(s.turn + 1, TURNS), turns: TURNS, n: turnNo(s), kind: kindOf(s), final: isFinal(s), score: s.scores[pid], me: pid, key: s.seed + '.' + turnNo(s) };
+  const f = FLOATS[kindOf(s)], v = { phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: s.turn + 1, left: standing(s).filter(p => !(s.phase === 'result' && s.res.find(r => r.pid === p.pid)?.wet)).length, n: turnNo(s), kind: kindOf(s), final: isFinal(s), score: s.scores[pid], me: pid, key: s.seed + '.' + turnNo(s) };
   if (s.phase === 'intro') Object.assign(v, { name: f.name, icon: f.icon, how: f.how });
-  if (s.phase === 'aim') Object.assign(v, { R: radius(s), hole: holeOf(s), reach: reach(R0(s)), floor: floorOf(s), tired: !!s.tired[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: s.mv[pid].k === 'brace' ? 'brace' : [+s.mv[pid].dx.toFixed(2), +s.mv[pid].dy.toFixed(2)] } : {}) });
-  if (s.phase === 'go') { const m = s.mv[pid]; v.did = !m ? '' : m.k; }
-  if (s.phase === 'result') { const r = s.res.find(q => q.pid === pid); if (r) Object.assign(v, { in: r.in.map(q => nameOf(s, q)), wet: r.wet, hole: !!r.hole, by: r.by && r.by !== pid ? nameOf(s, r.by) : '', got: r.got, braced: r.brace }); else v.got = 0; }
+  if (s.phase === 'aim') Object.assign(v, { R: radius(s), hole: holeOf(s), reach: reach(R0(s)), floor: floorOf(s).filter(p => !p.out), out: !!s.out[pid], tired: !!s.tired[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: s.mv[pid].k === 'brace' ? 'brace' : s.mv[pid].k === 'splash' ? [+s.mv[pid].x.toFixed(2), +s.mv[pid].y.toFixed(2)] : [+s.mv[pid].dx.toFixed(2), +s.mv[pid].dy.toFixed(2)] } : {}) });
+  if (s.phase === 'go') { const m = s.mv[pid]; v.did = !m ? '' : m.k; v.out = !!s.out[pid]; }
+  if (s.phase === 'result') { const r = s.res.find(q => q.pid === pid); if (r) Object.assign(v, { in: r.in.map(q => nameOf(s, q)), spl: r.spl.map(q => nameOf(s, q)), last: r.last, over: !!s.win, out: r.out, threw: r.threw, splashed: !!r.splashed, wet: r.wet, hole: !!r.hole, by: r.by && r.by !== pid ? nameOf(s, r.by) : '', got: r.got, braced: r.brace }); else v.got = 0; }
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(q => q.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); v.stat = s.stat[pid]; }
   return v;
 }
 export function phoneHelp(v) {
   if (v.phase === 'intro') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
-  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : { now: 'Pick where to charge, or brace.' };
+  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : v.out ? { now: 'Splash somebody from the water.' } : { now: 'Pick where to charge, or brace.' };
   if (v.phase === 'go') return { wait: true, calm: true, };
   if (v.phase === 'result') return { wait: true, calm: true };
   return null;
@@ -235,11 +261,13 @@ export function headline(v) {
   if (v.phase === 'intro') return v.how;
   if (v.phase === 'aim') return v.turn === 1 && v.rd === 1 ? 'Pick your charge on your phone!' : v.turn > 1 ? 'The float is shrinking. Pick your charge!' : 'Pick your charge!';
   if (v.phase === 'go') return 'Everybody go!';
+  const won = (v.res || []).filter(x => x.last); if (won.length) return won.some(x => x.wet) ? `All in! ${nameList(won.map(x => x.name))} went last and ${won.length > 1 ? 'win' : 'wins'} the float!` : `${nameList(won.map(x => x.name))} ${won.length > 1 ? 'win' : 'wins'} the float!`;
   const r = v.res || [], best = [...r].sort((a, b) => b.in.length - a.in.length)[0], own = r.filter(x => x.wet && !x.by);
   if (best?.in.length) { const tied = r.filter(x => x.in.length === best.in.length); return tied.length > 1 && best.in.length === 1 ? `${tied.length} good bumps!` : best.brace ? `${nameList(best.in)} bounced off ${best.name}!` : `${best.name} knocked in ${nameList(best.in)}!`; }
+  const sp = r.find(x => x.spl.length); if (sp) return `${sp.name} splashed ${nameList(sp.spl)} in!`;
   return own.length ? (own.length === 1 ? `${own[0].name} ran straight into the pool!` : `${own.length} players ran straight into the pool!`) : 'Nobody got wet!';
 }
-const headHtml = v => `<div class="bohead"><p class="cat">${esc(v.name)}${v.phase === 'intro' ? '' : ` · turn ${v.turn}/${v.turns}`}</p>${v.final ? '<p class="cat"><em>Double points</em></p>' : ''}<h2 class="bocall">${esc(headline(v))}</h2></div>`;
+const headHtml = v => `<div class="bohead"><p class="cat">${esc(v.name)}${v.phase === 'intro' ? '' : ` · ${v.left} left`}</p>${v.final ? '<p class="cat"><em>Double points</em></p>' : ''}<h2 class="bocall">${esc(headline(v))}</h2></div>`;
 export function renderTV(v, el) {
   if (v.phase === 'over') {
     stopFloor();
@@ -388,6 +416,7 @@ function frame(t) {
     if (e.fall) { snd('ice-splash'); }
     else { if (e.p >= 22 && t - (E.thud || 0) > 70) { E.thud = t; snd(THUDS[E.played % THUDS.length]); } if (e.p >= 40) { E.fx.push({ k: e.brace ? 'block' : 'bump', x: e.x / 100, y: e.y / 100, t0: t, p: e.p }); E.shake = Math.max(E.shake, e.p / 100); } }
   }
+  if (charging && G.sp.length && E.sprayed !== G) { E.sprayed = G; snd('ice-splash'); }
   if (E.said !== G && charging && T * 1000 >= G.ms) { E.said = G; snd(G.falls.length >= 3 ? 'cheer' : G.falls.length ? 'laugh' : 'crowd-aww'); }
   if (v.phase === 'go' && !charging) { const c = 3 - Math.floor((el - 0.8) / 0.7); if (el >= 0.8 && c >= 1 && E.beep !== c + E.key) { E.beep = c + E.key; snd('pop'); } }
   E.shake *= 0.86; const sh = E.shake > 0.03 ? E.shake * h * 0.012 : 0;
@@ -401,7 +430,8 @@ function frame(t) {
   // Where everyone is right now, how high off the ground, and what they are doing.
   const who = v.floor.map((f, i) => {
     const a = faceFor(f.pid), o = { f, a, X: f.x, Y: f.y, z: 0, pose: 'idle', wet: false, rot: 0, by: 0 };
-    if (G) {
+    if (f.out) { o.pose = 'swim'; o.wet = true; o.sp = 9; if (!G && a.from) { const k = ease(clamp(el / 0.9)); o.X = a.from[0] + (f.x - a.from[0]) * k; o.Y = a.from[1] + (f.y - a.from[1]) * k; } }
+    else if (G) {
       const tr = G.pts[f.pid], n = tr.length / 2, k = Math.max(0, Math.min(n - 1, T * 30)), j = Math.floor(k), m = Math.min(n - 1, j + 1), fr = k - j;
       o.X = (tr[j * 2] + (tr[m * 2] - tr[j * 2]) * fr) / 100; o.Y = (tr[j * 2 + 1] + (tr[m * 2 + 1] - tr[j * 2 + 1]) * fr) / 100;
       const vx = T > 0 && T < 90 ? tr[m * 2] - tr[j * 2] : 0, vy = T > 0 && T < 90 ? tr[m * 2 + 1] - tr[j * 2 + 1] : 0, sp = Math.hypot(vx, vy) * 0.3, mv = G.mv[f.pid], fall = G.falls.find(q => q.pid === f.pid), hit = [...G.hits].reverse().find(q => q.t <= T && (q.a === f.pid || q.b === f.pid));
@@ -410,7 +440,7 @@ function frame(t) {
         if (q < 1) { o.pose = 'fly'; o.z = Math.sin(q * Math.PI * 0.85) * 1.1; o.rot = (o.X < 0 ? -1 : 1) * q * 1.1; }
         else { o.pose = 'swim'; o.wet = true; o.sp = T - fall.t - 0.5; }
       } else if (mv === 'brace') o.pose = 'brace';
-      else if (v.phase === 'result') o.pose = v.res.find(q => q.pid === f.pid)?.in.length ? 'cheer' : 'idle';
+      else if (v.phase === 'result') o.pose = v.res.find(q => q.pid === f.pid && (q.last || q.in.length)) ? 'cheer' : 'idle';
       else if (T >= 0 && sp > 0.35) { if (hit && T - hit.t < 0.9 && !(hit.brace === f.pid)) { o.pose = 'fly'; o.z = Math.sin(clamp((T - hit.t) / 0.4) * Math.PI) * 0.35 * (hit.p / 100); } else o.pose = poseTo(vx, vy, frozen ? 0 : ts); }
       else if (T < 0 && Array.isArray(mv) && el > 2.2) o.pose = poseTo(mv[0], mv[1], ts * 1.6);   // running on the spot just before GO
     } else if (a.from) {   // a new turn: slide in as the float shrinks, or hop back out of the water
@@ -441,7 +471,12 @@ function frame(t) {
   else if (who.some(behind)) { const f = E.fc, H = Math.round(f.height * 0.36); x.drawImage(f, 0, 0, f.width, H, Math.round(cx - f.width / 2), Math.round(cy - f.height / 2), f.width, H); }   // its far edge again, in front of them
   // The arrows, all at once, for the 3, 2, 1.
   if (v.phase === 'go' && T < 0) { const q = ease(clamp((el - 0.35) / 0.35)); who.forEach(o => { const m = G.mv[o.f.pid]; if (Array.isArray(m)) arrow(x, PX(o.X), PY(o.Y), m[0] * u, m[1] * u * SQ, u, o.a.color || '#ffd84a', q); }); }
+  if (v.phase === 'go' && T < 0) for (const w of G.sp) {   // where the splashes will land
+    const q = ease(clamp((el - 0.35) / 0.35)), a = E.A.get(w.pid), rr = SPLASH_R * u * 0.62 * q; if (rr < 1) continue;
+    x.lineWidth = u * 0.34; x.strokeStyle = '#0c2a4a'; x.beginPath(); x.ellipse(PX(w.x), PY(w.y), rr, rr * SQ, 0, 0, 7); x.stroke(); x.lineWidth = u * 0.18; x.strokeStyle = a?.color || '#7be3ff'; x.stroke();
+  }
   who.filter(o => !behind(o)).forEach(person);
+  if (v.phase === 'go' && T >= 0 && T < 0.6 && ART.splash) for (const w of G.sp) { const q = T / 0.6, S = u * 4.2 * (0.55 + 0.6 * ease(q)); x.globalAlpha = 1 - q * q; x.drawImage(ART.splash, PX(w.x) - S / 2, PY(w.y) - S * 0.68, S, S); x.globalAlpha = 1; }
   // Bangs, words and points on top.
   E.fx = E.fx.filter(e => t - e.t0 < 620);
   for (const e of E.fx) {
@@ -454,7 +489,7 @@ function frame(t) {
   for (const [o, X, Y, hd] of pub) {
     if (!o.fall || o.wet) put(x, tag(short(o.f.name), np), X, Y + u * SQ * 0.95);
     const up = hd[1] - hd[2] * 0.62, r = v.phase === 'result' && v.res.find(q => q.pid === o.f.pid), big = Math.round(h * 0.06);
-    if (r) { if (r.got) { const q = ease(clamp((el - 0.25) / 0.35)); let py = Math.max(big * 0.8, up); while (said.some(a => Math.abs(a[0] - X) < big * 2.6 && Math.abs(a[1] - py) < big * 0.95)) py += big * 0.3; said.push([X, py]); put(x, tag('+' + r.got, r.in.length ? Math.round(big * 1.25) : Math.round(big * 0.7), r.in.length ? '#ffe14d' : '#fff'), X, py - q * u * 0.25, 0.4 + 0.6 * q); } }
+    if (r) { if (r.got) { const q = ease(clamp((el - 0.25) / 0.35)); let py = Math.max(big * 0.8, up); while (said.some(a => Math.abs(a[0] - X) < big * 2.6 && Math.abs(a[1] - py) < big * 0.95)) py += big * 0.3; said.push([X, py]); put(x, tag('+' + r.got, r.in.length || r.last ? Math.round(big * 1.25) : Math.round(big * 0.7), r.in.length || r.last ? '#ffe14d' : '#fff'), X, py - q * u * 0.25, 0.4 + 0.6 * q); } }
     else if (v.phase === 'aim' && o.f.in) put(x, tag('✓', Math.round(big * 0.9), '#7bf08a'), X, up);
     else if (v.phase === 'aim' && o.f.tired) put(x, tag('no brace', Math.round(np * 0.9), '#ffc59a'), X, up);
     else if (v.phase === 'go' && T < 0 && G.mv[o.f.pid] === 'brace' && el > 0.35) put(x, tag('BRACE', Math.round(np * 1.15), '#7be3ff'), X, up);
@@ -474,12 +509,12 @@ const FLOATC = { big: ['#ffd24a', '#fff6e0', '#ff5f57'], donut: ['#ff8fc0', '#ff
 export function renderPhone(v, el, send) {
   PH.send = send; PH.v = v;
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏊 Watch the pool</h2><p class="say">You are watching this game.</p>'; return; }
-  let h = `<p class="kidscore boscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Bump Off' : `Round ${v.rd} of ${v.of}${v.phase === 'intro' ? '' : ` · turn ${v.turn} of ${v.turns}`}${v.final ? ' · double points' : ''}`}</small></p>`;
+  let h = `<p class="kidscore boscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Bump Off' : `Round ${v.rd} of ${v.of}${v.phase === 'intro' ? '' : ` · ${v.left} left on the float`}${v.final ? ' · double points' : ''}`}</small></p>`;
   if (v.phase === 'intro') h += `<div class="huntbig ready">${v.icon}<b>${esc(v.name)}</b></div><p class="say center">${esc(v.how)}</p>`;
   else if (v.phase === 'aim') h += `<div class="bopad" id="bopad" data-key="${esc(v.key)}"></div><p class="say center bosay" id="bosay"></p><div class="row borow" id="borow"></div>`;
-  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did === 'brace' ? 'Bracing!' : v.did === 'go' ? 'Charge!' : 'Hold tight!'}</b></div><p class="say center">${v.did ? 'Watch the TV.' : 'You didn\'t pick a move, so you\'re standing still.'}</p>`;
+  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did === 'brace' ? 'Bracing!' : v.did === 'go' ? 'Charge!' : v.did === 'splash' ? 'Splash!' : v.out ? 'You\'re in the pool' : 'Hold tight!'}</b></div><p class="say center">${v.did || v.out ? 'Watch the TV.' : 'You didn\'t pick a move, so you\'re standing still.'}</p>`;
   else if (v.phase === 'result') h += resultCard(v);
-  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good bumping!'}</h2>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}<p class="say center">You knocked in ${v.stat?.in || 0} and went in ${v.stat?.wet || 0} time${v.stat?.wet === 1 ? '' : 's'}.</p>`;
+  else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good bumping!'}</h2>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}<p class="say center">You knocked in ${v.stat?.in || 0} and won ${v.stat?.last || 0} float${v.stat?.last === 1 ? '' : 's'}.</p>`;
   el.innerHTML = h;
   if (v.phase !== 'aim') return;
   if (PH.key !== v.key) { PH.key = v.key; PH.aim = null; PH.down = null; }
@@ -493,43 +528,53 @@ export function patchPhone(v, panel, send) {
   PH.send = send; PH.v = v; if (Array.isArray(v.mv)) PH.aim = v.mv; controls(panel); drawPad(); return true;
 }
 function resultCard(v) {
-  const n = v.in?.length || 0, key = v.key, sub = n && v.wet ? 'You went in too.' : n ? 'And you stayed dry.' : '';
-  if (n) return payCard(key, `${v.braced ? `${nameList(v.in)} bounced off you!` : `You knocked in ${nameList(v.in)}!`}`, v.got, true, sub);
-  if (v.wet) return payCard(key, v.by ? `${v.by} knocked you in!` : v.hole ? 'You went down the hole!' : 'You ran off the edge!', 0, false, 'You\'re back on next turn.');
-  return payCard(key, 'You stayed dry!', v.got || 0, true);
+  const n = v.in?.length || 0, key = v.key, off = v.over ? 'Everyone is back on for the next float.' : 'You\'re off this float, but you can splash the others.';
+  const put = n ? (v.braced ? `${nameList(v.in)} bounced off you!` : `You knocked in ${nameList(v.in)}!`) : '';
+  if (v.last) return payCard(key, v.wet ? 'Last one in wins the float!' : 'Last one standing!', v.got, true, put);
+  if (v.wet && !n) return payCard(key, v.by ? `${v.by} ${v.splashed ? 'splashed' : 'knocked'} you in!` : v.hole ? 'You went down the hole!' : 'You ran off the edge!', 0, false, off);
+  if (n) return payCard(key, put, v.got, true, v.wet ? `You went in too. ${off}` : v.over ? '' : 'And you\'re still standing.');
+  if (v.spl?.length) return payCard(key, `Your splash put ${nameList(v.spl)} in!`, v.got, true);
+  if (v.out) return `<div class="huntbig">💦<b>${v.threw ? 'Nobody went in from your splash' : 'You didn\'t splash'}</b></div>${v.over ? '<p class="say center">Everyone is back on for the next float.</p>' : ''}`;
+  return '<div class="huntbig">🏝️<b>Still standing!</b></div>';
 }
-const wetAim = v => { const me = v.floor.find(f => f.pid === v.me); if (!PH.aim || !me) return false; const r = Math.hypot(me.x + PH.aim[0], me.y + PH.aim[1]); return r > v.R || r < v.hole; };
+const wetAim = v => { if (v.out) return false; const me = v.floor.find(f => f.pid === v.me); if (!PH.aim || !me) return false; const r = Math.hypot(me.x + PH.aim[0], me.y + PH.aim[1]); return r > v.R || r < v.hole; };
 function controls(el) {
   const v = PH.v, row = el.querySelector('#borow'), say = el.querySelector('#bosay'); if (!row) return;
   const html = v.lock ? '<button class="btn ghost" data-bo="undo">Change it</button>'
-    : `<button class="btn ghost" data-bo="brace" ${v.tired ? 'disabled' : ''}>🛡️ ${v.tired ? 'Braced last turn' : 'Brace'}</button><button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>Lock in</button>`;
+    : v.out ? `<button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>💦 Splash here</button>` : `<button class="btn ghost" data-bo="brace" ${v.tired ? 'disabled' : ''}>🛡️ ${v.tired ? 'Braced last turn' : 'Brace'}</button><button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>Lock in</button>`;
   if (row.dataset.h !== html) {
     row.dataset.h = html; row.innerHTML = html;
     row.querySelectorAll('[data-bo]').forEach(b => (b.onclick = () => {
       const k = b.dataset.bo, n = PH.v.n;
       if (k === 'undo') PH.send({ type: 'undo', n });
       else if (k === 'brace') { PH.aim = null; PH.send({ type: 'move', n, k: 'brace', lock: 1 }); }
-      else if (PH.aim) PH.send({ type: 'move', n, k: 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach, lock: 1 });
+      else if (PH.aim) PH.send({ type: 'move', n, k: PH.v.out ? 'splash' : 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach, lock: 1 });
     }));
   }
-  const t = v.lock ? (v.mv === 'brace' ? 'Bracing. Whoever hits you bounces off.' : 'Locked in!') : !PH.aim ? 'Tap where you want to charge, or drag to aim.' : wetAim(v) ? 'Miss everyone and you\'ll be in the pool!' : 'You\'ll stop there if you hit nobody.';
+  const t = v.out ? (v.lock ? 'Locked in!' : PH.aim ? 'It shoves people away from where it lands.' : 'Tap next to somebody to shove them.') : v.lock ? (v.mv === 'brace' ? 'Bracing. Whoever hits you bounces off.' : 'Locked in!') : !PH.aim ? 'Tap where you want to charge, or drag to aim.' : wetAim(v) ? 'Miss everyone and you\'ll be in the pool!' : 'You\'ll stop there if you hit nobody.';
   if (say.textContent !== t) say.textContent = t; say.classList.toggle('risk', !v.lock && wetAim(v));
+}
+// From the water: the splash goes under your finger, kept on the float.
+function pointAt(cv, e) {
+  const v = PH.v, b = cv.getBoundingClientRect(), k = padScale(v, b.width, b.height); let x = (e.clientX - b.left - b.width / 2) / k, y = (e.clientY - b.top - b.height / 2) / k; const m = Math.hypot(x, y);
+  if (m > v.R) { x *= v.R / m; y *= v.R / m; } PH.aim = [x, y]; if (PH.down) PH.down.moved = 1; drawPad(); controls(cv.closest('#bopad').parentElement);
 }
 const padScale = (v, W, H) => Math.min(W, H) / 2 / (v.R + 1.3);
 function bind(cv) {
   cv.addEventListener('pointerdown', e => { if (!PH.v || PH.v.lock || PH.v.phase !== 'aim') return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} PH.down = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   cv.addEventListener('pointermove', e => {
-    const d = PH.down, v = PH.v; if (!d || d.id !== e.pointerId || v.lock || v.phase !== 'aim') return;
+    const d = PH.down, v = PH.v; if (!d || d.id !== e.pointerId || v.lock || v.phase !== 'aim') return; if (v.out) return void pointAt(cv, e);
     const k = padScale(v, cv.clientWidth, cv.clientHeight); let x = (e.clientX - d.x) / k, y = (e.clientY - d.y) / k; const m = Math.hypot(x, y); if (m < 0.5) return;
     if (m > v.reach) { x *= v.reach / m; y *= v.reach / m; } PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#bopad').parentElement);
   });
   const up = e => { const d = PH.down; if (!d || d.id !== e.pointerId) return; PH.down = null;
     if (!d.moved && e.type === 'pointerup') {   // a tap: charge to that spot
+      if (PH.v?.out) { if (PH.v.lock || PH.v.phase !== 'aim') return; pointAt(cv, e); PH.send({ type: 'move', n: PH.v.n, k: 'splash', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach }); return; }
       const v = PH.v, me = v?.floor?.find(f => f.pid === v.me); if (!me || v.lock || v.phase !== 'aim') return;
       const b = cv.getBoundingClientRect(), k = padScale(v, b.width, b.height); let x = (e.clientX - b.left - b.width / 2) / k - me.x, y = (e.clientY - b.top - b.height / 2) / k - me.y; const m = Math.hypot(x, y); if (m < 1) return;
       if (m > v.reach) { x *= v.reach / m; y *= v.reach / m; } PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#bopad').parentElement);
     }
-    if (d.moved && PH.aim && PH.v.phase === 'aim' && !PH.v.lock) PH.send({ type: 'move', n: PH.v.n, k: 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach }); };
+    if (d.moved && PH.aim && PH.v.phase === 'aim' && !PH.v.lock) PH.send({ type: 'move', n: PH.v.n, k: PH.v.out ? 'splash' : 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach }); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 }
@@ -566,6 +611,11 @@ function drawPad() {
     const nm = mine ? 'YOU' : short(f.name); x.strokeText(nm, X, Y + u * 1.12); x.fillText(nm, X, Y + u * 1.12);
   };
   v.floor.filter(f => f !== me).forEach(f => disc(f));
+  if (v.out && PH.aim) {
+    const X = cx + PH.aim[0] * u, Y = cy + PH.aim[1] * u; x.fillStyle = '#7be3ff88'; x.strokeStyle = '#0c2a4a'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y, SPLASH_R * u, 0, 7); x.fill(); x.setLineDash([6, 5]); x.stroke(); x.setLineDash([]);
+    for (const f of v.floor) { const dx = f.x - PH.aim[0], dy = f.y - PH.aim[1], d = Math.hypot(dx, dy); if (d < SPLASH_R && d > 0.05) arrow(x, cx + f.x * u, cy + f.y * u, (dx / d) * u * 2, (dy / d) * u * 2, u * 0.5, '#fff', 1); }
+    x.font = `${Math.round(u * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#0c2a4a'; x.fillText('💦', X, Y);
+  }
   if (me && PH.aim && v.mv !== 'brace') {
     const X = cx + me.x * u, Y = cy + me.y * u, tx = X + PH.aim[0] * u, ty = Y + PH.aim[1] * u, col = wetAim(v) ? '#ff4d3d' : '#2fbf4f';
     arrow(x, X, Y, PH.aim[0] * u, PH.aim[1] * u, u * 0.62, col, 1); x.setLineDash([6, 5]); x.lineWidth = 3; x.strokeStyle = '#0c2a4a'; x.beginPath(); x.arc(tx, ty, u, 0, 7); x.stroke(); x.setLineDash([]);
@@ -577,9 +627,11 @@ function drawPad() {
 // A latecomer joins from the next turn's spare spot; mid-crash they just stand and wait.
 export function addPlayer(s, p) {
   if (s.players.some(q => q.pid === p.pid)) return;
-  s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = { in: 0, wet: 0, own: 0, wall: 0 };
-  s.pos[p.pid] = freeSpot(s.pos, radius(s), holeOf(s)); if (s.phase === 'intro' || s.phase === 'aim') s.pos = settle(s.pos, radius(s), holeOf(s));
+  s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = { in: 0, wet: 0, own: 0, wall: 0, last: 0, spl: 0 };
+  // Before the first charge there is room on the float; after that they start in the water, splashing, until the next one.
+  if (s.phase === 'intro' || (s.phase === 'aim' && !s.turn)) { s.pos[p.pid] = freeSpot(s.pos, radius(s), holeOf(s)); s.pos = settle(s.pos, radius(s), holeOf(s)); }
+  else { s.out[p.pid] = 1; s.pos[p.pid] = [0, radius(s) + 1.9]; }
   if (s.end) s.end[p.pid] = s.pos[p.pid];
   if (s.go) { const q = s.pos[p.pid].map(z => Math.round(z * 100)); s.go.pts[p.pid] = q; s.go.mv[p.pid] = null; }
-  if (s.res) s.res.push({ pid: p.pid, in: [], wet: false, by: null, brace: false, moved: false, got: 0 });
+  if (s.res) s.res.push({ pid: p.pid, in: [], spl: [], wet: false, out: true, by: null, brace: false, moved: false, threw: false, last: false, got: 0 });
 }

@@ -9,15 +9,16 @@ const apart = (at, msg, min = 1.9) => { const q = Object.values(at); q.forEach((
 // Whole bot games at every room size, short and long.
 for (let g = 0; g < 40; g++) {
   const n = G.meta.min + (g % (G.meta.max - G.meta.min + 1)), ps = P(n), s = G.setup(ps, Math.random, null, { short: g % 3 === 0 }); let t = Date.now(), k = 0, falls = 0;
-  assert.equal(s.rounds, g % 3 === 0 ? 2 : 3);
+  assert.equal(s.rounds, g % 3 === 0 ? 2 : n <= 4 ? 4 : 3);
   while (s.phase !== 'over' && k++ < 200) {
     if (s.phase === 'aim') {
-      const v = G.tvView(s); assert.equal(Object.keys(s.pos).length, n, 'everybody is back on the float'); apart(s.pos, `${n} players overlap on turn ${s.turn}`, 1.5);
-      Object.values(s.pos).forEach(([x, y]) => { const r = Math.hypot(x, y); assert.ok(r < v.R && r >= v.hole, 'standing on the float'); });
+      const v = G.tvView(s); const up = Object.fromEntries(Object.entries(s.pos).filter(([q]) => !s.out[q])); assert.equal(Object.keys(s.pos).length, n); assert.ok(Object.keys(up).length >= 2, 'two or more still standing'); if (!s.turn) assert.equal(Object.keys(up).length, n, 'everybody is back on each new float'); apart(up, `${n} players overlap on turn ${s.turn}`, 1.5); apart(Object.fromEntries(Object.entries(s.pos).filter(([q]) => s.out[q])), 'swimmers overlap', 1.3);
+      Object.values(up).forEach(([x, y]) => { const r = Math.hypot(x, y); assert.ok(r < v.R && r >= v.hole, 'standing on the float'); });
       for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid)); assert.ok(a, 'a bot always moves'); G.act(s, p.pid, a, t); assert.ok(s.lock[p.pid], 'and its move counts'); }
       assert.ok(s.deadline <= t + G.TIMES.allIn, 'everyone locked in: off they go');
     }
     if (s.phase === 'go') { falls += s.go.falls.length; assert.ok(s.go.ms <= 5000 && s.deadline - t < 11000, 'a turn stays short'); }
+    if (s.phase === 'result' && s.win) assert.ok(s.win.length && s.win.every(q => s.res.find(r => r.pid === q).got >= G.LAST), 'a float always has a winner');
     ps.forEach(p => JSON.stringify(G.phoneView(s, p.pid))); JSON.stringify(G.tvView(s)); assert.equal(typeof G.narration(s), 'string'); G.cue(s); assert.ok(G.headline(G.tvView(s)) || s.phase === 'over'); G.moments(G.tvView(s));
     t = Math.max(t + 1, s.deadline); G.tick(s, t);
   }
@@ -49,15 +50,27 @@ G.act(s, 'a', { type: 'undo', n: 0 }, t); assert.ok(!s.lock.a && s.mv.a, 'change
 G.act(s, 'c', { type: 'move', n: 3, k: 'brace', lock: 1 }, t); assert.ok(!s.mv.c, 'a move for another turn is ignored'); move('c', { k: 'go', x: 'x', y: 0 }); assert.ok(!s.mv.c);
 move('c', { k: 'brace', lock: 1 }); G.tick(s, s.deadline); assert.equal(s.phase, 'go'); assert.equal(s.go.mv.b, null, 'no move: you stand still');
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'result'); const row = p => s.res.find(r => r.pid === p);
-assert.deepEqual([row('a').in, row('b').wet, row('b').by, row('c').got], [['b'], true, 'a', 50]); assert.equal(s.scores.a, row('a').wet ? 100 : 150);
-G.hostAct(s, 'next', t); assert.equal(s.phase, 'aim'); assert.ok(s.pos.b, 'back on the float');
+assert.deepEqual([row('a').in, row('b').wet, row('b').by], [['b'], true, 'a']);
+// b is off, splashes c from the water; c can't brace again; nobody else sees the splash coming.
+if (row('a').wet) assert.fail('a should stay on'); assert.equal(s.scores.a, 100); assert.equal(s.win, null); assert.equal(row('c').got, 0, 'nothing for just staying dry');
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'aim'); assert.ok(s.out.b && G.phoneView(s, 'b').out && !G.phoneView(s, 'a').floor.some(f => f.pid === 'b')); assert.equal(G.tvView(s).left, 2);
 assert.ok(G.phoneView(s, 'c').tired); G.act(s, 'c', { type: 'move', n: 1, k: 'brace', lock: 1 }, t); assert.ok(!s.lock.c, 'no bracing twice running');
-G.act(s, 'c', { type: 'move', n: 1, k: 'go', x: 0.1, y: 0 }, t); G.hostAct(s, 'next', t); assert.ok(Array.isArray(s.go.mv.c), 'an arrow you never locked still counts');
-// The last round is double.
-while (!(s.phase === 'aim' && s.rd === s.rounds - 1)) G.hostAct(s, 'next', t);
-const b4 = { ...s.scores }; G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); ps.forEach(p => assert.equal(s.scores[p.pid] - b4[p.pid], 100, 'dry in the last round is 100'));
-// Somebody joining mid-game stands on the float from the next aim on, or sooner.
-if (G.addPlayer) { G.addPlayer(s, { pid: 'z', name: 'Z' }, t); JSON.stringify(G.tvView(s)); G.phoneView(s, 'z'); for (let i = 0; i < 40 && s.phase !== 'over'; i++) G.hostAct(s, 'next', t); assert.equal(s.phase, 'over'); }
+s.pos.a = [0, 0]; s.pos.c = [3.6, 0]; const rc = reach(floatSize(3));
+G.act(s, 'b', { type: 'move', n: 1, k: 'go', x: 1, y: 0, lock: 1 }, t); assert.ok(!s.mv.b, 'no charging from the water');
+G.act(s, 'b', { type: 'move', n: 1, k: 'splash', x: 3 / rc, y: 0, lock: 1 }, t); assert.ok(s.lock.b); assert.ok(!/"mv"|"sp"/.test(JSON.stringify([G.tvView(s), G.phoneView(s, 'a')])));
+G.act(s, 'a', { type: 'move', n: 1, k: 'go', x: -0.1, y: 0 }, t); G.hostAct(s, 'next', t); assert.ok(Array.isArray(s.go.mv.a), 'an arrow you never locked still counts'); G.hostAct(s, 'next', t);
+assert.deepEqual([row('c').wet, row('c').by, row('c').splashed, row('b').spl, row('b').got], [true, 'b', true, ['c'], 50]); assert.deepEqual([s.win, row('a').got], [['a'], 200], 'last one standing');
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'intro'); assert.deepEqual(s.out, {}, 'everyone is back for the next float');
+// Everybody in at once: the last to go in wins the float. The last float is double.
+while (!(s.phase === 'aim' && s.rd === s.rounds - 1 && s.turn === 0)) G.hostAct(s, 'next', t);
+const b4 = { ...s.scores }, nn = s.rd * G.MAX_TURNS; s.pos = { a: [0, 3], b: [0, -1], c: [-3, 0] };
+G.act(s, 'a', { type: 'move', n: nn, k: 'go', x: 0, y: 1, lock: 1 }, t); G.act(s, 'b', { type: 'move', n: nn, k: 'go', x: 0, y: -1, lock: 1 }, t); G.act(s, 'c', { type: 'move', n: nn, k: 'go', x: -1, y: 0, lock: 1 }, t);
+G.hostAct(s, 'next', t); assert.equal(s.go.falls.length, 3); G.hostAct(s, 'next', t); assert.deepEqual(s.win, ['b']); assert.equal(s.scores.b - b4.b, 400); assert.equal(s.scores.a, b4.a);
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
+// Nobody moves at all: the float still ends, shared by whoever is up.
+{ const z = G.setup(P(5)); let k = 0; while (z.phase !== 'over' && k++ < 200) G.hostAct(z, 'next', t); assert.equal(z.phase, 'over'); }
+// Somebody joining: on the float before its first charge, in the water after that, and always back for the next one.
+for (const when of ['intro', 'aim', 'go', 'result']) for (const turn of [0, 1]) { const z = G.setup(P(6)); let k = 0; while (k++ < 60 && !(z.phase === when && (z.turn === turn || when === 'intro'))) G.hostAct(z, 'next', t); G.addPlayer(z, { pid: 'z', name: 'Z' }, t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); while (z.phase !== 'over' && k++ < 300) { G.hostAct(z, 'next', t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); if (z.phase === 'intro') assert.ok(!z.out.z); } assert.equal(z.phase, 'over'); }
 // Freezes on big hits stretch the clock and never run it backwards.
 { const h = G.holdsOf([{ t: 0.3, p: 90 }, { t: 0.35, p: 90 }, { t: 0.8, p: 60 }, { t: 1, p: 10 }]); assert.deepEqual(h, [0.3, 0.8]); let last = -1; for (let r = 0; r < 2; r += 0.01) { const c = G.crashTime(h, r); assert.ok(c >= last - 1e-9); last = c; } assert.ok(Math.abs(G.crashTime(h, 2) - (2 - (2 * G.HITSTOP) / 1000)) < 1e-9); }
 for (const l of Object.values(G.SAY).flat()) assert.ok(/[.!?]$/.test(l) && !/Couch|Commotion|Bump Off/.test(l), l);

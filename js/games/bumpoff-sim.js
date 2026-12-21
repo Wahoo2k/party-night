@@ -5,8 +5,8 @@ export const FRICTION = 5;                       // how fast a slide dies, rings
 export const STEPS = 120, SAMPLE = 4;            // steps a second; every 4th is kept for the TV (30 a second)
 const E = 0.92, BRACE_MASS = 6, MAX_T = 5;
 
-export const floatSize = n => Math.max(4.2, 2.35 * Math.sqrt(n));       // the first turn's float for a room of n
-export const SHRINK = [1, 0.88, 0.77, 0.67];                           // its size on each turn of a round
+export const floatSize = n => Math.max(5.4, 2.55 * Math.sqrt(n));       // the first turn's float for a room of n
+export const SHRINK = [1, 0.9, 0.8, 0.7, 0.61, 0.53];                           // its size on each turn of a round
 export const HOLE = 0.3;                                               // the donut's hole, as a share of the float
 export const reach = R0 => R0 * 1.25;                                  // a full-power slide, with nobody in the way
 export const speedFor = d => Math.sqrt(2 * FRICTION * Math.max(0, d)); // the push that slides exactly d
@@ -14,12 +14,19 @@ export const speedFor = d => Math.sqrt(2 * FRICTION * Math.max(0, d)); // the pu
 // players: [{ pid, x, y, dx, dy, brace }], (dx, dy) being where they'd end up from here with nobody in the way.
 // boost: how much harder every bump throws people (1 is normal).
 // Gives { pts: { pid: [x, y, x, y…] } (hundredths, 30 a second), ms, hits, falls: [{ t, pid, by, hole }] }.
-export function crash(players, { R, hole = 0, boost = 1 }) {
+// splashes: [{ pid, x, y }] thrown from the water; each lands the moment everyone sets off and shoves whoever is close
+// outward from where it landed. A fall it causes on its own belongs to the thrower ({ by, splash: true }).
+export function crash(players, { R, hole = 0, boost = 1, splashes = [] }) {
   const B = players.map(p => {
     const d = Math.hypot(p.dx || 0, p.dy || 0), v = p.brace ? 0 : speedFor(d);
     return { pid: p.pid, x: p.x, y: p.y, vx: d ? (p.dx / d) * v : 0, vy: d ? (p.dy / d) * v : 0, m: p.brace ? BRACE_MASS : 1, brace: !!p.brace, by: null, out: 0, tr: [] };
   });
   const top = Math.max(...B.map(b => Math.hypot(b.vx, b.vy)), 1) * 1.35, hits = [], falls = [], dt = 1 / STEPS, touching = new Set();
+  for (const b of B) {
+    let sx = 0, sy = 0, best = 0;
+    for (const w of splashes) { const p = splashPush(w, b.x, b.y); sx += p[0]; sy += p[1]; const m = Math.hypot(...p); if (m > best) { best = m; b.sp = w.pid; } }
+    const m = Math.hypot(sx, sy); if (!m) continue; const c = Math.min(m, SPLASH_MAX) / m / (b.brace ? 2 : 1); b.vx += sx * c; b.vy += sy * c;
+  }
   let k = 0;
   for (; k <= MAX_T * STEPS; k++) {
     const t = k / STEPS;
@@ -33,7 +40,7 @@ export function crash(players, { R, hole = 0, boost = 1 }) {
       const nv = Math.max(0, v - FRICTION * (b.brace ? 2.5 : 1) * dt); if (v) { b.vx *= nv / v; b.vy *= nv / v; }
       const r = Math.hypot(b.x, b.y);
       if (r > R || r < hole) {
-        b.out = t || dt; falls.push({ t: +t.toFixed(3), pid: b.pid, by: b.by, ...(r < hole ? { hole: true } : {}) });
+        b.out = t || dt; falls.push({ t: +t.toFixed(3), pid: b.pid, by: b.by || b.sp || null, ...(!b.by && b.sp ? { splash: true } : {}), ...(r < hole ? { hole: true } : {}) });
         const s = Math.hypot(b.vx, b.vy), low = r < hole ? 0.6 : 3.2; if (s > 5.5) { b.vx *= 5.5 / s; b.vy *= 5.5 / s; }
         if (s < low) { const u = r < hole ? -1 : 1; b.vx = (b.x / (r || 1)) * low * u; b.vy = (b.y / (r || 1)) * low * u; }   // tip well clear of the edge
         if (r < hole) { b.vx *= 0.15; b.vy *= 0.15; }
@@ -65,6 +72,14 @@ export function crash(players, { R, hole = 0, boost = 1 }) {
   const pts = {}; B.forEach(b => { pts[b.pid] = b.tr; });
   const end = {}; B.forEach(b => { end[b.pid] = [b.x, b.y]; });
   return { pts, end, ms: Math.round((Math.min(k, MAX_T * STEPS) / STEPS) * 1000), hits, falls };
+}
+
+// How hard a splash at w shoves somebody standing at (x, y): strongest close by, nothing past SPLASH_R.
+export const SPLASH_R = 2.3, SPLASH_V = 6.6, SPLASH_MAX = 8.5;
+export function splashPush(w, x, y) {
+  let dx = x - w.x, dy = y - w.y; const d = Math.hypot(dx, dy); if (d >= SPLASH_R) return [0, 0];
+  if (d < 0.05) { const r = Math.hypot(x, y) || 1; dx = x / r; dy = y / r; } else { dx /= d; dy /= d; }   // dead centre: outward
+  const v = SPLASH_V * (1 - 0.55 * (d / SPLASH_R)); return [dx * v, dy * v];
 }
 
 // Everyone onto the float with room to stand: inside the edge, out of the hole, nobody overlapping.
