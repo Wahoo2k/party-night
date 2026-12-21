@@ -9,7 +9,7 @@
 // it changes, at most 10 times a second) on their own lane to the TV (js/net.js openLane), so the room channel and the
 // project's message allowance aren't flooded. The TV steps everyone 60 times a second (advance) inside its own frame
 // loop and the shell's tick, and asks the shell for a full update only when the pie changes hands or bursts.
-// The floor is one <canvas> kept across redraws, like Gum Shy and Medal Rush.
+// The floor is one <canvas> kept across redraws, like Medal Rush.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 export const REV = '2026-12-20-pie';

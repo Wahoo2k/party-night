@@ -1418,7 +1418,7 @@ const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
 // the screen waits until everyone is in (the game moves on by itself then) or someone presses Next. Only the first
 // clock of each screen is held: when a game sets a short one because everyone has answered, that one runs.
 // Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
-const CLOCK_GAMES = ['hide', 'potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'gum', 'medals', 'pie', 'bumpoff', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
+const CLOCK_GAMES = ['hide', 'potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'medals', 'pie', 'bumpoff', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
 const HELD = 3600e3;
 let heldKey = '', stretchedFor = 0, hurrySaid = 0;
 const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
@@ -1874,7 +1874,7 @@ function handleAct(pidFrom, rawAct) {
     const a = cleanAct(m.a, host.settings.kids);
     const who = host.players.find(p => p.pid === m.pid);
     if (a?.type !== 'draft' && a?.type !== 'solveType') for (const t of textsIn(a)) { typedNow = true; recentTexts = [{ t, name: who?.name || '' }, ...recentTexts.filter(x => x.t.toLowerCase() !== t.toLowerCase())].slice(0, 30); }
-    if (game().liveAct?.(host.state, m.pid, a, Date.now())) return;   // a live count the game draws itself (Gum Shy's bubbles): no full update
+    if (game().liveAct?.(host.state, m.pid, a, Date.now())) return;   // a live count the game draws itself (Medal Rush, Pie Panic): no full update
     game().act(host.state, m.pid, a, Date.now());
     if (sfx.on && !['draft', 'dial', 'tap', 'flip', 'toss', 'solveType'].includes(a?.type) && Date.now() - lastLock > 150) { lastLock = Date.now(); play('lockin'); }
     changed();
@@ -2927,7 +2927,7 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', gum: '🫧', medals: '🏅', pie: '🥧', bumpoff: '🏖️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', medals: '🏅', pie: '🥧', bumpoff: '🏖️', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 ICONS.fairpoint = '📰';   // Fair Point (19 Dec)
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.

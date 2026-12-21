@@ -29,7 +29,6 @@ export const INFO = {
   funny: ["Fill in the Funny", 4, 10],
   gold: ["Nugget Hunt", 2, 12],
   grid: ["Tile Trail", 1, 12],
-  gum: ["Gum Shy", 2, 12],
   haunted: ["Haunted Quiz", 2, 10],
   hide: ["Tucked Away", 2, 12],
   hunt: ["Color Fetch", 1, 20],

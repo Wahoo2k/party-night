@@ -6866,3 +6866,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   6x: 60 fps while aiming, about 42 to 47 in the crash (it was 25 before that change). Smooth mode uses a smaller canvas.
 - Checked: all unit tests, `test/bumpoff-e2e.mjs` (three phones), pictures of the TV at 6 and 11 players and of the
   phone at 390x844 and 375x667. Not checked: a real TV or phone, sounds by ear, the feel. Host lines are not recorded.
+## 21 Dec: Gum Shy removed; Medal Rush extra Start button fixed
+- Tom: "Get rid of gum shy." gum.js, its css, tests, sample, how-to, icon and lab-pack entry gone. The shell's
+  liveAct lane stays (Medal Rush and Pie Panic use it).
+- Tom: Medal Rush "has too many start button on phone screen as seems like delay". Cause: the game's own
+  between-event phase was called 'intro', the name the shell uses for its Ready screen, so every event showed the
+  phones "Ready to play? / Start" again. Renamed to 'event' (REV bumped); the event wait is now 7 s first, 5 s after.
+- Checked: unit tests, medals-e2e, a phone filmed through two events (no Start button). Not checked: the onn, real phones.

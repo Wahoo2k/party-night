@@ -2,7 +2,7 @@
 // once on their own phone: Free Throws, Bullseye, Long Jump, Tower Stack and Hurdles (js/games/medals-events.js).
 // The TV shows the whole room's attempts together, live, on one picture: every ball at the one hoop, every dart on the
 // one board, every runner on the one track. Gold, silver and bronze each event; the last event pays double.
-// Built on the Gum Shy pilot's tech (one canvas kept across redraws, phone-side timing, the shell's liveAct lane),
+// Built on the tech of the Gum Shy pilot (since removed) (one canvas kept across redraws, phone-side timing, the shell's liveAct lane),
 // which Tom tried on the onn 20 Dec (53-57 fps). He asked for skill games instead of luck: every event here is timing
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
@@ -19,7 +19,7 @@ export const showScore = (ev, sc) => (more(ev) ? showScore2(ev, sc) : show1(ev, 
 const botNext = (ev, d, rnd) => (more(ev) ? botNext2(ev, d, rnd) : bot1(ev, d, rnd));
 const makeSim = (ev, seed) => (more(ev) ? makeSim2(ev, seed) : sim1(ev, seed));
 const lastAt = (ev, d) => (more(ev) ? lastAt2(ev, d) : last1(ev, d));
-export const REV = '2026-12-21-medals-bodies';
+export const REV = '2026-12-21-medals-event-phase';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
 export const meta = {
@@ -34,7 +34,7 @@ export const meta = {
 export const PICK = 5, PICK_SHORT = 3;
 export const PTS = [300, 200, 100];   // gold, silver, bronze; everyone else who scored gets TOOK_PART
 export const TOOK_PART = 50;
-export const TIMES = { firstIntro: 9000, intro: 7000, grace: 2500, result: 7500, lead: 1200, hold: 2500 };
+export const TIMES = { firstIntro: 7000, intro: 5000, grace: 2500, result: 7500, lead: 1200, hold: 2500 };
 // The replay runs faster than real time (hurdles is a real race, so as real as fits in 16 s).
 export const SPEED = { hoops: 2, darts: 2, jump: 2, stack: 2.5, hurdles: 1, ...SPEED2 };
 export const TIMESUP_CLIP = [];       // no Time's up clip over the last attempts
@@ -50,7 +50,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return s;
 }
 const evOf = s => s.plan[s.r];
-function intro(s, now) { s.phase = 'intro'; s.round++; s.deadline = now + (s.r ? TIMES.intro : TIMES.firstIntro); s.d = {}; s.sc = {}; s.fin = {}; s.res = null; s.rp = null; }
+function intro(s, now) { s.phase = 'event'; s.round++; s.deadline = now + (s.r ? TIMES.intro : TIMES.firstIntro); s.d = {}; s.sc = {}; s.fin = {}; s.res = null; s.rp = null; }
 
 // A phone's summary of its attempt so far. Only during play and only for this event; the TV scores it itself.
 function report(s, pid, a, now) {
@@ -70,7 +70,7 @@ export function liveAct(s, pid, a, now = Date.now()) {
 }
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
-  if (s.phase === 'intro') { s.phase = 'play'; s.round++; s.playAt = now; s.deadline = now + EV[evOf(s)].ms + TIMES.grace; }
+  if (s.phase === 'event') { s.phase = 'play'; s.round++; s.playAt = now; s.deadline = now + EV[evOf(s)].ms + TIMES.grace; }
   else if (s.phase === 'play') replay(s, now);
   else if (s.phase === 'replay') award(s, now);
   else if (s.phase === 'result') { s.r++; if (s.r >= s.rounds) { s.phase = 'over'; s.round++; s.deadline = 0; } else intro(s, now); }
@@ -127,7 +127,7 @@ export const SAY = {
   result: ['Here are your medals.', 'To the podium!', 'Medal time.'],
 };
 export function narration(s) {
-  if (s.phase === 'intro') { const ev = evOf(s); return s.r === 0 ? SAY.first[0] : s.r === s.rounds - 1 ? SAY.final[0] : SAY[ev][0]; }
+  if (s.phase === 'event') { const ev = evOf(s); return s.r === 0 ? SAY.first[0] : s.r === s.rounds - 1 ? SAY.final[0] : SAY[ev][0]; }
   if (s.phase === 'play') return nth(SAY.go, s.r);
   if (s.phase === 'replay') return nth(SAY.replay, s.r);
   if (s.phase === 'result') return nth(SAY.result, s.r);
@@ -135,7 +135,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'intro') { const e = EV[evOf(s)]; return { sound: 'join', wait: 300, title: e.name, sub: `${e.icon} Event ${s.r + 1} of ${s.rounds}${s.r === s.rounds - 1 ? ': double points' : ''}` }; }
+  if (s.phase === 'event') { const e = EV[evOf(s)]; return { sound: 'join', wait: 300, title: e.name, sub: `${e.icon} Event ${s.r + 1} of ${s.rounds}${s.r === s.rounds - 1 ? ': double points' : ''}` }; }
   if (s.phase === 'play') return { sound: 'stamp', wait: 100 };
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Sports day over!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
   return null;
@@ -170,7 +170,7 @@ export function phoneView(s, pid) {
   return v;
 }
 export function phoneHelp(v) {
-  if (v.phase === 'intro') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
+  if (v.phase === 'event') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
   if (v.phase === 'play') return PH.sim?.done ? { wait: true, now: 'Done! The replay is next, on the TV.' } : { now: EV[v.ev].phone };
   if (v.phase === 'replay') return { wait: true, calm: true, now: 'Watch the replay on the TV.' };
   return null;
@@ -189,7 +189,7 @@ export function renderTV(v, el) {
   }
   const head = `<div class="mdhead"><p class="cat">Event ${Math.min(v.r, v.of)} of ${v.of}${v.final ? ' · double points' : ''}</p><h2 class="mdname">${v.icon} ${esc(v.name)}</h2></div>`;
   let body = '';
-  if (v.phase === 'intro') body = `<p class="mdhow">${esc(v.how)}</p><div class="mdready">Get ready on your phones…</div>`;
+  if (v.phase === 'event') body = `<p class="mdhow">${esc(v.how)}</p><div class="mdready">Get ready on your phones…</div>`;
   else if (v.phase === 'play') body = `<div class="mdplay"><div class="mdeyes">📱 Eyes on your phone!</div><div class="mdlive">${v.floor.map(f => `<div class="mdcard ${f.fin ? 'fin' : ''}"><i class="sfmini" data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><span>${f.fin ? '✓ Done' : 'Playing…'}</span></div>`).join('')}</div><p class="mdnext">📺 Everyone's replay on the TV after</p></div>`;
   else if (v.phase === 'replay') body = `<div class="mdfloor" id="mdfloor"></div>`;
   else body = podium(v);
@@ -521,7 +521,7 @@ export function renderPhone(v, el, send) {
   const e = EV[v.ev], key = v.r + '.' + v.ev + '.' + v.seed;
   PH.send = send; myFace(v);
   let h = `<p class="kidscore mdphscore">⭐ ${v.score}<small>${e.icon} ${esc(e.name)}${v.final ? ' · double points' : ''}</small></p>`;
-  if (v.phase === 'intro') h += `<div class="huntbig ready">${e.icon}<b>${esc(e.name)}</b></div><p class="say center">${esc(e.how)}</p>`;
+  if (v.phase === 'event') h += `<div class="huntbig ready">${e.icon}<b>${esc(e.name)}</b></div><p class="say center">${esc(e.how)}</p>`;
   else if (v.phase === 'play') h += `<div class="mdcv ev-${v.ev}" id="mdcv"><div class="mddone" id="mddone" ${PH.key === key && PH.fin ? '' : 'hidden'}><span>Done!</span><b>${PH.key === key && PH.sim ? esc(showScore(v.ev, scoreOf(v.ev, PH.sim.d))) : ''}</b></div></div>${HINT[v.ev] ? `<p class="say center mdswipe">${HINT[v.ev]}</p>` : ''}${BTN[v.ev]}`;
   else if (v.phase === 'replay') h += `<div class="huntbig">📺<b>Watch the replay</b></div><p class="say center">You: <b>${esc(v.show)}</b>. Medals right after.</p>`;
   else if (v.phase === 'result') h += `<div class="huntbig">${v.medal ? MEDAL[v.medal] : '🏅'}<b>${esc(v.show)}</b></div><p class="say center">${v.medal ? ['', 'Gold!', 'Silver!', 'Bronze!'][v.medal] : `Place ${v.place} of ${v.of2}.`} ${v.got ? '+' + v.got : ''}</p>`;

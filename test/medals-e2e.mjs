@@ -3,7 +3,7 @@
 import { open } from './_open.mjs';
 import { listened } from './_setup.mjs';
 const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('medals');
-await tv.evaluate(() => { const s = window.__st(); if (s.phase === 'intro') s.plan[0] = 'hoops'; });   // events are picked at random; this test shoots baskets
+await tv.evaluate(() => { const s = window.__st(); if (s.phase === 'event') s.plan[0] = 'hoops'; });   // events are picked at random; this test shoots baskets
 await until(() => state(s => s.phase === 'play'), 40000);
 for (const p of Object.values(phones)) await listened(p);
 const swipe = async (p, dx) => { const c = await p.$('canvas.mdphcanvas'), r = await c.boundingBox(); const x0 = r.x + r.width / 2, y0 = r.y + r.height * 0.9; await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x0 + dx * r.width, y0 - r.height * 0.42, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(1000); };

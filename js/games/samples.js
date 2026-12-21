@@ -246,7 +246,7 @@ export const SAMPLES = {
     { phase: 'done', stay: 1, text: 'The first three back score the most.' },
   ],
   medals: [
-    { phase: 'intro', text: 'Every round is a different event: free throws, darts, long jump, tower stack or hurdles.' },
+    { phase: 'event', text: 'Every round is a different event, from free throws and darts to penalty kicks, high dive and slalom.' },
     { phase: 'play', stay: 3, text: 'Everyone plays the event at once on their own phone. The TV shows all of you together.' },
     { phase: 'result', stay: 2, text: 'The best three get gold, silver and bronze. The last event counts double.' },
   ],
@@ -259,11 +259,6 @@ export const SAMPLES = {
     { phase: 'ready', text: 'Eyes on the TV. Put your thumb anywhere on your phone and drag to move your character.' },
     { phase: 'play', stay: 3, text: 'One player has a hot pie. Bump into someone to hand it over.' },
     { phase: 'burst', stay: 1, text: 'Nobody knows when it bursts. Whoever is holding it gets nothing, and everyone else scores.' },
-  ],
-  gum: [
-    { phase: 'ready', text: 'Every round is a new piece of gum. It pops somewhere in the range on the TV, and nobody knows exactly where.' },
-    { phase: 'blow', stay: 3, text: 'Tap your phone to blow. Every tap is one puff, and your bubble grows on the TV.' },
-    { phase: 'result', stay: 1, text: 'Stop in time and the bubble scores. One puff too many and it pops: nothing this round.' },
   ],
   freeze: [
     { phase: 'dance', text: 'Music plays on the TV. Everybody dance!' },
