@@ -47,6 +47,7 @@ const V = {
   knockout: '11681958',
   letters: '772b481a',
   lineup: 'd60d1444',
+  lob: '5e448f03',
   meld: 'd3b7e31c',
   memory: '92b74492',
   meter: '10c5648a',

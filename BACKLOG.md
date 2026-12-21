@@ -6942,3 +6942,25 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   scratched curling ice with boards (rings still drawn in code), a groomed slope for Ski Slalom. Slalom flags are
   bigger on the TV, with outlines and shadows. Code-drawn versions show until the pictures load.
 - Checked: unit tests, medals-e2e, TV and phone pictures of dive, curling and slalom. Not checked: the onn.
+
+
+## 21 Dec: Lob Squad, a snowball fight (New Kinds lab pack, admin TVs only)
+- Tom's "You can queue it" (after liking the snowball idea): a hillside with a snow fort each. Drag on the phone to aim, pick
+  one of three snowballs, lock in; everyone throws at once and the TV shows every ball together. 3 to 12 players, two hills
+  of four throws (short game: one), about 4 minutes, the last throw double. "Lob Squad" is a working name: a quick web
+  search found no game or mark by that name, which is not an attorney's check.
+- Snowballs: Big Splat (wide, 50 a hit), Bouncer (skips once, 50 a hit, can hit two), Ice Ball (small, 150, freezes).
+  Far targets +50 or +100. Tuned by simulation so no snowball is the obvious pick at 3, 5, 8 or 12 players.
+- Changed from the design Tom saw: a frozen player does not miss a turn (DESIGN.md rule 22). They throw as usual but
+  without the dotted line. Also ours: two hills instead of one, wind that changes every throw and is stronger on the
+  second hill, and a faint line on the phone of where your last throw went.
+- `js/games/lob-sim.js` (the hill from a seed, so phones draw the same one; a whole throw in one call), `js/games/lob.js`,
+  `css/lob.css`. Art: `tools/clips/snow.py` (Blender stills), box too. Music: `THEME_FROM` dash.
+- Bare page, 8 players, computer slowed 6x: 60 fps aiming, 33 in the throws, 36 on the points; Bump Off measured the same way
+  that evening gave 27, 20 and 28.
+- Bump Off fix: its float intro was a phase called 'intro', the shell's Ready screen, so phones showed Start again before
+  every float. Renamed 'site', with a test, in both games.
+- Aiming takes a tap too, and a moving example shows how until you've aimed (the lesson from Bump Off the same night).
+- Checked: all unit tests, `test/lob-e2e.mjs` and `test/bumpoff-e2e.mjs` (three phones), the sample round, TV pictures at 3,
+  5, 10 and 12 players, phone pictures at 390x844 and 375x667. Not checked: a real TV or phone, sounds by ear, the feel.
+  Host lines are not recorded, and the record list isn't rebuilt.

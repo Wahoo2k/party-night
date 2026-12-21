@@ -426,7 +426,7 @@ const themeBufs = {};
 const nextTake = {}, rawTheme = {};
 // Borrowed themes (Tom, 18 Dec: reuse parts of the cut games): the newer games have no theme of their own, so each
 // plays a finished theme recorded for a game that was cut. Cold Feet's tuba cabaret was written for penguins on ice.
-export const THEME_FROM = { thinice: 'trapdoor', cookiejar: 'missions', hide: 'cases', knockout: 'topspot', fairpoint: 'dontsay', bumpoff: 'shake', bridge: 'gofish' };
+export const THEME_FROM = { thinice: 'trapdoor', cookiejar: 'missions', hide: 'cases', knockout: 'topspot', fairpoint: 'dontsay', bumpoff: 'shake', lob: 'dash', bridge: 'gofish' };
 const themeId = id => (rec.sfx.has('theme-' + id) ? id : THEME_FROM[id] || id);
 const pickTake = id => { const takes = ['theme-' + id]; for (let i = 2; rec.sfx.has(`theme-${id}-${i}`); i++) takes.push(`theme-${id}-${i}`); return takes[Math.floor(Math.random() * takes.length)]; };
 const fetchTheme = take => fetch(`${AUDIO}sfx/${take}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });

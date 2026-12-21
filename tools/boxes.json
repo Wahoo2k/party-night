@@ -475,6 +475,17 @@
 "motif": "",
 "scene": "../art/box/thinice.jpg"
 },
+"lob": {
+"small": "LOB",
+"big": "SQUAD",
+"tag": "Snowballs away.",
+"art": "../art/box/lob.jpg",
+"spine": "#173f7a",
+"top": "#dff3ff",
+"accent": "#FFD24A",
+"motif": "",
+"scene": "../art/box/lob.jpg"
+},
 "bumpoff": {
 "small": "BUMP",
 "big": "OFF",

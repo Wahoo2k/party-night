@@ -11,6 +11,7 @@ for (let g = 0; g < 40; g++) {
   const n = G.meta.min + (g % (G.meta.max - G.meta.min + 1)), ps = P(n), s = G.setup(ps, Math.random, null, { short: g % 3 === 0 }); let t = Date.now(), k = 0, falls = 0;
   assert.equal(s.rounds, g % 3 === 0 ? 2 : n <= 4 ? 4 : 3);
   while (s.phase !== 'over' && k++ < 200) {
+    assert.notEqual(s.phase, 'intro');   // the shell's Ready screen has that name: phones would show Start again every round
     if (s.phase === 'aim') {
       const v = G.tvView(s); const up = Object.fromEntries(Object.entries(s.pos).filter(([q]) => !s.out[q])); assert.equal(Object.keys(s.pos).length, n); assert.ok(Object.keys(up).length >= 2, 'two or more still standing'); if (!s.turn) assert.equal(Object.keys(up).length, n, 'everybody is back on each new float'); apart(up, `${n} players overlap on turn ${s.turn}`, 1.5); apart(Object.fromEntries(Object.entries(s.pos).filter(([q]) => s.out[q])), 'swimmers overlap', 1.3);
       Object.values(up).forEach(([x, y]) => { const r = Math.hypot(x, y); assert.ok(r < v.R && r >= v.hole, 'standing on the float'); });
@@ -60,7 +61,7 @@ G.act(s, 'b', { type: 'move', n: 1, k: 'go', x: 1, y: 0, lock: 1 }, t); assert.o
 G.act(s, 'b', { type: 'move', n: 1, k: 'splash', x: 3 / rc, y: 0, lock: 1 }, t); assert.ok(s.lock.b); assert.ok(!/"mv"|"sp"/.test(JSON.stringify([G.tvView(s), G.phoneView(s, 'a')])));
 G.act(s, 'a', { type: 'move', n: 1, k: 'go', x: -0.1, y: 0 }, t); G.hostAct(s, 'next', t); assert.ok(Array.isArray(s.go.mv.a), 'an arrow you never locked still counts'); G.hostAct(s, 'next', t);
 assert.deepEqual([row('c').wet, row('c').by, row('c').splashed, row('b').spl, row('b').got], [true, 'b', true, ['c'], 50]); assert.deepEqual([s.win, row('a').got], [['a'], 200], 'last one standing');
-G.hostAct(s, 'next', t); assert.equal(s.phase, 'intro'); assert.deepEqual(s.out, {}, 'everyone is back for the next float');
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'site'); assert.deepEqual(s.out, {}, 'everyone is back for the next float');
 // Everybody in at once: the last to go in wins the float. The last float is double.
 while (!(s.phase === 'aim' && s.rd === s.rounds - 1 && s.turn === 0)) G.hostAct(s, 'next', t);
 const b4 = { ...s.scores }, nn = s.rd * G.MAX_TURNS; s.pos = { a: [0, 3], b: [0, -1], c: [-3, 0] };
@@ -70,7 +71,7 @@ G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
 // Nobody moves at all: the float still ends, shared by whoever is up.
 { const z = G.setup(P(5)); let k = 0; while (z.phase !== 'over' && k++ < 200) G.hostAct(z, 'next', t); assert.equal(z.phase, 'over'); }
 // Somebody joining: on the float before its first charge, in the water after that, and always back for the next one.
-for (const when of ['intro', 'aim', 'go', 'result']) for (const turn of [0, 1]) { const z = G.setup(P(6)); let k = 0; while (k++ < 60 && !(z.phase === when && (z.turn === turn || when === 'intro'))) G.hostAct(z, 'next', t); G.addPlayer(z, { pid: 'z', name: 'Z' }, t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); while (z.phase !== 'over' && k++ < 300) { G.hostAct(z, 'next', t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); if (z.phase === 'intro') assert.ok(!z.out.z); } assert.equal(z.phase, 'over'); }
+for (const when of ['site', 'aim', 'go', 'result']) for (const turn of [0, 1]) { const z = G.setup(P(6)); let k = 0; while (k++ < 60 && !(z.phase === when && (z.turn === turn || when === 'site'))) G.hostAct(z, 'next', t); G.addPlayer(z, { pid: 'z', name: 'Z' }, t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); while (z.phase !== 'over' && k++ < 300) { G.hostAct(z, 'next', t); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); if (z.phase === 'site') assert.ok(!z.out.z); } assert.equal(z.phase, 'over'); }
 // Freezes on big hits stretch the clock and never run it backwards.
 { const h = G.holdsOf([{ t: 0.3, p: 90 }, { t: 0.35, p: 90 }, { t: 0.8, p: 60 }, { t: 1, p: 10 }]); assert.deepEqual(h, [0.3, 0.8]); let last = -1; for (let r = 0; r < 2; r += 0.01) { const c = G.crashTime(h, r); assert.ok(c >= last - 1e-9); last = c; } assert.ok(Math.abs(G.crashTime(h, 2) - (2 - (2 * G.HITSTOP) / 1000)) < 1e-9); }
 for (const l of Object.values(G.SAY).flat()) assert.ok(/[.!?]$/.test(l) && !/Couch|Commotion|Bump Off/.test(l), l);

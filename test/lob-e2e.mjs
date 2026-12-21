@@ -1,0 +1,24 @@
+// Lob Squad with three real phones, first throw: Ana aims an ice ball and locks it, Raj locks one and changes it, Mia aims but never locks.
+// Checks aim stays off the TV and the other phones, all three throws count, and the TV plays them to a result.
+import { open } from './_open.mjs';
+import { listened } from './_setup.mjs';
+const out = process.argv[2], { b, tv, phones, errs, state, until } = await open('lob');
+await until(() => state(s => s.phase === 'aim'), 40000);
+for (const p of Object.values(phones)) await listened(p);
+const drag = async (p, dx, dy) => { await p.waitForSelector('canvas.lqphcanvas'); const r = await (await p.$('canvas.lqphcanvas')).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * 0.7; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(200); };
+const side = await state((s, by) => by(Object.fromEntries(Object.entries(s.at).map(([k, x]) => [k, x < 50 ? 1 : -1]))));
+await drag(phones.Mia, 70 * side.Mia, -70); if (out) await phones.Mia.screenshot({ path: out + '-aim.png' });
+await phones.Ana.click('[data-lqk=ice]'); await drag(phones.Ana, 80 * side.Ana, -60); await phones.Ana.click('[data-lq=lock]');
+{ const r = await (await phones.Raj.$('canvas.lqphcanvas')).boundingBox(); await phones.Raj.mouse.click(r.x + r.width / 2, r.y + r.height * 0.3); await phones.Raj.waitForTimeout(200); }   // a tap aims too
+ await phones.Raj.click('[data-lq=lock]'); await phones.Raj.click('[data-lq=undo]'); await phones.Raj.click('[data-lqk=bounce]'); await phones.Raj.click('[data-lq=lock]'); await tv.waitForTimeout(500);
+const view = await tv.evaluate(async () => { const g = await import('/js/games/lob.js'), s = window.__st(); return JSON.stringify([g.tvView(s), g.phoneView(s, s.players.find(p => p.name === 'Mia').pid)]); });
+const secret = !/"mv"/.test(view), locked = await state((s, by) => by(s.lock));
+if (out) { await tv.screenshot({ path: out + '-tv-aim.png' }); await phones.Ana.screenshot({ path: out + '-locked.png' }); }
+await until(() => state(s => s.phase === 'go'), 40000); const mv = await state((s, by) => by(Object.fromEntries(s.go.shots.map(q => [q.pid, q.k]))));
+await tv.waitForTimeout(3100); if (out) await tv.screenshot({ path: out + '-go.png' });
+const canvas = await tv.evaluate(() => !!document.querySelector('canvas.lqcanvas')?.isConnected);
+await until(() => state(s => s.phase === 'result'), 15000); await tv.waitForTimeout(900); if (out) { await tv.screenshot({ path: out + '-result.png' }); await phones.Ana.screenshot({ path: out + '-ana-result.png' }); }
+const res = await state((s, by) => by(Object.fromEntries(s.res.map(r => [r.pid, r.got])))), next = !!(await until(() => state(s => s.phase === 'aim' && s.turn === 1), 12000));
+const ok = secret && locked.Ana && locked.Raj && !locked.Mia && mv.Ana === 'ice' && mv.Raj === 'bounce' && mv.Mia === 'splat' && canvas && next && !errs.length;
+console.log(ok ? 'ok lob-e2e' : 'FAIL', JSON.stringify({ secret, locked, mv, res, next, errs }));
+await b.close(); process.exit(ok ? 0 : 1);

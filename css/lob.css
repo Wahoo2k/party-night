@@ -1,0 +1,32 @@
+/* Lob Squad (js/games/lob.js): a snowball fight. The hillside is one canvas drawn by the game; words sit over it. */
+body[data-game=lob]:not(.phone),.pvbox[data-game=lob],.ring[data-game=lob]{--panel:#173f7a;--line:#9fd4ff;--moon:#ffe14d;--dim:#dcecff;--pat:linear-gradient(#4aa8ee,#173f7a)}
+.pvstage[data-game=lob],body.phone[data-g=lob]{--panel:#173f7a;--line:#9fd4ff;--moon:#ffe14d;--dim:#dcecff}
+.tcard.tg-lob h2,.ceremony[data-game=lob] h2,.standings[data-game=lob] h2{color:#ffe14d}
+body[data-game=lob] #backdrop{display:none}
+/* The hill takes the screen; the points run down the right side. The hill stays put from turn to turn. */
+body.onstage .stage.lqstage.railed,.stage.lqstage{grid-template-columns:minmax(0,1fr) 240px;gap:14px;--stage-w:1500;width:100%;max-width:none}
+.stage.lqstage.enter .panel{animation:none}
+body.onstage .stage.lqstage.railed>.scores{display:grid;align-content:start;gap:7px}
+body.onstage .stage.lqstage.railed>.scores .srow{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:none;min-width:0;padding:6px 14px 6px 8px;font-size:20px}
+body.onstage .stage.lqstage.railed>.scores .srow>span:first-child{flex-direction:row;gap:8px;min-width:0}
+body.onstage .stage.lqstage.railed>.scores .srow .pface{width:42px;height:42px;flex:none}
+.lqstage .lqpanel{position:relative;width:100%;height:770px;padding:0;overflow:hidden;border-radius:26px;background:#7cc3f3}
+.lqhill{position:absolute;inset:0}
+.lqcanvas{position:absolute;inset:0;display:block}
+.lqhead{position:absolute;left:14px;top:14px;right:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+.lqhead .lqchip{margin:0;padding:4px 18px;border-radius:99px;background:#12305c;color:#fff;font:800 24px/1.3 Outfit,sans-serif}
+.lqhead .lqchip em{font-style:normal;color:#ffe14d}
+.lqhead .lqwind{color:#9fe3ff;white-space:nowrap}
+.lqhead .lqcall{flex-basis:100%;margin:0;font:900 38px/1.15 Outfit,sans-serif;text-align:left;color:#fff;text-shadow:0 0 4px #12305c,0 2px 0 #12305c,0 -2px 0 #12305c,2px 0 0 #12305c,-2px 0 0 #12305c,0 4px 6px #12305c}
+.lqfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+/* phone */
+.lqscore small{display:block;font-size:15px;opacity:.9;color:#ffe14d}
+.lqpad{position:relative;width:100%;height:200px;margin:4px auto 6px;border-radius:18px;overflow:hidden;background:#7cc3f3;touch-action:none}
+.lqphcanvas{display:block;width:100%;height:100%;touch-action:none}
+.lqsay{min-height:1.5em;margin:4px 0;display:grid;place-content:center}
+.lqkinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.lqkinds .lqkind{display:grid;justify-items:center;gap:2px;min-width:0;width:100%;min-height:64px;margin:0;padding:6px 2px;font-size:15px;line-height:1.1}
+.lqkinds .lqkind.on{background:#ffe14d;color:#12305c;border-color:#ffe14d}
+.lqball{display:block;width:34px;height:34px;background:url(../art/lob/balls.webp) 0 0/300% 100%}
+.lqball.b1{background-position:50% 0}.lqball.b2{background-position:100% 0}
+.lqrow .btn{min-height:56px}

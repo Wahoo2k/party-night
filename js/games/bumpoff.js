@@ -14,7 +14,7 @@ import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE, SPLASH_R } from './bumpoff-sim.js';
-export const REV = '2026-12-21-bumpoff3';
+export const REV = '2026-12-21-bumpoff4';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=bumpoff]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/bumpoff.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'bumpoff'; document.head.append(l); }
 
 export const meta = {
@@ -56,7 +56,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   return s;
 }
 function intro(s, now) {
-  s.phase = 'intro'; s.round++; s.turn = 0; s.deadline = now + (s.rd ? TIMES.intro : TIMES.firstIntro);
+  s.phase = 'site'; s.round++; s.turn = 0; s.deadline = now + (s.rd ? TIMES.intro : TIMES.firstIntro);
   s.mv = {}; s.lock = {}; s.tired = {}; s.go = null; s.res = null; s.out = {}; s.win = null;
   const n = s.players.length, off = (s.seed + s.rd * 41) % 7, r = R0(s) * 0.62;   // a fresh ring of people each round, dealt round differently
   const at = {}; s.players.forEach((p, i) => { const a = (((i * (s.rd === 1 && n % 2 ? 2 : 1)) % n) / n) * Math.PI * 2 + off; at[p.pid] = [Math.cos(a) * r, Math.sin(a) * r]; });
@@ -119,7 +119,7 @@ function swimmers(s, R) {
 
 export function hostAct(s, a, now = Date.now()) {
   if (a !== 'next') return s;
-  if (s.phase === 'intro') aim(s, now);
+  if (s.phase === 'site') aim(s, now);
   else if (s.phase === 'aim') go(s, now);
   else if (s.phase === 'go') score(s, now);
   else if (s.phase === 'result') nextTurn(s, now);
@@ -180,7 +180,7 @@ export const SAY = {
 };
 const mood = s => { const w = s.go?.falls || []; if (s.win) return s.res.some(r => r.last && r.wet) ? 'wipe' : 'won'; return !w.length ? 'none' : w.length >= 3 || w.length >= s.players.length / 2 ? 'many' : w.every(f => !f.by) ? 'own' : 'one'; };
 export function narration(s) {
-  if (s.phase === 'intro') return s.plan.indexOf(kindOf(s)) === s.rd ? SAY[kindOf(s)][0] : '';
+  if (s.phase === 'site') return s.plan.indexOf(kindOf(s)) === s.rd ? SAY[kindOf(s)][0] : '';
   if (s.phase === 'aim') return s.turn ? nth(SAY.aim, turnNo(s)) : '';
   if (s.phase === 'go') return nth(SAY.go, turnNo(s));
   if (s.phase === 'result') return nth(SAY[mood(s)], turnNo(s));
@@ -188,7 +188,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'intro') { const f = FLOATS[kindOf(s)]; return { sound: 'join', wait: 300, title: f.name, sub: `${f.icon} Round ${s.rd + 1} of ${s.rounds}${isFinal(s) ? ': double points' : ''}` }; }
+  if (s.phase === 'site') { const f = FLOATS[kindOf(s)]; return { sound: 'join', wait: 300, title: f.name, sub: `${f.icon} Round ${s.rd + 1} of ${s.rounds}${isFinal(s) ? ': double points' : ''}` }; }
   if (s.phase === 'go') return { sound: 'lockin', wait: 100 };
   if (s.phase === 'result') return { sound: 'points', wait: 300 };
   if (s.phase === 'over') return { sound: 'win', wait: 1200, title: 'Everybody out of the pool!', sub: winnerLine(ranking(s), undefined, n => `${n} wins`), tone: 'dawn', fx: 'confetti' };
@@ -237,7 +237,7 @@ export function tvView(s) {
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const f = FLOATS[kindOf(s)], v = { phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: s.turn + 1, left: standing(s).filter(p => !(s.phase === 'result' && s.res.find(r => r.pid === p.pid)?.wet)).length, n: turnNo(s), kind: kindOf(s), final: isFinal(s), score: s.scores[pid], me: pid, key: s.seed + '.' + turnNo(s) };
-  if (s.phase === 'intro') Object.assign(v, { name: f.name, icon: f.icon, how: f.how });
+  if (s.phase === 'site') Object.assign(v, { name: f.name, icon: f.icon, how: f.how });
   if (s.phase === 'aim') Object.assign(v, { R: radius(s), hole: holeOf(s), reach: reach(R0(s)), floor: floorOf(s).filter(p => !p.out), out: !!s.out[pid], tired: !!s.tired[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: s.mv[pid].k === 'brace' ? 'brace' : s.mv[pid].k === 'splash' ? [+s.mv[pid].x.toFixed(2), +s.mv[pid].y.toFixed(2)] : [+s.mv[pid].dx.toFixed(2), +s.mv[pid].dy.toFixed(2)] } : {}) });
   if (s.phase === 'go') { const m = s.mv[pid]; v.did = !m ? '' : m.k; v.out = !!s.out[pid]; }
   if (s.phase === 'result') { const r = s.res.find(q => q.pid === pid); if (r) Object.assign(v, { in: r.in.map(q => nameOf(s, q)), spl: r.spl.map(q => nameOf(s, q)), last: r.last, over: !!s.win, out: r.out, threw: r.threw, splashed: !!r.splashed, wet: r.wet, hole: !!r.hole, by: r.by && r.by !== pid ? nameOf(s, r.by) : '', got: r.got, braced: r.brace }); else v.got = 0; }
@@ -245,7 +245,7 @@ export function phoneView(s, pid) {
   return v;
 }
 export function phoneHelp(v) {
-  if (v.phase === 'intro') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
+  if (v.phase === 'site') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
   if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : v.out ? { now: 'Splash somebody from the water.' } : { now: 'Pick where to charge, or brace.' };
   if (v.phase === 'go') return { wait: true, calm: true, };
   if (v.phase === 'result') return { wait: true, calm: true };
@@ -258,7 +258,7 @@ const E = { cv: null, ctx: null, raf: 0, v: null, A: new Map(), key: '', t0: 0, 
 const scoresHtml = v => `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
 // The story of the turn in one line: the biggest thing that happened.
 export function headline(v) {
-  if (v.phase === 'intro') return v.how;
+  if (v.phase === 'site') return v.how;
   if (v.phase === 'aim') return v.turn === 1 && v.rd === 1 ? 'Pick your charge on your phone!' : v.turn > 1 ? 'The float is shrinking. Pick your charge!' : 'Pick your charge!';
   if (v.phase === 'go') return 'Everybody go!';
   const won = (v.res || []).filter(x => x.last); if (won.length) return won.some(x => x.wet) ? `All in! ${nameList(won.map(x => x.name))} went last and ${won.length > 1 ? 'win' : 'wins'} the float!` : `${nameList(won.map(x => x.name))} ${won.length > 1 ? 'win' : 'wins'} the float!`;
@@ -267,7 +267,7 @@ export function headline(v) {
   const sp = r.find(x => x.spl.length); if (sp) return `${sp.name} splashed ${nameList(sp.spl)} in!`;
   return own.length ? (own.length === 1 ? `${own[0].name} ran straight into the pool!` : `${own.length} players ran straight into the pool!`) : 'Nobody got wet!';
 }
-const headHtml = v => `<div class="bohead"><p class="cat">${esc(v.name)}${v.phase === 'intro' ? '' : ` · ${v.left} left`}</p>${v.final ? '<p class="cat"><em>Double points</em></p>' : ''}<h2 class="bocall">${esc(headline(v))}</h2></div>`;
+const headHtml = v => `<div class="bohead"><p class="cat">${esc(v.name)}${v.phase === 'site' ? '' : ` · ${v.left} left`}</p>${v.final ? '<p class="cat"><em>Double points</em></p>' : ''}<h2 class="bocall">${esc(headline(v))}</h2></div>`;
 export function renderTV(v, el) {
   if (v.phase === 'over') {
     stopFloor();
@@ -289,7 +289,7 @@ function setView(v) {
   if (key !== E.key) {
     if (v.phase === 'go') { E.played = 0; E.said = 0; }
     if (v.phase === 'result' && !E.key.endsWith('.go')) E.fx = [];
-    if (v.phase === 'intro') for (const a of E.A.values()) a.wet = 0;
+    if (v.phase === 'site') for (const a of E.A.values()) a.wet = 0;
     E.A.forEach(a => { a.from = a.at ? [...a.at] : null; a.was = a.wet || 0; });
     E.R1 = E.R || v.R; E.key = key; E.t0 = performance.now();
   }
@@ -509,8 +509,8 @@ const FLOATC = { big: ['#ffd24a', '#fff6e0', '#ff5f57'], donut: ['#ff8fc0', '#ff
 export function renderPhone(v, el, send) {
   PH.send = send; PH.v = v;
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏊 Watch the pool</h2><p class="say">You are watching this game.</p>'; return; }
-  let h = `<p class="kidscore boscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Bump Off' : `Round ${v.rd} of ${v.of}${v.phase === 'intro' ? '' : ` · ${v.left} left on the float`}${v.final ? ' · double points' : ''}`}</small></p>`;
-  if (v.phase === 'intro') h += `<div class="huntbig ready">${v.icon}<b>${esc(v.name)}</b></div><p class="say center">${esc(v.how)}</p>`;
+  let h = `<p class="kidscore boscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Bump Off' : `Round ${v.rd} of ${v.of}${v.phase === 'site' ? '' : ` · ${v.left} left on the float`}${v.final ? ' · double points' : ''}`}</small></p>`;
+  if (v.phase === 'site') h += `<div class="huntbig ready">${v.icon}<b>${esc(v.name)}</b></div><p class="say center">${esc(v.how)}</p>`;
   else if (v.phase === 'aim') h += `<div class="bopad" id="bopad" data-key="${esc(v.key)}"></div><p class="say center bosay" id="bosay"></p><div class="row borow" id="borow"></div>`;
   else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did === 'brace' ? 'Bracing!' : v.did === 'go' ? 'Charge!' : v.did === 'splash' ? 'Splash!' : v.out ? 'You\'re in the pool' : 'Hold tight!'}</b></div><p class="say center">${v.did || v.out ? 'Watch the TV.' : 'You didn\'t pick a move, so you\'re standing still.'}</p>`;
   else if (v.phase === 'result') h += resultCard(v);
@@ -629,7 +629,7 @@ export function addPlayer(s, p) {
   if (s.players.some(q => q.pid === p.pid)) return;
   s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = { in: 0, wet: 0, own: 0, wall: 0, last: 0, spl: 0 };
   // Before the first charge there is room on the float; after that they start in the water, splashing, until the next one.
-  if (s.phase === 'intro' || (s.phase === 'aim' && !s.turn)) { s.pos[p.pid] = freeSpot(s.pos, radius(s), holeOf(s)); s.pos = settle(s.pos, radius(s), holeOf(s)); }
+  if (s.phase === 'site' || (s.phase === 'aim' && !s.turn)) { s.pos[p.pid] = freeSpot(s.pos, radius(s), holeOf(s)); s.pos = settle(s.pos, radius(s), holeOf(s)); }
   else { s.out[p.pid] = 1; s.pos[p.pid] = [0, radius(s) + 1.9]; }
   if (s.end) s.end[p.pid] = s.pos[p.pid];
   if (s.go) { const q = s.pos[p.pid].map(z => Math.round(z * 100)); s.go.pts[p.pid] = q; s.go.mv[p.pid] = null; }

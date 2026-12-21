@@ -256,6 +256,11 @@ export const SAMPLES = {
     { phase: 'play', stay: 3, text: 'Everyone plays the event at once on their own phone. The TV shows all of you together.' },
     { phase: 'result', stay: 2, text: 'The best three get gold, silver and bronze. The last event counts double.' },
   ],
+  lob: [
+    { phase: 'aim', text: 'Everyone has a snow fort. Drag on your phone to aim, and pick one of three snowballs. Nobody else can see it.' },
+    { phase: 'go', stay: 3, text: 'Then all the snowballs fly at once.' },
+    { phase: 'result', stay: 1, text: 'You score for every fort you hit, and more for the far ones.' },
+  ],
   bumpoff: [
     { phase: 'aim', text: 'Everyone is on one float. Tap where you want to charge on your phone, or brace. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then everyone goes at once, and nobody knows what will happen until it does.' },
