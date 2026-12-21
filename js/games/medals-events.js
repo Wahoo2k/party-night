@@ -194,7 +194,7 @@ export function makeSim(ev, seed = 1) {
       let rx = (S.x - left) * m, ry = gy - h * 0.14;
       if (S.st === 'air') { const q = Math.min(1, (S.el - S.air) / 0.9); rx = (S.x - left + q * (BOARD + S.len - S.x)) * m; ry -= Math.sin(q * Math.PI) * h * 0.28; }
       if (S.st === 'land' && S.d.c >= 0) rx = (BOARD - left + S.d.c) * m;
-      runner(x, rx, ry, h * 0.13, S.st === 'run' ? S.el * (4 + S.v) : 0, false, S.face);
+      runner(x, rx, ry, h * 0.13, S.el * (4 + S.v), false, S.face, S.st === 'air' ? 'air' : S.st === 'run' && S.v > 0.3 ? null : 'stand', S.color);
       x.fillStyle = '#0008'; x.fillRect(10, 34, w * 0.5, 14); x.fillStyle = S.v > 9 ? '#5be37d' : '#ffd84a'; x.fillRect(12, 36, ((w * 0.5 - 4) * S.v) / RUN_MAX, 10);
       hud(x, `Try ${Math.min(3, S.d.a + (S.st === 'run' || S.st === 'air' ? 1 : 0))} of 3`, `best ${S.d.b ? S.d.b.toFixed(2) + ' m' : '–'}`);
     };
@@ -242,7 +242,7 @@ export function makeSim(ev, seed = 1) {
       HURDLES.forEach(hx => { const X = (hx - left) * m; if (X < -20 || X > w + 20) return; hurdle(x, X, gy + 4, h * 0.13, S.hit.has(hx)); });
       if (100 - left < view) { const X = (100 - left) * m; x.fillStyle = '#fff'; for (let i = 0; i < 8; i++) x.fillRect(X, gy + i * h * 0.02, 6, h * 0.01); }
       const up = S.el - S.air < 0.5, hop = up ? Math.sin(((S.el - S.air) / 0.5) * Math.PI) * h * 0.2 : 0;
-      runner(x, 3 * m, gy - h * 0.13 - hop, h * 0.13, S.d.f ? 0 : S.el * 14, S.el < S.slow, S.face);
+      runner(x, 3 * m, gy - h * 0.13 - hop, h * 0.13, S.el * 14, S.el < S.slow, S.face, up ? 'air' : S.d.f ? 'stand' : null, S.color);
       hud(x, `${Math.floor(S.x)} m`);
     };
   }
@@ -306,15 +306,32 @@ export function backboard(x, hx, hy, w, h, sc = 1) {
   x.strokeStyle = '#e04a2a'; x.lineWidth = Math.max(3, bw * 0.025); x.strokeRect(hx - bw * 0.17, top + bh * 0.35, bw * 0.34, bh * 0.5);
   x.fillStyle = '#8a93a8'; x.fillRect(hx - bw * 0.03, top + bh, bw * 0.06, hy - top - bh + 2);
 }
-export function rimBack(x, hx, hy, r) { x.strokeStyle = '#b8400f'; x.lineWidth = Math.max(4, r * 0.12); x.beginPath(); x.ellipse(hx, hy, r, r * 0.24, 0, Math.PI, Math.PI * 2); x.stroke(); }
+export function rimBack(x, hx, hy, r) {
+  if (typeof document === 'undefined') return rimBackDraw(x, hx, hy, r);
+  const q = Math.round(r), c = sprite('rb' + q, q * 2.4, q * 0.7, y => rimBackDraw(y, q * 1.2, q * 0.35, q)); x.drawImage(c, hx - q * 1.2, hy - q * 0.35);
+}
+function rimBackDraw(x, hx, hy, r) { x.strokeStyle = '#b8400f'; x.lineWidth = Math.max(4, r * 0.12); x.beginPath(); x.ellipse(hx, hy, r, r * 0.24, 0, Math.PI, Math.PI * 2); x.stroke(); }
 export function rimFront(x, hx, hy, r, swish) {
+  if (typeof document === 'undefined') return rimFrontDraw(x, hx, hy, r, swish);
+  const q = Math.round(r), c = sprite('rf' + q + (swish ? 's' : ''), q * 2.8, q * 1.5, y => rimFrontDraw(y, q * 1.4, q * 0.3, q, swish)); x.drawImage(c, hx - q * 1.4, hy - q * 0.3);
+}
+function rimFrontDraw(x, hx, hy, r, swish) {
   const d = r * 0.95, b = swish ? r * 0.18 : 0;
   x.strokeStyle = '#ffffffd0'; x.lineWidth = Math.max(1.5, r * 0.035);
   for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(hx + (i * r) / 4, hy + 2); x.quadraticCurveTo(hx + (i * r) / 3.2 + (i ? Math.sign(i) * b : 0), hy + d * 0.5, hx + (i * r) / 6, hy + d); x.stroke(); }
   for (let j = 1; j <= 2; j++) { const yy = hy + (d * j) / 3, rr = r * (1 - j * 0.15) + b * 0.5; x.beginPath(); x.ellipse(hx, yy, rr, rr * 0.2, 0, 0, Math.PI); x.stroke(); }
   x.strokeStyle = '#ff5a1f'; x.lineWidth = Math.max(4, r * 0.12); x.beginPath(); x.ellipse(hx, hy, r, r * 0.24, 0, 0, Math.PI); x.stroke();
 }
+// The ball, the rim and the net are drawn once per size into small pictures; drawing a picture is far cheaper on a TV box
+// than a gradient and a dozen strokes every frame.
+const SPR = new Map();
+function sprite(key, w, h, fn) { let c = SPR.get(key); if (c) return c; c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); fn(c.getContext('2d')); if (SPR.size > 200) SPR.clear(); SPR.set(key, c); return c; }
 export function ball(x, X, Y, r) {
+  if (typeof document === 'undefined') return ballDraw(x, X, Y, r);
+  const q = Math.max(4, Math.round(r)), c = sprite('ball' + q, q * 2 + 4, q * 2 + 4, y => ballDraw(y, q + 2, q + 2, q)), k = r / q;
+  x.drawImage(c, X - (q + 2) * k, Y - (q + 2) * k, c.width * k, c.height * k);
+}
+function ballDraw(x, X, Y, r) {
   const g = x.createRadialGradient(X - r * 0.35, Y - r * 0.35, r * 0.1, X, Y, r); g.addColorStop(0, '#ffb070'); g.addColorStop(0.6, '#f07a24'); g.addColorStop(1, '#b8500f');
   x.fillStyle = g; x.strokeStyle = '#3a1a06'; x.lineWidth = Math.max(1.5, r * 0.1);
   x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke();
@@ -359,7 +376,8 @@ export function block(x, X, Y, W, H, c) {
   x.strokeStyle = '#10142a99'; x.lineWidth = 1.5; x.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1);
 }
 // A runner for the phone: body in the player's colour feel, head is their own character when we have it.
-export function runner(x, X, Y, s, ph, stumble = false, face = null) {
+export function runner(x, X, Y, s, ph, stumble = false, face = null, pose = null, color = null) {
+  if (athlete(x, stumble ? 'stumble' : pose || runPose(ph), X, Y + s * 1.05, s * 2.1, color, face)) return;
   x.save(); x.translate(X, Y); if (stumble) x.rotate(0.5);
   x.lineCap = 'round'; const a = Math.sin(ph) * 0.8;
   const limbs = (col, lw) => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(0, -s * 0.1); x.lineTo(0, s * 0.5);
@@ -370,6 +388,31 @@ export function runner(x, X, Y, s, ph, stumble = false, face = null) {
   if (face) x.drawImage(face, -s * 0.5, -s * 1.05, s, s);
   else { x.fillStyle = '#ffd84a'; x.strokeStyle = '#10142a'; x.lineWidth = 3; x.beginPath(); x.arc(0, -s * 0.5, s * 0.34, 0, 7); x.fill(); x.stroke(); }
   x.restore();
+}
+// ---------- the athletes: a Blender body (tools/clips/medalbody.py) with the player's own character as the head ----------
+export const BODY = {"frame":256,"poses":["run0","run1","run2","run3","run4","run5","run6","run7","air","stand","stumble","idle","shoot","cheer"],"ground":226,"head":{"run0":[145,43],"run1":[145,45],"run2":[145,48],"run3":[145,45],"run4":[145,43],"run5":[145,45],"run6":[145,48],"run7":[145,45],"air":[153,31],"stand":[128,46],"stumble":[178,64],"idle":[128,46],"shoot":[128,46],"cheer":[128,38]},"headSize":61};
+const TINT = new Map(), FR = 128;   // tinted copies are kept at half size: plenty for the TV and the phone, light on memory
+function strip(color) {
+  const b = art('body'), m = art('shirt'); if (!b || !m) return null;
+  const k = color || '#2f8cff'; let c = TINT.get(k); if (c) return c;
+  const W = FR * BODY.poses.length; c = document.createElement('canvas'); c.width = W; c.height = FR; const x = c.getContext('2d');
+  x.drawImage(b, 0, 0, W, FR);
+  const t = document.createElement('canvas'); t.width = W; t.height = FR; const y = t.getContext('2d');
+  y.drawImage(m, 0, 0, W, FR); y.globalCompositeOperation = 'source-in'; y.fillStyle = k; y.fillRect(0, 0, W, FR);
+  x.globalCompositeOperation = 'multiply'; x.drawImage(t, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(b, 0, 0, W, FR);
+  if (TINT.size > 16) TINT.clear(); TINT.set(k, c); return c;
+}
+export const runPose = ph => 'run' + (((Math.floor((ph / (2 * Math.PI)) * 8) % 8) + 8) % 8);
+// Draws one athlete standing on (X, ground), `size` px from head top to feet. Returns the head's centre and size (for
+// name and score tags), or null while the pictures load (the caller then draws its old look).
+export function athlete(x, pose, X, ground, size, color, face) {
+  const st = strip(color); if (!st) return null;
+  const i = Math.max(0, BODY.poses.indexOf(pose)), k = size / (BODY.ground - 12), F = BODY.frame * k, hd = BODY.head[pose] || BODY.head.stand;
+  x.drawImage(st, i * FR, 0, FR, FR, X - F / 2, ground - BODY.ground * k, F, F);
+  const hx = X + (hd[0] - BODY.frame / 2) * k, hy = ground - (BODY.ground - hd[1]) * k, hs = BODY.headSize * k * 1.7;
+  if (face) x.drawImage(face, hx - hs / 2, hy - hs / 2, hs, hs);
+  else { x.fillStyle = '#ffd84a'; x.strokeStyle = '#10142a'; x.lineWidth = 3; x.beginPath(); x.arc(hx, hy, hs * 0.36, 0, 7); x.fill(); x.stroke(); }
+  return [hx, hy, hs];
 }
 export function hurdle(x, X, gy, hh, down, k = 1) {
   x.strokeStyle = '#10142a'; x.lineWidth = 6 * k; x.lineCap = 'round'; x.beginPath();

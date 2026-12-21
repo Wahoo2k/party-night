@@ -7,9 +7,9 @@
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-import { EVENTS, EV, HURDLES, BOARD, scoreOf, showScore, botNext, makeSim, lastAt, ring, count, ball, target, hurdle, blockColor, art, cover, crowd, stadiumAt, dim, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
+import { EVENTS, EV, HURDLES, BOARD, scoreOf, showScore, botNext, makeSim, lastAt, ring, count, ball, target, hurdle, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
-export const REV = '2026-12-20-medals-replay';
+export const REV = '2026-12-21-medals-bodies';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
 export const meta = {
@@ -231,6 +231,12 @@ function face(x, a, cx, cy, s, rot = 0) {
   if (rot) { x.save(); x.translate(cx, cy); x.rotate(rot); x.drawImage(a.face, -s / 2, -s / 2, s, s); x.restore(); }
   else x.drawImage(a.face, cx - s / 2, cy - s / 2, s, s);
 }
+// A player's whole athlete (Blender body, their character as the head); just the head while the pictures load.
+function body(x, a, pose, X, ground, size, rot = 0) {
+  const r = athlete(x, pose, X, ground, size, a.color, a.face);
+  if (r) return r;
+  const s = size * 0.45; face(x, a, X, ground - size + s / 2, s, rot); return [X, ground - size + s / 2, s];
+}
 // Long jump on the TV: the run-up squeezed into the left half, the pit stretched over the right, so landings read.
 const jx = (m, w) => (m <= BOARD ? w * 0.03 + (m / BOARD) * w * 0.5 : w * 0.53 + ((m - BOARD) / 10) * w * 0.44);
 const HX = (m, w) => w * 0.04 + (m / 100) * w * 0.9;
@@ -266,7 +272,7 @@ function frame(t) {
   if (!E.cv?.isConnected || !E.v || E.v.phase !== 'replay') return;
   E.raf = requestAnimationFrame(frame);
   E.last = t;
-  const cv = E.cv, box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1280 / Math.max(1, box.clientWidth)), w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
+  const cv = E.cv, box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 1.5, 960 / Math.max(1, box.clientWidth)), w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
   if (!w || !h) return;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.width = box.clientWidth + 'px'; cv.style.height = box.clientHeight + 'px'; }
   const v = E.v, x = E.ctx, rp = v.rp || { k: 2, ms: 10000 }, real = (t - E.t0) / 1000, tt = Math.max(0, Math.min(real, rp.ms / 1000)) * rp.k;
@@ -279,7 +285,7 @@ function frame(t) {
   x.fillStyle = '#0007'; x.fillRect(0, h - 8, w, 8); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 8, w * q, 8);
 }
 // Characters along the bottom (hoops, darts): where each stands.
-const row = (n, w, h) => { const sx = w / Math.max(n, 4), s = Math.min(sx * 0.7, h * 0.17); return i => ({ x: w / 2 + (i - (n - 1) / 2) * sx, y: h - s * 0.85, s }); };
+const row = (n, w, h) => { const sx = w / Math.max(n, 4), s = Math.min(sx * 0.55, h * 0.16), g = h * 0.985; return i => ({ x: w / 2 + (i - (n - 1) / 2) * sx, y: g - s * 1.6, g, s }); };
 const t10 = tt => Math.floor(tt * 10 + 1e-6);
 const DRAW = {
   // Every shot flies at the one hoop: in is in, short clanks off the front, long off the board, wide off the side.
@@ -312,10 +318,10 @@ const DRAW = {
     fly.filter(b => !b.behind).forEach(b => ball(x, b.bx, b.by, b.r));
     fly.forEach(b => { if (b.plus >= 0) put(x, tag('+1', Math.round(h * 0.05), '#5be37d'), hx + R * 1.6, hy - b.plus * h * 0.2); });
     P.forEach(({ f, a }, i) => {
-      const p = at(i), cheer = a.balls.some(b => b.c === 'o' && t - b.t0 > 0.7 && t - b.t0 < 1.1);
-      face(x, a, p.x, p.y - (cheer ? Math.abs(Math.sin(t * 14)) * p.s * 0.15 : 0), p.s);
-      put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.y + p.s * 0.6);
-      put(x, tag(String(a.made), Math.round(p.s * 0.32), '#ffd84a'), p.x, p.y - p.s * 0.66);
+      const p = at(i), cheer = a.balls.some(b => b.c === 'o' && t - b.t0 > 0.7 && t - b.t0 < 1.3), shoot = a.balls.some(b => t - b.t0 < 0.3);
+      const hd = body(x, a, shoot ? 'shoot' : cheer ? 'cheer' : 'idle', p.x, p.g - (cheer ? Math.abs(Math.sin(t * 12)) * p.s * 0.1 : 0), p.s * 2.2);
+      put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.g - p.s * 0.08);
+      put(x, tag(String(a.made), Math.round(p.s * 0.32), '#ffd84a'), hd[0], hd[1] - hd[2] * 0.62);
     });
   },
   darts(x, w, h, P, tt, t) {
@@ -330,23 +336,25 @@ const DRAW = {
         dart(x, X, Y, h * 0.022, q < 1 ? 1.5 : 1, a.color || '#ffd84a');
       });
     });
-    P.forEach(({ f, a }, i) => { const p = at(i); face(x, a, p.x, p.y, p.s); put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.y + p.s * 0.6); put(x, tag(String(a.pts || 0), Math.round(p.s * 0.32), '#ffd84a'), p.x, p.y - p.s * 0.66); });
+    P.forEach(({ f, a }, i) => { const p = at(i), thrown = (a.darts || []).some(dt => t - dt.t0 < 0.3), hd = body(x, a, thrown ? 'shoot' : 'idle', p.x, p.g, p.s * 2.2); put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.g - p.s * 0.08); put(x, tag(String(a.pts || 0), Math.round(p.s * 0.32), '#ffd84a'), hd[0], hd[1] - hd[2] * 0.62); });
   },
   jump(x, w, h, P, tt, t) {
     const gy = h * 0.72, X = m => jx(m, w), s = Math.min(h * 0.16, (w / Math.max(P.length, 4)) * 0.55), T = tt * 10;
-    P.forEach(({ f, a, d }, i) => {
+    [...P].reverse().forEach(({ f, a, d }, ri) => {
+      const i = P.length - 1 - ri;
       const ja = Array.isArray(d.ja) ? d.ja : [];
       // Landing marks stay: each try, in the jumper's colour.
       ja.forEach(j => { if (j[3] > 0 && T >= j[1] + 9) { x.fillStyle = a.color || '#fff'; x.fillRect(X(BOARD + j[3]) - 3, gy + 2 + i * 3, 6, h * 0.04); } });
-      let px = 0, py = gy - s * 0.42 - i * (h * 0.012), rot = 0, label = null;
+      let px = 0, py = gy - s * 0.42 + h * 0.08 - i * Math.min(h * 0.03, (h * 0.09) / Math.max(1, P.length - 1)), rot = 0, label = null, pose = 'stand';
       const cur = ja.find(j => T < j[1] + 25) || null, prev = [...ja].reverse().find(j => T >= j[1] + 9);
-      if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); px = cur[2] * q * q; py -= Math.abs(Math.sin(t * 14)) * s * 0.1; }
-      else if (cur && T >= cur[1] && T < cur[1] + 9 && cur[3] >= 0) { const q = (T - cur[1]) / 9; px = cur[2] + (BOARD + cur[3] - cur[2]) * q; py -= Math.sin(q * Math.PI) * h * 0.25; rot = q * 0.6; }
+      if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); px = cur[2] * q * q; pose = runPose(t * 14 + i); }
+      else if (cur && T >= cur[1] && T < cur[1] + 9 && cur[3] >= 0) { const q = (T - cur[1]) / 9; px = cur[2] + (BOARD + cur[3] - cur[2]) * q; py -= Math.sin(q * Math.PI) * h * 0.25; rot = q * 0.6; pose = 'air'; }
       else if (cur && T >= cur[1]) { px = cur[3] >= 0 ? BOARD + cur[3] : BOARD; label = cur[3] >= 0 ? [cur[3].toFixed(2) + ' m', '#ffd84a'] : ['FOUL', '#ff6b6b']; }
       else if (!cur && prev) { px = prev[3] >= 0 ? BOARD + prev[3] : BOARD; }
-      face(x, a, X(px), py, s, rot);
-      put(x, tag(short(f.name), Math.round(s * 0.2)), X(px), py + s * 0.55);
-      if (label) put(x, tag(label[0], Math.round(h * 0.045), label[1]), X(px), py - s * 0.85);
+      else if (!ja.length || (cur && T < cur[0])) px = (cur && cur !== ja[0]) ? 0 : i * 1.6;   // waiting their turn: lined up at the start
+      const hd = body(x, a, label && label[1] === '#ff6b6b' ? 'stumble' : pose, X(px), py + s * 0.42, s * 1.9, rot);
+      put(x, tag(short(f.name), Math.round(s * 0.2)), X(px), py + s * 0.6);
+      if (label) put(x, tag(label[0], Math.round(h * 0.045), label[1]), hd[0], hd[1] - hd[2] * 0.75);
       a.best = ja.filter(j => T >= j[1] + 9 && j[3] > 0).reduce((m, j) => Math.max(m, j[3]), 0);
     });
     const best = P.filter(p => p.a.best > 0).sort((p, q) => q.a.best - p.a.best).slice(0, 5);
@@ -376,8 +384,7 @@ const DRAW = {
       // A hop: when they pressed JUMP (people), or at each hurdle (bots, which don't log presses).
       const jt = Array.isArray(d.jt) ? d.jt : null, up = jt ? jt.some(j => T >= j && T < j + 5) : HURDLES.some(hh => m > hh - 1.6 && m < hh + 1.2);
       const clip = Array.isArray(d.hit) && d.hit.some(j => T >= j && T < j + 8);
-      const hop = up ? lane * 0.8 : m < 100 && m > 0 ? Math.abs(Math.sin(t * 12 + i)) * lane * 0.12 : 0;
-      face(x, a, X(m), y - hop, s, clip ? 0.5 : 0);
+      body(x, a, clip ? 'stumble' : up ? 'air' : m <= 0 || m >= 100 ? 'stand' : runPose(t * 13 + i * 1.7), X(m), y + lane * 0.42 - (up ? lane * 0.5 : 0), Math.min(lane * 1.3, h * 0.2), clip ? 0.5 : 0);
       if (m >= 100) { const k = done.indexOf(f.pid); put(x, tag(`${k + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(Math.min(lane * 0.6, h * 0.04)), k === 0 ? '#ffd84a' : '#fff'), X(100) - w * 0.14, y); }
       else put(x, tag(short(f.name), Math.round(Math.min(lane * 0.5, h * 0.03))), X(m) - s * 0.95, y);
     });
@@ -422,7 +429,7 @@ export function renderPhone(v, el, send) {
   el.innerHTML = h;
   if (v.phase !== 'play') { if (PH.sim && !PH.fin && PH.key) { PH.fin = true; sendRep(true); } if (PH.raf) cancelAnimationFrame(PH.raf); PH.raf = 0; return; }
   if (PH.key !== key) { PH.key = key; PH.r = v.r; PH.ev = v.ev; PH.ms = e.ms; PH.sim = makeSim(v.ev, v.seed); PH.t0 = performance.now(); PH.fin = false; PH.sentJ = ''; PH.sentAt = 0; }
-  PH.sim.face = PH.face;
+  PH.sim.face = PH.face; PH.sim.color = v._me?.[1] || null;
   if (!PH.cv) { PH.cv = document.createElement('canvas'); PH.cv.className = 'mdphcanvas'; bindCanvas(PH.cv); }
   el.querySelector('#mdcv').prepend(PH.cv);
   el.querySelectorAll('[data-md]').forEach(b => { b.disabled = PH.fin; b.addEventListener('pointerdown', ev => { ev.preventDefault(); PH.sim?.press?.(b.dataset.md); }); });

@@ -6731,3 +6731,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   scrolling after shortening the pad); perf.mjs 8 bots 6x slowed: 33 to 43 fps while playing (Gum Shy 30 to 44).
   Not checked: the onn, real phones, real Wi-Fi delay (that is the point of Tom's test), sound. Host lines written
   (SAY), not recorded. No box art.
+## 21 Dec: Medal Rush athletes (Blender bodies), Tom: "Ok do the blender work"
+- tools/clips/medalbody.py renders one rubber-hose athlete with no head in 14 poses (8-frame run, air, stand, stumble,
+  front idle/shoot/cheer) plus a shirt-only mask: art/medals/body.webp, shirt.webp, body.json (head spot per pose).
+  The game tints the shirt to each player's colour (half-size strip per colour, cached) and draws the player's own
+  character as the head: TV replay of free throws, darts, long jump, hurdles; phone long jump and hurdles.
+- Free-throw ball, rim and net are cached pictures now; replay canvas capped at 960 px wide.
+- Checked: unit tests, medals-e2e, pictures of each event; replay alone with 8 players on a 6x slowed computer: hoops
+  50, darts 55, jump 55, stack 60, hurdles 60 fps. Not checked: the onn, real phones. Tower stack keeps heads only.
