@@ -2241,9 +2241,11 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = fal
   let started = false;
   const end = () => { if (momEl !== el) return; if (!started) onFail?.(); else onEnd?.(); momEl = null; if (title) el.classList.remove('now'); vsGo(); lounge?.play().catch(() => {}); el.classList.remove('on'); setTimeout(() => { freeVideo(v); if (got) URL.revokeObjectURL(got.url); el.remove(); }, 350); };
   const go = () => { if (started || momEl !== el) return; started = true; v.play().then(() => { el.classList.add('on'); onStart?.(c.ms + hold); if (title) { note('played'); setTimeout(end, c.ms + 1500 + hold); }
+    // A title's hold drifts in slowly (21 Dec, Tom on Stone Face: "not sure if it actually lags or just gives the
+    // appearance"): the paused frame stopped the floating dust dead for 2.5 s and read as a frozen TV.
     // The plaque waits on a still picture, once the confetti has fallen (19 Dec, Tom: slowed down, as it was, the confetti
     // moved twice a second and looked like lag).
-    if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
+    if (hold > 0) { const rest = () => { if (momEl !== el) return; if (v.currentTime < HOLD_AT(c)) return setTimeout(rest, 30); v.pause(); if (c.title) el.classList.add('held'); setTimeout(() => v.play().catch(() => {}), hold); }; setTimeout(rest, HOLD_AT(c) * 1000 - 100); }
   }, () => { if (momEl !== el) return; started = false; title ? still() : end(); }); };
   // The title that can't play: its still picture for as long as the clip, then the drawn card if that is missing too.
   const still = () => {

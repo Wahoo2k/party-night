@@ -6783,3 +6783,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Narration unchanged (no new clips). How-to and guide say "then freezes. Not before GO."
 - Checked: unit tests; phoneshots of faker at 390×844 (read, go, talk); TV read/countdown/GO screens at 1280×720 in a
   test page. Not checked: a real TV or real phone, a full play-through.
+## 21 Dec: game titles no longer look frozen during their hold (Tom, Stone Face)
+- Tom: "not sure if it actually lags or just gives the appearance when it is holding on that screen for a few seconds."
+  It was the look, not a stall. Tonight's onn log: the title started from memory in 0.15 s and the first Stone Face
+  step ran at 58 fps. But since 20 Dec the title video pauses at 2.85 s for 2.5 s (TITLE_HOLD) so the name can be read,
+  and that stopped the floating dust and stars dead mid-air, which reads as a frozen TV.
+- Now the held picture drifts in slowly (scale 1 to 1.045 over the hold, `.momclip.held`), so something always moves.
+  All titles in the carved-stone look (TITLE_OWN) get it; round breaks unchanged.
+- Checked: unit tests, intro-e2e; desktop Chrome: video pauses at 2.85 s and the drift runs through the hold. Not on the onn.
