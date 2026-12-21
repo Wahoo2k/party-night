@@ -6913,3 +6913,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   a jump is a real arc; runners lean forward at speed, with speed lines; a stumble tips forward and back.
 - Checked: unit tests (new turbo test), medals-e2e, pictures of the phone and the TV replay with 4 phones. Not
   checked: the onn, real phones, frame rate after the change (a few extra lines a runner).
+
+## 21 Dec: a phone opened before a release gets new games by itself (Tom: "I could not figure out how to actually move")
+- Cause: his phone's page was older than Bump Off, so its game list didn't have it and it sat on "One moment… refresh the
+  page". Phones only took a new version after seeing it on two checks three minutes apart, and never during a game.
+- `js/play.js` (`updateFor`): when the TV is on a game the phone doesn't know, it fetches the newest version and reloads
+  at once, in the lobby as soon as the game is picked or in the middle of a game. It comes back to the same seat with its
+  points. Tries again after 15 s and 45 s (the site can answer with old files right after a release), then shows an Update
+  now button. The TV now tells every phone in the lobby which game is picked (`_gameId`), which also loads it early.
+  A reload always comes back to the room you are in, not the one in an old link.
+- A phone opened before this change still needs one refresh by hand.
+- Bump Off aiming: tap where you want to charge, or drag. Until you aim, a see-through arrow with a finger shows how.
+- Checked: unit tests, new `test/newgame-e2e.mjs`, bumpoff-e2e, joining-e2e (its "TV reloads" check failed when it looked
+  while the answers were showing; it now accepts that screen), phone pictures at 390x800 and 375x667. Not a real phone.

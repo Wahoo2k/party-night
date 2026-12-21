@@ -11,7 +11,7 @@ import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE } from './bumpoff-sim.js';
-export const REV = '2026-12-21-bumpoff';
+export const REV = '2026-12-21-bumpoff2';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=bumpoff]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/bumpoff.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'bumpoff'; document.head.append(l); }
 
 export const meta = {
@@ -26,7 +26,7 @@ export const CAST = true;   // phones get everyone's character and colour (js/tv
 
 export const KNOCK = 100, DRY = 50, TURNS = 4;
 export const FLOATS = {
-  big: { name: 'The Big Float', icon: '🏖️', how: 'Drag on your phone to aim your charge, or brace. Then everyone goes at once!', boost: 1 },
+  big: { name: 'The Big Float', icon: '🏖️', how: 'Tap your phone where you want to charge, or brace. Then everyone goes at once!', boost: 1 },
   donut: { name: 'The Donut', icon: '🍩', how: 'Mind the hole. You can go in at the edge or in the middle.', boost: 1 },
   cream: { name: 'Sun Cream', icon: '🧴', how: 'Somebody spilled the sun cream. Every bump sends people flying further.', boost: 1.25 },
 };
@@ -146,7 +146,7 @@ export function endAwards(s) {
 
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
-  big: ['Pool party! Drag on your phone to pick your charge, or brace yourself. Then everybody goes at once. Knock them into the pool, and try to stay dry.'],
+  big: ['Pool party! Tap your phone where you want to charge, or brace yourself. Then everybody goes at once. Knock them into the pool, and try to stay dry.'],
   donut: ['Onto the donut. Mind the hole in the middle.'],
   cream: ['Last round, and it counts double. Somebody spilled the sun cream, so every bump goes further.'],
   aim: ['Pick your target.', 'Choose your charge.', 'Who looks wobbly?', 'Plan your bump.', 'Make your move, in secret.'],
@@ -220,7 +220,7 @@ export function phoneView(s, pid) {
 }
 export function phoneHelp(v) {
   if (v.phase === 'intro') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
-  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : { now: 'Drag to aim, or brace.' };
+  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : { now: 'Pick where to charge, or brace.' };
   if (v.phase === 'go') return { wait: true, calm: true, };
   if (v.phase === 'result') return { wait: true, calm: true };
   return null;
@@ -512,7 +512,7 @@ function controls(el) {
       else if (PH.aim) PH.send({ type: 'move', n, k: 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach, lock: 1 });
     }));
   }
-  const t = v.lock ? (v.mv === 'brace' ? 'Bracing. Whoever hits you bounces off.' : 'Locked in!') : !PH.aim ? 'Drag to aim. The further you drag, the further you go.' : wetAim(v) ? 'Miss everyone and you\'ll be in the pool!' : 'You\'ll stop there if you hit nobody.';
+  const t = v.lock ? (v.mv === 'brace' ? 'Bracing. Whoever hits you bounces off.' : 'Locked in!') : !PH.aim ? 'Tap where you want to charge, or drag to aim.' : wetAim(v) ? 'Miss everyone and you\'ll be in the pool!' : 'You\'ll stop there if you hit nobody.';
   if (say.textContent !== t) say.textContent = t; say.classList.toggle('risk', !v.lock && wetAim(v));
 }
 const padScale = (v, W, H) => Math.min(W, H) / 2 / (v.R + 1.3);
@@ -523,7 +523,13 @@ function bind(cv) {
     const k = padScale(v, cv.clientWidth, cv.clientHeight); let x = (e.clientX - d.x) / k, y = (e.clientY - d.y) / k; const m = Math.hypot(x, y); if (m < 0.5) return;
     if (m > v.reach) { x *= v.reach / m; y *= v.reach / m; } PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#bopad').parentElement);
   });
-  const up = e => { const d = PH.down; if (!d || d.id !== e.pointerId) return; PH.down = null; if (d.moved && PH.aim && PH.v.phase === 'aim' && !PH.v.lock) PH.send({ type: 'move', n: PH.v.n, k: 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach }); };
+  const up = e => { const d = PH.down; if (!d || d.id !== e.pointerId) return; PH.down = null;
+    if (!d.moved && e.type === 'pointerup') {   // a tap: charge to that spot
+      const v = PH.v, me = v?.floor?.find(f => f.pid === v.me); if (!me || v.lock || v.phase !== 'aim') return;
+      const b = cv.getBoundingClientRect(), k = padScale(v, b.width, b.height); let x = (e.clientX - b.left - b.width / 2) / k - me.x, y = (e.clientY - b.top - b.height / 2) / k - me.y; const m = Math.hypot(x, y); if (m < 1) return;
+      if (m > v.reach) { x *= v.reach / m; y *= v.reach / m; } PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#bopad').parentElement);
+    }
+    if (d.moved && PH.aim && PH.v.phase === 'aim' && !PH.v.lock) PH.send({ type: 'move', n: PH.v.n, k: 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach }); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 }
@@ -531,6 +537,15 @@ function phFace(f) {
   if (!f) return null; if (PH.faces[f] !== undefined) return PH.faces[f]; PH.faces[f] = null;
   if (f[0] === '~') { const im = new Image(); im.onload = () => { PH.faces[f] = im; drawPad(); }; im.src = avatarUrl(+f.slice(1)); }
   return null;
+}
+// Until you've aimed, a see-through arrow keeps growing from you toward the nearest player, with a finger on its tip.
+let howRaf = 0;
+function showHow(x, v, me, u, cx, cy) {
+  const o = v.floor.filter(f => f !== me).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]; if (!o) return;
+  const q = (performance.now() % 1900) / 1900, k = ease(clamp(q / 0.6)), X = cx + me.x * u, Y = cy + me.y * u, dx = (o.x - me.x) * u * k, dy = (o.y - me.y) * u * k;
+  x.globalAlpha = q > 0.85 ? (1 - q) / 0.15 * 0.75 : 0.75; arrow(x, X, Y, dx, dy, u * 0.62, '#fff', 1); x.globalAlpha = Math.min(1, x.globalAlpha * 1.3);
+  x.font = `${Math.round(Math.max(30, u * 1.3))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('👆', X + dx, Y + dy - u * 0.1); x.globalAlpha = 1;
+  if (!howRaf) howRaf = requestAnimationFrame(() => { howRaf = 0; if (!document.hidden) drawPad(); });
 }
 function drawPad() {
   const v = PH.v, cv = PH.cv; if (!v || v.phase !== 'aim' || !cv?.isConnected) return;
@@ -555,6 +570,7 @@ function drawPad() {
     const X = cx + me.x * u, Y = cy + me.y * u, tx = X + PH.aim[0] * u, ty = Y + PH.aim[1] * u, col = wetAim(v) ? '#ff4d3d' : '#2fbf4f';
     arrow(x, X, Y, PH.aim[0] * u, PH.aim[1] * u, u * 0.62, col, 1); x.setLineDash([6, 5]); x.lineWidth = 3; x.strokeStyle = '#0c2a4a'; x.beginPath(); x.arc(tx, ty, u, 0, 7); x.stroke(); x.setLineDash([]);
   }
+  if (me && !PH.aim && !v.lock) showHow(x, v, me, u, cx, cy);
   if (me) { disc(me, true); if (v.mv === 'brace') { x.font = `${Math.round(u * 1.1)}px system-ui`; x.fillText('🛡️', cx + me.x * u, cy + me.y * u - u * 0.2); } }
 }
 

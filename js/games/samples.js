@@ -257,7 +257,7 @@ export const SAMPLES = {
     { phase: 'result', stay: 2, text: 'The best three get gold, silver and bronze. The last event counts double.' },
   ],
   bumpoff: [
-    { phase: 'aim', text: 'Everyone is on one float. Drag on your phone to pick your charge, or brace. Nobody else can see it.' },
+    { phase: 'aim', text: 'Everyone is on one float. Tap where you want to charge on your phone, or brace. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then everyone goes at once, and nobody knows what will happen until it does.' },
     { phase: 'result', stay: 1, text: 'You score for everyone you knock into the pool, and a little for staying dry.' },
   ],

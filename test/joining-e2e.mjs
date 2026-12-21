@@ -46,7 +46,7 @@ await tv.reload(); await tv.waitForTimeout(4000);
 const h5 = await host();
 ok(!!h5.state && ['Ann', 'Bob'].every(n => h5.players.some(p => p.name === n)), `the TV reloading mid-game keeps the game (${before} → ${h5.state?.phase}) and its players`);
 await bob2.waitForTimeout(2500);
-{ const t = await bob2.textContent('body'); ok(/Fact|Fib|TRUE|FALSE/.test(t), 'phones pick up again after the TV reloads'); }
+{ const t = await bob2.textContent('body'); ok(/Fact|Fib|TRUE|FALSE|did not answer in time|You got it|Watch the TV/.test(t), 'phones pick up again after the TV reloads'); }
 // 6. End the game: the late joiner gets a seat in the lobby.
 await tv.evaluate(() => { const s = window.__st?.(); if (s) { s.phase = 'over'; s.deadline = 0; } });
 await tv.waitForTimeout(1500);

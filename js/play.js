@@ -116,9 +116,32 @@ function onMessage(m) {
 }
 // A game's code is fetched the first time it is needed. The screen before it stays up for the moment that takes.
 const OUTSIDE = ['lobby', 'audience', 'kicked', 'full'];
-let waitingView = null, loadTries = 0;
+let waitingView = null, loadTries = 0, updating = false;
+// The TV is on a game this page has never heard of: the page was opened before that game went live (21 Dec, Tom: Bump Off
+// came up as "One moment…" with no controls). Fetch the newest version and reload; the phone then rejoins its own seat.
+// Right after a release the site can still answer with old files, so it tries again after 15 s and 45 s, then leaves a button.
+const UPDATE_WAITS = [0, 15000, 45000];
+let updateTimer = 0;
+function updateFor(id, now = false) {
+  if (updating) return true;
+  const was = store.get('pg-update'), u = was?.id === id && Date.now() - was.at < 600000 ? was : { id, n: 0, at: 0 };
+  const go = () => { updating = true; store.set('pg-update', { id, n: u.n + 1, at: Date.now() }); setTimeout(() => location.reload(), 9000); import('./fresh.js').then(m => m.freshReload()).catch(() => location.reload()); };
+  if (now) { go(); return true; }
+  if (u.n >= UPDATE_WAITS.length) return false;
+  const wait = u.at + UPDATE_WAITS[u.n] - Date.now();
+  if (wait <= 0) go(); else { clearTimeout(updateTimer); updateTimer = setTimeout(() => { let v = null; try { v = JSON.parse(lastView); } catch {} if (v && (v._gameId || v.game) === id && !(v.phase === 'lobby' && typingNow())) go(); }, wait); }
+  return true;
+}
+function updateCard(id) {
+  const more = updateFor(id);
+  app.innerHTML = `<div class="panel"><h2>Getting this game…</h2><p class="say">${more ? 'It\'s new, so your phone is updating. You keep your seat and your points.' : 'Your phone couldn\'t update by itself.'}</p>${more ? '' : '<button class="btn" id="updnow" type="button">Update now</button>'}</div>`;
+  const b = app.querySelector('#updnow'); if (b) b.onclick = () => { b.disabled = true; updateFor(id, true); };
+}
+const typingNow = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 function show(v) {
   const pick = v._gameId || v.game;
+  if (v.phase === 'lobby') { if (v._gameId && !known(v._gameId) && !typingNow()) updateFor(v._gameId); }   // picked but not started: the best moment to update
+  else if (v.game && !known(v.game) && !OUTSIDE.includes(v.phase)) { waitingView = null; return updateCard(v.game); }
   if (pick && known(pick) && !loaded(pick)) load(pick).catch(() => {});   // get the chosen game ready while everyone is still in the lobby
   if (!v.game || !known(v.game) || loaded(v.game, v._rev) || OUTSIDE.includes(v.phase)) { waitingView = null; return render(v); }
   const first = !waitingView; waitingView = v;
@@ -265,7 +288,7 @@ function render0(v) {
   wrap.className = 'panel';
   app.replaceChildren(wrap);
   const G = loaded(v.game);
-  if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2><p class="say">If this stays, refresh the page to get the newest games.</p>';
+  if (G) G.renderPhone(v, wrap, send); else wrap.innerHTML = '<h2>One moment…</h2>';
   typed?.(wrap);
   // A big reveal is waiting to be turned over on the TV: no phone shows the result first (js/tv.js holdReveal).
   if (v._revealWait) wrap.innerHTML = '<h2>Here it comes…</h2>';   // the bar above already says Watch the TV
@@ -853,6 +876,8 @@ async function join() {
   const key = 'pg-pid-' + code;
   pid = store.get(key) || uid();
   store.set(key, pid);
+  // A reload must come back to this room, not to the one in an older link (a typed code, or a TV that changed rooms).
+  try { const u = new URL(location.href); if (u.searchParams.has('code') && u.searchParams.get('code') !== code) { u.searchParams.set('code', code); history.replaceState(null, '', u); } } catch {}
   app.innerHTML = `<div class="panel"><h2>Joining ${esc(code)}…</h2><p class="muted">Make sure the TV is showing this room code.</p></div>`;
   room = await openRoom(code, onMessage, s => {
     statusEl.textContent = s === 'live' ? `${myFace && myFace[0][0] !== '~' ? myFace[0] + ' ' : ''}${name} · ${code}` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
