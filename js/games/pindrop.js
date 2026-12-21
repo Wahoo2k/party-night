@@ -674,17 +674,32 @@ function homeBox(w) { const R = REGIONS[w]; if (!R || w === 'world') return [0, 
 // The map's shapes are put into the page once and every map on screen points at them. (Writing a megabyte of
 // path data into the page again on every redraw is what made the game stutter.)
 function mapDefs() { if (typeof document === 'undefined' || document.getElementById('pdworld')) return; document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="pdworld"><path class="pdland" d="${MAP.LAND}"/><path class="pdriver" d="${MAP.RIVERS || ''}"/><path class="pdstate" d="${MAP.STATES || ''}"/><path class="pdlake" d="${MAP.LAKES || ''}"/><path class="pdborder" d="${MAP.BORDERS}"/></g></defs></svg>`); }
-const mapSvg = (box, inside = '', cls = '') => (mapDefs(), `<svg class="pdmap ${cls}" data-keep="map" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-10" y="-10" width="1020" height="520" class="pdsea"/><g transform="scale(${K} 1)"><use href="#pdworld"/></g>${inside}</svg>`);
+// wrap: also draw the world once to the left and once to the right, so a reveal can look across the date line.
+const mapSvg = (box, inside = '', cls = '', wrap = false) => (mapDefs(), `<svg class="pdmap ${cls}" data-keep="map" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="${wrap ? -1010 : -10}" y="-10" width="${wrap ? 3020 : 1020}" height="520" class="pdsea"/><g transform="scale(${K} 1)">${wrap ? '<use href="#pdworld" x="-1000"/><use href="#pdworld" x="1000"/>' : ''}<use href="#pdworld"/></g>${inside}</svg>`);
 // The reveal: the map on a layer of its own, with the pins in a see-through copy on top, so the pins dropping in
 // one by one repaint only the pins and not the whole world map each frame (3 Dec smoothness check: 21 fps → see BACKLOG).
-const mapLayers = (box, inside, cls = '') => `<div class="pdlay">${mapSvg(box, '', cls)}<svg class="pdover" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inside}</svg></div>`;
+const mapLayers = (box, inside, cls = '', wrap = false) => `<div class="pdlay">${mapSvg(box, '', cls, wrap)}<svg class="pdover" viewBox="${box.map(n => +n.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inside}</svg></div>`;
 // A box around some points, with room to spare: never tighter than `min` wide and never past the home box.
-function boxAround(points, home) {
+// wrap: the points may lie past the map's left or right edge (the world drawn again there), so the box may too.
+function boxAround(points, home, wrap = false) {
   const xs = points.map(p => X(p[0])), ys = points.map(p => Y(p[1])), ratio = home[2] / home[3], min = home[2] * 0.26;
-  const w = Math.max(min, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 1.5 * ratio);
-  if (w >= home[2] * 0.86) return home;
-  const h = w / ratio, cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-  return [Math.max(home[0], Math.min(home[0] + home[2] - w, cx - w / 2)), Math.max(home[1], Math.min(home[1] + home[3] - h, cy - h / 2)), w, h];
+  const w0 = Math.max(min, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 1.5 * ratio);
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const left = wrap ? home[0] - home[2] : home[0], right = wrap ? home[0] + 2 * home[2] : home[0] + home[2];
+  if (w0 >= home[2] * 0.86 && !wrap) return home;
+  const w = Math.min(w0, home[2]), h = Math.min(home[3], w / ratio);
+  return [Math.max(left, Math.min(right - w, cx - w / 2)), Math.max(home[1], Math.min(home[1] + home[3] - h, cy - h / 2)), w, h];
+}
+// The same longitude moved by a whole turn of the globe so it sits within 180° of `ref`: a pin near Hawaii for a
+// place on Guam is drawn just east of Guam, past the map's right edge, not 300° away across the whole map (Tom, 21 Dec).
+export const nearLon = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
+// The world reveal's points, moved across the date line where that is the short way, and the whole set shifted back
+// by a turn if its middle ended up off the map. wrap says whether anything lies past an edge.
+export function wrapPoints(target, ats) {
+  let pts = [target, ...ats.map(a => [nearLon(a[0], target[0]), a[1]])];
+  const lons = pts.map(p => p[0]), mid = (Math.max(...lons) + Math.min(...lons)) / 2, shift = mid > 180 ? -360 : mid < -180 ? 360 : 0;
+  if (shift) pts = pts.map(p => [p[0] + shift, p[1]]);
+  return { target: pts[0], ats: pts.slice(1), wrap: pts.some(p => p[0] < -180 || p[0] > 180) };
 }
 
 // ---------- renderers ----------
@@ -707,14 +722,15 @@ export function renderTV(v, el) {
     const key = 'r' + v.n, first = key !== revealKey;
     if (first) { revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = []; }
     const el0 = Date.now() - revealAt, n = v.pins.length, tAt = 1200 + n * 420;   // a redraw part-way through carries on from where the reveal is
-    const box = boxAround([v.target, ...v.pins.map(p => p.at)], home), u = box[2] / 1000;   // u: one screen unit at this zoom
-    const pins = v.pins.map((p, k) => { const x = X(p.at[0]), y = Y(p.at[1]), c = COLORS[k % COLORS.length], d = 1200 + k * 420 - el0;
-      return `<g class="pdpin" style="animation-delay:${d}ms"><line x1="${x}" y1="${y}" x2="${X(v.target[0])}" y2="${Y(v.target[1])}" class="pdline" style="animation-delay:${tAt + 300 - el0}ms" stroke="${c}" stroke-width="${2.2 * u}" stroke-dasharray="${7 * u} ${6 * u}"/><circle cx="${x}" cy="${y}" r="${9 * u}" fill="${c}" stroke="#fff" stroke-width="${2.5 * u}"/><text x="${x}" y="${y - 14 * u}" font-size="${17 * u}" text-anchor="middle" class="pdname">${esc(p.name)}</text></g>`; }).join('');
-    const tx = X(v.target[0]), ty = Y(v.target[1]);
+    const W = v.where0 === 'world' ? wrapPoints(v.target, v.pins.map(p => p.at)) : { target: v.target, ats: v.pins.map(p => p.at), wrap: false };
+    const T = W.target, box = boxAround([T, ...W.ats], home, W.wrap), u = box[2] / 1000;   // u: one screen unit at this zoom
+    const pins = v.pins.map((p, k) => { const at = W.ats[k], x = X(at[0]), y = Y(at[1]), c = COLORS[k % COLORS.length], d = 1200 + k * 420 - el0;
+      return `<g class="pdpin" style="animation-delay:${d}ms"><line x1="${x}" y1="${y}" x2="${X(T[0])}" y2="${Y(T[1])}" class="pdline" style="animation-delay:${tAt + 300 - el0}ms" stroke="${c}" stroke-width="${2.2 * u}" stroke-dasharray="${7 * u} ${6 * u}"/><circle cx="${x}" cy="${y}" r="${9 * u}" fill="${c}" stroke="#fff" stroke-width="${2.5 * u}"/><text x="${x}" y="${y - 14 * u}" font-size="${17 * u}" text-anchor="middle" class="pdname">${esc(p.name)}</text></g>`; }).join('');
+    const tx = X(T[0]), ty = Y(T[1]);
     const target = `<g class="pdtarget" style="animation-delay:${tAt - el0}ms"><circle cx="${tx}" cy="${ty}" r="${30 * u}" class="pdring"/><circle cx="${tx}" cy="${ty}" r="${11 * u}" fill="#fff" stroke="#12203c" stroke-width="${3 * u}"/><text x="${tx}" y="${ty + 7 * u}" font-size="${17 * u}" text-anchor="middle">⭐</text></g>`;
     const board = [...v.pins].reverse().slice(0, 5).map((p, k) => `<div class="pdrow ${k === 0 ? 'best' : ''}" style="animation-delay:${tAt + 700 + k * 160 - el0}ms"><b>${esc(p.name)}</b><span>${p.mi.toLocaleString()} mi</span><em>${p.pts >= 0 ? '+' : ''}${p.pts.toLocaleString()}</em></div>`).join('');
     h = `<p class="cat">Place ${v.n} of ${v.of}</p><div class="pdq small"><span>${v.icon}</span><div><small>${v.area ? 'Here it is' : esc(v.what[0].toUpperCase() + v.what.slice(1))}</small><b class="pdwhere" style="animation-delay:${tAt - el0}ms">${esc(v.where)}</b></div></div>
-      <div class="pdreveal">${ready ? mapLayers(box, pins + target, 'zoomed' + (v.where0 !== 'world' ? ' region' : '')) : '<div class="pdwait">Unrolling the map…</div>'}<div class="pdboard">${board}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${tAt + 900 - el0}ms">No pin: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div>${v.settled ? twTvHtml(v.tw, true) : ''}<button class="btn" data-host="next">Next place</button>`;
+      <div class="pdreveal">${ready ? mapLayers(box, pins + target, 'zoomed' + (v.where0 !== 'world' ? ' region' : ''), W.wrap) : '<div class="pdwait">Unrolling the map…</div>'}<div class="pdboard">${board}${v.missed.length ? `<p class="pdmiss" style="animation-delay:${tAt + 900 - el0}ms">No pin: ${v.missed.map(esc).join(', ')}</p>` : ''}</div></div>${v.settled ? twTvHtml(v.tw, true) : ''}<button class="btn" data-host="next">Next place</button>`;
     if (first) import('../sfx.js').then(m => {
       const at = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
       v.pins.forEach((_, k) => at(1200 + k * 420, () => m.play('pop')));

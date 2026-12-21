@@ -6762,3 +6762,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked in desktop Chrome (theme starts on the ready screen, keeps playing into the game, stops on Back); unit tests
   and intro-e2e pass. Not heard; not on a real TV. The in-game theme itself did start in the browser; if the TV still
   plays no theme in games, the next suspect is decoding a 96 s theme on the box.
+
+## 21 Dec: Map Dart reveal looks across the date line (Tom)
+- Tom: for Guam, a pin near Hawaii was drawn going east across the whole map. The score was already the short way
+  round (great-circle distance, about 3,800 mi Guam to Honolulu); only the TV's reveal drew it the long way.
+- World reveal now moves each pin by a whole turn when that puts it nearer the answer (`nearLon`, `wrapPoints`), draws
+  the world once more past each edge only when a pin lands there, and lets the zoom box sit past the edge.
+- Checked: unit tests (new date-line cases in pindrop.test.js); a TV screenshot of a Guam reveal with a Hawaii pin
+  shows Hawaii just east of Guam with a short line. Phone map unchanged (it still stops at the edges). Not on a real TV.

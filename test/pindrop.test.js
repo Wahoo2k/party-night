@@ -46,5 +46,11 @@ for (const where of ['usa', 'europe']) {
 assert.ok(G.setup([{ pid: 'a', name: 'A' }, { pid: 'b', name: 'B' }]).order.every(i => i < G.PLACES.length), 'a world game asks no states');
 for (const p of G.REGION_PLACES) assert.ok(p.length === 7 && p[5] > 0 && G.REGIONS[p[6]], p[0]);
 assert.equal(G.pointsFor(60, 1600, 60), 1000); assert.equal(G.pointsFor(1600, 1600, 60), 0);
+// Across the date line (Tom, 21 Dec): a pin near Hawaii for Guam is the short way, ~3,800 miles, and the TV draws it
+// just east of Guam past the map's edge rather than across the whole map.
+assert.ok(Math.abs(G.km(13.444, 144.794, 21.307, -157.858) * 0.621371 - 3800) < 30);
+{ const w = G.wrapPoints([144.794, 13.444], [[-157.858, 21.307], [120, 15]]); assert.ok(w.wrap); assert.equal(w.target[0], 144.794); assert.ok(Math.abs(w.ats[0][0] - 202.142) < 1e-6); assert.equal(w.ats[1][0], 120); }
+{ const w = G.wrapPoints([-157.858, 21.307], [[144.794, 13.444]]); assert.ok(w.wrap); assert.ok(Math.abs(w.target[0] - 202.142) < 1e-6 && w.ats[0][0] === 144.794); }
+{ const w = G.wrapPoints([2.35, 48.86], [[-0.13, 51.5], [-74, 40.7]]); assert.ok(!w.wrap); assert.equal(w.ats[1][0], -74); }
 console.log('fails', fails);
 if (fails) process.exit(1);
