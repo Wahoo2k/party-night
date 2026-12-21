@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small copies of the cover pictures for the menu and the website (art/thumb/<name>.jpg, 520 px wide).
 A TV box holds every menu picture in memory at once; at full size that is hundreds of megabytes.
-Run after adding or changing a picture in art/:  python3 tools/thumbs.py"""
+Run after adding or changing a picture in art/:  python3 tools/thumbs.py, then node tools/boxv.mjs"""
 import glob, os
 from PIL import Image
 n = 0

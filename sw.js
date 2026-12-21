@@ -9,10 +9,14 @@ const MEDIA = /\/(art|audio)\/.+\.(jpg|jpeg|png|svg|webp|mp3|mp4|woff2)$/i;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cc-media-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const age = r => { const d = Date.parse(r.headers.get('date') || ''); return d ? Date.now() - d : Infinity; };
+// A game box's address carries a fingerprint of its picture (js/boxv.js): a new picture has a new address, so a kept one
+// is never asked for again. (The site's server calls every file changed after each release, so asking meant downloading
+// every box again.) Keeping a new version of a file drops the older ones.
+const FIXED = /\/art\/.+\?v=[0-9a-f]{8}$/;
 async function whole(url) {
   const cache = await caches.open(CACHE), hit = await cache.match(url);
-  const refresh = () => fetch(url, { cache: 'no-cache' }).then(r => { if (r.ok && r.status === 200) cache.put(url, r.clone()).catch(() => {}); return r; });
-  if (hit) { if (age(hit) > HOUR) refresh().catch(() => {}); return hit; }
+  const refresh = () => fetch(url, { cache: 'no-cache' }).then(r => { if (r.ok && r.status === 200) { const kept = r.clone(); (!hit && url.includes('?v=') ? cache.delete(url, { ignoreSearch: true }) : Promise.resolve()).then(() => cache.put(url, kept)).catch(() => {}); } return r; });
+  if (hit) { if (!FIXED.test(url) && age(hit) > HOUR) refresh().catch(() => {}); return hit; }
   return refresh();
 }
 // Sound players ask for a slice of the file ("bytes 0 to the end"); Safari insists on getting a slice back.

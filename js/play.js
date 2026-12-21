@@ -1,5 +1,5 @@
 // Phone controller page: joins a room, shows whatever the TV sends for this player.
-import { BOX_V } from './boxv.js';
+import { boxV } from './boxv.js';
 import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
@@ -158,7 +158,7 @@ function render0(v) {
   if (inGame && v._world && !document.getElementById('css-world')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-world', rel: 'stylesheet', href: `css/world.css?v=${v._world}` }));
   document.body.dataset.g = inGame ? v.game : '';   // each game's own colors (css: LOOKS block)
   const titleEl = document.querySelector('.title');
-  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url(art/world/${v.game}-s.jpg?v=${v._world})` : `url(art/${v.game}.jpg?v=${BOX_V})` : 'none'); }
+  if (titleEl) { titleEl.classList.toggle('brand', !(inGame && v._name)); titleEl.classList.toggle('long', !!(inGame && v._name && v._name.length > 12)); if (inGame && v._name) titleEl.textContent = v._name; else titleEl.innerHTML = 'Couch <span>Commotion</span>'; document.querySelector('.scene').style.setProperty('--cover', inGame ? v._world ? `url(art/world/${v.game}-s.jpg?v=${v._world})` : `url(art/${v.game}.jpg?v=${boxV(v.game)})` : 'none'); }
   const key = v.phase + (v.round || '');
   const isNew = key !== lastPhaseSeen;
   if (isNew) { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }

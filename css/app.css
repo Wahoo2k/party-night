@@ -2570,6 +2570,7 @@ body.lite .hero::before{transition:none}
 body.lite .gcard{transition:none}
 body.lite .gcard .gimg img{transition:none}
 .gcard .gimg img{content-visibility:auto}
+.grow.near .gimg img{content-visibility:visible}   /* painted before they slide in: nearRows in js/tv.js */
 
 /* GOAT Toss, smoother: the tabletop is clipped by a plain box (cheap) instead of a clip-path on the whole scene
    (which made the TV redraw everything through a mask every frame). Pieces sit outside that box, free to rise above it. */

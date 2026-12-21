@@ -6873,3 +6873,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   between-event phase was called 'intro', the name the shell uses for its Ready screen, so every event showed the
   phones "Ready to play? / Start" again. Renamed to 'event' (REV bumped); the event wait is now 7 s first, 5 s after.
 - Checked: unit tests, medals-e2e, a phone filmed through two events (no Start button). Not checked: the onn, real phones.
+
+
+## 21 Dec: Game boxes no longer load late on the TV menu (Tom: "can we cache the game boxes")
+- Cause: box pictures were marked lazy inside clipped rows, so the browser asked for a box only once it had slid on
+  screen; each was also left unpainted until then, and after a game the menu could ask for them all again.
+- Now js/tv.js (`loadBoxes`) gets the boxes on screen first, then the rest four at a time, nearest row first, and holds
+  the small files (about 3 MB) so the menu has them at once after a game. The two rows either side of the chosen one are
+  painted before they slide in (`nearRows`); rows further off stay unpainted, to save memory.
+- `BOX_V` is gone: js/boxv.js holds a fingerprint per box (`node tools/boxv.mjs`), so changing one box no longer makes
+  every TV download all of them. sw.js never re-asks for a fingerprinted picture (GitHub Pages calls every file changed
+  after each release, so each hourly check downloaded the boxes again) and drops a picture's older versions.
+- Every screen downloads the boxes once more after this release, because their addresses changed.
+- Checked: unit tests; in Chrome at 1280x720 with all games: 75 of 75 menu pictures ready before any scrolling (was 33);
+  moving through the menu on a 6x slowed computer, frame times about the same as before; sw.js against a stand-in cache.
+  Not checked: the onn itself, its memory use.

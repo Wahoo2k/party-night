@@ -1,5 +1,5 @@
 // TV / host page: owns the room, the player list and the game state.
-import { BOX_V } from './boxv.js';
+import { boxV } from './boxv.js';
 import { AUDIO } from './media.js';
 import { SLANG, isSixSeven } from './slang.js';
 import { QUESTIONS as SURVEY_QS } from './games/crowd-bank.js';
@@ -2995,6 +2995,33 @@ setInterval(() => previewStep(false), 900);
 
 // Players in the menu's top bar: only whole names are shown; the rest become a "+3" count, so a name is never cut off by the buttons.
 let hubRowsKey = '';
+// The menu's box pictures are fetched ahead (Tom, 21 Dec: boxes seen loading on the onn). They are marked lazy, and the
+// rows are clipped, so the browser only asked for a box once it had slid on screen. Now the ones on screen come first,
+// then the rest a few at a time, nearest row first. BOXES holds on to the small files (about 3 MB in all, not the
+// unpacked pictures), so the menu has them at once when it is drawn again after a game.
+const BOXES = new Map();
+let boxRun = 0, nearT = null;
+function loadBoxes() {
+  const run = ++boxRun, imgs = [...app.querySelectorAll('#grows img.art')];
+  imgs.forEach(m => { if (BOXES.get(m.src)?.naturalWidth) m.loading = 'eager'; });
+  const rows = [...app.querySelectorAll('#grows .grow')], rowOf = new Map(imgs.map(m => [m, rows.indexOf(m.closest('.grow'))]));
+  const left = new Set(imgs);
+  const next = () => {
+    if (run !== boxRun || !left.size || !left.values().next().value.isConnected) return;
+    const at = rows.findIndex(r => r.querySelector('.gcard.on')); let m = null, best = Infinity;
+    for (const x of left) { const d = Math.abs(rowOf.get(x) - at); if (d < best) { best = d; m = x; } }
+    left.delete(m); m.loading = 'eager';
+    if (BOXES.has(m.src)) return next();
+    const im = new Image(), done = () => { im.onload = im.onerror = null; if (!im.naturalWidth) BOXES.delete(im.src); next(); };
+    BOXES.set(m.src, im); im.onload = im.onerror = done; im.src = m.src;
+  };
+  setTimeout(() => { for (let i = 0; i < 4; i++) next(); }, 400);
+}
+// The rows next to the chosen one are painted before they slide in; rows further off stay unpainted, to save memory.
+function nearRows(row) {
+  clearTimeout(nearT);
+  nearT = setTimeout(() => { const rows = [...app.querySelectorAll('#grows .grow')], at = rows.indexOf(row); if (at >= 0) rows.forEach((r, i) => r.classList.toggle('near', Math.abs(i - at) <= 2)); }, 420);
+}
 function fitJoined() {
   // Trim the row of players to what fits, with a "+N". Done again a moment later: with a full room the first measure ran
   // before the faces and names had their real widths, and the row was cut mid-face with the "+10" off the screen (play-through, 6 Dec).
@@ -3083,6 +3110,7 @@ function renderLobby() {
       ${rowsHtml}
     </div></section>
   </div>`;
+    loadBoxes();
     const hero = app.querySelector('#hero');
     // One highlight on the menu (Tom, 17 Dec): while the remote is on the top panel's buttons, the chosen game's card
     // below stays chosen (the panel still shows it) but isn't lit.
@@ -3099,7 +3127,7 @@ function renderLobby() {
       else el.style.transform = tf;
     };
     const show = (c, smooth) => {
-      const row = c.closest('.grow'), rail = c.closest('.rail');
+      const row = c.closest('.grow'), rail = c.closest('.rail'); nearRows(row);
       // Up and Down glide the same way: the rows' column is one layer moved up or down, the chosen row at the top.
       const box = app.querySelector('#grows'), track = box.firstElementChild, maxY = Math.max(0, track.offsetTop + track.offsetHeight + 12 - box.clientHeight);
       slide(track, Math.min(maxY, Math.max(0, row.offsetTop - 2)), smooth, true);
@@ -3125,7 +3153,7 @@ function renderLobby() {
       e.preventDefault();
       slide(track, Math.max(0, Math.min(maxY, (track._x || 0) + e.deltaY * (e.deltaMode ? 40 : 1))), true, true);
     }, { passive: false });
-    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${BOX_V}`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
+    const pickNow = (id, now0) => { hero.style.setProperty('--tint', TINT[THEME_OF[id]] || TINT.night); hero.style.setProperty('--art', `url("${new URL(`art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${boxV(id)}`, location.href).href}")`); if (pv?.id !== id || !app.querySelector('.pvstage').firstChild) { host.gameId = id; clearTimeout(pvTimer);
       // On a slow TV (Smooth mode) the live preview waits until the highlight has rested a second: drawing it took
       // 0.2-0.3 s on the onn box and made the next press of the remote stick (5 Dec).
       if (document.body.classList.contains('lite') && !now0) pvTimer = setTimeout(() => { if (app.contains(hero) && host.gameId === id) previewGame(id); }, 1000); else previewGame(id); } };
@@ -3346,7 +3374,7 @@ function warmGame(id) {
     warmFor = '';
     warmedGames.add(id);
     const th = THEME_OF[id] || 'night';
-    try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${BOX_V}`; } catch {}
+    try { const i = new Image(); i.src = `art/${id}${['deepcut', 'straight'].includes(id) ? '' : '-art'}.jpg?v=${boxV(id)}`; } catch {}
     warmSounds(['sting-' + th, 'bed-think-' + th, 'bed-think', 'bed-hurry']);
     if (SHOUTS[id] && clipsOn()) preload(SHOUTS[id]);
     warmTheme(id);

@@ -54,7 +54,9 @@ Add an entry there for anything you ship.
   a picture of every step at 390×844 with the notch's numbers in, measurements in `<id>.json`) and look at the pictures.
 - A push takes three to five minutes to reach couchcommotion.com. "Live" means seen there (fetch a small changed file
   with a new `?v=`), not just pushed.
-- Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server.
+- Covers (game boxes): `node tools/boxes.mjs [id ...]` from `tools/boxes.json`; needs the local server. After any
+  change to a box picture run `python3 tools/thumbs.py`, then `node tools/boxv.mjs` (gives only the changed boxes a new
+  address, so TVs fetch just those; `test/boxv.test.js` fails when it is stale).
 - Per-game looks: `python3 tools/looks.py`. Map Dart map: `node tools/worldmap2.mjs <data dir> js/games/worldmap.js`.
 - Narration list: `node test/narration-script.mjs` (about 8 minutes), then `git checkout audio/manifest.json`, commit
   `audio/SCRIPT.md` and `audio/record-list.csv`, push, and start the recording:
