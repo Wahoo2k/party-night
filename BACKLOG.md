@@ -6839,3 +6839,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   keeps bobbing and turning, and the opening shudder is bigger so it reads as a shake. Frame-to-frame change over the
   last 14 frames is now 0.5–1.9 (was 0.2–0.9) and never drops to near zero mid-clip. `v: 2` so TVs fetch the new file.
 - Checked: unit tests; frames looked at. Not checked: the onn (Tom's TV), a real game.
+
+## 21 Dec: Medal Rush, six more events (Tom: "add the other events to medal game")
+- js/games/medals-more.js: Penalty Kick (swipe, keeper dives at random, 5 kicks), Javelin (tap RUN on the beat, hold
+  THROW for the angle, 2 throws), High Dive (hold TUCK to spin, enter head first, 3 dives), Curling Slide (power bar,
+  swipe to steer, 4 stones), Ski Slalom (thumb steers through 12 flag pairs, +3 s a miss), Weightlifting (thumb
+  against the wobble, heavier every 5 s). Each has a bot, a trace and its own TV replay with the Blender athletes.
+- A game now plays 5 of the 11 events (3 when short), avoiding last game's events where it can; last one double.
+  Hold buttons send press and release. medals-e2e forces Free Throws first.
+- Checked: unit tests, medals-e2e, pictures of each new event on the phone (390x800, no scroll) and the TV replay;
+  replay alone with 8 bots on a 6x slowed computer 54-60 fps. Not checked: the onn, real phones (feel and tuning of
+  every new event is a first guess). Host lines for the new events written, not recorded.

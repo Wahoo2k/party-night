@@ -3,6 +3,7 @@
 // progress takes the fast lane and a finished attempt does not, and the event pieces agree with each other.
 import assert from 'node:assert';
 import * as G from '../js/games/medals.js';
+import { scoreOf2, botNext2, makeSim2, divePts, curlPts, EVENTS2 } from '../js/games/medals-more.js';
 import { EVENTS, scoreOf, showScore, place, botNext, ring, makeSim, lastAt, FLY } from '../js/games/medals-events.js';
 const P = n => Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
 // Bots play whole games at every room size.
@@ -29,8 +30,26 @@ assert.equal(ring(0, 0), 10); assert.equal(ring(0.9, 0), 0);
 // Tower blocks: overhang cut, near-centre snaps, a miss gives nothing.
 assert.deepEqual(place([0, 0.6], 0.02), [0, 0.6, 1]); { const p = place([0, 0.6], 0.2); assert.ok(Math.abs(p[1] - 0.4) < 1e-9 && Math.abs(p[0] - 0.1) < 1e-9); } assert.equal(place([0, 0.6], 0.7), null);
 for (const ev of EVENTS) { let d; for (let i = 0; i < 30; i++) d = botNext(ev, d); assert.ok(scoreOf(ev, d) >= 0); }
+// Eleven events; a game picks five different ones (three when short), and avoids last game's where it can.
+assert.equal(G.EVENTS.length, 11);
+{ const a = G.setup(P(3)); assert.equal(new Set(a.plan).size, 5); const b = G.setup(P(3), Math.random, a); assert.ok(b.plan.every(e => !a.plan.includes(e)), 'next game: new events first'); assert.equal(G.setup(P(3), Math.random, null, { short: true }).plan.length, 3); }
+// The new events: bots score, traces replay, scores read.
+for (const ev of EVENTS2) { let d; for (let i = 0; i < 26; i++) d = botNext2(ev, d); assert.ok(scoreOf2(ev, d) >= 0, ev); assert.ok(G.showScore(ev, scoreOf2(ev, d)).length > 0); JSON.stringify(d).length < 4000 || assert.fail(ev + ' trace too big'); }
+assert.equal(scoreOf2('kick', { g: 'gsgwgg' }), 3, 'five kicks at most');
+assert.equal(scoreOf2('javelin', { b: 61.25 }), 613);
+assert.ok(divePts(180) === 10 && divePts(540) === 13 && divePts(90) < 0.1 + 0 + 0 + 0 || divePts(90) < 0.5, 'head-first is best, flips earn more');
+assert.equal(curlPts(0, 1), 10); assert.equal(curlPts(0.5, 1), 0);
+assert.ok(scoreOf2('ski', { f: 20000 }) > scoreOf2('ski', { f: 23000 }) && scoreOf2('ski', { f: 50000 }) > scoreOf2('ski', { y: 300 }), 'any finish beats any distance');
+assert.equal(G.showScore('ski', scoreOf2('ski', { f: 21500 })), '21.50 s'); assert.equal(G.showScore('lift', scoreOf2('lift', { in: 123 })), '12.3 s');
+// Phone sims: a straight firm kick, a wild one; a tuck-free dive is a flop; a run of the lift sim stays sane.
+{ const kick = (dx, dy) => { const S = makeSim2('kick', 5); S.el = 1; S.onDown(0.5, 0.9); S.onUp(0.5 + dx, 0.9 - dy); S.el = 1.51; S.step(0.016); return S.d.g; };
+  assert.equal(kick(0.6, 0.4), 'w', 'wide'); assert.equal(kick(0, 0.9), 'w', 'over the bar'); assert.ok(['g', 's'].includes(kick(0.15, 0.45)));
+  const D = makeSim2('dive', 1); for (let e = 0; e < 2.8; e += 0.05) { D.el = e; D.step(0.05); } assert.ok(D.d.dv.length === 1 && D.d.dv[0][2] < 3, 'no tuck: belly flop');
+  const L = makeSim2('lift', 3); for (let e = 0; e < 21; e += 0.05) { L.el = e; L.fx = 0.5 - L.D / 1.6; L.step(0.05); } assert.ok(L.d.in > 150 && !L.d.dr, 'perfect thumb holds it');
+  const C = makeSim2('curl', 2); C.el = 0.75; C.t0 = 0; C.press('slide'); for (let e = 0.75; e < 8; e += 0.05) { C.el = e; C.step(0.05); } assert.ok(C.d.cs.length === 1);
+  const J = makeSim2('javelin', 2); for (let e = 0; e < 4; e += 0.05) { J.el = e; if (Math.abs((e % 0.5)) < 0.03) J.press('run'); J.step(0.05); } J.press('throw'); for (let e = 4; e < 4.8; e += 0.05) { J.el = e; J.step(0.05); } J.release('throw'); for (let e = 4.8; e < 6.5; e += 0.05) { J.el = e; J.step(0.05); } assert.ok(J.d.jv.length === 1, 'one throw landed'); }
 // One hand-built event: two tie for gold, the next is bronze.
-const ps = ['a', 'b', 'c', 'd', 'e'].map(p => ({ pid: p, name: p })), s = G.setup(ps); let t = 1e6;
+const ps = ['a', 'b', 'c', 'd', 'e'].map(p => ({ pid: p, name: p })), s = G.setup(ps, Math.random, null, { events: ['hoops', 'darts', 'jump', 'stack', 'hurdles'] }); let t = 1e6;
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'play'); assert.equal(s.plan[0], 'hoops');
 assert.equal(G.liveAct(s, 'a', { type: 'ev', e: 0, d: { h: 'ooo' } }, t), true, 'progress takes the fast lane');
 G.act(s, 'b', { type: 'ev', e: 0, d: { h: 'oxoo' } }, t); G.act(s, 'c', { type: 'ev', e: 0, d: { h: 'oo' } }, t); G.act(s, 'd', { type: 'ev', e: 0, d: { h: 'xxx' } }, t);

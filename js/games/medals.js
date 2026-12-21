@@ -7,8 +7,18 @@
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-import { EVENTS, EV, HURDLES, BOARD, scoreOf, showScore, botNext, makeSim, lastAt, ring, count, ball, target, hurdle, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
+import { EVENTS as EVENTS1, EV as EV1, HURDLES, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, hurdle, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
+import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, gates, SKI_LEN, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, flagPair, skier, barbell } from './medals-more.js';
+// Eleven events in all (21 Dec): each game plays five of them (three in a short game), different from last game's where it can.
+export const EVENTS = [...EVENTS1, ...EVENTS2];
+export const EV = { ...EV1, ...EV2 };
+const more = ev => EVENTS2.includes(ev);
+export const scoreOf = (ev, d) => (more(ev) ? scoreOf2(ev, d) : score1(ev, d));
+export const showScore = (ev, sc) => (more(ev) ? showScore2(ev, sc) : show1(ev, sc));
+const botNext = (ev, d, rnd) => (more(ev) ? botNext2(ev, d, rnd) : bot1(ev, d, rnd));
+const makeSim = (ev, seed) => (more(ev) ? makeSim2(ev, seed) : sim1(ev, seed));
+const lastAt = (ev, d) => (more(ev) ? lastAt2(ev, d) : last1(ev, d));
 export const REV = '2026-12-21-medals-bodies';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
@@ -21,17 +31,19 @@ export const meta = {
   blurb: 'A sports day on your phones. A new event every round, everyone at once, medals for the best.',
 };
 
-export const SHORT = ['hoops', 'stack', 'hurdles'];
+export const PICK = 5, PICK_SHORT = 3;
 export const PTS = [300, 200, 100];   // gold, silver, bronze; everyone else who scored gets TOOK_PART
 export const TOOK_PART = 50;
 export const TIMES = { firstIntro: 9000, intro: 7000, grace: 2500, result: 7500, lead: 1200, hold: 2500 };
 // The replay runs faster than real time (hurdles is a real race, so as real as fits in 16 s).
-export const SPEED = { hoops: 2, darts: 2, jump: 2, stack: 2.5, hurdles: 1 };
+export const SPEED = { hoops: 2, darts: 2, jump: 2, stack: 2.5, hurdles: 1, ...SPEED2 };
 export const TIMESUP_CLIP = [];       // no Time's up clip over the last attempts
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'medals', players: players.map(p => ({ pid: p.pid, name: p.name })), r: 0, round: 0, scores: {}, med: {}, seed: Math.floor(rnd() * 1000) };
-  s.plan = opts.short ? [...SHORT] : [...EVENTS];
+  const n = opts.short ? PICK_SHORT : PICK, last = prev?.game === 'medals' && Array.isArray(prev.plan) ? prev.plan : [];
+  const pool2 = [...EVENTS].sort(() => rnd() - 0.5).sort((a, b) => last.includes(a) - last.includes(b));
+  s.plan = Array.isArray(opts.events) && opts.events.every(e => EV[e]) ? [...opts.events] : pool2.slice(0, n);
   s.rounds = s.plan.length;
   s.players.forEach(p => { s.scores[p.pid] = 0; s.med[p.pid] = [0, 0, 0]; });
   intro(s, Date.now());
@@ -98,11 +110,17 @@ export function endAwards(s) {
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
   first: ['Welcome to sports day! A new event every round, and everyone competes at once on their own phone. Gold, silver and bronze in every event.'],
-  hoops: ['First up, free throws. Swipe up to shoot, and watch that hoop. It moves.'],
-  darts: ['Next, bullseye. Six darts each. Wait for the sight to cross the middle.'],
+  hoops: ['Free throws! Swipe up to shoot, and watch that hoop. It moves.'],
+  darts: ['Bullseye! Six darts each. Wait for the sight to cross the middle.'],
   jump: ['Long jump! Run fast, and jump before the board. Three tries, your best one counts.'],
   stack: ['Tower stack. Drop each block right on top. Anything hanging over gets chopped.'],
   hurdles: ['Hurdles! Everyone on the same track. Jump every hurdle, and do not clip one.'],
+  kick: ['Penalty kicks! Five each. Pick a corner and beat the keeper.'],
+  javelin: ['Javelin! Run in time with the beat, then hold and let it fly.'],
+  dive: ['High dive! Spin all you like, but hit the water head first.'],
+  curl: ['Curling! Slide your stone and steer it right to the middle.'],
+  ski: ['Slalom! Through every pair of flags, as fast as you can.'],
+  lift: ['Weightlifting! Keep that bar level. It only gets heavier.'],
   final: ['Last event, and it counts double. Medals on the line!'],
   go: ['Go!', 'And go!', 'Off you go!'],
   replay: ['Eyes on the TV. Here is everyone at once.', 'Let us watch that back, all together.', 'Here comes the replay.'],
@@ -264,8 +282,18 @@ function background(v, w, h) {
     const k = Math.min(1, (lane / 40) * 0.9);
     HURDLES.forEach(m => { for (let j = 0; j < Math.max(n, 4); j++) hurdle(x, X(m), top + (j + 1) * lane - 3, lane * 0.5, false, k); });
   }
+  if (ev === 'kick') { pitch(x, w, h, h * 0.62); goal(x, w / 2, h * 0.62, h * 1.0, h * 0.42); }
+  if (ev === 'javelin') { sky(art('stadium'), 0, h * 0.7); const gy = h * 0.7, X = m => JX(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(15), h * 0.07); x.fillStyle = '#fff'; x.fillRect(X(15) - 3, gy, 6, h * 0.09); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; for (let m = 20; m <= 90; m += 10) { x.fillStyle = '#ffffff55'; x.fillRect(X(15 + m) - 1, gy, 2, h * 0.3); x.fillStyle = '#ffffffcc'; if (m % 20 === 0 || m === 90) x.fillText(m + ' m', X(15 + m), gy + h * 0.12); } }
+  if (ev === 'dive') { pool(x, w, h, h * 0.86); const { sx } = cols(n, w); for (let i = 0; i < n; i++) { const X = w / 2 + (i - (n - 1) / 2) * sx; x.fillStyle = '#8a93a8'; x.fillRect(X - sx * 0.3, h * 0.22, sx * 0.6, 6); x.fillStyle = '#d8dde866'; x.fillRect(X - sx * 0.36, h * 0.22, 5, h * 0.64); } }
+  if (ev === 'curl') { iceSheet(x, w, h); }
+  if (ev === 'ski') { x.fillStyle = '#eef4fb'; x.fillRect(0, 0, w, h); x.fillStyle = '#d4e2f1'; for (let k = 0; k < 40; k++) x.fillRect(SX(k * 8, w), 0, 2, h); gates(v.seed).forEach(([gy, gx], i) => { x.save(); x.translate(SX(gy, w), SY(gx, h)); x.rotate(-Math.PI / 2); flagPair(x, 0, 0, 0.32 * h * 0.42, i % 2 ? '#e8443a' : '#2f8cff'); x.restore(); }); x.fillStyle = '#10142a'; x.fillRect(SX(SKI_LEN, w) - 3, 0, 6, h); }
+  if (ev === 'lift') { sky(art('stadium'), 0, h * 0.8); x.fillStyle = '#5a3a22'; x.fillRect(0, h * 0.8, w, h * 0.2); }
   E.bg = c; E.bgKey = key; return c;
 }
+// Javelin on the TV: the run-up squeezed to the left, the field over the rest. Ski: the course runs left to right.
+const JX = (m, w) => (m <= 15 ? w * 0.03 + (m / 15) * w * 0.13 : w * 0.16 + ((m - 15) / 85) * w * 0.8);
+const SX = (y, w) => w * 0.05 + (y / SKI_LEN) * w * 0.88, SY = (x, h) => h * 0.55 + x * h * 0.42;
+const cols = (n, w) => { const sx = w / Math.max(n, 4); return { sx }; };
 
 function frame(t) {
   E.raf = 0;
@@ -287,6 +315,7 @@ function frame(t) {
 // Characters along the bottom (hoops, darts): where each stands.
 const row = (n, w, h) => { const sx = w / Math.max(n, 4), s = Math.min(sx * 0.55, h * 0.16), g = h * 0.985; return i => ({ x: w / 2 + (i - (n - 1) / 2) * sx, y: g - s * 1.6, g, s }); };
 const t10 = tt => Math.floor(tt * 10 + 1e-6);
+const arr3 = p => (Array.isArray(p) ? [+p[0] || 0, +p[1] || 0, +p[2] || 0] : [0, 0, 0]);
 const DRAW = {
   // Every shot flies at the one hoop: in is in, short clanks off the front, long off the board, wide off the side.
   hoops(x, w, h, P, tt, t) {
@@ -390,6 +419,76 @@ const DRAW = {
     });
     put(x, tag(`${tt.toFixed(1)} s`, Math.round(h * 0.05), '#fff'), w * 0.9, h * 0.06);
   },
+  // One goal, one keeper who dives for each kick as it comes; every player kicks from the bottom.
+  kick(x, w, h, P, tt, t) {
+    const gy = h * 0.62, gw = h * 1.0, gh = h * 0.42, GX = v => w / 2 + v * gw * 0.5, GY = v => gy - Math.min(1.25, v) * gh, at = row(P.length, w, h);
+    let dive = null;
+    P.forEach(({ a, d }) => { const g = String(d.g || ''), n = Math.min(g.length, count(d.gt, t10(tt))); a.k = a.k || []; while (a.k.length < n) { const i = a.k.length; a.k.push({ t0: t, c: g[i], p: arr3(d.gx?.[i]) }); } a.goals = a.k.filter(k => k.c === 'g' && t - k.t0 > 0.5).length; a.k.forEach(k => { if (t - k.t0 < 0.9 && (!dive || k.t0 > dive.t0)) dive = k; }); });
+    const kq = dive ? Math.min(1, (t - dive.t0) / 0.45) : 0, kx = dive ? dive.p[2] * kq : 0;
+    body(x, { color: '#ffd84a' }, dive ? 'shoot' : 'idle', GX(kx), gy + 2, gh * 0.85, kx * 0.9);
+    P.forEach(({ a }, i) => { const p = at(i); a.k.forEach(k => { const q = Math.min(1, (t - k.t0) / 0.5), e = Math.max(0, t - k.t0 - 0.5); if (t - k.t0 > 1.6) return; let bx = p.x + (GX(k.p[0]) - p.x) * q, by = p.g - p.s * 0.3 + (GY(k.p[1]) - (p.g - p.s * 0.3)) * q - Math.sin(q * Math.PI) * h * 0.1; if (e && k.c === 's') { by += e * h * 0.5; bx += (bx - w / 2) * e * 0.8; } if (e && k.c === 'g') by = Math.min(gy - 4, by + e * h * 0.3); soccer(x, bx, by, h * 0.028 * (1 - q * 0.3)); if (e > 0 && e < 0.8) put(x, tag(k.c === 'g' ? 'GOAL!' : k.c === 's' ? 'SAVED' : 'WIDE', Math.round(h * 0.04), k.c === 'g' ? '#5be37d' : '#ff6b6b'), GX(k.p[0]), GY(k.p[1]) - h * 0.06 - e * h * 0.1); }); });
+    P.forEach(({ f, a }, i) => { const p = at(i), kick = a.k.some(k => t - k.t0 < 0.3), cheer = a.k.some(k => k.c === 'g' && t - k.t0 > 0.5 && t - k.t0 < 1.2); const hd = body(x, a, kick ? runPose(2) : cheer ? 'cheer' : 'idle', p.x, p.g, p.s * 2.2); put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.g - p.s * 0.08); put(x, tag(String(a.goals), Math.round(p.s * 0.32), '#ffd84a'), hd[0], hd[1] - hd[2] * 0.62); });
+  },
+  javelin(x, w, h, P, tt, t) {
+    const gy = h * 0.7, X = m => JX(m, w), s = Math.min(h * 0.2, (w / Math.max(P.length, 4)) * 0.6), T = tt * 10;
+    [...P].reverse().forEach(({ f, a, d }, ri) => {
+      const i = P.length - 1 - ri, jv = Array.isArray(d.jv) ? d.jv : [], g = gy + h * 0.06 - i * Math.min(h * 0.025, (h * 0.07) / Math.max(1, P.length - 1));
+      jv.forEach(j => { if (j[4] > 0 && T >= j[1] + 11) { spear(x, X(15 + j[4]), gy - 8, 0.7, h * 0.08); } });
+      const cur = jv.find(j => T < j[1] + 26) || null;
+      let px = i * 1.2, pose = 'stand';
+      if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); px = 14 * q; pose = runPose(t * 13 + i); spear(x, X(px) + s * 0.1, g - s * 0.85, 0.3, h * 0.08); }
+      else if (cur && T >= cur[1]) { px = 14; if (cur[4] > 0 && T < cur[1] + 11) { const q = (T - cur[1]) / 11, m = 15 + cur[4] * q, top = h * 0.5 * Math.sin((cur[3] * Math.PI) / 180) * (cur[4] / 90); spear(x, X(m), gy - 8 - Math.sin(q * Math.PI) * top, ((cur[3] * Math.PI) / 180) * (1 - 2 * q), h * 0.08); } else put(x, tag(cur[4] > 0 ? cur[4].toFixed(1) + ' m' : 'FOUL', Math.round(h * 0.04), cur[4] > 0 ? '#ffd84a' : '#ff6b6b'), cur[4] > 0 ? X(15 + cur[4]) : X(15), gy - h * 0.12); }
+      body(x, a, pose, X(px), g, s * 1.9);
+      a.best = jv.filter(j => T >= j[1] + 11 && j[4] > 0).reduce((m, j) => Math.max(m, j[4]), 0);
+    });
+    P.filter(p => p.a.best > 0).sort((p, q) => q.a.best - p.a.best).slice(0, 5).forEach((p, k) => put(x, tag(`${k + 1}. ${short(p.f.name)} ${p.a.best.toFixed(1)} m`, Math.round(h * 0.04), k ? '#fff' : '#ffd84a'), w * 0.25, h * 0.14 + k * h * 0.065));
+  },
+  // A row of boards; everyone's dives at once, spinning as much as they did, a splash as big as the mistake.
+  dive(x, w, h, P, tt, t) {
+    const { sx } = cols(P.length, w), top = h * 0.22, wy = h * 0.86, T = tt * 10, s = Math.min(sx * 0.9, h * 0.2);
+    P.forEach(({ f, a, d }, i) => {
+      const X = w / 2 + (i - (P.length - 1) / 2) * sx, dv = Array.isArray(d.dv) ? d.dv : [];
+      const cur = dv.find(j => T < j[0] + 17 + 13) || null;
+      a.pts = dv.filter(j => T >= j[0] + 17).reduce((m, j) => m + j[2], 0);
+      if (cur && T >= cur[0] && T < cur[0] + 17) { const q = (T - cur[0]) / 17; body(x, a, q > 0.1 && q < 0.85 ? 'air' : 'stand', X, top + (wy - top) * q * q, s, ((cur[1] * q) * Math.PI) / 180); }
+      else if (cur && T >= cur[0] + 17) { const q = (T - cur[0] - 17) / 13; splash(x, X, wy, sx * 0.08 + (10 - Math.min(10, cur[2])) * sx * 0.035, q); if (q < 0.8) put(x, tag(cur[2].toFixed(1), Math.round(h * 0.045), cur[2] >= 8 ? '#5be37d' : '#ffd84a'), X, wy - h * 0.14); }
+      else if (cur || !dv.length) body(x, a, 'stand', X, top, s);
+      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), X, h * 0.95);
+      put(x, tag(a.pts.toFixed(1), Math.round(Math.min(sx * 0.2, h * 0.05)), '#ffd84a'), X, h * 0.1);
+    });
+  },
+  // Every stone on one target, sliding in at the moment it was thrown.
+  curl(x, w, h, P, tt, t) {
+    const X = v => w / 2 + v * w * 0.62, Y = v => h * 0.92 - ((v + 0.1) / 1.5) * h * 0.86, T = tt * 10, r = Math.min(w * 0.02, h * 0.035), at = row(P.length, w, h);
+    P.forEach(({ a, d }) => {
+      a.pts = 0;
+      (Array.isArray(d.cs) ? d.cs : []).forEach(c => { if (T < c[0]) return; const q = Math.min(1, (T - c[0]) / Math.max(1, c[1] - c[0])), e = 1 - (1 - q) * (1 - q); stone(x, X(c[2] * e), Y(-0.1 + (c[3] + 0.1) * e), r, a.color || '#e8443a'); if (q >= 1) a.pts += curlPts(c[2], c[3]); });
+    });
+    P.forEach(({ f, a }, i) => { const p = at(i); face(x, a, p.x, p.g - p.s * 0.45, p.s * 0.8); put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.g - p.s * 0.02); put(x, tag(String(a.pts), Math.round(p.s * 0.3), '#ffd84a'), p.x, p.g - p.s * 1.0); });
+  },
+  // The whole course left to right; everyone skis it at once from the positions their phones logged.
+  ski(x, w, h, P, tt, t) {
+    const done = P.filter(p => p.d.f && tt * 1000 >= p.d.f - (p.d.mg || 0) * 3000).sort((a, b) => a.d.f - b.d.f).map(p => p.f.pid), s = Math.min(h * 0.12, w * 0.05);
+    P.forEach(({ f, a, d }, i) => {
+      const sk = Array.isArray(d.sk) && d.sk.length ? d.sk : [[0, 0]], st = (d.xi || 5) / 10, k = tt / st, j = Math.floor(k);
+      const A = sk[Math.min(j, sk.length - 1)], B = sk[Math.min(j + 1, sk.length - 1)], q = Math.min(1, k - j), y = A[0] + (B[0] - A[0]) * q, xx = A[1] + (B[1] - A[1]) * q;
+      skier(x, SX(y, w), SY(xx, h) + (i - (P.length - 1) / 2) * 3, s, 0, a.face, a.color);
+      if (done.includes(f.pid)) { const n = done.indexOf(f.pid); put(x, tag(`${n + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(h * 0.04), n ? '#fff' : '#ffd84a'), w * 0.82, h * 0.08 + n * h * 0.06); }
+      else put(x, tag(short(f.name), Math.round(h * 0.028)), SX(y, w), SY(xx, h) + s * 0.55);
+    });
+    put(x, tag(`${tt.toFixed(1)} s`, Math.round(h * 0.05), '#fff'), w * 0.5, h * 0.06);
+  },
+  lift(x, w, h, P, tt, t) {
+    const { sx } = cols(P.length, w), s = Math.min(sx * 1.1, h * 0.5), g = h * 0.82;
+    P.forEach(({ f, a, d }, i) => {
+      const X = w / 2 + (i - (P.length - 1) / 2) * sx, ms = Array.isArray(d.ms) ? d.ms : [0], st = (d.xi || 5) / 10, k = tt / st, j = Math.min(Math.floor(k), ms.length - 1), mk = (ms[j] || 0) + ((ms[Math.min(j + 1, ms.length - 1)] || 0) - (ms[j] || 0)) * Math.min(1, k - j);
+      const dropped = d.dr && tt * 1000 >= d.dr, dq = dropped ? Math.min(1, (tt * 1000 - d.dr) / 500) : 0, held = dropped ? d.dr / 1000 : Math.min(tt, 20);
+      const hd = body(x, a, dropped ? 'stumble' : 'shoot', X, g, s);
+      barbell(x, X, hd[1] - hd[2] * 0.55 + dq * h * 0.3, sx * 0.85, mk * 0.6 + dq * 0.5, 1 + Math.floor(Math.min(19.9, held) / 5));
+      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), X, h * 0.93);
+      put(x, tag(dropped ? `${held.toFixed(1)} s` : `${held.toFixed(1)} s`, Math.round(Math.min(sx * 0.18, h * 0.045)), dropped ? '#ff6b6b' : '#ffd84a'), X, h * 0.1);
+    });
+  },
 };
 
 // ---------- the phone ----------
@@ -415,14 +514,15 @@ function loop(now) {
   x.font = '900 22px system-ui'; x.textAlign = 'center'; x.fillStyle = left <= 5 ? '#ff6b6b' : '#fff'; if (!S.done) x.fillText(String(left), cw / 2, 26);
   if (S.msg && S.el - S.flash < 1.1) { x.font = '900 30px system-ui'; x.lineWidth = 6; x.strokeStyle = '#10142a'; x.fillStyle = '#ffd84a'; x.strokeText(S.msg, cw / 2, ch * 0.45); x.fillText(S.msg, cw / 2, ch * 0.45); }
 }
-const BTN = { hoops: '', darts: '<button class="kidbtn mdbtn" data-md="throw">🎯 THROW</button>', stack: '<button class="kidbtn mdbtn" data-md="drop">🧱 DROP</button>', hurdles: '<button class="kidbtn mdbtn" data-md="jump">⬆️ JUMP</button>', jump: '<div class="mdtwo"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>' };
+const HINT = { hoops: '⬆️ Swipe up on the court to shoot', kick: '⬆️ Swipe up at the goal to shoot', ski: '👆 Slide your thumb left and right on the slope', lift: '👆 Slide your thumb against the wobble' };
+const BTN = { hoops: '', kick: '', ski: '', lift: '', javelin: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="throw" data-hold="1">THROW</button></div>', dive: '<button class="kidbtn mdbtn" data-md="tuck" data-hold="1">🤸 Hold to TUCK</button>', curl: '<button class="kidbtn mdbtn" data-md="slide">🥌 SLIDE</button>', darts: '<button class="kidbtn mdbtn" data-md="throw">🎯 THROW</button>', stack: '<button class="kidbtn mdbtn" data-md="drop">🧱 DROP</button>', hurdles: '<button class="kidbtn mdbtn" data-md="jump">⬆️ JUMP</button>', jump: '<div class="mdtwo"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏅 Watch the events</h2><p class="say">You are watching this game.</p>'; return; }
   const e = EV[v.ev], key = v.r + '.' + v.ev + '.' + v.seed;
   PH.send = send; myFace(v);
   let h = `<p class="kidscore mdphscore">⭐ ${v.score}<small>${e.icon} ${esc(e.name)}${v.final ? ' · double points' : ''}</small></p>`;
   if (v.phase === 'intro') h += `<div class="huntbig ready">${e.icon}<b>${esc(e.name)}</b></div><p class="say center">${esc(e.how)}</p>`;
-  else if (v.phase === 'play') h += `<div class="mdcv ev-${v.ev}" id="mdcv"><div class="mddone" id="mddone" ${PH.key === key && PH.fin ? '' : 'hidden'}><span>Done!</span><b>${PH.key === key && PH.sim ? esc(showScore(v.ev, scoreOf(v.ev, PH.sim.d))) : ''}</b></div></div>${v.ev === 'hoops' ? '<p class="say center mdswipe">⬆️ Swipe up on the court to shoot</p>' : BTN[v.ev]}`;
+  else if (v.phase === 'play') h += `<div class="mdcv ev-${v.ev}" id="mdcv"><div class="mddone" id="mddone" ${PH.key === key && PH.fin ? '' : 'hidden'}><span>Done!</span><b>${PH.key === key && PH.sim ? esc(showScore(v.ev, scoreOf(v.ev, PH.sim.d))) : ''}</b></div></div>${HINT[v.ev] ? `<p class="say center mdswipe">${HINT[v.ev]}</p>` : ''}${BTN[v.ev]}`;
   else if (v.phase === 'replay') h += `<div class="huntbig">📺<b>Watch the replay</b></div><p class="say center">You: <b>${esc(v.show)}</b>. Medals right after.</p>`;
   else if (v.phase === 'result') h += `<div class="huntbig">${v.medal ? MEDAL[v.medal] : '🏅'}<b>${esc(v.show)}</b></div><p class="say center">${v.medal ? ['', 'Gold!', 'Silver!', 'Bronze!'][v.medal] : `Place ${v.place} of ${v.of2}.`} ${v.got ? '+' + v.got : ''}</p>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good games!'}</h2><p class="say center">${'🥇'.repeat(v.med?.[0] || 0)}${'🥈'.repeat(v.med?.[1] || 0)}${'🥉'.repeat(v.med?.[2] || 0)}</p>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}`;
@@ -432,7 +532,7 @@ export function renderPhone(v, el, send) {
   PH.sim.face = PH.face; PH.sim.color = v._me?.[1] || null;
   if (!PH.cv) { PH.cv = document.createElement('canvas'); PH.cv.className = 'mdphcanvas'; bindCanvas(PH.cv); }
   el.querySelector('#mdcv').prepend(PH.cv);
-  el.querySelectorAll('[data-md]').forEach(b => { b.disabled = PH.fin; b.addEventListener('pointerdown', ev => { ev.preventDefault(); PH.sim?.press?.(b.dataset.md); }); });
+  el.querySelectorAll('[data-md]').forEach(b => { b.disabled = PH.fin; b.addEventListener('pointerdown', ev => { ev.preventDefault(); try { b.setPointerCapture(ev.pointerId); } catch {} PH.sim?.press?.(b.dataset.md); }); if (b.dataset.hold) ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => b.addEventListener(k, () => PH.sim?.release?.(b.dataset.md))); });
   if (!PH.raf) { PH.last = performance.now(); PH.raf = requestAnimationFrame(loop); }
 }
 // The player's own character, drawn once into a small canvas, for the runner's head on the phone.
@@ -446,8 +546,10 @@ function myFace(v) {
 }
 function bindCanvas(cv) {
   const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} const S = PH.sim; if (!S) return; if (S.onDown) S.onDown(...at(e)); });
-  cv.addEventListener('pointermove', e => { const S = PH.sim; if (S?.onMove && S.down) S.onMove(...at(e)); });
+  let held = false;
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); held = true; try { cv.setPointerCapture(e.pointerId); } catch {} const S = PH.sim; if (!S) return; if (S.onDown) S.onDown(...at(e)); });
+  cv.addEventListener('pointermove', e => { const S = PH.sim; if (S?.onMove && held) S.onMove(...at(e)); });
+  ['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, () => { held = false; }));
   cv.addEventListener('pointerup', e => { const S = PH.sim; if (S?.onUp) S.onUp(...at(e)); });
   cv.addEventListener('pointercancel', () => { if (PH.sim) PH.sim.down = null; });
 }

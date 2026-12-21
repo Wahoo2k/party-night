@@ -41,3 +41,5 @@ body[data-game=medals] #backdrop{display:none}
 .mdcard span{font-size:.8em;color:var(--dim)}
 .mdcard.fin{border-color:#5be37d;background:#5be37d22}.mdcard.fin span{color:#5be37d}
 .mdnext{margin:0;font:700 clamp(20px,1.6vw,30px)/1 Outfit,sans-serif;color:var(--dim)}
+.mdcv.ev-kick,.mdcv.ev-ski,.mdcv.ev-lift{height:calc(46*var(--vh,1vh))}.mdcv.ev-javelin{height:calc(28*var(--vh,1vh))}
+.mdtwo.mdeven{grid-template-columns:1fr 1fr}
