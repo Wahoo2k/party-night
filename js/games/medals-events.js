@@ -14,12 +14,14 @@ export const EV = {
   darts: { name: 'Bullseye', icon: '🎯', ms: 20000, how: 'Six darts. The sight wobbles: tap THROW when it crosses the middle.', phone: 'Tap THROW when the sight is on the middle.' },
   jump: { name: 'Long Jump', icon: '🏃', ms: 24000, how: 'Tap RUN fast, then JUMP just before the white board. Three tries, best counts.', phone: 'Tap RUN fast, then JUMP before the board.' },
   stack: { name: 'Tower Stack', icon: '🧱', ms: 25000, how: 'Tap to drop each block on your tower. Whatever hangs over gets chopped off.', phone: 'Tap DROP when the block is lined up.' },
-  hurdles: { name: 'Hurdles', icon: '🏁', ms: 25000, how: 'Everyone runs the same 100 metres. Tap JUMP to clear each hurdle. Clip one and you stumble.', phone: 'Tap JUMP just before each hurdle.' },
+  hurdles: { name: 'Hurdles', icon: '🏁', ms: 25000, how: 'Everyone runs the same 100 metres. Hold TURBO to sprint while it lasts, and tap JUMP to clear each hurdle. Clip one and you stumble.', phone: 'Hold TURBO to sprint. Tap JUMP before each hurdle.' },
 };
 export const HURDLES = [14, 26, 38, 50, 62, 74, 86];
 export const BOARD = 30;     // long jump: the take-off board, metres from the start
 const RUN_MAX = 11;          // long jump top speed, m/s
 const HURDLE_V = 8.5;        // hurdles running speed, m/s
+const TURBO_V = 11.5;        // with TURBO held, while the turbo bar lasts (Tom, 21 Dec: "a speed/turbo button")
+const TURBO_DRAIN = 0.4, TURBO_FILL = 0.22;   // bar per second: 2.5 s of turbo from full, about 4.5 s to refill
 
 // ---------- scoring ----------
 export const ring = (x, y) => { const r = Math.hypot(x, y); return r < 0.08 ? 10 : r < 0.25 ? 8 : r < 0.45 ? 6 : r < 0.65 ? 4 : r < 0.85 ? 2 : 0; };
@@ -221,16 +223,21 @@ export function makeSim(ev, seed = 1) {
     };
   }
   if (ev === 'hurdles') {
-    Object.assign(S, { x: 0, air: -9, slow: 0, hit: new Set() });
-    S.d.xs = [0]; S.d.xi = 5; S.d.jt = []; S.d.hit = [];
-    S.press = () => { if (S.done || S.d.f || S.el - S.air < 0.55) return; S.air = S.el; S.d.jt.push(tn(S)); };
+    Object.assign(S, { x: 0, air: -9, slow: 0, hit: new Set(), turbo: 0, bar: 1, v: 0 });
+    S.d.xs = [0]; S.d.xi = 2; S.d.jt = []; S.d.hit = [];   // position every 0.2 s, so the TV's race moves like the phone's
+    S.press = w => { if (w === 'turbo') { S.turbo = 1; return; } if (S.done || S.d.f || S.el - S.air < 0.55) return; S.air = S.el; S.d.jt.push(tn(S)); };
+    S.release = w => { if (w === 'turbo') S.turbo = 0; };
     S.step = dt => {
       if (S.finishAt && S.el >= S.finishAt) S.done = true;
       if (S.d.f) return;
-      const up = S.el - S.air < 0.5, v = S.el < S.slow ? 3 : HURDLE_V;
+      const up = S.el - S.air < 0.5, boost = S.turbo && S.bar > 0 && S.el >= S.slow;
+      S.bar = Math.max(0, Math.min(1, S.bar + (boost ? -TURBO_DRAIN : TURBO_FILL) * dt));
+      const want = S.el < S.slow ? 3 : boost ? TURBO_V : HURDLE_V;
+      S.v += (want - S.v) * Math.min(1, dt * (want > S.v ? 3 : 8));   // speeds up and slows down over a moment, never at once
+      const v = S.v;
       S.x = Math.min(100, S.x + v * dt);
-      while (S.d.xs.length * 0.5 <= S.el) S.d.xs.push(+S.x.toFixed(1));
-      HURDLES.forEach(hx => { if (!S.hit.has(hx) && S.x > hx - 0.4 && S.x < hx + 0.4 && !up) { S.hit.add(hx); S.d.hit.push(tn(S)); S.slow = S.el + 0.8; S.msg = 'Clipped it!'; S.flash = S.el; S.sendNow = 1; buzz(160); } });
+      while (S.d.xs.length * 0.2 <= S.el) S.d.xs.push(+S.x.toFixed(1));
+      HURDLES.forEach(hx => { if (!S.hit.has(hx) && S.x > hx - 0.4 && S.x < hx + 0.4 && !up) { S.hit.add(hx); S.d.hit.push(tn(S)); S.slow = S.el + (v > 10 ? 1.1 : 0.8); S.msg = v > 10 ? 'Clipped it at full speed!' : 'Clipped it!'; S.flash = S.el; S.sendNow = 1; buzz(160); } });
       if (S.x >= 100) { S.d.f = Math.round(S.el * 1000); S.msg = `${S.el.toFixed(2)} s`; S.flash = S.el; S.sendNow = 1; S.finishAt = S.el + 1.2; }
       S.d.x = +S.x.toFixed(1); S.d.v = +v.toFixed(1); S.d.j = up ? 1 : 0;
     };
@@ -242,8 +249,10 @@ export function makeSim(ev, seed = 1) {
       HURDLES.forEach(hx => { const X = (hx - left) * m; if (X < -20 || X > w + 20) return; hurdle(x, X, gy + 4, h * 0.13, S.hit.has(hx)); });
       if (100 - left < view) { const X = (100 - left) * m; x.fillStyle = '#fff'; for (let i = 0; i < 8; i++) x.fillRect(X, gy + i * h * 0.02, 6, h * 0.01); }
       const up = S.el - S.air < 0.5, hop = up ? Math.sin(((S.el - S.air) / 0.5) * Math.PI) * h * 0.2 : 0;
-      runner(x, 3 * m, gy - h * 0.13 - hop, h * 0.13, S.el * 14, S.el < S.slow, S.face, up ? 'air' : S.d.f ? 'stand' : null, S.color);
-      hud(x, `${Math.floor(S.x)} m`);
+      if (S.v > 9.5 && !S.d.f) { x.strokeStyle = '#ffffff99'; x.lineWidth = 3; for (let i = 0; i < 4; i++) { const yy = gy - h * (0.06 + i * 0.07), ln = m * (1 + ((S.el * 7 + i * 0.37) % 1)); x.beginPath(); x.moveTo(3 * m - h * 0.12, yy); x.lineTo(3 * m - h * 0.12 - ln, yy); x.stroke(); } }
+      runner(x, 3 * m, gy - h * 0.13 - hop, h * 0.13, S.x * 1.6, S.el < S.slow, S.face, up ? 'air' : S.d.f ? 'stand' : null, S.color);
+      hud(x, `${Math.floor(S.x)} m`, 'TURBO');
+      { const W = w * 0.26, bx = w - W - 10, by = 32; x.fillStyle = '#10142acc'; x.fillRect(bx - 2, by - 2, W + 4, 12); x.fillStyle = S.bar < 0.15 ? '#ff6b6b' : S.turbo && S.v > 9.5 ? '#ffd84a' : '#5be37d'; x.fillRect(bx, by, W * S.bar, 8); }
     };
   }
   return S;

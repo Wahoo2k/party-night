@@ -6905,3 +6905,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, `test/bridge-e2e.mjs` (three phones), the sample round, phone pictures at 390x844 and 375x667.
   Not checked: a real TV or phone, sounds by ear, the feel. Host lines are not recorded, and the record list isn't rebuilt.
   Quick searches found no game with this name; not an attorney's check.
+## 21 Dec: Medal Rush hurdles turbo, smoother replay
+- Tom: "Hurdles should probably have a speed/turbo button. The physics could probably be improved on the tv replay".
+  Phone: TURBO (hold) beside JUMP; 11.5 m/s vs 8.5 while the bar lasts (2.5 s from full, ~4.5 s to refill); speed
+  eases up and down; a clip at full speed stumbles longer. Speed lines and a turbo bar on the phone.
+- TV replay: positions logged every 0.2 s (was 0.5) on a smooth curve; strides follow the distance run (no skating);
+  a jump is a real arc; runners lean forward at speed, with speed lines; a stumble tips forward and back.
+- Checked: unit tests (new turbo test), medals-e2e, pictures of the phone and the TV replay with 4 phones. Not
+  checked: the onn, real phones, frame rate after the change (a few extra lines a runner).

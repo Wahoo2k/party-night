@@ -19,7 +19,7 @@ export const showScore = (ev, sc) => (more(ev) ? showScore2(ev, sc) : show1(ev, 
 const botNext = (ev, d, rnd) => (more(ev) ? botNext2(ev, d, rnd) : bot1(ev, d, rnd));
 const makeSim = (ev, seed) => (more(ev) ? makeSim2(ev, seed) : sim1(ev, seed));
 const lastAt = (ev, d) => (more(ev) ? lastAt2(ev, d) : last1(ev, d));
-export const REV = '2026-12-21-medals-event-phase';
+export const REV = '2026-12-21-medals-turbo';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
 export const meta = {
@@ -293,6 +293,16 @@ function background(v, w, h) {
 // Javelin on the TV: the run-up squeezed to the left, the field over the rest. Ski: the course runs left to right.
 const JX = (m, w) => (m <= 15 ? w * 0.03 + (m / 15) * w * 0.13 : w * 0.16 + ((m - 15) / 85) * w * 0.8);
 const SX = (y, w) => w * 0.05 + (y / SKI_LEN) * w * 0.88, SY = (x, h) => h * 0.55 + x * h * 0.42;
+// Hurdles: where a runner was at tt seconds, from the positions their phone logged, on a smooth curve (no corners
+// where the speed changes), never past the line before their finishing time.
+function hpos(d, tt) {
+  if (d.f && tt * 1000 >= d.f) return 100;
+  const xs = Array.isArray(d.xs) ? d.xs : [0], st = (d.xi || 5) / 10, k = Math.max(0, tt) / st, j = Math.floor(k), u = k - j;
+  if (j >= xs.length - 1) return Math.min(xs[xs.length - 1] || 0, 99.5);
+  const p0 = xs[Math.max(0, j - 1)], p1 = xs[j], p2 = xs[j + 1], p3 = xs[Math.min(xs.length - 1, j + 2)];
+  const c = p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
+  return Math.min(99.5, Math.max(p1, Math.min(p2, c)));
+}
 const cols = (n, w) => { const sx = w / Math.max(n, 4); return { sx }; };
 
 function frame(t) {
@@ -406,15 +416,21 @@ const DRAW = {
   // A real race: everyone's run at the same moment on one track, from the positions their phones logged.
   hurdles(x, w, h, P, tt, t) {
     const X = m => HX(m, w), { top, lane } = lanes(P.length, h), s = Math.min(lane * 1.5, h * 0.12), T = tt * 10;
-    const pos = d => { if (d.f && tt * 1000 >= d.f) return 100; const xs = Array.isArray(d.xs) ? d.xs : [0], st = (d.xi || 5) / 10, k = tt / st, j = Math.floor(k); if (j >= xs.length - 1) return Math.min(xs[xs.length - 1] || 0, 99.5); return Math.min(99.5, xs[j] + (xs[j + 1] - xs[j]) * (k - j)); };
-    const done = P.filter(p => p.d.f && tt * 1000 >= p.d.f).sort((a, b) => a.d.f - b.d.f).map(p => p.f.pid);
     P.forEach(({ f, a, d }, i) => {
-      const m = pos(d), y = top + (i + 0.5) * lane;
-      // A hop: when they pressed JUMP (people), or at each hurdle (bots, which don't log presses).
-      const jt = Array.isArray(d.jt) ? d.jt : null, up = jt ? jt.some(j => T >= j && T < j + 5) : HURDLES.some(hh => m > hh - 1.6 && m < hh + 1.2);
-      const clip = Array.isArray(d.hit) && d.hit.some(j => T >= j && T < j + 8);
-      body(x, a, clip ? 'stumble' : up ? 'air' : m <= 0 || m >= 100 ? 'stand' : runPose(t * 13 + i * 1.7), X(m), y + lane * 0.42 - (up ? lane * 0.5 : 0), Math.min(lane * 1.3, h * 0.2), clip ? 0.5 : 0);
-      if (m >= 100) { const k = done.indexOf(f.pid); put(x, tag(`${k + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(Math.min(lane * 0.6, h * 0.04)), k === 0 ? '#ffd84a' : '#fff'), X(100) - w * 0.14, y); }
+      const m = hpos(d, tt), y = top + (i + 0.5) * lane, v = (hpos(d, tt + 0.1) - hpos(d, tt - 0.1)) * 5;
+      // Strides from the distance covered, so nobody runs on the spot or skates; a hop is a real arc over 0.5 s.
+      a.st = (a.st || 0) + Math.max(0, m - (a.m ?? m)) * 1.6; a.m = m;
+      const jt = Array.isArray(d.jt) ? d.jt : null;
+      let air = -1;
+      if (jt) { const j = jt.findLast?.(j => T >= j && T < j + 5) ?? [...jt].reverse().find(j => T >= j && T < j + 5); if (j !== undefined) air = (T - j) / 5; }
+      else { const hh = HURDLES.find(hh => m > hh - 2.2 && m < hh + 2.2); if (hh) air = (m - hh + 2.2) / 4.4; }   // bots don't log presses: hop each hurdle
+      const lift = air >= 0 ? Math.sin(air * Math.PI) * lane * 0.55 : 0;
+      const hit = Array.isArray(d.hit) ? d.hit.find(j => T >= j && T < j + 9) : undefined, clip = hit !== undefined;
+      const tip = clip ? Math.sin(Math.min(1, (T - hit) / 9) * Math.PI) * 0.55 : 0;
+      if (v > 9.5 && m < 100 && air < 0 && !clip) { x.strokeStyle = '#ffffff88'; x.lineWidth = 2; for (let k = 0; k < 3; k++) { const yy = y + lane * 0.1 - k * lane * 0.25, L = w * 0.03 * (1 + ((t * 6 + k * 0.4 + i * 0.3) % 1)); x.beginPath(); x.moveTo(X(m) - lane * 0.5, yy); x.lineTo(X(m) - lane * 0.5 - L, yy); x.stroke(); } }
+      const pose = clip ? 'stumble' : air >= 0 ? 'air' : m <= 0 || m >= 100 ? 'stand' : runPose(a.st + i * 1.7);
+      body(x, a, pose, X(m), y + lane * 0.42 - lift, Math.min(lane * 1.3, h * 0.2), clip ? tip : m > 0 && m < 100 && air < 0 ? Math.min(0.18, Math.max(0, (v - 8) * 0.05)) : 0);
+      if (m >= 100) { const k = P.filter(q => q.d.f && tt * 1000 >= q.d.f).sort((p1, p2) => p1.d.f - p2.d.f).findIndex(q => q.f.pid === f.pid); put(x, tag(`${k + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(Math.min(lane * 0.6, h * 0.04)), k === 0 ? '#ffd84a' : '#fff'), X(100) - w * 0.14, y); }
       else put(x, tag(short(f.name), Math.round(Math.min(lane * 0.5, h * 0.03))), X(m) - s * 0.95, y);
     });
     put(x, tag(`${tt.toFixed(1)} s`, Math.round(h * 0.05), '#fff'), w * 0.9, h * 0.06);
@@ -515,7 +531,7 @@ function loop(now) {
   if (S.msg && S.el - S.flash < 1.1) { x.font = '900 30px system-ui'; x.lineWidth = 6; x.strokeStyle = '#10142a'; x.fillStyle = '#ffd84a'; x.strokeText(S.msg, cw / 2, ch * 0.45); x.fillText(S.msg, cw / 2, ch * 0.45); }
 }
 const HINT = { hoops: '⬆️ Swipe up on the court to shoot', kick: '⬆️ Swipe up at the goal to shoot', ski: '👆 Slide your thumb left and right on the slope', lift: '👆 Slide your thumb against the wobble' };
-const BTN = { hoops: '', kick: '', ski: '', lift: '', javelin: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="throw" data-hold="1">THROW</button></div>', dive: '<button class="kidbtn mdbtn" data-md="tuck" data-hold="1">🤸 Hold to TUCK</button>', curl: '<button class="kidbtn mdbtn" data-md="slide">🥌 SLIDE</button>', darts: '<button class="kidbtn mdbtn" data-md="throw">🎯 THROW</button>', stack: '<button class="kidbtn mdbtn" data-md="drop">🧱 DROP</button>', hurdles: '<button class="kidbtn mdbtn" data-md="jump">⬆️ JUMP</button>', jump: '<div class="mdtwo"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>' };
+const BTN = { hoops: '', kick: '', ski: '', lift: '', javelin: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="throw" data-hold="1">THROW</button></div>', dive: '<button class="kidbtn mdbtn" data-md="tuck" data-hold="1">🤸 Hold to TUCK</button>', curl: '<button class="kidbtn mdbtn" data-md="slide">🥌 SLIDE</button>', darts: '<button class="kidbtn mdbtn" data-md="throw">🎯 THROW</button>', stack: '<button class="kidbtn mdbtn" data-md="drop">🧱 DROP</button>', hurdles: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdturbo" data-md="turbo" data-hold="1">⚡ TURBO</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>', jump: '<div class="mdtwo"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏅 Watch the events</h2><p class="say">You are watching this game.</p>'; return; }
   const e = EV[v.ev], key = v.r + '.' + v.ev + '.' + v.seed;

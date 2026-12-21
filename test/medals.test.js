@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import * as G from '../js/games/medals.js';
 import { scoreOf2, botNext2, makeSim2, divePts, curlPts, EVENTS2 } from '../js/games/medals-more.js';
-import { EVENTS, scoreOf, showScore, place, botNext, ring, makeSim, lastAt, FLY } from '../js/games/medals-events.js';
+import { EVENTS, scoreOf, showScore, place, botNext, ring, makeSim, lastAt, FLY, HURDLES as HURDLES_T } from '../js/games/medals-events.js';
 const P = n => Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
 // Bots play whole games at every room size.
 for (let g = 0; g < 60; g++) {
@@ -80,3 +80,8 @@ for (const ev of EVENTS) { let d; for (let i = 0; i < 25; i++) d = botNext(ev, d
 { let d; for (let i = 0; i < 25; i++) d = botNext('hoops', d); assert.equal(d.h.length, d.ht.length); }
 { let d; for (let i = 0; i < 25; i++) d = botNext('jump', d); assert.equal(d.ja.length, d.l.length); }
 console.log('ok medals');
+// Hurdles turbo (Tom, 21 Dec): a runner who jumps every hurdle finishes faster holding TURBO, and the bar runs out.
+{ const race = turbo => { const S = makeSim('hurdles', 1); if (turbo) S.press('turbo'); let low = 1; for (let e = 0; e < 25 && !S.d.f; e += 0.02) { S.el = e; if (HURDLES_T.some(hx => S.x > hx - 1.6 && S.x < hx - 1.2) && e - S.air > 0.55) S.press('jump'); S.step(0.02); low = Math.min(low, S.bar); } return [S.d.f, S.d.hit.length, low]; };
+  const [slow, h1] = race(false), [fast, h2, low] = race(true);
+  assert.ok(slow && fast && fast < slow - 600 && !h1 && !h2 && low < 0.05, `turbo is faster ${slow} ${fast} ${h1} ${h2} ${low}`); }
+console.log('ok hurdles turbo');
