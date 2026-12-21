@@ -211,7 +211,8 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
   const win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
   const live = pos.filter(p => !p.done), lead = live.length ? live.reduce((a, b) => (b.y > a.y ? b : a)) : pos.reduce((a, b) => (b.y > a.y ? b : a));
   const foc = W.mode !== 'run' && win >= 0 ? pos[win] : lead;
-  C.cam = C.cam == null ? foc.y - 8 : ease(C.cam, Math.min(SKI_LEN + 4, foc.y) - 8, dt, 3);
+  const back = W.mode === 'run' ? 8 : 5.5;   // closer in for the slow motion
+  C.cam = C.cam == null ? foc.y - back : ease(C.cam, Math.min(SKI_LEN + 4, foc.y) - back, dt, 3);
   C.cx = ease(C.cx || 0, foc.L * 0.55, dt, 2);
   C.z = ease(C.z || 1, W.mode === 'run' ? 1 : 1.3, dt, 2.2);
   const camY = C.cam, camX = C.cx;
@@ -244,7 +245,7 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
   { const a = pr(SKI_LEN, -11.5), b = pr(SKI_LEN, 11.5); if (a && b && a[3] < 160) items.push([a[3] + 0.01, () => {
     const ph = 3.6 * a[2]; x.fillStyle = '#e8443a'; x.fillRect(a[0], a[1] - 2, b[0] - a[0], Math.max(2, a[2] * 0.25));
     x.fillStyle = '#d8dde8'; x.fillRect(a[0] - a[2] * 0.15, a[1] - ph, a[2] * 0.3, ph); x.fillRect(b[0] - a[2] * 0.15, b[1] - ph, a[2] * 0.3, ph);
-    x.fillStyle = '#10142a'; x.fillRect(a[0], a[1] - ph, b[0] - a[0], ph * 0.24); H.put(x, H.tag('FINISH', Math.max(10, Math.round(ph * 0.17)), '#ffd84a'), (a[0] + b[0]) / 2, a[1] - ph * 0.88);
+    const bh = Math.min(ph * 0.24, h * 0.07); x.fillStyle = '#10142a'; x.fillRect(a[0], a[1] - ph, b[0] - a[0], bh); H.put(x, H.tag('FINISH', Math.max(10, Math.round(Math.min(ph * 0.17, h * 0.045))), '#ffd84a'), (a[0] + b[0]) / 2, a[1] - ph + bh / 2);
   }]); }
   P.forEach(({ f, a }, i) => {
     const p = pos[i], q = pr(p.y, p.L); if (!q || q[3] < 2.6) return;   // right under the camera: out of shot
