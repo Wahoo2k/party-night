@@ -1695,8 +1695,11 @@ function announce() {
   const ownClip = host.gameId === 'werewolf' && !introArt && (s.phase === 'night' || s.phase === 'day') && clipsOn();
   if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card, TITLE_HOLD)) card(); else if (!openHold && s.deadline > Date.now()) shiftTimes(s, TITLE_HOLD); }
-  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card, finalRound ? 0 : readHold(c))))) card(); if (c?.title) introArt = false;
-  else if (s.phase !== 'over' && wipeClip() === false) flash('wipe');
+  else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card, finalRound ? 0 : readHold(c), undefined, true)))) card(); if (c?.title) introArt = false;
+  else if (s.phase !== 'over' && !g.NO_WIPE?.includes(s.phase) && wipeClip() === false) flash('wipe');   // NO_WIPE: steps that keep the same screen
+  // A drawn round card sweeps in over 0.45 s: the old screen stays under it until it covers, so the new screen isn't
+  // seen first and then again (Tom, 20 Dec, Nice Try's answer cards).
+  if (c?.title && s.phase !== 'over' && !momEl && document.querySelector('.tcard')) { wipe.hold = Date.now() + 450; setTimeout(render, 470); }
   // A title card covers the screen for about three seconds, so the phase's clock doesn't start until it clears.
   if (c?.title && s.deadline > Date.now()) { const ms = 2600 + (momEl?.style.getPropertyValue('--hold') ? readHold(c) : 0); shiftTimes(s, ms); coverUntil = Date.now() + ms; }
   // A cue's listen (ms): the clock waits that long for its line, which says what the step is ("Team Moon, scramble!"),
@@ -2211,7 +2214,9 @@ async function warmClips(id) {
   if (!host.state) readyTitle('title:' + id);
   for (const k of ['title:' + id, ROUND_CLIP[id] || 'roundintro', 'timesup']) { const c = clipOf(k), u = c && `${c.src}?v=${c.v || 1}`; if (!u || clipsWarm.has(u)) continue; clipsWarm.add(u); try { await (await fetch(u)).blob(); } catch { clipsWarm.delete(u); return; } }
 }
-function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd) {
+// cover: the clip's dark frame covers the screen from the first moment, before the video has loaded (round cards; Tom,
+// 20 Dec: in Nice Try the answer cards showed, then the card's clip faded in over them, then the same answers again).
+function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd, cover = false) {
   let c = clipOf(id); if (c && id.startsWith('title:')) c = { ...c, title: true };
   if (!c || !clipsOn() || momEl) return false;
   if (c.bare) live = '';
@@ -2224,6 +2229,7 @@ function momentClip(id, live = '', onStart, onFail, hold = 0, onEnd) {
   if (c.at) { el.classList.add('rbown'); ['--rx', '--ry', '--rk'].forEach((k, i) => el.style.setProperty(k, c.at[i])); }
   const title = id.startsWith('title:');
   let v = el.querySelector('video'), got = null;
+  if (cover && !title) el.classList.add('now', 'on');
   if (title) {
     el.classList.add('now', 'on'); if (titleReady?.id === id && titleReady.v) { got = titleReady; titleReady = null; v.replaceWith(got.v); v = got.v; }
   }

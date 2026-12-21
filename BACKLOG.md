@@ -6740,6 +6740,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests, medals-e2e, pictures of each event; replay alone with 8 players on a 6x slowed computer: hoops
   50, darts 55, jump 55, stack 60, hurdles 60 fps. Not checked: the onn, real phones. Tower stack keeps heads only.
 
+## 20 Dec night: Nice Try answer cards no longer show, get covered, and show again
+- Tom (family night): "It would show the cards to choose. Then the wipe would come on then back to those same cards."
+  The 20 Dec afternoon fix (Time's up only after writing) wasn't the whole cause. The Pick step's round card ("Find
+  the Truth") drew the answer cards first, then covered them: on admin TVs the round clip stayed see-through until its
+  video loaded; on other TVs the drawn card took 0.45 s to sweep in over the new screen.
+- Shared (js/tv.js, every game with round cards): a round clip's dark frame now covers from the first moment (`cover`
+  in momentClip, as titles already did), and with a drawn card the old screen stays until the card covers.
+- Nice Try: no screen wipe into the scores or a Last Call answer (`NO_WIPE`), where the same cards stay on screen.
+- Two "Our lie" answers (Tom asked): by design. The game fills the list to at least min(5, players) answers with its
+  own fakes when players' lies are fewer (two people sent the same lie, often the same tapped idea, or someone sent none).
+- Checked: unit tests, bluff-e2e, intro-e2e; a local timing probe (cards hidden until the card covers). Not checked: the
+  onn's slow clip load itself.
 ## 2026-12-20 · Ready screen plays the game's own theme
 - Tom (TV, evening): "mostly playing music I hadn't heard before and was playing that same one in all the games". Cause:
   the ready screen and the sample round played one shared piece (bed-intro, added 19 Dec) for every game, and since
