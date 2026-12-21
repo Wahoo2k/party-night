@@ -6829,3 +6829,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   focus to its own answer box. Tom's flag note "Don't know we need wipes" went in as his round 2 answer.
 - Checked: unit tests, crowd-e2e with TV pictures of play (tag, ring, dimmed team) and the round's end (long answer past its
   bar); frames of the new loop at its turn points. Not checked: a real TV or phone, any sound (can't hear).
+## 21 Dec 2026 · Crowded Floe: the crack clip no longer looks frozen at the end (Tom)
+- Tom: "the clip of the penguins falling off the floe seems like it freezes or lags at same point each time."
+  The onn's log for tonight's game shows the result step (where the clip plays) at about 55 fps with few long frames,
+  so the box was fine; the clip itself stopped. By frame 46 of 60 the halves had stopped, the hat had landed, the drops
+  were gone and a ripple ring blinked off, so the last half second was a still picture before the fade.
+- Re-rendered `floecrack` (tools/clips/floe.py --what crack): a slow camera push for the whole clip, halves keep
+  drifting apart, ripples fade out instead of popping, the hat's landing throws a second splash and a ripple and it
+  keeps bobbing and turning, and the opening shudder is bigger so it reads as a shake. Frame-to-frame change over the
+  last 14 frames is now 0.5–1.9 (was 0.2–0.9) and never drops to near zero mid-clip. `v: 2` so TVs fetch the new file.
+- Checked: unit tests; frames looked at. Not checked: the onn (Tom's TV), a real game.

@@ -31,7 +31,7 @@ export const CLIPS = [
   { id: 'jarsafe', name: 'Cookie Jar survives', src: 'art/clips/jarsafe.mp4', live: '<div class="cl-mid late"><b style="margin-top:62vh">The jar survives!</b></div>' },
   { id: 'knkduel', name: 'Out You Go final duel', src: 'art/clips/knkduel.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">The Final Duel</b></div>' },
   { id: 'knkchamp', name: 'Out You Go champion', src: 'art/clips/knkchamp.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">Champion</b></div>' },
-  { id: 'floecrack', name: 'Crowded Floe crack', src: 'art/clips/floecrack.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">Crack!</b></div>' },
+  { id: 'floecrack', name: 'Crowded Floe crack', src: 'art/clips/floecrack.mp4', v: 2, live: '<div class="cl-mid late"><b style="margin-top:68vh">Crack!</b></div>' },
   { id: 'floechamp', name: 'Crowded Floe winner', src: 'art/clips/floechamp.mp4', live: '<div class="cl-mid late"><b style="margin-top:68vh">Ava</b></div>' },
   { id: 'newgrid', name: 'Tile Trail new grid', src: 'art/clips/newgrid.mp4', live: '<div class="cl-mid"><b style="margin-top:60vh">Grid 2 of 2</b></div>' },
   { id: 'noir', name: 'Nice Try backdrop', src: 'art/clips/noir.mp4', live: '' },
@@ -67,7 +67,7 @@ function meter() {
 
 function playOne(stage, c) {
   return new Promise(done => {
-    stage.innerHTML = `<video class="cl-vid${c.blend ? ' cl-blend' : ''}" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" src="${c.src}?v=${V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
+    stage.innerHTML = `<video class="cl-vid${c.blend ? ' cl-blend' : ''}" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" src="${c.src}?v=${c.v || V}"></video><div class="cl-live">${c.live}</div><div class="cl-tag">${c.name}</div>`;
     const v = stage.querySelector('video'), t0 = performance.now();
     let stop = null, loadMs = 0, fin = false;
     const base = { vd: 0, vt: 0 };   // video frames dropped while starting are counted apart, like the page's start hitch

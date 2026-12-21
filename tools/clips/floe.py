@@ -179,23 +179,37 @@ else:
     if A.what == 'pond':
         ortho(sc, 1600, 780, 16, (0, 0, 0)); shot(sc, f'{A.out}/pond.png')
     elif A.what == 'crack':
+        # 21 Dec (Tom: "seems like it freezes or lags at same point each time"): everything used to settle by frame 46, so
+        # the last half second was a still picture. Now something moves to the last frame: the camera leans in the whole
+        # time, the halves keep drifting apart, ripples fade out instead of popping off, and the hat's landing throws a
+        # second splash and keeps bobbing. The shudder at the start is bigger so it reads as a shake, not a stall.
         sc.render.image_settings.color_mode = 'RGB'
         poly = affinity.scale(outline(1), 1.25, 1.25, origin=(0, 0)); a, b = halves(poly); pa = floe(a, tag='a'); pb = floe(b, tag='b')
         small_floes(); h = hat((-1.45, 0.25, THICK * 0.45))
         fl = flyers(38, mat('drop', '#d6f3ff', rough=0.08, emit=0.3, spec=1.0), 7, (4.5, 8.5), 2.2)
-        rp = ripples(3, mat('rip', '#cfefff', rough=0.3, emit=0.9, alpha=0.6))
-        ortho(sc, 1920, 1080, 12.5, (0, -0.3, 0))
+        land = (0.05, -1.15, WATER - 0.08)
+        fl2 = flyers(18, mat('drop2', '#d6f3ff', rough=0.08, emit=0.3, spec=1.0), 9, (3.0, 5.0), 0.9, 0.04, 0.1)
+        rms = [mat(f'rip{k}', '#cfefff', rough=0.3, emit=0.9, alpha=0.6) for k in range(4)]
+        rp = [ring(f'rip{k}', Polygon([(math.cos(t / 40 * math.tau), math.sin(t / 40 * math.tau) / math.cos(TILT) * 0.8) for t in range(40)]), 0.0, 0, rms[k], 0.04) for k in range(4)]
+        RIP = [(13, (0, 0), 0.5, 3.4), (20, (0, 0), 0.5, 3.4), (27, (0, 0), 0.5, 3.4), (34, land[:2], 0.25, 2.0)]
+        ortho(sc, 1920, 1080, 12.5, (0, -0.3, 0)); cam = sc.camera.data
         for f in frames(60):
-            sh = math.sin(f * 2.3) * min(1, f / 10) * (1 if f < 13 else 0)   # the shudder before it goes
-            e = ease((f - 12) / 26); bob = math.sin((f - 12) / 7) * 0.035 * (1 if f > 12 else 0)
-            for o in pa: o.location = (-0.62 * e + sh * 0.025, 0.06 * e, -0.14 * e + bob); o.rotation_euler = (math.radians(-5 * e), math.radians(-11 * e), math.radians(6 * e + sh * 0.9))
-            for o in pb: o.location = (0.66 * e + sh * 0.025, -0.07 * e, -0.12 * e - bob); o.rotation_euler = (math.radians(4 * e), math.radians(12 * e), math.radians(-7 * e + sh * 0.9))
-            fly(fl, f, 12, 13, (0.02, 0.1, 0))
-            for k, o in enumerate(rp): ripple(o, f, 13 + k * 7)
-            # The hat hops off its half and comes down in the open water between them, then bobs.
-            u = min(1, max(0, (f - 12) / 22)); p0 = (-1.45, 0.25, THICK * 0.45); p1 = (0.05, -1.15, WATER - 0.08)
-            h.location = (p0[0] + (p1[0] - p0[0]) * u + sh * 0.025, p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u + 4.2 * u * (1 - u) + (math.sin((f - 34) / 5) * 0.04 if u >= 1 else 0))
-            h.rotation_euler = (math.radians(200 * u * (1 - u)), math.radians(360 * u if u < 1 else 0), math.radians(8 * math.sin(f / 6) if u >= 1 else 0))
+            cam.ortho_scale = 12.5 - 0.9 * f / 59   # a slow, steady push in
+            sh = math.sin(f * 2.3) * min(1, f / 6) * (1 if f < 13 else 0)   # the shudder before it goes
+            e = ease((f - 12) / 40) + 0.0025 * max(0, f - 40); bob = math.sin((f - 12) / 7) * 0.035 * (1 if f > 12 else 0)
+            for o in pa: o.location = (-0.62 * e + sh * 0.05, 0.06 * e, -0.14 * min(1, e) + bob); o.rotation_euler = (math.radians(-5 * e), math.radians(-11 * min(1, e)), math.radians(6 * e + sh * 2.0))
+            for o in pb: o.location = (0.66 * e + sh * 0.05, -0.07 * e, -0.12 * min(1, e) - bob); o.rotation_euler = (math.radians(4 * e), math.radians(12 * min(1, e)), math.radians(-7 * e - sh * 2.0))
+            fly(fl, f, 12, 13, (0.02, 0.1, 0)); fly(fl2, f, 34, 13, (land[0], land[1], WATER))
+            for k, o in enumerate(rp):
+                f0, c, r0, r1 = RIP[k]; u = (f - f0) / 26
+                if u < 0 or u > 1: o.location = (0, 0, WATER - 1); continue
+                kk = r0 + (r1 - r0) * ease(u); o.scale = (kk, kk, 1); o.location = (c[0], c[1], WATER + 0.02 - 0.03 * u)
+                rms[k].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 0.6 * (1 - u) ** 1.5   # fades, never pops
+            # The hat hops off its half and comes down in the open water between them, then bobs and turns.
+            u = min(1, max(0, (f - 12) / 22)); p0 = (-1.45, 0.25, THICK * 0.45); p1 = land; g = max(0, f - 34)
+            dip = -0.12 * math.sin(g / 3.5) * math.exp(-g / 9) if g else 0
+            h.location = (p0[0] + (p1[0] - p0[0]) * u + sh * 0.05 + 0.006 * g, p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u + 4.2 * u * (1 - u) + dip + (math.sin(g / 4) * 0.05 if g else 0))
+            h.rotation_euler = (math.radians(200 * u * (1 - u) + (10 * math.sin(g / 5) if g else 0)), math.radians(360 * u if u < 1 else 0), math.radians(8 * math.sin(f / 6) + 1.2 * g))
             shot(sc, f'{A.out}/crack/f_{f:04d}.png')
     elif A.what == 'champ':
         sc.render.image_settings.color_mode = 'RGB'
