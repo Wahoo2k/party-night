@@ -25,6 +25,7 @@ async function client() {
 // onMessage(msg) gets every message from the other side. onStatus('live'|'connecting'|'offline').
 export async function openRoom(code, onMessage, onStatus = () => {}) {
   const name = CHANNEL_PREFIX + code;
+  if (/^[A-Z]{4}$/.test(code)) roomNow = code;
   if (isLocal()) {
     const bc = new BroadcastChannel(name);
     bc.onmessage = e => onMessage(e.data);
@@ -44,3 +45,10 @@ export async function openRoom(code, onMessage, onStatus = () => {}) {
     close: () => sb.removeChannel(ch),
   };
 }
+
+// A lane: a channel for one phone and the TV only (Pie Panic, 20 Dec). A message on the room channel is delivered to
+// every phone in the room, and Supabase counts each delivery, so 6 phones steering 8 times a second on the room channel
+// would be about 400 messages a second (the free plan allows 100 for the whole project). On a lane each message is
+// delivered once, to the TV. Carries only stick positions and timing pings, never anything private: not encrypted.
+let roomNow = '';
+export const openLane = (pid, onMessage) => roomNow ? openRoom(roomNow + '~' + String(pid).replace(/[^\w-]/g, ''), onMessage) : Promise.reject(new Error('no room'));

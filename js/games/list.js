@@ -41,6 +41,7 @@ export const INFO = {
   memory: ["Match Mates", 1, 8],
   monster: ["Mix-Up Monster", 3, 10],
   mystery: ["The Moon Diamond", 4, 10],
+  pie: ["Pie Panic", 3, 12],
   pindrop: ["Map Dart", 2, 20],
   potato: ["A to Boom", 3, 12],
   quick: ["Hands Up", 3, 20],

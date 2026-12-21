@@ -1,0 +1,29 @@
+/* Pie Panic (js/games/pie.js): a warm kitchen. The floor is one canvas drawn by the game; nothing here animates while
+   the room plays, so the TV only paints the canvas. The phone is one big pad: hot red when you hold the pie. */
+body[data-game=pie]:not(.phone),.pvbox[data-game=pie],.ring[data-game=pie]{--panel:#3a1a0c;--line:#ffb15c;--moon:#ffd84a;--dim:#f6dcc4;--pat:linear-gradient(#4d230f,#2a1207)}
+.pvstage[data-game=pie],body.phone[data-g=pie]{--panel:#3a1a0c;--line:#ffb15c;--moon:#ffd84a;--dim:#f6dcc4}
+.tcard.tg-pie h2,.ceremony[data-game=pie] h2,.standings[data-game=pie] h2{color:#ffd84a}
+.pppanel{display:flex;flex-direction:column;min-height:0}
+.pphead{text-align:center}
+.pphead .cat{margin:0}
+.pphead .cat em{font-style:normal;color:#ffd84a;margin-left:.4em;padding:.05em .5em;border:3px solid #ffd84a;border-radius:99px}
+.ppcall{margin:4px 0 0;font:900 clamp(28px,2.6vw,50px)/1.1 Outfit,sans-serif;color:#fff}
+body.onstage .stage.ppstage:not(.ppshow)>.scores,.ppstage:not(.ppshow)>.scores{display:none}
+.ppfloor{position:relative;flex:1;min-height:70vh;margin-top:8px;display:grid;place-items:center;overflow:hidden}
+.ppcanvas{display:block;border-radius:22px;box-shadow:0 10px 30px #0008}
+.ppfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.pplag{margin:10px auto 0;max-width:46em;font:700 clamp(18px,1.4vw,26px)/1.35 Outfit,sans-serif;color:#f6dcc4}
+.pplag b{color:#ffd84a}
+body[data-game=pie] #backdrop{display:none}
+/* phone */
+.ppscore small{display:block;font-size:15px;opacity:.85;color:#ffb15c}
+.pppad{position:relative;height:calc(54*var(--vh,1vh));margin:4px 0 0;border-radius:26px;background:radial-gradient(circle at 50% 40%,#2f5d8a,#183654);border:4px solid var(--me,#ffd84a);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;transition:background .2s}
+.pppad.hot{background:radial-gradient(circle at 50% 40%,#e2532a,#8f1f12);border-color:#ffd84a}
+.pppad.burnt{background:radial-gradient(circle at 50% 40%,#5a2233,#2a0e18)}
+.ppstat{position:absolute;left:0;right:0;top:18px;text-align:center;pointer-events:none;padding:0 12px}
+.ppstat b{display:block;font:900 30px/1.1 Outfit,sans-serif;color:#fff;text-shadow:0 3px 0 #0006}
+.ppstat span{display:block;margin-top:6px;font:700 17px/1.3 Outfit,sans-serif;color:#ffffffd9}
+.ppknob{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;background:#ffffff40;border:4px solid #fff;opacity:0;pointer-events:none}
+.pppad.down .ppknob{opacity:1}
+.pphint{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:800 16px/1 Outfit,sans-serif;color:#ffffff99;pointer-events:none}
+.pppad.down .pphint{opacity:0}

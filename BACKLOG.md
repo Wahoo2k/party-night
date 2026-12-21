@@ -6701,3 +6701,33 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   dartboard (rings at the scoring radii). Your own character is the runner's head on the phone.
 - Checked: unit tests; medals-e2e; pictures of every event on phone and TV replay; phoneshots (no scroll in the game);
   perf.mjs. Not checked: the onn, real phones. Characters still have no Blender bodies (offered to Tom next).
+
+## 2026-12-21 · Pie Panic: the "eyes on the TV, phone as a blind controller" test (admin TVs only)
+- Tom said yes to Hot Potato from the arcade ideas list as the test of steering on the TV by thumb. "Hot Potato" is
+  already our A to Boom's code id and an old generic game name, so it is built as Pie Panic (id `pie`, js/games/pie.js,
+  css/pie.css), in the lab pack New Kinds. Name: quick web and trademark search only, no PIE PANIC mark seen. Not an
+  attorney check. The burst splats on the kitchen floor, not cream in a face, to stay clear of a known pie-face game.
+- Rules: everyone is on one kitchen floor on the TV. Thumb down anywhere on the phone and drag to move (no need to look
+  down; the phone buzzes when you get the pie and when it bursts). One player holds a hot pie; bump into someone to
+  hand it over, never straight back within 1 s. A hidden fuse (9 to 20 s) bursts it: the holder gets 0, everyone else
+  100. 10 pies (5 short), last one double. The holder is a little faster, so a chase can end. Awards: Quick Hands, Pie
+  Magnet. Bots and the sample round are steered on the TV.
+- How it runs: the TV owns the floor and steps it 60 times a second in its frame loop (and in the shell's tick). Phones
+  send only where the thumb points (16 directions, 3 speeds, only on change, at most 10 a second) on their own lane
+  (js/net.js `openLane`: a channel just for that phone and the TV). Reason: Supabase counts every delivery, and the
+  project is on the free plan (100 messages a second for the whole project). On the room channel 6 steering phones
+  would be about 400 a second; on lanes about 60 to 80. Lanes carry only sticks and pings, not encrypted.
+- Shell hooks (js/tv.js): `cc-changed` event asks for a full update (the pie changed hands or burst between ticks);
+  `window.__held()` says when the game is paused or the host is explaining, so the floor stops. Gotcha: the shell's
+  shiftTimes moves every timestamp in the state later during a title card, so `simAt` can be in the future; advance
+  clamps it to now.
+- Delay measuring: each phone pings the TV on its lane every 1.5 s and times the answer. At each burst and at the end
+  the phone sends its numbers; the TV logs one row per phone when the game ends (party.events kind `lag`: n = middle
+  round trip in ms, page = phone's system, label = browser or app, data p90/max/n/players) and shows them on the end
+  screen. party-ops v7 accepts kind `lag` (deployed by hand). Privacy page now says test screens send how long
+  messages take between phones and TV.
+- Checked: unit tests incl. new test/pie.test.js; test/pie-e2e.mjs (three phones, a real drag reaches the TV and moves
+  the player, pad not rebuilt when the pie changes hands, burst pays, pings reach the TV); phoneshots at 390x844 (no
+  scrolling after shortening the pad); perf.mjs 8 bots 6x slowed: 33 to 43 fps while playing (Gum Shy 30 to 44).
+  Not checked: the onn, real phones, real Wi-Fi delay (that is the point of Tom's test), sound. Host lines written
+  (SAY), not recorded. No box art.
