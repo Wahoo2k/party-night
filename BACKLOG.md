@@ -6770,3 +6770,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the world once more past each edge only when a pin lands there, and lets the zoom box sit past the edge.
 - Checked: unit tests (new date-line cases in pindrop.test.js); a TV screenshot of a Guam reveal with a Hawaii pin
   shows Hawaii just east of Guam with a short line. Phone map unchanged (it still stops at the edges). Not on a real TV.
+
+## 21 Dec 2026 · Odd Hand Out: when to act (Tom: family confused about when to do the action)
+- Each kind now has a start pose and a GO action, said on the TV and phones (`WHEN` in js/games/faker.js): Stand or Sit
+  "Everyone sit down first" / "Stand up or stay seated"; Look At "Eyes on the TV for now" / "Look at your person";
+  Thumbs "Hands in your lap for now" / "Thumbs up, sideways or down".
+- TV while reading: a red "Don't do it yet. Wait for GO!" strip and "On GO: <action>, all at once. Then freeze."
+  The 3 s before GO shows a big 3, 2, 1 (CSS only) with "Get ready to <action>"; GO shows "GO! <action>. Now!" and a
+  blue "Then freeze like that." strip. Talk says "Stay frozen!", vote says "Relax!".
+- "Hold it!" is gone from the TV and phones: "hold" now only means pressing the card chip; keeping still is "freeze".
+- Phone at GO: big "GO! <action> now" heading, the card chip, "Everyone frozen? Show the card". REV bumped.
+- Narration unchanged (no new clips). How-to and guide say "then freezes. Not before GO."
+- Checked: unit tests; phoneshots of faker at 390×844 (read, go, talk); TV read/countdown/GO screens at 1280×720 in a
+  test page. Not checked: a real TV or real phone, a full play-through.

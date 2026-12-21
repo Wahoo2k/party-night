@@ -6937,3 +6937,12 @@ body.onstage[data-game=funny] .ffpicrow .cq{margin:0}
 .standings.world{background-size:cover;background-position:center}
 body.world:not(.phone){background:#070a20}body.world #backdrop{display:none}body.world:not(.phone)>.scene{display:none}#worldbg{position:fixed;inset:0;z-index:-1;pointer-events:none}
 body.world.onstage[data-game=hide]:not(.phone)::before{display:none}
+/* Odd Hand Out: when to act (Tom, 21 Dec). A plain "not yet" strip while reading, a 3-2-1 before GO, "freeze" after. */
+.fkwait{margin:12px auto;padding:10px 18px;max-width:720px;border-radius:14px;background:#e2483d;color:#fff;font:900 clamp(22px,calc(2.6*var(--vw,1vw)),40px)/1.15 Outfit,sans-serif;text-align:center}
+.fkwait.now{background:#3f9fe0}
+.fkcount span{position:relative;display:block;width:1.2em;height:1em}
+.fkcount i{position:absolute;inset:0;font-style:normal;font-weight:900;text-align:center;opacity:0;animation:fkn 1s both}
+.fkcount i:nth-child(2){animation-delay:1s}.fkcount i:nth-child(3){animation-delay:2s;animation-fill-mode:forwards}
+@keyframes fkn{0%{opacity:0;transform:scale(1.6)}15%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+.fkcount i:nth-child(3){animation-name:fkn3}@keyframes fkn3{0%{opacity:0;transform:scale(1.6)}15%,100%{opacity:1;transform:scale(1)}}
+.fkgonow{color:#e2483d;font-size:30px}

@@ -137,7 +137,15 @@ export const TASKS = {
 };
 
 const KINDS = Object.keys(TASKS);
-export const REV = '2026-12-14-show';   // Show the card after GO (flag 156); was '2026-12-11-final'   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
+// When to act, said plainly (Tom, 21 Dec: "super clear around when people do the action"). Each kind has a start pose
+// everyone takes while reading, and the action everyone does at once on GO. "Freeze" for keeping the pose, never
+// "hold", which on the phone means pressing the card chip.
+export const WHEN = {
+  sit: { start: 'Everyone sit down first.', go: 'Stand up or stay seated' },
+  look: { start: 'Eyes on the TV for now.', go: 'Look at your person' },
+  thumbs: { start: 'Hands in your lap for now.', go: 'Thumbs up, sideways or down' },
+};
+export const REV = '2026-12-21-clear';   // per-kind start pose and GO action (Tom, 21 Dec: family unsure when to act); was '2026-12-14-show'   // Show the card after GO (flag 156); was '2026-12-11-final'   // the phone's own payoff card; the audience votes   // twin instructions, nobody knows; one instruction a round, a round per player up to 8
 // go: 3 s of Ready, then GO waits for a player to tap Show the card (Tom's flag 156, 14 Dec), up to 20 s.
 export const TIMES = { read: 9000, go: 23000, talk: 30000, vote: 22000, result: 8000 };   // 30 Nov: talk 45→30 s, vote 30→22 s (a full game ran past 20 minutes)
 // Talk time grows with the room (19 Dec review pick): 20 s at 4 to 5, 25 s at 6 to 7, 30 s from 8. Everyone tapping Ready ends it sooner.
@@ -307,7 +315,7 @@ export function botAct(v, rnd = Math.random) { if (v.phase === 'go' && v.goNow) 
 
 export function tvView(s, now = Date.now()) {
   const T = TASKS[s.kind];
-  const v = { phase: s.phase, r: s.r + 1, of: s.rounds, final: isFinal(s), t: s.t + 1, tasks: tasksFor(s), kind: T.name, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
+  const v = { phase: s.phase, r: s.r + 1, of: s.rounds, final: isFinal(s), t: s.t + 1, tasks: tasksFor(s), kind: T.name, k: s.kind, icon: T.icon, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)) };
   if (['talk', 'vote', 'result'].includes(s.phase)) v.text = s.text;
   if (s.phase === 'vote') { v.n = Object.keys(s.votes).length; v.total = s.players.length; }
   if (s.phase === 'result') { const r = s.result; v.result = { caught: r.caught, caughtN: r.caughtN, final: r.final, counts: r.counts, tie: r.tie, right: r.right, last: r.last, pts: r.pts, aud: r.aud }; if (r.last) { v.faker = nameList(oddOf(s).map(p => nameOf(s, p))); v.odd = oddOf(s).map(p => nameOf(s, p)); v.twin = s.twin; } if (!r.shown) v.busyUntil = r.at; }   // the points wait for the reveal: phones showed +2 under "Here it comes…" (8 Dec)
@@ -327,7 +335,7 @@ function payFor(s, pid) {
 export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const T = TASKS[s.kind], fake = oddOf(s).includes(pid);
-  const v = { phase: s.phase, round: s.round, kind: T.name, icon: T.icon, score: s.scores[pid] };
+  const v = { phase: s.phase, round: s.round, kind: T.name, k: s.kind, icon: T.icon, score: s.scores[pid] };
   if (s.phase === 'result' || s.phase === 'over') v.fake = fake;   // never before the result: a phone view is not a secret
   // Nobody is told before GO (11 Dec): the odd one simply reads a different instruction. From the talk on, each phone
   // can show privately (under the hold chip) whether yours matched the room's.
@@ -347,12 +355,14 @@ export function renderTV(v, el) {
   document.body.classList.toggle('day', ['talk', 'vote', 'result', 'over'].includes(v.phase));
   if (v.phase === 'result') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the verdict keeps the music low (11 Dec)
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+  const W = WHEN[v.k] || WHEN.sit;
   let h = `<p class="cat">${v.final ? 'Final round · double points · ' : ''}Round ${v.r} of ${v.of}${v.tasks > 1 ? ` · try ${v.t} of ${v.tasks}` : ''}</p>`;
-  if (v.phase === 'read') h += `<div class="huntbig ready"><span>${v.icon}</span><b>${esc(v.kind)}</b></div><p class="say center">Read your phone. Keep it hidden. Do NOT do it yet!</p><p class="center"><span class="clock">${v.left}</span></p>
-    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li><li>Final round: double points, and nobody knows how many phones are different.</li></ol></div>`;
-  if (v.phase === 'go') h += `<div class="huntbig fkgo"><span>${v.icon}</span><b>${v.goNow ? 'GO! Hold it!' : 'Ready…'}</b></div>${v.goNow ? '<p class="say center">Everyone set? Tap <b>Show the card</b> on any phone.</p>' : ''}`;
-  if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Keep holding! Look around. Who did something else?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
-  if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Vote for the odd one on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
+  if (v.phase === 'read') h += `<div class="huntbig ready"><span>${v.icon}</span><b>${esc(v.kind)}</b></div><p class="say center">${W.start} Read your phone and keep it secret.</p><p class="fkwait">✋ Don't do it yet. Wait for GO!</p><p class="say center">On GO: <b>${W.go}</b>, all at once. Then freeze.</p><p class="center"><span class="clock">${v.left}</span></p>
+    <div class="how"><h3>How to play</h3><p class="inperson">👀 Same room only: you need to see each other.</p><ol><li>Every phone shows the same instruction except one, which says something a little different. Nobody knows whose.</li><li>On GO, everyone does what their phone says, at the same time, out in the open, and freezes.</li><li>The TV shows the room's instruction. Your phone tells you, in secret, if yours was the odd one.</li><li>Talk it over and vote. The odd one tries to blend in.</li><li>Final round: double points, and nobody knows how many phones are different.</li></ol></div>`;
+  if (v.phase === 'go') h += v.goNow ? `<div class="huntbig fkgo"><span>GO!</span><b>${W.go}. Now!</b></div><p class="fkwait now">🧊 Then freeze like that.</p><p class="say center">Everyone frozen? Tap <b>Show the card</b> on any phone.</p>`
+    : `<div class="huntbig ready fkcount"><span><i>3</i><i>2</i><i>1</i></span><b>Get ready to ${W.go.toLowerCase()}</b></div><p class="say center">Not yet… wait for GO!</p>`;
+  if (v.phase === 'talk') h += `<div class="cq">${esc(v.text)}</div><p class="say">Stay frozen! Look around. Who did something else?</p><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${v.left}</p><button class="btn ghost" data-host="next">Vote now</button>`;
+  if (v.phase === 'vote') h += `<div class="cq">${esc(v.text)}</div><p class="say">Relax! Vote for the odd one on your phone. <span class="clock">${v.left}</span></p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><button class="btn ghost" data-host="next">Close the vote</button>`;
   if (v.phase === 'result') {
     // In beats (rule 1): each suspect lands with the characters who voted for them, fewest votes first; then the top
     // suspect gets its stamp; then who scored and the points, large (resultBeat). The chips land after the last beat.
@@ -372,11 +382,13 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = '';
+  const W = WHEN[v.k] || WHEN.sit;
   // Every card is the same colour and sits under a hold (review 7 Dec, C129), so no card can be read over a shoulder.
-  if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${peekChip(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again', `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek')}<p class="muted">${v.goNow ? 'Do it NOW and hold it!' : 'Wait for GO on the TV.'}</p>${v.goNow ? '<button class="btn" data-show>📺 Everyone set? Show the card</button>' : ''}`;
+  if (v.goNow) h = `<h2 class="fkgonow">GO! ${esc(W.go)} now</h2>${peekChip('Hold to see your card again', `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek')}<button class="btn" data-show>📺 Everyone frozen? Show the card</button>`;
+  else if (v.phase === 'read' || v.phase === 'go') h = `<p class="muted">${v.icon} ${esc(v.kind)}</p>${peekChip(v.phase === 'read' ? 'Hold to read your card' : 'Hold to see it again', `<div class="fkcard"><p>${esc(v.text)}</p></div>`, 'fkpeek')}<p class="muted">${esc(W.start)} Wait for GO on the TV.</p>`;
   // From here every phone looks the same until the TV shows the result (8 Dec: the odd one's own line gave them away
   // to anyone glancing at their phone). Whether yours matched sits under the same hold chip on every phone.
-  else if (v.phase === 'talk') h = `<h2>Hold it!</h2>${peekChip('Hold: was yours the odd one?', v.mine ? `<div class="fkcard"><b>🤫 Yours was the odd one</b><p>Yours said: ${esc(v.mine)}</p><p>Blend in!</p></div>` : '<div class="fkcard"><b>✓ Yours matched</b><p>Find the odd one.</p></div>', 'fkpeek')}`;
+  else if (v.phase === 'talk') h = `<h2>Stay frozen! Look around.</h2>${peekChip('Hold: was yours the odd one?', v.mine ? `<div class="fkcard"><b>🤫 Yours was the odd one</b><p>Yours said: ${esc(v.mine)}</p><p>Blend in!</p></div>` : '<div class="fkcard"><b>✓ Yours matched</b><p>Find the odd one.</p></div>', 'fkpeek')}`;
   else if (v.phase === 'vote') h = v.voted ? '<h2>Voted ✓</h2>' : `<h2>Who had the odd one?</h2><div class="opts fkvote">${v.others.map(o => `<button class="opt" data-v="${esc(o.pid)}">${esc(o.name)}</button>`).join('')}</div>`;
   else if (v.phase === 'result') h = !v.shown ? '<h2>Here it comes…</h2>' : `<h2 class="${v.fake ? (v.caught ? 'lose' : 'win') : v.caught || v.spotted ? 'win' : ''}">${v.final ? (v.caught ? 'Both odd ones caught!' : v.caughtN ? 'One caught, one got away' : 'Both odd ones got away') : v.caught ? 'Odd one caught!' : 'The odd one got away'}</h2>${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
   else if (v.phase === 'over') h = '<h2>Thanks for playing!</h2>';
@@ -386,9 +398,9 @@ export function renderPhone(v, el, send) {
 }
 // The line at the top of the phone (DESIGN rule 7): what to do now.
 export function phoneHelp(v) {
-  if (v.phase === 'read') return { wait: true, calm: true, now: 'Keep it secret. Wait for GO.' };
-  if (v.phase === 'go') return v.goNow ? { now: 'Do it now and hold it. Then tap Show the card.' } : { wait: true, calm: true, now: 'Get ready…' };
-  if (v.phase === 'talk') return { wait: true, now: 'Look around. Who did something else?' };
+  if (v.phase === 'read') return { wait: true, calm: true, now: "Keep it secret. Don't do it yet." };
+  if (v.phase === 'go') return v.goNow ? { now: 'Do it now, then freeze.' } : { wait: true, calm: true, now: 'Get ready… not yet!' };
+  if (v.phase === 'talk') return { wait: true, now: 'Stay frozen. Who did something else?' };
   if (v.phase === 'vote') return v.voted ? { wait: true } : { now: 'Tap who you think had the odd one.' };
   return v.phase === 'result' ? { wait: true } : null;
 }
