@@ -643,8 +643,10 @@ def arena():
 def versus():
     backdrop(a.bg); studio()
     PW, PH = px_size(700, 0.8), px_size(460, 0.8)
-    for side, col, x in ((-1, TEAL, 440), (1, RED, 1480)):
-        pn = rbox('panel%d' % side, (PW, 0.3, PH), (0, 0, 0), mat('p%d' % side, col, 0.45, 0.2), 0.14)
+    brass = mat('brass', '#D9A03C', 0.3); brass.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.8
+    for side, col, x in ((-1, '#B81D2C', 440), (1, '#2253BE', 1480)):   # red corner, blue corner (21 Dec, the game's fight cards)
+        pn = rbox('panel%d' % side, (PW, 0.3, PH), (0, 0, 0), brass, 0.14)
+        rbox('face%d' % side, (PW - 0.24, 0.3, PH - 0.24), (0, -0.05, 0), mat('p%d' % side, col, 0.45, 0.2), 0.12, pn)
         pn.rotation_mode = 'XYZ'
         key(pn, 0, location=at(x + side * 1500, 540, 0.8), rotation_euler=(0, math.radians(-12 * side), 0))
         key(pn, 7, location=at(x - side * 30, 540, 0.8), rotation_euler=(0, math.radians(2 * side), 0))

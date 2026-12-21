@@ -6991,7 +6991,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   screen. An empty mount keeps the loser's name and votes. Then the gold line lights and the winner's plate slides into
   its next slot. A tie spins a red and blue coin first. Points sit beside the votes ("+200" used to cover the name and votes).
   The result step is 10 s, was 8 s. `data-beat-snd="name@ms"` (js/tv.js) gives any reveal beat a sound of its own.
-- The versus clip before each match (admin-linked TVs) is being rendered again in the same red, blue and brass (next entry).
+- The versus clip before each match (admin-linked TVs) is re-rendered in the same red, blue and brass (`v: 2` in js/tv.js).
 - On for every TV, not only admin-linked ones. Frame rate on a computer slowed 6x, old and new: votes 57 and 58 fps, the
   reveal 45 to 54 and 54 to 55.
 - Checked: all unit tests (new: plate text, punch, coin), pictures at 3, 5 and 10 players, 1920x1080 and 960x540, with and
