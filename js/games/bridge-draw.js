@@ -1,7 +1,7 @@
 // Bridge Out's drawing, shared by the TV and the phone: the gap (Blender stills in art/bridge/, drawn once into a still
 // layer), the pieces, the bolts and the truck. A view `T` places the grid: U pixels a square, (ox, oy) where the left
 // end of the road sits.
-import { KINDS, TRUCKS, FLOOR, BASE, joints, isFixed } from './bridge-kit.js';
+import { KINDS, TRUCKS, FLOOR, BASE, STEP, LOOSE, joints, isFixed } from './bridge-kit.js';
 const ART = {}, wait = new Set(); let artN = 0;
 export const artCount = () => artN;
 export const onArt = fn => { wait.add(fn); return () => wait.delete(fn); };
@@ -52,24 +52,27 @@ function ready(key, w, h, paint) {
   let c = READY.get(key); if (c) return c; if (READY.size > 400) READY.clear();
   c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); paint(c.getContext('2d'), c.width, c.height); READY.set(key, c); return c;
 }
-// One piece from (ax, ay) to (bx, by), in pixels. load colours its middle line (phone only).
+// One piece from (ax, ay) to (bx, by), in pixels. load (phone only) puts a badge on its middle: ✓ fine, ! working hard, ✕ about to snap, a dash on a cable that pulls nothing.
 export function piece(x, k, ax, ay, bx, by, U, load = null) {
-  const dx = bx - ax, dy = by - ay, l = Math.sqrt(dx * dx + dy * dy) || 1, th = U * { road: 0.17, wood: 0.17, steel: 0.15, cable: 0.055 }[k];
+  const dx = bx - ax, dy = by - ay, l = Math.sqrt(dx * dx + dy * dy) || 1, th = U * { road: 0.17, wood: 0.2, steel: 0.17, cable: 0.07 }[k];
   if (k === 'cable') { x.strokeStyle = '#11151f'; x.lineWidth = Math.max(3, th * 1.7); x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.strokeStyle = '#d9dfe8'; x.lineWidth = Math.max(1.5, th * 0.9); x.stroke(); }
   else {
     const im = art(k);
     x.save(); x.translate(ax, ay); x.rotate(Math.atan2(dy, dx));
     const top = k === 'road' ? -th * 0.05 : -th / 2;
+    if (k !== 'road') { x.fillStyle = '#11151f'; x.fillRect(0, top - 1.5, l, th + 3); }   // a dark edge, so wood shows against the canyon
     if (im) { const q = Math.max(0.5, Math.round((l / U) * 4) / 4), z = (x.getTransform?.().a || 1) === 1 ? 1 : 2.5; x.drawImage(ready(`${k}|${q}|${U.toFixed(1)}|${z}`, q * U * z, th * z, (c, w, h) => c.drawImage(im, 0, 0, im.width * Math.min(1, q / 3), im.height, 0, 0, w, h)), 0, top, l, th); }
     else { x.fillStyle = { road: '#4a4f5c', wood: '#c98a4b', steel: '#8fa1b8' }[k]; x.fillRect(0, top, l, th); x.strokeStyle = '#1b1410'; x.lineWidth = Math.max(1, U * 0.018); x.strokeRect(0, top, l, th); }
     x.restore();
   }
   if (load !== null) {
-    x.strokeStyle = heat(load); x.lineCap = 'round'; x.lineWidth = Math.max(3, U * 0.075); x.beginPath(); x.moveTo(ax + dx * 0.16, ay + dy * 0.16); x.lineTo(ax + dx * 0.84, ay + dy * 0.84); x.stroke();
-    if (load > RED) { const r = U * 0.17, mx = ax + dx / 2, my = ay + dy / 2; x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `900 ${Math.round(r * 1.6)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', mx, my + r * 0.08); }
+    const slack = k === 'cable' && load < SLACK, r = Math.max(9, U * 0.2), mx = ax + dx / 2, my = ay + dy / 2;
+    x.fillStyle = '#10142a'; x.beginPath(); x.arc(mx, my, r + 2, 0, 7); x.fill(); x.fillStyle = slack ? '#aeb7c4' : heat(load); x.beginPath(); x.arc(mx, my, r, 0, 7); x.fill();
+    x.fillStyle = load > RED ? '#fff' : '#10142a'; x.font = `900 ${Math.round(r * 1.5)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(slack ? '–' : load > RED ? '✕' : load > GREEN ? '!' : '✓', mx, my + r * 0.1);
   }
 }
-export const GREEN = 0.68, RED = 0.92;
+export const SLACK = 0.03;
+export const GREEN = LOOSE, RED = 0.92;
 export const heat = v => (v > RED ? '#ff3b30' : v > GREEN ? '#ffc21a' : '#3ddc6f');
 export function bolt(x, px, py, r, col = '#e9edf4', ring = '#11151f') {
   const s = r * 2.6 + 2, c = ready(`bolt|${col}|${r.toFixed(1)}`, s * 2.5, s * 2.5, (q, w) => { const k = 2.5; q.translate(w / 2, w / 2); q.scale(k, k); q.fillStyle = ring; q.beginPath(); q.arc(0, 0, r * 1.3, 0, 7); q.fill(); q.fillStyle = col; q.beginPath(); HEX.forEach((h, i) => q[i ? 'lineTo' : 'moveTo'](h[0] * r, h[1] * r)); q.fill(); });
@@ -77,10 +80,11 @@ export function bolt(x, px, py, r, col = '#e9edf4', ring = '#11151f') {
 }
 const HEX = Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)]);
 // The bridge as it was built (phone, blueprints).
-export function built(x, L, T, ms, load = null) {
-  for (let i = 0; i < L.W; i++) piece(x, 'road', X(T, i), T.oy, X(T, i + 1), T.oy, T.U, load ? load[i] : null);
-  ms.forEach((m, i) => piece(x, m[4], X(T, m[0]), Y(T, m[1]), X(T, m[2]), Y(T, m[3]), T.U, load ? load[L.W + i] : null));
-  joints(L, ms).concat(L.fix).forEach(([a, b]) => bolt(x, X(T, a), Y(T, b), T.U * 0.075, isFixed(L, a, b) ? '#ffd84a' : '#e9edf4'));
+// lone: joints with nothing under them yet, ringed by the phone, so the planks beside them don't need a ✕ as well.
+export function built(x, L, T, ms, load = null, lone = []) {
+  const n = L.W / STEP; for (let i = 0; i < n; i++) piece(x, 'road', X(T, i * STEP), T.oy, X(T, (i + 1) * STEP), T.oy, T.U, load && load[i] > RED && !lone.some(q => q[0] === i * STEP || q[0] === (i + 1) * STEP) ? load[i] : null);
+  ms.forEach((m, i) => piece(x, m[4], X(T, m[0]), Y(T, m[1]), X(T, m[2]), Y(T, m[3]), T.U, load ? load[n + i] : null));
+  joints(L, ms).concat(L.fix).forEach(([a, b]) => bolt(x, X(T, a), Y(T, b), T.U * (load ? 0.11 : 0.075), isFixed(L, a, b) ? '#ffd84a' : '#e9edf4'));
 }
 // The bridge as it stands in a run (TV): bent, and with broken pieces hanging in two halves from their ends.
 export function standing(x, T, R) {

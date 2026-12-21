@@ -7,9 +7,9 @@
 // score never depends on how smoothly the picture runs.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-import { LEVELS, TRUCKS, PIECES, KINDS, HOLD, FPS, clean, cost, price, refuse, spot, hasJoint, joints, crossing, preview, makeRun, stepRun } from './bridge-kit.js';
-import { art, artCount, onArt, fit, still, built, standing, truck, bolt, piece, place, GREEN, RED } from './bridge-draw.js';
-export const REV = '2026-12-21-bridge';
+import { LEVELS, TRUCKS, PIECES, KINDS, HOLD, FPS, STEP, clean, cost, price, refuse, spots, hasJoint, joints, crossing, preview, makeRun, stepRun } from './bridge-kit.js';
+import { art, artCount, onArt, fit, still, built, standing, truck, bolt, piece, place, GREEN, RED, SLACK } from './bridge-draw.js';
+export const REV = '2026-12-21-bridge2';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=bridge]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/bridge.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'bridge'; document.head.append(l); }
 
 export const BOLTS = true;
@@ -23,7 +23,7 @@ export const meta = {
   options: BOLTS ? [{ id: 'bolts', name: 'Loose bolts', choices: [['on', 'On'], ['off', 'Off']] }] : [],
 };
 export const PTS = { across: 200, saved: 100, far: 80, sabotage: 100, caught: 50 };
-export const TIMES = { firstIntro: 9000, intro: 6000, firstBuild: 110000, build: 90000, bolt: 35000, check: 4500, lead: 700, tail: 3200, result: 9000, late: 2500 };
+export const TIMES = { firstIntro: 9000, intro: 6000, firstBuild: 90000, build: 75000, bolt: 35000, check: 4500, lead: 700, tail: 3200, result: 9000, late: 2500 };
 export const TIMESUP = ['build', 'bolt'];
 export const TIMESUP_CLIP = [];
 export const NO_WIPE = ['drive'];
@@ -149,14 +149,14 @@ export function moments(v) {
 // at random. Every plan crosses with no loose bolt; the tests check that, so they also prove each gap can be done.
 const mir = (W, half, mid = []) => [...half, ...half.map(m => [W - m[0], m[1], W - m[2], m[3], m[4]]), ...mid];
 export const PLANS = {
-  creek: [mir(5, [[0, -2, 1, 0, 'wood'], [0, -2, 2, 0, 'wood']]), mir(5, [[0, -2, 2, 0, 'wood']]), mir(5, [[0, -2, 1, 0, 'wood'], [0, -2, 2, 0, 'steel']])],
-  mill: [mir(6, [[3, -2, 2, 0, 'wood'], [3, -2, 1, 0, 'wood']], [[3, -2, 3, 0, 'wood']])],
-  posts: [mir(7, [[0, 3, 1, 0, 'cable'], [0, 3, 2, 0, 'cable'], [0, 3, 3, 0, 'cable']]), mir(7, [[0, 3, 1, 0, 'cable'], [0, 3, 2, 0, 'cable'], [0, 3, 3, 0, 'cable'], [0, 2, 1, 0, 'cable'], [0, 2, 2, 0, 'cable'], [0, 2, 3, 0, 'cable']])],
-  rattle: [mir(6, [[0, -2, 1, 0, 'wood'], [0, -2, 2, 0, 'wood'], [0, -3, 2, -1, 'wood'], [2, -1, 2, 0, 'wood'], [2, -1, 3, 0, 'wood']], [[2, -1, 4, -1, 'wood']])],
-  lopsided: [[[0, -2, 1, 0, 'wood'], [0, -2, 2, 0, 'wood'], [7, 3, 6, 0, 'cable'], [7, 3, 5, 0, 'cable'], [7, 3, 4, 0, 'cable'], [7, 3, 3, 0, 'cable']]],
-  longdrop: [mir(8, [[0, -2, 1, 0, 'wood'], [0, -2, 2, 0, 'steel'], [0, 3, 3, 0, 'cable'], [0, 3, 4, 0, 'cable']])],
-  stacks: [mir(8, [[2, -2, 1, 0, 'wood'], [2, -2, 2, 0, 'wood'], [2, -2, 3, 0, 'wood'], [2, -2, 3, -1, 'steel'], [3, -1, 4, 0, 'steel'], [3, -1, 3, 0, 'wood']], [[3, -1, 5, -1, 'wood']])],
-  needle: [mir(8, [[4, -2, 3, 0, 'wood'], [4, -2, 2, 0, 'steel'], [0, 2, 1, 0, 'cable'], [0, 2, 2, 0, 'cable']], [[4, -2, 4, 0, 'wood']])],
+  creek: [mir(6, [[0, -2, 2, 0, 'wood']]), mir(6, [[0, -2, 2, 0, 'wood']]), mir(6, [[0, -2, 2, 0, 'steel']])],
+  mill: [mir(8, [[4, -2, 2, 0, 'wood']], [[4, -2, 4, 0, 'wood']]), mir(8, [[4, -2, 2, 0, 'steel']], [[4, -2, 4, 0, 'wood']])],
+  posts: [mir(8, [[0, 3, 2, 0, 'cable']], [[0, 3, 4, 0, 'cable']]), mir(8, [[0, 3, 2, 0, 'cable'], [0, 3, 4, 0, 'cable']])],
+  rattle: [mir(8, [[0, -2, 2, 0, 'steel'], [2, 0, 4, 2, 'wood']], [[4, 2, 4, 0, 'cable']]), mir(8, [[0, -2, 2, 0, 'steel'], [2, 0, 4, -2, 'wood']], [[4, -2, 4, 0, 'wood']])],
+  lopsided: [[[0, -2, 2, 0, 'wood'], [8, 3, 4, 0, 'cable'], [8, 3, 6, 0, 'cable']], [[0, -2, 2, 0, 'steel'], [8, 3, 4, 0, 'cable'], [8, 3, 6, 0, 'cable']]],
+  longdrop: [mir(10, [[0, -2, 2, 0, 'steel'], [0, 3, 4, 0, 'cable']]), mir(10, [[0, 3, 2, 0, 'cable'], [0, 3, 4, 0, 'cable']])],
+  stacks: [mir(10, [[2, -2, 2, 0, 'wood'], [2, -2, 4, 0, 'steel']]), mir(10, [[2, -2, 2, 0, 'steel'], [2, -2, 4, 0, 'steel']])],
+  needle: [[[4, -2, 2, 0, 'steel'], [4, -2, 4, 0, 'wood'], [4, -2, 6, 0, 'steel'], [10, 3, 8, 0, 'cable']], [[4, -2, 2, 0, 'steel'], [4, -2, 4, 0, 'steel'], [4, -2, 6, 0, 'steel'], [10, 3, 8, 0, 'cable'], [10, 3, 6, 0, 'cable']]],
 };
 export function botAct(v, rnd = Math.random) {
   const any = a => a[Math.floor(rnd() * a.length)];
@@ -210,6 +210,8 @@ export function addPlayer(s, p) {
 
 // ---------- the TV ----------
 const E = { cv: null, ctx: null, raf: 0, v: null, key: '', t0: 0, runs: [], stills: [], sk: '', faces: new Map(), said: {}, off: null };
+// The price list, shown on the TV before and while people build: what each piece looks like, costs and is for.
+const priceList = l => `<div class="brkinds">${l.tools.map(k => `<div class="brkind"><i class="brsw ${k}"></i><b>${KINDS[k].name} <em>$${KINDS[k].cost}</em></b><span>${KINDS[k].say}</span></div>`).join('')}</div>`;
 const scoresHtml = v => `<div class="scores"><h3>Points</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
 export function renderTV(v, el) {
   if (v.phase === 'over') {
@@ -221,8 +223,8 @@ export function renderTV(v, el) {
   const head = v.phase === 'drive' ? `<div class="brhead one"><p class="cat">${sub}${v.final ? ' · double points' : ''}</p><h2>${esc(v.name)}</h2></div>` : `<div class="brhead"><p class="cat">${sub}${v.final ? ' · double points' : ''}</p><h2>${esc(v.name)}</h2></div>`;
   const cards = done => `<div class="brcards n${v.floor.length > 6 ? 'many' : 'few'}">${v.floor.map(f => `<div class="brcard ${f.fin ? 'fin' : ''}"><i class="sfmini" data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><span>${f.fin ? '✓ ' + done : v.phase === 'bolt' ? 'Sneaking…' : 'Building…'}</span></div>`).join('')}</div>`;
   let body = '';
-  if (v.phase === 'site') body = `<div class="brpic" id="brpic"></div><p class="brfacts"><span>${T.icon} <b>${esc(T.name)}</b></span><span>💵 <b>$${l.budget}</b> to spend</span></p><p class="brtip">${esc(l.tip)}</p>`;
-  else if (v.phase === 'build') body = `<p class="brbig">📱 Build it on your phone</p><div class="brpic small" id="brpic"></div>${cards('Done')}`;
+  if (v.phase === 'site') body = `<div class="brpic" id="brpic"></div><p class="brfacts"><span>${T.icon} <b>${esc(T.name)}</b></span><span>💵 <b>$${l.budget}</b> to spend</span></p><p class="brtip">${esc(l.tip)}</p>${priceList(l)}`;
+  else if (v.phase === 'build') body = `<p class="brbig">📱 Build it on your phone</p>${v.floor.length > 5 ? '' : '<div class="brpic small" id="brpic"></div>'}${priceList(l)}${cards('Done')}`;
   else if (v.phase === 'bolt') body = `<div class="brwrench" aria-hidden="true">🔧</div><p class="brbig">Loosen one of theirs. Tighten one of yours.</p><p class="brtip">Guess which bolt they went for, and the bridge is safe.</p>${cards('Done')}`;
   else if (v.phase === 'check') body = `<div class="brpic" id="brpic"></div><p class="brbig">Here come the trucks…</p>`;
   else if (v.phase === 'drive') body = `<div class="brfloor" id="brfloor"></div>`;
@@ -348,11 +350,14 @@ function edited() {
   drawPhone(); info();
 }
 const lvOf = v => LEVELS[v.lv];
-const nameKind = k => ({ wood: '🪵 Wood', steel: '🔩 Steel', cable: '🪢 Cable' })[k];
+const SHORT = { wood: 'Cheap, weak', steel: 'Twice as strong', cable: 'Hangs from above' };
+// Joints between planks that nothing holds yet.
+const loneJoints = (l, ms) => { const o = []; for (let x = STEP; x < l.W; x += STEP) if (!boltable(ms, [x, 0])) o.push([x, 0]); return o; };
 function info() {
   const l = lvOf(PH.v), left = l.budget - cost(PH.ms), m = document.getElementById('brmoney'); if (!m) return;
   m.textContent = '$' + left; const s = document.getElementById('brsay'), hot = PH.load ? Math.max(0, ...PH.load.s) : 0;
-  const base = !PH.ms.length ? 'Drag from a bolt to a dot.' : hot > 1 ? 'Red is about to snap.' : hot > RED ? 'Red is about to snap. Close, though.' : hot > GREEN ? 'Yellow is working hard. A loose bolt could end it.' : 'All green. Solid.';
+  const lone = loneJoints(l, PH.ms).length, slack = PH.load && PH.ms.some((q, i) => q[4] === 'cable' && PH.load.s[l.W / STEP + i] < SLACK);
+  const base = !PH.ms.length ? 'Drag from a yellow bolt to a ringed joint.' : lone === 1 && l.last ? l.last : lone ? `Hold up every ringed joint. ${lone} to go.` : slack && hot > RED ? 'Cable only pulls. Hang it from above.' : hot > 1 ? 'It will snap at the red ✕. Go stronger, or add a piece.' : hot > RED ? 'Red is about to snap. Close, though.' : hot > GREEN ? 'It should hold, but a loose bolt could end it.' : 'All ✓. Solid, even with a loose bolt.';
   s.textContent = PH.say && performance.now() - PH.sayAt < 2500 ? PH.say : base;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === PH.tool));
   const u = document.getElementById('brundo'); if (u) u.disabled = !PH.undo.length;
@@ -367,10 +372,10 @@ export function renderPhone(v, el, send) {
   if (v.phase === 'site') { el.innerHTML = `${top}<div class="huntbig ready">🌉<b>${esc(l.name)}</b></div><p class="say center">${esc(l.tip)}</p><p class="say center">${T.icon} ${esc(T.name)} · 💵 $${l.budget}</p>`; return; }
   if (v.phase === 'build') {
     if (v.m && !v._me) { el.innerHTML = `${top}<div class="brcv" style="aspect-ratio:${aspect(l)}"></div>`; paint(el.querySelector('.brcv'), l, v.m.map(q => [q[0], q[1], q[2], q[3], PIECES[q[4]]])); return; }   // the sample round's phone
-    if (PH.key !== key) { let old = null; try { old = JSON.parse(sessionStorage.getItem('pg-bridge') || 'null'); } catch { /* nothing kept */ } Object.assign(PH, { key, r: v.r, ms: old?.[0] === key ? clean(l, old[1]) : [], undo: [], sel: null, drag: null, load: null, sent: '', sentAt: 0, say: '', tool: 'wood', end: 0, j: null }); if (PH.ms.length) setTimeout(() => report(true), 300); }
+    if (PH.key !== key) { let old = null; try { old = JSON.parse(sessionStorage.getItem('pg-bridge') || 'null'); } catch { /* nothing kept */ } Object.assign(PH, { key, r: v.r, ms: old?.[0] === key ? clean(l, old[1]) : [], undo: [], sel: null, drag: null, load: null, sent: '', sentAt: 0, say: '', tool: l.first || 'wood', end: 0, j: null }); if (PH.ms.length) setTimeout(() => report(true), 300); }
     PH.v = v; PH.open = true; if (v._tl && PH.tk !== v._tl.k) { PH.tk = v._tl.k; PH.end = performance.now() + v._tl.ms; }
     el.innerHTML = `<div class="brbar"><b id="brmoney"></b><span id="brsay" aria-live="polite"></span></div><div class="brcv" id="brcv" style="aspect-ratio:${aspect(l)}"></div>
-      <div class="brtools">${PIECES.map(k => `<button class="btn brtool" data-tool="${k}"><b>${nameKind(k)}</b><small>$${KINDS[k].cost} a square</small></button>`).join('')}</div>
+      <div class="brtools n${l.tools.length}">${l.tools.map(k => `<button class="btn brtool" data-tool="${k}"><i class="brsw ${k}"></i><b>${KINDS[k].name} $${KINDS[k].cost}</b><small>${SHORT[k]}</small></button>`).join('')}</div>
       <div class="brtools two"><button class="btn ghost brtool" data-tool="cut">✂️ Remove</button><button class="btn ghost brtool" id="brundo">↩️ Undo</button><button class="btn brtool brdone" id="brdone">${v.done ? '✏️ Change' : '✅ Done'}</button></div>`;
     el.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { PH.tool = b.dataset.tool; PH.sel = null; info(); drawPhone(); }));
     el.querySelector('#brundo').addEventListener('click', () => { if (!PH.undo.length) return; PH.ms = PH.undo.pop(); PH.sel = null; edited(); });
@@ -382,7 +387,7 @@ export function renderPhone(v, el, send) {
     if (!step) { el.innerHTML = `${top}<div class="huntbig">🔧<b>All set</b></div><p class="say center">${v.loosed ? `You were never near ${esc(v.them.name)}'s bridge.` : v.them && !v.them.m.length ? `${esc(v.them.name)} built nothing. No bolts to loosen.` : ''}</p>`; return; }
     const jk = key + step; if (PH.jk !== jk) { PH.jk = jk; PH.j = null; PH.load = null; }
     PH.v = v; PH.bms = ms; PH.bstep = step;
-    el.innerHTML = `<h2 class="brstep">${them ? `🔧 Loosen a bolt on ${esc(v.them.name)}'s bridge` : '🔩 Now tighten one of yours'}</h2><p class="say">${them ? 'Red and yellow pieces are easiest to break.' : 'Someone is loosening one of your bolts. Guess which, and it stays tight.'}</p>
+    el.innerHTML = `<h2 class="brstep">${them ? `🔧 Loosen a bolt on ${esc(v.them.name)}'s bridge` : '🔩 Now tighten one of yours'}</h2><p class="say">${them ? 'Pieces marked ! or ✕ are easiest to break.' : 'Someone is loosening one of your bolts. Guess which, and it stays tight.'}</p>
       <div class="brcv" id="brcv" style="aspect-ratio:${aspect(l)}"></div><button class="btn big brgo ${them ? 'bad' : ''}" id="brgo" ${PH.j ? '' : 'disabled'}>${them ? 'Loosen it' : 'Tighten it'}</button>`;
     el.querySelector('#brgo').addEventListener('click', e => { if (!PH.j) return; e.target.disabled = true; send({ type: step, j: PH.j }); });
     if (v._me || live) mount(el.querySelector('#brcv')); return;
@@ -405,12 +410,14 @@ function drawPhone() {
     const l = lvOf(v), T = view(l, w, h), bolts = v.phase === 'bolt', ms = bolts ? PH.bms : PH.ms; PH.T = T;
     if (!PH.load) { PH.load = preview(l, ms); if (!bolts) info(); }
     still(x, l, T, w, h, true);
-    if (!bolts) { x.fillStyle = '#ffffff70'; for (let a = 0; a <= l.W; a++) for (let b = l.lo; b <= l.hi; b++) if (spot(l, a, b)) { x.beginPath(); x.arc(...place(T, a, b), 2.4, 0, 7); x.fill(); } }
-    built(x, l, T, ms, PH.load.s);
+    if (!bolts) { x.fillStyle = '#ffffff70'; for (const q of spots(l)) { x.beginPath(); x.arc(...place(T, ...q), 3.5, 0, 7); x.fill(); } }
+    const lone = bolts ? [] : loneJoints(l, ms);
+    built(x, l, T, ms, PH.load.s, lone);
+    for (const q of lone) { x.strokeStyle = '#ffd84a'; x.lineWidth = 3; x.setLineDash([5, 4]); x.beginPath(); x.arc(...place(T, ...q), T.U * 0.36, 0, 7); x.stroke(); x.setLineDash([]); }
     if (bolts) for (const j of joints(l, ms).filter(q => boltable(ms, q))) { const on = PH.j && PH.j[0] === j[0] && PH.j[1] === j[1], [px, py] = place(T, ...j); x.strokeStyle = on ? (PH.bstep === 'loosen' ? '#ff3b30' : '#3ddc6f') : '#fff'; x.lineWidth = on ? 5 : 2.5; x.beginPath(); x.arc(px, py, T.U * (on ? 0.34 : 0.24), 0, 7); x.stroke(); if (on) { x.font = `${Math.round(T.U * 0.7)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🔧', px + T.U * 0.42, py - T.U * 0.42); } }
     const from = PH.drag?.from || PH.sel;
     if (!bolts && from && PH.tool !== 'cut') {
-      for (let a = 0; a <= l.W; a++) for (let b = l.lo; b <= l.hi; b++) if (!refuse(l, ms, [...from, a, b, PH.tool])) { x.fillStyle = '#ffffffe0'; x.beginPath(); x.arc(...place(T, a, b), 6, 0, 7); x.fill(); }
+      for (const q of spots(l)) if (!refuse(l, ms, [...from, ...q, PH.tool])) { x.fillStyle = '#ffffffe0'; x.beginPath(); x.arc(...place(T, ...q), 8, 0, 7); x.fill(); }
       const [ax, ay] = place(T, ...from); x.strokeStyle = '#ffd84a'; x.lineWidth = 4; x.beginPath(); x.arc(ax, ay, T.U * 0.28, 0, 7); x.stroke();
       if (PH.drag?.to) { const m = [...from, ...PH.drag.to, PH.tool], bad = refuse(l, ms, m), [bx, by] = place(T, ...PH.drag.to); x.globalAlpha = bad ? 0.4 : 0.9; piece(x, PH.tool, ax, ay, bx, by, T.U); x.globalAlpha = 1; x.font = '900 17px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; const lab = bad || '$' + price(m), tw = x.measureText(lab).width + 16, tx = Math.max(tw / 2 + 2, Math.min(w - tw / 2 - 2, (ax + bx) / 2)), ty = Math.max(16, Math.min(ay, by) - 24); x.fillStyle = bad ? '#8d1b14' : '#10142a'; x.fillRect(tx - tw / 2, ty - 13, tw, 26); x.fillStyle = '#fff'; x.fillText(lab, tx, ty + 1); }
     }
@@ -419,22 +426,23 @@ function drawPhone() {
 const near = (list, gx, gy, max) => { let best = null, bd = max * max; for (const q of list) { const d = (q[0] - gx) * (q[0] - gx) + (q[1] - gy) * (q[1] - gy); if (d < bd) { bd = d; best = q; } } return best; };
 function hands(cv) {
   const at = e => { const r = cv.getBoundingClientRect(), T = PH.T; return T ? [((e.clientX - r.left) * (cv.clientWidth / r.width) - T.ox) / T.U, (T.oy - (e.clientY - r.top) * (cv.clientHeight / r.height)) / T.U] : null; };
-  const target = g => { const l = lvOf(PH.v), all = []; for (let a = 0; a <= l.W; a++) for (let b = l.lo; b <= l.hi; b++) if (spot(l, a, b)) all.push([a, b]); return near(all, g[0], g[1], 0.75); };
+  // The nearest dot this piece can go to, from well away; failing that the nearest dot, to say why not.
+  const target = (g, from) => { const l = lvOf(PH.v), all = spots(l), at0 = near([from], g[0], g[1], 0.8); return at0 || near(all.filter(q => !refuse(l, PH.ms, [...from, ...q, PH.tool])), g[0], g[1], 1.4) || near(all, g[0], g[1], 1.1); };
   const add = (from, to) => { const l = lvOf(PH.v), m = [...from, ...to, PH.tool], bad = refuse(l, PH.ms, m); if (bad) { if (bad !== 'Too short') tell(bad + '.'); return false; } PH.undo.push(PH.ms); if (PH.undo.length > 60) PH.undo.shift(); PH.ms = [...PH.ms, m]; edited(); return true; };
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); const g = at(e), v = PH.v; if (!g || !v) return; try { cv.setPointerCapture(e.pointerId); } catch { /* gone already */ }
     const l = lvOf(v);
-    if (v.phase === 'bolt') { const j = near(joints(l, PH.bms).filter(q => boltable(PH.bms, q)), g[0], g[1], 0.8); if (j) { PH.j = j; const b = document.getElementById('brgo'); if (b) b.disabled = false; drawPhone(); } return; }
+    if (v.phase === 'bolt') { const j = near(joints(l, PH.bms).filter(q => boltable(PH.bms, q)), g[0], g[1], 1.2); if (j) { PH.j = j; const b = document.getElementById('brgo'); if (b) b.disabled = false; drawPhone(); } return; }
     if (v.phase !== 'build') return;
     if (PH.tool === 'cut') {   // the piece nearest the finger
-      let best = -1, bd = 0.45; PH.ms.forEach((m, i) => { const dx = m[2] - m[0], dy = m[3] - m[1], u = Math.max(0.1, Math.min(0.9, ((g[0] - m[0]) * dx + (g[1] - m[1]) * dy) / (dx * dx + dy * dy))), d = Math.hypot(g[0] - m[0] - dx * u, g[1] - m[1] - dy * u); if (d < bd) { bd = d; best = i; } });
+      let best = -1, bd = 0.8; PH.ms.forEach((m, i) => { const dx = m[2] - m[0], dy = m[3] - m[1], u = Math.max(0.1, Math.min(0.9, ((g[0] - m[0]) * dx + (g[1] - m[1]) * dy) / (dx * dx + dy * dy))), d = Math.hypot(g[0] - m[0] - dx * u, g[1] - m[1] - dy * u); if (d < bd) { bd = d; best = i; } });
       if (best >= 0) { PH.undo.push(PH.ms); PH.ms = PH.ms.filter((_, i) => i !== best); edited(); } else tell('Tap a piece to take it out.'); return;
     }
-    const j = near(joints(l, PH.ms).concat(l.fix), g[0], g[1], 0.75), to = target(g);
+    const j = near(joints(l, PH.ms).concat(l.fix), g[0], g[1], 1.2), to = PH.sel && target(g, PH.sel);
     if (PH.sel && to && !refuse(l, PH.ms, [...PH.sel, ...to, PH.tool])) { const s = PH.sel; PH.sel = null; add(s, to); return; }   // tap a bolt, then tap a dot
     PH.sel = null; PH.drag = j ? { from: [j[0], j[1]], to: null } : null; if (!j) tell('Start from a bolt.'); drawPhone();
   });
-  cv.addEventListener('pointermove', e => { if (!PH.drag) return; const g = at(e); if (!g) return; const to = target(g), D = PH.drag; const same = to && to[0] === D.from[0] && to[1] === D.from[1]; const nx = same ? null : to; if (String(nx) !== String(D.to)) { D.to = nx; drawPhone(); } });
+  cv.addEventListener('pointermove', e => { if (!PH.drag) return; const g = at(e); if (!g) return; const D = PH.drag, to = target(g, D.from); const same = to && to[0] === D.from[0] && to[1] === D.from[1]; const nx = same ? null : to; if (String(nx) !== String(D.to)) { D.to = nx; drawPhone(); } });
   cv.addEventListener('pointerup', () => { const D = PH.drag; if (!D) return; PH.drag = null; if (D.to) add(D.from, D.to); else PH.sel = D.from; drawPhone(); });
   cv.addEventListener('pointercancel', () => { PH.drag = null; drawPhone(); });
 }

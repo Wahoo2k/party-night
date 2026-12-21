@@ -12,8 +12,8 @@ body.onstage .stage.br-drive>.scores,.br-drive>.scores{display:none}
 .brfloor{position:relative;flex:1;min-height:78vh;margin-top:8px;overflow:hidden;border-radius:20px}
 .brcanvas{position:absolute;inset:0;display:block}
 .brfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
-.brpic{height:48vh;margin-top:10px;border-radius:20px;overflow:hidden}
-.brpic.small{height:34vh}
+.brpic{height:40vh;margin-top:10px;border-radius:20px;overflow:hidden}
+.brpic.small{height:27vh}
 .brpic canvas{display:block;width:100%;height:100%}
 .brfacts{display:flex;justify-content:center;gap:2.4em;margin:14px 0 0;font:700 clamp(24px,2.1vw,40px)/1.2 Outfit,sans-serif;color:#fff}
 .brtip{margin:8px auto 0;text-align:center;font:700 clamp(22px,1.8vw,34px)/1.25 Outfit,sans-serif;color:var(--dim)}
@@ -33,6 +33,14 @@ body.onstage .stage.br-drive>.scores,.br-drive>.scores{display:none}
 .brwhat{text-align:left}.brwhat em{font-style:normal;margin-left:.8em;color:#ffd84a}
 .brrow strong{color:#5be37d;font-size:1.2em}
 @keyframes brin{from{opacity:0;transform:translateY(16px)}}
+/* what each piece looks like (the price list on the TV, the buttons on the phone) */
+.brsw{display:block;width:100%;height:16px;border-radius:4px;background:center/100% 100% no-repeat;box-shadow:0 0 0 1px #0008}
+.brsw.wood{background-image:url(../art/bridge/wood.webp)}.brsw.steel{background-image:url(../art/bridge/steel.webp)}
+.brsw.cable{height:6px;margin:5px 0;border-radius:3px;background:#d9dfe8}
+.brkinds{display:flex;justify-content:center;gap:1.4em;margin:12px 0 0}
+.brkind{display:grid;justify-items:center;align-content:start;gap:4px;width:min(22vw,400px);font:700 clamp(19px,1.5vw,28px)/1.2 Outfit,sans-serif;color:var(--dim);text-align:center}
+.brkind .brsw{height:22px}.brkind .brsw.cable{height:8px;margin:7px 0}
+.brkind b{color:#fff;font-size:1.15em}.brkind em{font-style:normal;color:#5be37d}
 /* phone */
 .brphscore small{display:block;font-size:15px;opacity:.85;color:#ffb02e}
 .brbar{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 6px}
@@ -42,6 +50,8 @@ body.onstage .stage.br-drive>.scores,.br-drive>.scores{display:none}
 .brphcanvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .brtools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .btn.brtool{min-height:52px;margin:0;padding:6px 4px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:16px;line-height:1.1;width:auto}
+.brtools.n2{grid-template-columns:repeat(2,1fr)}
+.brtool .brsw{width:72px;height:12px}.brtool .brsw.cable{height:4px;margin:4px 0}
 .brtool small{font-size:13px;font-weight:700;opacity:.85}
 .btn.brtool[data-tool]{background:#33475c;color:#fff;border:3px solid transparent;box-shadow:none}
 .btn.brtool[data-tool].on{border-color:#ffd84a;background:#4a6480}

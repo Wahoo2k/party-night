@@ -6964,3 +6964,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, `test/lob-e2e.mjs` and `test/bumpoff-e2e.mjs` (three phones), the sample round, TV pictures at 3,
   5, 10 and 12 players, phone pictures at 390x844 and 375x667. Not checked: a real TV or phone, sounds by ear, the feel.
   Host lines are not recorded, and the record list isn't rebuilt.
+## 21 Dec: Bridge Out made easier and clearer (Tom: "pretty hard though and lots of pieces to connect", materials unclear)
+- The road now comes in planks two squares long (`STEP`), so only the joints between planks need holding up: two in Goose
+  Creek, four in the last gaps. A working bridge takes 2 to 5 pieces (it was 4 to 13). Dots are twice as far apart, a drag
+  snaps from much further off and only to places the piece can go, and joints nothing holds are ringed until they are.
+- Flat prices per piece: wood $50 (weak), steel $100 (twice as strong), cable $50 (only pulls, hangs from above). Cable is
+  left out of the first bridges, where there is nothing to hang it from. Each piece shows its own look with a ✓, ! or ✕ on
+  it (a dash on a slack cable) instead of being painted over. The TV shows the price list before and while people build.
+- Bridge 1: one wood prop under each ringed joint gets across. Bridge 2: one support each, one gap needs steel. Bridge 3:
+  wood alone falls. `test/bridge.test.js` checks all of that. A plank left hanging snaps under the truck (`BEND`), or a
+  sagging road held by itself. A loose bolt now leaves 60% strength (was 68%); a piece marked ✓ still survives one.
+- Building time 90 s, then 75 s (was 110 and 90).
+- Checked: all unit tests, bridge-e2e, phone pictures at 390x844 and 375x667, bare pictures of five gaps on the TV (not The Long Drop).
+  Not checked: a real phone or TV. In 3,600 random Goose Creek builds the phone passed, 65 still fell, all of them
+  working at 80% or more with spare arms hanging off the bridge.

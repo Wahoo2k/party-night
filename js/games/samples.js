@@ -246,7 +246,7 @@ export const SAMPLES = {
     { phase: 'done', stay: 1, text: 'The first three back score the most.' },
   ],
   bridge: [
-    { phase: 'build', stay: 1, text: 'Everyone gets the same gap. Drag wood, steel and cable into place on your phone to hold up the road.' },
+    { phase: 'build', stay: 1, text: 'Everyone gets the same gap. Drag pieces into place on your phone to hold up every joint in the road. Steel is twice as strong as wood.' },
     { phase: 'bolt', stay: 0, text: 'Then loosen one bolt on someone else\'s bridge, and tighten one of your own.' },
     { phase: 'drive', text: 'The truck crosses every bridge. Watch for the loose bolt.' },
     { phase: 'result', stay: 1, text: 'Getting across scores, and so does money you didn\'t spend.' },
