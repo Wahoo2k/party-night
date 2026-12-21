@@ -7,7 +7,7 @@
 //   curl:    four stones; tap SLIDE when the power bar is right, swipe to steer. Ring points like darts.
 //   ski:     slide your thumb to pass each flag pair; sharp turns slow you, a missed flag costs 3 s. Time.
 //   lift:    slide against the wobble to keep the bar level; more weight every 5 s. Seconds held level.
-import { ring, hud, bgCache, stadiumSky, athlete, runPose } from './medals-events.js';
+import { ring, hud, bgCache, stadiumSky, athlete, runPose, art, cover } from './medals-events.js';
 
 export const EVENTS2 = ['kick', 'javelin', 'dive', 'curl', 'ski', 'lift'];
 export const EV2 = {
@@ -277,7 +277,8 @@ export function soccer(x, X, Y, r) {
   x.fillStyle = '#10142a'; x.beginPath(); x.arc(X, Y, r * 0.3, 0, 7); x.fill(); for (let i = 0; i < 5; i++) { const a = (i * 2 * Math.PI) / 5 - 1.57; x.beginPath(); x.arc(X + Math.cos(a) * r * 0.78, Y + Math.sin(a) * r * 0.78, r * 0.2, 0, 7); x.fill(); }
 }
 export function spear(x, X, Y, ang, len) { x.save(); x.translate(X, Y); x.rotate(-ang); x.strokeStyle = '#10142a'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(-len / 2, 0); x.lineTo(len / 2, 0); x.stroke(); x.strokeStyle = '#e8e2d0'; x.lineWidth = 2.5; x.stroke(); x.fillStyle = '#c9ced8'; x.beginPath(); x.moveTo(len / 2 + 6, 0); x.lineTo(len / 2 - 2, -3); x.lineTo(len / 2 - 2, 3); x.fill(); x.restore(); x.lineCap = 'butt'; }
-export function pool(x, w, h, wy) { const g = x.createLinearGradient(0, 0, 0, wy); g.addColorStop(0, '#0b1638'); g.addColorStop(1, '#2a4a80'); x.fillStyle = g; x.fillRect(0, 0, w, wy); const p = x.createLinearGradient(0, wy, 0, h); p.addColorStop(0, '#2fb4ff'); p.addColorStop(1, '#0e5fa8'); x.fillStyle = p; x.fillRect(0, wy, w, h - wy); x.fillStyle = '#ffffff55'; for (let i = 0; i < 8; i++) x.fillRect((i * w) / 8 + 6, wy + 6, w / 16, 3); }
+// Blender stills (tools/clips/medals.py): the diving hall, the ice from above, the slope from above. Code-drawn until loaded.
+export function pool(x, w, h, wy) { const g = x.createLinearGradient(0, 0, 0, wy); g.addColorStop(0, '#0b1638'); g.addColorStop(1, '#2a4a80'); x.fillStyle = g; x.fillRect(0, 0, w, wy); const im = art('aquatic'); if (im) { const H = Math.max((w * im.height) / im.width, wy / 0.66), W = (H * im.width) / im.height; x.drawImage(im, (w - W) / 2, wy - H * 0.66, W, H); } const p = x.createLinearGradient(0, wy, 0, h); p.addColorStop(0, '#2fb4ff'); p.addColorStop(1, '#0e5fa8'); x.fillStyle = p; x.fillRect(0, wy, w, h - wy); x.fillStyle = '#ffffff55'; for (let i = 0; i < 8; i++) x.fillRect((i * w) / 8 + 6, wy + 6, w / 16, 3); }
 export function splash(x, X, wy, size, q) {
   if (q > 1) return; x.globalAlpha = 1 - q * 0.8; x.fillStyle = '#e8f6ff';
   for (let i = -3; i <= 3; i++) { const hh = size * (1.6 - Math.abs(i) * 0.3) * Math.sin(Math.min(1, q * 1.6) * Math.PI); x.beginPath(); x.ellipse(X + i * size * 0.28, wy - hh / 2, size * 0.12, Math.max(1, hh / 2), 0, 0, 7); x.fill(); }
@@ -285,13 +286,15 @@ export function splash(x, X, wy, size, q) {
 }
 export function iceSheet(x, w, h) {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#e7f1fb'); g.addColorStop(1, '#cfe0f0'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const im = art('ice'); if (im) cover(x, im, w, h);
   const X = v => w / 2 + v * w * 0.62, Y = v => h * 0.92 - ((v + 0.1) / 1.5) * h * 0.86, R = 0.24 * w * 0.62;
-  [[1, '#2f8cff'], [0.66, '#fff'], [0.33, '#e8443a'], [0.1, '#fff']].forEach(([k, c]) => { x.fillStyle = c; x.beginPath(); x.ellipse(X(0), Y(1), R * k, R * k * 0.86 * (h * 0.86 / 1.5) / (w * 0.62), 0, 0, 7); x.fill(); });
+  [[1, '#2f8cffdd'], [0.66, '#f4f9ffdd'], [0.33, '#e8443add'], [0.1, '#f4f9ff']].forEach(([k, c]) => { x.fillStyle = c; x.beginPath(); x.ellipse(X(0), Y(1), R * k, R * k * 0.86 * (h * 0.86 / 1.5) / (w * 0.62), 0, 0, 7); x.fill(); });
+  x.strokeStyle = '#10142a55'; x.lineWidth = 2; x.beginPath(); x.ellipse(X(0), Y(1), R, R * 0.86 * (h * 0.86 / 1.5) / (w * 0.62), 0, 0, 7); x.stroke();
   x.strokeStyle = '#10142a33'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(0), 0); x.lineTo(X(0), h); x.stroke();
   x.strokeStyle = '#e8443a88'; x.beginPath(); x.moveTo(0, Y(0.1)); x.lineTo(w, Y(0.1)); x.stroke();
 }
 export function stone(x, X, Y, r, c) { x.fillStyle = '#0003'; x.beginPath(); x.arc(X + 2, Y + 3, r, 0, 7); x.fill(); x.fillStyle = '#8a93a8'; x.strokeStyle = '#10142a'; x.lineWidth = 2; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke(); x.fillStyle = c; x.beginPath(); x.arc(X, Y, r * 0.55, 0, 7); x.fill(); x.fillStyle = '#ffffff88'; x.fillRect(X - r * 0.5, Y - r * 0.12, r, r * 0.24); }
-export function flagPair(x, X, Y, gap, c) { [-1, 1].forEach(s => { const fx = X + (s * gap) / 2; x.strokeStyle = '#10142a'; x.lineWidth = 3; x.beginPath(); x.moveTo(fx, Y); x.lineTo(fx, Y - 22); x.stroke(); x.fillStyle = c; x.beginPath(); x.moveTo(fx, Y - 22); x.lineTo(fx + s * 14, Y - 17); x.lineTo(fx, Y - 12); x.fill(); }); }
+export function flagPair(x, X, Y, gap, c, k = 1) { [-1, 1].forEach(s => { const fx = X + (s * gap) / 2; x.fillStyle = '#0002'; x.beginPath(); x.ellipse(fx + 3 * k, Y, 5 * k, 2 * k, 0, 0, 7); x.fill(); x.strokeStyle = '#10142a'; x.lineWidth = 3 * k; x.beginPath(); x.moveTo(fx, Y); x.lineTo(fx, Y - 22 * k); x.stroke(); x.fillStyle = c; x.beginPath(); x.moveTo(fx, Y - 22 * k); x.lineTo(fx + s * 14 * k, Y - 17 * k); x.lineTo(fx, Y - 12 * k); x.fill(); x.strokeStyle = '#10142a'; x.lineWidth = 1.5 * k; x.stroke(); }); }
 export function skier(x, X, Y, s, lean, face, color) {
   x.save(); x.translate(X, Y); x.rotate(Math.max(-0.5, Math.min(0.5, lean)));
   x.strokeStyle = '#10142a'; x.lineWidth = s * 0.09; x.lineCap = 'round'; [-1, 1].forEach(k => { x.beginPath(); x.moveTo(k * s * 0.16, -s * 0.5); x.lineTo(k * s * 0.16, s * 0.5); x.stroke(); });

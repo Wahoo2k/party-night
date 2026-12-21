@@ -3,6 +3,10 @@
 #   court    indoor arena wall and stands (behind the free-throw hoop; the floor and hoop are drawn in code)
 #   pub      warm wood-panelled wall (behind the dartboard)
 #   board    the dartboard itself, transparent outside, rings at exactly the game's scoring radii
+# 21 Dec (Tom: "the graphics can be further improved"), for the newer events:
+#   aquatic  indoor diving hall: tiled wall, windows, stands, lights (behind the high-dive towers; water drawn in code)
+#   ice      curling ice from above: pebbled, scratched, boards along the sides (the house rings are drawn in code)
+#   snow     a groomed slope from above: corduroy, bumps, pines along the edges (gates and skiers drawn in code)
 # Stills only, no video, so the onn draws them for free. Run: python3 tools/clips/medals.py --what all --out /tmp/mdart
 # (pip install bpy), then python3 tools/clips/medals.py --webp /tmp/mdart art/medals
 import argparse, math, os, random, sys
@@ -14,7 +18,7 @@ def srgb(h):
 def webp(src, dst):
     from PIL import Image
     os.makedirs(dst, exist_ok=True)
-    for n in ('stadium', 'court', 'pub', 'board'):
+    for n in ('stadium', 'court', 'pub', 'board', 'aquatic', 'ice', 'snow'):
         p = os.path.join(src, n + '.png')
         if os.path.exists(p): Image.open(p).save(os.path.join(dst, n + '.webp'), 'WEBP', quality=82, method=6)
 
@@ -24,7 +28,7 @@ def main():
     if a.webp: return webp(*a.webp)
     global bpy; import bpy
     os.makedirs(a.out, exist_ok=True)
-    for n in (['stadium', 'court', 'pub', 'board'] if a.what == 'all' else a.what.split(',')):
+    for n in (['stadium', 'court', 'pub', 'board', 'aquatic', 'ice', 'snow'] if a.what == 'all' else a.what.split(',')):
         globals()[n](); render(os.path.join(a.out, n + '.png'), a.samples, n == 'board')
 
 def reset(res=(1280, 720)):
@@ -141,6 +145,68 @@ def board():
         bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.006, depth=0.92, location=(math.cos(a) * 0.54, math.sin(a) * 0.54, 0.75), rotation=(0, math.pi / 2, a)); bpy.context.object.data.materials.append(wire)
     l = link('key', bpy.data.lights.new('key', 'AREA')); l.location = (-2, -2, 5); l.rotation_euler = (math.radians(25), math.radians(-25), 0); l.data.energy = 900; l.data.size = 4
     cam((0, 0, 10), (0, 0, 0), ortho=2.24)
+
+def noise_mat(name, c1, c2, scale, rough=0.5, detail=6, bump=0.0, stripes=0.0, stripe_scale=0.0):
+    """A colour mixed between c1 and c2 by noise (and optional fine stripes along X), with an optional bump."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; b = n['Principled BSDF']; b.inputs['Roughness'].default_value = rough
+    tex = n.new('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value = scale; tex.inputs['Detail'].default_value = detail
+    ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = srgb(c1); ramp.color_ramp.elements[1].color = srgb(c2)
+    ramp.color_ramp.elements[0].position = 0.35; ramp.color_ramp.elements[1].position = 0.65
+    val = tex.outputs['Fac']
+    if stripes:
+        tc = n.new('ShaderNodeTexCoord'); sep = n.new('ShaderNodeSeparateXYZ'); wave = n.new('ShaderNodeTexWave'); wave.inputs['Scale'].default_value = stripe_scale; wave.wave_type = 'BANDS'; wave.bands_direction = 'Y'
+        nt.links.new(tc.outputs['Object'], wave.inputs['Vector'])
+        mix = n.new('ShaderNodeMix'); mix.data_type = 'FLOAT'; mix.inputs['Factor'].default_value = stripes
+        nt.links.new(val, mix.inputs[2]); nt.links.new(wave.outputs['Fac'], mix.inputs[3]); val = mix.outputs[0]
+    nt.links.new(val, ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Base Color'])
+    if bump:
+        bn = n.new('ShaderNodeBump'); bn.inputs['Strength'].default_value = bump; nt.links.new(val, bn.inputs['Height']); nt.links.new(bn.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+def aquatic():
+    reset(); rnd = random.Random(12); sky('#06102a', '#0b1a3a', 0.2)
+    box('water', (0, 0, -0.3), (90, 60, 0.2), mat('water', '#0e6fb8', 0.05))
+    box('deck', (0, 10.5, 0.05), (90, 3, 0.3), mat('deck', '#d9dee8', 0.4))
+    tile = noise_mat('tile', '#16346b', '#1d4a8f', 40, 0.3, 2)
+    box('wall', (0, 26, 8), (90, 0.4, 18), tile)
+    fans(-30, 30, 1.0, 12.5, 7, 1.1, 0.75, 0.62, rnd)
+    for i in range(9):   # tall windows, lit from outside at night
+        box('win', (-28 + i * 7, 25.7, 11.5), (4.2, 0.1, 6), mat('win', '#7fb4ff', 0.2, 2.2, '#5c8fe0'))
+    box('stripe', (0, 25.7, 7.3), (90, 0.1, 0.5), mat('stripe', '#ffd84a', 0.4, 1.0))
+    for i in range(8):
+        box('light', (-28 + i * 8, 14, 15), (3, 3, 0.2), mat('lite', '#ffffff', 0.2, 14, '#f3f6ff'))
+    box('ceiling', (0, 14, 15.6), (90, 40, 0.4), mat('ceil', '#0c1328', 0.9))
+    l = link('area', bpy.data.lights.new('area', 'AREA')); l.location = (0, 6, 13); l.data.energy = 5000; l.data.size = 24; l.data.color = (0.9, 0.95, 1)
+    cam((0, -6, 3.2), (88, 0, 0), 22)
+
+def ice():
+    reset(); sky('#ffffff', '#ffffff', 0.15)
+    box('ice', (0, 0, 0), (40, 24, 0.2), noise_mat('icem', '#b9d0ea', '#e2eefa', 160, 0.12, 8, bump=0.15))
+    scr = mat('scratch', '#eef5fd', 0.4); rnd = random.Random(3)
+    for i in range(70):   # skate and stone scratches
+        x, y, a, L = rnd.uniform(-10, 10), rnd.uniform(-7, 7), rnd.uniform(-0.5, 0.5) + math.pi / 2, rnd.uniform(0.4, 2.5)
+        o = box('s', (x, y, 0.105), (0.014, L, 0.002), scr); o.rotation_euler = (0, 0, a)
+    wood = mat('board', '#24345e', 0.5); pad = mat('pad', '#e8443a', 0.5, 0.4)
+    for sx in (-1, 1):
+        box('board', (sx * 10.6, 0, 0.4), (0.6, 24, 0.8), wood); box('pad', (sx * 10.25, 0, 0.75), (0.12, 24, 0.12), pad)
+    l = link('key', bpy.data.lights.new('key', 'AREA')); l.location = (-3, -2, 12); l.data.energy = 2600; l.data.size = 16
+    cam((0, 0, 30), (0, 0, 0), ortho=21.4)
+
+def snow():
+    reset(); sky('#dfe9f5', '#dfe9f5', 0.55); rnd = random.Random(21)
+    box('snow', (0, 0, 0), (60, 40, 0.2), noise_mat('snowm', '#c9d8ea', '#f4f8ff', 6, 0.8, 4, bump=0.5, stripes=0.6, stripe_scale=60))
+    pine = mat('pine', '#1f5a3c', 0.8); pine2 = mat('pine2', '#2b7a4f', 0.8); trunk = mat('trunk', '#4a3222', 0.8); cap = mat('cap', '#f4f8ff', 0.7)
+    def tree(x, y, s):
+        for k, (r, z) in enumerate([(1.0, 0.6), (0.7, 1.4), (0.42, 2.2)]):
+            bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=r * s, depth=1.2 * s, location=(x, y, z * s)); o = bpy.context.object; o.data.materials.append(pine if k % 2 else pine2)
+    for y0, y1 in ((5.4, 6.6), (-6.9, -6.6)):   # a band of pines along the top edge, a few along the bottom
+        x = -11.5
+        while x < 11.5:
+            tree(x + rnd.uniform(-0.3, 0.3), rnd.uniform(y0, y1), rnd.uniform(0.45, 0.7)); x += rnd.uniform(0.7, 1.3)
+    for i in range(18):   # a few bumps and lumps in the open snow
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.2, 0.5), location=(rnd.uniform(-11, 11), rnd.uniform(-5, 4.5), -0.05)); o = bpy.context.object; o.scale.z = 0.35; o.data.materials.append(cap)
+    l = link('sun', bpy.data.lights.new('sun', 'SUN')); l.data.energy = 3.6; l.rotation_euler = (math.radians(62), 0, math.radians(-30)); l.data.color = (1, 0.97, 0.92)
+    cam((0, 0, 30), (0, 0, 0), ortho=24)
 
 def render(path, samples, alpha=False):
     sc = bpy.context.scene; sc.cycles.samples = samples; sc.cycles.use_denoising = True

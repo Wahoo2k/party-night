@@ -6936,3 +6936,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   everyone goes in at once in 20 to 35%. With 3 players a third of floats end on turn 1 whatever its size, so rooms of 3
   or 4 play four floats, not three. A game is about 3 to 4 minutes.
 - Checked: unit tests, bumpoff-e2e, pictures of TV and phone over three turns. Not a real TV or phone.
+## 21 Dec: Medal Rush graphics pass, first step
+- Tom: "the graphics can be further improved and polished". Three new Blender stills from tools/clips/medals.py
+  (`--what aquatic,ice,snow`): an indoor diving hall behind High Dive (dimmed so the divers stand out), pebbled and
+  scratched curling ice with boards (rings still drawn in code), a groomed slope for Ski Slalom. Slalom flags are
+  bigger on the TV, with outlines and shadows. Code-drawn versions show until the pictures load.
+- Checked: unit tests, medals-e2e, TV and phone pictures of dive, curling and slalom. Not checked: the onn.
