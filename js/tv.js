@@ -3411,7 +3411,12 @@ function render() {
   // Lobby music plays on the menu and the join screen, and stops when a game starts.
   // Held while the 3D logo sting plays, so its own sound is heard (20 Dec).
   if (!onStage && host.settings.music && sfx.on && !document.body.classList.contains('logohold')) startLoop('music-lobby'); else stopLoop('music-lobby');
-  if (host.intro && !host.intro.titling && !host.state && host.settings.music && sfx.on) startLoop('bed-intro'); else stopLoop('bed-intro');   // quiet music under the rules and the walkthrough
+  // Under the ready screen and the sample round: the game's own theme, so each game sounds like itself from the start
+  // and the music carries on into the game (Tom, 20 Dec: "the same one in all the games"; it was one shared piece,
+  // bed-intro, now only for games without a theme of their own).
+  const im = introMusic();
+  if (im && hasTheme(im)) { stopLoop('bed-intro'); startTheme(im, 'calm', true); }
+  else if (im) startLoop('bed-intro'); else { stopLoop('bed-intro'); if (!host.state) stopTheme(); }   // back to the join screen: the lobby music only
   document.body.classList.toggle('streamer', !!host.settings.streamer);
   document.body.classList.toggle('nodraw', !!host.blurDraw);
   document.body.classList.toggle('nohow', !host.settings.howto || (host.played?.[host.gameId] || 0) > 1);
@@ -3496,7 +3501,9 @@ function fmtClocks() {
   app.querySelectorAll('.clock').forEach(c => { if (/^\d+$/.test(c.textContent.trim())) c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; });
 }
 let barFor = 0, barTotal = 1, barKey = '';
-const OWN_AUDIO = ['freeze', 'copycat', 'sound'], SECRET = ['freeze'];   // Hot Potato's fuse is on show since 1 Dec
+const OWN_AUDIO = ['freeze', 'copycat', 'sound'], SECRET = ['freeze'];
+// The game whose ready screen (or sample round) is up, when music should play under it.
+const introMusic = () => (host.intro && !host.intro.titling && !host.state && host.settings.music && sfx.on && !OWN_AUDIO.includes(host.intro.id) ? host.intro.id : '');   // Hot Potato's fuse is on show since 1 Dec
 function timerBar() {
   const s = host.state, now = Date.now();
   const vbar = document.getElementById('vetobar'); if (vbar) vbar.style.display = s ? '' : 'none';
@@ -3509,6 +3516,7 @@ function timerBar() {
   const wantsBed = s && !host.paused && s.phase !== 'over' && host.settings.music && sfx.on && !OWN_AUDIO.includes(host.gameId) && !document.body.classList.contains('night');
   // One piece of music at a time: a game with its own theme keeps it on screens without a clock too (the sound trace,
   // 5 Dec, found the family bed starting on top of the theme on every reveal and vote screen).
+  if (!s && introMusic()) return;   // the ready screen's music (see render)
   if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
   // The bar glides: one straight run from where it is now to empty at the deadline, instead of a hop every second.
   // A new screen starts it full; a clock that was only moved (a pause, a twist being announced) carries on from

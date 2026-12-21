@@ -445,9 +445,10 @@ const warmed = new Set();
 export function warmSounds(names) { for (const n of names) if (n && rec.sfx.has(n) && !warmed.has(n)) { warmed.add(n); if (n.startsWith('sting-')) loadBuf(n); else fetch(`${AUDIO}sfx/${n}.mp3`).catch(() => warmed.delete(n)); } }
 export function hasTheme(id) { return rec.sfx.has('theme-' + themeId(id)); }
 export const hasSound = n => rec.sfx.has(n);
-export async function startTheme(id, mode = 'calm') {
+// `menu`: asked for off a game screen on purpose (the ready screen), where made sounds are otherwise kept quiet.
+export async function startTheme(id, mode = 'calm', menu = false) {
   id = themeId(id);
-  if (!ready() || quiet.on || !hasTheme(id)) return false;
+  if (!ready() || (quiet.on && !menu) || !hasTheme(id)) return false;
   if (theme && theme.id === id && theme.mode === mode) return true;
   if (theme && theme.id === id && theme.buf) return themeSwitch(mode), true;
   stopTheme();
