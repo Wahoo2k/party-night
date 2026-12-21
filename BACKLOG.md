@@ -6791,3 +6791,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Now the held picture drifts in slowly (scale 1 to 1.045 over the hold, `.momclip.held`), so something always moves.
   All titles in the carved-stone look (TITLE_OWN) get it; round breaks unchanged.
 - Checked: unit tests, intro-e2e; desktop Chrome: video pauses at 2.85 s and the drift runs through the hold. Not on the onn.
+## 20 Dec night: Double down taken out of Nice Try
+- Decided (Tom, 20 Dec, picked "Take it out"): players thought Double down was about finding the truth (a second bet
+  beside Bet the Tale), and some never saw the button (it only showed after sending a lie). The twist kit is no longer
+  set up in Nice Try (no button, no TV lines); the code stays in bluff.js in case it comes back. How to play loses its line.
+- Checked: unit tests (bluff.test.js now checks there is none), bluff-e2e, phone screenshots at 390x844. Not checked: a
+  real phone.

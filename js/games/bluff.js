@@ -13,7 +13,7 @@ export const meta = {
   // No "Next fact · 14" count on the scores (Tom, 20 Dec, flag 199): the scores' own 8 s clock moves on first, so the count
   // only flashed. Next still works by hand.
   hold: ['scores'],
-  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Twice a game you can double down on your lie: fool anyone and its points double, fool nobody and you lose 200.', 'Last Call ends the game: three quick facts nobody has seen yet, some true, some fakes. Call Truth or Nice Try. A right call scores 200.'],
+  how: ['The TV shows a strange fact with a word missing.', 'Make up a fake answer on your phone that sounds real.', 'All the fakes are shown with the truth mixed in. Pick the one you think is real.', 'Finding the truth scores 300, and every player your lie fools scores you 200. In the last tale, bet up to 3 chips on your pick. The last tale scores double.', 'Last Call ends the game: three quick facts nobody has seen yet, some true, some fakes. Call Truth or Nice Try. A right call scores 200.'],
   id: 'bluff',
   name: 'Nice Try',
   min: 3,
@@ -91,9 +91,9 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     deadline: Date.now() + TIMES.write,
     started: false,
   };
-  // Double down (Tom, 8 Dec, C102; the shared kit from js/twists.js): stake your own lie once it is in. If it fools at
-  // least one player its points double; if it fools nobody you lose 200. Twice a game, not in Bet the Tale.
-  twInit(s, opts, rnd, picks.length, FOOL_PTS, { ...DOWN_ONLY, bar: 'fool at least one player' });
+  // Double down (Tom, 8 Dec, C102) was taken out on 20 Dec (Tom picked "Take it out": players thought it was about
+  // finding the truth, a second bet beside Bet the Tale, and some never saw the button). s.tw is no longer made, so
+  // the twist code below does nothing; it stays for now in case it comes back.
   twRound(s, 1, Date.now());
   return s;
 }
