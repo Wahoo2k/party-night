@@ -6850,3 +6850,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests, medals-e2e, pictures of each new event on the phone (390x800, no scroll) and the TV replay;
   replay alone with 8 bots on a 6x slowed computer 54-60 fps. Not checked: the onn, real phones (feel and tuning of
   every new event is a first guess). Host lines for the new events written, not recorded.
+
+## 21 Dec: Bump Off, a new game of queued charges (admin-linked TVs only)
+- Tom's idea and his yes: everyone secretly picks a direction and distance (or braces) on their phone, then all go at once
+  on the TV. In the held New Kinds pack (`lab: true`), 3 to 12 players, about 4 minutes. "Bump Off" is a working name:
+  two quick web searches found no party game or trademark by that name, which is not an attorney's check.
+- Rules: 3 floats (The Big Float, The Donut with a hole, Sun Cream where bumps throw further and points double), 4 turns
+  each, the float shrinks every turn. +100 for each person you knock in (a chain of shoves credits whoever started it),
+  +50 for staying dry. Bracing holds you still and bounces chargers off; never two turns running. Nobody is out: whoever
+  went in is back next turn. An arrow you drew but didn't lock still counts when time runs out. Short game: two floats.
+- `js/games/bumpoff-sim.js` works a whole turn out in one go with no clock or page in it; `js/games/bumpoff.js` plays it on
+  one canvas. New shell hook: a game that exports `CAST = true` has everyone's character and colour sent to the phones.
+- Art: Blender stills from `tools/clips/pool.py` (`--what pool,big,donut,cream,body,splash,box`), box included.
+- The TV canvas paints the pool and float as one ready-made picture between shrinks. Bare page, 8 players, computer slowed
+  6x: 60 fps while aiming, about 42 to 47 in the crash (it was 25 before that change). Smooth mode uses a smaller canvas.
+- Checked: all unit tests, `test/bumpoff-e2e.mjs` (three phones), pictures of the TV at 6 and 11 players and of the
+  phone at 390x844 and 375x667. Not checked: a real TV or phone, sounds by ear, the feel. Host lines are not recorded.

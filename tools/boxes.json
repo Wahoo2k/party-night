@@ -464,6 +464,17 @@
 "motif": "",
 "scene": "../art/box/thinice.jpg"
 },
+"bumpoff": {
+"small": "BUMP",
+"big": "OFF",
+"tag": "Everybody goes at once.",
+"art": "../art/box/bumpoff.jpg",
+"spine": "#0b6f95",
+"top": "#ffd24a",
+"accent": "#FF5F57",
+"motif": "",
+"scene": "../art/box/bumpoff.jpg"
+},
 "rps": {
 "small": "ROCK PAPER",
 "big": "SHOWDOWN",
