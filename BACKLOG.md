@@ -6752,3 +6752,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   own fakes when players' lies are fewer (two people sent the same lie, often the same tapped idea, or someone sent none).
 - Checked: unit tests, bluff-e2e, intro-e2e; a local timing probe (cards hidden until the card covers). Not checked: the
   onn's slow clip load itself.
+## 2026-12-20 · Ready screen plays the game's own theme
+- Tom (TV, evening): "mostly playing music I hadn't heard before and was playing that same one in all the games". Cause:
+  the ready screen and the sample round played one shared piece (bed-intro, added 19 Dec) for every game, and since
+  the ready screen now waits for Start it was heard a lot. Now a game with its own theme (51 of 60) plays that theme
+  there, and it carries on into the game without restarting; the 9 without one (Sketchy Alibi, Werewolf, Dares…) keep
+  bed-intro. Back to the join screen stops it at once. `startTheme(id, mode, menu)` plays off a game screen on purpose
+  (render keeps made sounds quiet there).
+- Checked in desktop Chrome (theme starts on the ready screen, keeps playing into the game, stops on Back); unit tests
+  and intro-e2e pass. Not heard; not on a real TV. The in-game theme itself did start in the browser; if the TV still
+  plays no theme in games, the next suspect is decoding a 96 s theme on the box.
