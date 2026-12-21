@@ -17,7 +17,7 @@ assert.equal(shade('#808080', -1), '#000000'); assert.equal(shade('#808080', 1),
 const mk = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' + i }));
 // A small room hides two each; a bigger one hides one each. Everyone gets a different critter.
 assert.equal(G.setup(mk(2)).each, 2); assert.equal(G.setup(mk(4)).each, 2); assert.equal(G.setup(mk(5)).each, 1);
-{ const s = G.setup(mk(12)); assert.equal(new Set(Object.values(s.kind)).size, 12); assert.equal(s.rounds, Math.min(4, SCENES.length)); assert.equal(new Set(s.scenes).size, s.rounds); }
+{ const s = G.setup(mk(12)); assert.equal(new Set(Object.values(s.kind)).size, 12); assert.equal(s.rounds, Math.min(3, SCENES.length)); assert.equal(new Set(s.scenes).size, s.rounds); }
 assert.equal(G.setup(mk(5), Math.random, null, { short: true }).rounds, 2);
 // The pictures of the last game come last.
 { const a = G.setup(mk(5)), b = G.setup(mk(5), Math.random, a); if (SCENES.length >= a.rounds * 2) assert.ok(!b.scenes.some(id => a.scenes.includes(id))); }

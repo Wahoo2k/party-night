@@ -71,7 +71,7 @@ export const FACTS = {
   meld: ['4 to 8', 15, 'Chatty'], crew: ['4 to 8', 15, 'Team'], estimate: ['4 to 8', 15, 'Brainy'], split: ['5 to 10', 15, 'Silly'],
   control: ["3 to 8", 10, "Loud"],
   agents: ['6 to 10', 20, 'Brainy'],
-  hide: ["3 to 12", 12, "Sneaky"],
+  hide: ["3 to 12", 11, "Sneaky"],
   cookiejar: ["4 to 10", 10, "Sneaky"],
   fairpoint: ["4 to 10", 12, "Silly"],
   thinice: ["5 to 12", 6, "Sneaky"],

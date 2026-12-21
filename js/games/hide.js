@@ -19,7 +19,7 @@ export const meta = {
   blurb: 'Hide your critter in one big busy picture, then find everyone else\'s.',
   ownReveal: true,   // scores wait for the last critter to be shown
 };
-export const TIMES = { hide: 40000, search: 90000, intro: 1400, step: 5600, stepFast: 4400, last: 6600,   // each critter's turn in the reveal (longer since Tom's flag 19 Dec: it went by too quickly)
+export const TIMES = { hide: 40000, search: 120000, intro: 1400, step: 5600, stepFast: 4400, last: 6600,   // each critter's turn in the reveal (longer since Tom's flag 19 Dec: it went by too quickly)
   scores: 10000, grid: 6500 };
 // Above six players the easiest half shows at once in a quick grid, then the best hidden one by one (review pick 51:
 // twelve players took over ten minutes).
@@ -40,7 +40,7 @@ const clampY = y => Math.round(Math.max(SIZE * 0.6, Math.min(H - SIZE * 0.6, Num
 const ranking = s => s.players.map(p => ({ pid: p.pid, name: p.name, score: s.scores[p.pid] })).sort((a, b) => b.score - a.score);
 
 export function setup(players, rnd = Math.random, prev = null, opts = {}) {
-  const want = opts.short ? 2 : opts.long ? 6 : 4, rounds = Math.max(1, Math.min(want, SCENES.length));
+  const want = opts.short ? 2 : opts.long ? 6 : 3, rounds = Math.max(1, Math.min(want, SCENES.length));
   // Pictures the room saw last game go to the back of the pile.
   const seen = prev?.game === 'hide' ? prev.scenes || [] : [], ids = shuffle(SCENES.map(x => x.id), rnd);
   const scenes = [...ids.filter(id => !seen.includes(id)), ...ids.filter(id => seen.includes(id))].slice(0, rounds);

@@ -6807,3 +6807,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   next step is reading the card, so that GO! read as "do it now". Games in `OWN_GO` (js/tv.js; only `faker`) skip it,
   so the only countdown is the game's own, right before the action.
 - Checked: unit tests. Not checked: a real TV (the clip plays only on admin-linked or ?clips screens).
+
+## 21 Dec 2026 · Tucked Away: three pictures, longer hunt (Tom)
+- Tom: only 3 rounds, and 30 more seconds each round. A normal game is now 3 pictures (was 4; short stays 2, long 6).
+  The hunt is 2 minutes (was 90 s); hiding stays 40 s. Speed points still scale with the share of the clock left.
+  Rough length on the game card 12 → 11 minutes.
+- Checked: unit tests. Not checked: a real TV or phone (no layout changed).
