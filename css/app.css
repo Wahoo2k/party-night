@@ -1329,40 +1329,8 @@ body.inlobby:not(.phone) .scene{height:clamp(90px,calc(15*var(--vh,1vh)),150px)}
 .lobby.gather .seat i{width:clamp(50px,calc(5.6*var(--vw,1vw)),92px);font-size:clamp(30px,calc(3.3*var(--vw,1vw)),54px)}
 .lobby.gather .seat.open i{font-size:clamp(12px,calc(1.1*var(--vw,1vw)),18px)}
 
-/* ---------- Bracket Battle, Odd Hand Out, Room Meter ---------- */
+/* ---------- Odd Hand Out, Room Meter (Bracket Battle: css/bracket.css) ---------- */
 .vs{display:grid;place-items:center;font:var(--dw) clamp(24px,calc(3*var(--vw,1vw)),44px)/1 var(--display);color:var(--moon)}
-/* Bracket Battle's drawn bracket (C124): two halves meet at the champion's slot in the middle. */
-.bkdraw{position:relative;display:grid;gap:0;height:calc(var(--rows)*var(--bkh,54px));margin:12px 0}
-.bkdraw.mini{--bkh:30px;margin:8px 0 4px}.bkdraw.mini.s16{--bkh:24px}.bkdraw.s4{--bkh:70px}.bkdraw.s4.mini{--bkh:34px}
-.bkdraw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.bkdraw path{fill:none;stroke:currentColor;stroke-opacity:.55;stroke-width:3;vector-effect:non-scaling-stroke}
-.bkdraw path.hot{stroke:#ff3b5c;stroke-opacity:1;stroke-width:5}
-.bkcol{display:flex;flex-direction:column;min-width:0}.bkcell{flex:1;display:grid;align-items:center;min-height:0;padding:0 7%;position:relative}
-.bkcell>*{grid-area:1/1}
-.bkcell b,.bkcell i{display:block;box-sizing:border-box;min-height:calc(var(--bkh,54px) - 8px);padding:3px 8px;border-radius:8px;background:#232a5c;font:700 clamp(12px,calc(1.15*var(--vw,1vw)),17px)/1.15 Outfit,sans-serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center;align-content:center}
-.bkcell i{background:none;border:2px dashed #fff3}.bkcell i.bk-bye{border:0}
-.bkdraw.mini .bkcell b,.bkdraw.mini .bkcell i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:0;max-height:calc(var(--bkh) - 3px);line-height:1.05;padding:1px 5px;font-size:12px;white-space:normal;overflow:hidden;border-radius:6px}.bkdraw.mini .bkcell i{height:calc(var(--bkh) - 8px)}.bkdraw.mini.s16 .bkcell b{font-size:10px}   /* the small tree under a match: an entry wraps to two lines instead of being cut to "A sneeze in c…" (sweep 8 Dec) */
-.bkcell b.out{opacity:.38;text-decoration:line-through}.bkcell b.now{outline:3px solid #ff3b5c;outline-offset:1px}
-.bkcol.c .bkcell b,.bkcol.c .bkcell i{min-height:calc(var(--bkh,54px) + 10px)}
-/* 14 Dec (Tom, flag 173: "presentation of the bracket could look better"): bigger cards and words, so the tree reads
-   from the couch; each half of the bracket gets its own color edge, bold lines, a trophy in the final's empty slot, and
-   the match being played glows. */
-.bkdraw{--bkh:66px}.bkdraw.s4{--bkh:104px}.bkdraw.s16{--bkh:46px}
-.bkdraw.mini{--bkh:46px}.bkdraw.mini.s4{--bkh:46px}.bkdraw.mini.s16{--bkh:30px}
-.bkdraw:not(.mini) .bkcell b{font-size:clamp(15px,calc(1.7*var(--vw,1vw)),28px);-webkit-line-clamp:3}
-.bkdraw.s16:not(.mini) .bkcell b{font-size:clamp(12px,calc(1.15*var(--vw,1vw)),19px);-webkit-line-clamp:2}
-.bkdraw.mini .bkcell b{font-size:clamp(12px,calc(1.15*var(--vw,1vw)),18px)!important}
-.bkdraw .bkcell{padding:0 4%}
-.bkcol.l .bkcell b{border-left:8px solid #ff6b8b!important}.bkcol.r .bkcell b{border-right:8px solid #3fd0c9!important}
-.bkcell i.bk-cup{display:grid;place-items:center;border:3px dashed #ffd16699;border-radius:14px;background:#ffd16614;font-size:calc(var(--bkh) * .55);line-height:1;-webkit-line-clamp:unset}
-.bkdraw.mini .bkcell i.bk-cup{font-size:calc(var(--bkh) * .5)}
-.bkcell b.now{outline:4px solid #ffd166;outline-offset:3px;box-shadow:0 0 0 7px #ffd16633,0 0 22px #ffd166aa!important}
-.bkcell b.champ{background:#ffcf6b;color:#3a2500}.bkcell b.bk-new{background:#ffcf6b;color:#3a2500}.bkcell b.bk-new.beat-in{animation:slam .5s both}
-.fa-tag{justify-self:center;padding:2px 12px;border-radius:99px;font:800 17px Outfit,sans-serif;background:#1b1147;color:#ffe66d}.fa-tag.dog{background:#fff;color:#1b1147;border:2px dashed #1b1147}
-.fa-under{justify-self:center;margin-top:6px;padding:3px 12px;border-radius:8px;background:#1b1147;color:#ffe66d;font:800 20px Outfit,sans-serif}.fa-under.beat-in{animation:slam .5s both}
-.bkchamp{display:grid;justify-items:center;gap:6px;margin:14px auto;padding:22px 28px;border-radius:20px;background:linear-gradient(#ffd166,#c98a1a);color:#3a2500;max-width:680px;text-align:center}
-.stage.enter .bkchamp{animation:slam .6s 3.1s both}
-.bkchamp small{font-weight:800;letter-spacing:.1em;text-transform:uppercase}.bkchamp b{font:800 clamp(28px,calc(3.4*var(--vw,1vw)),56px)/1.1 Outfit,sans-serif}
 .fkgo{background:#e2483d}.stage.enter .fkgo{animation:pulse .5s 6}
 .fkcard{margin:10px 0;padding:18px;border-radius:16px;background:#f4e9c1;color:#0e1230;font:800 22px/1.25 Outfit,sans-serif;text-align:center}
 .fkcard b{display:block;margin-bottom:6px;font-size:.8em;opacity:.8}
@@ -2159,27 +2127,6 @@ body.onstage[data-game=quick] .barrow small{font-size:18px}
 body.onstage[data-game=quick] .answers .ans{font-size:28px;padding:16px 20px}
 body.onstage[data-game=quick] .splitroom{font-size:34px}
 
-/* ===== Bracket Battle: same comic face-off as Funny Answers ===== */
-body.onstage[data-game=bracket] .cq{margin:0 0 20px;padding:14px 26px;border-radius:18px;background:#fff;color:#1b1147;font:800 42px/1.1 Outfit,sans-serif;text-shadow:none;border:5px solid #1b1147;box-shadow:8px 8px 0 #1b1147;transform:rotate(-1deg);text-align:center}
-body.onstage[data-game=bracket] .faceoff{gap:0;grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);margin:0 0 16px}
-body.onstage[data-game=bracket] .fa{min-height:170px;padding:18px 22px;border-radius:24px;border:5px solid #1b1147;background:#7fe3ff;color:#1b1147;box-shadow:8px 8px 0 #1b1147}
-body.onstage[data-game=bracket] .fa:last-child{background:#ffb3d1}
-body.onstage[data-game=bracket] .fa-text{font:800 38px/1.1 Outfit,sans-serif}
-body.onstage[data-game=bracket] .fa-by{font:700 22px Outfit,sans-serif;color:#1b1147}
-body.onstage[data-game=bracket] .fa-by .fa-votes{color:#1b1147}
-body.onstage[data-game=bracket] .vs{align-self:center;justify-self:center;z-index:2;display:grid;place-items:center;width:112px;height:112px;margin:0 -6px;background:#ff3b5c;color:#fff;font:900 44px Outfit,sans-serif;clip-path:polygon(50% 0,61% 16%,79% 6%,80% 26%,98% 28%,88% 45%,100% 60%,82% 66%,84% 86%,65% 80%,54% 100%,42% 82%,22% 92%,22% 71%,2% 66%,14% 50%,0 34%,20% 28%,18% 8%,38% 17%)}
-body.onstage[data-game=bracket] .fa.won{box-shadow:8px 8px 0 #ff3b5c;transform:scale(1.04) rotate(-1.5deg)}
-body.onstage[data-game=bracket] .faceoff.result .fa:not(.won){filter:saturate(.45) brightness(.86);opacity:1}
-body.onstage[data-game=bracket] .bkdraw{color:#fff}
-body.onstage[data-game=bracket] .bkdraw:not(.mini) .bkcell b{font-size:20px;line-height:1.1;-webkit-line-clamp:2}
-body.onstage[data-game=bracket] .bkdraw:not(.mini){margin-bottom:22px}body.onstage[data-game=bracket] .bkdraw.s4:not(.mini) .bkcell b{font-size:38px}body.onstage[data-game=bracket] .bkdraw.s16:not(.mini) .bkcell b{font-size:21px}
-body.onstage[data-game=bracket] .bkdraw.mini .bkcell b{font-size:17px!important;line-height:1.05}body.onstage[data-game=bracket] .bkdraw.mini.s16 .bkcell b{font-size:15px!important}
-body.onstage[data-game=bracket] .bkdraw path{stroke-opacity:.85;stroke-width:5}body.onstage[data-game=bracket] .bkdraw path.hot{stroke:#ffd166;stroke-width:7}
-body.onstage[data-game=bracket] .bkcell b{background:#fff;color:#1b1147;border:3px solid #1b1147;box-shadow:3px 3px 0 #1b1147}
-body.onstage[data-game=bracket] .bkcell i{border-color:#ffffff40}body.onstage[data-game=bracket] .bkcell i.bk-bye{border:0}
-body.onstage[data-game=bracket] .bkcell b.champ,body.onstage[data-game=bracket] .bkcell b.bk-new{background:#ffd166}
-body.onstage[data-game=bracket] .bkdraw.mini .bkcell b{border-width:2px;box-shadow:none}
-body.onstage[data-game=bracket] .bkchamp{font-size:64px}
 
 /* ===== Two Truths & a Lie ===== */
 body.onstage[data-game=truths] .stage .panel>h2{font-size:52px}
@@ -2440,11 +2387,6 @@ body.onstage[data-game=split] .spbar>div{padding:16px 0}
 
 /* Result screens seen for the first time on a slowed capture (Nov 27). */
 body.onstage[data-game=faker] .cat{display:table;margin:0 auto 14px}
-body.onstage[data-game=bracket] .fa-by b.win{border-color:#ff3b5c;color:#ff3b5c;background:#fff}
-body.onstage[data-game=bracket] .bkchamp{font-size:34px;padding:26px 40px}
-body.onstage[data-game=bracket] .bkchamp b{font-size:88px}
-body.onstage[data-game=bracket] .bkchamp span{font-weight:700}
-body.onstage[data-game=bracket] .stage .panel>.btn{display:flex;margin:14px auto 0}
 /* Midnight Wolves: the winners get their moment before the card-by-card table. */
 .mwwin{display:grid;justify-items:center;gap:6px;margin:10px 0 4px}
 .mwwin small{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--moon,#ffcf6b)}
@@ -2763,8 +2705,6 @@ body.onstage .stage .panel .roster .chip{flex:0 0 auto;width:auto;border-radius:
 @keyframes turnflagin{0%{opacity:0;transform:translateX(-60vw) skewX(-12deg)}18%{opacity:1;transform:none}70%{opacity:1;transform:none}100%{opacity:0;transform:translateX(50vw) skewX(-12deg)}}
 .turnflag .gturn.in{animation:turnflagin 1.9s cubic-bezier(.2,.8,.3,1) both}
 .turnflag .gturn b{font-size:clamp(40px,7vw,110px)}.turnflag .gturn small{font-size:clamp(14px,2vw,28px)}
-/* Bracket Battle result: the "ADVANCES" stamp lands with the winner. */
-.fa-adv{margin-top:8px}.fa-adv.beat-in b{display:inline-block;animation:slam .55s both}
 /* Quick votes: the counts and names wait for the bars to finish growing, and the winning row lights up last. */
 .stage.enter .barrow b,.stage.enter .barrow small{animation:fadein .4s 2.8s both}
 
@@ -2780,8 +2720,6 @@ body.onstage[data-game=bingo] .crow span.on{color:#1b1b2f}
 body.onstage[data-game=bingo] .calledgrid{gap:6px}
 body.onstage[data-game=bingo] .ball small{font-size:.5em;line-height:1}
 body.onstage[data-game=bingo] .recentballs span{min-width:66px;height:60px;font-size:24px}
-body.onstage[data-game=bracket] .fa-votes{display:inline-block;margin-top:8px;padding:5px 16px;border-radius:99px;background:#1b1147;color:#ffe66d;font:800 24px Outfit,sans-serif}
-body.onstage[data-game=bracket] .fa-adv b{display:inline-block;padding:3px 14px;border:4px solid #ff3b5c;border-radius:8px;color:#ff3b5c;background:#fff;font:800 28px Outfit,sans-serif;transform:rotate(-5deg)}
 .teamname{margin-top:8px}.teamname input{flex:1;min-width:0}
 /* Map Dart: a world map, pins and a target. */
 .pdmap{display:block;width:100%;height:auto;border-radius:16px;background:#8fd0f2;box-shadow:0 8px 24px #0005;touch-action:none}
@@ -6764,29 +6702,6 @@ body.cerfull #app{visibility:hidden}
 .momchamp{position:absolute;left:0;right:0;top:69%;display:grid;justify-items:center;gap:1.2cqh}
 .momchamp b{max-width:80cqw;font-size:clamp(40px,5cqw,96px)!important}
 .momclip.on[data-clip=bkchamp] .momlive{animation:clin .35s .9s forwards}
-/* Bracket Battle in the arena look (16 Dec, Tom: "the actual brackets ... could use an upgrade"): when the arena clip
-   plays behind the game (admin-linked TVs on trial), the bracket's plates, the face-off panels, the VS and the cup are
-   rendered stills (tools/clips/pieces.py, art/bracket/, 42K in all) stretched with border-image. Nothing here animates. */
-body.bgvid[data-game=bracket] .stage .panel{background:#0b0e2ee0;border:3px solid #ffc53d59;box-shadow:0 0 0 1px #0008,0 18px 50px #0009}
-body.bgvid[data-game=bracket] .cat{color:#ffc53d}
-body.bgvid[data-game=bracket] .cq{background:#fff4e0;border:0;border-radius:20px;box-shadow:0 7px 0 #0007;transform:none}
-body.bgvid[data-game=bracket] .fa{border:0;border-radius:26px;background:transparent url(../art/bracket/face-l.webp) center/100% 100% no-repeat;color:#fff;box-shadow:0 10px 24px #0007;text-shadow:0 3px 0 #0005}
-body.bgvid[data-game=bracket] .fa:last-child{background:transparent url(../art/bracket/face-r.webp) center/100% 100% no-repeat}
-body.bgvid[data-game=bracket] :is(.fa-text,.fa-by,.fa-by .fa-votes){color:#fff}
-body.bgvid[data-game=bracket] .fa-tag{text-shadow:none}
-body.bgvid[data-game=bracket] .fa.won{box-shadow:none;outline:6px solid #ffc53d;outline-offset:2px}
-body.bgvid[data-game=bracket] .vs{clip-path:none;width:150px;height:106px;margin:0 -18px;background:url(../art/bracket/vs.webp) center/contain no-repeat;font-size:0;color:transparent;transform:none}
-body.bgvid[data-game=bracket] .bkdraw path{stroke:#9aa6ff;stroke-opacity:.55}
-body.bgvid[data-game=bracket] .bkdraw path.hot{stroke:#ffc53d;stroke-opacity:1}
-body.bgvid[data-game=bracket] .bkcell b{background:none;border-style:solid!important;border-color:transparent!important;border-width:0!important;border-radius:0;box-shadow:none!important;border-image:url(../art/bracket/slot-l.webp) 40 70 fill/18px 30px;padding:3px 28px;color:#fff;text-shadow:0 2px 0 #0007}
-body.bgvid[data-game=bracket] .bkcol.r .bkcell b{border-image-source:url(../art/bracket/slot-r.webp)}
-body.bgvid[data-game=bracket] .bkcol .bkcell b:is(.champ,.bk-new){border-image-source:url(../art/bracket/slot-gold.webp);color:#3a2500;text-shadow:none}
-body.bgvid[data-game=bracket] .bkdraw.mini .bkcell b{border-image-width:12px 20px;padding:1px 18px}
-body.bgvid[data-game=bracket] .bkcell b.now{outline:4px solid #ffc53d;outline-offset:2px;border-radius:14px}
-body.bgvid[data-game=bracket] .bkcell i{border-color:#9aa6ff40}
-body.bgvid[data-game=bracket] .bkcell i.bk-cup{border:0;background:url(../art/bracket/cup.webp) center/contain no-repeat;font-size:0;color:transparent}
-body.bgvid[data-game=bracket] .scores{background:#0b0e2ee0}
-body.bgvid[data-game=bracket] .bkdraw .bkcell b{height:calc(var(--bkh) - 6px);max-height:none;min-height:0;-webkit-box-pack:center}
 /* Nice Try's rendered stamps (16 Dec, admin-linked TVs): the label appears at the stamp's moment and the clip (on white,
    multiplied) presses the ink into it; the drawn text and border wait underneath unseen. The label is tilted, so the clip
    can only blend inside it: it is cut to the label (the ink box is the label's width). */

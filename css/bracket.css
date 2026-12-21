@@ -1,0 +1,113 @@
+/* Bracket Battle's championship board (21 Dec, Tom: "I want them to look fancier somehow"). The plates, cards, gloves,
+   VS and trophy are rendered stills (tools/clips/bracketkit.py, art/bracket/) stretched with border-image, so nothing
+   here costs the TV anything while it stands still. Only transform and opacity ever move (DESIGN rule 20). */
+.bkgame{--gold:#ffd166}
+body.onstage .stage.bkgame{--stage-w:1500;gap:12px}
+.bkgame .panel{padding:16px 26px 14px!important;transform:none!important}
+.bkhead{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:26px;margin-bottom:22px}
+.bkhead .cat{margin:0;max-width:210px;color:var(--gold);font-size:19px;line-height:1.25}
+.bkhead .cq{margin:0;padding:9px 24px 11px;border-radius:12px;border:0;background:linear-gradient(#fffaf0,#efe2c6);color:#2a0e13;font:800 40px/1.1 Outfit,sans-serif;text-align:center;text-shadow:none;box-shadow:0 0 0 3px #b98735,0 6px 14px #0009;transform:none}
+
+/* ---- the two fight cards ---- */
+.bkface{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);height:212px;margin:0 0 20px}
+.bkside{position:relative;z-index:1}
+.bkcard,.bkmount{position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bkcard{gap:4px;padding:16px 44px;border:0 solid transparent;border-image:url(../art/bracket/card-red.webp?v=2) 66 fill/50px;color:#fff6e6;text-shadow:0 2px 3px #000a}
+.blue .bkcard{border-image-source:url(../art/bracket/card-blue.webp?v=2)}
+.bk-text{font:800 var(--f,50px)/1.06 Outfit,sans-serif;overflow-wrap:anywhere}
+.bkface.vote .bk-text{font-size:calc(var(--f,50px)*1.12)}
+.bk-by{font:700 21px/1.1 Outfit,sans-serif;color:#ffe3a8}
+.bk-votes{display:flex;align-items:center;justify-content:center;gap:14px;height:46px;max-width:100%}
+.bk-votes>span{flex:none;padding:3px 18px 5px;border-radius:99px;background:#140609d9;box-shadow:inset 0 0 0 2px #d9a03c;color:var(--gold);font:800 23px/1.2 Outfit,sans-serif}.bk-votes>span b{font-size:1.35em}
+.bk-votes em{flex:none;font:900 36px/1 Rubik,Outfit,sans-serif;color:#7dffb0;text-shadow:0 3px 0 #0009}
+.bk-votes .fa-voters{flex:0 1 auto;min-width:0;flex-wrap:nowrap;gap:0;min-height:0;margin:0}.bk-votes .fa-voters .sfmini{flex:0 1 44px;width:44px;min-width:18px}
+.bk-votes.beat-in>em{animation:bkslam .5s .15s both}
+.bk-tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);padding:3px 16px;border-radius:99px;background:#fff3d6;box-shadow:0 0 0 2px #b98735,0 3px 8px #0008;color:#2a0e13;font:800 17px/1.2 Outfit,sans-serif;text-shadow:none;white-space:nowrap}
+.bk-tag.fav{background:linear-gradient(#ffe08c,#e5a631)}
+.bkvs{align-self:center;justify-self:center;position:relative;z-index:2;width:158px;height:112px;margin:0 -8px;background:url(../art/bracket/vs.webp?v=2) center/contain no-repeat}
+.stage.enter .bkface.vote .red .bkcard{animation:bkinl .5s cubic-bezier(.2,1.1,.4,1) both}.stage.enter .bkface.vote .blue .bkcard{animation:bkinr .5s cubic-bezier(.2,1.1,.4,1) both}
+.stage.enter .bkface.vote .bkvs{animation:bkslam .45s .35s both}
+
+/* the verdict: the glove comes out from behind the winner's card and knocks the other one off the screen */
+.bkside:has(.won){z-index:3}
+.bkcard.won::after{content:'';position:absolute;inset:-5px;border-radius:26px;box-shadow:0 0 0 4px var(--gold),0 0 26px #ffd16699;pointer-events:none}
+.bkcard.won.beat-in::after{animation:fadein .3s .6s both}
+.bkcard.beat-in{animation:none}
+.bkcard.lost{visibility:hidden}
+.blue .bkcard.lost.beat-in{animation:bkoffr 1.15s .4s both}.red .bkcard.lost.beat-in{animation:bkoffl 1.15s .4s both}
+.bkmount{gap:4px;padding:20px 40px;border:0 solid transparent;border-image:url(../art/bracket/slot-empty.webp?v=2) 28 fill/28px;color:#f3dfc2;opacity:0}
+.bkmount.on{opacity:1}.bkmount.on.beat-in{animation:fadein .3s .45s both}
+.bkmount b{font:700 30px/1.1 Outfit,sans-serif;text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#ff6a5e;overflow-wrap:anywhere}.bkmount span{font:600 21px/1.2 Outfit,sans-serif;color:#cfae8b}
+.bk-adv{position:absolute;z-index:2;left:0;right:0;bottom:-19px;display:flex;justify-content:center;gap:12px;text-shadow:none}
+.bk-adv b,.bk-adv span{padding:4px 20px 5px;border-radius:10px;background:linear-gradient(#ffe08c,#e5a631);box-shadow:0 0 0 2px #7a4c12,0 5px 10px #0009;color:#3a1d05;font:900 27px/1.15 Rubik,Outfit,sans-serif;letter-spacing:.03em}
+.bk-adv span{background:#fff3d6;font-size:21px;letter-spacing:0;align-self:center}
+.bk-adv.beat-in{animation:none}.bk-adv.beat-in b{animation:bkslam .5s .75s both}.bk-adv.beat-in span{animation:bkslam .5s 1.05s both}
+.bkpunch{display:none;position:absolute;z-index:2;inset:0;pointer-events:none}
+.bkpunch.go.beat-in{display:block;animation:none}
+.bkpunch i{position:absolute;top:50%}
+.bkpunch .glove{width:330px;height:206px;margin-top:-103px;background:url(../art/bracket/glove-red.webp?v=2) center/contain no-repeat;left:calc(50% - 330px)}
+.bkpunch.blue .glove{background-image:url(../art/bracket/glove-blue.webp?v=2);left:50%}
+.bkpunch.beat-in .glove{animation:bkpunchr .95s both}.bkpunch.blue.beat-in .glove{animation:bkpunchl .95s both}
+.bkpunch .hit{left:calc(50% + 175px);width:250px;height:250px;margin:-125px 0 0 -125px;opacity:0;background:radial-gradient(closest-side,#fffbe6 0 22%,#ffd166aa 45%,#ffd16600 72%);clip-path:polygon(50% 0,58% 30%,82% 10%,72% 38%,100% 40%,76% 54%,95% 78%,65% 70%,62% 100%,48% 74%,28% 95%,32% 66%,2% 72%,24% 52%,0 32%,32% 34%,24% 6%,44% 28%)}
+.bkpunch.blue .hit{left:calc(50% - 175px)}
+.bkpunch.beat-in .hit{animation:bkhit .42s .41s both}
+/* a tie: a coin, red one side and blue the other, spins where the VS was and lands on the winner */
+.bkvs:has(.bkcoin:not(.beat-off)){background:none}
+.bkcoin{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px;transform-style:preserve-3d}
+.bkcoin.blue{transform:rotateY(180deg)}
+.bkcoin i{position:absolute;inset:0;border-radius:50%;border:9px solid #e0a63c;box-sizing:border-box;backface-visibility:hidden;background:radial-gradient(circle at 35% 30%,#e8505c,#a3101c);box-shadow:inset 0 0 0 3px #7a4c12}
+.bkcoin i::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;font:400 54px/1 sans-serif;font-style:normal;color:#ffd98a}
+.bkcoin i+i{transform:rotateY(180deg);background:radial-gradient(circle at 35% 30%,#5b8bea,#123a92)}
+.bkcoin.beat-in{animation:bkcoinr 1s cubic-bezier(.3,.2,.3,1) both}.bkcoin.blue.beat-in{animation-name:bkcoinb}
+
+/* ---- the bracket ---- */
+.bkwrap{container-type:inline-size;margin:0}
+.bkdraw{position:relative;display:grid;font-family:Outfit,sans-serif}
+.bkdraw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.bkdraw path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.bkdraw .bed{stroke:#0008;stroke-width:9}.bkdraw .brass{stroke:#8a6430;stroke-width:4}
+.bkdraw .hot{stroke:#fff0c0;stroke-width:4}.bkdraw .lit{stroke:var(--gold);stroke-width:6}
+.bkdraw path.beat-off{transform:none!important}.bkdraw path.beat-in{animation:fadein .35s .8s both}
+.bkcol{display:flex;flex-direction:column;min-width:0}
+.bkcell{flex:1;position:relative;display:grid;align-items:center;min-height:0;padding:0 var(--pad)}
+.bkcell>b,.bkcell>i{grid-area:1/1;box-sizing:border-box;min-width:0}
+.bkcell>b{position:relative;display:flex;align-items:center;justify-content:center;padding:0 .9cqw;border:0 solid transparent;border-image:url(../art/bracket/slot-red.webp?v=2) 28 fill/1.05cqw;color:#fff6e6;font-weight:800;line-height:1.08;text-align:center;text-shadow:0 1px 2px #000c;overflow-wrap:anywhere}
+.bkcell>b.blue{border-image-source:url(../art/bracket/slot-blue.webp?v=2)}
+.bkcell>b.gold{border-image-source:url(../art/bracket/slot-gold.webp?v=2);color:#3a1d05;text-shadow:0 1px 0 #ffe9b0}
+.bkcell>i{border:0 solid transparent;border-image:url(../art/bracket/slot-empty.webp?v=2) 28 fill/1.05cqw}
+.bkcell>b.out{opacity:.45}.bkcell>b.out span{text-decoration:line-through;text-decoration-thickness:.12em}
+.bkcell>b.out.beat-in{animation:bkdim .4s .5s both}
+.bkcell>b.out.beat-in span{animation:bkstrike .1s .5s both}
+.bkcell>b.now::after{content:'';position:absolute;inset:-3px;border-radius:.95cqw;box-shadow:0 0 0 3px var(--gold),0 0 16px 3px #ffd166b0}
+.bkcell>b.out.now::after{box-shadow:none}
+.bkcell>b.bk-new{z-index:2}.bkcell>b.bk-new.beat-in{animation:bkslide .55s .85s cubic-bezier(.3,.9,.3,1.15) both}
+.bk-cup{display:block;background:url(../art/bracket/cup.webp?v=2) center/contain no-repeat}
+.bkcol.c .bk-cup{position:absolute;left:0;right:0;top:4%;height:92%}
+.bkcol.c .bk-cup.up{top:0;height:34%}.bkcol.c .bk-cup:has(+.bk-new:not(.beat-off)){top:0;height:34%}
+
+/* A plain colour under each stretched picture: at some screen sizes a hairline shows between a border-image's slices. */
+.bkcard,.bkcell>b{background:#a81c2a;background-clip:padding-box;border-radius:1cqw}.blue .bkcard,.bkcell>b.blue{background-color:#1f4fb4}.bkcell>b.gold{background-color:#e0a53c}
+.bkcard{border-radius:36px}.bkmount{border-radius:26px}.bkchamp{border-radius:32px}.bkmount,.bkcell>i{background-color:#1f1b1c}.bkcell>i{border-radius:1cqw}.bkchamp{background-color:#e0a53c}
+
+/* ---- the line under it, and the champion ---- */
+.bkfoot{display:flex;align-items:center;gap:20px;min-height:40px;margin-top:12px}
+.bkfoot .say{margin:0;font-size:25px;line-height:1.2}.bkfoot .meter{flex:1;margin:0;min-width:80px}.bkfoot .btn{flex:none;margin:0 0 0 auto!important}
+.bkchamp{position:relative;display:flex;align-items:center;justify-content:center;gap:30px;height:232px;margin:0 auto 18px;max-width:1120px;padding:0 44px;box-sizing:border-box;border:0 solid transparent;border-image:url(../art/bracket/slot-gold.webp?v=2) 28 fill/34px;color:#3a1d05;text-align:center}
+.bkchamp .bk-cup{flex:none;width:200px;height:250px;margin:-34px 0 0}
+.bkchamp>div{display:grid;gap:2px;min-width:0}
+.bkchamp small{font:800 22px/1.2 Outfit,sans-serif;letter-spacing:.16em;text-transform:uppercase}.bkchamp b{font:800 var(--f,80px)/1.04 Outfit,sans-serif;overflow-wrap:anywhere}.bkchamp span{font:700 28px/1.2 Outfit,sans-serif}.bkchamp em{font:900 1.15em Rubik,Outfit,sans-serif;font-style:normal;color:#0b6b3a}
+.stage.enter .bkchamp{animation:bkslam .6s .3s both}
+
+@keyframes bkinl{from{transform:translateX(-120%)}to{transform:none}}
+@keyframes bkinr{from{transform:translateX(120%)}to{transform:none}}
+@keyframes bkslam{0%{opacity:0;transform:scale(1.9)}60%{opacity:1;transform:scale(.95)}100%{opacity:1;transform:none}}
+@keyframes bkstrike{from{text-decoration-color:#0000}}
+@keyframes bkdim{from{opacity:1}to{opacity:.45}}
+@keyframes bkslide{0%{opacity:0;transform:translate(var(--dx),var(--dy))}15%{opacity:1;transform:translate(var(--dx),var(--dy))}100%{opacity:1;transform:none}}
+@keyframes bkpunchr{0%{transform:translateX(-190px)}22%{transform:translateX(-60px)}34%{transform:translateX(-110px)}45%{transform:translateX(190px)}56%{transform:translateX(160px)}100%{transform:translateX(-330px)}}
+@keyframes bkpunchl{0%{transform:translateX(190px)}22%{transform:translateX(60px)}34%{transform:translateX(110px)}45%{transform:translateX(-190px)}56%{transform:translateX(-160px)}100%{transform:translateX(330px)}}
+@keyframes bkhit{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.7) rotate(12deg)}}
+@keyframes bkoffr{0%{visibility:visible;transform:none}8%{transform:translateX(26px) scaleX(.94)}100%{visibility:visible;transform:translate(1300px,-260px) rotate(64deg)}}
+@keyframes bkoffl{0%{visibility:visible;transform:none}8%{transform:translateX(-26px) scaleX(.94)}100%{visibility:visible;transform:translate(-1300px,-260px) rotate(-64deg)}}
+@keyframes bkcoinr{0%{transform:translateY(0) rotateY(0) scale(.4)}45%{transform:translateY(-70px) rotateY(900deg) scale(1.25)}100%{transform:none;transform:rotateY(1800deg)}}
+@keyframes bkcoinb{0%{transform:translateY(0) rotateY(0) scale(.4)}45%{transform:translateY(-70px) rotateY(810deg) scale(1.25)}100%{transform:rotateY(1620deg)}}

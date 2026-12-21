@@ -6978,3 +6978,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, bridge-e2e, phone pictures at 390x844 and 375x667, bare pictures of five gaps on the TV (not The Long Drop).
   Not checked: a real phone or TV. In 3,600 random Goose Creek builds the phone passed, 65 still fell, all of them
   working at 80% or more with spare arms hanging off the bridge.
+## 21 Dec: Bracket Battle's championship board and the knockout punch
+- Tom: "the actual bracket and boxes in them still seem kind of plain. I want them to look fancier somehow", then "Could we
+  have the punching animation knock the losing card off the top large cards?"
+- The look is the title's boxing ring. New Blender stills (`tools/clips/bracketkit.py` -> `art/bracket/`): red and blue
+  leather plates with brass rims, gold plates for the two finalists and the champion, brass-rimmed empty slots, two big
+  fight cards, a metal VS, a trophy, two gloves. Each match is red corner against blue corner, on the cards and in the
+  bracket. The game has its own stylesheet now (`css/bracket.css`); the old rules left `css/app.css`.
+- The stage is laid out wide (`--stage-w:1500`), so the bracket fills the screen's width. `plateFont` in bracket.js picks
+  the biggest size at which an answer fits its plate: nothing is cut off with "…" any more.
+- Result: names, votes, then (4.2 s in) the winner's glove comes out from behind its card and knocks the loser off the
+  screen. An empty mount keeps the loser's name and votes. Then the gold line lights and the winner's plate slides into
+  its next slot. A tie spins a red and blue coin first. Points sit beside the votes ("+200" used to cover the name and votes).
+  The result step is 10 s, was 8 s. `data-beat-snd="name@ms"` (js/tv.js) gives any reveal beat a sound of its own.
+- The versus clip before each match (admin-linked TVs) is being rendered again in the same red, blue and brass (next entry).
+- On for every TV, not only admin-linked ones. Frame rate on a computer slowed 6x, old and new: votes 57 and 58 fps, the
+  reveal 45 to 54 and 54 to 55.
+- Checked: all unit tests (new: plate text, punch, coin), pictures at 3, 5 and 10 players, 1920x1080 and 960x540, with and
+  without the admin look. Not checked: the onn, sounds by ear, a full room of 16. Phone screens did not change.

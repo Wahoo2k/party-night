@@ -65,6 +65,18 @@ for (const nm of ['bracket', 'faker', 'rebus']) {
   players.forEach(p => G.act(s, p.pid, { type: 'vote', pick: m.b }, t));
   assert.equal(s.phase, 'result'); assert.equal(m.win, m.b); assert.ok(m.under);
   assert.equal(s.scores[m.b] - before, m.count[m.b] * 100 + G.UNDERDOG);
+  // The championship board (21 Dec): a 40-letter answer still fits a plate; a result has one punch, thrown by the winner's glove.
+  assert.ok(G.plateFont('Extraordinarily uncomfortable underpants', 125, 34, 22) >= 8 && G.plateFont('Glitter', 125, 34, 22) === 22, 'plate text shrinks to fit');
+  {
+    globalThis.document ??= { body: { classList: { toggle() {} } } };
+    const g = G.setup(players, () => 0.3); G.hostAct(g, 'next', 0, () => 0.3); G.hostAct(g, 'next', 0);
+    const m = g.queue[0], el = {}; g.players.filter(p => p.pid !== m.a && p.pid !== m.b).forEach(p => (m.votes[p.pid] = m.b)); G.hostAct(g, 'next', 0);
+    G.renderTV(G.tvView(g, 0), el);
+    assert.equal((el.innerHTML.match(/class="bkpunch blue"/g) || []).length, 1, 'the blue glove punches when the blue card wins');
+    assert.ok(!el.innerHTML.includes('bkcoin') && !/\bNaN\b|undefined/.test(el.innerHTML), 'no coin without a tie');
+    m.votes = {}; g.phase = 'vote'; G.hostAct(g, 'next', 0); G.renderTV(G.tvView(g, 0), el);
+    assert.ok(el.innerHTML.includes('bkcoin'), 'a tie spins a coin');
+  }
   console.log('bracket trees ok');
 }
 console.log('fails', fails); process.exit(fails ? 1 : 0);
