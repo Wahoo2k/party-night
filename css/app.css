@@ -6946,3 +6946,14 @@ body.world.onstage[data-game=hide]:not(.phone)::before{display:none}
 @keyframes fkn{0%{opacity:0;transform:scale(1.6)}15%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
 .fkcount i:nth-child(3){animation-name:fkn3}@keyframes fkn3{0%{opacity:0;transform:scale(1.6)}15%,100%{opacity:1;transform:scale(1)}}
 .fkgonow{color:#e2483d;font-size:30px}
+/* The team that is up now (Tom's flag 204, 21 Dec: "highlight better what team is guessing"): a thick ring and glow in its
+   own colour, in every team game that marks it (.team.ctl). Crowd Pleaser also tags it and dims the other team (.notup). */
+.team.t0.ctl{box-shadow:0 0 0 5px #ffcf6b,0 0 40px #ffcf6b80}
+.team.t1.ctl{box-shadow:0 0 0 5px #c4a8ff,0 0 40px #c4a8ff80}
+.team.notup{opacity:.5}
+.team.ctl{position:relative}
+.team .uptag{position:absolute;top:-16px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:999px;font:900 18px/1 Rubik,Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:#1b1b2f}
+.team.t0 .uptag{background:#ffcf6b}.team.t1 .uptag{background:#c4a8ff}
+/* An answer too long for its bar: its words sit just past the bar (Tom's flag 206, 21 Dec). */
+.cboard.cbars .cslot.lout{padding-left:calc(var(--len,100%) + 14px)}
+.cboard.cbars .cslot .ctext{white-space:nowrap}

@@ -6813,3 +6813,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   The hunt is 2 minutes (was 90 s); hiding stays 40 s. Speed points still scale with the share of the clock left.
   Rough length on the game card 12 → 11 minutes.
 - Checked: unit tests. Not checked: a real TV or phone (no layout changed).
+
+## 21 Dec 2026 · Crowd Pleaser flags 203–208 (Tom, Saturday night play)
+- No screen wipe inside a round (flag 203): `NO_WIPE` covers open, play, roundEnd and sweepEnd, so the board stays put from
+  the opener to the result. Rounds still open on their sign.
+- The team that is up stands out (204): a thick ring and glow in its own colour, a "Guessing" / "Scrambling" tag, the other
+  team dimmed. The ring is shared (`.team.ctl`, also Agents and Bowl); the tag and dimming are Crowd Pleaser's.
+- The crayon question is replaced in the same slot by "Stuck in a long line, people…" (205).
+- An answer too long for its bar puts its words just past the bar instead of half in, half out (206, `.lout`).
+- NOPE now sounds the buzzer, then the crowd's "aww" (207; was a stamp and a low tone).
+- The winner scene keeps moving (208): `LOOP_SCENE` in js/tv.js. crowd.mp4 now runs on into its own movement played
+  backwards, and from 1.0 s to the end loops seamlessly (sweeping stage lights). Only Crowd Pleaser: the other scenes are
+  one-time stories (a punch, falling papers), which a loop would replay or run backwards.
+- Phones: a sheet open over the game (flag, how to play, missions) keeps the keyboard; a game's redraw no longer moves
+  focus to its own answer box. Tom's flag note "Don't know we need wipes" went in as his round 2 answer.
+- Checked: unit tests, crowd-e2e with TV pictures of play (tag, ring, dimmed team) and the round's end (long answer past its
+  bar); frames of the new loop at its turn points. Not checked: a real TV or phone, any sound (can't hear).

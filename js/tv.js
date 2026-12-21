@@ -2097,7 +2097,11 @@ const WIN_OWN = new Set(['mystery', 'wordhunt', 'story', 'haunted', 'tower', 'go
 const WIN_SCENE = new Set(['agents', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'crowd', 'dash', 'debate', 'deepcut', 'describe', 'estimate', 'faker', 'fib', 'funny', 'gold', 'grid', 'haunted', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'shade', 'sketch', 'spin', 'split', 'straight', 'tower', 'trivia', 'werewolf', 'whosaid', 'wordhunt']), SCENE_V = 1;
 const sceneOn = () => WIN_SCENE.has(host.gameId) && (owned().admin || tq.has('celeb')) && !tq.has('noceleb');
 const SCENE_ART = () => ['', '-end'].map(k => `art/celeb/scene/${host.gameId}${k}.jpg?v=${SCENE_V}`);
-const winSrc = () => sceneOn() ? `art/celeb/scene/${host.gameId}.mp4?v=${SCENE_V}` : WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
+// Winner scenes that keep moving (Tom's flag 208, 21 Dec: "loop the video where it makes sense instead of stopping it"): the
+// file runs on into its own movement played backwards, so from this second (the scene's stage lights at full) to the end is a
+// seamless loop. Only scenes whose movement after the rise is ambient (sweeping lights), not a one-time story (a punch, a fall).
+const LOOP_SCENE = { crowd: 1.0 };
+const winSrc = () => sceneOn() ? `art/celeb/scene/${host.gameId}.mp4?v=${SCENE_V}${LOOP_SCENE[host.gameId] ? 'l' : ''}` : WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
 const oldWin = () => WIN_OWN.has(host.gameId) ? `art/celeb/win/${host.gameId}.mp4?v=2` : 'art/celeb/winner.mp4?v=1';
 function warmEnd() {
   if (warmed === host.gameId) return; warmed = host.gameId;
@@ -2367,6 +2371,8 @@ function winClip(el, plain = false) {
   let bad = false;
   const drop = () => { bad = true; freeVideo(v); v.remove(); el.classList.remove('vid'); if (scene) el.style.backgroundImage = `url(${SCENE_ART()[1]})`; };
   v.addEventListener('error', drop, { once: true });
+  const loopAt = scene ? LOOP_SCENE[host.gameId] : undefined;
+  if (loopAt !== undefined) v.addEventListener('ended', () => { if (!bad && el.isConnected) { v.currentTime = loopAt; v.play().catch(() => {}); } });
   el.prepend(v); el.classList.add('vid');
   // 16 Dec: Smooth mode briefly started the clip the moment it could play, to cover the podium build. On the onn it
   // measured worse (12 freezes in 16 s, worst second 3 fps, against 4-11 before), so the clip waits for first place again.

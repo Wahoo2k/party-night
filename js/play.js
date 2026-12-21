@@ -652,6 +652,11 @@ function sideSheet(fresh) {
   sh.querySelectorAll('[data-swap]').forEach(b => (b.onclick = () => send({ type: '_side', a: { type: 'swap', m: Number(b.dataset.swap) } })));
   sh.querySelectorAll('[data-foul]').forEach(b => (b.onclick = () => { send({ type: '_side', a: { type: 'foul', id: Number(b.dataset.foul) } }); b.disabled = true; }));
 }
+// A sheet open over the game (flag, how to play, secret missions) keeps the keyboard: a game's screen that redraws under it
+// and focuses its own answer box no longer takes the typing (Tom, 21 Dec: his flag note "Don't know we need wipes" went
+// into Crowd Pleaser as his answer).
+const ownFocus = HTMLElement.prototype.focus;
+HTMLElement.prototype.focus = function (...a) { const sh = document.querySelector('#flagsheet, #helpsheet, #sidesheet'); if (sh && !sh.contains(this)) return; return ownFocus.apply(this, a); };
 function flagButton(v) {
   let btn = document.getElementById('flagbtn');
   if (!v._flag || !v.game) { btn?.remove(); return; }

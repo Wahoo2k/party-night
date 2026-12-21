@@ -23,6 +23,9 @@ export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 const SCRAMBLE_CARD = 3000;   // the "Scramble!" title card covers the board for about 3 s: the 15 s start after it (8 Dec)
 export const REV = '2026-12-19-silent';   // the waiting team's silent guesses (was '2026-12-18-sweep')   // the Sweep bonus round (Tom, 18 Dec: from Top Spot, a cut game)   // the phone's own result card at each round's end   // the waiting team calls the answer that stays hidden longest (C119)
+// No screen wipe inside a round (Tom's flag 203, 21 Dec: "don't know we need wipes between answers on a round"): the board
+// stays put from the opener to the round's result; rounds open on their own sign.
+export const NO_WIPE = ['open', 'play', 'roundEnd', 'sweepEnd'];
 export const BET_PTS = 10, SILENT_PTS = 5;   // SILENT_PTS: the waiting team's silent guesses, each answer the guessing team never finds (review 19 Dec)
 export const BET_PTS_ = BET_PTS;   // the waiting team's call, if right (times the round's multiplier): a small bonus
 
@@ -350,7 +353,7 @@ export function cueEvent(s) {
   if (!s.eventId) return null;
   if (s.lastEvent === 'hit') return { id: s.eventId, sound: 'reveal|pop', loud: true, say: '', delay: FLIP_MS };   // Tom, 5 Dec: louder when the answer lands
   if (s.lastEvent === 'grab') return { id: s.eventId, sound: 'pop', say: '', delay: 250 };
-  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'stamp', react: 'death', say: '', delay: SHOUT_MS };
+  if (s.lastEvent === 'strike') return { id: s.eventId, sound: 'buzzer', loud: true, react: 'crowd-aww', say: '', delay: SHOUT_MS };   // Tom's flag 207, 21 Dec: a better sound for NOPE (was a stamp and a low tone): the buzzer, then the crowd's groan
   return null;
 }
 
@@ -458,7 +461,10 @@ export function renderTV(v, el) {
   const strikes = `<div class="strikes nopes">${Array.from({ length: MISSES }, (_, i) => `<span class="${i < v.strikes ? 'on' : ''}">NOPE</span>`).join('')}</div>`;
   // At a round's end each team box shows its old total until the points land (beat 5), then counts the new one in.
   const tscore = (t, i) => v.phase === 'roundEnd' && v.got?.[i] ? `<div class="tscore tsswap" data-beat="${RESULT_BEAT + 1}" data-beat-class="landed" data-gain="+${v.got[i]}" data-gain-key="cr${v.r}-${i}"><u>${t.score - v.got[i]}</u><u>${t.score}</u></div>` : `<div class="tscore">${t.score}</div>`;
-  const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.control === i && v.phase !== 'roundEnd' ? 'ctl' : ''}"><h3>${esc(t.name)}</h3>${tscore(t, i)}<p class="muted small cmems">${t.members.map(n => `<span class="cmem"><i class="tface" data-face="${esc(n)}"></i>${esc(n)}</span>`).join(' ')}</p></div>`).join('')}</div>`;   // each player's character in their team box (8 Dec)
+  // The team that is up now stands out (Tom's flag 204, 21 Dec: "highlight better what team is guessing"): a ring and glow in
+  // its own colour and a tag saying what it is doing; the other team dims. In a Scramble that is the scrambling team.
+  const up = v.phase === 'play' ? v.control : v.phase === 'scramble' ? 1 - v.control : null, upTag = v.phase === 'play' ? 'Guessing' : 'Scrambling';
+  const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${up === i ? 'ctl' : up !== null ? 'notup' : ''}">${up === i ? `<span class="uptag">${upTag}</span>` : ''}<h3>${esc(t.name)}</h3>${tscore(t, i)}<p class="muted small cmems">${t.members.map(n => `<span class="cmem"><i class="tface" data-face="${esc(n)}"></i>${esc(n)}</span>`).join(' ')}</p></div>`).join('')}</div>`;   // each player's character in their team box (8 Dec)
   let status = '';
   if (v.phase === 'open') status = `<p class="say">${v.tryAgain ? 'Nobody matched. One more try! ' : ''}Everyone, type the most popular answer on your phone.</p><p class="muted">The team with the better-ranked answer takes the board. <b>${v.inN} of ${v.of}</b> in</p>`;
   if (v.phase === 'play') status = `<p class="say"><b class="tc${v.control}">${esc(v.teams[v.control].name)}</b> · <b>${esc(v.guesser)}</b>'s guess</p>${strikes}<p class="muted">🎯 <b class="tc${1 - v.control}">${esc(v.teams[1 - v.control].name)}</b>: on your phones, call the answer that stays hidden longest${v.betsIn ? ` (${v.betsIn} in)` : ''}</p>`;
@@ -473,6 +479,8 @@ export function renderTV(v, el) {
   const shout = fresh ? `<div class="cshout ${fresh.list.some(g => g.hit) ? 'hit' : 'miss'}" style="--cd:${SHOUT_MS}ms">${fresh.list.map(g => `<div class="cs1 ${g.hit ? 'hit' : 'miss'}"><small><i class="tface" data-face="${esc(g.name)}"></i>${esc(g.name)}</small><b>“${esc(g.text || '…')}”</b></div>`).join('')}${fresh.list.every(g => !g.hit) ? '<div class="cnope">NOPE</div>' : ''}</div>` : '';
   if (fresh) shoutSeen = fresh.id;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${teams}</div>`;
+  // An answer too long for its bar puts its words just past the bar, not half in and half out (Tom's flag 206, 21 Dec).
+  el.querySelectorAll('.cbars .cslot.on, .cbars .cslot.missed').forEach(b => { const t = b.querySelector('.ctext'), len = parseFloat(b.style.getPropertyValue('--len')) || 100; if (t) b.classList.toggle('lout', t.offsetWidth + 30 > b.clientWidth * len / 100); });
   if (shout) { document.querySelector('.cshout')?.remove(); document.body.insertAdjacentHTML('beforeend', shout); const box = document.querySelector('.cshout'); document.dispatchEvent(new CustomEvent('cc-faces', { detail: box })); setTimeout(() => box?.remove(), box?.classList.contains('hit') ? FLIP_MS : SHOUT_MS + 1400); }
 }
 
