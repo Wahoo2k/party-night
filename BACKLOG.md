@@ -6800,3 +6800,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   set up in Nice Try (no button, no TV lines); the code stays in bluff.js in case it comes back. How to play loses its line.
 - Checked: unit tests (bluff.test.js now checks there is none), bluff-e2e, phone screenshots at 390x844. Not checked: a
   real phone.
+
+## 21 Dec 2026 · Odd Hand Out: one countdown, not two (Tom)
+- Tom: the first round had a countdown on the TV, then a wait on the phone, then another countdown. The first was the
+  shared "3, 2, 1, GO!" clip that plays when the host finishes the directions (admin/trial screens); in Odd Hand Out the
+  next step is reading the card, so that GO! read as "do it now". Games in `OWN_GO` (js/tv.js; only `faker`) skip it,
+  so the only countdown is the game's own, right before the action.
+- Checked: unit tests. Not checked: a real TV (the clip plays only on admin-linked or ?clips screens).

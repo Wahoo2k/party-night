@@ -2685,12 +2685,16 @@ function startGame(again) {
 // screen the clock waits and phones' taps are ignored until the host's opening line is done (25 s at most), like a
 // pause. Phones show "Listen to the host".
 let openHold = null;
+const OWN_GO = new Set(['faker']);   // games with their own 3, 2, 1 before the action: no opening countdown clip
 setInterval(() => {
   if (!openHold || openHold.pending || !host.state) return;
   const now = Date.now();
   if (!openHold.skip && (now < openHold.min || voiceBusy()) && now - openHold.at < 25000 && !host.paused) return;
   // Before play starts: the rendered 3, 2, 1, GO! on trial screens (momentClip), phones still waiting meanwhile.
   if (!openHold.cd && momEl && now - openHold.at < 25000) return;   // let a round card finish first
+  // Not in a game whose first step is reading a secret and that counts down to its own GO (Tom, 21 Dec, Odd Hand Out:
+  // a countdown, then a wait on the phone, then another countdown; the first GO! read as "do it now").
+  if (!openHold.cd && OWN_GO.has(host.gameId)) openHold.cd = 1;
   if (!openHold.cd) { openHold.cd = now + 900; if (momentClip('countdown', '', ms => { if (openHold) openHold.cd = Date.now() + ms - 300; })) return; openHold.cd = 1; }
   if (now < openHold.cd && !host.paused) return;
   shiftTimes(host.state, now - openHold.at);
