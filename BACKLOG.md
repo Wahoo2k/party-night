@@ -7026,3 +7026,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `js/games/groan.js`, `css/groan.css`. Art is Blender stills: the town by night, boarded up and at sunrise, bathrobe bodies,
   hats, box. Music: `THEME_FROM` clash. No opening countdown (`OWN_GO`): somebody turns green instead.
 - town.py makes its meshes directly instead of with Blender's add commands: a draft town takes 12 s instead of 3 minutes.
+
+## 21 Dec: Medal Rush broadcast replays, Hurdles and Ski Slalom first
+- Tom: "Are you able to step up the quality of the replays on medal game on TV?" Two events done to the new
+  standard so he can judge before the other nine (js/games/medals-cam.js):
+  - The replay fills the whole TV (a layer on the page itself, `#mdfullhost`, shown only while the game's
+    placeholder is on screen), with a slim running order, the event name and the replay speed drawn in the canvas.
+  - Hurdles: side-on track camera with depth (far lanes higher and smaller), following the race leader; big
+    athletes with shadows, jump arcs, knocked hurdles fall over; a long Blender strip of stands scrolls behind.
+  - Ski Slalom: chase camera behind and above the leader looking down the course; gates, pines and the finish arch
+    in perspective; Blender skier seen from behind (lean left, straight, lean right, arms up) tinted to the player's
+    colour with their character as the head; snow spray on turns; mountains behind; a course map at the bottom.
+  - Both: the winner's crossing in slow motion (0.8 s before to 0.5 s after, at quarter speed) with bars and a push
+    in, then a card "X wins, by 0.42 s", then the rest at replay speed. The state adds that time to the replay.
+- Art: tools/clips/medalski.py -> art/medals/{skier,skiershirt,pine,alps,standswide}.webp, skier.json.
+- Frame rate: bare replay page, 8 players, computer slowed 6x: old replay 60 fps; new about 30-36 (main-thread cost
+  per frame about 4.5 ms against 2 ms, mostly pixels: a full-screen picture plus big athletes). Smooth mode (slow TV)
+  draws the full-screen replays at 640 px wide instead of 960. Not seen on the onn.
+- Checked: unit tests (new: slow-motion timing, winner and margin), medals-e2e, both replays in the real TV page.

@@ -7,9 +7,10 @@
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-import { EVENTS as EVENTS1, EV as EV1, HURDLES, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, hurdle, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
+import { FULL, finish, warp, length, hurdlesCam, skiCam } from './medals-cam.js';
+import { EVENTS as EVENTS1, EV as EV1, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
-import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, gates, SKI_LEN, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, flagPair, skier, barbell } from './medals-more.js';
+import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell } from './medals-more.js';
 // Eleven events in all (21 Dec): each game plays five of them (three in a short game), different from last game's where it can.
 export const EVENTS = [...EVENTS1, ...EVENTS2];
 export const EV = { ...EV1, ...EV2 };
@@ -19,7 +20,7 @@ export const showScore = (ev, sc) => (more(ev) ? showScore2(ev, sc) : show1(ev, 
 const botNext = (ev, d, rnd) => (more(ev) ? botNext2(ev, d, rnd) : bot1(ev, d, rnd));
 const makeSim = (ev, seed) => (more(ev) ? makeSim2(ev, seed) : sim1(ev, seed));
 const lastAt = (ev, d) => (more(ev) ? lastAt2(ev, d) : last1(ev, d));
-export const REV = '2026-12-21-medals-turbo';
+export const REV = '2026-12-21-medals-broadcast';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=medals]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/medals.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'medals'; document.head.append(l); }
 
 export const meta = {
@@ -82,6 +83,8 @@ function replay(s, now) {
   const end = Math.min(ms0, Math.max(4000, ...s.players.map(p => lastAt(ev, s.d[p.pid]) * 1000)));
   const k = Math.max(SPEED[ev], end / 16000);
   s.rp = { k: +k.toFixed(3), ms: Math.round(end / k) };
+  // Hurdles and slalom: the winner's crossing in slow motion, then who won and by how much (js/games/medals-cam.js).
+  if (FULL.has(ev)) { const fz = finish(ev, s.players, s.d, s.sc); if (fz && fz.fx * 1000 <= end) Object.assign(s.rp, fz); s.rp.ms = length(s.rp, end / 1000 + 1.2); }
   s.phase = 'replay'; s.round++; s.deadline = now + TIMES.lead + s.rp.ms + TIMES.hold;
 }
 // Medals by score: ties share a medal, and the next place down is skipped (two golds, then bronze).
@@ -193,6 +196,11 @@ export function renderTV(v, el) {
   else if (v.phase === 'play') body = `<div class="mdplay"><div class="mdeyes">📱 Eyes on your phone!</div><div class="mdlive">${v.floor.map(f => `<div class="mdcard ${f.fin ? 'fin' : ''}"><i class="sfmini" data-face="${esc(f.name)}"></i><b>${esc(f.name)}</b><span>${f.fin ? '✓ Done' : 'Playing…'}</span></div>`).join('')}</div><p class="mdnext">📺 Everyone's replay on the TV after</p></div>`;
   else if (v.phase === 'replay') body = `<div class="mdfloor" id="mdfloor"></div>`;
   else body = podium(v);
+  if (v.phase === 'replay' && FULL.has(v.ev)) {   // the whole TV, like sport on television: the canvas draws its own captions
+    el.innerHTML = `<div class="mdpanel mdfullph" data-md="replay.${v.r}"><div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>`;
+    E.ph = el.querySelector('.mdfullph'); startFloor(fullHost(true), v); return;
+  }
+  fullHost(false); E.ph = null;
   el.innerHTML = `<div class="stage mdstage ${v.fresh ? 'enter' : ''}"><div class="panel mdpanel" data-md="${v.phase}.${v.r}">${head}${body}<div class="mdfaces" aria-hidden="true">${v.floor.map(f => `<i data-face="${esc(f.name)}" data-pid="${esc(f.pid)}"></i>`).join('')}</div></div>${scoresHtml(v)}</div>`;
   if (v.phase === 'replay') startFloor(el.querySelector('#mdfloor'), v); else stopFloor();
 }
@@ -213,13 +221,21 @@ function medalTable(v) {
   return rows.length ? `<div class="mdtable">${rows.map(r => `<div><b>${esc(r.name)}</b><span>${'🥇'.repeat(r.m[0])}${'🥈'.repeat(r.m[1])}${'🥉'.repeat(r.m[2])}</span></div>`).join('')}</div>` : '';
 }
 
+// The full-screen replays sit on the page itself, over the TV's own layout (which is scaled and would hold them in
+// a box). Shown only while the game's placeholder for this replay is on screen.
+function fullHost(on) {
+  let h = document.getElementById('mdfullhost');
+  if (!h && on) { h = document.createElement('div'); h.id = 'mdfullhost'; h.className = 'mdfullhost'; document.body.append(h); }
+  if (h) h.hidden = !on;
+  return h;
+}
 function stopFloor() { if (E.raf) cancelAnimationFrame(E.raf); E.raf = 0; }
 function startFloor(host, v) {
   if (!host) return;
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -257,8 +273,6 @@ function body(x, a, pose, X, ground, size, rot = 0) {
 }
 // Long jump on the TV: the run-up squeezed into the left half, the pit stretched over the right, so landings read.
 const jx = (m, w) => (m <= BOARD ? w * 0.03 + (m / BOARD) * w * 0.5 : w * 0.53 + ((m - BOARD) / 10) * w * 0.44);
-const HX = (m, w) => w * 0.04 + (m / 100) * w * 0.9;
-const lanes = (n, h) => { const top = h * 0.34, bot = h * 0.9; return { top, bot, lane: (bot - top) / Math.max(n, 4) }; };
 // Everything that doesn't move, drawn once per event, size and room: art, stands, lines, the hurdles in every lane.
 function background(v, w, h) {
   const ev = v.ev, n = v.floor.length, key = ev + w + 'x' + h + 'n' + n + (art('stadium') ? 'a' : '') + (art('court') ? 'c' : '') + (art('pub') ? 'p' : '') + (art('board') ? 'b' : '') + (art('aquatic') ? 'q' : '') + (art('ice') ? 'i' : '') + (art('snow') ? 's' : '');
@@ -273,48 +287,38 @@ function background(v, w, h) {
   if (ev === 'darts') { const im = art('pub'); sky(im, 'pub'); if (!im) { x.fillStyle = '#0b1a3399'; x.fillRect(0, 0, w, h); } target(x, w / 2, h * 0.42, h * 0.34); }
   if (ev === 'stack') { sky(art('stadium'), 0, h * 0.75); x.fillStyle = '#3a4560'; x.fillRect(0, h * 0.965, w, h * 0.035); }
   if (ev === 'jump') { sky(art('stadium'), 0, h * 0.72); const gy = h * 0.72, X = m => jx(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(BOARD), h * 0.1); x.fillStyle = '#f0d08a'; x.fillRect(X(BOARD + 1), gy, X(40) - X(BOARD + 1), h * 0.1); x.fillStyle = '#fff'; x.fillRect(X(BOARD) - 4, gy, 8, h * 0.1); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffffffcc'; for (let k = 4; k <= 9; k++) x.fillText(k + (k === 9 ? ' m' : ''), X(BOARD + k), gy + h * 0.16); }
-  if (ev === 'hurdles') {
-    const X = m => HX(m, w), { top, bot, lane } = lanes(n, h); sky(art('stadium'), 0, top);
-    x.fillStyle = '#b84a2c'; x.fillRect(0, top, w, bot - top); x.fillStyle = '#2f9e55'; x.fillRect(0, bot, w, h - bot);
-    x.strokeStyle = '#ffffff88'; x.lineWidth = 2; for (let k = 0; k <= Math.max(n, 4); k++) { x.beginPath(); x.moveTo(0, top + k * lane); x.lineTo(w, top + k * lane); x.stroke(); }
-    x.fillStyle = '#fff'; for (let i = 0; i < 24; i++) if (i % 2) x.fillRect(X(100) - 4, top + ((bot - top) * i) / 24, 8, (bot - top) / 24);
-    x.font = `900 ${Math.round(h * 0.04)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#10142a'; x.fillStyle = '#fff'; x.strokeText('FINISH', X(100), top - h * 0.02); x.fillText('FINISH', X(100), top - h * 0.02);
-    const k = Math.min(1, (lane / 40) * 0.9);
-    HURDLES.forEach(m => { for (let j = 0; j < Math.max(n, 4); j++) hurdle(x, X(m), top + (j + 1) * lane - 3, lane * 0.5, false, k); });
-  }
   if (ev === 'kick') { pitch(x, w, h, h * 0.62); goal(x, w / 2, h * 0.62, h * 1.0, h * 0.42); }
   if (ev === 'javelin') { sky(art('stadium'), 0, h * 0.7); const gy = h * 0.7, X = m => JX(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(15), h * 0.07); x.fillStyle = '#fff'; x.fillRect(X(15) - 3, gy, 6, h * 0.09); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; for (let m = 20; m <= 90; m += 10) { x.fillStyle = '#ffffff55'; x.fillRect(X(15 + m) - 1, gy, 2, h * 0.3); x.fillStyle = '#ffffffcc'; if (m % 20 === 0 || m === 90) x.fillText(m + ' m', X(15 + m), gy + h * 0.12); } }
   if (ev === 'dive') { pool(x, w, h, h * 0.86); if (art('aquatic')) dim(x, w, h * 0.86); const { sx } = cols(n, w); for (let i = 0; i < n; i++) { const X = w / 2 + (i - (n - 1) / 2) * sx; x.fillStyle = '#8a93a8'; x.fillRect(X - sx * 0.3, h * 0.22, sx * 0.6, 6); x.fillStyle = '#d8dde866'; x.fillRect(X - sx * 0.36, h * 0.22, 5, h * 0.64); } }
   if (ev === 'curl') { iceSheet(x, w, h); }
-  if (ev === 'ski') { x.fillStyle = '#eef4fb'; x.fillRect(0, 0, w, h); if (art('snow')) cover(x, art('snow'), w, h); else { x.fillStyle = '#d4e2f1'; for (let k = 0; k < 40; k++) x.fillRect(SX(k * 8, w), 0, 2, h); } gates(v.seed).forEach(([gy, gx], i) => { x.save(); x.translate(SX(gy, w), SY(gx, h)); x.rotate(-Math.PI / 2); flagPair(x, 0, 0, 0.32 * h * 0.42, i % 2 ? '#e8443a' : '#2f8cff', Math.max(1, h / 220)); x.restore(); }); x.fillStyle = '#10142a'; x.fillRect(SX(SKI_LEN, w) - 3, 0, 6, h); }
   if (ev === 'lift') { sky(art('stadium'), 0, h * 0.8); x.fillStyle = '#5a3a22'; x.fillRect(0, h * 0.8, w, h * 0.2); }
   E.bg = c; E.bgKey = key; return c;
 }
-// Javelin on the TV: the run-up squeezed to the left, the field over the rest. Ski: the course runs left to right.
+// Javelin on the TV: the run-up squeezed to the left, the field over the rest.
 const JX = (m, w) => (m <= 15 ? w * 0.03 + (m / 15) * w * 0.13 : w * 0.16 + ((m - 15) / 85) * w * 0.8);
-const SX = (y, w) => w * 0.05 + (y / SKI_LEN) * w * 0.88, SY = (x, h) => h * 0.55 + x * h * 0.42;
-// Hurdles: where a runner was at tt seconds, from the positions their phone logged, on a smooth curve (no corners
-// where the speed changes), never past the line before their finishing time.
-function hpos(d, tt) {
-  if (d.f && tt * 1000 >= d.f) return 100;
-  const xs = Array.isArray(d.xs) ? d.xs : [0], st = (d.xi || 5) / 10, k = Math.max(0, tt) / st, j = Math.floor(k), u = k - j;
-  if (j >= xs.length - 1) return Math.min(xs[xs.length - 1] || 0, 99.5);
-  const p0 = xs[Math.max(0, j - 1)], p1 = xs[j], p2 = xs[j + 1], p3 = xs[Math.min(xs.length - 1, j + 2)];
-  const c = p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
-  return Math.min(99.5, Math.max(p1, Math.min(p2, c)));
-}
 const cols = (n, w) => { const sx = w / Math.max(n, 4); return { sx }; };
 
 function frame(t) {
   E.raf = 0;
+  if (E.ph && !E.ph.isConnected) { E.ph = null; fullHost(false); return; }   // the game left the screen (ended, or the next step)
   if (!E.cv?.isConnected || !E.v || E.v.phase !== 'replay') return;
   E.raf = requestAnimationFrame(frame);
-  E.last = t;
-  const cv = E.cv, box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 1.5, 960 / Math.max(1, box.clientWidth)), w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
+  const dt = Math.min(0.1, Math.max(0, (t - (E.last || t)) / 1000)); E.last = t;
+  // Backing store at most 960 px wide (640 for the full-screen replays in Smooth mode, on a slow TV).
+  const cv = E.cv, box = cv.parentElement, dpr = Math.min(window.devicePixelRatio || 1, 1.5, (FULL.has(E.v?.ev) && document.body.classList.contains('lite') ? 640 : 960) / Math.max(1, box.clientWidth)), w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
   if (!w || !h) return;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.width = box.clientWidth + 'px'; cv.style.height = box.clientHeight + 'px'; }
   const v = E.v, x = E.ctx, rp = v.rp || { k: 2, ms: 10000 }, real = (t - E.t0) / 1000, tt = Math.max(0, Math.min(real, rp.ms / 1000)) * rp.k;
   const P = v.floor.map(f => { let a = E.A.get(f.pid); if (!a) { a = { pid: f.pid }; E.A.set(f.pid, a); } faceFor(a); return { f, a, d: f.d || {} }; });
+  if (FULL.has(v.ev)) {
+    x.clearRect(0, 0, w, h);   // a whole-canvas op first: otherwise the browser keeps a copy of the last frame every frame
+    const W = warp(rp, Math.max(0, Math.min(real, rp.ms / 1000)));
+    (v.ev === 'ski' ? skiCam : hurdlesCam)(x, w, h, P, W, t / 1000, dt, E.C, { tag, put, short }, v.seed);
+    const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
+    if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.84, h * 0.115);
+    x.fillStyle = '#0007'; x.fillRect(0, h - 6, w, 6); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 6, w * q, 6);
+    return;
+  }
   x.drawImage(background(v, w, h), 0, 0);
   DRAW[v.ev]?.(x, w, h, P, tt, t / 1000);
   // The replay chip and how far through it is.
@@ -413,28 +417,6 @@ const DRAW = {
       put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), cx, h * 0.1 + (i % 2) * h * 0.035);
     });
   },
-  // A real race: everyone's run at the same moment on one track, from the positions their phones logged.
-  hurdles(x, w, h, P, tt, t) {
-    const X = m => HX(m, w), { top, lane } = lanes(P.length, h), s = Math.min(lane * 1.5, h * 0.12), T = tt * 10;
-    P.forEach(({ f, a, d }, i) => {
-      const m = hpos(d, tt), y = top + (i + 0.5) * lane, v = (hpos(d, tt + 0.1) - hpos(d, tt - 0.1)) * 5;
-      // Strides from the distance covered, so nobody runs on the spot or skates; a hop is a real arc over 0.5 s.
-      a.st = (a.st || 0) + Math.max(0, m - (a.m ?? m)) * 1.6; a.m = m;
-      const jt = Array.isArray(d.jt) ? d.jt : null;
-      let air = -1;
-      if (jt) { const j = jt.findLast?.(j => T >= j && T < j + 5) ?? [...jt].reverse().find(j => T >= j && T < j + 5); if (j !== undefined) air = (T - j) / 5; }
-      else { const hh = HURDLES.find(hh => m > hh - 2.2 && m < hh + 2.2); if (hh) air = (m - hh + 2.2) / 4.4; }   // bots don't log presses: hop each hurdle
-      const lift = air >= 0 ? Math.sin(air * Math.PI) * lane * 0.55 : 0;
-      const hit = Array.isArray(d.hit) ? d.hit.find(j => T >= j && T < j + 9) : undefined, clip = hit !== undefined;
-      const tip = clip ? Math.sin(Math.min(1, (T - hit) / 9) * Math.PI) * 0.55 : 0;
-      if (v > 9.5 && m < 100 && air < 0 && !clip) { x.strokeStyle = '#ffffff88'; x.lineWidth = 2; for (let k = 0; k < 3; k++) { const yy = y + lane * 0.1 - k * lane * 0.25, L = w * 0.03 * (1 + ((t * 6 + k * 0.4 + i * 0.3) % 1)); x.beginPath(); x.moveTo(X(m) - lane * 0.5, yy); x.lineTo(X(m) - lane * 0.5 - L, yy); x.stroke(); } }
-      const pose = clip ? 'stumble' : air >= 0 ? 'air' : m <= 0 || m >= 100 ? 'stand' : runPose(a.st + i * 1.7);
-      body(x, a, pose, X(m), y + lane * 0.42 - lift, Math.min(lane * 1.3, h * 0.2), clip ? tip : m > 0 && m < 100 && air < 0 ? Math.min(0.18, Math.max(0, (v - 8) * 0.05)) : 0);
-      if (m >= 100) { const k = P.filter(q => q.d.f && tt * 1000 >= q.d.f).sort((p1, p2) => p1.d.f - p2.d.f).findIndex(q => q.f.pid === f.pid); put(x, tag(`${k + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(Math.min(lane * 0.6, h * 0.04)), k === 0 ? '#ffd84a' : '#fff'), X(100) - w * 0.14, y); }
-      else put(x, tag(short(f.name), Math.round(Math.min(lane * 0.5, h * 0.03))), X(m) - s * 0.95, y);
-    });
-    put(x, tag(`${tt.toFixed(1)} s`, Math.round(h * 0.05), '#fff'), w * 0.9, h * 0.06);
-  },
   // One goal, one keeper who dives for each kick as it comes; every player kicks from the bottom.
   kick(x, w, h, P, tt, t) {
     const gy = h * 0.62, gw = h * 1.0, gh = h * 0.42, GX = v => w / 2 + v * gw * 0.5, GY = v => gy - Math.min(1.25, v) * gh, at = row(P.length, w, h);
@@ -481,18 +463,6 @@ const DRAW = {
       (Array.isArray(d.cs) ? d.cs : []).forEach(c => { if (T < c[0]) return; const q = Math.min(1, (T - c[0]) / Math.max(1, c[1] - c[0])), e = 1 - (1 - q) * (1 - q); stone(x, X(c[2] * e), Y(-0.1 + (c[3] + 0.1) * e), r, a.color || '#e8443a'); if (q >= 1) a.pts += curlPts(c[2], c[3]); });
     });
     P.forEach(({ f, a }, i) => { const p = at(i); face(x, a, p.x, p.g - p.s * 0.45, p.s * 0.8); put(x, tag(short(f.name), Math.round(p.s * 0.2)), p.x, p.g - p.s * 0.02); put(x, tag(String(a.pts), Math.round(p.s * 0.3), '#ffd84a'), p.x, p.g - p.s * 1.0); });
-  },
-  // The whole course left to right; everyone skis it at once from the positions their phones logged.
-  ski(x, w, h, P, tt, t) {
-    const done = P.filter(p => p.d.f && tt * 1000 >= p.d.f - (p.d.mg || 0) * 3000).sort((a, b) => a.d.f - b.d.f).map(p => p.f.pid), s = Math.min(h * 0.12, w * 0.05);
-    P.forEach(({ f, a, d }, i) => {
-      const sk = Array.isArray(d.sk) && d.sk.length ? d.sk : [[0, 0]], st = (d.xi || 5) / 10, k = tt / st, j = Math.floor(k);
-      const A = sk[Math.min(j, sk.length - 1)], B = sk[Math.min(j + 1, sk.length - 1)], q = Math.min(1, k - j), y = A[0] + (B[0] - A[0]) * q, xx = A[1] + (B[1] - A[1]) * q;
-      skier(x, SX(y, w), SY(xx, h) + (i - (P.length - 1) / 2) * 3, s, 0, a.face, a.color);
-      if (done.includes(f.pid)) { const n = done.indexOf(f.pid); put(x, tag(`${n + 1}. ${short(f.name)} ${(d.f / 1000).toFixed(2)} s`, Math.round(h * 0.04), n ? '#fff' : '#ffd84a'), w * 0.82, h * 0.08 + n * h * 0.06); }
-      else put(x, tag(short(f.name), Math.round(h * 0.028)), SX(y, w), SY(xx, h) + s * 0.55);
-    });
-    put(x, tag(`${tt.toFixed(1)} s`, Math.round(h * 0.05), '#fff'), w * 0.5, h * 0.06);
   },
   lift(x, w, h, P, tt, t) {
     const { sx } = cols(P.length, w), s = Math.min(sx * 1.1, h * 0.5), g = h * 0.82;

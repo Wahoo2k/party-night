@@ -85,3 +85,15 @@ console.log('ok medals');
   const [slow, h1] = race(false), [fast, h2, low] = race(true);
   assert.ok(slow && fast && fast < slow - 600 && !h1 && !h2 && low < 0.05, `turbo is faster ${slow} ${fast} ${h1} ${h2} ${low}`); }
 console.log('ok hurdles turbo');
+// Broadcast replays (21 Dec): the winner's crossing in slow motion, then the card, then the rest; the state plans the time.
+{ const { finish, warp, length, SLOW, WIN, CARD } = await import('../js/games/medals-cam.js');
+  const z = finish('hurdles', [{ pid: 'a' }, { pid: 'b' }], { a: { f: 12000 }, b: { f: 12500 } }, { a: scoreOf('hurdles', { f: 12000 }), b: scoreOf('hurdles', { f: 12500 }) });
+  assert.ok(z.who === 'a' && z.fx === 12 && z.by === 'by 0.50 s', JSON.stringify(z));
+  const rp = { k: 1, ...z }, ms = length(rp, 14);
+  assert.ok(Math.abs(ms - (11.2 + 1.3 / SLOW + CARD + 1.5) * 1000) < 2, 'length ' + ms);
+  assert.equal(warp(rp, 5).mode, 'run'); assert.equal(warp(rp, 12).mode, 'slow'); assert.equal(warp(rp, 11.2 + 1.3 / SLOW + 1).mode, 'card');
+  assert.ok(Math.abs(warp(rp, ms / 1000).tt - 14) < 0.01, 'ends at the end');
+  const sk = finish('ski', [{ pid: 'a' }, { pid: 'b' }], { a: { f: 23000, mg: 1 }, b: { f: 24000 } }, { a: scoreOf2('ski', { f: 23000 }), b: scoreOf2('ski', { f: 24000 }) });
+  assert.ok(sk.fx === 20 && sk.by === 'by 1.00 s', 'ski crossing leaves out the missed-flag seconds ' + JSON.stringify(sk));
+  assert.equal(finish('hurdles', [{ pid: 'a' }], { a: { x: 50 } }, { a: 500 }), null, 'nobody finished: no slow motion'); }
+console.log('ok broadcast replays');

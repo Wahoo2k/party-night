@@ -1,0 +1,270 @@
+// Medal Rush broadcast replays (21 Dec, Tom: "Are you able to step up the quality of the replays on medal game on
+// TV?"). Hurdles and Ski Slalom fill the whole TV and are filmed like sport on television: a camera that follows the
+// leaders, big athletes with shadows, depth, a slow-motion close-up as the winner crosses the line, then who won and
+// by how much. Everything still comes from the phones' traces; the pictures are Blender stills and sprites
+// (tools/clips/medalski.py), so the TV only copies bitmaps and fills a few shapes each frame.
+import { art, athlete, runPose, HURDLES, hurdle } from './medals-events.js';
+import { SKI_LEN, gates } from './medals-more.js';
+
+export const FULL = new Set(['hurdles', 'ski']);
+// The deciding moment: from WIN[0] s before the winner crosses to WIN[1] s after, at SLOW speed, then the result card
+// held CARD s, then the rest at normal replay speed.
+export const SLOW = 0.25, WIN = [0.8, 0.5], CARD = 2.4;
+
+// When (event seconds) the winner physically crosses the line, and by how much they won. Used by the state to plan
+// the replay's length, and by the TV for the card. Scores: higher is better (finishers score 1000 and up).
+export function finish(ev, players, d, sc) {
+  const rows = players.map(p => ({ pid: p.pid, sc: sc[p.pid] || 0, d: d[p.pid] || {} })).sort((a, b) => b.sc - a.sc);
+  const w = rows[0]; if (!w || w.sc < 1000 || !w.d.f) return null;
+  const cross = ev === 'ski' ? (w.d.f - (w.d.mg || 0) * 3000) / 1000 : w.d.f / 1000;
+  const r2 = rows[1], tie = r2 && r2.sc === w.sc;
+  const by = tie ? 'dead heat' : !r2 ? '' : r2.sc >= 1000 ? `by ${((w.sc - r2.sc) / 100).toFixed(2)} s` : 'the only one to finish';
+  return { fx: +cross.toFixed(2), who: w.pid, by };
+}
+// Replay clock: real seconds since the replay began -> event seconds, and what is on screen.
+export function warp(rp, real) {
+  const k = rp.k || 1;
+  if (rp.fx == null) return { tt: real * k, mode: 'run' };
+  const a = Math.max(0, rp.fx - WIN[0]), b = rp.fx + WIN[1], r1 = a / k, r2 = r1 + (b - a) / SLOW, r3 = r2 + CARD;
+  if (real < r1) return { tt: real * k, mode: 'run' };
+  if (real < r2) return { tt: a + (real - r1) * SLOW, mode: 'slow', q: (real - r1) / (r2 - r1) };
+  if (real < r3) return { tt: b, mode: 'card', q: (real - r2) / CARD };
+  return { tt: b + (real - r3) * k, mode: 'run', after: true };
+}
+// How long the replay runs in real ms for an event that lasts `end` event seconds.
+export function length(rp, end) {
+  const k = rp.k || 1; if (rp.fx == null) return Math.round((end / k) * 1000);
+  const a = Math.max(0, rp.fx - WIN[0]), b = rp.fx + WIN[1];
+  return Math.round((a / k + (b - a) / SLOW + CARD + Math.max(0, end - b) / k) * 1000);
+}
+
+// A smooth position from samples taken every `st` s (Catmull-Rom, kept between its neighbours so nobody runs back).
+function along(xs, st, tt, pick = v => v) {
+  const n = xs.length; if (!n) return 0;
+  const k = Math.max(0, tt) / st, j = Math.floor(k), u = k - j;
+  if (j >= n - 1) return pick(xs[n - 1]);
+  const p0 = pick(xs[Math.max(0, j - 1)]), p1 = pick(xs[j]), p2 = pick(xs[j + 1]), p3 = pick(xs[Math.min(n - 1, j + 2)]);
+  const c = p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
+  return Math.max(Math.min(p1, p2), Math.min(Math.max(p1, p2), c));
+}
+const ease = (c, target, dt, rate) => c + (target - c) * (1 - Math.exp(-dt * rate));
+
+// ---------- shared overlays ----------
+// Left: the running order (finish times as they come in). Top right: the event. Slow motion: bars and a chip.
+function overlays(x, w, h, H, rows, title, mode, q, card) {
+  const px = Math.round(h * 0.028);
+  if (mode === 'slow' || mode === 'card') {
+    const b = h * 0.075 * Math.min(1, (mode === 'slow' ? q * 6 : 1));
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, b); x.fillRect(0, h - b, w, b);
+    if (mode === 'slow' && Math.floor(q * 12) % 2 === 0) H.put(x, H.tag('● SLOW MOTION', Math.round(h * 0.032), '#ff6b9a'), w * 0.86, h - b / 2);
+  }
+  H.put(x, H.tag(title, Math.round(h * 0.04), '#ffd84a'), w * 0.84, h * 0.055);
+  rows.slice(0, 8).forEach((r, i) => {
+    const y = h * 0.06 + i * px * 1.5, c = r.done ? (i === 0 ? '#ffd84a' : '#fff') : '#cfe2f5';
+    x.fillStyle = i % 2 ? '#0b1430b8' : '#13224ac8'; x.fillRect(w * 0.012, y - px * 0.72, w * 0.21, px * 1.45);
+    const t = H.tag(`${i + 1}  ${H.short(r.name)}`, px, c); x.drawImage(t, w * 0.018, y - t.height / 2);
+    if (r.right) { const s = H.tag(r.right, px, c); x.drawImage(s, w * 0.217 - s.width, y - s.height / 2); }
+  });
+  if (mode === 'card' && card) {
+    const k = Math.min(1, q * 5), s = 0.7 + 0.3 * k;
+    x.globalAlpha = k; x.fillStyle = '#0b1430e0'; x.fillRect(w * 0.22, h * 0.36, w * 0.56, h * 0.26);
+    x.strokeStyle = '#ffd84a'; x.lineWidth = 4; x.strokeRect(w * 0.22, h * 0.36, w * 0.56, h * 0.26);
+    H.put(x, H.tag(`🏆 ${card.name} wins`, Math.round(h * 0.075), '#ffd84a'), w / 2, h * 0.45, s);
+    if (card.by) H.put(x, H.tag(card.by, Math.round(h * 0.05), '#fff'), w / 2, h * 0.55, s);
+    x.globalAlpha = 1;
+  }
+}
+// Layers that only move sideways or not at all are drawn once at screen size and then copied 1:1 each frame:
+// a scaled copy of a big picture every frame is what costs a slow TV box its frame rate.
+const LAYER = new Map();
+function layer(key, w, h, fn) {
+  let c = LAYER.get(key); if (c) return c;
+  const W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
+  if (typeof OffscreenCanvas !== 'undefined') { const o = new OffscreenCanvas(W, H); fn(o.getContext('2d'), W, H); c = o.transferToImageBitmap(); }   // a picture the GPU keeps, not a canvas copied up every frame
+  else { c = document.createElement('canvas'); c.width = W; c.height = H; fn(c.getContext('2d'), W, H); }
+  if (LAYER.size > 12) { for (const v of LAYER.values()) v.close?.(); LAYER.clear(); } LAYER.set(key, c); return c;
+}
+// A hurdle drawn once (standing and knocked flat) and then copied at any size.
+const HUR = {};
+function hurdleSprite(down) {
+  const k = down ? 'd' : 'u'; if (HUR[k]) return HUR[k];
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; hurdle(c.getContext('2d'), 32, 60, 40, down, 1.6); return (HUR[k] = c);
+}
+const shadow = (x, X, Y, rx, a = 0.32) => { x.fillStyle = `rgba(10,16,40,${a})`; x.beginPath(); x.ellipse(X, Y, rx, rx * 0.22, 0, 0, 7); x.fill(); };
+
+// ---------- Hurdles: the side-on track camera ----------
+// Lanes run across the screen with depth (far lanes higher, smaller, more metres in view); the camera tracks the race
+// leader, then holds on the line for the winner in slow motion and pushes in.
+export function hurdlesCam(x, w, h, P, W, t, dt, C, H) {
+  const tt = W.tt, T = tt * 10, N = Math.max(P.length, 4), y0 = h * 0.45, y1 = h * 1.02;
+  // Lane edges: each lane's height grows toward the camera.
+  const sFar = 0.42, sNear = 1, ws = []; for (let i = 0; i < N; i++) ws.push(sFar + ((sNear - sFar) * (i + 0.5)) / N);
+  const tot = ws.reduce((a, b) => a + b, 0), edge = [y0]; ws.forEach(s => edge.push(edge[edge.length - 1] + ((y1 - y0) * s) / tot));
+  const sAt = y => sFar + ((sNear - sFar) * (y - y0)) / (y1 - y0), pxm = w / 22;
+  // Where everyone is, with a glide past the line once they finish.
+  const pos = P.map(({ d }) => {
+    const xs = Array.isArray(d.xs) ? d.xs : [0], st = (d.xi || 5) / 10, f = d.f ? d.f / 1000 : 0;
+    if (f && tt >= f) return 100 + 9 * (1 - Math.exp(-(tt - f) * 1.1));
+    return Math.min(99.6, along(xs, st, tt));
+  });
+  const win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
+  const running = pos.map((m, i) => (m < 100 ? m : -1)), lead = Math.max(...running);
+  const focus = W.mode !== 'run' && win >= 0 ? Math.min(pos[win], 101) : lead >= 0 ? lead : Math.max(...pos);
+  const target = W.mode !== 'run' ? 99 : Math.max(7, focus - 3.5);
+  C.cam = C.cam == null ? target : ease(C.cam, target, dt, W.mode === 'run' ? 3 : 2);
+  C.z = ease(C.z || 1, W.mode === 'run' ? 1 : 1.3, dt, 2.2);
+  const cam = C.cam, X = (m, y) => w * 0.5 + (m - cam) * pxm * sAt(y);
+  x.save();
+  if (C.z > 1.01) { const fx = X(100, h * 0.8), fy = h * 0.72; x.translate(fx, fy); x.scale(C.z, C.z); x.translate(-fx, -fy); }
+  // Stands: a long Blender strip scrolled slower than the track (parallax).
+  // Stands and track in one picture, one copy a frame (the lanes look the same wherever the stands have scrolled to).
+  const im = art('standswide'), sh = Math.round(y0 + h * 0.01), sw = im ? Math.max(w, Math.round((im.width * sh) / im.height)) : w;
+  const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}`, sw, h, (c, W, Hh) => {
+    if (im) c.drawImage(im, 0, 0, W, sh); else { const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, '#0a1534'); g.addColorStop(1, '#2b4c8a'); c.fillStyle = g; c.fillRect(0, 0, W, y0); }
+    c.fillStyle = '#2f7a46'; c.fillRect(0, y0 - h * 0.025, W, h * 0.03);
+    for (let i = 0; i < N; i++) { c.fillStyle = i % 2 ? '#b84a2c' : '#c4542f'; c.fillRect(0, edge[i], W, edge[i + 1] - edge[i] + 1); }
+    c.fillStyle = '#ffffffb0'; for (let i = 0; i <= N; i++) c.fillRect(0, edge[i] - 1, W, 2);
+  });
+  x.drawImage(bg, -Math.round(Math.max(0, Math.min(sw - w, ((cam + 10) / 120) * (sw - w)))), 0);
+  // Distance lines every 10 m, the start, and the finish with its gantry.
+  x.strokeStyle = '#ffffff66'; x.lineWidth = 2;
+  for (let m = Math.max(0, Math.floor((cam - 26) / 10) * 10); m <= Math.min(90, cam + 26); m += 10) {
+    x.beginPath(); x.moveTo(X(m, y0), y0); x.lineTo(X(m, y1), y1); x.stroke();
+    if (m) H.put(x, H.tag(`${m} m`, Math.round(h * 0.026), '#ffffffcc'), X(m, y0 + 6), y0 + h * 0.018);
+  }
+  if (Math.abs(100 - cam) < 30) {
+    const a = X(100, y0), b = X(100, y1), n = 14;
+    for (let k = 0; k < n; k++) { const ya = y0 + ((y1 - y0) * k) / n, yb = y0 + ((y1 - y0) * (k + 1)) / n, xa = a + ((b - a) * k) / n, xb = a + ((b - a) * (k + 1)) / n; x.fillStyle = k % 2 ? '#10142a' : '#fff'; x.beginPath(); x.moveTo(xa - 5, ya); x.lineTo(xa + 5, ya); x.lineTo(xb + 6, yb); x.lineTo(xb - 6, yb); x.fill(); }
+    x.fillStyle = '#d8dde8'; x.fillRect(a - 4, y0 - h * 0.2, 8, h * 0.2); x.fillRect(a + w * 0.08 - 4, y0 - h * 0.2, 8, h * 0.2);
+    x.fillStyle = '#e8443a'; x.fillRect(a - 8, y0 - h * 0.24, w * 0.08 + 16, h * 0.05);
+    H.put(x, H.tag('FINISH', Math.round(h * 0.034), '#fff'), a + w * 0.04, y0 - h * 0.215);
+  }
+  // Which hurdle each runner knocked, and when (from their clip times).
+  P.forEach(({ a, d }) => {
+    if (a.knock) return; a.knock = [];
+    const xs = Array.isArray(d.xs) ? d.xs : [0], st = (d.xi || 5) / 10;
+    (Array.isArray(d.hit) ? d.hit : []).forEach(j => { const m = along(xs, st, j / 10); const hh = HURDLES.reduce((b, q) => (Math.abs(q - m) < Math.abs(b - m) ? q : b)); a.knock.push([hh, j]); });
+  });
+  // Lane by lane, far to near: hurdles, then the runner.
+  for (let i = 0; i < N; i++) {
+    const p = P[i], gy = edge[i] + (edge[i + 1] - edge[i]) * 0.78, s = sAt(gy), lh = edge[i + 1] - edge[i];
+    HURDLES.forEach(hh => { const hx = X(hh, gy); if (hx < -60 || hx > w + 60) return; const down = p && p.a.knock?.some(([q, j]) => q === hh && T >= j); const sp = hurdleSprite(down), hp = h * 0.15 * s * 1.45; x.drawImage(sp, hx - hp / 2, gy - hp * 0.94, hp, hp); });
+    if (!p) continue;
+    const { f, a, d } = p, m = pos[i], Xr = X(m, gy), size = h * 0.34 * s;
+    if (Xr < -size || Xr > w + size) continue;
+    a.st = (a.st || 0) + Math.max(0, m - (a.m ?? m)) * 1.6; a.m = m;
+    const jt = Array.isArray(d.jt) ? d.jt : null;
+    let air = -1;
+    if (jt) { for (const j of jt) if (T >= j && T < j + 5) air = (T - j) / 5; }
+    else { const hh = HURDLES.find(q => m > q - 2.2 && m < q + 2.2); if (hh) air = (m - hh + 2.2) / 4.4; }
+    const hit = (a.knock || []).find(([, j]) => T >= j && T < j + 9), clip = !!hit;
+    const fin = m >= 100, pose = clip ? 'stumble' : air >= 0 ? 'air' : fin && m > 104 ? (win === i ? 'cheer' : 'stand') : runPose(a.st + i * 1.7);
+    const lift = air >= 0 ? Math.sin(air * Math.PI) * size * 0.3 : 0;
+    shadow(x, Xr, gy + 2, size * (0.2 - lift / size * 0.1), 0.35 - lift / size * 0.3);
+    const lean = clip ? Math.sin(Math.min(1, (T - hit[1]) / 9) * Math.PI) * 0.55 : 0;
+    const hd = athlete(x, pose, Xr, gy - lift, size, a.color, a.face, lean) || [Xr, gy - size * 0.8, size * 0.3];
+    H.put(x, H.tag(H.short(f.name), Math.round(Math.max(h * 0.022, size * 0.085)), win === i && fin ? '#ffd84a' : '#fff'), hd[0], hd[1] - hd[2] * 0.62);
+  }
+  x.restore();
+  const rows = P.map((p, i) => ({ name: p.f.name, m: pos[i], f: p.d.f && tt * 1000 >= p.d.f ? p.d.f : 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.m - p.m));
+  const card = win >= 0 ? { name: P[win].f.name, by: C.by } : null;
+  overlays(x, w, h, H, rows.map(r => ({ name: r.name, done: !!r.f, right: r.f ? (r.f / 1000).toFixed(2) : `${Math.floor(Math.min(99, r.m))} m` })), '🏁 Hurdles', W.mode, W.q, card);
+}
+
+// ---------- Ski Slalom: the chase camera down the slope ----------
+// The camera rides a few metres behind and above the leader, looking down the course: gates, pines and the finish
+// come at you, everyone ahead of the camera in sight. Lateral position 1 = 10 m.
+const SKI = {}, POLE = {};
+function skiStrip(color) {
+  const b = art('skier'), m = art('skiershirt'); if (!b || !m) return null;
+  const k = color || '#2f8cff'; let c = SKI[k]; if (c) return c;
+  const n = SKIER.poses.length, F = 160, W = F * n; c = document.createElement('canvas'); c.width = W; c.height = F; const x = c.getContext('2d');
+  x.drawImage(b, 0, 0, W, F);
+  const t = document.createElement('canvas'); t.width = W; t.height = F; const y = t.getContext('2d');
+  y.drawImage(m, 0, 0, W, F); y.globalCompositeOperation = 'source-in'; y.fillStyle = k; y.fillRect(0, 0, W, F);
+  x.globalCompositeOperation = 'multiply'; x.drawImage(t, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(b, 0, 0, W, F);
+  SKI[k] = c; return c;
+}
+export const SKIER = {"frame":256,"poses":["left","mid","right","cheer"],"ground":210,"head":{"left":[174,73],"mid":[128,65],"right":[82,73],"cheer":[128,46]},"headSize":61};
+function pole(color) {
+  let c = POLE[color]; if (c) return c;
+  c = document.createElement('canvas'); c.width = 64; c.height = 200; const x = c.getContext('2d');
+  x.fillStyle = '#10142a'; x.fillRect(29, 0, 7, 200); x.fillStyle = color; x.fillRect(31, 2, 3, 196);
+  x.fillStyle = color; x.strokeStyle = '#10142a'; x.lineWidth = 3; x.beginPath(); x.rect(34, 6, 28, 70); x.fill(); x.stroke();
+  x.fillStyle = '#ffffff55'; x.fillRect(36, 8, 8, 66);
+  POLE[color] = c; return c;
+}
+let SPRAY = null;
+function spray() {
+  if (SPRAY) return SPRAY; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#ffffff00'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return (SPRAY = c);
+}
+export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
+  const tt = W.tt, G = gates(seed), hor = h * 0.36, Hc = 3.4, F = h * 0.9, M = 10;
+  const st = P.map(({ d }) => (d.xi || 5) / 10);
+  const pos = P.map(({ d }, i) => {
+    const sk = Array.isArray(d.sk) && d.sk.length ? d.sk : [[0, 0]], cross = d.f ? (d.f - (d.mg || 0) * 3000) / 1000 : 0;
+    const L = along(sk, st[i], tt, v => +v[1] || 0) * M, L2 = along(sk, st[i], tt - 0.15, v => +v[1] || 0) * M;
+    if (cross && tt >= cross) { const e = tt - cross; return { y: SKI_LEN + 16 * (1 - Math.exp(-e * 1.3)), L, vl: 0, done: true, cross }; }
+    return { y: Math.min(SKI_LEN - 0.1, along(sk, st[i], tt, v => +v[0] || 0)), L, vl: (L - L2) / 0.15, done: false, cross };
+  });
+  const win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
+  const live = pos.filter(p => !p.done), lead = live.length ? live.reduce((a, b) => (b.y > a.y ? b : a)) : pos.reduce((a, b) => (b.y > a.y ? b : a));
+  const foc = W.mode !== 'run' && win >= 0 ? pos[win] : lead;
+  C.cam = C.cam == null ? foc.y - 8 : ease(C.cam, Math.min(SKI_LEN + 4, foc.y) - 8, dt, 3);
+  C.cx = ease(C.cx || 0, foc.L * 0.55, dt, 2);
+  C.z = ease(C.z || 1, W.mode === 'run' ? 1 : 1.3, dt, 2.2);
+  const camY = C.cam, camX = C.cx;
+  const pr = (y, L) => { const dz = y - camY; if (dz < 0.8) return null; const s = F / dz; return [w / 2 + (L - camX) * s, hor + Hc * s, s, dz]; };
+  x.save();
+  if (C.z > 1.01 && win >= 0) { const q = pr(pos[win].y, pos[win].L); if (q) { x.translate(q[0], q[1]); x.scale(C.z, C.z); x.translate(-q[0], -q[1]); } }
+  // Mountains above the horizon (Blender), the slope below it.
+  const im = art('alps');
+  x.drawImage(layer(`alps${w}x${h}${im ? 'a' : ''}`, w * 1.4, h * 1.2, (c, W, Hh) => {
+    const ox = w * 0.2, oy = h * 0.1;
+    if (im) { const Hi = Math.max((W * im.height) / im.width, (hor + oy) / 0.56) * 1.02, Wi = (Hi * im.width) / im.height; c.drawImage(im, (W - Wi) / 2, hor + oy - Hi * 0.58, Wi, Hi); }
+    else { const g = c.createLinearGradient(0, 0, 0, hor + oy); g.addColorStop(0, '#2f6fc0'); g.addColorStop(1, '#bcd8f2'); c.fillStyle = g; c.fillRect(0, 0, W, hor + oy); }
+    const sg = c.createLinearGradient(0, hor + oy, 0, Hh); sg.addColorStop(0, '#d9e4f2'); sg.addColorStop(1, '#ffffff'); c.fillStyle = sg; c.fillRect(0, hor + oy - 1, W, Hh);
+  }), -Math.round(w * 0.2 + camX * 2), -Math.round(h * 0.1));
+  // Groomed lines across the slope, closer together into the distance: the sense of speed.
+  for (let y = Math.ceil((camY + 1) / 3) * 3; y < camY + 90; y += 3) { const q = pr(y, 0); if (!q) continue; x.fillStyle = `rgba(150,172,205,${Math.max(0.08, 0.5 - q[3] / 150)})`; x.fillRect(-w * 0.2, q[1], w * 1.4, Math.max(1, q[2] * 0.08)); }
+  // The course edges: orange nets.
+  [-1, 1].forEach(sd => { x.strokeStyle = '#ff8a3dcc'; x.lineWidth = 3; x.beginPath(); let first = true; for (let y = camY + 1; y < camY + 160; y += 4) { const q = pr(y, sd * 11.5); if (!q) continue; if (first) { x.moveTo(q[0], q[1]); first = false; } else x.lineTo(q[0], q[1]); } x.stroke(); });
+  // Things on the slope, far to near.
+  const items = [];
+  const pine = art('pine');
+  if (pine) for (let k = Math.max(0, Math.floor((camY + 1) / 7)); k * 7 < camY + 140; k++) for (const sd of [-1, 1]) {
+    const r = Math.sin(k * 12.9898 + sd * 78.233 + seed) * 43758.5453, u = r - Math.floor(r), y = k * 7 + u * 3, L = sd * (14 + u * 9), q = pr(y, L); if (!q) continue;
+    items.push([q[3], () => { const hgt = (6 + u * 3) * q[2], wd = (hgt * pine.width) / pine.height; if (q[0] + wd < 0 || q[0] - wd > w) return; x.drawImage(pine, q[0] - wd / 2, q[1] - hgt, wd, hgt); }]);
+  }
+  G.forEach(([gy, gx], gi) => {
+    const c = gi % 2 ? '#e8443a' : '#2f8cff';
+    [-1, 1].forEach(sd => { const q = pr(gy, (gx + sd * 0.16) * M); if (!q || q[3] > 150) return; items.push([q[3], () => { const ph = 2.3 * q[2], im2 = pole(c), pw = (ph * im2.width) / im2.height; shadow(x, q[0] + pw * 0.2, q[1], pw * 0.35, 0.25); x.save(); if (sd < 0) { x.translate(q[0], 0); x.scale(-1, 1); x.translate(-q[0], 0); } x.drawImage(im2, q[0] - pw / 2, q[1] - ph, pw, ph); x.restore(); }]); });
+  });
+  { const a = pr(SKI_LEN, -11.5), b = pr(SKI_LEN, 11.5); if (a && b && a[3] < 160) items.push([a[3] + 0.01, () => {
+    const ph = 3.6 * a[2]; x.fillStyle = '#e8443a'; x.fillRect(a[0], a[1] - 2, b[0] - a[0], Math.max(2, a[2] * 0.25));
+    x.fillStyle = '#d8dde8'; x.fillRect(a[0] - a[2] * 0.15, a[1] - ph, a[2] * 0.3, ph); x.fillRect(b[0] - a[2] * 0.15, b[1] - ph, a[2] * 0.3, ph);
+    x.fillStyle = '#10142a'; x.fillRect(a[0], a[1] - ph, b[0] - a[0], ph * 0.24); H.put(x, H.tag('FINISH', Math.max(10, Math.round(ph * 0.17)), '#ffd84a'), (a[0] + b[0]) / 2, a[1] - ph * 0.88);
+  }]); }
+  P.forEach(({ f, a }, i) => {
+    const p = pos[i], q = pr(p.y, p.L); if (!q || q[3] < 2.6) return;   // right under the camera: out of shot
+    items.push([q[3] - 0.02, () => {
+      const size = 1.9 * q[2], S = skiStrip(a.color), pose = p.done ? (i === win ? 'cheer' : 'mid') : p.vl > 2.2 ? 'left' : p.vl < -2.2 ? 'right' : 'mid';
+      shadow(x, q[0] + size * 0.06, q[1], size * 0.28, 0.3);
+      if (!p.done && Math.abs(p.vl) > 1.6) { const sp = spray(), dir = p.vl > 0 ? -1 : 1; for (let k = 0; k < 6; k++) { const ph = (t * 3 + k / 6 + i * 0.13) % 1, r = size * (0.08 + ph * 0.12); x.globalAlpha = 0.85 * (1 - ph); x.drawImage(sp, q[0] + dir * size * (0.12 + ph * 0.35) - r, q[1] - size * (0.02 + ph * 0.18) - r, r * 2, r * 2); } x.globalAlpha = 1; }
+      let hx = q[0], hy = q[1] - size * 0.85, hs = size * 0.42;
+      if (S) { const n = SKIER.poses.indexOf(pose), FR = S.height, k = size / ((SKIER.ground - 40) / SKIER.frame * SKIER.frame), Fp = SKIER.frame * k; x.drawImage(S, n * FR, 0, FR, FR, q[0] - Fp / 2, q[1] - SKIER.ground * k, Fp, Fp); const hd = SKIER.head[pose]; hx = q[0] + (hd[0] - SKIER.frame / 2) * k; hy = q[1] - (SKIER.ground - hd[1]) * k; hs = SKIER.headSize * k * 1.55; }
+      if (a.face) x.drawImage(a.face, hx - hs / 2, hy - hs / 2, hs, hs); else { x.fillStyle = a.color || '#ffd84a'; x.beginPath(); x.arc(hx, hy, hs * 0.36, 0, 7); x.fill(); }
+      H.put(x, H.tag(H.short(f.name), Math.max(12, Math.round(Math.min(h * 0.05, size * 0.13))), i === win && p.done ? '#ffd84a' : '#fff'), hx, hy - hs * 0.62);
+    }]);
+  });
+  items.sort((p, q) => q[0] - p[0]).forEach(it => it[1]());
+  x.restore();
+  // The whole course at the bottom: where everyone is.
+  { const x0 = w * 0.3, x1 = w * 0.7, y = h * 0.95, lw = Math.max(3, h * 0.008); x.fillStyle = '#10142a99'; x.fillRect(x0 - 8, y - h * 0.022, x1 - x0 + 16, h * 0.044); x.fillStyle = '#ffffff88'; x.fillRect(x0, y - lw / 2, x1 - x0, lw);
+    G.forEach(([gy], gi) => { x.fillStyle = gi % 2 ? '#e8443a' : '#2f8cff'; x.fillRect(x0 + ((x1 - x0) * gy) / SKI_LEN - 1, y - h * 0.012, 3, h * 0.024); });
+    P.forEach(({ a }, i) => { const X = x0 + ((x1 - x0) * Math.min(SKI_LEN, pos[i].y)) / SKI_LEN; x.fillStyle = a.color || '#fff'; x.strokeStyle = '#10142a'; x.lineWidth = 2; x.beginPath(); x.arc(X, y, h * 0.012, 0, 7); x.fill(); x.stroke(); }); }
+  const rows = P.map(({ f, d }, i) => ({ name: f.name, y: pos[i].y, f: pos[i].done ? d.f : 0, mg: d.mg || 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.y - p.y));
+  const card = win >= 0 ? { name: P[win].f.name, by: C.by } : null;
+  overlays(x, w, h, H, rows.map(r => ({ name: r.name, done: !!r.f, right: r.f ? `${(r.f / 1000).toFixed(2)}${r.mg ? '*' : ''}` : `${Math.floor(Math.min(SKI_LEN, r.y))} m` })), '⛷️ Ski Slalom', W.mode, W.q, card);
+}

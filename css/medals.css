@@ -44,3 +44,5 @@ body[data-game=medals] #backdrop{display:none}
 .mdcv.ev-kick,.mdcv.ev-ski,.mdcv.ev-lift{height:calc(46*var(--vh,1vh))}.mdcv.ev-javelin{height:calc(28*var(--vh,1vh))}
 .mdtwo.mdeven{grid-template-columns:1fr 1fr}
 .kidbtn.mdturbo{background:#7b5cff;min-height:calc(21*var(--vh,1vh))}
+/* Hurdles and slalom replays fill the TV (21 Dec): the canvas draws the captions, the running order and the result. */
+.mdfullhost{position:fixed;inset:0;z-index:30;background:#0a1534}.mdfullhost[hidden]{display:none}
