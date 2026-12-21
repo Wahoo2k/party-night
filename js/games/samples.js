@@ -245,6 +245,12 @@ export const SAMPLES = {
     { phase: 'go', stay: 2, text: 'Run and touch something that matches, anywhere in the room. Tap your phone when you are touching it.' },
     { phase: 'done', stay: 1, text: 'The first three back score the most.' },
   ],
+  bridge: [
+    { phase: 'build', stay: 1, text: 'Everyone gets the same gap. Drag wood, steel and cable into place on your phone to hold up the road.' },
+    { phase: 'bolt', stay: 0, text: 'Then loosen one bolt on someone else\'s bridge, and tighten one of your own.' },
+    { phase: 'drive', text: 'The truck crosses every bridge. Watch for the loose bolt.' },
+    { phase: 'result', stay: 1, text: 'Getting across scores, and so does money you didn\'t spend.' },
+  ],
   medals: [
     { phase: 'event', text: 'Every round is a different event, from free throws and darts to penalty kicks, high dive and slalom.' },
     { phase: 'play', stay: 3, text: 'Everyone plays the event at once on their own phone. The TV shows all of you together.' },

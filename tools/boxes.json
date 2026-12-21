@@ -453,6 +453,17 @@
 "motif": "",
 "scene": "../art/box/rebus.jpg"
 },
+"bridge": {
+"small": "BRIDGE",
+"big": "OUT",
+"tag": "Build it. Loosen theirs. Cross it.",
+"art": "../art/bridge-art.jpg",
+"spine": "#2f7fae",
+"top": "#6fb7e8",
+"accent": "#FFC83D",
+"motif": "",
+"scene": "../art/box/bridge.jpg"
+},
 "thinice": {
 "small": "CROWDED",
 "big": "FLOE",

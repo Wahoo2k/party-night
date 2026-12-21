@@ -11,6 +11,7 @@ const V = {
   bluffcards: '70bffdf0',
   bowl: 'f7c8d4ce',
   bracket: 'e409019a',
+  bridge: '96b4fa6c',
   bumpoff: 'e6aefdf4',
   caption: 'b414162e',
   cases: '3f5677bb',

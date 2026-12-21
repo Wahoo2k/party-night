@@ -1,0 +1,51 @@
+/* Bridge Out (js/games/bridge.js): a road crew at work. The crossing is one canvas drawn by the game; nothing else moves
+   while it runs. The phone is a drawing board with a row of pieces under it. */
+body[data-game=bridge]:not(.phone),.pvbox[data-game=bridge],.ring[data-game=bridge]{--panel:#1c2733;--line:#ffb02e;--moon:#ffd84a;--dim:#d3dde8;--pat:linear-gradient(#2b3b4c,#121a24)}
+.pvstage[data-game=bridge],body.phone[data-g=bridge]{--panel:#1c2733;--line:#ffb02e;--moon:#ffd84a;--dim:#d3dde8}
+.tcard.tg-bridge h2,.ceremony[data-game=bridge] h2,.standings[data-game=bridge] h2{color:#ffd84a}
+body[data-game=bridge] #backdrop{display:none}
+.brpanel{display:flex;flex-direction:column;min-height:0;align-items:stretch}
+.brhead{text-align:center}.brhead .cat{margin:0}
+.brhead h2{margin:2px 0 0;font:900 clamp(28px,2.8vw,54px)/1.1 Outfit,sans-serif;color:#ffd84a}
+.brhead.one{display:flex;justify-content:center;align-items:baseline;gap:.8em}.brhead.one h2{margin:0;font-size:clamp(22px,2vw,38px)}
+body.onstage .stage.br-drive>.scores,.br-drive>.scores{display:none}
+.brfloor{position:relative;flex:1;min-height:78vh;margin-top:8px;overflow:hidden;border-radius:20px}
+.brcanvas{position:absolute;inset:0;display:block}
+.brfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.brpic{height:48vh;margin-top:10px;border-radius:20px;overflow:hidden}
+.brpic.small{height:34vh}
+.brpic canvas{display:block;width:100%;height:100%}
+.brfacts{display:flex;justify-content:center;gap:2.4em;margin:14px 0 0;font:700 clamp(24px,2.1vw,40px)/1.2 Outfit,sans-serif;color:#fff}
+.brtip{margin:8px auto 0;text-align:center;font:700 clamp(22px,1.8vw,34px)/1.25 Outfit,sans-serif;color:var(--dim)}
+.brbig{margin:12px 0 0;text-align:center;font:900 clamp(30px,2.8vw,54px)/1.15 Outfit,sans-serif;color:#fff}
+.brwrench{margin-top:3vh;text-align:center;font-size:clamp(70px,8vw,150px);line-height:1}
+.brcards{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:2vh}
+.brcard{display:grid;justify-items:center;gap:3px;width:clamp(110px,9.4vw,170px);padding:10px 6px;border-radius:18px;background:#ffffff12;border:3px solid transparent;font:800 clamp(17px,1.3vw,25px)/1.1 Outfit,sans-serif;color:#fff}
+.brcard i.sfmini{width:clamp(56px,4.8vw,90px);height:clamp(56px,4.8vw,90px)}
+.brcards.nmany .brcard i.sfmini{width:clamp(44px,3.6vw,66px);height:clamp(44px,3.6vw,66px)}
+.brcard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brcard span{font-size:.8em;color:var(--dim)}
+.brcard.fin{border-color:#5be37d;background:#5be37d22}.brcard.fin span{color:#5be37d}
+.brres{display:grid;gap:6px;margin:14px auto 0;width:min(1060px,100%)}
+.brrow{display:grid;grid-template-columns:48px minmax(6em,1fr) 2.4fr auto;align-items:center;gap:14px;padding:6px 16px;border-radius:14px;background:#ffffff12;border-left:8px solid #ff6b5e;font:800 clamp(20px,1.6vw,30px)/1.15 Outfit,sans-serif;color:#fff;animation:brin .4s both}
+.brrow.ok{border-left-color:#5be37d}
+.brrow i.sfmini{width:44px;height:44px}.brrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.brwhat{text-align:left}.brwhat em{font-style:normal;margin-left:.8em;color:#ffd84a}
+.brrow strong{color:#5be37d;font-size:1.2em}
+@keyframes brin{from{opacity:0;transform:translateY(16px)}}
+/* phone */
+.brphscore small{display:block;font-size:15px;opacity:.85;color:#ffb02e}
+.brbar{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 6px}
+.brbar b{font:900 28px/1 Outfit,sans-serif;color:#5be37d}
+.brbar span{flex:1;font:700 16px/1.25 Outfit,sans-serif;color:#fff;text-align:left}
+.brcv{position:relative;width:100%;max-height:calc(48*var(--vh,1vh));border-radius:16px;overflow:hidden;background:#22303d;touch-action:none;user-select:none;-webkit-user-select:none}
+.brphcanvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.brtools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.btn.brtool{min-height:52px;margin:0;padding:6px 4px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:16px;line-height:1.1;width:auto}
+.brtool small{font-size:13px;font-weight:700;opacity:.85}
+.btn.brtool[data-tool]{background:#33475c;color:#fff;border:3px solid transparent;box-shadow:none}
+.btn.brtool[data-tool].on{border-color:#ffd84a;background:#4a6480}
+.btn.brdone{background:#2fbf71;color:#06210f}
+.brstep{margin:0 0 4px;font-size:24px}
+.btn.brgo{width:100%;margin-top:10px}.btn.brgo.bad:not(:disabled){background:#ff5a4e;color:#fff}
+@media (max-height:700px){.brcv{max-height:calc(32*var(--vh,1vh))}.btn.brtool{min-height:46px}.brstep{font-size:20px}.brstep+.say{font-size:16px}}

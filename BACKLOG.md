@@ -6888,3 +6888,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: unit tests; in Chrome at 1280x720 with all games: 75 of 75 menu pictures ready before any scrolling (was 33);
   moving through the menu on a 6x slowed computer, frame times about the same as before; sw.js against a stand-in cache.
   Not checked: the onn itself, its memory use.
+## 21 Dec: Bridge Out, a bridge-building game (New Kinds lab pack, admin TVs only)
+- Tom: "I like bridge out." Everyone gets the same gap and money and builds on their phone (110 s, then 90 s), then the TV
+  drives a truck over every bridge. 2 to 12 players, 3 bridges (short 2, long 5), last one double. Eight gaps.
+- The loose bolt is our addition, not Tom's ask yet: each player loosens one bolt on one other bridge and tightens one of
+  their own. Every bridge gets exactly one visitor. Off switch: the lobby option "Loose bolts", or `BOLTS` in bridge.js.
+- Points: across 200 + up to 100 for money left; a fall up to 80 by distance; +100 if your bolt is what brought it down
+  (the bridge is re-run without it to be sure); +50 for tightening the bolt they picked.
+- `bridge-kit.js` (gaps, prices, physics: fixed steps, so the TV scores a run first and then plays the same run),
+  `bridge-draw.js` (art), `bridge.js` (the game), `css/bridge.css`. Art: `tools/clips/bridge.py` (Blender stills), box too.
+  Music: Go Fish's banjo tune (`THEME_FROM` in js/sfx.js).
+- Up to 4 players cross one at a time, 5 to 8 in pairs, 9+ up to four at once. When four at once run slow, two of the four
+  are redrawn each frame, turn about. Bare page, computer slowed 6x: 55 fps for one, 50 for two, 48 to 54 for four.
+- The phase before each bridge is called 'site', never 'intro': that is the shell's Ready screen, and phones would show
+  Start again every bridge (the Medal Rush fault). The unit test checks it.
+- Checked: all unit tests, `test/bridge-e2e.mjs` (three phones), the sample round, phone pictures at 390x844 and 375x667.
+  Not checked: a real TV or phone, sounds by ear, the feel. Host lines are not recorded, and the record list isn't rebuilt.
+  Quick searches found no game with this name; not an attorney's check.
