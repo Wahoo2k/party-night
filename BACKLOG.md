@@ -7010,3 +7010,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Bare page, 8 players, computer slowed 6x: 60 fps aiming, 58 in the lead-up, 50 in the crash.
 - Checked: all unit tests, `test/bumpoff-e2e.mjs`, TV pictures of all three floats with 8 players, phone pictures at 390x844.
   Not checked: a real TV or phone, sounds by ear. Host lines are not recorded.
+
+## 21 Dec: Groan Town, zombies in a small town (New Kinds lab pack, admin TVs only)
+- Tom's "Could we do something with zombies", then "Ok" to the design: ten linked places, everyone secretly picks to stay or
+  go one street over, all move at once, end up with a zombie and you hunt from the next hour. 4 to 12 players, three nights
+  of up to six hours (short game: two), about 5 to 6 minutes. "Groan Town" is a working name: a quick web search found no
+  game or mark by that name, which is not an attorney's check.
+- Balance first, with bots, before any art. The design as written was too slow in small rooms: with one zombie and all ten
+  places, about a third of four-player nights had no bite at all. So 4 to 6 players get six places, 7 get seven, 8 or more
+  get all ten and two zombies; the closed places change each night. Nights now last about 5.5 of 6 hours at every size, and
+  starting as the zombie pays about the same as starting human.
+- Also ours: meeting a zombie on the same street is a bite; a bite's 100 points are shared by the zombies who were there; the
+  sunrise bonus goes to everyone still human, or to the last ones caught. Survivors 25 an hour, supplies 50.
+- `js/games/groan-town.js` (map, rules, bots; tools/clips/town.py reads the map from it, so art and game can't drift apart),
+  `js/games/groan.js`, `css/groan.css`. Art is Blender stills: the town by night, boarded up and at sunrise, bathrobe bodies,
+  hats, box. Music: `THEME_FROM` clash. No opening countdown (`OWN_GO`): somebody turns green instead.
+- town.py makes its meshes directly instead of with Blender's add commands: a draft town takes 12 s instead of 3 minutes.

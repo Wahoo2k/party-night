@@ -39,6 +39,7 @@ const V = {
   gofish: '58d918ef',
   gold: '000d8dce',
   grid: '8471421b',
+  groan: 'c936cfef',
   haunted: 'f9059161',
   hearts: '63bafe88',
   hide: '5ae091c6',

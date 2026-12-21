@@ -475,6 +475,17 @@
 "motif": "",
 "scene": "../art/box/thinice.jpg"
 },
+"groan": {
+"small": "GROAN",
+"big": "TOWN",
+"tag": "Your neighbors are hungry.",
+"art": "../art/box/groan.jpg",
+"spine": "#14233a",
+"top": "#c6f06a",
+"accent": "#FFE08A",
+"motif": "",
+"scene": "../art/box/groan.jpg"
+},
 "lob": {
 "small": "LOB",
 "big": "SQUAD",

@@ -256,6 +256,11 @@ export const SAMPLES = {
     { phase: 'play', stay: 3, text: 'Everyone plays the event at once on their own phone. The TV shows all of you together.' },
     { phase: 'result', stay: 2, text: 'The best three get gold, silver and bronze. The last event counts double.' },
   ],
+  groan: [
+    { phase: 'pick', text: 'One neighbor is a zombie. On your phone, pick to stay put or go one street over. Nobody else can see it.' },
+    { phase: 'go', stay: 3, text: 'Then the whole town moves at once.' },
+    { phase: 'result', stay: 1, text: 'If you end up with a zombie, you become one and hunt. Survivors score every hour, and zombies score for every bite.' },
+  ],
   lob: [
     { phase: 'aim', text: 'Everyone has a snow fort. Drag on your phone to aim, and pick one of three snowballs. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then all the snowballs fly at once.' },
