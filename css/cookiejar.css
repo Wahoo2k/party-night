@@ -4,22 +4,6 @@
 .cjjar{display:block;width:100%;max-width:calc(24*var(--vw,1vw));height:auto;overflow:visible}
 .cjglass{fill:#bfe9ff1f;stroke:#e4f6ffd9;stroke-width:5}
 .cjshine{fill:none;stroke:#ffffff8c;stroke-width:7;stroke-linecap:round}
-.cjshards path{fill:#cfeeff59;stroke:#eefaff;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}
-.cjspill{opacity:0}
-.cjjar.smashed .cjbody{animation:cjgone .45s .05s both}
-.cjjar.smashed .cjshards path{animation:cjshard .95s cubic-bezier(.2,.7,.3,1) both}
-.cjjar.smashed .cjshards path:nth-child(1){--sx:-60px;--sy:196px;--sr:-64deg}
-.cjjar.smashed .cjshards path:nth-child(2){--sx:70px;--sy:190px;--sr:70deg}
-.cjjar.smashed .cjshards path:nth-child(3){--sx:-20px;--sy:66px;--sr:-84deg}
-.cjjar.smashed .cjshards path:nth-child(4){--sx:30px;--sy:62px;--sr:80deg}
-.cjjar.smashed .cjshards path:nth-child(5){--sx:6px;--sy:226px;--sr:176deg}
-.cjjar.smashed .cjspill{animation:cjspill .5s .35s both}
-.cjjar.smashed.done .cjbody{animation:none;opacity:0}
-.cjjar.smashed.done .cjshards path{animation:none;opacity:.9;transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.5)}
-.cjjar.smashed.done .cjspill{animation:none;opacity:1}
-@keyframes cjgone{to{opacity:0;transform:translateY(14px)}}
-@keyframes cjshard{0%{opacity:1;transform:none}100%{opacity:.9;transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.5)}}
-@keyframes cjspill{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
 .cjside{min-width:0;display:grid;gap:calc(.5*var(--vw,1vw));align-content:center}
 .cjside .clock{margin:0;font-size:clamp(40px,calc(5*var(--vw,1vw)),84px)}
 .cjbig b{display:block;font:900 clamp(64px,calc(9.5*var(--vw,1vw)),170px)/.95 Outfit,sans-serif;color:#ffd9a0}
@@ -31,7 +15,6 @@
 .cjmeter b{font:900 clamp(70px,calc(10.5*var(--vw,1vw)),190px)/.9 Outfit,sans-serif;color:#ffd9a0;font-variant-numeric:tabular-nums}
 .cjmeter span{font:700 clamp(20px,calc(2.6*var(--vw,1vw)),44px)/1 Outfit,sans-serif;color:var(--dim)}
 .cjmeter span i{font-style:normal;color:#fff}
-.cjmeter.over b{color:#ff6b5e}.cjmeter.safe b{color:#8ff0c0}
 .cjcall{display:flex;align-items:center;gap:calc(1.2*var(--vw,1vw));min-height:calc(8.4*var(--vw,1vw))}
 .cjcall .tface{flex:none;width:calc(7*var(--vw,1vw));height:calc(7*var(--vw,1vw));margin:0}
 .cjcall p{margin:0;font:800 clamp(22px,calc(3.1*var(--vw,1vw)),54px)/1.1 Outfit,sans-serif}
@@ -58,10 +41,10 @@
 .cjtook{font:900 1.5em/1.2 Outfit,sans-serif;font-style:normal;min-height:1.2em;color:#ffd9a0;white-space:nowrap}
 .cjtook s{opacity:.55}
 .cjp.now{border-color:#ffd60a;background:#ffd60a26}
-.cjp.broke .cjsay{background:#ff8fa0;text-decoration:line-through}.cjp.broke .cjtook{color:#ff8fa0}
+.cjp.broke .cjsay{background:#ff8fa0}.cjp.broke .cjtook{color:#ff8fa0}
 .cjp.kept .cjsay{background:#8ff0c0}
 .cjgain{font:800 1em/1.2 Outfit,sans-serif;color:#8ff0c0}.cjgain.zero{color:var(--dim)}
-/* phone: the number pad for a promise and for the take */
+/* phone: the numbers you can say you found */
 .cjpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .cjpad .btn{margin:0;min-height:52px;padding:8px 0;font:800 22px/1 Outfit,sans-serif}
 .cjpad .btn.on{background:#ffd60a;color:#221a3a;border-color:#ffd60a}
@@ -76,18 +59,15 @@ body[data-game=cookiejar]:not(.phone),.pvbox[data-game=cookiejar],.ring[data-gam
 .momclip[data-clip^=jar] .momlive b{font-size:clamp(56px,8cqw,150px);color:#ff8a7a;-webkit-text-stroke:.06em #2a0d0a;paint-order:stroke fill}
 .momclip[data-clip=jarsafe] .momlive b{font-size:clamp(48px,6cqw,112px);color:#ffe08a}
 .momclip[data-clip^=jar] .momlive span{color:#fff4e0}
-.momclip.on[data-clip=jarsmash] .momlive{animation:clin .2s .8s forwards}
 .momclip.on[data-clip=jarsafe] .momlive{animation:clin .25s .7s forwards}
 
-/* Payback and running totals (17 Dec) */
+/* Running totals and the suspect tag */
 .cjp .cjtot{display:block;font:800 clamp(13px,calc(1.4*var(--vw,1vw)),26px)/1.15 Outfit,sans-serif;color:var(--moon);opacity:.9;position:relative;z-index:1}
 .cjp .cjtot::before{content:'total ';font-weight:600;opacity:.7}
 .cjp .cjcrumb{position:absolute;top:-.5em;right:-.4em;z-index:2;text-decoration:none;font:900 clamp(12px,calc(1.25*var(--vw,1vw)),24px)/1 Outfit,sans-serif;color:#2a0d0a;background:#ffb35c;border-radius:99px;padding:.3em .6em;transform:rotate(8deg);box-shadow:0 2px 0 #0006}
 .cjp{position:relative}.cjp.crumbed{outline:2px dashed #ffb35c;outline-offset:2px}
 .cjp .cjsw{display:block;font:700 clamp(12px,calc(1.3*var(--vw,1vw)),24px)/1.2 Outfit,sans-serif;color:var(--dim);position:relative;z-index:1}.cjp .cjsw.done{color:#7df0a8}.cjp .cjsw.out{opacity:.6}
 .cjp .cjgain.lose{color:#ff8a7a}
-.cjside .cjpay b{color:#ffb35c;font-size:clamp(34px,calc(5.2*var(--vw,1vw)),100px);line-height:1.05;display:block}.cjpay span{display:block;margin-top:.3em}
-.cjmoves p{margin:.25em 0;font:600 clamp(16px,calc(1.6*var(--vw,1vw)),30px)/1.2 Outfit,sans-serif;color:var(--dim);}.cjmoves b{color:#fff4e0}
 .cjwarn{color:#ffb35c}
 .cjswipe{display:grid;gap:10px}.cjswipe .btn{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.cjswipe .btn small{font-weight:600;opacity:.75;font-size:.72em}
 .cjp .cjtot{margin-top:.2em}
@@ -95,18 +75,26 @@ body[data-game=cookiejar]:not(.phone),.pvbox[data-game=cookiejar],.ring[data-gam
 .cjswipe.many{grid-template-columns:1fr 1fr;gap:8px}.cjswipe.many .btn{min-height:48px;margin:0}.cjswipe.many .btn:last-child{grid-column:1/-1}
 .cjp .cjsw.votes{color:#ffb35c}.cjp .cjgain.bonus{color:#ffe08a}
 .cjjar.mystery .cjshine{display:none}
-/* Flags 18 Dec: promised-so-far on the TV while the room talks; "should be left" at each turn, TV and phone */
-.cjsofar,.cjshould{display:flex;align-items:baseline;gap:calc(1*var(--vw,1vw))}
-.cjsofar b,.cjshould b{font:900 clamp(48px,calc(6.6*var(--vw,1vw)),120px)/.95 Outfit,sans-serif;color:#8ff0c0;font-variant-numeric:tabular-nums}
-.cjsofar.over b{color:#ff6b5e}
-.cjsofar span,.cjshould span{font:700 clamp(18px,calc(2.2*var(--vw,1vw)),38px)/1.15 Outfit,sans-serif;color:var(--dim)}
-.cjsofar small,.cjshould small{display:block;margin-top:.25em;font-size:.72em;font-weight:600}
-.cjshould b{color:#ffd9a0}.cjshould small.cjpr{font-size:1.05em;font-weight:800;color:#fff;margin-top:.35em}.cjshould small i{font-style:normal;color:#ffd60a}
-.cjstat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}
-.cjstat>div{border-radius:14px;background:#ffffff14;padding:6px 4px;text-align:center}
-.cjstat b{display:block;font:900 34px/1 Outfit,sans-serif;color:#ffd60a}
-.cjstat span{display:block;font:700 13px/1.2 Outfit,sans-serif;color:var(--dim)}
-.cjstat .over b{color:#ff8a7a}
 /* Live accusations while the room votes (Tom's flag 19 Dec): the count sits where the take shows later. */
 .cjp .cjtook.acc{color:#ffb35c;font-size:1.15em}
 .cjp.accused{border-color:#ffb35c99}
+
+/* Fair share (22 Dec): the share, the place where the numbers stop adding up, and the three ways to take. */
+.cjbig.share{display:flex;align-items:center;gap:calc(1.2*var(--vw,1vw))}
+.cjbig.share b{font-size:clamp(60px,calc(8*var(--vw,1vw)),150px)}
+.cjbig.share span{font-size:clamp(20px,calc(2.6*var(--vw,1vw)),46px);color:#fff}
+.cjbig.share small{display:block;margin-top:.25em;font-size:.72em;color:var(--dim)}
+.cjbreak{margin:0;padding-left:.7em;border-left:4px solid #ff6b5e;font:700 clamp(17px,calc(2*var(--vw,1vw)),34px)/1.25 Outfit,'DM Sans',sans-serif}
+.cjbreak b{color:#ffd9a0}
+.cjgap{position:absolute!important;z-index:3!important;left:calc(-.35*var(--vw,1vw));top:42%;transform:translate(-50%,-50%);padding:.2em .5em;border-radius:99px;background:#ff6b5e;color:#2a0d0a;font:900 clamp(15px,calc(1.7*var(--vw,1vw)),30px)/1 Outfit,sans-serif;box-shadow:0 2px 0 #0006}
+.cjgap.end{left:auto;right:calc(-.35*var(--vw,1vw));transform:translate(35%,-50%)}
+.cjp.cleared{opacity:.55}
+.cjtake{display:grid;gap:10px}
+.cjtake .btn,.cjpad .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0}
+.cjtake .btn{min-height:64px}
+.cjtake small,.cjpad small{font:600 13px/1.1 Outfit,sans-serif;opacity:.8}
+.cjpad{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cjpad .btn{min-height:60px}
+.cjverdict span b.cjn{font:inherit;font-weight:900;color:#ffd9a0}
+.cjpad.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cjppl:is(.some,.many) .cjp>.cjgap{grid-area:auto;justify-self:auto}

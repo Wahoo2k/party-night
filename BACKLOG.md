@@ -7439,3 +7439,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `.ipstage` plays its own sounds and closes itself after `data-ms`.
 - Left alone on purpose: games that already act it out (Bracket Battle, The Cookie Jar, Heckle Row, the arcade games, Face Down,
   Category Crasher's card flip) and games where nobody is knocked out at a reveal (Map Dart, Hue Knew?, Name Jar and the like).
+
+## 22 Dec: The Cookie Jar, rebuilt with half the rules
+- A flat game night, and Tom: people got lost "largely around why they would not just bet max". They were right: promising the
+  max and taking it was the best line. Typed promises, smallest-promise-first order and the "lose the whole jar" verdict are gone.
+- Now: three cookies each. One at a time, in random order, you privately see what is left and take 3, 4 or 5. Then everyone
+  says how many they found (lies allowed), the TV marks where the numbers stop adding up, and the room argues and votes.
+- Every vote for a thief moves what they sneaked from the thief to the voter, up to their whole take. Wrong votes cost
+  nothing. The last jar counts double. Eight or more players split into two jars.
+- Balance, scripted players, 1,000 games each: at 4 players always-max wins about 23% (even is 25%), always-fair 28 to 37%.
+  Weak spots: six people voting purely at random (always-max 26%, even 17%), and three sharp players, where fair play wins half.
+  test/cookiejar.test.js fails if always-max reaches 30% at four players.
+- 13 new host sentences (434 characters) are silent until recorded.
