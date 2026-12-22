@@ -109,7 +109,7 @@ export function overlays(x, w, h, H, rows, title, mode, q, card) {
   });
   if (mode === 'card' && card) {
     const k = Math.min(1, q * 5), s = 0.7 + 0.3 * k;
-    const y = (card.top ?? 0.36) * h;   // javelin: up over the stands, so the top three below stay in view
+    const y = (card.top ?? 0.36) * h;   // javelin: up over the stands; penalties and curling: low, under the action
     x.globalAlpha = k; x.fillStyle = '#0b1430e0'; x.fillRect(w * 0.24, y, w * 0.52, h * 0.24);
     x.strokeStyle = '#ffd84a'; x.lineWidth = 4; x.strokeRect(w * 0.24, y, w * 0.52, h * 0.24);
     H.put(x, H.tag(`🏆 ${card.name} wins`, Math.round(h * 0.07), '#ffd84a'), w / 2, y + h * 0.085, s);
@@ -339,9 +339,9 @@ function fieldState(ev, d, T, t, i) {
   if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); return { m: 14 * q, air: -1, pose: runPose(t * 13 + i), act: 1, carry: 1, marks, best }; }
   if (cur && T >= cur[1]) {
     const fly = cur[4] > 0 && T < +cur[1] + 11, q = fly ? (T - cur[1]) / 11 : 1;
-    return { m: 14, air: -1, pose: T < +cur[1] + 4 ? 'shoot' : 'stand', act: fly ? 1 : 0, marks, best, sp: cur[4] > 0 ? { m: 15 + cur[4] * q, q, ang: (+cur[3] * Math.PI) / 180, dist: +cur[4], fly } : null, label: !fly ? (cur[4] > 0 ? [(+cur[4]).toFixed(1) + ' m', '#ffd84a'] : ['FOUL', '#ff6b6b']) : null };
+    return { m: 14, air: -1, pose: T < +cur[1] + 4 ? 'shoot' : 'stand', act: fly ? 1 : 0, hide: T >= +cur[1] + 6, marks, best, sp: cur[4] > 0 ? { m: 15 + cur[4] * q, q, ang: (+cur[3] * Math.PI) / 180, dist: +cur[4], fly } : null, label: !fly ? (cur[4] > 0 ? [(+cur[4]).toFixed(1) + ' m', '#ffd84a'] : ['FOUL', '#ff6b6b']) : null };
   }
-  return { m: 0, air: -1, pose: 'idle', marks, best };
+  return { m: 0, air: -1, pose: 'idle', marks, best, hide: ev === 'javelin' };   // javelin: only the thrower on the runway, no queue standing in a column
 }
 export function fieldCam(ev, x, w, h, P, W, t, dt, C, H) {
   const tt = W.tt, T = tt * 10, N = Math.max(P.length, 4), y0 = h * 0.47, y1 = h * 1.02, jav = ev === 'javelin';
@@ -395,7 +395,7 @@ export function fieldCam(ev, x, w, h, P, W, t, dt, C, H) {
       H.put(x, H.tag(`${z.best.toFixed(1)} m`, Math.round(Math.max(h * 0.026, size * 0.1)), '#ffd84a'), hd2[0], hd2[1] - hd2[2] * 0.62 - size * 0.14);
       x.globalAlpha = 1; continue;
     }
-    if (Xr < -size || Xr > w + size) continue;
+    if (Xr < -size || Xr > w + size || z.hide) continue;
     const lift = z.air >= 0 ? Math.sin(z.air * Math.PI) * size * 0.55 : 0;
     shadow(x, Xr, gy + 2, size * (0.2 - (lift / size) * 0.08), 0.35 - (lift / size) * 0.25);
     if (z.air >= 0 && z.air > 0.85) { for (let k = 0; k < 5; k++) { const ph = (t * 4 + k / 5) % 1; x.fillStyle = `rgba(240,208,138,${0.9 * (1 - ph)})`; x.beginPath(); x.arc(Xr + (k - 2) * size * 0.07, gy - ph * size * 0.18, size * 0.03, 0, 7); x.fill(); } }   // sand spray on landing

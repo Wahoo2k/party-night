@@ -3598,7 +3598,7 @@ function timerBar() {
   // One piece of music at a time: a game with its own theme keeps it on screens without a clock too (the sound trace,
   // 5 Dec, found the family bed starting on top of the theme on every reveal and vote screen).
   if (!s && introMusic()) return;   // the ready screen's music (see render)
-  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
+  if (!live) { barFor = 0; if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, game().tense?.(s) ? 'intense' : 'calm'); } else if (wantsBed && game().music?.(s)) { stopTheme(); startBed('think', game().music(s), true); } else if (wantsBed) { stopTheme(); startBed('think', THEME_OF[host.gameId] || 'night'); } else stopBed(); return; }
   // The bar glides: one straight run from where it is now to empty at the deadline, instead of a hop every second.
   // A new screen starts it full; a clock that was only moved (a pause, a twist being announced) carries on from
   // where it stood rather than jumping back to full.
@@ -3617,6 +3617,7 @@ function timerBar() {
   // A flagship game with its own theme plays that (calm → intense of the same tune); the others use the family beds.
   const hurryNow = tense || (barTotal >= 12000 && left <= 10000);
   if (wantsBed && hasTheme(host.gameId)) { stopBedOnly(); startTheme(host.gameId, hurryNow ? 'intense' : 'calm'); }
+  else if (wantsBed && game().music?.(s)) { stopTheme(); startBed('think', game().music(s), true); }   // a game's own pick of music, no hurry switch: never cut off mid-event
   else if (wantsBed) { stopTheme(); startBed(hurryNow ? 'hurry' : 'think', THEME_OF[host.gameId] || 'night'); } else stopBed();
 }
 setInterval(timerBar, 1000);

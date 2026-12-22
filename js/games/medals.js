@@ -146,6 +146,9 @@ export const SAY = {
   replay: ['Eyes on the TV. Here is everyone at once.', 'Let us watch that back, all together.', 'Here comes the replay.'],
   result: ['Here are your medals.', 'To the podium!', 'Medal time.'],
 };
+// Music (22 Dec, Tom liked all three sporty tracks): one per event, changing only between events.
+const TRACKS = ['teams', 'teams-2', 'show-3'];
+export function music(s) { return TRACKS[Math.max(0, s.r || 0) % TRACKS.length]; }
 export function narration(s) {
   if (s.phase === 'event') { const ev = evOf(s); return s.r === 0 ? SAY.first[0] : s.r === s.rounds - 1 ? SAY.final[0] : SAY[ev][0]; }
   if (s.phase === 'play') return nth(SAY.go, s.r);
@@ -350,7 +353,7 @@ function frame(t) {
       x.restore();
     }
     const rows = P.map(p => ({ name: p.f.name, ...live(v.ev, p, W.tt) })).sort((p, q) => q.v - p.v);
-    const card = C.win >= 0 ? { name: P[C.win].f.name, by: C.by, top: v.ev === 'javelin' ? 0.05 : undefined } : null;
+    const card = C.win >= 0 ? { name: P[C.win].f.name, by: C.by, top: v.ev === 'javelin' ? 0.05 : v.ev === 'kick' || v.ev === 'curl' ? 0.72 : undefined } : null;
     overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);
     const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
     if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.84, h * 0.115);
@@ -390,8 +393,8 @@ function kickCam(x, w, h, P, W, t, dt, C) {
   // The kicker, from behind the spot.
   const p = P.find(q => q.f.pid === kk.pid);
   if (p) { const kx = w / 2 - h * 0.24 + Math.min(1, q0 / 0.12) * h * 0.14; body(x, p.a, q0 < 0.15 ? runPose(q0 * 30) : after > 0.1 && c === 'g' ? 'cheer' : 'shoot', kx, h * 0.98, h * 0.36); put(x, tag(short(p.f.name), Math.round(h * 0.04), '#fff'), kx, h * 0.98 - h * 0.4); }
-  if (after > 0.02) put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.075), c === 'g' ? '#5be37d' : '#ff6b6b'), w / 2, gy - gh - h * 0.06);
   x.restore();
+  if (after > 0.02) put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.075), c === 'g' ? '#5be37d' : '#ff6b6b'), w / 2, h * 0.14);   // outside the push-in, so it is never cut off
   // Goals so far, and the shoot-out round.
   P.forEach(({ f, a }) => { a.goals = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid && q.c === 'g').length; });
   put(x, tag(`Kick ${kk.r + 1} of 5 · ${ks.length - k - 1 ? ks.length - k - 1 + ' to go' : 'last kick'}`, Math.round(h * 0.032), '#ffffffcc'), w / 2, h * 0.04 + h * 0.02);

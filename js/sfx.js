@@ -396,9 +396,9 @@ const BED = { think: { ms: 420, notes: [392, 0, 494, 587, 0, 494, 392, 0, 440, 0
 // Each game family has its own recorded thinking music (bed-think-show, bed-think-noir…); a family without one, and
 // the last-ten-seconds hurry music, use the shared recording.
 let bedLoop = '';
-export function startBed(kind = 'think', theme = '') {
+export function startBed(kind = 'think', theme = '', exact = false) {   // exact: play that very recording, not one of its takes
   const name = kind === 'think' && theme && rec.sfx.has('bed-think-' + theme) ? 'bed-think-' + theme : 'bed-' + kind;
-  if (rec.sfx.has(name)) { if (bedLoop && bedLoop !== name) stopLoop(bedLoop); clearInterval(bed); bed = null; bedKind = kind; bedLoop = name; startLoop(name); return; }
+  if (rec.sfx.has(name)) { if (bedLoop && bedLoop !== name) stopLoop(bedLoop); clearInterval(bed); bed = null; bedKind = kind; bedLoop = name; startLoop(name, exact); return; }
   if (bedKind === kind && bed) return;
   stopBed();
   const b = BED[kind] || BED.think;
@@ -489,10 +489,10 @@ export const themeOn = () => !!theme;
 const loops = {};
 let ducked = false, held = 1;
 const level = name => (name.startsWith('bed-') ? 0.35 : 0.42) * (ducked ? 0.35 : 1) * (name.startsWith('bed-reveal') ? 1 : held) * volOf('music');   // a game's reveal music is what plays while its theme is held down
-export function startLoop(name) {
+export function startLoop(name, exact = false) {
   if (!ready() || !rec.sfx.has(name) || loops[name]) return !!loops[name];
   // Music can have extra takes on file too (music-lobby-2, bed-think-3…): each time a loop starts it is a different one.
-  const takes = [name]; for (let i = 2; rec.sfx.has(`${name}-${i}`); i++) takes.push(`${name}-${i}`);
+  const takes = [name]; for (let i = 2; !exact && rec.sfx.has(`${name}-${i}`); i++) takes.push(`${name}-${i}`);
   let pick = takes[Math.floor(Math.random() * takes.length)];
   if (takes.length > 1 && pick === lastTake['loop:' + name]) pick = takes[(takes.indexOf(pick) + 1) % takes.length];
   lastTake['loop:' + name] = pick;
