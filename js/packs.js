@@ -39,13 +39,15 @@ export const QUICK = ['rps', 'clock'];
 // Kids' corner (5 Dec, Tom): short games for little ones, free, on their own shelf. 19 Dec (Tom's review pick 23):
 // Silly Story joins from Showtime (thin for a paid pack); it is the one that needs typing a word.
 export const KIDS_CORNER = ['freeze', 'hunt', 'copycat', 'memory', 'story'];
-// One headline game (Fill in the Funny), light ones (Real or Rubbish joined 5 Dec), the classics and the Kids' corner.
-export const FREE = ['funny', 'ducks', 'quick', 'potato', 'fib', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
+// Light games (Real or Rubbish joined 5 Dec), the classics and the Kids' corner. 22 Dec (Tom: Fill in the Funny is "too
+// good for a free game"): it moves to Family Night and Noise Complaint comes to the free shelf in its place. Every paid
+// game still has one free try. Best first: the website's Free filter shows them in this order.
+export const FREE = ['quick', 'ducks', 'potato', 'fib', 'sound', ...CLASSICS, ...QUICK, ...KIDS_CORNER];
 // What the website counts as a game: everything but the quick games and the Kids' corner fillers.
 export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
-  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['dash', 'crowd', 'charades', 'straight', 'sound', 'shade'] },
+  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['funny', 'dash', 'crowd', 'charades', 'straight', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'auction', 'pindrop'] },
   // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked

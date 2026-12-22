@@ -23,8 +23,8 @@ async function screen(q) {
 // ---- in a browser ----
 {
   const { ctx, tv, badge, pick, H, text } = await screen('');
-  ok(FREE.includes('funny') && (await badge('funny')) === 'free' && (await badge('fib')) === 'free', 'free games are marked Free');
-  ok((await badge('trivia')) === 'try' && (await badge('werewolf')) === 'try', 'paid games are on their free try');
+  ok(FREE.includes('sound') && (await badge('sound')) === 'free' && (await badge('fib')) === 'free', 'free games are marked Free');
+  ok((await badge('trivia')) === 'try' && (await badge('werewolf')) === 'try' && (await badge('funny')) === 'try', 'paid games are on their free try (Fill in the Funny paid since 22 Dec)');
   ok((await badge('gold')) === 'none' && (await badge('dares')) === 'none', 'held-back packs are not on a customer\'s launcher');
   for (let i = 0; i < 3; i++) await tv.click('[data-host=addbot]');
   await pick('trivia');
@@ -51,7 +51,7 @@ async function screen(q) {
   ok(!!(await tv.$('.unlock .qr')), 'and a code to scan');
   const fits = await tv.evaluate(() => { const p = document.querySelector('.unlockinfo'), r = p.getBoundingClientRect(); return [...p.querySelectorAll('h2, .introkick, .unlockways, .btn')].every(e => { const x = e.getBoundingClientRect(); return x.top >= r.top - 1 && x.bottom <= r.bottom + 1; }); });
   ok(fits, 'everything on the unlock screen fits its panel at 960×540 (pack name at the top, Back at the bottom)');
-  ok((await badge('funny')) !== 'lock', 'the free games stay open');
+  ok((await badge('sound')) !== 'lock', 'the free games stay open');
   await ctx.close();
 }
 // ---- inside a store app ----

@@ -7133,3 +7133,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   games wait until they have had more changes (Tom).
 - Checked in Chrome at 1366×800, 390×844 and 360×740: all three play, swap and stop when closed, no page errors; all unit
   tests. Not checked: a real phone, Safari (it may want a press on play first), and the voice/music balance by ear.
+- Fill in the Funny goes paid (Tom 22 Dec: "too good for a free game"; card "Family Night, swap one"): it joins Family
+  Night and Noise Complaint moves to the free shelf in its place. Still 5 free games and six a launch pack. FREE order
+  now Hands Up, GOAT Toss, A to Boom, Real or Rubbish, Noise Complaint. Also changed: pricing page's built-in free list,
+  holiday page (Fill in the Funny: Family Night, free try, 4 to 10 players; it said 3), tvapp/STORE.md listing text
+  (new free five; Kids' corner is five games since Silly Story joined), shop-e2e checks Noise Complaint as free and
+  Fill in the Funny on its free try. A new TV still opens on Fill in the Funny (now on its free try).
+  Checked: unit tests, shop-e2e, and a copy of shop-e2e run on Fill in the Funny (free try starts, leaving early keeps
+  it, a finished game locks it, unlock screen; store app shows only "Link this screen"). Not checked: a real TV.
+  Store listings in the consoles still name Fill in the Funny as free: Tom's call to update.

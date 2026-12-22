@@ -68,7 +68,7 @@ images. No Google services are used, so nothing needs changing.
 
 ## Listing (current text, 9 Dec 2026)
 Counts are what the store app shows: the free games and the three launch packs. Today that is 23 party games, 5 of
-them free, plus two quick games and a four-game Kids' corner. The website says the same since Blackjack was shelved
+them free, plus two quick games and a five-game Kids' corner. The website says the same since Blackjack was shelved
 (19 Dec). Held-back packs are not mentioned until they go on sale. Recount from
 `js/packs.js` whenever a pack goes on sale, a game is renamed, or one is shelved.
 
@@ -82,8 +82,8 @@ Couch Commotion turns the TV into game night. Put a game on the big screen and e
 Everyone plays at once, so nobody sits and watches.
 
 • 23 party games: drawing, bluffing, trivia, word games, voting and quick reactions. Most take 3 to 12 players, and some take up to 20.
-• Five free games to start: Fill in the Funny, GOAT Toss, Hands Up, A to Boom and Real or Rubbish.
-• Two one-minute quick games, and a Kids' corner of four short games with no reading.
+• Five free games to start: Hands Up, GOAT Toss, A to Boom, Real or Rubbish and Noise Complaint.
+• Two one-minute quick games, and a Kids' corner of five short games for little ones.
 • A recorded host voice that keeps the night moving.
 • Family-friendly, with Kid mode and settings for volume, less motion and no timers.
 • Other games open on a screen linked to your Couch Commotion account.
