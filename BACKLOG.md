@@ -7295,6 +7295,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `node tools/knockfilm.mjs <funny|fib|bluff> <dir>` (local server).
 - Checked: unit tests, funny, fib and bluff e2e, films at 1280x720 with 6 players. Not checked: a real TV, the sounds by ear, frame rate.
 
+## 22 Dec: a board of their own for Werewolf, Hands Up and Sketch Telephone (admin TVs only)
+- Werewolf now plays in a rendered village (`p_village` in `tools/clips/podium.py`, `tools/clips/village.py`, in `WORLD`), on a wooden
+  notice board. Every player is a house: their character in the lit window, or a dark house with boards across it once they
+  are out. The character used to show twice on each house. The blur behind the board is gone there. Its phones get the
+  village strip and colors like the other games.
+- Hands Up: a bronze hand per answer rises with the votes, the most votes in gold (was a bar chart), voters below. The winner's
+  face under the chart is left out there, the gold hand says it. `--p` on the bar's span is its share of the tallest.
+- Sketch Telephone: the write, draw and guess steps stand on a spiral sketch pad (`.skpad`), the chain hangs from clips in the
+  game's frame. Fixed for everyone: the "It made it!" stamp sat right of the middle (its landing animation dropped the centering).
+- With the house lights at results (`body.lit`): Werewolf has its lit picture (`tools/worldlit.py werewolf`), and the lines under
+  Sketch Telephone's chain stand on dark strips, since the lit desk washed them out.
+- Pieces: `tools/clips/threekit.py` (`art/werewolf`, `art/quick`, `art/sketch`); the page part is the end of `css/plates.css`.
+- Checked: all unit tests, the Hands Up and Sketch Telephone browser tests, pictures of every step with 6 and up to 12
+  players and at 960x540, every kind of Hands Up question, the customers' view unchanged, frame rates as before,
+  Werewolf's phones at 390x844. Not checked: a real TV or phone, sound.
 ## 22 Dec: phone screens in each game's own material, and none that scroll (Tom: "do the same for all the phone screens"; "a couple of them have material that scrolls to multiple pages")
 - The look: `plates()` in js/play.js + `css/phone-plates.css`: the game's metal rim round the card, its 3D place behind, answers on the TV's
   plates (`art/plates/`), the question on a paper card, gold for the main button and your pick. Seven newer games with no set of their own borrow

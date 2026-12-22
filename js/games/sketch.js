@@ -400,7 +400,7 @@ export function renderTV(v, el) {
   const since = (Date.now() - drawnAt) / 1000, replay = !!nowKey && since < 9;
   let h = '';
   if (['write', 'draw', 'guess'].includes(v.phase)) {
-    h = `<p class="cat">Step ${v.step + 1} of ${v.steps}</p><h2>${TV_TITLES[v.phase]}</h2><p class="say">${v.phase === 'write' ? 'Choose one of the ideas on your phone, or write your own. You draw it next.' : v.phase === 'draw' ? 'Check your phone. No letters or numbers in the picture!' : 'Describe the drawing on your phone in a few words.'}</p>${clock(v.left)}
+    h = `<div class="skpad"><p class="cat">Step ${v.step + 1} of ${v.steps}</p><h2>${TV_TITLES[v.phase]}</h2><p class="say">${v.phase === 'write' ? 'Choose one of the ideas on your phone, or write your own. You draw it next.' : v.phase === 'draw' ? 'Check your phone. No letters or numbers in the picture!' : 'Describe the drawing on your phone in a few words.'}</p>${clock(v.left)}</div>
       <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? 'skdone' : ''}">${p.done ? '✓ ' : '✏️ '}${esc(p.name)}</div>`).join('')}</div><button class="btn ghost" data-host="next">Move on</button>`;
     h += `<div class="how"><h3>How it works</h3><ol><li>Everyone picks something and draws it.</li><li>The next person guesses what the drawing is.</li><li>The next person draws that guess… and so on.</li><li>At the end, the TV replays each chain. Tap Next on your phone to move along.</li><li>When a chain is done: ❤️ your favorite step, and say if the end matches the start. If it made it, everyone on it scores.</li></ol></div>`;
   }

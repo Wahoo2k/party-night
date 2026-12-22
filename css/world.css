@@ -111,3 +111,5 @@ body.world[data-game=thinice]{--wash:linear-gradient(#0a131a73,#0a131a33 38%,#0a
 body.phone.world[data-g=thinice]{--panel:#0d1e2b;--line:#49dfad;--moon:#93fbd8;--dim:#d1e0eb;--pat:linear-gradient(#152e42,#09131b);background:var(--pat) fixed}
 body.world[data-game=alibi]{--wash:linear-gradient(#15140f73,#15140f33 38%,#15140fa6);--panel:#211f18f0;--line:#dfb249;--moon:#fbdc93;--dim:#e3e1d9}
 body.phone.world[data-g=alibi]{--panel:#211f18;--line:#dfb249;--moon:#fbdc93;--dim:#e3e1d9;--pat:linear-gradient(#323024,#15140f);background:var(--pat) fixed}
+body.world[data-game=werewolf]{--wash:linear-gradient(#0a0d1973,#0a0d1933 38%,#0a0d19a6);--panel:#101528f0;--line:#dfb249;--moon:#fbdc93;--dim:#d1d6eb}
+body.phone.world[data-g=werewolf]{--panel:#101528;--line:#dfb249;--moon:#fbdc93;--dim:#d1d6eb;--pat:linear-gradient(#19203e,#0a0d19);background:var(--pat) fixed}

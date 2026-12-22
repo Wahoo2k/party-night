@@ -27,6 +27,7 @@ SETS = {
     # quick games and Kids' corner
     'rps': ('steel', 'stone', '#232B3C', '#46536E', 'none'), 'clock': ('gold', 'enamel', '#231548', '#442C86', 'screw'), 'freeze': ('chrome', 'enamel', '#0F2450', '#21479A', 'none'),
     'hunt': ('gold', 'velvet', '#181E54', '#303C98', 'stud'), 'copycat': ('brass', 'stone', '#143A28', '#286A4A', 'stud'), 'memory': ('brass', 'wood', '#42260F', '#835323', 'none'), 'story': ('gold', 'leather', '#371352', '#612690', 'stitch'),
+    'werewolf': ('iron', 'wood', '#24140C', '#563620', 'screw'),
     # held packs
     'imposter': ('iron', 'leather', '#381A10', '#6C3820', 'stitch'), 'bluffcards': ('brass', 'velvet', '#0C3E22', '#176C3E', 'none'), 'mystery': ('gold', 'velvet', '#1A1848', '#352F88', 'none'),
     'wordhunt': ('copper', 'stone', '#36201A', '#6A4236', 'none'), 'cookiejar': ('copper', 'enamel', '#0F3044', '#1F5C80', 'stud'), 'describe': ('brass', 'wood', '#23301F', '#46603A', 'screw'),
@@ -110,7 +111,7 @@ def stitches(w, h, inset, light_):
 
 
 def shoot(f, w, h, build):
-    sc = reset((1, 1)); cam = sc.camera; cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(w, h) / 100
+    sc = reset((1, 1)); cam = sc.camera; cam.data.type = 'ORTHO'; cam.data.ortho_scale = w / 100
     t = link('look', None); light('key', (-2, -7, 7), 1000, '#FFF1E0', 7, t); light('fill', (5, -8, -2), 260, '#C9D2FF', 6, t); light('top', (0, -1.5, 9), 500, '#FFE9C4', 8, t)
     bg = sc.world.node_tree.nodes['Background'].inputs; bg['Color'].default_value, bg['Strength'].default_value = srgb('#6d6a80'), .55
     build(); r = sc.render; r.engine = 'CYCLES'; r.resolution_percentage = 100; r.resolution_x, r.resolution_y = w, h; r.film_transparent = True
@@ -139,9 +140,11 @@ def frame(rm, fc, dk, lt, cn):     # round the whole board: metal outside, a str
 
 
 SIZE = {'chip': (292, 292, chip), 'plate': (432, 152, plate), 'frame': (852, 572, frame)}
-ap = argparse.ArgumentParser(); ap.add_argument('--out', default='art/plates'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--games', default=''); ap.add_argument('--pieces', default='chip,plate,frame')
-a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-for g in (a.games.split(',') if a.games else SETS):
-    for p in a.pieces.split(',') if g[:2] != 'x-' else ['plate']:
-        w, h, f = SIZE[p]; shoot(os.path.join(a.out, '%s-%s.webp' % (g, p)), w, h, lambda: f(*SETS[g]))
-    print('done', g, flush=True)
+a = argparse.Namespace(samples=32)   # threekit.py uses the shapes above
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', default='art/plates'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--games', default=''); ap.add_argument('--pieces', default='chip,plate,frame')
+    a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    for g in (a.games.split(',') if a.games else SETS):
+        for p in a.pieces.split(',') if g[:2] != 'x-' else ['plate']:
+            w, h, f = SIZE[p]; shoot(os.path.join(a.out, '%s-%s.webp' % (g, p)), w, h, lambda: f(*SETS[g]))
+        print('done', g, flush=True)
