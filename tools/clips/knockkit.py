@@ -174,7 +174,7 @@ def house():
 
 
 def split_house():
-    """Cut the house down the middle along a jagged crack, with a pale raw edge on both sides: house-y and house-n."""
+    """Cut the house down the middle along a jagged crack, with a pale raw edge on both sides: house-y and house-n (house is the whole one, for before the crack)."""
     f = '/tmp/kn-house.png'
     if not os.path.exists(f) or (a.only and 'house' not in a.only.split(',')):
         return
@@ -185,7 +185,6 @@ def split_house():
         m = Image.new('L', im.size, 0); ImageDraw.Draw(m).polygon([(side, 0)] + pts + [(side, h)], fill=255); o = im.copy(); d = ImageDraw.Draw(o)
         d.line(pts, fill=(20, 12, 14, 255), width=20, joint='curve'); d.line(pts, fill=(226, 208, 176, 255), width=11, joint='curve')
         o.putalpha(ImageChops.multiply(im.getchannel('A'), m)); o.save(os.path.join(a.out, name + '.webp'), quality=86, method=6)
-    os.path.exists(os.path.join(a.out, 'house.webp')) and os.remove(os.path.join(a.out, 'house.webp'))
 
 
 def gavel():
@@ -208,6 +207,7 @@ def block():
 def paddle(col, rim):
     """A bidder's paddle: a round face the page writes on, a short handle."""
     def build():
+        bpy.context.scene.camera.data.ortho_scale = 2.4   # the frame's width: this one is taller than wide
         cyl('h', 0.16, 1.5, (0, 0.05, -1.35), noisy('w', '#4A2412', '#90552E', 0.35, (4, 4, 0.4), 3, 0.05), (0, 0, 0), 0.05)
         cyl('r', 1.12, 0.2, (0, 0, 0.45), metal('m', rim, 0.25), bevel=0.06, verts=96); cyl('f', 1.0, 0.24, (0, 0, 0.45), mat('f', col, 0.55), bevel=0.03, verts=96)
     return build
@@ -227,27 +227,37 @@ def rope():
 
 
 def mudmat():
-    m = noisy('mud', '#24130A', '#5A3519', 0.16, (1, 1, 1), 1.6, 0.5); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.2
+    m = noisy('mud', '#3B2412', '#55351B', 0.16, (1, 1, 1), 1.1, 0.12); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.2
     return m
 
 
-def lumps(rng, n, wide, base, top, y):
-    """A run of wet mud: many overlapping blobs melted together."""
-    mb = bpy.data.metaballs.new('mud'); mb.resolution = mb.render_resolution = 0.07; mb.threshold = 0.3; o = link('mud', mb)
-    for i in range(n):
-        x = -wide + 2 * wide * i / (n - 1); e = mb.elements.new(); edge = min(1, (wide - abs(x)) / 0.9 + 0.35)
-        e.co = (x, y + rng.uniform(-0.15, 0.15), base + rng.uniform(0, top) * edge); e.radius = rng.uniform(0.5, 0.78) * edge
-    mb.materials.append(mudmat())
-
-
 def mud():
-    """The far bank of the mud pit."""
-    lumps(random.Random(3), 44, 5.35, -0.18, 0.4, 0)
+    """Churned wet mud filling the frame, seen from a low angle. split_mud() cuts it to a pit and makes the near bank."""
+    n, m = 260, 150; rng = random.Random(3); wv = []
+    for _ in range(46):
+        k, t = rng.uniform(0.9, 6), rng.uniform(0.8, 2.3); wv.append((k * math.cos(t), 0.7 * k * math.sin(t), rng.uniform(0, 6), 0.17 / k))
+    vs = [(-7 + 14 * i / n, -6 + 12 * j / m, sum(h * math.sin(a * (-7 + 14 * i / n) + b * (-6 + 12 * j / m) + c) for a, b, c, h in wv)) for j in range(m + 1) for i in range(n + 1)]
+    me = bpy.data.meshes.new('pool'); me.from_pydata(vs, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)])
+    link('pool', me); me.materials.append(mudmat()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    c = bpy.context.scene.camera; c.location = (0, -11.5, 5.6); c.rotation_euler = (D(64), 0, 0)
 
 
-def mudf():
-    """The near bank, drawn over whatever is being dragged through."""
-    lumps(random.Random(8), 44, 5.4, -0.2, 0.3, 0)
+def split_mud():
+    """Cut the mud to a pit with a wobbly dark rim (mud), and its near part alone (mudf) to lie over whatever is dragged through."""
+    f = '/tmp/kn-mud.png'
+    if not os.path.exists(f) or (a.only and 'mud' not in a.only.split(',')):
+        return
+    from PIL import ImageChops, ImageDraw, ImageFilter
+    im = Image.open(f).convert('RGBA'); w, h = im.size
+
+    def oval(k):
+        return [(w / 2 + (w / 2 - 14) * k * math.copysign(abs(math.cos(t)) ** 0.75, math.cos(t)) * (1 + 0.012 * math.sin(9 * t)), h / 2 + (h / 2 - 10) * (1 - (1 - k) * 4) * math.sin(t) * (1 + 0.05 * math.sin(13 * t + 1) + 0.04 * math.sin(7 * t))) for t in (2 * math.pi * i / 240 for i in range(240))]
+
+    def cut(pts, blur):
+        m = Image.new('L', im.size, 0); ImageDraw.Draw(m).polygon(pts, fill=255); return m.filter(ImageFilter.GaussianBlur(blur))
+    dark = Image.blend(im.convert('RGB'), Image.new('RGB', im.size, (22, 14, 9)), 0.72); o = Image.composite(im.convert('RGB'), dark, cut(oval(0.972), 5)).convert('RGBA'); o.putalpha(cut(oval(1), 1.2))
+    o.save(os.path.join(a.out, 'mud.webp'), quality=84, method=6)
+    near = cut([(0, h), (0, h * 0.5)] + [(x, h * 0.5 + 5 * math.sin(x / 23) + 4 * math.sin(x / 9.0 + 1)) for x in range(0, w + 1, 4)] + [(w, h)], 1.4); o.putalpha(ImageChops.multiply(o.getchannel('A'), near)); o.save(os.path.join(a.out, 'mudf.webp'), quality=84, method=6)
 
 
 def splat(seed, r):
@@ -258,11 +268,12 @@ def splat(seed, r):
         def blob(x, z, q):
             e = mb.elements.new(); e.co = (x, 0, z); e.radius = q
         blob(0, 0, r)
-        for i in range(12):
-            t = math.pi * 2 * i / 12 + rng.uniform(-0.2, 0.2); L = r * rng.uniform(0.6, 1.25)
+        for i in range(9):
+            t = math.pi * 2 * i / 9 + rng.uniform(-0.2, 0.2); L = r * rng.choice((0.55, 0.7, 0.85, 1.15))
             for k in range(4):
-                blob(math.cos(t) * L * (0.4 + k * 0.2), math.sin(t) * L * (0.4 + k * 0.2), r * (0.36 - k * 0.06))
-            blob(math.cos(t) * L * 1.12, math.sin(t) * L * 1.12, r * rng.uniform(0.16, 0.26))
+                blob(math.cos(t) * L * (0.4 + k * 0.2), math.sin(t) * L * (0.4 + k * 0.2), r * (0.62 - k * 0.09))
+            blob(math.cos(t) * L * 1.12, math.sin(t) * L * 1.12, r * 0.4)
+            blob(math.cos(t + 0.3) * r * 1.5, math.sin(t + 0.3) * r * 1.5, r * rng.uniform(0.1, 0.24))
         o.scale = (1, 0.35, 1); mb.materials.append(mudmat())
     return build
 
@@ -273,4 +284,4 @@ shoot('seal', 300, 300, seal); shoot('stamp', 300, 400, stamp); shoot('flap', 64
 shoot('house', 1060, 520, house); split_house()
 shoot('gavel', 860, 270, gavel); shoot('block', 310, 80, block); shoot('desk', 1300, 80, desk)
 shoot('paddle', 240, 370, paddle('#EFE4CC', '#8E1B1B')); shoot('paddle-win', 240, 370, paddle('#F5C451', '#FFE39A'))
-shoot('rope', 1200, 44, rope); shoot('mud', 1100, 150, mud); shoot('mudf', 1100, 120, mudf); shoot('splat1', 300, 280, splat(5, 0.72)); shoot('splat2', 220, 210, splat(11, 0.5))
+shoot('rope', 1200, 44, rope); shoot('mud', 1100, 220, mud); split_mud(); shoot('splat1', 300, 280, splat(5, 0.72)); shoot('splat2', 220, 210, splat(11, 0.5))

@@ -3,6 +3,7 @@
 // that everyone answers at once (no bet); and the final, the Last Card, where everyone answers first and then bets on
 // how sure they are.
 import { esc } from '../ui.js';
+import { shatter } from '../knock.js';
 import { CATEGORIES, FINALS } from './trivia-bank.js';
 import { freshFirst, remember } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
@@ -378,15 +379,15 @@ export function cueEvent(s) {
   if (!['buzz', 'answer', 'reveal'].includes(s.phase)) return null;
   if (s.lastEvent === 'right') return s.phase === 'reveal' ? { id: s.eventId, sound: '', say: nth(LINES.right, s.eventId), delay: 1450 } : { id: s.eventId, sound: 'safe', say: nth(LINES.right, s.eventId) };
   // A miss mid-clue is its own moment (review 7 Dec: misses were invisible): the stamp and a word, then the buzzers reopen.
-  if (s.lastEvent === 'wrong') return s.phase === 'reveal' ? null : { id: s.eventId, sound: 'lose', say: nth(LINES.wrong, s.eventId) };
+  if (s.lastEvent === 'wrong') return s.phase === 'reveal' ? null : { id: s.eventId, sound: 'noise-glass', say: nth(LINES.wrong, s.eventId) };
   return null;
 }
 
 // Answer cards (js/callouts.js): the guess that ends a clue, every Everybody-card answer, and each Last Card row
 // land one at a time (six at a time past six), each with its verdict and points; the chips wait for them.
 export function callouts(v) {
-  if (v.phase === 'reveal' && v.everyRes) return v.everyRes.map(r => ({ who: r.name, text: r.text, ok: r.right, res: r.right ? `+${pts(v.value)}` : 'No points', pts: r.right ? v.value : 0 }));
-  if (v.phase === 'reveal' && v.last) { const l = v.last; return [{ who: l.name, text: l.text || '…', ok: l.right, res: l.right ? `+${pts(l.amt)}` : l.half ? `On the spot · ${l.byName} +${pts(l.half)}` : 'No points lost', pts: l.right ? l.amt : 0 }]; }
+  if (v.phase === 'reveal' && v.everyRes) return v.everyRes.map(r => ({ who: r.name, text: r.text, ok: r.right, smash: true, res: r.right ? `+${pts(v.value)}` : 'No points', pts: r.right ? v.value : 0 }));
+  if (v.phase === 'reveal' && v.last) { const l = v.last; return [{ who: l.name, text: l.text || '…', ok: l.right, smash: true, res: l.right ? `+${pts(l.amt)}` : l.half ? `On the spot · ${l.byName} +${pts(l.half)}` : 'No points lost', pts: l.right ? l.amt : 0 }]; }
   // The Last Card has no cards: its finale board shows each answer big in its own row (the cards faded the board out and
   // left the game's backdrop showing behind them).
   return null;
@@ -501,7 +502,7 @@ export function renderTV(v, el) {
   if (v.phase === 'read') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}${holdLine || '<p class="muted">Get ready to buzz…</p>'}`, 'zoom');
   // A miss gets its own moment on the card (review 7 Dec): who, what they said, the stamp and the points, while the
   // buzzers reopen for everyone else.
-  const missHtml = m => `<div class="tmiss" data-k="m${m.id}"><i class="tface" data-face="${esc(m.name)}"></i><span class="tmwho">${esc(m.name)}</span><b>“${esc(m.text || '…')}”</b><span class="tstamp no">✗</span><em>${m.half ? `on the spot · ${esc(m.byName)} +${pts(m.half)}` : 'no points lost'}</em></div>`;
+  const missHtml = m => `<div class="tmiss" data-k="m${m.id}"><i class="tface" data-face="${esc(m.name)}"></i><span class="tmwho">${esc(m.name)}</span><span class="tmsm">${shatter(`<b>“${esc(m.text || '…')}”</b>`, true)}<s>“${esc(m.text || '…')}”</s></span><em>${m.half ? `on the spot · ${esc(m.byName)} +${pts(m.half)}` : 'no points lost'}</em></div>`;
   if (v.phase === 'buzz') h = card(`<div class="tq">${esc(v.q)}</div>${v.miss ? missHtml(v.miss) : ''}${v.holdBy ? holdLine.replace('</p>', ` <span class="clock">${v.left}</span></p>`) : `<p class="say buzzopen">${v.miss ? 'Still open! Buzz in now!' : 'Buzz in now!'} <span class="clock ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`}${v.lockedNames.length ? `<p class="muted">Out on this one: ${v.lockedNames.map(esc).join(', ')}</p>` : ''}`);
   if (v.phase === 'answer') h = card(`<div class="tq">${esc(v.q)}</div>${v.spotBy ? `<p class="spotby">🎯 ${esc(v.spotBy)} put</p>` : ''}<div class="buzzed"><i class="tface" data-face="${esc(v.buzzer)}"></i>${esc(v.buzzer)}</div><p class="say">${v.spotBy ? 'on the spot! Wrong costs them nothing; ' + esc(v.spotBy) + ' gets half.' : 'is answering…'} <span class="clock">${v.left}</span></p>`);
   if (v.phase === 'every') h = card(`<div class="tq">${esc(v.q)}</div>${calledLine}<p class="say">Everyone answers on their phone. Right scores ${pts(v.value)}; wrong costs nothing. <span class="clock">${v.left}</span></p>${meter(v.answersIn, v.total)}`, 'zoom');
@@ -514,7 +515,7 @@ export function renderTV(v, el) {
     const rows = v.finalRows || [], shown = rows.filter(r => r.shown).length, done = v.phase === 'over' || shown >= rows.length, fresh = v.phase === 'finalReveal' ? v.finalNew || 1 : 0;
     // Lowest score first, as they turn over. The newest row is big: the answer lands, then RIGHT or WRONG and the bet.
     const row = (r, i) => { const now = r.shown && i >= shown - fresh, d = r.bet ? `${r.right ? '+' : '−'}${pts(r.bet)}` : 'no bet';
-      return `<div class="tfrow ${r.shown && !now ? (r.right ? 'right' : 'wrong') : r.shown ? '' : 'wait'} ${now ? 'now' : ''}" ${now ? `data-beat="2" data-beat-class="${r.right ? 'right' : 'wrong'}"` : ''}><i class="tfface" data-face="${esc(r.name)}"></i><b class="tfname">${esc(r.name)}</b>${r.shown ? `<span class="tfans" ${now ? 'data-beat="1"' : ''}>“${esc(r.text)}”</span><span class="tfres" ${now ? `data-beat="2" ${r.bet ? `data-gain="${d}" data-gain-key="tf${i}"` : ''}` : ''}><em>${r.right ? '✓' : '✗'}</em>${d}</span>` : '<span class="tfans tfq">?</span><span class="tfres"></span>'}<span class="tfscore" ${now ? 'data-beat="2"' : ''}>${pts(r.score)}</span></div>`; };
+      return `<div class="tfrow ${r.shown && !now ? (r.right ? 'right' : 'wrong') : r.shown ? '' : 'wait'} ${now ? 'now' : ''}" ${now ? `data-beat="2" data-beat-class="${r.right ? 'right' : 'wrong'}" ${r.right ? '' : 'data-beat-snd="noise-glass"'}` : ''}><i class="tfface" data-face="${esc(r.name)}"></i><b class="tfname">${esc(r.name)}</b>${r.shown ? `<span class="tfans" ${now ? 'data-beat="1"' : ''}>${now && !r.right ? `<span class="tfsm">${shatter(`“${esc(r.text)}”`, true)}<s>“${esc(r.text)}”</s></span>` : `“${esc(r.text)}”`}</span><span class="tfres" ${now ? `data-beat="2" ${r.bet ? `data-gain="${d}" data-gain-key="tf${i}"` : ''}` : ''}><em>${r.right ? '✓' : '✗'}</em>${d}</span>` : '<span class="tfans tfq">?</span><span class="tfres"></span>'}<span class="tfscore" ${now ? 'data-beat="2"' : ''}>${pts(r.score)}</span></div>`; };
     h = `<div class="tclue tfin"><p class="tcl-cat">Last Card · ${esc(v.final.cat)}</p><div class="tq small">${esc(v.final.q)}</div><div class="tfrows ${rows.length > 6 ? 'many' : ''}">${rows.map(row).join('')}</div>${done ? `<div class="tanswer big" ${v.phase === 'over' ? '' : 'data-beat="3"'}>Answer: <b>${esc(v.final.answer)}</b></div>` : ''}${v.phase === 'finalReveal' ? '<button class="btn" data-host="next">Next</button>' : ''}</div>`;
     if (v.phase === 'over') h += `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   }

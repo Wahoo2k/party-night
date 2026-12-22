@@ -4,6 +4,7 @@
 // Pairs take turns, one debate per pair up to eight (8 Dec, Tom, C150: so all 16 debate, about 13 minutes; it was five,
 // and six players never debated at 11-16); while two debate, everyone else is pulling, so nobody just watches.
 import { esc } from '../ui.js';
+import { knock } from '../knock.js';
 import { isRude } from '../names.js';
 import { versusStage } from '../reveal.js';
 import { winnerLine } from './say.js';
@@ -17,7 +18,8 @@ export const meta = {
 };
 export const REV = '2026-12-08-ties';   // 8 Dec: phones show a tie at the end
 export const LINES = 3;
-export const TIMES = { topic: 6000, write: 40000, pull: 8000, after: 4000, verdict: 7000 };
+export const MUD_MS = 1700;   // the losing side goes through the mud before the verdict is read out
+export const TIMES = { topic: 6000, write: 40000, pull: 8000, after: 4000, verdict: 8500 };
 export const PTS = { line: 200, win: 500, crowd: 100 };
 
 // Silly topics with two sides. Nothing political, religious or mean; both sides should be fun to argue.
@@ -304,7 +306,7 @@ function settleLine(s, now) {
     // The mic drop (review pick #25, 19 Dec): the winner's line that swung the rope furthest their way.
     const ms = s.moves.slice(-LINES); let mic = null;
     if (side2 >= 0) ms.forEach((m, k) => { const toward = side2 ? m : -m; if (toward > 0 && (!mic || toward > mic.by)) mic = { k, by: toward }; });
-    s.result = { side: side2, mic: mic && { text: s.lines[mic.k][side2].text, name: nameOf(s, pair(s)[side2]) } }; s.phase = 'verdict'; s.round++; s.deadline = now + TIMES.verdict;
+    s.result = { side: side2, mic: mic && { text: s.lines[mic.k][side2].text, name: nameOf(s, pair(s)[side2]) } }; s.phase = 'verdict'; s.verdictAt = now; s.round++; s.deadline = now + TIMES.verdict;
   }
 }
 export function act(s, pid, a, now = Date.now()) {
@@ -354,7 +356,7 @@ export function cue(s) {
   if (s.phase === 'topic') return { sound: s.i === 0 ? 'fanfare' : 'gavel', wait: 1200, title: s.i === 0 ? 'Rope a Point' : `Debate ${s.i + 1}`, sub: T(s)[0] };
   if (s.phase === 'pull') return { sound: 'whoosh', wait: 300 };
   if (s.phase === 'after') return { sound: s.lastLine?.side >= 0 ? 'cheer' : 'groan', wait: 200 };
-  if (s.phase === 'verdict') return { sound: 'gavel', wait: 400, react: 'applause' };
+  if (s.phase === 'verdict') return s.result.side < 0 ? { sound: 'gavel', wait: 400, react: 'applause' } : { sound: 'whoosh', wait: MUD_MS };   // the mud, the gavel and the applause have their own times (mudHtml)
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), fx: 'confetti' };
   return null;
 }
@@ -370,7 +372,7 @@ export function tvView(s, now = Date.now()) {
   if (s.phase === 'write') v.ready = [!!s.cur[0], !!s.cur[1]];
   if (s.phase === 'pull') { let l = 0, r = 0; for (const p of Object.values(s.pulls)) { l += p.l; r += p.r; } v.live = { l, r }; v.pullers = Object.keys(s.pulls).length; v.crowd = s.players.length - 2; }
   if (s.phase === 'after') v.lastLine = s.lastLine;
-  if (s.phase === 'verdict') { v.winner = s.result.side; v.mic = s.result.mic || null; }
+  if (s.phase === 'verdict') { v.winner = s.result.side; v.mic = s.result.mic || null; if (s.verdictAt && v.winner >= 0) v.busyUntil = s.verdictAt + MUD_MS; }   // points and phones wait for the mud
   return v;
 }
 export function phoneView(s, pid) {
@@ -391,7 +393,15 @@ const ropeHtml = (rope, live) => {
   const extra = live && live.l + live.r ? ((live.r - live.l) / (live.l + live.r)) * 34 : 0, x = Math.max(-100, Math.min(100, rope + extra));
   return `<div class="ptrope"><div class="ptzone l"></div><div class="ptzone r"></div><div class="ptline"></div><div class="ptknot" style="--x:${(x / 2).toFixed(1)}%"></div></div>`;
 };
+// The mud (22 Dec, Tom, after Bracket Battle's glove): the winner's side gives one last pull and the losing side is dragged
+// into the pit, where it stays. A tie leaves both on dry land. Styles: css/knock.css.
+let dragged = { key: '', at: 0 };
+function mudHtml(v, card) {
+  const w = v.winner, key = v.n + v.topic; if (dragged.key !== key) { dragged = { key, at: Date.now() }; import('../sfx.js').then(m => { for (const [ms, snd] of [[250, 'swoosh-steal'], [780, 'noise-squelch'], [1150, 'splat'], [MUD_MS, 'gavel'], [MUD_MS + 350, 'applause']]) setTimeout(() => dragged.key === key && m.play(snd), ms); }).catch(() => {}); }
+  return `<div class="ptmud w${w}" style="--at:${dragged.at - Date.now()}ms;--dir:${w ? 1 : -1}"><i class="ptpit"></i><div class="ptrp"><i></i></div><div class="ptwin">${card(w, undefined, 'won')}</div><div class="ptlose">${card(1 - w, undefined, 'lost')}<i class="ptsp a"></i><i class="ptsp b"></i></div><i class="ptpit f"></i></div>`;
+}
 export function renderTV(v, el) {
+  if (v.phase === 'write' || v.phase === 'pull') knock('mud', 'mudf', 'rope', 'splat1', 'splat2');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   const sideCard = (k, text, cls = '') => `<div class="ptside s${k} ${cls}"><div class="ptwho"><i class="sfmini" data-face="${esc(v.names[k])}"></i><b>${esc(v.names[k])}</b><small>${esc(v.sides[k])}</small></div>${text !== undefined ? `<p class="ptsay">${text ? `“${esc(text)}”` : '<span class="muted">writing…</span>'}</p>` : ''}</div>`;
   const head = `<p class="cat">Debate ${v.n} of ${v.of} · line ${v.line} of ${v.lines}</p><div class="cq ptq">${esc(v.topic)}</div>`;
@@ -400,7 +410,7 @@ export function renderTV(v, el) {
   if (v.phase === 'write') h = `${head}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, '', v.ready[0] ? 'ready' : '')}${sideCard(1, '', v.ready[1] ? 'ready' : '')}</div><p class="muted">${v.ready.map((r, k) => `${esc(v.names[k])} ${r ? '✓ ready' : 'is writing…'}`).join(' · ')} <span class="clock inline ${v.left <= 8 ? 'hurry' : ''}">${v.left}</span></p>${v.said.length ? `<div class="pthist">${v.said.map((p, i) => `<div><small>${i + 1}</small><span>“${esc(p[0])}”</span><span>“${esc(p[1])}”</span></div>`).join('')}</div>` : ''}<button class="btn ghost" data-host="next">Time's up</button>`;
   if (v.phase === 'pull') { const [a, b] = v.said[v.said.length - 1]; h = `${head}${ropeHtml(v.rope, v.live)}<div class="ptpair">${sideCard(0, a, 'say')}${sideCard(1, b, 'say')}</div><p class="ptpull">PULL! <small>${v.live.l} ⟵ taps ⟶ ${v.live.r}</small> <span class="clock inline ${v.left <= 3 ? 'hurry' : ''}">${v.left}</span></p>`; }
   if (v.phase === 'after') { const L2 = v.lastLine; h = `${head.replace(/line \d+/, `line ${v.line}`)}${ropeHtml(v.rope)}<div class="ptpair">${sideCard(0, v.said[v.said.length - 1][0], L2.side === 0 ? 'won' : 'lost')}${sideCard(1, v.said[v.said.length - 1][1], L2.side === 1 ? 'won' : 'lost')}</div><p class="say center">${L2.side < 0 ? 'A dead heat!' : `${esc(v.names[L2.side])} takes that line (${L2.side ? L2.r : L2.l} taps to ${L2.side ? L2.l : L2.r})`}</p>`; }
-  if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${ropeHtml(v.rope)}<div class="ptvs verdict">${sideCard(0, undefined, v.winner === 0 ? 'won' : 'lost')}<b class="ptvsx">VS</b>${sideCard(1, undefined, v.winner === 1 ? 'won' : 'lost')}</div><h2 class="win center">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2>${v.mic ? `<div class="ptmic"><span>🎤 MIC DROP</span><b>“${esc(v.mic.text)}”</b><small>${esc(v.mic.name)}</small></div>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
+  if (v.phase === 'verdict') h = `<p class="cat">Debate ${v.n} of ${v.of}</p><div class="cq ptq">${esc(v.topic)}</div>${v.winner < 0 ? `${ropeHtml(v.rope)}<div class="ptvs verdict">${sideCard(0)}<b class="ptvsx">VS</b>${sideCard(1)}</div>` : mudHtml(v, sideCard)}<h2 class="win center ${v.winner < 0 ? '' : 'ptafter'}">${v.winner < 0 ? 'A tie!' : `Point taken: ${esc(v.names[v.winner])}!`}</h2>${v.mic ? `<div class="ptmic ${v.winner < 0 ? '' : 'ptafter'}"><span>🎤 MIC DROP</span><b>“${esc(v.mic.text)}”</b><small>${esc(v.mic.name)}</small></div>` : ''}<button class="btn" data-host="next">${v.n < v.of ? 'Next debate' : 'Finish'}</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel pt">${h}</div>${scores}</div>`;
 }

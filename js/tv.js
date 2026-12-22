@@ -686,8 +686,8 @@ function runCallouts(v) {
   plan.items.forEach((it, i) => {
     if (!it.sub) co.timers.push(setTimeout(() => { if (sfx.on && !host.paused) play('whoosh'); }, it.start));   // one whoosh per page
     co.timers.push(setTimeout(() => {
-      if (sfx.on && !host.paused && !it.quiet) play(it.ok === false ? 'buzzer' : it.ok === true ? 'ding' : 'pop');
-      if (typeof it.ok === 'boolean' && !it.quiet && !host.paused) fxClip(it.ok ? 'right' : 'wrong');   // the rendered sting on trial screens
+      if (sfx.on && !host.paused && !it.quiet) play(it.ok === false ? (it.smash ? 'noise-glass' : 'buzzer') : it.ok === true ? 'ding' : 'pop');
+      if (typeof it.ok === 'boolean' && !it.quiet && !host.paused && !(it.smash && !it.ok)) fxClip(it.ok ? 'right' : 'wrong');   // the rendered sting on trial screens
       document.dispatchEvent(new CustomEvent('cc-callout', { detail: { who: whoOf(it), i } }));   // a game can move its own pieces as each card is read (Top Floor's climbers)
       for (const who of whoOf(it)) {
         if (it.ok !== false) feel(who, it.ok ? 'happy' : 'wow', 1800, 'avpop'); else feel(who, 'sad', 1800);
