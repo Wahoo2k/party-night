@@ -145,6 +145,8 @@ footer .sp{margin-right:auto}
 .game:hover .gshot em{background:var(--coral)}
 .screen{position:relative;aspect-ratio:16/9;border-radius:16px;background:#05071a;box-shadow:0 0 0 6px #1d2466,0 24px 60px #000a;margin-bottom:38px}
 .screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:16px;pointer-events:none}
+dialog.watch .screen video{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;background:#05071a}
+.wshow{min-width:0}.wswap{min-height:44px;margin-top:2px}.wshow:has(.wswap) .screen{margin-bottom:20px}.wshow:has(.wswap) .live{bottom:auto;top:8px;left:12px;padding:4px 12px 4px 26px;border-radius:99px;background:#0b0f2ccc}.wshow:has(.wswap) .live::before{left:11px}
 .screen .live{position:absolute;left:2px;bottom:-36px;padding:3px 0 3px 18px;font-size:13.5px;font-weight:700;color:var(--dim)}
 .screen .live::before{content:'';position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--coral);animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.25}}

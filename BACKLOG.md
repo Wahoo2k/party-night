@@ -7124,3 +7124,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   reached from a store app (`.applink`).
 - Checked: all unit tests, `test/shop-e2e.mjs` (now also fails if a price on the home or pricing page lacks the line), pictures
   at 1280, 390 and 360 wide; the account page with a made-up signed-in account. Not checked: a real phone.
+
+## 22 Dec: Three games open with a one-minute video on the website
+- Tom liked the three samples and said to put them on the site: Nice Try, Bracket Battle and Hue Knew? (42 to 45 s, 3 to 4 MB
+  each, `site/media/games/`). Tapping one opens the video first, with sound; "Watch it play live" swaps to the live game and
+  back. Every other game opens as before. The free-try tags and pop-up text are unchanged.
+- `VIDEO` in `site/site.js` lists the games that have one. How they are filmed and cut: `tools/gamevideo/README.md`. The other
+  games wait until they have had more changes (Tom).
+- Checked in Chrome at 1366×800, 390×844 and 360×740: all three play, swap and stop when closed, no page errors; all unit
+  tests. Not checked: a real phone, Safari (it may want a press on play first), and the voice/music balance by ear.

@@ -98,23 +98,33 @@ if (page === 'pricing') {
 // Watch a game play: the real game, run by bots, in a frame. Opened from any game card; the frame is removed on close
 // so nothing keeps running in the background.
 const demoUrl = id => `../tv.html?local=1&demo=${encodeURIComponent(id)}`;
+// Games with a finished video (22 Dec, Tom): it opens first, with sound, and the live game is one press away. Made by
+// tools/gamevideo; raise a game's number when its video is replaced, so nobody is shown the old one.
+const VIDEO = { bluff: 1, bracket: 1, shade: 1 };
+const liveHtml = g => `<iframe src="${demoUrl(g.id)}" title="${esc(g.name)} playing" loading="eager" tabindex="-1"></iframe><span class="live">Playing live</span>`;
+const videoHtml = g => `<video controls playsinline preload="auto" poster="media/games/${g.id}.jpg?v=${VIDEO[g.id]}" src="media/games/${g.id}.mp4?v=${VIDEO[g.id]}" aria-label="${esc(g.name)}: one round, explained"></video>`;
 let dlg = null;
 async function watch(id) {
   const { list } = await games(), g = list.find(x => x.id === id);
   if (!g) return;
   if (!dlg) {
     dlg = document.createElement('dialog'); dlg.className = 'watch'; document.body.append(dlg);
-    dlg.addEventListener('close', () => { dlg.innerHTML = ''; });
+    dlg.addEventListener('close', () => { dlg.querySelector('video')?.pause(); dlg.innerHTML = ''; });   // a video taken off the page keeps talking unless it is paused
     dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
   }
   dlg.innerHTML = `<div class="winner"><button class="wclose" data-close aria-label="Close">×</button>
-    <div class="screen"><iframe src="${demoUrl(id)}" title="${esc(g.name)} playing" loading="eager" tabindex="-1"></iframe><span class="live">Playing live</span></div>
+    <div class="wshow"><div class="screen">${VIDEO[id] ? videoHtml(g) : liveHtml(g)}</div>${VIDEO[id] ? '<button class="btn ghost wswap">Watch it play live</button>' : ''}</div>
     <div class="wtext"><p class="kick">${esc(g.pack?.name || '')}</p><h2>${esc(g.name)}</h2><p class="lead">${esc(g.blurb)}</p>
       <div class="tags">${facts(g)}${g.best ? `<span class="tag">Best with ${esc(g.best)}</span>` : ''}</div>
       ${g.how ? `<ol class="how">${g.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
       ${tryable(g) ? '<p class="trynote">Your first full game is free. No account and no card.</p>' : ''}
       <div class="cta"><a class="btn" href="${PLAY}">${tryable(g) ? 'Try it free' : g.pack?.id === 'free' ? 'Play free' : 'Play the free games'}</a><button class="btn ghost" data-close>Close</button></div></div></div>`;
   if (!dlg.open) dlg.showModal();
+  if (!VIDEO[id]) return;
+  // Some browsers refuse sound without another press: the picture and its play button are there then.
+  const start = () => dlg.querySelector('video')?.play()?.catch(() => {});
+  start();
+  dlg.querySelector('.wswap').onclick = e => { const scr = dlg.querySelector('.screen'), v = scr.querySelector('video'); v?.pause(); scr.innerHTML = v ? liveHtml(g) : videoHtml(g); e.target.textContent = v ? 'Watch the video' : 'Watch it play live'; if (!v) start(); };
 }
 document.addEventListener('click', e => { const c = e.target.closest('.game[data-id]'); if (c) watch(c.dataset.id); });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.game[data-id]')) { e.preventDefault(); watch(e.target.dataset.id); } });
