@@ -1256,7 +1256,7 @@ function viewFor0(pid) {
     const me = host.players.find(p => p.pid === pid) || {};
     return { ...sideFor(pid), ...surveyFor(pid), phase: 'lobby', _gameId: host.gameId, ...teamsFor(pid), ...partyFor(pid), ...(PHOTOS_ON() ? { _photos: 1 } : {}), faces: FACES.map(f => f[0]), taken: host.players.filter(p => p.pid !== pid).map(p => p.face?.[0]), ...(host.tally?.games.length ? { _night: nightCard() } : {}), _reacts: REACTIONS, players: host.players.map(p => p.name), game: game().meta.name, me: me.name, fixed: !!me.fixed, byHost: !!me.locked, _me: me.face, ...(pid === remotePid() ? { _remote: true, canStart: host.players.length >= game().meta.min } : {}), ...(PHONE_HOST ? { _noTv: true, _code: host.code, _need: game().meta.min, _picks: noTvGames() } : {}), ...(game().meta.id === 'funny' ? { canPrompt: true, myPrompts: (host.custom || []).filter(c => c.pid === pid).map(c => c.text) } : {}) };
   }
-  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(game().CAST ? { _cast: Object.fromEntries(host.players.map(p => [p.pid, (p.face || []).slice(0, 2)])) } : {}), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
+  return { ...sideFor(pid), ...(openHold ? { _listen: true } : {}), ...readyFor(pid), ...clockFor(), ...nextFor(pid), ...placeFix(maskView(game().phoneView(host.state, pid), host.hidden), pid), game: host.gameId, ...(game().REV ? { _rev: game().REV } : {}), _name: game().meta.name, _how: howFor(), _as: host.players.find(p => p.pid === pid)?.name, _me: host.players.find(p => p.pid === pid)?.face?.slice(0, 2), ...(game().CAST ? { _cast: Object.fromEntries(host.players.map(p => [p.pid, (p.face || []).slice(0, 2)])) } : {}), ...(host.paused ? { _paused: true } : {}), ...(gains[pid] ? { _gain: gains[pid] } : {}), ...(flats[pid] ? { _flat: flats[pid] } : {}), ...(places[pid] ? { _place: places[pid] } : {}), ...(stands[pid] && !game().meta.secret ? { _stand: stands[pid] } : {}), _theme: THEME_OF[host.gameId] || '', ...(worldOn() ? { _world: WORLD_V } : {}), _reacts: REACTIONS, ...(finalRound ? { _final: game().FINAL ? `Final round! ×${game().FINAL} points` : true } : {}), ...(host.blurDraw ? { _nodraw: true } : {}), ...(pid === remotePid() ? { _remote: true, ...(holdOn() ? { _holdNext: true } : {}) } : {}), ...partyFor(pid), ...(moment() ? { _moment: moment() } : {}), ...(FLAG_ON() ? { _flag: 1 } : {}), ...(host.settings.calm ? { _calm: 1 } : {}), ...(clockHeld() ? { _noclock: 1 } : {}) };
 }
 
 // Each phone hears about its own points the moment they land, and its finishing place at the end.
@@ -1265,7 +1265,7 @@ let thirtySaid = 0;
 let sixSeven = {};   // who has had the six-seven moment this game
 // A game's own "you came Nth" uses its list order; at the end, tied players get the same place as on the TV.
 const placeFix = (v, pid) => { if (v?.phase !== 'over' || !places[pid]?.n) return v; const o = { ...v }; if (typeof v.place === 'number') o.place = places[pid].n; if (typeof v.rank === 'number') o.rank = places[pid].n; return o; };
-let gains = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
+let gains = {}, flats = {}, places = {}, stands = {}, lastScore = {}, gainId = 0, finalRound = false, finalSaid = false;
 function scoreList() {
   const v = game().tvView(host.state, Date.now());
   return Array.isArray(v.scores) && v.scores[0]?.name && typeof v.scores[0].score === 'number' ? v.scores : null;
@@ -1301,6 +1301,11 @@ function trackScores() {
   const list = scoreList();
   if (!list) return;
   const over = host.state.phase === 'over';
+  // Someone scored in a reveal and you didn't: your phone says so (js/play.js youCard). `most`: most of the room scored.
+  if (!over && list.length > 2 && !game().meta.secret && !game().meta.teams && REVEALISH.test(host.state.phase)) {
+    const pidOf = r => host.players.find(x => x.name === r.name)?.pid, up = list.filter(r => r.score > lastScore[pidOf(r)]).length;
+    if (up) for (const r of list) { const id = pidOf(r); if (id && r.score === lastScore[id]) flats[id] = { id: ++gainId, ...(up * 2 >= list.length ? { most: 1 } : {}) }; }
+  }
   list.forEach((row, i) => {
     const p = host.players.find(x => x.name === row.name);
     if (!p) return;
@@ -2681,7 +2686,7 @@ function startGame(again) {
   host.coop = coopOn() ? { target: coopTarget() } : null;
   announceRivalry();
   { const k = twistNow(); if (k && host.twist && !host.twist.said) { host.twist.said = true; const [e, n, d] = NIGHT_TWISTS[k]; setTimeout(() => { flag(`${e} Tonight's twist: <b>${n}</b>! ${d}`); momentClip('twist', `<small>Tonight's twist</small><b>${e} ${esc(n)}</b><span>${esc(d)}</span>`, holdFor); }, 1500); } }
-  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
+  lastEventId = 0; typedNow = false; popped.clear(); gains = {}; flats = {}; places = {}; stands = {}; lastScore = {}; sixSeven = {}; finalRound = false; finalSaid = false;
   host.played = { ...(host.played || {}), [host.gameId]: (host.played?.[host.gameId] || 0) + 1 }; host.counted = false;
   host.stats = newStats(); host.awards = null; roll = { name: '', n: 0 };
   lastPhase = ''; saidLead = false;

@@ -7240,3 +7240,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   highlight to the next hidden game. The remote passes over the arrows. Rows of seven or more say "9 games" by the title.
 - Checked: unit tests, remote-e2e; pictures at 1440x900 of the row before and after pressing right and after clicking
   the arrow (all nine boxes show). Not checked: the onn.
+
+
+## 22 Dec: your character on your phone after every round
+- From looking at other party games (Tom: review "game, style, presentation" of the ones viewed). Their phones answer each round
+  with your character and your points; ours showed text over an empty screen.
+- Shared (`youCard`, js/play.js; last block of css/app.css): on a screen with nothing to tap, your character jumps beside a big
+  "+N", droops for a loss, or shows "No points this time" when others scored in a reveal and you didn't (`_flat` from js/tv.js;
+  sad only when at least half the room scored). It replaces the small points toast there. With a game's own result card the
+  character stands on the card. On the end screen it sits beside your place. Phones still hear the result only after the
+  TV's reveal. It grows into the free room and gives way first on a small phone (`fitReach`). Off for team totals without a card.
+- The "sad" face had its eyebrows upside down and looked angry, on the TV and the podium too. Fixed in js/avatars.js.
+- House Divided: the floating "+200" covered the "+1,000 on target" line. Removed; the line under it already says "right! +200".
