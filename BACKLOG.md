@@ -7308,3 +7308,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: pictures of the steps reached in 90 to 110 seconds of every game at 390x844 and 375x667 with 5 players, 31 games with 10 players at 375x667, nine games again
   with the character card, Sort It Out's Long Line; all unit tests; e2e for quick, agents, sketch, shade, wordhunt. Not checked: a real phone,
   later rounds that look different from the first ones. The lobby still scrolls (26 px at 390x844, about 140 at 375x667).
+
+## 22 Dec: Medal Rush penalties in a Blender stadium, TV-sports scoreboard on every event
+- Tom asked how Medal Rush could look more like a commercial game; penalties are the sample. tools/clips/medalkick.py renders a lit
+  night stadium from behind the spot (art/medals/kickbg.webp), a 3D keeper with a real head in four poses (keeper.webp) and a
+  ball; `--pack` prints the goal-corner numbers pasted as KICKART in js/games/medals.js. kickCam draws on it: keeper sprite
+  (dives flipped for the left), ball shrinking into the goal, net bulge, camera flashes on goals, confetti under the card,
+  lower-third "X to shoot".
+- overlays() (all 11 replays) is now a TV-sports scoreboard: event header, colour stripe, round face, score; penalties show
+  each kick as a dot. Winner card is a lower third with the winner's face and colour.
+- Checked: unit tests pass; pictures of kick, hurdles, darts at 1280x720; bench 6x slowdown kick about the same as before
+  (noisy, 21-38 fps both). Not checked: onn, real phone.
