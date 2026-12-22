@@ -7088,3 +7088,4 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   while moving 111 -> 11, style work about halved; jam-e2e in all six games (the look shows, then clears); unit tests.
   Memory with the boxes loaded ahead (21 Dec) against without, after walking the whole menu: 550 against 559 MB in the
   page, no real difference. Not checked: the onn.
+- Same day: long jump and javelin replays get the hurdles-style side-on camera (`fieldCam`): a lane each with depth, sand pit and distance lines or the throwing field, camera following whoever is running or whose javelin is flying, slow motion rides the winner's jump or throw, landing marks and distances. Checked on bench stills; not on the onn.

@@ -7,7 +7,7 @@
 // or aim, and a better player wins more often.
 import { esc } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
-import { FULL, BIG, finish, decide, warp, length, hurdlesCam, skiCam, camOn, overlays } from './medals-cam.js';
+import { FULL, BIG, finish, decide, warp, length, hurdlesCam, skiCam, camOn, overlays, fieldCam } from './medals-cam.js';
 import { EVENTS as EVENTS1, EV as EV1, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
 import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell } from './medals-more.js';
@@ -323,11 +323,14 @@ function frame(t) {
   if (BIG.has(v.ev)) {
     const W = warp(rp, Math.max(0, Math.min(real, rp.ms / 1000))), C = E.C;
     C.win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
-    x.save(); camOn(x, w, h, C, W, dt);
-    x.drawImage(background(v, w, h), 0, 0);
-    C.tx = C.ty = null;
-    DRAW[v.ev]?.(x, w, h, P, W.tt, t / 1000, C);
-    x.restore();
+    if (v.ev === 'jump' || v.ev === 'javelin') { x.clearRect(0, 0, w, h); fieldCam(v.ev, x, w, h, P, W, t / 1000, dt, C, { tag, put, short }); }
+    else {
+      x.save(); camOn(x, w, h, C, W, dt);
+      x.drawImage(background(v, w, h), 0, 0);
+      C.tx = C.ty = null;
+      DRAW[v.ev]?.(x, w, h, P, W.tt, t / 1000, C);
+      x.restore();
+    }
     const rows = P.map(p => ({ name: p.f.name, ...live(v.ev, p, W.tt) })).sort((p, q) => q.v - p.v);
     const card = C.win >= 0 ? { name: P[C.win].f.name, by: C.by } : null;
     overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);

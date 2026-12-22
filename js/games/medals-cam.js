@@ -3,8 +3,8 @@
 // leaders, big athletes with shadows, depth, a slow-motion close-up as the winner crosses the line, then who won and
 // by how much. Everything still comes from the phones' traces; the pictures are Blender stills and sprites
 // (tools/clips/medalski.py), so the TV only copies bitmaps and fills a few shapes each frame.
-import { art, athlete, runPose, HURDLES, hurdle } from './medals-events.js';
-import { SKI_LEN, gates, curlPts, GOLD } from './medals-more.js';
+import { art, athlete, runPose, HURDLES, hurdle, BOARD } from './medals-events.js';
+import { SKI_LEN, gates, curlPts, GOLD, spear } from './medals-more.js';
 
 export const FULL = new Set(['hurdles', 'ski']);
 // The other nine events (22 Dec, Tom: "Give the other games same treatment"): the whole TV, the running order, a
@@ -318,4 +318,77 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
   const rows = P.map(({ f, d }, i) => ({ name: f.name, y: pos[i].y, f: pos[i].done ? d.f : 0, mg: d.mg || 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.y - p.y));
   const card = win >= 0 ? { name: P[win].f.name, by: C.by } : null;
   overlays(x, w, h, H, rows.map(r => ({ name: r.name, done: !!r.f, right: r.f ? `${(r.f / 1000).toFixed(2)}${r.mg ? '*' : ''}` : `${Math.floor(Math.min(SKI_LEN, r.y))} m` })), '⛷️ Ski Slalom', W.mode, W.q, card);
+}
+
+// ---------- Long jump and javelin: the side-on field camera ----------
+// Same picture as the hurdles (a lane each, far lanes smaller), the camera follows whoever is running or flying, and in
+// the slow motion it rides with the winner's jump or javelin. Distances are marked where they land.
+function fieldState(ev, d, T, t, i) {
+  if (ev === 'jump') {
+    const ja = Array.isArray(d.ja) ? d.ja : [], cur = ja.find(j => T < +j[1] + 25) || null, prev = [...ja].reverse().find(j => T >= +j[1] + 9);
+    const marks = ja.filter(j => j[3] > 0 && T >= +j[1] + 9).map(j => BOARD + +j[3]), best = ja.filter(j => j[3] > 0 && T >= +j[1] + 9).reduce((m, j) => Math.max(m, +j[3]), 0);
+    if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); return { m: cur[2] * q * (2 - q) * 0.5 + cur[2] * q * q * 0.5, air: -1, pose: runPose(t * 14 + i), act: 1, marks, best }; }
+    if (cur && T >= cur[1] && T < +cur[1] + 9 && cur[3] >= 0) { const q = (T - cur[1]) / 9; return { m: cur[2] + (BOARD + +cur[3] - cur[2]) * q, air: q, pose: 'air', act: 1, marks, best }; }
+    if (cur && T >= cur[1]) { const ok = cur[3] >= 0; return { m: ok ? BOARD + +cur[3] : BOARD, air: -1, pose: ok ? 'stand' : 'stumble', marks, best, label: ok ? [(+cur[3]).toFixed(2) + ' m', '#ffd84a'] : ['FOUL', '#ff6b6b'], act: T < +cur[1] + 14 ? 1 : 0 }; }
+    if (!cur && prev) return { m: prev[3] >= 0 ? BOARD + +prev[3] : BOARD, air: -1, pose: 'stand', marks, best };
+    return { m: 0, air: -1, pose: 'idle', marks, best };
+  }
+  const jv = Array.isArray(d.jv) ? d.jv : [], cur = jv.find(j => T < +j[1] + 26) || null;
+  const marks = jv.filter(j => j[4] > 0 && T >= +j[1] + 11).map(j => 15 + +j[4]), best = jv.filter(j => j[4] > 0 && T >= +j[1] + 11).reduce((m, j) => Math.max(m, +j[4]), 0);
+  if (cur && T >= cur[0] && T < cur[1]) { const q = (T - cur[0]) / Math.max(1, cur[1] - cur[0]); return { m: 14 * q, air: -1, pose: runPose(t * 13 + i), act: 1, carry: 1, marks, best }; }
+  if (cur && T >= cur[1]) {
+    const fly = cur[4] > 0 && T < +cur[1] + 11, q = fly ? (T - cur[1]) / 11 : 1;
+    return { m: 14, air: -1, pose: T < +cur[1] + 4 ? 'shoot' : 'stand', act: fly ? 1 : 0, marks, best, sp: cur[4] > 0 ? { m: 15 + cur[4] * q, q, ang: (+cur[3] * Math.PI) / 180, dist: +cur[4], fly } : null, label: !fly ? (cur[4] > 0 ? [(+cur[4]).toFixed(1) + ' m', '#ffd84a'] : ['FOUL', '#ff6b6b']) : null };
+  }
+  return { m: 0, air: -1, pose: 'idle', marks, best };
+}
+export function fieldCam(ev, x, w, h, P, W, t, dt, C, H) {
+  const tt = W.tt, T = tt * 10, N = Math.max(P.length, 4), y0 = h * 0.47, y1 = h * 1.02, jav = ev === 'javelin';
+  const sFar = 0.42, ws = []; for (let i = 0; i < N; i++) ws.push(sFar + ((1 - sFar) * (i + 0.5)) / N);
+  const tot = ws.reduce((a, b) => a + b, 0), edge = [y0]; ws.forEach(s2 => edge.push(edge[edge.length - 1] + ((y1 - y0) * s2) / tot));
+  const sAt = y => sFar + ((1 - sFar) * (y - y0)) / (y1 - y0), pxm = w / (jav ? 30 : 20);
+  const S = P.map(({ d, a }, i) => { const z = fieldState(ev, d, T, t, i); a.best = z.best; return z; });
+  const win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
+  const at = z => (z.sp && z.sp.fly ? z.sp.m : z.m);
+  const act = S.filter(z => z.act), slow = W.mode !== 'run' && win >= 0;
+  const focus = slow ? at(S[win]) + (jav ? 0 : 1) : act.length ? Math.max(...act.map(at)) : jav ? Math.max(14, ...S.map(z => (z.marks.length ? Math.max(...z.marks) : 0))) - 6 : BOARD + 3;
+  const lo = jav ? 8 : 9, hi = jav ? 106 : BOARD + 6, target = Math.max(lo, Math.min(hi, focus + (slow ? 0 : jav ? 2 : 1)));
+  C.cam = C.cam == null ? target : ease(C.cam, target, dt, slow ? 2.5 : 2.2);
+  C.z = ease(C.z || 1, slow ? 1.3 : 1, dt, 2.2);
+  const cam = C.cam, X = (m, y) => w * 0.5 + (m - cam) * pxm * sAt(y);
+  x.save();
+  if (C.z > 1.01 && win >= 0) { const gy = edge[win] + (edge[win + 1] - edge[win]) * 0.78, fx = X(at(S[win]), gy), fy = gy - h * 0.12; x.translate(fx, fy); x.scale(C.z, C.z); x.translate(-fx, -fy); }
+  const im = art('standswide'), sh = Math.round(y0 + h * 0.01), sw = im ? Math.max(w, Math.round((im.width * sh) / im.height)) : w;
+  const bg = layer(`hbg${w}x${h}n${N}${im ? 'a' : ''}`, sw, h, (c, Wd) => {
+    if (im) c.drawImage(im, 0, 0, Wd, sh); else { const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, '#0a1534'); g.addColorStop(1, '#2b4c8a'); c.fillStyle = g; c.fillRect(0, 0, Wd, y0); }
+    c.fillStyle = '#2f7a46'; c.fillRect(0, y0 - h * 0.025, Wd, h * 0.03);
+    for (let i = 0; i < N; i++) { c.fillStyle = i % 2 ? '#b84a2c' : '#c4542f'; c.fillRect(0, edge[i], Wd, edge[i + 1] - edge[i] + 1); }
+    c.fillStyle = '#ffffffb0'; for (let i = 0; i <= N; i++) c.fillRect(0, edge[i] - 1, Wd, 2);
+  });
+  x.drawImage(bg, -Math.round(Math.max(0, Math.min(sw - w, ((cam + 10) / (jav ? 130 : 60)) * (sw - w)))), 0);
+  const quad = (m0, m1, ya, yb, fill) => { x.fillStyle = fill; x.beginPath(); x.moveTo(X(m0, ya), ya); x.lineTo(X(m1, ya), ya); x.lineTo(X(m1, yb), yb); x.lineTo(X(m0, yb), yb); x.fill(); };
+  if (jav) {
+    quad(15, 130, y0, y1, '#2f9e55'); for (let m = 20; m <= 100; m += 10) { quad(15 + m - 0.15, 15 + m + 0.15, y0, y1, '#ffffff77'); if (Math.abs(15 + m - cam) < 20) H.put(x, H.tag(`${m} m`, Math.round(h * 0.034), '#ffffffee'), X(15 + m, y1 - h * 0.05), y1 - h * 0.05); }
+    quad(14.8, 15.1, y0, y1, '#ffffff');
+  } else {
+    for (let i = 0; i < N; i++) quad(BOARD + 1, BOARD + 11, edge[i] + 2, edge[i + 1] - 2, '#f0d08a');
+    quad(BOARD - 0.12, BOARD + 0.12, y0, y1, '#ffffff');
+    for (let k = 4; k <= 9; k++) { quad(BOARD + k - 0.03, BOARD + k + 0.03, y0, y1, '#c8a66a'); H.put(x, H.tag(`${k} m`, Math.round(h * 0.032), '#ffffffee'), X(BOARD + k, y1 - h * 0.05), y1 - h * 0.05); }
+  }
+  for (let i = 0; i < N; i++) {
+    const p = P[i]; if (!p) continue;
+    const z = S[i], gy = edge[i] + (edge[i + 1] - edge[i]) * 0.78, s2 = sAt(gy), size = h * 0.34 * s2, Xr = X(z.m, gy);
+    z.marks.forEach(mm => { const mx = X(mm, gy); x.fillStyle = p.a.color || '#fff'; x.fillRect(mx - 3, gy - size * 0.05, 6, size * 0.1); });
+    if (z.sp) { const sp = z.sp, top = h * 0.4 * Math.sin(sp.ang) * Math.min(1, sp.dist / 70) * s2, Y = gy - size * 0.1 - (sp.fly ? Math.sin(sp.q * Math.PI) * top : 0), ang = sp.fly ? sp.ang * (1 - 2 * sp.q) : -0.5; shadow(x, X(sp.m, gy), gy, size * 0.12, 0.25); spear(x, X(sp.m, gy), sp.fly ? Y : gy - size * 0.06, ang, size * (sp.fly ? 0.9 : 0.55));
+      if (sp.fly && i === win) { C.tx = X(sp.m, gy); C.ty = Y; } }
+    if (Xr < -size || Xr > w + size) continue;
+    const lift = z.air >= 0 ? Math.sin(z.air * Math.PI) * size * 0.55 : 0;
+    shadow(x, Xr, gy + 2, size * (0.2 - (lift / size) * 0.08), 0.35 - (lift / size) * 0.25);
+    if (z.air >= 0 && z.air > 0.85) { for (let k = 0; k < 5; k++) { const ph = (t * 4 + k / 5) % 1; x.fillStyle = `rgba(240,208,138,${0.9 * (1 - ph)})`; x.beginPath(); x.arc(Xr + (k - 2) * size * 0.07, gy - ph * size * 0.18, size * 0.03, 0, 7); x.fill(); } }   // sand spray on landing
+    const hd = athlete(x, z.pose, Xr, gy - lift, size, p.a.color, p.a.face, z.air >= 0 ? z.air * 0.5 : 0) || [Xr, gy - size * 0.8, size * 0.3];
+    if (z.carry) spear(x, Xr + size * 0.05, gy - size * 0.78, 0.25, size * 0.55);
+    H.put(x, H.tag(H.short(p.f.name), Math.round(Math.max(h * 0.022, size * 0.085)), '#fff'), hd[0], hd[1] - hd[2] * 0.62);
+    if (z.label) { const lm = jav && z.sp ? X(15 + z.sp.dist, gy) : Xr; H.put(x, H.tag(z.label[0], Math.round(Math.max(h * 0.03, size * 0.11)), z.label[1]), lm, hd[1] - hd[2] * 0.62 - size * 0.15); }
+  }
+  x.restore();
 }
