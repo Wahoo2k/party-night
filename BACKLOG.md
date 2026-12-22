@@ -7221,3 +7221,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   before, 3 frames over 50 ms against 4.
 - Checked: all unit tests, letters-e2e, pictures at 1920x1080 with 2, 5 and 12 players, with and without the admin backdrops, and the reveal
   filmed at 960x540. Phone screens unchanged. Not checked: the onn, sound.
+
+## 22 Dec: newer games get their own opening, boxes and music (titles admin TVs only)
+- Tom: "Missing box for medal rush, sketchy alibi. For medal rush and some of the newer games, I think we are just using the
+  werewolf into." Games with no title clip and no theme family drew the night-village card: moon, village and Werewolf's
+  sting. Now they show their own box picture on a plain dark card (`OWN_CARD`) with a fitting sting (`OWN_STING`).
+- Boxes: Sketchy Alibi's existed but was missing from `PAINTED`; Medal Rush gets one made from its new title (art/box/medals.jpg).
+- Dark titles (tools/clips/night.py) for Medal Rush, Bump Off and Lob Squad (new), and installed from 20 Dec: Sketchy Alibi,
+  Fair Point, Silly Story and the darker Pattern Parrot, Goat Toss, Freeze Dance, Tucked Away, Color Fetch, Match Mates,
+  Rock Paper Showdown, Noise Complaint, Crowded Floe. Winner scenes and round signs from that batch too (56 scenes, 57 signs).
+- Music (js/sfx.js THEME_FROM, picked from tracks we have; Tom said yes): Sketchy Alibi Doodle's, Tucked Away Caption's,
+  Groan Town Bomb's, Lob Squad Ladder's.
+- Checked: unit tests, intro and again e2e, every new title and scene as pictures, four titles playing in their games.
+  Not checked: the onn, sound.
