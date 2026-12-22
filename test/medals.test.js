@@ -90,7 +90,7 @@ console.log('ok hurdles turbo');
   const z = finish('hurdles', [{ pid: 'a' }, { pid: 'b' }], { a: { f: 12000 }, b: { f: 12500 } }, { a: scoreOf('hurdles', { f: 12000 }), b: scoreOf('hurdles', { f: 12500 }) });
   assert.ok(z.who === 'a' && z.fx === 12 && z.by === 'by 0.50 s', JSON.stringify(z));
   const rp = { k: 1, ...z }, ms = length(rp, 14);
-  assert.ok(Math.abs(ms - (11.2 + 1.3 / SLOW + CARD + 1.5) * 1000) < 2, 'length ' + ms);
+  assert.ok(Math.abs(ms - (11.2 + 1.3 / SLOW + CARD + 1.5 - CARD * SLOW) * 1000) < 2, 'length ' + ms);
   assert.equal(warp(rp, 5).mode, 'run'); assert.equal(warp(rp, 12).mode, 'slow'); assert.equal(warp(rp, 11.2 + 1.3 / SLOW + 1).mode, 'card');
   assert.ok(Math.abs(warp(rp, ms / 1000).tt - 14) < 0.01, 'ends at the end');
   const sk = finish('ski', [{ pid: 'a' }, { pid: 'b' }], { a: { f: 23000, mg: 1 }, b: { f: 24000 } }, { a: scoreOf2('ski', { f: 23000 }), b: scoreOf2('ski', { f: 24000 }) });

@@ -28,14 +28,14 @@ export function warp(rp, real) {
   const a = Math.max(0, rp.fx - WIN[0]), b = rp.fx + WIN[1], r1 = a / k, r2 = r1 + (b - a) / SLOW, r3 = r2 + CARD;
   if (real < r1) return { tt: real * k, mode: 'run' };
   if (real < r2) return { tt: a + (real - r1) * SLOW, mode: 'slow', q: (real - r1) / (r2 - r1) };
-  if (real < r3) return { tt: b, mode: 'card', q: (real - r2) / CARD };
-  return { tt: b + (real - r3) * k, mode: 'run', after: true };
+  if (real < r3) return { tt: b + (real - r2) * SLOW, mode: 'card', q: (real - r2) / CARD };   // the race carries on slowly under the card: nobody freezes on the line
+  return { tt: b + CARD * SLOW + (real - r3) * k, mode: 'run', after: true };
 }
 // How long the replay runs in real ms for an event that lasts `end` event seconds.
 export function length(rp, end) {
   const k = rp.k || 1; if (rp.fx == null) return Math.round((end / k) * 1000);
   const a = Math.max(0, rp.fx - WIN[0]), b = rp.fx + WIN[1];
-  return Math.round((a / k + (b - a) / SLOW + CARD + Math.max(0, end - b) / k) * 1000);
+  return Math.round((a / k + (b - a) / SLOW + CARD + Math.max(0, end - b - CARD * SLOW) / k) * 1000);
 }
 
 // A smooth position from samples taken every `st` s (Catmull-Rom, kept between its neighbours so nobody runs back).
@@ -158,7 +158,7 @@ export function hurdlesCam(x, w, h, P, W, t, dt, C, H) {
     if (jt) { for (const j of jt) if (T >= j && T < j + 5) air = (T - j) / 5; }
     else { const hh = HURDLES.find(q => m > q - 2.2 && m < q + 2.2); if (hh) air = (m - hh + 2.2) / 4.4; }
     const hit = (a.knock || []).find(([, j]) => T >= j && T < j + 9), clip = !!hit;
-    const fin = m >= 100, pose = clip ? 'stumble' : air >= 0 ? 'air' : fin && m > 104 ? (win === i ? 'cheer' : 'stand') : runPose(a.st + i * 1.7);
+    const fin = m >= 100, pose = clip ? 'stumble' : air >= 0 ? 'air' : fin && m > 107.5 ? (win === i ? 'cheer' : 'stand') : runPose(a.st + i * 1.7);
     const lift = air >= 0 ? Math.sin(air * Math.PI) * size * 0.3 : 0;
     shadow(x, Xr, gy + 2, size * (0.2 - lift / size * 0.1), 0.35 - lift / size * 0.3);
     const lean = clip ? Math.sin(Math.min(1, (T - hit[1]) / 9) * Math.PI) * 0.55 : 0;

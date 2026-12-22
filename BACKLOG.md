@@ -7057,3 +7057,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   at least two steps every throw. Hill one up to 2 steps, hill two up to 3.
 - Bots, 6 players, points a throw: aiming fresh about 136, repeating the last aim 97, throwing at random 56, never aiming 3.
   In big rooms (8+) repeating still hits somebody most of the time, because the hill is crowded.
+
+### 22 Dec 2026: Medal Rush replays keep running under the winner card
+- Tom: in Hurdles some runners stopped at the finish line. The picture froze while the "X wins" card showed, so runners still near the line looked parked. The race now carries on in slow motion under the card; athletes stand only well past the line. Slalom already glided past. Checked on stills of the bench replay; not seen on the onn.
