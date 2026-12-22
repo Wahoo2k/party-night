@@ -7142,3 +7142,4 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Checked: unit tests, shop-e2e, and a copy of shop-e2e run on Fill in the Funny (free try starts, leaving early keeps
   it, a finished game locks it, unlock screen; store app shows only "Link this screen"). Not checked: a real TV.
   Store listings in the consoles still name Fill in the Funny as free: Tom's call to update.
+  Family Night blurb: "Write it, draw it, act it, guess it" (was "hear it", which was Noise Complaint).

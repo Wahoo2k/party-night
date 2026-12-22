@@ -47,7 +47,7 @@ export const FREE = ['quick', 'ducks', 'potato', 'fib', 'sound', ...CLASSICS, ..
 export const COUNTED = id => !QUICK.includes(id) && !KIDS_CORNER.includes(id);
 export const PACKS = [
   { id: 'gamenight', launch: true, name: 'Game Night', blurb: 'The all-rounder. A bit of everything for any group.', games: ['bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl'] },
-  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Draw it, act it, hear it, guess it.', games: ['funny', 'dash', 'crowd', 'charades', 'straight', 'shade'] },
+  { id: 'family', launch: true, name: 'Family Night', blurb: 'Mixed ages around one TV. Write it, draw it, act it, guess it.', games: ['funny', 'dash', 'crowd', 'charades', 'straight', 'shade'] },
   { id: 'bignight', launch: true, name: 'Big Night In', blurb: 'For a full room of grown-ups and teens.', games: ['whosaid', 'spin', 'bracket', 'werewolf', 'auction', 'pindrop'] },
   // 19 Dec (Tom, "four packs of six"): The Cookie Jar into Mystery Night (broken promises fit "someone is hiding
   // something"), Out You Go (was Heckle Row) into Showtime (a stage show), the six games back for a look become Team Night, and Tucked
