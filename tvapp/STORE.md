@@ -144,7 +144,7 @@ No prices, no "buy", no link to the shop in the listing (the store's rules for a
 History: 30 Nov text (with "Hot Potato") was live until 9 Dec. 5 and 8 Dec renames (Top Floor, Crack the Safe,
 Light It Up, then Real or Rubbish, Flicker Phrase; Color Clash and Crack the Safe removed; card classics shelved
 except Blackjack, which the store apps hide) are folded into the text above.
-The four TV screenshots show the launcher before the 5 Dec "calmer launcher"; retake them at the next update.
+The five TV screenshots were retaken 22 Dec (`tv-*.jpg`). Google Play still shows the older four until they are replaced there.
 
 ## Data safety answers (match the privacy page)
 - Collected: app activity (which games start and end, page opens, button presses), diagnostics (error messages),
@@ -178,7 +178,7 @@ Not checked: the installed app itself on a TV.
 
 ## Images
 In `tvapp/store/`: `icon-512.png`, `feature-1024x500.png`, `tv-banner-1280x720.png`, `background-1920x1080.png`
-(Amazon), four TV screenshots (1920x1080) and four phone screenshots (1080x1920). The screenshots are the real
+(Amazon), five TV screenshots (1920x1080, retaken 22 Dec) and four phone screenshots (1080x1920). The screenshots are the real
 game in test mode with the test-only buttons removed and the address shown as couchcommotion.com.
 
 ## Still to do
