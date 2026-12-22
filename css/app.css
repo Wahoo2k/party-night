@@ -621,6 +621,7 @@ svg.sk.phone{max-width:min(340px,max(180px,calc(100svh - 480px)));margin:8px aut
 .bpills span.on{background:#7fc8a9;color:#0e1230;opacity:1}.bpills span.past{text-decoration:line-through}
 .saladbowl{display:grid;place-items:center;align-content:center;width:clamp(120px,calc(13*var(--vw,1vw)),180px);aspect-ratio:1.4;margin:12px auto;border-radius:0 0 50% 50%/0 0 90% 90%;background:linear-gradient(#7fc8a9,#3fa34d);box-shadow:inset 0 10px 0 #0002,0 10px 24px #0006;color:#0e1230}
 .saladbowl span{font:900 clamp(34px,calc(3.5*var(--vw,1vw)),54px)/1 Outfit,sans-serif}.saladbowl small{font-weight:700}
+.saladbowl .jtag{display:grid;justify-items:center}
 .row.center{justify-content:center;align-items:center;gap:30px}
 #bf input{margin-bottom:8px}
 /* clue crew */

@@ -7240,3 +7240,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   highlight to the next hidden game. The remote passes over the arrows. Rows of seven or more say "9 games" by the title.
 - Checked: unit tests, remote-e2e; pictures at 1440x900 of the row before and after pressing right and after clicking
   the arrow (all nine boxes show). Not checked: the onn.
+
+## 22 Dec: every game's boards, answers and score plates in its own material (Tom: "review across all games for similar polish to make the visuals top notch", after Bracket Battle's board)
+- Reviewed 57 games from about 240 TV pictures. The 3D places are strong; the same flat things sat on top of every one of them:
+  navy score boxes on a coloured bar, a thin line round the board, navy answer boxes, a flat progress bar.
+- `tools/clips/platekit.py` renders a square score plate, a wide answer plate and a board frame for 56 games (`art/plates/`), each
+  game in its own metal and material (table `SETS`), plus shared right, wrong, gold, dark, coral and cream plates.
+  `css/plates.css` stretches them with border-image, so nothing extra moves. Bigger characters, no bar behind them, and the board
+  lets the place show through a little. Letter Lists, Sort It Out, Bracket Battle and Map Dart keep their own boards; Medal Rush,
+  Werewolf and the newest canvas games are untouched.
+- Boards with new pieces: Name Jar's real glass jar that empties (`tools/clips/jarkit.py`, `art/bowl/`), Crowd Pleaser and
+  Hands Up bars, Real or Rubbish verdict plates, Flicker Phrase rungs, Going Once lot card, Who Said That quote cards.
+- Only on `body.world` screens (admin-linked TVs, `?clips`). Everyone else sees no change. Bump `PLATES_V` in js/tv.js for
+  plates.css and `?v=` in it for a picture.
+- Don't run `tools/looks.py` as it stands: it moves its block in css/app.css past later rules and drops two hand-written lines.
+- Checked: pictures of every step of 57 games at 1920x1080 with 6 players, one step each with up to 12 players at 960x540, no page errors;
+  frame rate with and without the plates on a 4x slowed computer (about the same); all unit tests; bowl-e2e. Not checked: a real TV.
