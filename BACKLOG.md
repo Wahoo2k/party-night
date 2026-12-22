@@ -7206,3 +7206,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   files' sizes in git, so the admin data shows which version a screen runs. A tv_open with no label is older code.
 - Checked: unit tests, backlater-e2e, the Version row both ways locally (newest; a file changed after load → "newer
   version is ready" → press → reload → newest). Not checked: the onn.
+
+
+
+## 22 Dec: Letter Lists' answer board in the title's typewriter look (Tom: "better looking? See what we did in the bracket game")
+- Answers are typed slips: cream counts, gold is the double category, dark with a strike doesn't count (= matched, ✗ wrong letter, thumb voted
+  out, ½ two of you). Category names on green and brass plates, the letter on a typewriter key, round points on plates, and everyone's
+  character on a paper rail towards the target, with a bell at the end (in place of the top four's bars). The writing screen matches: key,
+  clock, list on a sheet of paper. On every TV, not only admin ones.
+- Rendered stills: `tools/clips/letterskit.py` -> `art/letters/`; styles `css/letters.css`; the board is built in cqw by `boardHtml`.
+- Also fixed: long answers were cut off or hidden by the badge (type now shrinks to fit, `typeFont`); the answers landed behind the round
+  sign, unseen, because the sign's pause was ignored. Now rows land once it has gone, then the verdict goes across column by column.
+- Whole rows move (5 to 12 pieces instead of up to 84); the verdict changes in place. Slowed 10x in Smooth mode: 56.3 frames a second against 57.5
+  before, 3 frames over 50 ms against 4.
+- Checked: all unit tests, letters-e2e, pictures at 1920x1080 with 2, 5 and 12 players, with and without the admin backdrops, and the reveal
+  filmed at 960x540. Phone screens unchanged. Not checked: the onn, sound.

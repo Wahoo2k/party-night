@@ -49,7 +49,7 @@ def torus(nm, R, r, loc, m, rot, parent=None):
     return o
 
 
-def shoot(name, w, h, build, world=0.55):
+def shoot(name, w, h, build, world=0.55, crop=None):
     """An orthographic shot w x h pixels, 100 px to the unit, looking at the origin."""
     if a.only and name not in a.only.split(','):
         return
@@ -64,7 +64,7 @@ def shoot(name, w, h, build, world=0.55):
     sc.view_settings.view_transform = 'Standard'; r.image_settings.file_format, r.image_settings.color_mode = 'PNG', 'RGBA'
     f = '/tmp/bk-%s.png' % name; r.filepath = f; bpy.ops.render.render(write_still=True)
     im = Image.open(f)
-    if name.startswith(('slot', 'card')):   # stretched on the page, so no empty edge
+    if name.startswith(('slot', 'card')) if crop is None else crop:   # stretched on the page, so no empty edge
         im = im.crop(im.split()[3].point(lambda v: 255 * (v > 128)).getbbox())
     im.save(os.path.join(a.out, name + '.webp'), quality=88, method=6)
 
@@ -162,8 +162,9 @@ def glove(cols, flip):
     g.scale = (-1.5 if flip else 1.5, 1.5, 1.5); g.location = (0.55 if not flip else -0.55, 0, -0.08)
 
 
-os.makedirs(a.out, exist_ok=True)
-shoot('slot-red', 420, 132, lambda: slot(RED)); shoot('slot-blue', 420, 132, lambda: slot(BLUE)); shoot('slot-gold', 420, 132, lambda: slot(None, gold=True)); shoot('slot-empty', 420, 132, empty)
-shoot('card-red', 824, 424, lambda: card(RED)); shoot('card-blue', 824, 424, lambda: card(BLUE))
-shoot('cup', 300, 360, cup); shoot('glove-red', 480, 300, lambda: glove(RED, False)); shoot('glove-blue', 480, 300, lambda: glove(BLUE, True))
-shoot('vs', 300, 210, lambda: word('vs', 'VS', 1.75, (0, 0, -0.03), glow(metal('g', '#FFC24A', 0.28), 0.22), 0.3))
+if __name__ == '__main__':   # letterskit.py borrows the pieces above
+    os.makedirs(a.out, exist_ok=True)
+    shoot('slot-red', 420, 132, lambda: slot(RED)); shoot('slot-blue', 420, 132, lambda: slot(BLUE)); shoot('slot-gold', 420, 132, lambda: slot(None, gold=True)); shoot('slot-empty', 420, 132, empty)
+    shoot('card-red', 824, 424, lambda: card(RED)); shoot('card-blue', 824, 424, lambda: card(BLUE))
+    shoot('cup', 300, 360, cup); shoot('glove-red', 480, 300, lambda: glove(RED, False)); shoot('glove-blue', 480, 300, lambda: glove(BLUE, True))
+    shoot('vs', 300, 210, lambda: word('vs', 'VS', 1.75, (0, 0, -0.03), glow(metal('g', '#FFC24A', 0.28), 0.22), 0.3))

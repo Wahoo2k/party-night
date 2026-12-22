@@ -31,6 +31,9 @@ assert.ok(G.LETTERS.includes('Y'));
 { const w = G.setup(players); assert.equal(w.letters[G.WILD_ROUND].length, 2); assert.equal(new Set(w.letters.join('')).size, w.letters.join('').length, 'no letter twice in a game');
   w.round = G.WILD_ROUND; const [a, b] = w.letters[G.WILD_ROUND]; w.answers = { p0: [a + 'xa', b + 'xb', 'q', '', '', ''] };
   assert.equal(G.judge(w, 0, 'p0'), 'ok'); assert.equal(G.judge(w, 1, 'p0'), 'ok'); assert.equal(G.tvView(w).letter, a + b); }
+// the board's type: whole words, never wider than the slip, and short answers get the full size
+assert.equal(G.typeFont('Mango', 170, 70, 31), 31);
+for (const t of ['Marshmallow Peeps', 'Mary Poppins Returns', 'Supercalifragilisticexpialidoc', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW']) for (const h of [70, 31]) { const f = G.typeFont(t, 170, h, 31); assert.ok(f >= 8 && f <= 31); assert.ok(f === 8 || Math.max(...t.split(' ').map(w => w.length)) * 0.62 * f <= 170.5, t); }
 // every category has bot answers for most letters, and bots on one letter give varied answers
 for (const c of G.CATEGORIES) {
   const have = [...G.LETTERS].filter(L => G.botWords(c, L).length);

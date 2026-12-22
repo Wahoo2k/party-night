@@ -2320,12 +2320,10 @@ body.onstage[data-game=ladder] .rung{font-size:22px;padding:6px 14px}
 body.onstage[data-game=ladder] .life{font-size:22px;padding:8px 16px}
 
 /* Letter Lists */
-body.onstage[data-game=letters] .bigletter{width:170px;font-size:120px}
 /* Letter Lists' wild round: two letters on one tile */
 .bigletter.wild,body.onstage[data-game=letters] .bigletter.wild{display:flex;gap:.12em;align-items:center;justify-content:center;width:fit-content;aspect-ratio:auto;padding:.08em .3em;font-size:clamp(60px,calc(7*var(--vw,1vw)),100px)}
 .bigletter.wild small,.phoneletter.wild small{font-size:.28em;color:#0e1230;opacity:.6}
 .phoneletter.wild,body.phone .panel.tight .phoneletter.wild,body.phone .panel.tightest .phoneletter.wild{display:flex;gap:4px;align-items:center;width:auto;padding:0 10px}
-body.onstage[data-game=letters] .catlist{font-size:28px;line-height:1.5}
 body.onstage[data-game=letters] .lrow{font-size:24px}
 
 /* Midnight Wolves, Missions, The Moon Diamond */
@@ -4693,34 +4691,9 @@ body.onstage[data-game=doodle] .dbopt .dbslam{width:clamp(40px,calc(4*var(--vw,1
 /* Letter Lists grid (5 Dec, from Game City): the whole board at once, rows landing one player at a time; icons for
    matches and rejects; the starred column counts double; bars toward the target score. Opacity/transform only. */
 .panel.llwide{max-width:none;flex:1 1 auto}
-.catlist li.starred{color:var(--moon);font-weight:800}
 .llstar{font-style:normal;color:#FFC83D;margin-left:.3em}
-.llgrid{display:grid;grid-template-columns:minmax(5.5em,auto) repeat(var(--cols),minmax(0,1fr));gap:4px;margin:8px 0;font-size:clamp(11px,calc((2.4 - var(--rows) * .09)*var(--vw,1vw)),20px)}
-.llgrid.tot{grid-template-columns:minmax(5.5em,auto) repeat(var(--cols),minmax(0,1fr)) auto}
-.llh{font-weight:800;color:var(--dim);font-size:.85em;padding:2px 4px;line-height:1.15;align-self:end}
-.llh.starred{color:#FFC83D}
-.llname{display:flex;align-items:center;gap:6px;font-weight:700;min-width:0;animation:llin .35s var(--on,0s) both}
-.llname span{overflow:hidden;white-space:nowrap}
-.llname .sfmini{width:1.8em}
-.llcell{position:relative;padding:4px 6px;border-radius:8px;background:#ffffff14;min-width:0;animation:llin .35s var(--on,0s) both;line-height:1.2}
-.llcell span{display:block;overflow:hidden;white-space:nowrap;text-overflow:clip;font-weight:700}
-.llcell i{position:absolute;top:-6px;right:-4px;font-style:normal;font-weight:900;font-size:.85em;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;background:#2ED3B7;color:#14123A}
-.llcell small{font-size:.7em;color:var(--dim)}
-.llcell.starred{box-shadow:inset 0 0 0 2px #FFC83D88}
-.llcell.ok.starred{background:#FFC83D2a}
-.llcell.dupe,.llcell.letter,.llcell.veto{background:#ff5a4e1f}
-.llcell.dupe span,.llcell.letter span,.llcell.veto span{text-decoration:line-through;opacity:.6}
-.llcell.dupe i,.llcell.letter i{background:#FF5A4E;color:#fff}
-.llcell.veto i{background:#FFF4E0}
-.llcell.blank{opacity:.35}
-.llcell.ok span,.llcell.letter span,.llcell.dupe span,.llcell.veto span{margin-right:.9em}   /* a long answer stops short of the corner badge */
-.lltot{align-self:center;font-weight:900;color:#2ED3B7;animation:llin .4s both}
 @keyframes llin{from{opacity:0;transform:translateY(10px) scale(.92)}}
 .clock.inline{display:inline-block;font-size:1em;margin:0 .3em}
-.lltarget{display:grid;gap:6px;margin:8px 0}
-.lltarget div{display:grid;grid-template-columns:8em 1fr auto;gap:10px;align-items:center}
-.llbest{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;font-size:22px;color:#ffd60a}.llbest b{color:#fff}
-.lltarget i{height:12px;border-radius:6px;background:linear-gradient(90deg,#2ED3B7 var(--w),#ffffff1a var(--w))}
 .lltabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .lltabs{flex-wrap:nowrap}
 .llopts .opt{padding:8px 12px;min-height:0}
@@ -5820,7 +5793,6 @@ body[data-game=werewolf] .endscene{max-height:calc(20*var(--vh,1vh))}
 .wwstory p{font-size:clamp(17px,calc(1.9*var(--vw,1vw)),30px);margin:6px 0}
 .wwstory.two{columns:2;column-gap:28px}.wwstory.two h3{column-span:all}.wwstory.two p{break-inside:avoid;font-size:clamp(15px,calc(1.5*var(--vw,1vw)),24px)}
 .mwtable.two{grid-template-columns:1fr 1fr;gap:8px 30px}
-.llgrid.many{gap:2px 4px;font-size:clamp(12px,calc(1.95*var(--vw,1vw)),26px)}.llgrid.many .llcell{padding:1px 6px;line-height:1.15}.llgrid.many .llh{font-size:.72em}
 .sline{line-height:1.6}.sbody{padding:14px 22px}
 
 /* Phones, play-through 6 Dec (Tom: "go with all your recommendations"). Shared, not per game.

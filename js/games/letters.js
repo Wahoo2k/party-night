@@ -5,6 +5,13 @@ import { isRude } from '../names.js';
 import { line, winnerLine } from './say.js';
 import { BOT_BANK } from './letters-bank.js';
 
+// The game's own stylesheet (css/letters.css) and rendered pieces (art/letters/), added once on any page that loads the game.
+const CSS_V = '2026-12-22-typed';
+if (typeof document !== 'undefined' && !document.getElementById('css-letters')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-letters', rel: 'stylesheet', href: new URL('../../css/letters.css?v=' + CSS_V, import.meta.url).href }));
+
+// The board's pictures are fetched while the room gathers, so the first board doesn't fill in piece by piece.
+export function warm() { for (const n of ['slip', 'slip-gold', 'slip-dead', 'well', 'plate', 'plate-gold', 'key', 'rail', 'bell']) new Image().src = new URL(`../../art/letters/${n}.webp?v=1`, import.meta.url).href; }
+
 export const REV = '2026-12-08-wild';   // phones show the wild round's two letters
 export const meta = {
   id: 'letters',
@@ -231,28 +238,73 @@ export function phoneView(s, pid) {
 }
 
 // ---------- renderers ----------
-const STEP = 0.32;
-// The letter tile: one letter, or the wild round's two ("B or T").
-const tile = (cls, L) => `<div class="${cls} ${L.length > 1 ? 'wild' : ''}">${[...L].map(esc).join('<small>or</small>')}</div>`;   // seconds between rows landing on the board
+// The letter tile on a phone: one letter, or the wild round's two ("B or T").
+const tile = (cls, L) => `<div class="${cls} ${L.length > 1 ? 'wild' : ''}">${[...L].map(esc).join('<small>or</small>')}</div>`;
+// The same on the TV, as typewriter keys.
+const keys = L => `<div class="ltkeys">${[...L].map(x => `<b>${esc(x)}</b>`).join('<small>or</small>')}</div>`;
+
+// The largest type (px at the board's design width) at which a text fits a w x h box: whole words, as many lines as
+// there is room for. The typewriter face is nearly one width, so counting letters is close enough.
+const wide = c => (/[A-Za-z0-9=+-]/.test(c) ? 0.62 : /[ .,'!()|:;]/.test(c) ? 0.33 : c > '\u2e80' ? 1.05 : 0.68);
+export function typeFont(text, w, h, max) {
+  const words = String(text).split(/\s+/).map(x => [...x].reduce((a, c) => a + wide(c), 0));
+  for (let f = max; f > 8; f -= 0.5) {
+    let lines = 1, x = 0, ok = true;
+    for (const len of words) { if (len * f > w) { ok = false; break; } if (x && x + (0.33 + len) * f > w) { lines++; x = len * f; } else x += (x ? 0.33 * f : 0) + len * f; }
+    if (ok && lines * f * 1.06 <= h) return f;
+  }
+  return 8;
+}
+// The board (22 Dec, Tom: "better looking, see what we did in the bracket game"): the title's typewriter. Everyone's
+// answers land as typed slips, a whole row at a time; then the verdict goes across column by column: an answer that
+// doesn't count turns dark. Sizes are worked out for a board BW wide and written in cqw, so it fits any screen.
+const BW = 1448, NAME = 166, TOT = 84, GAP = 7;
+const q = px => (px / BW * 100).toFixed(3) + 'cqw';
+function boardHtml(v) {
+  const n = v.rows.length, C = v.categories.length, cw = (BW - NAME - TOT - GAP * (C + 1)) / C, rh = Math.min(76, Math.floor(446 / n) - GAP);
+  // revealAt is ahead of the clock while the round sign covers the screen, so the slips wait until it has gone (before
+  // 22 Dec they landed behind it, unseen). A redraw part-way through carries on where it was.
+  const step = Math.min(0.32, 2.4 / n), t0 = v.phase === 'review' ? 0.6 - (v.revealAt ? (Date.now() - v.revealAt) / 1000 : 0) : -99;
+  const verdict = i => (t0 + n * step + 0.5 + i * 0.4).toFixed(2), bd = Math.min(30, rh * 0.66);
+  const top = Math.max(1, ...v.scores.map(p => p.gained)), got = Object.fromEntries(v.scores.map(p => [p.name, p.gained]));
+  const cell = (c, i) => {
+    const room = cw - 20 - (ICON[c.st] && c.st !== 'ok' ? bd + 6 : 0) - (c.down && c.st !== 'veto' ? 50 : 0);
+    return `<div class="ltcell ${c.st}${i === v.star ? ' starred' : ''}" style="--f:${q(typeFont(c.text, room, rh - 6, 31))};--at:${verdict(i)}s"><span>${esc(c.text)}</span>${ICON[c.st] && c.st !== 'ok' ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`;
+  };
+  return `<div class="ltwrap"><div class="ltboard" data-owntime style="--rh:${q(rh)};--bd:${q(bd)};--gap:${q(GAP)};--cols:${q(NAME)} repeat(${C},minmax(0,1fr)) ${q(TOT)}">
+    <div class="ltrow lthead"><div></div>${v.categories.map((c, i) => `<div class="lth ${i === v.star ? 'starred' : ''}" style="--f:${q(typeFont(c, cw - (i === v.star ? 62 : 28), 50, 25))}"><span>${esc(c)}</span>${i === v.star ? '<em>★×2</em>' : ''}</div>`).join('')}<div class="ltr">Round</div></div>
+    ${v.rows.map((r, j) => `<div class="ltrow" style="--on:${(t0 + j * step).toFixed(2)}s"><div class="ltname" style="--f:${q(typeFont(r.name, NAME - Math.min(50, rh) - 12, rh, 27))}"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map(cell).join('')}${v.phase === 'scores' ? `<div class="lttot${got[r.name] === top ? ' top' : ''}">+${got[r.name] || 0}</div>` : '<div class="lttot wait"></div>'}</div>`).join('')}
+  </div></div>`;
+}
+// The way to the target: the typewriter's paper rail with everyone's character on it and the bell at the end.
+function railHtml(v) {
+  // Characters keep 3% apart: the leader stands exactly where the score is, the others give way to the left.
+  const GAP_X = 3.1, at = v.scores.map(p => Math.min(1, p.score / v.target) * 100), x = [];
+  at.forEach((t, i) => (x[i] = i ? Math.min(t, x[i - 1] - GAP_X) : t));
+  for (let i = x.length - 1; i >= 0; i--) x[i] = Math.max(x[i], i === x.length - 1 ? 0 : x[i + 1] + GAP_X);
+  return `<div class="ltrail"><div class="lttrack">${v.scores.map((p, i) => {
+    const from = Math.min(1, p.before / v.target) * 100;
+    return `<i class="sfmini" data-face="${esc(p.name)}" style="--x:${x[i].toFixed(1)};--w:${Math.min(0, from - at[i]).toFixed(1)};z-index:${20 - i}"></i>`;
+  }).join('')}</div><b class="${v.scores.some(p => p.score >= v.target) ? 'ring' : ''}"></b><span>${v.target}</span></div>`;
+}
+
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase !== 'write');
   const scores = `<div class="scores"><h3>To ${v.target}</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}${v.phase === 'scores' && p.gained ? `<small> +${p.gained}</small>` : ''}</b></div>`).join('')}</div>`;
-  const star = i => (i === v.star ? '<i class="llstar" title="Double points">★</i>' : '');
+  const wild = v.letter.length > 1;
   let h = '';
-  if (v.phase === 'write') h = `<p class="cat">${v.letter.length > 1 ? `Wild round · answers can start with either letter` : `Round ${v.round}`} · first to ${v.target} wins</p>${tile('bigletter', v.letter)}<ol class="catlist">${v.categories.map((c, i) => `<li class="${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</li>`).join('')}</ol><p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p><p class="muted">${v.doneCount} of ${v.total} finished · ★ counts double · matching answers don't count</p><button class="btn ghost" data-host="next">Pencils down</button>`;
+  if (v.phase === 'write') h = `<div class="ltwrite"><div class="ltside"><p class="cat">${wild ? 'Wild round' : `Round ${v.round}`} · first to ${v.target}</p>${keys(v.letter)}<p class="clock ${v.left <= 10 ? 'hurry' : ''}">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</p></div>
+      <ol class="ltsheet">${v.categories.map((c, i) => `<li class="${i === v.star ? 'starred' : ''}"><span>${esc(c)}</span>${i === v.star ? '<em>★ double</em>' : ''}</li>`).join('')}</ol></div>
+      <div class="ltfoot"><p class="say">${v.doneCount} of ${v.total} finished · ${wild ? 'either letter works' : 'matching answers don\'t count'}</p><button class="btn ghost" data-host="next">Pencils down</button></div>`;
   if (v.phase === 'review' || v.phase === 'scores') {
-    const ago = v.revealAt ? Math.max(0, (Date.now() - v.revealAt) / 1000) : 0, t0 = v.phase === 'review' ? 0.6 - ago : -99;
-    const totals = v.phase === 'scores' ? Object.fromEntries(v.scores.map(p => [p.name, p.gained])) : null;
-    h = `<p class="cat">Letter <b>${esc(showLetter(v.letter))}</b> · ✓ point · <b>=</b> match${v.unit > 1 ? ' · ½ two of you' : ''} · ✗ wrong letter · 👎 thumbs down · ★ double</p>
-      <div class="llgrid ${totals ? 'tot' : ''} ${v.rows.length > 8 ? 'many' : ''}" style="--cols:${v.categories.length};--rows:${v.rows.length}">
-        <div class="llh"></div>${v.categories.map((c, i) => `<div class="llh ${i === v.star ? 'starred' : ''}">${esc(c)}${star(i)}</div>`).join('')}${totals ? '<div class="llh">Round</div>' : ''}
-        ${v.rows.map((r, j) => `<div class="llname" style="--on:${(t0 + j * STEP).toFixed(2)}s"><i class="sfmini" data-face="${esc(r.name)}"></i><span>${esc(r.name)}</span></div>${r.cells.map((c, i) => `<div class="llcell ${c.st} ${i === v.star ? 'starred' : ''}" style="--on:${(t0 + j * STEP + 0.05 * i).toFixed(2)}s"><span>${esc(c.text || '—')}</span>${ICON[c.st] ? `<i>${ICON[c.st]}</i>` : ''}${c.down && c.st !== 'veto' ? `<small>${c.down}👎</small>` : ''}</div>`).join('')}${totals ? `<div class="lltot">+${totals[r.name] || 0}</div>` : ''}`).join('')}
-      </div>
-      ${v.phase === 'review' ? `<p class="muted">Anything that doesn't fit? Thumbs down on your phone. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn" data-host="next">Score the round</button>`
-        : `${(b => (b ? `<p class="llbest"><i class="sfmini" data-face="${esc(b.name)}"></i> ★ Only ${esc(b.name)} thought of <b>${esc(b.text)}</b></p>` : ''))(v.rows.map(r => ({ name: r.name, text: r.cells[v.star]?.text, st: r.cells[v.star]?.st })).filter(x => x.st === 'ok').sort((x, y) => y.text.length - x.text.length)[0])}<div class="lltarget">${v.scores.slice(0, 4).map(p => `<div><span>${esc(p.name)}</span><i style="--w:${Math.min(100, (p.score / v.target) * 100).toFixed(0)}%;--w0:${Math.min(100, (p.before / v.target) * 100).toFixed(0)}%"></i><b>${p.score}/${v.target}</b></div>`).join('')}</div><button class="btn" data-host="next">${v.last ? 'Finish' : 'Next letter'}</button>`}`;
+    const best = v.phase === 'scores' && v.rows.map(r => ({ name: r.name, text: r.cells[v.star]?.text, st: r.cells[v.star]?.st })).filter(x => x.st === 'ok').sort((x, y) => y.text.length - x.text.length)[0];
+    h = `<div class="lttop">${keys(v.letter)}${v.phase === 'review' ? `<p class="ltkey"><span><u class="ok"></u>counts</span><span><u class="gold"></u>counts double</span>${v.unit > 1 ? '<span><i class="half">½</i>two of you: half</span>' : ''}<span><i>=</i>matched</span><span><i>✗</i>wrong letter</span><span><i class="thumb">👎</i>voted out</span></p>`
+      : best ? `<p class="ltbest"><i class="sfmini" data-face="${esc(best.name)}"></i><span>Only ${esc(best.name)} thought of</span> <b>${esc(best.text)}</b></p>` : `<p class="ltbest"><span>First to ${v.target} wins</span></p>`}</div>
+      ${boardHtml(v)}
+      <div class="ltfoot">${v.phase === 'review' ? `<p class="say">Anything that doesn't fit? Thumbs down on your phone. <span class="clock inline ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span></p><button class="btn" data-host="next">Score the round</button>` : `${railHtml(v)}<button class="btn" data-host="next">${v.last ? 'Finish' : 'Next letter'}</button>`}</div>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'review' || v.phase === 'scores' ? 'llwide' : ''}">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.phase === 'over' ? '' : 'ltgame'} ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'review' || v.phase === 'scores' ? 'llwide' : ''}">${h}</div>${scores}</div>`;
 }
 
 // Keep what the player has typed if the screen redraws mid-round, and which category they are judging.
