@@ -187,7 +187,7 @@ export function renderTV(v, el) {
     const names = (list, right) => list.map((p, i) => `<span class="${right ? 'ok' : 'bad'}" style="animation:none">${esc(p.name)}${right && p.streak >= 2 ? ` <i style="animation:sline .3s ${K}ms both">🔥${p.streak}</i>` : ''}${!right && p.broke ? ` <i style="animation:sline .3s ${K}ms both">💔${p.broke}</i>` : ''}${right ? `<b style="animation-delay:${K + 200 + i * 120}ms">+${p.got}</b>` : p.got < 0 ? `<b class="neg" style="animation-delay:${K + 200}ms">${p.got}</b>` : '<b style="visibility:hidden">+100</b>'}</span>`).join('');
     // Both sides get the same room for a number from the start, so the width of a name doesn't give the answer away.
     // During the drumroll the names sit on the side they picked, plain; at the stamp they turn right or wrong.
-    const picked = list => list.map((p, i) => `<span style="animation-delay:${150 + i * 90}ms">${esc(p.name)}</span>`).join('');
+    const picked = list => list.map((p, i) => `<span style="animation-delay:${150 + i * 90}ms">${esc(p.name)}<b style="visibility:hidden">+100</b></span>`).join('');
     const tile = val => `<div class="fbtile ${val ? 'yes' : 'no'} ${done ? (v.truth === val ? 'right' : 'wrong') : ''}" style="--at:${K}ms"><h3>${val ? 'TRUE' : 'FALSE'}</h3>${rev ? `<div class="fbnames">${done ? names(val ? v.yes : v.no, v.truth === val) : picked(val ? v.yes : v.no)}</div>` : ''}</div>`;
     // Before the host has finished the directions the statement stays hidden (Tom's flag 185, 17 Dec).
     const text = v._listen ? '<span class="fbsoon">First statement coming up…</span>' : esc(v.text);
