@@ -7160,3 +7160,14 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Now the redraw waits until the curtain has closed, and the curtain opens once the new screen is drawn.
 - Checked: all unit tests incl. new test/wipes.test.js; bluff-e2e and fib-e2e; the curtain filmed at 1920x1080 and timed on a 6x
   slowed computer (`?clips&wipegap=8` plays it often). Not checked: the onn.
+
+## 22 Dec: TV stuck on "Connecting…" after a game's code changed (Tom, onn)
+- The onn had a Bump Off game saved at 22:14 UTC on 21 Dec. Bump Off was then rewritten; the new code could not draw the old
+  save, and the crash came before the room connected, so every start (and force stop) ended on "Connecting…" with Bump Off's
+  music. The 60-minute "back to the menu" rule sits after the crash, so it never ran.
+- Now a saved game is tried out as the page starts: if it can't be drawn it is dropped and the menu opens (room, players and
+  settings kept). `connect()` has the same safety, and a failed drawing no longer stops the rest of the start-up. Covers every game.
+- Errors while starting are now reported (watchErrors runs before the first drawing); a dropped save logs "Saved game dropped".
+- Also fixed: the screensaver never started (`hold is not defined`, in the error log since 18 Dec).
+- Checked: the crash reproduced with a real save made by the old Bump Off code, then gone with the fix; new
+  `test/oldsave-e2e.mjs`, `backlater-e2e`, all unit tests. Not checked: the onn itself.

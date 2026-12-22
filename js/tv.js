@@ -2632,6 +2632,13 @@ function sideTick() {
 setInterval(sideTick, 1000);
 
 function putAway() { if (!host.state) return; runLeft(); rememberSeen(host.gameId, host.state); host.lastByGame = { ...(host.lastByGame || {}), [host.gameId]: host.state }; host.state = null; stopAmbient(); document.body.classList.remove('day'); }
+// A game saved by an older version of its code may not open in the new one (22 Dec, Tom's onn: Bump Off was changed
+// while his TV was off, and every start stopped on "Connecting…" drawing the old save). It is let go and the menu opens:
+// room, players and settings stay. Not kept in lastByGame, so the next game can't trip over it either.
+function dropGame(e) {
+  track('error', { page: 'tv', label: `Saved game dropped: ${e?.message || e}`.slice(0, 150), g: host.gameId });
+  Object.assign(host, { state: null, intro: null, queue: [], screen: 'menu', paused: 0 }); stopAmbient(); save();
+}
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
@@ -3504,7 +3511,7 @@ function render() {
 async function connect() {
   room?.close();
   lastSent = {};
-  render();
+  try { render(); } catch (e) { if (!host.state) throw e; dropGame(e); render(); }   // a saved game that can't be drawn must not keep the TV off the air
   screenRoom?.close(); screenRoom = null;
   openRoom(host.code + '-tv', onScreenMsg).then(r => (screenRoom = r)).catch(() => {});
   if (PHONE_HOST) { try { parent.postMessage({ pg: 'host', code: host.code }, location.origin); } catch {} }
@@ -4062,13 +4069,15 @@ function logoSting(el, qs) {
   const skip = e => { if (!started || Date.now() - started < 1700) { if (snd === null) setTimeout(sound, 50); return; } if (snd?.pause) { try { snd.pause(); } catch {} } e.stopPropagation(); e.preventDefault(); end(); };
   addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
 }
+if (owned().admin) markTeam();
+watchErrors('tv', () => (host.state ? host.gameId : null));   // before the first drawing, so a crash while starting is reported
+if (host.state) { try { game().tvView(host.state, Date.now()); for (const p of host.players) game().phoneView(host.state, p.pid, Date.now()); } catch (e) { dropGame(e); } }
 logoIntro();
 // When sound becomes allowed (straight away in the TV app, at the first press in a browser), start whatever music the
 // screen wants right then, without waiting for the next redraw.
-onAudioReady(() => render());
+onAudioReady(() => { try { render(); } catch (e) { console.error(e); } });   // never stops the start-up below; connect() draws again
 // Counts and switches for the admin page (js/track.js): this screen opened, uncaught errors, games turned off.
-if (owned().admin) markTeam();
-track('tv_open'); watchErrors('tv', () => (host.state ? host.gameId : null)); flags(() => { if (!host.state) render(); });
+track('tv_open'); flags(() => { if (!host.state) render(); });
 // While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are
 // playing at the same moment.
 if (SHOP) setInterval(() => { if (host.state && host.state.phase !== 'over' && isPaid(host.gameId)) refreshOwn(true); }, 60000);
@@ -4238,7 +4247,6 @@ setInterval(() => {
   if (!clipsOn() || host.state || host.intro || momEl || document.querySelector('.cliplab, .ceremony, .logointro') || Date.now() - Math.max(lastPress, lastHuman) < SAVER_MS) return;
   const el = document.createElement('div');
   el.className = 'momclip saver';
-  if (hold > 0) el.style.setProperty('--hold', hold + 'ms');
   el.innerHTML = `<div class="momframe"><video poster="${NO_POSTER}" muted playsinline loop preload="auto" src="art/clips/screensaver.mp4?v=1"></video><div class="momlive"><span>Press OK to play</span></div></div>`;
   document.body.append(el); saver = el; lounge?.pause();   // one video at a time
   const v = el.querySelector('video');
