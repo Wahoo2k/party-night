@@ -6,7 +6,7 @@ import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
 import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
-import { buzz } from './sfx.js';
+import { buzz, toApp } from './sfx.js';
 import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
@@ -1161,3 +1161,17 @@ document.addEventListener('click', e => {
   const list = b.parentElement; if (!list || list.hasAttribute('data-multi')) return;
   list.querySelectorAll(':scope > button, :scope > .opt').forEach(x => { x.classList.toggle('picked', x === b); x.classList.toggle('dimmed', x !== b); });
 }, true);
+
+// AirPlay from the iPhone app (22 Dec): the app shows tv.html on the TV and this phone plays. ccTvOn: the TV is about to
+// take over, so a game this phone was hosting unseen stops here first (the TV page picks it up from this phone's
+// storage, same room). ccTvRoom: the TV's room; join it, unless this phone is already playing in another one.
+window.ccTvOn = () => { const f = document.getElementById('pghost'); if (!f) return; f.remove(); store.del('pg-phonehost'); };
+window.ccTvRoom = (c, sure) => {
+  if (!/^[A-Z]{4}$/.test(c || '')) return;
+  const other = !!room && code !== c && !sure;
+  toApp({ t: 'tvroom', joined: !other });
+  if (other || (room && code === c)) return;
+  const u = new URL('play.html', location.href); u.searchParams.set('code', c);
+  for (const k of ['local', 'app']) if (params.has(k)) u.searchParams.set(k, params.get(k));
+  location.replace(u);
+};

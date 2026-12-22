@@ -3618,6 +3618,17 @@ function render() {
   shareScreen();
 }
 
+// AirPlay (22 Dec): the iPhone app puts this page on the TV and keeps the phone for playing. The page tells the app which
+// room it is, and the app's on-screen remote presses keys here (there is no touch or remote on that screen).
+const tellApp = m => { try { window.webkit?.messageHandlers?.ccTv?.postMessage(m); } catch { /* not in the app */ } };
+window.ccKey = key => {
+  if (key === 'Back') { window.partyBack(); return; }
+  const at = document.activeElement || document.body;
+  const free = at.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  // A made-up Enter doesn't press a button by itself, so press it here, unless the page already dealt with it.
+  if (key === 'Enter' && free && at.isConnected && at !== document.body) { if (at.tagName === 'INPUT' && at.form && at.type !== 'checkbox') at.form.requestSubmit(); else at.click(); }
+  at.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+};
 async function connect() {
   room?.close();
   lastSent = {};
@@ -3625,6 +3636,7 @@ async function connect() {
   screenRoom?.close(); screenRoom = null;
   openRoom(host.code + '-tv', onScreenMsg).then(r => (screenRoom = r)).catch(() => {});
   if (PHONE_HOST) { try { parent.postMessage({ pg: 'host', code: host.code }, location.origin); } catch {} }
+  tellApp({ t: 'room', code: host.code });
   room = await openRoom(host.code, onMessage, s => {
     statusEl.textContent = s === 'live' ? `Room ${host.code} · connected` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
     statusEl.dataset.s = s;
