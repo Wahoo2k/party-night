@@ -44,7 +44,8 @@ jobs:
         working-directory: iosapp/ios
         run: |
           APP=build/Build/Products/Release-iphonesimulator/CouchCommotion.app
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; k=sorted((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])), key=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')]); print([x['udid'] for x in d[k[-1]] if x['name'] in ('iPhone 17','iPhone 18 Pro')][0])")
+          # A plain iPhone on the newest plain iOS (the image also lists special runtimes for single models).
+          ID=$(xcrun simctl list devices available | awk '/^-- iOS [0-9.]+ --$/{on=1;next} /^--/{on=0} on && /iPhone (17|18 Pro) \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" "$APP"
           mkdir -p /tmp/shots
