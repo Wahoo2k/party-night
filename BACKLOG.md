@@ -7334,3 +7334,11 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Every player face on the Medal Rush TV is lit like a 3D head once when it loads (headShell in js/games/medals.js): key light
   top left, shade bottom right, shine, cool rim, inside the face's own outline; square selfies are cut round first. No per-frame
   cost. Checked in pictures (emoji characters and a square photo standing in for a selfie); no real selfie, no onn.
+## 22 Dec: Go Fish, a turn with nobody to ask
+- Found from test/gofish.test.js failing once with "stuck". That failure was the test: its bots waited on the real clock, so only 30 s
+  timeouts moved the game and a very long one passed the step limit. 300,000 six-player games on timeouts alone all end.
+- Looking turned up a real fault: take someone's last card while nobody else holds any and you go again, but the phone listed no
+  names to ask. It waited out the turn (30 s), or with "No timers" on, until the host pressed Next. About 6 in 100 two-player games.
+  Now the next player draws a card from the pond at once and you carry on. The test runs on its own clock and checks this every step.
+- Go Fish is shelved (js/packs.js), so no player can start it today; the fix is there for when it comes back.
+- Checked: unit tests, 3,000 two-player and 1,000 six-player games. Not checked: a real phone.

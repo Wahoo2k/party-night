@@ -62,6 +62,9 @@ function advance(s, now, same = false) {
   for (let k = same ? 0 : 1; k <= s.players.length; k++) {
     const i = (s.turn + k) % s.players.length, pid = s.players[i].pid;
     if (!s.hands[pid].length && s.deck.length) s.hands[pid].push(s.deck.pop());
+    // Nobody else holds a card (you just took someone's last ones): the next player draws one, so there is somebody to ask.
+    // Before 22 Dec the phone said "Who has a Dog?" with no names under it until the turn's time ran out.
+    if (s.hands[pid].length && s.deck.length && s.players.every(p => p.pid === pid || !s.hands[p.pid].length)) s.hands[s.players[(i + 1) % s.players.length].pid].push(s.deck.pop());
     if (s.hands[pid].length) { s.turn = i; s.moves++; s.deadline = now + TIMES.turn + (s.last ? SHOW_MS : 0); return; }
   }
   s.phase = 'over'; s.round++; s.deadline = 0;
