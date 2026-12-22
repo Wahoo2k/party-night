@@ -2,17 +2,20 @@
 // The game itself lives on couchcommotion.com, so game updates reach the app without a new App Store version.
 // What the app adds over the browser: the whole screen (no browser bars), vibration (web pages on iOS cannot
 // vibrate), sound even with the ringer switch off, a camera button to scan the code on the TV, and a screen that
-// stays awake while a game is on.
+// stays awake while a game is on. And AirPlay: with Screen Mirroring on, the TV shows the game's TV page (modules/tv-screen)
+// while this phone joins as a player and works as the TV's remote.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Modal, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Modal, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { setAudioModeAsync } from 'expo-audio';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import TvScreen from './modules/tv-screen';
 
 const HOSTS = ['couchcommotion.com', 'www.couchcommotion.com'];
 const START = 'https://couchcommotion.com/start.html?app=ios';
+const TV = 'https://couchcommotion.com/tv.html?app=ios-tv';
 const ours = url => { try { return HOSTS.includes(new URL(url).host); } catch { return false; } };
 
 // A vibration pattern from the page: one number (ms) or [on, off, on, …]. Each "on" becomes one tap, stronger when longer.
@@ -93,6 +96,37 @@ export default function App() {
     return () => sub.remove();
   }, [openLink]);
 
+  // The TV. Order matters when it connects: this phone's own page lets go of any game it was hosting unseen, then the TV
+  // page loads and picks that game up (both keep it in the same storage), then it tells us its room and the phone joins.
+  const [tv, setTv] = useState('');        // '' never, 'on', 'lost'
+  const [tvRoom, setTvRoom] = useState('');
+  const [joined, setJoined] = useState(true);
+  const [remote, setRemote] = useState(false);
+  const phone = useCallback(js => web.current?.injectJavaScript(js + ';true;'), []);
+  useEffect(() => {
+    if (!TvScreen) return;
+    let wait;
+    const on = () => {
+      setTv('on');
+      phone('window.ccTvOn&&window.ccTvOn()');
+      clearTimeout(wait); wait = setTimeout(() => TvScreen.load(TV).catch(() => {}), 700);
+    };
+    const subs = [
+      TvScreen.addListener('onTv', e => { if (e.on) on(); else { clearTimeout(wait); setRemote(false); setTv('lost'); } }),
+      TvScreen.addListener('onRoom', e => { setTvRoom(e.code); phone(`window.ccTvRoom&&window.ccTvRoom('${e.code}')`); }),
+      // Another app in front: iOS stops the TV page too, so silence it first.
+      AppState.addEventListener('change', s => { if (s === 'background') TvScreen.hush(true).catch(() => {}); else if (s === 'active') TvScreen.hush(false).catch(() => {}); }),
+    ];
+    TvScreen.start().then(already => { if (already) on(); }).catch(() => {});
+    return () => { clearTimeout(wait); subs.forEach(s => s.remove()); };
+  }, [phone]);
+  const press = k => { Haptics.selectionAsync().catch(() => {}); TvScreen?.key(k).catch(() => {}); };
+  const Key = ({ k, label, name, wide }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => press(k)} style={({ pressed }) => [styles.key, wide && styles.keyOk, pressed && styles.keyDown]}>
+      <Text style={styles.keyText}>{label}</Text>
+    </Pressable>
+  );
+
   const startScan = async () => {
     scanned.current = false; setScanNote(''); setZoom(0);
     const ok = permission?.granted || (await requestPermission()).granted;
@@ -104,6 +138,7 @@ export default function App() {
     if (m?.t === 'pong') pong.current = Date.now();
     else if (m?.t === 'buzz') buzz(m.p);
     else if (m?.t === 'scan') startScan();
+    else if (m?.t === 'tvroom') setJoined(!!m.joined);
   };
   // Pinch to zoom, for a TV across the room. Spread two fingers to zoom in, pinch to zoom out.
   const gap = t => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
@@ -140,7 +175,7 @@ export default function App() {
         contentInsetAdjustmentBehavior="never"      // the pages handle the notch and home bar themselves
         automaticallyAdjustContentInsets={false}
         setSupportMultipleWindows={false}
-        applicationNameForUserAgent="CouchCommotionApp/1 PartyNightPhone"
+        applicationNameForUserAgent={`CouchCommotionApp/${TvScreen ? 2 : 1} PartyNightPhone`}
         onMessage={onMessage}
         onError={() => setFailed(true)}
         onLoad={() => setFailed(false)}
@@ -151,6 +186,31 @@ export default function App() {
         // our own pages stay in the app; anything else opens in the browser
         onShouldStartLoadWithRequest={req => { if (ours(req.url) || req.url.startsWith('about:')) return true; Linking.openURL(req.url).catch(() => {}); return false; }}
       />
+      {!!tv && (
+        <SafeAreaView style={styles.tvBar}>
+          {remote && tv === 'on' && (
+            <View style={styles.pad}>
+              <Key k="ArrowUp" label="▲" name="Up" />
+              <View style={styles.padRow}>
+                <Key k="ArrowLeft" label="◀" name="Left" />
+                <Key k="Enter" label="OK" name="OK" wide />
+                <Key k="ArrowRight" label="▶" name="Right" />
+              </View>
+              <View style={styles.padRow}>
+                <Key k="Back" label="Back" name="Back" wide />
+                <Key k="ArrowDown" label="▼" name="Down" />
+                <Pressable accessibilityRole="button" onPress={() => setRemote(false)} style={[styles.key, styles.keyOk]}><Text style={styles.keyText}>Close</Text></Pressable>
+              </View>
+            </View>
+          )}
+          <View style={styles.tvRow}>
+            <Text style={styles.tvText} numberOfLines={2}>{tv === 'lost' ? 'The TV disconnected. Turn Screen Mirroring back on to carry on.' : joined ? 'Playing on the TV' : `The TV has its own room, ${tvRoom}.`}</Text>
+            {tv === 'on' && !joined && <Pressable style={styles.tvBtn} onPress={() => phone(`window.ccTvRoom&&window.ccTvRoom('${tvRoom}',1)`)}><Text style={styles.btnText}>Join it</Text></Pressable>}
+            {tv === 'on' && !remote && <Pressable accessibilityRole="button" style={styles.tvBtn} onPress={() => setRemote(true)}><Text style={styles.btnText}>TV remote</Text></Pressable>}
+            {tv === 'lost' && <Pressable style={styles.tvBtn} onPress={() => setTv('')}><Text style={styles.btnText}>OK</Text></Pressable>}
+          </View>
+        </SafeAreaView>
+      )}
       {failed && (
         <View style={styles.cover}>
           <Text style={styles.big}>Couch Commotion can't reach the internet.</Text>
@@ -193,5 +253,16 @@ const styles = StyleSheet.create({
   zoomRow: { position: 'absolute', bottom: 140, alignSelf: 'center', flexDirection: 'row', gap: 10 },
   zoomChip: { backgroundColor: '#14123Acc', borderRadius: 22, minWidth: 48, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   zoomOn: { backgroundColor: '#FFF4E0' },
+  // The TV strip sits under the page, never over it, so it covers none of the game's buttons.
+  tvBar: { backgroundColor: '#0B0A24' },
+  tvRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 6, minHeight: 56 },
+  tvText: { flex: 1, color: '#D9D4F5', fontSize: 15 },
+  tvBtn: { backgroundColor: '#FFF4E0', borderRadius: 14, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  pad: { alignItems: 'center', gap: 8, paddingTop: 12 },
+  padRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  key: { width: 76, height: 56, borderRadius: 16, backgroundColor: '#2A2766', alignItems: 'center', justifyContent: 'center' },
+  keyOk: { width: 92 },
+  keyDown: { backgroundColor: '#FF5A4E' },
+  keyText: { color: '#FFF4E0', fontSize: 20, fontWeight: '800' },
   zoomText: { color: '#FF5A4E', fontSize: 16, fontWeight: '800' },
 });

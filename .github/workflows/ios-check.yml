@@ -1,0 +1,62 @@
+# Compiles the iPhone app for the simulator and opens it with a stand-in TV (iosapp/modules/tv-screen, "-fakeTv"), so a
+# change to the app's native parts is checked before Tom makes a real build. No signing, nothing sent to Apple.
+# Pictures go to the branch ios-check-shots.
+name: iPhone app check
+on:
+  push:
+    branches: ['airplay**']
+    paths: ['iosapp/**', '.github/workflows/ios-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Use the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"
+          xcodebuild -version; swift --version; xcrun simctl list runtimes; xcodebuild -showsdks | grep -i simulator
+      - name: Make the Xcode project
+        working-directory: iosapp
+        run: |
+          npm ci
+          CI=1 npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Compile
+        working-directory: iosapp/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace CouchCommotion.xcworkspace -scheme CouchCommotion -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 \
+            || { grep -E "error:|warning: .*TvScreen" /tmp/build.log | sort -u | head -40; tail -20 /tmp/build.log; exit 1; }
+          grep -E "tv-screen.*(warning|error)" /tmp/build.log | sort -u | head -20 || true
+          APP=build/Build/Products/Release-iphonesimulator/CouchCommotion.app
+          strings -a $APP/CouchCommotion | grep -iE "registerSceneAccessory|CCTvSceneDelegate" | sort -u
+          plutil -p $APP/Info.plist | grep -E "Scene|DTSDKName|DTXcode"
+      - name: Open it with a stand-in TV
+        working-directory: iosapp/ios
+        run: |
+          APP=build/Build/Products/Release-iphonesimulator/CouchCommotion.app
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; k=sorted((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])), key=lambda k:[int(n) for n in k.split('iOS-')[1].split('-')]); print([x['udid'] for x in d[k[-1]] if 'iPhone' in x['name']][0])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"
+          mkdir -p /tmp/shots
+          xcrun simctl launch "$ID" com.toolshedapps.couchcommotion; sleep 20; xcrun simctl io "$ID" screenshot /tmp/shots/1-plain.png
+          xcrun simctl terminate "$ID" com.toolshedapps.couchcommotion
+          xcrun simctl launch "$ID" com.toolshedapps.couchcommotion -fakeTv
+          for n in 2 3 4; do sleep 15; xcrun simctl io "$ID" screenshot /tmp/shots/$n-tv.png; done
+          xcrun simctl spawn "$ID" launchctl list | grep -i couch || echo "NOT RUNNING"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i couch || echo "no crash reports"
+      - name: Keep the pictures
+        if: always()
+        run: |
+          cd /tmp/shots || exit 0
+          for f in *.png; do sips -Z 1400 "$f" >/dev/null; done
+          git init -q . && git checkout -qb ios-check-shots && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "iPhone app check pictures"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-check-shots
