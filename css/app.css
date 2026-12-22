@@ -3163,12 +3163,14 @@ body.walking #joinqr,body.walking #vetobar{display:none!important}
 .twt.on{background:#ffd60a;color:#221a3a}.twt:disabled{opacity:.4}
 .twice{margin:0 0 10px;padding:14px;border-radius:14px;background:#bfe6ff;color:#0e2a4a;font:800 18px/1.2 Outfit,sans-serif;text-align:center}
 .twice b{font-size:26px;margin-left:6px}
-/* A game's jam twist (19 Dec): the target's own screen is jammed in the game's way until it wears off */
+/* A game's jam twist (19 Dec): the target's own screen is jammed in the game's way until it
+   wears off. js/twists.js twBind puts jam-<look> on the box around it. Never write a rule that starts with a bare :has():
+   it made every change on any screen re-check every element, and the onn's menu froze once a second (22 Dec). */
 .twice.jam{background:#ffe7a8;color:#3a2600}
-:has(> .twjam[data-look="fog"]) > :not(.twjam):not(.twice):not(.twd){filter:blur(8px);transition:filter .3s}
-:has(> .twjam[data-look="dark"]) > :not(.twjam):not(.twice):not(.twd){filter:brightness(.1);transition:filter .3s}
-:has(> .twjam[data-look="grey"]) > :not(.twjam):not(.twice):not(.twd){filter:grayscale(1) contrast(.35);transition:filter .3s}
-:has(> .twjam[data-look="shuffle"]) > :not(.twjam):not(.twice):not(.twd){filter:blur(3px)}
+.jam-fog > :not(.twjam):not(.twice):not(.twd){filter:blur(8px);transition:filter .3s}
+.jam-dark > :not(.twjam):not(.twice):not(.twd){filter:brightness(.1);transition:filter .3s}
+.jam-grey > :not(.twjam):not(.twice):not(.twd){filter:grayscale(1) contrast(.35);transition:filter .3s}
+.jam-shuffle > :not(.twjam):not(.twice):not(.twd){filter:blur(3px)}
 
 /* Spot the Shade (color match) */
 .shrow{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:calc(2*var(--vw,1vw));align-items:center;margin:6px 0 10px}
@@ -3918,7 +3920,7 @@ canvas.fx{background:none!important;border-radius:0!important;padding:0!importan
 #leavefab .lfmenu{display:none;margin-top:6px;padding:10px;border-radius:14px;background:#1b1f5e;border:2px solid #ffffff33;box-shadow:0 8px 24px #0008}
 #leavefab.open .lfmenu{display:block}
 #leavefab .btn.warn{border-color:#ff5a4e;color:#ff5a4e}
-body.bigheads .scores .srow *:has(> [data-who]),body.bigheads .scores .srow [data-who]{overflow:visible!important;clip-path:none}
+body.bigheads .scores .srow :is(span,em,b,i,div):has(> [data-who]),body.bigheads .scores .srow [data-who]{overflow:visible!important;clip-path:none}
 /* Hot Potato, the alphabet ladder: a late-night game show (1 Dec) */
 body[data-game=potato]:not(.phone)::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 45% 60% at 50% 38%,transparent 30%,#000c 85%)}
 body[data-game=potato] .potatostage .panel,body.onstage[data-game=potato] .potatostage .panel{background:rgba(8,9,16,.78)!important;border:1px solid #c8a37a55!important;border-radius:28px!important;padding:24px 34px!important;box-shadow:0 30px 80px #000c!important;text-align:center;position:relative;z-index:2}

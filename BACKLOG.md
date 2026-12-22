@@ -7074,3 +7074,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   match the version before, measured side by side with the computer slowed 6x. Not checked: a real TV or phone, sounds by ear.
 - Same day, Tom "Give the other games same treatment": the other nine Medal Rush events now replay on the whole TV with the running order top left, a slow-motion push-in on the winner's deciding shot (best jump, throw or dive, last basket, goal, dart or block, best stone, end of the lift) and the "X wins / by …" card (`BIG`, `decide`, `camOn` in medals-cam.js). Event drawings are still the earlier ones, bigger; per-event cameras come next. Checked: unit tests, medals-e2e, bench stills of long jump and high dive. Not seen on the onn.
 - Same day, Tom said yes to speed you earn, "very clear to user via visual indicators on their phone": Hurdles turbo starts empty; a green JUMP zone before each hurdle (0.5 to 1.7 m out) gives PERFECT (+40% turbo, a short burst, streak count), earlier take-offs say EARLY and cost 14% speed; TURBO button grey until earned, glows when ready (`btnState`, `data-st`). Long jump RUN taps count on the beat (a ring closes on a target ring; on beat +1.7 m/s, off +0.3, faster than 0.16 s nothing). Slalom: a gold line in the middle of every gate (`GOLD` 0.06) gives a 1.2 s boost. Traces carry `pf` and `bz`; the TV replay shows PERFECT, gold speed streaks, gold lines and BOOST. Checked: unit tests (new ones for each rule), medals-e2e, phone pictures at 390x844 mid-event (no real phone), bench stills. Bots still use the old coarse traces.
+
+
+## 22 Dec: The onn's menu froze about once a second (coordinator, from the frame-rate log)
+- The log: the menu at 59-60 fps with no freezes up to 19 Dec 05:25 UTC, then 47-49 fps with one freeze a second even
+  when left alone (20 Dec 12:41: 187 freezes in 180 s), and 10-30 fps while moving about.
+- Cause: the jam twist (a28e35bd, 19 Dec) added four rules starting with a bare `:has(> .twjam…)`. Those make the browser
+  re-check every element on every change anywhere. The fps readout's own once-a-second text change was enough to freeze
+  the box; on TVs without the readout every other change (moving the highlight, a game's screens) paid the same cost.
+- Now `twBind` in js/twists.js puts `jam-<look>` on the box around the jam's mark. The Giant heads rule lost its `*:has`
+  too. New test/hasrule.test.js fails on a bare or page-wide `:has()`.
+- Checked: all games' menu at 1920x1080 in Smooth mode on a 6x slowed computer: idle frames over 50 ms 54 a minute -> 0,
+  while moving 111 -> 11, style work about halved; jam-e2e in all six games (the look shows, then clears); unit tests.
+  Memory with the boxes loaded ahead (21 Dec) against without, after walking the whole menu: 550 against 559 MB in the
+  page, no real difference. Not checked: the onn.

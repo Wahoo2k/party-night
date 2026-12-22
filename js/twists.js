@@ -235,6 +235,9 @@ export function twPhoneHtml(tw) {
 }
 // Wire the bar up. redraw() is called when only the open list changes; the game redraws itself for everything else.
 export function twBind(el, send, redraw) {
+  // A jam's look goes on the box around its mark (css .jam-fog…; see the note there about :has()).
+  [el, ...el.querySelectorAll('[class*="jam-"]')].forEach(x => x.classList.remove('jam-fog', 'jam-dark', 'jam-grey', 'jam-shuffle'));
+  el.querySelectorAll('.twjam').forEach(j => j.parentElement.classList.add('jam-' + j.dataset.look));
   el.querySelectorAll('[data-twopen]').forEach(b => (b.onclick = () => { open = open === b.dataset.twopen ? '' : b.dataset.twopen; redraw?.(); }));
   el.querySelectorAll('[data-tw]').forEach(b => (b.onclick = () => { open = ''; send({ type: 'twist', kind: b.dataset.tw, target: b.dataset.t || null }); }));
   const ice = el.querySelector('.twice b');

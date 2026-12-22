@@ -18,7 +18,7 @@ for (const id of ids) {
   await phones.Ana.waitForTimeout(9500);
   const after = await phones.Ana.evaluate(() => !document.querySelector('.twice.jam'));
   if (out) await phones.Ana.screenshot({ path: `${out}/${id}-ana-after.png` });
-  const ok = /Raj/.test(jammed.line) && jammed.look && /Raj/.test(banner) && /Ana/.test(banner) && after && !errs.length;
+  const ok = /Raj/.test(jammed.line) && jammed.look && jammed.blur !== 'none' && /Raj/.test(banner) && /Ana/.test(banner) && after && !errs.length;
   if (!ok) bad++;
   console.log(ok ? 'ok' : 'FAIL', id, JSON.stringify({ name, jammed, banner: banner.replace(/\s+/g, ' '), after, errs }));
   await b.close();
