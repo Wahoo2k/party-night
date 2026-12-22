@@ -25,6 +25,7 @@ if (typeof document !== 'undefined' && !document.getElementById('css-alibi')) do
 
 export const REV = '2026-12-19-new';
 export const meta = {
+  noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'alibi',
   name: 'Sketchy Alibi',
   min: 3,

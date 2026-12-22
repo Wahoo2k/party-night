@@ -8,6 +8,7 @@ import { winnerLine, topNames } from './say.js';
 import { isRude } from '../names.js';
 import { PROMPTS, TIERS, POINTS, FINDS, SAYS, LAYER } from './deepcut-bank.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { skill, wrong } from './bot-brain.js';
 
 export const WIPE_TO = ['answer'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
@@ -133,7 +134,8 @@ export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'answer' || v.answered || !v._pool) return null;
   const t = twBot(v.tw, rnd); if (t) return t;
   if (v.tw?.frozenMs > 0 || rnd() > 0.35) return null;
-  if (rnd() < 0.12) return { type: 'answer', text: 'banana phone' };   // a bot gets it wrong now and then
+  const miss = rnd() < 0.12 - skill(v) / 2 ? wrong('DEEP', v.q, rnd, v.miss ? [v.miss.text] : []) : null;   // a bot gets it wrong now and then
+  if (miss) return { type: 'answer', text: miss };
   const tier = v._pool[Math.min(v._pool.length - 1, Math.floor(rnd() * rnd() * v._pool.length))];   // mostly the obvious ones
   return { type: 'answer', text: tier[Math.floor(rnd() * tier.length)] };
 }

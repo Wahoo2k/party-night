@@ -7,6 +7,7 @@ import { SLANG, SLANG_PUZZLES } from '../slang.js';
 import { esc } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
+import { own, misread } from './bot-brain.js';
 
 // Bump REV when what phones send or expect changes: phones holding another REV fetch the TV's copy (js/games/lazy.js).
 export const REV = '2026-12-08-tie';
@@ -448,15 +449,22 @@ export function cueEvent(s) {
 
 // Bots call common letters, call a vowel now and then, and solve once most of the board is showing.
 const FREQ = 'TNSRHLDCMGPBFYWKVXJQZ';
+// A misread: one half-lit word taken for another that fits the letters showing. null when nothing else fits.
+let WORDS = null;
+const slip = (v, rnd) => misread(v.pattern, v._a, WORDS = WORDS || [...new Set(PUZZLES.flatMap(p => p.a.split(' ')))], v.guessed.join(''), rnd);
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'finalBet') return v.myBet == null ? { type: 'finalBet', amount: Math.floor(v.maxBet * [0, 0.25, 0.5, 1][Math.floor(rnd() * 4)]) } : null;
   // Bots are asked about once a second: now and then one dares early, most wait for more of the board.
-  if (v.phase === 'finalSolve') return v.myAnswer == null && (v.allLit || rnd() < (v.shown > 0.5 ? 0.3 : 0.05)) ? { type: 'finalAnswer', text: rnd() < 0.15 + v.shown ? v._a : 'NO IDEA' } : null;
+  if (v.phase === 'finalSolve') {
+    if (v.myAnswer != null || !(v.allLit || rnd() < (v.shown > 0.5 ? 0.3 : 0.05))) return null;
+    const text = rnd() < 0.15 + v.shown ? v._a : slip(v, rnd) || (v.allLit ? v._a : null);
+    return text ? { type: 'finalAnswer', text } : null;
+  }
   if (v.phase === 'spin' && v.mySpin) return { type: 'spin' };
   if (v.phase === 'solving') {
     if (!v.mySolve) return null;
-    // Bots type a few letters a second, so the room watches it appear; now and then they get it wrong.
-    const want = v._wrong ? v._a.split(' ').reverse().join(' ') + (v._a.includes(' ') ? '' : 'S') : v._a;
+    // Bots type a few letters a second, so the room watches it appear; now and then they misread a word.
+    const want = (v._wrong && own(v, 'slip|' + v.sid + v._a, () => slip(v, rnd))) || v._a;
     return v._typed.length < want.length ? { type: 'solveType', text: want.slice(0, v._typed.length + 4), _now: true } : { type: 'solveSubmit', text: want, _now: true };
   }
   if (SOLVE_FROM.includes(v.phase) && !v.noSolve && !v.missed && v.shown >= 0.6 && rnd() < 0.2 + v.shown / 3) return { type: 'solveStart' };

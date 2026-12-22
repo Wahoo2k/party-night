@@ -10,6 +10,7 @@ import { esc } from '../ui.js';
 // phone sends notebook marks.
 export const REV = 4;   // 19 Dec: private questions (ask/answer)
 export const meta = {
+  noBots: true,   // this game is about talking it over, which a bot can't do (Tom, 22 Dec)
   id: 'mystery',
   name: 'The Moon Diamond',
   min: 4,

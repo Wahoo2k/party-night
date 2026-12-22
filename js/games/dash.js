@@ -12,6 +12,7 @@ import { pick2 } from '../pick2.js';
 
 export const WIPE_TO = ['pick'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
+  noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'dash',
   name: 'Sketch Sprint',
   min: 3,

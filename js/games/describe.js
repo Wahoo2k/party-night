@@ -9,6 +9,7 @@ import { voterFaces } from '../reveal.js';
 import { winnerLine } from './say.js';
 
 export const meta = {
+  noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'describe',
   name: 'Draw What I Say',
   min: 3,

@@ -8,6 +8,7 @@ import { knock } from '../knock.js';
 import { isRude } from '../names.js';
 import { versusStage } from '../reveal.js';
 import { winnerLine } from './say.js';
+import { bank, fresh } from './bot-brain.js';
 
 export const meta = {
   id: 'debate',
@@ -361,7 +362,10 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'write' && v.debater && !v.sent && rnd() < 0.3) return { type: 'line', text: BOT_LINES[Math.floor(rnd() * BOT_LINES.length)] };
+  if (v.phase === 'write' && v.debater && !v.sent && rnd() < 0.3) {   // its first line is about the topic, then the all-purpose ones
+    const said = (v.said || []).flat(), mine = bank().DEBATE?.[v.topic]?.[v.side];
+    return { type: 'line', text: fresh(v, v.topic + v.line, mine && !said.includes(mine) ? [mine] : [], BOT_LINES.filter(l => !said.includes(l)), rnd) };
+  }
   if (v.phase === 'pull' && !v.debater && rnd() < 0.6) { const n = 3 + Math.floor(rnd() * 10), side = rnd() < 0.5; return { type: 'pull', l: (v.myPull?.l || 0) + (side ? 0 : n), r: (v.myPull?.r || 0) + (side ? n : 0) }; }
   return null;
 }

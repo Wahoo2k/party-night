@@ -14,6 +14,7 @@ import { askSpelling } from '../tidy.js';
 import { winnerLine, deal, line } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, twBtn, twLeftLine, DOWN_ONLY } from '../twists.js';
 import { knock } from '../knock.js';
+import { bank, fresh } from './bot-brain.js';
 
 export const REV = '2026-12-19';
 // The game's own stylesheet (css/fairpoint.css), added once on any page that loads the game.
@@ -338,17 +339,17 @@ export function cue(s) {
 // Bots write from the house lines, vote a little toward Fair point, and stake now and then. They never write for a
 // person (DESIGN rule 9): a person's empty line is the house's, marked as such.
 export function botAct(v, rnd = Math.random) {
-  const any = a => a[Math.floor(rnd() * a.length)];
+  const any = a => a[Math.floor(rnd() * a.length)], line = (key, own1, spare) => fresh(v, key, own1 ? [own1] : [], spare, rnd);   // a bot argues the opinion on its card (22 Dec)
   if (v.stakes?.length && v.tw && !v.tw.used && v.tw.down > 0 && rnd() < 0.01) return { type: 'twist', kind: 'down', on: any(v.stakes).i };
   if (v.phase === 'write' && rnd() < 0.3) {
-    if (v.task === 'case') return { type: 'case', text: any(BOT_CASES) };
-    if (v.task === 'back') return { type: 'back', text: any(BOT_BACKS) };
+    if (v.task === 'case') return { type: 'case', text: line('case|' + v.op, bank().FAIR?.[v.op]?.[0], BOT_CASES) };
+    if (v.task === 'back') return { type: 'back', text: line('back|' + v.target.op, bank().FAIR?.[v.target.op]?.[1], BOT_BACKS) };
   }
   if (v.phase === 'hear' && rnd() < 0.5) {
     if (v.role === 'voter' && !v.voted) return { type: 'vote', pick: rnd() < 0.55 ? 'y' : 'n' };
     if (v.role !== 'voter' && !v.guessed) return { type: 'guess', pick: rnd() < 0.5 ? 'y' : 'n' };
   }
-  if (v.phase === 'finalWrite' && !v.sent && rnd() < 0.3) return { type: 'case', text: any(BOT_CASES) };
+  if (v.phase === 'finalWrite' && !v.sent && rnd() < 0.3) return { type: 'case', text: line('final|' + v.op, bank().FAIR_FINAL?.[v.op], BOT_CASES) };
   if (v.phase === 'finalVote' && !v.voted && v.options?.length && rnd() < 0.5) return { type: 'vote', pick: any(v.options).pid };
   return null;
 }

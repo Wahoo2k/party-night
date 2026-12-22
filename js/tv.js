@@ -31,6 +31,7 @@ import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
+import { loadBots, botView } from './games/bot-brain.js';
 import { takeFx } from './fxgate.js';
 import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
@@ -1165,7 +1166,7 @@ function walkAuto() {
   const from = key(); let guard = 0;
   try {
     if (walk.seen.length) while (key() === from && s.phase !== 'over' && guard++ < 400) {
-      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      for (const p of walk.players) { const a = G.botAct?.(botView(G, s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random); if (guard % 40 === 39) G.hostAct?.(s, 'next', walk.t, Math.random);
     }
   } catch { return false; }
@@ -1177,7 +1178,7 @@ function walkTo(phase) {
   try {
     while (s.phase !== phase && s.phase !== 'over' && guard++ < 4000) {
       const key = s.phase + s.round; if (key !== last) { last = key; stuck = 0; } else stuck++;
-      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      for (const p of walk.players) { const a = G.botAct?.(botView(G, s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random); if (stuck > 40) { G.hostAct?.(s, 'next', walk.t, Math.random); stuck = 0; }
     }
   } catch { return false; }
@@ -1191,7 +1192,7 @@ function walkStay(n) {
     // into the next question).
     for (let k = 0; k < n && s.phase === ph; k++) {
       const before = structuredClone(s), t0 = walk.t;
-      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      for (const p of walk.players) { const a = G.botAct?.(botView(G, s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random);
       if (s.phase !== ph) { for (const key of Object.keys(s)) delete s[key]; Object.assign(s, before); walk.t = t0; break; }
     }
@@ -1815,7 +1816,7 @@ function onMessage(m) {
     if (known && !known.pub && pub && !host.state) known.pub = pub;
     const others = [...host.players, ...host.audience].filter(x => x !== p && x !== aud).map(x => x.name);
     // Someone in the audience gets a seat as soon as there's room in the lobby.
-    if (aud && !host.state && host.players.length < game().meta.max) {
+    if (aud && !host.state && seatFree()) {
       host.audience = host.audience.filter(x => x !== aud);
       host.players.push((p = aud));
       play('join');
@@ -1829,7 +1830,7 @@ function onMessage(m) {
       lastSent[p.pid] = null;
       return changed();
     }
-    if (!p && (host.state || host.players.length >= game().meta.max)) {
+    if (!p && (host.state || !seatFree())) {
       const { name, changed: fixedName } = settleName(raw, others);
       host.audience.push({ pid: m.pid, name, asked: raw, fixed: fixedName, pub });
       play('join');
@@ -2452,7 +2453,7 @@ const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'rebus', 'quick', 'funny', 
 const SHOW_PAY = [3000, 2000, 1000];
 // Back in the lobby, people who joined during the game get their seats straight away (5 Dec, joining test pass: they
 // used to wait in the audience until the next game started).
-function seatAudience() { let n = 0; while (host.audience.length && host.players.length < game().meta.max) { host.players.push(host.audience.shift()); n++; } if (n) { lastSent = {}; save(); } }
+function seatAudience() { let n = 0; while (host.audience.length && seatFree()) { host.players.push(host.audience.shift()); n++; } if (n) { lastSent = {}; save(); } }
 function startShow() {
   const n = host.players.length, ok = id => GAMES[id] && !hiddenHere(id) && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max));
   const pool = SHOW_POOL.filter(ok).sort(() => Math.random() - 0.5), list = pool.slice(0, 3);
@@ -2699,6 +2700,23 @@ function dropGame(e) {
   track('error', { page: 'tv', label: `Saved game dropped: ${e?.message || e}`.slice(0, 150), g: host.gameId });
   Object.assign(host, { state: null, intro: null, queue: [], screen: 'menu', paused: 0 }); stopAmbient(); save();
 }
+// Games about drawing, miming or talking have no use for a bot (meta.noBots): bots from another game sit out and come back
+// for the next one that fits (Tom, 22 Dec). Bots added under Settings, Testing tools, always play.
+// At most BOT_MAX bots fill seats in a real game, they can win, and a person always comes first (Tom, 22 Dec).
+const BOT_MAX = 3;
+const fillers = () => host.players.filter(p => p.bot && !p.test);
+const botRoom = () => (tq.has('local') || DEMO ? true : fillers().length < BOT_MAX) && host.players.length < game().meta.max;
+// Is there a seat for a person? Between games a bot gives up its own.
+function seatFree() {
+  if (host.players.length < game().meta.max) return true;
+  const out = !host.state && fillers().pop(); if (!out) return false;
+  host.players = host.players.filter(p => p !== out); return true;
+}
+function benchBots() {
+  if (host.state) return;
+  if (game().meta.noBots) { const out = fillers(); if (out.length) { host.bench = [...(host.bench || []), ...out]; host.players = host.players.filter(p => !out.includes(p)); save(); } }
+  else if (host.bench?.length) { host.players.push(...host.bench.splice(0, Math.max(0, game().meta.max - host.players.length))); host.bench = []; save(); }
+}
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
@@ -2896,11 +2914,12 @@ function hostAction(a) {
     lastViewKey = ''; return changed();
   }
   if (a === 'sfx') { const l = stepLevel(sfx.on, 'fx'); sfx.on = !!l; if (l) { setVol('fx', l); play('join'); } return render(); }
-  if (a === 'addbot' && !host.state && host.players.length < game().meta.max) {
+  if (!host.state && (a === 'addbot' ? botRoom() : a === 'addtestbot' && host.players.length < game().meta.max)) {
     const plain = DEMO || new URLSearchParams(location.search).has('plainbots');   // demos and screenshots show first names only
     const used = new Set(host.players.map(p => (plain ? 'Bot ' : '') + p.name));
     const name = BOT_NAMES.find(n => !used.has(n)) || 'Bot ' + (host.players.length + 1);
-    host.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 8), name: plain ? name.replace(/^Bot /, '') : name, bot: true });
+    host.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 8), name: plain ? name.replace(/^Bot /, '') : name, bot: true, ...(a === 'addtestbot' || DEMO || tq.has('local') ? { test: true } : {}) });
+    loadBots();
     return changed();
   }
   if (a.startsWith('edit:')) { editing = a.slice(5); return render(); }
@@ -2924,7 +2943,7 @@ function hostAction(a) {
     lastSent[p.pid] = null;
     return changed();
   }
-  if (a === 'clearbots' && !host.state) { host.players = host.players.filter(p => !p.bot); return changed(); }
+  if (a === 'clearbots' && !host.state) { host.bench = []; host.players = host.players.filter(p => !p.bot); return changed(); }
   if (!host.state) return;
   // Moving on from a result: the standings come up first when they are due. A second press skips them.
   // A second Next right after the standings opened (the auto-advance and a press landing together) used to close them
@@ -2947,7 +2966,7 @@ function runBots() {
   let acted = false;
   for (const p of host.players) {
     if (!p.bot) continue;
-    const a = g.botAct(g.phoneView(host.state, p.pid));
+    const a = g.botAct(botView(g, host.state, p.pid));
     const key = host.state.phase + host.state.round;
     // Some bots only act on a coin flip. A 'no' must not restart the wait, before or after it is up (review 7 Dec: a
     // restart after each failed roll made bots miss whole moves on a 10 s clock); a new screen starts a new wait.
@@ -2955,6 +2974,7 @@ function runBots() {
     if (a._now) { const { _now, ...act } = a; g.act(host.state, p.pid, act, now); delete botWait[p.pid]; acted = true; continue; }   // a move that is all about timing (stop the clock, copy the pattern) can't wait for a bot's thinking pause
     if (!botWait[p.pid] || botWait[p.pid].key !== key) {
       let at = now + (DEMO ? 1200 + Math.random() * 2600 : 2000 + Math.random() * 6000);
+      if (typeof a.text === 'string' && !DEMO) at += a.text.length * 120;   // it has to type that
       const dl = host.state.deadline; if (dl > now) at = Math.max(now, Math.min(at, dl - 1500 - Math.random() * 1000));   // thinks, but beats the clock
       botWait[p.pid] = { key, at };
     }
@@ -3032,7 +3052,7 @@ function previewStep(first) {
       pv.now += 2600;
       if (s.phase === 'over') pv.over++;
       else {
-        for (const p of pv.players) { if (Math.random() < 0.6) { const a = G.botAct?.(G.phoneView(s, p.pid, pv.now), Math.random); if (a) G.act(s, p.pid, a, pv.now, Math.random); } }
+        for (const p of pv.players) { if (Math.random() < 0.6) { const a = G.botAct?.(botView(G, s, p.pid, pv.now), Math.random); if (a) G.act(s, p.pid, a, pv.now, Math.random); } }
         G.tick?.(s, pv.now, Math.random);
         const k = s.phase + s.round + (s.eventId || '');
         pv.stuck = k === pv.last ? pv.stuck + 1 : 0; pv.last = k;
@@ -3096,6 +3116,7 @@ function fitJoined() {
 }
 function renderLobby() {
   const g = game();
+  if (host.screen === 'gather') benchBots();
   const n = host.players.length;
   const need = Math.max(0, g.meta.min - n);
   const url = joinUrl();
@@ -3309,9 +3330,8 @@ function renderLobby() {
       </div>
       <details class="settest" ${host.players.some(p => p.bot) ? 'open' : ''}><summary>Testing tools</summary><div class="row">
         <button class="btn ghost" data-host="testvoice">Test voice</button>
-        <button class="btn ghost" data-host="addbot">Add a test bot</button><p class="muted small">Bots fill seats so you can try a game alone. They can't really draw or think, so leave them out of a real game night.</p>
+        <button class="btn ghost" data-host="addtestbot">Add a test bot</button><p class="muted small">Bots fill seats so you can try a game alone. They answer like a person would, right some of the time. Drawing, miming and talking games are the ones they can't really play.</p>
         ${host.players.some(p => p.bot) ? '<button class="btn ghost" data-host="clearbots">Remove bots</button>' : ''}
-        <span class="muted">Bots fill empty seats for testing. They play at random.</span>
       </div></details>
       <div class="row"><button class="btn" data-host="menu">← Back to games</button>${SHOP ? `<button class="btn ghost small" data-host="code">${owned().screen ? '✓ Access code in use' : 'Enter an access code'}</button>` : ''}<button class="btn ghost small" data-host="privacy">Privacy</button></div>
     </section></div>`;
@@ -3390,7 +3410,7 @@ function renderLobby() {
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
-      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${game().meta.noBots && !tq.has('local') ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
+      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${(game().meta.noBots && !tq.has('local')) || !botRoom() ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">${host.bench?.length ? 'Bots sit this one out. ' : ''}Tap a seat to rename or remove.</span></div>
       ${GAME_MODES[host.gameId] ? `<div class="row gameopts"><span class="muted">${esc(GAME_MODES[host.gameId].say)}</span><button class="btn ghost" data-host="mode:${GAME_MODES[host.gameId].to}">${esc(GAME_MODES[host.gameId].label)}</button></div>` : ''}
       ${g.meta.options?.length ? `<div class="row gameopts"><span class="muted">${esc(g.meta.name)} options</span>${g.meta.options.map(o => { const cur = host.opts?.[host.gameId]?.[o.id] ?? o.choices[0][0]; return `<button class="btn ghost" data-host="opt:${o.id}">${esc(o.name)}: ${esc((o.choices.find(c => c[0] === cur) || o.choices[0])[1])}</button>`; }).join('')}${(h => h ? `<span class="opthint">${esc(h)}</span>` : '')(g.meta.optHint?.(host.players, host.opts?.[host.gameId] || {}, host.settings) || '')}</div>` : ''}
       ${host.gameId === 'funny' ? `<p class="muted">✍️ Players can add their own prompts from their phones: <b>${(host.custom || []).length}</b> added.${(host.custom || []).length ? ' <button class="btn ghost small" data-host="clearprompts">Clear</button>' : ''}</p>` : ''}

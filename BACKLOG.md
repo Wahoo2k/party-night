@@ -7509,6 +7509,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - TV store screenshots retaken with today's look (`tvapp/store/tv-1..5`); Google Play still has the older ones.
 - Checked: unit tests; both store files build, and the build confirms Google's scanner is absent from Amazon's. Not checked: a real Fire TV.
 
+## 22 Dec: bots that play like people, for filling a seat
+- Tom: "I think they can be leveraged in real games to fill in a few slots for people. However I think the bot needs to be more
+  like a real person in how it answers." He picked: up to three, named as bots, and they can win.
+- Answers: js/games/bot-brain.js (each bot has its own skill for the night and keeps its answer to a question) and
+  js/games/bot-answers.js (believable wrong answers for every question in Trivia Board, Crowd Pleaser, Top of the List, Deep Cut; lines
+  for every prompt in Bracket Battle, Fair Point and Rope a Point; hints for all 809 Hint Squad and Word Turf words). Only the TV fetches it.
+  Changed bots: trivia, crowd, tower, deepcut, rebus, spin, crew, agents, bracket, split, fairpoint, debate, pindrop, grid,
+  estimate. Bracket Battle's house answers now fit the prompt too.
+- No bots (`meta.noBots`): sketch (already), dash, monster, alibi, describe, bowl, charades, hunt, freeze, faker, control, wordhunt,
+  werewolf, mystery, dares, whosaid, quick. Bots from the last game sit out and come back. Settings, Testing tools still adds any number.
+- A person joining a full lobby takes a bot's seat. During a game they wait, as before.
+- Checked: test/bots.test.js (whole games of the 15, no filler, wrong answers judged wrong by each game's own rules),
+  test/botseat-e2e.mjs. Not checked: a real game night with people and bots together.
+
 ## 22 Dec: every game's rules made clear, twists that explain themselves
 - Tom: "I want it to be very clear around what each person is supposed to do", and twists "very obvious on their phone of how to use
   them (and how many they have to use/left)".
