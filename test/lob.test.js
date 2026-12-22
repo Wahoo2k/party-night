@@ -19,7 +19,7 @@ for (let g = 0; g < 30; g++) {
   while (s.phase !== 'over' && k++ < 100) {
     assert.notEqual(s.phase, 'intro');   // the shell's Ready screen has that name: phones would show Start again
     if (s.phase === 'aim') {
-      assert.ok(Math.abs(s.wind) <= 5 && (s.turn === 0 || s.wind !== wind), 'the wind changes every throw'); wind = s.wind;
+      assert.ok(Math.abs(s.wind) <= 5 && s.wind && (wind === null || Math.abs(s.wind - wind) >= 2), 'never calm, and a big change every throw'); wind = s.wind;
       assert.equal(new Set(Object.values(s.at)).size, n, 'a fort each');
       for (const p of ps) { const a = G.botAct(G.phoneView(s, p.pid)); assert.ok(a, 'a bot always throws, frozen or not'); G.act(s, p.pid, a, t); assert.ok(s.lock[p.pid], 'and it counts'); }
       assert.ok(s.deadline <= t + G.TIMES.allIn, 'everyone locked in: off they go');
@@ -44,7 +44,7 @@ assert.ok(find('splat', q => hit(q).join() === 'b,c'), 'a big splat between two 
 assert.ok(find('bounce', z => hit(z).join() === 'b,c'), 'and can hit two in a row');
 for (const k of KINDS) assert.ok(toss(k, 0.4, 0.6).bangs.length <= (k === 'bounce' ? 2 : 1));
 assert.deepEqual(hit(toss('ice', 0, 0.8)), ['a'], 'straight up comes straight down');
-assert.ok(toss('ice', 0.5, 0.6, 4).bangs[0].x > toss('ice', 0.5, 0.6, 0).bangs[0].x + 3, 'wind carries it');
+assert.ok(toss('ice', 0.4, 0.5, 2).bangs[0].x > toss('ice', 0.4, 0.5, 0).bangs[0].x + 3, 'wind carries it');
 assert.deepEqual([10, 28, 54, 55, 90].map(farBonus), [0, 50, 50, 100, 100]);
 // The dotted line is the real throw, and stops half way.
 { const q = toss('ice', 0.5, 0.6, 2), d = preview(flat, 10, R, 0.5, 0.6, 2), e = d[d.length - 1]; assert.ok(d.every(([x, y]) => { for (let i = 0; i < q.pts.length; i += 2) if (Math.hypot(q.pts[i] / 10 - x, q.pts[i + 1] / 10 - y) < 1.2) return true; return false; }), 'the line is where it goes'); assert.ok(e[0] < q.bangs[0].x * 0.72, 'and never shows the landing'); }
@@ -57,17 +57,24 @@ const views = () => JSON.stringify([G.tvView(s), G.phoneView(s, 'a'), G.phoneVie
 assert.equal(G.liveAct(s, 'a', { type: 'move', n: 0, k: 'splat', x: 0.7, y: 0.4 }), true, 'aiming takes the fast lane'); assert.equal(views(), say, 'aim that is not locked in shows nowhere');
 move('a', { x: 0.5, y: 0.5, lock: 1 }); assert.ok(G.phoneView(s, 'a').lock && G.phoneView(s, 'a').mv); assert.ok(!/"mv"/.test(JSON.stringify([G.tvView(s), G.phoneView(s, 'b')])), 'nobody else sees a locked throw');
 move('a', { x: -0.5, y: 0.5 }); assert.equal(s.mv.a.dx, 0.5, 'locked is locked'); G.act(s, 'a', { type: 'undo', n: 0 }, t); assert.ok(!s.lock.a && s.mv.a);
-move('b', { x: 9, y: 0 }); assert.equal(s.mv.b.dx, 1, 'full power at most'); delete s.mv.b; move('b', { x: 'x', y: 0 }); move('b', { x: 0.01, y: 0 }); move('b', { k: 'rock', x: 0.5, y: 0.5 }); G.act(s, 'b', { type: 'move', n: 3, k: 'ice', x: 0.5, y: 0.5 }, t); assert.ok(!s.mv.b, 'nonsense, a dropped thumb and another turn are ignored');
+move('b', { x: 9, y: 0 }); assert.equal(s.mv.b.dx, 1, 'full power at most'); s.mv.b = s.start.b; move('b', { x: 'x', y: 0 }); move('b', { x: 0.01, y: 0 }); move('b', { k: 'rock', x: 0.5, y: 0.5 }); G.act(s, 'b', { type: 'move', n: 3, k: 'ice', x: 0.5, y: 0.5 }, t); assert.equal(s.mv.b, s.start.b, 'nonsense, a dropped thumb and another turn are ignored');
 // Make a's ice ball land on b for sure, then score it.
 const H = hill(s.hs, 3), R3 = fortR(3), fs = ps.map(p => ({ pid: p.pid, x: s.at[p.pid] })); let sure = null;
 for (let p = 0.2; p <= 1 && !sure; p += 0.004) for (let a = 0.4; a < 2.75 && !sure; a += 0.05) { const m = { k: 'ice', dx: Math.cos(a) * p, dy: Math.sin(a) * p }; if (hit(fly(H, fs, R3, { from: 'a', ...m }, s.wind)).join() === 'b') sure = m; }
-s.mv = { a: sure }; G.tick(s, s.deadline); assert.equal(s.phase, 'go'); assert.equal(s.go.shots.length, 1, 'an unlocked aim still counts; no aim is no throw');
-G.hostAct(s, 'next', t); const pay = THROWS.ice.pts + farBonus(s.at.b - s.at.a); assert.equal(s.scores.a, pay); assert.deepEqual(G.phoneView(s, 'b').ice, ['A']); assert.equal(s.chip.b, 1);
-G.hostAct(s, 'next', t); assert.equal(s.phase, 'aim'); const v = G.phoneView(s, 'b'); assert.ok(v.cold && !v.last, 'frozen: no line to go by'); assert.ok(G.phoneView(s, 'a').last.length > 4, 'the others see where their last one went');
-G.act(s, 'b', { type: 'move', n: 1, k: 'splat', x: 0.5, y: 0.5, lock: 1 }, t); assert.ok(s.lock.b, 'but a frozen player throws like anyone'); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.ok(!s.cold.b, 'thawed after one turn');
+s.mv.a = sure; G.tick(s, s.deadline); assert.equal(s.phase, 'go'); assert.equal(s.go.shots.length, 3, 'nobody pressed Throw, and everybody still throws'); assert.ok(G.phoneView(s, 'b').did && G.phoneView(s, 'b').auto);
+G.hostAct(s, 'next', t); const pay = THROWS.ice.pts + farBonus(s.at.b - s.at.a); assert.equal(s.scores.a, pay); assert.deepEqual(G.phoneView(s, 'b').ice, ['A']); assert.ok(s.chip.b >= 1);
+G.hostAct(s, 'next', t); assert.equal(s.phase, 'aim'); const v = G.phoneView(s, 'b'); assert.ok(v.cold && !v.last, 'frozen: no line to go by'); assert.equal(G.phoneView(s, 'a').last.length, 2, 'the others see where their last one came down');
+assert.deepEqual([s.mv.a, G.phoneView(s, 'a').start[0]], [sure, 'ice'], 'the last aim is loaded again, for real');
+G.act(s, 'b', { type: 'move', n: 1, k: 'splat', x: 0.5, y: 0.5, lock: 1 }, t); assert.ok(s.lock.b, 'but a frozen player throws like anyone'); s.mv.a = G.startAim(s, 'a'); G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.ok(!s.cold.b, 'thawed after one turn');
 // The last throw of the game is double, and only that one.
 while (!(s.phase === 'aim' && s.rd === 1 && s.turn === G.TURNS - 1)) { assert.ok(!G.tvView(s).final); G.hostAct(s, 'next', t); }
-assert.ok(G.tvView(s).final); { const f2 = ps.map(p => ({ pid: p.pid, x: s.at[p.pid] })), H2 = hill(s.hs, 3); let m = null; for (let p = 0.2; p <= 1 && !m; p += 0.004) for (let a = 0.4; a < 2.75 && !m; a += 0.05) { const c = { k: 'ice', dx: Math.cos(a) * p, dy: Math.sin(a) * p }; if (hit(fly(H2, f2, R3, { from: 'a', ...c }, s.wind)).join() === 'c') m = c; } const b4 = s.scores.a; s.mv = { a: m }; G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.scores.a - b4, 2 * (THROWS.ice.pts + farBonus(s.at.c - s.at.a))); }
+assert.ok(G.tvView(s).final); { const f2 = ps.map(p => ({ pid: p.pid, x: s.at[p.pid] })), H2 = hill(s.hs, 3); let m = null; for (let p = 0.2; p <= 1 && !m; p += 0.004) for (let a = 0.4; a < 2.75 && !m; a += 0.05) { const c = { k: 'ice', dx: Math.cos(a) * p, dy: Math.sin(a) * p }; if (hit(fly(H2, f2, R3, { from: 'a', ...c }, s.wind)).join() === 'c') m = c; } const b4 = s.scores.a; s.mv.a = m; G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.scores.a - b4, 2 * (THROWS.ice.pts + farBonus(s.at.c - s.at.a))); }
+// Never aiming pays next to nothing, and leaving the last aim alone pays clearly less than aiming again: the wind sees to that.
+{ let same = 0, fresh = 0, idle = 0, n = 0;
+  for (let g = 0; g < 120; g++) { const z = G.setup(P(4 + g % 3), Math.random);
+    while (z.phase !== 'over') { if (z.phase === 'aim') z.players.forEach((p, i) => { if (i === 1 || (i === 0 && z.turn)) return; G.act(z, p.pid, G.botAct(G.phoneView(z, p.pid)), t); });
+      if (z.phase === 'result' && z.turn) { same += z.res[0].got; idle += z.res[1].got; fresh += z.res[2].got; n++; } G.hostAct(z, 'next', t); } }
+  assert.ok(same < fresh * 0.85, `repeating an aim is a poor plan (${same} of ${fresh})`); assert.ok(idle < fresh * 0.3, `and so is never aiming (${idle} of ${fresh})`); }
 // Somebody joining at any point gets a fort and the game still finishes.
 for (let stop = 0; stop < 6; stop++) { const z = G.setup(P(5), Math.random); for (let i = 0; i < stop; i++) G.hostAct(z, 'next', t); G.addPlayer(z, { pid: 'z', name: 'Z' }); assert.ok(Object.values(z.at).filter(x => Math.abs(x - z.at.z) < 5).length === 1, 'clear of the others'); JSON.stringify([G.tvView(z), G.phoneView(z, 'z')]); for (let i = 0; i < 60 && z.phase !== 'over'; i++) G.hostAct(z, 'next', t); assert.equal(z.phase, 'over'); }
 for (const l of Object.values(G.SAY).flat()) assert.ok(/[.!?]$/.test(l) && !/Couch|Commotion|Lob Squad/.test(l), l);

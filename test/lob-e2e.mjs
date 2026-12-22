@@ -1,4 +1,5 @@
-// Lob Squad with three real phones, first throw: Ana aims an ice ball and locks it, Raj locks one and changes it, Mia aims but never locks.
+// Lob Squad with three real phones, first throw: Ana aims an ice ball and locks it, Raj locks one and changes it, Mia aims but never presses Throw,
+// so that phone sends it when the time is nearly up. Turn two: the same aim is loaded, and untouched it still flies.
 // Checks aim stays off the TV and the other phones, all three throws count, and the TV plays them to a result.
 import { open } from './_open.mjs';
 import { listened } from './_setup.mjs';
@@ -19,6 +20,9 @@ await tv.waitForTimeout(3100); if (out) await tv.screenshot({ path: out + '-go.p
 const canvas = await tv.evaluate(() => !!document.querySelector('canvas.lqcanvas')?.isConnected);
 await until(() => state(s => s.phase === 'result'), 15000); await tv.waitForTimeout(900); if (out) { await tv.screenshot({ path: out + '-result.png' }); await phones.Ana.screenshot({ path: out + '-ana-result.png' }); }
 const res = await state((s, by) => by(Object.fromEntries(s.res.map(r => [r.pid, r.got])))), next = !!(await until(() => state(s => s.phase === 'aim' && s.turn === 1), 12000));
-const ok = secret && locked.Ana && locked.Raj && !locked.Mia && mv.Ana === 'ice' && mv.Raj === 'bounce' && mv.Mia === 'splat' && canvas && next && !errs.length;
-console.log(ok ? 'ok lob-e2e' : 'FAIL', JSON.stringify({ secret, locked, mv, res, next, errs }));
+const aims = p => p.evaluate(() => document.querySelector('.lqstat')?.textContent), fresh = await until(async () => (await aims(phones.Mia)) === 'Not thrown yet', 5000), was = await state((s, by) => by(s.mv));
+if (out) await phones.Mia.screenshot({ path: out + '-turn2.png' });
+await until(() => state(s => s.phase === 'go'), 30000); const again = await state(s => s.go.shots.length), now = await state((s, by) => by(s.mv)), kept = JSON.stringify(was) === JSON.stringify(now);
+const ok = fresh && again === 3 && kept && secret && locked.Ana && locked.Raj && !locked.Mia && mv.Ana === 'ice' && mv.Raj === 'bounce' && mv.Mia === 'splat' && canvas && next && !errs.length;
+console.log(ok ? 'ok lob-e2e' : 'FAIL', JSON.stringify({ secret, fresh, again, kept, locked, mv, res, next, errs }));
 await b.close(); process.exit(ok ? 0 : 1);

@@ -3,6 +3,9 @@
 // ball in the air together. Eight throws on two hillsides. The last throw counts double. Nobody is ever out.
 //   Big Splat: wide, 50 a hit. Bouncer: skips once, so it can hit twice, 50 a hit. Ice Ball: small, 150, and it freezes.
 //   Far targets pay more (+50, +100). Your own ball can hit your own fort; that pays nothing.
+//   Your aim carries over from throw to throw, and if you don't press Throw it goes by itself when the time is up, so
+//   nobody ever loses a turn. (Tom, 22 Dec: a leftover arrow looked ready to go and nothing was thrown.) The wind turns
+//   or changes a lot every throw, so the same aim again seldom works twice.
 //   Frozen: you still throw next time, but without the dotted line that shows the first half of the shot. (The first
 //   idea was a missed turn. Nobody should sit and watch: DESIGN.md rule 22.)
 // The TV works every throw out in one go (lob-sim.js) and then plays it, so phone delay never matters.
@@ -11,7 +14,7 @@ import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { W, THROWS, KINDS, FAR, farBonus, fortR, hill, ground, handAt, heartAt, preview, fly, rng } from './lob-sim.js';
-export const REV = '2026-12-21-lob';
+export const REV = '2026-12-22-lob2';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=lob]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/lob.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'lob'; document.head.append(l); }
 
 export const meta = {
@@ -26,12 +29,22 @@ export const CAST = true;   // phones get everyone's character and colour, for t
 
 export const TURNS = 4;     // throws on each hillside
 export const HILLS = {
-  day: { name: 'Sunny Side', icon: '⛄', how: 'Drag on your phone to aim, pick a snowball, and lock it in. Then everyone throws at once!', wind: 2 },
-  dusk: { name: 'After Dark', icon: '🌙', how: 'New hill, new spots, and the wind has picked up.', wind: 4 },
+  day: { name: 'Sunny Side', icon: '⛄', how: 'Drag on your phone to aim, pick a snowball, and press Throw. Watch the wind: it changes every time!', wind: 2 },
+  dusk: { name: 'After Dark', icon: '🌙', how: 'New hill, new spots, and the wind has picked up.', wind: 3 },
 };
 export const PLAN = ['day', 'dusk'], SHORT_PLAN = ['day'];
 export const TIMES = { firstIntro: 8000, intro: 5500, firstAim: 30000, aim: 18000, allIn: 700, lead: 2300, after: 1100, result: 4800 };
 export const MIN_POWER = 0.12;
+// Where the aim starts until a player has aimed on this hill: up and in, landing in the open snow. It throws a real
+// snowball, so nobody is left out, but it should never pay somebody for not aiming.
+export function startAim(s, pid) {
+  const H = hillOf(s), F = forts(s), R = fortR(s.n0), dir = s.at[pid] < W / 2 ? 1 : -1; let best = null, low = Infinity;
+  for (const k of ['splat', 'bounce']) for (let i = 0; i < 48; i++) {
+    const p = 0.6 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.012, a = 0.85, q = fly(H, F, R, { from: pid, k, dx: Math.cos(a) * p * dir, dy: Math.sin(a) * p }, s.wind), n = new Set(q.bangs.flatMap(b => b.hit)).size;
+    if (n < low) { low = n; best = { k, dx: +(Math.cos(a) * p * dir).toFixed(3), dy: +(Math.sin(a) * p).toFixed(3) }; } if (!n) return best;
+  }
+  return best;
+}
 export const TIMESUP_CLIP = [];       // no Time's up clip: the throws start right then
 export const NO_WIPE = ['aim', 'go', 'result'];
 
@@ -46,7 +59,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'lob', players: players.map(p => ({ pid: p.pid, name: p.name })), rd: 0, turn: 0, round: 0, scores: {}, stat: {}, seed: Math.floor(rnd() * 100000) };
   s.plan = opts.short ? [...SHORT_PLAN] : [...PLAN]; s.rounds = s.plan.length;
   s.players.forEach(p => { s.scores[p.pid] = 0; s.stat[p.pid] = stat0(); });
-  s.mv = {}; s.lock = {}; s.cold = {}; s.last = {}; s.go = null; s.res = null;
+  s.mv = {}; s.own = {}; s.lock = {}; s.cold = {}; s.last = {}; s.go = null; s.res = null;
   intro(s, Date.now());
   return s;
 }
@@ -54,15 +67,18 @@ const stat0 = () => ({ hits: 0, far: 0, got: 0, own: 0, froze: 0, best: 0 });
 function intro(s, now) {
   s.phase = 'site'; s.round++;   // never 'intro': the shell's Ready screen has that name, and phones would show Start again
   s.turn = 0; s.deadline = now + (s.rd ? TIMES.intro : TIMES.firstIntro);
-  s.hs = s.seed + s.rd * 7; s.n0 = s.players.length; s.chip = {}; s.last = {}; s.mv = {}; s.lock = {}; s.go = null; s.res = null;
+  s.hs = s.seed + s.rd * 7; s.n0 = s.players.length; s.chip = {}; s.last = {}; s.mv = {}; s.own = {}; s.lock = {}; s.go = null; s.res = null;
   // Who stands where: shuffled, and on the second hill whoever was at an end is put toward the middle (and back).
   const r = rng(s.hs + 5), H = hillOf(s), n = s.n0, mid = i => Math.abs(i - (n - 1) / 2), was = s.slot || {};
   const who = s.players.map(p => ({ pid: p.pid, k: (was[p.pid] === undefined ? 0 : mid(was[p.pid])) + r() * 0.9 })).sort((a, b) => b.k - a.k), spots = H.x.map((_, i) => ({ i, k: mid(i) + r() * 0.1 })).sort((a, b) => a.k - b.k);
   s.at = {}; s.slot = {}; who.forEach((p, j) => { s.slot[p.pid] = spots[j].i; s.at[p.pid] = H.x[spots[j].i]; });
 }
 function aim(s, now) {
-  s.phase = 'aim'; s.round++; s.mv = {}; s.lock = {}; s.go = null; s.res = null;
-  const top = HILLS[kindOf(s)].wind, r = rng(s.hs * 13 + s.turn), w = Math.round((r() * 2 - 1) * top); s.wind = w === s.wind ? (w > 0 ? w - 1 : w + 1) : w;   // never the same wind twice running
+  s.phase = 'aim'; s.round++; s.lock = {};
+  // Never calm, and never close to the last one: at least two steps away, so it nearly always turns round.
+  const top = HILLS[kindOf(s)].wind, can = [-3, -2, -1, 1, 2, 3].filter(w => Math.abs(w) <= top && Math.abs(w - (s.wind || 0)) >= (s.wind ? 2 : 1));
+  s.wind = can[Math.floor(rng(s.hs * 13 + s.turn)() * can.length)];
+  s.mv = Object.fromEntries(s.players.map(p => [p.pid, s.own[p.pid] ? s.mv[p.pid] : startAim(s, p.pid)])); s.start = { ...s.mv };   // last throw's aim, ready to go again
   s.deadline = now + (turnNo(s) === 0 ? TIMES.firstAim : TIMES.aim);
 }
 // Every throw at once, each worked out whole; the TV then plays them (lead: 3, 2, 1).
@@ -86,12 +102,10 @@ function score(s, now) {
       if (q.k === 'ice') { rows[v].ice.push(q.pid); s.cold[v] = 1; st.froze++; }
     }
     if (!me.hits.length) me.near = q.bangs.map(b => b.near).find(Boolean) || '';
-    s.last[q.pid] = thin(q.pts); s.scores[q.pid] += me.got; s.stat[q.pid].best = Math.max(s.stat[q.pid].best, me.got);
+    s.last[q.pid] = q.pts.slice(-2); s.scores[q.pid] += me.got; s.stat[q.pid].best = Math.max(s.stat[q.pid].best, me.got);
   }
   s.res = Object.values(rows); s.phase = 'result'; s.round++; s.deadline = now + TIMES.result;
 }
-// A throw's path at ten points a second, for the faint line of your last throw on the phone.
-const thin = pts => { const out = []; for (let i = 0; i < pts.length; i += 6) out.push(pts[i], pts[i + 1]); const e = pts.length; if ((e / 2 - 1) % 3) out.push(pts[e - 2], pts[e - 1]); return out; };
 function nextTurn(s, now) {
   s.turn++;
   if (s.turn < TURNS) return aim(s, now);
@@ -110,12 +124,12 @@ export function hostAct(s, a, now = Date.now()) {
 export function tick(s, now = Date.now()) { return s.deadline && now >= s.deadline ? hostAct(s, 'next', now) : s; }
 
 // A phone's throw: { type: 'move', n: the turn it is for, k: which snowball, x, y (y up; length 1 is full power), lock }.
-// One that isn't locked in still counts when the time runs out.
+// Whatever a player's aim is when the time runs out gets thrown, locked in or not.
 function setMove(s, pid, a) {
   if (s.phase !== 'aim' || s.scores[pid] === undefined || s.lock[pid] || a.n !== turnNo(s) || !KINDS.includes(a.k)) return false;
   let x = Number(a.x), y = Number(a.y); if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   const m = Math.hypot(x, y); if (m < MIN_POWER) return false; if (m > 1) { x /= m; y /= m; }
-  s.mv[pid] = { k: a.k, dx: x, dy: y }; return true;
+  s.mv[pid] = { k: a.k, dx: x, dy: y }; s.own[pid] = 1; return true;
 }
 export function act(s, pid, a, now = Date.now()) {
   if (a?.type === 'undo' && s.phase === 'aim' && a.n === turnNo(s) && s.lock[pid]) { delete s.lock[pid]; return s; }
@@ -140,7 +154,7 @@ export function endAwards(s) {
 
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
-  day: ['Snowball fight! Drag on your phone to aim, pick a snowball, and lock it in. Then everybody throws at once.'],
+  day: ['Snowball fight! Drag on your phone to aim, pick a snowball, and press Throw. Mind the wind.'],
   dusk: ['New hill, new neighbors. And the wind has picked up.'],
   aim: ['Pick your target.', 'Mind the wind.', 'Who deserves a snowball?', 'Line it up.', 'Aim high. Or low. I am not your coach.'],
   last: ['Last throw, and it counts double.'],
@@ -188,7 +202,6 @@ export function botAct(v, rnd = Math.random) {
 
 // ---------- views ----------
 const floorOf = s => s.players.map(p => ({ pid: p.pid, name: p.name, x: s.at[p.pid] }));
-const windWord = w => (!w ? 'No wind' : `Wind ${(w > 0 ? '▶' : '◀').repeat(Math.abs(w))}`);
 export function tvView(s) {
   const f = HILLS[kindOf(s)];
   return {
@@ -203,15 +216,15 @@ export function phoneView(s, pid) {
   if (s.scores[pid] === undefined) return { phase: 'spectate' };
   const f = HILLS[kindOf(s)], v = { phase: s.phase, rd: Math.min(s.rd + 1, s.rounds), of: s.rounds, turn: Math.min(s.turn + 1, TURNS), turns: TURNS, n: turnNo(s), kind: kindOf(s), final: isFinal(s), score: s.scores[pid], me: pid, key: s.seed + '.' + turnNo(s) };
   if (s.phase === 'site') Object.assign(v, { name: f.name, icon: f.icon, how: f.how });
-  if (s.phase === 'aim') { const m = s.mv[pid]; Object.assign(v, { hs: s.hs, n0: s.n0, wind: s.wind, floor: floorOf(s), cold: !!s.cold[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: [m.k, +m.dx.toFixed(3), +m.dy.toFixed(3)] } : {}), ...(s.last[pid] && !s.cold[pid] ? { last: s.last[pid] } : {}) }); }
-  if (s.phase === 'go') v.did = s.mv[pid]?.k || '';
+  if (s.phase === 'aim') { const m = s.mv[pid]; Object.assign(v, { hs: s.hs, n0: s.n0, wind: s.wind, floor: floorOf(s), cold: !!s.cold[pid], lock: !!s.lock[pid], ...(s.lock[pid] ? { mv: [m.k, +m.dx.toFixed(3), +m.dy.toFixed(3)] } : {}), ...(s.last[pid] && !s.cold[pid] ? { last: s.last[pid] } : {}), start: [s.start[pid].k, +s.start[pid].dx.toFixed(3), +s.start[pid].dy.toFixed(3)], ...(s.own[pid] && s.turn ? { again: 1 } : {}) }); }
+  if (s.phase === 'go') { v.did = s.go.shots.some(q => q.pid === pid) ? s.mv[pid].k : ''; if (!s.lock[pid]) v.auto = 1; }
   if (s.phase === 'result') { const r = s.res.find(q => q.pid === pid), nm = l => l.map(q => nameOf(s, q)); Object.assign(v, r ? { k: r.k, hits: nm(r.hits), by: nm(r.by), ice: nm(r.ice), own: r.own, far: r.far, near: r.near ? nameOf(s, r.near) : '', got: r.got } : { k: '', hits: [], by: [], ice: [], got: 0 }); v.lastThrow = isFinal(s); }
   if (s.phase === 'over') { const k = ranking(s); v.place = k.findIndex(q => q.pid === pid) + 1; if (v.place > 1 && k[v.place - 1].score === k[0].score) v.place = 1; v.tied = topNames(k).length > 1; v.winLine = winnerLine(k); v.stat = s.stat[pid]; }
   return v;
 }
 export function phoneHelp(v) {
   if (v.phase === 'site') return { wait: true, calm: true };
-  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Waiting for the others.' } : { now: 'Aim, then lock it in.' };
+  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Thrown. Waiting for the others.' } : { now: 'Aim, then press Throw.' };
   if (v.phase === 'go' || v.phase === 'result') return { wait: true, calm: true };
   return null;
 }
@@ -229,7 +242,7 @@ export function headline(v) {
   if (best?.hits.length) { const n = r.filter(x => x.hits.length).length; return n > 2 ? `${n} good hits!` : best.k === 'ice' ? `${best.name} froze ${best.hits[0]}!` : `${best.name} got ${best.hits[0]}${best.far >= FAR[0][1] ? ' from right across the hill' : ''}!`; }
   return own.length === 1 ? `${own[0].name} hit their own fort!` : own.length ? `${own.length} players hit their own forts!` : 'Everybody missed!';
 }
-const headHtml = v => `<div class="lqhead"><p class="lqchip">${esc(v.name)}${v.phase === 'site' ? '' : ` · throw ${v.turn}/${v.turns}`}</p>${v.phase === 'site' ? '' : `<p class="lqchip lqwind">${windWord(v.wind)}</p>`}${v.final ? '<p class="lqchip"><em>Double points</em></p>' : ''}<h2 class="lqcall">${esc(headline(v))}</h2></div>`;
+const headHtml = v => `<div class="lqhead"><p class="lqchip">${esc(v.name)}${v.phase === 'site' ? '' : ` · throw ${v.turn}/${v.turns}`}</p>${v.final ? '<p class="lqchip"><em>Double points</em></p>' : ''}<h2 class="lqcall">${esc(headline(v))}</h2></div>`;
 const panelKey = v => `${v.seed}.${v.floor.length}`;
 export function renderTV(v, el) {
   if (v.phase === 'over') {
@@ -349,6 +362,22 @@ function ballOn(x, k, X, Y, r, rot = 0) {
   const im = ART.balls, S = Math.max(4, Math.round((r * 2.3) / 0.92)); if (!im) { x.fillStyle = k === 'ice' ? '#7be3ff' : k === 'bounce' ? '#ff9b3d' : '#fff'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); return; }
   x.save(); x.translate(X, Y); x.rotate(rot); x.drawImage(fit('balls', im, 3, S), BALLN[k] * S, 0, S, S, -S / 2, -S / 2, S, S); x.restore();
 }
+// The wind, the same on the TV and the phone: streaks of snow blowing across, and an arrow that is longer when it's stronger.
+function gusts(x, w, h, wind, ts, per, th) {
+  const n = per * Math.abs(wind), dir = Math.sign(wind); x.fillStyle = '#fff';
+  for (let i = 0; i < n; i++) {
+    const z = 0.6 + ((i * 13) % 10) / 12, l = w * (0.035 + 0.02 * Math.abs(wind)) * z, X = ((((i * 61) % 97) / 97 + ts * (0.1 + 0.13 * Math.abs(wind)) * z) % 1) * (w + l * 2) - l, Y = (((i * 37) % 89) / 89) * h, a = dir > 0 ? X : w - X;
+    x.globalAlpha = 0.3; x.fillRect(a - l / 2, Y, l, th * z); x.globalAlpha = 0.75; x.fillRect(dir > 0 ? a : a - l / 2, Y, l / 2, th * z);
+  }
+  x.globalAlpha = 1;
+}
+function windArrow(x, X, Y, S, wind, ts) {
+  const L = S * (0.7 + 0.75 * Math.abs(wind)), t = S * 0.17, hd = S * 0.5, dir = Math.sign(wind);
+  x.save(); x.translate(X + Math.sin(ts * 5) * S * 0.06 * Math.abs(wind) * dir, Y); x.scale(dir, 1); x.beginPath();
+  x.moveTo(-L / 2, -t); x.lineTo(L / 2 - hd, -t); x.lineTo(L / 2 - hd, -hd * 0.85); x.lineTo(L / 2, 0); x.lineTo(L / 2 - hd, hd * 0.85); x.lineTo(L / 2 - hd, t); x.lineTo(-L / 2, t); x.closePath();
+  x.lineJoin = 'round'; x.lineWidth = S * 0.16; x.strokeStyle = INK; x.stroke(); x.fillStyle = '#7be3ff'; x.fill(); x.restore();
+  const T = tag('WIND', Math.round(S * 0.42)); put(x, T, X, Y - S * 0.72);
+}
 // A place along a throw at T seconds (30 points a second, tenths of a unit).
 const along = (pts, T) => { const n = pts.length / 2, k = clamp(T / ((n - 1) / 30)) * (n - 1), j = Math.min(n - 1, Math.floor(k)), m = Math.min(n - 1, j + 1), q = k - j; return [(pts[j * 2] + (pts[m * 2] - pts[j * 2]) * q) / 10, (pts[j * 2 + 1] + (pts[m * 2 + 1] - pts[j * 2 + 1]) * q) / 10]; };
 export const chipState = n => Math.min(3, Math.ceil(n / 2));
@@ -420,8 +449,13 @@ function frame(t) {
     x.fillStyle = e.k === 'ice' ? '#7be3ff' : '#fff'; x.globalAlpha = 1 - q; for (let i = 0; i < (lite ? 5 : 9); i++) { const an = 0.3 + i * 0.32, d = U * R * (0.8 + (i % 3) * 0.5) * e.big * ease(q) * 1.5; x.fillRect(X + Math.cos(an) * d, Y - Math.sin(an) * d + q * q * U * 5, U * 0.5, U * 0.5); } x.globalAlpha = 1;
     if (e.hit) put(x, tag(e.own ? 'OOPS!' : e.k === 'ice' ? 'FROZEN!' : e.k === 'bounce' ? 'BOP!' : 'SPLAT!', Math.round(h * 0.05), e.own ? '#ffc59a' : e.k === 'ice' ? '#7be3ff' : '#ffe14d'), X, Y - U * R * (1.6 + q), 0.6 + 0.4 * ease(clamp(q * 4)), 1 - q ** 3);
   }
-  // Snow in the air, leaning with the wind.
-  if (!lite) { x.fillStyle = '#ffffff'; x.globalAlpha = 0.75; const wd = v.wind * 0.028; for (const [fx, fy, z] of FLAKES) { const X = (((fx + ts * (wd * z + 0.004)) % 1) + 1) % 1, Y = (fy + ts * 0.045 * z) % 1, s = U * 0.32 * z; x.fillRect(X * w, Y * h, s, s); } x.globalAlpha = 1; }
+  // Snow in the air, racing with the wind, and one big arrow: longer is stronger.
+  if (!lite) { x.fillStyle = '#ffffff'; x.globalAlpha = 0.75; const wd = v.wind * 0.06; for (const [fx, fy, z] of FLAKES) { const X = (((fx + ts * (wd * z + 0.004)) % 1) + 1) % 1, Y = (fy + ts * 0.045 * z) % 1, s = U * 0.32 * z; x.fillRect(X * w, Y * h, s, s); } x.globalAlpha = 1; }
+  if (v.wind) {
+    gusts(x, w, h * 0.8, v.wind, ts, lite ? 4 : 7, U * 0.3);
+    const q = v.phase === 'aim' ? ease(clamp((el - 1.7) / 0.6)) : 1, S = h * (0.17 - 0.075 * q);   // each turn it starts big in the middle, then moves up out of the way
+    windArrow(x, w * (0.5 + 0.3 * q), h * (0.36 - 0.25 * q), S, v.wind, ts);
+  }
 
   const said = [];
   for (const p of pub) {
@@ -439,7 +473,7 @@ function frame(t) {
 
 // ---------- the phone ----------
 // The same hillside, small. Drag anywhere: which way and how far you drag is the throw. The dotted line shows the
-// first half of it, wind and all; the rest is up to you. A faint line shows where your last throw on this hill went.
+// first half of it, wind and all; the rest is up to you. An X marks where your last throw on this hill came down.
 const PH = { key: '', v: null, cv: null, aim: null, k: 'splat', send: null, faces: {}, down: null };
 export function renderPhone(v, el, send) {
   PH.send = send; PH.v = v;
@@ -447,13 +481,13 @@ export function renderPhone(v, el, send) {
   let h = `<p class="kidscore lqscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Lob Squad' : `${v.of > 1 ? `Hill ${v.rd} of ${v.of}` : 'One hill'}${v.phase === 'site' ? '' : ` · throw ${v.turn} of ${v.turns}`}${v.final ? ' · double points' : ''}`}</small></p>`;
   if (v.phase === 'site') h += `<div class="huntbig ready">${v.icon}<b>${esc(v.name)}</b></div><p class="say center">${esc(v.how)}</p>`;
   else if (v.phase === 'aim') h += `<div class="lqpad" id="lqpad" data-grow data-key="${esc(v.key)}"></div><p class="say center lqsay" id="lqsay"></p><div class="lqkinds" id="lqkinds" role="group" aria-label="Pick a snowball"></div><div class="row lqrow" id="lqrow"></div>`;
-  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did ? 'Snowballs away!' : 'Heads down!'}</b></div><p class="say center">${v.did ? 'Watch the TV.' : 'You didn\'t aim in time, so no throw this turn.'}</p>`;
+  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did ? 'Snowballs away!' : 'Heads down!'}</b></div><p class="say center">${v.did ? (v.auto ? 'Time was up, so yours went as it was aimed.' : 'Watch the TV.') : 'You throw from the next turn.'}</p>`;
   else if (v.phase === 'result') h += resultCard(v);
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '⛄ Good throwing!'}</h2>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}<p class="say center">You landed ${v.stat?.hits || 0} hit${v.stat?.hits === 1 ? '' : 's'} and got hit ${v.stat?.got || 0} time${v.stat?.got === 1 ? '' : 's'}.</p>`;
   el.innerHTML = h;
   if (v.phase !== 'aim') return;
   loadArt();
-  if (PH.key !== v.key) { PH.key = v.key; PH.aim = null; PH.down = null; }
+  if (PH.key !== v.key) { PH.key = v.key; PH.k = v.start[0]; PH.aim = [v.start[1], v.start[2]]; PH.down = null; PH.touched = false; }
   if (v.mv) { PH.k = v.mv[0]; PH.aim = [v.mv[1], v.mv[2]]; }
   if (!PH.cv) { PH.cv = document.createElement('canvas'); PH.cv.className = 'lqphcanvas'; bind(PH.cv); if ('ResizeObserver' in window) new ResizeObserver(() => drawPad()).observe(PH.cv); }
   el.querySelector('#lqpad').append(PH.cv); controls(el); requestAnimationFrame(drawPad);
@@ -472,10 +506,10 @@ const move = lock => { const [x, y] = PH.aim; PH.send({ type: 'move', n: PH.v.n,
 function controls(el) {
   const v = PH.v, row = el.querySelector('#lqrow'), kinds = el.querySelector('#lqkinds'), say = el.querySelector('#lqsay'); if (!row) return;
   const set = (box, html, on) => { if (box.dataset.h === html) return; box.dataset.h = html; box.innerHTML = html; box.querySelectorAll('button').forEach(b => (b.onclick = () => on(b))); };
-  set(kinds, KINDS.map(k => `<button class="btn ghost lqkind${PH.k === k ? ' on' : ''}" data-lqk="${k}" aria-pressed="${PH.k === k}" ${v.lock && PH.k !== k ? 'disabled' : ''}><i class="lqball b${BALLN[k]}"></i>${THROWS[k].name}</button>`).join(''), b => { if (PH.v.lock) return; PH.k = b.dataset.lqk; controls(el); drawPad(); if (PH.aim) move(); });
-  set(row, v.lock ? '<button class="btn ghost" data-lq="undo">Change it</button>' : `<button class="btn" data-lq="lock" ${PH.aim ? '' : 'disabled'}>Lock in</button>`, b => { if (b.dataset.lq === 'undo') PH.send({ type: 'undo', n: PH.v.n }); else if (PH.aim) move(true); });
-  const t = v.lock ? 'Locked in!' : v.cold && !PH.aim ? 'Brrr! No dotted line this throw.' : !PH.aim ? 'Drag or tap to aim. Go further for more power.' : THROWS[PH.k].how;
-  if (say.textContent !== t) say.textContent = t;
+  set(kinds, KINDS.map(k => `<button class="btn ghost lqkind${PH.k === k ? ' on' : ''}" data-lqk="${k}" aria-pressed="${PH.k === k}" ${v.lock && PH.k !== k ? 'disabled' : ''}><i class="lqball b${BALLN[k]}"></i>${THROWS[k].name}</button>`).join(''), b => { if (PH.v.lock) return; PH.k = b.dataset.lqk; PH.touched = true; controls(el); drawPad(); move(); });
+  set(row, v.lock ? '<button class="btn ghost" data-lq="undo">Take it back</button>' : '<button class="btn" data-lq="lock" data-autolock>Throw!</button>', b => { if (b.dataset.lq === 'undo') PH.send({ type: 'undo', n: PH.v.n }); else move(true); });
+  const t = v.lock ? 'Waiting for the others.' : v.cold ? 'Brrr! No dotted line this time.' : PH.touched ? THROWS[PH.k].how : !v.again ? 'Drag or tap to aim, then press Throw.' : 'Same aim, but new wind.';
+  const html = `<b class="lqstat${v.lock ? ' in' : ''}">${v.lock ? '✓ Thrown' : 'Not thrown yet'}</b><span>${t}</span>`; if (say.dataset.h !== html) { say.dataset.h = html; say.innerHTML = html; }
 }
 const full = cv => Math.min(150, cv.clientWidth * 0.4);   // this long a drag is full power
 function bind(cv) {
@@ -483,13 +517,13 @@ function bind(cv) {
   cv.addEventListener('pointermove', e => {
     const d = PH.down, v = PH.v; if (!d || d.id !== e.pointerId || v.lock || v.phase !== 'aim') return;
     let x = (e.clientX - d.x) / full(cv), y = (d.y - e.clientY) / full(cv); const m = Math.hypot(x, y); if (m < MIN_POWER) return; if (m > 1) { x /= m; y /= m; }
-    const first = !PH.aim; PH.aim = [x, y]; d.moved = 1; drawPad(); if (first) controls(cv.closest('#lqpad').parentElement);
+    const first = !PH.touched; PH.touched = true; PH.aim = [x, y]; d.moved = 1; drawPad(); if (first) controls(cv.closest('#lqpad').parentElement);
   });
   const up = e => { const d = PH.down; if (!d || d.id !== e.pointerId) return; PH.down = null;
     if (!d.moved && e.type === 'pointerup') {   // a tap: throw toward that spot, harder the further it is from you
       const v = PH.v, me = v?.floor?.find(f => f.pid === v.me); if (!me || v.lock || v.phase !== 'aim') return;
       const b = cv.getBoundingClientRect(), U = b.width / W, [hx, hy] = handAt(hill(v.hs, v.n0), me.x, fortR(v.n0)); let x = (e.clientX - b.left - hx * U) / full(cv), y = (b.bottom - BAND - hy * U - e.clientY) / full(cv); const m = Math.hypot(x, y); if (m < MIN_POWER) return; if (m > 1) { x /= m; y /= m; }
-      PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#lqpad').parentElement);
+      PH.touched = true; PH.aim = [x, y]; d.moved = 1; drawPad(); controls(cv.closest('#lqpad').parentElement);
     }
     if (d.moved && PH.aim && PH.v.phase === 'aim' && !PH.v.lock) move(); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -511,14 +545,14 @@ function padBack(v, W0, H0, dpr, U, H) {   // sky, snow and the far-target bands
   if (me) for (const s of [-1, 1]) { const at = d => me.x + s * d, [[f2, p2], [f1, p1]] = FAR; band(Math.min(at(f1), at(f2)), Math.max(at(f1), at(f2)), p1); band(Math.min(at(f2), at(200)), Math.max(at(f2), at(200)), p2); }
   PH.bg = c; PH.bgKey = key; return c;
 }
-// Until you've aimed, a see-through arrow keeps growing up and out from you, with a finger on its tip.
-let howRaf = 0;
-function showHow(x, X, Y, W0) {
-  const q = (performance.now() % 1900) / 1900, k = ease(clamp(q / 0.6)), s = X < W0 / 2 ? 1 : -1, dx = s * 62 * k, dy = -50 * k;
-  x.globalAlpha = q > 0.85 ? ((1 - q) / 0.15) * 0.85 : 0.85; padArrow(x, X, Y, Math.hypot(dx, dy), Math.atan2(dy, dx), '#fff');
-  x.font = '30px system-ui'; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('👆', X + dx, Y + dy - 2); x.globalAlpha = 1;
-  if (!howRaf) howRaf = requestAnimationFrame(() => { howRaf = 0; if (!document.hidden) drawPad(); });
+// On the first throw of a hill, a finger slides out along your own arrow until you've aimed. Never a second arrow: one that
+// is only an example looks like a throw that is ready to go.
+function showHow(x, X, Y, dx, dy) {
+  const q = (performance.now() % 1900) / 1900, k = ease(clamp(q / 0.6)); x.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1;
+  x.font = '30px system-ui'; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('👆', X + dx * k, Y + dy * k - 2); x.globalAlpha = 1;
 }
+let padRaf = 0, padAt = 0;   // the wind keeps blowing on the pad while you aim, 30 pictures a second at most
+function padLoop() { if (!padRaf) padRaf = requestAnimationFrame(t => { padRaf = 0; if (document.hidden || t - padAt < 30) return padLoop(); padAt = t; drawPad(); }); }
 function padArrow(x, X, Y, l, an, fill) {
   if (l < 8) return; const q = Math.min(l, 13); x.save(); x.translate(X, Y); x.rotate(an); x.beginPath(); x.moveTo(0, -2.5); x.lineTo(l - q, -3.5); x.lineTo(l - q, -9); x.lineTo(l, 0); x.lineTo(l - q, 9); x.lineTo(l - q, 3.5); x.lineTo(0, 2.5); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = INK; x.stroke(); x.fillStyle = fill; x.fill(); x.restore();
 }
@@ -528,7 +562,6 @@ function drawPad() {
   if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H0 * dpr); }
   const x = cv.getContext('2d'), U = W0 / W, H = hill(v.hs, v.n0), R = fortR(v.n0), PX = q => q * U, PY = q => H0 - BAND - q * U, cast = v._cast || {};
   x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(padBack(v, W0, H0, dpr, U, H), 0, 0); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (v.last && !v.lock) { x.strokeStyle = v.kind === 'day' ? '#12305c66' : '#ffffff77'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < v.last.length; i += 2) x[i ? 'lineTo' : 'moveTo'](PX(v.last[i] / 10), PY(v.last[i + 1] / 10)); x.stroke(); const e = v.last.length, X = PX(v.last[e - 2] / 10), Y = PY(v.last[e - 1] / 10); x.beginPath(); x.moveTo(X - 4, Y - 4); x.lineTo(X + 4, Y + 4); x.moveTo(X + 4, Y - 4); x.lineTo(X - 4, Y + 4); x.stroke(); }
   const text = (s, X, Y, px, fill) => { x.font = `800 ${px}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 3.5; x.strokeStyle = INK; x.fillStyle = fill; x.strokeText(s, X, Y); x.fillText(s, X, Y); };
   const order = [...v.floor].sort((a, b) => a.x - b.x), rr = Math.max(10.5, R * U);
   order.forEach((f, i) => {
@@ -537,16 +570,18 @@ function drawPad() {
     if (im) x.drawImage(im, X - rr * 0.85, Y - rr * 0.85, rr * 1.7, rr * 1.7); else { x.fillStyle = INK; x.font = `900 ${Math.round(rr)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText([...f.name][0].toUpperCase(), X, Y + 1); }
     const nx = Math.max(18, Math.min(W0 - 18, X)), many = v.n0 > 6; text(mine ? 'YOU' : short(f.name, many ? 5 : 8), nx, Y + rr + 8 + (many && i % 2 ? 11 : 0), many ? 11 : 12, mine ? '#ffe14d' : '#fff');
   });
+  if (v.last && !v.lock) { const X = Math.max(18, Math.min(W0 - 18, PX(v.last[0] / 10))), Y = PY(v.last[1] / 10); for (const [lw, c] of [[7, INK], [3.5, '#ffb27a']]) { x.strokeStyle = c; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); x.moveTo(X - 5, Y - 5); x.lineTo(X + 5, Y + 5); x.moveTo(X + 5, Y - 5); x.lineTo(X - 5, Y + 5); x.stroke(); } text('last', X, Y - 15, 12, '#ffb27a'); }
+  gusts(x, W0, H0 - BAND, v.wind, performance.now() / 1000, 4, 2);
   const me = v.floor.find(f => f.pid === v.me);
   if (me && PH.aim) {
     const [ax, ay] = handAt(H, me.x, R), [dx, dy] = PH.aim, L = 5 + Math.hypot(dx, dy) * 13, an = Math.atan2(-dy, dx), X = PX(ax), Y = PY(ay);
     if (!v.cold) { const dots = preview(H, me.x, R, dx, dy, v.wind); for (const [px, py] of dots) { x.beginPath(); x.arc(PX(px), PY(py), 3.4, 0, 7); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(PX(px), PY(py), 2.2, 0, 7); x.fillStyle = '#ffe14d'; x.fill(); } }
     padArrow(x, X, Y, L * U, an, v.cold ? '#9be8ff' : '#ff5f57');
     ballOn(x, PH.k, X, Y, 6.5); text(`Power ${Math.round(Math.hypot(dx, dy) * 100)}%`, 52, 14, 14, '#ffe14d');
+    if (!PH.touched && !v.lock && !v.again) showHow(x, X, Y, Math.cos(an) * L * U, Math.sin(an) * L * U);
   }
-  if (me && !PH.aim && !v.lock) { const [ax, ay] = handAt(H, me.x, R); showHow(x, PX(ax), PY(ay), W0); }
   if (v.cold) { const g = x.createRadialGradient(W0 / 2, H0 / 2, H0 * 0.35, W0 / 2, H0 / 2, W0 * 0.62); g.addColorStop(0, '#c8f3ff00'); g.addColorStop(1, '#c8f3ffee'); x.fillStyle = g; x.fillRect(0, 0, W0, H0); }
-  text(windWord(v.wind), W0 - 58, 14, 14, '#fff');
+  windArrow(x, W0 / 2 + 10, 42, 34, v.wind, performance.now() / 1000); if (!v.lock) padLoop();
 }
 
 // A latecomer gets a fort in the widest gap on the hill.
@@ -554,5 +589,6 @@ export function addPlayer(s, p) {
   if (s.players.some(q => q.pid === p.pid)) return;
   const at = Object.values(s.at).sort((a, b) => a - b); let x = W / 2, wide = 0; at.slice(1).forEach((b, i) => { if (b - at[i] > wide) { wide = b - at[i]; x = (b + at[i]) / 2; } });
   s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = stat0(); s.at[p.pid] = +x.toFixed(2);
+  if (s.phase === 'aim') s.mv[p.pid] = s.start[p.pid] = startAim(s, p.pid);
   if (s.res) s.res.push({ pid: p.pid, k: '', hits: [], by: [], ice: [], own: false, far: 0, near: '', got: 0 });
 }

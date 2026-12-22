@@ -7044,3 +7044,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   per frame about 4.5 ms against 2 ms, mostly pixels: a full-screen picture plus big athletes). Smooth mode (slow TV)
   draws the full-screen replays at 640 px wide instead of 960. Not seen on the onn.
 - Checked: unit tests (new: slow-motion timing, winner and margin), medals-e2e, both replays in the real TV page.
+
+## 22 Dec: Lob Squad, no more lost throws, and wind you can see
+- Tom: "I saw the arrow already in the screen and thought it was good to go. But no snowball was thrown." and "I didn't even
+  notice wind being displayed or a factor".
+- The arrow Tom saw was either the moving example or the faint line of the last throw; both are gone. Your last aim is now
+  loaded for real, and whatever is on your phone is thrown when time runs out. The phone says "Not thrown yet" or "Thrown",
+  and the button is Throw! (was Lock in). An X marks where your last one came down.
+- Until a player has aimed on a hill, their aim starts at open snow, so not aiming pays next to nothing.
+- Wind: one arrow, longer when stronger, big in the middle of the TV as each turn starts and then top right; the same arrow
+  on the phone's aiming picture; streaks of snow on both. Each step pushes 70% harder, it is never calm, and it changes by
+  at least two steps every throw. Hill one up to 2 steps, hill two up to 3.
+- Bots, 6 players, points a throw: aiming fresh about 136, repeating the last aim 97, throwing at random 56, never aiming 3.
+  In big rooms (8+) repeating still hits somebody most of the time, because the hill is crowded.

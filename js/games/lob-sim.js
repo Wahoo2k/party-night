@@ -1,7 +1,7 @@
 // Lob Squad's hillside and throws, with no page and no clock in it. The hill is worked out from a seed, so the TV and
 // every phone draw the same one without sending it. One call plays one throw; the same throw always lands the same way.
 // Lengths: the hillside is 100 wide; heights go up from 0.
-export const W = 100, G = 30, VMAX = 54, WIND = 2.1;   // gravity, a full-power throw, and the push of one step of wind
+export const W = 100, G = 30, VMAX = 54, WIND = 3.6;   // gravity, a full-power throw, and the push of one step of wind
 export const STEPS = 60, MAX_T = 6;
 export const THROWS = {
   splat: { name: 'Big Splat', icon: '💥', how: 'Wide splash. 50 a hit.', pts: 50, r: 5.8, ball: 1.25 },
