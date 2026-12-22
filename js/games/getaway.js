@@ -25,7 +25,6 @@ export const meta = {
 export const TIMES = { site: 9000, firstPick: 45000, pick: 22000, allIn: 1100, after: 900, escape: 6500 };
 export const SHOW = { flip: 450, jam: 1500, start: 1500, gap: 130, most: 14000 };   // the TV's timing for one turn, in ms
 export const TIMESUP_CLIP = [], TIMESUP = ['pick'];
-export const NO_WIPE = ['pick', 'go', 'escape'];
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const board = s => ({ pos: s.pos, wax: s.wax, keys: s.keys, shut: s.shut });

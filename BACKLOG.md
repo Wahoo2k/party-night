@@ -7143,3 +7143,20 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   it, a finished game locks it, unlock screen; store app shows only "Link this screen"). Not checked: a real TV.
   Store listings in the consoles still name Fill in the Funny as free: Tom's call to update.
   Family Night blurb: "Write it, draw it, act it, guess it" (was "hear it", which was Noise Complaint).
+
+
+## 22 Dec: One screen wipe, only between rounds
+- Tom: "some of the screen wipes aren't working well. Probably should only be used after a round and somewhat infrequent. The
+  popcorn one doesn't really match the games."
+- When: a wipe could play on nearly any step, every 40 s, plus a light streak on most other steps and when a game was picked
+  from the menu (that part on every TV). Now a game names the steps that open a new round (`WIPE_TO`), and a wipe plays only
+  there, straight after a result, never beside a round card or the standings, at most once every 3 minutes, the first no sooner
+  than 3 minutes in. Five games use it: Nice Try, Real or Rubbish, Deep Cut, Nugget Hunt, Sketch Sprint. The others open rounds on a round card, or
+  don't have rounds, and never wipe. `NO_WIPE` is gone. TVs without clips get the light streak under the same rule.
+- Which: only the curtain is left, in a deeper red. Popcorn, cushions, paint roller, picture tiles and the striped band are
+  deleted (the scripts that render them stay in tools/clips/wipes.py).
+- Why some looked broken: the wipe ran on a fixed clock (redraw at 0.32 s, leaving from 0.5 s). With the computer slowed 6x the
+  popcorn was at 283 ms, not yet covering, when the page redrew, and it was leaving while the new screen was still being drawn.
+  Now the redraw waits until the curtain has closed, and the curtain opens once the new screen is drawn.
+- Checked: all unit tests incl. new test/wipes.test.js; bluff-e2e and fib-e2e; the curtain filmed at 1920x1080 and timed on a 6x
+  slowed computer (`?clips&wipegap=8` plays it often). Not checked: the onn.

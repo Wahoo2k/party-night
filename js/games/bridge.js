@@ -26,7 +26,6 @@ export const PTS = { across: 200, saved: 100, far: 80, sabotage: 100, caught: 50
 export const TIMES = { firstIntro: 9000, intro: 6000, firstBuild: 90000, build: 75000, bolt: 35000, check: 4500, lead: 700, tail: 3200, result: 9000, late: 2500 };
 export const TIMESUP = ['build', 'bolt'];
 export const TIMESUP_CLIP = [];
-export const NO_WIPE = ['drive'];
 
 const shuffle = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // How many bridges are crossed at once: one each in a small room, two side by side, then up to four in a square.

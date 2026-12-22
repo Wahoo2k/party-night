@@ -73,6 +73,8 @@ The cc-polish-check, cc-new-game and cc-playtest-fixes skills point here.
 20. **Smoothness beats decoration** (Tom, 2 Dec). No blur or full-screen moving layers over a game being played;
     motion belongs to reveals, menus and the time between games. Run `tools/perf.mjs` before and after a visual
     change. *Shared* for Smooth mode (`js/smooth.js`); *per game* for everything else.
+    The one screen wipe (the curtain) plays only between rounds, at most every 3 minutes (Tom, 22 Dec): a game opts in
+    with `WIPE_TO`, the steps that open a new round without a round card of their own.
 21. **Covers are drawn game boxes.** One emblem, the title lettered on the box, a tagline, the logo and a spine
     (`tools/boxes.json`). No player counts, no coloured dots, no name written over the picture in the launcher.
 22. **Nobody sits and watches.** Everyone plays at once. If a player has nothing to do for more than a few seconds,

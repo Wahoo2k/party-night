@@ -26,9 +26,9 @@ export const meta = {
 // quick transition and then back to the answers"): after Pick, the same answers come straight back for the reveal, and
 // in Last Call a 2.8 s clip between 9 s calls made no sense.
 export const TIMESUP_CLIP = ['write'];
-// No screen wipe into the scores or a Last Call answer: the same cards (the same fact) stay on screen, so a wipe would
-// show them, cover them and show them again (Tom, 20 Dec night).
-export const NO_WIPE = ['scores', 'lastCallReveal'];
+// Steps that open a new round, where the curtain may close between rounds (roundWipe in js/tv.js). Never into the scores or
+// a Last Call answer: the same cards stay on screen (Tom, 20 Dec night).
+export const WIPE_TO = ['write'];
 export const HOLD = [];   // Tom, 5 Dec: Spin a Yarn moves on to the next fact by itself (was: waits for the remote's Next)
 export const REV = '2026-12-14-truthhit';   // typing the truth answers at once (flag 153); was '2026-12-13-lcfresh'   // Last Call deals fresh facts (was '2026-12-12-lastcall')   // Last Call, the lightning final   // the phone's own payoff during the reveal
 // was '2026-12-08-down';   // the double down on your own lie (C102)

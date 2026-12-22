@@ -9,6 +9,7 @@ import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { winnerLine } from './say.js';
 
 export const REV = '2026-12-18-claim';   // 18 Dec: the Last Claim finale   // 8 Dec: the pan, its finds and the side bet
+export const WIPE_TO = ['ask'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
   id: 'gold',
   name: 'Nugget Hunt',

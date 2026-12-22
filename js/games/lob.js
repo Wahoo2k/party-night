@@ -46,7 +46,6 @@ export function startAim(s, pid) {
   return best;
 }
 export const TIMESUP_CLIP = [];       // no Time's up clip: the throws start right then
-export const NO_WIPE = ['aim', 'go', 'result'];
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const kindOf = s => s.plan[Math.min(s.rd, s.rounds - 1)];

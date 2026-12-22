@@ -9,6 +9,7 @@ import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
 import { botArt, artFor } from './bot-art.js';
 
+export const WIPE_TO = ['pick'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
   id: 'dash',
   name: 'Sketch Sprint',

@@ -19,7 +19,6 @@ export const CLIPS = [
   { id: 'roundintro', name: 'Round intro', src: 'art/clips/roundintro.mp4', live: '<div class="cl-mid late"><b>Round 2</b><span>Picture this</span></div>' },
   { id: 'standings', name: 'Standings backdrop', src: 'art/clips/standings.mp4', live: '<div class="cl-rows">' + ['Ava 4,200', 'Sam 3,900', 'Mia 3,100', 'Leo 2,600', 'Zoe 1,800'].map((r, i) => `<p style="--i:${i}">${r}</p>`).join('') + '</div>' },
   { id: 'lounge', name: 'Menu background', src: 'art/clips/lounge.mp4', live: '' },
-  { id: 'wipe', name: 'Screen wipe', src: 'art/clips/wipe.mp4', live: '' },
   { id: 'right', name: 'Right answer', src: 'art/clips/right.mp4', live: '<div class="cl-mid"><small>The answer was</small><b>Jupiter</b></div>', blend: 1 },
   { id: 'wrong', name: 'Wrong answer', src: 'art/clips/wrong.mp4', live: '<div class="cl-mid"><small>The answer was</small><b>Saturn</b></div>', blend: 1 },
   { id: 'arena', name: 'Bracket arena', src: 'art/clips/arena.mp4', live: '' },

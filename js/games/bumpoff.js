@@ -40,7 +40,6 @@ export const SLOW = { by: 4, for: 0.14, most: 3 };   // the hardest hits play th
 export const THROW = 0.95;   // seconds a water balloon is in the air, landing on GO
 export const SLOW_MS = SLOW.for * (SLOW.by - 1) * 1000;   // what each one adds to the turn
 export const TIMESUP_CLIP = [];       // no Time's up clip: the charge starts right then
-export const NO_WIPE = ['aim', 'go', 'result'];
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const isFinal = s => s.rd === s.rounds - 1;

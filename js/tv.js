@@ -113,7 +113,7 @@ RB_SIGN.forEach(id => (ROUND_CLIP[id] = 'rb-' + id));
 const GAME_BG = { bracket: 'arena', grid: 'tiles', bluff: 'noir' };
 // …paused (still showing its frame) while a step of the game plays clips of its own: Nice Try's stamps.
 const BG_REST = { bluff: ['reveal'] };
-// Rendered clips on trial (momentClip, loungeBg, wipeClip below): declared early because render() checks them.
+// Rendered clips on trial (momentClip, loungeBg, roundWipe below): declared early because render() checks them.
 // Crowd shouts (Tom, 20 Dec): a layered crowd calls out a game's big verdict word (A LIE!, BUSTED!, GUILTY!) as its stamp
 // lands. Recorded voices only (audio/CROWD.json, tools/crowdmix.py), one moment per game, never at someone knocked out.
 // On trial: admin-linked screens (and ?clips) only until Tom has heard them on the TV. A cue or cueEvent names one with
@@ -132,7 +132,7 @@ const clipsOn = () => (owned().admin || tq.has('clips')) && !tq.has('noclips') &
 let momEl = null;
 let lounge = null;
 let fxEl = null;
-const wipe = { el: null, hold: 0, t: 0, ready: false };
+const wipe = { el: null, hold: 0, ready: false, at: 0, game: '', from: '' };
 const viewNow = () => Math.max(Date.now(), coverUntil);
 const tvView = () => { const v = maskView(game().tvView(host.state, viewNow()), host.hidden); if (openHold && v && typeof v === 'object') v._listen = true; return v; };
 let room = null;
@@ -1485,7 +1485,7 @@ function changed() {
   if (host.state) {
     const key = host.state.phase + host.state.round;
     if (key !== lastPhase) {
-      lastPhase = key; fresh = true; host.blurDraw = false;
+      wipe.from = lastPhase; lastPhase = key; fresh = true; host.blurDraw = false;
       holdMusic(1);   // a game's own music level (Spin a Yarn's reveal) lasts one screen
       if (/reveal|result|scores/.test(host.state.phase)) {
         // Once a game, the host remarks on a runaway leader or a very close race; otherwise an occasional lead-in.
@@ -1696,7 +1696,7 @@ function announce() {
   if (bkClip || ownClip) {}
   else if (c?.title && introArt && s.phase !== 'over') { if (!momentClip('title:' + host.gameId, gameLive, null, card, TITLE_HOLD)) card(); else if (!openHold && s.deadline > Date.now()) shiftTimes(s, TITLE_HOLD); }
   else if (c?.title && (introArt || s.phase === 'over' || (!['showcard', 'nightfall', 'sunrise'].includes(momEl?.dataset.clip) && !momentClip(c.clip || (finalRound ? 'showcard' : ROUND_CLIP[host.gameId] || 'roundintro'), cardLive, null, card, finalRound ? 0 : readHold(c), undefined, true)))) card(); if (c?.title) introArt = false;
-  else if (s.phase !== 'over' && !g.NO_WIPE?.includes(s.phase) && wipeClip() === false) flash('wipe');   // NO_WIPE: steps that keep the same screen
+  else if (s.phase !== 'over') roundWipe();
   // A drawn round card sweeps in over 0.45 s: the old screen stays under it until it covers, so the new screen isn't
   // seen first and then again (Tom, 20 Dec, Nice Try's answer cards).
   if (c?.title && s.phase !== 'over' && !momEl && document.querySelector('.tcard')) { wipe.hold = Date.now() + 450; setTimeout(render, 470); }
@@ -2304,42 +2304,36 @@ function loungeBg(on) {
   v.addEventListener('error', drop, { once: true }); v.addEventListener('emptied', () => { if (v.isConnected && !v.getAttribute('src')) drop(); });
   v.addEventListener('canplay', () => { if (momEl) { document.body.classList.add('bgvid'); return; } v.play().then(() => { if (lounge === v) document.body.classList.add('bgvid'); }, () => {}); }, { once: true });
 }
-// Screen-change wipe (16 Dec, on trial): a band of colours (art/clips/wipe.mp4) slides across, slanted, and the new
-// screen is drawn while it covers everything, so the heavy redraw of a new step happens out of sight. The slide is
-// CSS (a moving layer, cheap); the video loops colour inside it. One video, loaded once and reused.
-// 17 Dec (Tom: transitions play too many times): a wipe plays at most once every 40 s; a change in between just
-// redraws, with no wipe at all, on a clip screen.
-// 19 Dec (Tom: "do all those wipes"): five more, dealt like cards so none repeats until all have played. Each is one
-// or two rendered pictures (art/clips/wipes/) that css/app.css slides or flips; only the next one is kept loaded.
-// All of them cover the whole screen from 34% to 55% of the run, which is when the page redraws. ?wipe=popcorn picks one.
-const WIPES = {
-  band: () => `<video poster="${NO_POSTER}" muted playsinline preload="auto" src="art/clips/wipe.mp4?v=1"></video>`,
-  cushions: () => wimg('cushions'), popcorn: () => wimg('popcorn'),
-  curtain: () => wimg('curtain') + wimg('curtain'),
-  paint: () => `<div>${wimg('paint')}${wimg('roller')}</div>`,
-  tiles: () => Array.from({ length: 24 }, (_, i) => `<i style="left:${(i % 6) * 100 / 6}%;top:${(i / 6 | 0) * 25}%;background-position:${(i % 6) * 20}% ${(i / 6 | 0) * 100 / 3}%;--d:${((i % 6) + (i / 6 | 0)) * 20}ms"></i>`).join('') + wimg('tiles'),
-};
-const wimg = n => `<img src="art/clips/wipes/${n}.webp?v=1" alt="">`;
-let wipeAt = 0, wipeBag = [], wipeLast = '';
+// The wipe between rounds: a theater curtain closes, the new round is drawn behind it, and it opens (a still picture that
+// css/app.css slides, so it costs a TV little). Without clips it is the light streak (flash 'wipe').
+// 22 Dec (Tom: only after a round, and somewhat infrequent; popcorn doesn't match the games): a wipe plays only where a
+// game says a new round opens (WIPE_TO: the steps that open one), only coming from the last round's result, never next to
+// a round card or the standings, and at most once every 3 minutes, counted from the start of the game. A game without
+// WIPE_TO never wipes. Popcorn, cushions, paint, tiles and the color band are gone. ?wipegap=5 for testing (seconds).
+const WIPE_GAP = (+tq.get('wipegap') || 180) * 1000;
+function dropWipe() { wipe.el?.remove(); wipe.el = null; wipe.ready = false; }
 function loadWipe() {
-  if (!wipeBag.length) { wipeBag = Object.keys(WIPES).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (wipeBag[0] === wipeLast) wipeBag.push(wipeBag.shift()); }
-  const id = WIPES[tq.get('wipe')] ? tq.get('wipe') : wipeBag.shift(), el = document.createElement('div');
-  wipeLast = id; el.className = 'wipeclip w-' + id; el.innerHTML = WIPES[id]();
-  wipe.el?.remove(); wipe.el = el; wipe.ready = id === 'band'; document.body.append(el);
-  if (id !== 'band') Promise.all([...el.querySelectorAll('img')].map(m => m.decode())).then(() => { if (wipe.el === el) wipe.ready = true; }, () => {});
+  const el = document.createElement('div'), img = '<img src="art/clips/wipes/curtain.webp?v=2" alt="">';
+  el.className = 'wipeclip'; el.innerHTML = img + img; wipe.el = el; document.body.append(el);
+  Promise.all([...el.children].map(m => m.decode())).then(() => { if (wipe.el === el) wipe.ready = true; }, () => { if (wipe.el === el) dropWipe(); });
 }
-function wipeClip() {
-  if (!clipsOn() || momEl || document.querySelector('.tcard, .standings, .ceremony')) return false;
-  if (wipe.el && Date.now() - wipeAt < 40000) return null;
-  if (!wipe.el) { loadWipe(); return false; }   // the first change only loads it
-  const el = wipe.el, v = el.querySelector('video');
-  if (!wipe.ready || (v && v.readyState < 3)) return false;
-  if (v) { v.currentTime = 0; v.play().catch(() => {}); }
-  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
-  wipe.hold = Date.now() + 320; wipeAt = Date.now();
-  clearTimeout(wipe.t);
-  wipe.t = setTimeout(() => { wipe.hold = 0; render(); setTimeout(() => { if (v) freeVideo(v); if (wipe.el === el) loadWipe(); }, 650); }, 320);
-  return true;
+function roundWipe() {
+  const s = host.state, to = game().WIPE_TO, now = Date.now();
+  if (wipe.game !== host.gameId) { wipe.game = host.gameId; wipe.at = now; dropWipe(); }
+  if (!to || now - wipe.at < WIPE_GAP) return;
+  if (clipsOn() && !wipe.el) loadWipe();   // fetched a step or more ahead; not ready in time means no wipe this round
+  if (!to.includes(s.phase) || !REVEALISH.test(wipe.from) || momEl || document.querySelector('.tcard, .standings, .ceremony')) return;
+  if (!clipsOn()) { wipe.at = now; return flash('wipe'); }
+  if (!wipe.ready) return;
+  // Each half waits for the one before: the page redraws when the curtain has really closed, and the curtain opens when
+  // the new round is really on screen. It used to run on a fixed clock (redraw at 0.32 s, gone from 0.5 s), so on a slow
+  // TV the old screen came back from behind the wipe and then changed.
+  const el = wipe.el, first = el.firstElementChild; wipe.at = now; wipe.hold = now + 1500;
+  let shut = false;
+  const closed = () => { if (shut) return; shut = true; wipe.hold = 0; render(); requestAnimationFrame(() => requestAnimationFrame(() => { el.className = 'wipeclip out'; })); };
+  first.addEventListener('animationend', () => { if (shut) { if (wipe.el === el) dropWipe(); } else closed(); });
+  el.classList.add('in');
+  setTimeout(closed, 1500); setTimeout(() => { if (wipe.el === el) dropWipe(); }, 4000);   // a page whose animations don't run
 }
 // Right and wrong answer stings (16 Dec, on trial): rendered on black and laid over the game with 'screen' blending,
 // so black is see-through and the reveal stays readable. 'right' replaces the drawn confetti and streamers of a
@@ -3423,7 +3417,7 @@ function settleRedraw(seen) {
 function keepHeavy() { const m = new Map(); app.querySelectorAll('[data-keep]').forEach(e => m.set(e.outerHTML, e)); return m.size ? m : null; }
 function putBackHeavy(m) { app.querySelectorAll('[data-keep]').forEach(n => { const o = m.get(n.outerHTML); if (o && o !== n) n.replaceWith(o); }); }
 function render() {
-  if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (wipeClip)
+  if (wipe.hold > Date.now()) return;   // a wipe is covering the screen; it redraws once it covers (roundWipe)
   sfx.game = host.state ? host.gameId : '';   // the game's own reveal and points sounds, once recorded (check 3)
   if (sfx.game) warmSounds([sfx.game + '-reveal', sfx.game + '-points']);
   // The control the remote is on keeps the focus through a redraw (5 Dec: changing a setting sent the focus to
@@ -3491,7 +3485,7 @@ function render() {
   autoNext();
   // Only the game cards: the join screen's ring carries data-game too (for its look), and a press inside it used to
   // choose the game again: Pull It Off never left the join screen, and starting a night dropped its other games (19 Dec).
-  app.querySelectorAll('button[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); flash('wipe'); changed(); }));
+  app.querySelectorAll('button[data-game]').forEach(b => (b.onclick = () => { host.gameId = b.dataset.game; host.screen = 'gather'; host.queue = []; host.night = null; if (sfx.on) play('lockin'); changed(); }));
   app.querySelectorAll('[data-shelf]').forEach(b => (b.onclick = () => { host.shelf = b.dataset.shelf; save(); render(); }));
   if (!app.querySelector('.hub')) { const again = hadFocus && [...app.querySelectorAll('[data-host]')].find(b => b.dataset.host === hadFocus && !b.disabled && b.offsetParent && !b.matches('.ghost[data-host=next]')); if (again) { if (document.activeElement !== again) again.focus({ preventScroll: true }); } else autofocus(app); }
   // Scores sit along the bottom as a row of players when the game has a plain score list beside its panel.

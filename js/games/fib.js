@@ -6,6 +6,7 @@ import { winnerLine } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
 
+export const WIPE_TO = ['ask'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
   id: 'fib',
   name: 'Real or Rubbish',

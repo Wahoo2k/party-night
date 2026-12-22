@@ -9,6 +9,7 @@ import { isRude } from '../names.js';
 import { PROMPTS, TIERS, POINTS, FINDS, SAYS, LAYER } from './deepcut-bank.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
+export const WIPE_TO = ['answer'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
   id: 'deepcut',
   name: 'Deep Cut',

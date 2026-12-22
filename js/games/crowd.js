@@ -23,9 +23,6 @@ export const TEAMS = ['Team Sun', 'Team Moon'];
 export const MISSES = 2;   // misses before the other team scrambles
 const SCRAMBLE_CARD = 3000;   // the "Scramble!" title card covers the board for about 3 s: the 15 s start after it (8 Dec)
 export const REV = '2026-12-19-silent';   // the waiting team's silent guesses (was '2026-12-18-sweep')   // the Sweep bonus round (Tom, 18 Dec: from Top Spot, a cut game)   // the phone's own result card at each round's end   // the waiting team calls the answer that stays hidden longest (C119)
-// No screen wipe inside a round (Tom's flag 203, 21 Dec: "don't know we need wipes between answers on a round"): the board
-// stays put from the opener to the round's result; rounds open on their own sign.
-export const NO_WIPE = ['open', 'play', 'roundEnd', 'sweepEnd'];
 export const BET_PTS = 10, SILENT_PTS = 5;   // SILENT_PTS: the waiting team's silent guesses, each answer the guessing team never finds (review 19 Dec)
 export const BET_PTS_ = BET_PTS;   // the waiting team's call, if right (times the round's multiplier): a small bonus
 

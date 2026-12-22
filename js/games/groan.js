@@ -26,7 +26,6 @@ export const NIGHTS = 3, SHORT_NIGHTS = 2;
 export const TIMES = { firstIntro: 9500, intro: 6500, firstPick: 35000, pick: 20000, allIn: 700, result: 3300, dawn: 6500 };
 export const WALK = { lead: 800, walk: 1900, gap: 800, after: 1000 };    // the TV's timing for one hour, in ms
 export const TIMESUP_CLIP = [], TIMESUP = ['pick'];
-export const NO_WIPE = ['pick', 'go', 'result', 'dawn'];
 
 const nameOf = (s, pid) => (s.players.find(p => p.pid === pid) || {}).name || 'Someone';
 const THE = i => 'the ' + PLACES[i].name;
