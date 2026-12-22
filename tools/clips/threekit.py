@@ -5,12 +5,14 @@
 #   art/sketch/pad.webp, clip.webp                the sketch pad and a steel clip (Sketch Telephone)
 #   art/charades/set.webp, curtain.webp, arch.webp   a small theater in three layers; the curtains slide (Picture Charades)
 #   art/pindrop/frame.webp, pin-0..9.webp, dart.webp  the map's frame, a push pin per player color, the right spot's dart (Map Dart)
+#   art/kids/bucket-<color>.webp, lens.webp, podium.webp   a paint bucket per color, a magnifying glass for everything else, the first three's steps (Color Fetch)
+#   art/kids/floor.webp, floor-ice.webp, ice.webp     the light-up dance floor, the same floor iced over, a block of ice for a frozen character (Freeze Dance)
 # Run:  python3 tools/clips/threekit.py [--only house-lit,hand] [--samples 32] [--root art]      (needs bpy, ~10 s each)
 import argparse, math, os, random, sys
 import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import platekit as pk                                   # noqa: E402
-from kit import ball, cyl, link, light, mat, rbox, srgb  # noqa: E402
+from kit import ball, cyl, link, light, mat, rbox, srgb, word  # noqa: E402
 from platekit import metal, slab, surface               # noqa: E402
 
 D = math.radians
@@ -187,10 +189,72 @@ def dart():
     for o in q: o.location = (-.75, 0, -1.6)
 
 
+PAINTS = {'red': '#E2281E', 'blue': '#1F62E0', 'green': '#1F9A3C', 'yellow': '#FFC21A', 'orange': '#FF7A12', 'purple': '#7A35D0', 'white': '#F6F4EE', 'black': '#15161F', 'pink': '#FF6FB0', 'brown': '#7A4A20', 'gray': '#8A8F9C'}
+
+
+def pail(c):
+    """A steel paint bucket, full to the brim, with a thick drip down its side."""
+    st = metal('st', 'steel'); m = mat('pt', c, .18); e = link('all', None)
+    q = [spin([(0, -1.3), (.98, -1.3), (1.02, -1.24), (1.2, .78), (1.27, .8), (1.27, .9), (1.17, .9)], st, 0), spin([(0, .84), (1.18, .84), (1.18, .8)], m, 0)]
+    q += [spin([(r, z - .03), (r + .035, z), (r, z + .03)], st, 0) for r, z in ((1.045, -.95), (1.15, .3))]
+    drips = [(-.62, .95), (-.28, 1.5), (.06, .7), (.36, 1.15), (.7, .55)]
+    for x, L in drips:   # paint running over the rim: a rounded finger each, lying on the bucket's side
+        zb = .92 - L; R = 1.2 + .09 * (.5 - .8); y = -math.sqrt(R * R - x * x) - .01; o = cyl('dr', .14, L, (x, y, .92 - L / 2), m, rot=(D(-5), 0, 0), bevel=.02); q.append(o); o = ball('db', .165, (x, y + .04, zb), m); o.scale = (1, .8, 1.15); q.append(o)
+    q.append(spin([(1.17, .82), (1.3, .86), (1.31, .95), (1.2, 1.0), (1.05, .96), (0, .95)], m, 0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.22, minor_radius=.035, major_segments=64); h = bpy.context.object; h.data.materials.append(st); h.rotation_euler = (D(62), 0, 0); h.location = (0, .1, .85); q.append(h)
+    for o in q: o.parent = e
+    for o in q[:4] + [q[-2]]: o.rotation_euler = (0, 0, 0)
+    e.rotation_euler = (D(24), D(-5), 0); e.location, e.scale = (0, 0, -.2), (.86,) * 3
+
+
+def lens():
+    """A big brass magnifying glass, open in the middle (the page draws the thing to find there)."""
+    g, w = metal('gd', 'gold'), surface('wood', '#3A1C0C', '#8A4A22')
+    for r, t in ((1.62, .15), (1.44, .06)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=t, major_segments=96, minor_segments=20, rotation=(D(90), 0, 0), location=(-.35, 0, .4)); o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(g)
+    e = link('hd', None); e.location = (-.35, 0, .4); e.rotation_euler = (0, D(135), 0)
+    for r0, z0, z1, m in ((.13, 1.7, 2.02, g), (.2, 2.0, 3.35, w), (.23, 2.0, 2.14, g), (.23, 3.28, 3.46, g)): o = cyl('h', r0, z1 - z0, (0, 0, (z0 + z1) / 2), m, rot=(0, 0, 0), bevel=.03); o.parent = e
+
+
+def podium():
+    """Three steps: gold in the middle, silver on the left, bronze on the right, with their numbers."""
+    for x, h, k, n, face in ((-2.55, 1.35, 'chrome', '2', ('#23306A', '#3C55AE')), (0, 1.9, 'gold', '1', ('#23306A', '#3C55AE')), (2.55, 1.0, 'copper', '3', ('#23306A', '#3C55AE'))):
+        m = metal(k, k); f = surface('enamel', *face); z0 = -1.0
+        box((2.42, 1.5, h), (x, 0, z0 + h / 2), f, .06); box((2.52, 1.62, .16), (x, -.02, z0 + h), m, .05); box((2.5, 1.58, .12), (x, -.02, z0 + .05), m, .04)
+        t = word('n', n, .82, (x, -.8, z0 + h / 2 + .02), m, extrude=.05)
+
+
+def dance(ice):
+    """The dance floor seen from the front of the room: rows of lit glass tiles drawn in to the back, chrome between them."""
+    cols, rows = 12, 5; W, H = 13.6, 3.2; pal = ('#FF3D7F', '#FFB020', '#22D3A8', '#3E8BFF', '#A45BFF', '#FF6A3D'); rnd = random.Random(8); st = metal('st', 'steel')
+    zs = [0]; [zs.append(zs[-1] + .84 ** r) for r in range(rows)]; zs = [z / zs[-1] for z in zs]; X = lambda u, v: (u - .5) * W * (1 - .3 * v); Z = lambda v: -H / 2 + .25 + (H - .35) * v
+    prism('bed', [(X(-.006, 0), Z(0) - .04), (X(1.006, 0), Z(0) - .04), (X(1.006, 1), Z(1) + .04), (X(-.006, 1), Z(1) + .04)], .1, .3, st); box((W + .2, .5, .26), (0, 0, Z(0) - .14), st, .06)
+    for r in range(rows):
+        for c in range(cols):
+            a_, b, g = zs[r], zs[r + 1], .035; hexc = ('#BFE8FF', '#8FD0F5', '#DDF4FF')[rnd.randrange(3)] if ice else pal[(c * 2 + r * 3 + rnd.randrange(2)) % 6]
+            m = mat('t', hexc, .3 if ice else .15); q = m.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = srgb(hexc); q.inputs['Emission Strength'].default_value = (.12 if ice else rnd.choice((.15, .45, .9)))
+            u0, u1 = (c + g) / cols, (c + 1 - g) / cols; k = (b - a_) * g; prism('t', [(X(u0, a_ + k), Z(a_ + k)), (X(u1, a_ + k), Z(a_ + k)), (X(u1, b - k), Z(b - k)), (X(u0, b - k), Z(b - k))], -.06, .1, m)
+    if ice:   # icicles along the front edge
+        im = mat('ic', '#DDF5FF', .1)
+        for k in range(46):
+            x = (k + rnd.random() * .7) / 46 * W - W / 2; L = .14 + .4 * rnd.random(); o = spin([(0, 0), (.02, .05), (.075, L), (0, L + .02)], im, 0); o.rotation_euler = (0, 0, 0); o.location = (x, -.3, Z(0) - .12 - L)
+
+
+def iceblock():
+    """The edges, scratches and snow of a block of ice; the page tints the middle, so a frozen character shows through."""
+    e = mat('edge', '#DDF4FF', .1); rnd = random.Random(4)
+    for s in (-1, 1): box((.13, .5, 2.3), (s * 1.17, -.1, 0), e, .06); box((2.3, .5, .13), (0, -.1, s * 1.22), e, .06)
+    for x0, z0, x1, z1 in ((-.9, .95, -.35, .4), (-.98, .55, -.7, .25), (.4, -.5, .95, -1.0), (.7, -.35, 1.0, -.62)): beam(x0, z0, x1, z1, .06, e, -.2, .02)
+    sn = mat('sn', '#FFFFFF', .7)   # snow on top
+    for k in range(9): o = ball('sn', .2 + .1 * rnd.random(), ((k - 4) * .28, -.05, 1.3), sn); o.scale = (1.3, 1, .6)
+
+
 ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('werewolf', 300, 440, lambda: house(False)), 'hand': ('quick', 300, 900, lambda: hand('#3E5E50', '#B57A3E', .34)),
        'hand-top': ('quick', 300, 900, lambda: hand('#D08A1E', '#FFCF5A', .24)), 'pad': ('sketch', 1100, 640, pad), 'clip': ('sketch', 190, 230, clip),
        'set': ('charades', 1240, 540, set_), 'curtain': ('charades', 620, 510, curtain), 'arch': ('charades', 1400, 640, arch),
-       'frame': ('pindrop', 852, 572, lambda: pk.frame('brass', 'wood', '#2A1409', '#6E3D1E', 'screw')), 'dart': ('pindrop', 260, 380, dart), **{'pin-%d' % i: ('pindrop', 150, 220, lambda c=c: pin(c)) for i, c in enumerate(PINS)}}
+       'frame': ('pindrop', 852, 572, lambda: pk.frame('brass', 'wood', '#2A1409', '#6E3D1E', 'screw')), 'dart': ('pindrop', 260, 380, dart), **{'pin-%d' % i: ('pindrop', 150, 220, lambda c=c: pin(c)) for i, c in enumerate(PINS)},
+       'lens': ('kids', 480, 480, lens), 'podium': ('kids', 800, 260, podium), 'floor': ('kids', 1400, 360, lambda: dance(False)), 'floor-ice': ('kids', 1400, 460, lambda: dance(True)), 'ice': ('kids', 300, 320, iceblock),
+       **{'bucket-' + k: ('kids', 320, 320, lambda c=c: pail(c)) for k, c in PAINTS.items()}}
 ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
 for k in a.only.split(',') if a.only else ART:
     d, w, h, f = ART[k]; os.makedirs(os.path.join(a.root, d), exist_ok=True); pk.shoot(os.path.join(a.root, d, k + '.webp'), w, h, f); print('done', k, flush=True)

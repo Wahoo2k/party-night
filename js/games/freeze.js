@@ -107,6 +107,8 @@ export function phoneHelp(v) {
 }
 
 export function renderTV(v, el) {
+  // The TV look with rendered boards: everything stands on a light-up dance floor (css/plates.css).
+  const big = v.phase !== 'over' && document.body.classList.contains('world') && !document.body.classList.contains('phone');
   document.body.classList.toggle('day', v.phase === 'dance' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Stars</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
   let h = `<p class="cat">Round ${Math.min(v.r, v.of)} of ${v.of}</p>`;
@@ -120,7 +122,7 @@ export function renderTV(v, el) {
   if (v.phase === 'result') h += resultHtml(v);
   // The shared end screen draws the podium; this is what sits under it.
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${big ? `bare kd${v.phase}` : ''}">${h}</div>${scores}</div>`;
   import('../sfx.js').then(m => (v.phase === 'dance' ? m.startMusic(v.seed) : m.stopMusic())).catch(() => {});
 }
 // The round's result in beats (review 7 Dec): the replay of a photo finish first, then third, second and first place

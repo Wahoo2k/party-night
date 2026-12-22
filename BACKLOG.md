@@ -7452,3 +7452,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   the same box); and the score row no longer turns into a side list when the map finishes loading after the first drawing.
 - Checked: all unit tests, pindrop-e2e, charades-e2e, pictures with 6 and 12 players, two actors, 16 cards, all three maps, 960×540,
   customers' view; frame rate at a 4× slowed computer about the same as before. Not checked: a real TV, sound.
+
+## 22 Dec 2026: Color Fetch and Freeze Dance get boards of their own (admin-linked TVs only)
+- Color Fetch: the hunt is on a paper sign with a paint bucket in that color, or a magnifying glass over the thing to find; the
+  first three back stand on a podium. Freeze Dance: large characters on a light-up dance floor that ices over at FREEZE, each
+  frozen character in a block of ice, winners on the podium. Pictures in `art/kids/`, rendered by `tools/clips/threekit.py`;
+  styles at the end of `css/plates.css`.
+- `test/kids-e2e.mjs` had stopped working before this (the menu shelf slides, so its mouse click missed the box); it presses the box itself now.
+- Checked: all unit tests, the browser test's Color Fetch and Freeze Dance parts (customers' look), pictures of every step with 6
+  and 12 players, customers' view unchanged, frame rate at a 4× slowed computer the same as before. Not checked: a real TV, sound.
