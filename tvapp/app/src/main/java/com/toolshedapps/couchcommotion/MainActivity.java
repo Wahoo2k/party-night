@@ -27,9 +27,6 @@ import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.webkit.JavascriptInterface;
-import com.google.mlkit.vision.barcode.common.Barcode;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -140,18 +137,13 @@ public class MainActivity extends Activity {
         else v.vibrate(wave, -1);
     }
 
-    /** Google's own code scanner: no camera permission for us, its own screen with zoom. Not on Fire tablets. */
+    /** The scanner differs by store: Google's in the Play build, none in the Amazon build (src/play, src/amazon). */
     private void scan() {
-        GmsBarcodeScannerOptions o = new GmsBarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build();
-        GmsBarcodeScanning.getClient(this, o).startScan()
-                .addOnSuccessListener(b -> {
-                    String raw = b.getRawValue();
-                    Uri u = raw == null ? null : Uri.parse(raw);
-                    if (u != null && "https".equals(u.getScheme()) && HOME.contains(u.getHost())) { buzz(40); web.loadUrl(raw); }
-                    else Toast.makeText(this, R.string.not_ours, Toast.LENGTH_LONG).show();
-                })
-                .addOnFailureListener(e -> Toast.makeText(this, R.string.no_scanner, Toast.LENGTH_LONG).show());
+        Scanner.scan(this, raw -> {
+            Uri u = raw == null ? null : Uri.parse(raw);
+            if (u != null && "https".equals(u.getScheme()) && HOME.contains(u.getHost())) { buzz(40); web.loadUrl(raw); }
+            else Toast.makeText(this, R.string.not_ours, Toast.LENGTH_LONG).show();
+        }, () -> Toast.makeText(this, R.string.no_scanner, Toast.LENGTH_LONG).show());
     }
 
     /** couchcommotion://join?code=ABCD (and https://couchcommotion.com/... links) open straight into the room. */

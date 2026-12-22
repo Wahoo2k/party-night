@@ -6,6 +6,9 @@ plugins { id 'com.android.application' }
 // The store build is signed with the upload key, which lives only in GitHub's secrets (see STORE.md). Without it the
 // release build comes out unsigned, which no store accepts: the public test key below never signs a store release.
 def uploadStore = System.getenv('CC_UPLOAD_KEYSTORE')
+// CC_AMAZON=1 makes the Amazon Appstore build: the same app without Google's code scanner, since Fire devices have no
+// Google services (and the store's privacy answers then need no line about Google).
+def amazon = System.getenv('CC_AMAZON') == '1'
 
 android {
     namespace 'com.toolshedapps.couchcommotion'
@@ -35,9 +38,10 @@ android {
         debug { signingConfig signingConfigs.test; applicationIdSuffix '.test'; manifestPlaceholders = [appName: 'Couch Commotion test'] }
         release { signingConfig uploadStore ? signingConfigs.upload : null; minifyEnabled false; manifestPlaceholders = [appName: 'Couch Commotion'] }
     }
+    sourceSets { main { java.srcDir(amazon ? 'src/amazon/java' : 'src/play/java') } }
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
 // Google's code scanner for "Scan the TV" on phones (Google's own camera screen; no camera permission for the app).
-dependencies { implementation 'com.google.android.gms:play-services-code-scanner:16.1.0' }
+dependencies { if (!amazon) implementation 'com.google.android.gms:play-services-code-scanner:16.1.0' }

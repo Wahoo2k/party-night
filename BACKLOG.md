@@ -7500,3 +7500,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   lamp, green hands up from the lawn), t_bridge (a truck stops at the canyon edge as the plank bridge drops into the river),
   t_getaway (museum after hours, red lasers sweep past a gold frame on a plinth). Checked: frames of all three, unit tests.
   Not checked: the onn, sound.
+
+## 22 Dec: an Amazon version of the Android app, and what Apple TV would take
+- Tom asked to cover Apple TV and Amazon. `CC_AMAZON=1` builds the Android app without Google's code scanner (Fire devices have no
+  Google services). The store build now makes `app-release.aab` for Google and `couch-commotion-amazon.apk` for Amazon.
+- `tvapp/STORE.md`: Amazon steps, form answers and reviewer instructions; Vega OS (newest Fire sticks) can show our web page; Apple's
+  rule 3.1.3(b) wants in-app purchases for anything a game unlocks, which also affects the iPhone app.
+- Checked: unit tests. Not checked: a real Fire TV.
