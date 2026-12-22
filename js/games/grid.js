@@ -3,6 +3,7 @@
 // word nobody else found scores double. Playing alone, beat the grid's par and your own best. The word list (about 44,000 everyday words) is loaded only when this game starts.
 import { esc, payCard } from '../ui.js';
 import { winnerLine, winnerSay } from './say.js';
+import { skill } from './bot-brain.js';
 
 export const meta = {
   id: 'grid',
@@ -210,7 +211,12 @@ export function cueEvent(s) {
   const r = s.result;
   return { id: 'haul' + s.n, say: haulLine(s) };
 }
-export function botAct(v, rnd = Math.random) { return v.phase === 'play' && v._words?.length && rnd() < 0.6 ? { type: 'word', w: v._words[Math.floor(rnd() * v._words.length)] } : null; }
+// Mostly the short words a person spots first (22 Dec).
+export function botAct(v, rnd = Math.random) {
+  if (v.phase !== 'play' || !v._words?.length || rnd() > 0.6 + skill(v)) return null;
+  const easy = [...v._words].sort((a, b) => a.length - b.length);
+  return { type: 'word', w: easy[Math.floor(rnd() * rnd() * easy.length)] };
+}
 
 export function tvView(s, now = Date.now()) {
   const held = s.phase === 'result' && !s.settled;

@@ -18,6 +18,7 @@ export const BUCKETS = ['0 to 20%', '21 to 40%', '41 to 60%', '61 to 80%', '81 t
 export const bucketOf = p => (p <= 20 ? 0 : p <= 40 ? 1 : p <= 60 ? 2 : p <= 80 ? 3 : 4);
 
 export const meta = {
+  noBots: true,   // this game is about knowing the people in the room, which a bot can't do (Tom, 22 Dec)
   id: 'quick',
   name: 'Hands Up',
   min: 3,
@@ -518,7 +519,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     deadline: Date.now() + TIMES.vote,
   };
   // Double down on your read (8 Dec, C077): stake a round; score in it and its points double, miss and lose 100.
-  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind) });
+  twInit(s, opts, rnd, rounds.length, PTS, { ...DOWN_ONLY, bar: barOf(rounds[0].kind), barAny: 'read the room or your friend right' });
   twRound(s, 1, Date.now());
   return s;
 }
@@ -766,7 +767,7 @@ export function renderPhone(v, el, send) {
   // shell's header already.
   } else if (v.phase === 'reveal' && v.kind === 'meter') h = `<p class="tq small">${esc(v.q)}</p><h2 class="${v.gained > 0 ? 'qgot' : ''}">${v.gained < 0 ? `${v.gained}: your double missed` : v.gained ? `+${v.gained}! You read the room.` : 'Not this time'}</h2><p class="muted">The room said yes</p><p class="say">${v.meter ? v.meter.truth : 0}%</p>`;
   else if (v.phase === 'reveal') h = `<p class="tq small">${esc(v.q)}</p>${(v.twMine || []).map(t => `<p class="say">${esc(t)}</p>`).join('')}<h2 class="${v.gained > 0 ? 'qgot' : ''}">${v.gained < 0 ? `${v.gained}: your double missed` : v.gained ? `+${v.gained}! ${v.friend && v.kind !== 'mlt' && v.kind !== 'duel' ? `You read ${esc(v.friend)}.` : 'You read the room.'}` : 'Not this time'}</h2>${v.read && v.kind !== 'mlt' ? `<p class="muted">${esc(v.friend)} picked <b>${v.read.pick === null ? 'nothing' : esc(v.options[v.read.pick])}</b></p>` : ''}<p class="muted">${v.kind === 'mlt' || v.kind === 'duel' ? 'The room picked' : 'Most of the room picked'}</p><p class="say">${v.winners.map(i => esc(v.options[i])).join(' & ') || 'No votes'}</p>`;
-  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for reading the room best!' : 'You read the room best!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>${v.titles.length ? `<p class="say">The room says you're most likely ${esc(v.titles[v.titles.length - 1].replace(/^most likely /, ''))}.</p>` : ''}`;
+  else if (v.phase === 'over') h = `<h2 class="${v.rank === 1 ? 'win' : ''}">${v.rank === 1 ? (v.tied ? 'Tied for reading the room best!' : 'You read the room best!') : `You came ${v.rank}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>${v.titles.length ? `<p class="say">The room says you're most likely ${esc(v.titles[v.titles.length - 1].replace(/^(most|more) likely\s+/i, ''))}.</p>` : ''}`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => send({ type: 'pick', i: Number(b.dataset.pick) })));
   el.querySelectorAll('[data-guess]').forEach(b => (b.onclick = () => send({ type: 'guess', i: Number(b.dataset.guess) })));

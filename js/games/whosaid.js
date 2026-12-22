@@ -12,6 +12,7 @@ import { freshFirst, remember } from './cards.js';
 import { knock } from '../knock.js';
 
 export const meta = {
+  noBots: true,   // this game is about knowing the people in the room, which a bot can't do (Tom, 22 Dec)
   how: ['Everyone answers a few questions about themselves on their phone.', 'The TV shows one answer at a time, without a name. Guess who said it on your phone.', 'Last round: Two Truths & a Lie. Three new questions, the last one answered with a lie. Find each player\'s lie.', 'Score for each right guess, and for keeping the room guessing about yours.'],
   id: 'whosaid',
   name: 'Who Said That?',

@@ -6,6 +6,7 @@ import { isRude } from '../names.js';
 import { freshFirst, remember, nextOf } from './cards.js';
 
 export const meta = {
+  noBots: true,   // this game is about moving, miming or talking aloud, which a bot can't do (Tom, 22 Dec)
   id: 'bowl',
   teams: true,   // players choose their side on the join screen
   name: 'Name Jar',

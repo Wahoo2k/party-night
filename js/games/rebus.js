@@ -6,6 +6,7 @@ import { esc, burnPts } from '../ui.js';
 import { winnerLine, winnerSay, topNames } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { own, knows, any } from './bot-brain.js';
 
 export const meta = {
   id: 'rebus', name: 'Brain Teasers', min: 1, max: 20, blurb: 'Word pictures, emoji phrases, anagrams, sound-alikes and mystery pictures. Fastest answer wins.' };
@@ -186,7 +187,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = { game: 'rebus', players: players.map(p => ({ pid: p.pid, name: p.name })), list, r: 0, round: 0, scores: {} };
   s.seen = remember(prev?.seen, s.list, PUZZLES.length);
   s.players.forEach(p => (s.scores[p.pid] = 0));
-  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solving it', jam: { name: 'Smudge', icon: '🖍️', verb: 'smudged', look: 'fog', what: 'Their puzzle is smudged for a few seconds.' } });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
+  twInit(s, opts, rnd, s.list.length, 200, { bar: 'solve it', jam: { name: 'Smudge', icon: '🖍️', verb: 'smudged', look: 'fog', what: 'Their puzzle is smudged for a few seconds.' } });   // no side bets (Tom, 14 Dec, flag 175): a bet is a tap away from a race
   ready(s, Date.now());
   return s;
 }
@@ -249,7 +250,20 @@ export function cue(s) {
 export function cueEvent(s) { return s.eventId && s.phase === 'solve' ? { id: s.eventId, sound: 'points', say: s.solved.length === 1 ? (s.fastFirst ? FAST[(s.r + s.eventId) % FAST.length] : `${nameOf(s, s.solved[0])} has it!`) : '' } : null; }
 export const EXTRA_LINES = [];   // filled below
 const FAST = ['Look at the overachiever!', 'Already? Show-off.', 'Somebody had their coffee this morning.', 'That was fast. Suspiciously fast.', 'Teacher\'s pet, right there.'];
-export function botAct(v, rnd = Math.random) { const tw = v.phase === 'solve' && !v.solved ? twBot(v.tw, rnd) : null; if (tw) return tw; if (v.tw?.frozenMs > 0) return null; return v.phase === 'solve' && !v.solved && !v.out && rnd() < 0.12 ? { type: 'guess', text: rnd() < 0.6 ? v._answer : 'banana' } : null; }
+// A wrong guess a person might make: another picture it could be, or a phrase that shares a word with the right one.
+function nearMiss(v, rnd) {
+  const mine = PUZZLES.find(p => p.a === v._answer && p.h === v.h); if (!mine) return null;
+  const long = a => a.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3 && !['your', 'with', 'from', 'over', 'under'].includes(w)), words = long(mine.a);
+  const near = PUZZLES.filter(p => norm(p.a) !== norm(mine.a) && (mine.k === 'blur' || mine.k === 'zoom' ? p.k === mine.k : p.k !== 'anagram' && long(p.a).some(w => words.includes(w))));
+  return near.length ? any(near, rnd).a : null;
+}
+export function botAct(v, rnd = Math.random) {
+  const tw = v.phase === 'solve' && !v.solved ? twBot(v.tw, rnd) : null; if (tw) return tw;
+  if (v.tw?.frozenMs > 0 || v.phase !== 'solve' || v.solved || v.out || rnd() > 0.12) return null;
+  if (knows(v, v.h, 0.55, rnd) || (v.hint && knows(v, v.h + '|hint', 0.5, rnd))) return { type: 'guess', text: v._answer };   // the hint helps some of them
+  const guess = rnd() < 0.4 && !v.tries ? own(v, 'near|' + v.h, () => nearMiss(v, rnd)) : null;
+  return guess ? { type: 'guess', text: guess } : null;
+}
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, of: s.list.length, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), eventId: s.eventId || 0 };

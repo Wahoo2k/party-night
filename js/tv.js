@@ -26,11 +26,12 @@ import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './
 import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { quip } from './quips.js';
-import { TW_ICON } from './twists.js';
+import { TW_ICON, TWIST_GAMES, twHow } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
 import { fitWords } from './fitwords.js';
+import { loadBots, botView } from './games/bot-brain.js';
 import { takeFx } from './fxgate.js';
 import { replayClass, coinBurst, coinsFrom, hypeAdd, PRIZE_HATS, PRIZE_NAMES, POSES, fireworks, discoBall, balloons, spotlight, celebrate } from './fx.js';
 const fxPlay = n => sfx.on && play(n);
@@ -1063,8 +1064,15 @@ setInterval(() => {
 const REACTIONS = ['👏', '😂', '😱', '🔥', '❤️', '👎', '🍅'];
 const isAudience = pid => host.audience.some(a => a.pid === pid);
 // The rules each game shows on the TV, kept so every phone can open them at any time.
-const howCache = {};
+const howCache = {}, twHowCache = {};
+// A game's steps, and one more for its twists while they are on (22 Dec: no How-to mentioned them).
 function rulesFor(id) {
+  const own = stepsFor(id); if (!TWIST_GAMES.has(id) || host.settings.twists === false) return own;
+  const gentle = host.settings.sharp === false, k = id + gentle;
+  if (twHowCache[k] === undefined) { try { twHowCache[k] = twHow(GAMES[id].setup(Array.from({ length: 6 }, (_, i) => ({ pid: 'r' + i, name: 'P' + i })), Math.random, null, { sharp: !gentle }).tw); } catch { twHowCache[k] = ''; } }
+  return twHowCache[k] ? [...own, twHowCache[k]] : own;
+}
+function stepsFor(id) {
   if (howCache[id]) return howCache[id];
   if (GAMES[id].meta.how) return (howCache[id] = GAMES[id].meta.how);   // a game can spell out its own steps
   try {
@@ -1135,7 +1143,7 @@ const WALK_NAMES = ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay', 'Gus', 'Hana'];
 // A game can also write its own sample round (`meta.sample`, 9 Dec: the auto-made one stopped on title cards and
 // half-drawn screens, captioned with How-to lines that didn't match). Same steps as `meta.walk` (`phase` stops at a
 // phase; `stay` plays that many more beats inside it, so a reveal shows its answers), but it only plays on request.
-const walkSteps = () => walk.steps || SAMPLES[host.gameId] || game().meta.walk || game().meta.sample || [];
+const walkSteps = () => walk.steps || SAMPLES[host.gameId]?.filter(b => !b.twist || host.settings.twists !== false && (b.twist !== 'jam' || host.settings.sharp !== false)) || game().meta.walk || game().meta.sample || [];
 // The phone a step shows: the sample player whose screen tells that step best (`ph`, default the first).
 const walkPh = () => walk.players[walkSteps()[walk.i]?.ph || 0]?.pid;
 function walkStart() {
@@ -1158,7 +1166,7 @@ function walkAuto() {
   const from = key(); let guard = 0;
   try {
     if (walk.seen.length) while (key() === from && s.phase !== 'over' && guard++ < 400) {
-      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      for (const p of walk.players) { const a = G.botAct?.(botView(G, s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random); if (guard % 40 === 39) G.hostAct?.(s, 'next', walk.t, Math.random);
     }
   } catch { return false; }
@@ -1170,7 +1178,7 @@ function walkTo(phase) {
   try {
     while (s.phase !== phase && s.phase !== 'over' && guard++ < 4000) {
       const key = s.phase + s.round; if (key !== last) { last = key; stuck = 0; } else stuck++;
-      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      for (const p of walk.players) { const a = G.botAct?.(botView(G, s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random); if (stuck > 40) { G.hostAct?.(s, 'next', walk.t, Math.random); stuck = 0; }
     }
   } catch { return false; }
@@ -1184,7 +1192,7 @@ function walkStay(n) {
     // into the next question).
     for (let k = 0; k < n && s.phase === ph; k++) {
       const before = structuredClone(s), t0 = walk.t;
-      for (const p of walk.players) { const a = G.botAct?.(G.phoneView(s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
+      for (const p of walk.players) { const a = G.botAct?.(botView(G, s, p.pid, walk.t), Math.random); if (a) { const { _now, ...act } = a; G.act(s, p.pid, act, walk.t, Math.random); } }
       walk.t += 1500; G.tick?.(s, walk.t, Math.random);
       if (s.phase !== ph) { for (const key of Object.keys(s)) delete s[key]; Object.assign(s, before); walk.t = t0; break; }
     }
@@ -1640,8 +1648,8 @@ function twWatch() {
   // A twist the moment it is played: named out loud, with both characters, while the clock waits.
   const U = t.unit || 100, CALL = {
     // Says what the stake needs in this game (Tom, 10 Dec: "they animate well but I have no idea what they are doing").
-    down: (A) => ({ text: `${A} doubles down!`, sub: `Goal: ${t.bar}. Made it: points double. Missed: −${U}.`, line: 'Double down!' }),
-    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Goal: ${t.bar}. ${A} makes it and ${B} doesn't: ${A} takes ${U} from ${B}.`, line: 'A steal is on!' }),
+    down: (A) => ({ text: `${A} doubles down!`, sub: `If they ${t.bar}, their points double. If not, they lose ${U}.`, line: 'Double down!' }),
+    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `If ${A} can ${t.bar} and ${B} can't, ${A} takes ${U} from ${B}.`, line: 'A steal is on!' }),
     freeze: (A, B) => ({ text: `${A} freezes ${B}!`, sub: 'Five seconds on ice at the start of the next round.', line: 'Somebody is getting frozen!' }),
     jam: (A, B) => ({ text: `${A} ${t.jamCfg?.verb || 'jammed'} ${B}!`, sub: t.jamCfg?.what || '', line: '' }),
     bet: (A, B) => ({ text: `${A} is backing ${B}!`, sub: `${B} tops the round: +${U}. If not: −${Math.round(U / 2)}.`, line: 'A side bet is in!' }),
@@ -1652,7 +1660,7 @@ function twWatch() {
     shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
   // How a double down came out, with the player's face and the goal they staked on, in words.
-  const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `Goal made: ${t.bar}. Points doubled.` : `Goal missed: ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+  const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
   if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
@@ -1808,7 +1816,7 @@ function onMessage(m) {
     if (known && !known.pub && pub && !host.state) known.pub = pub;
     const others = [...host.players, ...host.audience].filter(x => x !== p && x !== aud).map(x => x.name);
     // Someone in the audience gets a seat as soon as there's room in the lobby.
-    if (aud && !host.state && host.players.length < game().meta.max) {
+    if (aud && !host.state && seatFree()) {
       host.audience = host.audience.filter(x => x !== aud);
       host.players.push((p = aud));
       play('join');
@@ -1822,7 +1830,7 @@ function onMessage(m) {
       lastSent[p.pid] = null;
       return changed();
     }
-    if (!p && (host.state || host.players.length >= game().meta.max)) {
+    if (!p && (host.state || !seatFree())) {
       const { name, changed: fixedName } = settleName(raw, others);
       host.audience.push({ pid: m.pid, name, asked: raw, fixed: fixedName, pub });
       play('join');
@@ -2225,10 +2233,10 @@ function freeVideo(v) { if (!v) return; try { v.pause(); v.removeAttribute('src'
 // play within 0.9 s it's skipped. While one plays the game's clock stands still, so nobody loses time to it.
 // Each game's own title card (16 Dec, on trial): its painted picture lands on a gold-framed card (tools/clips/scenes.py
 // gametitle); the name and line under it are drawn live. The launch packs' games and the main free ones so far.
-const TITLE_CLIPS = ['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'clock', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib', 'control', 'agents', 'crew', 'meld', 'split', 'estimate', 'auction', 'deepcut', 'letters', 'lineup', 'tower', 'alibi', 'fairpoint', 'story', 'medals', 'bumpoff', 'lob'];
+const TITLE_CLIPS = ['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'clock', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'bowl', 'dash', 'crowd', 'charades', 'straight', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'rebus', 'pindrop', 'funny', 'ducks', 'quick', 'potato', 'fib', 'control', 'agents', 'crew', 'meld', 'split', 'estimate', 'auction', 'deepcut', 'letters', 'lineup', 'tower', 'alibi', 'fairpoint', 'story', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway'];
 // New-style titles (19 Dec, Tom: "Let's go with your recs"): a scene that acts out the game and ends on its name, built
 // into the picture (tools/clips/titles.py), so no words are drawn over it.
-const TITLE_OWN = new Set(['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'control', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'rebus', 'clock', 'bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib', 'agents', 'auction', 'crew', 'deepcut', 'estimate', 'letters', 'lineup', 'meld', 'pindrop', 'split', 'tower', 'alibi', 'fairpoint', 'story', 'medals', 'bumpoff', 'lob']), TITLE_NEW = new Set(['spin', 'alibi', 'fairpoint', 'story', 'copycat', 'ducks', 'freeze', 'hide', 'hunt', 'memory', 'rps', 'sound', 'thinice', 'medals', 'bumpoff', 'lob']);   // TITLE_NEW: rendered again since v 6
+const TITLE_OWN = new Set(['knockout', 'debate', 'monster', 'describe', 'dares', 'wordhunt', 'hide', 'thinice', 'control', 'gold', 'haunted', 'cookiejar', 'mystery', 'imposter', 'bluffcards', 'rebus', 'clock', 'bowl', 'dash', 'crowd', 'charades', 'sound', 'shade', 'whosaid', 'spin', 'bracket', 'werewolf', 'blackjack', 'rps', 'freeze', 'hunt', 'copycat', 'memory', 'bluff', 'trivia', 'sketch', 'faker', 'grid', 'straight', 'funny', 'ducks', 'quick', 'potato', 'fib', 'agents', 'auction', 'crew', 'deepcut', 'estimate', 'letters', 'lineup', 'meld', 'pindrop', 'split', 'tower', 'alibi', 'fairpoint', 'story', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway']), TITLE_NEW = new Set(['spin', 'alibi', 'fairpoint', 'story', 'copycat', 'ducks', 'freeze', 'hide', 'hunt', 'memory', 'rps', 'sound', 'thinice', 'medals', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway']);   // TITLE_NEW: rendered again since v 6
 const MOMENT_CLIPS = { roundintro: { src: 'art/clips/roundintro.mp4', ms: 2600 }, countdown: { src: 'art/clips/countdown.mp4', ms: 3500 }, timesup: { src: 'art/clips/timesup.mp4', ms: 2800 }, showcard: { src: 'art/clips/showcard.mp4', ms: 3500 }, twist: { src: 'art/clips/twist.mp4', ms: 3200 }, nightfall: { src: 'art/clips/nightfall.mp4', ms: 4000 }, prize: { src: 'art/clips/prize.mp4', ms: 4000 }, sunrise: { src: 'art/clips/sunrise.mp4', ms: 4000 }, versus: { src: 'art/clips/versus.mp4', ms: 1800, v: 2 }, newgrid: { src: 'art/clips/newgrid.mp4', ms: 2000 }, bkchamp: { src: 'art/clips/bkchamp.mp4', ms: 3500 }, jarsmash: { src: 'art/clips/jarsmash.mp4', ms: 2200 }, jarsafe: { src: 'art/clips/jarsafe.mp4', ms: 2000 }, knkduel: { src: 'art/clips/knkduel.mp4', ms: 1800 }, knkchamp: { src: 'art/clips/knkchamp.mp4', ms: 2200 }, floecrack: { src: 'art/clips/floecrack.mp4', ms: 2000, v: 2 }, floechamp: { src: 'art/clips/floechamp.mp4', ms: 2200 } };
 RB_GAMES.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600 }));
 RB_OWN.forEach(id => (MOMENT_CLIPS['rb-' + id] = { src: `art/clips/rb/${id}.mp4`, ms: 2600, v: 2, at: RB_AT[id] || [50, 24.1, 1] }));
@@ -2324,7 +2332,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // One place per game (19 Dec, Tom: "just do them all"): the title's scene without its name is the background during play
 // and behind the standings, and a strip of it heads the phones. Still pictures (art/world/), so nothing moves. Admin TVs only.
-const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf']), WORLD_V = 3, PLATES_V = 5;
+const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluffcards', 'bowl', 'bracket', 'charades', 'clock', 'control', 'cookiejar', 'copycat', 'crew', 'crowd', 'dares', 'dash', 'debate', 'deepcut', 'describe', 'ducks', 'estimate', 'faker', 'fib', 'freeze', 'funny', 'gold', 'grid', 'haunted', 'hide', 'hunt', 'imposter', 'knockout', 'letters', 'lineup', 'meld', 'memory', 'monster', 'mystery', 'pindrop', 'potato', 'quick', 'rebus', 'rps', 'shade', 'sketch', 'sound', 'spin', 'split', 'story', 'straight', 'thinice', 'tower', 'trivia', 'whosaid', 'wordhunt', 'werewolf']), WORLD_V = 3, PLATES_V = 6;
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
@@ -2445,7 +2453,7 @@ const SHOW_POOL = ['trivia', 'crowd', 'spin', 'fib', 'rebus', 'quick', 'funny', 
 const SHOW_PAY = [3000, 2000, 1000];
 // Back in the lobby, people who joined during the game get their seats straight away (5 Dec, joining test pass: they
 // used to wait in the audience until the next game started).
-function seatAudience() { let n = 0; while (host.audience.length && host.players.length < game().meta.max) { host.players.push(host.audience.shift()); n++; } if (n) { lastSent = {}; save(); } }
+function seatAudience() { let n = 0; while (host.audience.length && seatFree()) { host.players.push(host.audience.shift()); n++; } if (n) { lastSent = {}; save(); } }
 function startShow() {
   const n = host.players.length, ok = id => GAMES[id] && !hiddenHere(id) && !locked(id) && !flags().off.includes(id) && (!n || (n >= GAMES[id].meta.min && n <= GAMES[id].meta.max));
   const pool = SHOW_POOL.filter(ok).sort(() => Math.random() - 0.5), list = pool.slice(0, 3);
@@ -2692,6 +2700,23 @@ function dropGame(e) {
   track('error', { page: 'tv', label: `Saved game dropped: ${e?.message || e}`.slice(0, 150), g: host.gameId });
   Object.assign(host, { state: null, intro: null, queue: [], screen: 'menu', paused: 0 }); stopAmbient(); save();
 }
+// Games about drawing, miming or talking have no use for a bot (meta.noBots): bots from another game sit out and come back
+// for the next one that fits (Tom, 22 Dec). Bots added under Settings, Testing tools, always play.
+// At most BOT_MAX bots fill seats in a real game, they can win, and a person always comes first (Tom, 22 Dec).
+const BOT_MAX = 3;
+const fillers = () => host.players.filter(p => p.bot && !p.test);
+const botRoom = () => (tq.has('local') || DEMO ? true : fillers().length < BOT_MAX) && host.players.length < game().meta.max;
+// Is there a seat for a person? Between games a bot gives up its own.
+function seatFree() {
+  if (host.players.length < game().meta.max) return true;
+  const out = !host.state && fillers().pop(); if (!out) return false;
+  host.players = host.players.filter(p => p !== out); return true;
+}
+function benchBots() {
+  if (host.state) return;
+  if (game().meta.noBots) { const out = fillers(); if (out.length) { host.bench = [...(host.bench || []), ...out]; host.players = host.players.filter(p => !out.includes(p)); save(); } }
+  else if (host.bench?.length) { host.players.push(...host.bench.splice(0, Math.max(0, game().meta.max - host.players.length))); host.bench = []; save(); }
+}
 function startGame(again) {
   if (hiddenHere(host.gameId)) { host.gameId = 'funny'; host.screen = 'menu'; return changed(); }   // not offered in the store apps
   stand.game = ''; twSeen.clear(); shots.length = 0;
@@ -2889,11 +2914,12 @@ function hostAction(a) {
     lastViewKey = ''; return changed();
   }
   if (a === 'sfx') { const l = stepLevel(sfx.on, 'fx'); sfx.on = !!l; if (l) { setVol('fx', l); play('join'); } return render(); }
-  if (a === 'addbot' && !host.state && host.players.length < game().meta.max) {
+  if (!host.state && (a === 'addbot' ? botRoom() : a === 'addtestbot' && host.players.length < game().meta.max)) {
     const plain = DEMO || new URLSearchParams(location.search).has('plainbots');   // demos and screenshots show first names only
     const used = new Set(host.players.map(p => (plain ? 'Bot ' : '') + p.name));
     const name = BOT_NAMES.find(n => !used.has(n)) || 'Bot ' + (host.players.length + 1);
-    host.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 8), name: plain ? name.replace(/^Bot /, '') : name, bot: true });
+    host.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 8), name: plain ? name.replace(/^Bot /, '') : name, bot: true, ...(a === 'addtestbot' || DEMO || tq.has('local') ? { test: true } : {}) });
+    loadBots();
     return changed();
   }
   if (a.startsWith('edit:')) { editing = a.slice(5); return render(); }
@@ -2917,7 +2943,7 @@ function hostAction(a) {
     lastSent[p.pid] = null;
     return changed();
   }
-  if (a === 'clearbots' && !host.state) { host.players = host.players.filter(p => !p.bot); return changed(); }
+  if (a === 'clearbots' && !host.state) { host.bench = []; host.players = host.players.filter(p => !p.bot); return changed(); }
   if (!host.state) return;
   // Moving on from a result: the standings come up first when they are due. A second press skips them.
   // A second Next right after the standings opened (the auto-advance and a press landing together) used to close them
@@ -2940,7 +2966,7 @@ function runBots() {
   let acted = false;
   for (const p of host.players) {
     if (!p.bot) continue;
-    const a = g.botAct(g.phoneView(host.state, p.pid));
+    const a = g.botAct(botView(g, host.state, p.pid));
     const key = host.state.phase + host.state.round;
     // Some bots only act on a coin flip. A 'no' must not restart the wait, before or after it is up (review 7 Dec: a
     // restart after each failed roll made bots miss whole moves on a 10 s clock); a new screen starts a new wait.
@@ -2948,6 +2974,7 @@ function runBots() {
     if (a._now) { const { _now, ...act } = a; g.act(host.state, p.pid, act, now); delete botWait[p.pid]; acted = true; continue; }   // a move that is all about timing (stop the clock, copy the pattern) can't wait for a bot's thinking pause
     if (!botWait[p.pid] || botWait[p.pid].key !== key) {
       let at = now + (DEMO ? 1200 + Math.random() * 2600 : 2000 + Math.random() * 6000);
+      if (typeof a.text === 'string' && !DEMO) at += a.text.length * 120;   // it has to type that
       const dl = host.state.deadline; if (dl > now) at = Math.max(now, Math.min(at, dl - 1500 - Math.random() * 1000));   // thinks, but beats the clock
       botWait[p.pid] = { key, at };
     }
@@ -3025,7 +3052,7 @@ function previewStep(first) {
       pv.now += 2600;
       if (s.phase === 'over') pv.over++;
       else {
-        for (const p of pv.players) { if (Math.random() < 0.6) { const a = G.botAct?.(G.phoneView(s, p.pid, pv.now), Math.random); if (a) G.act(s, p.pid, a, pv.now, Math.random); } }
+        for (const p of pv.players) { if (Math.random() < 0.6) { const a = G.botAct?.(botView(G, s, p.pid, pv.now), Math.random); if (a) G.act(s, p.pid, a, pv.now, Math.random); } }
         G.tick?.(s, pv.now, Math.random);
         const k = s.phase + s.round + (s.eventId || '');
         pv.stuck = k === pv.last ? pv.stuck + 1 : 0; pv.last = k;
@@ -3089,6 +3116,7 @@ function fitJoined() {
 }
 function renderLobby() {
   const g = game();
+  if (host.screen === 'gather') benchBots();
   const n = host.players.length;
   const need = Math.max(0, g.meta.min - n);
   const url = joinUrl();
@@ -3283,7 +3311,7 @@ function renderLobby() {
           <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
           <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>First-game tips</b><small>Short tips on screen while a game is new to you</small></span><em>${host.settings.howto ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Slow down a rival</b><small>Twists that jam another player's phone for a few seconds (Fog, Cave-in…). Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button>
         </div>
@@ -3302,9 +3330,8 @@ function renderLobby() {
       </div>
       <details class="settest" ${host.players.some(p => p.bot) ? 'open' : ''}><summary>Testing tools</summary><div class="row">
         <button class="btn ghost" data-host="testvoice">Test voice</button>
-        <button class="btn ghost" data-host="addbot">Add a test bot</button><p class="muted small">Bots fill seats so you can try a game alone. They can't really draw or think, so leave them out of a real game night.</p>
+        <button class="btn ghost" data-host="addtestbot">Add a test bot</button><p class="muted small">Bots fill seats so you can try a game alone. They answer like a person would, right some of the time. Drawing, miming and talking games are the ones they can't really play.</p>
         ${host.players.some(p => p.bot) ? '<button class="btn ghost" data-host="clearbots">Remove bots</button>' : ''}
-        <span class="muted">Bots fill empty seats for testing. They play at random.</span>
       </div></details>
       <div class="row"><button class="btn" data-host="menu">← Back to games</button>${SHOP ? `<button class="btn ghost small" data-host="code">${owned().screen ? '✓ Access code in use' : 'Enter an access code'}</button>` : ''}<button class="btn ghost small" data-host="privacy">Privacy</button></div>
     </section></div>`;
@@ -3383,7 +3410,7 @@ function renderLobby() {
             ? seat(i, `<i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}${hatOf(p.name)}" style="--pc:${p.face?.[1] || '#232a5c'}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><b>${esc(p.name)}</b>${i === 0 ? '<em title="Holds the remote">🎮</em>' : ''}`, `taken ${g.meta.teams ? 'tm' + teamPick()[p.pid] : ''} ${p.bot ? 'bot' : ''} ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'pop'} ${editing === p.pid ? 'on' : ''}`, `data-host="edit:${esc(p.pid)}" title="Rename or remove"`)
             : seat(i, '<i>Join!</i>', 'open'); }).join('')}</div>`;
       })()}
-      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${game().meta.noBots && !tq.has('local') ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">Tap a seat to rename or remove.</span></div>
+      <div class="row gfoot"><button class="btn ghost small" data-host="menu">← Games</button>${locked(host.gameId) || game().meta.side ? '' : '<button class="btn ghost small" data-host="demo">▶ Show me a round</button>'}${(game().meta.noBots && !tq.has('local')) || !botRoom() ? '' : '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>'}${host.players.some(p => p.bot) ? '<button class="btn ghost small" data-host="clearbots">Remove bots</button>' : ''}<span class="muted small">${host.bench?.length ? 'Bots sit this one out. ' : ''}Tap a seat to rename or remove.</span></div>
       ${GAME_MODES[host.gameId] ? `<div class="row gameopts"><span class="muted">${esc(GAME_MODES[host.gameId].say)}</span><button class="btn ghost" data-host="mode:${GAME_MODES[host.gameId].to}">${esc(GAME_MODES[host.gameId].label)}</button></div>` : ''}
       ${g.meta.options?.length ? `<div class="row gameopts"><span class="muted">${esc(g.meta.name)} options</span>${g.meta.options.map(o => { const cur = host.opts?.[host.gameId]?.[o.id] ?? o.choices[0][0]; return `<button class="btn ghost" data-host="opt:${o.id}">${esc(o.name)}: ${esc((o.choices.find(c => c[0] === cur) || o.choices[0])[1])}</button>`; }).join('')}${(h => h ? `<span class="opthint">${esc(h)}</span>` : '')(g.meta.optHint?.(host.players, host.opts?.[host.gameId] || {}, host.settings) || '')}</div>` : ''}
       ${host.gameId === 'funny' ? `<p class="muted">✍️ Players can add their own prompts from their phones: <b>${(host.custom || []).length}</b> added.${(host.custom || []).length ? ' <button class="btn ghost small" data-host="clearprompts">Clear</button>' : ''}</p>` : ''}
@@ -3591,6 +3618,17 @@ function render() {
   shareScreen();
 }
 
+// AirPlay (22 Dec): the iPhone app puts this page on the TV and keeps the phone for playing. The page tells the app which
+// room it is, and the app's on-screen remote presses keys here (there is no touch or remote on that screen).
+const tellApp = m => { try { window.webkit?.messageHandlers?.ccTv?.postMessage(m); } catch { /* not in the app */ } };
+window.ccKey = key => {
+  if (key === 'Back') { window.partyBack(); return; }
+  const at = document.activeElement || document.body;
+  const free = at.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  // A made-up Enter doesn't press a button by itself, so press it here, unless the page already dealt with it.
+  if (key === 'Enter' && free && at.isConnected && at !== document.body) { if (at.tagName === 'INPUT' && at.form && at.type !== 'checkbox') at.form.requestSubmit(); else at.click(); }
+  at.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+};
 async function connect() {
   room?.close();
   lastSent = {};
@@ -3598,6 +3636,7 @@ async function connect() {
   screenRoom?.close(); screenRoom = null;
   openRoom(host.code + '-tv', onScreenMsg).then(r => (screenRoom = r)).catch(() => {});
   if (PHONE_HOST) { try { parent.postMessage({ pg: 'host', code: host.code }, location.origin); } catch {} }
+  tellApp({ t: 'room', code: host.code });
   room = await openRoom(host.code, onMessage, s => {
     statusEl.textContent = s === 'live' ? `Room ${host.code} · connected` : s === 'connecting' ? 'Connecting…' : 'Connection lost, retrying…';
     statusEl.dataset.s = s;

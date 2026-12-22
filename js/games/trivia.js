@@ -8,6 +8,7 @@ import { CATEGORIES, FINALS } from './trivia-bank.js';
 import { freshFirst, remember } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 import { LINES, nth, winnerLine, winnerSay, topNames } from './say.js';
+import { own, knows, skill, reply } from './bot-brain.js';
 
 export const meta = {
   id: 'trivia',
@@ -394,14 +395,16 @@ export function callouts(v) {
 }
 
 // Bots: buzz sometimes, answer right more often on cheap clues.
+// Bots buzz when they know it, and now and then when they only think they do (22 Dec).
 export function botAct(v, rnd = Math.random) {
   if (v.phase === 'pick' && v.isPicker) { const open = v.open || []; const t = open[Math.floor(rnd() * open.length)]; return t ? { type: 'pick', c: t.c, r: t.r } : null; }
   if (v.phase === 'pick' && v.callCats && v.myCall == null && rnd() < 0.5) { const ok = v.callCats.filter(x => x.open); const t = ok[Math.floor(rnd() * ok.length)]; return t ? { type: 'call', c: t.c } : null; }
-  if (v.phase === 'buzz' && !v.locked && rnd() < 0.5) return { type: 'buzz' };
-  if (v.phase === 'answer' && v.isBuzzer) return { type: 'answer', text: rnd() < 0.85 - v.row * 0.12 ? v._a : 'no idea' };
-  if (v.phase === 'every' && v.canAnswer && rnd() < 0.4) return { type: 'answer', text: rnd() < 0.8 - v.row * 0.12 ? v._a : 'no idea' };
-  if (v.phase === 'finalAnswer' && v.answered === undefined) return { type: 'answer', text: rnd() < 0.5 ? v._a : 'no idea' };
-  if (v.phase === 'finalBet' && v.canBet) return { type: 'bet', amount: v.answered === v._a ? v.maxBet : Math.floor(v.maxBet * rnd() / 3) };
+  const say = chance => reply(v, 'TRIVIA', v.q, v._a, chance, rnd), odds = 0.72 - (v.row || 0) * 0.1;
+  if (v.phase === 'buzz' && !v.locked && rnd() < 0.5) return knows(v, v.q, odds, rnd) || own(v, 'bold|' + v.q, () => rnd() < 0.15) ? { type: 'buzz' } : null;
+  if (v.phase === 'answer' && v.isBuzzer) return { type: 'answer', text: say(odds) };
+  if (v.phase === 'every' && v.canAnswer && rnd() < 0.4) return { type: 'answer', text: say(odds) };
+  if (v.phase === 'finalAnswer' && v.answered === undefined) return { type: 'answer', text: say(0.5) };
+  if (v.phase === 'finalBet' && v.canBet) return { type: 'bet', amount: Math.floor(v.maxBet * own(v, 'bet|' + v.q, () => (v.answered === v._a ? 0.5 + rnd() / 2 : rnd() / 2))) };
   return null;
 }
 

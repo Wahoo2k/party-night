@@ -1,11 +1,12 @@
 // Phone controller page: joins a room, shows whatever the TV sends for this player.
+import { nowDo } from './nowdo.js';
 import { boxV } from './boxv.js';
 import { known, info, loaded, load } from './games/lazy.js';
 import { track, watchErrors, teamRoom } from './track.js';
 import { NO_TV } from './games/notv.js';
 import { openRoom } from './net.js';
 import { esc, burnTick, store as localStore, uid, cleanCode, drawScene, wirePeeks } from './ui.js';
-import { buzz } from './sfx.js';
+import { buzz, toApp } from './sfx.js';
 import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
@@ -159,7 +160,7 @@ let lastPhaseSeen = '';
 // Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
 let faceOpen = false;
 // The game's own materials on the phone (css/phone-plates.css, 22 Dec): only when the TV shows the game's rendered place.
-const PLATES_V = 2, PHONE_PLATES_V = 2;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
+const PLATES_V = 2, PHONE_PLATES_V = 3;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
 // Games without a rendered place of their own yet borrow the nearest materials (all of them are on admin-linked TVs only).
 const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', groan: 'haunted', bridge: 'control', getaway: 'auction' };
 let platesFor = '';
@@ -481,13 +482,13 @@ function polish(v, wrap, isNew) {
   const canAct = !!wrap.querySelector('button:not([disabled]):not(#leave):not([data-opt]):not(.linkbtn):not(.reactbtn):not(.aimchip), input:not([disabled]), textarea, canvas, [data-pad], svg.pad, [data-id]:not(.dim), [role=button]');
   // A bar across the top of every screen says, in one line, whether it is your move and what to do.
   const help = (loaded(v.game) || {}).phoneHelp?.(v) || null;
-  const go = help ? !help.wait && canAct : canAct;
+  const go = help ? !help.wait && (canAct || !!help.must) : canAct;   // must: a move that isn't a button yet (a pin to drop)
   if (go && !couldAct && !v._paused) { buzz([60, 40, 60]); chime(); }
   // One line, and none at all while the host is still talking (the "Listen to the host" bar says it): two stacked
   // bars pushed every game's buttons down a screen (sweep, 1 Dec).
   if (v.phase !== 'over' && v.phase !== 'spectate' && !v._listen) {
     const bar = document.createElement('div');
-    let now = help?.now && help.now !== 'Do the step below.' ? help.now : '';
+    let now = help?.now && help.now !== 'Do the step below.' ? help.now : go ? nowDo(v) : '';
     // One message per screen (phone review, 5 Dec): the bar's second line goes when the screen already says the same
     // thing, and a screen whose own heading says "Watch the TV" gets the calm bar even if something can be tapped.
     const words = t => new Set(String(t || '').toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(w => w.length > 3));
@@ -1160,3 +1161,17 @@ document.addEventListener('click', e => {
   const list = b.parentElement; if (!list || list.hasAttribute('data-multi')) return;
   list.querySelectorAll(':scope > button, :scope > .opt').forEach(x => { x.classList.toggle('picked', x === b); x.classList.toggle('dimmed', x !== b); });
 }, true);
+
+// AirPlay from the iPhone app (22 Dec): the app shows tv.html on the TV and this phone plays. ccTvOn: the TV is about to
+// take over, so a game this phone was hosting unseen stops here first (the TV page picks it up from this phone's
+// storage, same room). ccTvRoom: the TV's room; join it, unless this phone is already playing in another one.
+window.ccTvOn = () => { const f = document.getElementById('pghost'); if (!f) return; f.remove(); store.del('pg-phonehost'); };
+window.ccTvRoom = (c, sure) => {
+  if (!/^[A-Z]{4}$/.test(c || '')) return;
+  const other = !!room && code !== c && !sure;
+  toApp({ t: 'tvroom', joined: !other });
+  if (other || (room && code === c)) return;
+  const u = new URL('play.html', location.href); u.searchParams.set('code', c);
+  for (const k of ['local', 'app']) if (params.has(k)) u.searchParams.set(k, params.get(k));
+  location.replace(u);
+};

@@ -10,6 +10,7 @@ import { esc } from '../ui.js';
 // phone sends notebook marks.
 export const REV = 4;   // 19 Dec: private questions (ask/answer)
 export const meta = {
+  noBots: true,   // this game is about talking it over, which a bot can't do (Tom, 22 Dec)
   id: 'mystery',
   name: 'The Moon Diamond',
   min: 4,
@@ -200,7 +201,7 @@ export function phoneView(s, pid) {
     if (i >= 0) v.incoming = { i, from: nameOf(s, s.asks[i].from), q: qText(s, s.asks[i].q) };
   }
   // The phone waits while the TV shows the accusations and the truth (review 8 Dec: "+3" and the answer were on the phones first).
-  if (s.phase === 'over') { v.points = s.points[pid]; v.caught = s.caught; v.truth = `${who(s, s.thief)}, ${WHATS[s.what]}, ${WHENS[s.when]}`; }
+  if (s.phase === 'over') { v.points = s.points[pid]; v.caught = s.caught; { const m = s.votes[pid]; if (!thief && m) v.got = [m.suspect === s.thief, m.what === s.what, m.when === s.when]; } v.truth = `${who(s, s.thief)}, ${WHATS[s.what]}, ${WHENS[s.when]}`; }
   return v;
 }
 
@@ -239,7 +240,7 @@ export function renderPhone(v, el, send) {
   let h = me;
   if (v.phase === 'roles') h += v.thief ? clues : '<p class="say">You are innocent. Find the thief!</p>';
   else if (v.phase === 'act' && v.incoming) h += `${incoming(v)}<p class="muted small">Your clues come back once you answer.</p>`;   // one thing at a time, so a 10-player act never scrolls
-  else if (v.phase === 'act') h += `<h3>Your secret clues</h3>${clues}${notebook(v)}${askBox(v)}`;
+  else if (v.phase === 'act') h += `<h3 class="mmnoteh">Your secret clues <small>share them out loud, or lie</small></h3>${clues}${notebook(v)}${askBox(v)}`;
   else if (v.phase === 'accuse' && v.voted) h += '<h2>Accusation in!</h2>';
   else if (v.phase === 'accuse') {
     const row = (key, list, label) => `<h3>${label}</h3><div class="mmpick">${list.map(x => `<button class="${pick[key] === (x.pid ?? x.i) ? 'on' : ''} ${x.out || x.clear || x.noted ? 'dim' : ''}" data-k="${key}" data-v="${esc(String(x.pid ?? x.i))}">${esc(x.name)}${x.char ? `<small>${esc(x.char)}</small>` : ''}</button>`).join('')}</div>`;
@@ -247,7 +248,7 @@ export function renderPhone(v, el, send) {
     // character card steps aside, every list is three across, and the characters' titles give way on a short phone.
     h = '<div class="mmacc">' + row('suspect', v.suspects, 'Who?') + row('what', v.whats, 'Hidden in what?') + row('when', v.whens, 'When?') + '</div>' + `<div class="mmgo"><button class="btn" id="acc" ${pick.suspect !== null && pick.what !== null && pick.when !== null ? '' : 'disabled'}>Accuse!</button><details><summary>My clues</summary>${clues}</details></div>`;   // Accuse and My clues side by side (review 8 Dec: 10 players ran past a 375×667 phone)
   } else if (v.phase === 'reveal') h += '<h2>The truth is on the TV</h2>';
-  else h += `<h2 class="${v.points ? 'win' : ''}">+${v.points}</h2><p class="say">${esc(v.truth)}</p>`;
+  else h += `<h2 class="${v.points ? 'win' : ''}">+${v.points}</h2><p class="say">${v.thief ? (v.caught ? 'The room worked out it was you. A thief who gets away scores 500.' : 'You got away with it: 500 points.') : v.got ? ['Who', 'Hidden in', 'When'].map((t, i) => `${v.got[i] ? '✓' : '✕'} ${t}${v.got[i] ? ` +${[PTS.who, PTS.what, PTS.when][i]}` : ''}`).join(' · ') : 'You made no accusation, so no points.'}</p><p class="muted">The truth: ${esc(v.truth)}</p>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-note]').forEach(b => (b.onclick = () => { b.classList.toggle('out'); b.setAttribute('aria-pressed', b.classList.contains('out')); send({ type: 'note', pid: b.dataset.note }); }));
   el.querySelectorAll('[data-ans]').forEach(b => (b.onclick = () => send({ type: 'answer', i: v.incoming.i, yes: b.dataset.ans === '1' })));
@@ -260,7 +261,7 @@ export function renderPhone(v, el, send) {
 // The bar at the top of the phone (DESIGN rule 7).
 export function phoneHelp(v) {
   if (v.phase === 'roles') return { wait: true, now: 'Read your card. Keep it to yourself.' };
-  if (v.phase === 'act') return { wait: true, now: 'Talk it over out loud.' };   // the same for the thief, so nobody can read it off a neighbour's phone
+  if (v.phase === 'act') return { wait: true, now: 'Tell the room your clues. Someone is lying.' };   // the same for the thief, so nobody can read it off a neighbour's phone
   if (v.phase === 'accuse') return v.voted ? { wait: true } : { now: 'Pick who, what and when, then tap Accuse.' };
   return v.phase === 'reveal' ? { wait: true } : null;
 }

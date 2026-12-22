@@ -5,6 +5,8 @@
 // PICS=0 only measures. Prints steps that scroll; <outdir>/<id>.json has the numbers.
 import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
+import { loadBots, botView } from '../js/games/bot-brain.js';
+await loadBots();
 const out = process.argv[2], NP = +process.env.NP || 5, [W, H] = (process.env.PHONE || '390x844').split('x').map(Number), PICS = process.env.PICS !== '0', WORLD = process.env.WORLD !== '0';
 const [IT, IB] = (process.env.INSETS || (H > 740 ? '47,34' : '20,0')).split(',').map(Number), base = process.env.BASE || 'http://localhost:8765/';
 fs.mkdirSync(out, { recursive: true });
@@ -25,7 +27,7 @@ function play(id) {
     if (!shot && t - keyAt >= 1000) { seq.push(snap('start')); shot = true; }
     prev = snap('end'); let any = false;
     for (const p of players) {
-      let a = null; try { a = G.botAct?.(G.phoneView(s, p.pid, t), rnd); } catch {}
+      let a = null; try { a = G.botAct?.(botView(G, s, p.pid, t), rnd); } catch {}
       if (!a) continue; any = true; const { _now, ...m } = a;
       if (!_now) { wait[p.pid] ??= t + 1500 + rnd() * 5000; if (t < wait[p.pid]) continue; delete wait[p.pid]; }
       try { G.act(s, p.pid, m, t, rnd); } catch {} act = t; if (kf() !== key) break;

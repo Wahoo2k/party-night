@@ -6,6 +6,7 @@
 import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { isRude } from '../names.js';
+import { own, skill, linked, captainClue } from './bot-brain.js';
 
 export const REV = '2026-12-19-marks';   // 19 Dec: the waiting team marks the words it thinks the clue means; captains rotate each turn
 export const meta = {
@@ -242,12 +243,25 @@ export function cueEvent(s) {
 }
 
 // Bots know the key (they're for testing), and get it wrong sometimes.
+// Bots read the clue: they go for the words it fits, right or wrong. A person's own clue word is often one they have no
+// link for; then they lean on the key, as a teammate who gets it most of the time (22 Dec).
+function read(v, open, mine, sure, rnd) {
+  const fits = open.filter(b => linked(b.w, v.clue.word)), team = open.filter(b => b.k === mine), one = l => l[Math.floor(rnd() * l.length)];
+  if (fits.length && rnd() < 0.85) return one(fits);
+  return rnd() < sure + skill(v) && team.length ? one(team) : one(open.filter(b => b.k !== 'x').length && rnd() < 0.8 ? open.filter(b => b.k !== 'x') : open);
+}
 export function botAct(v, rnd = Math.random) {
-  if (v.canCall && v.clue && v.myMarks.length < v.clue.n && rnd() < 0.5) { const open = v.board.filter(b => !b.revealed && !v.myMarks.includes(b.i)); const b = open[Math.floor(rnd() * open.length)]; if (b) return { type: 'mark', i: b.i }; }
+  if (v.canCall && v.clue && v.myMarks.length < v.clue.n && rnd() < 0.5) { const b = read(v, v.board.filter(b => !b.revealed && !v.myMarks.includes(b.i)), 1 - v.team, 0.5, rnd); if (b) return { type: 'mark', i: b.i }; }
   if (v.phase === 'clue' && v.isCaptain && v.myTurn) {
-    const open = v.board.filter(b => !b.revealed).map(b => b.w);
-    const word = ['Kitchen', 'Outdoors', 'Travel', 'Music', 'Weather', 'Party', 'Animal', 'Sports', 'Summer', 'Money'].sort(() => rnd() - 0.5).find(w => cleanClue(w, open).ok) || 'Thing';   // ordinary clue words, so a demo reads like people playing
-    return { type: 'clue', word, n: 1 + Math.floor(rnd() * 2) };
+    const open = v.board.filter(b => !b.revealed), words = open.map(b => b.w), said = own(v, 'said', () => new Set());
+    const clue = own(v, 'clue|' + words.join(), () => {
+      const c = captainClue(open.filter(b => b.k === v.team).map(b => b.w), open.filter(b => b.k !== v.team).flatMap(b => (b.k === 'x' ? [b.w, b.w, b.w] : [b.w])), w => !said.has(w) && cleanClue(w, words).ok, rnd);
+      if (c) said.add(c.word);
+      return c;
+    });
+    if (clue) return { type: 'clue', ...clue };
+    const word = ['Kitchen', 'Outdoors', 'Travel', 'Music', 'Weather', 'Party', 'Animal', 'Sports', 'Summer', 'Money'].sort(() => rnd() - 0.5).find(w => cleanClue(w, words).ok) || 'Thing';   // before the clue list has loaded
+    return { type: 'clue', word, n: 1 };
   }
   if (v.phase === 'guess' && v.myTurn && !v.isCaptain) {
     if (v.humans) return v.humanLead !== null && v.myVote !== v.humanLead ? { type: 'vote', i: v.humanLead } : null;
@@ -256,9 +270,8 @@ export function botAct(v, rnd = Math.random) {
     const lead = [...open].sort((a, b) => b.votes.length - a.votes.length)[0];
     if (lead && lead.votes.length && v.myVote !== lead.i) return { type: 'vote', i: lead.i };
     if (v.myVote !== null) return null;
-    const mine = open.filter(b => b.k === v.team);
-    if (rnd() < 0.08) return { type: 'vote', i: 'end' };
-    const pick = rnd() < 0.7 && mine.length ? mine[Math.floor(rnd() * mine.length)] : open[Math.floor(rnd() * open.length)];
+    if (rnd() < (v.guessesLeft <= 1 ? 0.7 : 0.04)) return { type: 'vote', i: 'end' };   // found them all: the spare guess is a gamble
+    const pick = read(v, open, v.team, 0.7, rnd);
     return pick ? { type: 'vote', i: pick.i } : null;
   }
   return null;

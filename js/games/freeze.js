@@ -9,6 +9,7 @@ import { line, winnerLine, topNames } from './say.js';
 export const REV = '2026-12-08';
 
 export const meta = {
+  noBots: true,   // this game is about moving, miming or talking aloud, which a bot can't do (Tom, 22 Dec)
   id: 'freeze',
   name: 'Freeze Dance',
   min: 1,

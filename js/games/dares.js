@@ -8,6 +8,7 @@ import { esc } from '../ui.js';
 import { freshOrder } from './cards.js';
 import { nth } from './say.js';
 export const meta = {
+  noBots: true,   // this game is about talking it over, which a bot can't do (Tom, 22 Dec)
   id: 'dares',
   name: 'Pull It Off',
   min: 3,

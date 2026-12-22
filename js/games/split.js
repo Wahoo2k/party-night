@@ -12,6 +12,7 @@ import { isRude } from '../names.js';
 import { freshOrder } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
 import { pick2 } from '../pick2.js';
+import { bank, own, any, skill } from './bot-brain.js';
 export const meta = {
   id: 'split',
   name: 'House Divided',
@@ -264,14 +265,27 @@ export function cue(s) {
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s)), tone: 'dawn', fx: 'confetti' };
   return null;
 }
+// Bots write a catch that should split the room about where the target is, and vote on each other's the way most people
+// would (22 Dec). CATCH: [share who would say yes, the catch].
+const ONLY = ['on rainy Tuesdays', 'two inches off the ground', 'while you are singing', 'backwards', 'in your pajamas'];
+const saidYes = fill => (bank().CATCH || []).find(c => c[1] === fill)?.[0] ?? 0.5;
 export function botAct(v, rnd = Math.random) {
-  if (v.pair && v.phase === 'vote') { const m = v.sides.find(x => x.mine); if (m && v.pred === null) return { type: 'pred', n: Math.floor(rnd() * (v.voters + 1)) }; const o = v.sides.findIndex(x => !x.mine && x.voted === null); return o >= 0 ? { type: 'vote', side: o, yes: rnd() < 0.5 } : null; }
-  if (v.phase === 'write' && !v.sent) return { type: 'fill', text: FILL[Math.floor(rnd() * FILL.length)] };
-  if (v.phase === 'vote' && v.mine && v.pred === null) return { type: 'pred', n: Math.floor(rnd() * (v.voters + 1)) };
-  if (v.phase === 'vote' && !v.mine && v.voted === null) return { type: 'vote', yes: rnd() < 0.5 };
-  if (v.phase === 'vote' && !v.mine && v.friend && v.read === null) return { type: 'read', yes: rnd() < 0.5 };
+  const yes = fill => own(v, 'yes|' + fill, () => rnd() < saidYes(fill) + skill(v)), guess = fill => Math.max(0, Math.min(v.voters, Math.round(v.voters * saidYes(fill) + (rnd() - 0.5) * 2)));
+  if (v.pair && v.phase === 'vote') { const m = v.sides.find(x => x.mine); if (m && v.pred === null) return { type: 'pred', n: guess(m.fill) }; const o = v.sides.findIndex(x => !x.mine && x.voted === null); return o >= 0 ? { type: 'vote', side: o, yes: yes(v.sides[o].fill) } : null; }
+  if (v.phase === 'write' && !v.sent) return { type: 'fill', text: own(v, 'fill|' + v.parts.join(), () => {
+    if (/only\s*$/.test(v.parts[0])) return any(ONLY, rnd);
+    const want = v.voters ? v.aim / v.voters : 0.5, near = (bank().CATCH || []).filter(c => Math.abs(c[0] - want) <= 0.2 && !lately.includes(c[1]));
+    const pick = near.length ? any(near, rnd)[1] : any(FILL, rnd);
+    lately.push(pick); if (lately.length > 16) lately.shift();
+    return pick;
+  }) };
+  if (v.phase === 'vote') { const fill = (bank().CATCH || []).find(c => v.text?.includes(c[1]))?.[1];
+    if (v.mine) return v.pred === null ? { type: 'pred', n: guess(fill) } : null;
+    if (v.voted === null) return { type: 'vote', yes: yes(fill || v.text) };
+    if (v.friend && v.read === null) return { type: 'read', yes: rnd() < saidYes(fill) }; }
   return null;
 }
+const lately = [];
 
 export function tvView(s, now = Date.now()) {
   const v = { phase: s.phase, r: s.r + 1, scores: ranking(s), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), target: s.target, tword: TARGET_WORDS[s.target], voters: s.players.length - 1, aim: targetCount(s.target, s.players.length - 1) };

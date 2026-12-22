@@ -16,8 +16,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { GAMES } from '../js/games/index.js';
+import { loadBots, botView } from '../js/games/bot-brain.js';
 import { sentences, clipId, voiceFor, rec } from '../js/recorded.js';
 
+await loadBots();
 const out = process.argv[2] || '/tmp/gamesim';
 let ids = process.argv.slice(3); if (!ids.length) ids = Object.keys(GAMES);
 const RUNS = +process.env.RUNS || 24, MIX = +process.env.MIX || 16, REPLAY = +process.env.REPLAY || 10;
@@ -106,7 +108,7 @@ function playOne(G, id, players, opts = {}) {
     for (const p of players) {
       if (chaosDrop && p.kind === 'chaos' && t >= chaosDrop.at && !chaosDrop.until) chaosDrop.until = t + 45000;
       const away = chaosDrop && p.kind === 'chaos' && chaosDrop.until && t < chaosDrop.until;
-      const v = safe(() => G.phoneView(s, p.pid, t), 'phoneView'); views[p.pid] = v;
+      const v = safe(() => botView(G, s, p.pid, t), 'phoneView'); views[p.pid] = v;
       let a = v ? safe(() => G.botAct?.(v, rnd), 'botAct') : null;
       if (a) anyWants = true;
       const wk = s.phase + '|' + s.round + '|' + k;
@@ -118,7 +120,7 @@ function playOne(G, id, players, opts = {}) {
         if (p.kind === 'newcomer') { at = t + 5000 + rnd() * 11000; if (rnd() < 0.1) at = Infinity; }
         else if (p.kind === 'sharp') at = t + 1500 + rnd() * 2500;
         else if (p.kind === 'chaos') at = t + 400 + rnd() * 1000;
-        else { at = t + 2000 + rnd() * 6000; if (dl) at = Math.max(t, Math.min(at, dl - 1500 - rnd() * 1000)); }
+        else { at = t + 2000 + rnd() * 6000 + (typeof a.text === 'string' ? a.text.length * 120 : 0); if (dl) at = Math.max(t, Math.min(at, dl - 1500 - rnd() * 1000)); }
         wait[p.pid] = { key: wk, at };
       }
       if (t >= wait[p.pid].at) {

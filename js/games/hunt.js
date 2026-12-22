@@ -11,6 +11,7 @@ export const UNLOCK_MS = 3000;
 const SERVER_UNLOCK_MS = 2500;   // a little early on the TV, for a phone that saw GO late
 
 export const meta = {
+  noBots: true,   // this game is about moving, miming or talking aloud, which a bot can't do (Tom, 22 Dec)
   id: 'hunt',
   name: 'Color Fetch',
   min: 1,

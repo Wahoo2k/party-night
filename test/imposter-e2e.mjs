@@ -39,6 +39,7 @@ await tv.waitForTimeout(3500);
 const s = await st();
 console.log(s.phase, 'rounds', s.rnd, 'of', s.rounds, s.result, s.word, 'imposter', s.imposter.startsWith('bot') ? 'bot' : 'Tom', s.clues.map(c => c.text).join(','));
 await tv.screenshot({ path: 'test/i-tv-over.png' }); await me.screenshot({ path: 'test/i-over.png' });
+await tv.evaluate(() => document.querySelector('.ceremony')?.click()); await tv.waitForTimeout(900);   // the winners' show covers the end screen until tapped
 await tv.click('.endcard[data-host=again]'); await tv.waitForTimeout(500);
 const s2 = await st(); console.log('again', s2.round, s2.phase, s2.rnd, 'scores reset', JSON.stringify(s2.scores));
 console.log('errors', errors);
