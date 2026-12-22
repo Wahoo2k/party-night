@@ -255,7 +255,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); if (v.ev === 'curl') ['curlbg', 'stone', 'handle'].forEach(art); if (['hurdles', 'jump', 'javelin'].includes(v.ev)) ['tile-track', 'tile-grass', 'tile-sand'].forEach(art); if (v.ev === 'stack' || v.ev === 'lift') art('arena'); if (v.ev === 'hoops') ['backboard', 'tile-wood'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -265,9 +265,22 @@ function faceFor(a) {
   a.color = i.style.getPropertyValue('--pc') || '#ff8a3d';
   const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
   const img = i.querySelector('img'), svg = i.querySelector('svg');
-  const paint = im => { x.drawImage(im, 0, 0, 160, 160); a.face = c; };
+  const paint = im => { x.drawImage(im, 0, 0, 160, 160); headShell(x); a.face = c; };
   if (img || svg) { a.loading = 1; const im = new Image(); im.onload = () => paint(im); im.onerror = () => { a.loading = 0; }; im.src = img ? img.src : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"')); }
-  else { x.font = '120px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i.textContent.trim() || '🙂', 80, 88); a.face = c; }
+  else { x.font = '120px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i.textContent.trim() || '🙂', 80, 88); headShell(x); a.face = c; }
+}
+// Light a flat face like a 3D head, once per face: a square photo (selfie) is first cut to a round head, then key light
+// from the top left, shade toward the bottom right, a soft shine and a cool rim, all kept inside the face's own shape.
+function headShell(x) {
+  const d = x.getImageData(4, 4, 1, 1).data[3];
+  if (d > 200) { x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(80, 80, 76, 0, 7); x.fill(); }
+  x.globalCompositeOperation = 'source-atop';
+  let g = x.createRadialGradient(58, 48, 6, 80, 80, 92);
+  g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(0.42, 'rgba(255,255,255,0)'); g.addColorStop(0.72, 'rgba(10,14,40,0.18)'); g.addColorStop(1, 'rgba(10,14,40,0.5)');
+  x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+  g = x.createRadialGradient(56, 42, 0, 56, 42, 26); g.addColorStop(0, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+  g = x.createRadialGradient(80, 80, 66, 80, 80, 80); g.addColorStop(0, 'rgba(140,190,255,0)'); g.addColorStop(1, 'rgba(140,190,255,0.28)'); x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+  x.globalCompositeOperation = 'source-over';
 }
 const TAGS = new Map();
 function tag(text, px, fill = '#fff') {
@@ -295,23 +308,33 @@ function body(x, a, pose, X, ground, size, rot = 0) {
 const jx = (m, w) => (m <= BOARD ? w * 0.03 + (m / BOARD) * w * 0.5 : w * 0.53 + ((m - BOARD) / 10) * w * 0.44);
 // Everything that doesn't move, drawn once per event, size and room: art, stands, lines, the hurdles in every lane.
 function background(v, w, h) {
-  const ev = v.ev, n = v.floor.length, key = ev + w + 'x' + h + 'n' + n + (art('stadium') ? 'a' : '') + (art('court') ? 'c' : '') + (art('pub') ? 'p' : '') + (art('board') ? 'b' : '') + (art('aquatic') ? 'q' : '') + (art('ice') ? 'i' : '') + (art('snow') ? 's' : '');
+  const ev = v.ev, n = v.floor.length, key = ev + w + 'x' + h + 'n' + n + (art('stadium') ? 'a' : '') + (art('court') ? 'c' : '') + (art('pub') ? 'p' : '') + (art('board') ? 'b' : '') + (art('aquatic') ? 'q' : '') + (art('ice') ? 'i' : '') + (art('snow') ? 's' : '') + (art('arena') ? 'r' : '') + (art('backboard') ? 'g' : '') + (art('tile-wood') ? 'w' : '');
   if (E.bgKey === key) return E.bg;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   const sky = (im, fy, gy = h * 0.6) => { if (im === art('stadium') && im) stadiumAt(x, w, h, gy); else if (im) { x.fillStyle = '#0b1430'; x.fillRect(0, 0, w, h); const H = Math.max((w * im.height) / im.width, gy / 0.62), W = (H * im.width) / im.height; if (fy === 'pub') cover(x, im, w, h); else { x.drawImage(im, (w - W) / 2, gy - H * 0.62, W, H); dim(x, w, gy); } } else { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1638'); g.addColorStop(1, '#2a4a80'); x.fillStyle = g; x.fillRect(0, 0, w, h); crowd(x, 0, h * 0.12, w, h * 0.22, 6); } };
   if (ev === 'hoops') {
     const im = art('court'); sky(im, 0, h * 0.6);
-    { const f = x.createLinearGradient(0, h * 0.6, 0, h); f.addColorStop(0, '#c98244'); f.addColorStop(1, '#e09b55'); x.fillStyle = f; x.fillRect(0, h * 0.6, w, h * 0.4); x.fillStyle = '#b7733566'; for (let i = 0; i < 16; i++) x.fillRect((i * w) / 16, h * 0.6, 2, h * 0.4); x.strokeStyle = '#ffffffaa'; x.lineWidth = 5; x.beginPath(); x.ellipse(w / 2, h * 0.6, w * 0.22, h * 0.12, 0, 0, Math.PI); x.stroke(); }
-    backboard(x, w / 2, h * 0.27, h * 1.15, h, 1.05);
+    { const wd = art('tile-wood'); if (wd) { const pt = x.createPattern(wd, 'repeat'); pt.setTransform?.(new DOMMatrix([h / 720 * 0.7, 0, 0, h / 720 * 0.45, 0, 0])); x.fillStyle = pt; x.fillRect(0, h * 0.6, w, h * 0.4); }
+      const f = x.createLinearGradient(0, h * 0.6, 0, h); if (wd) { f.addColorStop(0, 'rgba(10,16,40,0.3)'); f.addColorStop(0.4, 'rgba(255,240,210,0.08)'); f.addColorStop(1, 'rgba(10,16,40,0.12)'); } else { f.addColorStop(0, '#c98244'); f.addColorStop(1, '#e09b55'); } x.fillStyle = f; x.fillRect(0, h * 0.6, w, h * 0.4);
+      if (!wd) { x.fillStyle = '#b7733566'; for (let i = 0; i < 16; i++) x.fillRect((i * w) / 16, h * 0.6, 2, h * 0.4); } x.strokeStyle = '#ffffffaa'; x.lineWidth = 5; x.beginPath(); x.ellipse(w / 2, h * 0.6, w * 0.22, h * 0.12, 0, 0, Math.PI); x.stroke(); }
+    const gb = art('backboard');
+    if (!gb) backboard(x, w / 2, h * 0.27, h * 1.15, h, 1.05);
+    else {   // the rendered glass board (tools/clips/medalarena.py): 1.83 m of board is 468 px of the 512 px picture
+      const k = (h * 0.4347) / 468, bwp = 512 * k, bhp = 320 * k, bot = h * 0.27 + h * 0.02, cy = bot - 137 * k;
+      x.fillStyle = '#8a93a8'; x.fillRect(w / 2 - h * 0.012, bot, h * 0.024, h * 0.6 - bot); x.fillStyle = '#0005'; x.fillRect(w / 2 - h * 0.012 + 4, bot, 4, h * 0.6 - bot);
+      x.drawImage(gb, w / 2 - bwp / 2, cy - bhp / 2, bwp, bhp);
+    }
   }
   if (ev === 'darts') { const im = art('pub'); sky(im, 'pub'); if (!im) { x.fillStyle = '#0b1a3399'; x.fillRect(0, 0, w, h); } target(x, w / 2, h * 0.42, h * 0.34); }
-  if (ev === 'stack') { sky(art('stadium'), 0, h * 0.75); x.fillStyle = '#3a4560'; x.fillRect(0, h * 0.965, w, h * 0.035); }
+  if (ev === 'stack') { const ar = art('arena'); if (ar) cover(x, ar, w, h); else sky(art('stadium'), 0, h * 0.75); x.fillStyle = '#3a4560'; x.fillRect(0, h * 0.965, w, h * 0.035); }
   if (ev === 'jump') { sky(art('stadium'), 0, h * 0.72); const gy = h * 0.72, X = m => jx(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(BOARD), h * 0.1); x.fillStyle = '#f0d08a'; x.fillRect(X(BOARD + 1), gy, X(40) - X(BOARD + 1), h * 0.1); x.fillStyle = '#fff'; x.fillRect(X(BOARD) - 4, gy, 8, h * 0.1); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffffffcc'; for (let k = 4; k <= 9; k++) x.fillText(k + (k === 9 ? ' m' : ''), X(BOARD + k), gy + h * 0.16); }
   if (ev === 'kick') { pitch(x, w, h, h * 0.62); goal(x, w / 2, h * 0.62, h * 1.0, h * 0.42); }
   if (ev === 'javelin') { sky(art('stadium'), 0, h * 0.7); const gy = h * 0.7, X = m => JX(m, w); x.fillStyle = '#2f9e55'; x.fillRect(0, gy, w, h - gy); x.fillStyle = '#c4572f'; x.fillRect(0, gy, X(15), h * 0.07); x.fillStyle = '#fff'; x.fillRect(X(15) - 3, gy, 6, h * 0.09); x.font = `800 ${Math.round(h * 0.035)}px system-ui`; x.textAlign = 'center'; for (let m = 20; m <= 90; m += 10) { x.fillStyle = '#ffffff55'; x.fillRect(X(15 + m) - 1, gy, 2, h * 0.3); x.fillStyle = '#ffffffcc'; if (m % 20 === 0 || m === 90) x.fillText(m + ' m', X(15 + m), gy + h * 0.12); } }
   if (ev === 'dive') { pool(x, w, h, h * 0.86); if (art('aquatic')) dim(x, w, h * 0.86); const { sx } = cols(n, w); for (let i = 0; i < n; i++) { const X = w / 2 + (i - (n - 1) / 2) * sx; x.fillStyle = '#8a93a8'; x.fillRect(X - sx * 0.3, h * 0.22, sx * 0.6, 6); x.fillStyle = '#d8dde866'; x.fillRect(X - sx * 0.36, h * 0.22, 5, h * 0.64); } }
   if (ev === 'curl') { iceSheet(x, w, h); }
-  if (ev === 'lift') { sky(art('stadium'), 0, h * 0.8); x.fillStyle = '#5a3a22'; x.fillRect(0, h * 0.8, w, h * 0.2); }
+  if (ev === 'lift') { const ar = art('arena'); if (ar) { cover(x, ar, w, h); const { sx } = cols(n, w);   // a wooden platform under each lifter
+      for (let i = 0; i < n; i++) { const X = w / 2 + (i - (n - 1) / 2) * sx, pw = sx * 0.8, py = h * 0.8; x.fillStyle = '#0006'; x.fillRect(X - pw / 2 + 4, py + 6, pw, h * 0.05); x.fillStyle = '#c69250'; x.fillRect(X - pw / 2, py, pw, h * 0.045); x.fillStyle = '#10142a'; x.fillRect(X - pw / 2, py, pw * 0.18, h * 0.045); x.fillRect(X + pw / 2 - pw * 0.18, py, pw * 0.18, h * 0.045); x.fillStyle = '#ffffff33'; x.fillRect(X - pw / 2, py, pw, 2); } }
+      else { sky(art('stadium'), 0, h * 0.8); x.fillStyle = '#5a3a22'; x.fillRect(0, h * 0.8, w, h * 0.2); } }
   E.bg = c; E.bgKey = key; return c;
 }
 // Javelin on the TV: the run-up squeezed to the left, the field over the rest.
@@ -418,9 +441,7 @@ function kickCam(x, w, h, P, W, t, dt, C) {
   // Goals so far (and each player's kicks as dots), and the shoot-out round.
   P.forEach(({ f, a }) => { const mine = ks.filter(q => q.pid === f.pid), done = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid); a.goals = done.filter(q => q.c === 'g').length; a.marks = mine.map((q, j) => (j < done.length ? (q.c === 'g' ? 'g' : 'x') : '-')).join(''); });
   // Lower third: who is shooting, in their colour.
-  if (p && W.mode !== 'card') { const t1 = tag(`${short(p.f.name)} to shoot`, Math.round(h * 0.042), '#fff'), t2 = tag(`Kick ${kk.r + 1} of 5`, Math.round(h * 0.026), '#ffd84a'), bw = Math.max(t1.width, t2.width) + h * 0.06, y0 = h * 0.86;
-    x.fillStyle = '#0e142cee'; x.fillRect(w * 0.016, y0, bw, h * 0.1); x.fillStyle = p.a.color || '#ffc400'; x.fillRect(w * 0.016, y0, h * 0.012, h * 0.1);
-    x.drawImage(t1, w * 0.016 + h * 0.035, y0 + h * 0.035 - t1.height / 2); x.drawImage(t2, w * 0.016 + h * 0.035, y0 + h * 0.077 - t2.height / 2); }
+  if (p && W.mode !== 'card') lowerThird(x, w, h, p.a.color, `${short(p.f.name)} to shoot`, `Kick ${kk.r + 1} of 5`);
 }
 // The rendered keeper: set, diving (flipped for the left), jumping for a high ball.
 function keeperSprite(x, X, ground, mpx, kd, q) {
@@ -441,7 +462,10 @@ function curlCam(x, w, h, P, W, t, dt, C) {
   C.z = ease2(C.z || 1, near ? 1.55 : 1, dt, 2); C.fy = ease2(C.fy ?? cy(0.5), near ? cy(1) : cy(0.6), dt, 2);
   x.save(); const z = C.z, oy = Math.min(0, Math.max(h - h * z, h * 0.42 - C.fy * z)); x.translate(w / 2 - (w / 2) * z, oy); x.scale(z, z);
   // The sheet, drawn once.
-  const key = 'curl' + w + 'x' + h; if (E.cbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const cbg = art('curlbg'), key = 'curl' + w + 'x' + h + (cbg ? 'a' : ''); if (E.cbgK !== key && cbg) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    // The Blender hall (tools/clips/medalcurl.py) is rendered to this exact mapping: u = 0.62 h per sheet unit, centred.
+    g.fillStyle = '#1c2a52'; g.fillRect(0, 0, w, h); g.drawImage(cbg, w / 2 - (640 * h) / 720, 0, (1280 * h) / 720, h); E.cbg = c; E.cbgK = key; }
+  if (E.cbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     g.fillStyle = '#0b1430'; g.fillRect(0, 0, w, h); const im = art('ice'); if (im) { g.globalAlpha = 0.5; cover(g, im, w, h); g.globalAlpha = 1; }
     const x0 = cx(-0.62), x1 = cx(0.62); g.fillStyle = '#e9f2fb'; g.fillRect(x0, 0, x1 - x0, h); g.fillStyle = '#d5e3f2'; for (let k = 0; k < 40; k++) g.fillRect(x0 + ((x1 - x0) * k) / 40, 0, 1, h);
     g.fillStyle = '#1c2a52'; g.fillRect(x0 - 10, 0, 10, h); g.fillRect(x1, 0, 10, h);
@@ -454,14 +478,29 @@ function curlCam(x, w, h, P, W, t, dt, C) {
   const r = CURL_R * u;
   (at.pos || []).forEach((q, i) => { if (!q) return; const pi = P.findIndex(p => p.f.pid === run.owners[i]), a = P[pi]?.a || {}; const X = cx(q[0]), Y = cy(q[1]);
     if (th && i === th.n && at.moving) { x.fillStyle = '#ffffff55'; x.fillRect(X - r * 0.5, Y, r, Math.max(0, cy(-0.1) - Y)); }
-    stone(x, X, Y, r, a.color || '#e8443a');
-    if (a.face && (i === th?.n || !at.moving)) x.drawImage(a.face, X - r * 0.55, Y - r * 0.55, r * 1.1, r * 1.1); });
+    stoneSprite(x, X, Y, r, a.color || '#e8443a');
+    if (a.face && (i === th?.n || !at.moving)) x.drawImage(a.face, X - r * 0.5, Y - r * 0.5, r, r); });
   // Knocks: a burst where stones hit.
   if (th) th.hits.forEach(([ht, hx, hy]) => { const e = (at.el ?? 99) - ht; if (e < 0 || e > 0.8) return; const k = e / 0.8; x.strokeStyle = `rgba(255,216,74,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.arc(cx(hx), cy(hy), r * (1.2 + k * 2.5), 0, 7); x.stroke(); put(x, tag('KNOCK!', Math.round(h * 0.035), '#ffd84a'), cx(hx), cy(hy) - r * 2.2 - k * h * 0.03); });
   x.restore();
   P.forEach(({ f, a }) => { a.pts = at.tot[f.pid] || 0; });
   // Whose stone this is, and how many are left.
-  if (th) { const p = P.find(q => q.f.pid === th.pid); if (p) { const left = run.throws.length - at.k - 1; put(x, tag(`🥌 ${short(p.f.name)}${left ? ` · ${left} to go` : ' · last stone'}`, Math.round(h * 0.04), '#fff'), w / 2, h * 0.94); if (p.a.face) x.drawImage(p.a.face, w / 2 - h * 0.17, h * 0.94 - h * 0.035, h * 0.07, h * 0.07); } }
+  if (th && W.mode !== 'card') { const p = P.find(q => q.f.pid === th.pid); if (p) { const left = run.throws.length - at.k - 1; lowerThird(x, w, h, p.a.color, `${short(p.f.name)} throws`, left ? `${left} stone${left > 1 ? 's' : ''} to go` : 'Last stone'); } }
+}
+// Lower third, bottom left: who is up, in their colour.
+function lowerThird(x, w, h, col, line1, line2) {
+  const t1 = tag(line1, Math.round(h * 0.042), '#fff'), t2 = tag(line2, Math.round(h * 0.026), '#ffd84a'), bw = Math.max(t1.width, t2.width) + h * 0.06, y0 = h * 0.86;
+  x.fillStyle = '#0e142cee'; x.fillRect(w * 0.016, y0, bw, h * 0.1); x.fillStyle = col || '#ffc400'; x.fillRect(w * 0.016, y0, h * 0.012, h * 0.1);
+  x.drawImage(t1, w * 0.016 + h * 0.035, y0 + h * 0.035 - t1.height / 2); x.drawImage(t2, w * 0.016 + h * 0.035, y0 + h * 0.077 - t2.height / 2);
+}
+// A rendered granite stone with its handle in the player's colour (the tinted handle is made once per colour).
+const STONES = new Map();
+function stoneSprite(x, X, Y, r, col) {
+  const st = art('stone'), hd = art('handle'); if (!st || !hd) return stone(x, X, Y, r, col);
+  let c = STONES.get(col);   // shadow, granite and the handle in this colour, put together once per colour
+  if (!c) { const h = document.createElement('canvas'); h.width = h.height = 128; let g = h.getContext('2d'); g.drawImage(hd, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'destination-in'; g.drawImage(hd, 0, 0);
+    c = document.createElement('canvas'); c.width = c.height = 128; g = c.getContext('2d'); g.fillStyle = 'rgba(10,16,40,0.28)'; g.beginPath(); g.arc(66, 68, 52, 0, 7); g.fill(); g.drawImage(st, 0, 0); g.drawImage(h, 0, 0); STONES.set(col, c); }
+  const S = r * 2.5; x.drawImage(c, X - S / 2, Y - S / 2, S, S);
 }
 const ease2 = (c, target, dt, rate) => c + (target - c) * (1 - Math.exp(-dt * rate));
 // The running order on the full-screen replays: each player's score so far, as the drawing has counted it.
@@ -568,7 +607,7 @@ const DRAW = {
       face(x, a, cx + top[0] * U, ty, s);
       if (i === C.win) { C.tx = cx + top[0] * U; C.ty = ty + h * 0.12; }
       put(x, tag(String(bs.length - 1), Math.round(s * 0.34), '#ffd84a'), cx + top[0] * U, ty - s * 0.72);
-      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), cx, h * 0.1 + (i % 2) * h * 0.035);
+      put(x, tag(short(f.name), Math.round(Math.min(sx * 0.1, h * 0.026))), cx + top[0] * U, ty - s * 1.0);
     });
   },
   // One goal, one keeper who dives for each kick as it comes; every player kicks from the bottom.
@@ -607,7 +646,6 @@ const DRAW = {
       else if (cur && T >= cur[0] + 17) { const q = (T - cur[0] - 17) / 13; splash(x, X, wy, sx * 0.08 + (10 - Math.min(10, cur[2])) * sx * 0.035, q); if (q < 0.8) put(x, tag(cur[2].toFixed(1), Math.round(h * 0.045), cur[2] >= 8 ? '#5be37d' : '#ffd84a'), X, wy - h * 0.14); }
       else if (cur || !dv.length) body(x, a, 'stand', X, top, s);
       put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), X, h * 0.95);
-      put(x, tag(a.pts.toFixed(1), Math.round(Math.min(sx * 0.2, h * 0.05)), '#ffd84a'), X, h * 0.1);
     });
   },
   // Every stone on one target, sliding in at the moment it was thrown.
@@ -628,7 +666,7 @@ const DRAW = {
       if (i === C.win) { C.tx = X; C.ty = g - s * 0.5; }
       barbell(x, X, hd[1] - hd[2] * 0.55 + dq * h * 0.3, sx * 0.85, mk * 0.6 + dq * 0.5, 1 + Math.floor(Math.min(19.9, held) / 5));
       put(x, tag(short(f.name), Math.round(Math.min(sx * 0.12, h * 0.03))), X, h * 0.93);
-      put(x, tag(dropped ? `${held.toFixed(1)} s` : `${held.toFixed(1)} s`, Math.round(Math.min(sx * 0.18, h * 0.045)), dropped ? '#ff6b6b' : '#ffd84a'), X, h * 0.1);
+      put(x, tag(`${held.toFixed(1)} s`, Math.round(Math.min(sx * 0.16, h * 0.04)), dropped ? '#ff6b6b' : '#ffd84a'), X, hd[1] - hd[2] * 1.3);
     });
   },
 };

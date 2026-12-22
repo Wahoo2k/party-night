@@ -17,6 +17,7 @@ import { voterFaces, spotRowAttrs } from '../reveal.js';
 import { audPick, audMine, audCount, audFav } from './aud.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twFrozen, twDone, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind } from '../twists.js';
 import { CHARGES, ALIBIS } from './alibi-bank.js';
+import { pick2 } from '../pick2.js';
 
 // The game's own stylesheet (case-file look), so new games don't all edit css/app.css.
 if (typeof document !== 'undefined' && !document.getElementById('css-alibi')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-alibi', rel: 'stylesheet', href: new URL('../../css/alibi.css', import.meta.url).href }));
@@ -381,6 +382,7 @@ function renderFinal(v, el, head, scores) {
 let ideas = { key: '', list: [] }, typed = { key: '', text: '' }, draftT = 0;
 const dealIdeas = key => { if (ideas.key !== key || !ideas.list.length) { const pool = shuffle([...ALIBIS], Math.random); ideas = { key, list: pool.slice(0, 3) }; } return ideas.list; };
 const stakeNote = v => (v.stake === 'evidence' ? '<p class="muted small alstake">⚡ Your evidence is staked: win that case and your points double.</p>' : v.stake === 'alibi' ? '<p class="muted small alstake">⚡ Your alibi is staked: get off and your points double.</p>' : '');
+const verdict2 = pick2([{ d: 'data-v="g"', pic: 'lock', t: 'Guilty', tone: 'bad' }, { d: 'data-v="n"', pic: 'unlock', t: 'Not guilty', tone: 'good' }]);
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won! ⚖️') : esc(v.winner)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'}${v.tied ? ' (tied)' : ''} with ${v.score.toLocaleString()} points.</p>`; return; }
@@ -413,7 +415,7 @@ export function renderPhone(v, el, send) {
   if (v.final) {
     if (v.phase === 'case') {
       const picks = v.task === 'vote' || v.task === 'accused' ? `<p class="say">${v.pick === null ? 'Most damning exhibit? Letters match the TV.' : 'Exhibit picked.'}</p><div class="row alpicks">${v.exhibits.map(x => `<button class="btn ${v.pick === x.k ? 'picked' : 'ghost'}" data-k="${x.k}" ${x.mine || v.pick !== null ? 'disabled' : ''}>${x.letter}${x.mine ? ' (yours)' : ''}</button>`).join('')}</div>` : '';
-      const verdict = v.task === 'vote' ? (v.voted ? `<p class="say">You voted <b>${v.voted === 'g' ? 'Guilty' : 'Not guilty'}</b>.</p>` : `<p class="say">Is ${esc(v.leader)} guilty?</p><div class="row alvotes"><button class="btn algbtn" data-v="g">Guilty</button><button class="btn alnbtn" data-v="n">Not guilty</button></div>`) : '<p class="muted">You\'re on trial. You can still pick an exhibit.</p>';
+      const verdict = v.task === 'vote' ? (v.voted ? `<p class="say">You voted <b>${v.voted === 'g' ? 'Guilty' : 'Not guilty'}</b>.</p>` : `<p class="say">Is ${esc(v.leader)} guilty?</p>${verdict2}`) : '<p class="muted">You\'re on trial. You can still pick an exhibit.</p>';
       el.innerHTML = `${top}<p class="tq small alptask">${esc(v.leader)} is charged with: ${esc(v.charge)}</p>${picks}${verdict}`;
       el.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-k]').forEach(x => (x.disabled = true)); send({ type: 'pick', k: +b.dataset.k }); }));
       el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-v]').forEach(x => (x.disabled = true)); send({ type: 'vote', v: b.dataset.v }); }));
@@ -426,7 +428,7 @@ export function renderPhone(v, el, send) {
     if (v.task === 'accused') { el.innerHTML = `${top}<h2>You're on trial</h2><p class="tq small alptask">${esc(v.charge)}</p><p class="say">The room is deciding. Look innocent.</p>`; return; }
     if (v.task === 'artist') { el.innerHTML = `${top}<h2>That's your evidence</h2><p class="tq small alptask">${esc(v.charge)}</p><p class="say">Nobody knows you drew it yet. Keep a straight face.</p>`; return; }
     if (v.voted) { el.innerHTML = `${top}<h2>You voted ${v.voted === 'g' ? 'Guilty' : 'Not guilty'}</h2><p class="say">Watch the TV.</p>`; return; }
-    el.innerHTML = `${top}<p class="tq small alptask">${esc(v.accused)} is charged with: ${esc(v.charge)}</p><h2>Guilty or not guilty?</h2><p class="muted">Look at the evidence and the alibi on the TV.</p><div class="row alvotes"><button class="btn algbtn" data-v="g">Guilty</button><button class="btn alnbtn" data-v="n">Not guilty</button></div>`;
+    el.innerHTML = `${top}<p class="tq small alptask">${esc(v.accused)} is charged with: ${esc(v.charge)}</p><h2>Guilty or not guilty?</h2><p class="muted">Look at the evidence and the alibi on the TV.</p>${verdict2}`;
     el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-v]').forEach(x => (x.disabled = true)); b.classList.add('picked'); send({ type: 'vote', v: b.dataset.v }); }));
     return;
   }

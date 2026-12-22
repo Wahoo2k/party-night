@@ -10,6 +10,7 @@ import { isRude } from '../names.js';
 
 import { freshOrder } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
+import { pick2 } from '../pick2.js';
 export const meta = {
   id: 'split',
   name: 'House Divided',
@@ -324,6 +325,8 @@ export function renderTV(v, el) {
 }
 
 let draft = { round: -1, text: '' };
+// The two halves of the house: the warm one says yes, the cold one no.
+const yesNo = (attr, on, yes, no, more = '') => pick2([{ d: `${attr}="1"${more}`, pic: 'house-y', t: yes, tone: 'warm', on: on === true }, { d: `${attr}="0"${more}`, pic: 'house-n', t: no, tone: 'cool', on: on === false }]);
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score.toLocaleString()} points</p>`;
@@ -334,9 +337,9 @@ export function renderPhone(v, el, send) {
       h += `<h2>Make it a tough call</h2><p class="tq small">${esc(v.parts[0])}<b>______</b>${esc(v.parts[1] || '')}</p><form id="spf"><input id="spt" maxlength="70" autocomplete="off" placeholder="…the catch" value="${esc(draft.text)}"><p class="lose" id="err"></p><button class="btn" type="submit">Send</button></form><button class="btn ghost" id="safety" type="button">💡 Stuck? Give me one</button><p class="muted small">🎯 Target: ${esc(v.tword)} of the room say YES (${v.aim} of ${v.voters}).</p>`;
     }
   }
-  if (v.pair && v.phase === 'vote') h += `<p class="tq small">${esc(v.parts[0])}…</p>${v.sides.map((x, i) => `<div class="sppcard"><p class="say"><b>${esc(x.fill)}</b></p>${x.mine ? (v.pred === null ? `<p class="small">Yours! How many say YES? Exact: +${PREDICT}</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<p class="small">Yours. You called ${v.pred} yes.</p>`) : `<div class="row"><button class="btn ${x.voted === true ? '' : 'ghost'}" data-y="1" data-side="${i}">YES</button><button class="btn ${x.voted === false ? '' : 'ghost'}" data-y="0" data-side="${i}">NO</button></div>`}</div>`).join('')}`;
+  if (v.pair && v.phase === 'vote') h += `<p class="tq small">${esc(v.parts[0])}…</p>${v.sides.map((x, i) => `<div class="sppcard"><p class="say"><b>${esc(x.fill)}</b></p>${x.mine ? (v.pred === null ? `<p class="small">Yours! How many say YES? Exact: +${PREDICT}</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<p class="small">Yours. You called ${v.pred} yes.</p>`) : `${yesNo('data-y', x.voted, 'YES', 'NO', ` data-side="${i}"`)}`}</div>`).join('')}`;
   else if (v.pair && v.phase === 'result') h += v.sides.map(x => `<div class="sppcard"><p class="say"><b>${esc(x.fill)}</b></p><p>${x.r.yes} yes · ${x.r.no} no${x.mine ? ` · <b class="win">+${(x.r.pts + (x.r.called ? PREDICT : 0)).toLocaleString()}</b>` : ''}</p></div>`).join('');
-  else if (v.phase === 'vote') h += v.mine ? (v.pred === null ? `<h2>That's yours! How many say YES?</h2><p class="muted small">Call it exactly for +${PREDICT}. 🎯 Target: ${v.aim} of ${v.voters}.</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<h2>You called ${v.pred} yes</h2><p class="say">Fingers crossed. 🎯 Target: ${v.aim} of ${v.voters}.</p>`) : `<p class="tq small">${esc(v.text)}</p><div class="row"><button class="btn ${v.voted === true ? '' : 'ghost'}" data-y="1">YES</button><button class="btn ${v.voted === false ? '' : 'ghost'}" data-y="0">NO</button></div>${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3><div class="row"><button class="btn ${v.read === true ? '' : 'ghost'}" data-r="1">They said YES</button><button class="btn ${v.read === false ? '' : 'ghost'}" data-r="0">They said NO</button></div><p class="muted small">+${READ} if you read them right</p>` : ''}`;
+  else if (v.phase === 'vote') h += v.mine ? (v.pred === null ? `<h2>That's yours! How many say YES?</h2><p class="muted small">Call it exactly for +${PREDICT}. 🎯 Target: ${v.aim} of ${v.voters}.</p><div class="sppred">${Array.from({ length: v.voters + 1 }, (_, n) => `<button class="btn ghost" data-pred="${n}">${n}</button>`).join('')}</div>` : `<h2>You called ${v.pred} yes</h2><p class="say">Fingers crossed. 🎯 Target: ${v.aim} of ${v.voters}.</p>`) : `<p class="tq small">${esc(v.text)}</p>${yesNo('data-y', v.voted, 'YES', 'NO')}${v.friend && v.voted !== null ? `<h3>Did <span class="win">${esc(v.friend)}</span> say yes?</h3>${yesNo('data-r', v.read, 'They said YES', 'They said NO')}<p class="muted small">+${READ} if you read them right</p>` : ''}`;
   if (v.phase === 'result' && !v.pair) h += `<h2>${v.result.yes} yes · ${v.result.no} no</h2>${v.mine ? `<p class="say win">+${(v.result.pts + (v.result.called ? PREDICT : 0)).toLocaleString()}${v.result.called ? ` (your call was right: +${PREDICT})` : ''}</p>` : ''}${v.myRead ? `<p class="say ${v.myRead.right ? 'win' : ''}">${v.myRead.right ? `+${READ}! You read ${esc(v.myRead.friend)}.` : `${esc(v.myRead.friend)} fooled you.`}</p>` : ''}`;
   if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came ${v.place}${v.tied ? ' (tied)' : ''} of ${v.of}`}</h2>`;
   el.innerHTML = h;

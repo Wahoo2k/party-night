@@ -7342,3 +7342,72 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   The TV's cards no longer fade in again on every bet.  Years show without a comma (1889); the host caption still has one, because its clip is found by that text.
 - Checked: unit tests, lineup-e2e (now fails if the phone blanks or loses its bar), estimate-e2e, pictures at 390x844 with 6 players and
   375x667 with 10, TV at 1280x720. Not checked: a real iPhone or TV.
+
+## 22 Dec: Medal Rush shaded heads
+- Every player face on the Medal Rush TV is lit like a 3D head once when it loads (headShell in js/games/medals.js): key light
+  top left, shade bottom right, shine, cool rim, inside the face's own outline; square selfies are cut round first. No per-frame
+  cost. Checked in pictures (emoji characters and a square photo standing in for a selfie); no real selfie, no onn.
+## 22 Dec: Go Fish, a turn with nobody to ask
+- Found from test/gofish.test.js failing once with "stuck". That failure was the test: its bots waited on the real clock, so only 30 s
+  timeouts moved the game and a very long one passed the step limit. 300,000 six-player games on timeouts alone all end.
+- Looking turned up a real fault: take someone's last card while nobody else holds any and you go again, but the phone listed no
+  names to ask. It waited out the turn (30 s), or with "No timers" on, until the host pressed Next. About 6 in 100 two-player games.
+  Now the next player draws a card from the pond at once and you carry on. The test runs on its own clock and checks this every step.
+- Go Fish is shelved (js/packs.js), so no player can start it today; the fix is there for when it comes back.
+- Checked: unit tests, 3,000 two-player and 1,000 six-player games. Not checked: a real phone.
+## 22 Dec: phone screens, part two: later rounds, final screens and the lobby
+- `tools/phoneall.mjs`: bots play whole games in node, and every step's phone view goes to the real play.html. 64 games in about 4 minutes.
+- For everyone: later screens that ran past a small phone now fit. Pull It Off's missions (up to 518 px over in a big room), Medal Rush's
+  events, Crowded Floe, Nice Try's hearts, Bump Off, Map Dart, Sketchy Alibi. A playing field gives up height in `fitReach` (`field`).
+- Rope a Point's typing box was 55 px wide: textareas now fill the card.
+- The lobby fits one screen: low header, prompts and team name folded to one line, Leave and Report side by side, and rows that close up
+  (`fitLobby`). A half-typed prompt or team name survives someone joining.
+- Admin-linked TVs: the final screen's vote and victory poses use the game's plates.
+- Checked: every game to its final screen at 390x844 (5 players) and 375x667 (5 and 10 players); lobby for three games with 5 and 10
+  players, as the remote, after a game, with the extras open. Not checked: a real phone, screens with the keyboard up.
+- `test/teams-e2e.mjs` works again: it picked a removed game (now Name Jar) and opens the folded team name.
+## 22 Dec: the room reacts big, the set lights up, and picture buttons for one-or-the-other choices (every game)
+- Tom okayed all five ideas from the Sizzle or Fizzle look, "across the board". The phone character went out earlier; the fifth
+  (the result acted out by the game's own scene) is the knockout-moves work (js/knock.js).
+- TV, characters (`roomReacts`, `teamsReact` in js/tv.js; "The room reacts" in css/app.css): as points land on a result, everyone
+  who scored leaps to about twice the size off their plate, a loss droops, and so does anyone left out when at least half the
+  room scored. Two-team games react by team; Name Jar's team boxes now show the characters. A game's own moment still wins. It
+  waits for the points, so nothing is given away. The "+N" badge moved to the plate's bottom edge so no face covers it.
+- TV, light (`lights()` in js/tv.js, `body.lit`): each set has a lit version (art/world/<id>-lit.jpg, from tools/worldlit.py; run
+  it after changing a set). A result fades to it and the board turns to 70% glass. Not on steps called "answer" or "show",
+  where people still play. Top of the List keeps a darker board: its own drawing is the same shape as its set.
+- Phones (`js/pick2.js`): two picture cards as tall as the room left (`--ph`, fitReach). Real or Rubbish, Nice Try's Last Call,
+  House Divided, Fair Point, Sketchy Alibi, Hint Squad, Hands Up, Name Jar, Bracket Battle, Sketch Sprint, A to
+  Boom, The Moon Diamond. Any list of exactly two answers (`.opts`) gets the size by itself. Pictures: tools/clips/pickkit.py.
+- Checked: pictures of the results in 42 games at 960x540; the choice screens at 390x844, 375x667 and 360x740; frames while
+  points land on a slowed computer, before and after (same). Not checked: a real TV or phone; the "mixed" sad face in a real room.
+
+## 22 Dec: Medal Rush curling in the commercial look
+- tools/clips/medalcurl.py renders the curling hall straight down to the TV's exact sheet mapping (art/medals/curlbg.webp:
+  glossy pebbled ice, painted house, lines, side boards, the neighbouring sheets in shadow) and a granite stone plus a white
+  handle (stone.webp, handle.webp). curlCam draws the hall once per size; each colour's stone (shadow, granite, tinted
+  handle) is put together once. Who is throwing is a lower third (shared lowerThird with penalties).
+- Checked: unit tests; pictures at 1280x720 mid-game and on the card. Bench at 6x slowdown: about 16 fps vs 17 before
+  (noise range); curling was already the slowest replay on the bench (the zoomed full-screen sheet). Not on the onn.
+## 22 Dec: result screens nobody had looked at after the reveal change
+- Noise Complaint: the floating "+200" landed on the right answer; gone (the line under it and the score row both say it). Its answer step (`show`) now lights the set too.
+- Groan Town, Lob Squad, Bump Off, Slow Getaway, Bridge Out: characters piled up in the side score list; they bounce small on the spot there (`avsmall`), and the "+N" is back at the right of its row.
+- A first-game tip under the board: the row bounces small so no face covers it. Somewhere Between: the third row of pin names no longer touches the line below.
+- Looked at on the TV at 960x540: the games above except Bridge Out, plus Draw What I Say, Mix-Up Monster, The Moon Diamond, Tucked Away, Medal Rush, Warmer Colder, Control Room; as a customer sees them Noise Complaint, GOAT Toss, Trivia Board, Map Dart, Werewolf. The Moon Diamond's private-question buttons at 390x844, 375x667 and 360x740. Not on a real TV or phone.
+
+## 22 Dec: Medal Rush track events in the commercial look
+- Hurdles, long jump and javelin share new surfaces: seamless track rubber, grass and sand tiles (tools/clips/medaltiles.py
+  -> art/medals/tile-*.webp), lanes finer toward the back, floodlight falling off toward the stands, crisper lines. All
+  baked into the cached track layer; javelin's grass is a cached layer clipped at the throwing line (a pattern fill every
+  frame cost about 3 fps on the bench).
+- Bench, 8 players, 6x slowdown, before/after: hurdles 11.9/12.6, jump 12.7/12.4, javelin 17.3,20.7,15.8/16.1,17.1
+  (noisy cloud numbers; no change). Not on the onn.
+
+## 22 Dec: Medal Rush last events in the commercial look
+- tools/clips/medalarena.py: an indoor arena with a lit stage (art/medals/arena.webp) behind stacking and weightlifting
+  (lifters now stand on wooden platforms), and a glass backboard (backboard.webp) for free throws. medaltiles.py adds
+  court planks (tile-wood.webp) for the free-throw floor. All in the cached background, nothing per frame.
+- Numbers at the top of diving, weightlifting and stacking collided with the scoreboard: dive totals dropped (the
+  scoreboard has them), lift times above each lifter, stack names above each tower.
+- Darts (Blender board and pub) and slalom (Blender skier and alps) were already rendered; unchanged.
+- Bench, 6x slowdown, before/after: hoops 14.9/14.2, stack 20.9/21.5, lift 10.1/12.9, dive 20.1/35.8 (noisy). Not on the onn.

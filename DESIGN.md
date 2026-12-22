@@ -53,7 +53,7 @@ game gets them without doing anything.
     sizes); choices in a `.row` share the width equally.
 15. **The header clears the notch.** Menu, game name, room chip and the time-left clock all start below it.
 16. **Lobby: you first.** Your character, then who is here, then extras (survey, prompts). The remote player's Start
-    button stays at the bottom of the screen.
+    button stays at the bottom of the screen. It fits one screen: extras are folded to one line (`.lfold`) and rows close up (`fitLobby`).
 17. **Give way before scrolling.** A screen that would run past the bottom tightens in steps, the same way in every
     game (`fitReach` adds `.tight`, `.tighter`, `.tightest` to the card): closer spacing, shorter buttons and a smaller
     picture; then no standing and no "Aim at" row; then no cheer row; then the whole card a little smaller (down to 84%, not
@@ -62,6 +62,8 @@ game gets them without doing anything.
 17b. **Your character answers for you.** After a round your own character shows big on your phone with your points:
     jumping when you scored, drooping when you lost some or most of the room scored and you didn't. Shared (`youCard` in
     js/play.js); a game with its own result card (`payCard`) gets the character standing on it. It gives way first.
+17c. **One thing or the other: two picture cards.** A choice of two on a phone is two big cards side by side with a picture
+    each (`pick2` in js/pick2.js), never two text buttons. Pictures come from tools/clips/pickkit.py.
 
 To look at every phone screen of a game: `node tools/phoneshots.mjs <outdir> <id...>` (pictures step by step at
 390×844 with the notch's numbers in, plus measurements in `<id>.json`).

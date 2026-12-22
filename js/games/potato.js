@@ -12,6 +12,7 @@ import { isRude } from '../names.js';
 import { WINTER_CATS, seasonFirst } from '../season.js';
 import { botWord, knownWords } from './potato-bots.js';
 import { ocFresh, ocAct, ocSettle, ocClear, ocPhone, ocHtml, ocBind, ocBot, ocTv } from '../outcall.js';
+import { pick2 } from '../pick2.js';
 
 // The word bank (Tom, 2 Dec: answers like "Jupiter" for a job went through). Words the room let stand are sent to
 // our server after each round (no names); words that two or more TVs have used come back as known and count as
@@ -557,7 +558,7 @@ export function renderPhone(v, el, send) {
     h += `<p class="pkick">${esc(v.cat)}</p>`;
     if (v.check.mine) h += `<div class="pcheckw"><small>You said</small><b>${esc(v.check.text)}</b></div><h2>The room is deciding…</h2><p class="say">If they say it doesn't fit, the bomb goes off and you're out this round.</p>`;
     else if (v.check.voted) h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>${v.check.voted === 'yes' ? '✓ You said it fits' : '✗ You said it doesn\'t fit'}</h2><p class="say">Waiting for the others.</p>`;
-    else h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>Does it fit?</h2><div class="pfit"><button class="btn" data-fit="1">✓ Fits</button><button class="btn ghost" data-fit="0">✗ Doesn't fit</button></div>`;
+    else h += `<div class="pcheckw"><small>${esc(v.check.name)} says</small><b>${esc(v.check.text)}</b></div><h2>Does it fit?</h2>${pick2([{ d: 'data-fit="1"', pic: 'tick', t: 'Fits', tone: 'good' }, { d: 'data-fit="0"', pic: 'cross', t: 'Doesn\'t fit', tone: 'bad' }])}`;
   } else if (v.phase === 'boom') h += `<h2 class="${v.out ? 'lose' : ''}">${v.out ? '💥 You\'re out this round' : '💥 Boom!'}</h2>${v.outWord ? `<p class="say">The room said “${esc(v.outWord)}” doesn't fit.</p>` : ''}${ocHtml(v.oc)}`;
   else if (v.phase === 'roundEnd') h += `<h2 class="${v.survivor ? 'win' : ''}">${v.survivor ? 'Last one standing! +' + SURVIVE : 'Round over'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? 'You won!' : `You came #${v.place}`}</h2>`;

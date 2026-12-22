@@ -601,7 +601,7 @@ svg.sk.phone{max-width:min(340px,max(180px,calc(100svh - 480px)));margin:8px aut
 .mlabels{display:flex;justify-content:space-between;gap:10px;font:800 clamp(15px,calc(1.4*var(--vw,1vw)),24px)/1.1 Outfit,sans-serif}
 .mlabels span:first-child{color:#8fb8ff}.mlabels span:last-child{color:#ff9a7a;text-align:right}
 .mbar{position:relative;height:28px;margin:10px 0 40px;border-radius:99px;background:linear-gradient(90deg,#3d6fd8,#8a5fd1 50%,#e2603b)}
-.mscale.mbig .mbar{height:44px;margin-bottom:110px}
+.mscale.mbig .mbar{height:44px;margin-bottom:126px}
 .mband{position:absolute;top:0;bottom:0;display:grid;place-items:center;font:800 13px/1 Outfit,sans-serif;color:#0e1230}
 .mband.b2{background:#f4e9c1aa}.mband.b3{background:#ffcf6bdd}.mband.b4{background:#7fc8a9}
 .mband span{opacity:.8}
@@ -6927,3 +6927,83 @@ body.phone .panel.tighter .youcard{--yf:64px}body.phone .panel.tighter .myplace 
 body.phone .panel.tightest .youcard .youface{display:none}body.phone .panel.tightest .youcard.onpay{display:none}
 /* Warmer Colder's secret guess (22 Dec): the button took the whole row and left the typing box 30 px wide. */
 body.phone .whpg form .btn{width:auto;flex:none}body.phone .whpg form input{flex:1;min-width:0}
+
+/* Later rounds on a small phone (22 Dec, tools/phoneall.mjs): what still ran past the bottom gives way like the rest (DESIGN rule 17). */
+body.phone .panel.tight .likegrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}body.phone .panel.tight .likegrid .opt{margin:0;padding:6px 8px;font-size:14px;line-height:1.15;overflow-wrap:anywhere}body.phone .panel.tight .likes>p{margin:4px 0}
+body.phone .panel.tight .dmission,body.phone .panel.tight .dclaim:has(.btn){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:8px 10px;margin:6px 0}
+body.phone .panel.tight .dmission .dpts{grid-column:1;font-size:13px;line-height:1}body.phone .panel.tight .dmission p{grid-column:1;margin:0;font-size:16px}
+body.phone .panel.tight .dmission .row{grid-column:2;grid-row:1/3;display:flex;gap:6px}body.phone .panel.tight .dmission .row .btn{width:auto;min-width:0;padding-inline:10px;font-size:15px}
+body.phone .panel.tight .dclaim{padding:8px 10px;margin:6px 0;font-size:15px;line-height:1.25}
+body.phone .panel.tight .dclaim .btn{width:auto;max-width:112px;min-width:0;margin:0;padding-inline:8px;font-size:13px;line-height:1.15;white-space:normal}body.phone .panel.tight .dclaim>p.muted{margin:0;grid-column:1/-1}
+body.phone.ingame .panel.tight .kidbtn:is(.mdbtn,.mdrun,.mdjump,.mdturbo){min-height:calc(13*var(--vh,1vh))}body.phone .panel.tighter .mdswipe{display:none}
+body.phone .panel.tighter .bosay{margin-block:2px}
+/* The lobby on one screen (22 Dec): a low header like in a game, extras folded to one line, Leave and Report side by side. */
+body.phone.inlobby:not(.ingame):not(:has(#f:not(.hosting))) .scene{height:calc(60px + env(safe-area-inset-top,0px))}
+body.phone.inlobby:not(.ingame) #status{bottom:12px}
+.lfold{margin:10px 0 0;border-radius:16px;background:#ffffff0f;border:2px dashed #ffc83d66}
+.lfold summary{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 14px;font:900 17px Rubik,Outfit,sans-serif;color:#ffd166;cursor:pointer;list-style:none;white-space:nowrap}.lfold summary::-webkit-details-marker{display:none}
+.lfold summary::after{content:'›';margin-left:auto;font-size:22px;transition:transform .2s}.lfold[open] summary::after{transform:rotate(90deg)}.lfold summary .muted{color:#ffffffaa;font-weight:700;font-size:14px}
+.lfold form{padding:0 12px 12px;margin:0}.lfold #pf{display:grid;gap:8px}.lfold #pf .btn{margin:0}.lfold .small{margin:0}
+.lobbyend{display:flex;align-items:center;gap:10px;margin:12px 0 0}.lobbyend .btn{flex:1;margin:0}.lobbyend .linkbtn{flex:1;margin:0;min-height:44px}
+body.phone .panel.lb1>h2{font-size:26px;margin:0 0 2px}body.phone .panel.lb1>p{margin:4px 0}body.phone .panel.lb1 .mechip{margin:6px 0;flex-wrap:nowrap}body.phone .panel.lb1 .mechip .btn{padding:8px 6px;min-height:44px;font-size:14px;line-height:1.1}
+body.phone .panel.lb1 .roster{gap:6px;margin:6px 0}body.phone .panel.lb1 .survey{margin:8px 0 0}body.phone .panel.lb1 .lfold{margin-top:6px}body.phone .panel.lb1 .lobbyend{margin-top:8px}body.phone .panel.lb1 .teampick{margin:6px 0}body.phone .panel.lb1 .teampick>p{margin:0 0 4px;font-size:14px}
+body.phone .panel.lb2 .roster .chip{padding:5px 10px;font-size:14px}body.phone .panel.lb2 .teambtn{padding:6px 8px}body.phone .panel.lb2 .btn{padding-block:8px}
+body.phone .panel.lb2 .teampick>p{display:none}body.phone .panel.lb2:has(.teampick) .roster{display:none}
+body.phone .panel.lb3>.say,body.phone .panel.lb3>p.muted{display:none}
+/* Pull It Off's list of claims to check scrolls inside itself when a big room has many. */
+body.phone .panel.tightest .dclaims{max-height:26vh;overflow-y:auto}body.phone .panel .dclaim p.muted{color:#4a3a10;margin:4px 0 0}
+body.phone .panel.tight .pdpad{min-height:180px}
+body.phone.inlobby:not(.ingame) .title{font-size:16px!important}
+.lobbyend .linkbtn{white-space:nowrap}
+body.phone .panel.lb2 .lnight{display:flex;gap:8px}body.phone .panel.lb2 .lnight .btn{flex:1;min-width:0;padding:8px 6px;margin:6px 0 0;font-size:14px;line-height:1.15;white-space:normal}
+body.phone .panel.lb3 .lobbyend .btn,body.phone .panel.lb3 .lfold summary,body.phone .panel.lb3 .svopen{min-height:44px}body.phone .panel.lb3 .lfold #pf{display:flex;flex-wrap:wrap}body.phone .panel.lb3 .lfold #pf p{flex:1 0 100%}body.phone .panel.lb3 .lfold #pf input{flex:1;min-width:0}body.phone .panel.lb3 .lfold #pf .btn{width:auto;flex:none}
+body.phone .panel.lb3 .mechip .meface{width:40px;height:40px}body.phone .panel.lb3>.remote{padding:4px;margin-top:6px}body.phone .panel.lb3{padding-block:10px}
+body.phone.inlobby:not(.ingame) #status{right:56px}body.phone.inlobby #app{padding-top:14px}
+body.phone.inlobby:not(.ingame) #status{max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}@media (max-width:380px){body.phone.inlobby:not(.ingame) .title{font-size:14px!important}}
+/* Rope a Point's typing box was a 55 px stub (22 Dec): a typing box is as wide as the card. */
+body.phone.ingame .panel textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;padding:10px 12px;border-radius:12px;font:600 17px/1.3 Outfit,sans-serif}
+/* The room reacts to a result (22 Dec, js/tv.js roomReacts): on the score row everyone who scored leaps up big off their
+   plate, everyone who lost out droops, and they keep the look until the next step. Anywhere else a face only hops. */
+.avleap{animation:avhop .9s cubic-bezier(.3,1.6,.5,1) both;z-index:5;position:relative}.avdroop{position:relative}
+:is(.scores .srow,.scores.team) .avleap{animation:avleap 3.6s linear both;transform-origin:50% 100%}
+:is(.scores .srow,.scores.team) .avdroop{animation:avdroop 3.6s ease-in-out both;transform-origin:50% 100%}
+.scores .srow .avpop{animation-name:avpopbig;animation-duration:3.2s}
+.scores .srow :is(.avleap,.avdroop,.avpop)>img.av{animation:none!important;will-change:auto!important}
+/* the points badge drops to the bottom edge of the plate, where no leaping face can cover it */
+body.onstage .stage.railed>.scores .srow .sgain{right:auto;left:50%;top:auto;bottom:-17px;animation-name:sgainlow}
+@keyframes sgainlow{0%{opacity:0;transform:translate(-50%,-8px) scale(.5)}10%{opacity:1;transform:translate(-50%,2px) scale(1.25)}20%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,8px) scale(.9)}}
+@keyframes avleap{0%{transform:none}5%{transform:scale(1.35,.8)}14%{transform:translateY(-46%) scale(1.85,2.05) rotate(-7deg)}23%{transform:scale(2.1,1.7)}28%{transform:scale(1.9)}38%{transform:translateY(-26%) scale(1.88,1.98) rotate(6deg)}47%{transform:scale(2,1.78)}52%,86%{transform:scale(1.9)}100%{transform:none}}
+@keyframes avdroop{0%{transform:none}14%{transform:scale(1.7)}34%{transform:scale(1.8,1.4) rotate(-9deg)}52%{transform:scale(1.75,1.45) rotate(7deg)}66%,86%{transform:scale(1.7,1.5) rotate(-4deg)}100%{transform:none}}
+/* a side list (board games) or a first-game tip above the row leaves no room to leap: a small bounce on the spot */
+:is(.gtstage,.lqstage,.gwstage,.bostage,.brstage)>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
+.stage.railed:has(.guide)>.scores .srow :is(.avleap,.avdroop,.avpop){animation-name:avsmall}
+body.onstage :is(.gtstage,.lqstage,.gwstage,.bostage,.brstage).railed>.scores .srow .sgain{left:auto;right:-14px;bottom:auto;top:-9px;animation-name:sgaincorner}
+@keyframes avsmall{0%{transform:none}8%{transform:scale(1.12,.86)}18%{transform:scale(1.22,1.3) rotate(-7deg)}30%{transform:scale(1.28,1.12) rotate(6deg)}42%,86%{transform:scale(1.18)}100%{transform:none}}
+@keyframes avpopbig{0%{transform:none}10%{transform:scale(2.3) rotate(-8deg)}22%{transform:scale(2) rotate(6deg)}84%{transform:scale(2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.avleap,.avdroop,.scores .srow :is(.avleap,.avdroop,.avpop){animation:none}}body.calm .scores .srow :is(.avleap,.avdroop,.avpop){animation:none}
+
+/* House lights (22 Dec, js/tv.js lights): a result lights the set up and turns the board to glass. One picture fades in once. */
+#worldbg>i{position:absolute;inset:0;opacity:0;transition:opacity .7s}
+body.lit #worldbg>i{opacity:1}body.lite #worldbg>i{transition:none}
+body.world.lit.onstage:not(.phone) .stage .panel:not(.bare){background:color-mix(in srgb,var(--panel) 70%,transparent)}
+/* its own drawing is the same shape as its set: the board stays darker so the two do not mix */
+body.world.lit.onstage[data-game=tower]:not(.phone) .stage .panel:not(.bare){background:color-mix(in srgb,var(--panel) 90%,transparent)}
+
+/* Two big picture cards for a one-or-the-other choice (22 Dec, js/pick2.js). fitReach (js/play.js) sets --ph to the room left. */
+body.phone .pick2,body.phone .opts.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px}
+body.phone .p2{--a:#3b4aa8;--b:#1b2358;--c:#8fa2ff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:var(--ph,136px);margin:0;padding:10px 8px 12px;border:0;border-radius:22px;color:#fff;background:linear-gradient(#fff3,#fff0 42%),linear-gradient(var(--a),var(--b));box-shadow:inset 0 0 0 3px var(--c),inset 0 -8px 0 #0004,0 5px 0 #0006;font-family:Outfit,system-ui,sans-serif;text-align:center;touch-action:manipulation}
+body.phone .p2>i{flex:1 1 0;width:100%;min-height:56px;max-height:170px;background:center/contain no-repeat;filter:drop-shadow(0 5px 3px #0006)}
+body.phone .p2>b{font-weight:900;font-size:clamp(19px,5.8vw,25px);line-height:1.08;max-width:100%;overflow-wrap:break-word;text-shadow:0 2px 3px #0009}
+body.phone .p2>b.long{font-size:17px}
+body.phone .p2>small{font-weight:700;font-size:14px}
+body.phone .p2.good{--a:#2c9a63;--b:#0f4a32;--c:#7ff0b4}body.phone .p2.bad{--a:#c2404f;--b:#5a1220;--c:#ffa3a9}
+body.phone .p2.warm{--a:#c9822b;--b:#5e310f;--c:#ffd98a}body.phone .p2.cool{--a:#4a5cb8;--b:#1c2452;--c:#a9b8ff}
+body.phone .p2.red{--a:#b52a2e;--b:#4f0d12;--c:#f0c15a}body.phone .p2.blue{--a:#2a55b8;--b:#0e1f52;--c:#f0c15a}
+body.phone .p2:active{transform:translateY(4px);box-shadow:inset 0 0 0 3px var(--c),inset 0 -4px 0 #0004,0 1px 0 #0006}
+body.phone .pick2.chosen .p2:not(.on){opacity:.5}body.phone .p2:is(.on,.picked){box-shadow:inset 0 0 0 5px #ffd54a,inset 0 -8px 0 #0004,0 0 22px #ffd54a88}
+body.phone .p2[disabled]{opacity:.45}
+body.phone .panel.tight .p2{min-height:var(--ph,112px)}body.phone .panel.tighter .p2{min-height:var(--ph,92px)}body.phone .panel.tightest .p2{min-height:var(--ph,56px);flex-direction:row;padding:6px 10px 8px}
+body.phone .panel.tighter .p2>i{min-height:44px}body.phone .panel.tightest .p2>i{flex:0 0 38px;height:38px;min-height:38px}body.phone .panel.tightest .p2>b{font-size:17px}
+body.phone .opts.duo>.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:var(--ph,120px);margin:0;padding:12px 10px;text-align:center;font-size:clamp(18px,5.4vw,23px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+body.phone .panel.tight .opts.duo>.opt{min-height:var(--ph,96px)}body.phone .panel.tighter .opts.duo>.opt{min-height:var(--ph,72px);font-size:17px}body.phone .panel.tightest .opts.duo>.opt{min-height:var(--ph,48px);font-size:15.5px;padding:4px 6px}
+@media (max-width:380px){body.phone.inlobby:not(.ingame) .title{font-size:12.5px!important}.lfold summary{font-size:15px;padding:0 10px}}

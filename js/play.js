@@ -10,6 +10,7 @@ import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
 import { inviteCard } from './invite.js';
+import { twoBig } from './pick2.js';
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 const app = document.getElementById('app');
@@ -158,7 +159,7 @@ let lastPhaseSeen = '';
 // Counts for the admin page (js/track.js): one "joined" per visit with the kind of device, and uncaught errors.
 let faceOpen = false;
 // The game's own materials on the phone (css/phone-plates.css, 22 Dec): only when the TV shows the game's rendered place.
-const PLATES_V = 1, PHONE_PLATES_V = 1;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
+const PLATES_V = 1, PHONE_PLATES_V = 2;   // PLATES_V: the ?v= in css/plates.css; PHONE_PLATES_V: bump when css/phone-plates.css changes
 // Games without a rendered place of their own yet borrow the nearest materials (all of them are on admin-linked TVs only).
 const PLATE_KIN = { medals: 'freeze', pie: 'potato', bumpoff: 'freeze', lob: 'freeze', groan: 'haunted', bridge: 'control', getaway: 'auction' };
 let platesFor = '';
@@ -247,19 +248,22 @@ function render0(v) {
   }
   if (v.phase === 'lobby') {
     document.getElementById('leavefab')?.remove();   // the lobby has its own Leave button
+    const typing = ['pt', 'tn'].includes(document.activeElement?.id) ? document.activeElement : null;   // someone joining redraws the lobby: a half-typed prompt or team name stays
     app.innerHTML = `<div class="panel"><h2>You're in, ${esc(v.me || name)}</h2>${v.byHost ? '<p class="note">The host set your name.</p>' : v.fixed ? `<p class="note">${v.me && name && v.me.toLowerCase().startsWith(name.toLowerCase()) ? 'Someone already had that name, so you got a number.' : 'We tidied up your name.'}</p>` : ''}${v._noTv ? `<div class="notvcode"><small>Friends join at <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ''))}</b> with code</small><b class="code">${esc(v._code)}</b><button class="btn ghost small" id="sharecode" type="button">Share the link</button></div>
-      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${(v._picks || NO_TV).filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">Watch the TV. The game starts when the host is ready.</p>'}
+      ${v._remote ? `<label for="pickgame">Game</label><select id="pickgame">${(v._picks || NO_TV).filter(known).map(id => `<option value="${id}" ${id === v._gameId ? 'selected' : ''}>${esc(info(id).name)} (${info(id).min}–${info(id).max} players)</option>`).join('')}</select>${v.canStart ? '' : `<p class="note">Needs at least ${v._need} players.</p>`}` : '<p class="say">The host picks the game and starts it.</p>'}` : '<p class="say">The host starts the game on the TV.</p>'}
       ${v.faces && !faceOpen ? `<div class="mechip">${meFaceHtml(v)}<button class="btn ghost small" id="facechange" type="button">Change character</button><button class="btn ghost small" id="wave" type="button">👋 Wave</button></div>` : ''}
       <p class="muted">Game: ${esc(v.game)} · ${v.players.length} playing</p>
       <div class="roster">${v.players.map(n => `<div class="chip">${esc(n)}</div>`).join('')}</div>
       ${teamPickHtml(v)}
       ${v.faces && faceOpen ? `<div class="facesheet"><div class="facepick"><div class="fshead"><b>Pick your character</b><button class="btn small" id="facedone" type="button">Done</button></div><div class="faces">${v.faces.map((f, i) => `<button class="facebtn ${v._me && v._me[0] === f ? 'on' : ''}" data-face="${i}" ${v.taken.includes(f) ? 'disabled' : ''}>${f[0] === '~' ? `<img class="av" alt="" src="${avatarUrl(+f.slice(1))}">` : f}</button>`).join('')}</div><button class="btn ghost" id="drawme">✏️ Draw my own</button>${v._photos ? '<button class="btn ghost" id="photome">📸 Use my photo</button>' : ''}${v._kid !== undefined ? `<button class="btn ghost ${v._kid ? 'on' : ''}" id="kidme">🧒 Kid mode: ${v._kid ? 'On' : 'Off'}</button><p class="muted small">Kid mode: your points count half again as much, and no minus points in Trivia.</p>` : ''}<button class="btn ghost" id="shuffle">🎲 Surprise me</button></div></div>` : ''}
-      ${v._night ? `<button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}` : ''}
-      ${v.canPrompt ? `<form id="pf" class="audask"><p class="muted">✍️ Add your own prompt for Fill in the Funny (${v.myPrompts.length}/3)</p>${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form>` : ''}
-      <button class="btn ghost" id="leave">Leave room</button>
-      ${reportOpen ? `<form id="rep" class="audask"><p class="muted">What went wrong? Please don't include names or anything private.</p><textarea id="rept" maxlength="400" rows="3" placeholder="The timer froze on the second question…"></textarea><button class="btn ghost" type="submit">Send report</button></form>` : `<button class="linkbtn" id="repopen">${reportSent ? 'Thanks, report sent. Report something else' : 'Report a problem'}</button>`}
+      ${v._night ? `<div class="lnight"><button class="btn" id="keepsake">📸 Save tonight's results</button>${v._night.count >= 2 ? '<button class="btn ghost" id="recapvid">🎬 Save tonight\'s recap video</button>' : ''}</div>` : ''}
+      ${v.canPrompt ? `<details class="lfold" id="pfold" ${foldOpen.pfold ? 'open' : ''}><summary>✍️ Add your own prompt <span class="muted small">· ${v.myPrompts.length} of 3</span></summary><form id="pf">${v.myPrompts.map(t => `<p class="small">“${esc(t)}”</p>`).join('')}${v.myPrompts.length < 3 ? '<input id="pt" maxlength="70" placeholder="The worst thing to say at…" autocomplete="off"><button class="btn ghost">Add</button>' : ''}</form></details>` : ''}
+      <div class="lobbyend"><button class="btn ghost" id="leave">Leave room</button>${reportOpen ? '' : `<button class="linkbtn" id="repopen">${reportSent ? 'Thanks, report sent. Report something else' : 'Report a problem'}</button>`}</div>
+      ${reportOpen ? `<form id="rep" class="audask"><p class="muted">What went wrong? Please don't include names or anything private.</p><textarea id="rept" maxlength="400" rows="3" placeholder="The timer froze on the second question…"></textarea><button class="btn ghost" type="submit">Send report</button></form>` : ''}
       ${v._remote ? `<div class="remote"><p class="muted">🎮 You're the remote</p><button class="btn" data-rm="start" ${v.canStart ? '' : 'disabled'}>🎮 Start the game</button></div>` : ''}</div>`;
     app.querySelector('#leave').onclick = leave;
+    app.querySelectorAll('.lfold').forEach(d => (d.ontoggle = () => { foldOpen[d.id] = d.open; fitReach(); }));
+    if (typing) { const i = document.getElementById(typing.id); if (i) { i.value = typing.value; try { i.focus({ preventScroll: true }); i.setSelectionRange(typing.selectionStart, typing.selectionEnd); } catch {} } }
     const ro = app.querySelector('#repopen'); if (ro) ro.onclick = () => { reportOpen = true; render(v); };
     const rf = app.querySelector('#rep'); if (rf) rf.onsubmit = e => { e.preventDefault(); const t = rf.querySelector('#rept').value.trim(); if (t.length < 4) return; track('report', { label: t, g: v._gameId || undefined, page: 'phone' }); reportOpen = false; reportSent = true; render(v); };
     const pg = app.querySelector('#pickgame'); if (pg) pg.onchange = () => send({ type: '_host', a: 'pick:' + pg.value });
@@ -821,10 +825,19 @@ addEventListener('message', e => {
 //     have no bar. How to play is in the ⋯ menu.
 const REACH = 'button, input, textarea, select, canvas, details, a[href], [data-pad], svg.pad, [data-id], [role=button], .idle';
 let reachRO = null, reachRaf = 0;
+// The lobby fits one screen too (22 Dec): closer rows, then small name chips, then no game line and no "watch the TV" line.
+function fitLobby(panel) {
+  document.body.classList.toggle('inlobby', !!panel?.querySelector(':scope > .lobbyend'));
+  if (!document.body.classList.contains('inlobby')) return;
+  panel.classList.remove('lb1', 'lb2', 'lb3');
+  if (document.body.classList.contains('typing') || panel.querySelector('.facesheet')) return;
+  for (const c of ['lb1', 'lb2', 'lb3']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
+}
 function fitReach() {
   const panel = app.firstElementChild, inGame = document.body.classList.contains('ingame') && panel?.classList.contains('panel');
   let gap = panel?.querySelector(':scope > .reachgap');
-  if (!inGame) { gap?.remove(); return; }
+  if (!inGame) { gap?.remove(); fitLobby(panel); return; }
+  document.body.classList.remove('inlobby');
   const grow = panel.querySelector('.pdpad, [data-grow]');
   if (grow) { gap?.remove(); gap = null; }
   else {
@@ -837,6 +850,7 @@ function fitReach() {
   }
   if (gap) gap.style.height = '0px'; if (grow) grow.style.height = '';
   const sq = panel.querySelector('#skc, .shwheel'); if (sq) sq.style.width = sq.style.maxWidth = '';
+  const field = panel.querySelector('.mdcv, .bopad, .tipad'); if (field) field.style.height = field.style.width = '';
   panel.classList.remove('tight', 'tighter', 'tightest'); panel.style.zoom = '';
   if (document.body.classList.contains('typing')) return;   // keyboard up: the screen stays compact
   // A screen that would run past the bottom gives way in steps, the same way in every game: closer spacing and a
@@ -844,11 +858,13 @@ function fitReach() {
   for (const c of ['tight', 'tighter', 'tightest']) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.classList.add(c); }
   // Last step before scrolling (22 Dec): the whole card a little smaller, down to 84%. Not where a finger draws, aims or
   // drags: older iPhones measure those boxes wrongly while a page is zoomed.
-  if (!sq && !grow && !panel.querySelector('canvas, svg.pad, [data-pad], .lulist, .swipe'))
+  if (!sq && !grow && !field && !panel.querySelector('canvas, svg.pad, [data-pad], .lulist, .swipe'))
     for (const z of [0.95, 0.9, 0.84]) { if (document.documentElement.scrollHeight - innerHeight <= 2) break; panel.style.zoom = z; }
+  // A playing field (Medal Rush, Bump Off, the ice floes) gives up some height too, but stays big enough to aim on.
+  if (field) { const o = document.documentElement.scrollHeight - innerHeight, r = field.getBoundingClientRect(); if (o > 2) { const h = Math.max(150, Math.floor(r.height - o - 2)); field.style.height = h + 'px'; if (field.matches('.bopad')) field.style.width = h + 'px'; } }
   // A map that grows also gives way (Map Dart at 375×667 with a twist row scrolled 114 px; review 8 Dec).
   const over0 = document.documentElement.scrollHeight - innerHeight;
-  if (grow && over0 > 2) grow.style.height = Math.max(160, Math.floor(grow.getBoundingClientRect().height - over0 - 1)) + 'px';
+  if (grow && over0 > 2) grow.style.height = Math.max(140, Math.floor(grow.getBoundingClientRect().height - over0 - 1)) + 'px';
   // Your character after a round (youCard) takes the free room first, up to about half the width of the phone.
   const you = panel.querySelector('.youcard .youface');
   if (you) {
@@ -856,9 +872,16 @@ function fitReach() {
     const free = innerHeight - (app.getBoundingClientRect().bottom + scrollY), w = you.offsetWidth, words = you.parentElement.querySelector(':scope > b'), max = Math.min(220, innerWidth * 0.5, you.parentElement.clientWidth - (words ? words.offsetWidth + 26 : 0));
     if (w && free > 24 && w < max) { you.style.setProperty('--yf', Math.floor(Math.min(max, w + free - 16)) + 'px'); if (document.documentElement.scrollHeight - innerHeight > 2) you.style.removeProperty('--yf'); }
   }
+  // The two big picture cards (js/pick2.js) are as tall as the room left, up to about square.
+  const two = panel.querySelector('.pick2, .opts.duo');
+  if (two) {
+    panel.style.removeProperty('--ph');
+    const h = two.firstElementChild.offsetHeight, sets = panel.querySelectorAll('.pick2, .opts.duo').length, free = Math.floor((innerHeight - (app.getBoundingClientRect().bottom + scrollY)) / sets), to = Math.min(two.clientWidth * (two.matches('.duo') ? .5 : .62), h + free - 4);
+    if (h && free > 12 && to > h) { panel.style.setProperty('--ph', Math.floor(to) + 'px'); if (document.documentElement.scrollHeight - innerHeight > 2) panel.style.removeProperty('--ph'); }
+  }
   // A drawing pad or color wheel is as big as the room left for it (22 Dec: Sketch Telephone's pad sat at 136 px over an
   // empty half screen on a tall phone, and Hue Knew?'s Lock button fell below the fold on a short one).
-  if (sq) { const w = sq.getBoundingClientRect().width, room = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY)), cs = getComputedStyle(sq.parentElement), to = Math.min(sq.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 440, Math.max(120, w + room - 2)); if (Math.abs(to - w) > 4) sq.style.width = sq.style.maxWidth = to + 'px'; }
+  if (sq) { const w = sq.getBoundingClientRect().width, room = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY)), cs = getComputedStyle(sq.parentElement), to = Math.min(sq.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 440, Math.max(88, w + room - 2)); if (Math.abs(to - w) > 4) sq.style.width = sq.style.maxWidth = to + 'px'; }
   const extra = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY));
   if (extra > 12) {
     const set = n => { if (grow) grow.style.height = Math.max(0, Math.floor(n)) + 'px'; else gap.style.height = Math.max(0, Math.floor(n)) + 'px'; };
@@ -880,13 +903,14 @@ function afterRender() {
   if (hb) { hb.hidden = !helpOpen; hb.onclick = () => { lf.classList.remove('open'); helpOpen?.(); }; }
   wirePeeks(app);
   fitTitle();
+  twoBig(app);
   fitReach();
 }
 // A long game name gets smaller instead of ending in "…" ("Odd Hand …", 22 Dec).
 function fitTitle() {
   const t = document.querySelector('.title'); if (!t) return;
   t.style.fontSize = ''; if (!document.body.classList.contains('ingame')) return;
-  for (let px = parseFloat(getComputedStyle(t).fontSize); px > 12 && t.scrollWidth > t.clientWidth; px -= 1) t.style.fontSize = px - 1 + 'px';
+  for (let px = parseFloat(getComputedStyle(t).fontSize); px > 10 && t.scrollWidth > t.clientWidth; px -= 1) t.style.fontSize = px - 1 + 'px';
 }
 document.fonts?.ready?.then(() => fitTitle());
 addEventListener('resize', () => setTimeout(fitReach, 60));
@@ -982,7 +1006,8 @@ else if (params.has('host') && !code) joinForm('', true);   // came from "No sha
 else code && name ? join() : joinForm();
 
 // The team picker: the join screen and the step before a team game starts.
-const teamPickHtml = v => (v._teams ? `<div class="teampick"><p class="muted">Pick your team. You can switch until the game starts.</p><div class="teams2">${v._teams.map((t, k) => `<button class="teambtn tb${k} ${v._team === k ? 'on' : ''}" data-team="${k}"><b>${esc(t.name)}</b><small>${t.members.map(esc).join(', ') || 'Nobody yet'}</small></button>`).join('')}</div><form id="tnf" class="row teamname"><input id="tn" maxlength="16" autocomplete="off" placeholder="Name your team" value=""><button class="btn ghost small" type="submit">Rename</button></form></div>` : '') + (v._teamShort ? '<p class="note">Each team needs at least 2.</p>' : '');
+const foldOpen = {};   // the lobby's folded extras this player has opened (prompts, team name)
+const teamPickHtml = v => (v._teams ? `<div class="teampick"><p class="muted">Pick your team. You can switch until the game starts.</p><div class="teams2">${v._teams.map((t, k) => `<button class="teambtn tb${k} ${v._team === k ? 'on' : ''}" data-team="${k}"><b>${esc(t.name)}</b><small>${t.members.map(esc).join(', ') || 'Nobody yet'}</small></button>`).join('')}</div><details class="lfold" id="tnfold" ${foldOpen.tnfold ? 'open' : ''}><summary>✏️ Rename your team</summary><form id="tnf" class="row teamname"><input id="tn" maxlength="16" autocomplete="off" placeholder="Name your team" value=""><button class="btn ghost small" type="submit">Rename</button></form></details></div>` : '') + (v._teamShort ? '<p class="note">Each team needs at least 2.</p>' : '');
 function wireTeams() {
     app.querySelectorAll('[data-team]').forEach(b => (b.onclick = () => room?.send({ t: 'team', pid, team: +b.dataset.team })));
     const tnf = app.querySelector('#tnf'); if (tnf) tnf.onsubmit = e => { e.preventDefault(); const n = tnf.querySelector('#tn').value.trim(); if (n.length >= 2) room?.send({ t: 'teamname', pid, name: n }); };

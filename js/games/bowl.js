@@ -312,7 +312,7 @@ export function renderTV(v, el) {
   // A right Over/Under call's point lands on the team's score with the call's beat (rule 2), not before it.
   const lt = v.lastTurn, callTeam = lt && lt.call?.right ? 1 - lt.team : -1, gotN = lt ? lt.log.filter(l => l.result === 'got').length : 0, callBeat = lt?.call && lt.call.call !== null ? 2 : 0;
   const tscore = (t, i) => (i === callTeam && callBeat ? `<div class="tscore"><span class="tsnow" data-beat="${callBeat}">${t.score}</span><span class="tswas">${t.score - 1}</span></div>` : `<div class="tscore">${t.score}</div>`);
-  const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.playing === i && !['over', 'submit'].includes(v.phase) ? 'ctl' : ''}"><h3>${esc(t.name)}</h3>${tscore(t, i)}<p class="muted small">${t.members.map(esc).join(', ')}</p></div>`).join('')}</div>`;
+  const teams = `<div class="side">${v.teams.map((t, i) => `<div class="scores team t${i} ${v.playing === i && !['over', 'submit'].includes(v.phase) ? 'ctl' : ''}"><h3>${esc(t.name)}</h3>${tscore(t, i)}<p class="muted small cmems">${t.members.map(n => `<span class="cmem"><i class="tface" data-face="${esc(n)}"></i>${esc(n)}</span>`).join(' ')}</p></div>`).join('')}</div>`;
   // How full the jar's picture is: empty, a few, half, most, all (art/bowl/jar-0..4, tools/clips/jarkit.py).
   const full = v.inBowl ? Math.min(4, Math.max(1, Math.ceil(4 * v.inBowl / Math.max(v.total || 0, v.inBowl)))) : 0;
   const bowl = `<div class="saladbowl j${full}"><div class="jtag"><span data-pop="b${v.round}-${v.inBowl}" data-snd="none">${v.inBowl}</span><small>in the jar</small></div></div>`;

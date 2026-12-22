@@ -4,6 +4,7 @@
 //                  "got it" by itself, which also lets remote players join in.
 //   Call it:       while a team gets ready, the other team calls Over or Under on how many they'll get. If the
 //                  calling team's majority is right, their team takes a point.
+import { pick2 } from '../pick2.js';
 import { esc } from '../ui.js';
 
 export const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -52,7 +53,7 @@ export const lineText = l => `${Math.floor(l)}½`;
 // The Over/Under buttons for the calling team (during "ready").
 export function callHtml(v) {
   if (!v.callLine) return '';
-  return `<div class="callit"><p class="muted">📣 Call it for your team</p><h3>Will they get more than ${lineText(v.callLine)}?</h3><div class="row"><button class="btn ${v.myCall === true ? '' : 'ghost'}" data-call="1">Over</button><button class="btn ${v.myCall === false ? '' : 'ghost'}" data-call="0">Under</button></div><p class="muted small">If most of your team calls it right, your team gets a point.</p></div>`;
+  return `<div class="callit"><p class="muted">📣 Call it for your team</p><h3>Will they get more than ${lineText(v.callLine)}?</h3>${pick2([{ d: 'data-call="1"', pic: 'arrow-up', t: 'Over', tone: 'warm', on: v.myCall === true }, { d: 'data-call="0"', pic: 'arrow-down', t: 'Under', tone: 'cool', on: v.myCall === false }])}<p class="muted small">If most of your team calls it right, your team gets a point.</p></div>`;
 }
 export function wireCall(el, send) {
   el.querySelectorAll('[data-call]').forEach(b => (b.onclick = () => send({ type: 'call', over: b.dataset.call === '1' })));

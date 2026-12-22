@@ -198,6 +198,27 @@ setInterval(() => {
   document.body.classList.toggle('crowd', all.length > 10);   // lots of characters on screen: they stand still between twirls (2 Dec, lag with many players)
   if (all.length && Math.random() < 0.5 && !(matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'))) twirl(all[Math.floor(Math.random() * all.length)].dataset.who);
 }, 7000);
+// The whole row reacts as a result's points land (22 Dec, from the other party games Tom looked at: their characters are
+// big and answer every result; ours were small and still). Whoever scored leaps up, whoever lost points droops, and so
+// does anyone left out when at least half the room scored. A game's own moment (MOMENTS) wins over this.
+function roomReacts(cur, dOf) {
+  if (!REVEALISH.test(host.state?.phase || '') || game().meta.teams) return;
+  const up = cur.filter(c => dOf(c) > 0).length, best = Math.max(...cur.map(dOf));
+  cur.forEach((c, i) => {
+    const d = dOf(c), m = d > 0 ? (d === best && up > 1 && up < cur.length ? 'wow' : 'happy') : d < 0 || (up * 2 >= cur.length && up) ? 'sad' : '';
+    if (!m || (moods[c.name]?.how === 'avpop' && Date.now() - moods[c.name].at < 1500)) return;
+    setTimeout(() => feel(c.name, m, 5200, m === 'sad' ? 'avdroop' : 'avleap'), Math.min(i, 8) * 70);
+  });
+}
+// Two teams: the team whose number moved leaps, the other droops at a result (after the last beat, when the points land).
+let teamWas = { game: '', s: [] };
+function teamsReact(v) {
+  const ts = v?.teams; if (!Array.isArray(ts) || ts.length !== 2 || !ts[0]?.members || v.phase === 'over') return;
+  const now = ts.map(t => (typeof t.score === 'number' ? t.score : typeof t.left === 'number' ? -t.left : 0)), was = teamWas;
+  teamWas = { game: host.gameId, s: now }; if (was.game !== host.gameId) return;
+  const d = now.map((n, i) => n - was.s[i]), best = Math.max(...d); if (best <= 0) return;
+  setTimeout(() => ts.forEach((t, i) => { const m = d[i] === best ? 'happy' : d[i] > 0 || !RESULTISH.test(v.phase) ? '' : 'sad'; if (m) [t.captain, ...t.members].filter(Boolean).forEach(n => feel(n, m, 5200, m === 'sad' ? 'avdroop' : 'avleap')); }), Math.max(0, beats.last - Date.now()) + 150);
+}
 function feel(name, m, ms = 2000, how = 'avhop') {
   const now = Date.now(), f = [...host.players, ...host.audience].find(p => p.name === name)?.face;
   moods[name] = { m, until: now + ms, at: now, how };
@@ -211,7 +232,7 @@ function feel(name, m, ms = 2000, how = 'avhop') {
     // here cleared its delay and showed it before its card's turn (Tom's flag 149, 13 Dec: Nice Try's small cards
     // showed who was fooled before the big reveal). It only changes expression.
     if (i.classList.contains('fa-slam')) return;
-    i.classList.remove('avpop', 'avhop');
+    i.classList.remove('avpop', 'avhop', 'avleap', 'avdroop');
     if (live) replayClass(i, moods[name].how);
   });
   paint(); clearTimeout(feelT[name]); feelT[name] = setTimeout(paint, ms + 20);
@@ -744,6 +765,7 @@ function holdScores() {
     }
     // The count-up (Smooth mode: 5 steps a second instead of 20; every step restyles the score row on a slow box).
     if (any) { const lite = document.body.classList.contains('lite'); let n = 0; const t = setInterval(() => { holdScores(); if (++n > (lite ? 6 : 24)) clearInterval(t); }, lite ? 200 : 50); }
+    if (any) roomReacts(cur, c => (ss.gains[c.name]?.at === now ? ss.gains[c.name].d : 0));
     if (any && sfx.on) play('points');
     if (any && up && twistNow() === 'confetti') confetti();
     // The room reacts: a new leader gets a sting and a moment in the light; otherwise the crowd cheers when everyone
@@ -2297,6 +2319,11 @@ const WORLD = new Set(['fairpoint', 'agents', 'alibi', 'auction', 'bluff', 'bluf
 const worldOn = () => WORLD.has(host.gameId) && clipsOn();
 const worldArt = () => new URL(`art/world/${host.gameId}.jpg?v=${WORLD_V}`, location.href).href;
 let worldAt = '';
+const RESULTISH = /reveal|result|score|roundEnd|handEnd|tally|verdict|sold|boom/i;   // unlike REVEALISH: not 'answer' or 'show', where people are still playing in some games
+const LIGHTSUP = /End$|^(end|done|champ|debrief|after)$/i;   // a turn or the game just finished: lights up too, but nobody sulks (the other team was only watching)
+// House lights (22 Dec): the set is dim while people think and lights up while a result is shown, and the board turns to
+// glass so the set shows through. A class on the page, set as each screen is drawn; css/app.css fades one still picture.
+const lights = () => document.body.classList.toggle('lit', !!(host.state && !host.intro && worldOn() && host.state.phase !== 'over' && (RESULTISH.test(host.state.phase) || LIGHTSUP.test(host.state.phase) || (host.gameId === 'sound' && host.state.phase === 'show'))));
 function worldBack(on) {
   const id = on && worldOn() ? host.gameId : ''; if (id === worldAt) return;
   worldAt = id; const b = document.body; b.style.removeProperty('--pat'); b.classList.toggle('world', !!id); document.getElementById('worldbg')?.remove(); if (!id) return;
@@ -2304,6 +2331,8 @@ function worldBack(on) {
   if (!document.getElementById('css-plates')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-plates', rel: 'stylesheet', href: `css/plates.css?v=${PLATES_V}` }));   // each game's score plates, answer plates and board frame (22 Dec)
   // A layer of its own, not the page's background: the lobby's picture stayed on the top of the screen in two games.
   const el = Object.assign(document.createElement('div'), { id: 'worldbg' }); el.style.background = `var(--wash,linear-gradient(#070a2073,#070a2033 38%,#070a20a6)),url(${worldArt()}) center/cover`; b.prepend(el);
+  // The same place with the house lights up (tools/worldlit.py), over it: seen while a result is on screen (lights()).
+  const lit = document.createElement('i'); lit.style.background = `url(${new URL(`art/world/${id}-lit.jpg?v=${WORLD_V}`, location.href).href}) center/cover`; el.append(lit);
 }
 function loungeBg(on) {
   if (!document.hidden) loungeWant = on;
@@ -3489,6 +3518,7 @@ function render() {
   document.body.dataset.theme = onStage ? THEME_OF[host.gameId] || '' : '';
   document.body.dataset.game = onStage ? host.gameId : '';
   worldBack(onStage);
+  lights();
   document.documentElement.style.overflow = onStage ? 'hidden' : '';   // a game screen never scrolls or widens the page
   document.body.classList.toggle('inlobby', !onStage);
   document.body.classList.toggle('clipson', clipsOn());   // games' own rendered pieces (Nice Try's stamps) check this
@@ -3531,6 +3561,7 @@ function render() {
   vb.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   app.querySelectorAll('[data-host]').forEach(b => (b.onclick = () => hostAction(b.dataset.host)));
   runBeats();
+  if (host.state && !host.intro) try { teamsReact(tvView()); } catch {}
   if (host.state) seatGains();
   autoNext();
   // Only the game cards: the join screen's ring carries data-game too (for its look), and a press inside it used to
