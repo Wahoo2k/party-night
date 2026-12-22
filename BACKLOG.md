@@ -7579,3 +7579,12 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Not shown in Everyone vs. the TV, or where the podium itself is off (calm mode, reduced motion).
 - Checked: all unit tests (test/reel.test.js is new), test/reel-e2e.mjs, the Nice Try and Map Dart browser tests, pictures at 2 to 20 players,
   60 fps in Chrome slowed 6x. Not checked: a real TV, sound. No host lines (nothing recorded fits yet).
+
+## 22 Dec: Amazon's newest Fire sticks (Vega OS), and AirPlay groundwork
+- `vegaapp/`: an app for Vega OS that shows the TV page full screen (Amazon's WebView). Built and run on Amazon's virtual TV on Tom's Mac:
+  menu, arrows, OK, Back, a sample round, going Home and back, retry when the internet drops. Not checked: a real stick, sound by ear,
+  whether the stick's screensaver starts during a slow game (no documented way to hold it off was found), speed.
+- Website half of AirPlay from the iPhone app (`ccTvOn`, `ccTvRoom`, `ccKey`, `tellApp`; test/airplay-e2e.mjs). Customers see no change: it
+  only acts inside the next iPhone app, which is on the branch `airplay`.
+- Join screen: the "Someone far away?" line was cut off on a 1080p TV and tiny. It is a little bigger and always whole; the QR code is
+  8% smaller there to make room. Checked in a browser at 1920x1080, 1280x720 and 960x540.

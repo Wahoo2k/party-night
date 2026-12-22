@@ -1,0 +1,9 @@
+<!doctype html>
+<!-- Shown for a moment at start: tells the app which browser this TV has, so the app can add its own name to it. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#14123a}</style></head>
+<body><script>
+(function tell(n) {
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ cc: 'ua', ua: navigator.userAgent }));
+  else if (n) setTimeout(tell, 50, n - 1);
+})(60);
+</script></body></html>
