@@ -269,7 +269,7 @@ export const SAMPLES = {
   bumpoff: [
     { phase: 'aim', text: 'Everyone is on one float. Tap where you want to charge on your phone, or brace. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then everyone goes at once, and nobody knows what will happen until it does.' },
-    { phase: 'result', stay: 1, text: 'You score for everyone you knock in. If you go in, you splash the others from the water until the next float. Last one standing wins it.' },
+    { phase: 'result', stay: 1, text: 'You score for everyone you knock in. If you go in, you throw water balloons at the others until the next float. Last one standing wins it.' },
   ],
   pie: [
     { phase: 'ready', text: 'Eyes on the TV. Put your thumb anywhere on your phone and drag to move your character.' },

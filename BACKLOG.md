@@ -7060,3 +7060,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 
 ### 22 Dec 2026: Medal Rush replays keep running under the winner card
 - Tom: in Hurdles some runners stopped at the finish line. The picture froze while the "X wins" card showed, so runners still near the line looked parked. The race now carries on in slow motion under the card; athletes stand only well past the line. Slalom already glided past. Checked on stills of the bench replay; not seen on the onn.
+
+
+## 22 Dec: Bump Off, three fixes from Tom's play
+- He was knocked in at the bottom of the screen and it hardly showed: the float now sits higher and a little smaller, with as
+  much water in front of it as beside it (new pool picture, camera moved in `tools/clips/pool.py`).
+- Whoever is off the float is greyed, with a small red X by their head; their own colour still shows through.
+- From the water they now throw a water balloon in their colour: held up during the count, thrown on "1", bursting on GO.
+  Same rules and points as the splash (still `splash` in the code). Phone, how-to, sample round and award wording match.
+- The phone's aiming hint is now a sliding finger with dots, not an arrow, and says "No move yet": in Lob Squad Tom took a
+  waiting arrow for his own move and lost the turn.
+- Checked: all unit tests, `test/bumpoff-e2e.mjs`, TV pictures with 3 and 8 players, phone pictures at 390x844. Frame rates
+  match the version before, measured side by side with the computer slowed 6x. Not checked: a real TV or phone, sounds by ear.

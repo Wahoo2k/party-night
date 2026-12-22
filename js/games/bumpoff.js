@@ -2,9 +2,9 @@
 // you secretly pick, on your phone, which way to charge and how far, or you brace. Then everybody goes at once on the
 // TV. Tom's idea: queue the moves, so nobody knows what happens until the turn.
 // Go in the pool and you're off until the next float, but still playing (Tom, 21 Dec: coming straight back made a
-// knock-in feel like nothing): each turn you pick a spot to splash, which shoves whoever stands there the moment
-// everyone sets off. The float shrinks every turn; the last one standing wins it, then everyone is back on.
-//   Points: 100 for everyone you knock in, 50 for each one your splash puts in, 200 for the last one standing (if
+// knock-in feel like nothing): each turn you throw a water balloon at a spot, and it bursts and shoves whoever stands
+// there the moment everyone sets off ("splash" in the code). The float shrinks every turn; the last one standing wins it, then everyone is back on.
+//   Points: 100 for everyone you knock in, 50 for each one your balloon puts in, 200 for the last one standing (if
 //   everyone goes in, the last to go in). The last float counts double.
 //   Brace: you barely move, and whoever hits you bounces off (if that puts them in the pool, they count as yours).
 //   You can't brace two turns running, and the TV and phones show who just did.
@@ -14,7 +14,7 @@ import { esc, payCard, nameList } from '../ui.js';
 import { winnerLine, topNames, nth } from './say.js';
 import { avatarUrl } from '../avatars.js';
 import { crash, settle, freeSpot, floatSize, reach, SHRINK, HOLE, SPLASH_R } from './bumpoff-sim.js';
-export const REV = '2026-12-21-bumpoff5';
+export const REV = '2026-12-22-bumpoff6';
 if (typeof document !== 'undefined' && !document.querySelector('link[data-game-css=bumpoff]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../../css/bumpoff.css?v=' + REV, import.meta.url).href; l.dataset.gameCss = 'bumpoff'; document.head.append(l); }
 
 export const meta = {
@@ -37,6 +37,7 @@ export const PLAN = ['big', 'donut', 'cream'], SHORT_PLAN = ['big', 'cream'];
 const SMALL_PLAN = ['big', 'donut', 'big', 'cream'], SMALL = 4;   // with 3 or 4 players a float is won sooner (bots: often on turn 1 or 2), so there are more of them
 export const TIMES = { firstIntro: 8000, intro: 5500, firstAim: 25000, aim: 16000, allIn: 700, lead: 2900, after: 1300, result: 4200, won: 5600 };
 export const SLOW = { by: 4, for: 0.14, most: 3 };   // the hardest hits play this many times slower, for this much of the crash (seconds)
+export const THROW = 0.95;   // seconds a water balloon is in the air, landing on GO
 export const SLOW_MS = SLOW.for * (SLOW.by - 1) * 1000;   // what each one adds to the turn
 export const TIMESUP_CLIP = [];       // no Time's up clip: the charge starts right then
 export const NO_WIPE = ['aim', 'go', 'result'];
@@ -110,12 +111,12 @@ function nextTurn(s, now) {
 // Spread round the float near where each one fell, so nobody hides anybody.
 function swimmers(s, R) {
   const T = Math.PI * 2, l = s.players.filter(p => s.out[p.pid]).map(p => ({ pid: p.pid, a: (Math.atan2(s.end[p.pid][1], s.end[p.pid][0]) + T) % T })).sort((a, b) => a.a - b.a), n = l.length; if (!n) return {};
-  const gap = Math.min(2.6 / (R + 1.9), T / n), room = l.map((p, i) => (i ? p.a - l[i - 1].a : p.a + T - l[n - 1].a)), k = room.indexOf(Math.max(...room));
+  const gap = Math.min(2.6 / (R + 2.3), T / n), room = l.map((p, i) => (i ? p.a - l[i - 1].a : p.a + T - l[n - 1].a)), k = room.indexOf(Math.max(...room));
   const u = l.map((_, i) => l[(k + i) % n].a + (k + i >= n ? T : 0)), was = u.reduce((a, b) => a + b, 0);   // start after the widest opening
   for (let i = 1; i < n; i++) u[i] = Math.max(u[i], u[i - 1] + gap);
   if (u[n - 1] - u[0] > T - gap) u.forEach((_, i) => { u[i] = u[0] + (i * T) / n; });
   const back = (u.reduce((a, b) => a + b, 0) - was) / n;
-  return Object.fromEntries(u.map((a, i) => [l[(k + i) % n].pid, [+(Math.cos(a - back) * (R + 1.9)).toFixed(2), +(Math.sin(a - back) * (R + 1.9)).toFixed(2)]]));
+  return Object.fromEntries(u.map((a, i) => [l[(k + i) % n].pid, [+(Math.cos(a - back) * (R + 2.3)).toFixed(2), +(Math.sin(a - back) * (R + 2.3)).toFixed(2)]]));
 }
 
 export function hostAct(s, a, now = Date.now()) {
@@ -160,14 +161,14 @@ export function endAwards(s) {
   let t; if ((t = top('in', 3))) out.push(['💥 Cannonball', t[0], `knocked ${t[1]} into the pool`]);
   if ((t = top('wall', 2))) out.push(['🧱 Brick Wall', t[0], `${t[1]} bounced off into the pool`]);
   if ((t = top('last', 2))) out.push(['🏝️ Last One Dry', t[0], `won ${t[1]} floats`]);
-  if ((t = top('spl', 2))) out.push(['💦 Sharp Splash', t[0], `splashed ${t[1]} in from the water`]);
+  if ((t = top('spl', 2))) out.push(['🎈 Good Arm', t[0], `put ${t[1]} in with water balloons`]);
   if ((t = top('own', 2))) out.push(['🏊 Fancied a Swim', t[0], `ran off the edge ${t[1]} times with no help`]);
   return out;
 }
 
 // Host lines: whole sentences, no names. Silent until recorded.
 export const SAY = {
-  big: ['Pool party! Tap your phone where you want to charge, or brace yourself. Then everybody goes at once. If you go in, you can splash the others from the water. Last one standing wins the float.'],
+  big: ['Pool party! Tap your phone where you want to charge, or brace yourself. Then everybody goes at once. If you go in, you can throw water balloons at the others. Last one standing wins the float.'],
   donut: ['Onto the ring. Mind the hole in the middle.'],
   cream: ['Last float, and it counts double. Somebody tipped the ice bucket, so every bump goes further.'],
   aim: ['Pick your target.', 'Choose your charge.', 'Who looks wobbly?', 'Plan your bump.', 'Make your move, in secret.'],
@@ -247,7 +248,7 @@ export function phoneView(s, pid) {
 }
 export function phoneHelp(v) {
   if (v.phase === 'site') return { wait: true, calm: true, now: 'Get ready. Watch the TV.' };
-  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : v.out ? { now: 'Splash somebody from the water.' } : { now: 'Pick where to charge, or brace.' };
+  if (v.phase === 'aim') return v.lock ? { wait: true, now: 'Locked in. Waiting for the others.' } : v.out ? { now: 'Throw a water balloon at somebody.' } : { now: 'Pick where to charge, or brace.' };
   if (v.phase === 'go') return { wait: true, calm: true, };
   if (v.phase === 'result') return { wait: true, calm: true };
   return null;
@@ -265,7 +266,7 @@ export function headline(v) {
   const won = (v.res || []).filter(x => x.last); if (won.length) return won.some(x => x.wet) ? `All in! ${nameList(won.map(x => x.name))} went last and ${won.length > 1 ? 'win' : 'wins'} the float!` : `${nameList(won.map(x => x.name))} ${won.length > 1 ? 'win' : 'wins'} the float!`;
   const r = v.res || [], best = [...r].sort((a, b) => b.in.length - a.in.length)[0], own = r.filter(x => x.wet && !x.by);
   if (best?.in.length) { const tied = r.filter(x => x.in.length === best.in.length); return tied.length > 1 && best.in.length === 1 ? `${tied.length} good bumps!` : best.brace ? `${nameList(best.in)} bounced off ${best.name}!` : `${best.name} knocked in ${nameList(best.in)}!`; }
-  const sp = r.find(x => x.spl.length); if (sp) return `${sp.name} splashed ${nameList(sp.spl)} in!`;
+  const sp = r.find(x => x.spl.length); if (sp) return `${sp.name}\'s water balloon got ${nameList(sp.spl)}!`;
   return own.length ? (own.length === 1 ? `${own[0].name} ran straight into the pool!` : `${own.length} players ran straight into the pool!`) : 'Nobody got wet!';
 }
 const headHtml = v => `<div class="bohead"><p class="cat">${esc(v.name)}${v.phase === 'site' ? '' : ` · ${v.left} left`}</p>${v.final ? '<p class="cat"><em>Double points</em></p>' : ''}<h2 class="bocall">${esc(headline(v))}</h2></div>`;
@@ -323,8 +324,12 @@ function sheet(color) {
   y.drawImage(ART.tint, 0, 0, w, h); y.globalCompositeOperation = 'source-in'; y.fillStyle = color; y.fillRect(0, 0, w, h);
   c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   x.drawImage(ART.body, 0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.drawImage(t, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(ART.body, 0, 0, w, h); x.globalCompositeOperation = 'source-over'; x.drawImage(ART.gloss, 0, 0, w, h);
+  // The swimming pose again, greyed, for whoever is off the float: their own colour still shows through.
+  const i = BODY.poses.indexOf('swim'); c.off = document.createElement('canvas'); c.off.width = c.off.height = CELL;
+  c.off.getContext('2d').drawImage(c, (i % BODY.cols) * CELL, Math.floor(i / BODY.cols) * CELL, CELL, CELL, 0, 0, CELL, CELL); greyed(c.off);
   if (SHEETS.size > 24) SHEETS.clear(); SHEETS.set(color, c); return c;
 }
+function greyed(c) { const x = c.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#454a66'; x.globalAlpha = 0.56; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; return c; }
 function faceFor(pid) {
   let a = E.A.get(pid); if (!a) { a = { pid, bob: (E.A.size * 1.7) % 6 }; E.A.set(pid, a); }
   const i = document.querySelector(`.bofaces [data-pid="${CSS.escape(pid)}"]`); if (!i || !i.innerHTML || i.innerHTML === a.html) return a;
@@ -351,14 +356,15 @@ let mod = null; const snd = n => { if (mod) { try { mod.play(n); } catch {} } el
 const THUDS = ['noise-boing', 'noise-punch', 'noise-squeak'];
 
 // Someone (pose, colour, head) standing at a point on the canvas; u is one swim ring in pixels. Gives the head's place.
-function drawBody(x, a, pose, X, Y, u, rot = 0) {
+function drawBody(x, a, pose, X, Y, u, rot = 0, off = false) {
   const sh = sheet(a.color || '#ffd84a');
   if (!sh) { x.fillStyle = a.color || '#ffd84a'; x.beginPath(); x.ellipse(X, Y - u * 0.3, u, u * SQ, 0, 0, 7); x.fill(); if (a.face) x.drawImage(a.face, X - u * 0.7, Y - u * 2, u * 1.4, u * 1.4); return [X, Y - u * 1.3, u * 1.4]; }
   const i = Math.max(0, BODY.poses.indexOf(pose)), k = u / (0.67 * BODY.unit), F = BODY.frame * k, sx = (i % BODY.cols) * CELL, sy = Math.floor(i / BODY.cols) * CELL;
   const hd = BODY.head[i], hx = (hd[0] - BODY.frame / 2) * k, hy = (hd[1] - BODY.ground) * k, s = u * 1.55, back = /^run[567]/.test(pose);
   if (rot) { x.save(); x.translate(X, Y - u * 0.7); x.rotate(rot); x.translate(-X, -(Y - u * 0.7)); }
-  x.drawImage(sh, sx, sy, CELL, CELL, X - F / 2, Y - BODY.ground * k, F, F);
-  if (a.face) x.drawImage(a.face, X + hx - s / 2, Y + hy - s / 2 - (back ? u * 0.06 : 0), s, s);
+  if (off) x.drawImage(sh.off, X - F / 2, Y - BODY.ground * k, F, F); else x.drawImage(sh, sx, sy, CELL, CELL, X - F / 2, Y - BODY.ground * k, F, F);
+  if (off && a.face && a.offOf !== a.face) { a.offOf = a.face; a.offFace = document.createElement('canvas'); a.offFace.width = a.offFace.height = 128; a.offFace.getContext('2d').drawImage(a.face, 0, 0); greyed(a.offFace); }
+  if (a.face) x.drawImage(off ? a.offFace : a.face, X + hx - s / 2, Y + hy - s / 2 - (back ? u * 0.06 : 0), s, s);
   if (rot) x.restore();
   return [X + hx, Y + hy, s];
 }
@@ -368,6 +374,22 @@ function arrow(x, X, Y, dx, dy, u, color, q) {
   const L = Math.hypot(dx, dy) * q; if (L < 4) return; const a = Math.atan2(dy, dx), w = u * 0.3, hd = Math.min(L, u * 0.95);
   x.save(); x.translate(X, Y); x.rotate(a); x.beginPath(); x.moveTo(0, -w * 0.6); x.lineTo(L - hd, -w); x.lineTo(L - hd, -w * 2.2); x.lineTo(L, 0); x.lineTo(L - hd, w * 2.2); x.lineTo(L - hd, w); x.lineTo(0, w * 0.6); x.closePath();
   x.lineWidth = Math.max(3, u * 0.13); x.strokeStyle = '#0b1030'; x.lineJoin = 'round'; x.stroke(); x.fillStyle = color; x.fill(); x.restore();
+}
+// A water balloon in the thrower's colour, painted once: shine, a dark side and the knot (at the top, so it trails).
+const BALLOONS = new Map();
+function balloon(color) {
+  let c = BALLOONS.get(color); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  const body = () => { x.beginPath(); x.moveTo(48, 14); x.bezierCurveTo(60, 22, 84, 34, 84, 58); x.bezierCurveTo(84, 80, 66, 92, 48, 92); x.bezierCurveTo(30, 92, 12, 80, 12, 58); x.bezierCurveTo(12, 34, 36, 22, 48, 14); };
+  x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = '#0b1030'; x.fillStyle = color; x.beginPath(); x.moveTo(48, 18); x.lineTo(38, 5); x.lineTo(58, 5); x.closePath(); x.stroke(); x.fill(); body(); x.stroke(); x.fill();
+  let g = x.createRadialGradient(36, 44, 6, 48, 56, 44); g.addColorStop(0, '#ffffff88'); g.addColorStop(0.45, '#ffffff00'); g.addColorStop(1, '#0b103077'); x.fillStyle = g; body(); x.fill();
+  g = x.createRadialGradient(50, 88, 2, 50, 84, 26); g.addColorStop(0, '#b8f6ffaa'); g.addColorStop(1, '#b8f6ff00'); x.fillStyle = g; body(); x.fill();   // the pool's light from below
+  x.fillStyle = '#ffffffe6'; x.beginPath(); x.ellipse(33, 41, 5, 10, 0.6, 0, 7); x.fill();
+  if (BALLOONS.size > 24) BALLOONS.clear(); BALLOONS.set(color, c); return c;
+}
+let offMark = null;   // the small X on somebody who is off the float
+function cross() {
+  if (offMark) return offMark; const c = offMark = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#e5484d'; x.strokeStyle = '#0b1030'; x.lineWidth = 5; x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fill(); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(22, 22); x.lineTo(42, 42); x.moveTo(42, 22); x.lineTo(22, 42); x.stroke(); return c;
 }
 function backdrop(w, h) {
   const key = w + 'x' + h + (ART.pool ? 'a' : ''); if (E.bgKey === key) return E.bg;
@@ -407,7 +429,8 @@ function frame(t) {
   E.drew = t; E.size = w + 'x' + h;
   const x = E.ctx, el = Math.max(0, (t - E.t0) / 1000), ts = t / 1000;
   // The float fills the pool at the start of a round and shrinks inside it; one swim ring is `u` pixels.
-  const u = Math.min((h * 0.35) / SQ, w * 0.37) / v.R0, cx = w * 0.51, cy = h * 0.575;
+  // It sits high in the picture, so there is as much water in front of it as beside it for people to fall into.
+  const u = Math.min((h * 0.305) / SQ, w * 0.37) / v.R0, cx = w * 0.51, cy = h * 0.51;
   E.R = (E.R1 || v.R) + (v.R - (E.R1 || v.R)) * ease(clamp(el / 0.9));
   const lead = TIMES.lead / 1000, G = v.go, T = v.phase === 'go' ? crashTime(G.holds, el - lead) : v.phase === 'result' ? 99 : -1, charging = v.phase === 'go' && T >= 0;
   const slow = charging && G.holds.some(q => T >= q && T <= q + SLOW.for);
@@ -417,11 +440,13 @@ function frame(t) {
     if (e.fall) { snd('ice-splash'); }
     else { if (e.p >= 22 && t - (E.thud || 0) > 70) { E.thud = t; snd(THUDS[E.played % THUDS.length]); } if (e.p >= 40) { E.fx.push({ k: e.brace ? 'block' : 'bump', x: e.x / 100, y: e.y / 100, t0: t, p: e.p }); E.shake = Math.max(E.shake, e.p / 100); } }
   }
-  if (charging && G.sp.length && E.sprayed !== G) { E.sprayed = G; snd('ice-splash'); }
+  const air = v.phase === 'go' && G.sp.length ? (el - lead + THROW) / THROW : -1;   // the balloons' flight: 0 leaves the hand, 1 lands (on GO)
+  if (air >= 0 && air < 1 && E.thrown !== G) { E.thrown = G; snd('whoosh'); }
+  if (charging && G.sp.length && E.sprayed !== G) { E.sprayed = G; snd('noise-balloonpop'); snd('ice-splash'); }
   if (E.said !== G && charging && T * 1000 >= G.ms) { E.said = G; snd(G.falls.length >= 3 ? 'cheer' : G.falls.length ? 'laugh' : 'crowd-aww'); }
   if (v.phase === 'go' && !charging) { const c = 3 - Math.floor((el - 0.8) / 0.7); if (el >= 0.8 && c >= 1 && E.beep !== c + E.key) { E.beep = c + E.key; snd('pop'); } }
   E.shake *= 0.9; const sh = E.shake > 0.03 ? E.shake * h * 0.016 : 0;
-  const PX = q => cx + q * u, PY = q => cy + q * u * SQ, top = h * 0.2, low = h * 0.97 - u * 1.05;   // swimmers stay in the water and in the picture
+  const PX = q => cx + q * u, PY = q => cy + q * u * SQ, top = h * 0.165, low = h * 0.97 - u * 1.05;   // swimmers stay in the water and in the picture
   // The pool, and the float on it. Between shrinks both are one ready-made picture, so a frame only paints the people.
   const RR = E.R * u, still = Math.abs(E.R - v.R) < 0.001 && !!ART[v.kind];
   x.setTransform(1, 0, 0, 1, sh ? Math.sin(t * 0.09) * sh : 0, sh ? Math.cos(t * 0.11) * sh : 0);
@@ -459,7 +484,10 @@ function frame(t) {
     if (o.wet) {
       const Yw = G0 + u * 0.25 + Math.sin(ts * 3 + o.a.bob) * u * 0.06;
       x.strokeStyle = '#ffffff99'; x.lineWidth = 2.5; const rr = u * (1.15 + ((ts * 0.7 + o.a.bob) % 1) * 0.6); x.globalAlpha = 1 - ((ts * 0.7 + o.a.bob) % 1); x.beginPath(); x.ellipse(X, Yw - u * 0.1, rr, rr * SQ, 0, 0, 7); x.stroke(); x.globalAlpha = 1;
-      const hd = drawBody(x, o.a, 'swim', X, Yw + u * 0.25, u);
+      const off = o.sp > 0.6 && !(v.phase === 'result' && v.res.some(q => q.pid === o.f.pid && q.last)), thr = v.phase === 'go' && G.sp.some(q => q.pid === o.f.pid);
+      const up = thr && air > -0.25 && air < 0.35 ? Math.sin(clamp((air + 0.25) / 0.6) * Math.PI) * u * 0.4 : 0;   // a hop out of the water with the throw
+      const hd = drawBody(x, o.a, 'swim', X, Yw + u * 0.25 - up, u, 0, off); o.off = off;
+      if (off) { const m = u * 0.62; x.drawImage(cross(), hd[0] + hd[2] * 0.3, hd[1] - hd[2] * 0.48, m, m); }
       if (ART.splash && o.sp < 0.7) { const q = o.sp / 0.7, S = u * (o.fall?.hole ? 2.6 : 3.6) * (0.6 + 0.6 * ease(q)); x.globalAlpha = 1 - q * q; x.drawImage(ART.splash, X - S / 2, Yw - S * 0.68, S, S); x.globalAlpha = 1; }
       pub.push([o, X, Yw + u * 0.15, hd]); return;
     }
@@ -472,12 +500,23 @@ function frame(t) {
   else if (who.some(behind)) { const f = E.fc, H = Math.round(f.height * 0.36); x.drawImage(f, 0, 0, f.width, H, Math.round(cx - f.width / 2), Math.round(cy - f.height / 2), f.width, H); }   // its far edge again, in front of them
   // The arrows, all at once, for the 3, 2, 1.
   if (v.phase === 'go' && T < 0) { const q = ease(clamp((el - 0.35) / 0.35)); who.forEach(o => { const m = G.mv[o.f.pid]; if (Array.isArray(m)) arrow(x, PX(o.X), PY(o.Y), m[0] * u, m[1] * u * SQ, u, o.a.color || '#ffd84a', q); }); }
-  if (v.phase === 'go' && T < 0) for (const w of G.sp) {   // where the splashes will land
+  if (v.phase === 'go' && T < 0) for (const w of G.sp) {   // where the water balloons will land
     const q = ease(clamp((el - 0.35) / 0.35)), a = E.A.get(w.pid), rr = SPLASH_R * u * 0.62 * q; if (rr < 1) continue;
     x.lineWidth = u * 0.34; x.strokeStyle = '#0b1030'; x.beginPath(); x.ellipse(PX(w.x), PY(w.y), rr, rr * SQ, 0, 0, 7); x.stroke(); x.lineWidth = u * 0.18; x.strokeStyle = a?.color || '#7be3ff'; x.stroke();
   }
   who.filter(o => !behind(o)).forEach(person);
-  if (v.phase === 'go' && T >= 0 && T < 0.6 && ART.splash) for (const w of G.sp) { const q = T / 0.6, S = u * 4.2 * (0.55 + 0.6 * ease(q)); x.globalAlpha = 1 - q * q; x.drawImage(ART.splash, PX(w.x) - S / 2, PY(w.y) - S * 0.68, S, S); x.globalAlpha = 1; }
+  if (v.phase === 'go' && el > 0.35 && air < 1) for (const w of G.sp) {   // held up high, then thrown: a high arc with its shadow below
+    const p = pub.find(q => q[0].f.pid === w.pid); if (!p) continue;
+    const c = balloon(E.A.get(w.pid)?.color || '#7be3ff'), q = clamp(air), hx = p[3][0] - p[3][2] * 0.5, hy = p[3][1] - p[3][2] * 0.42, ex = PX(w.x), ey = PY(w.y) - u * 0.3, X = hx + (ex - hx) * q, S = u * 1.3 * ease(clamp((el - 0.35) / 0.3)), Y = Math.max(S * 0.6, hy + (ey - hy) * q - Math.sin(q * Math.PI) * h * 0.2);
+    if (q > 0) { x.fillStyle = '#050a2055'; x.beginPath(); x.ellipse(X, p[2] + (PY(w.y) - p[2]) * q, u * 0.45, u * 0.45 * SQ, 0, 0, 7); x.fill(); }
+    x.save(); x.translate(X, Y); x.rotate(q > 0 ? (ex < hx ? -1 : 1) * q * 5 : Math.sin(ts * 6 + p[0].a.bob) * 0.12); x.drawImage(c, -S / 2, -S / 2, S, S); x.restore();
+  }
+  if (v.phase === 'go' && air >= 1 && el - lead < 0.7) for (const w of G.sp) {   // it bursts: water, drops and scraps of balloon
+    const q = (el - lead) / 0.7, k = ease(q), X = PX(w.x), Y = PY(w.y), S = u * 4.2 * (0.55 + 0.6 * k), rr = SPLASH_R * u * k; if (q < 0) continue;
+    x.globalAlpha = 1 - q * q; if (ART.splash) x.drawImage(ART.splash, X - S / 2, Y - S * 0.68, S, S);
+    x.lineWidth = u * 0.14 * (1 - q) + 1; x.strokeStyle = '#d6faff'; x.beginPath(); x.ellipse(X, Y, rr, rr * SQ, 0, 0, 7); x.stroke();
+    x.fillStyle = E.A.get(w.pid)?.color || '#7be3ff'; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i * 0.7 + w.x, d = u * (0.7 + (i % 3) * 0.6) * k * 1.5, dx = X + Math.cos(a) * d, dy = Y - u * 0.4 + Math.sin(a) * d * SQ - Math.sin(q * 2.6) * u * (0.8 + (i % 4) * 0.3), z = u * 0.17, t2 = a + q * 9; x.moveTo(dx + Math.cos(t2) * z, dy + Math.sin(t2) * z); x.lineTo(dx + Math.cos(t2 + 2) * z, dy + Math.sin(t2 + 2) * z); x.lineTo(dx + Math.cos(t2 + 3.6) * z * 1.5, dy + Math.sin(t2 + 3.6) * z * 1.5); x.closePath(); } x.fill(); x.globalAlpha = 1;
+  }
   // Bangs, words and points on top.
   E.fx = E.fx.filter(e => t - e.t0 < 620);
   for (const e of E.fx) {
@@ -489,7 +528,7 @@ function frame(t) {
   const np = Math.round(Math.max(15, h * 0.034));
   const said = [];   // where points are already written: two side by side go one above the other
   for (const [o, X, Y, hd] of pub) {
-    if (!o.fall || o.wet) put(x, tag(short(o.f.name), np), X, Y + u * SQ * 0.95);
+    if (!o.fall || o.wet) put(x, tag(short(o.f.name), np, o.off ? '#b4bddb' : '#fff'), X, Y + u * SQ * 0.95);
     const up = hd[1] - hd[2] * 0.62, r = v.phase === 'result' && v.res.find(q => q.pid === o.f.pid), big = Math.round(h * 0.06);
     if (r) { if (r.got) { const q = ease(clamp((el - 0.25) / 0.35)); let py = Math.max(big * 0.8, up); while (said.some(a => Math.abs(a[0] - X) < big * 2.6 && Math.abs(a[1] - py) < big * 0.95)) py += big * 0.3; said.push([X, py]); put(x, tag('+' + r.got, r.in.length || r.last ? Math.round(big * 1.25) : Math.round(big * 0.7), r.in.length || r.last ? '#ffc46b' : '#fff'), X, py - q * u * 0.25, 0.4 + 0.6 * q); } }
     else if (v.phase === 'aim' && o.f.in) put(x, tag('✓', Math.round(big * 0.9), '#7bf08a'), X, up);
@@ -518,7 +557,7 @@ export function renderPhone(v, el, send) {
   let h = `<p class="kidscore boscore">⭐ ${v.score}<small>${v.phase === 'over' ? 'Bump Off' : `Round ${v.rd} of ${v.of}${v.phase === 'site' ? '' : ` · ${v.left} left on the float`}${v.final ? ' · double points' : ''}`}</small></p>`;
   if (v.phase === 'site') h += `<div class="huntbig ready">${v.icon}<b>${esc(v.name)}</b></div><p class="say center">${esc(v.how)}</p>`;
   else if (v.phase === 'aim') h += `<div class="bopad" id="bopad" data-key="${esc(v.key)}"></div><p class="say center bosay" id="bosay"></p><div class="row borow" id="borow"></div>`;
-  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did === 'brace' ? 'Bracing!' : v.did === 'go' ? 'Charge!' : v.did === 'splash' ? 'Splash!' : v.out ? 'You\'re in the pool' : 'Hold tight!'}</b></div><p class="say center">${v.did || v.out ? 'Watch the TV.' : 'You didn\'t pick a move, so you\'re standing still.'}</p>`;
+  else if (v.phase === 'go') h += `<div class="huntbig">📺<b>${v.did === 'brace' ? 'Bracing!' : v.did === 'go' ? 'Charge!' : v.did === 'splash' ? 'Balloon away!' : v.out ? 'You\'re in the pool' : 'Hold tight!'}</b></div><p class="say center">${v.did || v.out ? 'Watch the TV.' : 'You didn\'t pick a move, so you\'re standing still.'}</p>`;
   else if (v.phase === 'result') h += resultCard(v);
   else if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? '🏆 Tied for first!' : '🏆 You won!') : '🎉 Good bumping!'}</h2>${v.place === 1 ? '' : `<p class="say">${esc(v.winLine)}</p>`}<p class="say center">You knocked in ${v.stat?.in || 0} and won ${v.stat?.last || 0} float${v.stat?.last === 1 ? '' : 's'}.</p>`;
   el.innerHTML = h;
@@ -534,20 +573,20 @@ export function patchPhone(v, panel, send) {
   PH.send = send; PH.v = v; if (Array.isArray(v.mv)) PH.aim = v.mv; controls(panel); drawPad(); return true;
 }
 function resultCard(v) {
-  const n = v.in?.length || 0, key = v.key, off = v.over ? 'Everyone is back on for the next float.' : 'You\'re off this float, but you can splash the others.';
+  const n = v.in?.length || 0, key = v.key, off = v.over ? 'Everyone is back on for the next float.' : 'You\'re off this float, but you can throw water balloons at the others.';
   const put = n ? (v.braced ? `${nameList(v.in)} bounced off you!` : `You knocked in ${nameList(v.in)}!`) : '';
   if (v.last) return payCard(key, v.wet ? 'Last one in wins the float!' : 'Last one standing!', v.got, true, put);
-  if (v.wet && !n) return payCard(key, v.by ? `${v.by} ${v.splashed ? 'splashed' : 'knocked'} you in!` : v.hole ? 'You went down the hole!' : 'You ran off the edge!', 0, false, off);
+  if (v.wet && !n) return payCard(key, v.by ? (v.splashed ? `${v.by} got you with a water balloon!` : `${v.by} knocked you in!`) : v.hole ? 'You went down the hole!' : 'You ran off the edge!', 0, false, off);
   if (n) return payCard(key, put, v.got, true, v.wet ? `You went in too. ${off}` : v.over ? '' : 'And you\'re still standing.');
-  if (v.spl?.length) return payCard(key, `Your splash put ${nameList(v.spl)} in!`, v.got, true);
-  if (v.out) return `<div class="huntbig">💦<b>${v.threw ? 'Nobody went in from your splash' : 'You didn\'t splash'}</b></div>${v.over ? '<p class="say center">Everyone is back on for the next float.</p>' : ''}`;
+  if (v.spl?.length) return payCard(key, `Your balloon put ${nameList(v.spl)} in!`, v.got, true);
+  if (v.out) return `<div class="huntbig">💦<b>${v.threw ? 'Nobody went in from your balloon' : 'You didn\'t throw'}</b></div>${v.over ? '<p class="say center">Everyone is back on for the next float.</p>' : ''}`;
   return '<div class="huntbig">🏝️<b>Still standing!</b></div>';
 }
 const wetAim = v => { if (v.out) return false; const me = v.floor.find(f => f.pid === v.me); if (!PH.aim || !me) return false; const r = Math.hypot(me.x + PH.aim[0], me.y + PH.aim[1]); return r > v.R || r < v.hole; };
 function controls(el) {
   const v = PH.v, row = el.querySelector('#borow'), say = el.querySelector('#bosay'); if (!row) return;
   const html = v.lock ? '<button class="btn ghost" data-bo="undo">Change it</button>'
-    : v.out ? `<button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>💦 Splash here</button>` : `<button class="btn ghost" data-bo="brace" ${v.tired ? 'disabled' : ''}>🛡️ ${v.tired ? 'Braced last turn' : 'Brace'}</button><button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>Lock in</button>`;
+    : v.out ? `<button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>Throw here</button>` : `<button class="btn ghost" data-bo="brace" ${v.tired ? 'disabled' : ''}>🛡️ ${v.tired ? 'Braced last turn' : 'Brace'}</button><button class="btn" data-bo="lock" ${PH.aim ? '' : 'disabled'}>Lock in</button>`;
   if (row.dataset.h !== html) {
     row.dataset.h = html; row.innerHTML = html;
     row.querySelectorAll('[data-bo]').forEach(b => (b.onclick = () => {
@@ -557,10 +596,10 @@ function controls(el) {
       else if (PH.aim) PH.send({ type: 'move', n, k: PH.v.out ? 'splash' : 'go', x: PH.aim[0] / PH.v.reach, y: PH.aim[1] / PH.v.reach, lock: 1 });
     }));
   }
-  const t = v.out ? (v.lock ? 'Locked in!' : PH.aim ? 'It shoves people away from where it lands.' : 'Tap next to somebody to shove them.') : v.lock ? (v.mv === 'brace' ? 'Bracing. Whoever hits you bounces off.' : 'Locked in!') : !PH.aim ? 'Tap where you want to charge, or drag to aim.' : wetAim(v) ? 'Miss everyone and you\'ll be in the pool!' : 'You\'ll stop there if you hit nobody.';
+  const t = v.out ? (v.lock ? 'Locked in!' : PH.aim ? 'It bursts there and shoves people away.' : 'No throw yet. Tap next to somebody.') : v.lock ? (v.mv === 'brace' ? 'Bracing. Whoever hits you bounces off.' : 'Locked in!') : !PH.aim ? 'No move yet. Tap where to charge, or drag to aim.' : wetAim(v) ? 'Miss everyone and you\'ll be in the pool!' : 'You\'ll stop there if you hit nobody.';
   if (say.textContent !== t) say.textContent = t; say.classList.toggle('risk', !v.lock && wetAim(v));
 }
-// From the water: the splash goes under your finger, kept on the float.
+// From the water: the balloon goes under your finger, kept on the float.
 function pointAt(cv, e) {
   const v = PH.v, b = cv.getBoundingClientRect(), k = padScale(v, b.width, b.height); let x = (e.clientX - b.left - b.width / 2) / k, y = (e.clientY - b.top - b.height / 2) / k; const m = Math.hypot(x, y);
   if (m > v.R) { x *= v.R / m; y *= v.R / m; } PH.aim = [x, y]; if (PH.down) PH.down.moved = 1; drawPad(); controls(cv.closest('#bopad').parentElement);
@@ -589,12 +628,13 @@ function phFace(f) {
   if (f[0] === '~') { const im = new Image(); im.onload = () => { PH.faces[f] = im; drawPad(); }; im.src = avatarUrl(+f.slice(1)); }
   return null;
 }
-// Until you've aimed, a see-through arrow keeps growing from you toward the nearest player, with a finger on its tip.
+// Until you've aimed, a finger slides from you toward the nearest player, leaving dots. Never an arrow: Tom took a
+// waiting example arrow in Lob Squad for his own move (21 Dec) and lost the turn.
 let howRaf = 0;
 function showHow(x, v, me, u, cx, cy) {
   const o = v.floor.filter(f => f !== me).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]; if (!o) return;
   const q = (performance.now() % 1900) / 1900, k = ease(clamp(q / 0.6)), X = cx + me.x * u, Y = cy + me.y * u, dx = (o.x - me.x) * u * k, dy = (o.y - me.y) * u * k;
-  x.globalAlpha = q > 0.85 ? (1 - q) / 0.15 * 0.75 : 0.75; arrow(x, X, Y, dx, dy, u * 0.62, '#fff', 1); x.globalAlpha = Math.min(1, x.globalAlpha * 1.3);
+  x.globalAlpha = q > 0.85 ? (1 - q) / 0.15 * 0.75 : 0.75; x.fillStyle = '#fff'; for (let i = 1; i < 6; i++) { x.beginPath(); x.arc(X + (dx * i) / 6, Y + (dy * i) / 6, u * 0.12, 0, 7); x.fill(); } x.globalAlpha = Math.min(1, x.globalAlpha * 1.3);
   x.font = `${Math.round(Math.max(30, u * 1.3))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('👆', X + dx, Y + dy - u * 0.1); x.globalAlpha = 1;
   if (!howRaf) howRaf = requestAnimationFrame(() => { howRaf = 0; if (!document.hidden) drawPad(); });
 }
@@ -622,7 +662,7 @@ function drawPad() {
   if (v.out && PH.aim) {
     const X = cx + PH.aim[0] * u, Y = cy + PH.aim[1] * u; x.fillStyle = '#d6faff55'; x.strokeStyle = '#0b1030'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y, SPLASH_R * u, 0, 7); x.fill(); x.setLineDash([6, 5]); x.stroke(); x.setLineDash([]);
     for (const f of v.floor) { const dx = f.x - PH.aim[0], dy = f.y - PH.aim[1], d = Math.hypot(dx, dy); if (d < SPLASH_R && d > 0.05) arrow(x, cx + f.x * u, cy + f.y * u, (dx / d) * u * 2, (dy / d) * u * 2, u * 0.5, '#fff', 1); }
-    x.font = `${Math.round(u * 1.2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#0b1030'; x.fillText('💦', X, Y);
+    const z = u * 1.7; x.drawImage(balloon((cast[v.me] || [])[1] || '#ff8a2b'), X - z / 2, Y - z / 2, z, z);
   }
   if (me && PH.aim && v.mv !== 'brace') {
     const X = cx + me.x * u, Y = cy + me.y * u, tx = X + PH.aim[0] * u, ty = Y + PH.aim[1] * u, col = wetAim(v) ? '#ff4d3d' : '#2fbf4f';
@@ -636,9 +676,9 @@ function drawPad() {
 export function addPlayer(s, p) {
   if (s.players.some(q => q.pid === p.pid)) return;
   s.players.push({ pid: p.pid, name: p.name }); s.scores[p.pid] = 0; s.stat[p.pid] = { in: 0, wet: 0, own: 0, wall: 0, last: 0, spl: 0 };
-  // Before the first charge there is room on the float; after that they start in the water, splashing, until the next one.
+  // Before the first charge there is room on the float; after that they start in the water, throwing balloons, until the next one.
   if (s.phase === 'site' || (s.phase === 'aim' && !s.turn)) { s.pos[p.pid] = freeSpot(s.pos, radius(s), holeOf(s)); s.pos = settle(s.pos, radius(s), holeOf(s)); }
-  else { s.out[p.pid] = 1; s.pos[p.pid] = [0, radius(s) + 1.9]; }
+  else { s.out[p.pid] = 1; s.pos[p.pid] = [0, radius(s) + 2.3]; }
   if (s.end) s.end[p.pid] = s.pos[p.pid];
   if (s.go) { const q = s.pos[p.pid].map(z => Math.round(z * 100)); s.go.pts[p.pid] = q; s.go.mv[p.pid] = null; }
   if (s.res) s.res.push({ pid: p.pid, in: [], spl: [], wet: false, out: true, by: null, brace: false, moved: false, threw: false, last: false, got: 0 });

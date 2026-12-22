@@ -203,7 +203,7 @@ def surroundings():
         for i in range(24):
             t = i / 24; z = 3.3 - 1.0 * (1 - (2 * t - 1) ** 2); X = a + (b - a) * t; ball(0.035, (X, Y + 1.7, z), wire)
             if i % 3 == 0: ball(0.12, (X, Y + 1.7, z - 0.14), bulb)
-def pool(): camera(26, 0, 0.6); night(0.8); surroundings()
+def pool(): camera(26, 0, -0.35); night(0.8); surroundings()
 
 # ---- the player ----
 def person(pose, mask=False, color='#c9c9c9', loc=(0, 0, 0), yaw=None, scale=1.0):
