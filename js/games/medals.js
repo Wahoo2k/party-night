@@ -265,9 +265,22 @@ function faceFor(a) {
   a.color = i.style.getPropertyValue('--pc') || '#ff8a3d';
   const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
   const img = i.querySelector('img'), svg = i.querySelector('svg');
-  const paint = im => { x.drawImage(im, 0, 0, 160, 160); a.face = c; };
+  const paint = im => { x.drawImage(im, 0, 0, 160, 160); headShell(x); a.face = c; };
   if (img || svg) { a.loading = 1; const im = new Image(); im.onload = () => paint(im); im.onerror = () => { a.loading = 0; }; im.src = img ? img.src : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"')); }
-  else { x.font = '120px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i.textContent.trim() || '🙂', 80, 88); a.face = c; }
+  else { x.font = '120px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i.textContent.trim() || '🙂', 80, 88); headShell(x); a.face = c; }
+}
+// Light a flat face like a 3D head, once per face: a square photo (selfie) is first cut to a round head, then key light
+// from the top left, shade toward the bottom right, a soft shine and a cool rim, all kept inside the face's own shape.
+function headShell(x) {
+  const d = x.getImageData(4, 4, 1, 1).data[3];
+  if (d > 200) { x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(80, 80, 76, 0, 7); x.fill(); }
+  x.globalCompositeOperation = 'source-atop';
+  let g = x.createRadialGradient(58, 48, 6, 80, 80, 92);
+  g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(0.42, 'rgba(255,255,255,0)'); g.addColorStop(0.72, 'rgba(10,14,40,0.18)'); g.addColorStop(1, 'rgba(10,14,40,0.5)');
+  x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+  g = x.createRadialGradient(56, 42, 0, 56, 42, 26); g.addColorStop(0, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+  g = x.createRadialGradient(80, 80, 66, 80, 80, 80); g.addColorStop(0, 'rgba(140,190,255,0)'); g.addColorStop(1, 'rgba(140,190,255,0.28)'); x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+  x.globalCompositeOperation = 'source-over';
 }
 const TAGS = new Map();
 function tag(text, px, fill = '#fff') {

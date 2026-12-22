@@ -7329,3 +7329,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   The TV's cards no longer fade in again on every bet.  Years show without a comma (1889); the host caption still has one, because its clip is found by that text.
 - Checked: unit tests, lineup-e2e (now fails if the phone blanks or loses its bar), estimate-e2e, pictures at 390x844 with 6 players and
   375x667 with 10, TV at 1280x720. Not checked: a real iPhone or TV.
+
+## 22 Dec: Medal Rush shaded heads
+- Every player face on the Medal Rush TV is lit like a 3D head once when it loads (headShell in js/games/medals.js): key light
+  top left, shade bottom right, shine, cool rim, inside the face's own outline; square selfies are cut round first. No per-frame
+  cost. Checked in pictures (emoji characters and a square photo standing in for a selfie); no real selfie, no onn.
