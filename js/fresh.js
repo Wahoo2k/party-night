@@ -39,3 +39,26 @@ export function watchFresh(idle, every = 180000) {
   };
   check(); setInterval(check, every); document.addEventListener('visibilitychange', check);
 }
+
+// Which version this screen is running (22 Dec: Tom's onn showed an old game list after several force closes, and
+// nobody could tell what it had). The browser records the size of every file it loaded; the size of the three files
+// that change with almost every release tells the version apart, and is sent with each "TV opened" count.
+const MARKS = ['js/tv.js', 'js/packs.js', 'js/games/index.js'];
+const pathOf = u => { try { return new URL(u).pathname.replace(/^\//, ''); } catch { return ''; } };
+export function running() {
+  const by = {};
+  for (const e of performance.getEntriesByType('resource')) { const p = pathOf(e.name); if (MARKS.includes(p) && !by[p]) by[p] = { size: e.decodedBodySize || 0, net: e.transferSize > 0 }; }
+  return by;
+}
+// "tv 395829 packs 12577 games 8840" (+ "cached" when any came from the browser's store rather than the server).
+export function runningLabel() {
+  const r = running(), s = MARKS.map(m => `${m.split('/').pop().replace('.js', '').replace('index', 'games')} ${r[m]?.size || '?'}`).join(' ');
+  return s + (MARKS.some(m => r[m] && !r[m].net) ? ' cached' : '');
+}
+// Is this the newest version? Compares the loaded sizes with the server's files now. Also returns the server's date.
+export async function newest() {
+  const r = running();
+  const now = await Promise.all(MARKS.map(async m => { const x = await fetch(m, { cache: 'no-store' }); return { len: new TextEncoder().encode(await x.text()).length, at: x.headers.get('last-modified') || '' }; }));
+  const known = MARKS.every(m => r[m]?.size);
+  return { known, same: known && MARKS.every((m, i) => r[m].size === now[i].len), at: now.map(x => Date.parse(x.at)).filter(Boolean).sort().pop() || 0 };
+}

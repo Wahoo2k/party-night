@@ -7194,3 +7194,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Silent until recorded: "One long line." and "Tap the gap where each new thing belongs."
 - Checked: unit tests, lineup-e2e (now plays into the final), the final at 4, 5, 8 and 10+ players on a 1280×720 TV, phones at
   390×844, 375×667 and 360×740. Not checked: a real TV or phone, sound.
+## 22 Dec: Settings shows the TV's version, with a button to load the newest
+- Tom's onn showed New Kinds ending at Lob Squad after several force closes. No version of js/packs.js ever ended the row
+  there (Bridge Out came after Lob Squad from the start), and the current code shows all nine on a 1920x1080 and a
+  960x540 screen with the remote reaching the last card, so the cause is not proven yet: old files, a mix, or
+  something on the onn itself.
+- Settings → Version: "Newest version (from <date>)" or "A newer version is ready", and a button that fetches fresh
+  copies of every file and reloads (the room, linked account and everything saved on the TV stay).
+- Each "TV opened" count now carries the sizes of js/tv.js, js/packs.js and js/games/index.js as loaded (label
+  `tv <bytes> packs <bytes> games <bytes>`, plus "cached" if any came from the browser's store). Those sizes match the
+  files' sizes in git, so the admin data shows which version a screen runs. A tv_open with no label is older code.
+- Checked: unit tests, backlater-e2e, the Version row both ways locally (newest; a file changed after load → "newer
+  version is ready" → press → reload → newest). Not checked: the onn.

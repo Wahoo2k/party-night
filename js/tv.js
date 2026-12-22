@@ -153,6 +153,7 @@ let lastTouch = Date.now();
 ['keydown', 'pointerdown', 'wheel'].forEach(t => addEventListener(t, () => (lastTouch = Date.now()), { passive: true, capture: true }));
 const restful = () => Date.now() - lastTouch > 600000;
 const freshMod = import('./fresh.js');
+let verState = {};   // Settings → Version (below)
 freshMod.then(m => m.watchFresh(() => restful() && (!!document.querySelector('.hub') || (!host.state && !host.intro && !walk.on && !document.querySelector('.ceremony'))))).catch(() => {});
 const game = () => GAMES[host.gameId];
 // A host line for a moment, in the right voice for the game on screen (kids' games get the gentle set).
@@ -2800,7 +2801,7 @@ function hostAction(a) {
   if (a === 'remote') { host.settings.remote = host.settings.remote === false; save(); return changed(); }
   if (a === 'streamer') { host.settings.streamer = !host.settings.streamer; save(); return render(); }
   if (a === 'clearprompts') { host.custom = []; save(); return changed(); }
-  if (a === 'menu' || a === 'settings') { host.screen = a; save(); return render(); }
+  if (a === 'menu' || a === 'settings') { host.screen = a; save(); if (a === 'settings') checkVersion(); return render(); }
   if (a === 'cliplab') return clipLab();
   if (a === 'awards') return nightAwards();
   if (a === 'linktv') return linkSheet();
@@ -2819,6 +2820,7 @@ function hostAction(a) {
   if (a === 'prizes') return openPrizes();
   if (a === 'retwist') return rerollTwist();
   if (a === 'trophies') return openShelf();
+  if (a === 'update') { verState = { checking: true }; render(); return freshMod.then(m => m.freshReload()).catch(() => location.reload()); }
   if (a === 'recap') return playRecap();
   if (a === 'sideoff') return endSide();
   if (a === 'coop') { host.settings.coop = !host.settings.coop; save(); if (sfx.on) play('lockin'); return render(); }
@@ -3181,6 +3183,7 @@ function renderLobby() {
     return;
   }
   if (screen === 'settings') {
+    if (!verState.done && !verState.pending && !verState.checking && !verState.err) checkVersion();
     app.innerHTML = `<div class="lobby one"><section class="panel settings"><h2>Settings</h2>
       <div class="setgrid">
         <div class="setcol"><div class="setgroup"><h3>Sound</h3>
@@ -3214,6 +3217,7 @@ function renderLobby() {
           <button class="setrow ${host.settings.kids ? 'on' : ''}" data-host="kids"><span><b>Kids mode</b><small>Family-safe prompts only</small></span><em>${host.settings.kids ? 'On' : 'Off'}</em></button>
           <button class="setrow" data-host="remote"><span><b>Phone remote</b><small>Who can press Next and Pause from a phone</small></span><em>${remotePid() ? esc(host.players.find(p => p.pid === remotePid()).name) : host.settings.remote === false ? 'off' : 'first to join'}</em></button>
           <button class="setrow ${host.settings.share !== false ? 'on' : ''}" data-host="share"><span><b>Improve the surveys</b><small>Send the answers typed in survey games, with no names, to make the boards real</small></span><em>${host.settings.share === false ? 'Off' : 'On'}</em></button>
+          <button class="setrow" data-host="update"><span><b>Version</b><small>${esc(verNote())}</small></span><em>${verState.same === false ? 'Update' : 'Reload'}</em></button>
           <button class="setrow" data-host="newcode"><span><b>New room</b><small>Everyone has to join again</small></span><em>Change</em></button>
           ${owned().admin || tq.has('cliplab') ? '<button class="setrow" data-host="cliplab"><span><b>🎬 Clip test</b><small>For testing: plays the rendered clips and measures how smoothly this screen runs them</small></span><em>Run</em></button>' : ''}
           ${FLAG_ROW() ? `<button class="setrow ${host.settings.flags ? 'on' : ''}" data-host="flags"><span><b>🚩 Flag button on phones</b><small>For testing: phones get a button to flag a moment, with a note</small></span><em>${host.settings.flags ? 'On' : 'Off'}</em></button>` : ''}
@@ -4077,7 +4081,7 @@ logoIntro();
 // screen wants right then, without waiting for the next redraw.
 onAudioReady(() => { try { render(); } catch (e) { console.error(e); } });   // never stops the start-up below; connect() draws again
 // Counts and switches for the admin page (js/track.js): this screen opened, uncaught errors, games turned off.
-track('tv_open'); flags(() => { if (!host.state) render(); });
+freshMod.then(m => track('tv_open', { label: m.runningLabel() })).catch(() => track('tv_open')); flags(() => { if (!host.state) render(); });
 // While a paid game runs here, tell the server once a minute, so it can count how many of the account's screens are
 // playing at the same moment.
 if (SHOP) setInterval(() => { if (host.state && host.state.phase !== 'over' && isPaid(host.gameId)) refreshOwn(true); }, 60000);
@@ -4158,6 +4162,20 @@ setInterval(() => { const now = Date.now(); if (!host.state && host.players.leng
 // a screen left alone for ten minutes goes back to the join screen, so the screensaver can run.
 setInterval(() => { if (!introOpen()) return; const t = Date.now() - host.intro.at; if (host.night && t > 75000) startGame(); else if (t > 600000) hostAction('lobby'); }, 3000);
 
+// Settings → Version: whether this screen runs the newest version, and a button that loads it (keeps the room, the
+// linked account and everything else saved on the TV). 22 Dec.
+function verNote() {
+  if (verState.checking) return 'Loading the newest version…';
+  if (verState.err) return "Couldn't check just now";
+  const when = verState.at ? new Date(verState.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  if (verState.same === true) return `Newest version${when ? ' (from ' + when + ')' : ''}`;
+  if (verState.same === false) return `A newer version is ready${when ? ' (from ' + when + ')' : ''}. Press to load it`;
+  return verState.done ? 'Press to load the newest version' : 'Checking…';
+}
+function checkVersion() {
+  verState = { pending: true };
+  freshMod.then(m => m.newest()).then(v => { verState = { at: v.at, same: v.known ? v.same : undefined, done: true }; }).catch(() => { verState = { err: true }; }).finally(() => { if (host.screen === 'settings' && !host.state) render(); });
+}
 // Back after time away (Tom, 20 Dec: he pressed Home or turned the TV off at a game's end screen, came back hours later
 // and it was still on that end screen, on the old version). The TV app stops the page's timers while it is in the
 // background, and a TV that sleeps stops them too, so time away is measured from the clock when the page wakes up.
