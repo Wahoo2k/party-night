@@ -7439,3 +7439,16 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   `.ipstage` plays its own sounds and closes itself after `data-ms`.
 - Left alone on purpose: games that already act it out (Bracket Battle, The Cookie Jar, Heckle Row, the arcade games, Face Down,
   Category Crasher's card flip) and games where nobody is knocked out at a reveal (Map Dart, Hue Knew?, Name Jar and the like).
+
+## 22 Dec 2026: Map Dart and Picture Charades get boards of their own (admin-linked TVs only)
+- Picture Charades: a small rendered theater (`art/charades/`: set, curtain, arch). Curtain closed with the next actor's
+  character in front, open on them in the spotlight during the turn, guessed cards on the stage afterwards.
+- Map Dart: larger map in a wood and brass frame, gold land on a dark sea with grid lines, a push pin per player color and
+  a gold dart at the right spot (`art/pindrop/`). Each pin is its own element, so a pin dropping no longer repaints the map layer.
+  Up to 7 rows in the distance list. Its plates went from stitched to screwed (dashes ran through the scores).
+- Everything sits behind `body.world:not(.phone)` (end of `css/plates.css`; `real()` in pindrop.js, `house` in charades.js).
+  Rendered by `tools/clips/threekit.py`.
+- For everyone: the U.S. and Europe maps no longer ask for places outside them (Havana, Toronto, Tunis, Baghdad and others sat in
+  the same box); and the score row no longer turns into a side list when the map finishes loading after the first drawing.
+- Checked: all unit tests, pindrop-e2e, charades-e2e, pictures with 6 and 12 players, two actors, 16 cards, all three maps, 960×540,
+  customers' view; frame rate at a 4× slowed computer about the same as before. Not checked: a real TV, sound.

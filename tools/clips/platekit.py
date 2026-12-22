@@ -23,7 +23,7 @@ SETS = {
     'dash': ('brass', 'enamel', '#5E1410', '#A02A1E', 'screw'), 'crowd': ('chrome', 'enamel', '#2A0D4C', '#5A2198', 'screw'), 'charades': ('brass', 'velvet', '#0C3A24', '#176841', 'stud'),
     'straight': ('gold', 'marble', '#141A3E', '#2F3C7A', 'none'), 'shade': ('steel', 'enamel', '#1C1F26', '#3C424E', 'screw'), 'whosaid': ('chrome', 'leather', '#4C0E16', '#8A1C28', 'stitch'),
     'spin': ('copper', 'wood', '#2A130C', '#63301A', 'screw'), 'bracket': ('brass', 'leather', '#1A0A0C', '#3E161B', 'stitch'), 'auction': ('brass', 'wood', '#3E120C', '#7E2C1A', 'stud'),
-    'pindrop': ('brass', 'leather', '#0E3440', '#1D5E70', 'stitch'),
+    'pindrop': ('brass', 'leather', '#0E3440', '#1D5E70', 'screw'),
     # quick games and Kids' corner
     'rps': ('steel', 'stone', '#232B3C', '#46536E', 'none'), 'clock': ('gold', 'enamel', '#231548', '#442C86', 'screw'), 'freeze': ('chrome', 'enamel', '#0F2450', '#21479A', 'none'),
     'hunt': ('gold', 'velvet', '#181E54', '#303C98', 'stud'), 'copycat': ('brass', 'stone', '#143A28', '#286A4A', 'stud'), 'memory': ('brass', 'wood', '#42260F', '#835323', 'none'), 'story': ('gold', 'leather', '#371352', '#612690', 'stitch'),

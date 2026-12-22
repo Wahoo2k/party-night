@@ -219,7 +219,7 @@ export function botAct(v, rnd = Math.random) {
 }
 
 export function tvView(s, now = Date.now()) {
-  const v = { phase: s.phase, turn: s.turn + 1, turns: s.turns, actor: both(actorNames(s)), pair: group(s).length > 1, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), got: s.log.filter(l => l.by).length, typed: s.phase === 'turn' ? s.typed || [] : [],
+  const v = { phase: s.phase, turn: s.turn + 1, turns: s.turns, actor: both(actorNames(s)), actors: actorNames(s), pair: group(s).length > 1, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s), got: s.log.filter(l => l.by).length, typed: s.phase === 'turn' ? s.typed || [] : [],
     lastGot: s.phase === 'turn' ? (l => (l && l.by ? { word: l.word, emoji: l.emoji, by: l.by, n: s.log.length } : null))(s.log[s.log.length - 1]) : null };   // shown big when guessed (Tom, 3 Dec)
   if (s.phase === 'turnEnd') v.lastTurn = s.lastTurn;
   if (s.phase === 'turn') v.hands = (s.hands || []).map(p => nameOf(s, p));
@@ -258,7 +258,14 @@ export function renderTV(v, el) {
     h += `<div class="chcards" data-beat="1">${v.lastTurn.log.map(l => `<div class="chcard ${l.by ? '' : 'skipped'}"><span>${l.emoji}</span><b>${esc(l.word)}</b><small>${l.by ? `got it: ${esc(l.by)}` : 'skipped'}</small></div>`).join('') || '<p class="muted">No cards this turn</p>'}</div>${best ? `<p class="chbest center" data-beat="1"><i class="bface" data-face="${esc(best[0])}"></i> Best guesser: <b>${esc(best[0])}</b> ×${best[1]}</p>` : ''}${resultBeat({ at: 1, who, line: n ? `${n} guessed!` : 'None guessed this time', pts: n })}<button class="btn" data-host="next">Next actor</button>`;
   }
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
+  // The TV look with rendered boards (css/plates.css): the same words on a small theater stage. The curtain is closed
+  // while the next actor gets ready, and opens on their character in the spotlight.
+  const house = v.phase !== 'over' && document.body.classList.contains('world') && !document.body.classList.contains('phone');
+  if (house) {
+    const who = v.phase === 'turnEnd' ? '' : `<div class="chwho">${v.actors.map(n => `<i data-face="${esc(n)}"></i>`).join('')}</div>`;
+    h = `<div class="chhouse ch${v.phase}"><i class="chset"></i><i class="chcur"></i><i class="chcur r"></i><i class="charch"></i>${who}<div class="chsay ${(v.lastTurn?.log.length || 0) > 10 ? 'lots' : ''}">${h}</div></div>`;
+  }
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${house ? 'bare' : ''}">${h}</div>${scores}</div>`;
 }
 
 export function renderPhone(v, el, send) {

@@ -3,6 +3,8 @@
 #   art/werewolf/house-lit.webp, house-out.webp   a player's house; their character stands in the lit window (Werewolf)
 #   art/quick/hand.webp, hand-top.webp            a bronze hand and a gold one that rise with the votes (Hands Up)
 #   art/sketch/pad.webp, clip.webp                the sketch pad and a steel clip (Sketch Telephone)
+#   art/charades/set.webp, curtain.webp, arch.webp   a small theater in three layers; the curtains slide (Picture Charades)
+#   art/pindrop/frame.webp, pin-0..9.webp, dart.webp  the map's frame, a push pin per player color, the right spot's dart (Map Dart)
 # Run:  python3 tools/clips/threekit.py [--only house-lit,hand] [--samples 32] [--root art]      (needs bpy, ~10 s each)
 import argparse, math, os, random, sys
 import bpy
@@ -104,8 +106,91 @@ def clip():
     rbox('lip', (1.64, .5, .1), (0, 0, -.42), m, .04, sub=False)
 
 
+def cloth(w, h, y, folds, deep, m, gather=0.0):
+    """A hanging velvet curtain: soft folds, a little uneven, falling straight."""
+    nx, nz = folds * 14, 16; rnd = random.Random(folds); ph = [rnd.uniform(-.5, .5) for _ in range(folds + 1)]; vs, fs = [], []
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            u = i / nx; t = u * folds; k = int(min(t, folds - 1)); q = t + (ph[k] * (1 - (t - k)) + ph[k + 1] * (t - k)) * .35; v = j / nz
+            vs.append(((u - .5) * w, y + deep * math.sin(q * 2 * math.pi) * (.75 + .25 * v) + .05 * math.sin(q * 5.3 + v * 3), (v - .5) * h))
+    for j in range(nz):
+        for i in range(nx): a_ = j * (nx + 1) + i; fs.append((a_, a_ + 1, a_ + nx + 2, a_ + nx + 1))
+    me = bpy.data.meshes.new('cloth'); me.from_pydata(vs, [], fs); me.update(); [setattr(f, 'use_smooth', True) for f in me.polygons]; o = link('cloth', me); me.materials.append(m); return o
+
+
+def red(): return mat('red', '#A81626', .85, .12)   # one even red: noise in it reads as stains
+
+
+def curtain():
+    """One half of the front curtain, with a gold band and fringe at the foot."""
+    cloth(6.2, 5.0, 0, 9, .16, red()); g = metal('gd', 'gold'); o = cloth(6.2, .2, -.09, 9, .16, g); o.location.z = -2.2; o = cloth(6.2, .05, -.09, 9, .16, g); o.location.z = -1.98
+
+
+def set_():
+    """Behind the curtain: a dark drape and a plank floor with a pool of light."""
+    cloth(12.4, 4.2, 1.2, 17, .14, mat('bk', '#1C4468', .9)).location.z = .6
+    w = surface('wood', '#4A2611', '#8E5429')
+    for k in range(13):
+        o = box((.94, 3.2, .1), ((k - 6) * .96, .2, -2.0), w if k % 2 else surface('wood', '#3F200E', '#7E4822'), .02); o.rotation_euler = (D(26), 0, 0)
+    for l in list(bpy.data.lights): l.energy *= .5
+    t = link('st', None); t.location = (0, .1, -1.6); l = bpy.data.lights.new('sp', 'SPOT'); l.energy, l.color, l.spot_size, l.spot_blend, l.shadow_soft_size = 15000, srgb('#FFE9BE')[:3], D(25), .45, .1; o = link('sp', l); o.location = (0, -7, 8); c = o.constraints.new('TRACK_TO'); c.target = t; c.track_axis, c.up_axis = 'TRACK_NEGATIVE_Z', 'UP_Y'
+
+
+def arch():
+    """The gold front of the theater: two pillars, a beam with a swagged valance, and a lip with footlights. Empty in the middle."""
+    g, dk, wd = metal('gd', 'gold'), surface('stone', '#0F4A2C', '#1B6E44'), surface('wood', '#2C140A', '#6A381B')
+    for s in (-1, 1):
+        x = s * 6.45; box((.94, .7, 5.5), (x, 0, .1), dk, .06)
+        for q in (-.36, .36): box((.14, .16, 5.2), (x + q, -.4, .1), g, .05)
+        for z in (-2.45, 2.5): box((1.16, .9, .34), (x, -.08, z), g, .08)
+        for z in (-1.5, 0, 1.5):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=.13, location=(x, -.4, z), segments=28, ring_count=16); o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(g)
+    box((13.9, .9, .6), (0, 0, 2.86), dk, .08); [box((13.95, .3, .1), (0, -.42, z), g, .04) for z in (2.6, 3.12)]
+    m = red()
+    for k in range(7):   # swags
+        x = (k - 3) * 1.72; vs, fs = [], []
+        for j in range(13):
+            for i in range(25):
+                u, v = i / 24, j / 12; sag = (1 - (2 * u - 1) ** 2); vs.append((x + (u - .5) * 1.8, -.25 - .1 * math.sin(v * 16) * sag, 2.6 - .1 * v - (.72 * v) * sag))
+        for j in range(12):
+            for i in range(24): a_ = j * 25 + i; fs.append((a_, a_ + 1, a_ + 26, a_ + 25))
+        me = bpy.data.meshes.new('swag'); me.from_pydata(vs, [], fs); [setattr(f, 'use_smooth', True) for f in me.polygons]; link('swag', me); me.materials.append(m)
+        for i in range(15):
+            u = (i + .5) / 15; sag = 1 - (2 * u - 1) ** 2; ball('fr', .055, (x + (u - .5) * 1.8, -.3, 2.5 - .72 * sag - .04), g)
+    box((13.95, 1.0, .62), (0, -.1, -2.86), wd, .06); box((13.95, .3, .09), (0, -.55, -2.57), g, .03)
+    lamp = mat('bulb', '#FFE3A0', .4); p = lamp.node_tree.nodes['Principled BSDF']; p.inputs['Emission Color'].default_value = srgb('#FFCF70'); p.inputs['Emission Strength'].default_value = 1.1
+    for k in range(13): ball('fl', .12, ((k - 6) * .92, -.62, -2.86), lamp); cyl('fc', .17, .1, ((k - 6) * .92, -.56, -2.86), g, bevel=.02)
+
+
+PINS = ['#ff5d73', '#ffb020', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#7bdff2', '#f4a261', '#90be6d']   # COLORS in js/games/pindrop.js
+
+
+def spin(prof, m, lean):
+    """A shape turned round an upright axis, its tip at the bottom middle, leaning to the right."""
+    n = 48; vs = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in prof for i in range(n)]
+    me = bpy.data.meshes.new('spin'); me.from_pydata(vs, [], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]); [setattr(f, 'use_smooth', True) for f in me.polygons]
+    o = link('spin', me); me.materials.append(m); o.rotation_euler = (D(14), D(lean), 0); return o
+
+
+def pin(c):
+    """A push pin, tip down."""
+    o = [spin([(0, 0), (.022, .1), (.045, .95)], mat('st', '#F2F4F8', .3), 20)]; m = mat('pl', c, .3, .25); o.append(spin([(0, .8), (.34, .8), (.4, .84), (.4, .92), (.3, .98), (.2, 1.06), (.17, 1.25), (.2, 1.45), (.3, 1.55), (.36, 1.62), (.36, 1.72), (.3, 1.78), (0, 1.8)], m, 20))
+    for q in o: q.location = (-.4, 0, -.95)
+
+
+def dart():
+    """A gold dart stuck in the map, tip down."""
+    g, st, fl = metal('gd', 'gold'), metal('st', 'steel'), mat('fl', '#C2182B', .4, .5); q = [spin([(0, 0), (.03, .15), (.04, .7)], st, 24), spin([(0, .62), (.09, .68), (.15, .95), (.16, 1.5), (.11, 1.75), (.06, 1.82), (.05, 2.5), (0, 2.5)], g, 24)] + [spin([(.158, z), (.18, z + .03), (.158, z + .06)], st, 24) for z in (1.0, 1.15, 1.3, 1.45)]
+    e = link('fe', None); e.rotation_euler = (D(14), D(24), 0); e.location = (-.75, 0, -1.6)
+    for k in range(4):
+        me = bpy.data.meshes.new('f'); me.from_pydata([(.04, 0, 2.05), (.42, 0, 2.4), (.46, 0, 2.95), (.04, 0, 2.75)], [], [(0, 1, 2, 3)]); o = link('f', me); me.materials.append(fl); o.rotation_euler = (0, 0, D(35 + 90 * k)); o.parent = e; y = o.modifiers.new('s', 'SOLIDIFY'); y.thickness = .025
+    for o in q: o.location = (-.75, 0, -1.6)
+
+
 ART = {'house-lit': ('werewolf', 300, 440, lambda: house(True)), 'house-out': ('werewolf', 300, 440, lambda: house(False)), 'hand': ('quick', 300, 900, lambda: hand('#3E5E50', '#B57A3E', .34)),
-       'hand-top': ('quick', 300, 900, lambda: hand('#D08A1E', '#FFCF5A', .24)), 'pad': ('sketch', 1100, 640, pad), 'clip': ('sketch', 190, 230, clip)}
+       'hand-top': ('quick', 300, 900, lambda: hand('#D08A1E', '#FFCF5A', .24)), 'pad': ('sketch', 1100, 640, pad), 'clip': ('sketch', 190, 230, clip),
+       'set': ('charades', 1240, 540, set_), 'curtain': ('charades', 620, 510, curtain), 'arch': ('charades', 1400, 640, arch),
+       'frame': ('pindrop', 852, 572, lambda: pk.frame('brass', 'wood', '#2A1409', '#6E3D1E', 'screw')), 'dart': ('pindrop', 260, 380, dart), **{'pin-%d' % i: ('pindrop', 150, 220, lambda c=c: pin(c)) for i, c in enumerate(PINS)}}
 ap = argparse.ArgumentParser(); ap.add_argument('--root', default='art'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--only', default=''); a = ap.parse_args(); pk.a.samples = a.samples
 for k in a.only.split(',') if a.only else ART:
     d, w, h, f = ART[k]; os.makedirs(os.path.join(a.root, d), exist_ok=True); pk.shoot(os.path.join(a.root, d, k + '.webp'), w, h, f); print('done', k, flush=True)
