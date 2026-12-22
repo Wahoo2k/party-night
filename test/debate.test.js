@@ -1,4 +1,4 @@
-// Rope a Point: pairs cover everyone, lines and pulls move the rope, the crowd scores for backing the winner, and bot
+// Rope a Point: pairs cover everyone, the crowd picks in secret and then pulls, the crowd scores for backing the winner, and bot
 // games always finish.
 import assert from 'node:assert';
 import * as G from '../js/games/debate.js';
@@ -12,13 +12,22 @@ const [x, y] = s.pairs[0], crowd = ps.map(p => p.pid).filter(p => p !== x && p !
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'write');
 G.act(s, crowd[0], { type: 'line', text: 'not me' }, t); assert.equal(s.cur[0], undefined);
 G.act(s, x, { type: 'line', text: 'Cereal is cold soup.' }, t); G.act(s, y, { type: 'line', text: 'Soup is hot cereal.' }, t);
-assert.equal(s.phase, 'pull');
+assert.equal(s.phase, 'pick');
+G.act(s, crowd[0], { type: 'pull', l: 0, r: 30 }, t); assert.equal(s.pulls[crowd[0]], undefined, 'no pulling before the pick is over');
+G.act(s, x, { type: 'side', side: 0 }, t); assert.equal(s.sides[x], undefined, 'debaters do not pick');
+G.act(s, crowd[0], { type: 'side', side: 1 }, t); G.act(s, crowd[0], { type: 'side', side: 0 }, t); assert.equal(s.sides[crowd[0]], 1, 'a pick is final');
+assert.deepEqual(G.tvView(s, t).players.map(p => p.done).sort(), [false, true]); assert.equal(G.phoneView(s, crowd[1]).pick, null);
+assert.ok(!/"live"|"pulls"/.test(JSON.stringify(G.tvView(s, t))), 'the TV says who has picked, not which side');
+G.act(s, crowd[1], { type: 'side', side: 0 }, t); assert.equal(s.phase, 'pull', 'starts once everyone has picked');
 G.act(s, x, { type: 'pull', l: 50, r: 0 }, t); assert.equal(s.pulls[x], undefined, 'debaters do not pull');
-G.act(s, crowd[0], { type: 'pull', l: 0, r: 30 }, t); G.act(s, crowd[1], { type: 'pull', l: 10, r: 0 }, t);
+G.act(s, crowd[0], { type: 'pull', l: 0, r: 30 }, t); G.act(s, crowd[1], { type: 'pull', l: 10, r: 99 }, t); assert.deepEqual(s.pulls[crowd[1]], { l: 10, r: 0 }, 'only your own side counts');
 G.audienceAct(s, 'z', { type: 'aud', pick: 'r' });
 G.hostAct(s, 'next', t);
 assert.ok(s.rope > 0); assert.equal(s.scores[y], G.PTS.line); assert.equal(s.scores[crowd[0]], G.PTS.crowd); assert.equal(s.scores[crowd[1]], 0);
-assert.ok(!('aud:z' in s.scores));
+assert.ok(!('aud:z' in s.scores)); assert.equal(G.phoneView(s, crowd[0]).paid, G.PTS.crowd);
+// Picking once the rope is moving still pulls, but doesn't score.
+G.hostAct(s, 'next', t); G.hostAct(s, 'next', t); assert.equal(s.phase, 'pick'); G.hostAct(s, 'next', t); assert.equal(s.phase, 'pull');
+{ const was = s.scores[crowd[1]]; G.act(s, crowd[1], { type: 'side', side: 1 }, t); G.act(s, crowd[1], { type: 'pull', l: 0, r: 20 }, t); G.hostAct(s, 'next', t); assert.equal(s.lastLine.side, 1); assert.equal(s.scores[crowd[1]], was); }
 let fails = 0;
 for (let g = 0; g < 250; g++) {
   const n = 3 + (g % 10), pl = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));

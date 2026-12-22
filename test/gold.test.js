@@ -49,8 +49,8 @@ assert.equal(s.phase, 'reveal'); assert.equal(s.scores.c, 0);
 s = start({}); answer(s, ['a', 'b']); G.act(s, 'a', { type: 'pan' }, t, seq(0, 0)); G.act(s, 'b', { type: 'pan' }, t, seq(0, 0)); assert.equal(s.phase, 'pan'); G.hostAct(s, 'next', t); assert.equal(s.phase, 'reveal'); assert.ok(!s.events.some(e => e.kind === 'bet'));
 // nobody right: straight to the reveal with no pans
 s = start({}); answer(s, []); assert.equal(s.phase, 'reveal'); assert.equal(s.events.length, 0);
-// The Last Claim (18 Dec): after the last pan, ten coins over four answers; all on one pays triple, two answers double
-assert.equal(G.claimPay([10, 0, 0, 0], 0), 10 * G.COIN * 3); assert.equal(G.claimPay([5, 5, 0, 0], 1), 5 * G.COIN * 2);
+// The Last Claim (18 Dec): after the last pan, ten coins over four answers; every coin on the right one pays the same
+assert.equal(G.claimPay([10, 0, 0, 0], 0), 10 * G.COIN); assert.equal(G.claimPay([5, 5, 0, 0], 1), 5 * G.COIN);
 assert.equal(G.claimPay([4, 3, 2, 1], 2), 2 * G.COIN); assert.equal(G.claimPay([10, 0, 0, 0], 1), 0); assert.equal(G.claimPay(null, 0), 0);
 s = start({ a: 100, b: 0, c: 0 }); s.n = s.max; answer(s, []); assert.equal(s.phase, 'reveal'); G.hostAct(s, 'next', t); assert.equal(s.phase, 'stake');
 assert.equal(G.phoneView(s, 'a').canStake, true); assert.ok(!/"answer"|"hint"/.test(JSON.stringify(G.tvView(s, t))));
@@ -59,7 +59,7 @@ G.act(s, 'a', { type: 'stake', coins: [5, 5, 5, 5] }, t); assert.equal(s.stakes.
 G.act(s, 'a', { type: 'stake', coins: all }, t); G.act(s, 'b', { type: 'stake', coins: two }, t); assert.equal(s.phase, 'stake');
 G.act(s, 'a', { type: 'stake', coins: two }, t); assert.deepEqual(s.stakes.a, all, 'locked in');
 G.hostAct(s, 'next', t); assert.equal(s.phase, 'drop');
-assert.deepEqual([s.scores.a, s.scores.b, s.scores.c], [100 + 10 * G.COIN * 3, 6 * G.COIN * 2, 0]);
+assert.deepEqual([s.scores.a, s.scores.b, s.scores.c], [100 + 10 * G.COIN, 6 * G.COIN, 0]);
 assert.equal(G.tvView(s, t).scores.find(x => x.pid === 'a').score, 100, 'held until the drop has played');
-G.tick(s, t + 99999); assert.equal(G.phoneView(s, 'b').delta, 6 * G.COIN * 2); G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
+G.tick(s, t + 99999); assert.equal(G.phoneView(s, 'b').delta, 6 * G.COIN); G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
 console.log('ok gold');

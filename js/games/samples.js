@@ -346,7 +346,8 @@ export const SAMPLES = {
   debate: [
     { phase: 'topic', text: 'Two players argue something silly, like whether cereal is soup.' },
     { phase: 'write', stay: 2, text: 'The two debaters type one line each, at the same time. Short and punchy wins.' },
-    { phase: 'pull', stay: 3, ph: 2, text: 'Then everyone else picks a side and taps as fast as they can to pull the rope.' },
+    { phase: 'pick', ph: 2, text: 'Then everyone else secretly picks the line they liked.' },
+    { phase: 'pull', stay: 3, ph: 2, text: 'Now tap as fast as you can to pull the rope your way. Win the pull and you score too.' },
     { phase: 'after', text: 'Three lines each, then the rope decides.' },
   ],
   describe: [

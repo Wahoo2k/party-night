@@ -8,7 +8,7 @@ import { EASY, MEDIUM, usOk, askedLast } from './ladder-bank.js';
 import { audPick, audMark, audQuiz, audQuizLine, audCount } from './aud.js';
 import { winnerLine } from './say.js';
 
-export const REV = '2026-12-18-claim';   // 18 Dec: the Last Claim finale   // 8 Dec: the pan, its finds and the side bet
+export const REV = '2026-12-22-flat';   // the last question pays a flat 100 a coin; was '2026-12-18-claim'   // 18 Dec: the Last Claim finale   // 8 Dec: the pan, its finds and the side bet
 export const WIPE_TO = ['ask'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
   id: 'gold',
@@ -21,10 +21,10 @@ export const meta = {
 
 export const TIMES = { ask: 18000, pan: 14000, settle: 1500, perEvent: 1500, after: 5000, stake: 35000, step: 1700 };
 // The Last Claim (Tom, 18 Dec: from Cold Feet, a cut game): one more question after the last pan. Everyone spreads ten
-// coins over the four answers; each coin on the right answer pays COIN, times 3 if all ten sat on one answer, times 2
-// on two answers. The wrong answers go dark one at a time.
-export const COINS = 10, COIN = 40, SPREAD = [0, 3, 2, 1, 1];
-export const claimPay = (c, right) => { const used = (c || []).filter(n => n > 0).length; return (c?.[right] || 0) * COIN * (SPREAD[used] || 0); };
+// coins over the four answers; each coin on the right answer pays COIN. (Until 22 Dec all on one paid triple and two answers double, so all on one
+// was always the better bet and there was nothing to decide.) The wrong answers go dark one at a time.
+export const COINS = 10, COIN = 100;
+export const claimPay = (c, right) => (c?.[right] || 0) * COIN;
 // What the pan can turn up, and how often (out of 100).
 export const FINDS = [['nugget', 45], ['lode', 10], ['fools', 10], ['jump', 20], ['share', 15]];
 export const NUGGETS = [120, 170, 230, 310];   // a nugget's size
@@ -154,7 +154,7 @@ const richest = r => winnerLine(r, undefined, n => `${n} is the richest!`);   //
 const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.length];   // the host does not say the same thing every round
 
 export function narration(s) {
-  if (s.phase === 'stake') return `Final question. ${s.q.q} Spread your ten coins across the answers on your phone. Put them all on one, for triple points. Spread them out, for less.`;   // recorded (Cold Feet's lines)
+  if (s.phase === 'stake') return `Final question. ${s.q.q} Spread your ten coins across the answers on your phone. Every coin on the right answer pays.`;
   if (s.phase === 'drop') { const ev = s.events, line = ev.some(e => e.all && e.amount) ? 'Somebody was very sure, and very right.' : ev.some(e => e.amount) ? 'Some coins made it.' : 'Not one coin survived that.'; return `No more changes. The answer is ${s.q.options[s.q.answer]}. ${line}`; }
   if (s.phase === 'ask') return `${s.n === 1 ? 'Answer right to pan for gold. Watch out for claim jumpers.' : s.n === s.max ? 'Last question. Last pans.' : say(['Next question.', 'More gold on the table.', 'Here we go.', 'For a swirl of the pan.'], s.n)} ${s.q.q}`;
   if (s.phase === 'pan') { const n = winners(s).length; return `The answer is ${s.q.options[s.q.answer]}. ${n ? say(['Pan for gold!', 'Winners, swirl your pans.', 'Swirl it. Gently.'], s.n) : 'Nobody got it. The river keeps its gold.'}`; }
@@ -163,7 +163,7 @@ export function narration(s) {
   return '';
 }
 export function cue(s) {
-  if (s.phase === 'stake') return { sound: 'fanfare', wait: 1500, title: 'The Last Claim', sub: 'Ten coins. Spread them or bet it all.', tone: 'blood' };
+  if (s.phase === 'stake') return { sound: 'fanfare', wait: 1500, title: 'The Last Claim', sub: `Ten coins. ${COIN} for each one on the right answer.`, tone: 'blood' };
   if (s.phase === 'drop') return s.settled ? null : { sound: 'drumroll', wait: 0 };
   if (s.phase === 'ask') return s.n === 1 ? { sound: 'fanfare', wait: 1500, title: 'Nugget Hunt', sub: 'Answer right. Pan for gold.' } : { sound: 'vote', wait: 300 };
   if (s.phase === 'pan') return { sound: 'chest', wait: 0 };
@@ -233,7 +233,7 @@ const line = e => (e.kind === 'nugget' ? `<b>${esc(e.name)}</b> pans a nugget <e
 let claimAt = 0, claimKey = '';
 function claimTv(v) {
   const head = `<p class="cat"><b>The Last Claim</b> · ten coins each${v.phase === 'stake' ? ` <span class="clock small ${v.left <= 5 ? 'hurry' : ''}">${v.left}</span>` : ''}</p><div class="loq ${v.phase === 'drop' ? 'small' : ''}">${esc(v.q)}</div>`;
-  if (v.phase === 'stake') return `${head}<div class="loopts">${v.options.map((o, i) => `<div class="loopt"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')}</div><p class="say center">Spread your ten coins on your phone. All on one answer pays triple, two answers double.</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Show the answer</button>`;
+  if (v.phase === 'stake') return `${head}<div class="loopts">${v.options.map((o, i) => `<div class="loopt"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')}</div><p class="say center">Spread your ten coins on your phone. Each coin on the right answer pays ${COIN}. Not sure? Spread them.</p><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div><button class="btn ghost" data-host="next">Show the answer</button>`;
   const key = v.q; if (claimKey !== key) { claimKey = key; claimAt = Date.now(); import('../sfx.js').then(m => { [0, 1, 2].forEach(k => setTimeout(() => m.play('thud'), TIMES.settle + k * TIMES.step)); setTimeout(() => m.play('coins'), TIMES.settle + 3 * TIMES.step); }).catch(() => {}); }
   const el0 = Date.now() - claimAt, wrong = [0, 1, 2, 3].filter(i => i !== v.answer);
   const at = i => (i === v.answer ? TIMES.settle + 3 * TIMES.step : TIMES.settle + wrong.indexOf(i) * TIMES.step) - el0;
@@ -276,8 +276,8 @@ let stakeKey = '', stakeC = [0, 0, 0, 0];
 function stakePhone(v, el, send, purse) {
   if (v.mine) { el.innerHTML = `${purse}<h2>Coins down</h2><p class="say">${v.mine.map((n, i) => `<b>${L[i]}</b> ${n}`).join(' · ')}</p><p class="muted">Watch the TV for the answer.</p>`; return; }
   if (stakeKey !== v.q) { stakeKey = v.q; stakeC = [0, 0, 0, 0]; }
-  const left = COINS - stakeC.reduce((a, b) => a + b, 0), used = stakeC.filter(n => n > 0).length, x = SPREAD[used] || 0;
-  el.innerHTML = `${purse}<p class="tq small">${esc(v.q)}</p><p class="say">🪙 <b>${left}</b> of ${COINS} coins left${used ? ` · pays ×${x}` : ''}</p><div class="opts">${v.options.map((o, i) => `<button class="opt gcopt ${stakeC[i] ? 'gcon' : ''}" data-c="${i}" ${left ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}<em class="gcn">${stakeC[i] || ''}</em></button>`).join('')}</div><div class="row"><button class="btn ghost" data-clear ${left === COINS ? 'disabled' : ''}>Start over</button><button class="btn" data-lock ${left === COINS ? 'disabled' : ''}>Lock in</button></div>`;
+  const left = COINS - stakeC.reduce((a, b) => a + b, 0);
+  el.innerHTML = `${purse}<p class="tq small">${esc(v.q)}</p><p class="say">🪙 <b>${left}</b> of ${COINS} coins left. Each one on the right answer pays ${COIN}.</p><div class="opts">${v.options.map((o, i) => `<button class="opt gcopt ${stakeC[i] ? 'gcon' : ''}" data-c="${i}" ${left ? '' : 'disabled'}><b>${L[i]}</b> ${esc(o)}<em class="gcn">${stakeC[i] || ''}</em></button>`).join('')}</div><div class="row"><button class="btn ghost" data-clear ${left === COINS ? 'disabled' : ''}>Start over</button><button class="btn" data-lock ${left === COINS ? 'disabled' : ''}>Lock in</button></div>`;
   el.querySelectorAll('[data-c]').forEach(b => (b.onclick = () => { if (stakeC.reduce((a, c) => a + c, 0) < COINS) { stakeC[+b.dataset.c]++; stakePhone(v, el, send, purse); } }));
   el.querySelector('[data-clear]').onclick = () => { stakeC = [0, 0, 0, 0]; stakePhone(v, el, send, purse); };
   el.querySelector('[data-lock]').onclick = () => send({ type: 'stake', coins: stakeC.slice() });
