@@ -7408,3 +7408,19 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Trivia Board: a wrong answer breaks like glass (`shatter` in js/knock.js; `smash: true` on a callout card) with a glass sound
   in place of the buzzer. Last Card's wrong rows break too, in fewer pieces.
 - Films: `node tools/knockfilm.mjs <split|auction|debate|trivia> <dir>` (split and debate need `ADMIN=1`; `N=10` for two houses).
+
+## 22 Dec: big moves in seven more games (knockout moves, part 3)
+- Tom: "Continue and find more across rest of games." One per game, only where somebody or something loses.
+- Who Said That?, last round: the lie goes through a shredder; its place keeps the words struck out. The chips wait for it.
+- Fair Point: the losing line is crumpled and thrown into a wastebasket.
+- Odd Hand Out: a claw lifts the odd one out off the vote spotlight's card. Only when caught; the escape keeps its own moment.
+- Sketchy Alibi: a cell door slams on the accused on a guilty verdict.
+- Hands Up, head to head with two friends: a seesaw; the votes land on the winner's end and the other one is launched. Ties and
+  three or four friends keep the cards.
+- A to Boom: the blast throws the player's card at the screen and leaves a scorch mark (was a card with a stamp).
+- Warmer Colder: the Mole pops out of a molehill and the mallet lands, or misses and the Mole turns up two holes along (was the
+  shared card flip).
+- Shared: `data-spot-move="bars|claw"` on a spotlit vote row (SPOT_MOVES in js/knock.js, spotRow in js/tv.js); `data-snds` on an
+  `.ipstage` plays its own sounds and closes itself after `data-ms`.
+- Left alone on purpose: games that already act it out (Bracket Battle, The Cookie Jar, Heckle Row, the arcade games, Face Down,
+  Category Crasher's card flip) and games where nobody is knocked out at a reveal (Map Dart, Hue Knew?, Name Jar and the like).

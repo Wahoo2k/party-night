@@ -6,6 +6,7 @@ import { esc, resultBeat, peekChip, payCard, nameList } from '../ui.js';
 import { voterFaces, spotRowAttrs, SPOT_GAP } from '../reveal.js';
 import { line, winnerLine, winnerSay, nth } from './say.js';
 import { freshFirst, remember } from './cards.js';
+import { knock } from '../knock.js';
 
 export const meta = {
   id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], room: true, blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
@@ -352,6 +353,7 @@ export function phoneView(s, pid) {
 // the edge. It plays once as its beat lands (.beat-in); a redraw afterwards shows the peek only.
 const escape = (name, beat) => `<div class="fkesc" data-beat="${beat}" aria-hidden="true"><span class="fklight"></span><span class="fkrun"><i class="rbface" data-face="${esc(name)}"></i><b class="fkdust">💨</b></span><span class="fkpeek2"><i class="rbface" data-face="${esc(name)}"></i></span></div>`;
 export function renderTV(v, el) {
+  if (v.phase === 'vote') knock('claw', 'claw-shut');
   document.body.classList.toggle('day', ['talk', 'vote', 'result', 'over'].includes(v.phase));
   if (v.phase === 'result') import('../sfx.js').then(m => m.holdMusic(0.45, 0.6)).catch(() => {});   // the verdict keeps the music low (11 Dec)
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
@@ -367,7 +369,7 @@ export function renderTV(v, el) {
     // In beats (rule 1): each suspect lands with the characters who voted for them, fewest votes first; then the top
     // suspect gets its stamp; then who scored and the points, large (resultBeat). The chips land after the last beat.
     const r = v.result, lv = levels(r), m = lv.length, hit = c => (r.final ? c.faker : r.caught), stamp = c => (hit(c) ? 'ODD ONE!' : r.tie ? 'TIE: NO CATCH' : 'NOT THEM');
-    const rows = m ? `<div class="tally fksus${r.tie ? ' tied' : ''}">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}"${c.top && hit(c) ? ' data-shout="crowd-oddone"' : ''} ${spotRowAttrs(c.name, c.name, c.top ? { stamp: stamp(c), good: hit(c) } : null)} style="--i:${i}" class="${c.top ? `fktop ${hit(c) ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp(c)}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
+    const rows = m ? `<div class="tally fksus${r.tie ? ' tied' : ''}">${r.counts.map((c, i) => `<div data-beat="${lv.indexOf(c.n) + 1}"${c.top && hit(c) ? ' data-shout="crowd-oddone"' : ''} ${spotRowAttrs(c.name, c.name, c.top ? { stamp: stamp(c), good: hit(c) } : null)}${c.top && hit(c) ? ' data-spot-move="claw"' : ''} style="--i:${i}" class="${c.top ? `fktop ${hit(c) ? 'fkis' : 'fknot'}` : ''}"><i class="lchip" data-face="${esc(c.name)}"></i><span><b>${c.n}</b> ${esc(c.name)}</span>${voterFaces(c.by, '0.15s').replace('class="vslam"', 'class="vslam fa-voters"')}${c.top ? `<em class="fkstamp" data-beat="${m + 1}">${stamp(c)}</em>` : ''}</div>`).join('')}</div>` : '<p class="say">No votes!</p>';
     const at = m ? m + 1 : 0;
     // The payoff: what the odd one's phone actually said.
     const sub = (v.twin ? `<p class="fktwin">${esc(v.faker)}'s ${v.odd?.length > 1 ? 'phones' : 'phone'} said: <b>${esc(v.twin)}</b></p>` : '') + (r.aud ? `<p class="fkaud">Audience: ${r.aud.right} of ${r.aud.of} spotted it</p>` : '');

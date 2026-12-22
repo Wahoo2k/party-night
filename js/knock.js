@@ -2,7 +2,7 @@
 // is decided. Every game keeps its own markup; the styles are in css/knock.css and the rendered pieces in art/knock/
 // (tools/clips/knockkit.py). knock('hook') adds the stylesheet once and fetches the pictures while the room is still
 // answering, so the first move never waits for a download.
-const CSS_V = '2026-12-22-knock3', ART_V = 1, got = new Set(), keep = [];
+const CSS_V = '2026-12-22-knock4', ART_V = 1, got = new Set(), keep = [];
 if (typeof document !== 'undefined' && !document.getElementById('css-knock')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-knock', rel: 'stylesheet', href: new URL('../css/knock.css?v=' + CSS_V, import.meta.url).href }));
 export function knock(...names) {
   if (typeof Image === 'undefined') return;
@@ -17,3 +17,10 @@ export function shatter(pane, few = false) {
   return `<div class="knpane">${pane}</div>${pieces(few).map((pts, k) => { const cx = pts.reduce((t, p) => t + p[0], 0) / pts.length - hit[0], cy = pts.reduce((t, p) => t + p[1], 0) / pts.length - hit[1];
     return `<div class="knshard" aria-hidden="true" style="clip-path:polygon(${pts.map(p => p.map(n => n + '%').join(' ')).join(',')});--dx:${(cx * 1.5).toFixed(0)}px;--dy:${(cy * 0.9).toFixed(0)}px;--r:${(cx < 0 ? -1 : 1) * (14 + (k * 17) % 40)}deg;--w:${(k * 37) % 90}ms"><div class="knpane">${pane}</div></div>`; }).join('')}`;
 }
+
+// Moves on the vote spotlight's card (js/tv.js spotRow, data-spot-move on the deciding row): the cell door that shuts on a
+// guilty verdict, the claw that lifts the odd one out. at: ms from the card's start. extra: how much longer the card stays.
+export const SPOT_MOVES = {
+  bars: { html: '<div class="knbars"></div>', stamp: 420, extra: 700, snd: [['whoosh', 0], ['noise-sword', 330]] },
+  claw: { html: '<div class="knclaw"><i></i><i></i></div>', stamp: 0, extra: 1500, snd: [['whoosh', 250], ['lockin', 800], ['noise-slideup', 1050]] },
+};
