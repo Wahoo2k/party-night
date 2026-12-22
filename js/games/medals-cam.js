@@ -93,27 +93,43 @@ const ease = (c, target, dt, rate) => c + (target - c) * (1 - Math.exp(-dt * rat
 
 // ---------- shared overlays ----------
 // Left: the running order (finish times as they come in). Top right: the event. Slow motion: bars and a chip.
+// A round copy of a player's face, made once per face.
+const ROUND = new WeakMap();
+function roundFace(f) {
+  let c = ROUND.get(f); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  g.beginPath(); g.arc(48, 48, 46, 0, 7); g.save(); g.clip(); g.drawImage(f, 0, 0, 96, 96); g.restore(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); ROUND.set(f, c); return c;
+}
+// TV-sports scoreboard, top left: a header with the event, then one row per player (colour stripe, face, name, score).
+// rows: { name, right, done, color, face, marks } where marks is a string of g (scored), x (missed), - (still to come).
 export function overlays(x, w, h, H, rows, title, mode, q, card) {
-  const px = Math.round(h * 0.028);
+  const px = Math.round(h * 0.028), X = w * 0.016, RW = w * 0.25, RH = px * 1.6, Y0 = h * 0.03 + RH;
   if (mode === 'slow' || mode === 'card') {
     const b = h * 0.075 * Math.min(1, (mode === 'slow' ? q * 6 : 1));
     x.fillStyle = '#000'; x.fillRect(0, 0, w, b); x.fillRect(0, h - b, w, b);
     if (mode === 'slow' && Math.floor(q * 12) % 2 === 0) H.put(x, H.tag('● SLOW MOTION', Math.round(h * 0.032), '#ff6b9a'), w * 0.86, h - b / 2);
   }
-  H.put(x, H.tag(title, Math.round(h * 0.04), '#ffd84a'), w * 0.84, h * 0.055);
-  rows.slice(0, 8).forEach((r, i) => {
-    const y = h * 0.06 + i * px * 1.5, c = r.done ? (i === 0 ? '#ffd84a' : '#fff') : '#cfe2f5';
-    x.fillStyle = i % 2 ? '#0b1430b8' : '#13224ac8'; x.fillRect(w * 0.012, y - px * 0.72, w * 0.21, px * 1.45);
-    const t = H.tag(`${i + 1}  ${H.short(r.name)}`, px, c); x.drawImage(t, w * 0.018, y - t.height / 2);
-    if (r.right) { const s = H.tag(r.right, px, c); x.drawImage(s, w * 0.217 - s.width, y - s.height / 2); }
+  const top = h * 0.03, n = Math.min(8, rows.length);
+  x.fillStyle = '#0e142ceb'; x.fillRect(X, top, RW, RH); x.fillStyle = '#ffc400'; x.fillRect(X, top, px * 0.35, RH);
+  const tt = H.tag(title.toUpperCase(), Math.round(px * 1.05), '#fff'); x.drawImage(tt, X + px * 0.8, top + RH / 2 - tt.height / 2);
+  rows.slice(0, n).forEach((r, i) => {
+    const y = Y0 + i * RH, c = r.done && i === 0 ? '#ffd84a' : '#fff';
+    x.fillStyle = i % 2 ? '#1e284ce6' : '#18213fe6'; x.fillRect(X, y, RW, RH);
+    x.fillStyle = r.color || '#8aa0d0'; x.fillRect(X, y, px * 0.3, RH);
+    let tx = X + px * 0.7;
+    if (r.face) { x.drawImage(roundFace(r.face), tx, y + RH * 0.1, RH * 0.8, RH * 0.8); tx += RH * 0.95; }
+    const t = H.tag(H.short(r.name), px, c); x.drawImage(t, tx, y + RH / 2 - t.height / 2);
+    if (r.marks) { const d = px * 0.55; [...r.marks].forEach((m, j) => { x.fillStyle = m === 'g' ? '#3cd26e' : m === 'x' ? '#eb4646' : '#5a6482'; x.beginPath(); x.arc(X + RW * 0.56 + j * d * 1.5, y + RH / 2, d / 2, 0, 7); x.fill(); }); }
+    if (r.right) { const s2 = H.tag(r.right, Math.round(px * 1.05), c); x.drawImage(s2, X + RW - px * 0.5 - s2.width, y + RH / 2 - s2.height / 2); }
   });
   if (mode === 'card' && card) {
-    const k = Math.min(1, q * 5), s = 0.7 + 0.3 * k;
-    const y = (card.top ?? 0.36) * h;   // javelin: up over the stands; penalties and curling: low, under the action
-    x.globalAlpha = k; x.fillStyle = '#0b1430e0'; x.fillRect(w * 0.24, y, w * 0.52, h * 0.24);
-    x.strokeStyle = '#ffd84a'; x.lineWidth = 4; x.strokeRect(w * 0.24, y, w * 0.52, h * 0.24);
-    H.put(x, H.tag(`🏆 ${card.name} wins`, Math.round(h * 0.07), '#ffd84a'), w / 2, y + h * 0.085, s);
-    if (card.by) H.put(x, H.tag(card.by, Math.round(h * 0.048), '#fff'), w / 2, y + h * 0.175, s);
+    // Lower-third winner card: colour stripe, face, "X wins", margin underneath.
+    const k = Math.min(1, q * 5), y = (card.top ?? 0.36) * h, cw = w * 0.5, ch = h * 0.2, cx0 = w / 2 - cw / 2 - (1 - k) * w * 0.08;
+    x.globalAlpha = k; x.fillStyle = '#0e142cf0'; x.fillRect(cx0, y, cw, ch); x.fillStyle = card.color || '#ffc400'; x.fillRect(cx0, y, h * 0.014, ch);
+    x.fillStyle = '#ffc400'; x.fillRect(cx0, y + ch - h * 0.008, cw, h * 0.008);
+    let tx = cx0 + h * 0.04; if (card.face) { x.drawImage(roundFace(card.face), tx, y + ch * 0.15, ch * 0.7, ch * 0.7); tx += ch * 0.8; }
+    const t1 = H.tag(`🏆 ${card.name} wins`, Math.round(h * 0.06), '#ffd84a'); x.drawImage(t1, tx, y + ch * 0.42 - t1.height / 2);
+    if (card.by) { const t2 = H.tag(card.by, Math.round(h * 0.04), '#fff'); x.drawImage(t2, tx, y + ch * 0.74 - t2.height / 2); }
     x.globalAlpha = 1;
   }
 }
@@ -214,9 +230,9 @@ export function hurdlesCam(x, w, h, P, W, t, dt, C, H) {
     if (pf != null) H.put(x, H.tag('PERFECT!', Math.round(Math.max(h * 0.026, size * 0.1)), '#5be37d'), hd[0], hd[1] - hd[2] * 0.62 - size * 0.13);
   }
   x.restore();
-  const rows = P.map((p, i) => ({ name: p.f.name, m: pos[i], f: p.d.f && tt * 1000 >= p.d.f ? p.d.f : 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.m - p.m));
-  const card = win >= 0 ? { name: P[win].f.name, by: C.by } : null;
-  overlays(x, w, h, H, rows.map(r => ({ name: r.name, done: !!r.f, right: r.f ? (r.f / 1000).toFixed(2) : `${Math.floor(Math.min(99, r.m))} m` })), '🏁 Hurdles', W.mode, W.q, card);
+  const rows = P.map((p, i) => ({ name: p.f.name, color: p.a.color, face: p.a.face, m: pos[i], f: p.d.f && tt * 1000 >= p.d.f ? p.d.f : 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.m - p.m));
+  const card = win >= 0 ? { name: P[win].f.name, by: C.by, color: P[win].a.color, face: P[win].a.face } : null;
+  overlays(x, w, h, H, rows.map(r => ({ name: r.name, color: r.color, face: r.face, done: !!r.f, right: r.f ? (r.f / 1000).toFixed(2) : `${Math.floor(Math.min(99, r.m))} m` })), '🏁 Hurdles', W.mode, W.q, card);
 }
 
 // ---------- Ski Slalom: the chase camera down the slope ----------
@@ -316,9 +332,9 @@ export function skiCam(x, w, h, P, W, t, dt, C, H, seed) {
   { const x0 = w * 0.3, x1 = w * 0.7, y = h * 0.95, lw = Math.max(3, h * 0.008); x.fillStyle = '#10142a99'; x.fillRect(x0 - 8, y - h * 0.022, x1 - x0 + 16, h * 0.044); x.fillStyle = '#ffffff88'; x.fillRect(x0, y - lw / 2, x1 - x0, lw);
     G.forEach(([gy], gi) => { x.fillStyle = gi % 2 ? '#e8443a' : '#2f8cff'; x.fillRect(x0 + ((x1 - x0) * gy) / SKI_LEN - 1, y - h * 0.012, 3, h * 0.024); });
     P.forEach(({ a }, i) => { const X = x0 + ((x1 - x0) * Math.min(SKI_LEN, pos[i].y)) / SKI_LEN; x.fillStyle = a.color || '#fff'; x.strokeStyle = '#10142a'; x.lineWidth = 2; x.beginPath(); x.arc(X, y, h * 0.012, 0, 7); x.fill(); x.stroke(); }); }
-  const rows = P.map(({ f, d }, i) => ({ name: f.name, y: pos[i].y, f: pos[i].done ? d.f : 0, mg: d.mg || 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.y - p.y));
-  const card = win >= 0 ? { name: P[win].f.name, by: C.by } : null;
-  overlays(x, w, h, H, rows.map(r => ({ name: r.name, done: !!r.f, right: r.f ? `${(r.f / 1000).toFixed(2)}${r.mg ? '*' : ''}` : `${Math.floor(Math.min(SKI_LEN, r.y))} m` })), '⛷️ Ski Slalom', W.mode, W.q, card);
+  const rows = P.map(({ f, a, d }, i) => ({ name: f.name, color: a.color, face: a.face, y: pos[i].y, f: pos[i].done ? d.f : 0, mg: d.mg || 0 })).sort((p, q) => (p.f && q.f ? p.f - q.f : p.f ? -1 : q.f ? 1 : q.y - p.y));
+  const card = win >= 0 ? { name: P[win].f.name, by: C.by, color: P[win].a.color, face: P[win].a.face } : null;
+  overlays(x, w, h, H, rows.map(r => ({ name: r.name, color: r.color, face: r.face, done: !!r.f, right: r.f ? `${(r.f / 1000).toFixed(2)}${r.mg ? '*' : ''}` : `${Math.floor(Math.min(SKI_LEN, r.y))} m` })), '⛷️ Ski Slalom', W.mode, W.q, card);
 }
 
 // ---------- Long jump and javelin: the side-on field camera ----------

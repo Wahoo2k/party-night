@@ -5,7 +5,7 @@ import { esc } from '../ui.js';
 
 import { freshOrder } from './cards.js';
 import { line, winnerLine, winnerSay } from './say.js';
-export const REV = '2026-12-08-crowd';   // 8 Dec: crowd odds, closest either way
+export const REV = '2026-12-22-points';   // 22 Dec: the phone's result says what the guess and the bet each paid
 export const meta = {
   id: 'estimate',
   name: 'Closest Wins',
@@ -62,6 +62,7 @@ export const US_ONLY = new Set(['How many pounds are in a U.S. ton?', 'How many 
   'How tall is the Statue of Liberty, from the ground to the tip of the torch, in feet?', 'How many feet are in a mile?', 'How many cups are in a gallon?']);
 export const PER_GAME = 7;
 export const TIMES = { answer: 45000, bet: 35000, reveal: 9000, settle: 1200 };
+export const OWN = 3;   // points when your own guess is the closest
 export const ODDS = [2, 8];   // what a winning bet pays, at least and at most
 
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -115,12 +116,10 @@ function reveal(s, now) {
   const pays = Object.fromEntries(wins.map(id => [id, odds(s.bets, id)]));
   const before = { ...s.scores };
   const list = s.players.map(p => {
-    let pts = 0;
     const closest = s.guesses[p.pid] !== undefined && wins.includes(String(s.guesses[p.pid]));
-    if (closest) pts += 3;
-    if (wins.includes(s.bets[p.pid])) pts += pays[s.bets[p.pid]];
+    const betPts = wins.includes(s.bets[p.pid]) ? pays[s.bets[p.pid]] : 0, pts = (closest ? OWN : 0) + betPts;
     s.scores[p.pid] += pts;
-    return { pid: p.pid, name: p.name, guess: s.guesses[p.pid], bet: s.bets[p.pid] || null, closest, pts };
+    return { pid: p.pid, name: p.name, guess: s.guesses[p.pid], bet: s.bets[p.pid] || null, closest, betPts, pts };
   });
   s.result = { answer, wins, pays, list, before };
   // Phones wait for the TV's cards (each guess, then right or wrong): the TV moves settleAt later by the time they take.
@@ -163,7 +162,7 @@ export function tick(s, now = Date.now()) {
 }
 
 const ranking = (s, sc = s.scores) => s.players.map(p => ({ pid: p.pid, name: p.name, score: sc[p.pid] })).sort((a, b) => b.score - a.score);
-const fmt = n => (n === null || n === undefined ? '—' : Number(n).toLocaleString());
+const fmt = (n, q = '') => (n === null || n === undefined ? '—' : /^In what year/.test(q) ? String(n) : Number(n).toLocaleString());   // a year has no comma (narration keeps its text: the clips are found by it)
 export function narration(s) {
   if (s.phase === 'answer') return `${s.q === 0 ? 'Welcome to Closest Wins! Nobody knows these exactly, so just make your best guess. ' : ''}${Q(s)[0]}`;
   if (s.phase === 'bet') return s.q === 0 ? 'Now bet on the guess you think is closest. The fewer people back it, the more it pays.' : line('bet');   // the rule in full once; the TV shows it every round
@@ -201,19 +200,23 @@ export function phoneView(s, pid) {
   const v = { phase: s.phase, round: s.round, question: s.qs[s.q] !== undefined ? Q(s)[0] : '', score: s.scores[pid] };
   if (s.phase === 'answer') { v.guessed = s.guesses[pid] !== undefined; if (String(pid).startsWith('bot-')) v._a = Q(s)[1]; }
   if (s.phase === 'bet') { v.slots = s.slots.map(x => ({ id: x.id, n: x.n, odds: odds(s.bets, x.id), backers: Object.values(s.bets).filter(b => b === x.id).length })); v.bet = s.bets[pid] || null; v.mine = s.guesses[pid]; }
-  if (s.phase === 'reveal') { if (s.settled === false) { v.wait = true; v.score = s.result.before?.[pid] ?? v.score; } else { const me = s.result.list.find(x => x.pid === pid); v.answer = s.result.answer; v.pts = me.pts; v.closest = me.closest; } }   // 8 Dec: the phone said the answer and the points before the TV's cards
+  if (s.phase === 'reveal') { if (s.settled === false) { v.wait = true; v.score = s.result.before?.[pid] ?? v.score; } else { const me = s.result.list.find(x => x.pid === pid); v.answer = s.result.answer; v.pts = me.pts; v.closest = me.closest; v.betPts = me.betPts; v.betOn = me.bet; } }   // 8 Dec: the phone said the answer and the points before the TV's cards
   if (s.phase === 'over') { const r = ranking(s), me = s.scores[pid]; v.place = r.filter(x => x.score > me).length + 1; v.tied = r.filter(x => x.score === me).length > 1; }
   return v;
 }
 
+// What a right bet on this guess pays: always "+N", with words. After the answer only the winning guess keeps it.
+const oddsTag = (v, x) => (v.result && !(v.result.wins.includes(x.id) && x.bets.length) ? '' : `<div class="ebodds"><small>${v.result ? 'Right bet' : 'Bet wins'}</small>+${x.odds}</div>`);
 export function renderTV(v, el) {
   document.body.classList.toggle('day', v.phase === 'reveal' || v.phase === 'over');
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
-  const boardHTML = () => `<div class="ebboard">${v.slots.map(x => `<div class="ebslot ${v.result && v.result.wins.includes(x.id) ? 'win' : ''}"><div class="ebodds">${x.bets.length || v.result ? `${x.odds}×` : '–'}</div><div class="ebnum">${fmt(x.n)}</div><small>${x.by.map(esc).join(', ')}</small><div class="ebchips">${x.bets.map(n => `<span title="${esc(n)}">${esc(n.length <= 8 ? n : n.slice(0, 7) + '…')}</span>`).join('')}</div></div>`).join('')}</div>`;
+  const boardHTML = () => `<div class="ebboard">${v.slots.map(x => `<div class="ebslot ${v.result && v.result.wins.includes(x.id) ? 'win' : ''}">${oddsTag(v, x)}<div class="ebnum">${fmt(x.n, v.question)}</div><small>${x.by.map(esc).join(', ')}</small><div class="ebchips">${x.bets.map(n => `<span title="${esc(n)}">${esc(n.length <= 8 ? n : n.slice(0, 7) + '…')}</span>`).join('')}</div></div>`).join('')}</div>`;
+  // Points in plain words on the screen while people choose (Tom, flags 210 and 211: "5×" read as a multiplier).
+  const pays = `<div class="ebpays"><span><b>+${OWN}</b> if your guess is closest</span><span><b>+${ODDS[0]} to +${ODDS[1]}</b> for a right bet after that</span></div>`;
   let h = `<p class="cat">Question ${v.q} of ${v.of}</p>`;
-  if (v.phase === 'answer') h += `<div class="cq">${esc(v.question)}</div><p class="say">Everyone guess a number on your phone. Closest wins, over or under!</p><div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><p class="muted center">${v.n} of ${v.total} guesses in <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">That's enough guesses</button><div class="how"><h3>How to play</h3><ol><li>Guess the answer. Nobody knows exactly!</li><li>All guesses go up on the board, lowest to highest.</li><li>Bet on the one you think is closest, <b>over or under</b>. The fewer people back it, the more it pays.</li><li>Your own guess being closest earns 3 points too.</li></ol></div>`;
-  if (v.phase === 'bet') h += `<div class="cq small">${esc(v.question)}</div>${boardHTML()}<p class="say center">Bet on the closest guess, over or under. Fewer backers pay more. <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">Reveal the answer</button>`;
-  if (v.phase === 'reveal') h += `<div class="cq small">${esc(v.question)}</div><h2 class="win center">${fmt(v.result.answer)}</h2>${v.slots.length ? boardHTML() : ''}<div class="shres">${v.result.list.filter(x => x.pts).map(x => `<span class="win">${esc(x.name)} +${x.pts}</span>`).join('') || '<span class="muted">Nobody scored!</span>'}</div><button class="btn" data-host="next">Next question</button>`;
+  if (v.phase === 'answer') h += `<div class="cq">${esc(v.question)}</div><p class="say">Everyone guess a number on your phone. Closest wins, over or under!</p>${pays}<div class="meter"><span style="width:${(100 * v.n) / v.total}%"></span></div><p class="muted center">${v.n} of ${v.total} guesses in <span class="clock">${v.left}</span></p><button class="btn ghost" data-host="next">That's enough guesses</button><div class="how"><h3>How to play</h3><ol><li>Guess the answer. Nobody knows exactly!</li><li>All guesses go up on the board, lowest to highest.</li><li>Bet on the one you think is closest, <b>over or under</b>. The fewer people back it, the more it pays.</li><li>Your own guess being closest earns ${OWN} points too.</li></ol></div>`;
+  if (v.phase === 'bet') h += `<div class="cq small">${esc(v.question)}</div>${boardHTML()}<p class="say center">Bet on the closest guess, over or under. Fewer bets on it, bigger points. <span class="clock">${v.left}</span></p><div class="ebpays"><span><b>+${OWN}</b> if your own guess is closest</span></div><button class="btn ghost" data-host="next">Reveal the answer</button>`;
+  if (v.phase === 'reveal') h += `<div class="cq small">${esc(v.question)}</div><h2 class="win center">${fmt(v.result.answer, v.question)}</h2>${v.slots.length ? boardHTML() : ''}<div class="shres">${v.result.list.filter(x => x.pts).map(x => `<span class="win">${esc(x.name)} +${x.pts}<small>${[x.closest ? `closest guess ${OWN}` : '', x.betPts ? `right bet ${x.betPts}` : ''].filter(Boolean).join(' + ')}</small></span>`).join('') || '<span class="muted">Nobody scored!</span>'}</div><button class="btn" data-host="next">Next question</button>`;
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel">${h}</div>${scores}</div>`;
 }
@@ -221,10 +224,10 @@ export function renderTV(v, el) {
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2>'; return; }
   let h = `<p class="muted">${v.score} point${v.score === 1 ? "" : "s"}</p>`;
-  if (v.phase === 'answer') h += v.guessed ? '<h2>Guess locked in!</h2><p class="say">Waiting for the others…</p>' : `<p class="tq small">${esc(v.question)}</p><form id="ef"><input id="en" type="number" inputmode="numeric" step="1" placeholder="Your guess" autocomplete="off"><button class="btn" type="submit">Lock in</button></form>`;
-  if (v.phase === 'bet') h += `<p class="tq small">${esc(v.question)}</p><p class="muted">Your guess: <b>${fmt(v.mine)}</b>. Bet on the closest, over or under. Fewer backers pay more:</p><div class="opts">${v.slots.map(x => `<button class="opt ${v.bet === x.id ? 'on' : ''}" data-b="${esc(x.id)}"><b>${fmt(x.n)}</b> <small class="muted">${x.backers ? `pays ${x.odds} now · ${x.backers} backing` : 'nobody backing yet'}</small></button>`).join('')}</div>`;
+  if (v.phase === 'answer') h += v.guessed ? '<h2>Guess locked in!</h2><p class="say">Waiting for the others…</p>' : `<p class="tq small">${esc(v.question)}</p><p class="muted">Closest guess: <b>+${OWN}</b>. Then you bet on a guess for <b>+${ODDS[0]} to +${ODDS[1]}</b> more.</p><form id="ef"><input id="en" type="number" inputmode="numeric" step="1" placeholder="Your guess" autocomplete="off"><button class="btn" type="submit">Lock in</button></form>`;
+  if (v.phase === 'bet') h += `<p class="tq small">${esc(v.question)}</p><p class="muted">${v.mine === undefined ? '' : `Your guess: <b>${fmt(v.mine, v.question)}</b> (+${OWN} if it\'s closest). `}Bet on the closest guess. Each button shows what you win if it is. Fewer bets, more points.</p><div class="opts">${v.slots.map(x => `<button class="opt ${v.bet === x.id ? 'on' : ''}" data-b="${esc(x.id)}"><b>${fmt(x.n, v.question)}</b> <small class="muted"><b class="ebpts">+${x.odds}</b> · ${x.backers ? `${x.backers} bet${x.backers === 1 ? '' : 's'}` : 'no bets'}</small></button>`).join('')}</div>`;
   if (v.phase === 'reveal' && v.wait) h += '<h2>Watch the TV…</h2>';
-  else if (v.phase === 'reveal') h += `<h2 class="${v.pts ? 'win' : ''}">+${v.pts}</h2><p class="say">The answer was <b>${fmt(v.answer)}</b>.${v.closest ? ' Your guess was the closest!' : ''}</p>`;
+  else if (v.phase === 'reveal') h += `<h2 class="${v.pts ? 'win' : ''}">+${v.pts}</h2><p class="say">The answer was <b>${fmt(v.answer, v.question)}</b>.</p><ul class="ebwhy"><li class="${v.closest ? 'on' : ''}"><span>${v.closest ? 'Your guess was closest' : 'Your guess wasn\'t closest'}</span><b>+${v.closest ? OWN : 0}</b></li><li class="${v.betPts ? 'on' : ''}"><span>${v.betOn === null ? 'You didn\'t bet' : v.betPts ? `Your bet on ${fmt(+v.betOn, v.question)} was right` : `Your bet on ${fmt(+v.betOn, v.question)} missed`}</span><b>+${v.betPts}</b></li></ul>`;
   if (v.phase === 'over') h += `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You won!') : `You came #${v.place}${v.tied ? ' (tied)' : ''}`}</h2>`;
   el.innerHTML = h;
   const f = el.querySelector('#ef');
@@ -241,7 +244,7 @@ export function guide(s) {
 export function callouts(v) {
   if (v.phase !== 'reveal' || !v.result?.list) return null;
   return v.result.list.filter(x => x.guess !== undefined || x.bet).map(x => ({
-    who: x.name, text: x.guess === undefined ? 'No guess' : fmt(x.guess), ok: x.pts > 0 ? true : x.guess === undefined ? null : false,
+    who: x.name, text: x.guess === undefined ? 'No guess' : fmt(x.guess, v.question), ok: x.pts > 0 ? true : x.guess === undefined ? null : false,
     res: x.closest ? `✓ Closest! +${x.pts}` : x.pts ? `Bet pays +${x.pts}` : '✕ Not closest', pts: x.pts,
   }));
 }

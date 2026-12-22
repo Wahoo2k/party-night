@@ -56,7 +56,8 @@ game gets them without doing anything.
     button stays at the bottom of the screen.
 17. **Give way before scrolling.** A screen that would run past the bottom tightens in steps, the same way in every
     game (`fitReach` adds `.tight`, `.tighter`, `.tightest` to the card): closer spacing, shorter buttons and a smaller
-    picture; then no standing and no "Aim at" row; then no cheer row. Only after that does it scroll.
+    picture; then no standing and no "Aim at" row; then no cheer row; then the whole card a little smaller (down to 84%, not
+    where a finger draws or drags). Only after that does it scroll. A drawing pad or color wheel takes the room left.
 
 17b. **Your character answers for you.** After a round your own character shows big on your phone with your points:
     jumping when you scored, drooping when you lost some or most of the room scored and you didn't. Shared (`youCard` in

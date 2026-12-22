@@ -1,7 +1,8 @@
 // Phone-screen review (5 Dec): one phone plays along with bots; at each new step, a picture of the phone and
 // measurements (scrolls, small or covered tap targets, things under the notch or home bar). The notch's numbers are
 // put in for env(safe-area-inset-*). Usage: node tools/phoneshots.mjs <outdir> <id...>   (local server on :8765)
-// Env: PHONE=390x844  INSETS=47,34  CAP=70000  AT_ONCE=3  BOTS=4 (bots beside the phone). Then look at the pictures; <outdir>/<id>.json has the numbers.
+// Env: SMALL=375x667 also measures every step at a second size (`at2` in the json, and a -s picture when it scrolls); CLIPS=1 the look
+// admin-linked TVs give the phones; HTML=1 also saves each step's page, for tools/phonelook.mjs. PHONE=390x844  INSETS=47,34  CAP=70000  AT_ONCE=3  BOTS=4 (bots beside the phone). Then look at the pictures; <outdir>/<id>.json has the numbers.
 import { chromium, CHROME } from './pw.mjs';
 import fs from 'fs';
 const out = process.argv[2], ids = process.argv.slice(3), base = process.env.BASE || 'http://localhost:8765/', CAP = +process.env.CAP || 110000;
@@ -34,7 +35,7 @@ async function run(id) {
   await tvc.route('**/functions/v1/party', route => route.abort());   // keep the test admin link (held packs)
     try {
     const tv = await tvc.newPage(); tv.on('pageerror', e => r.errs.push('tv ' + e.message.slice(0, 140)));
-    await tv.goto(base + 'tv.html?local=1&plainbots=1' + (process.env.INTRO ? '&intro=1&clips' : '')); await tv.waitForSelector('.code');
+    await tv.goto(base + 'tv.html?local=1&plainbots=1' + (process.env.INTRO ? '&intro=1&clips' : process.env.CLIPS ? '&clips' : '')); await tv.waitForSelector('.code');
     await tv.evaluate(o => { localStorage.clear(); localStorage.setItem('pg-own', o); localStorage.setItem('pg-intro', '1'); }, OWN); await tv.reload(); await tv.waitForSelector('.code');
     const code = (await tv.textContent('.code')).trim();
     // local mode talks over BroadcastChannel: the phone must share the TV's browser context
@@ -45,7 +46,11 @@ async function run(id) {
       for (const st of document.querySelectorAll('style')) st.textContent = fix(st.textContent);
       return Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].filter(l => l.href.startsWith(location.origin)).map(async l => { const s = document.createElement('style'); s.textContent = fix(await (await fetch(l.href)).text()); l.replaceWith(s); })); }, [IT, IB]);
     await ph.waitForTimeout(600);
-    const snap = async name => { const m = await ph.evaluate(measure, [IT, IB]).catch(e => ({ err: String(e).slice(0, 80) })); await ph.screenshot({ path: `${out}/${id}-${String(r.steps.length).padStart(2, '0')}-${name}.png` }); r.steps.push({ name, ...m }); };
+    const snap = async name => { const m = await ph.evaluate(measure, [IT, IB]).catch(e => ({ err: String(e).slice(0, 80) })); await ph.screenshot({ path: `${out}/${id}-${String(r.steps.length).padStart(2, '0')}-${name}.png` }); const rec = { name, ...m }, file = `${out}/${id}-${String(r.steps.length).padStart(2, '0')}-${name}`; r.steps.push(rec);
+      if (process.env.HTML) fs.writeFileSync(file + '.html', await ph.evaluate(() => { document.querySelectorAll('input,textarea').forEach(e => e.setAttribute('value', e.value)); return document.body.outerHTML; }).catch(() => ''));
+      if (process.env.SMALL) { const [w, h] = process.env.SMALL.split('x').map(Number); await ph.setViewportSize({ width: w, height: h }); await ph.waitForTimeout(500);   // still has the notch's numbers in, so about 61 px long for a phone without one; tools/phonelook.mjs with PHONE=375x667 is exact
+        const s = await ph.evaluate(measure, [20, 0]).catch(() => ({})); rec.at2 = { scroll: s.scroll, wide: s.wide, small: s.small }; if (s.scroll || s.wide) await ph.screenshot({ path: file + '-s.png', fullPage: true });
+        await ph.setViewportSize({ width: W, height: H }); await ph.waitForTimeout(200); } };
     await ph.fill('#name', 'Tom').catch(() => {}); await ph.click('#join').catch(() => {}); await ph.waitForTimeout(900);
     for (let i = 0; i < (+process.env.BOTS || 4); i++) { await tv.click('[data-host=addbot]').catch(() => {}); await tv.waitForTimeout(120); }
     await tv.evaluate(g => document.querySelector(`.gcard[data-game=${g}]`)?.click(), id); await tv.waitForTimeout(400);

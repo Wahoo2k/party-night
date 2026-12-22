@@ -813,5 +813,16 @@
 "accent": "#FFC83D",
 "motif": "",
 "scene": "../art/box/split.jpg"
+},
+"medals": {
+"small": "MEDAL",
+"big": "RUSH",
+"tag": "A sports day on your phones.",
+"art": "../art/box/medals.jpg",
+"spine": "#141c34",
+"top": "#2a3a6a",
+"accent": "#F0C46A",
+"motif": "",
+"scene": "../art/box/medals.jpg"
 }
 }

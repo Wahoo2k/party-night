@@ -775,6 +775,19 @@ p.center .clock{display:inline-block;font-size:1em;margin:0 0 0 8px;padding:2px 
 .ebslot{flex:1 0 110px;display:grid;justify-items:center;gap:4px;padding:10px 8px;border-radius:14px;background:#232a5c;text-align:center;animation:rise .4s both}
 .ebslot.win{background:#7fc8a9;color:#0e1230;box-shadow:0 0 0 4px #fff,0 0 30px #7fc8a9}
 .ebodds{font:900 clamp(20px,calc(2*var(--vw,1vw)),30px)/1 Outfit,sans-serif;color:var(--moon)}.ebslot.win .ebodds{color:#0e1230}
+/* What everything pays, in words (22 Dec, flags 210 and 211) */
+.ebodds small{display:block;font:700 .55em/1.2 Outfit,sans-serif;opacity:.85;margin-bottom:2px}
+.ebpays{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:10px 0}
+.ebpays span{padding:6px 16px;border-radius:99px;background:#ffffff14;font:700 clamp(16px,calc(1.6*var(--vw,1vw)),26px)/1.3 Outfit,sans-serif}
+.ebpays b,.opt .ebpts{color:var(--moon);font-weight:900}
+.shres small{display:block;font-weight:600;font-size:.75em;opacity:.85}
+.ebwhy{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.ebwhy li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:#ffffff10;opacity:.7}
+.ebwhy li.on{opacity:1;background:#ffffff1f}.ebwhy li.on b{color:var(--moon)}
+#app.redraw .ebslot{animation:none!important}
+/* ^ a bet coming in changes the points, and every card faded in again */
+body.world:not(.phone) .ebslot.win .ebodds{color:#ffe28a}
+body.onstage[data-game=estimate] h2.win{font-size:64px;color:#ffe28a}body.onstage[data-game=estimate] .shres{color:#fff}body.onstage[data-game=estimate] .shres .win{color:#ffe28a}
 .ebnum{font:800 clamp(18px,calc(1.8*var(--vw,1vw)),28px)/1.1 Outfit,sans-serif}
 .ebchips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
 .ebchips span{display:grid;place-items:center;padding:4px 9px;border-radius:99px;background:#e2473b;border:2px dashed #fff;font:800 clamp(12px,calc(1.1*var(--vw,1vw)),17px)/1 system-ui;color:#fff;white-space:nowrap}
@@ -6872,6 +6885,12 @@ body.phone .llbtn.on span{flex:none;padding:6px 10px;border-radius:8px;backgroun
 body.phone.ingame .panel.tight .llthing{padding-block:0}body.phone.ingame .panel.tighter .llphone{gap:1px}body.phone.ingame .panel.tighter .llbtn{min-height:40px}
 body.phone.ingame[data-g=lineup] .panel.tightest .llthing{font-size:14px;line-height:1.1}
 body.phone.ingame[data-g=lineup] .panel.tightest .llhow{display:none}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn{min-height:30px}body.phone.ingame[data-g=lineup] .panel.tightest .llitem{margin:0;font-size:24px}body.phone.ingame[data-g=lineup] .panel.tightest .tq{margin:0}body.phone.ingame[data-g=lineup] .panel.tightest .llbtn.on span{padding:4px 8px}
+/* 22 Dec: a game with no title clip yet: its own box picture on a plain dark card, no moon or village behind */
+.tcard.own{background:#05071a}
+.tcard.own h2{display:none}
+.tcard.own .tc-art{margin:0;width:auto}
+.tcard.own .tc-art img{display:block;height:min(82vh,calc(82*var(--vw,1vw)*9/16));width:auto;border-radius:18px;box-shadow:0 20px 60px #000c;animation:tzoom 3.2s cubic-bezier(.2,.8,.2,1) both}
+.tcard.own .tc-s{display:none}
 /* A row with games out of view (22 Dec): an arrow on that side with how many, clickable with a mouse. */
 .railarrow{position:absolute;top:calc(50% - 34px);z-index:20;display:flex;align-items:center;gap:2px;height:52px;padding:0 12px 0 8px;border-radius:26px;background:#171b44e6;border:2px solid var(--moon,#ffcf6b);color:#fff;cursor:pointer;box-shadow:0 4px 14px #000a;font:800 18px/1 Outfit,sans-serif}
 .railarrow[hidden]{display:none}
@@ -6906,3 +6925,5 @@ body.phone .myplace{align-items:center}body.phone .myplace .youface{--yf:64px;ma
 body.phone .panel.tight .youcard{--yf:80px;margin-top:6px}body.phone .panel.tight .youcard b{font-size:44px}body.phone .panel.tight .youcard.flat b{font-size:22px}
 body.phone .panel.tighter .youcard{--yf:64px}body.phone .panel.tighter .myplace .youface{display:none}
 body.phone .panel.tightest .youcard .youface{display:none}body.phone .panel.tightest .youcard.onpay{display:none}
+/* Warmer Colder's secret guess (22 Dec): the button took the whole row and left the typing box 30 px wide. */
+body.phone .whpg form .btn{width:auto;flex:none}body.phone .whpg form input{flex:1;min-width:0}

@@ -7222,6 +7222,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, letters-e2e, pictures at 1920x1080 with 2, 5 and 12 players, with and without the admin backdrops, and the reveal
   filmed at 960x540. Phone screens unchanged. Not checked: the onn, sound.
 
+## 22 Dec: newer games get their own opening, boxes and music (titles admin TVs only)
+- Tom: "Missing box for medal rush, sketchy alibi. For medal rush and some of the newer games, I think we are just using the
+  werewolf into." Games with no title clip and no theme family drew the night-village card: moon, village and Werewolf's
+  sting. Now they show their own box picture on a plain dark card (`OWN_CARD`) with a fitting sting (`OWN_STING`).
+- Boxes: Sketchy Alibi's existed but was missing from `PAINTED`; Medal Rush gets one made from its new title (art/box/medals.jpg).
+- Dark titles (tools/clips/night.py) for Medal Rush, Bump Off and Lob Squad (new), and installed from 20 Dec: Sketchy Alibi,
+  Fair Point, Silly Story and the darker Pattern Parrot, Goat Toss, Freeze Dance, Tucked Away, Color Fetch, Match Mates,
+  Rock Paper Showdown, Noise Complaint, Crowded Floe. Winner scenes and round signs from that batch too (56 scenes, 57 signs).
+- Music (js/sfx.js THEME_FROM, picked from tracks we have; Tom said yes): Sketchy Alibi Doodle's, Tucked Away Caption's,
+  Groan Town Bomb's, Lob Squad Ladder's.
+- Checked: unit tests, intro and again e2e, every new title and scene as pictures, four titles playing in their games.
+  Not checked: the onn, sound.
 ## 2026-12-22 · Pie Panic shelved (Tom: "get rid of Pie panic")
 - `pie` added to SHELVED in js/packs.js and taken out of the New Kinds lab pack: off every shelf, the game list, the
   website and random picks; code and tests kept, like the other shelved games (take it out of SHELVED to bring it back).
@@ -7296,3 +7308,37 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: all unit tests, the Hands Up and Sketch Telephone browser tests, pictures of every step with 6 and up to 12
   players and at 960x540, every kind of Hands Up question, the customers' view unchanged, frame rates as before,
   Werewolf's phones at 390x844. Not checked: a real TV or phone, sound.
+## 22 Dec: phone screens in each game's own material, and none that scroll (Tom: "do the same for all the phone screens"; "a couple of them have material that scrolls to multiple pages")
+- The look: `plates()` in js/play.js + `css/phone-plates.css`: the game's metal rim round the card, its 3D place behind, answers on the TV's
+  plates (`art/plates/`), the question on a paper card, gold for the main button and your pick. Seven newer games with no set of their own borrow
+  one (`PLATE_KIN`). Werewolf keeps its own look. Only on phones joined to an admin-linked TV (`v._world`), like the TV look. The seven
+  borrowed ones are lab games. Bump `PHONE_PLATES_V` for the css; `PLATES_V` must match css/plates.css (test/phoneplates.test.js).
+- For everyone: a card still too tall after the three tightening steps shrinks to 95, 90 or 84% before it scrolls (`fitReach`). Bracket Battle's
+  pick list, Stone Face, Sketchy Alibi, Sort It Out, Moon Diamond, Hands Up and Flicker Phrase scrolled on a small phone. Sketch Telephone's pad
+  was stuck at 136 px on a tall phone and Hue Knew?'s Lock button fell off a short one: both now take the room left. Warmer Colder's typing box
+  was 30 px wide. Long game names shrink instead of ending in "…". Hands Up said "+-100" after a missed double. "colours" -> "colors" in Word Turf.
+- `tools/phonelook.mjs` redraws saved phone screens with the current styles in seconds; `phoneshots.mjs` got SMALL, CLIPS and HTML.
+- Checked: pictures of the steps reached in 90 to 110 seconds of every game at 390x844 and 375x667 with 5 players, 31 games with 10 players at 375x667, nine games again
+  with the character card, Sort It Out's Long Line; all unit tests; e2e for quick, agents, sketch, shade, wordhunt. Not checked: a real phone,
+  later rounds that look different from the first ones. The lobby still scrolls (26 px at 390x844, about 140 at 375x667).
+
+## 22 Dec: Medal Rush penalties in a Blender stadium, TV-sports scoreboard on every event
+- Tom asked how Medal Rush could look more like a commercial game; penalties are the sample. tools/clips/medalkick.py renders a lit
+  night stadium from behind the spot (art/medals/kickbg.webp), a 3D keeper with a real head in four poses (keeper.webp) and a
+  ball; `--pack` prints the goal-corner numbers pasted as KICKART in js/games/medals.js. kickCam draws on it: keeper sprite
+  (dives flipped for the left), ball shrinking into the goal, net bulge, camera flashes on goals, confetti under the card,
+  lower-third "X to shoot".
+- overlays() (all 11 replays) is now a TV-sports scoreboard: event header, colour stripe, round face, score; penalties show
+  each kick as a dot. Winner card is a lower third with the winner's face and colour.
+- Checked: unit tests pass; pictures of kick, hurdles, darts at 1280x720; bench 6x slowdown kick about the same as before
+  (noisy, 21-38 fps both). Not checked: onn, real phone.
+## 22 Dec: flags 209 to 211 (phone flashing, Closest Wins scoring)
+- 209, "iPhone screen flashing" in Sort It Out: shared, any game. A redraw of the same step (someone else locked in) replayed the
+  whole card's entrance, so the phone went blank and faded back. `settleRedraw` (js/play.js) was meant to stop that but matched the
+  card by its text, which never matched. Now the card always counts as seen. Measured frame by frame before and after.
+  `keepBar` also puts "Your move" back when a game redraws its own card (it vanished on the first arrow tap).
+- 210 and 211, Closest Wins: "5×" was points, not a multiplier. Cards now say "Bet wins +5"; the TV and phone say +3 for the closest
+  guess and +2 to +8 for a right bet while people choose; the result lists what the guess and the bet each paid. Scoring unchanged.
+  The TV's cards no longer fade in again on every bet.  Years show without a comma (1889); the host caption still has one, because its clip is found by that text.
+- Checked: unit tests, lineup-e2e (now fails if the phone blanks or loses its bar), estimate-e2e, pictures at 390x844 with 6 players and
+  375x667 with 10, TV at 1280x720. Not checked: a real iPhone or TV.

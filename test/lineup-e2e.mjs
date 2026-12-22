@@ -14,6 +14,15 @@ await tv.click('[data-host=start]'); await tv.waitForTimeout(500); if (await tv.
 const st = () => tv.evaluate(() => { const h = JSON.parse(localStorage.getItem('pg-host')), s = h.state, me = h.players.find(p => p.name === 'Tom').pid; return s ? { ph: s.phase, set: s.order[s.i], score: s.scores[me], settled: s.settled, line: s.lines[me] } : null; });
 await ph.waitForSelector('.lulist', { timeout: 20000 }); await tv.waitForTimeout(3000);
 if (out) await tv.screenshot({ path: out + '-order.png' });
+// Someone else locking in redraws this phone; the card must stay put (22 Dec, flag 209: it went blank and faded in each time),
+// and "Your move" must survive the arrows.
+const blink = await ph.evaluate(async () => {
+  const app = document.querySelector('#app'); let draws = 0, low = 1; const mo = new MutationObserver(() => draws++); mo.observe(app, { childList: true });
+  const t0 = performance.now(); while (performance.now() - t0 < 14000 && draws < 2) { await new Promise(r => requestAnimationFrame(r)); if (draws) low = Math.min(low, +getComputedStyle(app.firstElementChild).opacity); }
+  mo.disconnect(); return { draws, low };
+});
+await ph.click('[data-down="0"]'); await ph.waitForTimeout(200); const barStays = !!(await ph.$('.actbar'));
+if (!blink.draws || blink.low < 1 || !barStays) errs.push('phone flashes: ' + JSON.stringify({ blink, barStays }));
 const truth = SETS[(await st()).set][1].map(x => x[0]);
 // sort the phone's list into the true order using only the up arrows (a simple insertion sort, as a person would)
 for (let want = 0; want < 5; want++) {

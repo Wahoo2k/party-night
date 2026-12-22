@@ -255,7 +255,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.kicks = null; if (v.ev === 'kick') ['kickbg', 'keeper', 'ball'].forEach(art); E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -335,7 +335,7 @@ function frame(t) {
     const W = warp(rp, Math.max(0, Math.min(real, rp.ms / 1000)));
     (v.ev === 'ski' ? skiCam : hurdlesCam)(x, w, h, P, W, t / 1000, dt, E.C, { tag, put, short }, v.seed);
     const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
-    if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.84, h * 0.115);
+    if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.88, h * 0.055);
     x.fillStyle = '#0007'; x.fillRect(0, h - 6, w, 6); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 6, w * q, 6);
     return;
   }
@@ -352,11 +352,11 @@ function frame(t) {
       DRAW[v.ev]?.(x, w, h, P, W.tt, t / 1000, C);
       x.restore();
     }
-    const rows = P.map(p => ({ name: p.f.name, ...live(v.ev, p, W.tt) })).sort((p, q) => q.v - p.v);
-    const card = C.win >= 0 ? { name: P[C.win].f.name, by: C.by, top: v.ev === 'javelin' ? 0.05 : v.ev === 'kick' || v.ev === 'curl' ? 0.72 : undefined } : null;
-    overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);
+    const rows = P.map(p => ({ name: p.f.name, color: p.a.color, face: p.a.face, marks: v.ev === 'kick' ? p.a.marks : undefined, ...live(v.ev, p, W.tt) })).sort((p, q) => q.v - p.v);
+    const card = C.win >= 0 ? { name: P[C.win].f.name, color: P[C.win].a.color, face: P[C.win].a.face, by: C.by, top: v.ev === 'javelin' ? 0.05 : v.ev === 'kick' || v.ev === 'curl' ? 0.72 : undefined } : null;
+    overlays(x, w, h, { tag, put, short }, rows.map((r, i) => ({ name: r.name, color: r.color, face: r.face, marks: r.marks, done: r.v > 0 && i === 0, right: r.right })), `${v.icon} ${v.name}`, W.mode, W.q, card);
     const q = Math.max(0, Math.min(1, real / (rp.ms / 1000)));
-    if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.84, h * 0.115);
+    if (W.mode === 'run') put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.034), '#ff6b9a'), w * 0.88, h * 0.055);
     x.fillStyle = '#0007'; x.fillRect(0, h - 6, w, 6); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 6, w * q, 6);
     return;
   }
@@ -367,37 +367,70 @@ function frame(t) {
   put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.04), '#ff6b9a'), w * 0.1, h * 0.05);
   x.fillStyle = '#0007'; x.fillRect(0, h - 8, w, 8); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 8, w * q, 8);
 }
-// Penalty kicks on the TV: a shoot-out, one kick at a time, filmed from behind the spot with the whole goal in view.
 const KICK_T = 0.8;   // a full room (8 players, 40 kicks) is about 33 s
 function kickList(ps) {
   const out = [];
   for (let r = 0; r < 5; r++) ps.forEach(({ pid, d }) => { const g = String(d.g || ''); if (g[r]) out.push({ pid, c: g[r], p: arr3(d.gx?.[r]), r }); });
   return out;
 }
+// The Blender stadium behind the spot (tools/clips/medalkick.py --pack prints these numbers): goal corners, spot and
+// metres-to-pixels on the 1280x720 still, and the keeper sprite strip's frame size, feet row and pixels per metre.
+const KICKART = {"w":1280,"h":720,"goal":{"bl":[332.0,461.3],"br":[916.2,458.5],"tl":[331.9,263.6],"tr":[916.3,266.1]},"spot":[767.5,686.0],"mpx":79.81,"keeper":{"frame":384,"poses":["set","dive","jump","cheer"],"feet":346,"mpx":128.0}};
+// Penalties on the TV: a low camera behind the spot in a lit stadium, one kick at a time with the whole goal in view.
 function kickCam(x, w, h, P, W, t, dt, C) {
   const ks = E.kicks || (E.kicks = kickList(P.map(p => ({ pid: p.f.pid, d: p.d })))), T = W.tt, k = Math.min(ks.length - 1, Math.floor(T / KICK_T)), q0 = T - k * KICK_T, kk = ks[k];
-  const gy = h * 0.56, gw = w * 0.58, gh = h * 0.34, GX = v => w / 2 + v * gw * 0.5, GY = v => gy - Math.min(1.25, v) * gh;
-  C.z = ease2(C.z || 1, W.mode !== 'run' ? 1.25 : 1, dt, 2.5);
-  x.save(); if (C.z > 1.01) { x.translate(w / 2, gy - gh * 0.4); x.scale(C.z, C.z); x.translate(-w / 2, -(gy - gh * 0.4)); }
-  const key = 'kick' + w + 'x' + h; if (E.kbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); pitch(g, w, h, gy); g.strokeStyle = '#ffffffcc'; g.lineWidth = 4; g.strokeRect(w * 0.1, gy, w * 0.8, h * 0.3); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(w / 2, h * 0.86, 8, 4, 0, 0, 7); g.fill(); goal(g, w / 2, gy, gw, gh); E.kbg = c; E.kbgK = key; }
+  const A = KICKART, bg = art('kickbg'), S = Math.max(w / A.w, h / A.h), ox = (w - A.w * S) / 2, oy = (h - A.h * S) / 2, G = A.goal;
+  const gl = ox + G.bl[0] * S, gr = ox + G.br[0] * S, gy = oy + ((G.bl[1] + G.br[1]) / 2) * S, gt = oy + ((G.tl[1] + G.tr[1]) / 2) * S;
+  const gw = gr - gl, gh = gy - gt, mpx = A.mpx * S, GX = v => (gl + gr) / 2 + v * gw * 0.5, GY = v => gy - Math.min(1.25, v) * gh;
+  const sx = ox + A.spot[0] * S, sy = oy + A.spot[1] * S;
+  C.z = ease2(C.z || 1, W.mode !== 'run' ? 1.2 : 1, dt, 2.5);
+  x.save(); if (C.z > 1.01) { x.translate((gl + gr) / 2, gy - gh * 0.5); x.scale(C.z, C.z); x.translate(-(gl + gr) / 2, -(gy - gh * 0.5)); }
+  const key = 'kick' + w + 'x' + h + (bg ? 'a' : ''); if (E.kbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    if (bg) g.drawImage(bg, ox, oy, A.w * S, A.h * S); else { pitch(g, w, h, gy); goal(g, (gl + gr) / 2, gy, gw, gh); }
+    E.kbg = c; E.kbgK = key; }
   x.drawImage(E.kbg, 0, 0);
   if (!kk) { x.restore(); return; }
-  // Run-up 0.25 s, ball in flight 0.45 s, then the result.
+  // Run-up 0.12 s, ball in flight 0.38 s, then the result.
   const fly = Math.max(0, Math.min(1, (q0 - 0.12) / 0.38)), after = Math.max(0, q0 - 0.5), [tx, ty, kd] = kk.p, c = kk.c;
   const kq = Math.max(0, Math.min(1, (q0 - 0.1) / 0.4));
-  keeper(x, GX(kd * kq), gy + 2, gh * 1.0, kd, kq);
-  let bx = w / 2 + (GX(tx) - w / 2) * fly, by = h * 0.86 + (GY(ty) - h * 0.86) * fly - Math.sin(fly * Math.PI) * h * 0.08, br = h * 0.04 * (1 - fly * 0.45);
-  if (after > 0) { if (c === 's') { bx += Math.sign(GX(tx) - w / 2 || 1) * after * w * 0.25; by += after * h * 0.4; } else if (c === 'g') { by = Math.min(gy - br, by + after * h * 0.25); } else { bx += (GX(tx) - w / 2) * after * 0.6; by -= after * h * 0.05; } }
-  if (c === 'g' && after > 0 && after < 0.25) { x.strokeStyle = '#ffffffaa'; x.lineWidth = 3; x.beginPath(); x.arc(GX(tx), GY(ty), h * 0.05 + after * h * 0.3, 0, 7); x.stroke(); }   // the net bulges
-  soccer(x, bx, by, br);
-  // The kicker, from behind the spot.
+  // Where the ball ends up, and the net bulging behind it on a goal.
+  const ex = GX(tx), ey = GY(ty);
+  if (c === 'g' && after > 0) { const e = Math.min(1, after / 0.3), r = mpx * (0.5 + e * 0.5); x.fillStyle = `rgba(255,255,255,${0.35 * (1 - e * 0.5)})`; x.beginPath(); x.ellipse(ex, ey, r, r * 0.8, 0, 0, 7); x.fill(); x.strokeStyle = `rgba(255,255,255,${0.7 * (1 - e)})`; x.lineWidth = 3; x.beginPath(); x.arc(ex, ey, mpx * (0.3 + e * 1.2), 0, 7); x.stroke(); }
+  keeperSprite(x, GX(kd * kq * 0.8), gy, mpx, kd, kq);
+  const r0 = mpx * 0.34, r1 = mpx * 0.11;
+  let bx = sx + (ex - sx) * fly, by = sy - r0 + (ey - (sy - r0)) * fly - Math.sin(fly * Math.PI) * h * 0.05, br = r0 + (r1 - r0) * Math.sqrt(fly);
+  if (after > 0) { if (c === 's') { bx += Math.sign(ex - (gl + gr) / 2 || 1) * after * w * 0.25; by += after * h * 0.35; } else if (c === 'g') { by = Math.min(gy - br, by + after * h * 0.2); br *= 1 - Math.min(0.3, after); } else { bx += (ex - sx) * after * 0.5; by -= after * h * 0.05; br *= 1 - Math.min(0.4, after); } }
+  const bi = art('ball');
+  x.fillStyle = 'rgba(0,0,0,0.3)'; x.beginPath(); x.ellipse(bx, fly < 1 ? sy - (sy - gy) * fly : gy, br * 0.9, br * 0.25, 0, 0, 7); x.fill();
+  if (bi) x.drawImage(bi, bx - br, by - br, br * 2, br * 2); else soccer(x, bx, by, br);
+  // The kicker runs in from behind-left of the spot.
   const p = P.find(q => q.f.pid === kk.pid);
-  if (p) { const kx = w / 2 - h * 0.24 + Math.min(1, q0 / 0.12) * h * 0.14; body(x, p.a, q0 < 0.15 ? runPose(q0 * 30) : after > 0.1 && c === 'g' ? 'cheer' : 'shoot', kx, h * 0.98, h * 0.36); put(x, tag(short(p.f.name), Math.round(h * 0.04), '#fff'), kx, h * 0.98 - h * 0.4); }
+  if (p) { const kx = sx - h * 0.42 + Math.min(1, q0 / 0.12) * h * 0.2; body(x, p.a, q0 < 0.15 ? runPose(q0 * 30) : after > 0.1 && c === 'g' ? 'cheer' : 'shoot', kx, h * 1.0, h * 0.3); }
+  // Camera flashes in the stands on a goal.
+  if (c === 'g' && after > 0 && after < 0.45) { let sd = k * 97 + 13; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); x.fillStyle = '#fff';
+    for (let i = 0; i < 28; i++) { const fx = rnd() * w, fy = rnd() * gt * 0.95, t0 = rnd() * 0.35, e = after - t0; if (e < 0 || e > 0.1) continue; const rr = h * 0.008 * (1 - e * 6); x.globalAlpha = 1 - e * 8; x.beginPath(); x.arc(fx, fy, rr, 0, 7); x.fill(); }
+    x.globalAlpha = 1; }
   x.restore();
-  if (after > 0.02) put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.075), c === 'g' ? '#5be37d' : '#ff6b6b'), w / 2, h * 0.14);   // outside the push-in, so it is never cut off
-  // Goals so far, and the shoot-out round.
-  P.forEach(({ f, a }) => { a.goals = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid && q.c === 'g').length; });
-  put(x, tag(`Kick ${kk.r + 1} of 5 · ${ks.length - k - 1 ? ks.length - k - 1 + ' to go' : 'last kick'}`, Math.round(h * 0.032), '#ffffffcc'), w / 2, h * 0.04 + h * 0.02);
+  if (after > 0.02 && W.mode !== 'card') put(x, tag(c === 'g' ? 'GOAL!' : c === 's' ? 'SAVED!' : ty > 1 ? 'OVER!' : 'WIDE!', Math.round(h * 0.11), c === 'g' ? '#ffd400' : '#ff6b6b'), w / 2, h * 0.84);
+  // Confetti under the winner card.
+  if (W.mode === 'card') { let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); const cols = ['#ffd400', '#ff5078', '#50c8ff', '#78ff8c', '#ffffff'];
+    for (let i = 0; i < 70; i++) { const fx = rnd() * w, sp = 0.15 + rnd() * 0.2, ph = rnd(), fy = ((ph + t * sp) % 1) * h * 1.1 - h * 0.05, sw = h * 0.012; x.fillStyle = cols[i % 5]; x.fillRect(fx + Math.sin(t * 3 + i) * sw * 2, fy, sw, sw * 0.55 * (1 + Math.sin(t * 6 + i))); } }
+  // Goals so far (and each player's kicks as dots), and the shoot-out round.
+  P.forEach(({ f, a }) => { const mine = ks.filter(q => q.pid === f.pid), done = ks.slice(0, k + (after > 0 ? 1 : 0)).filter(q => q.pid === f.pid); a.goals = done.filter(q => q.c === 'g').length; a.marks = mine.map((q, j) => (j < done.length ? (q.c === 'g' ? 'g' : 'x') : '-')).join(''); });
+  // Lower third: who is shooting, in their colour.
+  if (p && W.mode !== 'card') { const t1 = tag(`${short(p.f.name)} to shoot`, Math.round(h * 0.042), '#fff'), t2 = tag(`Kick ${kk.r + 1} of 5`, Math.round(h * 0.026), '#ffd84a'), bw = Math.max(t1.width, t2.width) + h * 0.06, y0 = h * 0.86;
+    x.fillStyle = '#0e142cee'; x.fillRect(w * 0.016, y0, bw, h * 0.1); x.fillStyle = p.a.color || '#ffc400'; x.fillRect(w * 0.016, y0, h * 0.012, h * 0.1);
+    x.drawImage(t1, w * 0.016 + h * 0.035, y0 + h * 0.035 - t1.height / 2); x.drawImage(t2, w * 0.016 + h * 0.035, y0 + h * 0.077 - t2.height / 2); }
+}
+// The rendered keeper: set, diving (flipped for the left), jumping for a high ball.
+function keeperSprite(x, X, ground, mpx, kd, q) {
+  const im = art('keeper'), K = KICKART.keeper;
+  if (!im) return keeper(x, X, ground, mpx * 2, kd, q);
+  const side = Math.sign(kd), pose = q < 0.08 ? 'set' : side ? 'dive' : 'jump', i = K.poses.indexOf(pose), s = mpx / K.mpx, F = K.frame;
+  const lift = side ? Math.sin(Math.min(1, q * 1.4) * Math.PI) * mpx * 0.25 : pose === 'jump' ? Math.sin(Math.min(1, q * 1.6) * Math.PI) * mpx * 0.4 : 0;
+  x.fillStyle = 'rgba(0,0,0,0.32)'; x.beginPath(); x.ellipse(X, ground + 2, mpx * (side ? 0.9 : 0.5), mpx * 0.1, 0, 0, 7); x.fill();
+  x.save(); x.translate(X, ground - lift); if (side < 0) x.scale(-1, 1);
+  x.drawImage(im, i * F, 0, F, F, -F * s / 2, -K.feet * s, F * s, F * s); x.restore();
 }
 // Curling on the TV: looking straight down the sheet, the stones slide in one by one and knock each other; the camera
 // pushes in on the house as each stone arrives.
