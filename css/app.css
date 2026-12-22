@@ -6952,7 +6952,7 @@ body.phone .panel.lb2 .teampick>p{display:none}body.phone .panel.lb2:has(.teampi
 body.phone .panel.lb3>.say,body.phone .panel.lb3>p.muted{display:none}
 /* Pull It Off's list of claims to check scrolls inside itself when a big room has many. */
 body.phone .panel.tightest .dclaims{max-height:26vh;overflow-y:auto}body.phone .panel .dclaim p.muted{color:#4a3a10;margin:4px 0 0}
-body.phone .panel.tight .pdpad{min-height:200px}
+body.phone .panel.tight .pdpad{min-height:180px}
 body.phone.inlobby:not(.ingame) .title{font-size:16px!important}
 .lobbyend .linkbtn{white-space:nowrap}
 body.phone .panel.lb2 .lnight{display:flex;gap:8px}body.phone .panel.lb2 .lnight .btn{flex:1;min-width:0;padding:8px 6px;margin:6px 0 0;font-size:14px;line-height:1.15;white-space:normal}

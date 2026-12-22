@@ -7352,3 +7352,4 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Admin-linked TVs: the final screen's vote and victory poses use the game's plates.
 - Checked: every game to its final screen at 390x844 (5 players) and 375x667 (5 and 10 players); lobby for three games with 5 and 10
   players, as the remote, after a game, with the extras open. Not checked: a real phone, screens with the keyboard up.
+- `test/teams-e2e.mjs` works again: it picked a removed game (now Name Jar) and opens the folded team name.
