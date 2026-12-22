@@ -7506,6 +7506,9 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Google services). The store build now makes `app-release.aab` for Google and `couch-commotion-amazon.apk` for Amazon.
 - `tvapp/STORE.md`: Amazon steps, form answers and reviewer instructions; Vega OS (newest Fire sticks) can show our web page; Apple's
   rule 3.1.3(b) wants in-app purchases for anything a game unlocks, which also affects the iPhone app.
+- TV store screenshots retaken with today's look (`tvapp/store/tv-1..5`); Google Play still has the older ones.
+- Checked: unit tests; both store files build, and the build confirms Google's scanner is absent from Amazon's. Not checked: a real Fire TV.
+
 - Checked: unit tests. Not checked: a real Fire TV.
 
 ## 22 Dec: every game's rules made clear, twists that explain themselves

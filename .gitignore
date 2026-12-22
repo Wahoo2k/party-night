@@ -2,3 +2,7 @@ node_modules/
 test/*.png
 polish/
 __pycache__/
+
+# Gradle leftovers from a local build
+tvapp/.gradle/
+tvapp/**/build/
