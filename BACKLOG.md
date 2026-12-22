@@ -7509,8 +7509,6 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - TV store screenshots retaken with today's look (`tvapp/store/tv-1..5`); Google Play still has the older ones.
 - Checked: unit tests; both store files build, and the build confirms Google's scanner is absent from Amazon's. Not checked: a real Fire TV.
 
-- Checked: unit tests. Not checked: a real Fire TV.
-
 ## 22 Dec: every game's rules made clear, twists that explain themselves
 - Tom: "I want it to be very clear around what each person is supposed to do", and twists "very obvious on their phone of how to use
   them (and how many they have to use/left)".
@@ -7523,5 +7521,5 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Results that say why you scored: Bracket Battle, Category Crasher, The Moon Diamond, Fair Point, Fill in the Funny. Draw What I Say
   says how the describer scores.
 - Not changed, waiting on Tom's picks: Face Down, Stone Face, Rope a Point and Nugget Hunt's last question.
-- New sample-round sentences are silent until recorded.
+- Four new sample-round sentences recorded (Tom's yes on the card).
 - Checked: unit tests, the browser tests of the games touched, phone screens at 375x667 in a browser. Not on a real phone.
