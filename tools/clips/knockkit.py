@@ -1,7 +1,7 @@
 # Still pieces for the "loser goes" moves (22 Dec, Tom liked Bracket Battle's glove and asked for more like it): Fill in
 # the Funny's stage hook, Real or Rubbish's crusher, paper bale and gold stamp, Nice Try's trapdoor, House Divided's
 # house, Going Once's gavel, desk and paddles, Rope a Point's rope and mud, Who Said That?'s shredder, Fair Point's paper
-# ball and bin, the odd-one-out claw, the seesaw, the mole's mounds and mallet, Sketchy Alibi's cell door. Rendered once on a
+# ball and bin, the odd-one-out claw, the seesaw, the mole's mounds and mallet, Sketchy Alibi's cell door, The Cookie Jar's jar, lid and thief's arm. Rendered once on a
 # transparent background; css/knock.css moves them with transforms only, so they cost the TV what the glove costs.
 # Run:  python3 tools/clips/knockkit.py --out art/knock [--samples 48] [--only hook,jaw]   (needs bpy)
 import argparse, math, os, random, sys
@@ -390,6 +390,61 @@ def bars():
     cyl('k', 0.13, 0.1, (4.0, -0.56, -0.06), mat('k', '#120C04', 0.8), bevel=0.02); rbox('k2', (0.1, 0.1, 0.34), (4.0, -0.54, -0.28), mat('k', '#120C04', 0.8), 0.01, sub=False)
 
 
+def lathe(name, prof, m, n=96):
+    me = bpy.data.meshes.new(name); me.from_pydata([(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in prof for i in range(n)], [], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)])
+    o = link(name, me); me.materials.append(m); o.modifiers.new('s', 'SUBSURF').render_levels = 2; me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); return o
+
+
+def cookie(loc, r, rot, seed):
+    """A chocolate chip cookie, face towards the camera before it is turned."""
+    rng = random.Random(seed); e = link('ck', None); e.location, e.rotation_euler = loc, rot
+    c = cyl('c', r, r * 0.42, (0, 0, 0), noisy('dough', '#A5622B', '#DDA05A', 0.85, (1, 1, 1), 5, 0.5), bevel=r * 0.16, verts=48); c.parent = e
+    ch = mat('chip', '#2E1509', 0.45)
+    for i in range(7):
+        t, q = i * 2.4 + rng.uniform(-0.3, 0.3), r * (0.12 if i == 0 else rng.uniform(0.42, 0.74)); b = ball('h', r * rng.uniform(0.11, 0.17), (q * math.cos(t), -r * 0.2, q * math.sin(t)), ch); b.parent = e
+
+
+def jar():
+    """The cookie jar with its lid off: clear glass, darker where it curves away, a heap of cookies and a note on the front."""
+    bpy.context.scene.camera.data.ortho_scale = 5.0   # the frame's width: taller than wide
+    g = bpy.data.materials.new('glass'); g.use_nodes = True; nt = g.node_tree; N = nt.nodes.new; out = nt.nodes['Material Output']
+    p = nt.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = srgb('#CBEBFF'); p.inputs['Roughness'].default_value = 0.08
+    tr, mx, lw, rp = N('ShaderNodeBsdfTransparent'), N('ShaderNodeMixShader'), N('ShaderNodeLayerWeight'), N('ShaderNodeValToRGB')
+    lw.inputs['Blend'].default_value = 0.35; e = rp.color_ramp.elements; e[0].color, e[1].color = (0.07, 0.07, 0.07, 1), (0.8, 0.8, 0.8, 1); e[0].position, e[1].position = 0.25, 0.95
+    nt.links.new(lw.outputs['Facing'], rp.inputs[0]); nt.links.new(rp.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(p.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    lathe('j', [(0, -3.0), (1.9, -3.0), (2.2, -2.85), (2.32, -2.5), (2.34, 0.9), (2.24, 1.6), (1.9, 2.1), (1.62, 2.35), (1.55, 2.6), (1.55, 2.85)], g)
+    for z, R, r in ((2.88, 1.56, 0.1), (-2.92, 2.0, 0.09)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, location=(0, 0, z), major_segments=96, minor_segments=16); o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(mat('rim', '#D8F1FF', 0.1))
+    rng = random.Random(5); k = 0
+    for z, xs in ((-2.26, (-1.55, -0.6, 0.45, 1.5)), (-1.56, (-1.35, -0.2, 0.95)), (-1.0, (-0.75, 0.5))):
+        for x in xs:
+            k += 1; cookie((x, rng.uniform(-0.5, 0.2), z), 0.66, (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5)), k)
+
+
+def jarlid():
+    """The jar's lid, red enamel with a steel rim and a round knob."""
+    bpy.context.scene.camera.location.z = 0.43
+    rd, st = mat('rd', '#D2372B', 0.22), metal('st', '#D9E0E8', 0.16)
+    lathe('l', [(0, 0.62), (0.6, 0.6), (1.3, 0.46), (1.72, 0.2), (1.82, -0.05), (1.82, -0.3), (1.82, -0.34), (0, -0.34)], rd); cyl('r', 1.9, 0.2, (0, 0, -0.38), st, (0, 0, 0), 0.06, verts=96)
+    cyl('n', 0.2, 0.3, (0, 0, 0.72), st, (0, 0, 0), 0.04); ball('k', 0.36, (0, 0, 1.0), rd)
+
+
+def jararm():
+    """The thief's arm in a burglar's stripes: up from the right, over, and straight down, a cookie in the glove."""
+    bpy.context.scene.camera.data.ortho_scale = 5.6
+    a1, a2, gl, cf = mat('a1', '#F3EEE2', 0.75), mat('a2', '#23263A', 0.75), mat('gl', '#F6C453', 0.5), mat('cf', '#C0281E', 0.5)
+    pts = [(2.3, 0, -3.6 + i * 0.05) for i in range(96)] + [(0.2 + 2.1 * math.cos(math.pi * i / 80), 0, 1.2 + 2.1 * math.sin(math.pi * i / 80)) for i in range(81)] + [(-1.9, 0, 1.2 - i * 0.05) for i in range(1, 47)]
+    n = 9
+    for i in range(0, len(pts) - 1, n):
+        tube(pts[i:i + n + 1], 0.46, a2 if (i // n) % 2 else a1)
+    cyl('cuff', 0.58, 0.42, (-1.9, 0, -1.1), cf, (0, 0, 0), 0.12, verts=64)
+    cookie((-1.9, -0.28, -2.55), 0.68, (0.1, 0, 0), 21)
+    p = ball('palm', 0.62, (-1.9, 0.05, -1.72), gl); p.scale = (1, 0.72, 0.92)
+    for x, L in ((-0.44, 0.62), (-0.15, 0.78), (0.15, 0.78), (0.44, 0.62)):
+        tube([(-1.9 + x, -0.3, -1.75), (-1.9 + x * 1.15, -0.62, -2.0), (-1.9 + x * 1.15, -0.72, -2.0 - L * 0.5)], 0.165, gl); ball('f', 0.166, (-1.9 + x * 1.15, -0.72, -2.0 - L * 0.5), gl)
+    tube([(-1.4, 0, -1.7), (-1.08, -0.2, -2.1), (-1.16, -0.4, -2.5)], 0.18, gl); ball('t', 0.182, (-1.16, -0.4, -2.5), gl)
+
+
 os.makedirs(a.out, exist_ok=True)
 shoot('hook', 1500, 330, hook); shoot('jaw', 1400, 380, jaw); shoot('bale', 260, 250, bale)
 shoot('seal', 300, 300, seal); shoot('stamp', 300, 400, stamp); shoot('flap', 640, 72, flap)
@@ -400,3 +455,4 @@ shoot('rope', 1200, 44, rope); shoot('mud', 1100, 220, mud); split_mud(); shoot(
 shoot('shredder', 1000, 124, shredder); shoot('ball', 260, 260, paperball); shoot('bin', 280, 300, bin_)
 shoot('claw', 440, 900, claw(False)); shoot('claw-shut', 440, 900, claw(True)); shoot('plank', 1120, 80, plank); shoot('pivot', 320, 270, pivot)
 shoot('mound-b', 520, 200, mound(True)); shoot('mound', 520, 260, mound(False)); shoot('mallet', 920, 270, mallet); shoot('bars', 940, 520, bars)
+shoot('jar', 500, 640, jar); shoot('jar-lid', 400, 200, jarlid); shoot('jar-arm', 560, 740, jararm)

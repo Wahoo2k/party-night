@@ -7440,6 +7440,27 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Left alone on purpose: games that already act it out (Bracket Battle, The Cookie Jar, Heckle Row, the arcade games, Face Down,
   Category Crasher's card flip) and games where nobody is knocked out at a reveal (Map Dart, Hue Knew?, Name Jar and the like).
 
+## 22 Dec 2026: Map Dart and Picture Charades get boards of their own (admin-linked TVs only)
+- Picture Charades: a small rendered theater (`art/charades/`: set, curtain, arch). Curtain closed with the next actor's
+  character in front, open on them in the spotlight during the turn, guessed cards on the stage afterwards.
+- Map Dart: larger map in a wood and brass frame, gold land on a dark sea with grid lines, a push pin per player color and
+  a gold dart at the right spot (`art/pindrop/`). Each pin is its own element, so a pin dropping no longer repaints the map layer.
+  Up to 7 rows in the distance list. Its plates went from stitched to screwed (dashes ran through the scores).
+- Everything sits behind `body.world:not(.phone)` (end of `css/plates.css`; `real()` in pindrop.js, `house` in charades.js).
+  Rendered by `tools/clips/threekit.py`.
+- For everyone: the U.S. and Europe maps no longer ask for places outside them (Havana, Toronto, Tunis, Baghdad and others sat in
+  the same box); and the score row no longer turns into a side list when the map finishes loading after the first drawing.
+- Checked: all unit tests, pindrop-e2e, charades-e2e, pictures with 6 and 12 players, two actors, 16 cards, all three maps, 960×540,
+  customers' view; frame rate at a 4× slowed computer about the same as before. Not checked: a real TV, sound.
+
+## 22 Dec 2026: Color Fetch and Freeze Dance get boards of their own (admin-linked TVs only)
+- Color Fetch: the hunt is on a paper sign with a paint bucket in that color, or a magnifying glass over the thing to find; the
+  first three back stand on a podium. Freeze Dance: large characters on a light-up dance floor that ices over at FREEZE, each
+  frozen character in a block of ice, winners on the podium. Pictures in `art/kids/`, rendered by `tools/clips/threekit.py`;
+  styles at the end of `css/plates.css`.
+- `test/kids-e2e.mjs` had stopped working before this (the menu shelf slides, so its mouse click missed the box); it presses the box itself now.
+- Checked: all unit tests, the browser test's Color Fetch and Freeze Dance parts (customers' look), pictures of every step with 6
+  and 12 players, customers' view unchanged, frame rate at a 4× slowed computer the same as before. Not checked: a real TV, sound.
 ## 22 Dec: The Cookie Jar, rebuilt with half the rules
 - A flat game night, and Tom: people got lost "largely around why they would not just bet max". They were right: promising the
   max and taking it was the best line. Typed promises, smallest-promise-first order and the "lose the whole jar" verdict are gone.
@@ -7450,6 +7471,15 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Balance, scripted players, 1,000 games each: at 4 players always-max wins about 23% (even is 25%), always-fair 28 to 37%.
   Weak spots: six people voting purely at random (always-max 26%, even 17%), and three sharp players, where fair play wins half.
   test/cookiejar.test.js fails if always-max reaches 30% at four players.
+- 13 new host sentences (434 characters) recorded the same day on Tom's yes, 0 failed.
+
+## 22 Dec: The Cookie Jar, the lid comes down on "Guilty!"
+- Tom said yes to a knockout-style move for the new verdict. The thief reaches into the jar, the lid slams on the arm, the
+  thief wriggles free. Full screen for 4.3 s, only when the room names a real thief; an innocent or no verdict plays as before.
+- The boom and the crowd wait for the lid (`SLAM_AT`). The last player's take now gets its own moment before any verdict.
+- Art: `tools/clips/knockkit.py --only jar,jar-lid,jar-arm`. Film: `ADMIN=1 node tools/knockfilm.mjs cookiejar <dir>`.
+- Checked: unit tests, the game's browser test, a film frame by frame. Not checked: a real TV, the sounds by ear.
+
 - 13 new host sentences (434 characters) are silent until recorded.
 
 ## 22 Dec: every game's rules made clear, twists that explain themselves
