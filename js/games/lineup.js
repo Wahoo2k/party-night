@@ -2,7 +2,8 @@
 // Each thing in exactly the right spot scores 200; a perfect line adds 500 (Tom, 5 Dec: the old 100-a-pair scoring left
 // everyone on nearly the same points).
 import { esc } from '../ui.js';
-import { winnerLine, topNames } from './say.js';
+import { winnerLine, topNames, nth, LINES } from './say.js';
+import { LONG } from './lineup-bank.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 
 export const meta = {
@@ -76,8 +77,15 @@ export const SETS = [
   ['Earliest Summer Olympics to latest', [['Athens', '1896'], ['Paris', '1924'], ['Tokyo', '1964'], ['Sydney', '2000'], ['Rio de Janeiro', '2016']]],
 ];
 
-export const REV = '2026-12-05';   // phones holding an older copy fetch this one (new scoring / comeback text)
-export const TIMES = { order: 40000, after: 7000 };
+export const REV = '2026-12-22-longline';   // phones holding an older copy fetch this one (22 Dec: the final round)
+export const TIMES = { order: 40000, after: 7000, first: 26000, place: 18000, land: 1900, settle: 3000, afterPlace: 3200, afterLast: 6500 };
+export const TIMESUP = ['order', 'finalPlace'], TIMESUP_CLIP = ['order'];   // the ringing clock would play up to six times in the final
+// The Long Line, the final round (Tom, 22 Dec: "maybe we need a final round, it is kind of short"): two things are in
+// order, a new one turns up, and everyone secretly picks the gap it belongs in. The TV drops it into place and the
+// next one comes. The line grows, so the gaps get tighter and each one pays more. Nobody is knocked out.
+const FINAL_ADDS = 6, START = 2;
+export const NEAR_GAP = 100;
+export const worth = k => 300 + k * 200;   // 300, 500 … 1,300: with even players whoever leads after the rounds wins about 56% of the time at five players (72% at 200 to 700)
 const ROUNDS = 5, N = 5;
 export const US_SETS = new Set(['First president to latest', 'Smallest state to largest', 'Worth the least to worth the most', 'Earliest in the year to latest', 'Earliest in U.S. history to latest', 'Smallest bill to biggest, by the face on it', 'West to east']);
 const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -103,7 +111,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   const s = {
     game: 'lineup', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])),
-    order, i: 0, usedSets: [...used, ...order], shown: [], lines: {}, result: null, settled: false, settleAt: 0,
+    order, i: 0, usedSets: [...used, ...order], usedLong: [...(prev?.usedLong || [])], flags: { noUS: !!opts.noUS, kids: !!opts.kidsOn, short: !!opts.short }, fin: null, shown: [], lines: {}, result: null, settled: false, settleAt: 0,
     phase: 'order', deadline: Date.now() + TIMES.order,
   };
   deal(s, rnd);
@@ -125,11 +133,52 @@ function reveal(s, now) {
   s.phase = 'reveal'; s.round++; s.deadline = s.settleAt + TIMES.after;
 }
 function next(s, now, rnd) {
-  if (s.i + 1 >= s.order.length) { s.phase = 'over'; s.round++; s.deadline = 0; return; }
+  if (s.i + 1 >= s.order.length) return startFinal(s, now, rnd);
   s.i++; s.lines = {}; s.result = null; s.settled = false; deal(s, rnd); s.phase = 'order'; s.round++; s.deadline = now + TIMES.order; twRound(s, s.i + 1, now);
 }
 
+function startFinal(s, now, rnd) {
+  const f = s.flags || {}, used = s.usedLong || [], ok = LONG.map((_, i) => i).filter(i => !(f.noUS && LONG[i][2]?.us));
+  let pool = ok.filter(i => !used.includes(i));
+  if (!pool.length) pool = ok.filter(i => !used.slice(-Math.floor(ok.length / 2)).includes(i));   // every list has been seen: the ones longest ago
+  shuffle(pool, rnd);
+  if (f.kids) pool.sort((a, b) => (LONG[b][2]?.kid || 0) - (LONG[a][2]?.kid || 0));
+  // Not a rule this game has already asked, if there is another; and things already on screen tonight are dealt last.
+  const rules = new Set(s.order.map(i => SETS[i][0])), had = new Set(s.order.flatMap(i => SETS[i][1].map(x => x[0])));
+  const li = pool.find(i => !rules.has(LONG[i][0]) && (!f.kids || LONG[i][2]?.kid)) ?? pool[0], all = LONG[li][1].map((_, i) => i);
+  const n = START + (f.short ? 4 : FINAL_ADDS), mix = shuffle([...all], rnd);
+  const items = [...mix.filter(i => !had.has(LONG[li][1][i][0])), ...mix.filter(i => had.has(LONG[li][1][i][0]))].slice(0, n).sort((a, b) => a - b);
+  // Numbers from here on are places in the dealt eight (0 is first). The line starts with room on both sides and in
+  // the middle, and the last thing never belongs at an end, where it would be the easiest of all.
+  const line = [Math.floor(n / 4), Math.floor((n * 3) / 4) - 1], rest = [...Array(n).keys()].filter(x => !line.includes(x));
+  do { shuffle(rest, rnd); } while (rest[rest.length - 1] === 0 || rest[rest.length - 1] === n - 1);
+  s.usedLong = [...used.filter(x => x !== li), li];
+  s.fin = { li, items, line, queue: rest, k: 0, picks: {} };
+  s.result = null; s.settled = false; s.phase = 'finalPlace'; s.round++; s.deadline = now + TIMES.first;
+}
+export const gapFor = f => f.line.filter(x => x < f.queue[f.k]).length;   // the gap the new thing belongs in: 0 is above everything
+function land(s, now) {
+  const f = s.fin, gap = gapFor(f), before = { ...s.scores };
+  const rows = s.players.map(({ pid }) => { const g = f.picks[pid], off = g === undefined ? null : Math.abs(g - gap); return { pid, g: g ?? null, off, pts: off === 0 ? worth(f.k) : off === 1 ? NEAR_GAP : 0 }; });
+  rows.forEach(r => (s.scores[r.pid] += r.pts));
+  s.result = { gap, rows, before }; s.settled = false; s.settleAt = now + TIMES.settle;
+  s.phase = 'finalReveal'; s.round++; s.deadline = s.settleAt + (f.k === f.queue.length - 1 ? TIMES.afterLast : TIMES.afterPlace);
+}
+function nextFinal(s, now) {
+  const f = s.fin; f.line.splice(s.result.gap, 0, f.queue[f.k]); s.result = null; s.settled = false; f.picks = {}; s.round++;
+  if (++f.k >= f.queue.length) { s.phase = 'over'; s.deadline = 0; return; }
+  s.phase = 'finalPlace'; s.deadline = now + TIMES.place;
+}
+
 export function act(s, pid, a, now = Date.now()) {
+  if (s.phase === 'finalPlace') {
+    const f = s.fin;
+    // k says which thing the phone was looking at: a late tap for the last one must not land on this one.
+    if (a?.type !== 'gap' || a.k !== f.k || f.picks[pid] !== undefined || !s.players.some(p => p.pid === pid) || !Number.isInteger(a.g) || a.g < 0 || a.g > f.line.length) return s;
+    f.picks[pid] = a.g;
+    if (s.players.every(p => f.picks[p.pid] !== undefined)) land(s, now);
+    return s;
+  }
   if (s.phase === 'order' && twAct(s, pid, a, !!s.lines[pid], now)) return s;
   if (!a || a.type !== 'line' || s.phase !== 'order' || s.lines[pid] || !s.players.some(p => p.pid === pid) || twFrozen(s, pid, now)) return s;
   // The phone sends the cards by where they sat on its screen (0 to 4); only here are they turned into true places.
@@ -143,10 +192,12 @@ export function hostAct(s, a, now = Date.now(), rnd = Math.random) {
   if (a !== 'next') return s;
   if (s.phase === 'order') reveal(s, now);
   else if (s.phase === 'reveal') next(s, now, rnd);
+  else if (s.phase === 'finalPlace') land(s, now);
+  else if (s.phase === 'finalReveal') nextFinal(s, now);
   return s;
 }
 export function tick(s, now = Date.now(), rnd = Math.random) {
-  if (s.phase === 'reveal' && !s.settled && now >= s.settleAt) { s.settled = true; return s; }   // the reveal has played: scores and phones catch up
+  if ((s.phase === 'reveal' || s.phase === 'finalReveal') && !s.settled && now >= s.settleAt) { s.settled = true; return s; }   // the reveal has played: scores and phones catch up
   return s.deadline && now >= s.deadline ? hostAct(s, 'next', now, rnd) : s;
 }
 
@@ -156,17 +207,22 @@ const say = (lines, k) => lines[((k % lines.length) + lines.length) % lines.leng
 export function narration(s) {
   if (s.phase === 'order') return `${s.i === 0 ? 'Welcome to Sort It Out! Put the five things in order on your phone.' : twSayAsk(s) || say(['Next line-up.', 'Five more to sort.', 'Line them up.', 'Another one.'], s.i)} ${set(s)[0]}.`;
   if (s.phase === 'reveal') { const rows = s.result.rows.filter(r => r.line), perfect = rows.filter(r => r.spots === N).length; return !rows.length ? "Time's up!" : perfect ? say(['A perfect line-up!', 'Somebody got every one right.'], s.i) : say(['Nobody got it perfect.', 'Here is how it should look.', 'So close, and yet.'], s.i); }
+  if (s.phase === 'finalPlace') return s.fin.k === 0 ? 'Final round. One long line. Tap the gap where each new thing belongs.' : s.fin.k === s.fin.queue.length - 1 ? 'Last one. Make it count.' : nth(LINES.next, s.round);
+  if (s.phase === 'finalReveal') { const n = s.result.rows.filter(r => r.off === 0).length; return n === s.players.length ? 'Everybody got it!' : n ? '' : 'Nobody got it.'; }
   if (s.phase === 'over') return 'Everything is in its place. Thanks for playing!';
   return '';
 }
 export function cue(s) {
   if (s.phase === 'order') return { sound: 'join', wait: 700, title: s.i === 0 ? 'Sort It Out' : `Round ${s.i + 1}`, sub: s.i === 0 ? 'Put them in order' : `of ${s.order.length}` };
   if (s.phase === 'reveal') return s.settled ? null : { sound: 'drumroll', wait: Math.max(0, s.settleAt - Date.now() - 400) };
+  if (s.phase === 'finalPlace') return s.fin.k === 0 ? { sound: 'fanfare', wait: 900, title: 'The Long Line', sub: 'Final round', clip: 'showcard' } : { sound: 'join', wait: 300 };
+  if (s.phase === 'finalReveal') return s.settled ? null : { wait: TIMES.land + 700 };
   if (s.phase === 'over') return { sound: 'win', wait: 1500, title: 'Game Over', sub: winnerLine(ranking(s), undefined, n => `${n} has it all lined up`), tone: 'dawn', fx: 'confetti' };
   return null;
 }
 
 export function botAct(v, rnd = Math.random) {
+  if (v.phase === 'finalPlace' && !v.sent && v._gap !== undefined) { const x = rnd(), g = v._gap + (x < 0.55 ? 0 : x < 0.75 ? 1 : x < 0.95 ? -1 : 2); return { type: 'gap', k: v.k, g: Math.max(0, Math.min(v.line.length, g)) }; }
   if (v.phase !== 'order' || v.sent || !v._truth) return null;
   const tw = twBot(v.tw, rnd); if (tw) return tw;
   if (v.tw?.frozenMs > 0) return null;
@@ -176,7 +232,30 @@ export function botAct(v, rnd = Math.random) {
   return { type: 'line', line };
 }
 
+// c is the row's colour, by when the thing arrived: a colour by place would skip one where the next thing belongs.
+const finItem = (f, x) => { const [t, note] = LONG[f.li][1][f.items[x]], q = f.queue.indexOf(x); return { t, note, c: q < 0 ? (x === Math.min(...f.line.filter(y => !f.queue.includes(y))) ? 0 : 1) : q + 2 }; };
+function finTv(s, now) {
+  const f = s.fin, rev = s.phase === 'finalReveal';
+  const v = { phase: s.phase, fin: true, k: f.k, n: f.k + 1, of: f.queue.length, room: f.items.length, rule: LONG[f.li][0], worth: worth(f.k), left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), line: f.line.map(x => finItem(f, x)), item: finItem(f, f.queue[f.k]).t, scores: ranking(s) };
+  if (!rev) { v.players = s.players.map(p => ({ name: p.name, done: f.picks[p.pid] !== undefined })); return v; }
+  v.settled = !!s.settled; v.gap = s.result.gap; v.note = finItem(f, f.queue[f.k]).note;
+  v.picks = f.line.concat(0).map((_, g) => s.result.rows.filter(r => r.g === g).map(r => nameOf(s, r.pid)));
+  v.got = s.result.rows.filter(r => r.off === 0).map(r => nameOf(s, r.pid)); v.near = s.result.rows.filter(r => r.off === 1).map(r => nameOf(s, r.pid)); v.missed = s.result.rows.filter(r => r.off === null).length;
+  if (!s.settled) v.scores = s.players.map(p => ({ pid: p.pid, name: p.name, score: s.result.before[p.pid] })).sort((a, b) => b.score - a.score);
+  return v;
+}
+function finPhone(s, pid) {
+  const f = s.fin, v = { phase: s.phase, fin: true, k: f.k, n: f.k + 1, of: f.queue.length, rule: LONG[f.li][0], worth: worth(f.k), score: s.scores[pid], item: finItem(f, f.queue[f.k]).t };
+  if (s.phase === 'finalPlace') { v.line = f.line.map(x => finItem(f, x)); v.sent = f.picks[pid] !== undefined; if (v.sent) v.g = f.picks[pid]; if (String(pid).startsWith('bot-')) v._gap = gapFor(f); return v; }
+  v.settled = !!s.settled;
+  if (!s.settled) { v.score = s.result.before[pid]; return v; }
+  const r = s.result.rows.find(x => x.pid === pid), g = s.result.gap;
+  v.off = r.off; v.pts = r.pts; v.note = finItem(f, f.queue[f.k]).note; v.above = g > 0 ? finItem(f, f.line[g - 1]).t : ''; v.below = g < f.line.length ? finItem(f, f.line[g]).t : '';
+  return v;
+}
+
 export function tvView(s, now = Date.now()) {
+  if (/^final/.test(s.phase)) return finTv(s, now);
   const [rule, items] = set(s);
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, rule, left: Math.max(0, Math.ceil((s.deadline - now) / 1000)), scores: ranking(s) };
   v.tw = twTv(s, now);
@@ -191,6 +270,7 @@ export function tvView(s, now = Date.now()) {
 }
 export function phoneView(s, pid, now = Date.now()) {
   if (!s.players.some(p => p.pid === pid)) return { phase: 'spectate' };
+  if (/^final/.test(s.phase)) return finPhone(s, pid);
   const [rule, items] = set(s);
   const v = { phase: s.phase, n: s.i + 1, of: s.order.length, rule, score: s.scores[pid] };
   // Each thing is numbered by where it sits in the shuffled deal, which says nothing about where it belongs.
@@ -204,6 +284,37 @@ export function phoneView(s, pid, now = Date.now()) {
 // ---------- renderers ----------
 const SLOT = ['#ff4d6d', '#ff9f1c', '#ffd60a', '#06d6a0', '#4cc9f0'];
 let revealKey = '', revealAt = 0, revealTimers = [];
+// The Long Line on the TV: the line on the left with its full height kept from the start, the new thing on the right.
+// At the reveal everyone's characters pop up at the gap they picked, then the new thing drops into the right one.
+const names = list => list.slice(0, 5).map(esc).join(', ') + (list.length > 5 ? ` and ${list.length - 5} more` : '');
+function finalTV(v) {
+  const rev = v.phase === 'finalReveal'; let el0 = 0;
+  if (rev) {
+    const key = 'f' + v.k, first = key !== revealKey;
+    if (first) {
+      revealKey = key; revealAt = Date.now(); revealTimers.forEach(clearTimeout); revealTimers = [];
+      import('../sfx.js').then(m => {
+        const later = (ms, fn) => revealTimers.push(setTimeout(fn, ms));
+        later(250, () => m.play('pop')); later(TIMES.land + 150, () => m.play('stamp')); later(TIMES.settle, () => m.play(v.got.length ? 'safe' : 'groan'));
+      }).catch(() => {});
+    }
+    el0 = Date.now() - revealAt;   // a redraw part-way through carries on from where the reveal is
+  }
+  const d = ms => `${ms - el0}ms`;
+  const who = g => { const p = rev ? v.picks[g] : []; return p.length ? `<span class="llwho ${g === v.gap ? 'ok' : Math.abs(g - v.gap) === 1 ? 'near' : 'no'}" style="--p:${d(250 + g * 90)};--d:${d(TIMES.land + 400)}">${p.slice(0, 5).map(n => `<i data-face="${esc(n)}"></i>`).join('')}${p.length > 5 ? `<b>+${p.length - 5}</b>` : ''}</span>` : ''; };
+  const row = it => `<div class="llrow" style="--c:${SLOT[it.c % 5]}"><b>${esc(it.t)}</b><em>${esc(it.note)}</em></div>`;
+  let list = '';
+  for (let g = 0; g <= v.line.length; g++) {
+    list += rev && g === v.gap ? `<div class="llnew" style="--d:${d(TIMES.land)}"><div class="llrow" style="--c:#fff"><b>${esc(v.item)}</b><em>${esc(v.note)}</em></div>${who(g)}</div>` : `<div class="llgap">${who(g)}</div>`;
+    if (g < v.line.length) list += row(v.line[g]);
+  }
+  const right = !rev ? `<div class="llcard"><small>Where does this go?</small><b>${esc(v.item)}</b><span>Right gap <u>+${v.worth.toLocaleString()}</u></span><span>One gap off <u>+${NEAR_GAP}</u></span></div>
+      <div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>${v.k === 0 ? '<p class="llsay">Tap the gap on your phone. Every new thing pays more.</p>' : ''}<button class="btn ghost" data-host="next">Show where it goes</button>`
+    : `<div class="llcard"><small>Where does this go?</small><b>${esc(v.item)}</b><span class="llnote" style="--d:${d(TIMES.land + 400)}">${esc(v.note)}</span></div>
+      <div class="llres" style="--d:${d(TIMES.land + 900)}">${v.got.length ? `<p class="ok"><em>+${v.worth.toLocaleString()}</em><b>Right gap</b><span>${names(v.got)}</span></p>` : '<p class="no"><b>Nobody got it</b></p>'}${v.near.length ? `<p class="near"><em>+${NEAR_GAP}</em><b>One gap off</b><span>${names(v.near)}</span></p>` : ''}</div><button class="btn" data-host="next">Next</button>`;
+  return `<p class="cat">The Long Line · ${v.n} of ${v.of}</p><div class="tshead llhead"><span class="tsmode">Final round</span><b>${esc(v.rule)}</b>${rev ? '' : `<em class="clock ${v.left <= 5 ? 'hurry' : ''}">${v.left}</em>`}</div>
+    <div class="llwrap"><div class="lllist" style="--n:${v.room}">${list}</div><div class="llside">${right}</div></div>`;
+}
 export function renderTV(v, el) {
   document.body.classList.toggle('day', true);
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
@@ -226,15 +337,41 @@ export function renderTV(v, el) {
       if (v.rows.some(r => r.perfect)) later(end + 750, () => m.play('cheer'));
     }).catch(() => {});
   }
+  if (v.fin) h = finalTV(v);
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, undefined, n => `${n} has it all lined up!`))}</h2><div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;   // the shared end screen draws the podium
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ts">${h}</div>${scores}</div>`;
 }
 
+// The Long Line on the phone: the line as it stands, with a button in every gap. A tap puts the new thing there; a second
+// tap on it (or the clock running out) locks it in, so the screen needs no extra button and fits a small phone.
+let gapPad = { k: -1, g: null };
+function finalPhone(v, el, send) {
+  const top = `<p class="muted">The Long Line · ${v.n} of ${v.of}</p><p class="tq small">${esc(v.rule)}</p>`;
+  if (v.phase === 'finalReveal') {
+    const where = !v.above ? `It goes first, before ${v.below}.` : !v.below ? `It goes last, after ${v.above}.` : `It goes between ${v.above} and ${v.below}.`;
+    el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2>` : `${top}<h2 class="${v.off === 0 ? 'win' : ''}">${v.off === null ? 'No answer' : v.off === 0 ? `Right! +${v.pts.toLocaleString()}` : v.off === 1 ? `One gap off. +${v.pts}` : 'Not this time'}</h2><p class="say"><b>${esc(v.item)}</b> (${esc(v.note)})</p><p class="say">${esc(where)}</p><p class="muted">${v.score.toLocaleString()} points</p>`;
+    return;
+  }
+  if (v.sent) { el.innerHTML = `${top}<h2>Locked in 🔒</h2><p class="say">${esc(v.item)} ${v.g === 0 ? `before ${esc(v.line[0].t)}` : v.g === v.line.length ? `after ${esc(v.line[v.g - 1].t)}` : `between ${esc(v.line[v.g - 1].t)} and ${esc(v.line[v.g].t)}`}.</p><p class="say">Waiting for everyone else…</p>`; return; }
+  if (gapPad.k !== v.k + v.rule) gapPad = { k: v.k + v.rule, g: null };
+  const draw = () => {
+    const gap = g => { const on = gapPad.g === g; return `<button type="button" class="llbtn ${on ? 'on' : ''}" data-gap="${g}" ${on ? 'data-autolock' : ''} aria-label="${on ? 'Lock in' : 'Put it'} ${g === 0 ? 'first' : `after ${esc(v.line[g - 1].t)}`}">${on ? `<b>${esc(v.item)}</b><span>Lock it in</span>` : gapPad.g === null ? 'Here' : ''}</button>`; };
+    el.innerHTML = `${top}<h2 class="llitem">${esc(v.item)}</h2><p class="muted llhow">${gapPad.g === null ? `Tap the gap where it goes. Worth ${v.worth.toLocaleString()}.` : 'Tap it again to lock it in.'}</p>
+      <div class="llphone">${v.line.map((it, i) => `${gap(i)}<div class="llthing"><b>${esc(it.t)}</b><em>${esc(it.note)}</em></div>`).join('')}${gap(v.line.length)}</div>`;
+    el.querySelectorAll('[data-gap]').forEach(b => (b.onclick = () => {
+      const g = +b.dataset.gap;
+      if (gapPad.g === g) { el.querySelectorAll('[data-gap]').forEach(x => (x.disabled = true)); send({ type: 'gap', k: v.k, g }); return; }
+      gapPad.g = g; try { navigator.vibrate?.(8); } catch {} draw();
+    }));
+  };
+  draw();
+}
 // The phone keeps the line you are building across redraws.
 let pad = { key: '', line: [] };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }
   if (v.phase === 'over') { el.innerHTML = `<h2 class="${v.place === 1 ? 'win' : ''}">${v.place === 1 ? (v.tied ? 'Tied for first!' : 'You lined it all up!') : esc(v.winLine || `${v.winner} wins`)}</h2><p class="say">You finished ${['1st', '2nd', '3rd'][v.place - 1] || v.place + 'th'} with ${v.score.toLocaleString()} points.</p>`; return; }
+  if (v.fin) return finalPhone(v, el, send);
   const top = `<p class="muted">Round ${v.n} of ${v.of}</p><p class="tq small">${esc(v.rule)}</p>`;
   if (v.phase === 'reveal') {
     el.innerHTML = !v.settled ? `${top}<h2>Watch the TV…</h2><p class="say">Here comes the right order.</p>`
@@ -288,6 +425,6 @@ function callouts_unused(v) {
 
 // The bar at the top of the phone (DESIGN rule 7). The ordering screen says how in its own help line.
 export function phoneHelp(v) {
-  if (v.phase === 'order') return v.sent ? { wait: true } : {};
-  return v.phase === 'reveal' ? { wait: true } : null;
+  if (v.phase === 'order' || v.phase === 'finalPlace') return v.sent ? { wait: true } : {};
+  return v.phase === 'reveal' || v.phase === 'finalReveal' ? { wait: true } : null;
 }

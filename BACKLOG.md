@@ -7174,3 +7174,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Same day, Tom: curling "should go one by one on tv - and the pucks should be solid and bounce off each other and knock into the others". Phones still throw at once; the TV slides every stone in turn (round by round, whoever is behind goes last), with solid stones that bounce and knock (`curlRun`, fixed 1/240 s steps, same on the state and every TV). Points now come from where stones end up after the last one (the state overwrites the phone's own count at the replay). New top-down sheet camera that pushes in on the house, KNOCK bursts, whose stone and how many to go, slow-motion last stone. Phone hint says stones can be knocked. About 0.9 s a stone (8 players: about 30 s). Checked: unit tests (new knock test), medals-e2e, bench stills.
 - Same day, Tom on the penalty replay: "can't see full goal. Should be one player at a time. And goalie is terrible." Now a shoot-out on the TV (everyone's first kick, then their second, about 1 s a kick), filmed from behind the spot with the whole goal in view, the kicker's run-up, GOAL/SAVED/WIDE/OVER, net bulge, slow-motion on the winner's last goal (`kickCam`). New keeper (green kit, cap, gloves, full-stretch dive or jump) on phone and TV. The phone keeper now reads the side a third of the time and reaches higher (save if within 0.34 and below 0.85 of the bar), so top corners are the way to score; the TV replays the recorded dive, so they agree. `athlete()` with a rotation now returns the real head position.
 - Penalty shoot-out on the TV at 0.8 s a kick (8 players about 33 s).
+
+
+## 22 Dec: Sort It Out gets a final round, The Long Line
+- Tom: "Sort it out is very good. Maybe we need a final round or something as it is kind of short."
+- After the five rounds: two things are in order, a new one turns up, everyone secretly picks the gap it belongs in, and the TV
+  shows who picked which gap and drops it into place. Six new things (four in a short game), so the line ends at eight. The right
+  gap pays 300, then 500, up to 1,300; one gap off pays 100. Nobody is knocked out. No twists in this round.
+- Why those points: with bots of equal skill, the leader after five rounds goes on to win 56% of five-player games. At 200 to 700
+  it was 72%. A game with bots goes from about 1.9 to 3.4 minutes.
+- `js/games/lineup-bank.js`: 21 lists of 8 to 11 things, dealt eight at a time, no list twice until all are used (`usedLong`);
+  things already seen in the five rounds are dealt last. Three lists are U.S.-only, nine are for kids.
+- Facts: the U.S. state areas, country areas and populations, several toys, five of the cartoons, seven of the nine video games, most of
+  the websites, speeds, temperatures, food calories, shark age, Machu Picchu, microwave oven and Golden Gate Bridge were looked up
+  22 Dec (Wikipedia, Worldometer, USDA, GameSpot, Pingdom, History.com). New York distances are calculated. The rest are common
+  dates and sizes, many already in this game, not looked up again; any "about" number is far from its neighbours.
+- Phone: a button in every gap; tap to place, tap again (or time runs out) to lock in. Also fixed: the small-phone styles for this
+  game never applied (they looked for `data-game`; phones carry `data-g`).
+- Silent until recorded: "One long line." and "Tap the gap where each new thing belongs."
+- Checked: unit tests, lineup-e2e (now plays into the final), the final at 4, 5, 8 and 10+ players on a 1280×720 TV, phones at
+  390×844, 375×667 and 360×740. Not checked: a real TV or phone, sound.
