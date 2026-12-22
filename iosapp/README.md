@@ -7,11 +7,24 @@ An Expo app that shows couchcommotion.com full screen and adds what a browser on
 - sound even with the ringer switch off
 - a camera button on the join screen to scan the code on the TV
 - links like `couchcommotion://join?code=ABCD` open straight into that room
+- AirPlay: with Screen Mirroring on, the TV shows the game's TV page while this phone joins the room as a player and doubles
+  as the TV remote (details below)
 
 The game itself stays on the website, so game changes reach the app without a new App Store version. Only changes to
 this folder need a new build.
 
 **Status: in TestFlight (internal group "Family"). Builds so far were made on Tom's Mac with Xcode.**
+
+## AirPlay to a TV
+
+- Pieces: `modules/tv-screen` (Swift: the page shown on the TV), `plugins/tv-screen.js` (tells iOS about the TV and keeps the app
+  to one window), `App.js` (the strip and remote under the page), and on the website `ccTvOn` / `ccTvRoom` (js/play.js,
+  start.html) and `ccKey` / `tellApp` (js/tv.js). `test/airplay-e2e.mjs` checks the website half.
+- The TV page and the phone page share storage, so a game the phone was already hosting carries on when the TV connects.
+- The TV stops when the phone locks or another app is in front: iOS allows nothing else.
+- iOS 27 apps have to ask for the TV (`registerSceneAccessory`); older versions offer it from Info.plist. Both are in.
+- Push a branch named `airplay…` to compile it and get simulator pictures (`.github/workflows/ios-check.yml`, no signing, no Expo
+  credits). `-fakeTv` puts a small stand-in TV on the simulated phone. A real Apple TV can only be tried on a real iPhone.
 
 ## First build (once, from a computer, about 10 minutes of typing plus a 20 to 30 minute build)
 
