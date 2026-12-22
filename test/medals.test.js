@@ -101,6 +101,14 @@ console.log('ok long jump rhythm');
   const [mid, bz, mg] = ride(0), [edge, bz2, mg2] = ride(0.12);
   assert.ok(bz > 3 && bz2 === 0 && !mg2 && mid < edge - 500, `gold line boosts ${mid} ${bz} ${mg} ${edge} ${bz2} ${mg2}`); }
 console.log('ok slalom gold');
+// Curling on the TV (22 Dec): stones knock each other; points come from where they end up, the same on every run.
+{ const { curlRun } = await import('../js/games/medals-more.js');
+  const ps = [{ pid: 'a' }, { pid: 'b' }], d = { a: { cs: [[0, 9, 0, 1]] }, b: { cs: [[0, 9, 0, 1]] } };
+  const r1 = curlRun(ps, d), r2 = curlRun(ps, d);
+  assert.deepEqual(r1.tot, r2.tot, 'same run every time');
+  assert.ok(r1.throws.length === 2 && r1.throws[1].hits.length > 0, 'the second stone hits the first');
+  assert.ok(r1.tot.a + r1.tot.b < 20, 'both cannot sit on the button ' + JSON.stringify(r1.tot)); }
+console.log('ok curling knocks');
 // Broadcast replays (21 Dec): the winner's crossing in slow motion, then the card, then the rest; the state plans the time.
 { const { finish, warp, length, SLOW, WIN, CARD } = await import('../js/games/medals-cam.js');
   const z = finish('hurdles', [{ pid: 'a' }, { pid: 'b' }], { a: { f: 12000 }, b: { f: 12500 } }, { a: scoreOf('hurdles', { f: 12000 }), b: scoreOf('hurdles', { f: 12500 }) });

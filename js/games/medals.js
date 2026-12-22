@@ -10,7 +10,7 @@ import { winnerLine, topNames, nth } from './say.js';
 import { FULL, BIG, finish, decide, warp, length, hurdlesCam, skiCam, camOn, overlays, fieldCam } from './medals-cam.js';
 import { EVENTS as EVENTS1, EV as EV1, BOARD, scoreOf as score1, showScore as show1, botNext as bot1, makeSim as sim1, lastAt as last1, ring, count, ball, target, blockColor, art, cover, crowd, stadiumAt, dim, athlete, runPose, backboard, rimBack, rimFront, dart, block } from './medals-events.js';
 import { avatarUrl } from '../avatars.js';
-import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell } from './medals-more.js';
+import { EVENTS2, EV2, SPEED2, scoreOf2, showScore2, botNext2, makeSim2, lastAt2, curlPts, divePts, pitch, goal, soccer, spear, pool, splash, iceSheet, stone, barbell, curlRun, curlAt, CURL_GAP, CURL_R } from './medals-more.js';
 // Eleven events in all (21 Dec): each game plays five of them (three in a short game), different from last game's where it can.
 export const EVENTS = [...EVENTS1, ...EVENTS2];
 export const EV = { ...EV1, ...EV2 };
@@ -86,6 +86,15 @@ function replay(s, now) {
   // Hurdles and slalom: the winner's crossing in slow motion, then who won and by how much (js/games/medals-cam.js).
   if (FULL.has(ev)) { const fz = finish(ev, s.players, s.d, s.sc); if (fz && fz.fx * 1000 <= end) Object.assign(s.rp, fz); s.rp.ms = length(s.rp, end / 1000 + 1.2); }
   else if (BIG.has(ev)) { const fz = decide(ev, s.players, s.d, s.sc); if (fz && fz.fx * 1000 <= end + 500) Object.assign(s.rp, fz); s.rp.ms = length(s.rp, Math.max(end / 1000, (s.rp.fx || 0) + (s.rp.post || 0) + 0.6)); }
+  // Curling: the TV slides the stones one by one and they knock each other, so the points come from that run.
+  if (ev === 'curl') {
+    const run = curlRun(s.players, s.d), th = run.throws, last = th[th.length - 1];
+    s.players.forEach(p => (s.sc[p.pid] = run.tot[p.pid] || 0));
+    s.rp = { k: 1, ms: Math.round(run.end * 1000) };
+    const fz = decide('curl', s.players, s.d, s.sc);
+    if (fz && last) Object.assign(s.rp, { who: fz.who, by: fz.by, fx: +(last.t0 + last.dur - CURL_GAP).toFixed(2), pre: +(last.dur - CURL_GAP).toFixed(2), post: 0.5, sl: 0.4 });
+    s.rp.ms = length(s.rp, run.end + 0.8);
+  }
   s.phase = 'replay'; s.round++; s.deadline = now + TIMES.lead + s.rp.ms + TIMES.hold;
 }
 // Medals by score: ties share a medal, and the next place down is skipped (two golds, then bronze).
@@ -236,7 +245,7 @@ function startFloor(host, v) {
   if (!E.cv) { E.cv = document.createElement('canvas'); E.cv.className = 'mdcanvas'; E.ctx = E.cv.getContext('2d'); }
   host.append(E.cv);
   const key = v.r + '.' + v.ev + '.' + v.seed;
-  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; }
+  if (E.key !== key) { E.key = key; E.A.clear(); E.t0 = performance.now() + TIMES.lead; E.C = { who: v.rp?.who ?? null, by: v.rp?.by || '' }; E.curl = v.ev === 'curl' && v.phase === 'replay' ? curlRun(v.floor.map(f => ({ pid: f.pid })), Object.fromEntries(v.floor.map(f => [f.pid, f.d || {}]))) : null; }
   E.v = v;
   if (!E.raf) { E.last = performance.now(); E.raf = requestAnimationFrame(frame); }
 }
@@ -323,7 +332,8 @@ function frame(t) {
   if (BIG.has(v.ev)) {
     const W = warp(rp, Math.max(0, Math.min(real, rp.ms / 1000))), C = E.C;
     C.win = C.who != null ? P.findIndex(p => p.f.pid === C.who) : -1;
-    if (v.ev === 'jump' || v.ev === 'javelin') { x.clearRect(0, 0, w, h); fieldCam(v.ev, x, w, h, P, W, t / 1000, dt, C, { tag, put, short }); }
+    if (v.ev === 'curl' && E.curl) { x.clearRect(0, 0, w, h); curlCam(x, w, h, P, W, t / 1000, dt, C); }
+    else if (v.ev === 'jump' || v.ev === 'javelin') { x.clearRect(0, 0, w, h); fieldCam(v.ev, x, w, h, P, W, t / 1000, dt, C, { tag, put, short }); }
     else {
       x.save(); camOn(x, w, h, C, W, dt);
       x.drawImage(background(v, w, h), 0, 0);
@@ -346,6 +356,38 @@ function frame(t) {
   put(x, tag(real < 0 ? '▶ REPLAY' : `▶ REPLAY ×${rp.k % 1 ? rp.k.toFixed(1) : rp.k}`, Math.round(h * 0.04), '#ff6b9a'), w * 0.1, h * 0.05);
   x.fillStyle = '#0007'; x.fillRect(0, h - 8, w, 8); x.fillStyle = '#ff6b9a'; x.fillRect(0, h - 8, w * q, 8);
 }
+// Curling on the TV: looking straight down the sheet, the stones slide in one by one and knock each other; the camera
+// pushes in on the house as each stone arrives.
+function curlCam(x, w, h, P, W, t, dt, C) {
+  const run = E.curl, at = curlAt(run, W.tt), th = run.throws[at.k], u = h * 0.62;
+  const cy = y => h * 0.95 - (y + 0.12) * u, cx = v => w / 2 + v * u;
+  const cur = th && at.pos[th.n], near = !at.moving || (cur && cur[1] > 0.45) || W.mode !== 'run';
+  C.z = ease2(C.z || 1, near ? 1.55 : 1, dt, 2); C.fy = ease2(C.fy ?? cy(0.5), near ? cy(1) : cy(0.6), dt, 2);
+  x.save(); const z = C.z, oy = Math.min(0, Math.max(h - h * z, h * 0.42 - C.fy * z)); x.translate(w / 2 - (w / 2) * z, oy); x.scale(z, z);
+  // The sheet, drawn once.
+  const key = 'curl' + w + 'x' + h; if (E.cbgK !== key) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    g.fillStyle = '#0b1430'; g.fillRect(0, 0, w, h); const im = art('ice'); if (im) { g.globalAlpha = 0.5; cover(g, im, w, h); g.globalAlpha = 1; }
+    const x0 = cx(-0.62), x1 = cx(0.62); g.fillStyle = '#e9f2fb'; g.fillRect(x0, 0, x1 - x0, h); g.fillStyle = '#d5e3f2'; for (let k = 0; k < 40; k++) g.fillRect(x0 + ((x1 - x0) * k) / 40, 0, 1, h);
+    g.fillStyle = '#1c2a52'; g.fillRect(x0 - 10, 0, 10, h); g.fillRect(x1, 0, 10, h);
+    [[0.204, '#2f8cff'], [0.156, '#ffffff'], [0.108, '#e8443a'], [0.06, '#ffffff'], [0.019, '#e8443a']].forEach(([r, c2]) => { g.fillStyle = c2; g.beginPath(); g.arc(cx(0), cy(1), r * u, 0, 7); g.fill(); });
+    g.strokeStyle = '#10142a55'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx(0), 0); g.lineTo(cx(0), h); g.moveTo(x0, cy(1)); g.lineTo(x1, cy(1)); g.stroke();
+    g.strokeStyle = '#e8443a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, cy(0.55)); g.lineTo(x1, cy(0.55)); g.stroke();
+    g.fillStyle = '#10142a'; g.fillRect(cx(-0.04), cy(-0.1) + 6, cx(0.04) - cx(-0.04), 8);
+    E.cbg = c; E.cbgK = key; }
+  x.drawImage(E.cbg, 0, 0);
+  const r = CURL_R * u;
+  (at.pos || []).forEach((q, i) => { if (!q) return; const pi = P.findIndex(p => p.f.pid === run.owners[i]), a = P[pi]?.a || {}; const X = cx(q[0]), Y = cy(q[1]);
+    if (th && i === th.n && at.moving) { x.fillStyle = '#ffffff55'; x.fillRect(X - r * 0.5, Y, r, Math.max(0, cy(-0.1) - Y)); }
+    stone(x, X, Y, r, a.color || '#e8443a');
+    if (a.face && (i === th?.n || !at.moving)) x.drawImage(a.face, X - r * 0.55, Y - r * 0.55, r * 1.1, r * 1.1); });
+  // Knocks: a burst where stones hit.
+  if (th) th.hits.forEach(([ht, hx, hy]) => { const e = (at.el ?? 99) - ht; if (e < 0 || e > 0.8) return; const k = e / 0.8; x.strokeStyle = `rgba(255,216,74,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.arc(cx(hx), cy(hy), r * (1.2 + k * 2.5), 0, 7); x.stroke(); put(x, tag('KNOCK!', Math.round(h * 0.035), '#ffd84a'), cx(hx), cy(hy) - r * 2.2 - k * h * 0.03); });
+  x.restore();
+  P.forEach(({ f, a }) => { a.pts = at.tot[f.pid] || 0; });
+  // Whose stone this is, and how many are left.
+  if (th) { const p = P.find(q => q.f.pid === th.pid); if (p) { const left = run.throws.length - at.k - 1; put(x, tag(`🥌 ${short(p.f.name)}${left ? ` · ${left} to go` : ' · last stone'}`, Math.round(h * 0.04), '#fff'), w / 2, h * 0.94); if (p.a.face) x.drawImage(p.a.face, w / 2 - h * 0.17, h * 0.94 - h * 0.035, h * 0.07, h * 0.07); } }
+}
+const ease2 = (c, target, dt, rate) => c + (target - c) * (1 - Math.exp(-dt * rate));
 // The running order on the full-screen replays: each player's score so far, as the drawing has counted it.
 function live(ev, { a, d }, tt) {
   const n = (v, dp = 0, u = '') => ({ v: v || 0, right: (v || 0).toFixed(dp) + u });
@@ -540,7 +582,7 @@ function loop(now) {
   // Buttons that light up when they have something to spend (hurdles TURBO).
   if (S.btnState) { const st = S.btnState(), k = JSON.stringify(st); if (k !== PH.btnK) { PH.btnK = k; for (const [n, v] of Object.entries(st)) { const b = document.querySelector(`[data-md="${n}"]`); if (b) b.dataset.st = v; } } }
 }
-const HINT = { jump: '🎵 Tap RUN as the rings meet, then JUMP', hurdles: '🟩 Jump in the green: PERFECT fills ⚡ TURBO', hoops: '⬆️ Swipe up on the court to shoot', kick: '⬆️ Swipe up at the goal to shoot', ski: '👆 Steer through the flags · 🟨 gold line = boost', lift: '👆 Slide your thumb against the wobble' };
+const HINT = { curl: '🥌 On the TV, stones go one by one and can knock yours out', jump: '🎵 Tap RUN as the rings meet, then JUMP', hurdles: '🟩 Jump in the green: PERFECT fills ⚡ TURBO', hoops: '⬆️ Swipe up on the court to shoot', kick: '⬆️ Swipe up at the goal to shoot', ski: '👆 Steer through the flags · 🟨 gold line = boost', lift: '👆 Slide your thumb against the wobble' };
 const BTN = { hoops: '', kick: '', ski: '', lift: '', javelin: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="throw" data-hold="1">THROW</button></div>', dive: '<button class="kidbtn mdbtn" data-md="tuck" data-hold="1">🤸 Hold to TUCK</button>', curl: '<button class="kidbtn mdbtn" data-md="slide">🥌 SLIDE</button>', darts: '<button class="kidbtn mdbtn" data-md="throw">🎯 THROW</button>', stack: '<button class="kidbtn mdbtn" data-md="drop">🧱 DROP</button>', hurdles: '<div class="mdtwo mdeven"><button class="kidbtn mdbtn mdturbo" data-md="turbo" data-hold="1">⚡ TURBO</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>', jump: '<div class="mdtwo"><button class="kidbtn mdbtn mdrun" data-md="run">🏃 RUN</button><button class="kidbtn mdbtn mdjump" data-md="jump">⬆️ JUMP</button></div>' };
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>🏅 Watch the events</h2><p class="say">You are watching this game.</p>'; return; }

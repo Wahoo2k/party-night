@@ -14,7 +14,7 @@ export const EV2 = {
   kick: { name: 'Penalty Kick', icon: '⚽', ms: 20000, how: 'Five penalties. Swipe at the goal to shoot. The keeper dives one way at random.', phone: 'Swipe at the goal to shoot!' },
   javelin: { name: 'Javelin', icon: '📏', ms: 24000, how: 'Tap RUN in time with the beat to speed up. Then hold THROW to raise the angle and let go. Two throws, best counts.', phone: 'Tap RUN on the beat, then hold THROW and let go.' },
   dive: { name: 'High Dive', icon: '🤿', ms: 20000, how: 'Three dives. Hold TUCK to spin fast, let go to slow down. Hit the water head first.', phone: 'Hold TUCK to spin, let go to straighten.' },
-  curl: { name: 'Curling Slide', icon: '🥌', ms: 25000, how: 'Four stones. Tap SLIDE when the power bar is right, then swipe left or right to steer the stone to the middle.', phone: 'Tap SLIDE, then swipe to steer.' },
+  curl: { name: 'Curling Slide', icon: '🥌', ms: 25000, how: 'Four stones. Tap SLIDE when the power bar is right, then swipe left or right to steer the stone to the middle. On the TV the stones go one by one and can knock each other out.', phone: 'Tap SLIDE, then swipe to steer.' },
   ski: { name: 'Ski Slalom', icon: '⛷️', ms: 25000, how: 'Slide your thumb to ski through every pair of flags. Hit the gold line in the middle of a gate for a speed boost. A missed pair costs 3 seconds, and sharp turns slow you down.', phone: 'Steer through the flags. Gold line = boost.' },
   lift: { name: 'Weightlifting', icon: '🏋️', ms: 22000, how: 'Keep the bar level. Slide your thumb against the wobble to hold the dot in the green. More weight every 5 seconds.', phone: 'Slide against the wobble to keep the bar level.' },
 };
@@ -57,6 +57,58 @@ export function lastAt2(ev, d) {
   if (ev === 'ski') return d.f ? (d.f - (d.mg || 0) * 3000) / 1000 + 1 : Array.isArray(d.sk) && d.sk.length > 1 ? ((d.sk.length - 1) * (d.xi || 5)) / 10 + 1 : 0;
   if (ev === 'lift') return d.dr ? d.dr / 1000 + 1.5 : Array.isArray(d.ms) && d.ms.length > 1 ? ((d.ms.length - 1) * (d.xi || 5)) / 10 + 0.5 : 0;
   return 0;
+}
+
+
+// ---------- Curling on the TV (22 Dec, Tom: "they should go one by one on tv - and the pucks should be solid and
+// bounce off each other and knock into the others") ----------
+// Everyone still throws at the same time on their phones. The TV then slides every stone in turn, a round at a time
+// (everyone's first stone, then their second...), with the player furthest behind going last in each round. Stones
+// are solid: they bounce off each other and can knock others out. Points come from where the stones end up after the
+// last one, so the state and every TV run this same simulation (fixed steps, same order) and agree.
+export const CURL_R = 0.034, CURL_A = 0.42, CURL_SPEED = 4, CURL_GAP = 0.3;   // stone radius, slowing per s, playback speed, pause
+const SNAP = 1 / 30, STEP = 1 / 240;
+export function curlRun(players, d) {
+  const by = players.map((p, i) => ({ pid: p.pid, i, cs: arr(d[p.pid]?.cs, 4).filter(c => Array.isArray(c)).map(c => [num(c[2], -3, 3), num(c[3], -3, 3)]) }));
+  const st = [], throws = [], tot = {}; let t = 0;
+  players.forEach(p => (tot[p.pid] = 0));
+  const score = () => { players.forEach(p => (tot[p.pid] = 0)); st.forEach(o => { if (o.in) tot[o.pid] += curlPts(o.x, o.y); }); };
+  for (let r = 0; r < 4; r++) {
+    // Leader first, whoever is behind last (last stone is the best one to throw).
+    const round = by.filter(p => p.cs[r]).sort((a, b) => tot[b.pid] - tot[a.pid] || b.i - a.i);
+    for (const p of round) {
+      const [tx, ty] = p.cs[r], dx = tx, dy = ty + 0.1, dist = Math.hypot(dx, dy) || 0.01, v0 = Math.sqrt(2 * CURL_A * dist);
+      const o = { pid: p.pid, x: 0, y: -0.1, vx: (v0 * dx) / dist, vy: (v0 * dy) / dist, in: true }; st.push(o);
+      const frames = [], hits = []; let el = 0, nextSnap = 0;
+      for (let k = 0; k < 240 * 9; k++) {
+        let moving = false;
+        for (const s2 of st) { if (!s2.in) continue; const sp = Math.hypot(s2.vx, s2.vy); if (sp < 1e-4) { s2.vx = s2.vy = 0; continue; } moving = true; const ns = Math.max(0, sp - CURL_A * STEP); s2.vx *= ns / sp; s2.vy *= ns / sp; s2.x += s2.vx * STEP; s2.y += s2.vy * STEP; if (Math.abs(s2.x) > 0.62 || s2.y > 1.45) { s2.in = false; s2.out = el; } }
+        for (let a = 0; a < st.length; a++) for (let b = a + 1; b < st.length; b++) {
+          const A = st[a], B = st[b]; if (!A.in || !B.in) continue; const ex = B.x - A.x, ey = B.y - A.y, dd = Math.hypot(ex, ey); if (dd >= 2 * CURL_R || dd === 0) continue;
+          const nx = ex / dd, ny = ey / dd, rel = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
+          if (rel > 0) { const j = rel * 0.92; A.vx -= j * nx; A.vy -= j * ny; B.vx += j * nx; B.vy += j * ny; if (rel > 0.05) hits.push([+el.toFixed(3), +((A.x + B.x) / 2).toFixed(3), +((A.y + B.y) / 2).toFixed(3)]); }
+          const push = (2 * CURL_R - dd) / 2; A.x -= nx * push; A.y -= ny * push; B.x += nx * push; B.y += ny * push;
+        }
+        if (el >= nextSnap) { frames.push(st.map(s2 => (s2.in ? [s2.x, s2.y] : null))); nextSnap += SNAP; }
+        el += STEP; if (!moving) break;
+      }
+      frames.push(st.map(s2 => (s2.in ? [s2.x, s2.y] : null)));
+      const dur = el / CURL_SPEED + CURL_GAP;
+      score();
+      throws.push({ pid: p.pid, n: st.length - 1, t0: t, dur, frames, hits, tot: { ...tot } });
+      t += dur;
+    }
+  }
+  return { throws, end: t, tot: { ...tot }, owners: st.map(o => o.pid) };
+}
+// Where every stone is at replay time tt (event seconds on the TV's timeline), and which throw is on.
+export function curlAt(run, tt) {
+  const th = run.throws; if (!th.length) return { k: -1, pos: [], tot: {} };
+  let k = th.findIndex(x => tt < x.t0 + x.dur); if (k < 0) k = th.length - 1;
+  const x = th[k]; if (tt < x.t0) return { k, pos: k ? th[k - 1].frames[th[k - 1].frames.length - 1] : [], tot: k ? th[k - 1].tot : {} };
+  const f = Math.min(x.frames.length - 1, Math.floor(((tt - x.t0) * CURL_SPEED) / SNAP));
+  const done = f >= x.frames.length - 1;
+  return { k, pos: x.frames[f], tot: done ? x.tot : k ? th[k - 1].tot : {}, el: (tt - x.t0) * CURL_SPEED, moving: !done };
 }
 
 // ---------- bots: a step a second ----------

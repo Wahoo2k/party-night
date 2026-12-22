@@ -65,7 +65,7 @@ function moment(ev, d) {
 export function decide(ev, players, d, sc) {
   const rows = players.map(p => ({ pid: p.pid, sc: sc[p.pid] || 0, d: d[p.pid] || {} })).sort((a, b) => b.sc - a.sc);
   const w = rows[0]; if (!w || w.sc <= 0) return null;
-  const m = moment(ev, w.d); if (!m) return null;
+  const m = ev === 'curl' ? [0, 0, 0] : moment(ev, w.d); if (!m) return null;   // curling: the state sets the moment (the last stone)
   const r2 = rows[1], by = !r2 ? '' : r2.sc === w.sc ? 'tied for gold' : margin(ev, w.sc - r2.sc);
   return { fx: +m[0].toFixed(2), pre: m[1], post: m[2], sl: +Math.max(SLOW, (m[1] + m[2]) / 6).toFixed(3), who: w.pid, by };
 }
