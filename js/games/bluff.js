@@ -10,6 +10,7 @@ import { matchCase, askSpelling } from '../tidy.js';
 import { line, deal, nth, LINES, winnerLine } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
 import { pick2 } from '../pick2.js';
+import { at, face, kicker } from '../reel.js';
 
 export const meta = {
   // No "Next fact · 14" count on the scores (Tom, 20 Dec, flag 199): the scores' own 8 s clock moves on first, so the count
@@ -222,9 +223,18 @@ function startScores(s, now) {
   const before = { ...s.scores };
   payLikes(s);
   for (const p of s.players) s.gained[p.pid] = (s.gained[p.pid] || 0) + (s.scores[p.pid] || 0) - (before[p.pid] || 0);
+  noteReel(s);
   // For Last Call: this fact, and the player lie that fooled the most people (if any did).
   const lie = s.options.filter(o => !o.truth && !o.house && o.authors.length).map(o => ({ text: o.text, authors: o.authors, n: pickersOf(s, o.id).length })).sort((a, b) => b.n - a.n)[0];
   if (!(s.hist ||= []).some(h => h.fi === s.facts[s.n])) s.hist.push({ fi: s.facts[s.n], lie: lie && lie.n ? { text: lie.text, authors: lie.authors } : null });
+}
+// For the highlight reel: this fact's lies that fooled someone, who found the truth, and the final's bets.
+function noteReel(s) {
+  if ((s.reel ||= []).some(x => x.fi === s.facts[s.n])) return;
+  const right = pickersOf(s, 'T');
+  s.reel.push({ fi: s.facts[s.n], found: right.length, picked: Object.values(s.picks).filter(x => x.length).length,
+    lies: s.options.filter(o => !o.truth && !o.house && o.authors.length).map(o => ({ text: o.text, authors: o.authors, fooled: pickersOf(s, o.id) })).filter(l => l.fooled.length),
+    bets: isFinal(s) ? s.players.filter(p => betOf(s, p.pid) && picksOf(s, p.pid).length).map(p => ({ pid: p.pid, n: betOf(s, p.pid), right: right.includes(p.pid), text: s.options.find(o => o.id === picksOf(s, p.pid)[0])?.text || '' })) : [] });
 }
 function nextPrompt(s, now, rnd = Math.random) {
   if (s.n + 1 >= s.facts.length) { if (lcReady(s)) startLastCall(s, now, rnd); else s.phase = 'over'; return; }
@@ -792,4 +802,27 @@ export function endAwards(s) {
   if (liar) out.push(['🤥 Best liar', liar.name, `fooled ${liar.fooled} players`]);
   if (finder && finder !== liar) out.push(['🔎 Truth finder', finder.name, `found the truth ${finder.found} times`]);
   return out;
+}
+
+// The highlight reel (js/reel.js): the truth nobody believed (or the boldest bet), then the two best lies, the best last.
+export function reelPicks(s) {
+  const log = s.reel || [], lies = log.flatMap(x => x.lies.map(l => ({ ...l, fi: x.fi }))).sort((a, b) => b.fooled.length - a.fooled.length), out = [];
+  const best = lies[0], second = best && (lies.find(l => l.fi !== best.fi && !l.authors.some(a => best.authors.includes(a))) || lies.find(l => l.fi !== best.fi));
+  const missed = log.filter(x => !x.found && x.picked >= 2 && x.fi !== best?.fi && x.fi !== second?.fi).sort((a, b) => b.picked - a.picked)[0];
+  const bet = log.flatMap(x => x.bets.map(b => ({ ...b, fi: x.fi }))).filter(b => b.n === MAX_CHIPS).sort((a, b) => a.right - b.right)[0];
+  if (missed) out.push({ kind: 'truth', fi: missed.fi, n: missed.picked }); else if (bet) out.push({ kind: 'bet', ...bet });
+  if (second) out.push({ kind: 'lie', ...second, top: false });
+  if (best) out.push({ kind: 'lie', ...best, top: true, alone: !lies[1] || lies[1].fooled.length < best.fooled.length });
+  return out;
+}
+export function reel(s) {
+  const big = (t, cls = '') => `<div class="rcard rslam ${cls} ${t.length > 20 ? 'long' : ''}" style="${at(700)}">${esc(t)}</div>`, q = fi => `<div class="rfact rin" style="${at(250)}"><span>${blank(FACTS[fi].q)}</span></div>`;
+  return reelPicks(s).map(m => {
+    if (m.kind === 'truth') return { kind: 'lie', ms: 4300, beats: [[700, 'stamp'], [1900, 'gasp']], html: `${kicker('The truth nobody believed')}${q(m.fi)}${big(FACTS[m.fi].a, 'true')}<div class="rfoot rslam" style="${at(1800)}">Really true. Nobody picked it.</div>` };
+    if (m.kind === 'bet') return { kind: 'lie', ms: 4300, beats: [[700, 'stamp'], [2100, m.right ? 'cheer' : 'groan']], html: `${kicker('The boldest bet')}${q(m.fi)}${big(m.text)}<div class="rwho rin" style="${at(1300)}">${face(nameOf(s, m.pid), m.right ? 'happy' : 'sad')}<span>${esc(nameOf(s, m.pid))} bet all ${m.n} chips on it</span></div><div class="rfoot rslam" style="${at(2100)}">${m.right ? 'It was true!' : `The truth: ${esc(FACTS[m.fi].a)}`}</div>` };
+    const n = m.fooled.length, who = m.authors.map(a => nameOf(s, a));
+    return { kind: 'lie', ms: 4800, beats: [[700, 'stamp'], ...m.fooled.slice(0, 6).map((_, i) => [1900 + i * 160, 'pop']), [3100, m.top ? 'laugh' : 'crowd-ooh']],
+      html: `${kicker(m.top && m.alone ? (n > 1 ? 'The lie that fooled the most people' : 'The only lie that worked') : `This lie fooled ${n} ${n > 1 ? 'people' : 'person'}`)}${q(m.fi)}${big(m.text)}<div class="rwho rin" style="${at(1300)}">${who.length <= 2 ? who.map(w => face(w)).join('') : ''}<span>Written by ${byNames(who)}</span></div>
+        <div class="rgot ${n > 7 ? 'many' : ''}">${m.fooled.map((p, i) => `<span class="rslam" style="${at(1900 + i * 160)}">${face(nameOf(s, p), 'sad')}<b>${esc(nameOf(s, p))}</b></span>`).join('')}</div><div class="rfoot rslam" style="${at(3100)}">The truth: ${esc(FACTS[m.fi].a)}</div>` };
+  });
 }

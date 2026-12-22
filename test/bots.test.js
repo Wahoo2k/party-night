@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { GAMES } from '../js/games/index.js';
 import * as A from '../js/games/bot-answers.js';
-import { loadBots, botView, guessNumber, misread, captainClue, nearWord, linked } from '../js/games/bot-brain.js';
+import { loadBots, botView, guessNumber, misread, captainClue, nearWord, linked, kindOf } from '../js/games/bot-brain.js';
 import { isRude } from '../js/names.js';
 import * as trivia from '../js/games/trivia-bank.js';
 import * as crowd from '../js/games/crowd-bank.js';
@@ -43,6 +43,13 @@ const c = captainClue(['Acorn', 'Kite'], ['Ship'], () => true); assert(linked('A
 const w = nearWord(['squirrel'], 'Acorn'); assert(w && w !== 'Acorn');
 
 // Whole games: nobody types filler, every seat plays, and asking twice gives the same answer.
+// A filler word is fine where it really answers the question ("Banana" for a vegetable, a clue of "banana" for Split).
+const fits = (v, text) => {
+  const t = text.toLowerCase(), same = x => String(x).toLowerCase() === t;
+  if ([A.TRIVIA[v.q], A.CROWD[v.q], A.DEEP[v.q], A.TOWER[v.title], A.BRACKET[v.prompt]].some(l => l?.some(same))) return true;
+  if ((v.clues || []).some(c => linked(text, c.text)) || (v._w && kindOf(text) && kindOf(text) === kindOf(v._w))) return true;   // Hint Squad: a guess that fits a clue
+  return [v.word, ...(v.board || []).map(b => b.w)].some(w => w && linked(w, text)) || JSON.stringify(v).toLowerCase().includes(t);   // a clue for a word on show, or an answer the game holds
+};
 const FILLER = /^(banana phone|no idea|hmm|socks|a llama|thing|stuff|object|item|whatsit|banana|seven hundred)$/i;
 for (const id of ['trivia', 'crowd', 'tower', 'deepcut', 'rebus', 'spin', 'crew', 'agents', 'bracket', 'split', 'fairpoint', 'debate', 'pindrop', 'grid', 'estimate']) {
   const G = GAMES[id], ps = Array.from({ length: Math.max(4, G.meta.min) }, (_, i) => ({ pid: `bot-${id}${i}`, name: 'Bot ' + i })), acted = new Set();
@@ -54,7 +61,7 @@ for (const id of ['trivia', 'crowd', 'tower', 'deepcut', 'rebus', 'spin', 'crew'
       for (const p of ps) {
         if (Math.random() > 0.2) continue;
         const v = botView(G, s, p.pid, t), a = G.botAct(v, Math.random); if (!a) continue;
-        const text = a.text ?? a.word; if (text !== undefined) assert(typeof text === 'string' && text && !(FILLER.test(text) && !new RegExp(text, 'i').test(JSON.stringify(v))), `${id}: a bot typed "${text}"`);
+        const text = a.text ?? a.word; if (text !== undefined) assert(typeof text === 'string' && text && (!FILLER.test(text) || fits(v, text)), `${id}: a bot typed "${text}"`);
         if (a.type === 'guess' && a.n !== undefined) assert.deepEqual(G.botAct(v, Math.random), a, `${id}: changed its mind`);
         const { _now, ...x } = a; G.act(s, p.pid, x, t, Math.random); acted.add(p.pid); did = true;
       }

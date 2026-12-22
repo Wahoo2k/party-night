@@ -7569,6 +7569,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   Slow Getaway, Groan Town. Files `tune-<game>[-final]`, prompts in audio/SFX.md, about 1,030 credits each (17 takes, one a redo).
 - Checked: unit tests, the tunes browser test, measured energy and loop points. Not checked: by ear, the onn.
 
+## 22 Dec: a highlight reel after the podium (admin TVs only)
+- Tom: "is there anything we can show/replay on screen afterwards?" and yes to starting with three games. Between the winner's podium and
+  the final results the TV replays two or three moments, 15 seconds at most; it plays by itself and any button ends it.
+- Shared: js/reel.js, css/reel.css, `playReel` in js/tv.js (`?reel` shows it on any screen, `?noreel` turns it off). A game keeps `s.reel` as it
+  plays and exports `reel(s)`, best moment last. Pieces move by opacity and transform only.
+- Out You Go: every trapdoor in order, then the duel's last fall in slow motion. Nice Try: the truth nobody believed (or the boldest
+  bet), then the two best lies. Map Dart: the biggest comeback, the closest pin, the worst miss.
+- Not shown in Everyone vs. the TV, or where the podium itself is off (calm mode, reduced motion).
+- Checked: all unit tests (test/reel.test.js is new), test/reel-e2e.mjs, the Nice Try and Map Dart browser tests, pictures at 2 to 20 players,
+  60 fps in Chrome slowed 6x. Not checked: a real TV, sound. No host lines (nothing recorded fits yet).
+
 ## 22 Dec: Amazon's newest Fire sticks (Vega OS), and AirPlay groundwork
 - `vegaapp/`: an app for Vega OS that shows the TV page full screen (Amazon's WebView). Built and run on Amazon's virtual TV on Tom's Mac:
   menu, arrows, OK, Back, a sample round, going Home and back, retry when the internet drops. Not checked: a real stick, sound by ear,
@@ -7577,3 +7588,7 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   only acts inside the next iPhone app, which is on the branch `airplay`.
 - Join screen: the "Someone far away?" line was cut off on a 1080p TV and tiny. It is a little bigger and always whole; the QR code is
   8% smaller there to make room. Checked in a browser at 1920x1080, 1280x720 and 960x540.
+
+## 22 Dec: the bot test no longer fails now and then
+- `test/bots.test.js` failed about one run in five: it banned words like "Banana" and "Socks" even where they are a fair answer
+  (Banana for a vegetable). It now allows one where it fits the question. The bots were right and are unchanged. 400 runs, 0 failed.
