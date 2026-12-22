@@ -237,3 +237,5 @@
 @keyframes mlswing{0%,18%{opacity:0;transform:rotate(70deg)}24%{opacity:1;transform:rotate(52deg)}32%{opacity:1;transform:rotate(66deg);animation-timing-function:cubic-bezier(.7,0,1,.6)}38%{transform:translateY(calc(10.5*var(--vw,1vw)))}45%{transform:translateY(calc(10.5*var(--vw,1vw)))}58%{opacity:1;transform:rotate(60deg)}64%,100%{opacity:0;transform:rotate(80deg)}}
 @keyframes mlswingm{0%,18%{opacity:0;transform:rotate(70deg)}24%{opacity:1;transform:rotate(52deg)}32%{opacity:1;transform:rotate(66deg);animation-timing-function:cubic-bezier(.7,0,1,.6)}38%{transform:translateY(calc(11.5*var(--vw,1vw)))}41%{transform:translateY(calc(11.5*var(--vw,1vw))) rotate(4deg)}45%{transform:translateY(calc(11.5*var(--vw,1vw)))}58%{opacity:1;transform:rotate(60deg)}64%,100%{opacity:0;transform:rotate(80deg)}}
 @keyframes mlstar{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(160deg) scale(1.2)}}
+/* the bottom statement's shredder hangs over the score chips, which wait for it */
+body.onstage:not(.phone) .stage>.panel.wsrev{position:relative;z-index:5}

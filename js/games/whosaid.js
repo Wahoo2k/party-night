@@ -466,7 +466,7 @@ export function renderTV(v, el) {
   }
   // The shared end screen draws the podium (review 8 Dec: the game's own sat hidden underneath and crowned one of a tie).
   if (v.phase === 'over') h = `<h2 class="win">${esc(winnerLine(v.scores, p => p.score, n => `${n} knows everyone best!`))}</h2>${v.awards.length ? `<div class="awards">${v.awards.map(a => `<div><small>${esc(a.title)}</small><b>${esc(a.name)}</b><span>${esc(a.note)}</span></div>`).join('')}</div>` : ''}<div class="row"><button class="btn" data-host="again">Play again</button><button class="btn ghost" data-host="lobby">Back to lobby</button></div>`;
-  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel" ${v.phase === 'liereveal' ? 'data-scorewait="5600"' : ''}>${h}</div>${scores}</div>`;
+  el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel ${v.phase === 'liereveal' ? 'wsrev" data-scorewait="5600' : ''}">${h}</div>${scores}</div>`;
 }
 
 export function renderPhone(v, el, send) {
