@@ -37,7 +37,7 @@ const MOUTH = {
   sad: ['<path d="M-11 18q11-10 22 0" fill="none" stroke="#221a3a" stroke-width="4.5" stroke-linecap="round"/>', '<path d="M-11 16q5-5 11 0t11-1" fill="none" stroke="#221a3a" stroke-width="4.5" stroke-linecap="round"/>'],
   wow: ['<ellipse cx="0" cy="16" rx="8" ry="10" fill="#221a3a"/>', '<ellipse cx="0" cy="15" rx="6" ry="6.5" fill="#221a3a"/>'],
 };
-const BROWS = { neutral: '', happy: '', sad: `<path d="M-24 -22l16 5M24 -22l-16 5" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, wow: `<path d="M-23 -24q8-5 16 0M7 -24q8-5 16 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` };
+const BROWS = { neutral: '', happy: '', sad: `<path d="M-24 -17l16 -6M24 -17l-16 -6" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, wow: `<path d="M-23 -24q8-5 16 0M7 -24q8-5 16 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` };
 // The clay: a rounded, lit surface (soft shading from a blurred copy of the shape), a rough texture, a highlight.
 const CLAY = `<filter id="clay" x="-15%" y="-15%" width="130%" height="140%" color-interpolation-filters="sRGB">
 <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b"/>

@@ -7254,5 +7254,17 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Only on `body.world` screens (admin-linked TVs, `?clips`). Everyone else sees no change. Bump `PLATES_V` in js/tv.js for
   plates.css and `?v=` in it for a picture.
 - Don't run `tools/looks.py` as it stands: it moves its block in css/app.css past later rules and drops two hand-written lines.
-- Checked: pictures of every step of 57 games at 1920x1080 with 6 players, one step each with up to 12 players at 960x540, no page errors;
+- Checked: pictures of every step of the games it touches at 1920x1080 with 6 players, one step each with up to 12 players at 960x540, no page errors;
   frame rate with and without the plates on a 4x slowed computer (about the same); all unit tests; bowl-e2e. Not checked: a real TV.
+
+
+## 22 Dec: your character on your phone after every round
+- From looking at other party games (Tom: review "game, style, presentation" of the ones viewed). Their phones answer each round
+  with your character and your points; ours showed text over an empty screen.
+- Shared (`youCard`, js/play.js; last block of css/app.css): on a screen with nothing to tap, your character jumps beside a big
+  "+N", droops for a loss, or shows "No points this time" when others scored in a reveal and you didn't (`_flat` from js/tv.js;
+  sad only when at least half the room scored). It replaces the small points toast there. With a game's own result card the
+  character stands on the card. On the end screen it sits beside your place. Phones still hear the result only after the
+  TV's reveal. It grows into the free room and gives way first on a small phone (`fitReach`). Off for team totals without a card.
+- The "sad" face had its eyebrows upside down and looked angry, on the TV and the podium too. Fixed in js/avatars.js.
+- House Divided: the floating "+200" covered the "+1,000 on target" line. Removed; the line under it already says "right! +200".

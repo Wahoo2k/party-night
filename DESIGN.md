@@ -58,6 +58,10 @@ game gets them without doing anything.
     game (`fitReach` adds `.tight`, `.tighter`, `.tightest` to the card): closer spacing, shorter buttons and a smaller
     picture; then no standing and no "Aim at" row; then no cheer row. Only after that does it scroll.
 
+17b. **Your character answers for you.** After a round your own character shows big on your phone with your points:
+    jumping when you scored, drooping when you lost some or most of the room scored and you didn't. Shared (`youCard` in
+    js/play.js); a game with its own result card (`payCard`) gets the character standing on it. It gives way first.
+
 To look at every phone screen of a game: `node tools/phoneshots.mjs <outdir> <id...>` (pictures step by step at
 390×844 with the notch's numbers in, plus measurements in `<id>.json`).
 
