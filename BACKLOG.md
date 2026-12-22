@@ -7592,3 +7592,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 ## 22 Dec: the bot test no longer fails now and then
 - `test/bots.test.js` failed about one run in five: it banned words like "Banana" and "Socks" even where they are a fair answer
   (Banana for a vegetable). It now allows one where it fits the question. The bots were right and are unchanged. 400 runs, 0 failed.
+
+## 22 Dec: iPhone app sends the game to an Apple TV (AirPlay)
+- Tom chose this over a separate Apple TV app. With Screen Mirroring on, the TV shows the game's TV page and the phone joins that room
+  and works as the TV remote. `iosapp/modules/tv-screen`, `iosapp/plugins/tv-screen.js`, `iosapp/App.js`; how it works: `iosapp/README.md`.
+- Not in any released build. It goes out with the next iPhone build (new native code: the Xcode project has to be made again).
+- `.github/workflows/ios-check.yml` compiles it on GitHub's Mac (Xcode 27.2) and opens it in the simulator with a stand-in TV; pictures on
+  the branch `ios-check-shots`.
+- Checked: compiles; in the simulator (iOS 27.2) the TV page and the phone page load side by side and the phone is offered the TV's room.
+  Not checked: a real iPhone with a real Apple TV, sound, the remote pad's buttons inside the app (their web side has a browser test).
+- Start page: five choices fit one phone screen in that app.
