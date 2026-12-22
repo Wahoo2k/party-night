@@ -267,7 +267,7 @@ export function renderPhone(v, el, send) {
   const need = v.lot.core && !v.hasCore, key = v.n + v.lot.name, flash = need && mustSeen !== key;
   if (need) mustSeen = key;
   const mustBar = need ? `<p class="gomustbar ${flash ? 'flash' : ''}">⚠️ Your build needs one of these. You don't have one yet!</p>` : '';
-  const head = `${purse}${mustBar}<p class="muted">Lot ${v.n} of ${v.of} · the client wants: ${v.brief.wants.map(w => w.icon).join(' ')}</p><p class="tq small">${v.lot.icon} ${esc(v.lot.name)}</p><p class="gotags">${v.lot.core ? `<b class="gomust">MUST-HAVE${v.hasCore ? ' (you have one)' : ''}</b> ` : ''}${v.lot.tags.map(t => `<span class="${t.want ? 'want' : ''}">${t.icon} ${esc(t.text)}${t.want ? ' ✓' : ''}</span>`).join(' ')}</p>`;
+  const head = `${purse}${mustBar}<p class="muted">Lot ${v.n} of ${v.of} · the client wants: ${v.brief.wants.map(w => `${w.icon} ${esc(w.text)}`).join(' · ')}</p><p class="tq small">${v.lot.icon} ${esc(v.lot.name)}</p><p class="gotags">${v.lot.core ? `<b class="gomust">MUST-HAVE${v.hasCore ? ' (you have one)' : ''}</b> ` : ''}${v.lot.tags.map(t => `<span class="${t.want ? 'want' : ''}">${t.icon} ${esc(t.text)}${t.want ? ' ✓' : ''}</span>`).join(' ')}</p>`;
   const now = v.high ? `<p class="gonow ${v.winning ? 'mine' : ''}">${v.winning ? `🔨 Yours so far at <b>${$(v.high.amount)}</b>` : `${esc(v.high.name)} has it at <b>${$(v.high.amount)}</b>`}</p>` : '<p class="gonow">No bids yet</p>';
   if (v.winning) { el.innerHTML = `${head}${now}<p class="say">Hold your nerve. Someone may raise.</p>`; return; }
   if (v.out) { el.innerHTML = `${head}${now}<p class="say">You are out of this one.</p>`; return; }

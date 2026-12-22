@@ -69,7 +69,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'shade', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, rounds, r: 0, deck, kdeck, usedArt, usedKnown,
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), picks: {}, result: null, phase: 'match', deadline: 0,
   };
-  twInit(s, opts, rnd, rounds, 50, { jam: { name: 'Fade', icon: '🩶', verb: 'faded', look: 'grey', what: 'Their colors go grey for a few seconds.' } });
+  twInit(s, opts, rnd, rounds, 50, { bar: `match it ${CLOSE}% or better`, jam: { name: 'Fade', icon: '🩶', verb: 'faded', look: 'grey', what: 'Their colors go grey for a few seconds.' } });
   ask(s, Date.now() + 2500, rnd);
   return s;
 }

@@ -68,7 +68,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     game: 'deepcut', players: players.map(p => ({ pid: p.pid, name: p.name })), round: 0, order, i: -1, used: [...used, ...order],
     scores: Object.fromEntries(players.map(p => [p.pid, 0])), answers: {}, miss: {}, result: null, settled: false, settleAt: 0, phase: 'answer', deadline: 0,
   };
-  twInit(s, opts, rnd, rounds, 20, { bar: 'a rare answer of your own', jam: { name: 'Cave-in', icon: '🪨', verb: 'caved in on', look: 'dark', what: 'Their screen is buried for a few seconds.' } });
+  twInit(s, opts, rnd, rounds, 20, { bar: 'dig to Bones or deeper with an answer nobody else gives', jam: { name: 'Cave-in', icon: '🪨', verb: 'caved in on', look: 'dark', what: 'Their screen is buried for a few seconds.' } });
   ask(s, Date.now() + 2500);
   return s;
 }

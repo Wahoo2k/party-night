@@ -91,3 +91,21 @@ assert.equal(mk(2).tw.freeze.p0, 0, 'no freeze with two players'); assert.equal(
 // a game with no jam of its own gets Double down only
 { const s = { players: Array.from({ length: 4 }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })), scores: {} }; twInit(s, {}, () => 0.99, 8, 100, {}); assert.equal(s.tw.jam.p0, 0); assert.equal(s.tw.steal.p0, 0); }
 console.log('ok twists');
+// 22 Dec (Tom: "very obvious on their phone of how to use them (and how many they have to use/left)"): every button
+// says how many are left, a spent one stays and says so, and every game that hands out twists is in TWIST_GAMES with a
+// plain How-to step, so no How-to leaves them out again.
+{ const { twPhoneHtml, twHow, TWIST_GAMES } = await import('../js/twists.js'), { GAMES } = await import('../js/games/index.js');
+  const s = { players: ['a', 'b', 'c'].map(pid => ({ pid, name: pid.toUpperCase() })), scores: { a: 0, b: 0, c: 0 } };
+  twInit(s, {}, () => 0.99, 8, 100, { bar: 'solve it', jam: { name: 'Fog', icon: '🌫️', verb: 'fogged', look: 'fog', what: 'Fogged.' } }); twRound(s, 1, 0);
+  assert.match(twPhoneHtml(twPhone(s, 'a', 0)), /Double down<small>2 left.*Fog<small>1 left/);
+  twAct(s, 'a', T('jam', 'b'), false, 0); assert.match(twPhoneHtml(twPhone(s, 'a', 0)), /That was your last Fog/);
+  twRound(s, 2, 0); assert.match(twPhoneHtml(twPhone(s, 'a', 0)), /disabled>[^<]*Fog<small>none left/);
+  twAct(s, 'a', T('down')); assert.match(twPhoneHtml(twPhone(s, 'a', 0)), /If you solve it, your points double\. If not, you lose 100\..*1 more Double down/);
+  twRound(s, 3, 0); twAct(s, 'a', T('down')); twRound(s, 4, 0); assert.match(twPhoneHtml(twPhone(s, 'a', 0)), /no twists left/);
+  const g = mk(4); const gentle = { players: s.players, scores: {} }; twInit(gentle, { sharp: false }, () => 0, 8, 100, { jam: { name: 'Fog', what: 'Fogged.' } }); assert.equal(gentle.tw.jam.a, 0); assert.equal(gentle.tw.jamCfg, null);
+  for (const [id, G] of Object.entries(GAMES)) {
+    const ps = Array.from({ length: Math.max(G.meta.min, Math.min(G.meta.max, 6)) }, (_, i) => ({ pid: 'p' + i, name: 'P' + i })); let t = null; try { t = G.setup(ps, Math.random, null, {}).tw; } catch { continue; }
+    if (t) assert.ok(TWIST_GAMES.has(id), id + ' hands out twists: add it to TWIST_GAMES');
+    if (TWIST_GAMES.has(id)) { assert.ok(t, id + ' is in TWIST_GAMES but has none'); assert.ok(twHow(t).length < 340, id); assert.match(t.bar, /^(get|dig|put|drop|match|solve|win|guess|side|read) /, id + ': the bar must follow "if you …"'); }
+  }
+}

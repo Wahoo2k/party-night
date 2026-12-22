@@ -5,6 +5,10 @@
 // beats inside it, so a reveal shows its answers); one short sentence or two about what is on screen right now; the
 // last step lands on points or a winner. No title card (the How-to card follows), no player names in the captions.
 // Captions are spoken from recorded clips, one per sentence; a sentence with no clip yet is shown and stays silent.
+// The twists' step, the same words in every game that has them (22 Dec: no sample round mentioned twists). `twist` says
+// which kind, so the TV leaves the step out when Settings has it off.
+const TWO_TWISTS = 'You also have two twists on your phone: Double down, for when you feel sure, and one that slows down a rival.';
+const DOUBLE_DOWN = 'Feeling sure? Double down on your phone, and your points for it double.';
 export const SAMPLES = {
   alibi: [
     { phase: 'draw', text: 'Your phone gives you a silly charge against another player. Draw the evidence.' },
@@ -65,17 +69,20 @@ export const SAMPLES = {
   deepcut: [
     { phase: 'answer', text: 'The TV names a category, like "Name a bird".' },
     { phase: 'answer', stay: 3, text: 'Type one answer on your phone. It has to be on our list, but spelling does not need to be perfect.' },
+    { phase: 'answer', twist: 'jam', text: TWO_TWISTS },
     { phase: 'reveal', stay: 3, text: 'Every answer digs. The one everybody gives scratches the Topsoil (10 points). The rarer your answer, the deeper you go.' },
     { phase: 'reveal', stay: 6, text: 'If someone else gives the same answer, you both get half. Deepest digger wins.' },
   ],
   pindrop: [
     { phase: 'place', text: 'The TV names a place, like the Eiffel Tower.' },
     { phase: 'place', stay: 2, text: 'On your phone, tap the map where you think it is. Pinch to zoom in, drag to move the map, then lock it in.' },
+    { phase: 'place', twist: 'jam', text: TWO_TWISTS },
     { phase: 'reveal', stay: 3, text: 'Everyone\'s pins land on the TV, then the real spot is shown. The closer your pin, the more points: up to 1,000 for a bullseye.' },
   ],
   lineup: [
     { phase: 'order', text: 'The TV shows five things and a rule, like "oldest to newest".' },
     { phase: 'order', stay: 2, text: 'On your phone, move them into the right order with the arrows, then lock it in.' },
+    { phase: 'order', twist: 'jam', text: TWO_TWISTS },
     { phase: 'reveal', stay: 3, text: 'The TV turns the real order over one at a time.' },
     { phase: 'reveal', stay: 6, text: 'Each one in exactly the right spot scores 200. A perfect line earns 500 more.' },
   ],
@@ -88,6 +95,7 @@ export const SAMPLES = {
   fib: [
     { phase: 'ask', text: 'The TV shows a statement. Is it true or false?' },
     { phase: 'ask', stay: 2, text: 'Tap TRUE or FALSE on your phone. One tap, no changing.' },
+    { phase: 'ask', twist: 'jam', text: TWO_TWISTS },
     { phase: 'reveal', stay: 1, text: 'A right answer scores 100. Two right in a row scores 200, and three or more in a row scores 300 each.' },
   ],
   clock: [
@@ -179,6 +187,7 @@ export const SAMPLES = {
   quick: [
     { phase: 'vote', text: 'Every round is a quick question for the whole room.' },
     { phase: 'vote', stay: 2, text: 'Head to Head: two to four players are named. Vote for the one who fits best.' },
+    { phase: 'vote', twist: 'down', text: DOUBLE_DOWN },
     { phase: 'reveal', stay: 1, text: 'You score for reading your friends and the room, not for being right.' },
   ],
   funny: [
@@ -222,6 +231,7 @@ export const SAMPLES = {
   ],
   shade: [
     { phase: 'match', stay: 1, text: 'A drawing appears on the TV and one part of it is named. Mix that exact color on your phone with the color wheel and the light slider, then lock it in.' },
+    { phase: 'match', twist: 'jam', text: TWO_TWISTS },
     { phase: 'reveal', stay: 2, text: 'The closer your color, the more you score. The closest match gets a bonus.' },
   ],
   wordhunt: [
@@ -318,7 +328,8 @@ export const SAMPLES = {
   ],
   rebus: [
     { phase: 'solve', stay: 2, text: 'Every round is a different puzzle: a word picture, emoji, scrambled letters, or a picture that slowly clears.' },
-    { phase: 'solve', stay: 4, text: 'Type what it says on your phone. Guess as often as you like.' },
+    { phase: 'solve', stay: 4, text: 'Type what it says on your phone. You get three wrong guesses a puzzle.' },
+    { phase: 'solve', twist: 'jam', text: TWO_TWISTS },
     { phase: 'reveal', stay: 1, text: 'Faster answers score more.' },
   ],
   straight: [

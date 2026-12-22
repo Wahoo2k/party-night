@@ -55,7 +55,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     deck: shuffle(CHARGES.map((_, i) => i), rnd), scores: Object.fromEntries(players.map(p => [p.pid, 0])),
     cases: [], order: [], i: 0, phase: 'draw', deadline: 0, minAt: 0, won: {}, convicted: {}, acquitted: {}, best: null,
   };
-  twInit(s, opts, rnd, s.R, PTS.vote, { kinds: ['down', 'jam'], doubles: false, downs: 1, each: 5200, bar: 'win that case', jam: { name: 'Ink Spill', icon: '🫗', verb: 'spilled ink on', look: 'dark', what: 'Their drawing pad is covered in ink for a few seconds.' } });
+  twInit(s, opts, rnd, s.R, PTS.vote, { kinds: ['down', 'jam'], doubles: false, downs: 1, each: 5200, bar: 'win that case', barAny: 'get a Guilty with your evidence or are found not guilty', jam: { name: 'Ink Spill', icon: '🫗', verb: 'spilled ink on', look: 'dark', what: 'Their drawing pad is covered in ink for a few seconds.' } });
   begin(s, Date.now(), rnd);
   return s;
 }
@@ -297,7 +297,7 @@ export function phoneView(s, pid) {
       else { v.task = 'wait'; v.alibi = ch?.text || ''; v.charge = ch?.charge || ''; v.drew = !!mc; }
       if (s.final && pid !== s.leader) v.task = s.phase === 'draw' && mc && !mc.done ? 'draw' : 'wait';
     }
-    if (!s.final) { v.tw = twPhone(s, pid, Date.now(), false); if (v.tw) { const u = v.tw.used; v.stake = u?.kind === 'down' ? u.on : null; } }
+    if (!s.final) { v.tw = twPhone(s, pid, Date.now(), false); if (v.tw) { const u = v.tw.used, mc = myCase(s, pid); v.stake = u?.kind === 'down' ? u.on : null; v.tw.bar = (v.stake || (mc && !mc.done ? 'evidence' : 'alibi')) === 'evidence' ? 'get a Guilty with your evidence' : 'are found not guilty'; } }
     return v;
   }
   if (s.final) {
@@ -384,7 +384,7 @@ function renderFinal(v, el, head, scores) {
 // ---------- phone ----------
 let ideas = { key: '', list: [] }, typed = { key: '', text: '' }, draftT = 0;
 const dealIdeas = key => { if (ideas.key !== key || !ideas.list.length) { const pool = shuffle([...ALIBIS], Math.random); ideas = { key, list: pool.slice(0, 3) }; } return ideas.list; };
-const stakeNote = v => (v.stake === 'evidence' ? '<p class="muted small alstake">⚡ Your evidence is staked: win that case and your points double.</p>' : v.stake === 'alibi' ? '<p class="muted small alstake">⚡ Your alibi is staked: get off and your points double.</p>' : '');
+const stakeNote = v => (v.stake === 'evidence' ? '<p class="muted small alstake">⚡ You doubled down on your evidence: a Guilty verdict doubles your points.</p>' : v.stake === 'alibi' ? '<p class="muted small alstake">⚡ You doubled down on your alibi: Not guilty doubles your points.</p>' : '');
 const verdict2 = pick2([{ d: 'data-v="g"', pic: 'lock', t: 'Guilty', tone: 'bad' }, { d: 'data-v="n"', pic: 'unlock', t: 'Not guilty', tone: 'good' }]);
 export function renderPhone(v, el, send) {
   if (v.phase === 'spectate') { el.innerHTML = '<h2>Game in progress</h2><p>You\'ll join the next game.</p>'; return; }

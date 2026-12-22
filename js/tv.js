@@ -26,7 +26,7 @@ import { settleName, cleanName, isRude, uniqueName, funName, MAX_NAME } from './
 import { tap } from './tap.js';
 import { avatarUrl, colorOf, nameOf, SPECIAL_COUNT } from './avatars.js';
 import { quip } from './quips.js';
-import { TW_ICON } from './twists.js';
+import { TW_ICON, TWIST_GAMES, twHow } from './twists.js';
 import { momentOf, SHARE_GAMES } from './moments.js';
 import { newStats, bump, noteTwist, noteRound, pickAwards, hatsFor } from './extras.js';
 import { calloutPlan, calloutBox } from './callouts.js';
@@ -1064,8 +1064,15 @@ setInterval(() => {
 const REACTIONS = ['👏', '😂', '😱', '🔥', '❤️', '👎', '🍅'];
 const isAudience = pid => host.audience.some(a => a.pid === pid);
 // The rules each game shows on the TV, kept so every phone can open them at any time.
-const howCache = {};
+const howCache = {}, twHowCache = {};
+// A game's steps, and one more for its twists while they are on (22 Dec: no How-to mentioned them).
 function rulesFor(id) {
+  const own = stepsFor(id); if (!TWIST_GAMES.has(id) || host.settings.twists === false) return own;
+  const gentle = host.settings.sharp === false, k = id + gentle;
+  if (twHowCache[k] === undefined) { try { twHowCache[k] = twHow(GAMES[id].setup(Array.from({ length: 6 }, (_, i) => ({ pid: 'r' + i, name: 'P' + i })), Math.random, null, { sharp: !gentle }).tw); } catch { twHowCache[k] = ''; } }
+  return twHowCache[k] ? [...own, twHowCache[k]] : own;
+}
+function stepsFor(id) {
   if (howCache[id]) return howCache[id];
   if (GAMES[id].meta.how) return (howCache[id] = GAMES[id].meta.how);   // a game can spell out its own steps
   try {
@@ -1136,7 +1143,7 @@ const WALK_NAMES = ['Ava', 'Ben', 'Cleo', 'Dax', 'Eli', 'Fay', 'Gus', 'Hana'];
 // A game can also write its own sample round (`meta.sample`, 9 Dec: the auto-made one stopped on title cards and
 // half-drawn screens, captioned with How-to lines that didn't match). Same steps as `meta.walk` (`phase` stops at a
 // phase; `stay` plays that many more beats inside it, so a reveal shows its answers), but it only plays on request.
-const walkSteps = () => walk.steps || SAMPLES[host.gameId] || game().meta.walk || game().meta.sample || [];
+const walkSteps = () => walk.steps || SAMPLES[host.gameId]?.filter(b => !b.twist || host.settings.twists !== false && (b.twist !== 'jam' || host.settings.sharp !== false)) || game().meta.walk || game().meta.sample || [];
 // The phone a step shows: the sample player whose screen tells that step best (`ph`, default the first).
 const walkPh = () => walk.players[walkSteps()[walk.i]?.ph || 0]?.pid;
 function walkStart() {
@@ -1641,8 +1648,8 @@ function twWatch() {
   // A twist the moment it is played: named out loud, with both characters, while the clock waits.
   const U = t.unit || 100, CALL = {
     // Says what the stake needs in this game (Tom, 10 Dec: "they animate well but I have no idea what they are doing").
-    down: (A) => ({ text: `${A} doubles down!`, sub: `Goal: ${t.bar}. Made it: points double. Missed: −${U}.`, line: 'Double down!' }),
-    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `Goal: ${t.bar}. ${A} makes it and ${B} doesn't: ${A} takes ${U} from ${B}.`, line: 'A steal is on!' }),
+    down: (A) => ({ text: `${A} doubles down!`, sub: `If they ${t.bar}, their points double. If not, they lose ${U}.`, line: 'Double down!' }),
+    steal: (A, B) => ({ text: `${A} is out to steal from ${B}!`, sub: `If ${A} can ${t.bar} and ${B} can't, ${A} takes ${U} from ${B}.`, line: 'A steal is on!' }),
     freeze: (A, B) => ({ text: `${A} freezes ${B}!`, sub: 'Five seconds on ice at the start of the next round.', line: 'Somebody is getting frozen!' }),
     jam: (A, B) => ({ text: `${A} ${t.jamCfg?.verb || 'jammed'} ${B}!`, sub: t.jamCfg?.what || '', line: '' }),
     bet: (A, B) => ({ text: `${A} is backing ${B}!`, sub: `${B} tops the round: +${U}. If not: −${Math.round(U / 2)}.`, line: 'A side bet is in!' }),
@@ -1653,7 +1660,7 @@ function twWatch() {
     shot({ call: true, hold: 5300, from: A, to: B || undefined, self: !B, icon: pl.kind === 'jam' && t.jamCfg ? t.jamCfg.icon : TW_ICON[pl.kind], ...CALL[pl.kind](A, B), land: 'stamp', tone: 'win' });
   }
   // How a double down came out, with the player's face and the goal they staked on, in words.
-  const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `Goal made: ${t.bar}. Points doubled.` : `Goal missed: ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
+  const downShot = e => ({ call: true, hold: 5300, from: nm(e.pid), self: true, icon: '⚡', text: e.ok ? `${nm(e.pid)}'s double down paid: +${e.n}!` : e.n ? `${nm(e.pid)}'s double down missed: −${e.n}` : `${nm(e.pid)}'s double down missed`, sub: e.ok ? `They had to ${t.bar}, and they did. Points doubled.` : `They had to ${t.bar}.${e.n ? '' : ' Nothing to lose yet.'}`, tone: e.ok ? 'win' : 'lose', land: e.ok ? 'coins' : 'lose' });
   const uk = 'u' + t.n;
   if (t.underdog && !twSeen.has(uk)) { twSeen.add(uk); noteTwist(host.stats, { kind: 'underdog', from: nm(t.underdog) }); shot({ from: nm(t.underdog), self: true, icon: '🎁', text: `Underdog boost for ${nm(t.underdog)}: one more of each twist!`, tone: 'win', land: 'coins' }); }
   // A game that settles stakes one answer at a time (t.each): each outcome is announced on its own, after the reveal.
@@ -3304,7 +3311,7 @@ function renderLobby() {
           <button class="setrow" data-host="short"><span><b>Game length</b><small>Short for a quick night, Long for more rounds</small></span><em>${host.settings.short ? 'Short' : host.settings.long ? 'Long' : 'Full'}</em></button>
           <button class="setrow ${host.settings.howto ? 'on' : ''}" data-host="howto"><span><b>First-game tips</b><small>Short tips on screen while a game is new to you</small></span><em>${host.settings.howto ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.twists !== false ? 'on' : ''}" data-host="twists"><span><b>Twists</b><small>Double rounds and double downs in quiz games</small></span><em>${host.settings.twists !== false ? 'On' : 'Off'}</em></button>
-          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Steal and Freeze</b><small>Twists that target another player. Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
+          <button class="setrow ${host.settings.sharp !== false ? 'on' : ''}" data-host="sharp"><span><b>Slow down a rival</b><small>Twists that jam another player's phone for a few seconds (Fog, Cave-in…). Turn off for a gentler game</small></span><em>${host.settings.twists === false ? 'Off' : host.settings.sharp !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.nightTwist !== false ? 'on' : ''}" data-host="nighttwist"><span><b>Twist of the night</b><small>A random silly twist each night (giant heads, speed round…)</small></span><em>${host.settings.nightTwist !== false ? 'On' : 'Off'}</em></button>
           <button class="setrow ${host.settings.sock !== false ? 'on' : ''}" data-host="sock"><span><b>🧦 Odd Sock</b><small>Whoever stands alone wears the sock until someone else does (−1 night point)</small></span><em>${host.settings.sock !== false ? 'On' : 'Off'}</em></button>
         </div>
