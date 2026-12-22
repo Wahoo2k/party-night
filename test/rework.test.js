@@ -241,19 +241,19 @@ const ps = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'P' +
   }
   assert.ok(seenPic); assert.ok(!s.matchups.some(m => !m.pair && G.picOf(m.prompt)), 'pictures only in round one');
 }
-{ // The Cookie Jar: from 8 players two jars go round at once, each with half the cookies and half the line.
+{ // The Cookie Jar: from 8 players two jars go round at once, each with its own line, spare cookies and clock.
   const G = await import('../js/games/cookiejar.js');
   const players = Array.from({ length: 9 }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
   const s = G.setup(players, Math.random); let t = Date.now();
-  for (const p of players) G.act(s, p.pid, { type: 'promise', n: 2 }, t);
-  G.hostAct(s, 'next', t);
-  assert.equal(s.phase, 'pass'); assert.equal(s.lanes.length, 2); assert.equal(s.lanes[0].size + s.lanes[1].size, s.jars[0].size);
-  const at = s.lanes.map(l => l.order[0]); const tv = G.tvView(s, t); assert.equal(tv.ats.length, 2);
+  assert.equal(s.phase, 'pass'); assert.equal(s.lanes.length, 2); assert.deepEqual(s.lanes.map(l => l.size), [18, 15]);
+  const at = s.lanes.map(l => l.order[0]); assert.equal(G.tvView(s, t).ats.length, 2);
   at.forEach(pid => assert.ok(G.phoneView(s, pid).mine, 'both jars take a hand at once'));
-  G.act(s, at[1], { type: 'take', n: 3 }, t); assert.equal(G.phoneView(s, s.lanes[1].order[1]).jarLeft, s.lanes[1].size - 3);
-  t += 16000; G.tick(s, t); assert.equal(s.takes[at[0]], 0, "Jar A's clock ran out");
-  let g = 0; while (s.phase === 'pass' && g++ < 400) { for (const p of players) { const a = G.botAct(G.phoneView(s, p.pid), () => 0.4); if (a) G.act(s, p.pid, a, t); } t += 1000; G.tick(s, t); }
-  assert.equal(s.phase, 'vote'); assert.equal(Object.keys(s.takes).length, 9);
-  const small = G.setup(players.slice(0, 7), Math.random); G.hostAct(small, 'next', t); assert.equal(small.lanes.length, 1);
+  G.act(s, at[1], { type: 'take', n: 5 }, t); assert.equal(G.phoneView(s, s.lanes[1].order[1]).jarLeft, 10);
+  t += 16000; G.tick(s, t); assert.equal(s.takes[at[0]], 3, "Jar A's clock ran out");
+  while (s.phase === 'pass') for (const p of players) { const v = G.phoneView(s, p.pid); if (v.mine) G.act(s, p.pid, { type: 'take', n: v.takes[0] }, t); }
+  assert.equal(s.phase, 'claim'); assert.ok(G.phoneView(s, at[0]).cleared, 'nothing is missing from Jar A');
+  assert.ok(G.tvView(s, t).players.filter(p => p.cleared).every(p => p.jar === 'Jar A')); G.hostAct(s, 'next', t);
+  assert.equal(G.phoneView(s, at[0]).suspects.length, 4, 'only the short jar has suspects');
+  assert.equal(G.setup(players.slice(0, 7), Math.random).lanes.length, 1);
 }
 console.log('rework ok');

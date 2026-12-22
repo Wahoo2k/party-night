@@ -7461,3 +7461,21 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - `test/kids-e2e.mjs` had stopped working before this (the menu shelf slides, so its mouse click missed the box); it presses the box itself now.
 - Checked: all unit tests, the browser test's Color Fetch and Freeze Dance parts (customers' look), pictures of every step with 6
   and 12 players, customers' view unchanged, frame rate at a 4× slowed computer the same as before. Not checked: a real TV, sound.
+## 22 Dec: The Cookie Jar, rebuilt with half the rules
+- A flat game night, and Tom: people got lost "largely around why they would not just bet max". They were right: promising the
+  max and taking it was the best line. Typed promises, smallest-promise-first order and the "lose the whole jar" verdict are gone.
+- Now: three cookies each. One at a time, in random order, you privately see what is left and take 3, 4 or 5. Then everyone
+  says how many they found (lies allowed), the TV marks where the numbers stop adding up, and the room argues and votes.
+- Every vote for a thief moves what they sneaked from the thief to the voter, up to their whole take. Wrong votes cost
+  nothing. The last jar counts double. Eight or more players split into two jars.
+- Balance, scripted players, 1,000 games each: at 4 players always-max wins about 23% (even is 25%), always-fair 28 to 37%.
+  Weak spots: six people voting purely at random (always-max 26%, even 17%), and three sharp players, where fair play wins half.
+  test/cookiejar.test.js fails if always-max reaches 30% at four players.
+- 13 new host sentences (434 characters) recorded the same day on Tom's yes, 0 failed.
+
+## 22 Dec: The Cookie Jar, the lid comes down on "Guilty!"
+- Tom said yes to a knockout-style move for the new verdict. The thief reaches into the jar, the lid slams on the arm, the
+  thief wriggles free. Full screen for 4.3 s, only when the room names a real thief; an innocent or no verdict plays as before.
+- The boom and the crowd wait for the lid (`SLAM_AT`). The last player's take now gets its own moment before any verdict.
+- Art: `tools/clips/knockkit.py --only jar,jar-lid,jar-arm`. Film: `ADMIN=1 node tools/knockfilm.mjs cookiejar <dir>`.
+- Checked: unit tests, the game's browser test, a film frame by frame. Not checked: a real TV, the sounds by ear.
