@@ -7537,3 +7537,10 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Not changed, waiting on Tom's picks: Face Down, Stone Face, Rope a Point and Nugget Hunt's last question.
 - Four new sample-round sentences recorded (Tom's yes on the card).
 - Checked: unit tests, the browser tests of the games touched, phone screens at 375x667 in a browser. Not on a real phone.
+
+## 22 Dec: 16 new tunes
+- Tom liked the first pass ("These are all great - ok creating some more if needed to fill out more games"). Recorded for the
+  thinnest lists: second or third tunes for Tile Trail, Sketch Sprint, Hands Up, A to Boom; own finals for Tile Trail, Sketch
+  Sprint, A to Boom, Real or Rubbish, Top of the List, Nugget Hunt, Out You Go, Lob Squad, Bump Off; own openers for The Cookie Jar,
+  Slow Getaway, Groan Town. Files `tune-<game>[-final]`, prompts in audio/SFX.md, about 1,030 credits each (17 takes, one a redo).
+- Checked: unit tests, the tunes browser test, measured energy and loop points. Not checked: by ear, the onn.
