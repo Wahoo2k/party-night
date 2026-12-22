@@ -9,6 +9,7 @@ import { freshFirst, remember } from './cards.js';
 import { matchCase, askSpelling } from '../tidy.js';
 import { line, deal, nth, LINES, winnerLine } from './say.js';
 import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
+import { pick2 } from '../pick2.js';
 
 export const meta = {
   // No "Next fact · 14" count on the scores (Tom, 20 Dec, flag 199): the scores' own 8 s clock moves on first, so the count
@@ -711,7 +712,7 @@ export function renderPhone(v, el, send) {
     if (v.phase === 'lastCallReveal') el.innerHTML = `${top}${v.pay ? payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub) : ''}`;
     else if (lc.mine) el.innerHTML = `${top}<h2>That's your lie!</h2><p class="say">Sit back. Will it fool them twice?</p>`;
     else if (lc.called != null) el.innerHTML = `${top}<h2>You called: ${lc.called ? 'Truth' : 'Nice try'}</h2><p class="say">Watch the TV.</p>`;
-    else el.innerHTML = `${top}<div class="lcbtns"><button class="btn" data-lc="1">✅ Truth</button><button class="btn" data-lc="0">🙅 Nice try</button></div>`;
+    else el.innerHTML = `${top}${pick2([{ d: 'data-lc="1"', pic: 'tick', t: 'Truth', tone: 'good' }, { d: 'data-lc="0"', pic: 'cross', t: 'Nice try', tone: 'bad' }])}`;
     el.querySelectorAll('[data-lc]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-lc]').forEach(x => (x.disabled = true)); send({ type: 'lcall', truth: b.dataset.lc === '1' }); }));
     return;
   }

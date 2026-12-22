@@ -8,6 +8,7 @@ import { freshFirst, remember } from './cards.js';
 import { isRude } from '../names.js';
 import { svgFor, cleanStrokes, botDoodle, mountPad } from './sketch.js';
 import { botArt, artFor } from './bot-art.js';
+import { pick2 } from '../pick2.js';
 
 export const WIPE_TO = ['pick'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
@@ -304,7 +305,7 @@ export function renderPhone(v, el, send) {
   delete el.dataset.pad;
   // A finder bets +50 on the rest of the room (C134): one tap, then wait.
   if (v.got) {
-    el.innerHTML = `<h2 class="win">Got it! +${v.got}</h2><p class="say">Shh. Don't give it away.</p>${v.bet === null ? `<h3>Bet +${BET}: will everyone get it?</h3><div class="row"><button class="btn ghost" data-bet="1">Everyone gets it</button><button class="btn ghost" data-bet="0">Someone is stumped</button></div>` : `<p class="muted">🎲 You bet ${v.bet ? 'everyone gets it' : 'someone is stumped'}.</p>`}`;
+    el.innerHTML = `<h2 class="win">Got it! +${v.got}</h2><p class="say">Shh. Don't give it away.</p>${v.bet === null ? `<h3>Bet +${BET}: will everyone get it?</h3>${pick2([{ d: 'data-bet="1"', pic: 'bulb-on', t: 'Everyone gets it', tone: 'warm' }, { d: 'data-bet="0"', pic: 'bulb-off', t: 'Someone is stumped', tone: 'cool' }])}` : `<p class="muted">🎲 You bet ${v.bet ? 'everyone gets it' : 'someone is stumped'}.</p>`}`;
     el.querySelectorAll('[data-bet]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-bet]').forEach(x => { x.disabled = true; x.classList.toggle('picked', x === b); }); send({ type: 'bet', all: b.dataset.bet === '1' }); }));
     return;
   }

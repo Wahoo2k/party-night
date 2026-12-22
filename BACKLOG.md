@@ -7353,3 +7353,18 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Checked: every game to its final screen at 390x844 (5 players) and 375x667 (5 and 10 players); lobby for three games with 5 and 10
   players, as the remote, after a game, with the extras open. Not checked: a real phone, screens with the keyboard up.
 - `test/teams-e2e.mjs` works again: it picked a removed game (now Name Jar) and opens the folded team name.
+## 22 Dec: the room reacts big, the set lights up, and picture buttons for one-or-the-other choices (every game)
+- Tom okayed all five ideas from the Sizzle or Fizzle look, "across the board". The phone character went out earlier; the fifth
+  (the result acted out by the game's own scene) is the knockout-moves work (js/knock.js).
+- TV, characters (`roomReacts`, `teamsReact` in js/tv.js; "The room reacts" in css/app.css): as points land on a result, everyone
+  who scored leaps to about twice the size off their plate, a loss droops, and so does anyone left out when at least half the
+  room scored. Two-team games react by team; Name Jar's team boxes now show the characters. A game's own moment still wins. It
+  waits for the points, so nothing is given away. The "+N" badge moved to the plate's bottom edge so no face covers it.
+- TV, light (`lights()` in js/tv.js, `body.lit`): each set has a lit version (art/world/<id>-lit.jpg, from tools/worldlit.py; run
+  it after changing a set). A result fades to it and the board turns to 70% glass. Not on steps called "answer" or "show",
+  where people still play. Top of the List keeps a darker board: its own drawing is the same shape as its set.
+- Phones (`js/pick2.js`): two picture cards as tall as the room left (`--ph`, fitReach). Real or Rubbish, Nice Try's Last Call,
+  House Divided, Fair Point, Sketchy Alibi, Hint Squad, Hands Up, Name Jar, Bracket Battle, Sketch Sprint, A to
+  Boom, The Moon Diamond. Any list of exactly two answers (`.opts`) gets the size by itself. Pictures: tools/clips/pickkit.py.
+- Checked: pictures of the results in 42 games at 960x540; the choice screens at 390x844, 375x667 and 360x740; frames while
+  points land on a slowed computer, before and after (same). Not checked: a real TV or phone; the "mixed" sad face in a real room.

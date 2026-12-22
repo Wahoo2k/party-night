@@ -12,6 +12,7 @@ import { twInit, twRound, twAct, twSettle, twTv, twPhone, twBot, twTvHtml, twPho
 import { SLANG, SLANG_HOT, SLANG_WYR, SLANG_MLT } from '../slang.js';
 import { HOLIDAY, WINTER_HOT, WINTER_WYR, WINTER_MLT } from '../season.js';
 import { QUESTIONS as METER } from './meter-bank.js';
+import { pick2 } from '../pick2.js';
 export const BUCKETS = ['0 to 20%', '21 to 40%', '41 to 60%', '61 to 80%', '81 to 100%'];
 export const bucketOf = p => (p <= 20 ? 0 : p <= 40 ? 1 : p <= 60 ? 2 : p <= 80 ? 3 : 4);
 
@@ -751,7 +752,7 @@ export function renderPhone(v, el, send) {
     h = `<p class="muted">${esc(v.label)}</p><p class="tq small">${esc(v.q)}</p>${twPhoneHtml(v.tw)}`;
     if (v.kind === 'duel') h += v.picked === null ? `${v.self >= 0 ? '<p class="say">You\'re in this one! Vote honestly…</p>' : ''}${opts('pick', null, -1)}` : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
     else if (v.kind === 'mlt') h += v.picked === null ? opts('pick', null, v.options.length > 2 ? v.self : -1) : `<h2>Voted!</h2><p class="say">${esc(v.options[v.picked])}</p>`;
-    else if (v.kind === 'meter') h += v.picked === null ? `<h2>Is this you?</h2><p class="muted">Nobody sees your answer.</p>${opts('pick', null)}` : v.guessed === null ? `<h2>What share of the room said yes?</h2><div class="opts">${v.buckets.map((b, i) => `<button class="opt" data-guess="${i}">${esc(b)}</button>`).join('')}</div>` : `<h2>Locked in</h2><p class="muted">Your guess: <b>${esc(v.buckets[v.guessed])}</b></p>`;
+    else if (v.kind === 'meter') h += v.picked === null ? `<h2>Is this you?</h2><p class="muted">Nobody sees your answer.</p>${pick2([{ d: 'data-pick="0"', pic: 'hand-up', t: 'Yes, me', tone: 'warm' }, { d: 'data-pick="1"', pic: 'hand-down', t: 'Not me', tone: 'cool' }])}` : v.guessed === null ? `<h2>What share of the room said yes?</h2><div class="opts">${v.buckets.map((b, i) => `<button class="opt" data-guess="${i}">${esc(b)}</button>`).join('')}</div>` : `<h2>Locked in</h2><p class="muted">Your guess: <b>${esc(v.buckets[v.guessed])}</b></p>`;
     else if (v.picked === null) h += `<h2>Your pick</h2>${opts('pick', null)}`;
     else if (v.guessed === null) h += `<p class="muted">You picked <b>${esc(v.options[v.picked])}</b></p><h2>How did <span class="win">${esc(v.friend)}</span> answer?</h2>${opts('guess', null)}`;
     else h += `<h2>Locked in</h2><p class="muted">You: <b>${esc(v.options[v.picked])}</b> · ${esc(v.friend)}: <b>${esc(v.options[v.guessed])}</b>?</p>`;

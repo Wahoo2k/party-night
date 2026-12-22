@@ -3,6 +3,7 @@
 // phone gets private clues and a notebook. Talk, question, accuse. Then vote: who took it, what they hid it in, and when
 // (8 Dec, C048: who / what / when, and rooms of our own). Points are in hundreds like other games (C137). The thief
 // wins by not getting caught.
+import { pick2 } from '../pick2.js';
 import { esc } from '../ui.js';
 
 // Phones fetch the TV's copy when this changes (js/games/lazy.js): 8 Dec, the accusation is who / what / when and the
@@ -223,7 +224,7 @@ export function renderTV(v, el) {
 const notebook = v => `<h3 class="mmnoteh">Your notebook <small>tap to rule out</small></h3><div class="mmnote">${v.suspects.map(x => `<button class="${x.noted ? 'out' : ''}" data-note="${esc(x.pid)}" aria-pressed="${x.noted}">${esc(x.name)}<small>${esc(x.char)}</small></button>`).join('')}</div>`;
 let pick = { round: -1, suspect: null, what: null, when: null }, askTo = null;
 // Someone asked you a question: answer it (only they see it). Lying is allowed.
-const incoming = v => v.incoming ? `<div class="mmask in"><small>🔒 ${esc(v.incoming.from)} asks you, privately:</small><b>${esc(v.incoming.q)}</b><div><button class="btn" data-ans="1">Yes</button><button class="btn ghost" data-ans="0">No</button></div></div>` : '';
+const incoming = v => v.incoming ? `<div class="mmask in"><small>🔒 ${esc(v.incoming.from)} asks you, privately:</small><b>${esc(v.incoming.q)}</b>${pick2([{ d: 'data-ans="1"', pic: 'tick', t: 'Yes', tone: 'good' }, { d: 'data-ans="0"', pic: 'cross', t: 'No', tone: 'bad' }])}</div>` : '';
 // Your one private question this act: pick a guest, then a question.
 const askBox = v => {
   const a = v.ask; if (!a) return '';

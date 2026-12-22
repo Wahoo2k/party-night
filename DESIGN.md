@@ -62,6 +62,8 @@ game gets them without doing anything.
 17b. **Your character answers for you.** After a round your own character shows big on your phone with your points:
     jumping when you scored, drooping when you lost some or most of the room scored and you didn't. Shared (`youCard` in
     js/play.js); a game with its own result card (`payCard`) gets the character standing on it. It gives way first.
+17c. **One thing or the other: two picture cards.** A choice of two on a phone is two big cards side by side with a picture
+    each (`pick2` in js/pick2.js), never two text buttons. Pictures come from tools/clips/pickkit.py.
 
 To look at every phone screen of a game: `node tools/phoneshots.mjs <outdir> <id...>` (pictures step by step at
 390×844 with the notch's numbers in, plus measurements in `<id>.json`).

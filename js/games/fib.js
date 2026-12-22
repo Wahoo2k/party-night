@@ -6,6 +6,7 @@ import { knock } from '../knock.js';
 import { winnerLine } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
 import { STATEMENTS } from './fib-bank.js';
+import { pick2 } from '../pick2.js';
 
 export const WIPE_TO = ['ask'];   // this step opens a new round: the curtain may close here (roundWipe in js/tv.js)
 export const meta = {
@@ -205,7 +206,7 @@ export function renderPhone(v, el, send) {
   const streak = v.streak >= 1 ? `<p class="muted">🔥 ${v.streak} in a row</p>` : '';
   if (v.phase === 'ask') {
     const iced = twFrozenLeft(v.tw) > 0;
-    el.innerHTML = `${streak}<p class="tq small">${v._listen ? 'First statement coming up…' : esc(v.text)}</p>${twPhoneHtml(v.tw)}${v.pick === null ? `<div class="fbbtns"><button class="btn fbyes" data-v="1" ${iced ? 'disabled' : ''}>TRUE</button><button class="btn fbno" data-v="0" ${iced ? 'disabled' : ''}>FALSE</button></div><p class="muted">Worth ${v.worth}, more if you're quick. One tap, no changing.</p>` : `<h2>You said ${v.pick ? 'TRUE' : 'FALSE'}</h2>`}`;
+    el.innerHTML = `${streak}<p class="tq small">${v._listen ? 'First statement coming up…' : esc(v.text)}</p>${twPhoneHtml(v.tw)}${v.pick === null ? `${pick2([{ d: 'data-v="1"', pic: 'diamond', t: 'TRUE', tone: 'good', off: iced }, { d: 'data-v="0"', pic: 'bin', t: 'FALSE', tone: 'bad', off: iced }])}<p class="muted">Worth ${v.worth}, more if you're quick. One tap, no changing.</p>` : `<h2>You said ${v.pick ? 'TRUE' : 'FALSE'}</h2>`}`;
     el.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => send({ type: 'pick', v: b.dataset.v === '1' })));
     twBind(el, send, () => renderPhone(v, el, send));
     return;

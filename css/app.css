@@ -6962,3 +6962,42 @@ body.phone.inlobby:not(.ingame) #status{right:56px}body.phone.inlobby #app{paddi
 body.phone.inlobby:not(.ingame) #status{max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}@media (max-width:380px){body.phone.inlobby:not(.ingame) .title{font-size:14px!important}}
 /* Rope a Point's typing box was a 55 px stub (22 Dec): a typing box is as wide as the card. */
 body.phone.ingame .panel textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;padding:10px 12px;border-radius:12px;font:600 17px/1.3 Outfit,sans-serif}
+/* The room reacts to a result (22 Dec, js/tv.js roomReacts): on the score row everyone who scored leaps up big off their
+   plate, everyone who lost out droops, and they keep the look until the next step. Anywhere else a face only hops. */
+.avleap{animation:avhop .9s cubic-bezier(.3,1.6,.5,1) both;z-index:5;position:relative}.avdroop{position:relative}
+:is(.scores .srow,.scores.team) .avleap{animation:avleap 3.6s linear both;transform-origin:50% 100%}
+:is(.scores .srow,.scores.team) .avdroop{animation:avdroop 3.6s ease-in-out both;transform-origin:50% 100%}
+.scores .srow .avpop{animation-name:avpopbig;animation-duration:3.2s}
+.scores .srow :is(.avleap,.avdroop,.avpop)>img.av{animation:none!important;will-change:auto!important}
+/* the points badge drops to the bottom edge of the plate, where no leaping face can cover it */
+body.onstage .stage.railed>.scores .srow .sgain{right:auto;left:50%;top:auto;bottom:-17px;animation-name:sgainlow}
+@keyframes sgainlow{0%{opacity:0;transform:translate(-50%,-8px) scale(.5)}10%{opacity:1;transform:translate(-50%,2px) scale(1.25)}20%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,8px) scale(.9)}}
+@keyframes avleap{0%{transform:none}5%{transform:scale(1.35,.8)}14%{transform:translateY(-46%) scale(1.85,2.05) rotate(-7deg)}23%{transform:scale(2.1,1.7)}28%{transform:scale(1.9)}38%{transform:translateY(-26%) scale(1.88,1.98) rotate(6deg)}47%{transform:scale(2,1.78)}52%,86%{transform:scale(1.9)}100%{transform:none}}
+@keyframes avdroop{0%{transform:none}14%{transform:scale(1.7)}34%{transform:scale(1.8,1.4) rotate(-9deg)}52%{transform:scale(1.75,1.45) rotate(7deg)}66%,86%{transform:scale(1.7,1.5) rotate(-4deg)}100%{transform:none}}
+@keyframes avpopbig{0%{transform:none}10%{transform:scale(2.3) rotate(-8deg)}22%{transform:scale(2) rotate(6deg)}84%{transform:scale(2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.avleap,.avdroop,.scores .srow :is(.avleap,.avdroop,.avpop){animation:none}}body.calm .scores .srow :is(.avleap,.avdroop,.avpop){animation:none}
+
+/* House lights (22 Dec, js/tv.js lights): a result lights the set up and turns the board to glass. One picture fades in once. */
+#worldbg>i{position:absolute;inset:0;opacity:0;transition:opacity .7s}
+body.lit #worldbg>i{opacity:1}body.lite #worldbg>i{transition:none}
+body.world.lit.onstage:not(.phone) .stage .panel:not(.bare){background:color-mix(in srgb,var(--panel) 70%,transparent)}
+/* its own drawing is the same shape as its set: the board stays darker so the two do not mix */
+body.world.lit.onstage[data-game=tower]:not(.phone) .stage .panel:not(.bare){background:color-mix(in srgb,var(--panel) 90%,transparent)}
+
+/* Two big picture cards for a one-or-the-other choice (22 Dec, js/pick2.js). fitReach (js/play.js) sets --ph to the room left. */
+body.phone .pick2,body.phone .opts.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px}
+body.phone .p2{--a:#3b4aa8;--b:#1b2358;--c:#8fa2ff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:var(--ph,136px);margin:0;padding:10px 8px 12px;border:0;border-radius:22px;color:#fff;background:linear-gradient(#fff3,#fff0 42%),linear-gradient(var(--a),var(--b));box-shadow:inset 0 0 0 3px var(--c),inset 0 -8px 0 #0004,0 5px 0 #0006;font-family:Outfit,system-ui,sans-serif;text-align:center;touch-action:manipulation}
+body.phone .p2>i{flex:1 1 0;width:100%;min-height:56px;max-height:170px;background:center/contain no-repeat;filter:drop-shadow(0 5px 3px #0006)}
+body.phone .p2>b{font-weight:900;font-size:clamp(19px,5.8vw,25px);line-height:1.08;max-width:100%;overflow-wrap:break-word;text-shadow:0 2px 3px #0009}
+body.phone .p2>b.long{font-size:17px}
+body.phone .p2>small{font-weight:700;font-size:14px}
+body.phone .p2.good{--a:#2c9a63;--b:#0f4a32;--c:#7ff0b4}body.phone .p2.bad{--a:#c2404f;--b:#5a1220;--c:#ffa3a9}
+body.phone .p2.warm{--a:#c9822b;--b:#5e310f;--c:#ffd98a}body.phone .p2.cool{--a:#4a5cb8;--b:#1c2452;--c:#a9b8ff}
+body.phone .p2.red{--a:#b52a2e;--b:#4f0d12;--c:#f0c15a}body.phone .p2.blue{--a:#2a55b8;--b:#0e1f52;--c:#f0c15a}
+body.phone .p2:active{transform:translateY(4px);box-shadow:inset 0 0 0 3px var(--c),inset 0 -4px 0 #0004,0 1px 0 #0006}
+body.phone .pick2.chosen .p2:not(.on){opacity:.5}body.phone .p2:is(.on,.picked){box-shadow:inset 0 0 0 5px #ffd54a,inset 0 -8px 0 #0004,0 0 22px #ffd54a88}
+body.phone .p2[disabled]{opacity:.45}
+body.phone .panel.tight .p2{min-height:var(--ph,112px)}body.phone .panel.tighter .p2{min-height:var(--ph,92px)}body.phone .panel.tightest .p2{min-height:var(--ph,56px);flex-direction:row;padding:6px 10px 8px}
+body.phone .panel.tighter .p2>i{min-height:44px}body.phone .panel.tightest .p2>i{flex:0 0 38px;height:38px;min-height:38px}body.phone .panel.tightest .p2>b{font-size:17px}
+body.phone .opts.duo>.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:var(--ph,120px);margin:0;padding:12px 10px;text-align:center;font-size:clamp(18px,5.4vw,23px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+body.phone .panel.tight .opts.duo>.opt{min-height:var(--ph,96px)}body.phone .panel.tighter .opts.duo>.opt{min-height:var(--ph,72px);font-size:17px}body.phone .panel.tightest .opts.duo>.opt{min-height:var(--ph,48px);font-size:15.5px;padding:4px 6px}

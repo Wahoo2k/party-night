@@ -8,6 +8,7 @@
 // Our own format (DESIGN rule 29): a written argument judged by the room. No courtroom, no debate stage, no rope
 // (Rope a Point argues out loud; Doodle Court is the courtroom game).
 import { esc, payCard, nameList } from '../ui.js';
+import { thumbs } from '../pick2.js';
 import { isRude } from '../names.js';
 import { askSpelling } from '../tidy.js';
 import { winnerLine, deal, line } from './say.js';
@@ -516,8 +517,8 @@ export function renderPhone(v, el, send) {
     h += stakeHtml(v);
   } else if (v.phase === 'hear') {
     const lines = `${opCard(v.op, 'Opinion')}<p class="fpthem fc"><small>The case</small>“${esc(v.case)}”</p><p class="fpthem fb"><small>The comeback</small>“${esc(v.back)}”</p>`;
-    if (v.role === 'voter') h = `${lines}${stakeHtml(v)}<div class="fpvote2"><button class="btn ${v.voted === 'y' ? 'on' : 'ghost'}" data-vote="y">👍 Fair point</button><button class="btn ${v.voted === 'n' ? 'on' : 'ghost'}" data-vote="n">👎 Not buying it</button></div>${v.voted ? '<p class="muted small center">Tap the other one to change your mind.</p>' : ''}`;
-    else h = `${lines}<h2>${v.role === 'def' ? 'Your case is up!' : 'Your comeback is up!'}</h2><p class="say">Will the room buy the case? Call it for +${PTS.guess}.</p>${stakeHtml(v)}<div class="fpvote2"><button class="btn ${v.guessed === 'y' ? 'on' : 'ghost'}" data-guess="y">👍 They'll buy it</button><button class="btn ${v.guessed === 'n' ? 'on' : 'ghost'}" data-guess="n">👎 They won't</button></div>`;
+    if (v.role === 'voter') h = `${lines}${stakeHtml(v)}${thumbs('data-vote', v.voted, 'Fair point', 'Not buying it')}${v.voted ? '<p class="muted small center">Tap the other one to change your mind.</p>' : ''}`;
+    else h = `${lines}<h2>${v.role === 'def' ? 'Your case is up!' : 'Your comeback is up!'}</h2><p class="say">Will the room buy the case? Call it for +${PTS.guess}.</p>${stakeHtml(v)}${thumbs('data-guess', v.guessed, 'They\'ll buy it', 'They won\'t')}`;
   } else if (v.phase === 'result') h = `${opCard(v.op, 'Opinion')}${payCard(v.pay.key, v.pay.head, v.pay.pts, v.pay.good, v.pay.sub)}<p class="muted">${v.score.toLocaleString()} points</p>${stakeHtml(v)}`;
   else if (v.phase === 'finalWrite') {
     if (!v.sent) { el.innerHTML = `${opCard(v.op, 'The final: everyone defends')}<p class="say">The most convincing case wins.</p>`; writeForm(el, v, v.key, CASE_STARTS, BOT_CASES, 'Your case…', send, 'case'); return; }

@@ -10,6 +10,7 @@ import { avatarUrl } from './avatars.js';
 import { newKeys, cleanPub, sharedKey, seal, unseal } from './secure.js';
 import { cleanName, isRude, funName, MAX_NAME } from './names.js';
 import { inviteCard } from './invite.js';
+import { twoBig } from './pick2.js';
 window.__ccUp = true;   // the code linked and started (the page's reload-once guard checks this)
 
 const app = document.getElementById('app');
@@ -871,6 +872,13 @@ function fitReach() {
     const free = innerHeight - (app.getBoundingClientRect().bottom + scrollY), w = you.offsetWidth, words = you.parentElement.querySelector(':scope > b'), max = Math.min(220, innerWidth * 0.5, you.parentElement.clientWidth - (words ? words.offsetWidth + 26 : 0));
     if (w && free > 24 && w < max) { you.style.setProperty('--yf', Math.floor(Math.min(max, w + free - 16)) + 'px'); if (document.documentElement.scrollHeight - innerHeight > 2) you.style.removeProperty('--yf'); }
   }
+  // The two big picture cards (js/pick2.js) are as tall as the room left, up to about square.
+  const two = panel.querySelector('.pick2, .opts.duo');
+  if (two) {
+    panel.style.removeProperty('--ph');
+    const h = two.firstElementChild.offsetHeight, sets = panel.querySelectorAll('.pick2, .opts.duo').length, free = Math.floor((innerHeight - (app.getBoundingClientRect().bottom + scrollY)) / sets), to = Math.min(two.clientWidth * (two.matches('.duo') ? .5 : .62), h + free - 4);
+    if (h && free > 12 && to > h) { panel.style.setProperty('--ph', Math.floor(to) + 'px'); if (document.documentElement.scrollHeight - innerHeight > 2) panel.style.removeProperty('--ph'); }
+  }
   // A drawing pad or color wheel is as big as the room left for it (22 Dec: Sketch Telephone's pad sat at 136 px over an
   // empty half screen on a tall phone, and Hue Knew?'s Lock button fell below the fold on a short one).
   if (sq) { const w = sq.getBoundingClientRect().width, room = Math.floor(innerHeight - (app.getBoundingClientRect().bottom + scrollY)), cs = getComputedStyle(sq.parentElement), to = Math.min(sq.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 440, Math.max(88, w + room - 2)); if (Math.abs(to - w) > 4) sq.style.width = sq.style.maxWidth = to + 'px'; }
@@ -895,6 +903,7 @@ function afterRender() {
   if (hb) { hb.hidden = !helpOpen; hb.onclick = () => { lf.classList.remove('open'); helpOpen?.(); }; }
   wirePeeks(app);
   fitTitle();
+  twoBig(app);
   fitReach();
 }
 // A long game name gets smaller instead of ending in "…" ("Odd Hand …", 22 Dec).

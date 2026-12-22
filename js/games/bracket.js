@@ -5,6 +5,7 @@ import { isRude } from '../names.js';
 import { audPick, audMine, audFav, audCount } from './aud.js';
 import { winnerLine, winnerSay, topNames, line } from './say.js';
 import { freshFirst, remember } from './cards.js';
+import { pick2 } from '../pick2.js';
 
 // The game's own stylesheet (css/bracket.css) and rendered pieces (art/bracket/), added once on any page that loads the game.
 const CSS_V = '2026-12-21-ring';
@@ -343,7 +344,7 @@ export function renderPhone(v, el, send) {
   let h = v.phase === 'over' ? '' : `<p class="muted">${esc(v.prompt)}</p>`;   // the end screen isn't about the last prompt
   if (v.phase === 'write') h += v.mine ? `<h2>Sent in!</h2><p class="say">“${esc(v.mine)}”</p>` : `${v.need > 1 ? `<p class="say">${v.got ? 'Now your second answer.' : 'Two answers each this time: both go in the bracket.'}</p>` : ''}<form id="bf"><input id="ba" maxlength="40" autocomplete="off" placeholder="${v.need > 1 ? (v.got ? 'Your second answer' : 'Your first answer') : 'Your answer'}" required><button class="btn">Send it in</button></form>`;
   else if (v.phase === 'predict') h += v.picked ? '<h2>Prediction locked 🔮</h2><p class="say">Answers nobody picked are underdogs: beating a favorite pays +250.</p>' : `<h2>Who wins it all?</h2><div class="bkpicks ${v.options.length > 7 ? 'two' : ''}">${v.options.map(o => `<button class="btn ghost" data-pick="${esc(o.id)}">${esc(o.text)}</button>`).join('')}</div>`;
-  else if (v.phase === 'vote') h += !v.canVote ? '<h2>Your answer is up!</h2><p class="say">Fingers crossed.</p>' : v.voted ? '<h2>Voted ✓</h2>' : `<h2>Which is better?</h2><button class="btn" data-vote="${esc(v.a.id)}">${esc(v.a.text)}</button><button class="btn" data-vote="${esc(v.b.id)}">${esc(v.b.text)}</button>`;
+  else if (v.phase === 'vote') h += !v.canVote ? '<h2>Your answer is up!</h2><p class="say">Fingers crossed.</p>' : v.voted ? '<h2>Voted ✓</h2>' : `<h2>Which is better?</h2>${pick2([{ d: `data-vote="${esc(v.a.id)}"`, pic: 'art/bracket/glove-red.webp', t: esc(v.a.text), tone: 'red' }, { d: `data-vote="${esc(v.b.id)}"`, pic: 'art/bracket/glove-blue.webp', t: esc(v.b.text), tone: 'blue' }])}`;
   else if (v.phase === 'champ') h += `<h2 class="${v.called ? 'win' : ''}">${v.called ? 'You called it! +1,000' : 'We have a champion'}</h2>`;
   else if (v.phase === 'over') h += `<h2 class="${v.first ? 'win' : ''}">${v.first ? (v.tied ? 'Tied for first!' : 'You won!') : esc(v.winLine || '')}</h2>`;
   else h += '<h2>Watch the TV</h2>';

@@ -9,6 +9,7 @@ import { nth } from './say.js';   // only wordings with a recording are said
 import { WORDS as TURF_WORDS } from './agents.js';
 import { WORDS as CARD_WORDS } from './imposter.js';
 import { CATEGORY } from './crew-cats.js';
+import { pick2 } from '../pick2.js';
 // Both old games' secret words, each once.
 const WORDS = [...new Set([...TURF_WORDS, ...Object.values(CARD_WORDS).flatMap(c => Object.keys(c))].map(w => String(w).trim()).filter(w => /^[A-Za-z' -]{3,16}$/.test(w)).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()))];
 
@@ -275,7 +276,7 @@ export function renderPhone(v, el, send) {
   if (!v.guesser) {
     const mine = v.mineEcho ? `Your clue “${esc(v.mine)}” was an echo: someone else said it too.` : v.mine ? `Your clue “${esc(v.mine)}” is up.` : 'You did not send a clue.';
     if (v.predict !== undefined) { el.innerHTML = `${top}<p class="tq small">Secret word: <b>${esc(v.word)}</b></p><h2>${esc(v.guesserName)} is guessing…</h2><p class="say">${mine}</p><p class="muted">🔮 You said ${v.predict ? 'they will get it' : 'they will miss'}. No hints out loud!</p>`; return; }
-    el.innerHTML = `${top}<p class="tq small">Secret word: <b>${esc(v.word)}</b></p><p class="say">${mine}</p><h2>🔮 Will ${esc(v.guesserName)} get it?</h2><p class="muted">Call it right for a point. No hints out loud!</p><div class="row"><button class="btn" data-yes="1">They'll get it</button><button class="btn ghost" data-yes="0">They'll miss</button></div>`;
+    el.innerHTML = `${top}<p class="tq small">Secret word: <b>${esc(v.word)}</b></p><p class="say">${mine}</p><h2>🔮 Will ${esc(v.guesserName)} get it?</h2><p class="muted">Call it right for a point. No hints out loud!</p>${pick2([{ d: 'data-yes="1"', pic: 'torch-on', t: 'They\'ll get it', tone: 'warm' }, { d: 'data-yes="0"', pic: 'torch-off', t: 'They\'ll miss', tone: 'cool' }])}`;
     el.querySelectorAll('[data-yes]').forEach(b => (b.onclick = () => { el.querySelectorAll('[data-yes]').forEach(x => (x.disabled = true)); send({ type: 'predict', yes: b.dataset.yes === '1' }); }));
     return;
   }
