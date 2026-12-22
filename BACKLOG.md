@@ -7090,3 +7090,23 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   page, no real difference. Not checked: the onn.
 - Same day: long jump and javelin replays get the hurdles-style side-on camera (`fieldCam`): a lane each with depth, sand pit and distance lines or the throwing field, camera following whoever is running or whose javelin is flying, slow motion rides the winner's jump or throw, landing marks and distances. Checked on bench stills; not on the onn.
 - Same day, Tom on the javelin video: "the slo mo is good. But let's not go back to the players. Maybe just have the top 3 avatars go to the javelin ending spots." After the winner's throw the camera stays on the field; the top three appear by their best javelin (🥇🥈🥉, distance), the winner cheering; the result card sits up over the stands for javelin. Checked on bench stills.
+
+
+## 22 Dec: Slow Getaway, a no-dice race board game (admin TVs only)
+- Tom: "Is there some type of board game we could make?", then "Yeah I'm good with the heist." New Kinds lab pack, 3 to 8
+  players. Everyone's character is a thief on a 30-space carpet through a museum at night; first into the van wins.
+- Each turn everyone secretly plays a card from 1 to 6; a card comes back only when all six are used. The TV shows which cards
+  each player has left. Lowest card moves first. Landing on somebody sends them back 3. Vents skip ahead 4, trick paintings swap
+  you with the leader (each works once a game), mop buckets leave a puddle and the next thief through slips back 3.
+- Changed from the design Tom saw, because of the bots: with 35 spaces and "same card = neither moves", games ran 21 turns with
+  3 players and 42 with 8, where only 17% of cards moved anyone. Now it is 30 spaces, the matching player furthest back gets
+  through, and whoever is stuck keeps the card and gets a key that always gets them through next turn. 12 to 15 turns at every
+  size; the halfway leader wins 37 to 46%; whoever is last at halfway wins 24% (3 players) down to about 5% (6 to 8).
+- Phone: one tap plays, another tap changes it until everyone is in; "Not played yet" / "You played 4"; each card says where it
+  lands, who it bumps and how many others could match it. Out of time = your lowest card goes, and the phone said so beforehand.
+- Files: `js/games/getaway.js`, `getaway-rules.js` (board, rules, bots; the art script reads the spaces from it, so moving a
+  space means rendering `hall` again), `css/getaway.css`, `art/getaway/`, `tools/clips/museum.py`, both getaway tests.
+- Every game's side list: a player on a hot streak had their score fall out of its row (`.srow.onfire`, css/app.css). Fixed.
+- Checked: all unit tests, `test/getaway-e2e.mjs`, TV pictures with 3 and 8 players (1920, 1280 and 960 wide), phone pictures at
+  390x844 and 375x667. With the computer slowed 6x the moves ran at 47 frames a second (Groan Town 28), one run each. Not checked:
+  a real TV or phone, sounds by ear, how long a game takes real people. Host lines are not recorded. Name not checked by an attorney.

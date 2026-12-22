@@ -475,6 +475,17 @@
 "motif": "",
 "scene": "../art/box/thinice.jpg"
 },
+"getaway": {
+"small": "SLOW",
+"big": "GETAWAY",
+"tag": "There's one seat left in the van.",
+"art": "../art/box/getaway.jpg",
+"spine": "#1c3a35",
+"top": "#c9973f",
+"accent": "#FFD36A",
+"motif": "",
+"scene": "../art/box/getaway.jpg"
+},
 "groan": {
 "small": "GROAN",
 "big": "TOWN",

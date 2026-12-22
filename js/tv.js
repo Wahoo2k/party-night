@@ -1418,7 +1418,7 @@ const levelText = (on, k) => (on ? LEVEL_NAME[vol[k]] || 'Full' : 'Off');
 // the screen waits until everyone is in (the game moves on by itself then) or someone presses Next. Only the first
 // clock of each screen is held: when a game sets a short one because everyone has answered, that one runs.
 // Games where the clock is the game (a fuse, a dance, a race, a clue-giver's turn) keep their clocks.
-const CLOCK_GAMES = ['groan', 'lob', 'hide', 'potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'medals', 'pie', 'bumpoff', 'bridge', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
+const CLOCK_GAMES = ['getaway', 'groan', 'lob', 'hide', 'potato', 'freeze', 'shake', 'clock', 'copycat', 'memory', 'bowl', 'dontsay', 'charades', 'dash', 'grid', 'letters', 'hunt', 'bomb', 'rps', 'thinice', 'medals', 'pie', 'bumpoff', 'bridge', 'control', 'describe', 'debate', 'trivia', 'crowd', 'auction', 'ducks', 'spin', 'bingo', 'blackjack', 'hearts', 'gofish'];
 const HELD = 3600e3;
 let heldKey = '', stretchedFor = 0, hurrySaid = 0;
 const noTimersHere = () => { const s = host.state; return !!(host.settings.notimers && s && !CLOCK_GAMES.includes(host.gameId) && !SECRET.includes(host.gameId) && s.phase !== 'turn' && timesUpFits(s.phase)); };
@@ -2927,7 +2927,7 @@ let editing = null;
 const TV_APP = /PartyNightTV/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'android';
 // A touch screen with no mouse or remote: an iPad or phone used as the shared screen.
 const TOUCH = typeof matchMedia === 'function' && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches;
-const ICONS = { alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', medals: '🏅', pie: '🥧', bumpoff: '🌃', lob: '⛄', groan: '🧟', bridge: '🌉', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
+const ICONS = { alibi: '⚖️', agents: '🌱', crew: '🤝', meld: '📏', estimate: '🎯', split: '✂️', hide: '🦎', knockout: '🥊', cookiejar: '🍪', thinice: '⛸️', medals: '🏅', pie: '🥧', bumpoff: '🌃', lob: '⛄', groan: '🧟', getaway: '🚐', bridge: '🌉', straight: '😐', deepcut: '🤿', sound: '📢', caption: '💬', dash: '✏️', gold: '💰', rps: '✊', auction: '🔨', grid: '🔠', fib: '🤔', clock: '⏱️', shake: '📳', story: '📖', oneword: '🤝', pindrop: '📍', lineup: '🔢', werewolf: '🐺', imposter: '🕵️', bluff: '🤥', whosaid: '💬', ducks: '🐐', trivia: '🧠', spin: '🎡', crowd: '📊', bingo: '🎱', quick: '⚡', cases: '💼', funny: '😂', letters: '🔤', sketch: '✏️', bowl: '🥗', charades: '🎭', clash: '🃏', blackjack: '♠️', gofish: '🐟', bluffcards: '🎴', hearts: '♥️', shade: '🎨', truths: '🤞', wordhunt: '🔎', midnight: '🌙', dares: '😈', doodle: '🖼️', memory: '🧩', copycat: '🐱', hunt: '🌈', freeze: '🧊', haunted: '👻', potato: '🥔', mystery: '💎', bracket: '🏆', faker: '🤫', meter: '📈', rebus: '🧩' };
 ICONS.fairpoint = '📰';   // Fair Point (19 Dec)
 
 // Each game lives in its own visual world: a color scheme, a background and a headline typeface. Games not listed keep the night village.
@@ -3898,7 +3898,7 @@ setInterval(holdBar, 1000);
 const QUIET_PHASES = { auction: ['sold', 'inspect'], bingo: ['calling', 'bingo'], blackjack: ['dealer'], cases: ['dealt', 'open', 'finale'], freeze: ['dance', 'freeze'],
   hearts: ['trick'], potato: ['boom', 'live', 'check'], spin: ['spinning', 'spin'], sound: ['play'], story: ['story'], letters: ['review'],
   topspot: ['sweep'], clock: ['run'], shake: ['go'], rps: ['throw'], thinice: ['jump'], bomb: ['brief', 'defuse'], werewolf: ['night', 'day', 'verdict'], midnight: ['night', 'morning', 'day'],
-  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'], bumpoff: ['go'], lob: ['go'], groan: ['go'] };
+  mystery: ['act'], crowd: ['play', 'scramble'], grid: ['play'], copycat: ['input'], hunt: ['go', 'get', 'done'], bumpoff: ['go'], lob: ['go'], groan: ['go'], getaway: ['go'] };
 // "Still waiting on a few of you" only while people are answering, not while someone acts or gives clues.
 const nudgeFits = () => !!host.state && host.state.phase !== 'turn' && timesUpFits(host.state.phase);
 // The time left on the phones too (Tom, 1 Dec: carried over from Hue Knew? to every game where people are answering

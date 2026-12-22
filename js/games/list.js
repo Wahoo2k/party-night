@@ -28,6 +28,7 @@ export const INFO = {
   fib: ["Real or Rubbish", 1, 20],
   freeze: ["Freeze Dance", 1, 20],
   funny: ["Fill in the Funny", 4, 10],
+  getaway: ["Slow Getaway", 3, 8],
   gold: ["Nugget Hunt", 2, 12],
   grid: ["Tile Trail", 1, 12],
   groan: ["Groan Town", 4, 12],

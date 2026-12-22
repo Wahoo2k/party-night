@@ -3757,6 +3757,7 @@ body.phone .panel.tighter .callit h3{margin:2px 0 6px;font-size:17px}body.phone 
 #hype i{display:block;width:100%!important;height:var(--h,0);background:linear-gradient(0deg,#ff5a4e,#ffc83d);transition:height .3s}
 #hype.full div{animation:hypefull .3s ease-in-out 5}
 @keyframes hypefull{50%{box-shadow:0 0 30px #ffc83d;transform:scale(1.15)}}
+.srow.onfire{display:flex}   /* the .onfire word style above must not turn a score row into a text box (its score fell below) */
 .srow.onfire [data-who]{filter:drop-shadow(0 0 8px #ff7a1a)}
 .srow.onfire [data-who]::before{content:'🔥';position:absolute;right:-.45em;bottom:-.25em;font-size:.6em;animation:firebob 1s ease-in-out infinite;z-index:3}
 @keyframes firebob{50%{transform:translateY(-3px) scale(1.1)}}

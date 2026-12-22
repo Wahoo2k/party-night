@@ -256,6 +256,11 @@ export const SAMPLES = {
     { phase: 'play', stay: 3, text: 'Everyone plays the event at once on their own phone. The TV shows all of you together.' },
     { phase: 'result', stay: 2, text: 'The best three get gold, silver and bronze. The last event counts double.' },
   ],
+  getaway: [
+    { phase: 'pick', text: 'Everyone races to the van. On your phone, play a card from 1 to 6. Nobody else can see it.' },
+    { phase: 'go', stay: 4, text: 'If two people play the same card, only the one furthest back gets through. Then the lowest card goes first.' },
+    { phase: 'pick', stay: 1, text: 'Land on somebody and they go back three spaces. The first one to the van wins.' },
+  ],
   groan: [
     { phase: 'pick', text: 'One neighbor is a zombie. On your phone, pick to stay put or go one street over. Nobody else can see it.' },
     { phase: 'go', stay: 3, text: 'Then the whole town moves at once.' },

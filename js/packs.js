@@ -52,7 +52,7 @@ export const PACKS = [
   // Away and Crowded Floe wait for a seventh pack. Launch packs untouched (already sold).
   { id: 'mystery', name: 'Mystery Night', blurb: 'Bluffing and suspicion. Someone at the table is hiding something.', games: ['imposter', 'bluffcards', 'mystery', 'wordhunt', 'cookiejar'] },   // 20 Dec: Pull It Off left for ANY_PACK
   { id: 'showtime', name: 'Showtime', blurb: 'Draw it, write it, argue it. Then the room votes.', games: ['describe', 'monster', 'debate', 'knockout', 'fairpoint', 'alibi'] },   // 19 Dec: Silly Story moved to the Kids' corner; Picture Punchline folded into Fill in the Funny
-  { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice', 'medals', 'pie', 'bumpoff', 'lob', 'groan', 'bridge'] },
+  { id: 'newkinds', name: 'New Kinds', blurb: 'Play with your eyes, nerve and planning.', lab: true, games: ['hide', 'thinice', 'medals', 'pie', 'bumpoff', 'lob', 'groan', 'bridge', 'getaway'] },
   // 18 Dec evening (Tom): Hint Squad, Dial It In, House Divided and Estimate & Bet follow, with the name, tagline and
   // box changes from the second look (knowledge doc 54).
   // 18 Dec (Tom): two of the games cut on 11 Dec come back for a look, admin-linked TVs only. Under his 17 Dec rule shared

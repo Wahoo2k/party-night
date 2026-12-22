@@ -36,6 +36,7 @@ const V = {
   fib: '13cad52c',
   freeze: '52f014bf',
   funny: '23644aff',
+  getaway: '16a6d2c7',
   gofish: '58d918ef',
   gold: '000d8dce',
   grid: '8471421b',

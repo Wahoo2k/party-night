@@ -1,0 +1,50 @@
+/* Slow Getaway (js/games/getaway.js): a museum at night. The board is one canvas drawn by the game; words sit over it. */
+body[data-game=getaway]:not(.phone),.pvbox[data-game=getaway],.ring[data-game=getaway]{--panel:#16262f;--line:#8a6f3c;--moon:#ffd36a;--dim:#c9d6ea;--pat:linear-gradient(#24463f,#0a101c)}
+.pvstage[data-game=getaway],body.phone[data-g=getaway]{--panel:#16262f;--line:#8a6f3c;--moon:#ffd36a;--dim:#c9d6ea}
+.tcard.tg-getaway h2,.ceremony[data-game=getaway] h2,.standings[data-game=getaway] h2{color:#ffd36a}
+body[data-game=getaway] #backdrop{display:none}
+/* The board takes the screen; everybody's cards and spaces run down the right side. */
+body.onstage .stage.gwstage.railed,.stage.gwstage{grid-template-columns:minmax(0,1fr) 240px;gap:14px;--stage-w:1500;width:100%;max-width:none}
+.stage.gwstage.enter .panel{animation:none}
+body.onstage .stage.gwstage.railed>.scores{display:grid;align-content:start;gap:7px}
+body.onstage .stage.gwstage.railed>.scores .srow{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:none;min-width:0;padding:6px 14px 6px 8px;font-size:20px}
+body.onstage .stage.gwstage.railed>.scores .srow>span:first-child{flex-direction:row;gap:8px;min-width:0}
+body.onstage .stage.gwstage.railed>.scores .srow .pface{width:42px;height:42px;flex:none}
+.gwstage .gwpanel{position:relative;width:100%;height:770px;padding:0;overflow:hidden;border-radius:26px;border-color:#6b552c;background:#101a2a}
+.gwhall{position:absolute;inset:0}
+.gwcanvas{position:absolute;inset:0;display:block}
+.gwhead{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+.gwhead .gwchip{display:flex;align-items:center;gap:9px;margin:0;padding:4px 18px;border-radius:99px;background:#0a101c;color:#fff;font:800 24px/1.3 Outfit,sans-serif}
+.gwhead .gwchip em{font-style:normal;color:#ffd36a}
+.gwhead .gwcall{flex-basis:auto;margin:0 0 0 8px;font:900 36px/1.15 Outfit,sans-serif;text-align:left;color:#fff;text-shadow:0 0 4px #0a101c,0 2px 0 #0a101c,0 -2px 0 #0a101c,2px 0 0 #0a101c,-2px 0 0 #0a101c,0 4px 6px #0a101c}
+.gwfaces{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+/* everybody's six cards: dark once used */
+.gwscores .srow{flex-wrap:wrap}
+.gwscores .srow>b{min-width:1.4em;text-align:right}
+.gwpips{order:3;flex-basis:100%;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;font-style:normal}
+body .stage.gwstage .scores .srow .gwpips i{display:grid;place-items:center;height:26px;width:auto;border-radius:6px;background:#fbf1da;color:#241018;font:900 17px/1 Outfit,sans-serif}
+body .stage.gwstage .scores .srow .gwpips i.x{background:#263341;color:#5d6b7c}
+/* phone */
+.gwat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;font:800 16px/1.3 Outfit,system-ui,sans-serif;color:var(--dim)}
+.gwat b{font-size:22px;color:#ffd36a}
+.gwnews{display:grid;gap:6px;margin:6px 0 2px;font:600 16px/1.35 Outfit,system-ui,sans-serif;text-align:left}
+.gwkey{padding:8px 12px;border-radius:12px;background:#ffd36a;color:#241018}
+.gwstate{margin:8px 0;padding:8px 12px;border-radius:12px;background:#0a101c;font:800 18px/1.25 Outfit,system-ui,sans-serif;text-align:center}
+.gwstate small{display:block;font-size:14px;font-weight:600;color:var(--dim)}
+.gwstate.in{background:#1d5a3a}
+.gwstate.in small{color:#d5f5df}
+.gwhand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gwcard{position:relative;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;gap:2px;min-height:148px;margin:0;padding:8px 4px 8px;border:3px solid #fbf1da;border-radius:14px;background:#fbf1da;color:#241018;font:700 14px/1.15 Outfit,system-ui,sans-serif;touch-action:manipulation;overflow:hidden}
+.gwcard b{font:900 46px/1 Outfit,system-ui,sans-serif}
+.gwcard small{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.gwcard .gwwhat{font-weight:900;font-size:14px}
+.gwcard em{align-self:end;font-style:normal;font-size:12.5px;color:#6b5548}
+.gwcard.hit .gwwhat{color:#b3361f}.gwcard.vent .gwwhat{color:#08695f}.gwcard.swap .gwwhat{color:#5b2bb0}.gwcard.wax .gwwhat,.gwcard.bad .gwwhat{color:#8a4b00}
+.gwcard.van{background:#ffd36a;border-color:#ffd36a}
+.gwcard.on{border-color:#38c172;box-shadow:0 0 0 3px #38c172}
+.gwcard.on em{color:#0f6b38;font-weight:900}
+.gwcard.used{background:none;border:2px dashed #4b5a69;color:#6d7c8c}
+.gwcard.used small{align-self:start}
+.gwbig{display:grid;place-items:center;margin:16px auto}
+.gwbig span{display:grid;place-items:center;width:150px;height:200px;border-radius:22px;background:#fbf1da;color:#241018;font:900 130px/1 Outfit,system-ui,sans-serif}
+.tight .gwcard{min-height:126px}.tighter .gwcard{min-height:108px}.tighter .gwcard b{font-size:36px}.tightest .gwcard{min-height:96px}
