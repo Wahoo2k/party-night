@@ -14,7 +14,11 @@ Add an entry there for anything you ship.
   product name. Unrecorded lines are silent.
 - Sign-ups, passwords, 2FA, API keys and purchases are Tom's. Never create, read or paste a key.
 - `tvapp/test-signing.jks` is public on purpose and must never sign a store release.
-- Bots are for testing and the website demo.
+- Bots (Tom, 22 Dec): a host may fill up to three seats with bots in a real game. They keep "Bot" in their name, they can
+  win, and a person takes a bot's seat when the room is full. The website does not mention them. They answer like a person:
+  right some of the time, plausibly wrong the rest, never filler. How: `js/games/bot-brain.js`; the answers are in
+  `js/games/bot-answers.js` (only the TV fetches it). A new question needs its believable wrong answer there
+  (`test/bots.test.js`). A game about drawing, miming, talking or knowing the people sets `meta.noBots`.
 - App stores: the apps play, the website sells. Inside a store app (`IN_APP` in `js/packs.js`) no prices, no buy
   buttons, nothing that leads to checkout. Read `tvapp/STORE.md` before touching the lock screen or the apps.
 

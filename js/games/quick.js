@@ -18,6 +18,7 @@ export const BUCKETS = ['0 to 20%', '21 to 40%', '41 to 60%', '61 to 80%', '81 t
 export const bucketOf = p => (p <= 20 ? 0 : p <= 40 ? 1 : p <= 60 ? 2 : p <= 80 ? 3 : 4);
 
 export const meta = {
+  noBots: true,   // this game is about knowing the people in the room, which a bot can't do (Tom, 22 Dec)
   id: 'quick',
   name: 'Hands Up',
   min: 3,

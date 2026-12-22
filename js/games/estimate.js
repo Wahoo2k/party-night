@@ -5,6 +5,7 @@ import { esc } from '../ui.js';
 
 import { freshOrder } from './cards.js';
 import { line, winnerLine, winnerSay } from './say.js';
+import { own, skill, guessNumber } from './bot-brain.js';
 export const REV = '2026-12-22-points';   // 22 Dec: the phone's result says what the guess and the bet each paid
 export const meta = {
   id: 'estimate',
@@ -179,7 +180,7 @@ export function cue(s) {
 }
 
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'answer' && !v.guessed && v._a !== undefined) return { type: 'guess', n: Math.round(v._a * (0.6 + rnd() * 0.8)) };
+  if (v.phase === 'answer' && !v.guessed && v._a !== undefined) return { type: 'guess', n: own(v, v.question, () => guessNumber(v._a, /\byear\b/i.test(v.question) && v._a > 999, skill(v), rnd)) };
   if (v.phase === 'bet' && !v.bet) { const opts = v.slots; const mid = opts[Math.floor(opts.length / 2 + (rnd() - 0.5) * 2)] || opts[0]; return { type: 'bet', id: mid.id }; }
   return null;
 }

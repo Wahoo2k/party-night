@@ -9,6 +9,7 @@ import { freshFirst, remember } from './cards.js';
 import { knock } from '../knock.js';
 
 export const meta = {
+  noBots: true,   // this game is about moving, miming or talking aloud, which a bot can't do (Tom, 22 Dec)
   id: 'faker', name: 'Odd Hand Out', min: 4, max: 12, readyPhases: ['talk'], room: true, blurb: 'One phone gets a different instruction, and nobody knows whose. Stand or sit, look, thumbs. Spot the odd one!' };
 
 // kind, what the TV calls it, and twin instructions (Tom, 11 Dec: "nobody knows" rebuild). Each pair is two close

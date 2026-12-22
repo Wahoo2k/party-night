@@ -3,6 +3,7 @@
 import { esc, payCard } from '../ui.js';
 import { winnerLine, topNames } from './say.js';
 import { twDone, twInit, twRound, twAct, twFrozen, twSettle, twSayAsk, twSayReveal, twTv, twPhone, twBot, twTvHtml, twPhoneHtml, twBind, twFrozenLeft } from '../twists.js';
+import { own, knows, any } from './bot-brain.js';
 
 // Phones with an older copy fetch the TV's (js/games/lazy.js): the phone map was rebuilt on 1 Dec; ties on the end screen 8 Dec.
 export const REV = '2026-12-12-pay';   // the phone's own result card
@@ -624,12 +625,22 @@ export function cue(s) {
   return null;
 }
 
+// A bot that knows the place pins close to it. One that doesn't pins another real place nearby, so a miss lands on land.
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'place' || v.pinned || !v._t) return null;
   const tw = twBot(v.tw, rnd); if (tw) return tw;
   if (v.tw?.frozenMs > 0) return null;
-  const spread = (4 + rnd() * 34) * (v.where0 && v.where0 !== 'world' ? 0.25 : 1), ang = rnd() * Math.PI * 2;
-  return { type: 'pin', lon: v._t[0] + Math.cos(ang) * spread * 1.3, lat: Math.max(-85, Math.min(85, v._t[1] + Math.sin(ang) * spread)) };
+  const zone = v.where0 && v.where0 !== 'world' ? 0.3 : 1, [lon, lat] = v._t;
+  const at = own(v, 'pin|' + v.what, () => {
+    if (!knows(v, v.what, 0.5, rnd)) {
+      const far = p => Math.hypot((p[3] - lon) * Math.cos(lat * Math.PI / 180), p[2] - lat);
+      const near = PLACES.filter(p => far(p) > 5 * zone && far(p) < 28 * zone);
+      if (near.length) { const p = any(near, rnd); return [p[3], p[2], 1.5]; }
+    }
+    return [lon, lat, 1 + rnd() * 9];
+  });
+  const spread = at[2] * zone * rnd(), ang = rnd() * Math.PI * 2;
+  return { type: 'pin', lon: at[0] + Math.cos(ang) * spread * 1.3, lat: Math.max(-85, Math.min(85, at[1] + Math.sin(ang) * spread)) };
 }
 
 export function tvView(s, now = Date.now()) {

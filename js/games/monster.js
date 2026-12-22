@@ -10,6 +10,7 @@ import { voterFaces } from '../reveal.js';
 import { winnerLine } from './say.js';
 
 export const meta = {
+  noBots: true,   // this game is about drawing, which a bot can't do (Tom, 22 Dec)
   id: 'monster',
   name: 'Mix-Up Monster',
   min: 3,

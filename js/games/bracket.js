@@ -6,6 +6,7 @@ import { audPick, audMine, audFav, audCount } from './aud.js';
 import { winnerLine, winnerSay, topNames, line } from './say.js';
 import { freshFirst, remember } from './cards.js';
 import { pick2 } from '../pick2.js';
+import { bank, fresh } from './bot-brain.js';
 
 // The game's own stylesheet (css/bracket.css) and rendered pieces (art/bracket/), added once on any page that loads the game.
 const CSS_V = '2026-12-21-ring';
@@ -73,7 +74,8 @@ function build(s, now, rnd) {
   s.players.forEach(p => mineOf(s, p.pid).forEach(e => { if (!s.answers[e]) s.answers[e] = FILL[f++ % FILL.length]; }));
   // House answers fill every empty slot, so there are no byes.
   const own = s.players.flatMap(p => mineOf(s, p.pid)), size0 = sizeFor(Math.min(16, own.length)), taken = new Set(own.map(e => String(s.answers[e]).trim().toLowerCase()));
-  const spare = shuffle(FILL.filter(t => !taken.has(t.toLowerCase())), rnd);
+  const free = l => shuffle(l.filter(t => !taken.has(t.toLowerCase())), rnd);
+  const spare = [...free(bank().BRACKET?.[PROMPTS[s.prompts[s.r]]] || []), ...free(FILL)];   // answers to this very prompt first (22 Dec)
   for (let k = 0; size0 <= HOUSE_UPTO && own.length + k < size0; k++) s.answers['house#' + k] = spare[k % spare.length];
   const all = [...own, ...Object.keys(s.answers).filter(e => e.startsWith('house#'))];
   // Same answer twice: the copies go last, so they land far apart in the tree (16 players drew "Glitter" twice).
@@ -189,7 +191,7 @@ export function cue(s) {
   return null;
 }
 export function botAct(v, rnd = Math.random) {
-  if (v.phase === 'write' && !v.mine) return { type: 'answer', text: FILL[Math.floor(rnd() * FILL.length)] };
+  if (v.phase === 'write' && !v.mine) return { type: 'answer', text: fresh(v, v.prompt + v.got, bank().BRACKET?.[v.prompt], FILL, rnd) };
   if (v.phase === 'predict' && !v.picked && v.options.length) return rnd() < 0.5 ? { type: 'pick', pick: v.options[Math.floor(rnd() * v.options.length)].id } : null;
   if (v.phase === 'vote' && v.canVote && !v.voted) return rnd() < 0.5 ? { type: 'vote', pick: rnd() < 0.5 ? v.a.id : v.b.id } : null;
   return null;

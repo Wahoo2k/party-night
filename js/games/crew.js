@@ -10,6 +10,7 @@ import { WORDS as TURF_WORDS } from './agents.js';
 import { WORDS as CARD_WORDS } from './imposter.js';
 import { CATEGORY } from './crew-cats.js';
 import { pick2 } from '../pick2.js';
+import { own, any, skill, hintsFor, kindOf, nearWord } from './bot-brain.js';
 // Both old games' secret words, each once.
 const WORDS = [...new Set([...TURF_WORDS, ...Object.values(CARD_WORDS).flatMap(c => Object.keys(c))].map(w => String(w).trim()).filter(w => /^[A-Za-z' -]{3,16}$/.test(w)).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()))];
 
@@ -154,12 +155,16 @@ export function cue(s) {
 }
 
 const BOT_CLUES = ['Thing', 'Stuff', 'Object', 'Item', 'Whatsit'];
+// A bot's clue is one a person would give for that word. A bot guesser is likelier to get it with more clues to go on, and
+// when it misses, it says another word that fits one of them (22 Dec).
 export function botAct(v, rnd = Math.random) {
-  // Bots cannot think of a clue, so they type filler (which often echoes). A bot guesser, for testing, knows the word.
-  if (v.phase === 'clue' && !v.guesser && !v.sent) return { type: 'clue', text: BOT_CLUES[Math.floor(rnd() * BOT_CLUES.length)] };
+  if (v.phase === 'clue' && !v.guesser && !v.sent) return { type: 'clue', text: own(v, 'clue|' + v.word, () => any(hintsFor(v.word), rnd) || kindOf(v.word) || any(BOT_CLUES, rnd)) };
   if (v.phase === 'clue' && v.guesser && !v.hint) return { type: 'hint', k: Object.keys(HINTS)[Math.floor(rnd() * 3)] };
-  if (v.phase === 'guess' && !v.guesser && v.predict === undefined) return { type: 'predict', yes: rnd() < 0.6 };
-  if (v.phase === 'guess' && v.guesser && v._w) return rnd() < 0.6 ? { type: 'guess', text: v._w } : { type: 'guess', text: 'Banana' };
+  if (v.phase === 'guess' && !v.guesser && v.predict === undefined) return { type: 'predict', yes: rnd() < 0.3 + 0.15 * (v.clues?.length || 0) };
+  if (v.phase === 'guess' && v.guesser && v._w) {
+    const clues = (v.clues || []).map(c => c.text);
+    return { type: 'guess', text: own(v, 'guess|' + v._w, () => (rnd() < Math.min(0.85, 0.2 + 0.2 * clues.length) + skill(v) ? v._w : nearWord(clues, v._w, rnd) || v._w)) };
+  }
   return null;
 }
 
