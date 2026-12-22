@@ -6,6 +6,7 @@ import { esc } from '../ui.js';
 // Phones fetch the TV's copy when this changes (js/games/lazy.js): the review fixes of 8 Dec changed what phones get.
 export const REV = 3;
 export const meta = {
+  noBots: true,   // this game is about talking it over, which a bot can't do (Tom, 22 Dec)
   readyPhases: ['day'],   // phones get Ready to vote in the day talk (js/tv.js)
   teamEnd: true,   // ends on the team podium, after "Who were the wolves?" and the story (8 Dec, Tom: decision C143)
   id: 'werewolf',

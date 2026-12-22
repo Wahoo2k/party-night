@@ -36,16 +36,20 @@ export const DOWN_ONLY = { kinds: ['down'], doubles: false };
 export const DEFAULT_KINDS = ['down', 'jam'];
 export const ALL_KINDS = ['down', 'steal', 'freeze', 'bet', 'jam'];
 
-// cfg.bar: in a few words, what a player must do for a Double down to pay ("a pin worth 800 or more").
+// cfg.bar: what a player must do for a Double down to pay, worded to follow "if you …" and "they had to …" ("solve it",
+// "drop a pin worth 800 or more"). cfg.barAny: the same for the How-to, in a game whose bar changes from round to round.
+// TWIST_GAMES: the games that hand out twists, so the How-to can say so before a game is set up (test/twists.test.js
+// keeps it true).
+export const TWIST_GAMES = new Set(['fib', 'deepcut', 'lineup', 'pindrop', 'shade', 'rebus', 'alibi', 'quick', 'funny', 'fairpoint']);
 export function twInit(s, opts = {}, rnd = Math.random, rounds = 8, unit = 100, cfg = {}) {
   if (opts.twists === false) return;
   const kinds = cfg.kinds || (cfg.jam ? DEFAULT_KINDS : ['down']), has = k => kinds.includes(k) && (k !== 'jam' || !!cfg.jam);
-  const sharp = opts.sharp !== false && has('steal'), each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
+  const gentle = opts.sharp === false, sharp = !gentle && has('steal'), each = n => Object.fromEntries(s.players.map(p => [p.pid, n]));
   s.tw = {
-    unit, rounds, kinds, each: cfg.each || 0, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'the right answer',
+    unit, rounds, kinds, each: cfg.each || 0, n: 0, at: 0, double: false, sharp: sharp && s.players.length > 1, canFreeze: sharp && has('freeze') && s.players.length > 2, bar: cfg.bar || 'get it right', barAny: cfg.barAny || cfg.bar || 'get it right', downs: has('down') ? cfg.downs ?? TW.downs : 0,
     doubles: cfg.doubles === false ? [] : Array.from({ length: rounds }, (_, i) => i + 1).filter(n => n > 1 && rnd() < TW.chance),
     down: each(has('down') ? cfg.downs ?? TW.downs : 0), steal: each(sharp ? TW.steals : 0), freeze: each(sharp && has('freeze') && s.players.length > 2 ? TW.freezes : 0), bet: each(cfg.bets !== false && has('bet') && s.players.length > 2 ? TW.bets : 0),   // cfg.bets false: no side bets in this game
-    jam: each(has('jam') && s.players.length > 1 ? cfg.jams ?? TW.jams : 0), jamCfg: has('jam') ? cfg.jam : null,
+    jam: each(has('jam') && !gentle && s.players.length > 1 ? cfg.jams ?? TW.jams : 0), jamCfg: has('jam') && !gentle ? cfg.jam : null,
     jammed: {},   // this round: targetPid -> { by, at } (at is a string so the TV's pause doesn't move it: the jam runs on real time)
     done: {},     // this round: who has answered (twDone), so they can't be jammed
     grudge: {},   // victim pid -> { thief pid: true }: a steal the other way takes double
@@ -131,6 +135,9 @@ export function twSettleOne(s, pid, r) {
 }
 
 // What the host says. Name-free, so every line can be recorded.
+// The twists of a game in one How-to step (t: a game's s.tw).
+export const times = n => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+export const twHow = t => `Twists, if you want them: buttons on your phone, one a round. Double down (${times(t.downs)} a game): if you ${t.barAny}, those points double. If not, you lose ${t.unit}.${t.jamCfg ? ` ${t.jamCfg.name} (once a game): pick a rival who is still answering. ${t.jamCfg.what}` : ''}`;
 export const twSayAsk = s => (!s.tw ? '' : s.tw.underdog ? 'Last place gets a little help. Use it well.' : s.tw.double ? 'Double points on this one!' : Object.keys(s.tw.frozen).length ? 'Somebody starts this one frozen!' : '');
 export function twSayReveal(s) {
   const e = s.tw?.events || [];
@@ -162,7 +169,7 @@ export function twPhone(s, pid, now = Date.now(), answered = false) {
   const t = s.tw; if (!t || !s.players.some(p => p.pid === pid)) return null;
   const u = t.use[pid] || null, open = !t.rights && !t.closed;
   return {
-    n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, canFreeze: !!t.canFreeze,
+    n: t.n, double: t.double, down: t.down[pid], steal: t.steal[pid], freeze: t.freeze[pid], bet: t.bet[pid], open, unit: t.unit, half: Math.round(t.unit / 2), bar: t.bar, boost: t.underdog === pid, locked: !!answered, sharp: !!t.sharp, bets: t.kinds.includes('bet'), canFreeze: !!t.canFreeze,
     used: u ? { kind: u.kind, name: u.target ? nm(s, u.target) : '', on: u.on ?? null, done: !!u.done } : null,
     // Steady for the whole freeze or jam (a ticking number redrew the phone every send); the phone counts it down itself.
     ...(jamLeft(t, pid, now) > 0 ? { frozenMs: TW.jamMs, frozenBy: nm(s, t.jammed[pid].by), frozenKey: 'j' + t.n + '.' + t.jammed[pid].at, jamLook: t.jamCfg.look, jamIcon: t.jamCfg.icon, jamVerb: t.jamCfg.verb }
@@ -199,6 +206,10 @@ export function twTvHtml(tw, settled) {
   return tw.double || f.length || tw.plays.length || tw.underdog ? `<div class="twchips">${tw.underdog ? `<span class="gtwist dog">🎁 Underdog boost: ${esc(tw.underdog)} gets an extra Double down${tw.jam ? ` and ${esc(tw.jam.name)}` : tw.sharp === false ? '' : ' and Steal'}</span>` : ''}${tw.double ? '<span class="gtwist dbl">✨ Double points</span>' : ''}${f.map(x => `<span class="gtwist ice">🧊 ${esc(x.name)} is frozen: ${x.left}</span>`).join('')}${tw.plays.map(x => `<span class="gtwist dare">${said[x.kind](x)}</span>`).join('')}</div>` : '';
 }
 
+// One twist's button: its name, and under it how many are left. Shared with the games that draw their own.
+export const twBtn = (icon, label, n, attrs = '', on = false) => `<button data-opt class="twb ${n ? (on ? 'on' : '') : 'spent'}" ${n ? attrs : 'disabled'}>${icon} ${esc(label)}<small>${n ? `${n} left` : 'none left'}</small></button>`;
+export const twLeftLine = (kind, n, jamCfg) => { const name = { down: 'Double down', steal: 'Steal', freeze: 'Freeze', bet: 'Side bet', jam: jamCfg?.name || 'Jam' }[kind]; return n ? `${n} more ${name} left.` : `That was your last ${name}.`; };
+
 // Phone: the twist bar above a round's answer buttons. Which list is open survives a redraw.
 let open = '', frozeKey = '', frozeEnd = 0;
 export function twFrozenLeft(tw) {   // ms this phone still has to wait; measured on the phone's own clock from when the round's view first arrived
@@ -214,24 +225,24 @@ export function twPhoneHtml(tw) {
   if (left > 0) return `${dbl}<p class="twice">🧊 ${esc(tw.frozenBy)} froze you! <b>${Math.ceil(left / 1000)}</b></p>`;
   const boost = tw.boost ? `<p class="say win twd">🎁 Underdog boost: you have an extra Double down${tw.jamCfg ? ` and ${esc(tw.jamCfg.name)}` : tw.sharp ? ' and Steal' : ''}.</p>` : '';
   // Played: say so plainly, and say it was seen.
-  if (tw.used) { const u = tw.used, line = { jam: `${tw.jamCfg?.icon || ''} You ${esc(tw.jamCfg?.verb || 'jammed')} ${esc(u.name)}. ${esc(tw.jamCfg?.what || '')}`, down: `⚡ You doubled down. Beat the bar (${esc(tw.bar)}) and your points double; miss and you lose ${tw.unit}.`, steal: `🎯 You are stealing from ${esc(u.name)}. Goal: ${esc(tw.bar)}. Make it when they don't, and you take ${tw.unit} of their points.`, freeze: `🧊 You froze ${esc(u.name)} for the start of the next round.`, bet: `🎲 You are backing ${esc(u.name)} to top this round: +${tw.unit} if they do, −${tw.half} if not.` }[u.kind]; return `${dbl}<p class="twused">${line}<small>That is your one twist this round. Everyone saw it on the TV.</small></p>`; }
+  if (tw.used) { const u = tw.used, line = { jam: `${tw.jamCfg?.icon || ''} You ${esc(tw.jamCfg?.verb || 'jammed')} ${esc(u.name)}. ${esc(tw.jamCfg?.what || '')}`, down: `You doubled down. If you ${esc(tw.bar)}, your points double. If not, you lose ${tw.unit}.`, steal: `🎯 You are stealing from ${esc(u.name)}. If you ${esc(tw.bar)} and they don't, you take ${tw.unit} of their points.`, freeze: `🧊 You froze ${esc(u.name)} for the start of the next round.`, bet: `🎲 You are backing ${esc(u.name)} to top this round: +${tw.unit} if they do, −${tw.half} if not.` }[u.kind]; return `${dbl}<p class="twused">${line}<small>${twLeftLine(u.kind, tw[u.kind], tw.jamCfg)}</small></p>`; }
   if (!tw.open) return dbl;
-  const list = (kind, label) => `<div class="twlist"><small>${label}</small>${tw.targets.map(x => `<button class="twt" data-tw="${kind}" data-t="${esc(x.pid)}" ${kind === 'jam' && x.done ? 'disabled' : ''} ${kind === 'freeze' && x.frozenNext ? 'disabled' : ''}>${kind === 'steal' && x.grudge ? '🔥 ' : ''}${esc(x.name)}</button>`).join('')}</div>`;
+  const list = (kind, label) => `<div class="twlist"><small>${label}</small>${tw.targets.map(x => `<button data-opt class="twt" data-tw="${kind}" data-t="${esc(x.pid)}" ${kind === 'jam' && x.done ? 'disabled' : ''} ${kind === 'freeze' && x.frozenNext ? 'disabled' : ''}>${kind === 'steal' && x.grudge ? '🔥 ' : ''}${esc(x.name)}</button>`).join('')}</div>`;
   const ic = kind => (kind === 'jam' && tw.jamCfg ? tw.jamCfg.icon : TW_ICON[kind]);
-  const btn = (kind, label, n, direct) => (n ? `<button class="twb ${open === kind ? 'on' : ''}" data-twopen="${kind}">${ic(kind)} ${label}<i>${n}</i></button>` : `<button class="twb used" disabled>${ic(kind)} ${label}<i>0</i></button>`);
+  const btn = (kind, label, n) => twBtn(ic(kind), label, n, `data-twopen="${kind}"`, open === kind);
   const betBtn = tw.targets.length > 1 ? btn('bet', 'Side bet', tw.bet) : '';
-  const lists = open === 'down' && tw.down ? `<div class="twlist"><small>Beat the bar (${esc(tw.bar)}) and your points this round double. Miss and you lose ${tw.unit}. It cannot be undone.</small><button class="twt go" data-tw="down">⚡ Yes, double down</button></div>`
-    : open === 'steal' && tw.steal ? list('steal', `Goal: ${tw.bar}. Make it when they don't, and take ${tw.unit} of their points.${tw.targets.some(x => x.grudge) ? ' 🔥 = revenge, takes double.' : ''} Who?`)
+  const lists = open === 'down' && tw.down ? `<div class="twlist"><small>If you ${esc(tw.bar)}, your points this round double. If not, you lose ${tw.unit}. No taking it back.</small><button data-opt class="twt go" data-tw="down">Double down this round</button></div>`
+    : open === 'steal' && tw.steal ? list('steal', `If you ${tw.bar} and they don't, you take ${tw.unit} of their points.${tw.targets.some(x => x.grudge) ? ' 🔥 = revenge, takes double.' : ''} Who?`)
     : open === 'freeze' && tw.freeze ? list('freeze', 'They sit out the first five seconds of the next round. Who?')
-    : open === 'jam' && tw.jam ? list('jam', `${esc(tw.jamCfg.what)} Only someone who hasn't answered yet. Who?`)
+    : open === 'jam' && tw.jam ? list('jam', `${esc(tw.jamCfg.what)} Pick a rival who is still answering:`)
     : open === 'bet' && tw.bet ? list('bet', `Back someone to top this round: +${tw.unit} if they do, −${tw.half} if not. Who?`) : '';
   if (tw.locked) return dbl + (betBtn && tw.bet ? `<div class="twbar after">${betBtn}</div>${lists}<p class="muted small center">While you wait: bet on who tops the round.</p>` : '');
   const any = tw.down || tw.steal || tw.freeze || tw.bet || tw.jam;
-  // Compact (sweep, 1 Dec: the twist row and its note took a third of the phone): spent twists drop out, the row is
-  // slimmer, and the note shows on the first round only.
-  if (!any) return dbl + boost;
-  const b2 = (kind, label, n) => (n ? btn(kind, label, n) : '');
-  return `${dbl}${boost}<div class="twbar slim">${b2('down', 'Double', tw.down)}${tw.jamCfg && tw.targets.length ? b2('jam', tw.jamCfg.name, tw.jam) : ''}${tw.sharp ? b2('steal', 'Steal', tw.steal) : ''}${tw.canFreeze ? b2('freeze', 'Freeze', tw.freeze) : ''}${tw.targets.length > 1 ? b2('bet', 'Side bet', tw.bet) : ''}</div>${lists}${tw.n <= 1 ? '<p class="muted small center twnote">Optional: one twist a round. The TV announces it.</p>' : ''}`;
+  // Compact (sweep, 1 Dec: the twist row and its note took a third of the phone): a slim row, and the note shows on the
+  // first round only. Every button says how many are left; a spent one stays, greyed out (DESIGN rule 25), until all
+  // are gone and one small line takes the row's place (22 Dec, Tom: "very obvious … how many they have to use/left").
+  if (!any) return `${dbl}${boost}<p class="muted small center twnote">You have no twists left this game.</p>`;
+  return `${dbl}${boost}<div class="twbar slim">${btn('down', 'Double down', tw.down)}${tw.jamCfg && tw.targets.length ? btn('jam', tw.jamCfg.name, tw.jam) : ''}${tw.sharp ? btn('steal', 'Steal', tw.steal) : ''}${tw.canFreeze ? btn('freeze', 'Freeze', tw.freeze) : ''}${tw.bets && tw.targets.length > 1 ? btn('bet', 'Side bet', tw.bet) : ''}</div>${lists}${tw.n <= 1 && !lists ? '<p class="muted small center twnote">Tap a twist to see what it does. One a round.</p>' : ''}`;
 }
 // Wire the bar up. redraw() is called when only the open list changes; the game redraws itself for everything else.
 export function twBind(el, send, redraw) {

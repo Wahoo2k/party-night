@@ -115,7 +115,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
     phase: 'order', deadline: Date.now() + TIMES.order,
   };
   deal(s, rnd);
-  twInit(s, opts, rnd, n, 150, { bar: '3 of the 5 in the right spot', jam: { name: 'Shuffle', icon: '🔀', verb: 'shuffled', look: 'shuffle', what: 'Their list gets scrambled, and they wait a few seconds to fix it.' } }); twRound(s, 1, Date.now());
+  twInit(s, opts, rnd, n, 150, { bar: 'put at least 3 of the 5 in the right spot', jam: { name: 'Shuffle', icon: '🔀', verb: 'shuffled', look: 'shuffle', what: 'Their list gets scrambled, and they wait a few seconds to fix it.' } }); twRound(s, 1, Date.now());
   return s;
 }
 // The order the five things are shown in (never already correct).

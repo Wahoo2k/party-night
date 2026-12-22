@@ -12,8 +12,9 @@ import { thumbs } from '../pick2.js';
 import { isRude } from '../names.js';
 import { askSpelling } from '../tidy.js';
 import { winnerLine, deal, line } from './say.js';
-import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
+import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, twBtn, twLeftLine, DOWN_ONLY } from '../twists.js';
 import { knock } from '../knock.js';
+import { bank, fresh } from './bot-brain.js';
 
 export const REV = '2026-12-19';
 // The game's own stylesheet (css/fairpoint.css), added once on any page that loads the game.
@@ -153,7 +154,7 @@ export function setup(players, rnd = Math.random, prev = null, opts = {}) {
   s.usedFinals.push(s.finalOp);
   // Double down on one of your own lines a round (the case or the comeback): win the room on it and its points
   // double; lose it and you lose 100. Settled as that card's result lands.
-  twInit(s, opts, rnd, nR, PTS.vote, { ...DOWN_ONLY, bar: 'win the room on that line', each: 3600 });
+  twInit(s, opts, rnd, nR, PTS.vote, { ...DOWN_ONLY, bar: 'win the room with that line', each: 3600 });
   startRound(s, Date.now(), rnd);
   return s;
 }
@@ -338,17 +339,17 @@ export function cue(s) {
 // Bots write from the house lines, vote a little toward Fair point, and stake now and then. They never write for a
 // person (DESIGN rule 9): a person's empty line is the house's, marked as such.
 export function botAct(v, rnd = Math.random) {
-  const any = a => a[Math.floor(rnd() * a.length)];
+  const any = a => a[Math.floor(rnd() * a.length)], line = (key, own1, spare) => fresh(v, key, own1 ? [own1] : [], spare, rnd);   // a bot argues the opinion on its card (22 Dec)
   if (v.stakes?.length && v.tw && !v.tw.used && v.tw.down > 0 && rnd() < 0.01) return { type: 'twist', kind: 'down', on: any(v.stakes).i };
   if (v.phase === 'write' && rnd() < 0.3) {
-    if (v.task === 'case') return { type: 'case', text: any(BOT_CASES) };
-    if (v.task === 'back') return { type: 'back', text: any(BOT_BACKS) };
+    if (v.task === 'case') return { type: 'case', text: line('case|' + v.op, bank().FAIR?.[v.op]?.[0], BOT_CASES) };
+    if (v.task === 'back') return { type: 'back', text: line('back|' + v.target.op, bank().FAIR?.[v.target.op]?.[1], BOT_BACKS) };
   }
   if (v.phase === 'hear' && rnd() < 0.5) {
     if (v.role === 'voter' && !v.voted) return { type: 'vote', pick: rnd() < 0.55 ? 'y' : 'n' };
     if (v.role !== 'voter' && !v.guessed) return { type: 'guess', pick: rnd() < 0.5 ? 'y' : 'n' };
   }
-  if (v.phase === 'finalWrite' && !v.sent && rnd() < 0.3) return { type: 'case', text: any(BOT_CASES) };
+  if (v.phase === 'finalWrite' && !v.sent && rnd() < 0.3) return { type: 'case', text: line('final|' + v.op, bank().FAIR_FINAL?.[v.op], BOT_CASES) };
   if (v.phase === 'finalVote' && !v.voted && v.options?.length && rnd() < 0.5) return { type: 'vote', pick: any(v.options).pid };
   return null;
 }
@@ -496,10 +497,11 @@ let draft = { key: '', t: '' }, ddOpen = false, ideaAt = 0;
 // The double down on the phone: once a line is written, stake one still to come up.
 function stakeHtml(v) {
   const t = v.tw; if (!t) return '';
-  if (v.staked) return `<p class="twused">⚡ You doubled down on “${esc(v.staked.text)}”.<small>${v.staked.done ? 'Settled: see the TV.' : 'Win the room on it and its points double; lose and you lose 100.'}</small></p>`;
-  if (t.used || !t.down || !v.stakes?.length) return '';
-  if (!ddOpen) return `<div class="twbar slim"><button class="twb" data-ddopen>⚡ Double down<i>${t.down}</i></button></div>`;
-  return `<div class="twlist"><small>Stake one of your lines. If the room goes your way on it, its points double; if not, you lose 100. Once a round, no taking it back.</small>${v.stakes.map(m => `<button class="twt go" data-dd="${m.i}">⚡ ${m.role === 'case' ? 'Your case' : 'Your comeback'}: “${esc(m.text)}”</button>`).join('')}<button class="twt" data-ddopen>Not now</button></div>`;
+  if (v.staked) return `<p class="twused">You doubled down on “${esc(v.staked.text)}”.<small>${v.staked.done ? esc((t.mine[0] || '').replace('⚡ ', '')) : 'If it wins the room, its points double. If not, you lose 100.'} ${twLeftLine('down', t.down)}</small></p>`;
+  if (t.used || !v.stakes?.length) return '';
+  if (!t.down) return `<div class="twbar slim">${twBtn('⚡', 'Double down', 0)}</div>`;
+  if (!ddOpen) return `<div class="twbar slim">${twBtn('⚡', 'Double down', t.down, 'data-ddopen')}</div>`;
+  return `<div class="twlist"><small>Pick one of your lines. If it wins the room, its points double. If not, you lose 100. No taking it back.</small>${v.stakes.map(m => `<button data-opt class="twt go" data-dd="${m.i}">⚡ ${m.role === 'case' ? 'Your case' : 'Your comeback'}: “${esc(m.text)}”</button>`).join('')}<button data-opt class="twt" data-ddopen>Not now</button></div>`;
 }
 const opCard = (op, kick = 'Your opinion') => `<div class="fpop"><small>${esc(kick)}</small><b>${esc(op)}</b></div>`;
 function writeForm(el, v, key, starts, ideas, placeholder, send, type) {

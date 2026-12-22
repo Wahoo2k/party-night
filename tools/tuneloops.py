@@ -41,7 +41,7 @@ def go(p):
     o['L']=lufs(p,*(cur['calm']))
     return o
 if __name__=='__main__':
-    fs=sorted(glob.glob(D+'theme-*.mp3')+glob.glob(D+'bed-think-*[a-z]*.mp3'))
+    fs=sorted(glob.glob(D+'theme-*.mp3')+glob.glob(D+'bed-think-*[a-z]*.mp3')+glob.glob(D+'tune-*.mp3'))
     with Pool(4) as P: r=P.map(go,fs,chunksize=2)
     out=["// Made by tools/tuneloops.py. Do not edit by hand.","// recording: [loop start, loop end, tense loop start, tense loop end, volume]; seconds, 0 where a piece has no tense part."," export const TUNE_DATA = {".strip()]
     for o in r:

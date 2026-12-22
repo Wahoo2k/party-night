@@ -321,3 +321,108 @@ def t_lob():
     cyl('lp', 0.06, 3.4, (0, 3.2, -1.4), metal('lpm', '#2A2A30', 0.4), (0, 0, 0), 0.01); rbox('lh', (0.5, 0.5, 0.6), (0, 3.2, 0.5), glaze(mat('lgm', '#FFC860', 0.3), 0.2), 0.05, sub=False); ball('lb', 0.18, (0, 3.2, 0.5), flat_mat('lbm', '#FFD890', 6))
     spot('lamp', (0, 3.2, 0.4), (0, 1, -3), 900, '#FFC070', 120, 1.0); spot('moon', (-5, 6, 9), (0, 0, -2), 2400, '#9CC0FF', 70, 1.0); snap_on(spot('key', (-4, -9, 6), (0, 0.6, -1.8), 1, '#FFE4C8', 56, 0.6), 2000, 200, 20)
     nm_([('LOB SQUAD', 7.2, 0, 2.5, -0.6)], metal('nmi', '#E4F4FF', 0.22, 0.1)); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#FFFFFF', 50, 0.8), 1500, 0, 44); fly_in()
+
+
+def t_groan():
+    """A little town at night: the diner's neon buzzes, a street lamp flickers and green hands pop up from the lawn."""
+    hall('#0E1A14', '#16261C', 0.12, False); rn = random.Random(11)
+    rbox('gnd', (40, 20, 0.4), (0, 4, -3.0), mat('grs', '#17261A', 0.9), 0.02, sub=False); rbox('road', (40, 2.0, 0.42), (0, -1.6, -2.99), mat('rd', '#202228', 0.7), 0.02, sub=False)
+    wl = flat_mat('dw', '#FFD890', 1.6); dk = mat('hs', '#141A1E', 0.7)
+    rbox('din', (6.4, 2.6, 2.8), (0, 5.0, -1.6), mat('dnm', '#B9B4A6', 0.5), 0.08, sub=False); rbox('dst', (6.5, 2.7, 0.35), (0, 5.0, -2.2), mat('dsr', '#9E2A24', 0.5), 0.04, sub=False)
+    for k in range(4):
+        rbox('dwn%d' % k, (1.0, 0.05, 0.9), (-2.4 + k * 1.6 + (0.5 if k > 1 else 0) - (0 if k < 2 else 0.5), 3.66, -1.2), wl, 0.02, sub=False)
+    rbox('dor', (0.9, 0.06, 1.5), (0, 3.66, -1.85), mat('drm', '#C8352C', 0.5), 0.03, sub=False)
+    ne = flat_mat('neon', '#7CFF9A', 0.2); sg = rbox('sgn', (3.6, 0.12, 0.7), (0, 3.7, 0.45), ne, 0.05, sub=False)
+    m = sg.active_material.node_tree.nodes; em = [n for n in m if n.type == 'EMISSION'][0] if any(n.type == 'EMISSION' for n in m) else None
+    if em:
+        for f, v in ((0, 0.2), (14, 0.2), (15, 3.2), (17, 0.4), (19, 3.2), (24, 0.6), (25, 3.4), (89, 3.4)):
+            em.inputs['Strength'].default_value = v; em.inputs['Strength'].keyframe_insert('default_value', frame=f)
+    for i, (x, w, h) in enumerate(((-8.4, 3.0, 3.4), (-5.0, 2.6, 2.6), (5.0, 2.8, 3.0), (8.4, 3.2, 3.8))):   # houses either side
+        rbox('hb%d' % i, (w, 2.4, h), (x, 6.0, -3 + h / 2), dk, 0.03, sub=False); r = cone('hr%d' % i, w * 0.8, 1.4, (x, 6.0, -3 + h + 0.7), mat('rf', '#2A1E1E', 0.7), (0, 0, D(45)), None, 0, 4)
+        for c in range(2):
+            if rn.random() < 0.8: rbox('hw%d%d' % (i, c), (0.5, 0.05, 0.6), (x - w / 4 + c * w / 2, 4.78, -3 + h * 0.55), wl, 0.01, sub=False)
+    cyl('lp', 0.07, 3.6, (-3.6, 1.0, -1.2), metal('lpm', '#2A2A30', 0.4), (0, 0, 0), 0.01); ball('lpb', 0.22, (-3.6, 1.0, 0.65), flat_mat('lpl', '#FFE0A0', 5))
+    l = spot('lamp', (-3.6, 1.0, 0.5), (-3.6, 0.6, -3), 1, '#FFD080', 110, 1.0)
+    for f, v in ((0, 0), (8, 0), (9, 900), (12, 120), (14, 900), (40, 900), (41, 200), (43, 900), (66, 900), (67, 300), (69, 900), (89, 900)):
+        l.data.energy = v; l.data.keyframe_insert('energy', frame=f)
+    ease_all(l.data, 'CONSTANT')
+    gr, dt = mat('zg', '#7FB86A', 0.6), mat('dirt', '#3A2C20', 0.9)
+    for k, (x, y, f) in enumerate(((-6.0, -0.2, 22), (1.8, 0.4, 32), (5.8, -0.4, 42))):
+        b = ball('md%d' % k, 0.9, (x, y, -2.85), dt); b.scale = (1.3, 0.9, 0.35)
+        g = link('arm%d' % k, None); g.rotation_mode = 'XYZ'; cyl('ar%d' % k, 0.16, 1.4, (0, 0, 0.7), gr, (0, 0, 0), 0.03, g); ball('hd%d' % k, 0.28, (0, 0, 1.5), gr, g)
+        for q in range(4):
+            cyl('fg%d%d' % (k, q), 0.06, 0.4, ((q - 1.5) * 0.13, 0, 1.78), gr, (0, D((q - 1.5) * 12), 0), 0.02, g)
+        key(g, f - 1, location=(x, y, -4.6)); key(g, f + 6, location=(x, y, -2.75)); key(g, f + 9, location=(x, y, -2.95))
+        for t in range(f + 9, 90, 10):
+            key(g, t, rotation_euler=(0, D(14 if (t // 10) % 2 else -14), 0))
+        ease_all(g)
+    spot('moon', (5, 8, 9), (0, 2, -2), 1600, '#9CC8B0', 70, 1.0); snap_on(spot('key', (-4, -9, 6), (0, 2, -1.8), 1, '#E8F0D8', 56, 0.6), 1800, 150, 18)
+    nm_([('GROAN TOWN', 8.0, 0, 2.5, -0.6)], metal('nmz', '#B8D88A', 0.3, 0.08)); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#F0FFE0', 50, 0.8), 1500, 0, 44); fly_in()
+
+
+def t_bridge():
+    """A canyon at night: a truck's headlights pull up to the edge just as the plank bridge drops into the river."""
+    hall('#0C1426', '#142038', 0.14, False); st = stone_mat('clf', '#4A4E52', '#6C7074', 1.4, 0.3); rn = random.Random(13)
+    asp, yl = mat('asp', '#1E2026', 0.6), flat_mat('yl', '#E8C040', 1.0)
+    for q in (-1, 1):
+        rbox('cl%d' % q, (9, 6, 5), (q * 8.0, 2, -3.2), st, 0.1, sub=False); rbox('rd%d' % q, (9, 1.8, 0.12), (q * 8.0, 0.6, -0.65), asp, 0.01, sub=False)
+        for d in range(5):
+            rbox('ln%d%d' % (q, d), (0.7, 0.12, 0.02), (q * (4.4 + d * 1.6), 0.6, -0.58), yl, 0.005, sub=False)
+    wt = mat('rv', '#062030', 0.05); wt.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = srgb('#0E4C70'); wt.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0.4
+    rbox('riv', (8, 8, 0.2), (0, 2, -2.7), wt, 0.01, sub=False)
+    for q in (-1, 1):
+        for y in (1.6,):
+            cyl('bp%d%d' % (q, y * 10), 0.1, 1.2, (q * 3.4, y, -0.1), mat('bpm', '#5A3A20', 0.7), (0, 0, 0), 0.02)
+        s_ = rbox('stb%d' % q, (0.9, 1.8, 0.16), (q * 3.25, 0.6, -1.05), wood_mat('pk2', '#8A5A2E', '#B98048', 1.6, 0.5, True), 0.03, sub=False); s_.rotation_euler = (0, D(q * 70), 0)
+    wd = wood_mat('pk', '#8A5A2E', '#B98048', 1.6, 0.5, True)
+    for k in range(7):
+        x = -3.0 + k * 1.0; p = rbox('pl%d' % k, (0.9, 1.8, 0.16), (x, 0.6, -0.7), wd, 0.03, sub=False); p.rotation_mode = 'XYZ'; f = 44 + rn.choice((0, 2, 4, 6)) + abs(k - 3)
+        key(p, f, location=(x, 0.6, -0.7), rotation_euler=(0, 0, 0)); key(p, f + 14, location=(x + rn.uniform(-0.6, 0.6), 0.6 + rn.uniform(-0.6, 0.6), -2.5), rotation_euler=(D(rn.uniform(-60, 60)), D(rn.uniform(-90, 90)), 0)); key(p, 89, location=(x, 0.9 + rn.uniform(-0.8, 1.2), -2.4), rotation_euler=(D(rn.choice((-1, 1)) * rn.uniform(18, 30)), D(rn.uniform(-35, 35)), D(rn.uniform(-40, 40))))
+        sp = ball('sp%d' % k, 0.25, (x, 0.6, -2.5), flat_mat('spm', '#DDEEFF', 1.2)); key(sp, f + 13, scale=(0.01, 0.01, 0.01)); key(sp, f + 15, scale=(1.5, 1.5, 0.7)); key(sp, f + 20, scale=(0.01, 0.01, 0.01))
+    g = link('trk', None); bd, wh = mat('tb', '#D8DCE2', 0.4), mat('tw', '#16181C', 0.6)
+    rbox('tbd', (2.4, 1.5, 1.3), (-0.3, 0, 0.95), bd, 0.1, g, sub=False); rbox('tcb', (1.1, 1.5, 0.9), (1.4, 0, 0.75), mat('tc', '#C8423A', 0.4), 0.1, g, sub=False)
+    for x in (-0.9, 1.3):
+        for y in (-0.8, 0.8):
+            cyl('wh%d%d' % (x * 10, y * 10), 0.36, 0.3, (x, y, 0.36), wh, (D(90), 0, 0), 0.05, g, 24)
+    for y in (-0.5, 0.5):
+        ball('hl%d' % (y * 10), 0.14, (1.96, y, 0.6), flat_mat('hlm', '#FFF4D0', 8), g)
+    for y in (-0.5, 0.5):
+        h = spot('hb%d' % (y * 10), (2.0, y, 0.6), (8, y, 0.3), 1200, '#FFF0C8', 40, 0.7); h.parent = g
+    key(g, 0, location=(-14, 0.6, -0.6)); key(g, 34, location=(-5.9, 0.6, -0.6)); key(g, 0, rotation_euler=(0, 0, 0)); key(g, 34, rotation_euler=(0, D(-5), 0)); key(g, 40, rotation_euler=(0, D(2), 0)); key(g, 46, rotation_euler=(0, 0, 0)); ease_all(g)
+    for i in range(12):
+        x = rn.choice((-1, 1)) * rn.uniform(4, 12); h = rn.uniform(2.2, 3.8); cone('pn%d' % i, h * 0.32, h, (x, rn.uniform(3.4, 4.6), -0.7 + h / 2), mat('pine', '#14301F', 0.7), (0, 0, 0), None, 0)
+    for i in range(7):
+        cone('mt%d' % i, rn.uniform(3, 5), rn.uniform(3, 5.5), (-12 + i * 4 + rn.uniform(-1, 1), 11, -0.7), mat('mtm', '#1C2A4A', 0.9), (0, 0, 0), None, 0, 5)
+    for i in range(60):
+        ball('str%d' % i, rn.uniform(0.02, 0.04), (rn.uniform(-12, 12), 9, rn.uniform(0, 7)), flat_mat('stm', '#FFFFFF', 1.4))
+    spot('moon', (-5, 6, 9), (0, 0, -2), 2600, '#9CB8FF', 70, 1.0); snap_on(spot('key', (-4, -9, 6), (0, 0.6, -1.5), 1, '#FFE4C8', 56, 0.6), 2200, 150, 20)
+    nm_([('BRIDGE OUT', 7.6, 0, 2.5, -0.6)]); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#FFE4B8', 50, 0.8), 1500, 0, 44); fly_in()
+
+
+def t_getaway():
+    """A museum after hours: red laser beams sweep the marble hall while a gold frame waits on its plinth."""
+    hall('#120E16', '#1E1824', 0.1, False); rn = random.Random(17)
+    rbox('flr', (40, 20, 0.2), (0, 4, -3.1), mat('mbl', '#16141C', 0.12), 0.01, sub=False); rbox('bw', (40, 0.4, 14), (0, 6.5, 3), mat('bwm', '#18241E', 0.8), 0.02, sub=False)
+    rbox('bwt', (40, 0.5, 0.18), (0, 6.2, -1.4), metal('trm', '#8E2A22', 0.5), 0.01, sub=False); col = stone_mat('cl', '#C8C2BA', '#E6E0D8', 2.4, 0.1)
+    for x in (-7.5, -4.2, 4.2, 7.5):
+        cyl('cl%d' % x, 0.5, 9, (x, 4.6, 1.4), col, (0, 0, 0), 0.02, None, 24); rbox('cb%d' % x, (1.4, 1.4, 0.5), (x, 4.6, -2.75), col, 0.05, sub=False)
+    st = stone_mat('pl', '#3A3640', '#55505C', 1.6, 0.2); rbox('pln', (1.8, 1.8, 1.7), (0, 2.2, -2.15), st, 0.06, sub=False)
+    g = link('frm', None); g.location = (0, 2.2, -0.35); gd = metal('fgd', '#D4A040', 0.25, 0.05)
+    rbox('fo', (2.6, 0.2, 1.9), (0, 0, 0), gd, 0.04, g, sub=False); rbox('fp', (2.2, 0.06, 1.5), (0, -0.09, 0), mat('pnt', '#2C2E5A', 0.8), 0.01, g, sub=False)
+    cyl('mn', 0.24, 0.02, (0.45, -0.13, 0.3), flat_mat('mnm', '#F4EFD8', 1.6), (D(90), 0, 0), 0.005, g, 24)
+    for k in range(3):
+        rbox('wv%d' % k, (0.9 - k * 0.15, 0.02, 0.05), (-0.2 + k * 0.1, -0.13, -0.3 - k * 0.15), flat_mat('wvm', '#C8C4E0', 0.8), 0.004, g, sub=False)
+    rp = mat('vel', '#7A1420', 0.6); br = metal('brs', '#C9953A', 0.3)
+    for x in (-3.2, -1.1, 1.1, 3.2):
+        cyl('pst%d' % x, 0.08, 1.2, (x, 0.2, -2.4), br, (0, 0, 0), 0.01); ball('pk%d' % x, 0.13, (x, 0.2, -1.78), br)
+    for a, b in ((-3.2, -1.1), (1.1, 3.2)):
+        r = cyl('rp%d' % a, 0.06, b - a, ((a + b) / 2, 0.2, -2.05), rp, (0, D(90), 0), 0.01)
+    lz = flat_mat('lzr', '#FF3030', 5)
+    for k, (z, y, ph) in enumerate(((-2.4, 0.9, 0), (-1.7, 1.4, 18), (-1.0, 3.2, 9), (-2.0, 4.0, 27))):
+        b = cyl('lz%d' % k, 0.025, 26, (0, y, z), lz, (0, D(90), 0), 0, None, 8); b.rotation_mode = 'XYZ'
+        for t in range(-ph, 100, 36):
+            key(b, max(t, 0) if t < 0 else t, rotation_euler=(0, D(90 + (7 if (t // 36) % 2 else -7)), 0))
+        ease_all(b)
+        spot('lzg%d' % k, (0, y - 0.4, z + 0.3), (0, y, -3.1), 120, '#FF2020', 120, 1.0)
+    snap_on(spot('frs', (0, -1, 6), (0, 2.2, -0.4), 1, '#FFE8C0', 20, 0.4), 3000, 0, 14); spot('fill', (-6, -8, 4), (0, 2, 0), 500, '#8FA0FF', 70, 1.0)
+    nm_([('SLOW GETAWAY', 8.6, 0, 2.5, -0.6)]); snap_on(spot('nam', (0, -9, 1), (0, 0, 2.7), 1, '#FFE4B8', 50, 0.8), 1500, 0, 44); fly_in()

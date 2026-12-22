@@ -7,6 +7,7 @@ import { esc, payCard } from '../ui.js';
 import { QUESTIONS } from './crowd-bank.js';
 import { freshFirst, remember } from './cards.js';
 import { audPick, audMine, audMark, audQuiz, audQuizLine, audCount, audFav, audTally } from './aud.js';
+import { bank, own, fresh, any, skill } from './bot-brain.js';
 
 export const meta = {
   id: 'crowd',
@@ -355,13 +356,17 @@ export function cueEvent(s) {
 }
 
 // Bots: usually name a real answer (more often the popular ones), sometimes miss.
+// Bots say what a person might: mostly the common answers, sometimes a fair one that is not on the board (22 Dec).
 export function botAct(v, rnd = Math.random) {
   if (v.canBet && v.hidden?.length && v.myBet == null && rnd() < 0.5) return { type: 'bet', idx: v.hidden[Math.floor(rnd() * v.hidden.length)].i };
   if (!v.canAnswer) return null;
-  const pool = (v._a || []).map((a, i) => ({ t: a[0], i })).filter(a => !(v.revealed || []).includes(a.i));
-  if (!pool.length || rnd() < 0.28) return { type: 'answer', text: ['Hmm', 'Socks', 'Pickles', 'A llama'][Math.floor(rnd() * 4)] };
-  const pickIdx = Math.min(pool.length - 1, Math.floor(rnd() * rnd() * pool.length));
-  return { type: 'answer', text: pool[pickIdx].t };
+  const pool = (v._a || []).filter((a, i) => !(v.revealed || []).includes(i)).map(a => a[0]), misses = bank().CROWD?.[v.q] || [];
+  const hit = () => pool[Math.floor(rnd() * rnd() * pool.length)];
+  if (!pool.length) return misses.length ? { type: 'answer', text: any(misses, rnd) } : null;
+  if (v.scrambling) return { type: 'answer', text: misses.length && rnd() < 0.2 - skill(v) ? any(misses, rnd) : hit() };   // typing fast: a new try each time
+  const turn = [v.q, v.phase, v.strikes, (v.revealed || []).length, v.tryAgain ? 1 : 0].join('|');
+  const off = own(v, 'off|' + turn, () => rnd() < 0.3 - skill(v));
+  return { type: 'answer', text: off ? fresh(v, turn, misses, pool.slice(-2), rnd) : own(v, 'hit|' + turn, hit) };
 }
 
 // ---------- views ----------

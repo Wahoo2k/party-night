@@ -6,6 +6,7 @@ import { typedMatch, logTyped, typeHtml, wireType, tickerHtml } from './watch.js
 import { freshFirst, remember } from './cards.js';
 import { line, toName, winnerLine, winnerSay } from './say.js';
 export const meta = {
+  noBots: true,   // this game is about moving, miming or talking aloud, which a bot can't do (Tom, 22 Dec)
   id: 'charades',
   name: 'Picture Charades',
   min: 3,

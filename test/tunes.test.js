@@ -29,10 +29,10 @@ const has = n => sfx.has(n);
   const p = programme('fib', has, () => 0), s = { phase: 'ask', n: 1, max: 10 };
   assert.equal(advance(p, s, 1000), 'theme-fib'); s.n = 2; assert.equal(advance(p, s, 1000 + ROUND_MS - 1), 'theme-fib');
   s.phase = 'reveal'; assert.equal(advance(p, s, 1000 + ROUND_MS + 1), 'theme-fib');   // a new step of the same round
-  s.n = 3; assert.equal(advance(p, s, 1000 + ROUND_MS + 2), 'theme-fib-2'); assert.deepEqual(upNext(p), ['bed-think-show-4', 'theme-trivia']);
+  s.n = 3; assert.equal(advance(p, s, 1000 + ROUND_MS + 2), 'theme-fib-2'); assert.deepEqual(upNext(p), ['bed-think-show-4', 'tune-fib-final']);
   s.phase = 'ask'; assert.equal(advance(p, s, 1000 + ROUND_MS + 3 + STEP_MS), 'bed-think-show-4');
   assert.equal(advance(p, s, 1000 + ROUND_MS + 4 + STEP_MS + LONG_MS), 'theme-fib');
-  s.n = 10; assert.equal(advance(p, s, 6e5), 'theme-trivia'); s.n = 1; assert.equal(advance(p, s, 9e9), 'theme-trivia'); assert.deepEqual(upNext(p), []);
+  s.n = 10; assert.equal(advance(p, s, 6e5), 'tune-fib-final'); s.n = 1; assert.equal(advance(p, s, 9e9), 'tune-fib-final'); assert.deepEqual(upNext(p), []);
 }
 { const p = programme('quick', has, () => 0); assert.equal(advance(p, { phase: 'vote', n: 0 }, 1), 'theme-quick'); assert.equal(advance(p, { phase: 'vote', n: 8 }, 2, true), 'bed-think-show-2'); }   // the shell's "Final round!"
 assert.equal(programme('fib', n => n === 'theme-fib').big, ''); assert.equal(programme('nothing', has), null);

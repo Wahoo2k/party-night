@@ -7518,3 +7518,53 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Pieces: art/wordhunt, art/knockout; styles at the end of css/plates.css.
 - Checked: unit tests, Warmer Colder's browser test, every step at 6 to 12 players, partner stages,
   customers' view against main (unchanged), frame rate against main (same). Not checked: a real TV, sound.
+
+## 22 Dec: dark titles for Groan Town, Bridge Out, Slow Getaway (admin TVs only)
+- Tom ("do those now"): the last three newer games with no title. tools/clips/night.py t_groan (diner at night, flickering
+  lamp, green hands up from the lawn), t_bridge (a truck stops at the canyon edge as the plank bridge drops into the river),
+  t_getaway (museum after hours, red lasers sweep past a gold frame on a plinth). Checked: frames of all three, unit tests.
+  Not checked: the onn, sound.
+
+## 22 Dec: an Amazon version of the Android app, and what Apple TV would take
+- Tom asked to cover Apple TV and Amazon. `CC_AMAZON=1` builds the Android app without Google's code scanner (Fire devices have no
+  Google services). The store build now makes `app-release.aab` for Google and `couch-commotion-amazon.apk` for Amazon.
+- `tvapp/STORE.md`: Amazon steps, form answers and reviewer instructions; Vega OS (newest Fire sticks) can show our web page; Apple's
+  rule 3.1.3(b) wants in-app purchases for anything a game unlocks, which also affects the iPhone app.
+- TV store screenshots retaken with today's look (`tvapp/store/tv-1..5`); Google Play still has the older ones.
+- Checked: unit tests; both store files build, and the build confirms Google's scanner is absent from Amazon's. Not checked: a real Fire TV.
+
+## 22 Dec: bots that play like people, for filling a seat
+- Tom: "I think they can be leveraged in real games to fill in a few slots for people. However I think the bot needs to be more
+  like a real person in how it answers." He picked: up to three, named as bots, and they can win.
+- Answers: js/games/bot-brain.js (each bot has its own skill for the night and keeps its answer to a question) and
+  js/games/bot-answers.js (believable wrong answers for every question in Trivia Board, Crowd Pleaser, Top of the List, Deep Cut; lines
+  for every prompt in Bracket Battle, Fair Point and Rope a Point; hints for all 809 Hint Squad and Word Turf words). Only the TV fetches it.
+  Changed bots: trivia, crowd, tower, deepcut, rebus, spin, crew, agents, bracket, split, fairpoint, debate, pindrop, grid,
+  estimate. Bracket Battle's house answers now fit the prompt too.
+- No bots (`meta.noBots`): sketch (already), dash, monster, alibi, describe, bowl, charades, hunt, freeze, faker, control, wordhunt,
+  werewolf, mystery, dares, whosaid, quick. Bots from the last game sit out and come back. Settings, Testing tools still adds any number.
+- A person joining a full lobby takes a bot's seat. During a game they wait, as before.
+- Checked: test/bots.test.js (whole games of the 15, no filler, wrong answers judged wrong by each game's own rules),
+  test/botseat-e2e.mjs. Not checked: a real game night with people and bots together.
+
+## 22 Dec: every game's rules made clear, twists that explain themselves
+- Tom: "I want it to be very clear around what each person is supposed to do", and twists "very obvious on their phone of how to use
+  them (and how many they have to use/left)".
+- Twists: every twist game's How-to gets a step for them by itself (`twHow`, `TWIST_GAMES` in js/twists.js; a test fails when a twist
+  game is missing), and seven sample rounds mention them. Buttons say "2 left" or "none left"; each opens and says what wins, what
+  a miss costs, then asks. `bar` in twInit must follow "if you …".
+- Settings: "Steal and Freeze" controlled two twists that are gone. It is now "Slow down a rival" and turns those twists off.
+- "Your move" says what to do in 18 games (js/nowdo.js, for games with no line of their own in phoneHelp). `help.must` forces the bar
+  on when the phone has no button (Map Dart's map).
+- Results that say why you scored: Bracket Battle, Category Crasher, The Moon Diamond, Fair Point, Fill in the Funny. Draw What I Say
+  says how the describer scores.
+- Not changed, waiting on Tom's picks: Face Down, Stone Face, Rope a Point and Nugget Hunt's last question.
+- Four new sample-round sentences recorded (Tom's yes on the card).
+- Checked: unit tests, the browser tests of the games touched, phone screens at 375x667 in a browser. Not on a real phone.
+
+## 22 Dec: 16 new tunes
+- Tom liked the first pass ("These are all great - ok creating some more if needed to fill out more games"). Recorded for the
+  thinnest lists: second or third tunes for Tile Trail, Sketch Sprint, Hands Up, A to Boom; own finals for Tile Trail, Sketch
+  Sprint, A to Boom, Real or Rubbish, Top of the List, Nugget Hunt, Out You Go, Lob Squad, Bump Off; own openers for The Cookie Jar,
+  Slow Getaway, Groan Town. Files `tune-<game>[-final]`, prompts in audio/SFX.md, about 1,030 credits each (17 takes, one a redo).
+- Checked: unit tests, the tunes browser test, measured energy and loop points. Not checked: by ear, the onn.

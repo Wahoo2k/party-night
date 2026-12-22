@@ -3,11 +3,11 @@
 //
 // Each game has a short list of tunes. It opens on its own; a new round brings the next one, and the last round (or the
 // game's own final) brings `big`, a livelier piece kept for that. In the last seconds of a clock js/tv.js also plays
-// the tune a little faster. All of it is music we already had: a game's own theme, a theme from a game that was cut, or
-// the old family background tracks, which had gone unused since the games got themes.
+// the tune a little faster. The music is a game's own theme, a theme from a game that was cut, the old family
+// background tracks, and 16 tunes recorded for the thinnest lists on 22 Dec (`tune-…` in audio/SFX.md).
 // `loud`: these three played through a louder path before 22 Dec and keep that level.
 // Rule: two games in one pack never share a tune (test/tunes.test.js).
-const T = n => 'theme-' + n, B = n => 'bed-think-' + n;
+const T = n => 'theme-' + n, B = n => 'bed-think-' + n, N = n => 'tune-' + n;   // N: made for these lists on 22 Dec
 const L = (list, big = '', loud = 1) => ({ list, big, loud });
 export const TUNES = {
   // Game Night
@@ -15,11 +15,11 @@ export const TUNES = {
   trivia: L([T('trivia'), T('trivia-2'), B('show-4')], T('control')),
   sketch: L([T('sketch'), T('sketch-2'), B('sketch')], T('caption')),
   faker: L([T('faker'), T('faker-2'), B('noir')], T('cases')),
-  grid: L([T('grid'), T('topspot')], T('rps')),
+  grid: L([T('grid'), N('grid'), T('topspot')], N('grid-final')),
   bowl: L([T('bowl'), T('bowl-2'), B('teams-2')], T('shake')),
   // Family Night
   funny: L([T('funny'), T('funny-2'), B('comic-4')], T('dontsay')),
-  dash: L([T('dash'), B('comic-2')], T('rps')),
+  dash: L([T('dash'), N('dash'), B('comic-2')], N('dash-final')),
   crowd: L([T('crowd'), T('crowd-2'), B('show')], B('show-3')),
   charades: L([T('charades'), T('charades-2'), B('comic')], B('teams-2')),
   straight: L([T('straight'), B('noir-2'), B('felt-2')], T('missions')),
@@ -36,20 +36,20 @@ export const TUNES = {
   bluffcards: L([T('bluffcards'), B('felt-2'), T('clash')], T('clash-2')),
   mystery: L([T('mystery'), B('noir-2')], T('cases')),
   wordhunt: L([T('wordhunt'), B('paper-4')], T('potato-2')),
-  cookiejar: L([T('missions'), T('straight'), B('show-4')], B('show-2')),
+  cookiejar: L([N('cookiejar'), T('missions'), B('show-4')], B('show-2')),
   // Showtime
   describe: L([T('describe'), B('sketch-2'), B('sketch')], T('caption')),
   monster: L([T('monster'), B('comic-3'), B('comic')], T('bowl')),
   debate: L([T('debate'), B('show')], T('estimate')),
-  knockout: L([T('topspot'), B('teams'), T('quick-2')], T('bracket')),
+  knockout: L([T('topspot'), B('teams'), T('quick-2')], N('knockout-final')),
   fairpoint: L([T('dontsay'), B('paper-3')], B('show-3')),
   alibi: L([T('doodle'), T('doodle-2'), B('noir')], T('missions')),
   // Quiet Night
   deepcut: L([T('deepcut'), T('blackjack')], T('control')),
   lineup: L([T('lineup'), T('fib')], T('fib-2')),
   letters: L([T('letters'), B('paper-2'), B('paper-3')], T('topspot')),
-  tower: L([T('tower'), T('quick')], T('trivia')),
-  gold: L([T('gold'), T('gofish')], T('bracket')),
+  tower: L([T('tower'), T('quick')], N('tower-final')),
+  gold: L([T('gold'), T('gofish')], N('gold-final')),
   rebus: L([T('rebus'), T('rebus-2'), T('clock')], T('grid')),
   // Team Night (test pack)
   control: L([T('control'), T('tower')], T('bomb')),
@@ -62,16 +62,16 @@ export const TUNES = {
   hide: L([T('caption'), B('sketch')], T('dash')),
   thinice: L([T('trapdoor'), B('kids-3')], T('clash-2')),
   medals: L([B('teams'), B('teams-2'), B('show-3')], '', 1.7),   // picks its own, one per event (`music` in js/games/medals.js)
-  bumpoff: L([T('shake'), T('quick-2')], T('rps')),
-  lob: L([T('ladder'), T('bowl-2')], T('bracket')),
-  groan: L([T('bomb'), T('haunted'), T('monster')], T('potato')),
+  bumpoff: L([T('shake'), T('quick-2')], N('bumpoff-final')),
+  lob: L([T('ladder'), T('bowl-2')], N('lob-final')),
+  groan: L([N('groan'), T('bomb'), T('haunted')], T('potato')),
   bridge: L([T('gofish'), B('paper-3')], T('ducks')),
-  getaway: L([T('cases'), T('missions'), B('noir-2')], T('potato-2')),
+  getaway: L([N('getaway'), T('cases'), T('missions')], T('potato-2')),
   // Free
-  quick: L([T('quick'), T('quick-2')], B('show-2')),
+  quick: L([T('quick'), T('quick-2'), N('quick')], B('show-2')),
   ducks: L([T('ducks'), T('ducks-2'), T('gofish')], T('dontsay')),
-  potato: L([T('potato'), T('potato-2')], T('bomb')),
-  fib: L([T('fib'), T('fib-2'), B('show-4')], T('trivia')),
+  potato: L([T('potato'), T('potato-2'), N('potato')], N('potato-final')),
+  fib: L([T('fib'), T('fib-2'), B('show-4')], N('fib-final')),
   rps: L([T('rps')], T('shake')),
   clock: L([T('clock'), T('rebus-2')]),
   hunt: L([T('hunt'), B('kids'), B('kids-4')], B('kids-3')),

@@ -8,6 +8,7 @@ import { isRude } from '../names.js';
 import { LISTS } from './tower-bank.js';
 import { freshOrder } from './cards.js';
 import { line, winnerLine } from './say.js';
+import { knows, skill, wrong } from './bot-brain.js';
 
 export const meta = {
   id: 'tower',
@@ -122,12 +123,14 @@ export function cueEvent(s) {
   return { id: `tw${s.i}.${s.step}`, sound: who.length ? (who.length === 1 && s.players.length > 1 ? 'lead' : 'board-ding') : 'thud' };
 }
 // Bots know a few answers, slowly; now and then they guess wrong.
+// A bot knows some of the ten and not others, the famous ones most, and guesses near misses in between (22 Dec).
 export function botAct(v, rnd = Math.random) {
   if (v.phase !== 'type' || v.out || rnd() < 0.55) return null;
-  if (rnd() < 0.25) return { type: 'guess', text: ['Banana', 'Paris', 'Seven hundred', 'Blue'][Math.floor(rnd() * 4)] };
+  const miss = rnd() < 0.16 - skill(v) / 2 ? wrong('TOWER', v.title, rnd, (v.log || []).map(x => x.t)) : null;
+  if (miss) return { type: 'guess', text: miss };
   const k = Math.floor(Math.pow(rnd(), 1.6) * 10);
-  if (v._items && !v.mine.includes(k)) return { type: 'guess', text: v._items[k] };
-  return rnd() < 0.15 ? { type: 'done' } : null;
+  if (v._items && !v.mine.includes(k) && knows(v, v.title + k, 0.8 - k * 0.04, rnd)) return { type: 'guess', text: v._items[k] };
+  return rnd() < 0.1 ? { type: 'done' } : null;
 }
 
 export function tvView(s, now = Date.now()) {

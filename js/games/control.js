@@ -8,6 +8,7 @@ import { esc } from '../ui.js';
 import { winnerLine } from './say.js';
 
 export const meta = {
+  noBots: true,   // this game is about moving, miming or talking aloud, which a bot can't do (Tom, 22 Dec)
   id: 'control',
   name: 'Control Room',
   min: 2,

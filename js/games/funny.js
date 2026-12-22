@@ -8,7 +8,7 @@ import { SLANG, SLANG_PROMPTS, MORE_PROMPTS } from '../slang.js';
 import { WINTER_PROMPTS, HOLIDAY, seasonFirst } from '../season.js';
 import { BOT_ANSWERS } from './funny-bots.js';
 import { esc, resultBeat, payCard, nameList } from '../ui.js';
-import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, DOWN_ONLY } from '../twists.js';
+import { twInit, twRound, twAct, twClose, twSettleOne, twTv, twPhone, twTvHtml, twBtn, twLeftLine, DOWN_ONLY } from '../twists.js';
 import { winnerLine, nth } from './say.js';
 import { isRude } from '../names.js';
 import { askSpelling, tidyCase } from '../tidy.js';
@@ -908,10 +908,11 @@ const stuck = prompt => { const fits = BOT_ANSWERS[prompt]; if (fits?.length) re
 // The double down, on the phone: once your answers are in (and after you vote), stake one still to come.
 function stakeHtml(v) {
   const t = v.tw; if (!t) return '';
-  if (v.staked) return `<p class="twused">⚡ You doubled down on “${esc(v.staked.text)}”.<small>${v.staked.done ? 'Settled: see the TV.' : 'Win its vote and its points double; lose it and you lose 100.'}</small></p>`;
-  if (t.used || !t.down || !v.stakes?.length) return '';
-  if (!ddOpen) return `<div class="twbar slim"><button class="twb" data-ddopen>⚡ Double down<i>${t.down}</i></button></div>`;
-  return `<div class="twlist"><small>Stake one of your answers. If it wins its vote, its points double; if not, you lose 100. Once a round, no taking it back.</small>${v.stakes.map(m => `<button class="twt go" data-dd="${m.i}">⚡ “${esc(m.text)}”</button>`).join('')}<button class="twt" data-ddopen>Not now</button></div>`;
+  if (v.staked) return `<p class="twused">You doubled down on “${esc(v.staked.text)}”.<small>${v.staked.done ? esc((t.mine[0] || '').replace('⚡ ', '')) : 'If it wins its vote, its points double. If not, you lose 100.'} ${twLeftLine('down', t.down)}</small></p>`;
+  if (t.used || !v.stakes?.length) return '';
+  if (!t.down) return `<div class="twbar slim">${twBtn('⚡', 'Double down', 0)}</div>`;
+  if (!ddOpen) return `<div class="twbar slim">${twBtn('⚡', 'Double down', t.down, 'data-ddopen')}</div>`;
+  return `<div class="twlist"><small>Pick one of your answers. If it wins its vote, its points double. If not, you lose 100. No taking it back.</small>${v.stakes.map(m => `<button data-opt class="twt go" data-dd="${m.i}">⚡ “${esc(m.text)}”</button>`).join('')}<button data-opt class="twt" data-ddopen>Not now</button></div>`;
 }
 export function renderPhone(v, el, send) {
   let h = '';
