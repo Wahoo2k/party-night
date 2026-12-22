@@ -182,7 +182,7 @@ export function renderTV(v, el) {
   const scores = `<div class="scores"><h3>Scores</h3>${v.scores.map(p => `<div class="srow"><span>${esc(p.name)}</span><b>${p.score.toLocaleString()}</b></div>`).join('')}</div>`;
   const tw = TWISTS[v.twist], head = `<p class="cat">Round ${v.n} of ${v.of} · ${tw.name}${v.double ? ' · double points' : ''}</p><h2 class="cktarget">Stop the clock at <b>${v.target} seconds</b></h2>`;
   let h = '';
-  if (v.phase === 'ready') h = `${head}<div class="ckface ${v.left <= 3 ? 'count' : 'hid'}">${v.left <= 3 ? v.left || 'GO' : 'Ready?'}</div><p class="tsrule"><b>${tw.how}</b><span>Feeling sure? Double down on your phone before GO.</span></p>${twTvHtml(v.tw, false)}`;
+  if (v.phase === 'ready') h = `${head}<div class="ckface ${v.left <= 3 ? 'count' : 'hid'}">${v.left <= 3 ? v.left || 'GO' : 'Ready?'}</div><p class="tsrule"><b>${tw.how}</b><span>${v.tw ? 'Feeling sure? Double down on your phone before GO.' : 'Thumb over STOP on your phone.'}</span></p>${twTvHtml(v.tw, false)}`;
   const f = v.phase === 'run' ? face(v.goAt, v.twist, v.speed) : null;   // drawn right from the first frame, so a redraw never flashes zero
   if (v.phase === 'run') h = `${head}<div class="ckface ${f.hide ? 'hid' : ''} ${f.lie ? 'lie' : ''}" data-go="${v.goAt}" data-twist="${v.twist}" data-speed="${v.speed}">${f.text}</div><div class="roster">${v.players.map(p => `<div class="chip ${p.done ? '' : 'waiting'}">${esc(p.name)}${p.done ? ' ✓' : ''}</div>`).join('')}</div>${twTvHtml(v.tw, false)}<button class="btn ghost" data-host="next">End the round</button>`;
   if (v.phase === 'result') {
