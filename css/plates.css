@@ -187,3 +187,5 @@ body.world.onstage[data-game=sketch]:not(.phone) .stage .chainrow .link{backgrou
 body.world.onstage[data-game=sketch]:not(.phone) .stage .chainrow .link::before{content:'';position:absolute;left:50%;top:-34px;width:64px;height:60px;margin-left:-32px;background:url(../art/sketch/clip.webp?v=1) center/contain no-repeat}
 body.world.onstage[data-game=sketch]:not(.phone) .stage .chainrow .link:not(.newest)::before{width:50px;height:47px;margin-left:-25px;top:-26px}
 body.world.onstage[data-game=sketch]:not(.phone) .stage .chainrow .link.newest{box-shadow:0 0 0 4px #ffb866,0 12px 26px #000a}
+/* the desk lights up for the chain: the lines on it stand on dark strips, so they stay readable */
+body.world.onstage[data-game=sketch]:not(.phone) .stage :is(.skvote,.sknext){display:table;margin:10px auto;padding:7px 24px;border-radius:14px;background:#1a0e08e6;color:#ffe9c4;opacity:1}

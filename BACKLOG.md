@@ -7304,6 +7304,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   face under the chart is left out there, the gold hand says it. `--p` on the bar's span is its share of the tallest.
 - Sketch Telephone: the write, draw and guess steps stand on a spiral sketch pad (`.skpad`), the chain hangs from clips in the
   game's frame. Fixed for everyone: the "It made it!" stamp sat right of the middle (its landing animation dropped the centering).
+- With the house lights at results (`body.lit`): Werewolf has its lit picture (`tools/worldlit.py werewolf`), and the lines under
+  Sketch Telephone's chain stand on dark strips, since the lit desk washed them out.
 - Pieces: `tools/clips/threekit.py` (`art/werewolf`, `art/quick`, `art/sketch`); the page part is the end of `css/plates.css`.
 - Checked: all unit tests, the Hands Up and Sketch Telephone browser tests, pictures of every step with 6 and up to 12
   players and at 960x540, every kind of Hands Up question, the customers' view unchanged, frame rates as before,
