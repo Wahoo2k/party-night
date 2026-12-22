@@ -7450,4 +7450,4 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Balance, scripted players, 1,000 games each: at 4 players always-max wins about 23% (even is 25%), always-fair 28 to 37%.
   Weak spots: six people voting purely at random (always-max 26%, even 17%), and three sharp players, where fair play wins half.
   test/cookiejar.test.js fails if always-max reaches 30% at four players.
-- 13 new host sentences (434 characters) are silent until recorded.
+- 13 new host sentences (434 characters) recorded the same day on Tom's yes, 0 failed.
