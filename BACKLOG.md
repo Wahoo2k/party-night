@@ -7230,3 +7230,13 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
 - Kept: the per-phone lane (js/net.js openLane) and the `cc-changed` / `__held` hooks, used only by Pie Panic now;
   party-ops still accepts kind `lag`. No delay numbers were logged from a real room before it was shelved.
 - Checked: unit tests. Not checked: on the onn.
+## 22 Dec: boxes past the sixth in a row were invisible
+- Tom (onn and Mac browser): New Kinds seemed to end at Lob Squad; pressing right changed the big picture to Groan Town,
+  Bridge Out and Slow Getaway, but no boxes appeared. Cause: a row with seven or more games got a fade on its right edge
+  (css "A longer row scrolls as before", 19 Dec), drawn on the row itself. Since 17 Dec the row slides by transform, so
+  the fade slid with it and everything past the sixth box sat outside it, fully faded. Fixed in css/app.css.
+- Only New Kinds (9, admin screens) has more than six today; customer rows are all six or fewer.
+- A row with games out of view now has an arrow on that side with how many ("› +3"); a mouse click moves the
+  highlight to the next hidden game. The remote passes over the arrows. Rows of seven or more say "9 games" by the title.
+- Checked: unit tests, remote-e2e; pictures at 1440x900 of the row before and after pressing right and after clicking
+  the arrow (all nine boxes show). Not checked: the onn.

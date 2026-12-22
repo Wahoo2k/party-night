@@ -3079,7 +3079,7 @@ function renderLobby() {
     const barHtml = `<div class="joinbox">${host.settings.streamer ? '' : `<div class="qr">${qr(joinUrl())}</div>`}<div class="jtext"><small>${n ? 'Join on your phone' : 'Scan to join, or go to'}</small><span class="jurl">${esc(joinHost())}</span><b class="code mini">${host.settings.streamer ? '••••' : host.code}</b>${SHOP && !owned().linked ? `<button class="jlink" data-host="linktv">${IN_APP ? 'Have an account?' : 'Already bought?'} Link this screen</button>` : ''}</div></div>
         <div class="joined">${host.players.length ? host.players.map(p => `<span class="jface ${p.away ? 'away' : ''} ${seen.has(p.pid) ? '' : 'jnew'}" style="--pc:${p.face?.[1] || '#232a5c'}"><i data-who="${esc(p.name)}" class="${moods[p.name]?.until > Date.now() ? moods[p.name].how : ''}">${faceHtml(p.face, '🙂', moodOf(p.name))}</i><em>${esc(p.name)}</em></span>`).join('') : `<span class="jwait">${host.settings.streamer ? 'Join on your phone' : '📱 Grab your phones and join in'}</span>`}</div>
         <div class="herobtns"><button class="btn ghost small" data-host="settings">⚙ Settings</button>${twistChip()}${host.settings.coop ? '<button class="btn ghost small on" data-host="coop">🤝 Vs. the TV: On</button>' : ''}${host.players.some(p => !p.bot && ticketsOf(p.name) >= TICKET_COST) ? '<button class="btn ghost small" data-host="prizes">🎁 Prizes</button>' : ''}<button class="btn ghost small" data-host="surprise">🎲 Surprise</button>${host.side ? '<button class="btn ghost small on" data-host="sideoff" title="Secret missions are on: press to end them">🕵️ End missions</button>' : ''}${tq.has('local') ? '<button class="btn ghost small" data-host="addbot">🤖 Add a bot</button>' : ''}</div>`;
-    const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</h3><div class="railbox"><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div></div>`;
+    const rowHtml = r => `<div class="grow ${r.later ? 'later' : ''}" data-row="${r.id}"><h3>${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}${r.games.length > 6 ? ` <small class="gcount">${r.games.length} games</small>` : ''}</h3><div class="railbox"><div class="rail">${r.games.map(id => card(id, r.id)).join('')}</div></div></div>`;
     // A ready-made night's card shows the boxes of the games it plays, fanned out (Tom, 1 Dec: new icons, and the row
     // moved below the packs).
     const nightsHtml = `<div class="grow" data-row="nights"><h3>🌙 Ready-made nights <small>A few games in a row, picked for you</small></h3><div class="railbox"><div class="rail">${NIGHTS.map(x => { const gs = x.games.filter(id => GAMES[id] && !hiddenHere(id)).slice(0, 4); return `<button class="gcard night" data-host="night:${x.id}"><span class="gimg nightimg">${gs.map((id, i) => `<span class="nfan" style="--i:${i};--n:${gs.length}">${thumb(id, ICONS[id])}</span>`).join('')}<em class="ncount">${gs.length} games</em></span><b>${esc(x.name)}</b><small class="nightsub">${esc(x.blurb)}</small></button>`; }).join('')}</div></div></div>`;
@@ -3130,7 +3130,32 @@ function renderLobby() {
       const tf = down ? `translate3d(0,${-x}px,0)` : `translate3d(${-x}px,0,0)`;
       if (!smooth) { el.style.transition = 'none'; el.style.transform = tf; el.offsetWidth; el.style.transition = ''; }
       else el.style.transform = tf;
+      if (!down && el.classList.contains('rail')) edges(el);
     };
+    // A row with more games than fit says so (22 Dec: Tom, on the onn and in a browser on his Mac, took Lob Squad for the
+    // last New Kinds game; three more sat past the edge with nothing to show it). Each side with games out of view gets
+    // an arrow with how many; a mouse clicks it to slide a screenful, the remote just keeps going (the arrows are not
+    // stops for the remote). The row's title also says how many games it holds.
+    function edges(rail) {
+      const bx = rail.parentElement, w = bx.clientWidth, x = rail._x || 0; let l = 0, r = 0;
+      for (const c of rail.children) { const mid = c.offsetLeft + c.offsetWidth / 2; if (mid < x) l++; else if (mid > x + w) r++; }
+      const set = (el, n) => { if (!el) return; el.hidden = !n; el.querySelector('b').textContent = '+' + n; };
+      set(bx.querySelector('.railarrow.l'), l); set(bx.querySelector('.railarrow.r'), r);
+    }
+    // Clicking an arrow moves the highlight to the nearest game out of view on that side; the row slides to it the same
+    // way it does for the remote.
+    const pageRail = (rail, d) => {
+      const w = rail.parentElement.clientWidth, x = rail._x || 0, cards = [...rail.children];
+      const out = cards.filter(c => { const mid = c.offsetLeft + c.offsetWidth / 2; return d > 0 ? mid > x + w : mid < x; });
+      const to = d > 0 ? out[0] : out[out.length - 1]; to?.focus();
+    };
+    app.querySelectorAll('.railbox').forEach(bx => {
+      const rail = bx.firstElementChild; if (!rail || rail.children.length < 2) return;
+      bx.insertAdjacentHTML('beforeend', '<span class="railarrow l" role="button" aria-label="Earlier games" hidden><i>‹</i><b></b></span><span class="railarrow r" role="button" aria-label="More games" hidden><i>›</i><b></b></span>');
+      bx.querySelector('.railarrow.l').addEventListener('click', e => { e.stopPropagation(); pageRail(rail, -1); });
+      bx.querySelector('.railarrow.r').addEventListener('click', e => { e.stopPropagation(); pageRail(rail, 1); });
+      edges(rail);
+    });
     const show = (c, smooth) => {
       const row = c.closest('.grow'), rail = c.closest('.rail'); nearRows(row);
       // Up and Down glide the same way: the rows' column is one layer moved up or down, the chosen row at the top.
