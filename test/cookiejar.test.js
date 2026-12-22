@@ -1,93 +1,77 @@
-// The Cookie Jar (pass-the-jar): everyone promises, the jar goes round smallest promise first and only the player at the jar
-// learns what is left, the room votes for a Cookie Thief, and the truth comes out in the count.
+// The Cookie Jar (fair share): three cookies each and three spare, one or two extra to sneak, everyone says what they
+// found, and every vote for a thief costs the thief what they sneaked.
 import assert from 'node:assert';
 import * as G from '../js/games/cookiejar.js';
 const P = n => Array.from({ length: n }, (_, i) => ({ pid: 'p' + i, name: 'N' + i }));
-const run = (s, t) => { for (let i = 0; i < 80 && s.phase === 'count'; i++) { t += 6000; G.tick(s, t, () => 0.5); } return t; };
 const idx = (s, pid) => s.players.findIndex(p => p.pid === pid);
-// plays one jar: promises, takes (by pid), votes (pid -> pid or '')
-function jar(s, t, promises, takes, votes) {
-  for (const [p, n] of Object.entries(promises)) G.act(s, p, { type: 'promise', n }, t);
-  G.hostAct(s, 'next', t); assert.equal(s.phase, 'pass');
-  while (s.phase === 'pass') { const p = s.order[s.turn]; G.act(s, p, { type: 'take', n: Math.min(takes[p] ?? 0, s.left) }, t); }
-  assert.equal(s.phase, 'vote');
-  for (const [p, to] of Object.entries(votes)) G.act(s, p, { type: 'vote', i: to ? idx(s, to) : -1 }, t);
-  if (s.phase === 'vote') G.hostAct(s, 'next', t);
-  return run(s, t);
-}
+const run = (s, t) => { for (let i = 0; i < 80 && s.phase === 'count'; i++) { t += 6000; G.tick(s, t); } return t; };
+const inOrder = (s, order) => { s.lanes[0].order = order; s.order = order; s.found = { [order[0]]: s.lanes[0].size }; };
+const take = (s, t, takes) => { for (const p of [...s.order]) { const n = Math.min(takes[p] ?? 3, s.lanes[0].left); G.act(s, p, { type: 'take', n }, t); } };
 {
-  const s = G.setup(P(4)); let t = Date.now();
-  assert.equal(s.phase, 'talk'); assert.equal(s.jars.length, 5); assert.ok(s.jars.at(-1).double);
-  s.jars[0] = { size: 16, base: 16 }; s.left = 16;
-  assert.equal(G.capOf(s), 8, 'nobody may take more than double an even share');
-  G.act(s, 'p0', { type: 'promise', n: 9 }, t); assert.equal(s.promises.p0, undefined);
-  G.act(s, 'p0', { type: 'promise', n: 3 }, t); G.act(s, 'p1', { type: 'promise', n: 4 }, t);
-  assert.equal(G.tvView(s, t).players[0].promise, 3, 'a promise shows on the TV');
-  G.act(s, 'p0', { type: 'take', n: 2 }, t); assert.equal(s.takes.p0, undefined, 'no taking while the room talks');
-  G.hostAct(s, 'next', t, () => 0.99); assert.equal(s.phase, 'pass');
-  assert.equal(s.promises.p2, 4, 'nobody skips the promise: an even share');
-  assert.equal(s.order[0], 'p0', 'smallest promise goes to the jar first');
-  for (let i = 1; i < s.order.length; i++) assert.ok(s.promises[s.order[i - 1]] <= s.promises[s.order[i]], 'order runs smallest promise to biggest');
+  const s = G.setup(P(4)); let t = Date.now(); inOrder(s, ['p0', 'p1', 'p2', 'p3']);
+  assert.equal(s.phase, 'pass'); assert.equal(s.max, 5); assert.equal(s.lanes[0].size, 15);
   // only the player at the jar learns what is left
-  const first = s.order[0], second = s.order[1];
-  assert.equal(G.phoneView(s, first).jarLeft, 16); assert.equal(G.phoneView(s, second).jarLeft, undefined);
-  assert.ok(!JSON.stringify(G.tvView(s, t)).includes('jarLeft'), 'the TV does not know what is left while the jar goes round');
-  G.act(s, second, { type: 'take', n: 1 }, t); assert.equal(s.takes[second], undefined, 'wait your turn');
-  G.act(s, first, { type: 'take', n: 9 }, t); assert.equal(s.takes[first], undefined, 'over the cap');
-  G.act(s, first, { type: 'take', n: 8 }, t); assert.equal(s.left, 8); assert.equal(G.phoneView(s, second).jarLeft, 8);
-  assert.equal(G.phoneView(s, first).jarLeft, undefined); assert.equal(G.phoneView(s, first).saw, 16);
-  G.act(s, second, { type: 'take', n: 8 }, t); const third = s.order[2];
-  G.act(s, third, { type: 'take', n: 1 }, t); assert.equal(s.takes[third], undefined, 'the jar is empty');
-  t += 60000; G.tick(s, t); assert.equal(s.takes[third], 0, 'time out at the jar: no cookies');
-  G.act(s, s.order[3], { type: 'take', n: 0 }, t); assert.equal(s.phase, 'vote');
-  { const v = G.tvView(s, t); assert.equal(v.jarLeft, 0); assert.equal(v.gone, 16); assert.ok(v.players.every(p => p.take === null), 'takes stay hidden until the count'); }
-  G.act(s, first, { type: 'vote', i: idx(s, first) }, t); assert.equal(s.votes[first], undefined, 'no voting for yourself');
+  assert.equal(G.phoneView(s, 'p0').jarLeft, 15); assert.equal(G.phoneView(s, 'p1').jarLeft, undefined);
+  assert.ok(!/jarLeft|missing/.test(JSON.stringify(G.tvView(s, t))), 'the TV does not know what is left while the jar goes round');
+  G.act(s, 'p1', { type: 'take', n: 3 }, t); assert.equal(s.takes.p1, undefined, 'wait your turn');
+  for (const n of [0, 2, 6]) G.act(s, 'p0', { type: 'take', n }, t); assert.equal(s.takes.p0, undefined, 'a share, or one or two extra');
+  G.act(s, 'p0', { type: 'take', n: 3 }, t); G.act(s, 'p1', { type: 'take', n: 5 }, t);
+  const v2 = G.phoneView(s, 'p2'); assert.equal(v2.jarLeft, 7); assert.equal(v2.should, 9);
+  t += 60000; G.tick(s, t); assert.equal(s.takes.p2, 3, 'time out at the jar: a fair share');
+  G.act(s, 'p3', { type: 'take', n: 3 }, t); assert.equal(s.phase, 'claim'); assert.equal(s.lanes[0].left, 1);
+  assert.equal(s.claims.p0, 15, 'everyone knows the first player found a full jar'); assert.equal(G.phoneView(s, 'p0').claims, undefined);
+  { const v = G.tvView(s, t); assert.equal(v.missing, 2); assert.ok(v.players.every(p => p.take === null && p.claim === null), 'takes and numbers stay hidden'); }
+  assert.deepEqual(G.phoneView(s, 'p1').claims, [9, 10, 11, 12]); assert.deepEqual(G.phoneView(s, 'p2').claims, [4, 5, 6, 7, 8, 9]);
+  G.act(s, 'p1', { type: 'claim', n: 10 }, t);   // the thief says two were gone already
+  G.act(s, 'p2', { type: 'claim', n: 7 }, t); G.act(s, 'p3', { type: 'claim', n: 4 }, t); assert.equal(s.phase, 'vote');
+  assert.deepEqual(G.breaks(s).map(b => [b.from, b.to, b.off]), [['p0', 'p1', 2]], 'the numbers stop adding up between the thief and the player before');
+  G.act(s, 'p1', { type: 'vote', i: 1 }, t); assert.equal(s.votes.p1, undefined, 'no voting for yourself');
+  G.act(s, 'p2', { type: 'vote', i: 0 }, t); G.act(s, 'p2', { type: 'vote', i: 1 }, t); assert.equal(s.votes.p2, 'p1', 'a vote can move');
+  G.act(s, 'p0', { type: 'vote', i: 1 }, t); G.act(s, 'p3', { type: 'vote', i: 0 }, t); G.act(s, 'p1', { type: 'vote', i: 0 }, t);
+  assert.equal(s.phase, 'vote', 'the room gets time to argue'); t += G.TIMES.voteMin; G.tick(s, t); assert.equal(s.phase, 'count'); assert.equal(s.thief, null, 'a tie names nobody');
+  t = run(s, t); assert.equal(s.phase, 'result');
+  assert.deepEqual(s.scores, { p0: 500, p1: 100, p2: 500, p3: 300 }, 'each right vote takes the two sneaked; a wrong one costs nothing');
 }
-{ // guilty: the thief's cookies from this jar go round the players who voted for them
-  const s = G.setup(P(4)); let t = Date.now(); s.jars[0] = { size: 16, base: 16 }; s.left = 16;
-  t = jar(s, t, { p0: 3, p1: 3, p2: 3, p3: 3 }, { p0: 6, p1: 3, p2: 3, p3: 3 }, { p1: 'p0', p2: 'p0', p3: '', p0: 'p1' });
-  assert.equal(s.phase, 'result'); assert.equal(s.thief, 'p0'); assert.ok(s.result.guilty);
-  assert.deepEqual(s.scores, { p0: 0, p1: 600, p2: 600, p3: 300 }); assert.equal(s.carry, 1);
-  assert.equal(G.phoneView(s, 'p0').result.me, true);
-  G.hostAct(s, 'next', t); assert.equal(s.n, 2); assert.equal(s.jars[1].size, s.jars[1].base + 1, 'leftovers go into the next jar');
-  // innocent: each accuser pays the accused a cookie, and the real thief keeps the lot
-  s.jars[1] = { size: 16, base: 16 }; s.left = 16;
-  t = jar(s, t, { p0: 3, p1: 3, p2: 3, p3: 3 }, { p0: 3, p1: 3, p2: 3, p3: 5 }, { p1: 'p0', p2: 'p0', p3: 'p0', p0: 'p3' });
-  assert.equal(s.thief, 'p0'); assert.equal(s.result.guilty, false);
-  assert.deepEqual(s.scores, { p0: 0 + 300 + 300, p1: 600 + 300 - 100, p2: 600 + 300 - 100, p3: 300 + 500 - 100 });
-  G.hostAct(s, 'next', t);
-  // an honest room: no thief, a cookie for everyone; a tie or too few votes convicts nobody
-  s.jars[2] = { size: 16, base: 16 }; s.left = 16; const b = { ...s.scores };
-  t = jar(s, t, { p0: 3, p1: 3, p2: 3, p3: 3 }, { p0: 3, p1: 2, p2: 3, p3: 3 }, { p0: 'p1', p1: 'p0', p2: '', p3: '' });
-  assert.equal(s.thief, null); assert.ok(s.result.honest); assert.equal(s.scores.p1 - b.p1, 300); assert.equal(s.scores.p0 - b.p0, 400);
-  while (s.n < s.max) { G.hostAct(s, 'next', t); if (s.phase === 'count') t = run(s, t); }
-  s.jars[s.max - 1].size = 20; s.left = 20; const c = s.scores.p0;
-  t = jar(s, t, { p0: 2, p1: 2, p2: 2, p3: 2 }, { p0: 2, p1: 2, p2: 2, p3: 3 }, {});
-  assert.equal(s.scores.p0 - c, 2 * G.UNIT * G.FINAL, 'the last jar counts double'); assert.ok(!s.result.honest);
+{ // nobody sneaks: no claims, no vote. A thief never loses more than the jar gave them. The last jar doubles.
+  const s = G.setup(P(6)); let t = Date.now(); take(s, t, {}); assert.equal(s.phase, 'count'); assert.ok(G.tvView(s, t).verdict.clean);
+  t = run(s, t); assert.ok(s.result.clean); assert.ok(Object.values(s.scores).every(x => x === 300)); G.hostAct(s, 'next', t);
+  while (s.n < s.max) { G.hostAct(s, 'next', t); }
+  assert.equal(s.phase, 'pass'); const b = { ...s.scores }; inOrder(s, ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']); take(s, t, { p5: 5 });
+  assert.equal(s.phase, 'claim'); G.hostAct(s, 'next', t); assert.equal(s.phase, 'vote');
+  assert.deepEqual(G.breaks(s).map(x => [x.from, x.to, x.off]), [['p0', null, 2]], 'players who said nothing are passed over');
+  for (const p of ['p0', 'p1', 'p2', 'p3', 'p4']) G.act(s, p, { type: 'vote', i: 5 }, t); G.hostAct(s, 'next', t); assert.equal(s.thief, 'p5');
+  t = run(s, t); assert.ok(s.result.guilty); assert.equal(s.scores.p5 - b.p5, 0); assert.equal(s.scores.p0 - b.p0, (3 + 2) * G.UNIT * G.FINAL);
   G.hostAct(s, 'next', t); assert.equal(s.phase, 'over');
+  assert.deepEqual([G.jarsFor(3), G.jarsFor(6), G.jarsFor(6, { short: true }), G.jarsFor(6, { long: true })], [5, 4, 3, 6]);
 }
-let fails = 0, caught = 0, jars = 0, honest = 0;
-for (let g = 0; g < 400; g++) {
+let fails = 0, caught = 0, jars = 0, clean = 0;
+for (let g = 0; g < 300; g++) {
   const n = 3 + (g % 10), ps = Array.from({ length: n }, (_, i) => ({ pid: 'bot-' + i, name: 'B' + i }));
   const st = G.setup(ps, Math.random, null, { short: g % 3 === 0, long: g % 3 === 1 }); let tt = Date.now(), guard = 0;
   while (st.phase !== 'over' && guard++ < 6000) {
-    for (const p of ps) { const v = G.phoneView(st, p.pid); const a = G.botAct(v); if (a) G.act(st, p.pid, a, tt); }
+    for (const p of ps) { const a = G.botAct(G.phoneView(st, p.pid)); if (a) G.act(st, p.pid, a, tt); }
     const v = G.tvView(st, tt); JSON.stringify(v); G.narration(st); G.cue(st); G.cueEvent(st); G.audienceView(st, 'x'); G.audienceTv(st); G.moments(v);
     const was = st.phase; tt += 1000; G.tick(st, tt);
-    if (was === 'count' && st.phase === 'result') { jars++; if (st.result.guilty) caught++; if (st.result.honest) honest++; assert.equal(Object.values(st.takes).reduce((a, b) => a + b, 0), st.result.taken); assert.ok(st.result.left >= 0); }
+    // every sneaked cookie shows as a missing one
+    if (was === 'pass' && st.phase !== 'pass') assert.equal(st.phase === 'claim', ps.some(p => st.takes[p.pid] > G.SHARE));
+    if (was === 'count' && st.phase === 'result') { jars++; if (st.result.guilty) caught++; if (st.result.clean) clean++; }
   }
   if (st.phase !== 'over') fails++;
   assert.ok(Object.values(st.scores).every(x => x >= 0 && x % 100 === 0));
 }
-console.log('cookiejar fails', fails, 'thief caught', (caught / jars).toFixed(2), 'honest rooms', (honest / jars).toFixed(2));
-process.exit(fails ? 1 : 0);
-{ // Tom's flags 19 Dec: fewer jars in bigger rooms; live accusations on the TV; tiles in jar order
-  assert.equal(G.jarsFor(3), 5); assert.equal(G.jarsFor(6), 4); assert.equal(G.jarsFor(6, { short: true }), 3); assert.equal(G.jarsFor(6, { long: true }), 6);
-  const s = G.setup(P(5)); let t = Date.now();
-  for (const [i, p] of s.players.entries()) G.act(s, p.pid, { type: 'promise', n: [3, 0, 2, 1, 2][i] }, t);
-  G.hostAct(s, 'next', t);
-  const pv = G.tvView(s, t); assert.deepEqual(pv.players.map(p => p.pos), [1, 2, 3, 4, 5], 'tiles stand in jar order'); assert.equal(pv.players[0].name, s.players[1].name);
-  while (s.phase === 'pass') G.act(s, s.order[s.turn], { type: 'take', n: 0 }, t);
-  G.act(s, 'p0', { type: 'vote', i: 2 }, t); G.act(s, 'p1', { type: 'vote', i: 2 }, t);
-  const vv = G.tvView(s, t); assert.equal(vv.players.find(p => p.name === s.players[2].name).votes, 2, 'live accusations'); assert.equal(vv.players.find(p => p.name === s.players[0].name).votes, 0);
+{ // Tom, 22 Dec: "why they would not just bet max". Always sneaking two must not be the way to win, even at a table that
+  // votes at random; and playing fair must stay a real choice. Everyone else sneaks two in three jars of ten.
+  const N = 1500, win = kind => { let w = 0; for (let g = 0; g < N; g++) {
+    const ps = P(4), s = G.setup(ps); let t = 1e6;
+    while (s.phase !== 'over') {
+      if (s.phase === 'pass') { const p = s.order[s.turn], left = s.lanes[0].left, o = G.takesFor(left); G.act(s, p, { type: 'take', n: (p === 'p0' ? kind === 'max' : Math.random() < 0.3) ? o.at(-1) : o[0] }, t); }
+      else if (s.phase === 'vote') { for (const p of ps) { let i; do i = Math.floor(Math.random() * 4); while (i === idx(s, p.pid)); G.act(s, p.pid, { type: 'vote', i }, t); } G.hostAct(s, 'next', t); }
+      else G.hostAct(s, 'next', t);
+    }
+    const top = Math.max(...Object.values(s.scores)), tied = Object.values(s.scores).filter(x => x === top).length; if (s.scores.p0 === top) w += 1 / tied;
+  } return w / N; };
+  const max = win('max'), fair = win('fair'); console.log('always max wins', max.toFixed(2), 'always fair wins', fair.toFixed(2), '(an even game is 0.25)');
+  assert.ok(max < 0.3, 'always sneaking the max must not pay'); assert.ok(fair > 0.18, 'a fair player can win');
 }
+console.log('cookiejar fails', fails, 'thief caught', (caught / jars).toFixed(2), 'clean jars', (clean / jars).toFixed(2));
+process.exit(fails ? 1 : 0);
