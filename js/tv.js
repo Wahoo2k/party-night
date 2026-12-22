@@ -2323,7 +2323,7 @@ const RESULTISH = /reveal|result|score|roundEnd|handEnd|tally|verdict|sold|boom/
 const LIGHTSUP = /End$|^(end|done|champ|debrief|after)$/i;   // a turn or the game just finished: lights up too, but nobody sulks (the other team was only watching)
 // House lights (22 Dec): the set is dim while people think and lights up while a result is shown, and the board turns to
 // glass so the set shows through. A class on the page, set as each screen is drawn; css/app.css fades one still picture.
-const lights = () => document.body.classList.toggle('lit', !!(host.state && !host.intro && worldOn() && host.state.phase !== 'over' && (RESULTISH.test(host.state.phase) || LIGHTSUP.test(host.state.phase))));
+const lights = () => document.body.classList.toggle('lit', !!(host.state && !host.intro && worldOn() && host.state.phase !== 'over' && (RESULTISH.test(host.state.phase) || LIGHTSUP.test(host.state.phase) || (host.gameId === 'sound' && host.state.phase === 'show'))));
 function worldBack(on) {
   const id = on && worldOn() ? host.gameId : ''; if (id === worldAt) return;
   worldAt = id; const b = document.body; b.style.removeProperty('--pat'); b.classList.toggle('world', !!id); document.getElementById('worldbg')?.remove(); if (!id) return;

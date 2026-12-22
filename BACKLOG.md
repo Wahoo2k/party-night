@@ -7376,3 +7376,8 @@ Commotion vs the best party games: every gap, ranked"; the scores are in its tab
   handle) is put together once. Who is throwing is a lower third (shared lowerThird with penalties).
 - Checked: unit tests; pictures at 1280x720 mid-game and on the card. Bench at 6x slowdown: about 16 fps vs 17 before
   (noise range); curling was already the slowest replay on the bench (the zoomed full-screen sheet). Not on the onn.
+## 22 Dec: result screens nobody had looked at after the reveal change
+- Noise Complaint: the floating "+200" landed on the right answer; gone (the line under it and the score row both say it). Its answer step (`show`) now lights the set too.
+- Groan Town, Lob Squad, Bump Off, Slow Getaway, Bridge Out: characters piled up in the side score list; they bounce small on the spot there (`avsmall`), and the "+N" is back at the right of its row.
+- A first-game tip under the board: the row bounces small so no face covers it. Somewhere Between: the third row of pin names no longer touches the line below.
+- Looked at on the TV at 960x540: the games above except Bridge Out, plus Draw What I Say, Mix-Up Monster, The Moon Diamond, Tucked Away, Medal Rush, Warmer Colder, Control Room; as a customer sees them Noise Complaint, GOAT Toss, Trivia Board, Map Dart, Werewolf. The Moon Diamond's private-question buttons at 390x844, 375x667 and 360x740. Not on a real TV or phone.

@@ -199,7 +199,7 @@ export function renderTV(v, el) {
     // the points (beat 3). The panel keeps the guessing screen's size.
     const opts = `<div class="ncopts" ${!guessing ? 'data-beat="1" data-beat-class="lit"' : ''}>${v.options.map((o, i) => `<div class="ncoption ${!guessing && i === v.right ? 'isright' : ''}"><em>${L[i]}</em><span>${esc(o)}</span>${!guessing ? voterFaces(v.byOpt[i], '0.3s') : ''}</div>`).join('')}</div>`;
     if (!guessing) revealSound(`s${v.n}.${v.at}`, v.hits);
-    const res = guessing ? '' : `<div class="ncres"><span class="ncby" data-beat="2"><i class="ncface" data-face="${esc(v.maker)}"></i><span>It was <b>${esc(v.maker)}</b>'s noise</span></span><b class="ncpts ${v.hits ? '' : 'none'}" data-beat="3" ${v.makerGot ? `data-gain="+${v.makerGot}" data-gain-key="nc${v.n}.${v.at}"` : ''}>${v.hits ? `${v.hits} got it · +${v.makerGot}` : 'Nobody got it'}</b></div>`;
+    const res = guessing ? '' : `<div class="ncres"><span class="ncby" data-beat="2"><i class="ncface" data-face="${esc(v.maker)}"></i><span>It was <b>${esc(v.maker)}</b>'s noise</span></span><b class="ncpts ${v.hits ? '' : 'none'}" data-beat="3">${v.hits ? `${v.hits} got it · +${v.makerGot}` : 'Nobody got it'}</b></div>`;
     h = `${head}<p class="ncwho">${guessing ? 'What is going on here?' : 'What was going on?'}</p>${pairHtml(v.combo, true, guessing ? start : 0)}${opts}${guessing ? `<p class="muted center">Guess on your phone <span class="clock small">${v.left}</span></p>${roster}<button class="btn ghost" data-host="next">Show the answer</button>` : `${res}<button class="btn ghost" data-host="next">Next</button>`}`;
   }
   el.innerHTML = `<div class="stage ${v.fresh ? 'enter' : ''}"><div class="panel nc">${h}</div>${scores}</div>`;
