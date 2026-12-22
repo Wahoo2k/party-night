@@ -105,7 +105,7 @@ function toReveal(s, now, rnd = Math.random) {
   // Worst goes to the Hecklers first, so `out` stays in the order people left.
   for (const p of [...r.knocked].reverse()) { s.alive = s.alive.filter(x => x !== p); s.out.push(p); }
   // For the highlight reel: who fell at which challenge, and what they had done.
-  (s.reel ||= []).push({ ch: s.ch, out: [...r.knocked], did: Object.fromEntries((s.duel ? units.map(u => u.m[0]) : r.knocked).map(p => [p, s.res[p]?.text || 'No go'])), ...(r.champ ? { champ: r.champ, wins: { ...s.duel.wins } } : {}) });
+  (s.reel ||= []).push({ ch: s.ch, out: [...r.knocked], did: Object.fromEntries((s.duel ? units.map(u => u.m[0]) : r.knocked).map(p => [p, s.res[p]?.text || 'No go'])), ...(r.champ ? { champ: r.champ, wins: { ...s.duel.wins }, close: units[0].score === units[1].score && units[0].ms < units[1].ms } : {}) });
   s.phase = 'reveal'; s.round++;
   s.deadline = now + 2000 + (r.rows.length + r.knocked.length + 2) * 1100 + TIMES.after;
 }
@@ -296,7 +296,7 @@ export function reel(s) {
   if (end) {
     const w = end.champ, l = end.out[0], fall = 2100;
     out.push({ kind: 'duel', ms: 5300, beats: [[700, 'pop'], [1100, 'pop'], [1300, 'drumroll'], [fall + 200, 'whoosh'], [fall + 2000, 'fanfare'], [fall + 2150, 'cheer']],
-      html: `${kicker(`The final duel: ${CH[end.ch].name}`)}<div class="rcap" style="${at(300)};--w:9s">The last round, in slow motion</div>
+      html: `${kicker(`The final duel: ${CH[end.ch].name}`)}<div class="rcap" style="${at(300)};--w:9s">${end.close ? 'Level on score, so the faster one wins' : 'The last round, in slow motion'}</div>
         <div class="rline rduel" style="--e:30">${[w, l].map((p, i) => `${seat(p, i ? fall : null, '', i ? 'rslow' : '')}<small class="rin" style="${at(700 + i * 400)}">${esc(end.did[p])}</small></div>`).join('')}</div>
         <div class="rvs rin" style="${at(400)}">${end.wins[w]}–${end.wins[l]}</div><div class="rfoot rslam" style="${at(fall + 1950)}">${esc(nameOf(s, w))} takes the jar!</div>` });
   }
